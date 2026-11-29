@@ -517,8 +517,8 @@ namespace sw
                 bAllOnes = bAllOnes && bit == 1u;
                 if ( bitCount > 30 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK Huffman string has an invalid code" } );
-                const uint64      key   = ( ( static_cast<uint64>( bitCount ) << 32 ) | code ) << 9;
-                const auto* const found = std::lower_bound( listLookup.begin(), listLookup.end(), key );
+                const uint64 key   = ( ( static_cast<uint64>( bitCount ) << 32 ) | code ) << 9;
+                const auto   found = std::lower_bound( listLookup.begin(), listLookup.end(), key );
                 if ( found == listLookup.end() || ( *found >> 9 ) != ( key >> 9 ) )
                     continue;
                 const int32 symbol = static_cast<int32>( *found & 0x1FFu );

@@ -349,7 +349,7 @@ namespace sw
 
         // 훅이 더 이상 이 인스턴스를 보지 않도록 먼저 등록을 해제한다.
         _trackerRegistration.reset();
-        auto* pExpected = this;
+        auto pExpected = this;
         MemoryProfilerInternal::s_activeProfiler.compare_exchange_strong( pExpected, nullptr, std::memory_order_acq_rel, std::memory_order_relaxed );
 
         _bTrackingEnabled.store( false, std::memory_order_relaxed );

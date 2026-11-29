@@ -782,7 +782,7 @@ namespace sw
 
     void GameObjectManager::removeFrameSystem( const hashed_string& key )
     {
-        for ( auto* it = _listFrameSystem.begin(); it != _listFrameSystem.end(); ++it )
+        for ( auto it = _listFrameSystem.begin(); it != _listFrameSystem.end(); ++it )
         {
             if ( it->_pSystem == nullptr || it->_key != key )
                 continue;

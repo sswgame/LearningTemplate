@@ -659,8 +659,8 @@ namespace sw
     {
         if ( linkID == 0 )
             return;
-        auto* const found    = std::lower_bound( _listDisabledLinkID.begin(), _listDisabledLinkID.end(), linkID );
-        const bool  bPresent = found != _listDisabledLinkID.end() && *found == linkID;
+        const auto found    = std::lower_bound( _listDisabledLinkID.begin(), _listDisabledLinkID.end(), linkID );
+        const bool bPresent = found != _listDisabledLinkID.end() && *found == linkID;
         if ( bPresent == ( bEnabled == false ) )
             return;
         if ( bEnabled )

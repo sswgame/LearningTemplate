@@ -319,12 +319,12 @@ namespace sw
         for ( const MeshLOD& lod : source._listLOD )
         {
             MeshLODLevel level{};
-            level._error             = lod._error;
-            const auto* const vertex = source._listLODVertex.begin() + ( lod._firstVertex - source.getVertexCount() );
+            level._error      = lod._error;
+            const auto vertex = source._listLODVertex.begin() + ( lod._firstVertex - source.getVertexCount() );
             level._listVertex.assign( vertex, vertex + lod._vertexCount );
             level._listSkinVertex.resize( lod._vertexCount );
-            const auto* const index = source._listLODIndex.begin() + ( lod._firstIndex - source.getIndexCount() );
-            for ( const auto* it = index; it != index + lod._indexCount; ++it )
+            const auto index = source._listLODIndex.begin() + ( lod._firstIndex - source.getIndexCount() );
+            for ( auto it = index; it != index + lod._indexCount; ++it )
             {
                 level._listIndex.push_back( *it - lod._firstVertex );
             }

@@ -375,7 +375,7 @@ namespace sw
             if ( pDef != nullptr && pDef->_category.empty() == false && std::find( listCategory.begin(), listCategory.end(), pDef->_category ) == listCategory.end() )
                 listCategory.push_back( pDef->_category );
         }
-        auto* iter = std::find( listCategory.begin(), listCategory.end(), _filter );
+        auto iter = std::find( listCategory.begin(), listCategory.end(), _filter );
         if ( _filter.empty() )
             _filter = listCategory.empty() ? hashed_string{} : listCategory.front();
         else

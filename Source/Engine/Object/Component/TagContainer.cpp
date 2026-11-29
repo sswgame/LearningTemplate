@@ -20,7 +20,7 @@ namespace sw
         if ( tag.isValid() == false )
             return;
 
-        auto* it = std::lower_bound( _listTag.begin(), _listTag.end(), tag );
+        auto it = std::lower_bound( _listTag.begin(), _listTag.end(), tag );
         if ( it == _listTag.end() || *it != tag )
         {
             const std::ptrdiff_t insertIndex = std::distance( _listTag.begin(), it );
@@ -30,7 +30,7 @@ namespace sw
 
     void TagContainer::removeTag( TagID tag )
     {
-        auto* it = std::lower_bound( _listTag.begin(), _listTag.end(), tag );
+        auto it = std::lower_bound( _listTag.begin(), _listTag.end(), tag );
         if ( it != _listTag.end() && *it == tag )
             _listTag.erase( it );
     }

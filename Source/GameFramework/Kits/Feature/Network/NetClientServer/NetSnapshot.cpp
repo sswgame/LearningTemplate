@@ -111,7 +111,7 @@ namespace sw
 {
     const NetEntityState* NetSnapshot::findEntity( uint32 entityID ) const
     {
-        const auto* const entityIter = std::lower_bound( _listEntity.begin(), _listEntity.end(), entityID, &NetSnapshotInternal::isEntityBefore );
+        const auto entityIter = std::lower_bound( _listEntity.begin(), _listEntity.end(), entityID, &NetSnapshotInternal::isEntityBefore );
         return entityIter != _listEntity.end() && entityIter->_entityID == entityID ? &*entityIter : nullptr;
     }
 
@@ -122,7 +122,7 @@ namespace sw
 
     const NetSentEntity* NetSentSnapshot::findEntity( uint32 entityID ) const
     {
-        const auto* const entityIter = std::lower_bound( _listEntity.begin(), _listEntity.end(), entityID, &NetSnapshotInternal::isSentEntityBefore );
+        const auto entityIter = std::lower_bound( _listEntity.begin(), _listEntity.end(), entityID, &NetSnapshotInternal::isSentEntityBefore );
         return entityIter != _listEntity.end() && entityIter->_entityID == entityID ? &*entityIter : nullptr;
     }
 

@@ -54,7 +54,7 @@ namespace sw
         if ( time >= _listKey.back()._time )
             return _listKey.back()._value;
         // time 보다 늦은 첫 키 — 그 앞 키와 구간을 이룬다(위 두 줄이 양 끝을 걸렀으므로 [1, 끝-1) 안에 있다).
-        const auto* const next = std::upper_bound( _listKey.begin() + 1, _listKey.end() - 1, time, []( float32 value, const FloatCurveKey& key )
+        const auto next = std::upper_bound( _listKey.begin() + 1, _listKey.end() - 1, time, []( float32 value, const FloatCurveKey& key )
         { return value < key._time; } );
         return ( next - 1 )->interpolateTo( *next, time );
     }

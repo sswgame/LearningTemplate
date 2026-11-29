@@ -82,6 +82,7 @@ Checks: >
   -misc-const-correctness,
   -readability-math-missing-parentheses,
   -modernize-use-auto,
+  -readability-qualified-auto,
   -cppcoreguidelines-avoid-non-const-global-variables,
   -readability-function-cognitive-complexity,
   -portability-template-virtual-member-function,
@@ -138,6 +139,7 @@ Checks: >
 # -misc-const-correctness                          386  (취향) 지역 변수마다 const 를 붙이라 한다. 가장 느린 검사 축이기도 하다.
 # -readability-math-missing-parentheses            359  (취향) 연산자 우선순위를 괄호로 다시 적으라 한다.
 # -modernize-use-auto                              311  (규약) auto 는 반복자 · 구조적 바인딩에만(CppStyle).
+# -readability-qualified-auto                      105  (규약) 반복자를 auto* 로 바꾼다. SW_ENABLE_STL_CONTAINER 구성의 std 반복자는 포인터가 아니라 컴파일이 깨진다.
 # -cppcoreguidelines-avoid-non-const-global-variables  170
 #                                                       (린트) MutableStatics 린트가 허용 목록(테스트 전역 gv_ · 등록 표)과 함께 본다.
 # -readability-function-cognitive-complexity       146  (취향) 길이 지표다. 결함이 아니다.

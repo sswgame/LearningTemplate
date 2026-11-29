@@ -777,9 +777,9 @@ namespace sw
             placement._partID      = pPart->_id;
             placement._partVersion = received._partVersion;
             placement._transform   = received._transform;
-            auto* const iter       = std::lower_bound( listNext.begin(), listNext.end(), placement._placementID,
+            const auto iter        = std::lower_bound( listNext.begin(), listNext.end(), placement._placementID,
                                                        []( const HousingPlacement& existing, uint32 id )
-                  { return existing._placementID < id; } );
+                   { return existing._placementID < id; } );
             if ( iter != listNext.end() && iter->_placementID == placement._placementID )
                 *iter = placement;
             else
