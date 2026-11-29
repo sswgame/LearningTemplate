@@ -934,13 +934,9 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     SW_EXPECT_TRUE( Internal::overlaps( cascadeCell, spotCell ) ); // 좌표는 겹친다 — 다른 텍스처라서 성립한다
 
     // 그림자 역할은 첨부가 적은 칸이 정한다 — 이름만으로는 장면 깊이다(이름을 바꾼 그림자 첨부가 조용히 화면 크기가 되지 않게 로드가 역할을 요구한다).
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "ShadowMap" ) == sw::RenderPassInputRole::ShadowMap );
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "AnyAtlas", true, "LocalShadowMap" ) == sw::RenderPassInputRole::LocalShadowMap );
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "" ) == sw::RenderPassInputRole::SceneDepth );
-    // 파이프라인 역할 이름과 에뮬 엔진 칸 이름이 같아야 셰이더의 g_<이름>Index 가 두 그림자 텍스처를 다른 칸에서 읽는다.
-    SW_EXPECT_TRUE( sw::string_view{ sw::getRenderPassInputRoleName( sw::RenderPassInputRole::ShadowMap ) } ==
-                    sw::shaderslot::emulated::kEngineTextureNames[sw::EngineTextureRole::ShadowMap] );
-    SW_EXPECT_TRUE( sw::string_view{ sw::getRenderPassInputRoleName( sw::RenderPassInputRole::LocalShadowMap ) } ==
-                    sw::shaderslot::emulated::kEngineTextureNames[sw::EngineTextureRole::LocalShadowMap] );
+    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "ShadowMap" ) == sw::EngineTextureRole::ShadowMap );
+    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "AnyAtlas", true, "LocalShadowMap" ) == sw::EngineTextureRole::LocalShadowMap );
+    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "" ) == sw::EngineTextureRole::SceneDepth );
+    // 두 그림자 역할은 에뮬 엔진 칸도 따로 쓴다(셰이더의 g_<이름>Index 가 다른 칸에서 읽는다).
     SW_EXPECT_TRUE( sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::ShadowMap ) != sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::LocalShadowMap ) );
 }

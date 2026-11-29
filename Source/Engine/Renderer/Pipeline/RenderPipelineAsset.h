@@ -160,10 +160,10 @@ namespace sw
          */
         const RenderGraphPassDesc* findUniquePass( RenderPassKind type ) const;
         /**
-         * @brief 종류 @p type 이면서 깊이 첨부의 역할이 @p depthRole(`RenderPassInputRole` 정수 — `RenderGraphPassDesc::_resolvedDepthRole`)인 뷰 패스 하나입니다(방향광 그림자 = ShadowMap).
+         * @brief 종류 @p type 이면서 깊이 첨부의 역할이 @p depthRole(`RenderGraphPassDesc::_resolvedDepthRole`)인 뷰 패스 하나입니다(방향광 그림자 = ShadowMap).
          *        없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. 여러 번 둘 수 있는 종류에서 패스 하나를 서술로 고르는 자리다.
          */
-        const RenderGraphPassDesc* findUniquePassByDepthRole( RenderPassKind type, uint8 depthRole ) const;
+        const RenderGraphPassDesc* findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const;
         /**
          * @brief 톤맵하는 뷰 패스(`RenderGraphPassDesc::usesTonemap` — Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
          * @details 자동 노출 기록을 읽고 쓰는 패스 · 업스케일 자리가 이 답 하나를 본다.

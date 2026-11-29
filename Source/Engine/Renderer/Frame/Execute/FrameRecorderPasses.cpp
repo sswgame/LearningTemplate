@@ -85,12 +85,12 @@ namespace sw
              * @brief 선언한 컬러 출력에서 역할로 고르고, 그 역할을 받은 출력이 없으면 선언 순서(@p orderIndex)로 고릅니다.
              * @param pTaken 이미 다른 역할로 고른 출력(건너뛴다)입니다.
              */
-            static const hashed_string* pickColorOutput( const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor, RenderPassInputRole role,
+            static const hashed_string* pickColorOutput( const vector<RenderGraphPassDesc::ResolvedAttachment>& declaredColor, EngineTextureRole role,
                                                          size_t orderIndex, const hashed_string* pTaken )
             {
                 for ( const RenderGraphPassDesc::ResolvedAttachment& output : declaredColor )
                 {
-                    if ( static_cast<RenderPassInputRole>( output._role ) == role )
+                    if ( output._role == role )
                         return &output._attachment;
                 }
                 if ( orderIndex >= declaredColor.size() || &declaredColor[orderIndex]._attachment == pTaken )
@@ -99,11 +99,11 @@ namespace sw
             }
 
             /** @brief 선언한 입력 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
-            static const RenderGraphPassDesc::ResolvedAttachment* findInputByRole( const RenderGraphPassDesc& passDesc, RenderPassInputRole role )
+            static const RenderGraphPassDesc::ResolvedAttachment* findInputByRole( const RenderGraphPassDesc& passDesc, EngineTextureRole role )
             {
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
                 {
-                    if ( static_cast<RenderPassInputRole>( input._role ) == role )
+                    if ( input._role == role )
                         return &input;
                 }
                 return nullptr;
@@ -231,7 +231,7 @@ namespace sw
                     // 깊이 첨부의 역할이 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
                     // 그림자 캐시 층은 점광 · 스폿 아틀라스 패스 앞에 다시 그리고(다른 깊이 대상이다) 셰이더 읽기로 돌린다 — 렌더 패스 안에서는 상태를 바꿀 수 없다.
                     const bool bShadows     = _pActiveView->_settings._bShadows == SW_TRUE;
-                    const bool bLocalShadow = passDesc._resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+                    const bool bLocalShadow = passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
                     const bool bCacheLayer  = bShadows && bLocalShadow && prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
                     beginDepthOnlyPass( context, passDepth, getColorLoadFor( passDepth ) );
                     // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.
@@ -455,15 +455,15 @@ namespace sw
         const float32                             divisor              = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
         context._passValues.setFloat4( passConstantNames()._temporalSample, float4{ offset._x, offset._y, stepPhase - MathUtil::floor( stepPhase ), divisor } );
 
-        const RenderPassInputRole historyRole = static_cast<RenderPassInputRole>( passDesc._resolvedHistoryRole );
-        if ( historyRole == RenderPassInputRole::Invalid )
+        const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
+        if ( historyRole == EngineTextureRole::Invalid )
             return;
         const FrameViewHistory& history = pEntry->_history;
         if ( history.isReset() )
         {
             // 기록을 버리는 프레임(처음 · 컷 · 쉬던 패스를 다시 켠 첫 프레임)은 이번 원본을 기록 칸에 건다. 섞어도 이번 그림만 남는다.
             // 원본을 기록 텍스처에 복사하지 않는 것은 형식이 다를 수 있어서다(원본 R8G8B8A8, 기록 R16G16B16A16. D3D 의 복사는 같은 형식만 받는다). 패스 끝 복사가 기록을 새로 채운다.
-            const RenderGraphPassDesc::ResolvedAttachment* pSource = FrameRecorderInternal::findInputByRole( passDesc, RenderPassInputRole::SourceColor );
+            const RenderGraphPassDesc::ResolvedAttachment* pSource = FrameRecorderInternal::findInputByRole( passDesc, EngineTextureRole::SourceColor );
             if ( pSource != nullptr )
                 registerPassTexture( context, inputRoleName( historyRole ), pSource->_attachment );
             return;
@@ -569,7 +569,7 @@ namespace sw
         FramePassContext&                              context      = input._context;
         const RenderGraphPassContext&                  graphPass    = *context._pGraphPass;
         const FrameViewTarget&                         view         = *_pActiveView;
-        const RenderGraphPassDesc::ResolvedAttachment* pAlbedoInput = Internal::findInputByRole( input._passDesc, RenderPassInputRole::GBufferAlbedo );
+        const RenderGraphPassDesc::ResolvedAttachment* pAlbedoInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::GBufferAlbedo );
         // 분류를 돌릴 수 있는 뷰만 등록했다(`registerViewResources` · `isTiledLightingReady`) — 판정을 다시 하지 않는다. 둘은 레벨 콜백이 UAV 로 옮겼다(이 패스의 선언).
         if ( graphPass.isRegistered( ViewGraphResource::deferredTileArgs() ) == false || graphPass.isRegistered( ViewGraphResource::deferredTileList() ) == false || pAlbedoInput == nullptr )
             return false;
@@ -657,16 +657,16 @@ namespace sw
         for ( const RenderGraphPassDesc::ResolvedAttachment& resolved : passDesc._listResolvedInput )
         {
             const TransientAttachmentPool::Attachment source = activePool().find( resolved._attachment );
-            const RenderPassInputRole                 role   = static_cast<RenderPassInputRole>( resolved._role );
+            const EngineTextureRole                   role   = resolved._role;
             if ( source._srv == kInvalidDescriptorIndex )
                 continue;
-            if ( role == RenderPassInputRole::SourceColor )
+            if ( role == EngineTextureRole::SourceColor )
             {
                 constants._sourceIndex       = static_cast<uint32>( source._srv );
                 constants._arrSourceTexel[0] = 1.0f / static_cast<float32>( MathUtil::max( _pActiveView->scaleToRect( source, true ), 1u ) );
                 constants._arrSourceTexel[1] = 1.0f / static_cast<float32>( MathUtil::max( _pActiveView->scaleToRect( source, false ), 1u ) );
             }
-            else if ( role == RenderPassInputRole::SceneDepth )
+            else if ( role == EngineTextureRole::SceneDepth )
             {
                 constants._depthIndex = static_cast<uint32>( source._srv );
             }
@@ -858,19 +858,19 @@ namespace sw
         using Internal                                              = FrameRecorderInternal;
         FramePassContext&                              context      = input._context;
         const hashed_string&                           passDepth    = input._passDepth;
-        const RenderGraphPassDesc::ResolvedAttachment* pShadowInput = Internal::findInputByRole( input._passDesc, RenderPassInputRole::ShadowMap );
+        const RenderGraphPassDesc::ResolvedAttachment* pShadowInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::ShadowMap );
         if ( pShadowInput != nullptr )
             registerPassTexture( context, attachmentNames()._shadowMap, pShadowInput->_attachment );
-        const RenderGraphPassDesc::ResolvedAttachment* pLocalShadowInput = Internal::findInputByRole( input._passDesc, RenderPassInputRole::LocalShadowMap );
+        const RenderGraphPassDesc::ResolvedAttachment* pLocalShadowInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::LocalShadowMap );
         if ( pLocalShadowInput != nullptr )
             registerPassTexture( context, attachmentNames()._localShadowMap, pLocalShadowInput->_attachment );
         // 접촉 그림자 마스크는 그 패스가 이 뷰에서 돌았을 때만 건다(꺼지면 출력이 없다 — 셰이더는 1). 나머지 선언 입력(원본 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
-        const RenderGraphPassDesc::ResolvedAttachment* pContactInput = Internal::findInputByRole( input._passDesc, RenderPassInputRole::ContactShadow );
+        const RenderGraphPassDesc::ResolvedAttachment* pContactInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::ContactShadow );
         if ( pContactInput != nullptr )
             registerPassTexture( context, attachmentNames()._contactShadow, pContactInput->_attachment );
         // DBuffer 셋도 같다. 데칼 패스가 이 뷰에서 돌았을 때만 건다(데칼이 없으면 출력이 없고 셰이더는 "덮지 않음").
         // 구름 그림자 맵도 같다(볼륨 구름 · gv_cloudShadows 가 없으면 출력이 없고 셰이더는 1).
-        for ( const RenderPassInputRole optionalRole : { RenderPassInputRole::DBufferA, RenderPassInputRole::DBufferB, RenderPassInputRole::DBufferC, RenderPassInputRole::CloudShadow } )
+        for ( const EngineTextureRole optionalRole : { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC, EngineTextureRole::CloudShadow } )
         {
             const RenderGraphPassDesc::ResolvedAttachment* pOptionalInput = Internal::findInputByRole( input._passDesc, optionalRole );
             if ( pOptionalInput != nullptr )
@@ -904,13 +904,13 @@ namespace sw
         using Internal                       = FrameRecorderInternal;
         FramePassContext&    context         = input._context;
         const hashed_string& passDepth       = input._passDepth;
-        const hashed_string* pAlbedoTarget   = Internal::pickColorOutput( input._declaredColor, RenderPassInputRole::GBufferAlbedo, 0, nullptr );
-        const hashed_string* pNormalTarget   = Internal::pickColorOutput( input._declaredColor, RenderPassInputRole::GBufferNormal, 1, pAlbedoTarget );
-        const hashed_string* pMaterialTarget = Internal::pickColorOutput( input._declaredColor, RenderPassInputRole::GBufferMaterial, 2, pNormalTarget );
+        const hashed_string* pAlbedoTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferAlbedo, 0, nullptr );
+        const hashed_string* pNormalTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferNormal, 1, pAlbedoTarget );
+        const hashed_string* pMaterialTarget = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferMaterial, 2, pNormalTarget );
         // 화면 속도는 명세의 넷째 슬롯이다(GBufferLayout::kVelocitySlot — 셰이더 SV_TARGET3). 사용자 칸 · 장면 색(자체 발광)이 뒤를 잇는다(SV_TARGET4 · 5).
-        const hashed_string* pVelocityTarget = Internal::pickColorOutput( input._declaredColor, RenderPassInputRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
-        const hashed_string* pCustomTarget   = Internal::pickColorOutput( input._declaredColor, RenderPassInputRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
-        const hashed_string* pSceneTarget    = Internal::pickColorOutput( input._declaredColor, RenderPassInputRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
+        const hashed_string* pVelocityTarget = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
+        const hashed_string* pCustomTarget   = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
+        const hashed_string* pSceneTarget    = Internal::pickColorOutput( input._declaredColor, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
         const bool           bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && findTransient( *pNormalTarget ) != nullptr &&
                                  pMaterialTarget != nullptr && findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && findTransient( *pVelocityTarget ) != nullptr &&
                                  pCustomTarget != nullptr && findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && findTransient( *pSceneTarget ) != nullptr;
@@ -940,7 +940,7 @@ namespace sw
         const hashed_string& colorTarget = input._declaredColor[0]._attachment;
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : input._passDesc._listResolvedInput )
         {
-            const bool bSeparateSource = static_cast<RenderPassInputRole>( sourceInput._role ) == RenderPassInputRole::SourceColor && sourceInput._attachment != colorTarget;
+            const bool bSeparateSource = sourceInput._role == EngineTextureRole::SourceColor && sourceInput._attachment != colorTarget;
             if ( bSeparateSource == false )
                 continue;
             const RHITextureHandle src = findTransient( sourceInput._attachment );
@@ -955,11 +955,11 @@ namespace sw
 
         // 장면 색 사본(SceneColorCopy 패스가 반투명 앞에 떠 둔 것)을 선언했으면 역할로 건다 — 물의 굴절이 읽는다. 선언하지 않은 파이프라인은 걸지 않고 셰이더는 kInvalidIndex 로 안다.
         using Internal                   = FrameRecorderInternal;
-        const auto* pSceneColorCopyInput = Internal::findInputByRole( input._passDesc, RenderPassInputRole::SceneColorCopy );
+        const auto* pSceneColorCopyInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::SceneColorCopy );
         if ( pSceneColorCopyInput != nullptr )
             registerPassTexture( context, attachmentNames()._sceneColorCopy, pSceneColorCopyInput->_attachment );
         // 장면 깊이 사본(SceneDepthCopy 패스 출력)도 같다 — 물의 화면 공간 두께가 읽는다. 반투명은 장면 깊이를 깊이 붙임으로 쥐고 있어 그 깊이를 샘플할 수 없다.
-        const auto* pSceneDepthCopyInput = Internal::findInputByRole( input._passDesc, RenderPassInputRole::SceneDepthCopy );
+        const auto* pSceneDepthCopyInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::SceneDepthCopy );
         if ( pSceneDepthCopyInput != nullptr )
             registerPassTexture( context, attachmentNames()._sceneDepthCopy, pSceneDepthCopyInput->_attachment );
 
@@ -980,7 +980,7 @@ namespace sw
         if ( activePool().isForwarded( copyTarget ) )
             return;
         using Internal                                              = FrameRecorderInternal;
-        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = Internal::findInputByRole( input._passDesc, RenderPassInputRole::SourceColor );
+        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::SourceColor );
         SW_ASSERT( pSourceInput != nullptr );
         if ( pSourceInput == nullptr )
             return;
@@ -1055,7 +1055,7 @@ namespace sw
             context._resourceRegistry.registerTexture( attachmentNames()._sourceColor, pHdri->getHandle(), pHdri->getSRV() );
         // 볼륨 구름은 그 패스가 이 뷰에서 돌았을 때만 건다(없으면 셰이더는 구름을 얹지 않는다). 나머지 선언 입력(장면 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
         // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
-        for ( const RenderPassInputRole optionalRole : { RenderPassInputRole::SkyClouds, RenderPassInputRole::SkyTransmittance, RenderPassInputRole::SkyView } )
+        for ( const EngineTextureRole optionalRole : { EngineTextureRole::SkyClouds, EngineTextureRole::SkyTransmittance, EngineTextureRole::SkyView } )
         {
             const RenderGraphPassDesc::ResolvedAttachment* pOptionalInput = FrameRecorderInternal::findInputByRole( input._passDesc, optionalRole );
             if ( pOptionalInput != nullptr )
@@ -1161,7 +1161,7 @@ namespace sw
         const RenderViewModeInfo&                      viewModeInfo = RenderViewModeInfo::find( _pActiveView->_settings._viewMode );
         const RHIPipelineStateHandle                   pso          = _psoManager.getPassPSO( input._passDesc );
         const bool                                     bShowsScene  = ( viewModeInfo._bWireframe == false || viewModeInfo._bOverlay ) && viewModeInfo._bShowsBuffer == false;
-        const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::SkyAerialPerspective );
+        const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SkyAerialPerspective );
         const bool                                     bAerial      = pAerialInput != nullptr && findTransient( pAerialInput->_attachment ) != nullptr;
         const bool                                     bDraws       = ( _fog.hasFrameFog() || bAerial ) && pso != nullptr && bShowsScene;
         if ( bDraws == false )
@@ -1173,7 +1173,7 @@ namespace sw
 
         // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
         // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
-        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::FogVolume );
+        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::FogVolume );
         const TransientAttachmentPool::Attachment      volume       = pVolumeInput != nullptr ? findTransientAttachment( pVolumeInput->_attachment ) : TransientAttachmentPool::Attachment{};
         const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && volume._texture != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
@@ -1235,7 +1235,7 @@ namespace sw
         if ( bReplaces && ( bHasDraw == false || _pActiveView->_settings.usesPostProcess() == false ) )
             return; // 톤맵 출력이 이미 맞다
         FramePassContext&                              context      = input._context;
-        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = FrameRecorderInternal::findInputByRole( input._passDesc, RenderPassInputRole::SourceColor );
+        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SourceColor );
         SW_ASSERT( pSourceInput != nullptr ); // 입력 계약의 필수 역할이다(로드가 검사했다)
         if ( pSourceInput == nullptr )
             return;

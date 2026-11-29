@@ -11,108 +11,115 @@ namespace sw
 {
     namespace
     {
-        /// 역할 → 셰이더 이름입니다. 순서는 RenderPassInputRole 과 같습니다.
-        constexpr auto s_arrRoleName = makeKeyedEnumTable<RenderPassInputRole, const utf8*>( {
-            {             RenderPassInputRole::Invalid,              "Invalid"},
-            {         RenderPassInputRole::SourceColor,          "SourceColor"},
-            {          RenderPassInputRole::SceneDepth,           "SceneDepth"},
-            {       RenderPassInputRole::GBufferAlbedo,        "GBufferAlbedo"},
-            {       RenderPassInputRole::GBufferNormal,        "GBufferNormal"},
-            {           RenderPassInputRole::ShadowMap,            "ShadowMap"},
-            {    RenderPassInputRole::AmbientOcclusion,     "AmbientOcclusion"},
-            {         RenderPassInputRole::BloomBright,          "BloomBright"},
-            {     RenderPassInputRole::GBufferMaterial,      "GBufferMaterial"},
-            {      RenderPassInputRole::SceneColorCopy,       "SceneColorCopy"},
-            {      RenderPassInputRole::SceneDepthCopy,       "SceneDepthCopy"},
-            {            RenderPassInputRole::Velocity,             "Velocity"},
-            {          RenderPassInputRole::Distortion,           "Distortion"},
-            {       RenderPassInputRole::ContactShadow,        "ContactShadow"},
-            {   RenderPassInputRole::GBufferCustomData,    "GBufferCustomData"},
-            {      RenderPassInputRole::LocalShadowMap,       "LocalShadowMap"},
-            { RenderPassInputRole::VelocityNeighborMax,  "VelocityNeighborMax"},
-            {            RenderPassInputRole::DBufferA,             "DBufferA"},
-            {            RenderPassInputRole::DBufferB,             "DBufferB"},
-            {            RenderPassInputRole::DBufferC,             "DBufferC"},
-            {           RenderPassInputRole::SkyClouds,            "SkyClouds"},
-            {    RenderPassInputRole::SkyTransmittance,     "SkyTransmittance"},
-            {             RenderPassInputRole::SkyView,              "SkyView"},
-            {RenderPassInputRole::SkyAerialPerspective, "SkyAerialPerspective"},
-            {         RenderPassInputRole::CloudShadow,          "CloudShadow"},
-            {           RenderPassInputRole::FogVolume,            "FogVolume"},
+        /// 칸 역할마다 파이프라인 첨부가 맡을 수 있는지입니다. 줄마다 열거자를 적어(makeKeyedEnumTable) 새 칸을 더하면 여기서 정하게 한다.
+        /// false 인 칸은 프레임이 스스로 건다(쿠키 아틀라스 · 노출 · 그레이딩 LUT · 먼지 마스크 · 표면 변형 · 비 가림).
+        constexpr auto s_arrAttachmentRole = makeKeyedEnumTable<EngineTextureRole, bool>( {
+            {           EngineTextureRole::ShadowMap,  true},
+            {         EngineTextureRole::SourceColor,  true},
+            {       EngineTextureRole::GBufferAlbedo,  true},
+            {    EngineTextureRole::AmbientOcclusion,  true},
+            {      EngineTextureRole::SceneColorCopy,  true},
+            {      EngineTextureRole::SceneDepthCopy,  true},
+            {       EngineTextureRole::GBufferNormal,  true},
+            {         EngineTextureRole::BloomBright,  true},
+            {          EngineTextureRole::SceneDepth,  true},
+            {     EngineTextureRole::GBufferMaterial,  true},
+            {  EngineTextureRole::Light2DCookieAtlas, false},
+            {        EngineTextureRole::AutoExposure, false},
+            {            EngineTextureRole::Velocity,  true},
+            {          EngineTextureRole::Distortion,  true},
+            {     EngineTextureRole::ColorGradingLUT, false},
+            {       EngineTextureRole::BloomDirtMask, false},
+            {       EngineTextureRole::ContactShadow,  true},
+            {   EngineTextureRole::GBufferCustomData,  true},
+            {       EngineTextureRole::SurfaceDeform, false},
+            {      EngineTextureRole::LocalShadowMap,  true},
+            {EngineTextureRole::ColorGradingLUTBlend, false},
+            { EngineTextureRole::VelocityNeighborMax,  true},
+            {            EngineTextureRole::DBufferA,  true},
+            {            EngineTextureRole::DBufferB,  true},
+            {            EngineTextureRole::DBufferC,  true},
+            {           EngineTextureRole::SkyClouds,  true},
+            {       EngineTextureRole::RainOcclusion, false},
+            {    EngineTextureRole::SkyTransmittance,  true},
+            {             EngineTextureRole::SkyView,  true},
+            {EngineTextureRole::SkyAerialPerspective,  true},
+            {         EngineTextureRole::CloudShadow,  true},
+            {           EngineTextureRole::FogVolume,  true},
         } );
 
         /// 이름이 곧 역할인 첨부입니다. 파이프라인이 이 이름을 쓰면 그 역할로 걸립니다.
         struct FixedRoleName
         {
-            const utf8*         _pName;
-            RenderPassInputRole _role;
+            const utf8*       _pName;
+            EngineTextureRole _role;
         };
         constexpr FixedRoleName s_arrFixedRoleName[] = {
-            {          "GBufferAlbedo",        RenderPassInputRole::GBufferAlbedo},
-            {          "GBufferNormal",        RenderPassInputRole::GBufferNormal},
-            {        "GBufferMaterial",      RenderPassInputRole::GBufferMaterial},
-            {      "GBufferCustomData",    RenderPassInputRole::GBufferCustomData},
-            {                "AOColor",     RenderPassInputRole::AmbientOcclusion},
-            {            "BloomBright",          RenderPassInputRole::BloomBright},
-            {         "SceneColorCopy",       RenderPassInputRole::SceneColorCopy},
-            {         "SceneDepthCopy",       RenderPassInputRole::SceneDepthCopy},
-            {          "SceneVelocity",             RenderPassInputRole::Velocity},
-            {        "SceneDistortion",           RenderPassInputRole::Distortion},
-            {      "ContactShadowMask",        RenderPassInputRole::ContactShadow},
-            {    "VelocityNeighborMax",  RenderPassInputRole::VelocityNeighborMax},
-            {               "DBufferA",             RenderPassInputRole::DBufferA},
-            {               "DBufferB",             RenderPassInputRole::DBufferB},
-            {               "DBufferC",             RenderPassInputRole::DBufferC},
-            {          "SkyCloudColor",            RenderPassInputRole::SkyClouds},
-            {    "SkyTransmittanceLUT",     RenderPassInputRole::SkyTransmittance},
-            {             "SkyViewLUT",              RenderPassInputRole::SkyView},
-            {"SkyAerialPerspectiveLUT", RenderPassInputRole::SkyAerialPerspective},
-            {         "CloudShadowMap",          RenderPassInputRole::CloudShadow},
-            {              "FogVolume",            RenderPassInputRole::FogVolume},
+            {          "GBufferAlbedo",        EngineTextureRole::GBufferAlbedo},
+            {          "GBufferNormal",        EngineTextureRole::GBufferNormal},
+            {        "GBufferMaterial",      EngineTextureRole::GBufferMaterial},
+            {      "GBufferCustomData",    EngineTextureRole::GBufferCustomData},
+            {                "AOColor",     EngineTextureRole::AmbientOcclusion},
+            {            "BloomBright",          EngineTextureRole::BloomBright},
+            {         "SceneColorCopy",       EngineTextureRole::SceneColorCopy},
+            {         "SceneDepthCopy",       EngineTextureRole::SceneDepthCopy},
+            {          "SceneVelocity",             EngineTextureRole::Velocity},
+            {        "SceneDistortion",           EngineTextureRole::Distortion},
+            {      "ContactShadowMask",        EngineTextureRole::ContactShadow},
+            {    "VelocityNeighborMax",  EngineTextureRole::VelocityNeighborMax},
+            {               "DBufferA",             EngineTextureRole::DBufferA},
+            {               "DBufferB",             EngineTextureRole::DBufferB},
+            {               "DBufferC",             EngineTextureRole::DBufferC},
+            {          "SkyCloudColor",            EngineTextureRole::SkyClouds},
+            {    "SkyTransmittanceLUT",     EngineTextureRole::SkyTransmittance},
+            {             "SkyViewLUT",              EngineTextureRole::SkyView},
+            {"SkyAerialPerspectiveLUT", EngineTextureRole::SkyAerialPerspective},
+            {         "CloudShadowMap",          EngineTextureRole::CloudShadow},
+            {              "FogVolume",            EngineTextureRole::FogVolume},
         };
     } // namespace
 
-    const utf8* getRenderPassInputRoleName( RenderPassInputRole role )
+    const utf8* getEngineTextureRoleName( EngineTextureRole role )
     {
-        return role < RenderPassInputRole::Count ? s_arrRoleName[role] : s_arrRoleName[RenderPassInputRole::Invalid];
+        return role < EngineTextureRole::Count ? shaderslot::emulated::kEngineTextureNames[role] : "Invalid";
     }
 
-    bool tryParseRenderPassInputRole( string_view roleName, RenderPassInputRole& outRole )
+    bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
-        for ( uint32 index = static_cast<uint32>( RenderPassInputRole::SourceColor ); index < static_cast<uint32>( RenderPassInputRole::Count ); ++index )
+        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            if ( roleName == s_arrRoleName[static_cast<RenderPassInputRole>( index )] )
+            if ( s_arrAttachmentRole[role] && roleName == shaderslot::emulated::kEngineTextureNames[role] )
             {
-                outRole = static_cast<RenderPassInputRole>( index );
+                outRole = role;
                 return true;
             }
         }
         return false;
     }
 
-    bool tryParseRoleIndexVariable( string_view variableName, RenderPassInputRole& outRole )
+    bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole )
     {
         static constexpr string_view kPrefix = "g_";
         static constexpr string_view kSuffix = "Index";
         const bool                   bShaped = variableName.size() > kPrefix.size() + kSuffix.size() && variableName.substr( 0, kPrefix.size() ) == kPrefix &&
                              variableName.substr( variableName.size() - kSuffix.size() ) == kSuffix;
-        return bShaped && tryParseRenderPassInputRole( variableName.substr( kPrefix.size(), variableName.size() - kPrefix.size() - kSuffix.size() ), outRole );
+        return bShaped && tryParseAttachmentRole( variableName.substr( kPrefix.size(), variableName.size() - kPrefix.size() - kSuffix.size() ), outRole );
     }
 
-    RenderPassInputRole resolveRenderPassInputRole( string_view attachmentName, bool bDepthFormat, string_view declaredRole )
+    EngineTextureRole resolveRenderPassInputRole( string_view attachmentName, bool bDepthFormat, string_view declaredRole )
     {
-        RenderPassInputRole declared{ RenderPassInputRole::Invalid };
-        if ( declaredRole.empty() == false && tryParseRenderPassInputRole( declaredRole, declared ) )
+        EngineTextureRole declared{ EngineTextureRole::Invalid };
+        if ( declaredRole.empty() == false && tryParseAttachmentRole( declaredRole, declared ) )
             return declared;
         for ( const FixedRoleName& fixed : s_arrFixedRoleName )
         {
             if ( attachmentName == fixed._pName )
                 return fixed._role;
         }
-        return bDepthFormat ? RenderPassInputRole::SceneDepth : RenderPassInputRole::SourceColor;
+        return bDepthFormat ? EngineTextureRole::SceneDepth : EngineTextureRole::SourceColor;
     }
 
-    bool RenderPassInputSignature::hasRole( RenderPassInputRole role ) const
+    bool RenderPassInputSignature::hasRole( EngineTextureRole role ) const
     {
         for ( uint32 index = 0; index < _requiredCount; ++index )
         {
