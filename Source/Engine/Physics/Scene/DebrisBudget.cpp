@@ -8,8 +8,7 @@ namespace sw
 {
     DebrisOwnerID DebrisBudget::addOwner()
     {
-        ++_nextOwner;
-        return static_cast<DebrisOwnerID>( _nextOwner );
+        return _ownerIDs.allocate();
     }
 
     void DebrisBudget::removeOwner( DebrisOwnerID owner )

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -163,18 +164,18 @@ namespace sw
          */
         static atomic<CrashHandler*> _s_pInstalled;
 
-        fixed_string<constant::buffer::kMax1024> _reportFolder;
-        CrashContextStore                        _contextStore;
-        CrashBreadcrumbStore                     _breadcrumbStore;
-        atomic<uint32>                           _reportDeadlineSeconds;
-        atomic<uint32>                           _reportProgress;
-        atomic<CrashExtraTextWriter>             _pExtraTextWriter;
-        atomic<void*>                            _pExtraTextUser;
-        atomic<uint64>                           _extraTextWriterID; ///< 지금 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
-        atomic<uint64>                           _nextExtraTextWriterID;
-        SubscriptionList<>                       _extraTextSubscriptions;
-        CrashHandler*                            _pOuter; ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
-        uint8                                    _bInstalled : 1;
+        fixed_string<constant::buffer::kMax1024>       _reportFolder;
+        CrashContextStore                              _contextStore;
+        CrashBreadcrumbStore                           _breadcrumbStore;
+        atomic<uint32>                                 _reportDeadlineSeconds;
+        atomic<uint32>                                 _reportProgress;
+        atomic<CrashExtraTextWriter>                   _pExtraTextWriter;
+        atomic<void*>                                  _pExtraTextUser;
+        atomic<uint64>                                 _extraTextWriterID;  ///< 지금 걸린 함수의 구독 번호. 풀린 구독이 이 번호일 때만 칸을 비운다
+        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _extraTextWriterIDs; ///< 글 쓰기 함수의 구독 번호 공간(잠금 없이 아무 스레드에서나 건다)
+        SubscriptionList<>                             _extraTextSubscriptions;
+        CrashHandler*                                  _pOuter; ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
+        uint8                                          _bInstalled : 1;
 
         SW_SUBSYSTEM_SLOT( CrashHandler, Required );
     };

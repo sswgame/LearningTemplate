@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/ThreadRole.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/IDAllocator.h"
@@ -291,7 +290,7 @@ namespace sw::editor
          * @brief UI 쪽 — 툴 창 하나의 미리보기 타깃 id 를 받습니다(1 부터, 다시 쓰지 않음). 어느 스레드에서나 부를 수 있습니다.
          * @details 슬롯과 렌더 타깃은 게임 스레드가 첫 `FitPreviewTarget` 명령에서 만들고 `FreePreviewTarget` 명령에서 놓는다 — UI 는 id 만 쥔다.
          */
-        uint32 allocatePreviewTarget() { return _nextPreviewTargetID.fetch_add( 1, std::memory_order_relaxed ); }
+        uint32 allocatePreviewTarget() { return _previewTargetIDs.allocate(); }
         /** @brief 게임 스레드 쪽 — 미리보기 타깃을 놓습니다(GPU 작업이 끝난 뒤 파괴). 모르는 id 면 아무것도 하지 않습니다. */
         void freePreviewTarget( uint32 id );
         /** @brief 게임 스레드 쪽 — 미리보기 타깃의 렌더 타깃을 그 크기로 (다시) 만듭니다. 슬롯이 없으면 만듭니다. 같은 크기이면 아무 일도 하지 않습니다. */
@@ -336,20 +335,20 @@ namespace sw::editor
         EditorPreviewViewTarget* findPreviewTargetMutable( uint32 id );
 
     private:
-        IDAllocator<uint32>                         _targetSerialAllocator{}; ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)
-        IRHIDevice*                                 _pRHIDevice{ nullptr };   ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
-        ImGuiRenderer*                              _pRenderer{ nullptr };    ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다 — View 패널만 부른다)
-        EditorUITextureSink                         _uiTextureSink{};         ///< 그 백엔드의 텍스처 창구(Model 쪽 호출은 이것으로만)
-        EnumArray<EditorViewKind, EditorViewTarget> _arrViewTarget{};
-        vector<EditorPreviewViewTarget>             _listPreviewTarget{};                    ///< 툴 창의 미리보기 타깃(게임 스레드 — 첫 `ensurePreviewTargetSize` 가 만든다)
-        atomic<uint32>                              _nextPreviewTargetID{ 1 };               ///< 다음 미리보기 타깃 id(`allocatePreviewTarget` — UI 가 받는다)
-        mutable mutex                               _targetStatesMutex{};                    ///< 넘긴 타깃 값 묶음을 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다
-        EditorTargetSnapshot _publishedTargets      SW_GUARDED_BY( _targetStatesMutex ){};   ///< 게임 스레드가 마지막으로 넘긴 타깃 값(`applyReadyAndPublishTargets`)
-        EditorTargetSnapshot                        _uiTargets{};                            ///< 이번 UI 프레임이 읽는 타깃 값(UI 스레드만 — `clearViewDrawnMarks` 가 받는다)
-        EditorUIFrameOutput                         _uiFrame{};                              ///< 이번 UI 프레임이 쓰는 값 묶음(UI 스레드만)
-        mutable mutex                               _publishedMutex{};                       ///< 넘긴 묶음을 지킨다 — UI 스레드가 넘기고 게임 스레드가 읽는다
-        EditorUIFrameOutput _publishedFrame         SW_GUARDED_BY( _publishedMutex ){};      ///< 마지막으로 넘긴 UI 프레임 값 묶음(`publishUIFrame`)
-        uint8                                       _bGameInputFocusedLastFrame{ SW_FALSE }; ///< 지난 프레임에 게임 뷰 · 게임 입력 면이 포커스였다(UI 쪽)
-        uint8                                       _bPreviewOverflowLogged{ SW_FALSE };     ///< 미리보기 뷰가 한 프레임 상한을 넘었다고 이미 남겼다
+        IDAllocator<uint32>                            _targetSerialAllocator{}; ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)
+        IRHIDevice*                                    _pRHIDevice{ nullptr };   ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
+        ImGuiRenderer*                                 _pRenderer{ nullptr };    ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다 — View 패널만 부른다)
+        EditorUITextureSink                            _uiTextureSink{};         ///< 그 백엔드의 텍스처 창구(Model 쪽 호출은 이것으로만)
+        EnumArray<EditorViewKind, EditorViewTarget>    _arrViewTarget{};
+        vector<EditorPreviewViewTarget>                _listPreviewTarget{};                    ///< 툴 창의 미리보기 타깃(게임 스레드 — 첫 `ensurePreviewTargetSize` 가 만든다)
+        IDAllocator<uint32, IDPolicy::AtomicMonotonic> _previewTargetIDs{};                     ///< 미리보기 타깃 id 공간(`allocatePreviewTarget` — UI 가 받는다)
+        mutable mutex                                  _targetStatesMutex{};                    ///< 넘긴 타깃 값 묶음을 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다
+        EditorTargetSnapshot _publishedTargets         SW_GUARDED_BY( _targetStatesMutex ){};   ///< 게임 스레드가 마지막으로 넘긴 타깃 값(`applyReadyAndPublishTargets`)
+        EditorTargetSnapshot                           _uiTargets{};                            ///< 이번 UI 프레임이 읽는 타깃 값(UI 스레드만 — `clearViewDrawnMarks` 가 받는다)
+        EditorUIFrameOutput                            _uiFrame{};                              ///< 이번 UI 프레임이 쓰는 값 묶음(UI 스레드만)
+        mutable mutex                                  _publishedMutex{};                       ///< 넘긴 묶음을 지킨다 — UI 스레드가 넘기고 게임 스레드가 읽는다
+        EditorUIFrameOutput _publishedFrame            SW_GUARDED_BY( _publishedMutex ){};      ///< 마지막으로 넘긴 UI 프레임 값 묶음(`publishUIFrame`)
+        uint8                                          _bGameInputFocusedLastFrame{ SW_FALSE }; ///< 지난 프레임에 게임 뷰 · 게임 입력 면이 포커스였다(UI 쪽)
+        uint8                                          _bPreviewOverflowLogged{ SW_FALSE };     ///< 미리보기 뷰가 한 프레임 상한을 넘었다고 이미 남겼다
     };
 } // namespace sw::editor

@@ -3,6 +3,7 @@
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/SceneTransformStorageSubsystem.h"
@@ -43,8 +44,9 @@ namespace sw
 
     uint64 PrimitiveRegistry::issueGenerationBase()
     {
-        static atomic<uint64> s_nextRange{ 1 };
-        return s_nextRange.fetch_add( 1, std::memory_order_relaxed ) << 32u;
+        // 구간 번호는 레지스트리마다 겹치지 않는 id 다. uint32 라 2^32 번째에서 감기면 단언한다(위로 32 비트 밀면 구간이 겹친다).
+        static IDAllocator<uint32, IDPolicy::AtomicMonotonic> s_ranges{};
+        return uint64{ s_ranges.allocate() } << 32u;
     }
 
     void PrimitiveRegistry::recordMeshSetChange( uint32 slot )

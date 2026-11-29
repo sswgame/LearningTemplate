@@ -93,7 +93,7 @@ namespace sw
         , _pExtraTextWriter{ nullptr }
         , _pExtraTextUser{ nullptr }
         , _extraTextWriterID{ 0 }
-        , _nextExtraTextWriterID{ 1 }
+        , _extraTextWriterIDs{}
         , _extraTextSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CrashHandler::releaseExtraTextWriter, this ) }
         , _pOuter{ nullptr }
         , _bInstalled{ SW_FALSE }
@@ -161,7 +161,7 @@ namespace sw
         _pExtraTextWriter.store( nullptr ); // 인자가 바뀌는 동안 크래시 경로가 옛 함수에 새 인자를 넘기지 않게 먼저 푼다
         _pExtraTextUser.store( pUser );
         _pExtraTextWriter.store( pWriter );
-        const uint64 id = _nextExtraTextWriterID.fetch_add( 1 );
+        const uint64 id = _extraTextWriterIDs.allocate();
         _extraTextWriterID.store( id );
         return _extraTextSubscriptions.issue( id );
     }

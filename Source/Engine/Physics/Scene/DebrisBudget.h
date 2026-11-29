@@ -6,6 +6,7 @@
  *          언리얼 Chaos 의 씬 단위 잔해 정리(제거 타이머 · 최대 수)와 같은 자리다. 상한은 물리 설정의 `_maxDebrisBodyCount` 다. 게임 스레드에서만 만진다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -51,10 +52,10 @@ namespace sw
         };
 
     private:
-        vector<Record> _listRecord;
-        vector<uint32> _listOrder; ///< 고르기의 작업 목록(재사용)
-        uint64         _nextAge{ 0 };
-        uint32         _nextOwner{ 0 };
-        uint32         _pendingRemovalCount{ 0 };
+        vector<Record>             _listRecord;
+        vector<uint32>             _listOrder;    ///< 고르기의 작업 목록(재사용)
+        uint64                     _nextAge{ 0 }; ///< 견주는 차례라 0 부터 센다(id 가 아니다)
+        IDAllocator<DebrisOwnerID> _ownerIDs{};
+        uint32                     _pendingRemovalCount{ 0 };
     };
 } // namespace sw

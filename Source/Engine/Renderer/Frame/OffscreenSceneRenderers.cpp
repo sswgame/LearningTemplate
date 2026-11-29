@@ -13,13 +13,16 @@ namespace sw
         : _listEntry{}
         , _liveCount{ 0 }
         , _failedCount{ 0 }
-        , _nextCaptureKey{ 1 }
+        , _captureKeyIDs{}
     {
     }
 
     uint32 OffscreenSceneRenderers::allocateCaptureSceneKey()
     {
-        return kCaptureSceneKeyBit | ( _nextCaptureKey.fetch_add( 1, std::memory_order_relaxed ) & ~kCaptureSceneKeyBit );
+        // 번호가 표시 비트에 닿으면 미리보기 키 공간과 겹치거나 앞 캡처 키로 감긴다. 잘라 내지 않고 단언한다.
+        const uint32 id = _captureKeyIDs.allocate();
+        SW_ASSERT( ( id & kCaptureSceneKeyBit ) == 0 );
+        return kCaptureSceneKeyBit | id;
     }
 
     OffscreenSceneRenderers::~OffscreenSceneRenderers()

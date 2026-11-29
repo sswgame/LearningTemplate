@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -18,11 +18,11 @@ namespace sw
     {
         struct RHIStructuredBufferInternal
         {
-            /** @brief 다음 세대 번호입니다(1 부터, 스레드 안전 — 렌더 스레드와 로딩 스레드가 함께 만든다). */
+            /** @brief 다음 세대 번호입니다. 1 부터 나오고 0 은 아직 안 만든 버퍼다. 렌더 스레드와 로딩 스레드가 함께 만들어 원자판이다. */
             static uint64 takeNextGeneration()
             {
-                static atomic<uint64> s_nextGeneration{ 1 };
-                return s_nextGeneration.fetch_add( 1, std::memory_order_relaxed );
+                static IDAllocator<uint64, IDPolicy::AtomicMonotonic> s_generations{};
+                return s_generations.allocate();
             }
         };
     } // namespace
