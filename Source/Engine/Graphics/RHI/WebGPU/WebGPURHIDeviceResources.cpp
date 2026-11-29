@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct WebGPURHIDeviceInternal
+        struct WebGPURHIDeviceResourcesInternal
         {
             static constexpr uint64 kCopyAlignment        = kRHIBufferCopyAlignment; ///< 큐 쓰기 · 버퍼 복사의 크기 · 오프셋 정렬(명세, 공용 입구와 같은 값)
             static constexpr uint64 kRowPitchAlignment    = 256;                     ///< 텍스처 → 버퍼 복사의 행 정렬(명세)
@@ -84,7 +84,7 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 셰이더 · 정점 입력 · 래스터 · 깊이 · 블렌드 · 생성의 순서가 곧 파이프라인 서술이라 나누지 않는다.
     RHIPipelineStateHandle WebGPURHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
     {
-        using Internal = WebGPURHIDeviceInternal;
+        using Internal = WebGPURHIDeviceResourcesInternal;
         if ( _bInitialized == SW_FALSE )
             return nullptr;
         // 컴파일 · 정점 리플렉션은 앞단이 끝냈고, 지오메트리 · 테셀레이션 요청은 앞단이 기동 능력(WebGPU 는 그 단계가 없다)으로 거절했다.
@@ -274,7 +274,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel )
     {
-        using Internal                   = WebGPURHIDeviceInternal;
+        using Internal                   = WebGPURHIDeviceResourcesInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
         WGPUBufferDescriptor desc{};
         desc.label              = WebGPURHIUtil::toStringView( pLabel );
@@ -303,7 +303,7 @@ namespace sw
 
     RHIBufferHandle WebGPURHIDevice::createConstantBufferNative( uint32 size )
     {
-        const uint64 aligned = MathUtil::align( static_cast<uint64>( size ), WebGPURHIDeviceInternal::kUniformSizeAlignment );
+        const uint64 aligned = MathUtil::align( static_cast<uint64>( size ), WebGPURHIDeviceResourcesInternal::kUniformSizeAlignment );
         return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
     }
 
@@ -330,7 +330,7 @@ namespace sw
         // 큐 쓰기는 이번 프레임이 기록했지만 아직 내지 않은 명령보다 먼저 실행된다 — 새로 받은 구간이라 그 명령이 읽지 않으므로 앞 기록을 먼저 낼 까닭이 없다(`submitRecordedBeforeQueueWrite` 는
         // 같은 버퍼를 다시 쓰는 구조 버퍼 갱신의 것이다). https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
         // 큐 쓰기 크기는 4 의 배수다 — 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)만 스택의 0 채운 4 B 로 쓴다(구간 오프셋은 256 배수).
-        constexpr uint32 kCopyBytes = static_cast<uint32>( WebGPURHIDeviceInternal::kCopyAlignment );
+        constexpr uint32 kCopyBytes = static_cast<uint32>( WebGPURHIDeviceResourcesInternal::kCopyAlignment );
         const uint32     writeBytes = write.getSize();
         const uint32     bodyBytes  = writeBytes - writeBytes % kCopyBytes;
         const uint32     tailBytes  = writeBytes - bodyBytes;
@@ -433,7 +433,7 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 형식 · 용도 · 생성 · 샘플 뷰 · 면 뷰의 순서가 곧 의미라 나누지 않는다.
     RHITextureHandle WebGPURHIDevice::createTexture2DNative( const RHITextureDesc& desc )
     {
-        using Internal                 = WebGPURHIDeviceInternal;
+        using Internal                 = WebGPURHIDeviceResourcesInternal;
         const WGPUTextureFormat format = toTextureFormat( desc._format );
         if ( format == WGPUTextureFormat_Undefined )
         {
@@ -551,7 +551,7 @@ namespace sw
         const uint64                    serial = _transferQueue.enqueue( std::move( probe ) );
         WGPUQueueWorkDoneCallbackInfo   info{};
         info.mode      = WGPUCallbackMode_AllowSpontaneous;
-        info.callback  = &WebGPURHIDeviceInternal::onQueueWorkDone;
+        info.callback  = &WebGPURHIDeviceResourcesInternal::onQueueWorkDone;
         info.userdata1 = pProbe;
         (void)wgpuQueueOnSubmittedWorkDone( _queue, info );
         return serial;
@@ -575,8 +575,8 @@ namespace sw
             WGPUTexelCopyBufferLayout layout{};
             layout.bytesPerRow  = span._rowBytes;
             layout.rowsPerImage = span._sizeBytes / MathUtil::max( span._rowBytes, 1u );
-            const WGPUExtent3D extent{ WebGPURHIDeviceInternal::toPhysicalExtent( span._width, block._blockWidth ),
-                                       WebGPURHIDeviceInternal::toPhysicalExtent( span._height, block._blockHeight ), 1 };
+            const WGPUExtent3D extent{ WebGPURHIDeviceResourcesInternal::toPhysicalExtent( span._width, block._blockWidth ),
+                                       WebGPURHIDeviceResourcesInternal::toPhysicalExtent( span._height, block._blockHeight ), 1 };
             // 큐 쓰기는 데이터를 그 자리에서 복사한다(전송 계약 1) — 행 정렬(256)은 버퍼 복사의 규칙이라 여기에는 없다.
             wgpuQueueWriteTexture( _queue, &target, span._pData, span._sizeBytes, &layout, &extent );
         }
@@ -610,7 +610,7 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 검사 · 배치 · 읽기 버퍼 · 복사 제출 · 매핑 요청의 순서가 곧 의미라 나누지 않는다.
     RHITransferSubmit WebGPURHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        using Internal                       = WebGPURHIDeviceInternal;
+        using Internal                       = WebGPURHIDeviceResourcesInternal;
         const RHITextureMipSpan&   outLayout = checked.getLayout();
         WebGPUTextureRecord* const pRecord   = findTexture( checked.getTexture() );
         if ( pRecord == nullptr || isDeviceLost() )
