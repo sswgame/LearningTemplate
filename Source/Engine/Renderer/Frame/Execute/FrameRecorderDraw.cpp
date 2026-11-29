@@ -1259,15 +1259,19 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTexSRV )
+    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTexSRV, RHIBufferSRVIndex passBuffer )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );
-        // 회전은 시작 정점에 싣는다(fullscreen.hlsli 가 SV_VertexID / 3 으로 읽는다) — 루트 상수를 늘리지 않아 풀스크린 셰이더마다 칸을 맞추지 않는다.
-        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTexSRV ) )
-            context._pCmd->draw( 3, 3 * quarterTurns );
+        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTexSRV ) == false )
+            return;
+        // 패스 버퍼는 PSO · 공통 바인딩 뒤에 건다. setPipelineState 가 슬롯 상태를 비운다.
+        if ( passBuffer != kInvalidDescriptorIndex )
+            context._pCmd->bindStructuredBuffer( passBuffer, shaderslot::kPassBuffer );
+        // 회전은 시작 정점에 싣는다(fullscreen.hlsli 가 SV_VertexID / 3 으로 읽는다). 루트 상수를 늘리지 않아 풀스크린 셰이더마다 칸을 맞추지 않는다.
+        context._pCmd->draw( 3, 3 * quarterTurns );
     }
 } // namespace sw
