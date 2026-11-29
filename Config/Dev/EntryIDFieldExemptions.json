@@ -2,6 +2,7 @@
   "_listExempt": [
     { "_field": "_attachOwner", "_reason": "부모 오브젝트 이름 - 씬 오브젝트 이름이 프리셋 id 와 같을 뿐이다" },
     { "_field": "_kind", "_reason": "컴포넌트의 열거형 값(FarmerViewKind)" },
+    { "_field": "_listWeaponID", "_reason": "무기 표(WeaponDef) id - 무기의 아이템은 무기 표의 item 칸이 부른다" },
     { "_field": "_name", "_reason": "오브젝트 · 칸의 표시 이름" },
     { "_field": "id", "_reason": "다른 표의 자기 id(외형 규칙 Rule) - 항목을 부르지 않는다" },
     { "_field": "key", "_reason": "현지화 열쇠" },
