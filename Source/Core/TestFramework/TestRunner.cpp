@@ -101,6 +101,7 @@ namespace sw::test
                 const utf8* _pFile;
                 int32       _line;
                 uint32      _seenCount;
+                bool        _bDeclaredAfterLog; ///< 선언 전에 같은 id 가 이미 나왔다(끝의 "never appeared" 에 까닭을 붙인다)
             };
 
             /** @brief 지금 도는 케이스의 기록입니다. 로그 리스너는 다른 스레드에서도 오므로 `_mutex` 로 지킨다. */
@@ -109,6 +110,7 @@ namespace sw::test
                 mutex                       _mutex;
                 const TestCaseRegistration* _pCase{ nullptr };
                 vector<ExpectedLog>         _listExpectedLog;
+                vector<string>              _listUndeclaredLogID; ///< 케이스 안에서 선언 없이 나온 id 를 겹치지 않게 모은다. 늦은 `SW_EXPECT_LOG` 를 알아보는 데 쓴다
                 vector<string>              _listFailure;
                 TestFailureKind             _firstFailureKind{ TestFailureKind::Assertion }; ///< 첫 실패 줄의 종류(`_listFailure` 가 비면 뜻이 없다)
                 vector<string>              _listUpdatedSnapshot;
@@ -272,6 +274,10 @@ namespace sw::test
                             ++state._declaredErrorLineCount;
                         return;
                     }
+                    // id 마다 처음 한 번만 담아, 같은 로그가 되풀이돼도 할당이 늘지 않는다.
+                    if ( entry._pID != nullptr && VectorUtil::containsIf( state._listUndeclaredLogID, [&]( const string& id )
+                    { return id == entry._pID; } ) == false )
+                        state._listUndeclaredLogID.push_back( string( entry._pID ) );
                     if ( bProblem == false )
                         return;
                     StringBuilder<constant::buffer::kMax1024> failureBuilder;
@@ -475,9 +481,21 @@ namespace sw::test
     void expectLog( const utf8* pLogID, const utf8* pFile, int32 line )
     {
         TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
-        ScopedLock<mutex>              lock{ state._mutex };
-        ++state._assertionCount; // 선언 자체가 확인이다(끝까지 나오지 않으면 실패)
-        state._listExpectedLog.push_back( TestRunnerInternal::ExpectedLog{ string( pLogID ), pFile, line, 0 } );
+        bool                           bLate = false;
+        {
+            ScopedLock<mutex> lock{ state._mutex };
+            ++state._assertionCount; // 선언 자체가 확인이다(끝까지 나오지 않으면 실패)
+            // 선언은 그 뒤에 나온 로그만 센다. 이미 나온 id 면 "unexpected" 와 "never appeared" 가 함께 지는데 까닭이 안 보여 여기서 알린다.
+            bLate = VectorUtil::containsIf( state._listUndeclaredLogID, [&]( const string& id )
+            { return id == pLogID; } );
+            state._listExpectedLog.push_back( TestRunnerInternal::ExpectedLog{ string( pLogID ), pFile, line, 0, bLate } );
+        }
+        if ( bLate )
+        {
+            StringBuilder<constant::buffer::kMax512> noteBuilder;
+            noteBuilder.appendFormat( "%#(%#): note: SW_EXPECT_LOG( \"%#\" ) comes after the log it expects - move it before the call that writes the log", string( pFile ), line, pLogID );
+            TestRunnerInternal::writeLine( noteBuilder.view() );
+        }
     }
 
     bool isExpectedLog( const utf8* pLogID )
@@ -1054,6 +1072,7 @@ namespace sw::test
                     ScopedLock<mutex> lock{ state._mutex };
                     state._pCase = pCase;
                     state._listExpectedLog.clear();
+                    state._listUndeclaredLogID.clear();
                     state._listFailure.clear();
                     state._firstFailureKind = Internal::TestFailureKind::Assertion;
                     state._listUpdatedSnapshot.clear();
@@ -1116,8 +1135,10 @@ namespace sw::test
                     {
                         if ( expected._seenCount == 0 && skipReason.empty() )
                         {
-                            StringBuilder<constant::buffer::kMax256> textBuilder;
+                            StringBuilder<constant::buffer::kMax512> textBuilder;
                             textBuilder.appendFormat( "%#(%#): error: expected log [id:%#] never appeared", string( expected._pFile ), expected._line, expected._id );
+                            if ( expected._bDeclaredAfterLog )
+                                textBuilder.append( " after the declaration - the log came before SW_EXPECT_LOG, move the declaration before the call that writes the log" );
                             listLateFailure.push_back( LateFailure{ string( textBuilder.view() ), Internal::TestFailureKind::ExpectedLogMissing } );
                         }
                     }

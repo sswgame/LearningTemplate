@@ -180,6 +180,26 @@ SW_TEST_CHILD_ROLE( TestRunnerTest, UndeclaredWarningChild )
     SW_LOG_WARNING_ID( "Test.UndeclaredOnPurpose", "a warning the child does not declare" );
 }
 
+/** @brief 자식 역할 — 로그를 먼저 내고 그 id 를 뒤에서 선언한다(늦은 선언이라 "never appeared" 로 진다). */
+SW_TEST_CHILD_ROLE( TestRunnerTest, LateExpectLogChild )
+{
+    SW_LOG_INFO_ID( "Test.LateDeclared", "an info line written before its declaration" );
+    SW_EXPECT_LOG( "Test.LateDeclared" );
+}
+
+/**
+ * @brief [TestRunnerTest] 로그보다 늦은 `SW_EXPECT_LOG` 는 선언 자리에서 알림을 한 번 내고, 끝의 "never appeared" 실패에도 같은 까닭이 붙는다(실패는 그대로다)
+ * @details 늦은 선언은 "unexpected" 와 "never appeared" 로 함께 져서 순서가 까닭인 줄 몰랐다(2026-11-30 `AutomationHotReloadStepsTest.VariantTableNeedsABaseline`).
+ */
+SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._tags = "slow", ._timeoutSeconds = 180.0f )
+{
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.LateExpectLogChild", {}, 120.0f );
+    SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
+    SW_EXPECT_TRUE( *child._exitCode != 0 );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "note: SW_EXPECT_LOG( \"Test.LateDeclared\" ) comes after the log it expects" ), child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "[id:Test.LateDeclared] never appeared after the declaration - the log came before SW_EXPECT_LOG" ), child.getOutputTail() );
+}
+
 /**
  * @brief [TestRunnerTest] 진 실행의 끝 줄은 `TEST_RESULT=FAILED` 이고, 선언하지 않은 로그 실패는 붙일 `SW_EXPECT_LOG` 글과 보고의 실패 종류를 낸다
  * @details 끝 줄은 표준 출력의 마지막 줄이다 — 출력을 잘라 본 쪽도 결과를 읽는다(`WINDOWS_OK=` 와 같은 꼴).
