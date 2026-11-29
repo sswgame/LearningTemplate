@@ -22,7 +22,11 @@ namespace sw
                 case SurvivalHorrorSpotKind::Document:
                     return catalog.findDocument( spot._id ) != nullptr;
                 case SurvivalHorrorSpotKind::SequenceStep:
-                    return catalog.findSequence( spot._id ) != nullptr;
+                {
+                    // 걸음 `_answer` 는 걸음 회로의 버튼 노드 id 다 — 없으면 누를 때마다 Unknown 이라 풀 수 없는 퍼즐이 된다.
+                    const SurvivalHorrorSequenceDef* pSequence = catalog.findSequence( spot._id );
+                    return pSequence != nullptr && pSequence->_circuit.findNode( spot._answer ) != nullptr;
+                }
                 case SurvivalHorrorSpotKind::DialLock:
                 {
                     const LockDef* pLock = catalog.findLock( spot._id );

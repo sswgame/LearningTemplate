@@ -17,6 +17,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/LockDef.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
@@ -96,7 +97,11 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 순서 퍼즐(종, 피아노, 석상 돌리기)입니다. 틀리면 처음부터 다시 합니다. */
+    /**
+     * @brief 순서 퍼즐(종, 피아노, 석상 돌리기)입니다. 틀리면 처음부터 다시 합니다.
+     * @details 걸음은 기믹 회로(`<Gimmick>`)가 적는다. 누르는 버튼은 트리거 노드(`Interaction`, 노드 id 가 걸음 이름)이고, 결과는 회로의 `Sequence` 노드 하나가 낸다(Done · OnStep).
+     *          풀린 플래그는 `Flag` 노드가 쓴다(던전 장치와 같은 규칙 — `GimmickFlagBinding`).
+     */
     REFLECT()
     struct SurvivalHorrorSequenceDef
     {
@@ -104,12 +109,10 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Required )
-        hashed_string _flag{};
-        PROPERTY( Name = "steps" )
-        vector<hashed_string> _listStep{};
         PROPERTY( Min = 0.0 )
         float32 _mistakeSanity{ 0.0f }; ///< 틀릴 때 깎이는 정신력
+        /// @brief 걸음 회로입니다. 읽을 때 기본 레지스트리로 검증했고 `Sequence` 노드가 꼭 하나 있다
+        GimmickDef _circuit{};
     };
 } // namespace sw
 
@@ -239,7 +242,8 @@ namespace sw
      * @brief `<SurvivalHorrorCatalog><Rules saveMode="InkRibbon" gridWidth="6" .../>
      *        <Combine id="mixGG" a="herbGreen" b="herbGreen" out="herbMix"/><Monster id="zombie" sanityLoss="10" toughness="3"/>
      *        <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/><Lock id="safe" code="3 1 4" flag="safeOpen" attempts="3"/>
-     *        <Sequence id="bells" steps="low,high,mid" flag="bellsDone" mistakeSanity="5"/><Document id="diary" title="Diary" clues="knife,gloves"/>
+     *        <Sequence id="bells" mistakeSanity="5"><Gimmick><Node id="low" kind="Interaction"/>…<Node id="order" kind="Sequence" count="3"/><Node id="done" kind="Flag" flag="bellsDone"/>
+     *        <Wire from="low.OnUsed" to="order.In0"/>…<Wire from="order.Done" to="done.In"/></Gimmick></Sequence><Document id="diary" title="Diary" clues="knife,gloves"/>
      *        <Deduction id="culprit" answer="butler" links="knife-gloves,gloves-pantry" flag="caseSolved" wrongSanity="15"/></SurvivalHorrorCatalog>` 를 읽습니다.
      * @details 아이템은 게임의 공통 `ItemCatalog` 에 조각(`SurvivalHorrorItemFragment`)으로 둔다. 열쇠 · 조합이 가리키는 아이템은 다른 파일이라 판을 열 때 `validateItems` 가 본다.
      */
@@ -269,13 +273,16 @@ namespace sw
         [[nodiscard]] bool              validateItems( const ItemCatalog& items ) const;
         const SurvivalHorrorMonsterDef* findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
         /** @brief 자물쇠(열쇠 · 다이얼)를 찾습니다. 다이얼이면 `isDial()` 이 true 입니다. */
-        const LockDef*                    findLock( const hashed_string& id ) const { return _lockCatalog.find( id ); }
-        const SurvivalHorrorSequenceDef*  findSequence( const hashed_string& id ) const { return _sequenceCatalog.find( id ); }
-        const SurvivalHorrorDocumentDef*  findDocument( const hashed_string& id ) const { return _documentCatalog.find( id ); }
-        const SurvivalHorrorDeductionDef* findDeduction( const hashed_string& id ) const { return _deductionCatalog.find( id ); }
-        const RecipeCatalog&              getRecipeCatalog() const { return _recipeCatalog; }
-        const SurvivalHorrorRules&        getRules() const { return _rules; }
-        void                              setRules( const SurvivalHorrorRules& rules ) { _rules = rules; }
+        const LockDef*                   findLock( const hashed_string& id ) const { return _lockCatalog.find( id ); }
+        const SurvivalHorrorSequenceDef* findSequence( const hashed_string& id ) const { return _sequenceCatalog.find( id ); }
+        /** @brief 순서 퍼즐의 읽은 순서 번호입니다(세션의 걸음 회로가 같은 순서다). 없으면 비어 있습니다. */
+        [[nodiscard]] optional<int32>            findSequenceIndex( const hashed_string& id ) const { return _sequenceCatalog.findIndex( id ); }
+        const vector<SurvivalHorrorSequenceDef>& getSequenceDefs() const { return _sequenceCatalog.getAll(); }
+        const SurvivalHorrorDocumentDef*         findDocument( const hashed_string& id ) const { return _documentCatalog.find( id ); }
+        const SurvivalHorrorDeductionDef*        findDeduction( const hashed_string& id ) const { return _deductionCatalog.find( id ); }
+        const RecipeCatalog&                     getRecipeCatalog() const { return _recipeCatalog; }
+        const SurvivalHorrorRules&               getRules() const { return _rules; }
+        void                                     setRules( const SurvivalHorrorRules& rules ) { _rules = rules; }
 
     private:
         static constexpr const utf8* kXMLRootName = "SurvivalHorrorCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

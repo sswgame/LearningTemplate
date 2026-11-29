@@ -24,6 +24,7 @@
 namespace sw
 {
     class DebugHUDSectionWriter;
+    class GameFlags;
     class StateIO;
     class ValidationContext;
 } // namespace sw
@@ -229,5 +230,23 @@ namespace sw
         float32                   _stepTime;
         GimmickOutputTransition   _arrTransition[kTransitionCapacity]; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
         uint32                    _transitionCount;                    ///< 기록한 전이의 누계(고리의 다음 칸은 `% kTransitionCapacity`)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 회로의 `Flag` 노드 하나와 그 게임 플래그 이름입니다. 회로를 돌리는 쪽(던전 장치, 생존 공포 순서 퍼즐, 씬 `GimmickComponent`)이 모두 이것으로 플래그를 쓴다.
+     * @details 플래그의 주인은 회로다. 스텝 뒤에 플래그를 On 출력 수준에 맞추므로, 다른 곳에서 바꾼 값은 다음 맞춤에서 회로 값으로 돌아간다(소스 엔진 env_global 이 전역 상태를 쥐는 자리).
+     */
+    struct SW_GF_API GimmickFlagBinding
+    {
+        int32         _node{ 0 };
+        hashed_string _flag{};
+
+        /** @brief 플래그를 노드의 On 출력에 맞춥니다. 값을 바꿨으면 true 입니다(알림을 낼 자리). */
+        bool apply( const Gimmick& circuit, GameFlags& flags ) const;
+        /** @brief @p circuit 의 `Flag` 노드를 노드 순서로 @p outListBinding 에 채웁니다(먼저 비운다). */
+        static void collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding );
     };
 } // namespace sw

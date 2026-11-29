@@ -2,14 +2,18 @@
 
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
@@ -108,14 +112,19 @@ namespace sw
     bool SurvivalHorrorCatalog::loadSequence( const XMLNode& node, ValidationContext& context )
     {
         SurvivalHorrorSequenceDef sequence;
-        if ( XMLFields::readProperties( node, sequence, context ) == false )
-            return false;
-        if ( sequence._listStep.empty() )
+        bool                      bValid      = XMLFields::readProperties( node, sequence, context );
+        const XMLNode             circuitNode = node.findChild( "Gimmick" );
+        // 회로 검증(노드 id · 종류 · 배선 · 매개변수)은 회로가 맡는다. 세션이 같은 기본 레지스트리로 짓는다(`SurvivalHorrorSession::initialize`).
+        if ( circuitNode )
+            bValid = sequence._circuit.loadFromXML( circuitNode, context ) && Gimmick::validate( sequence._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
+        // 결과(Solved · Progress · Wrong)를 읽을 `Sequence` 노드가 꼭 하나여야 한다. 둘이면 어느 쪽이 퍼즐인지 정할 수 없다.
+        const int32 orderCount = static_cast<int32>( VectorUtil::countBy<&GimmickNodeDef::_kind>( sequence._circuit.getNodes(), hashed_string( "Sequence" ) ) );
+        if ( orderCount != 1 )
         {
-            context.addError( "SurvivalHorrorCatalog.SequenceNeedsStepsB", "sequence '%#' needs steps=\"a,b,...\"", sequence._id.c_str() );
-            return false;
+            context.addError( "SurvivalHorrorCatalog.SequenceNeedsOneOrderNode", "sequence '%#' needs a <Gimmick> with exactly one Sequence node (it has %#)", sequence._id.c_str(), orderCount );
+            bValid = false;
         }
-        return GameDataXML::addUnique( sequence, context, _sequenceCatalog );
+        return bValid && GameDataXML::addUnique( sequence, context, _sequenceCatalog );
     }
 
     bool SurvivalHorrorCatalog::loadDocument( const XMLNode& node, ValidationContext& context )

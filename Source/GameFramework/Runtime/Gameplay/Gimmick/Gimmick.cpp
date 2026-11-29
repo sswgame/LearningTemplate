@@ -18,6 +18,8 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
+
 namespace sw
 {
     namespace
@@ -743,5 +745,26 @@ namespace sw
         StateHashBuilder builder;
         builder.addBytes( writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
         return builder.getHash();
+    }
+
+    bool GimmickFlagBinding::apply( const Gimmick& circuit, GameFlags& flags ) const
+    {
+        const bool bOn = circuit.getOutput( _node, 0 );
+        if ( flags.hasFlag( _flag ) == bOn )
+            return false;
+        flags.setFlag( _flag, bOn ? 1 : 0 );
+        return true;
+    }
+
+    void GimmickFlagBinding::collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding )
+    {
+        outListBinding.clear();
+        const hashed_string flagKind( "Flag" );
+        for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
+        {
+            const string* pFlag = circuit.getKind( node )._name == flagKind ? circuit.readParamText( node, "flag" ) : nullptr;
+            if ( pFlag != nullptr )
+                outListBinding.push_back( GimmickFlagBinding{ node, hashed_string( *pFlag ) } );
+        }
     }
 } // namespace sw

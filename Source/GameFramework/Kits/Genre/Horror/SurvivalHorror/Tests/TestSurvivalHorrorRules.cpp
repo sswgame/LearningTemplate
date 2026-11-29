@@ -35,7 +35,17 @@ namespace
   <Lock id="spareDoor" key="keySpare" flag="spareOpen" consumeKey="false"/>
   <Lock id="safe" code="3 1 4" flag="safeOpen" attempts="2"/>
   <Lock id="free" code="1" flag="freeOpen"/>
-  <Sequence id="bells" steps="low,high" flag="bellsDone" mistakeSanity="5"/>
+  <Sequence id="bells" mistakeSanity="5">
+    <Gimmick>
+      <Node id="low" kind="Interaction"/>
+      <Node id="high" kind="Interaction"/>
+      <Node id="order" kind="Sequence" count="2" wrongCountsAsFirst="0"/>
+      <Node id="done" kind="Flag" flag="bellsDone"/>
+      <Wire from="low.OnUsed" to="order.In0"/>
+      <Wire from="high.OnUsed" to="order.In1"/>
+      <Wire from="order.Done" to="done.In"/>
+    </Gimmick>
+  </Sequence>
   <Document id="diary" title="Diary" clues="knife,gloves"/>
   <Document id="note"/>
   <Deduction id="culprit" answer="butler" links="knife-gloves" flag="solved" wrongSanity="15"/>
@@ -68,7 +78,7 @@ namespace
         vector<hashed_string>                   _listClue{};
         vector<hashed_string>                   _listSolved{};
         vector<std::pair<hashed_string, int32>> _listDial{};
-        vector<std::pair<hashed_string, int32>> _listSequence{};
+        vector<hashed_string>                   _listSequence{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
         vector<SurvivalHorrorClueLink>          _listLink{};
         hashed_string                           _area{ "hall" };
         float32                                 _health{ 100.0f };
@@ -120,7 +130,14 @@ namespace
             writeNames( written, _listClue );
             writeNames( written, _listSolved );
             writeCounts( written, _listDial );
-            writeCounts( written, _listSequence );
+            written << static_cast<uint32>( _listSequence.size() );
+            for ( const hashed_string& puzzleID : _listSequence )
+            {
+                StateIO::writeName( written, puzzleID );
+                Gimmick circuit = *inoutSession.findSequenceCircuit( "bells" ); // 회로 바이트는 형식이 맞는 것을 빌린다
+                StateIO io( written );
+                io.value( circuit );
+            }
             Archive reading( written.getData(), written.getSize() );
             return inoutSession.readState( reading );
         }
@@ -311,8 +328,13 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateSequence )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a" steps="x" flag="first"/><Sequence id="a" steps="y" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findSequence( "a" )->_flag == hashed_string( "first" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog>
+  <Sequence id="a" mistakeSanity="1"><Gimmick><Node id="x" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="x.OnUsed" to="order.In0"/></Gimmick></Sequence>
+  <Sequence id="a" mistakeSanity="2"><Gimmick><Node id="y" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="y.OnUsed" to="order.In0"/></Gimmick></Sequence>
+</SurvivalHorrorCatalog>)",
+                                                  "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.findSequence( "a" ) != nullptr );
+    SW_EXPECT_NEAR( 1.0f, catalog.findSequence( "a" )->_mistakeSanity, kHorrorTolerance );
 }
 
 /**
@@ -410,13 +432,18 @@ SW_TEST_CASE( SurvivalHorrorTest, LockConditionGatesKey )
 }
 
 /**
- * @brief [SurvivalHorrorTest] 걸음 없는 순서 퍼즐은 넣지 않는다
+ * @brief [SurvivalHorrorTest] 걸음 회로가 없거나 결과를 낼 Sequence 노드가 하나가 아니면 넣지 않는다
  */
-SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutSteps )
+SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutOneOrderNode )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.SequenceNeedsStepsB" );
+    SW_EXPECT_LOG( "SurvivalHorrorCatalog.SequenceNeedsOneOrderNode" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="b"><Gimmick>
+  <Node id="x" kind="Interaction"/><Node id="one" kind="Sequence" count="1"/><Node id="two" kind="Sequence" count="1"/>
+  <Wire from="x.OnUsed" to="one.In0"/><Wire from="x.OnUsed" to="two.In0"/></Gimmick></Sequence></SurvivalHorrorCatalog>)",
+                                                   "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findSequence( "b" ) == nullptr );
 }
 
 /**
@@ -880,6 +907,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
 {
     SW_EXPECT_TRUE( _session.pressSequenceStep( "nothing", "low" ) == SurvivalHorrorPuzzleResult::Unknown );
+    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "mid" ) == SurvivalHorrorPuzzleResult::Unknown );   // 회로에 없는 버튼
+    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "order" ) == SurvivalHorrorPuzzleResult::Unknown ); // 트리거가 아닌 노드
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Wrong );
     SW_EXPECT_NEAR( 95.0f, _session.getSanity().getValue(), kHorrorTolerance );
@@ -1041,9 +1070,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     good._listDial     = {
         { "safe", 2 }
     };
-    good._listSequence = {
-        { "bells", 1 }
-    };
+    good._listSequence = { "bells" };
     good._listLink.push_back( SurvivalHorrorClueLink{ "knife", "gloves" } );
     good._health = 50.0f;
     SW_REQUIRE_TRUE( good.read( _session ) ); // 형식은 맞다
@@ -1097,17 +1124,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     SW_EXPECT_TRUE( fixture.read( _session ) );
 
     fixture               = good;
-    fixture._listSequence = {
-        { "nothing", 1 }
-    };
+    fixture._listSequence = { "nothing" };
     SW_EXPECT_FALSE( fixture.read( _session ) );
-    fixture._listSequence = {
-        { "bells", 2 }
-    }; // 걸음 수를 넘는 index 이다
-    SW_EXPECT_FALSE( fixture.read( _session ) );
-    fixture._listSequence = {
-        { "bells", -1 }
-    };
+    fixture._listSequence = { "bells", "bells" }; // 같은 퍼즐의 회로가 둘이다
     SW_EXPECT_FALSE( fixture.read( _session ) );
 
     fixture = good;
