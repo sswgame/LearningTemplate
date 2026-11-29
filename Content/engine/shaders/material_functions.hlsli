@@ -32,8 +32,8 @@ static const float kMinTriplanarAxis      = 1.0e-5f;
 static const float kMinTriplanarSharpness = 1.0f;
 // 규칙 띠 페이드 폭의 아래 한계 — C++ TerrainLayerRule::kMinFade 와 같다.
 static const float kMinRuleFade = 1.0e-4f;
-// 젖음: 다 젖었을 때 알베도 배율(다공성 1 기준)과 거칠기(Lagarde 의 젖은 표면 관찰). 몸(surface_lit.hlsl)과 땅 · 벽이 이 한 벌을 쓴다.
-static const float kWetAlbedoScale = 0.55f;
+// 젖음: 다 젖었을 때 알베도 배율(다공성 1 기준)과 거칠기. 배율은 Lagarde "Water drop 3b" 의 선형 값 lerp( 1, 0.2, 다공성 )이다. 몸(surface_lit.hlsl)과 땅 · 벽이 이 한 벌을 쓴다.
+static const float kWetAlbedoScale = 0.2f;
 static const float kWetRoughness   = 0.15f;
 // 웅덩이 물막: 거칠기 · 알베도 배율 — 고인 물은 거의 거울이고 밑바닥이 어둡다.
 static const float kPuddleRoughness   = 0.03f;
