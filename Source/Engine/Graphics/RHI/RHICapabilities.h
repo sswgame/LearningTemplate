@@ -15,6 +15,13 @@ namespace sw
      */
     struct SW_API RHICapabilities
     {
+        /**
+         * @brief 엔진이 받는 장치의 컴퓨트 그룹 스레드 수 하한입니다(Vulkan `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]`, 명세 최솟값 128).
+         * @details 쿠커가 그룹 크기(리플렉션 numthreads)의 곱이 이를 넘는 셰이더를 `ShaderCooker.GroupSizeOverFloor` 로 막고, 장치 고르기는 이 값만 본다.
+         *          D3D11 · D3D12 는 1024, WebGPU 기본 한도는 256 이다.
+         */
+        static constexpr uint32 kMinComputeWorkGroupInvocations = 256;
+
         uint8 _bBindless{ SW_FALSE };       ///< 디스크립터 인덱스 테이블 (드로우 시 바인드로 에뮬 가능)
         uint8 _bNativeBindless{ SW_FALSE }; ///< 하드웨어 디스크립터 인덱싱 / bindless 샘플링
         uint8 _bCompute{ SW_TRUE };         ///< 컴퓨트 셰이더

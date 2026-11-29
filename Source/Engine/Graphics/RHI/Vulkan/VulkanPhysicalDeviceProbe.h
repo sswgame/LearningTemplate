@@ -8,6 +8,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
@@ -23,8 +24,6 @@ namespace sw
         static constexpr uint32 kSubgroupBallot         = 0x00000008; ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
         static constexpr uint32 kARMProprietaryDriverID = 9;          ///< VK_DRIVER_ID_ARM_PROPRIETARY
 
-        /// @brief 가장 큰 컴퓨트 스레드 그룹입니다(instance_sort · vfx_simulate · light_grid 의 SW_NUMTHREADS( 256, 1, 1 )). 명세 최솟값은 128 이다.
-        static constexpr uint32 kMinComputeWorkGroupInvocations = 256;
         /// @brief 슬롯 세트(set 0)가 모든 단계에 보이게 선언한 저장 버퍼 수입니다(t 띠 + u 띠, `VulkanRHIDevice::createDescriptorResources`). 명세 최솟값은 4 다.
         static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount;
 
@@ -53,7 +52,9 @@ namespace sw
          */
         [[nodiscard]] const utf8* findMissingRequirement() const
         {
-            if ( _maxComputeWorkGroupInvocations < kMinComputeWorkGroupInvocations || _maxComputeWorkGroupSizeX < kMinComputeWorkGroupInvocations )
+            // 쿠커가 모든 셰이더의 그룹을 하한 이하로 막으므로, 하한을 주는 장치는 모든 셰이더를 받는다(셰이더 최댓값을 기동 때 모으지 않는다).
+            constexpr uint32 kMinInvocations = RHICapabilities::kMinComputeWorkGroupInvocations;
+            if ( _maxComputeWorkGroupInvocations < kMinInvocations || _maxComputeWorkGroupSizeX < kMinInvocations )
                 return "maxComputeWorkGroupInvocations / maxComputeWorkGroupSize[0]";
             if ( _maxPerStageDescriptorStorageBuffers < kMinPerStageStorageBuffers )
                 return "maxPerStageDescriptorStorageBuffers";
