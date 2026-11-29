@@ -968,7 +968,7 @@ namespace sw
                     {
                         if ( desc._listPass[earlierIndex]._type != pass._type )
                             continue;
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only Shadow, Compute and PostProcessMaterial repeat)",
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only RepeatableView kinds of the pass kind table repeat)",
                                          sourcePath, pass._name, getEnumName( pass._type ), desc._listPass[earlierIndex]._name );
                         ++issueCount;
                         break;

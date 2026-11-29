@@ -466,7 +466,7 @@ namespace sw
         constexpr bool isViewPass() const { return _scope == RenderPassScope::View || _scope == RenderPassScope::RepeatableView; }
         /**
          * @brief 한 파이프라인에 이 종류의 뷰 패스를 여럿 둘 수 있으면 true 입니다(표의 범위 `RepeatableView`). 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다.
-         * @details 그림자는 깊이 첨부의 역할이 타일을 고르고(방향광 · 점광), Compute · Fullscreen 은 셰이더가 패스마다 다르고, 후처리 머티리얼은 블렌더블 자리가 패스마다 다르다.
+         * @details 그림자는 깊이 첨부의 역할이 타일을 고르고(방향광 · 점광), Compute · Fullscreen 은 셰이더가 패스마다 다르고, 후처리 머티리얼은 블렌더블 자리가 패스마다 다르고, 블룸 다운 · 업은 피라미드 단계마다 패스다.
          *          나머지 종류를 두 번 선언하면 로드 오류다(`RenderPipelineAsset::validate`). 종류 하나의 패스를 찾는 조회(`RenderPipelineAsset::findUniquePass`)는 이 종류를 컴파일 때 거절한다.
          *          "그 종류의 첫 패스" 는 둘째 패스의 서술을 조용히 버리기 때문이다. 언리얼 RDG · 유니티 Render Graph 도 패스는 인스턴스 단위다.
          */

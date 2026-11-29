@@ -32,13 +32,14 @@
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear"
 		                      _resolutionSpace="Output" />
-		<!-- 블룸 피라미드(post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고, BloomMip2..6 이 1/4..1/64 다. 업 단계가 다운 결과 위에 제자리로 섞는다. -->
-		<RenderPassAttachment _name="BloomBright" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="2" />
-		<RenderPassAttachment _name="BloomMip2" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
-		<RenderPassAttachment _name="BloomMip3" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
-		<RenderPassAttachment _name="BloomMip4" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
-		<RenderPassAttachment _name="BloomMip5" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
-		<RenderPassAttachment _name="BloomMip6" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" />
+		<!-- 블룸 피라미드(post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고, BloomMip2..6 이 1/4..1/64 다. 업 단계가 다운 결과 위에 제자리로 섞는다.
+		     첫 단계가 모션 블러 출력(출력 공간)을 원본으로 읽으므로 단계 모두 출력 해상도 공간이다. 원본을 장면 색으로 바꾼 파생(모바일)은 Render 로 되돌린다. -->
+		<RenderPassAttachment _name="BloomBright" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="2" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="BloomMip2" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="BloomMip3" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="BloomMip4" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="BloomMip5" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="BloomMip6" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" _resolutionSpace="Output" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="Shadow"

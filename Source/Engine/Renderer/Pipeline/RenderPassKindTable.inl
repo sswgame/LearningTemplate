@@ -243,8 +243,9 @@ namespace sw
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kSkipsWithoutPostProcess | Flag::kBypassesToSource ),
                 // 출력은 낮춘 해상도 첨부다(파이프라인이 `_resolutionDivisor` 로 정한다). 읽는 블룸이 꺼진 뷰에서는 읽는 패스가 없어 돌지 않는다(applyViewPassSelection).
                 // 원본은 앞 단계다. 둘째 단계는 BloomBright 를 패스 입력 역할(`_listInputRole`)로 원본에 건다.
+                // 피라미드 단계마다 패스 하나라 여러 번 둔다(언리얼 · URP 블룸 체인도 단계가 패스다). PSO 와 실행은 패스 서술로 고른다(`getPassPSO` · 이름의 컴퓨트 PSO).
                 Row( RenderPassKind::BloomDownsample )
-                    .scope( Scope::View )
+                    .scope( Scope::RepeatableView )
                     .shader( &EngineDefaultAssets::_shaderPostBloom )
                     .passDefine( kPassBloomDownsampleDefine )
                     .contract( makeContract( { Role::SourceColor }, {} ) )
@@ -252,7 +253,7 @@ namespace sw
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
                 // 블렌드는 XML 의 `_blendPreset="Premultiplied"` 다(RenderGraphPassDesc.h BloomUpsample). 다운 단계처럼 읽는 합성이 없으면 돌지 않는다.
                 Row( RenderPassKind::BloomUpsample )
-                    .scope( Scope::View )
+                    .scope( Scope::RepeatableView )
                     .shader( &EngineDefaultAssets::_shaderPostBloom )
                     .passDefine( kPassBloomUpsampleDefine )
                     .contract( makeContract( { Role::SourceColor }, {} ) )
