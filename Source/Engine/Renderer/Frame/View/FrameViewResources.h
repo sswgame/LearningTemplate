@@ -14,12 +14,12 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Renderer/Frame/Resource/TransientTextureLeases.h"
+#include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
 
 namespace sw
 {
     struct ExtensionFramePass;
-    struct FrameViewTarget;
     struct RenderFrameSettings;
 
     class FrameAutoExposure;
@@ -53,6 +53,8 @@ namespace sw
             /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::computeHiddenMask`).
             ///        종류가 표의 칸(`RenderPassKindInfo::getRequiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
             uint8 _hiddenBatchMask{ 0 };
+            /// @brief 대기 LUT 가 읽는 이번 프레임 값입니다(`_bSkyAtmosphere` 일 때만 뜻이 있다). 뷰가 지난번 구운 값과 같으면 그 LUT 패스를 기록하지 않고 남은 내용을 읽는다.
+            SkyLUTInputs _skyLUTInputs{};
         };
 
         /** @brief `applyViewPassSelection` 이 이번 프레임에 바꾼 것입니다. 렌더 타깃 목록을 다시 싣고 메모리를 다시 보고할지 정할 때 씁니다. */
@@ -62,6 +64,7 @@ namespace sw
             uint8  _bTargetsChanged{ SW_FALSE }; ///< 처음 도는 패스의 타깃을 만들었거나 오래 빠진 패스의 타깃을 놓았다
             uint32 _visibilitySkippedCount{ 0 }; ///< 숨은 배치 종류(`_hiddenBatchMask`) 때문에 빠진 패스 수 — 종류가 다 보였다면 돌았을 패스다
             uint32 _unreadCulledCount{ 0 };      ///< 출력을 읽는 도는 패스가 없어 빠진 패스 수(숨은 종류가 없어도 빠졌을 패스)
+            uint32 _skyLUTBakedCount{ 0 };       ///< 이번 프레임에 구운 대기 LUT 패스 수(0..4). 읽는 값이 지난번과 같아 건너뛴 LUT 는 세지 않는다(감시 값 `Render.SkyLUTBakedPasses`)
         };
 
         FrameViewResources( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const RenderFrameSettings& frameSettings, FrameAutoExposure& autoExposure, FrameUpscale& upscale );

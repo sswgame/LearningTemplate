@@ -223,6 +223,41 @@ namespace sw
                         return true;
                 }
             }
+
+            /** @brief 대기 LUT 패스의 비트(`FrameViewTarget::_skyLUTBakedMask` — 읽는 값이 넓어지는 차례)입니다. LUT 패스가 아니면 0 입니다. */
+            static uint8 findSkyLUTBit( RenderPassKind type )
+            {
+                switch ( type )
+                {
+                    case RenderPassKind::SkyTransmittanceLUT:
+                        return 1u << 0;
+                    case RenderPassKind::SkyMultiScatteringLUT:
+                        return 1u << 1;
+                    case RenderPassKind::SkyViewLUT:
+                        return 1u << 2;
+                    case RenderPassKind::SkyAerialPerspective:
+                        return 1u << 3;
+                    default:
+                        return 0;
+                }
+            }
+
+            /**
+             * @brief 지난번 구운 내용을 그대로 읽어도 되는 대기 LUT 의 비트입니다. 전달률 · 다중 산란은 대기 칸이, 하늘 보기는 해 방향까지, 공중 원근은 뷰-투영까지 같아야 한다.
+             * @details 나눠 쓰는 풀(추가 뷰)은 다른 뷰가 같은 텍스처에 구우므로 늘 0 이다. 값은 비트 그대로 견준다(0.0 과 -0.0 이 다르면 한 번 더 구울 뿐이다).
+             */
+            static uint8 findReusableSkyLUTMask( const FrameViewTarget& view, const SkyLUTInputs& inputs, const float4x4& viewProj )
+            {
+                if ( view._transientPool.hasLeases() )
+                    return 0;
+                const bool  bAtmosphere = Memory::compare( view._skyLUTInputs._arrAtmosphere, inputs._arrAtmosphere, sizeof( inputs._arrAtmosphere ) ) == 0;
+                const bool  bLight      = bAtmosphere && Memory::compare( &view._skyLUTInputs._toLight, &inputs._toLight, sizeof( float4 ) ) == 0;
+                const bool  bView       = bLight && Memory::compare( &view._skyLUTViewProj, &viewProj, sizeof( float4x4 ) ) == 0;
+                const uint8 atmosphere  = static_cast<uint8>( findSkyLUTBit( RenderPassKind::SkyTransmittanceLUT ) | findSkyLUTBit( RenderPassKind::SkyMultiScatteringLUT ) );
+                const uint8 sameMask    = static_cast<uint8>( ( bAtmosphere ? atmosphere : 0u ) | ( bLight ? findSkyLUTBit( RenderPassKind::SkyViewLUT ) : 0u ) |
+                                                              ( bView ? findSkyLUTBit( RenderPassKind::SkyAerialPerspective ) : 0u ) );
+                return static_cast<uint8>( view._skyLUTBakedMask & sameMask );
+            }
         };
     } // namespace
 
@@ -445,6 +480,7 @@ namespace sw
         view._postProcessChainAfterTonemap.release( _pDevice );
         view._bOcclusionTilesThisFrame = SW_FALSE;
         view._bHZBValid                = SW_FALSE;
+        view._skyLUTBakedMask          = 0; // LUT 첨부도 풀과 함께 놓인다
         if ( _pDevice == nullptr )
         {
             view._hzb                  = RHIStructuredBuffer{};
@@ -608,6 +644,9 @@ namespace sw
         const auto          isHiddenKind = [&sceneState]( RenderPassVisibility kind )
         { return kind != RenderPassVisibility::None && ( sceneState._hiddenBatchMask & EnumUtil::bit<uint32>( kind ) ) != 0; };
         const bool bRefractionHidden = isHiddenKind( RenderPassVisibility::Refraction );
+        // 대기 LUT — 읽는 값이 지난번과 같으면 패스는 기록하지 않고(빠진 패스 목록) 첨부는 도는 패스처럼 쥐어 읽는 쪽이 남은 내용을 건다.
+        const uint8 reusableSkyLUTMask = Internal::findReusableSkyLUTMask( view, sceneState._skyLUTInputs, viewProj );
+        uint8       bakedSkyLUTMask    = 0;
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
@@ -677,6 +716,15 @@ namespace sw
                     ++result._unreadCulledCount;
                 continue;
             }
+            const uint8 skyLUTBit = Internal::findSkyLUTBit( pass._type );
+            if ( skyLUTBit != 0 )
+            {
+                bakedSkyLUTMask = static_cast<uint8>( bakedSkyLUTMask | skyLUTBit );
+                if ( ( reusableSkyLUTMask & skyLUTBit ) != 0 )
+                    view._listPassDisabled[passIndex] = SW_TRUE;
+                else
+                    ++result._skyLUTBakedCount;
+            }
             markOutputHistories( pass );
             for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
@@ -685,6 +733,10 @@ namespace sw
             Internal::markReads( listAttachment, pass, false, listNeeded );
             Internal::addWrites( pass, _listScratchWrittenAttachment );
         }
+        // 구웠거나 남은 내용을 읽은 LUT 만 이번 값으로 맞다. 빠진 LUT 의 첨부는 곧 놓일 수 있어 비트를 내린다(다시 켜지는 프레임에 굽는다).
+        view._skyLUTBakedMask = pool.hasLeases() ? 0 : bakedSkyLUTMask;
+        view._skyLUTInputs    = sceneState._skyLUTInputs;
+        view._skyLUTViewProj  = viewProj;
         // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameRecorder::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
         const bool bAllocated = makeAttachments( view, aliasPlan );
