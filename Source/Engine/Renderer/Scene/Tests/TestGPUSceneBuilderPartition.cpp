@@ -79,11 +79,11 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, TiesFollowFirstSlotNotAddress )
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
 {
-    const uint32 noShadow = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask );
+    const uint32 noShadow = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask );
     uint32       uploaded = 0;
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, noShadow, uploaded ) );
     SW_EXPECT_EQUAL( noShadow, uploaded );
-    const uint32 layer5 = GPUInstance::makeFlags( true, true, true, 1u << 5 );
+    const uint32 layer5 = GPUInstance::makeFlags( true, true, true, 1u << 5, GPUInstance::kDefaultChannelMask );
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, layer5, uploaded ) );
     SW_EXPECT_EQUAL( layer5, uploaded );
 }

@@ -1174,8 +1174,8 @@ namespace sw
     {
         // 패스 · 레이어 판정은 빈 칸 판정 바로 뒤, 절두체 앞이다(gpu_cull.hlsl). 비트가 없는 인스턴스는 이 행에서 세지 않는다.
         const GPUCullSlotVisibility& visibility = _state._gpuScene.getCullSlotVisibility( cullViewIndex );
-        outParams._arrVisibility[0]             = static_cast<uint32>( visibility._pass );
-        outParams._arrVisibility[1]             = GPUInstance::makeViewLayerBits( visibility._layerMask );
+        outParams._arrVisibility[0]             = static_cast<uint32>( visibility.getPass() );
+        outParams._arrVisibility[1]             = visibility.getViewBits();
         // 절두체는 뷰가 이미 가지고 있다. setViewProjection 이 행렬과 함께 갱신한다.
         // 여기서 다시 뽑으면 행렬만 바뀌고 평면이 바뀌지 않는 상태가 생길 수 있다.
         Memory::copy( outParams._arrPlane, renderView._frustum._arrPlane, sizeof( outParams._arrPlane ) );

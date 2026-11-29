@@ -151,22 +151,22 @@ namespace sw
     struct GPULightExtension
     {
         /**
-         * 조명 채널은 렌더 레이어의 아래 `kLightingChannelCount` 개다. 디퍼드 G버퍼가 받는 쪽 비트를 이만큼만 싣기 때문이다(shading_model_ids.hlsli SW_LIGHTING_CHANNEL_COUNT).
-         * 빛이 이 밖의 비트를 가지면 포워드(24 레이어)에서만 비추게 되므로 빛 쪽이 설정 · 로드에서 거절한다(`LightComponent::setLightingChannels`).
+         * 조명 채널은 `kLightingChannelCount` 개다. 디퍼드 G버퍼가 받는 쪽 비트를 이만큼만 싣고(shading_model_ids.hlsli SW_LIGHTING_CHANNEL_COUNT), 인스턴스 플래그의 4..7 비트가 같은 수다.
+         * 빛이 이 밖의 비트를 가지면 아무것도 비추지 못하므로 빛 쪽이 설정 · 로드에서 거절한다(`LightComponent::setLightingChannels`).
          */
         static constexpr uint32 kLightingChannelCount   = SW_LIGHTING_CHANNEL_COUNT;
         static constexpr uint32 kLightingChannelAllMask = ( 1u << kLightingChannelCount ) - 1u;
-        static_assert( kLightingChannelCount <= shaderslot::kInstanceLayerCount && ( kLightingChannelAllMask & shaderslot::kInstanceLayerDefaultMask ) != 0u,
-                       "lighting channels are the low render layers and include the default layer" );
+        static_assert( kLightingChannelAllMask == shaderslot::kLightingChannelAllMask && SW_INSTANCE_CHANNEL_SHIFT + kLightingChannelCount == SW_INSTANCE_LAYER_SHIFT,
+                       "SW_LIGHTING_CHANNEL_ALL_MASK and the instance channel bits (binding_slots.hlsli) must hold SW_LIGHTING_CHANNEL_COUNT channels below the render layers" );
 
-        uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< 조명 채널 비트 = 렌더 레이어 0..3 의 비트(받는 쪽 레이어와 겹치면 비춘다). `kLightingChannelAllMask` 안이다
-        int32  _profileBase{ shaderslot::kLightNoProfile };                ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
-        float3 _forwardAxis{ 0.0f, 0.0f, 1.0f };                           ///< 빛의 로컬 +Z(월드) — 점광 쿠키의 방향 틀 · IES 수직각 0°
-        float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                            ///< 빛의 로컬 +X(월드, 빛 축과 직각인 단위 벡터) — 쿠키 +U · IES 수평각 0°
-        uint8  _bCookie{ SW_FALSE };                                       ///< 쿠키 텍스처가 있다 — 칸은 쿠키 아틀라스가 원소의 `_extra.w` 에 적는다
+        uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< 조명 채널 비트(받는 쪽 채널과 겹치면 비춘다). `kLightingChannelAllMask` 안이다
+        int32  _profileBase{ shaderslot::kLightNoProfile };                  ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
+        float3 _forwardAxis{ 0.0f, 0.0f, 1.0f };                             ///< 빛의 로컬 +Z(월드) — 점광 쿠키의 방향 틀 · IES 수직각 0°
+        float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                              ///< 빛의 로컬 +X(월드, 빛 축과 직각인 단위 벡터) — 쿠키 +U · IES 수평각 0°
+        uint8  _bCookie{ SW_FALSE };                                         ///< 쿠키 텍스처가 있다 — 칸은 쿠키 아틀라스가 원소의 `_extra.w` 에 적는다
 
         /** @brief 옵션이 모두 기본값이면 true 입니다. 그 빛에는 원소를 붙이지 않는다. */
-        bool isDefault() const { return _lightingChannels == shaderslot::kInstanceLayerDefaultMask && _profileBase < 0 && _bCookie == SW_FALSE; }
+        bool isDefault() const { return _lightingChannels == shaderslot::kLightingChannelDefaultMask && _profileBase < 0 && _bCookie == SW_FALSE; }
 
         /** @brief GPU 원소로 씁니다. 쿠키 칸은 비어 있고(`kLightNoCookieCell`) 쿠키 아틀라스가 채운다. */
         GPULight makeElement() const

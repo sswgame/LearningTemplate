@@ -69,7 +69,7 @@ namespace sw
          */
         uint8 _upscaleZoom{ 0 };
         /**
-         * @brief 이 뷰가 보는 렌더 레이어입니다(카메라 `CameraRenderOutput::_renderLayerMask`, 비트 n = 레이어 n). 메시의 레이어와 겹치지 않으면 이 뷰와 그 그림자에서 빠진다.
+         * @brief 이 뷰가 보는 렌더 레이어입니다(카메라 `CameraRenderOutput::_renderLayerMask`, 비트 n = 레이어 n). 그릴 것의 레이어와 겹치지 않으면 이 뷰에서 빠진다. 그림자는 빛의 조명 채널로 거른다(`PrimitiveRenderFlags::_lightingChannels`).
          * @details 컬링이 쓰는 비트 수(`GPUInstance::kLayerCount`)보다 위 비트는 뜻이 없다. 기본은 모든 레이어다(유니티 Camera.cullingMask 의 Everything).
          */
         uint32 _renderLayerMask{ 0xFFFFFFFFu };

@@ -334,7 +334,7 @@ namespace sw
         float32 _cellSize;
         PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Units = s, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut" )
         float32 _regrowSeconds;
-        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility and render layers of every instance" )
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags;
 
         SW_CODEC_STATE vector<CutArea> _listCutArea; ///< 벤 자리들(상태 스냅샷이 싣는다)

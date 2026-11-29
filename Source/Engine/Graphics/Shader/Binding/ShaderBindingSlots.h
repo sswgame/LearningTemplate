@@ -421,11 +421,15 @@ namespace sw
         inline constexpr uint32 kLightTypeExtension = SW_LIGHT_TYPE_EXTENSION;
         /// @brief 확장 원소의 IES 프로필 자리가 비었다는 값입니다.
         inline constexpr int32 kLightNoProfile = SW_LIGHT_NO_PROFILE;
-        /// @brief 렌더 레이어(= 조명 채널) 수와 기본 마스크(레이어 0) · 모든 레이어 마스크입니다(binding_slots.hlsli 12 절). 확장 원소가 없는 빛은 기본 마스크입니다.
+        /// @brief 렌더 레이어 수와 기본 마스크(레이어 0) · 모든 레이어 마스크입니다(binding_slots.hlsli 12 절). 카메라 · 캡처가 그릴 것을 고르는 비트다.
         inline constexpr uint32 kInstanceLayerCount       = SW_INSTANCE_LAYER_COUNT;
         inline constexpr uint32 kInstanceLayerDefaultMask = SW_INSTANCE_LAYER_DEFAULT_MASK;
         inline constexpr uint32 kInstanceLayerAllMask     = SW_INSTANCE_LAYER_ALL_MASK;
         static_assert( kInstanceLayerAllMask == ( 1u << kInstanceLayerCount ) - 1u, "SW_INSTANCE_LAYER_ALL_MASK must cover SW_INSTANCE_LAYER_COUNT bits" );
+        /// @brief 조명 채널의 기본 마스크(채널 0)와 모든 채널 마스크입니다(binding_slots.hlsli 12 절). 빛이 비출 것을 고르는 비트이고 렌더 레이어와 다른 칸이다. 확장 원소가 없는 빛은 기본 마스크입니다.
+        inline constexpr uint32 kLightingChannelDefaultMask = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
+        inline constexpr uint32 kLightingChannelAllMask     = SW_LIGHTING_CHANNEL_ALL_MASK;
+        static_assert( ( kLightingChannelDefaultMask & kLightingChannelAllMask ) == kLightingChannelDefaultMask, "the default lighting channel must be one of the channels" );
         /// @brief 자유 모양 2D 빛 하나의 변 수 상한입니다(셰이더 루프의 끝).
         inline constexpr uint32 kLight2DMaxFreeformEdges = SW_LIGHT2D_MAX_FREEFORM_EDGES;
         /// @brief 2D 빛의 섞는 방식 값입니다(GPU `extra.y`).

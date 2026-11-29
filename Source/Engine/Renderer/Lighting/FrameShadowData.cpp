@@ -82,7 +82,7 @@ namespace sw
                 float32 _priority{ 0.0f };
                 uint32  _lightIndex{ 0 };
                 uint64  _lightID{ 0 };
-                uint32  _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< `LocalShadowLight::_lightingChannels`
+                uint32  _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< `LocalShadowLight::_lightingChannels`
             };
 
             /** @brief 우선순위가 높은 쪽이 앞입니다(정렬 비교). */

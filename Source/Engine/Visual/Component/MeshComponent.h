@@ -188,7 +188,7 @@ namespace sw
         const InstanceHighlight& getHighlight() const { return _highlight; }
 
         /**
-         * @brief 그림자 · 메인 패스 · 캡처에서 그릴지와 렌더 레이어입니다(`PrimitiveRenderFlags`, 인스턴스 배치와 같은 형식).
+         * @brief 그림자 · 메인 패스 · 캡처에서 그릴지와 렌더 레이어 · 조명 채널입니다(`PrimitiveRenderFlags`, 인스턴스 배치와 같은 형식).
          * @details 빌더가 `GPUInstance::_instanceFlags` 로 옮기고 GPU 컬링이 뷰마다 거른다. 배치 키가 아니라 인스턴스 내용이라 바꿔도 배치를 다시 나누지 않고 그 칸만 올린다.
          */
         void                        setRenderFlags( const PrimitiveRenderFlags& renderFlags );

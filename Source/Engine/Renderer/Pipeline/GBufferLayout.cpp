@@ -34,7 +34,7 @@ namespace sw
         return id < static_cast<uint32>( ShadingModelID::Count ) ? static_cast<ShadingModelID>( id ) : ShadingModelID::Count;
     }
 
-    uint32 GBufferLayout::decodeRenderLayerMask( float32 encoded )
+    uint32 GBufferLayout::decodeLightingChannels( float32 encoded )
     {
         const float32 clamped = encoded < 0.0f ? 0.0f : ( encoded > 1.0f ? 1.0f : encoded );
         return static_cast<uint32>( clamped * SW_SHADING_MODEL_ID_SCALE + 0.5f ) >> SW_SHADING_MODEL_ID_BITS;

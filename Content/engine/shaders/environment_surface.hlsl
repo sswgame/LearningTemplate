@@ -321,7 +321,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     brdf.setCoat( environment._coatWeight, environment._coatRoughness );
     brdf.setAnisotropy( environment._tangent, environment._anisotropy );
     const float shadow = Shadow::sampleAtWorld( context._worldPosition, surface._normal );
-    float3      lit    = brdf.shadeLights( context._worldPosition, shadow, context._renderLayerMask );
+    float3      lit    = brdf.shadeLights( context._worldPosition, shadow, context._lightingChannels );
     context.addEmissive( lit );
     return float4( lit, surface._albedo.a );
 }
@@ -336,7 +336,7 @@ SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface sur
     lobes._coatRoughness                 = environment._coatRoughness;
     lobes._tangent                       = environment._tangent;
     lobes._anisotropy                    = environment._anisotropy;
-    return SurfaceShading::makeLayered( SW_ENVIRONMENT_SHADING_MODEL, SW_ENVIRONMENT_SHADING_MODEL, context._renderLayerMask, lobes );
+    return SurfaceShading::makeLayered( SW_ENVIRONMENT_SHADING_MODEL, SW_ENVIRONMENT_SHADING_MODEL, context._lightingChannels, lobes );
 }
 #endif
 

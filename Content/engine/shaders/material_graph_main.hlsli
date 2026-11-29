@@ -81,7 +81,7 @@ static GBufferLobes MaterialGraphLobes::makeLobes( MaterialGraphOutput graph )
 SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface surface )
 {
     const MaterialGraphOutput graph   = evaluateMaterialGraph( context );
-    SurfaceShading            shading = SurfaceShading::makeLayered( SW_MATERIAL_GRAPH_SHADING_MODEL, SW_MATERIAL_GRAPH_COAT_SHADING_MODEL, context._renderLayerMask, MaterialGraphLobes::makeLobes( graph ) );
+    SurfaceShading            shading = SurfaceShading::makeLayered( SW_MATERIAL_GRAPH_SHADING_MODEL, SW_MATERIAL_GRAPH_COAT_SHADING_MODEL, context._lightingChannels, MaterialGraphLobes::makeLobes( graph ) );
     shading._specular                 = saturate( graph._specular );
     shading._emissive                 = graph._emissive;
     return shading;
@@ -98,7 +98,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     const MaterialGraphOutput graph  = evaluateMaterialGraph( context );
     const SurfaceBRDF         brdf   = MaterialGraphLobes::makeBRDF( context, surface, graph );
     const float               shadow = Shadow::sampleAtWorld( context._worldPosition, surface._normal );
-    return float4( brdf.shadeLights( context._worldPosition, shadow, context._renderLayerMask ) + graph._emissive, surface._albedo.a );
+    return float4( brdf.shadeLights( context._worldPosition, shadow, context._lightingChannels ) + graph._emissive, surface._albedo.a );
 }
     #endif
 #endif
@@ -140,7 +140,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     hair._scatter   = context._material._hairScatter;
     hair._tangent   = normalize( context._material._hairStrandAxis > 0.5f ? tangentV : tangentU );
 
-    float3 color = HairShading::shadeLights( hair, context._worldPosition, surface._normal, surface.getOcclusion(), context._renderLayerMask );
+    float3 color = HairShading::shadeLights( hair, context._worldPosition, surface._normal, surface.getOcclusion(), context._lightingChannels );
         #if defined( SW_MATERIAL_GRAPH_EMISSIVE )
     color += computeMaterialEmissive( context );
         #endif

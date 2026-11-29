@@ -345,8 +345,8 @@
 // 여기는 원소 크기(80 바이트)를 늘리지 않고 옵션을 쓴 빛만 원소 하나를 더 낸다. 옵션 없는 빛이 대부분이라 대역폭이 늘지 않는다.
 #define SW_LIGHT_TYPE_EXTENSION 11
 #define SW_LIGHT_NO_PROFILE     -1
-// 조명 채널(언리얼 Lighting Channels · 유니티 Rendering Layers · Godot cull_mask)은 12 절의 렌더 레이어 비트(SW_INSTANCE_LAYER_*)와 같은 비트다. 빛과 받는 쪽의 비트가 겹치면 비춘다.
-// 확장 원소가 없는 빛은 레이어 0 이다. 레이어 24 개는 실수 칸이 정확히 싣는 비트 수와 같다.
+// 조명 채널(언리얼 Lighting Channels · 유니티 HDRP Light Layers · Godot light cull_mask)은 12 절의 SW_LIGHTING_CHANNEL_* 비트다. 빛과 받는 쪽의 비트가 겹치면 비춘다.
+// 확장 원소가 없는 빛은 채널 0 이다.
 // LTC 표(면광원) — 지각 거칠기 × sqrt(1 - N·V) 가 SW_LTC_TABLE_SIZE² 칸이고, 칸 하나가 float4 SW_LTC_FLOAT4_PER_CELL 개다(C++ LTCTable.h 머리 주석).
 // 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE).
 #define SW_LTC_TABLE_SIZE      64u
@@ -503,19 +503,25 @@
 #define SW_CULL_PHASE_SINGLE 0u
 #define SW_CULL_PHASE_EARLY  1u
 #define SW_CULL_PHASE_LATE   2u
-// 인스턴스 플래그(instance_data.hlsli InstanceData::_instanceFlags · C++ GPUInstance::Flag). 비트 0 은 빈 칸(GPU 가 쓴다), 1..7 은 그 패스에서 보이는 패스 비트,
-// 8..31 은 렌더 레이어 마스크(24 레이어)다. 컬링(gpu_cull.hlsl)이 행의 패스 비트 · 레이어 비트와 견주어 맞지 않으면 세지 않는다(언리얼 GPUScene 프리미티브 플래그, 유니티 renderingLayerMask).
-// 기본값은 메인 · 그림자 · 캡처에 보이고 레이어 0 에 든다. C++ 가 같은 값인지 static_assert 로 본다.
+// 인스턴스 플래그(instance_data.hlsli InstanceData::_instanceFlags · C++ GPUInstance::Flag). 비트 0 은 빈 칸(GPU 가 쓴다), 1..3 은 그 패스에서 보이는 패스 비트,
+// 4..7 은 받는 쪽 조명 채널(shading_model_ids.hlsli SW_LIGHTING_CHANNEL_COUNT 개), 8..31 은 렌더 레이어 마스크(24 레이어)다.
+// 컬링(gpu_cull.hlsl)은 행의 패스 비트와 행이 고른 비트(카메라 행은 렌더 레이어, 그림자 행은 빛의 조명 채널)를 견주어 맞지 않으면 세지 않는다.
+// 렌더 레이어는 카메라 · 캡처가 그릴 것을 고르고 조명 채널은 빛이 비출 것을 고른다. 언리얼(LightingChannels 와 ShowOnly · HiddenPrimitives) · 유니티 HDRP(Light Layers 와 카메라 culling mask)처럼 두 칸을 따로 둔다.
+// 기본값은 메인 · 그림자 · 캡처에 보이고 채널 0 · 레이어 0 에 든다. C++ 가 같은 값인지 static_assert 로 본다.
 #define SW_INSTANCE_FLAG_EMPTY     0x1u
 #define SW_INSTANCE_FLAG_MAIN_PASS 0x2u
 #define SW_INSTANCE_FLAG_SHADOW    0x4u
 #define SW_INSTANCE_FLAG_CAPTURE   0x8u
-#define SW_INSTANCE_FLAG_DEFAULT   0x10Eu
+#define SW_INSTANCE_FLAG_DEFAULT   0x11Eu
+#define SW_INSTANCE_CHANNEL_SHIFT  4u
 #define SW_INSTANCE_LAYER_SHIFT    8u
 #define SW_INSTANCE_LAYER_COUNT    24u
-// 레이어 마스크의 기본값(레이어 0)과 모든 레이어다. 빛의 조명 채널 · 받는 쪽 레이어 · 카메라 레이어가 같은 비트를 쓴다(lighting.hlsli LightExtension · LightCursor).
+// 레이어 마스크의 기본값(레이어 0)과 모든 레이어다. 카메라 레이어와 그릴 것의 레이어가 이 비트를 쓴다.
 #define SW_INSTANCE_LAYER_DEFAULT_MASK 0x1u
 #define SW_INSTANCE_LAYER_ALL_MASK     0xFFFFFFu
+// 조명 채널의 기본값(채널 0)과 모든 채널이다(SW_LIGHTING_CHANNEL_COUNT 비트). 빛의 조명 채널과 받는 쪽 채널이 이 비트를 쓴다(lighting.hlsli LightExtension · LightCursor).
+#define SW_LIGHTING_CHANNEL_DEFAULT_MASK 0x1u
+#define SW_LIGHTING_CHANNEL_ALL_MASK     0xFu
 // 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FramePassRecorder::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
 // 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
 #define SW_OCCLUDED_ORDERS_COUNT_WORD   3u

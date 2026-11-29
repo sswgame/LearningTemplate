@@ -145,7 +145,7 @@ void computeWaterLighting( PixelContext context, float3 normal, float3 toView, f
 void computeWaterLighting( PixelContext context, float3 normal, float3 toView, float roughness, out float3 outBody, out float outSpecular )
 {
     const float shadow = Shadow::sampleAtWorld( context._worldPosition, normal );
-    outBody            = Lighting::shadeLights( context._user._waterColor.rgb, context._worldPosition, normal, shadow, kBodyRoughness, kSurfaceMetallic, 1.0f, context._renderLayerMask );
+    outBody            = Lighting::shadeLights( context._user._waterColor.rgb, context._worldPosition, normal, shadow, kBodyRoughness, kSurfaceMetallic, 1.0f, context._lightingChannels );
 
     // 주광의 반사는 3D 표면과 같은 GGX 다(SurfacePBR::evaluateSpecular — 프레넬 · 가시성 · 다중 산란 배율). 정규화된 엽이라 반짝임 세기가 거칠기와 빛 각도를 따른다.
     // 거칠기는 반짝임 폭과 뼈대의 스페큘러 AA 값 중 큰 쪽이다. 잔물결 · 빗방울 노멀이 촘촘하면 반짝임이 넓어져 깜박이지 않는다. 언리얼 · 유니티 HDRP 물도 GGX 주광 반사다.

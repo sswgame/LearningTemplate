@@ -56,18 +56,41 @@ namespace sw
     };
 
     /**
-     * @brief 컬링 슬롯 하나가 그리는 패스와 보는 렌더 레이어입니다. 슬롯을 나누는 쪽(`FrameRenderer::assignCullSlotVisibility`)이 프레임마다 정한다.
+     * @brief 컬링 슬롯 하나가 그리는 패스와 거르는 비트입니다. 슬롯을 나누는 쪽(`FrameRenderer::assignCullSlotVisibility`)이 프레임마다 정한다.
      * @details GPU 컬링(gpu_cull.hlsl `CullView::_visibility`)과 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
-     *          두 길이 같은 인스턴스를 그린다.
+     *          두 길이 같은 인스턴스를 그린다. 카메라 행은 렌더 레이어, 그림자 행은 빛의 조명 채널로 거른다. 두 마스크는 인스턴스 플래그의 다른 비트라
+     *          만드는 함수를 둘로 나눠 마스크를 다른 칸으로 잘못 밀 수 없게 한다.
      */
     struct GPUCullSlotVisibility
     {
-        GPUInstance::Flag _pass{ GPUInstance::Flag::MainPass };
-        uint32            _layerMask{ GPUInstance::kAllLayers }; ///< 보는 레이어(카메라 `_renderLayerMask`, 그림자 슬롯은 빛의 조명 채널)
+        /** @brief 모든 레이어를 보는 메인 패스 행입니다(아직 정하지 않은 슬롯의 값). */
+        GPUCullSlotVisibility() = default;
+        /** @brief 카메라 · 캡처 · 비 가림 행입니다. 그릴 것의 렌더 레이어가 @p renderLayerMask 와 겹치면 센다. */
+        static GPUCullSlotVisibility makeView( GPUInstance::Flag pass, uint32 renderLayerMask ) { return GPUCullSlotVisibility{ pass, GPUInstance::makeViewLayerBits( renderLayerMask ) }; }
+        /** @brief 그림자 행입니다. 그릴 것의 조명 채널이 빛의 @p lightingChannels 와 겹치면 센다(카메라 레이어는 보지 않는다). */
+        static GPUCullSlotVisibility makeShadow( uint32 lightingChannels )
+        {
+            return GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, GPUInstance::makeLightingChannelBits( lightingChannels ) };
+        }
 
-        bool isVisible( uint32 instanceFlags ) const { return GPUInstance::isVisibleInView( instanceFlags, _pass, GPUInstance::makeViewLayerBits( _layerMask ) ); }
-        bool operator==( const GPUCullSlotVisibility& other ) const { return _pass == other._pass && _layerMask == other._layerMask; }
-        bool operator!=( const GPUCullSlotVisibility& other ) const { return ( *this == other ) == false; }
+        /** @brief 행의 패스 비트입니다(셰이더 `_visibility.x`). */
+        GPUInstance::Flag getPass() const { return _pass; }
+        /** @brief 인스턴스 플래그 자리로 민 행 비트입니다(셰이더 `_visibility.y`). */
+        uint32 getViewBits() const { return _viewBits; }
+        bool   isVisible( uint32 instanceFlags ) const { return GPUInstance::isVisibleInView( instanceFlags, _pass, _viewBits ); }
+        bool   operator==( const GPUCullSlotVisibility& other ) const { return _pass == other._pass && _viewBits == other._viewBits; }
+        bool   operator!=( const GPUCullSlotVisibility& other ) const { return ( *this == other ) == false; }
+
+    private:
+        GPUCullSlotVisibility( GPUInstance::Flag pass, uint32 viewBits )
+            : _pass{ pass }
+            , _viewBits{ viewBits }
+        {
+        }
+
+    private:
+        GPUInstance::Flag _pass{ GPUInstance::Flag::MainPass };
+        uint32            _viewBits{ GPUInstance::makeViewLayerBits( GPUInstance::kAllLayers ) };
     };
 
     /**
