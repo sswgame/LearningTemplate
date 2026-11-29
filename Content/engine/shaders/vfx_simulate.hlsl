@@ -479,8 +479,8 @@ void simulateSingleGroup( uint thread )
         const uint targetBase = ( 1u - currentHalf ) * poolSize;
         const uint deadBase   = poolSize - totalCount; // 생성이 꺼낸 뒤의 스택 깊이 — 죽은 입자는 그 위에 죽은 차례로 돌려준다
         uint       written    = 0u;
-#if defined( DX11 ) || defined( WEBGPU )
-        // FXC(cs_5_0, X3663)와 WGSL(균일 제어 흐름 규칙)은 UAV 에서 읽은 수(살아 있는 수)로 끝나는 반복 안의 동기화를 받지 않는다 - 풀 전체(매개변수 SRV 의 값)를 돌고
+#if defined( SW_NO_SYNC_IN_DIVERGENT_LOOP )
+        // 살아 있는 수(UAV 에서 읽은 값)로 끝나는 반복 안에 동기화를 둘 수 없다(common.hlsli) - 풀 전체(매개변수 SRV 의 값)를 돌고
         // 수 밖의 칸은 죽은 입자로 센다(위 slot < totalCount). 결과는 같고 덩어리 수만 풀 크기를 따른다.
         const uint chunkLimit = poolSize;
 #else

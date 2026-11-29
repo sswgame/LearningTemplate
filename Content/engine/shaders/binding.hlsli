@@ -26,7 +26,7 @@
  * 셰이더 작성자는 이 함수만 쓴다 — 네 백엔드에서 뜻이 같고, 무효 인덱스를 스스로 거른다
  *   엔진 텍스처  Bindless::sampleIndex · sampleIndexWith(샘플러 고르기) · sampleShadowComparison
  *   패스 입력    PassTexture::sampleShadow · sampleAlbedo · sampleNormal · sampleDepth · sampleSource · sampleDepthPoint · sampleSourcePoint ·
- *                sampleDepthCross · gatherDepthRed · sampleAmbientOcclusion
+ *                sampleDepthCross · gatherDepthRed · sampleAmbientOcclusionTexel · sampleAmbientOcclusion
  *   머티리얼     MaterialTexture::sampleIndex · samplePoint · sampleGrad · computeSize
  *   컴퓨트 RW    Bindless::storeRwTexture2D · loadRwTexture2D
  *   함수는 구조체의 static 멤버로 묶는다 — FXC(DX11)에 네임스페이스가 없어 구조체가 그 자리를 맡는다. 묶음의 선언은 아래 0-1 절이다.
@@ -183,7 +183,8 @@ struct PassTexture
     static float4 sampleSourceLevelZero( float2 uv ); // 선형 · 밉 0 — 반복 수가 픽셀마다 다른 루프(FXAA 가장자리 탐색)에서도 읽힌다
     static void sampleDepthCross( float2 uv, float2 texel, out float outCenterDepth, out float4 outNeighborDepth );
     static float4 gatherDepthRed( float2 uv );
-    static void sampleAmbientOcclusion( float2 uv, float3 normal, out float outOcclusion, out float outBentOcclusion, out float3 outBentNormal ); // r = 가림, gba = 굽은 노멀(GTAO)
+    static float4 sampleAmbientOcclusionTexel( float2 uv );                                                                                       // r = 가림, gba = 굽은 노멀 0.5 + 0.5 × n. 없으면 (1, 0.5, 0.5, 0.5)
+    static void sampleAmbientOcclusion( float2 uv, float3 normal, out float outOcclusion, out float outBentOcclusion, out float3 outBentNormal ); // 텍셀을 가림 · 굽은 노멀로 푼다(GTAO)
     static float2 sampleVelocityPoint( float2 uv );                                                                                               // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
     static float2 sampleDistortionPoint( float2 uv );                                                                                             // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
     static float4 sampleLightCookieAtlas( float2 uv );
