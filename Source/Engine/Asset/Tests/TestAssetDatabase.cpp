@@ -315,6 +315,42 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     SW_EXPECT_EQUAL( metaText, metaAfter );
 }
 
+SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextGivesNewFileIdentityAndKeepsIt )
+{
+    const AssetIdentityRules rules       = AssetDatabaseTestUtil::makeRules();
+    const AbsolutePath       materialAbs = sw::test::makeScratchPath( "written.material" );
+    const AbsolutePath       shaderAbs   = sw::test::makeScratchPath( "written.hlsl" );
+    (void)FileUtil::tryRemoveFile( materialAbs ); // 앞선 실행이 남긴 파일이 있어도 새 파일부터 본다
+    (void)FileUtil::tryRemoveFile( shaderAbs );
+    const string_view firstText  = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MaterialDef formatVersion=\"0\" name=\"A\"/>\n";
+    const string_view secondText = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MaterialDef formatVersion=\"0\" name=\"B\"/>\n";
+
+    // 새 파일: 머리 자리의 글은 새 GUID 를 받고, 머리 자리가 아닌 파일(.hlsl)은 글 그대로다
+    bool bWritten = false;
+    SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", firstText, &bWritten ) );
+    SW_EXPECT_TRUE( bWritten );
+    SW_REQUIRE_TRUE( rules.writeHeaderText( shaderAbs, "a/written.hlsl", "float4 f;\n", &bWritten ) );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( shaderAbs, text ).has_value() );
+    SW_EXPECT_EQUAL( string( "float4 f;\n" ), text );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( materialAbs, text ).has_value() );
+    const AssetGUIDHeader first = AssetGUIDHeader::read( text );
+    SW_REQUIRE_TRUE( first._state == AssetGUIDHeaderState::Found );
+
+    // 있던 파일: 머리 없이 다시 만든 글도 있던 GUID 를 지킨다
+    SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", secondText, &bWritten ) );
+    SW_EXPECT_TRUE( bWritten );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( materialAbs, text ).has_value() );
+    SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._guid == first._guid );
+    SW_EXPECT_TRUE( StringUtil::contains( text, "name=\"B\"" ) );
+
+    // 줄 끝만 다른 같은 내용(체크아웃이 CRLF 로 바꾼 파일)은 쓰지 않는다
+    const string_view secondTextCRLF = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<MaterialDef formatVersion=\"0\" name=\"B\"/>\r\n";
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( materialAbs, AssetGUIDHeader::write( secondTextCRLF, *first._guid ) ).has_value() );
+    SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", secondText, &bWritten ) );
+    SW_EXPECT_FALSE( bWritten );
+}
+
 SW_TEST_CASE( AssetDatabaseTest, MetaTextRoundTripsAndRejectsOtherShapes )
 {
     const AssetGUID           guid = AssetGUID::create();

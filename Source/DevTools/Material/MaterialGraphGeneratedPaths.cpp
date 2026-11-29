@@ -32,20 +32,10 @@ namespace sw
             static constexpr string_view kShaderSuffix     = ".hlsl";
             static constexpr uint32      kHashDigitCount   = 8;
 
-            /** @brief `\r` 를 뺀 글입니다. 체크아웃이 줄끝을 바꿔도 생성물을 낡았다고 보지 않는다. */
-            [[nodiscard]] static string normalizeLineEndings( string_view text )
-            {
-                string normalized;
-                normalized.reserve( text.size() );
-                for ( const utf8 c : text )
-                {
-                    if ( c != '\r' )
-                        normalized.push_back( c );
-                }
-                return normalized;
-            }
-
-            /** @brief 디스크의 글이 @p text 와 다르면 씁니다. */
+            /**
+             * @brief 디스크의 글이 @p text 와 다르면 씁니다. 생성 머티리얼의 GUID 머리는 있던 것을 옮기고 처음이면 새로 받는다(`AssetIdentityRules::writeHeaderText`).
+             *        셰이더(.hlsl)는 머리 자리가 아니라 글 그대로 쓰고, 정체성은 `ensureShaderIdentity` 가 곁의 `.meta` 로 준다.
+             */
             [[nodiscard]] static bool writeIfChanged( const optional<AbsolutePath>& diskPath, string_view assetID, string_view text, uint32* pOutWrittenCount )
             {
                 if ( diskPath.has_value() == false )
@@ -53,18 +43,10 @@ namespace sw
                     SW_LOG_ERROR_ID( "MaterialGraph.GeneratedPathUnresolved", "Generated material graph file '%#' has no disk path", assetID );
                     return false;
                 }
-                string     current;
-                const bool bHasCurrent = FileUtil::exists( *diskPath ) && FileUtil::readTextFile( *diskPath, current ).has_value();
-                // 산출물 머티리얼도 정체성(머리 GUID)을 든다 — 다시 지을 때 있던 머리를 옮겨 쓴다(지으면 GUID 가 바뀌는 일이 없게).
-                const string desired = bHasCurrent ? AssetGUIDHeader::carryOver( normalizeLineEndings( current ), text ) : string( text );
-                if ( bHasCurrent && normalizeLineEndings( current ) == desired )
-                    return true;
-                if ( FileUtil::writeTextFile( *diskPath, desired ).has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "MaterialGraph.GeneratedWriteFailed", "Could not write generated material graph file '%#'", assetID );
-                    return false;
-                }
-                if ( pOutWrittenCount != nullptr )
+                bool bWritten = false;
+                if ( AssetIdentityRules::getProjectRules().writeHeaderText( *diskPath, assetID, text, &bWritten ) == false )
+                    return false; // 까닭은 쓰기가 남겼다
+                if ( bWritten && pOutWrittenCount != nullptr )
                     ++*pOutWrittenCount;
                 return true;
             }

@@ -175,6 +175,16 @@ namespace sw
          */
         [[nodiscard]] bool assignNewIdentity( const AbsolutePath& absPath, string_view assetID ) const;
         /**
+         * @brief 통째로 다시 만든 글 @p text 를 @p absPath(에셋 id @p assetID)에 씁니다. 생성기 · 문서를 다시 쓰는 저장이 지나는 입구다.
+         * @details 있던 파일의 머리(GUID)는 옮겨 쓰고, 머리 자리의 파일(`classify` 가 `Header`)인데 머리가 없으면(새 파일) 새 GUID 를 주고 `AssetRegistry` 에 적는다.
+         *          머리 자리가 아니거나 콘텐츠 밖(@p assetID 가 빔)이면 글 그대로 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
+         * @param pOutbWritten 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
+         * @return 있던 파일을 읽지 못했거나 머리 꼴이 틀렸으면(정체성을 잃는다) · 쓰지 못하면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool writeHeaderText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pOutbWritten = nullptr ) const;
+        /** @brief 위와 같고, 에셋 id 는 @p absPath 에서 찾습니다(`AssetPaths::toAssetID` — 콘텐츠 밖이거나 서비스가 없으면 머리 없이 쓴다). 디스크 경로만 아는 문서 저장이 쓴다. */
+        [[nodiscard]] bool writeHeaderText( const AbsolutePath& absPath, string_view text ) const;
+        /**
          * @brief 에셋 @p targetAbs 의 내용을 @p newContentAbs 의 바이트로 바꾸고 정체성(GUID)은 그대로 둡니다 — 지우고 다시 만들면 새 GUID 가 되어 가리키던 참조가 끊긴다.
          * @details 우리 형식 글은 새 글에 옛 머리를 다시 쓰고, 원본은 바이트만 바꾼다(곁의 `.meta` 는 그대로). 쓰기가 지면 옛 바이트로 되돌린다.
          * @return 대상에 정체성이 없거나(머리 · `.meta` 없음 — `asset-ids --fix` 먼저) 읽기 · 쓰기가 지면 오류를 남기고 false 입니다(디스크는 시작 상태).
