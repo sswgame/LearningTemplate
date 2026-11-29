@@ -102,24 +102,41 @@ def find_asset_of(content_path: str) -> str:
     return content_path[:-len(META_EXTENSION)] if content_path.endswith(META_EXTENSION) else content_path
 
 
-def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, set[str]]) -> list[Reach]:
-    """바뀐 Content 파일(시나리오 · 골든 밖)마다 참조를 거꾸로 따라 닿는 시나리오."""
+def map_referrers(map_reference: Mapping[str, set[str]]) -> dict[str, set[str]]:
+    """참조 표를 뒤집는다(파일 → 그 파일을 적은 파일들)."""
     map_referrer: dict[str, set[str]] = {}
     for path, set_reference in map_reference.items():
         for reference in set_reference:
             map_referrer.setdefault(reference, set()).add(path)
+    return map_referrer
+
+
+def find_referrer_closure(asset: str, map_referrer: Mapping[str, set[str]]) -> set[str]:
+    """@p asset 에서 참조를 거꾸로 끝까지 따라 닿는 파일 모두(@p asset 포함)."""
+    set_seen = {asset}
+    list_open = [asset]
+    while list_open:
+        for referrer in map_referrer.get(list_open.pop(), ()):
+            if referrer not in set_seen:
+                set_seen.add(referrer)
+                list_open.append(referrer)
+    return set_seen
+
+
+def is_asset_change(content_path: str) -> bool:
+    """시나리오 · 골든이 아닌 Content 파일. 시나리오와 골든은 제 시나리오를 바로 고른다(changed_tests.select_scenarios)."""
+    asset = find_asset_of(content_path)
+    return not asset.endswith(SCENARIO_SUFFIX) and "/golden/" not in asset
+
+
+def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, set[str]]) -> list[Reach]:
+    """바뀐 Content 파일(시나리오 · 골든 밖)마다 참조를 거꾸로 따라 닿는 시나리오."""
+    map_referrer = map_referrers(map_reference)
     list_reach: list[Reach] = []
     for changed in list_changed:
-        asset = find_asset_of(changed)
-        if asset.endswith(SCENARIO_SUFFIX) or "/golden/" in asset:
+        if not is_asset_change(changed):
             continue
-        set_seen = {asset}
-        list_open = [asset]
-        while list_open:
-            for referrer in map_referrer.get(list_open.pop(), ()):
-                if referrer not in set_seen:
-                    set_seen.add(referrer)
-                    list_open.append(referrer)
+        set_seen = find_referrer_closure(find_asset_of(changed), map_referrer)
         list_scenario = tuple(sorted(path for path in set_seen if path.endswith(SCENARIO_SUFFIX)))
         if list_scenario:
             list_reach.append(Reach(changed, list_scenario))
@@ -174,6 +191,16 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
 
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
     """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
+    map_text, map_reference = read_reference_map(project_root, list_content)
+    list_changed_content = [path[len("Content/"):] for path in list_changed if path.startswith("Content/")]
+    map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
+                  for path in list_changed if path.startswith("Source/") and path.endswith(".cpp") and "/Tests/" not in path}
+    map_scenario_text = {path: text for path, text in map_text.items() if path.endswith(SCENARIO_SUFFIX)}
+    return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_text)
+
+
+def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """(글 에셋 → 글, 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     from lint.asset_guid import load_rules
     content_root = project_root / "Content"
     list_id = [path[len("Content/"):] for path in list_content if path.startswith("Content/") and "/golden/" not in path]
@@ -187,9 +214,4 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
         elif path in map_text and (match := OWN_GUID.search(map_text[path][:400])) is not None:
             map_guid[match.group(1)] = path
     list_imported = load_rules(project_root).list_imported
-    map_reference = {path: collect_references(path, text, set_content, map_guid, list_imported) for path, text in map_text.items()}
-    list_changed_content = [path[len("Content/"):] for path in list_changed if path.startswith("Content/")]
-    map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
-                  for path in list_changed if path.startswith("Source/") and path.endswith(".cpp") and "/Tests/" not in path}
-    map_scenario_text = {path: text for path, text in map_text.items() if path.endswith(SCENARIO_SUFFIX)}
-    return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_text)
+    return map_text, {path: collect_references(path, text, set_content, map_guid, list_imported) for path, text in map_text.items()}

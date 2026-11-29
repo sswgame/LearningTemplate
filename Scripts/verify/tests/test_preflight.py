@@ -32,9 +32,11 @@ from verify.preflight_stages import (  # noqa: E402
     ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, HeaderSyntaxJob, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
     ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_records_before, list_stages,
 )
+from verify.gpu_scope import GpuPlan  # noqa: E402
 from verify.verify_record import read_failures, reset_failures  # noqa: E402
 
 SHA = "a" * 40
+OK_LINE = f"WINDOWS_OK={SHA} (시작 단계 build, gpu-release 전체 · 뺀 항목 0)"   # FakeShell 의 gpu-release 는 전체 · 뺀 것 없음이다
 Fails = Callable[[str], bool]
 
 
@@ -48,6 +50,7 @@ class FakeShell(StageContext):
         self.list_call: list[str] = []
         self.list_line: list[str] = []
         self.list_scope: list[tuple[str, ...]] = []   # find_scope_base 에 넘긴 기록 이름
+        self.gpu_plan = GpuPlan(None, (), "가짜")
         self.output: list[str] = []   # 자식이 로그에 쓰는 줄(`on_line` 에도 차례로 넘긴다)
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
@@ -75,6 +78,9 @@ class FakeShell(StageContext):
     def find_scope_base(self, *records: str) -> str:
         self.list_scope.append(records)   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
         return "origin/main"
+
+    def plan_gpu_release(self, preset: str, base: str) -> GpuPlan:
+        return self.gpu_plan   # git · 빌드 폴더 없이 — 범위 판정은 test_gpu_scope 가 본다
 
     def write_line(self, text: str) -> None:
         self.list_line.append(text)
@@ -220,8 +226,51 @@ class StageTest(PreflightTest):
         shell = self.shell()
         GpuReleaseStage().run(shell)
         self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -LE ^load$"])
+        self.assertEqual(shell.list_scope, [("gpu-release",)], "범위 기준은 마지막 gpu-release 통과 커밋이다")
         self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.list_call, "통과하면 진 기록을 지운다")
+        self.assertEqual(shell.stage_notes["gpu-release"], ("전체 · 뺀 항목 0", "gpu-release"))
         self.expect_failure(GpuReleaseStage(), "-LE", f"WINDOWS_FAILED (Ninja-Release ctest) - Linux 를 돌리지 않는다 sha={SHA}")
+
+    def test_gpu_release_scope_and_changed_passed(self) -> None:
+        """전체면 changed 가 통과시킨 항목을 격리 표와 한 `-E` 로, 범위면 고른 항목만 `-R` 로 돈다. 단계 시간은 범위 실행을 제 이름으로 쌓는다."""
+        shell = self.shell()
+        shell.quarantine_exclude = "^(Q)$"
+        shell.gpu_plan = GpuPlan(None, ("Scenario.a",), "전체")
+        GpuReleaseStage().run(shell)
+        self.assertEqual(self.commands(shell), [r"ctest -j6 --output-on-failure -E ^(Q)$|^Scenario\.a$ -LE ^load$"])
+        self.assertEqual(shell.stage_notes["gpu-release"][0], "전체 · 뺀 항목 1")
+        shell = self.shell()
+        shell.gpu_plan = GpuPlan(("UnitTests.0", "Scenario.b"), ("Scenario.a",), "범위")
+        GpuReleaseStage().run(shell)
+        self.assertEqual(self.commands(shell), [r"ctest -j6 --output-on-failure -R ^UnitTests\.0$|^Scenario\.b$ -LE ^load$"])
+        self.assertEqual(shell.stage_notes["gpu-release"], ("범위(2 항목) · 뺀 항목 1", "gpu-release.scope"))
+        shell = self.shell()
+        shell.gpu_plan = GpuPlan(None, (), "전체", ("game/b.scenario.xml",))
+        list_environment: list[dict[str, str] | None] = []
+        original_spawn = shell.spawn
+        shell.spawn = lambda command, log, cwd, environment, on_line=None: (list_environment.append(environment), original_spawn(command, log, cwd, environment, on_line))[1]
+        GpuReleaseStage().run(shell)
+        skip_file = self.root / "build" / "Ninja-Release" / "Testing" / "verify.skip_scenarios.txt"
+        self.assertEqual(skip_file.read_text(encoding="utf-8"), "game/b.scenario.xml\n", "체인에서 뺄 단계를 줄마다 적는다")
+        self.assertEqual(list_environment[0]["SW_SCENARIO_SKIP_FILE"], str(skip_file), "ctest 가 App 에 물려줄 환경 변수로 건다")
+        self.assertEqual(shell.stage_notes["gpu-release"][0], "전체 · 뺀 항목 0 · 뺀 단계 1")
+        shell = self.shell()
+        GpuReleaseStage().run(shell)
+        self.assertFalse(skip_file.exists(), "뺄 단계가 없으면 앞 실행의 표를 지운다")
+        shell = self.shell()
+        shell.gpu_plan = GpuPlan((), ("Scenario.a",), "범위")
+        GpuReleaseStage().run(shell)
+        self.assertEqual(self.commands(shell), [], "changed 가 범위 항목을 모두 통과시켰으면 ctest 를 띄우지 않는다")
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.list_call)
+        for dry_run in (False, True):
+            shell = self.shell(dry_run=dry_run)
+            with mock.patch.object(shell, "plan_gpu_release", side_effect=RuntimeError("빌드 폴더가 없다")):
+                if dry_run:
+                    GpuReleaseStage().run(shell)
+                    self.assertIn("[dry] ctest -j6 --output-on-failure -LE ^load$ > Testing/Logs/verify.ctest.all.log", shell.list_line, "--dry-run 은 전체로 찍는다")
+                else:
+                    with self.assertRaisesRegex(StageFailedError, "범위를 정하지 못했다"):
+                        GpuReleaseStage().run(shell)
 
     def test_gpu_release_records_failed_names_and_rerun_failed_runs_only_failed(self) -> None:
         summary = ["The following tests FAILED:", "\t 12 - Scenario.login (Failed)", "\t 40 - UnitTests.3 (Timeout)", "Errors while running CTest"]
@@ -349,7 +398,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 0)
         self.assertEqual([line.split()[-2] for line in shell.list_call if "verify-history pass" in line], ["build", "changed", "cpu", "gpu-release", "tidy", "linux"])
         self.assertIn(f"py -3 -m Scripts verify-history ok {SHA}", shell.list_call)
-        self.assertEqual([line for line in shell.list_line if "=" + SHA in line], [f"WINDOWS_OK={SHA} (시작 단계 build)", f"VERIFIED={SHA} (시작 단계 build)"])
+        self.assertEqual([line for line in shell.list_line if "=" + SHA in line], [OK_LINE, f"VERIFIED={SHA} (시작 단계 build)"])
 
     def test_skipped_stage_moves_its_record(self) -> None:
         shell = self.shell(skipped=["cpu"], no_linux=True)
@@ -389,7 +438,7 @@ class RunTest(PreflightTest):
                 self.assertEqual(self.run_all(shell), 1)
                 self.assertTrue(any("flaky" in line for line in shell.list_call))
                 self.assertFalse(any("verify-history pass tidy" in line for line in shell.list_call))
-                self.assertIn(f"WINDOWS_OK={SHA} (시작 단계 build)", shell.list_line)
+                self.assertIn(OK_LINE, shell.list_line)
                 self.assertTrue(shell.list_line[-1].startswith(f"TIDY_FAILED sha={SHA} - {TidyStage.log}"), shell.list_line[-1])
                 self.assertIn("  tidy         failed           0초", shell.list_line, "끝의 단계 시간 표")
 
@@ -409,7 +458,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 0)
         position = {key: next(i for i, line in enumerate(shell.list_call) if key in line) for key in ("-LE ^load$", "verify-history ok", "verify-history pass tidy")}
         self.assertEqual(sorted(position, key=position.get), list(position))
-        self.assertLess(shell.list_line.index(f"WINDOWS_OK={SHA} (시작 단계 build)"), shell.list_line.index("== clang-tidy 합류"))
+        self.assertLess(shell.list_line.index(OK_LINE), shell.list_line.index("== clang-tidy 합류"))
 
     def test_stop_kills_tidy_and_waits_for_other_stage(self) -> None:
         """changed 가 지면 cancel_on_stop 인 tidy 는 끊겨 '끊김' 으로 적히고(통과 기록 없음), 끊으면 안 되는 갈래는 끝까지 기다린다."""
@@ -465,7 +514,7 @@ class RunTest(PreflightTest):
                 shell = self.shell(failing)
                 self.assertEqual(self.run_all(shell), 1)
                 self.assertTrue(shell.list_line[-1].startswith(f"{want} sha={SHA}"), shell.list_line[-1])
-                self.assertIn(f"WINDOWS_OK={SHA} (시작 단계 build)", shell.list_line)
+                self.assertIn(OK_LINE, shell.list_line)
                 self.assertTrue(any("sanitize address" in line for line in shell.list_call))
                 self.assertFalse(any("verify-history pass linux" in line for line in shell.list_call))
 

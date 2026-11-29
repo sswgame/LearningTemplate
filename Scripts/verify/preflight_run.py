@@ -22,7 +22,7 @@ import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Iterable, Sequence
+from typing import Callable, Iterable, Mapping, Sequence
 
 from common.command import find_command
 from common.exit_code import ExitCode
@@ -30,7 +30,8 @@ from common.git import run_git_or_raise
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
 from common.run_process import CancellationToken, run_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
-from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, open_database
+from verify.gpu_scope import GpuPlan, read_gpu_plan
+from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
                                   read_failures, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
@@ -45,6 +46,9 @@ MAX_SHOWN_LINES = 30
 MAX_RESULT_LINES = 40
 CTEST_FAILED_HEADER = "The following tests FAILED:"
 CTEST_FAILED_LINE = re.compile(r"^\s*\d+\s+-\s+(\S+)\s+\(")
+# 체인에서 뺄 단계 표(빌드 폴더 기준)와 App 이 읽는 환경 변수(`kScenarioSkipFileVariable`, AutomationScenarioChain.h 와 같은 철자)
+SKIP_SCENARIOS_FILE = Path("Testing") / "verify.skip_scenarios.txt"
+SKIP_SCENARIOS_VARIABLE = "SW_SCENARIO_SKIP_FILE"
 
 
 class StageFailedError(Exception):
@@ -120,6 +124,12 @@ class StageContext:
         self.options = options
         self.quarantine_exclude = quarantine_exclude
         self._local = threading.local()
+        # 기록 이름 → (단계 시간 표 · 끝 줄에 붙일 한 칸, 단계 시간을 쌓을 이름). 범위로 돈 gpu-release 는 제 이름으로 쌓아 전체 실행의 p50 을 흐리지 않는다.
+        self.stage_notes: dict[str, tuple[str, str]] = {}
+
+    def record_stage_note(self, record: str, note: str, time_record: str = "") -> None:
+        self.stage_notes[record] = (note, time_record or record)
+        self.write_line(f"[{record}] {note}")
 
     def enter_stage(self, stage: str, label: str, rerun: str = "") -> None:
         """이 스레드가 찍는 줄의 머리, 적는 실패의 단계, 다시 돌릴 명령을 모르는 실패에 적을 단계 재실행 명령(실행기가 단계 · 갈래를 띄울 때 부른다)."""
@@ -169,13 +179,19 @@ class StageContext:
             self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.kind} - {make_one_line(failure.reason)}"
                             f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
 
-    def run(self, command: Sequence[str], log: str | None = None, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None) -> int:
-        """명령 하나 — `log` 는 출력 파일(`folder` 기준, 없으면 화면), `on_line` 은 로그 줄마다. --dry-run 이면 찍기만 하고 통과로 친다."""
+    def run(self, command: Sequence[str], log: str | None = None, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None,
+            extra_environment: Mapping[str, str] | None = None) -> int:
+        """
+        명령 하나 — `log` 는 출력 파일(`folder` 기준, 없으면 화면), `on_line` 은 로그 줄마다, `extra_environment` 는 자식에게 더 걸 환경 변수다.
+        --dry-run 이면 찍기만 하고 통과로 친다.
+        """
         if self.options.dry_run:
-            self.write_line(f"[dry] {' '.join(command)}{f' > {log}' if log else ''}")
+            prefix = "".join(f"{name}={value} " for name, value in (extra_environment or {}).items())
+            self.write_line(f"[dry] {prefix}{' '.join(command)}{f' > {log}' if log else ''}")
             return 0
         cwd = self.root / folder
-        return self.spawn(command, cwd / log if log else None, cwd, {**os.environ, "PYTHONUTF8": "1"} if utf8 else None, on_line)
+        added = {**({"PYTHONUTF8": "1"} if utf8 else {}), **(extra_environment or {})}
+        return self.spawn(command, cwd / log if log else None, cwd, {**os.environ, **added} if added else None, on_line)
 
     def run_record_command(self, *arguments: str) -> bool:
         """기록 · 판정 명령(`py -3 -m Scripts …`) — --dry-run 도 돈다(적는 것은 부르는 쪽이 뺀다)."""
@@ -243,16 +259,27 @@ class StageContext:
         if not self.options.dry_run:
             self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
 
-    def run_tests(self, preset: str, name: str, *filters: str) -> bool:
-        """ctest 를 돌리고 이력에 쌓는다(진 실행도 — 흔들림 · p95 추세는 여러 묶음을 모아야 보인다, verify-history report). 갈래도 부르므로 여기서 끝내지 않는다."""
+    def run_tests(self, preset: str, name: str, *filters: str, exclude: Sequence[str] = (), skip_scenarios: Sequence[str] = ()) -> bool:
+        """
+        ctest 를 돌리고 이력에 쌓는다(진 실행도 — 흔들림 · p95 추세는 여러 묶음을 모아야 보인다, verify-history report). 갈래도 부르므로 여기서 끝내지 않는다.
+        @p exclude 는 격리 표와 함께 `-E` 로 뺄 ctest 이름이다(ctest 는 `-E` 를 하나만 받는다).
+        @p skip_scenarios 는 체인 안에서 뺄 단계다. 파일(`SKIP_SCENARIOS_FILE`)에 적어 환경 변수 SW_SCENARIO_SKIP_FILE 로 App 에 건다.
+        """
         log = f"Testing/Logs/verify.ctest.{name}.log"
         folder = f"build/{preset}"
         marker = f"{folder}/{log}.start"   # 이번 실행이 쓴 로그 · 보고를 가르는 시각 표지 — 앞에 시작한 보고는 손 실행이라 sha 없이 manual 로 들어간다(흔들림 판정은 verify 만 본다)
+        skip_file = self.root / folder / SKIP_SCENARIOS_FILE
+        extra_environment = {SKIP_SCENARIOS_VARIABLE: str(skip_file)} if skip_scenarios else None
         self.announce(f"{preset} ctest {name}")
         if not self.options.dry_run:
             (self.root / marker).parent.mkdir(parents=True, exist_ok=True)
             (self.root / marker).touch()
-        exclude = ["-E", self.quarantine_exclude] if self.quarantine_exclude else []
+            skip_file.unlink(missing_ok=True)   # 앞 실행의 표를 남기지 않는다 — 환경 변수를 걸지 않은 손 실행은 어차피 읽지 않는다
+            if skip_scenarios:
+                skip_file.parent.mkdir(parents=True, exist_ok=True)
+                skip_file.write_text("".join(f"{scenario}\n" for scenario in skip_scenarios), encoding="utf-8")
+        exclude_regex = "|".join(regex for regex in (self.quarantine_exclude, make_ctest_name_regex(exclude)) if regex)
+        exclude_option = ["-E", exclude_regex] if exclude_regex else []
         before = self.recorded_count
         set_seen: set[Path] = set()
         started_at = time.monotonic()
@@ -270,7 +297,8 @@ class StageContext:
                                   VerifyFailure(self.stage_scope[0], test, kind, f"ctest {kind}", log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}",
                                                 rerun=f'ctest --test-dir {folder} -R "^{re.escape(test)}$" --output-on-failure')])
 
-        code = self.run(["ctest", f"-j{self.count_ctest_jobs(preset)}", "--output-on-failure", *exclude, *filters], log, folder=folder, on_line=read_line)
+        code = self.run(["ctest", f"-j{self.count_ctest_jobs(preset)}", "--output-on-failure", *exclude_option, *filters], log, folder=folder, on_line=read_line,
+                        extra_environment=extra_environment)
         self.write_line(f"{preset} ctest {name} exit={code}")
         self.show_matches(f"{folder}/{log}", r"tests passed|tests failed|\*\*\*Failed|Timeout|Not Run", MAX_SHOWN_LINES)
         if code != 0:
@@ -314,6 +342,10 @@ class StageContext:
         base, reason = find_scope_base(self.root, self.sha, records, PUSHED_BASE)
         self.write_line(f"[범위] {reason}")
         return base
+
+    def plan_gpu_release(self, preset: str, base: str) -> GpuPlan:
+        """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`). 테스트는 이것만 갈아 끼운다."""
+        return read_gpu_plan(self.root, preset, self.sha, base)
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""
@@ -495,8 +527,9 @@ class PreflightRun:
         if not self._dry and self._times:
             self.shell.write_line("단계 시간:")
             for record, result, seconds in self._times:
-                expected = self._expected.get(record)
-                self.shell.write_line(f"  {record:<12} {result:<8} {format_duration(seconds):>10}{f'  (지난 p50 {format_duration(expected)})' if expected else ''}")
+                note, time_record = self.shell.stage_notes.get(record, ("", record))
+                expected = self._expected.get(time_record)
+                self.shell.write_line(f"  {record:<12} {result:<8} {format_duration(seconds):>10}{f'  (지난 p50 {format_duration(expected)})' if expected else ''}{f'  {note}' if note else ''}")
         count = 0 if self._dry else len(read_failures(self.shell.root))
         self.shell.write_line(f"{line} · 실패 {count} 건 {FAILURES_TABLE.as_posix()}" if count else line)
 
@@ -504,13 +537,14 @@ class PreflightRun:
         return RunStop(make_windows_failure(reason, self.shell.sha))
 
     def _write_ok(self) -> None:
+        notes = "".join(f", {record} {note}" for record, (note, _) in self.shell.stage_notes.items())   # gpu-release 전체 / 범위(n 항목) · 뺀 항목 m
         if self._dry:
-            self.shell.write_line("[dry] 통과 기록(build/verify.ok)과 WINDOWS_OK 줄은 실제 실행만 남긴다")
+            self.shell.write_line(f"[dry] 통과 기록(build/verify.ok)과 WINDOWS_OK 줄은 실제 실행만 남긴다{f' ({notes[2:]})' if notes else ''}")
             return
         if not self.shell.run_record_command("verify-history", "ok", self.shell.sha):
             raise self._stop("build/verify.ok 쓰기")
         rerun = f", {self.shell.options.rerun_base[:10]} 에서 진 {len(self.shell.options.rerun_tests)} 개만 다시" if self.shell.options.rerun_tests else ""
-        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{rerun})")
+        self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{rerun}{notes})")
 
     def _run_after_push(self) -> int:
         """WINDOWS_OK 뒤 단계와 뒤에서 돌던 단계의 합류. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다."""
@@ -677,9 +711,10 @@ class PreflightRun:
         if self._dry:
             return
         self._times.append((record, result, seconds))
+        note, time_record = self.shell.stage_notes.get(record, ("", record))
         if result != "skipped":
-            self.shell.write_line(f"== {record} {result} - 걸린 {format_duration(seconds)}")
-        if not self.shell.run_record_command("verify-history", "stage", record, "--commit", self.shell.sha, "--result", result, "--seconds", str(int(seconds))):
+            self.shell.write_line(f"== {record} {result} - 걸린 {format_duration(seconds)}{f' ({note})' if note else ''}")
+        if not self.shell.run_record_command("verify-history", "stage", time_record, "--commit", self.shell.sha, "--result", result, "--seconds", str(int(seconds))):
             self.shell.write_line(f"단계 시간을 쌓지 못했다({record})")
 
 
