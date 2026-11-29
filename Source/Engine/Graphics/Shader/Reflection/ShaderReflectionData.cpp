@@ -84,7 +84,7 @@ namespace sw
 
     uint32 ShaderReflectionData::findRootConstantBytes() const
     {
-        uint32 endBytes = 0;
+        uint32 endBytes = _pushConstantBytes;
         for ( const ShaderBufferInfo& buffer : _listConstantBuffer )
         {
             if ( buffer._name != shaderslot::cbname::kRootConstants )

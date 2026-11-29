@@ -200,6 +200,39 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, SumsWorkgroupVariableBytes )
     SW_EXPECT_EQUAL( 0u, reflectedPlain->_groupSharedBytes );
 }
 
+/**
+ * @brief [ShaderReflectionSPIRVTest] Vulkan 루트 상수(푸시 상수 블록)의 바이트는 마지막 멤버 끝이고, 바인딩 자리가 없어 CB · 리소스 목록에 들지 않는다
+ * @details `[[vk::push_constant]] ConstantBuffer<{ uint g_Count; uint g_Slot; }>`(오프셋 0 · 8)은 12 바이트다. 변이: PushConstant 를 보지 않으면 0 이 나와 첫 단언이,
+ *          블록을 CB 목록에 넣으면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsPushConstantBlockEnd )
+{
+    enum : uint32
+    {
+        kUint = 100,
+        kBlock,
+        kPointer,
+        kVariable
+    };
+    SPIRVBuilder module = makeConstantBufferModule();
+    module.addName( SPIRVOp::Name, { kVariable }, "SwRootConstants" );
+    module.add( SPIRVOp::MemberDecorate, { kBlock, 0, word( SPIRVDecoration::Offset ), 0 } );
+    module.add( SPIRVOp::MemberDecorate, { kBlock, 1, word( SPIRVDecoration::Offset ), 8 } );
+    module.add( SPIRVOp::TypeInt, { kUint, 32u, 0u } );
+    module.add( SPIRVOp::TypeStruct, { kBlock, kUint, kUint } );
+    module.add( SPIRVOp::TypePointer, { kPointer, word( SPIRVStorageClass::PushConstant ), kBlock } );
+    module.add( SPIRVOp::Variable, { kPointer, kVariable, word( SPIRVStorageClass::PushConstant ) } );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( module.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    SW_REQUIRE_TRUE( reflected.has_value() );
+    SW_EXPECT_EQUAL( 12u, reflected->findRootConstantBytes() );
+    SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listConstantBuffer.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listResource.size() );
+
+    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    SW_REQUIRE_TRUE( reflectedPlain.has_value() );
+    SW_EXPECT_EQUAL( 0u, reflectedPlain->findRootConstantBytes() );
+}
+
 namespace
 {
     /** @brief 진입점 하나(@p executionModel)와 저장 클래스 @p storageClass 의 uint 변수 하나에 쓰는 모듈입니다. @p bBufferBlock 이면 Uniform + BufferBlock 구조체 배열(옛 SSBO)이다. */
