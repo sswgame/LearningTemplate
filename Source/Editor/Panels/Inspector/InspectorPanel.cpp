@@ -257,11 +257,15 @@ namespace sw::editor
         string pendingKey;
         string pendingValue;
         bool   bPendingRevert = false;
-        if ( ImGui::BeginTable( "##importSettings", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+        // Source 열은 Revert 단추 너비다
+        if ( EditorWidgets::beginTable( "##importSettings",
+                                        {
+                                            {   "Key", ImGuiTableColumnFlags_WidthStretch},
+                                            { "Value", ImGuiTableColumnFlags_WidthStretch},
+                                            {"Source",   ImGuiTableColumnFlags_WidthFixed}
+        },
+                                        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
-            ImGui::TableSetupColumn( "Key", ImGuiTableColumnFlags_WidthStretch );
-            ImGui::TableSetupColumn( "Value", ImGuiTableColumnFlags_WidthStretch );
-            ImGui::TableSetupColumn( "Source", ImGuiTableColumnFlags_WidthFixed ); // Revert 단추 너비
             for ( const InspectorImportRow& row : importOptions.getRows() )
             {
                 ImGui::PushID( row._key.c_str() );

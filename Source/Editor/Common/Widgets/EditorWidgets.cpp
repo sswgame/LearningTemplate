@@ -764,18 +764,51 @@ namespace sw::editor
 
     bool EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
     {
-        if ( ImGui::BeginTable( pID, static_cast<int32>( listColumn.size() ), static_cast<ImGuiTableFlags>( flags ), outerSize ) == false )
+        return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
+    }
+
+    bool EditorWidgets::beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    {
+        if ( beginTable( pID, listColumn, flags, outerSize ) == false )
             return false;
         if ( ( flags & ImGuiTableFlags_ScrollY ) != 0 )
             ImGui::TableSetupScrollFreeze( 0, 1 );
+        ImGui::TableHeadersRow();
+        return true;
+    }
+
+    bool EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
+    {
+        return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, ImVec2{ 0.0f, 0.0f } );
+    }
+
+    bool EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    {
+        return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
+    }
+
+    bool EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    {
+        if ( ImGui::BeginTable( pID, static_cast<int32>( listColumn.size() ), static_cast<ImGuiTableFlags>( flags ), outerSize ) == false )
+            return false;
         const float32 dpiScale = EditorThemeUtil::getDPIScale();
         for ( const EditorTableColumn& column : listColumn )
         {
-            const bool bFixed = ( column._flags & ImGuiTableColumnFlags_WidthFixed ) != 0;
-            ImGui::TableSetupColumn( column._pLabel, static_cast<ImGuiTableColumnFlags>( column._flags ), bFixed ? column._width * dpiScale : column._width );
+            const bool    bFixed = ( column._flags & ImGuiTableColumnFlags_WidthFixed ) != 0;
+            const float32 width  = column._measuredWidth > 0.0f ? column._measuredWidth : ( bFixed ? column._width * dpiScale : column._width );
+            ImGui::TableSetupColumn( column._pLabel, static_cast<ImGuiTableColumnFlags>( column._flags ), width, static_cast<ImGuiID>( column._userID ) );
         }
-        ImGui::TableHeadersRow();
         return true;
+    }
+
+    bool EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags )
+    {
+        return ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ) );
+    }
+
+    bool EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize )
+    {
+        return ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ), outerSize );
     }
 
     EditorWidgets::HintFieldResult EditorWidgets::drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark,

@@ -3,6 +3,7 @@
  * @brief 에디터 창들이 함께 쓰는 ImGui 위젯입니다.
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -76,9 +77,11 @@ namespace sw::editor
      */
     struct EditorTableColumn
     {
-        const utf8* _pLabel = nullptr;
-        int32       _flags  = 0;    ///< `ImGuiTableColumnFlags_` 값
-        float32     _width  = 0.0f; ///< 가중치 또는 96 DPI 기준 고정 폭. 0 이면 ImGui 기본
+        const utf8* _pLabel        = nullptr;
+        int32       _flags         = 0;    ///< `ImGuiTableColumnFlags_` 값
+        float32     _width         = 0.0f; ///< 가중치 또는 96 DPI 기준 고정 폭. 0 이면 ImGui 기본
+        uint32      _userID        = 0;    ///< 정렬 명세(`TableGetSortSpecs`)가 돌려주는 열 id(`ColumnUserID`)
+        float32     _measuredWidth = 0.0f; ///< 글 · 단추 너비로 이미 화면 픽셀로 잰 고정 폭. 0 이 아니면 `_width` 대신 배율 없이 쓴다
     };
 
     // ------------------------------------------------------------------------------
@@ -266,6 +269,18 @@ namespace sw::editor
         [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
         /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다(0 은 ImGui 기본, 음수는 남은 자리에서 뺀 크기). */
         [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
+        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /**
+         * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 닫기는 `ImGui::EndTable()` 입니다.
+         * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(`EditorImGuiInputGuard.h`).
+         */
+        [[nodiscard]] static bool beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
+        [[nodiscard]] static bool beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static bool beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
+        [[nodiscard]] static bool beginTable( const utf8* pID, int32 columnCount, int32 flags );
+        [[nodiscard]] static bool beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.

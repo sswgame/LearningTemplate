@@ -95,16 +95,18 @@ namespace sw::editor
     {
         const EditorCommandSubsystem& registry = ShortcutsViewModel::getCommandRegistry();
         const EditorListFilter        filter{ _filter.c_str() };
-        if ( ImGui::BeginTable( "##Shortcuts", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY ) == false )
-            return;
         // 단추 칸은 Set + Reset 두 단추 폭만 잡는다 — 고정 160px 이 이름 칸을 눌러 "Compile Game (SWGa" 처럼 잘렸다(uiaudit).
         const float32 actionsWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Set" ) ) + ImGui::GetStyle().ItemSpacing.x +
                                      EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
-        ImGui::TableSetupColumn( "Command", ImGuiTableColumnFlags_WidthStretch, 2.0f );
-        ImGui::TableSetupColumn( "Category", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableSetupColumn( "Shortcut", ImGuiTableColumnFlags_WidthStretch, 1.5f );
-        ImGui::TableSetupColumn( "##Actions", ImGuiTableColumnFlags_WidthFixed, actionsWidth );
-        ImGui::TableHeadersRow();
+        if ( EditorWidgets::beginHeaderTable( "##Shortcuts",
+                                              {
+                                                  { "Command", ImGuiTableColumnFlags_WidthStretch, 2.0f },
+                                                  { "Category", ImGuiTableColumnFlags_WidthStretch, 1.0f },
+                                                  { "Shortcut", ImGuiTableColumnFlags_WidthStretch, 1.5f },
+                                                  { "##Actions", ImGuiTableColumnFlags_WidthFixed, 0.0f, 0, actionsWidth }
+        },
+                                              ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY ) == false )
+            return;
         string label;
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {

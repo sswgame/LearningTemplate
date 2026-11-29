@@ -170,16 +170,17 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        if ( ImGui::BeginTable( "##mapcheck_rows", 6, kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##mapcheck_rows",
+                                              {
+                                                  {        "",   ImGuiTableColumnFlags_WidthFixed, 24.0f},
+                                                  {  "Object", ImGuiTableColumnFlags_WidthStretch,  1.0f},
+                                                  {    "Type", ImGuiTableColumnFlags_WidthStretch,  1.0f},
+                                                  {"Property", ImGuiTableColumnFlags_WidthStretch,  0.8f},
+                                                  { "Message", ImGuiTableColumnFlags_WidthStretch,  2.4f},
+                                                  {     "Fix",   ImGuiTableColumnFlags_WidthFixed, 48.0f}
+        },
+                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
             return;
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
-        ImGui::TableSetupColumn( "", ImGuiTableColumnFlags_WidthFixed, 24.0f * dpiScale );
-        ImGui::TableSetupColumn( "Object", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableSetupColumn( "Type", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableSetupColumn( "Property", ImGuiTableColumnFlags_WidthStretch, 0.8f );
-        ImGui::TableSetupColumn( "Message", ImGuiTableColumnFlags_WidthStretch, 2.4f );
-        ImGui::TableSetupColumn( "Fix", ImGuiTableColumnFlags_WidthFixed, 48.0f * dpiScale );
-        ImGui::TableHeadersRow();
         uint32 fixRowIndex = MathUtil::kMaxUInt32; // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
 
         EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) ); // 검사 결과 수는 씬 크기를 따른다 — 보이는 줄만 그린다

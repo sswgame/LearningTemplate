@@ -164,15 +164,14 @@ namespace sw::editor
 
         const vector<ScheduleTimelineRow>& listRow = _state._listRow;
         const ImGuiTableFlags              flags   = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable;
-        if ( ImGui::BeginTable( "##ScheduleTimeline", 5, flags, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 14.0f ) ) ) )
+        if ( EditorWidgets::beginHeaderTable( "##ScheduleTimeline",
+                                              { { SW_LOCKEY( "EdSchedule", "ColumnTime" ) },
+                                                { SW_LOCKEY( "EdSchedule", "ColumnTravel" ) },
+                                                { SW_LOCKEY( "EdSchedule", "ColumnPlace" ) },
+                                                { SW_LOCKEY( "EdSchedule", "ColumnActivity" ) },
+                                                { SW_LOCKEY( "EdSchedule", "ColumnSource" ) } },
+                                              flags, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 14.0f ) ) ) )
         {
-            ImGui::TableSetupScrollFreeze( 0, 1 );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdSchedule", "ColumnTime" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdSchedule", "ColumnTravel" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdSchedule", "ColumnPlace" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdSchedule", "ColumnActivity" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdSchedule", "ColumnSource" ) );
-            ImGui::TableHeadersRow();
             for ( const ScheduleTimelineRow& row : listRow )
             {
                 ImGui::TableNextRow();

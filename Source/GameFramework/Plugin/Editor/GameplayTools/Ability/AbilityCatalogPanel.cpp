@@ -207,10 +207,12 @@ namespace sw::editor
             return;
         }
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( ImGui::BeginTable( "##AbilityCatalogSplit", 2, kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
+        if ( EditorWidgets::beginTable( "##AbilityCatalogSplit", {
+                                                                     {"##Entries", ImGuiTableColumnFlags_WidthStretch, 0.35f},
+                                                                     { "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
+        },
+                                        kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
         {
-            ImGui::TableSetupColumn( "##Entries", ImGuiTableColumnFlags_WidthStretch, 0.35f );
-            ImGui::TableSetupColumn( "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f );
             ImGui::TableNextColumn();
             drawEntryList();
             ImGui::TableNextColumn();

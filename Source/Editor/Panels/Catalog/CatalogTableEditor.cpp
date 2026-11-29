@@ -123,7 +123,6 @@ namespace sw::editor
 
     void CatalogTableEditor::drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton )
     {
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
         ImGui::PushID( group._name.c_str() );
         document.collectVisibleRows( group, _rowFilter.c_str(), _listVisibleRow );
         StringBuilder<constant::buffer::kMax64> subtitle;
@@ -135,22 +134,23 @@ namespace sw::editor
         if ( group._duplicateID.empty() == false )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "Two rows share the id '%s' - the loader refuses this", group._duplicateID.c_str() );
 
-        const int32               columnCount = static_cast<int32>( group._listColumn.size() ) + CatalogTableEditorInternal::kExtraColumnCount;
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
         const ImVec2              outerSize{ 0.0f, CatalogTableEditorInternal::computeOuterHeight( _listVisibleRow.size() ) };
-        if ( ImGui::BeginTable( "##CatalogRows", columnCount, kTableFlags, outerSize ) )
+        // 동작 칸은 맨 앞에 고정한다 - 맨 뒤면 칸이 많은 표에서 가로 스크롤 밖으로 밀려 행을 복사 · 삭제하지 못한다.
+        // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
+        const float32 spacing     = ImGui::GetStyle().ItemSpacing.x;
+        const float32 actionWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Duplicate" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) +
+                                    EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * 3.0f;
+        vector<EditorTableColumn> listTableColumn;
+        listTableColumn.reserve( group._listColumn.size() + static_cast<size_t>( CatalogTableEditorInternal::kExtraColumnCount ) );
+        listTableColumn.push_back( EditorTableColumn{ "##actions", ImGuiTableColumnFlags_WidthFixed, 0.0f, 0, actionWidth } );
+        for ( const string& column : group._listColumn )
         {
-            // 동작 칸은 맨 앞에 고정한다 - 맨 뒤면 칸이 많은 표에서 가로 스크롤 밖으로 밀려 행을 복사 · 삭제하지 못한다.
-            // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
-            const float32 spacing     = ImGui::GetStyle().ItemSpacing.x;
-            const float32 actionWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Duplicate" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) +
-                                        EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * 3.0f;
-            ImGui::TableSetupColumn( "##actions", ImGuiTableColumnFlags_WidthFixed, actionWidth );
-            for ( const string& column : group._listColumn )
-            {
-                ImGui::TableSetupColumn( column.c_str(), ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kColumnWidth * dpiScale );
-            }
-            ImGui::TableSetupColumn( "children", ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kChildColumnWidth * dpiScale );
+            listTableColumn.push_back( EditorTableColumn{ column.c_str(), ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kColumnWidth } );
+        }
+        listTableColumn.push_back( EditorTableColumn{ "children", ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kChildColumnWidth } );
+        if ( EditorWidgets::beginTable( "##CatalogRows", listTableColumn, kTableFlags, outerSize ) )
+        {
             ImGui::TableSetupScrollFreeze( 1, 1 );
             ImGui::TableHeadersRow();
 
@@ -406,7 +406,6 @@ namespace sw::editor
 
     void CatalogTableEditor::drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove )
     {
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
         ImGui::PushID( section._title.c_str() );
         const utf8* pState = nullptr;
         if ( section._bCleared )
@@ -420,16 +419,17 @@ namespace sw::editor
         if ( section._listNode.empty() == false && section._listColumn.empty() == false )
         {
             const bool                bActions    = section._kind != CatalogChildSectionKind::Field;
-            const int32               columnCount = static_cast<int32>( section._listColumn.size() ) + ( bActions ? 1 : 0 );
             constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-            if ( ImGui::BeginTable( "##ChildRows", columnCount, kTableFlags, ImVec2{ 0.0f, CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) } ) )
+            vector<EditorTableColumn> listTableColumn;
+            listTableColumn.reserve( section._listColumn.size() + 1 );
+            if ( bActions )
+                listTableColumn.push_back( EditorTableColumn{ "##actions", ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kChildActionColumnWidth } );
+            for ( const string& column : section._listColumn )
             {
-                if ( bActions )
-                    ImGui::TableSetupColumn( "##actions", ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kChildActionColumnWidth * dpiScale );
-                for ( const string& column : section._listColumn )
-                {
-                    ImGui::TableSetupColumn( column.c_str(), ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kColumnWidth * dpiScale );
-                }
+                listTableColumn.push_back( EditorTableColumn{ column.c_str(), ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kColumnWidth } );
+            }
+            if ( EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, ImVec2{ 0.0f, CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) } ) )
+            {
                 ImGui::TableSetupScrollFreeze( bActions ? 1 : 0, 1 );
                 ImGui::TableHeadersRow();
                 for ( size_t nodeIndex = 0; nodeIndex < section._listNode.size(); ++nodeIndex )

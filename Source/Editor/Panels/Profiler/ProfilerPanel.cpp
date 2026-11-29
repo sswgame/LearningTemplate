@@ -722,25 +722,30 @@ namespace sw::editor
         const utf8* const     pUnit    = bCounter ? "" : " (us)";
         const ImGuiTableFlags flags    = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
                                       ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##profilerScopes", 7, flags, ImGui::GetContentRegionAvail() ) == false )
+        // 열 id 는 정렬 열(`ProfilerSortColumn`)이다 — 정렬 명세가 열 번호 대신 이 id 를 돌려준다.
+        fixed_string<constant::buffer::kMax32> lastHeader;
+        fixed_string<constant::buffer::kMax32> averageHeader;
+        fixed_string<constant::buffer::kMax32> p50Header;
+        fixed_string<constant::buffer::kMax32> p99Header;
+        fixed_string<constant::buffer::kMax32> maxHeader;
+        formatstring( lastHeader.data(), lastHeader.capacity(), "Last%#", pUnit );
+        formatstring( averageHeader.data(), averageHeader.capacity(), "Avg%#", pUnit );
+        formatstring( p50Header.data(), p50Header.capacity(), "p50%#", pUnit );
+        formatstring( p99Header.data(), p99Header.capacity(), "p99%#", pUnit );
+        formatstring( maxHeader.data(), maxHeader.capacity(), "Max%#", pUnit );
+        if ( EditorWidgets::beginHeaderTable( "##profilerScopes",
+                                              {
+                                                  { "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<uint32>( ProfilerSortColumn::Name ) },
+                                                  { lastHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Last ) },
+                                                  { averageHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Average ) },
+                                                  { p50Header.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::P50 ) },
+                                                  { p99Header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
+                                                   static_cast<uint32>( ProfilerSortColumn::P99 ) },
+                                                  { maxHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Max ) },
+                                                  { "Frames", ImGuiTableColumnFlags_NoSort, 0.8f }
+        },
+                                              flags, ImGui::GetContentRegionAvail() ) == false )
             return;
-
-        fixed_string<constant::buffer::kMax32> header;
-        ImGui::TableSetupScrollFreeze( 0, 1 );
-        ImGui::TableSetupColumn( "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<ImGuiID>( ProfilerSortColumn::Name ) );
-        formatstring( header.data(), header.capacity(), "Last%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::Last ) );
-        formatstring( header.data(), header.capacity(), "Avg%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::Average ) );
-        formatstring( header.data(), header.capacity(), "p50%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::P50 ) );
-        formatstring( header.data(), header.capacity(), "p99%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
-                                 static_cast<ImGuiID>( ProfilerSortColumn::P99 ) );
-        formatstring( header.data(), header.capacity(), "Max%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::Max ) );
-        ImGui::TableSetupColumn( "Frames", ImGuiTableColumnFlags_NoSort, 0.8f );
-        ImGui::TableHeadersRow();
 
         // 헤더를 누르면 정렬이 바뀐다. 집계 쪽의 정렬을 그대로 쓴다. ImGui 는 열 번호만 넘긴다.
         ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();

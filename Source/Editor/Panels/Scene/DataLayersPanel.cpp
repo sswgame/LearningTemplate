@@ -61,13 +61,15 @@ namespace sw::editor
         }
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##data_layers", 4, kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##data_layers",
+                                              {
+                                                  {     "Layer", ImGuiTableColumnFlags_WidthStretch, 1.0f},
+                                                  {     "Shown", ImGuiTableColumnFlags_WidthStretch, 0.4f},
+                                                  {"On at load", ImGuiTableColumnFlags_WidthStretch, 0.4f},
+                                                  {   "Objects", ImGuiTableColumnFlags_WidthStretch, 0.4f}
+        },
+                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
             return;
-        ImGui::TableSetupColumn( "Layer", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableSetupColumn( "Shown", ImGuiTableColumnFlags_WidthStretch, 0.4f );
-        ImGui::TableSetupColumn( "On at load", ImGuiTableColumnFlags_WidthStretch, 0.4f );
-        ImGui::TableSetupColumn( "Objects", ImGuiTableColumnFlags_WidthStretch, 0.4f );
-        ImGui::TableHeadersRow();
         for ( const DataLayerRow& row : _viewState._listRow )
         {
             ImGui::PushID( row._name.c_str() );
