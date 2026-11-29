@@ -416,6 +416,7 @@ namespace sw
             struct PackReachInputs
             {
                 AssetReferenceFields         _properties;
+                DataCatalogReferenceRules    _catalogKeys; ///< `CatalogKey<Tag>` 칸 표(항목 단위 카탈로그의 항목을 부르는 형식 있는 칸)
                 PackReachFiles               _files;
                 PackDiskReachSource          _source;
                 vector<PackDomainCandidates> _listCandidates;
@@ -433,6 +434,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.ReferenceFieldsUnreadable", "Pack cook: the asset reference fields under %# could not be read - references cannot be followed", params._projectRoot.str() );
                     return false;
                 }
+                if ( outInputs._catalogKeys.loadFromAsset() == false )
+                    return false; // 읽기가 표 이름과 까닭을 남겼다
+
                 fixed_string<constant::buffer::kMax64> gamePrefix;
                 formatstring( gamePrefix.data(), gamePrefix.capacity(), "%#/", constant::path::kGamePack );
                 for ( const string& domain : listDomain )
@@ -480,7 +484,7 @@ namespace sw
                 if ( loadReachInputs( config, params, listDomain, inputs ) == false )
                     return false;
                 // 그래프 하나를 전체 고르기 · 기동 필수 · 씬마다의 고르기가 함께 걷는다 — 글마다 한 번 읽고 푼다.
-                PackReachGraph   graph( inputs._properties, config._cookRules, inputs._files, inputs._source );
+                PackReachGraph   graph( inputs._properties, inputs._catalogKeys, config._cookRules, inputs._files, inputs._source );
                 PackReachableSet reach;
                 const bool       bReached = PackReachableSet::collect( graph, {}, reach );
                 logSelection( inputs._listCandidates, reach );
@@ -1615,7 +1619,7 @@ namespace sw
         PackCookerInternal::PackReachInputs inputs;
         if ( PackCookerInternal::loadReachInputs( config, params, listDomain, inputs ) == false )
             return false;
-        PackReachGraph   graph( inputs._properties, config._cookRules, inputs._files, inputs._source );
+        PackReachGraph   graph( inputs._properties, inputs._catalogKeys, config._cookRules, inputs._files, inputs._source );
         PackReachableSet reach;
         if ( PackReachableSet::collect( graph, {}, reach ) == false )
         {

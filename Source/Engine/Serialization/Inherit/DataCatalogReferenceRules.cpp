@@ -676,7 +676,6 @@ namespace sw
 
     void DataCatalogKeyCheck::addDocument( const XMLNode& root, string_view sourceName )
     {
-        const string_view   rootName = root.getName();
         vector<string_view> listID;
         for ( const DataCatalogKeyTarget& target : _rules.getKeyTargets() )
         {
@@ -688,8 +687,19 @@ namespace sw
                 setID.insert( string( id ) );
             }
         }
+        vector<DataCatalogKeyUse> listUse;
+        _rules.collectKeyUses( root, listUse );
+        for ( const DataCatalogKeyUse& use : listUse )
+        {
+            _listUse.push_back( KeyUse{ use._pField->_tag, string( use._id ), string( sourceName ), use._pField->_owner, use._pField->_field } );
+        }
+    }
+
+    void DataCatalogReferenceRules::collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const
+    {
+        const string_view rootName = root.getName();
         // 카탈로그 정의의 키 칸(무기 → 탄)은 정의 원소(`<Element>`)에서 속성으로 찾는다.
-        for ( const DataCatalogKeyElement& element : _rules.getElementRows() )
+        for ( const DataCatalogKeyElement& element : _listKeyElement )
         {
             if ( element._catalog != rootName )
                 continue;
@@ -700,55 +710,56 @@ namespace sw
             }
             if ( listPath.empty() == false )
                 DataCatalogReferencesInternal::visitOwners( root, listPath, 0, [&]( const XMLNode& node )
-                { collectTypedUses( node, element._type, true, sourceName ); } );
+                { collectTypedUses( node, element._type, true, inoutListUse ); } );
         }
-        collectUses( root, sourceName );
+        collectUses( root, inoutListUse );
     }
 
-    void DataCatalogKeyCheck::collectUses( const XMLNode& node, string_view sourceName )
+    void DataCatalogReferenceRules::collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const
     {
-        collectTypedUses( node, node.getName(), false, sourceName );
+        collectTypedUses( node, node.getName(), false, inoutListUse );
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             if ( child.isElement() )
-                collectUses( child, sourceName );
+                collectUses( child, inoutListUse );
         }
     }
 
-    void DataCatalogKeyCheck::collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, string_view sourceName )
+    void DataCatalogReferenceRules::collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutListUse ) const
     {
-        using Internal = DataCatalogReferencesInternal;
-        for ( const DataCatalogKeyField& field : _rules.getFieldRows() )
+        using Internal           = DataCatalogReferencesInternal;
+        const size_t ownerOffset = node.getSourceOffset().value_or( string_view::npos );
+        for ( const DataCatalogKeyField& field : _listKeyField )
         {
             if ( field._owner != typeName )
                 continue;
             const auto addUse = [&]( string_view id )
             {
                 if ( Internal::isEmptyKeyText( id ) == false )
-                    _listUse.push_back( KeyUse{ field._tag, string( id ), string( sourceName ), field._owner, field._field } );
+                    inoutListUse.push_back( DataCatalogKeyUse{ &field, ownerOffset, id, bCatalogElement } );
             };
             if ( bCatalogElement )
             {
-                const string attribute = DataCatalogReferenceRules::findElementAttribute( field );
+                const string attribute = findElementAttribute( field );
                 Internal::visitIDs( node.getAttributeText( attribute.c_str() ), false, addUse ); // `XMLFields` 목록은 쉼표 목록이다
             }
             else
                 Internal::visitFieldValues( node, field._field, addUse );
         }
         // 물려받은 형식이면 바탕의 칸 줄도 이 원소의 것이다(원소 이름은 가장 아래 형식이다).
-        const DataCatalogKeyDerived* pDerived = _rules.findKeyDerived( typeName );
+        const DataCatalogKeyDerived* pDerived = findKeyDerived( typeName );
         if ( pDerived != nullptr )
-            collectTypedUses( node, pDerived->_base, bCatalogElement, sourceName );
-        // 구조체 칸 하나는 칸 이름의 원소로 적힌다 — 그 원소를 칸 형식으로 다시 본다(일반 순회는 원소 이름이 칸 이름이라 주인을 못 찾는다).
+            collectTypedUses( node, pDerived->_base, bCatalogElement, inoutListUse );
+        // 구조체 칸 하나는 칸 이름의 원소로 적힌다. 일반 순회는 원소 이름이 칸 이름이라 주인을 못 찾으므로 그 원소를 칸 형식으로 다시 본다.
         if ( bCatalogElement )
             return;
-        for ( const DataCatalogKeyStruct& row : _rules.getStructRows() )
+        for ( const DataCatalogKeyStruct& row : _listKeyStruct )
         {
             if ( row._owner != typeName )
                 continue;
             for ( XMLNode child = node.findChild( row._field.c_str() ); child.isValid(); child = child.findNextSibling( row._field.c_str() ) )
             {
-                collectTypedUses( child, row._type, false, sourceName );
+                collectTypedUses( child, row._type, false, inoutListUse );
             }
         }
     }

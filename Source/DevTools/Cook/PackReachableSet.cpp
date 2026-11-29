@@ -18,6 +18,7 @@
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -432,13 +433,16 @@ namespace sw
     // ------------------------------------------------------------------------------
     // PackReachGraph
     // ------------------------------------------------------------------------------
-    PackReachGraph::PackReachGraph( const AssetReferenceFields& params, const PackCookRules& rules, const PackReachFiles& files, const IPackReachSource& source )
+    PackReachGraph::PackReachGraph( const AssetReferenceFields& params, const DataCatalogReferenceRules& catalogKeys, const PackCookRules& rules, const PackReachFiles& files,
+                                    const IPackReachSource& source )
         : _params{ params }
+        , _catalogKeys{ catalogKeys }
         , _rules{ rules }
         , _files{ files }
         , _source{ source }
         , _setUnfollowedField{}
         , _mapIDFieldKind{}
+        , _mapTagKind{}
         , _mapPackableUnder{}
         , _setExistingFolder{}
         , _mapFile{}
@@ -461,6 +465,11 @@ namespace sw
         for ( const PackEntryIDField& idField : rules._listEntryIDField )
         {
             _mapIDFieldKind[idField._field].push_back( &idField );
+        }
+        for ( const PackEntryCatalog& catalog : rules._listEntryCatalog )
+        {
+            if ( catalog._catalogKeyTag.empty() == false )
+                _mapTagKind.try_emplace( catalog._catalogKeyTag, &catalog._kind );
         }
     }
 
@@ -531,6 +540,13 @@ namespace sw
         }
     }
 
+    void PackReachGraph::appendKeyUse( const DataCatalogKeyUse& use, PackReachText& inoutText ) const
+    {
+        const auto itKind = ContainerUtil::find( _mapTagKind, use._pField->_tag );
+        if ( itKind != _mapTagKind.end() )
+            PackReachabilityInternal::appendNamedTokens( *itKind->second, use._id, inoutText );
+    }
+
     void PackReachGraph::collectReferences( string_view text, const string& assetID, PackReachText& inoutText ) const
     {
         vector<AssetReference> listReference;
@@ -579,12 +595,19 @@ namespace sw
             return;
         }
         collectReferences( text, assetID, outFile._text );
-        if ( _mapIDFieldKind.empty() || AssetReferenceFields::getSyntaxOf( assetID ) != AssetReferenceSyntax::XML )
+        if ( ( _mapIDFieldKind.empty() && _mapTagKind.empty() ) || AssetReferenceFields::getSyntaxOf( assetID ) != AssetReferenceSyntax::XML )
             return;
         XMLDocument document;
         // 깨진 글은 런타임도 읽지 못한다 - 경로 칸은 위에서 이미 모았고, 이 글이 부르는 항목은 없다.
-        if ( document.parse( text, assetID ) )
-            collectNamedEntries( document.getRoot(), assetID, outFile._text );
+        if ( document.parse( text, assetID ) == false )
+            return;
+        collectNamedEntries( document.getRoot(), assetID, outFile._text );
+        vector<DataCatalogKeyUse> listUse;
+        _catalogKeys.collectKeyUses( document.getRoot(), listUse );
+        for ( const DataCatalogKeyUse& use : listUse )
+        {
+            appendKeyUse( use, outFile._text );
+        }
     }
 
     void PackReachGraph::loadCatalog( const PackEntryCatalog& rule, const string& assetID, const string& text, PackReachFile& outFile )
@@ -614,8 +637,23 @@ namespace sw
             const size_t start = allText.rfind( '<', *offset );
             listSpan.push_back( Span{ child, start == string_view::npos ? 0 : start } );
         }
+        // 키 칸 값은 주인 원소의 원문 위치로 그 원소를 품은 항목에 붙인다(위치 순으로 한 번 훑는다).
+        vector<DataCatalogKeyUse> listUse;
+        _catalogKeys.collectKeyUses( document.getRoot(), listUse );
+        std::stable_sort( listUse.begin(), listUse.end(), []( const DataCatalogKeyUse& left, const DataCatalogKeyUse& right )
+        { return left._ownerOffset < right._ownerOffset; } );
+        size_t     useCursor        = 0;
+        const auto appendUsesBefore = [&]( size_t end, PackReachText& inoutText )
+        {
+            for ( ; useCursor < listUse.size() && listUse[useCursor]._ownerOffset < end; ++useCursor )
+            {
+                appendKeyUse( listUse[useCursor], inoutText );
+            }
+        };
         // 첫 자식 앞(루트 태그)까지가 항목 밖의 글이다.
-        collectReferences( allText.substr( 0, listSpan.empty() ? allText.size() : listSpan.front()._start ), assetID, outFile._text );
+        const size_t firstStart = listSpan.empty() ? allText.size() : listSpan.front()._start;
+        collectReferences( allText.substr( 0, firstStart ), assetID, outFile._text );
+        appendUsesBefore( firstStart, outFile._text );
         for ( size_t index = 0; index < listSpan.size(); ++index )
         {
             const Span&       span    = listSpan[index];
@@ -625,13 +663,19 @@ namespace sw
             {
                 collectReferences( element, assetID, outFile._text ); // 항목이 아닌 요소는 늘 쓰인다
                 collectNamedEntries( span._node, assetID, outFile._text );
+                appendUsesBefore( end, outFile._text );
                 continue;
             }
             PackReachEntry& entry = outFile._listEntry.emplace_back();
             entry._key            = Internal::makeTabKey( rule._kind, span._node.getAttributeText( rule._idAttribute.c_str() ) );
             collectReferences( element, assetID, entry._text );
             collectNamedEntries( span._node, assetID, entry._text );
+            appendUsesBefore( end, entry._text );
             Internal::appendNamedKey( rule._kind, span._node.getAttributeText( Internal::kEntryBaseAttribute ), entry._text );
+        }
+        for ( ; useCursor < listUse.size(); ++useCursor )
+        {
+            appendKeyUse( listUse[useCursor], outFile._text ); // 위치를 모르는 값은 항목 밖(늘 쓰이는 글)에 붙인다 - 더 담을 뿐 빠뜨리지 않는다
         }
     }
 

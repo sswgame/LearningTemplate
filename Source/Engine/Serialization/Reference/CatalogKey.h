@@ -11,7 +11,8 @@
  *
  *          항목 종류가 어느 카탈로그 루트 · 원소를 가리키는지는 데이터 표(`DataCatalogReferenceRules` — `<CatalogKey tag catalog entry>`)에 적는다.
  *          팩 쿠커는 게임 모듈을 올리기 전에 돌아 리플렉션을 보지 못하기 때문이다. 표의 `<Field owner field tag>` 줄이 쿠커에게 칸을 알리고,
- *          쿠커는 씬 · 프리팹의 그 칸 값이 쿠킹하는 팩들 안의 그 카탈로그 항목인지 대조해 없으면 쿠킹 실패다. 표 줄과 코드가 어긋나면
+ *          쿠커는 씬 · 프리팹의 그 칸 값이 쿠킹하는 팩들 안의 그 카탈로그 항목인지 대조해 없으면 쿠킹 실패다. 쓰는 것만 담는 고르기도 같은 줄로 칸을 찾아
+ *          항목 단위 카탈로그(`PackEntryCatalog::_catalogKeyTag` — 아이템 · 외형 프리셋)의 그 항목을 담는다(칸 이름 표 `_listEntryIDField` 에 또 적지 않는다). 표 줄과 코드가 어긋나면
  *          `DataCatalogReferencesTest.FieldTableMatchesReflection` 이 진다. 인스펙터는 같은 표로 항목을 모아 콤보로 고르게 한다.
  *
  *          쓰는 법:

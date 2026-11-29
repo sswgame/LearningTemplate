@@ -5,7 +5,6 @@
             { "_name": "UnitModels_JoinedFromName", "_listPattern": [ "starskirmish/models/**", "nilecity/models/**" ], "_bAutomationOnly": false }
         ],
         "_listEntryIDField": [
-            { "_field": "_listVillagerPreset", "_kind": "preset" },
             { "_field": "a", "_kind": "item" },
             { "_field": "b", "_kind": "item" },
             { "_field": "out", "_kind": "item" },

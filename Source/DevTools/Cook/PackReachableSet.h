@@ -8,7 +8,8 @@
  *          - 따라가기: 글 에셋의 참조 칸(`AssetReferenceFields` — 생성 표 + 손 표, `_base` 부모 포함)과 곁 파일(`AssetCompanionRule`). 임포트 산출물(머티리얼 · 셋)도 따라간다.
  *            폴더를 가리키는 참조는 그 아래 전부다(런타임이 폴더를 훑는다). 따라가지 않는 칸(`_listUnfollowedField`)은 런타임이 읽지 않는 도구 입력이다.
  *          - 빠진 참조: 담을 수 있는 파일도, 제외 규칙이 뺀 원본(셰이더 원본 — 쿠킹본은 스테이징에 있다)도 아니면 오류다. 조용히 빼지 않는다. 검사하지 않는 도메인(`scratch/`)은 보지 않는다.
- *          - 항목 단위: 큰 카탈로그(`_listEntryCatalog` — 외형 · 아이템)는 쓰는 항목만 따라간다. 쓰는 항목은 닿은 글의 id 칸(`_listEntryIDField`)이 부른 것과 그 항목이 다시 부른 것이다.
+ *          - 항목 단위: 큰 카탈로그(`_listEntryCatalog` — 외형 · 아이템)는 쓰는 항목만 따라간다. 쓰는 항목은 닿은 글의 id 칸이 부른 것과 그 항목이 다시 부른 것이다.
+ *            id 칸은 `CatalogKey<Tag>` 칸(참조 표의 `<Field>` 줄, 주인 형식과 칸으로 맞춘다)과 손 형식 칸(`_listEntryIDField`, 칸 이름으로 맞춘다) 둘이다.
  *            폴더 참조 · 항상 담기 · `#` 없는 파일 참조로 닿으면 전부 쓰인다(캐릭터 편집 화면처럼 표 전체를 보여 주는 쪽). 언리얼은 애셋 단위라 이런 판정이 없다 — 데이터 테이블은 통째로 참조를 끈다(기억).
  *          - 스테이징 산출물: `PackStagedSelection` — 원본이 쓰일 때만 담는다.
  *          - 읽기는 `IPackReachSource` 로 받는다 — 쿠커는 디스크 입구(`AssetIO`)로, 테스트는 메모리로 읽는다.
@@ -32,7 +33,9 @@ namespace sw
     struct PackEntryIDField;
 
     class AssetReferenceFields;
+    class DataCatalogReferenceRules;
     class XMLNode;
+    struct DataCatalogKeyUse;
 } // namespace sw
 
 namespace sw
@@ -128,7 +131,8 @@ namespace sw
     class PackReachGraph
     {
     public:
-        PackReachGraph( const AssetReferenceFields& params, const PackCookRules& rules, const PackReachFiles& files, const IPackReachSource& source );
+        /** @param catalogKeys `CatalogKey<Tag>` 칸을 아는 참조 표입니다(`DataCatalogReferenceRules::loadFromAsset`). 그 칸 값은 `PackEntryCatalog::_catalogKeyTag` 가 같은 카탈로그의 항목을 부른다 */
+        PackReachGraph( const AssetReferenceFields& params, const DataCatalogReferenceRules& catalogKeys, const PackCookRules& rules, const PackReachFiles& files, const IPackReachSource& source );
         ~PackReachGraph();
 
         PackReachGraph( const PackReachGraph& )            = delete;
@@ -154,16 +158,20 @@ namespace sw
         void collectReferences( string_view text, const string& assetID, PackReachText& inoutText ) const;
         /** @brief @p node 와 그 아래의 id 칸(속성 · 요소 글 · `<item>` 목록)이 부르는 항목을 모읍니다. */
         void collectNamedEntries( XMLNode node, const string& assetID, PackReachText& inoutText ) const;
+        /** @brief 키 칸 값 @p use 가 항목 단위 카탈로그를 가리키면 그 항목을 부릅니다. 다른 카탈로그(무기 표)의 키는 담을 항목이 아니라 넘어간다. */
+        void appendKeyUse( const DataCatalogKeyUse& use, PackReachText& inoutText ) const;
         /** @brief 파일 @p assetID 안의 칸 @p fieldName 이 id 칸이면 그 이름 공간, 아니면 nullptr 입니다 — 그 파일의 팩에 닿는 칸만 본다(`PackRuleScope`). */
         const string* findIDFieldKind( string_view fieldName, string_view assetID ) const;
 
     private:
         const AssetReferenceFields&                            _params;
+        const DataCatalogReferenceRules&                       _catalogKeys;
         const PackCookRules&                                   _rules;
         const PackReachFiles&                                  _files;
         const IPackReachSource&                                _source;
         unordered_set<string>                                  _setUnfollowedField;
         unordered_map<string, vector<const PackEntryIDField*>> _mapIDFieldKind;    ///< id 칸 이름 → 그 이름의 칸들(팩마다 닿는 범위가 다를 수 있다 — `PackRuleScope`)
+        unordered_map<string, const string*>                   _mapTagKind;        ///< `CatalogKey` 항목 종류(`ItemDef`) → 그 카탈로그의 이름 공간(`PackEntryCatalog::_kind`)
         unordered_map<string, vector<string>>                  _mapPackableUnder;  ///< 폴더 → 그 아래 담을 수 있는 파일(`_files._setPackable` 순서)
         unordered_set<string>                                  _setExistingFolder; ///< 있는 파일이 아래에 있는 폴더
         unordered_map<string, unique_ptr<PackReachFile>>       _mapFile;           ///< 뽑은 파일의 사실(주소가 고정된다)

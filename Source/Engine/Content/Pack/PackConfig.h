@@ -199,6 +199,14 @@ namespace sw
 
         PROPERTY( Required )
         string _idAttribute; ///< 항목 id 속성(`id`)
+
+        /**
+         * @brief 이 카탈로그의 항목을 가리키는 `CatalogKey<Tag>` 의 항목 종류 이름(`ItemDef`)입니다. 비면 형식 있는 칸이 없어 손 형식 칸(`_listEntryIDField`)만 이 카탈로그를 부른다.
+         * @details 쿠커는 참조 표(`DataCatalogReferenceRules` 의 `<Field>` 줄)에서 이 종류의 칸을 찾아 그 값을 이 카탈로그의 항목으로 부른다. `<Field>` 줄은 리플렉션과 대조되므로
+         *          새 `CatalogKey` 칸을 `_listEntryIDField` 에 또 적지 않는다(언리얼 `FPrimaryAssetId` 처럼 형식이 참조를 안다). 종류가 표에 있고 원소가 같은지는 `PackEntryIDPropertiesTest` 가 본다.
+         */
+        PROPERTY()
+        string _catalogKeyTag;
     };
 
     /**
@@ -228,7 +236,7 @@ namespace sw
         vector<PackEntryCatalog> _listEntryCatalog; ///< 항목 단위로 고르는 카탈로그
 
         PROPERTY( Required )
-        vector<PackEntryIDField> _listEntryIDField; ///< 카탈로그 항목을 id 로 가리키는 칸
+        vector<PackEntryIDField> _listEntryIDField; ///< 카탈로그 항목을 id 로 가리키는 손 형식 칸(`hashed_string` · 글). `CatalogKey<Tag>` 칸은 `PackEntryCatalog::_catalogKeyTag` 로 찾으므로 적지 않는다
 
         /**
          * @brief 게임 하나의 쿠킹 규칙(`GameConfig::_cookRules`)을 이 규칙 뒤에 합칩니다 — 언리얼 `DefaultGame.ini` 의 쿠킹 설정이 엔진 기본을 덮는 모양이다.
