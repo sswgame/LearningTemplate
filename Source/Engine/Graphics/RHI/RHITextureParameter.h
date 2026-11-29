@@ -14,9 +14,10 @@ namespace sw
 {
     /**
      * @class RHITextureParameter
-     * @brief 텍스처 입력의 자리입니다. 엔진 역할(`EngineTextureRole`) · 머티리얼 칸 서수 · 리플렉션이 준 이름 붙은 입력의 레지스터 셋 중 하나입니다.
-     * @details 셰이더에 넘길 번호의 규약은 자리 종류가 정한다(`getShaderIndex`). 엔진 역할 · 이름 붙은 입력은 에뮬에서 0(셰이더가 칸을 읽는다),
+     * @brief 텍스처 입력의 자리입니다. 엔진 역할(`EngineTextureRole`) · 머티리얼 칸 서수 둘 중 하나입니다.
+     * @details 셰이더에 넘길 번호의 규약은 자리 종류가 정한다(`getShaderIndex`). 엔진 역할은 에뮬에서 0(셰이더가 역할 칸을 읽는다),
      *          머티리얼 칸은 에뮬에서 서수(셰이더가 서수로 칸을 고른다)다. 규약을 한 형식에 두어 부르는 쪽이 백엔드 능력을 묻고 갈래를 쓰지 않게 한다.
+     *          이름 바인딩 패스의 입력도 머티리얼 칸을 차례로 빌린다(`FrameRecorder::executeFullscreenPass`).
      */
     class RHITextureParameter
     {
@@ -29,24 +30,13 @@ namespace sw
         }
         /** @brief 머티리얼 텍스처 칸 @p ordinal(0..`shaderslot::kMaterialTextureCount`-1)입니다. 에뮬은 t(16 + @p ordinal) 에 건다. */
         [[nodiscard]] static constexpr RHITextureParameter materialSlot( uint32 ordinal ) noexcept { return RHITextureParameter{ Kind::MaterialSlot, ordinal }; }
-        /** @brief 셰이더가 이름으로 선언한 텍스처 입력입니다. @p registerIndex 는 리플렉션이 준 t# 다(`ShaderBindingLayout` 의 `_registerIndex`). */
-        [[nodiscard]] static constexpr RHITextureParameter namedInput( uint32 registerIndex ) noexcept { return RHITextureParameter{ Kind::NamedInput, registerIndex }; }
 
         /** @brief 에뮬 백엔드가 이 입력을 거는 레지스터(t#)입니다. */
         [[nodiscard]] constexpr uint32 getEmulatedRegister() const noexcept
         {
-            switch ( _kind )
-            {
-                case Kind::EngineRole:
-                    return shaderslot::kEngineTexture0 + _value;
-                case Kind::MaterialSlot:
-                    return shaderslot::kMaterialTexture0 + _value;
-                case Kind::NamedInput:
-                    return _value;
-            }
-            return _value;
+            return ( _kind == Kind::EngineRole ? shaderslot::kEngineTexture0 : shaderslot::kMaterialTexture0 ) + _value;
         }
-        /** @brief 셰이더에 넘길 번호입니다. 네이티브 bindless 는 @p srv, 에뮬은 머티리얼 칸이면 서수, 나머지는 0 이다. */
+        /** @brief 셰이더에 넘길 번호입니다. 네이티브 bindless 는 @p srv, 에뮬은 머티리얼 칸이면 서수, 엔진 역할이면 0 이다. */
         [[nodiscard]] constexpr uint32 getShaderIndex( bool bNativeBindless, RHITextureSRVIndex srv ) const noexcept
         {
             if ( bNativeBindless )
@@ -59,7 +49,6 @@ namespace sw
         {
             EngineRole,
             MaterialSlot,
-            NamedInput,
         };
 
         constexpr RHITextureParameter( Kind kind, uint32 value ) noexcept
@@ -70,7 +59,7 @@ namespace sw
 
     private:
         Kind   _kind;
-        uint32 _value; ///< 역할 번호 · 머티리얼 칸 서수 · 레지스터
+        uint32 _value; ///< 역할 번호 · 머티리얼 칸 서수
     };
 
     /**

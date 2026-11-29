@@ -377,7 +377,7 @@ namespace sw
     enum class RenderPassCapability : uint8
     {
         None               = 0,
-        NativeBindless     = BitUtil::bit( 0 ), ///< `_bNativeBindless` — 이름 바인딩 패스(풀스크린 · `_inputBinding="Name"` 컴퓨트)와 종류 표의 `kRequiresNativeBindless`
+        NativeBindless     = BitUtil::bit( 0 ), ///< `_bNativeBindless` — 지금 요구하는 패스가 없다(이름 바인딩 패스는 에뮬에서 머티리얼 칸 띠를 빌린다). 밝히면 `CapabilityDeclaredButUnused`
         GeometryStage      = BitUtil::bit( 1 ), ///< `_bGeometryStage` — `_geometryEntryPoint`
         TessellationStages = BitUtil::bit( 2 ), ///< `_bTessellationStages` — `_hullEntryPoint`
     };
@@ -661,7 +661,9 @@ namespace sw
         {
             hashed_string _attachment;
             /// @brief 첨부가 기록을 둘 때(`RenderPassAttachment::_bHistory`) 그 기록의 그래프 자원 이름(`<첨부>History`)입니다. 비면 기록이 없다. 출력이면 이 패스가 끝에 기록으로 복사한다.
-            hashed_string     _historyResource;
+            hashed_string _historyResource;
+            /// @brief 이름 바인딩 풀스크린 패스가 이 첨부의 번호를 적는 PassCB 칸(입력 `g_<첨부>Index`, 기록 있는 출력 `g_<첨부>HistoryIndex`)입니다. 다른 패스는 비어 있다.
+            hashed_string     _indexConstant;
             EngineTextureRole _role{ EngineTextureRole::Invalid };
         };
 

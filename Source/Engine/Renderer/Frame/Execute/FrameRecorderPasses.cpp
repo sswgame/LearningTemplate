@@ -490,11 +490,12 @@ namespace sw
         return markAttachmentCleared( name ) ? findTransientAttachment( name )._ops._loadOp : RHIRenderPassLoadOp::Load;
     }
 
-    void FrameRecorder::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor )
+    void FrameRecorder::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor,
+                                               const RHITextureSRVIndex* pNamedTexSRV )
     {
         if ( beginColorPass( context, targetName, hashed_string{}, passClearColor, getColorLoadFor( targetName ), RHIRenderPassLoadOp::Load ) == false )
             return;
-        drawFullscreen( context, pso );
+        drawFullscreen( context, pso, pNamedTexSRV );
         context.endRenderPass();
     }
 
@@ -756,18 +757,13 @@ namespace sw
     void FrameRecorder::executeNamedComputePass( const PassExecuteInput& input, const ComputePipeline& pipeline, const TransientAttachmentPool::Attachment& output )
     {
         // 루트 상수를 선언 차례로 채운다(`RenderPassInputBinding::Name` — 셰이더의 SwRootConstants 가 같은 차례다): 크기 둘 · 출력 RW · 출력 기록 · 입력 · 값.
-        // 입력은 셰이더 읽기 번호라 네이티브 bindless 에서만 돈다 — 에뮬 백엔드는 RW 칸이 셋뿐이고 컴퓨트가 샘플 텍스처를 읽지 못한다.
+        // 기록 · 입력은 그 차례로 머티리얼 칸 띠를 빌린다(`executeFullscreenPass` 와 같은 규약 — 에뮬은 t16+k 에 걸고 서수 k, 네이티브는 SRV 번호). 셰이더는 PassTexture::loadNamed 로 읽는다.
+        static_assert( shaderslot::kRootConstantDwords - 3u <= shaderslot::kMaterialTextureCount, "named compute textures must fit the material texture band" );
         FramePassContext&          context  = input._context;
         const RenderGraphPassDesc& passDesc = input._passDesc;
-        // 렌더러는 이 능력이 없는 장치에서 이 파이프라인을 고르지 않는다(`FrameRenderer.PipelineNeedsCapability`). 여기 오면 그 검사가 빠진 결함이다.
-        if ( _pDevice->supportsNativeBindlessSampling() == false )
-        {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NamedComputeNeedsBindless", "Compute pass '%#' binds by name on a device without native bindless - the pipeline capability check let it through", passDesc._name );
-            return;
-        }
-        uint32     arrWord[shaderslot::kRootConstantDwords]{};
-        uint32     wordCount = 0;
-        const auto push      = [&arrWord, &wordCount]( uint32 word )
+        uint32                     arrWord[shaderslot::kRootConstantDwords]{};
+        uint32                     wordCount = 0;
+        const auto                 push      = [&arrWord, &wordCount]( uint32 word )
         {
             if ( wordCount < shaderslot::kRootConstantDwords ) // 로드 검증이 칸 수를 봤다(`countNamedRootConstants`)
                 arrWord[wordCount++] = word;
@@ -779,6 +775,13 @@ namespace sw
         push( width );
         push( height );
         push( cmd.bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav ) );
+        uint32     ordinal   = 0;
+        const auto pushNamed = [&push, &ordinal, &cmd]( bool bBound, RHITextureSRVIndex srv )
+        {
+            // 걸지 않는 칸(빠진 입력 · 버린 기록)은 무효 번호다 — 셰이더가 기본값을 쓴다. 칸 차례는 그래도 하나 넘긴다.
+            push( bBound ? static_cast<uint32>( cmd.bindComputeTextureParameter( RHITextureParameter::materialSlot( ordinal ), srv ) ) : constant::invalid_index::kUint32 );
+            ++ordinal;
+        };
         const RenderGraphPassDesc::ResolvedAttachment& target = input._declaredColor[0];
         if ( target._historyResource.empty() == false )
         {
@@ -788,13 +791,12 @@ namespace sw
             const bool                       bReadable = pHistory != nullptr && pHistory->isReset() == false && pHistory->isValid() && context._pGraphPass->isRegistered( historyResource );
             if ( bReadable )
                 context._pGraphPass->transition( historyResource, RenderGraphAccess::ShaderRead );
-            push( bReadable ? static_cast<uint32>( pHistory->getPrevious()._srv ) : kInvalidDescriptorIndex );
+            pushNamed( bReadable, bReadable ? pHistory->getPrevious()._srv : RHITextureSRVIndex{} );
         }
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
         {
-            // 이 뷰에서 빠진 패스의 출력은 무효 번호다(`registerPassTexture` 와 같은 규칙 — 셰이더가 기본값을 쓴다).
             const TransientAttachmentPool::Attachment source = activePool().find( sourceInput._attachment );
-            push( source._texture != nullptr ? static_cast<uint32>( source._srv ) : kInvalidDescriptorIndex );
+            pushNamed( source._texture != nullptr, source._srv );
         }
         for ( const RenderPassValue& value : passDesc._listValue )
         {
@@ -809,8 +811,11 @@ namespace sw
 
     void FrameRecorder::executeFullscreenPass( const PassExecuteInput& input )
     {
-        // 셰이더가 PassCB 끝에 적은 칸(`SW_PASS_CB_USER_PARAMS`)을 바인더가 이름으로 채운다: 입력 `g_<입력>Index` · 출력 기록 `g_<출력>HistoryIndex` 는 레지스트리, 값 `g_<이름>` 은 패스 상수다.
-        // 열쇠는 모두 로드가 intern 했다(첨부 이름 · `_historyResource` · `RenderPassValue::_resolvedConstant`). 네이티브 bindless 가 없는 장치는 렌더러가 이 파이프라인을 고르지 않는다(`_requiredCapabilities`).
+        // 셰이더가 PassCB 끝에 적은 칸(`SW_PASS_CB_USER_PARAMS`)을 이름으로 채운다: 입력 `g_<입력>Index` · 출력 기록 `g_<출력>HistoryIndex` 는 텍스처 번호, 값 `g_<이름>` 은 패스 상수다.
+        // 열쇠는 모두 로드가 intern 했다(`ResolvedAttachment::_indexConstant` · `RenderPassValue::_resolvedConstant`).
+        // 텍스처는 입력 차례 다음 기록으로 머티리얼 칸 띠를 빌린다(칸 k). 에뮬 백엔드는 t16+k 에 걸고 셰이더는 서수 k 를, 네이티브는 SRV 번호를 받는다 — 같은 규약을 머티리얼 칸이 이미 쓴다.
+        // 엔진 칸(역할 32 개)은 다 찼고 t64 부터는 칸 비트 마스크(`RHIShaderSlots::kShaderResourceCount`)를 넘어, 머티리얼을 읽지 않는 이 패스가 머티리얼 띠를 쓴다.
+        static_assert( RenderGraphPassDesc::kMaxNamedPassCBParams <= shaderslot::kMaterialTextureCount, "named fullscreen textures must fit the material texture band" );
         FramePassContext&                              context  = input._context;
         const RenderGraphPassDesc&                     passDesc = input._passDesc;
         const RenderGraphPassDesc::ResolvedAttachment& target   = input._declaredColor[0];
@@ -820,27 +825,41 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FullscreenPassNotReady", "Fullscreen pass '%#' has no PSO (its shader did not build - see the FramePSOManager error) - it does not run", passDesc._name );
             return;
         }
+        RHITextureSRVIndex arrNamedSRV[shaderslot::kMaterialTextureCount];
+        for ( RHITextureSRVIndex& srv : arrNamedSRV )
+        {
+            srv = kInvalidDescriptorIndex;
+        }
+        const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
+        uint32     ordinal         = 0;
+        // 걸지 않는 칸(이 뷰에서 빠진 패스의 출력 · 버린 기록)은 셰이더가 kInvalidIndex 를 본다.
+        const auto bindNamed = [&arrNamedSRV, &ordinal, &context, bNativeBindless]( const hashed_string& indexConstant, RHITextureSRVIndex srv )
+        {
+            const bool bBound    = srv != kInvalidDescriptorIndex;
+            arrNamedSRV[ordinal] = srv;
+            context._passValues.setUint( indexConstant, bBound ? RHITextureParameter::materialSlot( ordinal ).getShaderIndex( bNativeBindless, srv ) : constant::invalid_index::kUint32 );
+            ++ordinal;
+        };
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
         {
-            registerPassTexture( context, sourceInput._attachment, sourceInput._attachment ); // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다 — 셰이더가 kInvalidIndex 를 본다
+            const TransientAttachmentPool::Attachment source = findTransientAttachment( sourceInput._attachment );
+            bindNamed( sourceInput._indexConstant, source._texture != nullptr ? source._srv : RHITextureSRVIndex{} );
         }
         if ( target._historyResource.empty() == false )
         {
             // 출력의 지난 프레임 기록 — 이 패스가 복사 대상으로 쥔다(끝의 `copyOutputHistories`). 버리는 프레임은 걸지 않아 셰이더가 kInvalidIndex 로 기록 없이 시작한다.
             const FrameViewHistory*          pHistory = findPassHistory( *_pActiveView, passDesc );
             const RenderGraphTextureCopyDest historyResource{ target._historyResource };
-            if ( pHistory != nullptr && pHistory->isReset() == false && pHistory->isValid() && context._pGraphPass->isRegistered( historyResource ) )
-            {
+            const bool                       bReadable = pHistory != nullptr && pHistory->isReset() == false && pHistory->isValid() && context._pGraphPass->isRegistered( historyResource );
+            if ( bReadable )
                 context._pGraphPass->transition( historyResource, RenderGraphAccess::ShaderRead );
-                const RHITextureSlot& previous = pHistory->getPrevious();
-                context._resourceRegistry.registerTexture( target._historyResource, previous._texture, previous._srv );
-            }
+            bindNamed( target._indexConstant, bReadable ? pHistory->getPrevious()._srv : RHITextureSRVIndex{} );
         }
         for ( const RenderPassValue& value : passDesc._listValue )
         {
             context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
         }
-        executeFullscreenInto( context, pso, target._attachment, getTargetClearColor( target._attachment ) );
+        executeFullscreenInto( context, pso, target._attachment, getTargetClearColor( target._attachment ), arrNamedSRV );
     }
 
     void FrameRecorder::executeForwardOpaquePass( const PassExecuteInput& input )

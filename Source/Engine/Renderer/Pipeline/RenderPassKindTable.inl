@@ -494,10 +494,10 @@ namespace sw
                     .scope( Scope::RepeatableView )
                     .execution( Execution::PipelineCompute )
                     .flags( Flag::kDrawsDeclaredColor | Flag::kHasSideEffects ), // XML 셰이더가 첨부 밖 UAV 를 쓸 수 있다 — 읽는 쪽이 없어도 빼지 않는다
-                // 셰이더는 XML 이 고르고 첨부는 이름으로 건다 — 입력 계약(역할)이 없는 전용 실행이다(`FrameRecorder::executeFullscreenPass`). 입력을 번호로 읽어 에뮬 백엔드에는 PSO 가 없다.
+                // 셰이더는 XML 이 고르고 첨부는 이름으로 건다 — 입력 계약(역할)이 없는 전용 실행이다(`FrameRecorder::executeFullscreenPass`). 에뮬 백엔드는 입력을 머티리얼 칸 띠에 건다.
                 Row( RenderPassKind::Fullscreen )
                     .scope( Scope::RepeatableView )
-                    .flags( Flag::kDrawsDeclaredColor | Flag::kRequiresNativeBindless ),
+                    .flags( Flag::kDrawsDeclaredColor ),
                 // 깊이 프리패스가 돈 프레임의 불투명 패스다. 깊이는 테스트만 하고, 그리는 대상은 ForwardOpaque 패스의 선언이다.
                 Row( RenderPassKind::ForwardOpaqueNoDepthWrite )
                     .scope( Scope::Internal )

@@ -1084,6 +1084,25 @@ namespace sw
                     if ( pOutput != nullptr && isDepthAttachment( pOutput ) == false )
                         pass._listResolvedColorOutput.push_back( resolveAttachment( outputName ) );
                 }
+                if ( pass._type == RenderPassKind::Fullscreen )
+                {
+                    // PassCB 칸 이름 `g_<첨부>Index` · `g_<첨부>HistoryIndex` — 실행이 프레임마다 그 칸에 번호를 적으므로 로드 때 한 번 intern 한다
+                    const auto resolveIndexConstant = []( const hashed_string& resourceName )
+                    {
+                        StringBuilder<constant::buffer::kMax128> constantName;
+                        constantName.appendFormat( "g_%#Index", resourceName.c_str() );
+                        return hashed_string( string( constantName.view() ).c_str() );
+                    };
+                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedInput : pass._listResolvedInput )
+                    {
+                        resolvedInput._indexConstant = resolveIndexConstant( resolvedInput._attachment );
+                    }
+                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedOutput : pass._listResolvedColorOutput )
+                    {
+                        if ( resolvedOutput._historyResource.empty() == false )
+                            resolvedOutput._indexConstant = resolveIndexConstant( resolvedOutput._historyResource );
+                    }
+                }
                 for ( RenderPassValue& value : pass._listValue )
                 {
                     StringBuilder<constant::buffer::kMax128> constantName;

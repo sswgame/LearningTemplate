@@ -195,6 +195,9 @@ struct PassTexture
     static float4 sampleAlbedoPrevious( float2 uv );                         // 지난 프레임 첨부를 알베도 역할로 건 패스(TAA 히스토리) — 지난 프레임의 사각형 배율로 읽는다
     static float4 sampleNamed( uint index, float2 uv );                      // 풀스크린 패스(`_type="Fullscreen"`)가 이름으로 건 입력 — 셰이더가 PassCB 끝에 적은 g_<입력>Index 를 넘긴다
     static float4 sampleNamedPrevious( uint index, float2 uv );              // 그 패스 출력의 지난 프레임(g_<출력>HistoryIndex) — 지난 프레임의 사각형 배율로 읽는다. 버린 프레임은 kInvalidIndex 라 (0, 0, 0, 1)
+    static float4 sampleNamedAt( uint index, float2 fullUV );                // 위 둘의 몸통 — 풀 UV(사각형 변환을 마친 값)로 읽는다
+    static uint2 getNamedSize( uint index );                                 // 이름으로 건 텍스처의 크기(텍셀). 이름 바인딩 컴퓨트가 루트 상수의 번호로 부른다
+    static float4 loadNamed( uint index, int2 texel );                       // 이름으로 건 텍스처의 텍셀 하나(가장자리 클램프) — 컴퓨트에는 PassCB 뷰 사각형이 없어 텍셀로 읽는다
     static float2 toViewRectUV( float2 uv );                                 // 화면 UV(0..1) → 풀 UV(사각형 안, 가장자리는 반 텍셀 안쪽). 그림자 · 쿠키 아틀라스처럼 뷰 크기가 아닌 텍스처에는 쓰지 않는다
     static float2 toPreviousViewRectUV( float2 uv );                         // 같은 변환을 지난 프레임 사각형으로
     static uint2 getViewRectSize();                                          // 텍셀 번호로 읽는 쪽의 크기 — 풀(텍스처)이 아니라 사각형

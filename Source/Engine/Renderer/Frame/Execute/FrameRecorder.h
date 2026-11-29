@@ -292,8 +292,12 @@ namespace sw
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /** @brief 첨부의 이번 프레임 첫 사용이면 Clear, 아니면 Load 입니다(`markAttachmentCleared`). */
         RHIRenderPassLoadOp getColorLoadFor( const hashed_string& name );
-        /** @brief @p targetName 하나에 풀스크린 삼각형을 그립니다. 열지 못하면 아무것도 하지 않습니다. */
-        void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor );
+        /**
+         * @brief @p targetName 하나에 풀스크린 삼각형을 그립니다. 열지 못하면 아무것도 하지 않습니다.
+         * @param pNamedTexSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.
+         */
+        void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor,
+                                    const RHITextureSRVIndex* pNamedTexSRV = nullptr );
         /** @brief 일반 풀스크린 패스(테이블의 kGenericFullscreen)입니다. 선언한 입력을 모두 바인딩하고 선언한 첫 컬러 출력에 그립니다. 이 뷰에서 빠진 패스(`FrameViewResources::applyViewPassSelection`)는 기록하지 않습니다. */
         void executeGenericFullscreenPass( const PassExecuteInput& input );
         /**
@@ -509,8 +513,8 @@ namespace sw
         void drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso );
         /** @brief 지금 그리는 뷰의 입자 자리입니다. 추가 뷰는 자기 순서가 있으면 그것, 없으면 주 시점의 것(그 뷰도 주 배치 순서로 그린다)입니다. */
         const vector<GPUTransparentParticleSlot>& findActiveParticleSlots() const;
-        /** @brief 풀스크린 삼각형을 그립니다. */
-        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso );
+        /** @brief 풀스크린 삼각형을 그립니다. @p pMaterialTexSRV 는 `bindForDraw` 에 그대로 넘긴다. */
+        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, const RHITextureSRVIndex* pMaterialTexSRV = nullptr );
         /**
          * @brief 입자 그리기 구간 @p listSlot 을 지금 열린 투명 패스에 그 순서로 그립니다.
          * @details 입자 PSO(`VFXParticleRenderer::ensurePSO`)를 걸고 PassCB 를 바인딩한 뒤 `VFXParticleRenderer::drawBatches` 로 넘긴다. PSO · 정점 버퍼 슬롯을 바꾸므로

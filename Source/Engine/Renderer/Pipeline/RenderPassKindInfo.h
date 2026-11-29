@@ -200,10 +200,6 @@ namespace sw
          */
         static constexpr uint32 kDiagnostic = BitUtil::bit( 21 );
         /**
-         * @brief 컴퓨트가 엔진 텍스처를 읽어야 해서 네이티브 bindless 샘플링(DX12 · Vulkan)이 있는 백엔드에서만 PSO 를 만든다. 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못한다(binding.hlsli).
-         */
-        static constexpr uint32 kRequiresNativeBindless = BitUtil::bit( 22 );
-        /**
          * @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 하는 패스다. 출력을 읽는 패스가 없어도 뷰 패스 고르기가 빼지 않는다(언리얼 RDG `ERDGPassFlags::NeverCull` 자리).
          * @details 읽는 쪽 수로 빼는 판정(`FrameViewResources::applyViewPassSelection`)은 출력을 혼자 쓰는 패스 모두에 돈다. 기록 첨부를 쓰는 패스와 깊이를 쓰는 패스는 칸 없이도 빼지 않는다(다음 프레임 · 뒤 패스가 읽는다).
          */
@@ -406,8 +402,6 @@ namespace sw
         constexpr bool isGPUMessageTarget() const { return hasFlag( RenderPassTraitFlag::kGPUMessageTarget ); }
         /** @brief 요청한 실행에서만 PSO 를 만드는 진단 패스인지 반환합니다. */
         constexpr bool isDiagnostic() const { return hasFlag( RenderPassTraitFlag::kDiagnostic ); }
-        /** @brief 네이티브 bindless 샘플링(DX12 · Vulkan)이 있는 백엔드에서만 PSO 를 만드는지 반환합니다. */
-        constexpr bool requiresNativeBindless() const { return hasFlag( RenderPassTraitFlag::kRequiresNativeBindless ); }
         /** @brief 화면 속도(Velocity 역할 출력)를 쓸 수 있는 불투명 지오메트리 패스인지 반환합니다. */
         constexpr bool writesVelocity() const { return hasFlag( RenderPassTraitFlag::kWritesVelocity ); }
         /** @brief 컬러 출력 없이 픽셀 스테이지가 깊이를 쓰는지 반환합니다(그림자 캐시 복원). */
