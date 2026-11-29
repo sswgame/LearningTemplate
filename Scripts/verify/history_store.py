@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
+from common.automation_report_keys import ReportKey
 from common.config_file import require_config, require_value
 from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, is_stage_report, read_json_object, read_stage_runs
 
@@ -138,10 +139,10 @@ def ingest(connection: sqlite3.Connection, list_report: Iterable[dict], commit_s
     before = connection.total_changes
     rows = []
     for report in list_report:
-        started = int(report["startedAtUnixMs"])
+        started = int(report[ReportKey.startedAtUnixMs])
         is_this_run = since_unix_ms is None or started >= since_unix_ms
-        rows.append((report["name"], report.get("backend", ""), report.get("game", ""), report["result"], int(report.get("exitCode", 0)),
-                     int(report.get("wallMilliseconds", 0)), started, commit_sha if is_this_run else "", run_kind if is_this_run else "manual"))
+        rows.append((report[ReportKey.name], report.get(ReportKey.backend, ""), report.get(ReportKey.game, ""), report[ReportKey.result], int(report.get(ReportKey.exitCode, 0)),
+                     int(report.get(ReportKey.wallMilliseconds, 0)), started, commit_sha if is_this_run else "", run_kind if is_this_run else "manual"))
     connection.executemany("INSERT OR IGNORE INTO run (name, backend, game, result, exitCode, wallMilliseconds, startedAtUnixMs, commitSha, runKind) "
                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
     connection.commit()
@@ -151,7 +152,7 @@ def ingest(connection: sqlite3.Connection, list_report: Iterable[dict], commit_s
 def find_report_commits(connection: sqlite3.Connection, list_report: Iterable[dict]) -> set[str]:
     """보고들이 돈 커밋 — 묶음 검증이 쌓을 때 붙인 것(손으로 돈 실행은 없다)."""
     list_row = [connection.execute("SELECT commitSha FROM run WHERE name = ? AND backend = ? AND startedAtUnixMs = ?",
-                                   (report["name"], report.get("backend", ""), int(report["startedAtUnixMs"]))).fetchone() for report in list_report]
+                                   (report[ReportKey.name], report.get(ReportKey.backend, ""), int(report[ReportKey.startedAtUnixMs]))).fetchone() for report in list_report]
     return {row[0] for row in list_row if row is not None and row[0]}
 
 
@@ -159,17 +160,17 @@ def find_slow_runs(connection: sqlite3.Connection, list_report: Iterable[dict], 
     """보고 가운데 통과했는데 같은 (이름, 백엔드)의 앞선 통과 실행 p95 의 `slow_factor` 배를 넘은 것. ingest 전에 부른다(자기 자신을 표본에 넣지 않게)."""
     list_warning: list[str] = []
     for report in list_report:
-        if report["result"] != "Passed":
+        if report[ReportKey.result] != "Passed":
             continue
         previous = [float(row[0]) for row in connection.execute(
             "SELECT wallMilliseconds FROM run WHERE name = ? AND backend = ? AND result = 'Passed' AND startedAtUnixMs < ?",
-            (report["name"], report.get("backend", ""), int(report["startedAtUnixMs"])))]
+            (report[ReportKey.name], report.get(ReportKey.backend, ""), int(report[ReportKey.startedAtUnixMs])))]
         if len(previous) < SLOW_MIN_SAMPLES:
             continue
         p95 = compute_percentile(previous, 0.95)
-        wall = float(report.get("wallMilliseconds", 0))
+        wall = float(report.get(ReportKey.wallMilliseconds, 0))
         if p95 > 0 and wall > slow_factor * p95:
-            list_warning.append(f"{report['name']} [{report.get('backend', '')}] {wall:.0f} ms — 지난 p95 {p95:.0f} ms 의 {wall / p95:.1f} 배")
+            list_warning.append(f"{report[ReportKey.name]} [{report.get(ReportKey.backend, '')}] {wall:.0f} ms — 지난 p95 {p95:.0f} ms 의 {wall / p95:.1f} 배")
     return list_warning
 
 

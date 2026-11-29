@@ -28,6 +28,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
+#include "sw/config/AutomationReportKeys.gen.h"
 #include "sw/config/CookContract.gen.h"
 
 namespace sw
@@ -147,8 +148,8 @@ namespace sw
                 if ( document.parse( text, reportPath.str() ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
                 const JSONValue       root     = document.getRoot();
-                const optional<int32> exitCode = root.readRequired<int32>( "exitCode" );
-                const JSONValue       records  = root.get( "records" );
+                const optional<int32> exitCode = root.readRequired<int32>( AutomationReportKey::kExitCode );
+                const JSONValue       records  = root.get( AutomationReportKey::kRecords );
                 if ( exitCode.has_value() == false || records.isArray() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no exitCode or records[]", reportPath.str() } );
                 outListRecordLine.clear();
@@ -176,15 +177,15 @@ namespace sw
                 if ( document.parse( text, reportPath.str() ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
                 const JSONValue       root     = document.getRoot();
-                const optional<int32> exitCode = root.readRequired<int32>( "exitCode" );
+                const optional<int32> exitCode = root.readRequired<int32>( AutomationReportKey::kExitCode );
                 if ( exitCode.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no exitCode", reportPath.str() } );
                 StageReportResult runResult;
                 runResult._exitCode     = *exitCode;
-                runResult._name         = root.get( "name" ).asString();
-                const JSONValue reading = root.get( "failure" );
-                runResult._kind         = reading.isObject() ? reading.get( "kind" ).asString() : string{};
-                runResult._reason       = reading.isObject() ? reading.get( "reason" ).asString() : root.get( "reason" ).asString();
+                runResult._name         = root.get( AutomationReportKey::kName ).asString();
+                const JSONValue reading = root.get( AutomationReportKey::kFailure );
+                runResult._kind         = reading.isObject() ? reading.get( AutomationReportKey::kKind ).asString() : string{};
+                runResult._reason       = reading.isObject() ? reading.get( AutomationReportKey::kReason ).asString() : root.get( AutomationReportKey::kReason ).asString();
                 return runResult;
             }
 

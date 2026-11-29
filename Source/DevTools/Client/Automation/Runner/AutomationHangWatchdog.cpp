@@ -22,6 +22,8 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
+#include "sw/config/AutomationReportKeys.gen.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -170,29 +172,29 @@ namespace sw
                       "last known position: %#",
                       payload._wallLimitMilliseconds, elapsedMilliseconds, payload._lastStep );
         writer.beginObject();
-        Internal::writeStringField( writer, "name", Internal::toView( payload._scenario ) );
-        Internal::writeStringField( writer, "result", Internal::toView( payload._result ) );
-        Internal::writeNumberField( writer, "exitCode", static_cast<uint64>( getAutomationExitStatus( AutomationResult::TimedOut ) ) );
-        Internal::writeNumberField( writer, "frames", payload._frame );
-        Internal::writeStringField( writer, "reason", reason.view() );
+        Internal::writeStringField( writer, AutomationReportKey::kName, Internal::toView( payload._scenario ) );
+        Internal::writeStringField( writer, AutomationReportKey::kResult, Internal::toView( payload._result ) );
+        Internal::writeNumberField( writer, AutomationReportKey::kExitCode, static_cast<uint64>( getAutomationExitStatus( AutomationResult::TimedOut ) ) );
+        Internal::writeNumberField( writer, AutomationReportKey::kFrames, payload._frame );
+        Internal::writeStringField( writer, AutomationReportKey::kReason, reason.view() );
         // 실행기 보고와 같은 판정 칸(`AutomationReportWriter`) — 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
-        writer.key( "failure" );
+        writer.key( AutomationReportKey::kFailure );
         writer.beginObject();
-        Internal::writeStringField( writer, "kind", Internal::toView( payload._failureKind ) );
-        Internal::writeStringField( writer, "reason", reason.view() );
-        Internal::writeStringField( writer, "step", lastStep );
+        Internal::writeStringField( writer, AutomationReportKey::kKind, Internal::toView( payload._failureKind ) );
+        Internal::writeStringField( writer, AutomationReportKey::kReason, reason.view() );
+        Internal::writeStringField( writer, AutomationReportKey::kStep, lastStep );
         writer.endObject();
-        Internal::writeStringField( writer, "backend", Internal::toView( payload._backend ) );
-        Internal::writeStringField( writer, "game", Internal::toView( payload._game ) );
-        Internal::writeStringField( writer, "startedAt", Internal::toView( payload._startedAt ) );
-        Internal::writeNumberField( writer, "startedAtUnixMs", payload._startedUnixMs > 0 ? static_cast<uint64>( payload._startedUnixMs ) : 0u );
-        Internal::writeNumberField( writer, "wallMilliseconds", elapsedMilliseconds );
-        Internal::writeNumberField( writer, "wallLimitMilliseconds", payload._wallLimitMilliseconds );
-        Internal::writeStringField( writer, "lastStep", lastStep );
-        Internal::writeStringField( writer, "reproduce", Internal::toView( payload._reproduce ) );
-        writer.key( "hang" );
+        Internal::writeStringField( writer, AutomationReportKey::kBackend, Internal::toView( payload._backend ) );
+        Internal::writeStringField( writer, AutomationReportKey::kGame, Internal::toView( payload._game ) );
+        Internal::writeStringField( writer, AutomationReportKey::kStartedAt, Internal::toView( payload._startedAt ) );
+        Internal::writeNumberField( writer, AutomationReportKey::kStartedAtUnixMs, payload._startedUnixMs > 0 ? static_cast<uint64>( payload._startedUnixMs ) : 0u );
+        Internal::writeNumberField( writer, AutomationReportKey::kWallMilliseconds, elapsedMilliseconds );
+        Internal::writeNumberField( writer, AutomationReportKey::kWallLimitMilliseconds, payload._wallLimitMilliseconds );
+        Internal::writeStringField( writer, AutomationReportKey::kLastStep, lastStep );
+        Internal::writeStringField( writer, AutomationReportKey::kReproduce, Internal::toView( payload._reproduce ) );
+        writer.key( AutomationReportKey::kHang );
         writer.valueBool( true );
-        for ( const utf8* pListName : { "failures", "updatedGoldens", "nearLimitGoldens", "goldenSamples", "unhandledLogs", "allowedLogs", "metrics", "records" } )
+        for ( const utf8* pListName : { AutomationReportKey::kFailures, AutomationReportKey::kUpdatedGoldens, AutomationReportKey::kNearLimitGoldens, AutomationReportKey::kGoldenSamples, AutomationReportKey::kUnhandledLogs, AutomationReportKey::kAllowedLogs, AutomationReportKey::kMetrics, AutomationReportKey::kRecords } )
         {
             writer.key( pListName );
             writer.beginArray();
