@@ -31,11 +31,12 @@ from common.log_lines import find_result_lines, is_passed_result, read_last_resu
 from common.run_process import CancellationToken, run_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, open_database
-from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, format_duration, format_progress_line, format_remaining, make_one_line, read_failures,
-                                  reset_failures)
+from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
+                                  read_failures, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
+PUSHED_BASE = "origin/main"   # push 는 검증한 커밋만 한다 — 통과 기록이 없으면 여기서부터 본다
 NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
 PER_BACKEND_FAILURE = re.compile(r"per-backend failure: .*")
 # ctest 의 끝난 항목 줄 `  3/183 Test  #14: UnitTests.Editor .....***Failed   13.02 sec` — 통과는 `   Passed`, 진 것은 `***<종류>`(Failed · Timeout · Exception: … · Not Run)
@@ -308,6 +309,12 @@ class StageContext:
                 list_failure.append(VerifyFailure.from_report(self.stage_scope[0], report))
         return list_failure
 
+    def find_scope_base(self, *records: str) -> str:
+        """바뀐 파일만 보는 갈래의 기준 커밋(`verify_record.find_scope_base`, 없으면 `PUSHED_BASE`) — 고른 까닭을 한 줄 찍는다. 테스트는 이것만 갈아 끼운다."""
+        base, reason = find_scope_base(self.root, self.sha, records, PUSHED_BASE)
+        self.write_line(f"[범위] {reason}")
+        return base
+
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""
         return self.options.ctest_jobs if self.options.dry_run else count_memory_jobs(preset, self.options.ctest_jobs, self.root)
@@ -384,6 +391,7 @@ class PreflightRun:
         self._background: dict[str, tuple[Future[str | None] | None, float]] = {}   # 뜬 것 — 이름 → (까닭을 줄 일, 시작 시각)
         self._deferred: dict[str, str] = {}   # 진 뒤쪽 단계 — 이름 → 까닭
         self._cancellations: dict[str, CancellationToken] = {}   # 멈추면 끊을 뒤쪽 단계 — 이름 → 표
+        self._joined: set[str] = set()   # 합류해 결과를 적은 뒤쪽 단계
         self._current: tuple[str, float] | None = None
         self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
         self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
@@ -621,7 +629,19 @@ class PreflightRun:
         return None
 
     def _cancel_background(self) -> None:
-        """멈출 때 끊어도 되는 뒤쪽 단계(`cancel_on_stop`)의 자식 트리를 끊고 그 갈래가 끊김을 적을 때까지 기다린다(끝 줄의 실패 수에 들게)."""
+        """
+        멈출 때 끊어도 되는 뒤쪽 단계(`cancel_on_stop`)의 자식 트리를 끊고 그 갈래가 끊김을 적을 때까지 기다린다(끝 줄의 실패 수에 들게).
+        이미 통과해 끝난 뒤쪽 단계는 합류 전이어도 통과를 적는다. 적지 않으면 다음 실행의 범위 기준(`find_scope_base`)이 그 커밋을 모른다.
+        """
+        for stage in self._selected:
+            future = self._background.get(stage.name, (None, 0.0))[0]
+            if (isinstance(stage, BackgroundStage) and stage.record is not None and stage.name not in self._joined
+                    and future is not None and future.done() and future.result() is None):
+                self._joined.add(stage.name)
+                try:
+                    self._pass(stage.record, "passed", self._background[stage.name][1])
+                except RunStop as stopped:
+                    self.shell.write_line(str(stopped))
         for name, cancellation in self._cancellations.items():
             future = self._background[name][0]
             if future is not None and not future.done():
@@ -637,6 +657,7 @@ class PreflightRun:
                 self.shell.announce(f"{stage.title} 합류")
                 future, started = self._background[stage.name]
                 reason = future.result() if future is not None else None
+                self._joined.add(stage.name)
                 if reason is None:
                     self._pass(stage.record, "passed", started)
                 else:

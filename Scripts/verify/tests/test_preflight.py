@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
 from typing import Callable, Sequence
 from unittest import mock
@@ -28,7 +29,7 @@ from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
-    ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
+    ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, HeaderSyntaxJob, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
     ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_records_before, list_stages,
 )
 from verify.verify_record import read_failures  # noqa: E402
@@ -46,6 +47,7 @@ class FakeShell(StageContext):
         self.skipped = skipped
         self.list_call: list[str] = []
         self.list_line: list[str] = []
+        self.list_scope: list[tuple[str, ...]] = []   # find_scope_base 에 넘긴 기록 이름
         self.output: list[str] = []   # 자식이 로그에 쓰는 줄(`on_line` 에도 차례로 넘긴다)
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
@@ -69,6 +71,10 @@ class FakeShell(StageContext):
 
     def count_ctest_jobs(self, preset: str) -> int:
         return self.options.ctest_jobs   # 이 기계의 남은 메모리와 무관하게 — 동시 수 계산은 MemoryJobsTest 가 본다
+
+    def find_scope_base(self, *records: str) -> str:
+        self.list_scope.append(records)   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
+        return "origin/main"
 
     def write_line(self, text: str) -> None:
         self.list_line.append(text)
@@ -151,6 +157,7 @@ class StageTest(PreflightTest):
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (StdContainerJob(), ["py -3 -m Scripts syntax --changed origin/main --direct --define SW_ENABLE_STL_CONTAINER --files Source/Core/String/Tests/A.cpp Source/Core/String/Tests/B.cpp"]),
+            (HeaderSyntaxJob(), ["py -3 -m Scripts syntax --headers --changed origin/main"]),
             (ServerToolsJob(), ["build/Ninja-Release-Server/Bin/Server.exe --test -unattended", "py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"]),
             (SanitizerCpuJob(), ["ctest -j6 --output-on-failure -L nogpu"]),
             (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
@@ -162,6 +169,7 @@ class StageTest(PreflightTest):
                 shell = self.shell()
                 self.assertTrue(job.run(shell))
                 self.assertEqual(self.commands(shell), want)
+                self.assertEqual(shell.list_scope, [("build",)] if isinstance(job, (StdContainerJob, HeaderSyntaxJob)) else [], "범위 기준은 build 의 통과 기록")
                 self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
 
     def test_shader_warm_without_requests_has_nothing_to_do(self) -> None:
@@ -188,12 +196,14 @@ class StageTest(PreflightTest):
         shell = self.shell()
         TidyStage().run(shell)
         self.assertEqual(shell.list_call, ["py -3 -m Scripts tidy --changed origin/main"])
+        self.assertEqual(shell.list_scope, [("tidy",)], "범위 기준은 tidy 의 통과 기록")
         self.expect_failure(TidyStage(), "tidy", f"WINDOWS_FAILED (clang-tidy - build/Ninja-Release-ASan/Testing/Logs/verify.tidy.log) - Linux 를 돌리지 않는다 sha={SHA}")
 
     def test_changed(self) -> None:
         shell = self.shell()
         ChangedStage().run(shell)
-        self.assertEqual(shell.list_call, ["py -3 -m Scripts verify-history changed --preset Ninja-Release"])
+        self.assertEqual(shell.list_call, ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"])
+        self.assertEqual(shell.list_scope, [("changed", "gpu-release")], "gpu-release 통과 커밋도 changed 가 고르는 항목을 모두 돌았다")
         self.expect_failure(ChangedStage(), "changed", f"CHANGED_FAILED sha={SHA} - build/verify.changed.log (cpu · gpu-release 를 시작하지 않는다)")
 
     def test_gpu_release(self) -> None:
@@ -418,6 +428,21 @@ class RunTest(PreflightTest):
                 else:
                     self.assertNotIn(("tidy", "Cancelled"), list_failure)
                     self.assertEqual(finished, ["tidy"], "끊지 않는 갈래는 끝까지 기다린다")
+
+    def test_stop_records_finished_tidy_pass(self) -> None:
+        """앞 단계가 져 멈출 때 tidy 가 통과해 끝나 있었으면 합류 전이어도 통과를 적는다(다음 실행의 범위 기준이 그 커밋이 된다). 진 tidy 는 적지 않는다."""
+        for reason in (None, "clang-tidy"):
+            with self.subTest(reason=reason):
+                shell = self.shell()
+                run = PreflightRun(shell, list_stages())
+                finished: Future[str | None] = Future()
+                finished.set_result(reason)
+                run._selected = [TidyStage()]
+                run._background = {TidyStage.name: (finished, time.monotonic())}
+                run._cancel_background()
+                self.assertEqual(any("verify-history pass tidy" in line for line in shell.list_call), reason is None)
+                run._cancel_background()
+                self.assertLessEqual(sum("verify-history pass tidy" in line for line in shell.list_call), 1, "한 번만 적는다")
 
     def test_after_push_failures_run_the_rest_and_keep_windows_ok(self) -> None:
         for failing, want in (("-L ^load$", "LOAD_FAILED"), ("linux-verify all", "LINUX_FAILED"), ("sanitize address", "SANITIZE_FAILED (address)")):
