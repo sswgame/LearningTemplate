@@ -234,19 +234,59 @@ namespace sw
                 context.setOutput( 0, context._pIntState[0] != 0 );
             }
 
-            /** @brief Counter 는 Count 가 오르면 +1, Down 이 오르면 −1(0 아래로 내려가지 않음), Reset 이 오르면 0 으로 만든다. 출력은 Reached(target 이상)와 OnReached 이다. */
+            /**
+             * @brief Counter 는 Count 가 오르면 +1, Down 이 오르면 −1(0 아래로 내려가지 않음), Reset 이 오르면 0 으로 만든다. 출력은 Reached(target 이상), OnReached, OnFail 이다.
+             * @details window 가 0 보다 크면 0 에서 처음 센 스텝을 포함해 그 시간 안에 target 에 닿아야 한다. 못 닿으면 수가 0 으로 돌아가고 OnFail 이 한 스텝 나온다(시간 안에 횃불을 다 켜는 퍼즐).
+             *          상태 int[0] 은 수, int[1] 은 창의 남은 스텝이다.
+             */
             static void stepCounter( GimmickNodeContext& context )
             {
-                int32& count = context._pIntState[0];
+                int32& count      = context._pIntState[0];
+                int32& windowLeft = context._pIntState[1];
                 if ( context.isRising( 2 ) )
-                    count = 0;
+                {
+                    count      = 0;
+                    windowLeft = 0;
+                }
                 if ( context.isRising( 0 ) )
+                {
+                    if ( count == 0 )
+                        windowLeft = context.toSteps( context.getNumber( 1 ), 0 );
                     ++count;
+                }
                 if ( context.isRising( 1 ) )
                     count = MathUtil::max( 0, count - 1 );
                 const bool bReached = count >= MathUtil::max( 1, static_cast<int32>( context.getNumber( 0 ) ) );
+                bool       bFail    = false;
+                if ( bReached )
+                {
+                    windowLeft = 0;
+                }
+                else if ( windowLeft > 0 )
+                {
+                    --windowLeft;
+                    bFail = windowLeft == 0;
+                    if ( bFail )
+                        count = 0;
+                }
                 context.setOutput( 1, bReached && context.wasOutput( 0 ) == false );
                 context.setOutput( 0, bReached );
+                context.setOutput( 2, bFail );
+            }
+
+            [[nodiscard]] static bool initializeFlag( GimmickNodeContext& context )
+            {
+                return context.getText( 0 ).empty() == false || failParam( context, "flag needs a game flag name" );
+            }
+
+            /** @brief Flag 의 출력 On 은 입력 In 그대로다. 회로를 돌리는 쪽이 On 이 바뀔 때 게임 플래그 `flag` 를 1 · 0 으로 쓴다(소스 엔진 env_global 자리). */
+            static void stepFlag( GimmickNodeContext& context ) { context.setOutput( 0, context.isInput( 0 ) ); }
+
+            /** @brief 상태 슬롯의 뜻 버전을 붙입니다(`GimmickNodeKind::_stateVersion`). */
+            static GimmickNodeKind withStateVersion( GimmickNodeKind kind, uint16 stateVersion )
+            {
+                kind._stateVersion = stateVersion;
+                return kind;
             }
 
             /**
@@ -733,8 +773,10 @@ namespace sw
             Internal::makeKind( "Not", kO, { "In" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepNot ),
             Internal::makeKind( "Toggle", kO, { "In", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepToggle ),
             Internal::makeKind( "Latch", kO, { "Set", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepLatch ),
-            Internal::makeKind( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached" }, { Internal::makeParam( "target", "1" ) }, 0, 1, nullptr,
-                                        &Internal::stepCounter ),
+            // 판 1: 창(window)의 남은 스텝 int[1] 을 더했다.
+            Internal::withStateVersion( Internal::makeKind( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached", "OnFail" },
+                                                                    { Internal::makeParam( "target", "1" ), Internal::makeParam( "window", "0" ) }, 0, 2, nullptr, &Internal::stepCounter ),
+                                                1 ),
             Internal::makeKind( "Delay", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0,
                                         static_cast<uint16>( Internal::kDelayQueueStart + Internal::kDelayCapacity ), nullptr, &Internal::stepDelay, &Internal::commitDelay ),
             Internal::makeKind( "Pulse", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0, 1, nullptr, &Internal::stepPulse ),
@@ -770,6 +812,7 @@ namespace sw
             Internal::makeKind( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeParam( "sound", "", kT ) }, 0, 0, nullptr, &Internal::stepSound ),
             Internal::makeKind( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
                                         &Internal::stepEnable ),
+            Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", kT ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
         };
         for ( const GimmickNodeKind& kind : arrKind )
         {

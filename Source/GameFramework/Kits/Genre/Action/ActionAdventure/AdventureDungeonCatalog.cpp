@@ -6,6 +6,7 @@
 #include "Core/Foundation/Constants.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -13,6 +14,7 @@
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
 
@@ -58,11 +60,6 @@ namespace sw
         return VectorUtil::findBy<&AdventureTreasureDef::_id>( _listTreasure, id );
     }
 
-    optional<int32> AdventureDungeonDef::findDeviceIndex( const hashed_string& id ) const
-    {
-        return VectorUtil::findIndexBy<&AdventureDeviceDef::_id, int32>( _listDevice, id );
-    }
-
     uint32 AdventureDungeonCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 던전을 넣지 않고 오류다(readProperties 가 남긴다).
@@ -95,24 +92,24 @@ namespace sw
             }
             return bDoorRead;
         };
-        bValid                = GameDataXML::readChildrenInto( dungeonNode, "Lock", dungeon._listDoor, readDoor ) && bValid;
-        bValid                = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._listTreasure ) && bValid;
-        const auto readDevice = [&]( const XMLNode& node, AdventureDeviceDef& outDevice )
+        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Lock", dungeon._listDoor, readDoor ) && bValid;
+        bValid                    = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._listTreasure ) && bValid;
+        const XMLNode circuitNode = dungeonNode.findChild( "Gimmick" );
+        if ( circuitNode )
         {
-            const bool bDeviceRead = XMLFields::readProperties( node, outDevice, context );
-            if ( outDevice._kind == AdventureDeviceKind::TimedSwitch && outDevice._duration <= 0.0f )
+            // 회로 검증(겹친 노드 id · 모르는 종류 · 배선 · 매개변수)은 회로가 맡는다. 실행할 때 같은 기본 레지스트리로 짓는다(`AdventureDungeonState::initialize`).
+            const bool bCircuitRead = dungeon._circuit.loadFromXML( circuitNode, context );
+            bValid                  = bCircuitRead && Gimmick::validate( dungeon._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
+            if ( circuitNode.findNextSibling( "Gimmick" ) )
             {
-                context.addError( "AdventureDungeon.TimedSwitchNeedsDuration", "timed switch '%#' needs duration=\"...\" above 0", outDevice._id.c_str() );
-                return false;
+                context.addError( "AdventureDungeon.SecondCircuit", "<Dungeon id=\"%#\"> has a second <Gimmick> - put every device in one circuit", dungeon._id.c_str() );
+                bValid = false;
             }
-            return bDeviceRead;
-        };
-        bValid = GameDataXML::readChildrenInto( dungeonNode, "Device", dungeon._listDevice, readDevice ) && bValid;
-        // 같은 id 의 문 · 상자 · 장치는 뒤의 것에 영영 닿지 못한다.
+        }
+        // 같은 id 의 문 · 상자는 뒤의 것에 영영 닿지 못한다.
         const LockDef*              pDuplicateDoor     = VectorUtil::findDuplicateBy<&LockDef::_id>( dungeon._listDoor );
         const AdventureTreasureDef* pDuplicateTreasure = VectorUtil::findDuplicateBy<&AdventureTreasureDef::_id>( dungeon._listTreasure );
-        const AdventureDeviceDef*   pDuplicateDevice   = VectorUtil::findDuplicateBy<&AdventureDeviceDef::_id>( dungeon._listDevice );
-        const hashed_string         duplicate          = pDuplicateDoor != nullptr ? pDuplicateDoor->_id : ( pDuplicateTreasure != nullptr ? pDuplicateTreasure->_id : ( pDuplicateDevice != nullptr ? pDuplicateDevice->_id : hashed_string{} ) );
+        const hashed_string         duplicate          = pDuplicateDoor != nullptr ? pDuplicateDoor->_id : ( pDuplicateTreasure != nullptr ? pDuplicateTreasure->_id : hashed_string{} );
         if ( duplicate.empty() == false )
         {
             context.addError( "AdventureDungeon.DuplicateId", "<Dungeon id=\"%#\"> uses id '%#' twice", dungeon._id.c_str(), duplicate.c_str() );
@@ -136,22 +133,33 @@ namespace sw
 
     void AdventureDungeonState::initialize( const AdventureDungeonCatalog& catalog )
     {
-        _pCatalog    = &catalog;
-        _listRuntime = makeInitialRuntime();
+        _pCatalog = &catalog;
+        _listRuntime.clear();
+        _listRuntime.resize( catalog.getAll().size() );
         _eventBuffer.clear();
-    }
-
-    vector<AdventureDungeonState::DungeonRuntime> AdventureDungeonState::makeInitialRuntime() const
-    {
-        vector<DungeonRuntime> listRuntime;
-        if ( _pCatalog == nullptr )
-            return listRuntime;
-        listRuntime.resize( _pCatalog->getAll().size() );
-        for ( size_t index = 0; index < listRuntime.size(); ++index )
+        const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
+        const hashed_string        flagKind( "Flag" );
+        for ( size_t index = 0; index < _listRuntime.size(); ++index )
         {
-            listRuntime[index]._listDevice.resize( _pCatalog->getAll()[index]._listDevice.size() );
+            const GimmickDef& def     = catalog.getAll()[index]._circuit;
+            DungeonRuntime&   runtime = _listRuntime[index];
+            if ( def.getNodes().empty() )
+                continue;
+            // 카탈로그를 읽을 때 같은 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 오류로 남기고 그 던전은 장치 없이 돈다.
+            ValidationContext context( def.describeSource() );
+            if ( runtime._circuit.populate( def, registry, context ) == false )
+            {
+                (void)context.report();
+                continue;
+            }
+            Gimmick& circuit = runtime._circuit;
+            for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
+            {
+                const string* pFlag = circuit.getKind( node )._name == flagKind ? circuit.readParamText( node, "flag" ) : nullptr;
+                if ( pFlag != nullptr )
+                    runtime._listFlag.push_back( FlagBinding{ node, hashed_string( *pFlag ) } );
+            }
         }
-        return listRuntime;
     }
 
     AdventureDungeonState::DungeonRuntime* AdventureDungeonState::findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef )
@@ -262,103 +270,58 @@ namespace sw
         }
     }
 
-    void AdventureDungeonState::setDeviceActive( const AdventureDungeonDef& dungeon, int32 deviceIndex, bool bActive, GameFlags& flags )
+    Gimmick* AdventureDungeonState::findTriggerCircuit( const hashed_string& dungeonID, const hashed_string& nodeID, int32& outNode )
     {
-        DungeonRuntime&           runtime = _listRuntime[static_cast<size_t>( _pCatalog->findIndex( dungeon._id ).value() )]; // 카탈로그의 던전이다 — 없으면 결함으로 멈춘다
-        DeviceRuntime&            device  = runtime._listDevice[static_cast<size_t>( deviceIndex )];
-        const AdventureDeviceDef& def     = dungeon._listDevice[static_cast<size_t>( deviceIndex )];
-        const uint8               bNew    = bActive ? SW_TRUE : SW_FALSE;
-        if ( device._bActive == bNew )
-            return;
-        device._bActive = bNew;
-        flags.setFlag( def._flag, bActive ? 1 : 0 );
-        pushEvent( bActive ? AdventureDungeonEventKind::DeviceActivated : AdventureDungeonEventKind::DeviceDeactivated, dungeon._id, def._id );
+        DungeonRuntime* pRuntime = findRuntime( dungeonID, nullptr );
+        if ( pRuntime == nullptr )
+            return nullptr;
+        Gimmick&              circuit = pRuntime->_circuit;
+        const optional<int32> node    = circuit.findNode( nodeID );
+        if ( node.has_value() == false || circuit.getKind( *node )._category != GimmickNodeCategory::Trigger )
+            return nullptr;
+        outNode = *node;
+        return &circuit;
     }
 
-    bool AdventureDungeonState::hitSwitch( const hashed_string& dungeonID, const hashed_string& deviceID, GameFlags& flags )
+    bool AdventureDungeonState::addTriggerImpulse( const hashed_string& dungeonID, const hashed_string& nodeID, float32 amount )
     {
-        const AdventureDungeonDef* pDungeon = nullptr;
-        DungeonRuntime*            pRuntime = findRuntime( dungeonID, &pDungeon );
-        const optional<int32>      found    = pDungeon != nullptr ? pDungeon->findDeviceIndex( deviceID ) : optional<int32>{};
-        if ( pRuntime == nullptr || found.has_value() == false )
-            return false;
-        const int32               index = *found;
-        const AdventureDeviceDef& def   = pDungeon->_listDevice[static_cast<size_t>( index )];
-        if ( def._kind == AdventureDeviceKind::TimedSwitch )
-            pRuntime->_listDevice[static_cast<size_t>( index )]._timer.start( def._duration );
-        else if ( def._kind != AdventureDeviceKind::Switch )
-            return false;
-        setDeviceActive( *pDungeon, index, true, flags );
-        return true;
+        int32    node     = 0;
+        Gimmick* pCircuit = findTriggerCircuit( dungeonID, nodeID, node );
+        if ( pCircuit != nullptr )
+            pCircuit->addTriggerImpulse( node, amount );
+        return pCircuit != nullptr;
     }
 
-    void AdventureDungeonState::setPlatePressed( const hashed_string& dungeonID, const hashed_string& deviceID, bool bPressed, GameFlags& flags )
+    bool AdventureDungeonState::setTriggerValue( const hashed_string& dungeonID, const hashed_string& nodeID, float32 value )
     {
-        const AdventureDungeonDef* pDungeon = nullptr;
-        DungeonRuntime*            pRuntime = findRuntime( dungeonID, &pDungeon );
-        const optional<int32>      found    = pDungeon != nullptr ? pDungeon->findDeviceIndex( deviceID ) : optional<int32>{};
-        if ( pRuntime == nullptr || found.has_value() == false )
-            return;
-        const int32               index = *found;
-        const AdventureDeviceDef& def   = pDungeon->_listDevice[static_cast<size_t>( index )];
-        if ( def._kind != AdventureDeviceKind::PressurePlate )
-            return;
-        const bool bLatched = def._bLatch && pRuntime->_listDevice[static_cast<size_t>( index )]._bActive == SW_TRUE;
-        if ( bPressed == false && bLatched )
-            return;
-        setDeviceActive( *pDungeon, index, bPressed, flags );
-    }
-
-    bool AdventureDungeonState::lightTorch( const hashed_string& dungeonID, const hashed_string& deviceID, GameFlags& flags )
-    {
-        const AdventureDungeonDef* pDungeon = nullptr;
-        DungeonRuntime*            pRuntime = findRuntime( dungeonID, &pDungeon );
-        const optional<int32>      found    = pDungeon != nullptr ? pDungeon->findDeviceIndex( deviceID ) : optional<int32>{};
-        if ( pRuntime == nullptr || found.has_value() == false )
-            return false;
-        const int32               index              = *found;
-        const AdventureDeviceDef& def                = pDungeon->_listDevice[static_cast<size_t>( index )];
-        DeviceRuntime&            device             = pRuntime->_listDevice[static_cast<size_t>( index )];
-        const bool                bTorchNotLightable = def._kind != AdventureDeviceKind::TorchGroup || device._bActive == SW_TRUE || device._litCount >= def._torchCount;
-        if ( bTorchNotLightable )
-            return false;
-        if ( device._litCount == 0 )
-            device._timer.start( def._duration );
-        ++device._litCount;
-        if ( device._litCount >= def._torchCount )
-            setDeviceActive( *pDungeon, index, true, flags );
-        return true;
+        int32    node     = 0;
+        Gimmick* pCircuit = findTriggerCircuit( dungeonID, nodeID, node );
+        if ( pCircuit != nullptr )
+            pCircuit->setTriggerValue( node, value );
+        return pCircuit != nullptr;
     }
 
     void AdventureDungeonState::update( GameSeconds frameTime, GameFlags& flags )
     {
-        const float32 deltaTime = frameTime.count();
-        if ( _pCatalog == nullptr || deltaTime <= 0.0f )
+        if ( _pCatalog == nullptr )
             return;
-        const vector<AdventureDungeonDef>& listDungeon = _pCatalog->getAll();
         for ( size_t dungeonIndex = 0; dungeonIndex < _listRuntime.size(); ++dungeonIndex )
         {
-            const AdventureDungeonDef& dungeon = listDungeon[dungeonIndex];
-            DungeonRuntime&            runtime = _listRuntime[dungeonIndex];
-            for ( size_t deviceIndex = 0; deviceIndex < runtime._listDevice.size(); ++deviceIndex )
+            DungeonRuntime& runtime   = _listRuntime[dungeonIndex];
+            Gimmick&        circuit   = runtime._circuit;
+            const int32     stepCount = circuit.consumeTime( frameTime );
+            for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
-                const AdventureDeviceDef& def                = dungeon._listDevice[deviceIndex];
-                DeviceRuntime&            device             = runtime._listDevice[deviceIndex];
-                const bool                bTorchTimerRunning = def._kind == AdventureDeviceKind::TorchGroup && device._bActive == SW_FALSE && device._litCount > 0 && def._duration > 0.0f;
-                if ( def._kind == AdventureDeviceKind::TimedSwitch && device._bActive == SW_TRUE )
+                circuit.step();
+                // 플래그를 스텝 끝의 출력 수준에 맞춘다. 세이브에서 따로 돌아온 플래그와 회로가 어긋나도 다음 스텝에 다시 맞는다.
+                for ( const FlagBinding& binding : runtime._listFlag )
                 {
-                    device._timer.update( frameTime );
-                    if ( device._timer.isActive() == false )
-                        setDeviceActive( dungeon, static_cast<int32>( deviceIndex ), false, flags );
-                }
-                else if ( bTorchTimerRunning )
-                {
-                    device._timer.update( frameTime );
-                    if ( device._timer.isActive() == false )
-                    {
-                        device._litCount = 0;
-                        pushEvent( AdventureDungeonEventKind::TorchesFailed, dungeon._id, def._id );
-                    }
+                    const bool bOn = circuit.getOutput( binding._node, 0 );
+                    if ( flags.hasFlag( binding._flag ) == bOn )
+                        continue;
+                    flags.setFlag( binding._flag, bOn ? 1 : 0 );
+                    pushEvent( bOn ? AdventureDungeonEventKind::DeviceActivated : AdventureDungeonEventKind::DeviceDeactivated, _pCatalog->getAll()[dungeonIndex]._id,
+                               circuit.getNodeID( binding._node ) );
                 }
             }
         }
@@ -377,26 +340,12 @@ namespace sw
         return index.has_value() && static_cast<size_t>( *index ) < _listRuntime.size() ? &_listRuntime[static_cast<size_t>( *index )]._progress : nullptr;
     }
 
-    bool AdventureDungeonState::isDeviceActive( const hashed_string& dungeonID, const hashed_string& deviceID ) const
+    const Gimmick* AdventureDungeonState::findCircuit( const hashed_string& dungeonID ) const
     {
         if ( _pCatalog == nullptr )
-            return false;
-        const optional<int32> dungeonIndex = _pCatalog->findIndex( dungeonID );
-        if ( dungeonIndex.has_value() == false || static_cast<size_t>( *dungeonIndex ) >= _listRuntime.size() )
-            return false;
-        const optional<int32> deviceIndex = _pCatalog->getAll()[static_cast<size_t>( *dungeonIndex )].findDeviceIndex( deviceID );
-        return deviceIndex.has_value() && _listRuntime[static_cast<size_t>( *dungeonIndex )]._listDevice[static_cast<size_t>( *deviceIndex )]._bActive == SW_TRUE;
-    }
-
-    int32 AdventureDungeonState::getLitTorchCount( const hashed_string& dungeonID, const hashed_string& deviceID ) const
-    {
-        if ( _pCatalog == nullptr )
-            return 0;
-        const optional<int32> dungeonIndex = _pCatalog->findIndex( dungeonID );
-        if ( dungeonIndex.has_value() == false || static_cast<size_t>( *dungeonIndex ) >= _listRuntime.size() )
-            return 0;
-        const optional<int32> deviceIndex = _pCatalog->getAll()[static_cast<size_t>( *dungeonIndex )].findDeviceIndex( deviceID );
-        return deviceIndex.has_value() ? _listRuntime[static_cast<size_t>( *dungeonIndex )]._listDevice[static_cast<size_t>( *deviceIndex )]._litCount : 0;
+            return nullptr;
+        const optional<int32> index = _pCatalog->findIndex( dungeonID );
+        return index.has_value() && static_cast<size_t>( *index ) < _listRuntime.size() ? &_listRuntime[static_cast<size_t>( *index )]._circuit : nullptr;
     }
 
     void AdventureDungeonState::pushEvent( AdventureDungeonEventKind type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item,
@@ -416,13 +365,18 @@ namespace sw
         if ( io.check( _pCatalog != nullptr ) == false )
             return;
         uint32 dungeonCount = static_cast<uint32>( _listRuntime.size() );
-        // 던전마다 id(4) + 진행(11) + 장치 수(4) 바이트 이상
-        io.count( 19, dungeonCount );
+        // 던전마다 id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩) 바이트 이상
+        io.count( 27, dungeonCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
         {
-            _listRuntime = makeInitialRuntime(); // 저장되지 않은 던전은 `initialize` 직후의 새 상태로 남는다
+            // 저장되지 않은 던전은 `initialize` 직후의 새 상태로 남는다
+            for ( DungeonRuntime& runtime : _listRuntime )
+            {
+                runtime._progress = AdventureDungeonProgress{};
+                runtime._circuit.resetToInitial();
+            }
             _eventBuffer.clear();
         }
         for ( uint32 entry = 0; entry < dungeonCount; ++entry )
@@ -439,20 +393,9 @@ namespace sw
             io.flag( progress._bBossKey );
             io.flag( progress._bMap );
             io.flag( progress._bCompass );
-            uint32 deviceCount = static_cast<uint32>( runtime._listDevice.size() );
-            // 장치마다 남은 시간(4) + 켜진 수(4) + 활성(1) 바이트
-            io.count( 9, deviceCount );
-            if ( io.check( deviceCount == runtime._listDevice.size() && 0 <= progress._smallKeyCount && 0 <= progress._smallKeyUsedCount ) == false )
+            if ( io.check( 0 <= progress._smallKeyCount && 0 <= progress._smallKeyUsedCount ) == false )
                 return;
-            for ( size_t deviceIndex = 0; deviceIndex < runtime._listDevice.size(); ++deviceIndex )
-            {
-                DeviceRuntime& device = runtime._listDevice[deviceIndex];
-                io.value( device._timer );
-                io.value( device._litCount );
-                io.flag( device._bActive );
-                if ( io.isReading() && io.check( 0 <= device._litCount && device._litCount <= _pCatalog->getAll()[static_cast<size_t>( *dungeonIndex )]._listDevice[deviceIndex]._torchCount ) == false )
-                    return;
-            }
+            io.value( runtime._circuit ); // 노드 id 로 짝짓는다 — 종류가 바뀐 노드는 거절한다
         }
     }
 

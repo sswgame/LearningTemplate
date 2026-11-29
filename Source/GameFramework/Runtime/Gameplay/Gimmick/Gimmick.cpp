@@ -15,6 +15,7 @@
 #include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
@@ -23,6 +24,11 @@ namespace sw
     {
         struct GimmickInternal
         {
+            /// @brief 상태 바이트의 노드 하나 최소 크기입니다. id · 종류 · 출력 · 지난 입력 · 트리거 값 · 충격(4 바이트씩) + 상태 판(2) + 슬롯 수 둘(4 바이트씩)
+            static constexpr uint32 kNodeStateMinBytes = 34;
+            /// @brief 상태 슬롯 하나(float32 · int32)의 바이트입니다.
+            static constexpr uint32 kSlotBytes = 4;
+
             /** @brief 이름들을 `, ` 로 이어 @p outText 에 덧붙입니다. 없으면 `none` 입니다. */
             static void appendNames( StringBuilder<constant::buffer::kMax512>& outText, const vector<hashed_string>& listName )
             {
@@ -694,6 +700,32 @@ namespace sw
         }
         result._bApplied = true;
         return result;
+    }
+
+    void Gimmick::serializeState( StateIO& io )
+    {
+        GimmickState state;
+        if ( io.isWriting() )
+            saveState( state );
+        io.value( state._stepIndex );
+        io.value( state._accumulator );
+        io.check( state._accumulator >= 0.0f && state._accumulator <= _stepTime ); // NaN 은 비교가 거짓이라 여기서 걸린다
+        io.list( state._listNode, GimmickInternal::kNodeStateMinBytes, [&io]( GimmickNodeState& node )
+        {
+            io.value( node._id );
+            io.value( node._kind );
+            io.value( node._outputBits );
+            io.value( node._previousInputBits );
+            io.value( node._triggerValue );
+            io.value( node._triggerImpulse );
+            io.value( node._stateVersion );
+            io.list( node._listFloatState, GimmickInternal::kSlotBytes, [&io]( float32& slot )
+            { io.value( slot ); } );
+            io.list( node._listIntState, GimmickInternal::kSlotBytes, [&io]( int32& slot )
+            { io.value( slot ); } );
+        } );
+        if ( io.isReading() && io.isOk() )
+            io.check( loadState( state, GimmickStateMatch::NodeSetChanged )._bApplied );
     }
 
     uint64 Gimmick::computeStateHash() const
