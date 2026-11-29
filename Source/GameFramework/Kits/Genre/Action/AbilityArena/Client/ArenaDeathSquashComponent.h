@@ -26,7 +26,7 @@ namespace sw
         REFLECT_BODY();
 
         ArenaDeathSquashComponent();
-        virtual ~ArenaDeathSquashComponent() override = default;
+        ~ArenaDeathSquashComponent() override = default;
 
         void onTick( TickContext& context ) override;
         /** @brief 풀 반환: 줄인 메시 크기를 되돌립니다. */

@@ -44,7 +44,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         FarmPlotViewComponent();
-        virtual ~FarmPlotViewComponent() override;
+        ~FarmPlotViewComponent() override;
 
         /** @brief 세운 모습을 걷습니다. */
         void onEndPlay() override;

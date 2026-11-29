@@ -40,7 +40,7 @@ namespace sw
     {
     public:
         Win32SplashWindow();
-        virtual ~Win32SplashWindow() override;
+        ~Win32SplashWindow() override;
 
         [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height ) override;
         void               updateStatus( const utf8* pStatus, float32 progress = -1.0f ) override;
@@ -60,7 +60,7 @@ namespace sw
     private:
         static LRESULT CALLBACK splashWndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam );
         /** @brief 스플래시 스레드 본문입니다 — 창을 만들고 준비를 알린 뒤 `WM_QUIT` 까지 메시지를 처리한다. */
-        void runMessageLoop( wstring title );
+        void runMessageLoop( const wstring& title );
         /** @brief 스플래시 스레드가 그릴 상태 · 진행률을 적습니다(기동 스레드). */
         void storePaintState();
 

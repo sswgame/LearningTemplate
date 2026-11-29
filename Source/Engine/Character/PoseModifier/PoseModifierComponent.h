@@ -86,7 +86,7 @@ namespace sw
         REFLECT_BODY();
 
         PoseModifierComponent();
-        virtual ~PoseModifierComponent() override;
+        ~PoseModifierComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

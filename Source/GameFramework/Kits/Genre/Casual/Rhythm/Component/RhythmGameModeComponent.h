@@ -48,7 +48,7 @@ namespace sw
         REFLECT_BODY();
 
         RhythmGameModeComponent();
-        virtual ~RhythmGameModeComponent() override;
+        ~RhythmGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

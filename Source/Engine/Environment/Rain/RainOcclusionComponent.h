@@ -26,7 +26,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( RainOcclusionComponent );
 
         RainOcclusionComponent();
-        virtual ~RainOcclusionComponent() override = default;
+        ~RainOcclusionComponent() override = default;
 
         /** @brief 지금 값입니다(해상도는 0 — 품질이 채운다). */
         RainOcclusionSettings makeSettings() const;

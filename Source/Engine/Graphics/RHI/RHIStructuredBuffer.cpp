@@ -35,13 +35,13 @@ namespace sw
 
         // 원소 크기가 달라지면 담을 수 있는 개수와 무관하게 다시 만들어야 한다. 구조버퍼의 stride 는
         // 뷰에 박혀 있고, 셰이더 선언과 다르면 DX11 이 드로우마다 거부한다.
-        const bool bEnough = ( _buffer != 0 ) && ( _elementSize == elementSize ) && ( _capacityElements >= elementCount );
+        const bool bEnough = ( _buffer != nullptr ) && ( _elementSize == elementSize ) && ( _capacityElements >= elementCount );
         if ( bEnough )
             return true;
 
         // 같은 원소의 버퍼가 모자라 다시 만들 때는 1.5 배 이상으로 키운다 — 개수가 조금씩 늘 때(라이트 · 인스턴스) 프레임마다 다시 만들지 않는다.
         // 처음 만들 때와 원소 크기가 바뀔 때는 요청 그대로다(고정 크기 버퍼가 부풀지 않는다). 언리얼 GPUScene 버퍼의 늘림 정책과 같은 자리다(기억에 의존한 비교).
-        const bool   bGrowing      = ( _buffer != 0 ) && ( _elementSize == elementSize );
+        const bool   bGrowing      = ( _buffer != nullptr ) && ( _elementSize == elementSize );
         const uint64 grownCount    = static_cast<uint64>( _capacityElements ) + _capacityElements / 2u;
         const bool   bGrowthFits   = bGrowing && grownCount > elementCount && grownCount * elementSize <= std::numeric_limits<uint32>::max();
         const uint32 capacityCount = bGrowthFits ? static_cast<uint32>( grownCount ) : elementCount;
@@ -61,7 +61,7 @@ namespace sw
 
         // 한 번만 만든다 — UAV 를 뺀 버퍼나 다른 생성 함수로 대신 만들지 않는다. 컴퓨트(UAV)를 못 쓰는 백엔드는 부르는 쪽이 능력(`RHICapabilities::_bCompute`)으로 가린다.
         _buffer = pDevice->getResourceFactory()->createBuffer( RHIResourceCreateKey{}, desc );
-        if ( _buffer == 0 )
+        if ( _buffer == nullptr )
         {
             // 프레임마다 다시 묻는 슬롯(GPUScene)이 있어 한 번만 남긴다 — 어느 슬롯인지는 부르는 쪽이 알린다.
             SW_LOG_ERROR_ONCE_ID( "RHIStructuredBuffer.FailedCreateStructuredBuffer", "Failed to create a structured buffer (%# elements x %# bytes, usage %#) - the slot stays empty", elementCount, elementSize,
@@ -92,7 +92,7 @@ namespace sw
 
     RHISubmitResult RHIStructuredBuffer::upload( const RHIUploadPhase& phase, const void* pData, uint32 byteSize, uint32 byteOffset ) const
     {
-        const bool bNothingToUpload = _buffer == 0 || pData == nullptr || byteSize == 0;
+        const bool bNothingToUpload = _buffer == nullptr || pData == nullptr || byteSize == 0;
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
         return phase.getDevice().getResourceFactory()->updateBufferRange( _buffer, pData, byteSize, byteOffset );
@@ -100,7 +100,7 @@ namespace sw
 
     RHISubmitResult RHIStructuredBuffer::uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const
     {
-        const bool bNothingToUpload = _buffer == 0 || pBaseSource == nullptr || listRegion.empty();
+        const bool bNothingToUpload = _buffer == nullptr || pBaseSource == nullptr || listRegion.empty();
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
         return phase.getDevice().getResourceFactory()->updateBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
@@ -171,7 +171,7 @@ namespace sw
 
     void RHIStructuredBuffer::release( IRHIDevice* pDevice )
     {
-        if ( pDevice == nullptr || _buffer == 0 )
+        if ( pDevice == nullptr || _buffer == nullptr )
         {
             *this = RHIStructuredBuffer{};
             return;

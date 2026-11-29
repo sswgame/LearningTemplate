@@ -19,6 +19,8 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include <utility>
+
 namespace sw
 {
     struct TypeInfo;
@@ -45,7 +47,7 @@ namespace sw
          *          그래서 값은 게임 스레드가 뜬 사본(`AssetComposition::findInheritanceMaxDepth`)을 읽기마다 싣는다(언리얼이 로드 요청에 정책 값을 싣는 것과 같다).
          */
         explicit DataInheritanceSource( optional<uint32> maxDepth )
-            : _maxDepth{ maxDepth }
+            : _maxDepth{ std::move( maxDepth ) }
         {
         }
         DataInheritanceSource( const DataInheritanceSource& )            = default;

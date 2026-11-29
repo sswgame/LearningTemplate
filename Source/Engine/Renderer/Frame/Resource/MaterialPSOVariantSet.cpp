@@ -183,7 +183,7 @@ namespace sw
             for ( const auto& [passType, passState] : _pCache->getEnginePSOs() )
             {
                 const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
-                if ( passState._pso._handle != 0 && info.shouldDrawSceneMeshes() )
+                if ( passState._pso._handle != nullptr && info.shouldDrawSceneMeshes() )
                     fn( passState._pso._handle, passType, info.getDefaultMaterialFilter() ); // 서술이 없는 엔진 슬롯은 표의 거르기다
             }
             const vector<RenderGraphPassDesc>& listPass = _pipeline.getGraphPass();
@@ -194,16 +194,16 @@ namespace sw
                 if ( ( _listPassPSOOwner[passIndex] == pass._resolvedName ) == false || RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                     continue;
                 RHIPipelineStateHandle pso{ 0 };
-                if ( _pCache->findPipelinePassPSO( pass._resolvedName, pso ) && pso != 0 )
+                if ( _pCache->findPipelinePassPSO( pass._resolvedName, pso ) && pso != nullptr )
                     fn( pso, pass._type, pass._resolvedMaterialFilter );
             }
         }
 
         RenderPSOCache::MaterialPSOEntry createMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType,
                                                                    const GPUShaderPermutation* pPermutation, RenderViewMode viewMode, bool bReverseCulling,
-                                                                   MeshVertexFormat vertexFormat, RHIPipelineStateDesc* pOutDeferredDesc )
+                                                                   MeshVertexFormat vertexFormat, RHIPipelineStateDesc* pOutDeferredDesc ) const
         {
-            if ( passPSO == 0 || _pDevice == nullptr )
+            if ( passPSO == nullptr || _pDevice == nullptr )
                 return RenderPSOCache::MaterialPSOEntry::failed();
 
             // 패스가 정한 렌더 상태를 통째로 물려받는다. 블렌드, 뎁스, RT 포맷은 패스의 사실이지 머티리얼의 것이 아니다.
@@ -554,11 +554,11 @@ namespace sw
         {
             const auto makeBatchPSO = [this]( RHIPipelineStateHandle pso, RenderPSOCache::MaterialPSOState state )
             {
-                return GPUMeshBatchPSO{ pso, pso != 0 ? _pCache->findLayout( pso ) : nullptr, state };
+                return GPUMeshBatchPSO{ pso, pso != nullptr ? _pCache->findLayout( pso ) : nullptr, state };
             };
             const GPUShaderPermutation* pPermutation = nullptr;
             if ( findRequestPermutation( request, pPermutation ) == false )
-                return makeBatchPSO( 0, RenderPSOCache::MaterialPSOState::Failed ); // 목록 밖 번호 — 만드는 쪽이 오류를 남겼다
+                return makeBatchPSO( nullptr, RenderPSOCache::MaterialPSOState::Failed ); // 목록 밖 번호 — 만드는 쪽이 오류를 남겼다
             // 적용할 것이 하나도 없는 조합이다. 만드는 쪽도 이 키를 만들지 않는다.
             if ( usesPassPSOAsIs( request, viewMode ) )
                 return makeBatchPSO( passPSO, RenderPSOCache::MaterialPSOState::Ready );
@@ -574,7 +574,7 @@ namespace sw
             // 런타임 스위치로 새 변형이 막 생긴 배치는 빌더가 끝낼 때까지 직전 변형으로 그린다(사라짐 대신 늦은 전환). 직전 변형도 `Ready` 가 아니면 그리지 않는다.
             key._permutationHash                     = fallbackHash;
             const RHIPipelineStateHandle fallbackPSO = fallbackHash != 0 ? _pCache->findMaterialPSO( key ) : RHIPipelineStateHandle{ 0 };
-            if ( fallbackPSO != 0 )
+            if ( fallbackPSO != nullptr )
             {
                 SW_PROFILE_COUNT( "RT.PSO.fallbackVariants", 1 );
                 // 상태는 `Building` 그대로다 — 그려지지만 이 변형의 그림이 아니다(그림자 캐시가 이 그림을 굳히지 않게).
@@ -585,7 +585,7 @@ namespace sw
             key._permutationHash                 = pBase != nullptr ? pBase->_hash : 0;
             const RHIPipelineStateHandle basePSO = pBase != nullptr ? _pCache->findMaterialPSO( key ) : RHIPipelineStateHandle{ 0 };
             GPUMeshBatchPSO              result  = makeBatchPSO( basePSO, RenderPSOCache::MaterialPSOState::Building );
-            result._bBaseFallback                = basePSO != 0 ? SW_TRUE : SW_FALSE;
+            result._bBaseFallback                = basePSO != nullptr ? SW_TRUE : SW_FALSE;
             return result;
         }
 

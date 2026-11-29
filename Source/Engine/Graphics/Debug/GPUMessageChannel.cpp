@@ -330,13 +330,13 @@ namespace sw
         (void)_buffer.upload( phase, arrControl, sizeof( arrControl ), sizeof( uint32 ) * SW_GPU_MESSAGE_HEADER_SELECT_X ); // 프레임마다 다시 쓴다
     }
 
-    void GPUMessageChannel::transitionForWrite( IRHICommandList& commands )
+    void GPUMessageChannel::transitionForWrite( IRHICommandList& commands ) const
     {
         if ( isActive() )
             commands.transitionBuffer( _buffer._buffer, RHIBufferState::UnorderedAccess );
     }
 
-    void GPUMessageChannel::bindGraphics( IRHIPassCommandList& commands )
+    void GPUMessageChannel::bindGraphics( IRHIPassCommandList& commands ) const
     {
         if ( isActive() == false )
             return;

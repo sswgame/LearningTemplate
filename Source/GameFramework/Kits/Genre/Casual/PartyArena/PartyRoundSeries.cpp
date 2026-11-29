@@ -17,6 +17,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -148,7 +150,7 @@ namespace sw
     {
         PartySeriesEvent event;
         event._kind                 = kind;
-        event._player               = player;
+        event._player               = std::move( player );
         event._value                = value;
         event._points               = points;
         const PartyRoundDef* pRound = getCurrentRound();

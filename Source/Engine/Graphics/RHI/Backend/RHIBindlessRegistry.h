@@ -311,15 +311,15 @@ namespace sw
             if ( link == RHIBindlessLink::Borrowed )
                 return; // 빌린 칸은 주인 목록에 오르지 않는다 — 가리키는 자원을 부숴도 놓이지 않는다
             const RHIBindlessOwner owner = TOwnerOf{}( entry );
-            if ( owner._buffer != 0 )
+            if ( owner._buffer != nullptr )
                 _mapBufferIndex[owner._buffer].push_back( index );
-            if ( owner._texture != 0 )
+            if ( owner._texture != nullptr )
                 _mapTextureIndex[owner._texture].push_back( index );
         }
         template <typename Handle>
         static void unlinkOwner( OwnerIndexMap<Handle>& map, Handle key, RHIDescriptorIndex index )
         {
-            if ( key == 0 )
+            if ( key == nullptr )
                 return;
             const auto it = map.find( key );
             if ( it == map.end() )
@@ -339,7 +339,7 @@ namespace sw
         template <typename Handle, typename FnReleased>
         void releaseOwned( OwnerIndexMap<Handle>& map, Handle key, RHIBindlessReuse reuse, FnReleased& fnReleased )
         {
-            if ( key == 0 )
+            if ( key == nullptr )
                 return;
             const auto it = map.find( key );
             if ( it == map.end() )

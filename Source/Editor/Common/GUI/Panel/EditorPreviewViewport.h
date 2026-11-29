@@ -95,13 +95,13 @@ namespace sw::editor
          * @return 이 요청의 표입니다 — 결과는 `findImageFileResult` 로 읽는다(같은 실행의 다른 요청과 섞이지 않는다). 렌더 타깃이 없거나 아직 그리지 않았거나
          *         경로가 절대 경로가 아니면 0 이고 아무것도 요청하지 않습니다.
          */
-        [[nodiscard]] uint32 requestImageFile( const AbsolutePath& path );
+        [[nodiscard]] uint32 requestImageFile( const AbsolutePath& path ) const;
         /**
          * @brief 이 뷰포트의 렌더 타깃을 PNG 바이트로 받을 요청을 넣고 그 표를 돌려줍니다 — 파일을 거치지 않는다(`RenderThread::requestScreenshotPNGBytes`). 끝은 그 표로 `findImageFileResult`, 바이트는 `takeImagePNGBytes` 로 받는다.
          * @details 한 번이라도 그린 뷰포트만 쓸 수 있다. 캐릭터 편집 창의 프리셋 썸네일이 쓴다. @p requestName 은 로그에 남길 이름이다.
          * @return 렌더 타깃이 없거나 아직 그리지 않았거나 요청 이름이 비면 0 이고 아무것도 요청하지 않습니다.
          */
-        [[nodiscard]] uint32 requestImagePNGBytes( string_view requestName );
+        [[nodiscard]] uint32 requestImagePNGBytes( string_view requestName ) const;
         /** @brief 바이트 요청 표 @p ticket 이 성공했으면 그 PNG 를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다 — 다른 요청의 결과는 표가 달라 읽히지 않는다). */
         [[nodiscard]] static bool takeImagePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
         /**
@@ -150,7 +150,7 @@ namespace sw::editor
         /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). */
         void requestScreenshotIfAsked();
         /** @brief 렌더 타깃을 @p size 에 맞추고(다시 만들기 요청) 그 텍스처 id 를 돌려줍니다. 타깃이 아직 없으면 nullptr 입니다. */
-        [[nodiscard]] void* acquireTargetTexture( const float2& size );
+        [[nodiscard]] void* acquireTargetTexture( const float2& size ) const;
         /** @brief 지금 카메라로 이 씬의 뷰를 렌더러에 냅니다(이번 프레임 그리기) — 그린 프레임 수를 세고 청한 스크린숏을 찍는다. */
         void submitView();
 

@@ -12,7 +12,7 @@ SW_TEST_CASE( RHIBufferTransitionBatchTest, MergesSameBufferAndSkipsNull )
 {
     RHIBufferTransitionBatch batch;
     batch.add( RHIBufferHandle{ 7 }, RHIBufferState::UnorderedAccess );
-    batch.add( 0, RHIBufferState::UnorderedAccess );
+    batch.add( nullptr, RHIBufferState::UnorderedAccess );
     batch.add( RHIBufferHandle{ 9 }, RHIBufferState::UnorderedAccess );
     batch.add( RHIBufferHandle{ 7 }, RHIBufferState::IndirectArgument );
 

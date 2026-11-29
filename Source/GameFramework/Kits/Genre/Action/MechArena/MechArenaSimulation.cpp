@@ -20,6 +20,8 @@
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -774,8 +776,8 @@ namespace sw
     {
         MechArenaEvent event;
         event._kind  = kind;
-        event._pilot = pilot;
-        event._other = other;
+        event._pilot = std::move( pilot );
+        event._other = std::move( other );
         event._value = value;
         event._id    = id;
         _eventBuffer.push( event );

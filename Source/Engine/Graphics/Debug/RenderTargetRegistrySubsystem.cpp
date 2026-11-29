@@ -252,7 +252,7 @@ namespace sw
         outTexture              = _pendingReadbackTexture;
         outMip                  = _pendingReadbackMip;
         outSerial               = _pendingReadbackSerial;
-        _pendingReadbackTexture = 0;
+        _pendingReadbackTexture = nullptr;
         _pendingReadbackSerial  = 0;
         return true;
     }

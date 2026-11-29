@@ -33,7 +33,7 @@ namespace sw
         REFLECT_BODY();
 
         CardBattleGameModeComponent();
-        virtual ~CardBattleGameModeComponent() override;
+        ~CardBattleGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

@@ -17,6 +17,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include <utility>
+
 namespace sw
 {
     QuestLog::QuestLog()
@@ -414,7 +416,7 @@ namespace sw
         event._kind      = kind;
         event._questID   = progress._questID;
         event._stageID   = progress._stageID;
-        event._objective = objective;
+        event._objective = std::move( objective );
         event._value     = value;
         event._pReward   = pReward;
         _eventBuffer.push( event );

@@ -41,6 +41,8 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
+#include <utility>
+
 SW_GLOBAL_VARIABLE( bool, gv_debugHUD, false, "디버그 HUD 표시 — 개발 도구, 단축키 Ctrl+F3 · 명령 hud (사용자 설정 debug.hud)" );
 SW_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections, "", "디버그 HUD 섹션 켬 · 끔 — 공백으로 나눈 '이름'(켬) · '-이름'(끔), 적지 않은 섹션은 기본 (사용자 설정 debug.hudSections)" );
 SW_GLOBAL_VARIABLE( int32, gv_debugHUDCorner, 0, "디버그 HUD 모서리 0 왼위 1 오위 2 왼아래 3 오아래 (사용자 설정 debug.hudCorner)" );
@@ -359,8 +361,8 @@ namespace sw
                 , _listShownScratch{}
                 , _seenState{}
                 , _seenRevision{ constant::invalid_index::kUint64 }
-                , _panel{ panel }
-                , _column{ column }
+                , _panel{ std::move( panel ) }
+                , _column{ std::move( column ) }
                 , _secondsSinceRefresh{ DebugHUDInternal::kRefreshSeconds }
                 , _seenOpacity{ -1.0f }
                 , _seenCorner{ -1 }

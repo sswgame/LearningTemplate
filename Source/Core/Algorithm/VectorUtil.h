@@ -285,7 +285,7 @@ namespace sw
         template <typename TVector, typename TValue>
         static size_t removeValue( TVector& list, const TValue& value )
         {
-            const auto   newEnd      = std::remove( list.begin(), list.end(), value );
+            auto* const  newEnd      = std::remove( list.begin(), list.end(), value );
             const size_t removeCount = static_cast<size_t>( list.end() - newEnd );
             list.erase( newEnd, list.end() );
             return removeCount;

@@ -15,6 +15,8 @@
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -994,8 +996,8 @@ namespace sw
     {
         KartRaceEvent event;
         event._kind  = kind;
-        event._racer = racer;
-        event._other = other;
+        event._racer = std::move( racer );
+        event._other = std::move( other );
         event._value = value;
         event._time  = time;
         _eventBuffer.push( event );

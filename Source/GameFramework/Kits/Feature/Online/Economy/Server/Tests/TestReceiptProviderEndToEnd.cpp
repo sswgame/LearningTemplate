@@ -104,7 +104,7 @@ namespace
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeStoreEndpoint::onRequest, this ) ) );
         }
 
-        string makeBaseURL()
+        string makeBaseURL() const
         {
             StringBuilder<constant::buffer::kMax64> url;
             url.appendFormat( "https://localhost:%#", static_cast<int32>( _server.getListenPort() ) );

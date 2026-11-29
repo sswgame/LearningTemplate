@@ -9,7 +9,7 @@ namespace sw
     RHICheckedBufferWrite RHICheckedBufferWrite::check( RHIBufferHandle buffer, uint64 writableBytes, uint32 offset, const void* pData, uint32 size, const utf8* pCaller )
     {
         RHICheckedBufferWrite write;
-        if ( buffer == 0 || size == 0 || writableBytes == 0 )
+        if ( buffer == nullptr || size == 0 || writableBytes == 0 )
             return write;
         if ( pData == nullptr )
         {
@@ -33,7 +33,7 @@ namespace sw
                                                             const utf8* pCaller )
     {
         RHICheckedBufferRegions regions;
-        if ( buffer == 0 || pRegions == nullptr || regionCount == 0 || bufferBytes == 0 )
+        if ( buffer == nullptr || pRegions == nullptr || regionCount == 0 || bufferBytes == 0 )
             return regions;
         if ( pBaseSource == nullptr )
         {
@@ -70,7 +70,7 @@ namespace sw
     RHICheckedBufferReadback RHICheckedBufferReadback::check( RHIBufferHandle source, uint64 sourceBytes, RHIBufferHandle readback, uint64 readbackBytes, uint32 sizeBytes, const utf8* pCaller )
     {
         RHICheckedBufferReadback copy;
-        if ( source == 0 || readback == 0 || sizeBytes == 0 || sourceBytes == 0 || readbackBytes == 0 )
+        if ( source == nullptr || readback == nullptr || sizeBytes == 0 || sourceBytes == 0 || readbackBytes == 0 )
             return copy;
         if ( source == readback )
         {

@@ -95,7 +95,7 @@ namespace sw
         struct FieldChange
         {
             hashed_string _field;
-            uint64        _serial;
+            uint64        _serial{};
         };
 
     private:

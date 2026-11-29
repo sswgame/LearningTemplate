@@ -370,17 +370,17 @@ namespace sw::editor
                 TextureSlot& slot = _listTextureSlot[slotIndex];
                 // 패널 텍스처는 그 텍스처의 파괴가 번호를 놓는다 — 렌더 타깃을 다시 만들면(창 크기 변경) 칸이 놓인 번호를 들고 있다가 그 번호를 걸었다(GL "index N is not a registered
                 // texture"). 매 프레임 살아 있는지 묻고, 파괴됐으면 번호 · 캐시를 버리고 이번 프레임은 그리지 않는다(다음 UI 프레임이 새 텍스처로 칸을 받는다).
-                const bool bForeignGone = slot._bInUse && slot._bOwned == false && slot._srv != kInvalidDescriptorIndex && slot._texture != 0 &&
+                const bool bForeignGone = slot._bInUse && slot._bOwned == false && slot._srv != kInvalidDescriptorIndex && slot._texture != nullptr &&
                                           device.getResourceFactory()->isTextureReadyToSample( slot._texture ) == false;
                 if ( bForeignGone )
                 {
                     _mapForeignSRV.erase( slot._texture );
                     _listFrameTexture[slotIndex] = FrameTexture{};
                     slot._srv                    = kInvalidDescriptorIndex;
-                    slot._texture                = 0;
+                    slot._texture                = nullptr;
                     continue;
                 }
-                if ( slot._bInUse && slot._srv == kInvalidDescriptorIndex && slot._texture != 0 )
+                if ( slot._bInUse && slot._srv == kInvalidDescriptorIndex && slot._texture != nullptr )
                 {
                     // 패널 텍스처는 텍스처마다 한 번만 등록한다 — 번호는 텍스처의 파괴가 놓으므로, 다시 열 때마다 등록하면 텍스처가 사는 동안 번호가 쌓인다.
                     const auto it = _mapForeignSRV.find( slot._texture );
@@ -541,7 +541,7 @@ namespace sw::editor
 
     void* ImGuiRenderer::Impl::registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
     {
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return nullptr;
         ScopedLock<mutex> lock{ _textureMutex };
         const uint32      slotIndex                    = acquireSlot( texture, false );
@@ -633,7 +633,7 @@ namespace sw::editor
                 op._height = static_cast<uint32>( texture.Height );
                 Internal::copyRegion( texture, 0, 0, op._width, op._height, op._listByte );
                 ScopedLock<mutex> lock{ _textureMutex };
-                op._slot = acquireSlot( 0, true ); // 텍스처는 렌더 스레드가 만들어 칸에 넣는다 — 그때까지 이 ID 의 그리기는 건너뛴다
+                op._slot = acquireSlot( nullptr, true ); // 텍스처는 렌더 스레드가 만들어 칸에 넣는다 — 그때까지 이 ID 의 그리기는 건너뛴다
                 texture.SetTexID( Internal::makeTextureID( op._slot ) );
                 _listTextureOp.push_back( std::move( op ) );
             }
@@ -696,7 +696,7 @@ namespace sw::editor
         RHITextureHandle handle{ 0 };
         {
             ScopedLock<mutex> lock{ _textureMutex };
-            handle = op._slot < _listTextureSlot.size() ? _listTextureSlot[op._slot]._texture : 0;
+            handle = op._slot < _listTextureSlot.size() ? _listTextureSlot[op._slot]._texture : nullptr;
         }
         RHITextureRegionUploadDesc region{};
         region._pData     = op._listByte.data();
@@ -706,10 +706,10 @@ namespace sw::editor
         region._width     = op._width;
         region._height    = op._height;
         // 등록된 텍스처의 구간 갱신이라 끝남을 기다리지 않는다 — 같은 텍스처의 전송은 낸 순서대로, 뒤에 낼 프레임 커맨드보다 먼저 실행된다(전송 계약 3, `Texture2D` 의 구간 갱신과 같다).
-        const RHITransferSubmit submit = handle != 0 ? pFactory->submitTextureRegionUpload( handle, region ) : RHITransferSubmit{};
+        const RHITransferSubmit submit = handle != nullptr ? pFactory->submitTextureRegionUpload( handle, region ) : RHITransferSubmit{};
         if ( submit._result == RHISubmitResult::Busy )
             return false;
-        if ( handle == 0 || submit.isAccepted() == false )
+        if ( handle == nullptr || submit.isAccepted() == false )
             SW_LOG_ERROR_ONCE_ID( "ImGuiRenderer.TextureUpdateFailed", "Failed to update an editor UI texture region - new glyphs may be missing" );
         return true;
     }

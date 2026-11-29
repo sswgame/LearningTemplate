@@ -116,7 +116,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         WaterBodyComponent();
-        virtual ~WaterBodyComponent() override;
+        ~WaterBodyComponent() override;
 
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;

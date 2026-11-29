@@ -91,7 +91,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
         GrabberComponent();
-        virtual ~GrabberComponent() override = default;
+        ~GrabberComponent() override = default;
 
         /** @brief 폰의 의도 버튼 번호를 찾고 PrePhysics 에서 틱합니다(버튼이 있을 때). */
         void onBeginPlay() override;

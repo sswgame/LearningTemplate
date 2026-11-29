@@ -36,7 +36,7 @@ namespace sw
         /** @brief HWND 없이 시작합니다. */
         Win32Window();
         /** @brief HWND를 파괴합니다. */
-        virtual ~Win32Window() override;
+        ~Win32Window() override;
 
         /** @brief Win32 창을 만듭니다. 화면에 띄우는 것은 showWindow() 입니다. */
         [[nodiscard]] bool initializeWindow( const utf8* pTitle, uint32 width, uint32 height ) override;

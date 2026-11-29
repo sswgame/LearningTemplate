@@ -39,7 +39,7 @@ namespace sw
     {
     public:
         JSONLinesLogOutput();
-        virtual ~JSONLinesLogOutput() override;
+        ~JSONLinesLogOutput() override;
 
         JSONLinesLogOutput( const JSONLinesLogOutput& )            = delete;
         JSONLinesLogOutput& operator=( const JSONLinesLogOutput& ) = delete;

@@ -40,7 +40,7 @@ namespace sw
         return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().acquire( assetID );
     }
 
-    MaterialParameterCollection::MaterialParameterCollection( MaterialParameterCollectionDef desc )
+    MaterialParameterCollection::MaterialParameterCollection( const MaterialParameterCollectionDef& desc )
         : _listEntry{}
         , _generation{ 1u }
     {
@@ -69,7 +69,7 @@ namespace sw
         return true;
     }
 
-    void MaterialParameterCollection::replaceValues( MaterialParameterCollectionDef desc )
+    void MaterialParameterCollection::replaceValues( const MaterialParameterCollectionDef& desc )
     {
         _listEntry.clear();
         _listEntry.reserve( desc._listParameter.size() );

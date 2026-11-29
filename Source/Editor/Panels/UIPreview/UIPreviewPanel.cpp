@@ -452,7 +452,7 @@ namespace sw::editor
             return;
         EditorViewSurface::unregisterImage( _pTextureID );
         _pTextureID = nullptr;
-        _texture    = 0;
+        _texture    = nullptr;
     }
 
     void UIPreviewPanel::syncTexture()

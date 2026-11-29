@@ -51,7 +51,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "VLEN" };
 
         VelmoraEncounterGameModeComponent();
-        virtual ~VelmoraEncounterGameModeComponent() override;
+        ~VelmoraEncounterGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

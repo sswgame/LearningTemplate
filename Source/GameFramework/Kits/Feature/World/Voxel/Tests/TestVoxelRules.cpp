@@ -27,8 +27,8 @@ namespace
         VoxelBlockIndex   _glass{ kVoxelAirBlock };
 
         VoxelFixture()
+            : _stone( addBlock( "stone", true, true ) )
         {
-            _stone = addBlock( "stone", true, true );
             _water = addBlock( "water", false, false );
             _glass = addBlock( "glass", true, false );
             SW_REQUIRE_TRUE( _world.initialize( 2, 2, _catalog ) );

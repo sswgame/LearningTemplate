@@ -56,7 +56,7 @@ namespace sw
     {
         TState         _from;
         TState         _to;
-        NetSampleRatio _ratio;
+        NetSampleRatio _ratio{};
     };
 } // namespace sw
 

@@ -93,7 +93,7 @@ namespace sw
             {
                 if ( item._resource._srv != kInvalidDescriptorIndex )
                     pDevice->releaseBindlessIndex( item._resource._srv );
-                if ( item._resource._handle != 0 )
+                if ( item._resource._handle != nullptr )
                     pDevice->releaseHandle( item._resource._handle );
             }
         }
@@ -345,7 +345,7 @@ namespace sw
          * @brief 텍스처 번호 @p index 를 누락 체커로 다시 묶습니다(올리다 실패 — 그 번호를 쥔 머티리얼이 옛 텍스처 · 빈 칸을 그리지 않게, R-6).
          * @details 디바이스를 쓰는 스레드에서 부른다(등록표를 바꾼다). 체커가 없으면(엔진 서비스 없음) 오류를 남기고 번호를 놓은 뒤 false 다.
          */
-        bool pointAtMissingChecker( IRHIDevice& device, RHITextureSRVIndex index, const string& key )
+        bool pointAtMissingChecker( IRHIDevice& device, RHITextureSRVIndex index, const string& key ) const
         {
             device.activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다
             const Texture2D* const     pMissing  = _pMissingStandIn.load( std::memory_order_acquire );
@@ -1579,7 +1579,7 @@ namespace sw
             desc._height          = pTexture->getHeight();
             desc._format          = pTexture->getFormat();
             desc._mipLevels       = pTexture->getMipCount() > 0 ? pTexture->getMipCount() : 1u;
-            const uint64 gpuBytes = pTexture->getHandle() != 0 ? RHIMemoryTracker::computeTextureLogicalBytes( desc ) : 0;
+            const uint64 gpuBytes = pTexture->getHandle() != nullptr ? RHIMemoryTracker::computeTextureLogicalBytes( desc ) : 0;
             const uint64 cpuBytes = sizeof( Texture2D ) + pTexture->getCPUBytes().size();
             outListEntry.push_back( AssetMemoryEntry{ key, cpuBytes, gpuBytes, entry._refCount } );
         }

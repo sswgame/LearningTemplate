@@ -676,7 +676,7 @@ namespace sw
             SceneComponent* const* _ppRoot{ nullptr };
             FlushStack*            _pScratch{ nullptr };
 
-            void flushRange( uint32 start, uint32 end )
+            void flushRange( uint32 start, uint32 end ) const
             {
                 FlushStack& stack = _pScratch[engine::getParallelScratchSlot()];
                 for ( uint32 rootIndex = start; rootIndex < end; ++rootIndex )

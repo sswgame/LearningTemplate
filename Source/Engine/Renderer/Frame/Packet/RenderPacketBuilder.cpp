@@ -151,7 +151,7 @@ namespace sw
         // 그 타깃(에디터 UI 캡처 · 게임 뷰 사진이 읽는다)에 그리지 않고 자기 렌더 텍스처로 싣는다 — 에디터가 게임 뷰 위에 겹치고, 에디터 UI 캡처는 그 텍스처를 빼고 다시 그린다.
         const UICanvasOutput* const pDevOverlay       = bUIReady ? &pUISystem->getPaintState().getDevOverlay() : nullptr;
         const bool                  bSubmitDevOverlay = bSceneMain == false && pDevOverlay != nullptr && pDevOverlay->getCanvas().isEmpty() == false;
-        if ( bSubmitDevOverlay && packet._outputRenderTarget == 0 )
+        if ( bSubmitDevOverlay && packet._outputRenderTarget == nullptr )
         {
             packet._canvas._pDevOverlay        = pDevOverlay->getSharedCanvas();
             packet._canvas._devOverlayRevision = pDevOverlay->getRevision();
@@ -181,7 +181,7 @@ namespace sw
             context._targetSize      = float2{ static_cast<float32>( canvasWidth ), static_cast<float32>( canvasHeight ) };
             context._pFontSubsystem  = pFontSubsystem;
             context._glyphFrameIndex = pFontSubsystem != nullptr && pFontSubsystem->isInitialized() ? pFontSubsystem->getGlyphCache().getFrameIndex() : 0;
-            CanvasOverlayTarget target{ packet._canvas, context._targetSize, packet._outputRenderTarget != 0 };
+            CanvasOverlayTarget target{ packet._canvas, context._targetSize, packet._outputRenderTarget != nullptr };
             CanvasOverlays::paintAll( context, target );
         }
         if ( pFontSubsystem != nullptr && pFontSubsystem->isInitialized() )

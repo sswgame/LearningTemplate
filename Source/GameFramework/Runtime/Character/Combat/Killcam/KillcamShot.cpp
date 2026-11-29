@@ -93,7 +93,7 @@ namespace sw
         if ( _listHit.size() >= kMaxHits )
             return false;
         // 거리 순 자리 — 판정이 차례로 넣지 않아도(산탄 · 병렬 질의) 연출은 출발점에서 먼 쪽으로 간다.
-        auto it = _listHit.begin();
+        auto* it = _listHit.begin();
         while ( it != _listHit.end() && it->_distance <= hit._distance )
         {
             ++it;

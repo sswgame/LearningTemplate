@@ -93,12 +93,12 @@ namespace sw
     {
         using Internal = WebGPURHIResourceFactoryInternal;
         if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
+            return nullptr;
         // 컴파일 · 정점 리플렉션은 앞단이 끝냈고, 지오메트리 · 테셀레이션 요청은 앞단이 기동 능력(WebGPU 는 그 단계가 없다)으로 거절했다.
         if ( stages._bHasVertexShader == SW_FALSE )
         {
             SW_LOG_ERROR_ID( "WebGPU.PipelineNoVertexShader", "WebGPU: a graphics PSO needs a vertex shader" );
-            return 0;
+            return nullptr;
         }
 
         WebGPUPipelineRecord   record{};
@@ -111,7 +111,7 @@ namespace sw
                 wgpuShaderModuleRelease( vsModule );
             if ( psModule != nullptr )
                 wgpuShaderModuleRelease( psModule );
-            return 0;
+            return nullptr;
         }
 
         // 정점 입력: 셰이더가 읽는 속성만, 슬롯마다 한 레이아웃(슬롯 번호 = 버퍼 자리). 원소 크기는 슬롯이 정한다 — WebGPU 는 보폭이 파이프라인에 박힌다.
@@ -226,7 +226,7 @@ namespace sw
         if ( psModule != nullptr )
             wgpuShaderModuleRelease( psModule );
         if ( record._renderPipeline == nullptr )
-            return 0;
+            return nullptr;
         if ( record._listBinding.empty() == false )
             record._groupLayout = wgpuRenderPipelineGetBindGroupLayout( record._renderPipeline, 0 );
         record._stencilRef = state._stencilRef;
@@ -236,12 +236,12 @@ namespace sw
     RHIPipelineStateHandle WebGPURHIResourceFactory::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view shaderPath )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
+            return nullptr;
         WebGPUPipelineRecord   record{};
         const string           label    = string( shaderPath );
         const WGPUShaderModule csModule = createShaderModule( computeStage._bytecode, label.c_str(), record._listBinding );
         if ( csModule == nullptr )
-            return 0;
+            return nullptr;
         WGPUComputePipelineDescriptor desc{};
         desc.label              = WebGPURHIUtil::toStringView( label.c_str() );
         desc.layout             = nullptr;
@@ -250,7 +250,7 @@ namespace sw
         record._computePipeline = wgpuDeviceCreateComputePipeline( _pDevice->_device, &desc );
         wgpuShaderModuleRelease( csModule );
         if ( record._computePipeline == nullptr )
-            return 0;
+            return nullptr;
         if ( record._listBinding.empty() == false )
             record._groupLayout = wgpuComputePipelineGetBindGroupLayout( record._computePipeline, 0 );
         return _pDevice->_pipelines.insert( std::move( record ) );
@@ -291,7 +291,7 @@ namespace sw
         if ( buffer == nullptr )
         {
             SW_LOG_ERROR_ID( "WebGPU.CreateBufferFailed", "WebGPU: wgpuDeviceCreateBuffer failed (%# bytes, %#)", alignedSize, pLabel );
-            return 0;
+            return nullptr;
         }
         if ( pData != nullptr && sizeBytes > 0 )
         {
@@ -445,7 +445,7 @@ namespace sw
         if ( format == WGPUTextureFormat_Undefined )
         {
             SW_LOG_ERROR_ID( "WebGPU.TextureFormatUnsupported", "WebGPU: cannot create a %#x%# texture of RHIFormat %# on this device", desc._width, desc._height, static_cast<uint32>( desc._format ) );
-            return 0;
+            return nullptr;
         }
         const bool       bDepth    = Internal::isDepthFormat( format );
         const uint32     layers    = desc._arraySize;
@@ -469,7 +469,7 @@ namespace sw
         WebGPUTextureRecord record{};
         record._texture = wgpuDeviceCreateTexture( _pDevice->_device, &textureDesc );
         if ( record._texture == nullptr )
-            return 0;
+            return nullptr;
         record._desc           = desc;
         record._wgpuFormat     = format;
         record._pUploadSerials = make_unique<RHITextureTransferSerials>();
@@ -513,7 +513,7 @@ namespace sw
                 wgpuTextureViewRelease( failed._sampleView );
             wgpuTextureDestroy( failed._texture );
             wgpuTextureRelease( failed._texture );
-            return 0;
+            return nullptr;
         }
         return _pDevice->_textures.insert( std::move( record ) );
     }

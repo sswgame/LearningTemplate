@@ -63,7 +63,7 @@ namespace sw
          * @details 붙잡은 값(핸들 · 단계 정의 사본)을 함께 넘길 때 쓴다. 핸들은 돌 때 다시 찾는다 — 틱과 틱 뒤 사이에 사라질 수 있다.
          */
         template <typename TFunc>
-        void deferPostTickOnScene( TFunc func )
+        void deferPostTickOnScene( const TFunc& func )
         {
             GameObjectManager* pManager = _pSceneManager;
             deferPostTick( [pManager, func]()

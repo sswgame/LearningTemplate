@@ -93,7 +93,7 @@ namespace sw
         _pDispatch->push( component._transformSlot, bit );
     }
 
-    void SceneMoveConsumer::untrack( uint32 slot, const SceneComponent* pComponent )
+    void SceneMoveConsumer::untrack( uint32 slot, const SceneComponent* pComponent ) const
     {
         if ( isAlive( slot, pComponent ) == false )
             return; // 칸이 비었거나 다른 컴포넌트의 것이다 — 비트는 칸을 놓을 때 이미 내려갔다

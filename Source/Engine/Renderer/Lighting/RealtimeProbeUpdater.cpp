@@ -562,7 +562,7 @@ namespace sw
         dispatchVoxelJobs( cmd, pipeline, _arrVoxelJobBuffer[dispatchIndex], _arrVoxelThreadCount[dispatchIndex] );
     }
 
-    void RealtimeProbeUpdater::dispatch( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const GPULightBuffer& lightBuffer, RHIBufferSRVIndex placeholderSRV )
+    void RealtimeProbeUpdater::dispatch( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const GPULightBuffer& lightBuffer, RHIBufferSRVIndex placeholderSRV ) const
     {
         if ( _bActive == SW_FALSE || pipeline.isValid() == false )
             return;

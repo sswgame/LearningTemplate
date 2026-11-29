@@ -33,7 +33,7 @@ namespace sw
         static constexpr float32 kSmoothingReferenceSeconds = 1.0f / 60.0f;
 
         MouseDevice();
-        virtual ~MouseDevice() override = default;
+        ~MouseDevice() override = default;
 
         MouseDevice( const MouseDevice& )            = delete;
         MouseDevice& operator=( const MouseDevice& ) = delete;

@@ -168,7 +168,7 @@ namespace
             return listByte;
         }
 
-        bool readInFreshArena( const vector<uint8>& listByte )
+        bool readInFreshArena( const vector<uint8>& listByte ) const
         {
             TrampolineArena target;
             if ( target.initialize( _settings, 2, 0.0f, 0, 5u ) == false )

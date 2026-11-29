@@ -448,7 +448,7 @@ namespace sw
         ControlIntent intent;
         uint32        pawnEntityID = 0; // 자리는 연결이 정한다 — 입력이 적은 폰 번호는 쓰지 않는다
         // 명령마다 바닥은 그 명령의 틱이다(꺼내기가 고친다). 모르면 서버의 지금 틱이다.
-        pawn._lastInputTick = pawn.pollIntents( _server, _tick, static_cast<int64>( _tick ), intent, pawnEntityID, _listClaim, [&]( uint32 inputTick, optional<int64> previousFloorTick )
+        pawn._lastInputTick = pawn.pollIntents( _server, _tick, static_cast<int64>( _tick ), intent, pawnEntityID, _listClaim, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
         {
             if ( pRemote != nullptr )
             {

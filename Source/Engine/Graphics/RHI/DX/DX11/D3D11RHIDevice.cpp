@@ -303,7 +303,7 @@ namespace sw
     RHIBufferHandle D3D11RHIDevice::storeBuffer( Microsoft::WRL::ComPtr<ID3D11Buffer> buffer, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv )
     {
         if ( buffer == nullptr )
-            return 0;
+            return nullptr;
         BufferRecord record{};
         record._buffer = std::move( buffer );
         record._srv    = std::move( srv );
@@ -315,7 +315,7 @@ namespace sw
         // 뷰를 만들지 못한 버퍼는 등록하지 않는다 — 뷰 없이 등록하면 셰이더가 그 버퍼를 조용히 0 으로 읽는다.
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
         if ( buffer == nullptr || isHrSuccess( _device->CreateShaderResourceView( buffer.Get(), &srvDesc, srv.GetAddressOf() ), "CreateShaderResourceView (buffer)" ) == false )
-            return 0;
+            return nullptr;
         return storeBuffer( std::move( buffer ), std::move( srv ) );
     }
 

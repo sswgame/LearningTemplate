@@ -439,7 +439,7 @@ namespace sw
     void RenderGraphPassContext::uavBarrier( RenderGraphBufferUAV handle, uint32 slot ) const
     {
         const RHIBufferHandle buffer{ findDeclaredHandle( handle, slot ) };
-        if ( buffer != 0 && _pCmdList != nullptr )
+        if ( buffer != nullptr && _pCmdList != nullptr )
             _pCmdList->uavBarrier( buffer );
     }
 
@@ -451,7 +451,7 @@ namespace sw
     void RenderGraphPassContext::uavBarrier( RenderGraphTextureUAV handle, uint32 slot ) const
     {
         const RHITextureHandle texture{ findDeclaredHandle( handle, slot ) };
-        if ( texture != 0 && _pCmdList != nullptr )
+        if ( texture != nullptr && _pCmdList != nullptr )
             _pCmdList->uavBarrierTexture( texture );
     }
 
@@ -1298,7 +1298,7 @@ namespace sw
             out.appendFormat( "  level %#\n", static_cast<uint32>( levelIndex ) );
             for ( const hashed_string& passName : _listCompiledLevel[levelIndex] )
             {
-                const auto nodeIt = std::find_if( _listNode.begin(), _listNode.end(), [&passName]( const RenderGraphNode& node )
+                const auto* const nodeIt = std::find_if( _listNode.begin(), _listNode.end(), [&passName]( const RenderGraphNode& node )
                 { return node._name == passName; } );
                 out.appendFormat( "    %#", passName.c_str() );
                 if ( nodeIt == _listNode.end() )

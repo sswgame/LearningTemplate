@@ -64,7 +64,7 @@ namespace sw
         /** @brief 엔진 설정을 다시 읽었으면(품질 단계 바꾸기) 고른 파이프라인이 달라졌을 때만 다시 고르기를 맡깁니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief (게임 스레드) 읽은 파이프라인 @p pipeline 으로 바꾸기를 렌더 스레드에 맡깁니다(기다리지 않는다). @p change 는 로그에 적을 까닭입니다. */
-        void requestPipelineChange( const string& change, RenderPipelineRequest pipeline );
+        void requestPipelineChange( const string& change, const RenderPipelineRequest& pipeline );
         /** @brief (패킷을 실행하는 스레드, 프레임 기록 전) 화면 밖 렌더러를 내리고 주 렌더러의 파이프라인을 @p pipeline(게임 스레드가 읽은 것)으로 바꿉니다. @p change 는 로그에 적을 "변수=값" 입니다. */
         void applyPipelineChange( const string& change, const RenderPipelineRequest& pipeline );
 

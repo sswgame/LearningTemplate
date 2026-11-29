@@ -36,7 +36,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( CharacterWetnessComponent );
 
         CharacterWetnessComponent();
-        virtual ~CharacterWetnessComponent() override = default;
+        ~CharacterWetnessComponent() override = default;
 
         /** @brief 씬의 컴포넌트 레지스트리에 오르고 표면 노출 프레임 시스템(`CharacterWetnessSystem`)을 붙입니다. */
         void onRegister( GameObjectManager& manager ) override;

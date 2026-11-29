@@ -120,7 +120,7 @@ namespace sw
         /** @brief 현재 구간에서 @p sync 의 다음 맞춤 지점(렌더 프레임)을 반환합니다. */
         uint64 computeSyncFrame( uint64 now, AudioMusicSync sync ) const;
         /** @brief 구간의 레이어 보이스를 @p startFrame 에 시작하도록 만듭니다. */
-        void scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, float32 fadeInSeconds );
+        void scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, float32 fadeInSeconds ) const;
 
     private:
         AudioMusicPlayback     _playback;             /**< 적응형 음악의 재생 위치와 전환 예약입니다. */

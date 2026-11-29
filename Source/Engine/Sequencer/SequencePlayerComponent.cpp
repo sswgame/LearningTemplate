@@ -455,7 +455,7 @@ namespace sw
 
     void SequencePlayerComponent::setBinding( uint32 bindingID, GameObjectHandle object )
     {
-        for ( auto it = _listBinding.begin(); it != _listBinding.end(); ++it )
+        for ( auto* it = _listBinding.begin(); it != _listBinding.end(); ++it )
         {
             if ( it->_binding != bindingID )
                 continue;

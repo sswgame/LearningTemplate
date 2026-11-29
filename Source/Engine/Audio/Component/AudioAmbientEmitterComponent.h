@@ -28,7 +28,7 @@ namespace sw
         /** @brief 기본 값(상자 반 크기 5 m, 가림 끔)으로 만듭니다. */
         AudioAmbientEmitterComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~AudioAmbientEmitterComponent() override = default;
+        ~AudioAmbientEmitterComponent() override = default;
 
         /** @brief 리스너 쪽 가장 가까운 점입니다(점 모양은 월드 위치). */
         float3 computeAudioPosition( const float3& listenerPosition ) const override;

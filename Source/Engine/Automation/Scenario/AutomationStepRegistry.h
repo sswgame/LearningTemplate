@@ -95,12 +95,12 @@ namespace sw
      */
     struct AutomationStepRegistration
     {
-        const utf8*                    _pKind;        ///< 요소 이름입니다.
-        AutomationStepFunction         _pRun;         ///< nullptr 이면 프레임에 할 일이 없습니다(입력 단계 — 준비에서 가상 입력으로 옮긴다).
-        AutomationStepValidateFunction _pValidate;    ///< nullptr 이면 검사하지 않습니다.
-        AutomationStepPrepareFunction  _pPrepare;     ///< nullptr 이면 준비하지 않습니다.
-        AutomationStepHoldFunction     _pHold;        ///< nullptr 이면 차례가 오면 늘 돌립니다.
-        bool                           _bBeforeInput; ///< 참이면 그 프레임의 입력 재생 전에 돕니다(액션 계층 주입). 거짓이면 씬 틱 뒤에 돕니다.
+        const utf8*                    _pKind{};        ///< 요소 이름입니다.
+        AutomationStepFunction         _pRun{};         ///< nullptr 이면 프레임에 할 일이 없습니다(입력 단계 — 준비에서 가상 입력으로 옮긴다).
+        AutomationStepValidateFunction _pValidate{};    ///< nullptr 이면 검사하지 않습니다.
+        AutomationStepPrepareFunction  _pPrepare{};     ///< nullptr 이면 준비하지 않습니다.
+        AutomationStepHoldFunction     _pHold{};        ///< nullptr 이면 차례가 오면 늘 돌립니다.
+        bool                           _bBeforeInput{}; ///< 참이면 그 프레임의 입력 재생 전에 돕니다(액션 계층 주입). 거짓이면 씬 틱 뒤에 돕니다.
         /**
          * @brief 참이면 데스크톱 전역 상태(OS 커서 클립 · 전경 창 · 화면)를 읽거나 쓰는 단계입니다(`AutomationStepOptions::withDesktop`).
          * @details 이런 단계는 겹쳐 도는 다른 프로세스의 창과 서로 방해하므로 혼합 입력(`input="mixed"`) 시나리오에서만 쓸 수 있고, 그 시나리오가 `<타깃>_Desktop` 에서 혼자 돈다
@@ -176,8 +176,8 @@ namespace sw
      */
     struct AutomationBlocker
     {
-        const utf8*                          _pName; ///< 로그 · 중복 판정 · `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 칸 이름입니다.
-        AutomationReadinessFunction          _pReadiness;
+        const utf8*                          _pName{}; ///< 로그 · 중복 판정 · `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 칸 이름입니다.
+        AutomationReadinessFunction          _pReadiness{};
         AutomationBlockScope                 _scope;
         AutomationConditionConfigureFunction _pConfigure{ nullptr }; ///< 문턱을 받는 함수(없으면 문턱이 없는 조건)
 

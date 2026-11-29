@@ -99,7 +99,7 @@ namespace sw
         return 0;
     }
 
-    Subscription CacheStoreRouter::subscribe( string_view channel, MessageDelegate onMessage )
+    Subscription CacheStoreRouter::subscribe( string_view channel, const MessageDelegate& onMessage )
     {
         const bool bCannotSubscribe = _pStore == nullptr || onMessage.isBound() == false;
         if ( bCannotSubscribe )

@@ -107,7 +107,7 @@ namespace sw
             return;
         }
         // 인스턴스 칸을 읽는 마커가 있으면 GPUScene 인스턴스 버퍼(컬링 · 인스턴스 애니메이션이 이미 끝났다)를 읽는다. 읽을 버퍼가 없으면 칸을 해석할 수 없으므로 멈춘다.
-        if ( _bMarkerReadsInstances && ( instanceBuffer == 0 || instanceSRV == kInvalidDescriptorIndex ) )
+        if ( _bMarkerReadsInstances && ( instanceBuffer == nullptr || instanceSRV == kInvalidDescriptorIndex ) )
         {
             SW_LOG_ERROR_ONCE_ID( "Canvas.GPUProjectedMarkersReference", "GPU-projected markers reference GPUScene instances but the instance buffer is not available - the markers are not placed" );
             return;

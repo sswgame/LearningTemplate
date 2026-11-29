@@ -102,13 +102,13 @@ namespace sw
             const TransientAttachmentPool::Attachment target = findTransientAttachment( pColorNames[colorTargetIndex] );
             arrColor[colorTargetIndex]._texture              = target._texture;
             // 렌더 패스(뷰포트, 시저)는 타깃의 크기를 따른다. 나눗수가 있는 첨부는 프레임보다 작다. 한 패스의 타깃은 크기가 같다(검증).
-            if ( colorTargetIndex == 0 && target._texture != 0 )
+            if ( colorTargetIndex == 0 && target._texture != nullptr )
             {
                 width  = target._width;
                 height = target._height;
             }
             // 핸들 0 은 무효다(RHI 가 패스를 열지 않는다). 어느 첨부가 없는지 여기서 이름으로 알리고 패스를 건너뛴다(패스 경로라 한 번만).
-            if ( target._texture == 0 )
+            if ( target._texture == nullptr )
             {
                 if ( _bMissingColorTargetLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
                     SW_LOG_ERROR_ID( "FrameRecorder.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
@@ -166,11 +166,11 @@ namespace sw
         if ( context._pCmd == nullptr )
             return;
         const TransientAttachmentPool::Attachment depth  = findTransientAttachment( depthName );
-        const uint32                              width  = depth._texture != 0 ? depth._width : activePool().getWidth();
-        const uint32                              height = depth._texture != 0 ? depth._height : activePool().getHeight();
+        const uint32                              width  = depth._texture != nullptr ? depth._width : activePool().getWidth();
+        const uint32                              height = depth._texture != nullptr ? depth._height : activePool().getHeight();
         context.beginRenderPass(
             RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, depth._ops._storeOp, depth._ops._clearDepth, depth._ops._clearStencil ).setExtent( width, height ) );
-        applyViewRectViewport( context, width, height, depth._texture == 0 || depth._bViewSized != 0, depth._space );
+        applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
         applyPassResolutionSpace( context, depth._space );
     }
 
@@ -185,7 +185,7 @@ namespace sw
         if ( cache.usesCacheLayer() == false || context._pCmd == nullptr )
             return false;
         // 복원 PSO 가 없으면(셋업이 알렸다) 캐시한 타일의 정적 메시가 빠진다 — 이 프레임은 캐시 없이 다 그린다.
-        if ( _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore ) == 0 )
+        if ( _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore ) == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ShadowCacheNoRestorePSO", "Shadow cache restore PSO is missing - cached point/spot shadows are drawn without the cache" );
             return false;
@@ -193,7 +193,7 @@ namespace sw
         // 층은 기록 전에 만들었다(`prepareShadowCacheLayerResource`) — 여기서는 만들지 않는다. 아틀라스와 크기가 다르면(그 뒤에 바뀌었다) 이 프레임은 캐시 없이 다 그린다.
         const TransientAttachmentPool::Attachment atlas = findTransientAttachment( atlasName );
         const TransientAttachmentPool::Attachment layer = cache.getLayer();
-        if ( atlas._texture == 0 || layer._texture == 0 || layer._width != atlas._width || layer._format != atlas._format )
+        if ( atlas._texture == nullptr || layer._texture == nullptr || layer._width != atlas._width || layer._format != atlas._format )
             return false;
         if ( cache.needsRebuild() )
         {
@@ -332,7 +332,7 @@ namespace sw
         // 상태는 옮기지 않는다 — 선언한 입력은 레벨 콜백이 셰이더 읽기로 옮겼다(꺼진 효과가 가리키는 원본은 그 효과 패스의 입력 선언이 옮겼다). 패스 기록 면에는 텍스처 전이가 없다.
         const TransientAttachmentPool::Attachment attachment = findTransientAttachment( attachmentName );
         // 이 뷰에 없는 첨부(빠진 패스의 출력: 꺼진 SSAO · 데칼 없는 DBuffer · 타일 없는 점광 그림자 아틀라스)는 걸지 않는다. 셰이더는 그 역할의 기본값을 쓴다.
-        if ( attachment._texture == 0 )
+        if ( attachment._texture == nullptr )
             return;
         context._resourceRegistry.registerTexture( canonicalName, attachment._texture, attachment._srv );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
@@ -396,20 +396,20 @@ namespace sw
             ownOutput = activeView._pOutputTexture->getHandle();
         else if ( isRenderingExtraView() && activeView._outputKind == RenderViewOutputKind::ViewportTarget )
             ownOutput = activeView._viewportTarget;
-        const bool bOwnOutput = ownOutput != 0;
-        const bool bCapture   = bOwnOutput == false && ( _state._outputRenderTarget == 0 ) && _capture.isPresentActive();
+        const bool bOwnOutput = ownOutput != nullptr;
+        const bool bCapture   = bOwnOutput == false && ( _state._outputRenderTarget == nullptr ) && _capture.isPresentActive();
         // 캡처를 백버퍼로 옮기는 것은 출력이 곧 백버퍼일 때만이다. 크기를 덮어쓴 출력(초상화 베이크)은 화면에 나가지 않는다(크기가 다르면 복사도 안 된다).
         const bool bCaptureToBack = bCapture && _state._outputWidth == _pDevice->getBackBufferWidth() && _state._outputHeight == _pDevice->getBackBufferHeight();
         // 출력이 RT(에디터 게임 뷰)면 그 RT 에 그대로 그리고 끝에 캡처로 복사한다. 화면 사각형 뷰도 같은 RT 에 겹쳐 그리므로 뷰마다 복사하면
         // 마지막 복사가 화면과 같다.
-        const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != 0 && _capture.isPresentActive();
+        const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != nullptr && _capture.isPresentActive();
 
         PresentTarget target{};
         // 주 출력이 화면이면 화면 대상이다 — 회전한 휴대 기기 화면이면 논리 크기 대기 텍스처(끝에 FrameScreenRotation 이 스왑체인으로 돌려 옮긴다), 아니면 `kRHIBackBufferTexture`(스왑체인).
         // HDR 출력이면 장면(Present)은 장면 출력 RT, 나머지(Canvas)는 UI RT 다 — 끝에 FrameDisplayEncode 가 합성 · 인코딩해 스왑체인으로 옮긴다.
         const RHITextureHandle sceneTarget = bSceneLayer ? _displayEncode.getSceneTarget() : RHITextureHandle{ 0 };
-        const RHITextureHandle mainOutput  = _state._outputRenderTarget != 0 ? _state._outputRenderTarget : sceneTarget != 0 ? sceneTarget
-                                                                                                                             : getScreenTarget();
+        const RHITextureHandle mainOutput  = _state._outputRenderTarget != nullptr ? _state._outputRenderTarget : sceneTarget != nullptr ? sceneTarget
+                                                                                                                                         : getScreenTarget();
         target._texture                    = bOwnOutput ? ownOutput : bCapture ? _capture.getPresentTexture()
                                                                                : mainOutput;
         target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
@@ -428,7 +428,7 @@ namespace sw
         return _pLastSwapchainWriter == nullptr || &passDesc == _pLastSwapchainWriter;
     }
 
-    void FrameRecorder::registerRainOcclusion( FramePassContext& context )
+    void FrameRecorder::registerRainOcclusion( FramePassContext& context ) const
     {
         const FrameRainOcclusion& rain = _state._rainOcclusion;
         if ( rain.isDrawn() )
@@ -441,7 +441,7 @@ namespace sw
         // 그림자 패스 밖의 그리기다 — 방향광 그림자 패스(깊이 역할 ShadowMap)의 PSO 와 그 서술(머티리얼 거르기)로 그린다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
         const RHIPipelineStateHandle pso         = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
-        if ( rain.isActive() == false || pso == 0 || _pCmd == nullptr )
+        if ( rain.isActive() == false || pso == nullptr || _pCmd == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.RainOcclusion" );
         // 그림자 타일과 같은 그리기다 — 그림자 PSO · 머티리얼 변형이 g_LightViewProj 로 투영한다. 컬링만 맵의 슬롯이다.
@@ -466,7 +466,7 @@ namespace sw
         rain.markDrawn();
     }
 
-    void FrameRecorder::registerSurfaceDeformLayer( FramePassContext& context )
+    void FrameRecorder::registerSurfaceDeformLayer( FramePassContext& context ) const
     {
         if ( _state._surfaceDeform._texture.isReady() == false )
             return;
@@ -476,7 +476,7 @@ namespace sw
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
     {
-        if ( _state._gpuScene.getInstanceBuffer() == 0 || _state._gpuScene.getInstanceSRV() == kInvalidDescriptorIndex )
+        if ( _state._gpuScene.getInstanceBuffer() == nullptr || _state._gpuScene.getInstanceSRV() == kInvalidDescriptorIndex )
             return;
         // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭).
         context._resourceRegistry.registerBuffer( passConstantNames()._swInstances,
@@ -485,7 +485,7 @@ namespace sw
 
         // 배치 표. 패스당 한 번 건다. 배치마다 다른 값(인스턴스 시작 · 모프 풀 시작 · 정점 풀 시작)이 모두 여기 있어
         // 드로우는 배치 번호만 실어 나른다. 그래서 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 있다.
-        if ( _state._gpuScene.getBatchInfoBuffer() != 0 && _state._gpuScene.getBatchInfoSRV() != kInvalidDescriptorIndex )
+        if ( _state._gpuScene.getBatchInfoBuffer() != nullptr && _state._gpuScene.getBatchInfoSRV() != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( passConstantNames()._swBatches, _state._gpuScene.getBatchInfoBuffer(), _state._gpuScene.getBatchInfoSRV() );
             context._passValues.setUint( passConstantNames()._swBatchCount, _state._gpuScene.getIndirectCommandCount() );
@@ -495,7 +495,7 @@ namespace sw
         // 바인딩이 바뀌지 않는다는 이 엔진의 규약). 안 걸리면 셰이더가 g_SwMorphVerticesIndex 로 알아채고
         // 입력 스트림을 그대로 쓴다.
         const RHIStructuredBuffer& morphBuffer = _state._deform._meshMorphPool.getMorphBuffer();
-        if ( morphBuffer._buffer != 0 && morphBuffer._srv != kInvalidDescriptorIndex )
+        if ( morphBuffer._buffer != nullptr && morphBuffer._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( passConstantNames()._swMorphVertices, morphBuffer._buffer, morphBuffer._srv );
             context._passValues.setUint( passConstantNames()._swMorphVertexCount, _state._deform._meshMorphPool.getResultVertexCapacity() );
@@ -503,7 +503,7 @@ namespace sw
         // 스킨 칸 표는 패스당 한 번 건다. 스키닝을 디스패치할 수 없으면 걸지 않고, 칸이 있는 인스턴스는 그리지 않는다(레스트 포즈로 대신 그리지 않는다, 풀이 오류를 남겼다).
         // 진단(SkipDispatch)이면 스킨 결과가 없어 걸지 않는다 — 칸 있는 인스턴스는 그 진단에서 그려지지 않는다.
         const RHIStructuredBuffer& skinResultOffsetBuffer = _state._deform._meshMorphPool.getSkinResultOffsetBuffer();
-        const bool                 bSkinResultOffsets     = _state._deform._bDeformDispatchSkipped == SW_FALSE && _state._deform._meshMorphPool.isSkinDispatchable() && skinResultOffsetBuffer._buffer != 0 &&
+        const bool                 bSkinResultOffsets     = _state._deform._bDeformDispatchSkipped == SW_FALSE && _state._deform._meshMorphPool.isSkinDispatchable() && skinResultOffsetBuffer._buffer != nullptr &&
                                         skinResultOffsetBuffer._srv != kInvalidDescriptorIndex;
         if ( bSkinResultOffsets )
         {
@@ -516,7 +516,7 @@ namespace sw
 
         // 지난 월드 행렬 — 패스당 한 번. 화면 속도를 쓰는 패스의 정점 셰이더만 읽는다. 안 걸리면 셰이더가 이번 행렬을 쓴다(속도는 카메라 움직임뿐).
         const RHIStructuredBuffer& prevWorldBuffer = _state._gpuScene.getPrevInstanceWorldBuffer();
-        if ( prevWorldBuffer._buffer != 0 && prevWorldBuffer._srv != kInvalidDescriptorIndex )
+        if ( prevWorldBuffer._buffer != nullptr && prevWorldBuffer._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( passConstantNames()._swPrevInstanceWorlds, prevWorldBuffer._buffer, prevWorldBuffer._srv );
             context._passValues.setUint( passConstantNames()._swPrevInstanceWorldCount, _state._gpuScene.getPrevInstanceWorldCount() );
@@ -524,7 +524,7 @@ namespace sw
 
         // 정점 애니메이션(VAT) 표 — 패스당 한 번. 시계는 게임 스레드의 군중 시계(스냅샷)라 인스턴스 시각 오프셋과 더하면 CPU 의 클립 시각이다.
         const RHIStructuredBuffer& vertexAnimationBuffer = _state._deform._vertexAnimationPool.getBuffer();
-        if ( vertexAnimationBuffer._buffer != 0 && vertexAnimationBuffer._srv != kInvalidDescriptorIndex )
+        if ( vertexAnimationBuffer._buffer != nullptr && vertexAnimationBuffer._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( passConstantNames()._swVertexAnimation, vertexAnimationBuffer._buffer, vertexAnimationBuffer._srv );
             context._passValues.setUint( passConstantNames()._swVertexAnimationCount, _state._deform._vertexAnimationPool.getWordCount() );
@@ -537,7 +537,7 @@ namespace sw
         // 배치 시작 + 서수를 쓴다(컬링 없음 경로). 반대로 목록만 걸고 컬링을 안 돌리면 **비어 있는
         // 목록**을 읽어 모두 0 번 인스턴스를 그린다. 그래서 둘은 반드시 같이 켜지고 같이 꺼진다.
         const GPUCullViewResources& cullView                  = _state._gpuScene.getCullView( context._cullViewIndex );
-        const bool                  bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && cullView._visibleInstances._buffer != 0 &&
+        const bool                  bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && cullView._visibleInstances._buffer != nullptr &&
                                                cullView._visibleInstances._srv != kInvalidDescriptorIndex;
         if ( bVisibleInstanceListReady )
         {
@@ -549,7 +549,7 @@ namespace sw
         // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록을 같은 자리에 건다(컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다).
         // 칸 수는 차례 수다 — 컬링 없는 간접 인자의 시작 인스턴스는 배치의 인스턴스 시작(차례)이다(`GPUScene::computeStartInstance`).
         const RHIStructuredBuffer& instanceOrder = _state._gpuScene.getInstanceOrderBuffer();
-        if ( instanceOrder._buffer != 0 && instanceOrder._srv != kInvalidDescriptorIndex )
+        if ( instanceOrder._buffer != nullptr && instanceOrder._srv != kInvalidDescriptorIndex )
         {
             context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs, instanceOrder._buffer, instanceOrder._srv );
             context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getInstanceOrderCount() );
@@ -581,7 +581,7 @@ namespace sw
         // 지금 그리는 뷰의 라이트 그리드(t12). 없으면(생산자 None, 투영이 깨진 뷰) 셰이더는 목록 전체를 돈다.
         // 그리드 첫 단어와 버퍼는 같이 켜지고 같이 꺼진다 — 첫 단어만 있고 버퍼가 없으면 셰이더가 빈 슬롯을 읽는다(LightGrid::hasGrid 가 둘 다 본다).
         const RHIStructuredBuffer* pGridBuffer = _state._lightBuffer.isBindable() ? _state._lightBuffer.findGridBuffer() : nullptr;
-        const bool                 bGridReady  = pGridBuffer != nullptr && pGridBuffer->_buffer != 0 && pGridBuffer->_srv != kInvalidDescriptorIndex;
+        const bool                 bGridReady  = pGridBuffer != nullptr && pGridBuffer->_buffer != nullptr && pGridBuffer->_srv != kInvalidDescriptorIndex;
         const uint32               gridBase    = bGridReady ? _state._lightBuffer.getGridBase( _pActiveView->_lightGridIndex ) : constant::invalid_index::kUint32;
         context._passValues.setUint( passConstantNames()._swLightGridBase, gridBase );
         context._passValues.setUint( passConstantNames()._swLightGridWordCount, bGridReady ? pGridBuffer->_capacityElements : 0u );
@@ -603,7 +603,7 @@ namespace sw
     {
         // 배치의 셰이더 타입에 해당하는 머티리얼 데이터 버퍼. 이름 "SwMaterials" ↔ binding.hlsli 의 g_SwMaterials(t5).
         // 바인더가 리플렉션 슬롯에 걸고, 셰이더는 인스턴스의 materialIndex 로 원소를 읽는다(드로우별 CB 바인딩 없음).
-        if ( binding._materialBuffer == 0 || binding._materialSRV == kInvalidDescriptorIndex )
+        if ( binding._materialBuffer == nullptr || binding._materialSRV == kInvalidDescriptorIndex )
         {
             // 머티리얼 없는 배치. 빈 슬롯으로 그리지 않는다(Vulkan 은 partially-bound 슬롯을 실제로 읽으면 정의되지 않는다).
             // 폴백은 이 PSO 셰이더의 레이아웃(stride · 텍스처 인덱스 필드)으로 만든 것을 고른다. 공용 256 바이트를 걸면 DX11 이 드로우마다
@@ -660,7 +660,7 @@ namespace sw
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
         // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(데칼 · 후처리 머티리얼 · 그림자 타일)은 여기서 새 슬롯을 받는다.
-        const bool bSlotAlreadyDrawn = context._lastCbBuffer == context._passCb && context._passCb != 0;
+        const bool bSlotAlreadyDrawn = context._lastCbBuffer == context._passCb && context._passCb != nullptr;
         // PSO 가 바뀌어 엔진 CB 배치가 달라져도 같은 값에서 다른 바이트가 나온다 — 그 역시 새 슬롯이다(RHI.ConstantBufferRewrittenInFrame).
         const uint64 cbLayoutHash   = pLayout->getEngineCbLayoutHash();
         const bool   bValuesChanged = context._lastCbValuesVersion != context._passValues.getVersion() || context._lastCbRegistryVersion != context._resourceRegistry.getVersion() ||
@@ -775,8 +775,8 @@ namespace sw
         {
             if ( bDrawsParticles && drawParticleRun( context, inoutState._listParticleSlot, inoutState._particleSlotCursor, orderIndex ) )
             {
-                inoutState._boundPSO          = 0;
-                inoutState._boundVertexBuffer = 0;
+                inoutState._boundPSO          = nullptr;
+                inoutState._boundVertexBuffer = nullptr;
             }
             const uint32               batchIndex       = ( inoutState._pOrder != nullptr ) ? ( *inoutState._pOrder )[orderIndex] : orderIndex;
             const GPUMeshBatch&        head             = inoutState._batches[batchIndex];
@@ -803,7 +803,7 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.Draw.gpuBatches" );
 
         // 패스 PSO 가 없으면(셋업이 만들지 못하고 알렸다) 앞서 묶인 파이프라인으로 대신 그리지 않는다.
-        const bool bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || _state._gpuScene.isUploaded() == false || pso == 0;
+        const bool bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || _state._gpuScene.isUploaded() == false || pso == nullptr;
         if ( bCannotDraw )
             return;
 
@@ -906,7 +906,7 @@ namespace sw
         const GPUMeshBatchPSO&       headPSO     = inoutState.getBatchPSO( headIndex );
         const RHIPipelineStateHandle batchPSO    = headPSO._pso;
         // 변형을 만드는 중이면 이번 프레임은 빠지거나(PSO 0) 직전 변형으로 그려진다.
-        if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building && batchPSO == 0 )
+        if ( headPSO._state == RenderPSOCache::MaterialPSOState::Building && batchPSO == nullptr )
         {
             SW_PROFILE_COUNT( "RT.PSO.pendingBatches", 1 );
             _pendingPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
@@ -918,7 +918,7 @@ namespace sw
                 _baseFallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
         }
         // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다. 실패는 만들 때 오류를 남겼다.
-        if ( batchPSO == 0 )
+        if ( batchPSO == nullptr )
             return false;
         context._pLastLayout   = headPSO._pLayout; // 바인더 · 머티리얼 폴백이 저장소(뮤텍스)를 묻지 않는다
         context._lastLayoutPSO = batchPSO;
@@ -926,8 +926,8 @@ namespace sw
         {
             context.setPipeline( batchPSO ); // 정점 슬롯을 비운다 — 스트림은 아래에서 다시 건다
             inoutState._boundPSO          = batchPSO;
-            inoutState._boundVertexBuffer = 0;
-            if ( inoutState._slotStream != 0 )
+            inoutState._boundVertexBuffer = nullptr;
+            if ( inoutState._slotStream != nullptr )
                 context._pCmd->setVertexBuffer( constant::render::kInstanceSlotStreamSlot, inoutState._slotStream, constant::render::kInstanceSlotStreamStride, 0 );
         }
         // 정점 · 인덱스 풀 하나라 PSO 가 그대로면 다시 걸지 않는다. 풀 밖 메시(예산 초과)만 자기 버퍼를 건다. 둘은 짝이라 정점 버퍼로만 바뀜을 본다.
@@ -994,7 +994,7 @@ namespace sw
     {
         const vector<GPUParticleBatch>& listBatch   = _state._gpuScene.getParticleBatches();
         const RHIPipelineStateHandle    pso         = _state._particleRenderer.findPSO( _psoManager );
-        const bool                      bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || listBatch.empty() || listSlot.empty() || pso == 0;
+        const bool                      bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || listBatch.empty() || listSlot.empty() || pso == nullptr;
         if ( bCannotDraw )
             return false;
         // 정점은 셰이더가 SV_VertexID 로 만든다 — PSO 의 입력 레이아웃이 비어 정점 버퍼를 걸지 않는다.
@@ -1020,7 +1020,7 @@ namespace sw
 
         // 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)는 PSO 관리자가 저장소에 둔다 — 디바이스를 바꾸면 저장소가 비고 다시 만든다.
         const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( Light2DCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
-        if ( pso == 0 )
+        if ( pso == nullptr )
         {
             _state._cookieAtlas.clearPendingDraws();
             return;
@@ -1105,7 +1105,7 @@ namespace sw
                 continue;
             }
             const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), arrTarget[1][0]->getFormat() ), "UV layer bake" );
-            if ( pso == 0 )
+            if ( pso == nullptr )
                 continue; // 못 만든 까닭은 PSO 관리자가 남겼다
 
             const uint32     width          = arrTarget[1][0]->getWidth();
@@ -1159,7 +1159,7 @@ namespace sw
     void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
-        if ( context._pCmd == nullptr || pso == 0 )
+        if ( context._pCmd == nullptr || pso == nullptr )
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );

@@ -43,7 +43,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "MVFM" };
 
         FarmPlotGameModeComponent();
-        virtual ~FarmPlotGameModeComponent() override;
+        ~FarmPlotGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

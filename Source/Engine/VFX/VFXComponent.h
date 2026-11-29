@@ -87,7 +87,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( VFXComponent );
 
         VFXComponent();
-        virtual ~VFXComponent() override;
+        ~VFXComponent() override;
 
         /** @brief 씬의 효과 목록(`ComponentRegistry`)에 등록합니다. 렌더러가 씬 전체를 훑지 않고 이 목록을 봅니다. */
         void onRegister( GameObjectManager& manager ) override;

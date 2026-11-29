@@ -128,7 +128,7 @@ namespace sw
         // 3) 뷰 패스 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
         // ------------------------------------------------------------------------------
         /** @brief 뷰 하나의 방향광 그림자 상수(`g_LightViewProj` · `g_ShadowParams` · `g_ShadowCascadeLayout` · `g_ShadowCascade0..3`)를 패스 상수에 씁니다. */
-        void applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow );
+        void applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const;
         /** @brief 뷰 @p view 에 따라 달라지는 패스 상수를 채웁니다. 외곽선 텍셀 크기, 카메라 후처리 · 렌즈 값, 패스 플래그(후처리 끄기)가 해당합니다. */
         void applyViewPassConstants( FramePassContext& context, FrameViewTarget& view );
         /**
@@ -192,10 +192,10 @@ namespace sw
         {
             FramePassContext&                                      _context;
             RenderPassKind                                         _passType;
-            const RenderGraphPassDesc&                             _passDesc;          ///< 패스 서술
-            const vector<RenderGraphPassDesc::ResolvedAttachment>& _declaredColor;     ///< 선언한 컬러 출력(선언 순서). kDrawsDeclaredColor 패스는 비어 있지 않다
-            hashed_string                                          _passDepth;         ///< 바인딩할 뎁스. 선언이 없거나 이번 프레임에 없으면 빈 이름
-            bool                                                   _bTransparentBatch; ///< 이 패스가 투명 배치를 그리는지(테이블 플래그)
+            const RenderGraphPassDesc&                             _passDesc;            ///< 패스 서술
+            const vector<RenderGraphPassDesc::ResolvedAttachment>& _declaredColor;       ///< 선언한 컬러 출력(선언 순서). kDrawsDeclaredColor 패스는 비어 있지 않다
+            hashed_string                                          _passDepth;           ///< 바인딩할 뎁스. 선언이 없거나 이번 프레임에 없으면 빈 이름
+            bool                                                   _bTransparentBatch{}; ///< 이 패스가 투명 배치를 그리는지(테이블 플래그)
         };
         /** @brief `drawGPUBatches` 가 한 패스 동안 들고 가는 값입니다 — 그릴 배치 · 입자 자리, 지금 걸린 PSO · 정점 버퍼, 입자 커서, 그린 호출 수. */
         struct BatchDrawState
@@ -456,7 +456,7 @@ namespace sw
          * @details 인스턴스 버퍼 등록에 두었을 때 DX11 · GL 에서 칸이 비었다 — 그 등록은 인스턴스 그리기에서만 불리고 에뮬 칸을 거는 `bindEngineTextures`
          *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처가 올라가기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updatePassConstants`).
          */
-        void registerSurfaceDeformLayer( FramePassContext& context );
+        void registerSurfaceDeformLayer( FramePassContext& context ) const;
         /** @brief 지금 그리는 뷰가 이번 프레임에 읽는 후처리 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크)를 역할 이름으로 겁니다. 셋업이 고른 것만 건다. */
         void registerPostProcessTextures( FramePassContext& context );
         /** @brief 배치의 머티리얼 데이터 버퍼(GPUScene)를 패스 레지스트리에 "SwMaterials" 이름으로 등록합니다. */
@@ -506,7 +506,7 @@ namespace sw
         /** @brief 비 가림 맵(위에서 내려다본 깊이)을 그림자 PSO 와 맵의 컬링 슬롯으로 그립니다(`FrameRainOcclusion` 이 켠 프레임만). 끝에 셰이더 읽기로 둡니다. */
         void drawRainOcclusion();
         /** @brief 이번 프레임의 비 가림 맵을 "RainOcclusion" 이름으로 겁니다. 그리지 않은 프레임은 걸지 않습니다(셰이더는 트인 하늘로 본다). */
-        void registerRainOcclusion( FramePassContext& context );
+        void registerRainOcclusion( FramePassContext& context ) const;
         /**
          * @brief 텍스처 캐시에 맡겨 둔 UV 공간 층 굽기(`TextureLayerBakeRequest`)를 그립니다(프레임 프리패스 리스트 — 장면 뷰가 구운 텍스처를 읽기 전에 끝난다).
          * @details 층마다 전체 화면 한 번 — 아래 결과를 읽어 섞고 결과 · 작업 타깃 두 벌을 번갈아 쓴다. 짚는 텍스처가 아직 준비되지 않았으면 그 굽기는 다음 프레임으로 미루고

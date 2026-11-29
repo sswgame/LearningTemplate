@@ -99,7 +99,7 @@ namespace sw
         static constexpr const utf8* kBodyRigUnit = "Body";
 
         CharacterAppearanceComponent();
-        virtual ~CharacterAppearanceComponent() override;
+        ~CharacterAppearanceComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

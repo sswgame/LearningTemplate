@@ -20,9 +20,8 @@ namespace
     public:
         ScopedSecretCommand()
             : _registration{ "test.secretlogin", "test.secretlogin <account> <password>", "help", &ScopedSecretCommand::run, nullptr }
-            , _bRegistered{ SW_FALSE }
+            , _bRegistered{ engine::getSubsystem<DevCommandRegistrySubsystem>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE }
         {
-            _bRegistered = engine::getSubsystem<DevCommandRegistrySubsystem>().registerEntry( &_registration ) ? SW_TRUE : SW_FALSE;
         }
         ~ScopedSecretCommand() { engine::getSubsystem<DevCommandRegistrySubsystem>().unregisterEntry( &_registration ); }
         ScopedSecretCommand( const ScopedSecretCommand& )            = delete;

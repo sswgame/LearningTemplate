@@ -41,7 +41,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         PartyArenaViewComponent();
-        virtual ~PartyArenaViewComponent() override;
+        ~PartyArenaViewComponent() override;
 
         /** @brief 세운 모습을 지우고 HUD 에서 뷰모델을 뗍니다. */
         void onEndPlay() override;

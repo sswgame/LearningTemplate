@@ -53,7 +53,7 @@ namespace sw
         REFLECT_BODY();
 
         VoxelGameModeComponent();
-        virtual ~VoxelGameModeComponent() override;
+        ~VoxelGameModeComponent() override;
 
         /** @brief 블록(부수거나 놓은 것 포함)을 기록합니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;

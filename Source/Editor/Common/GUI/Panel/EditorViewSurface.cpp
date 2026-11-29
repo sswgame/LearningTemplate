@@ -58,7 +58,7 @@ namespace sw::editor
         const EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
         if ( pViews == nullptr )
             return false;
-        return pViews->isViewRequested( kind ) && pViews->getViewTarget( kind )._renderTarget != 0;
+        return pViews->isViewRequested( kind ) && pViews->getViewTarget( kind )._renderTarget != nullptr;
     }
 
     void EditorViewSurface::setGameViewInput( bool bFocused, bool bHovered )
@@ -92,7 +92,7 @@ namespace sw::editor
     void* EditorViewSurface::registerImage( RHITextureHandle texture )
     {
         EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
-        if ( texture == 0 || pViews == nullptr || pViews->getRenderer() == nullptr )
+        if ( texture == nullptr || pViews == nullptr || pViews->getRenderer() == nullptr )
             return nullptr; // 렌더 스레드가 아직 만들지 않았다(다음 프레임)
         // 뷰 표면 이미지는 개발 겹치기 · UI 미리보기다 — Canvas 가 감마 공간에 그린 신호다.
         return pViews->getRenderer()->registerTexture( texture, RenderTargetColorSpace::DisplaySignal );

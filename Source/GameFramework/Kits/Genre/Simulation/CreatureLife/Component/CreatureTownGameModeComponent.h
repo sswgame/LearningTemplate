@@ -63,7 +63,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "MVTN" };
 
         CreatureTownGameModeComponent();
-        virtual ~CreatureTownGameModeComponent() override;
+        ~CreatureTownGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

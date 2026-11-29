@@ -33,7 +33,7 @@ namespace sw
         REFLECT_BODY();
 
         CraftingDemoComponent();
-        virtual ~CraftingDemoComponent() override;
+        ~CraftingDemoComponent() override;
 
         /** @brief 레시피를 @p count 번 대기열에 넣습니다. 재료는 지금 가방에서 나갑니다. 캐릭터가 없으면 비어 있습니다. */
         optional<CraftResult> enqueue( const hashed_string& recipeID, int32 count );

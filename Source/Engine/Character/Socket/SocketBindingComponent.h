@@ -63,7 +63,7 @@ namespace sw
         REFLECT_BODY();
 
         SocketBindingComponent();
-        virtual ~SocketBindingComponent() override = default;
+        ~SocketBindingComponent() override = default;
 
         /** @brief 물리와 되돌아가기 동안만 돕니다. */
         void onTick( TickContext& context ) override;

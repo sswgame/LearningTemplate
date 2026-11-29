@@ -36,7 +36,7 @@ namespace sw
         /** @brief 칸 0 · 3D 로 만듭니다. */
         AudioListenerComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~AudioListenerComponent() override = default;
+        ~AudioListenerComponent() override = default;
 
         /** @brief 씬 오디오에 등록합니다. */
         void onRegister( GameObjectManager& manager ) override;

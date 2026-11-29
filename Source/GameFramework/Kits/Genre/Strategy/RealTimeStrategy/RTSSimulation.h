@@ -446,8 +446,8 @@ namespace sw
         void               completeProduction( RTSUnit& building );
         [[nodiscard]] bool findSpawnPosition( const RTSUnit& building, float3& outPosition ) const;
         RTSCommandResult   evaluateCost( int32 player, const RTSUnitDef& def ) const;
-        void               payCost( RTSPlayer& player, const RTSUnitDef& def );
-        void               refundCost( RTSPlayer& player, const RTSUnitDef& def );
+        void               payCost( RTSPlayer& player, const RTSUnitDef& def ) const;
+        void               refundCost( RTSPlayer& player, const RTSUnitDef& def ) const;
         void               pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
 
     private:

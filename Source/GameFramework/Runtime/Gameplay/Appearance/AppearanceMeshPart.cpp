@@ -321,7 +321,7 @@ namespace sw
         {
             const AppearanceMeshPart&                     part = listPart[partIndex];
             const vector_reference<const BodyMorphWeight> weights( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() );
-            const auto                                    found   = std::find( listInputPart.begin(), listInputPart.end(), static_cast<uint32>( partIndex ) );
+            auto* const                                   found   = std::find( listInputPart.begin(), listInputPart.end(), static_cast<uint32>( partIndex ) );
             const bool                                    bFitted = found != listInputPart.end();
             if ( bFitted == false && Internal::hasBakedMorph( *part._pMesh, listPartWeight[partIndex] ) == false )
                 continue; // 바꿀 것이 없다 — 원본을 그린다

@@ -60,7 +60,7 @@ namespace
             return request;
         }
 
-        static void startServer( LoopbackHTTP& http, HTTPRequestFunction onRequest )
+        static void startServer( LoopbackHTTP& http, const HTTPRequestFunction& onRequest )
         {
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
@@ -193,7 +193,7 @@ namespace
             return listServiceResult[0]._status;
         }
 
-        vector<ReceiptRefundNotification> takeRefunds()
+        vector<ReceiptRefundNotification> takeRefunds() const
         {
             vector<ReceiptRefundNotification> listNotification;
             _pValidator->pollRefunds( listNotification );
@@ -277,7 +277,7 @@ namespace
 
         ReceiptValidationResult validate( string_view payload = "1234" ) { return StoreTestUtil::validate( *this, "apple", payload ); }
 
-        vector<ReceiptRefundNotification> takeRefunds()
+        vector<ReceiptRefundNotification> takeRefunds() const
         {
             vector<ReceiptRefundNotification> listNotification;
             _pValidator->pollRefunds( listNotification );

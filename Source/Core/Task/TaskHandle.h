@@ -97,7 +97,7 @@ namespace sw
          * @param dependencyTask 이 태스크보다 먼저 끝나야 하는 선행 태스크
          * @return `runBefore` 와 같습니다(사이클이나 빈 핸들이면 false 이고 걸지 않습니다).
          */
-        [[nodiscard]] bool runAfter( TaskHandle dependencyTask );
+        [[nodiscard]] bool runAfter( TaskHandle dependencyTask ) const;
 
         /**
          * @brief 이 태스크가 끝나면 자동으로 실행될 후속 태스크(continuation)를 만들어 연결합니다.

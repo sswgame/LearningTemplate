@@ -18,7 +18,7 @@ namespace sw
     {
     public:
         explicit XInputGamepadDevice( uint32 userIndex = 0 );
-        virtual ~XInputGamepadDevice() override = default;
+        ~XInputGamepadDevice() override = default;
 
         XInputGamepadDevice( const XInputGamepadDevice& )            = delete;
         XInputGamepadDevice& operator=( const XInputGamepadDevice& ) = delete;
@@ -29,7 +29,7 @@ namespace sw
         GamepadBatteryInfo getBatteryInfo() const override;
 
         bool setVibration( float32 leftMotor, float32 rightMotor ) override;
-        void setVibration( float32 leftMotor, float32 rightMotor, uint32 userIndex );
+        void setVibration( float32 leftMotor, float32 rightMotor, uint32 userIndex ) const;
         void stopVibration() override;
 
     protected:

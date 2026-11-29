@@ -24,7 +24,7 @@ namespace sw
         REFLECT_BODY();
 
         ShooterEffectComponent();
-        virtual ~ShooterEffectComponent() override = default;
+        ~ShooterEffectComponent() override = default;
 
         void onTick( TickContext& context ) override;
 

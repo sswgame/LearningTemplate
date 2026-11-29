@@ -241,11 +241,11 @@ namespace sw
         void pollCompletions( vector<ReceiptValidationResult>& outListResult );
         void pollRefunds( vector<ReceiptRefundNotification>& outListNotification );
         /** @brief 회수를 끝내지 못한 환불을 그 제공자에서 잊습니다(겹친 조회가 다시 알린다). */
-        void removeRefund( const ReceiptRefundNotification& notification );
+        void removeRefund( const ReceiptRefundNotification& notification ) const;
         /** @brief 지급 뒤 스토어에 알려야 하는 제공자가 하나라도 있으면 true 입니다. */
         bool usesDeliveryConfirmation() const;
         /** @brief 그 스토어의 제공자에 지급 알림을 맡깁니다. 모르는 스토어이면 false 입니다. */
-        [[nodiscard]] bool confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now );
+        [[nodiscard]] bool confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) const;
         void               pollDeliveryResults( vector<ReceiptDeliveryResult>& outListServiceResult );
         void               shutdown();
 

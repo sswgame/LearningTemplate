@@ -352,8 +352,8 @@ namespace sw
         // 컴퓨트가 드로우 커맨드를 만드는 경로를 쓰려면 인다이렉트 드로우와 컬링 디스패치가 둘 다 켜져
         // 있고 컬링 PSO 가 실제로 만들어져 있어야 한다. 셋 중 하나라도 없으면 CPU 가 채운 개수로 그린다.
         // 개수를 되돌리는 커널이 없으면 컴퓨트가 센 개수가 프레임마다 쌓인다(N, 2N ...) · 압축 커널이 없으면 모은 인자가 빈 채로 그려진다 — 셋이 다 있어야 GPU 가 개수를 맡는다.
-        return _state._settings._bGPUCulling != SW_FALSE && _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != 0 && _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) != 0 &&
-               _psoManager.getEnginePSO( RenderPassKind::IndirectArgsCompact ) != 0;
+        return _state._settings._bGPUCulling != SW_FALSE && _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) != nullptr &&
+               _psoManager.getEnginePSO( RenderPassKind::IndirectArgsCompact ) != nullptr;
     }
 
     bool FramePassRecorder::shouldAnimateInstances() const
@@ -362,7 +362,7 @@ namespace sw
         // 매 프레임 인스턴스당 96바이트를 읽고 아무 일도 하지 않는다. 컬링 능력과는 무관하다(DX11 도 돈다).
         const bool bSpinAnimationNeeded =
             _state._gpuScene.isUploaded() && _state._gpuScene.getInstanceSlotCount() > 0 && _state._gpuScene.getSpinInstanceCount() > 0;
-        return bSpinAnimationNeeded && _psoManager.getEnginePSO( RenderPassKind::InstanceAnimation ) != 0 && _state._deform._instanceAnimationCb.isValid() &&
+        return bSpinAnimationNeeded && _psoManager.getEnginePSO( RenderPassKind::InstanceAnimation ) != nullptr && _state._deform._instanceAnimationCb.isValid() &&
                _state._gpuScene.getInstanceUAV() != kInvalidDescriptorIndex;
     }
 
@@ -392,7 +392,7 @@ namespace sw
 
     bool FramePassRecorder::isDeformPassDeclared() const
     {
-        return _psoManager.getEnginePSO( RenderPassKind::MeshMorph ) != 0 || _psoManager.getEnginePSO( RenderPassKind::MeshSkin ) != 0;
+        return _psoManager.getEnginePSO( RenderPassKind::MeshMorph ) != nullptr || _psoManager.getEnginePSO( RenderPassKind::MeshSkin ) != nullptr;
     }
 
     MeshMorphDiagMode FramePassRecorder::getEffectiveMeshMorphDiag() const
@@ -572,7 +572,7 @@ namespace sw
         morphParams._vertexCount = _state._deform._meshMorphPool.getMorphVertexCount();
         // 쓰기 앞 UAV · 드로우 앞 셰이더 읽기는 그래프가 낸다(`DeformVertices` — `beginFrame` 이 등록했다). 정점 셰이더가 이 버퍼를 읽으므로 전이가 빠지면
         // DX12 와 Vulkan 에서 조용히 예전 값이 나온다 — 선언 · 등록이 없으면 디스패치하지 않는다(오류는 문맥이 남겼다).
-        if ( morphParams._vertexCount == 0 || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == 0 )
+        if ( morphParams._vertexCount == 0 || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == nullptr )
             return;
         _state._deform._meshMorphCb.update( *_pCmd, &morphParams, sizeof( morphParams ) );
         ComputeShaderParameters<MeshMorphShader> parameters;
@@ -599,7 +599,7 @@ namespace sw
             return;
         const ComputePipeline skinPipeline = _psoManager.getComputePSO( RenderPassKind::MeshSkin );
         // 모프와 같은 결과 버퍼의 뒤 구간에 쓴다 — 전이와 모프 뒤 UAV 배리어(같은 이름의 UAV 연속)는 그래프가 낸다.
-        if ( skinPipeline.isValid() == false || _state._deform._meshSkinCb.isValid() == false || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == 0 )
+        if ( skinPipeline.isValid() == false || _state._deform._meshSkinCb.isValid() == false || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::deformVertices() } ) == nullptr )
             return;
 
         FrameRendererUtil::GPUSkinParams skinParams{};
@@ -653,7 +653,7 @@ namespace sw
         // FInstanceCullingContext 를 두는 것과 같은 이유다. 이번 프레임에 그리는 추가 뷰(CCTV, PiP)도 자기 슬롯을 돈다.
         if ( _state._gpuScene.isUploaded() == false || _state._gpuScene.areIndirectCountsGPUFilled() == false )
             return;
-        const bool bCullingUnavailable = _psoManager.getEnginePSO( RenderPassKind::GPUCull ) == 0 || _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) == 0 ||
+        const bool bCullingUnavailable = _psoManager.getEnginePSO( RenderPassKind::GPUCull ) == nullptr || _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) == nullptr ||
                                          _state._gpuScene.getInstanceSRV() == kInvalidDescriptorIndex ||
                                          _state._gpuScene.getBatchInfoSRV() == kInvalidDescriptorIndex ||
                                          _state._gpuScene.getInstanceOrderBuffer()._srv == kInvalidDescriptorIndex;
@@ -735,8 +735,8 @@ namespace sw
         for ( const CullJob& job : _listCullJob )
         {
             // 선언 · 등록이 없으면 그래프가 전이를 내지 않았다 — 돌리지 않는다(오류는 문맥이 남겼다). 파이프라인 XML 의 `GPUCull` 이 컬링 버퍼 이름을 출력으로 적어야 한다.
-            const bool bDeclared = graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullArgs() }, job._cullViewIndex ) != 0 &&
-                                   graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, job._cullViewIndex ) != 0;
+            const bool bDeclared = graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullArgs() }, job._cullViewIndex ) != nullptr &&
+                                   graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, job._cullViewIndex ) != nullptr;
             if ( bDeclared == false )
             {
                 bAllViewsCulled = false;
@@ -753,7 +753,7 @@ namespace sw
         // 여기서 건너뛰면 채우지 않은 그리드를 셰이더가 읽으므로 더 거르지 않는다.
         // 쓰기 앞 UAV · 읽는 쪽(조명 패스 t12 · 볼륨 안개 · 프로브) 앞 셰이더 읽기는 그래프가 낸다(`LightGrid` — `beginFrame` 이 같은 판정으로 등록했다).
         const uint32 viewCount = _state._lightBuffer.getGPUGridViewCount();
-        if ( viewCount == 0 || _pCmd == nullptr || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::lightGrid() } ) == 0 )
+        if ( viewCount == 0 || _pCmd == nullptr || graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::lightGrid() } ) == nullptr )
             return;
         const RHIStructuredBuffer& gridBuffer = _state._lightBuffer.getGPUGridBuffer();
         // 상수 버퍼는 없다(뷰마다의 값은 뷰 버퍼).
@@ -769,15 +769,15 @@ namespace sw
     bool FramePassRecorder::canCopyDepthHistory( const FrameViewTarget& view ) const
     {
         const bool bHasSource = view._bLastFrameDepthValid == SW_TRUE && view._depthHistory.isValid();
-        if ( bHasSource == false || _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) == 0 )
+        if ( bHasSource == false || _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) == nullptr )
             return false;
-        return view._transientPool.find( attachmentNames()._sceneDepth )._texture != 0;
+        return view._transientPool.find( attachmentNames()._sceneDepth )._texture != nullptr;
     }
 
     bool FramePassRecorder::canCopySceneDepth( const FrameViewTarget& view ) const
     {
-        const bool bHasTarget = view._depthHistory.isValid() && _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) != 0;
-        return bHasTarget && view._transientPool.find( attachmentNames()._sceneDepth )._texture != 0;
+        const bool bHasTarget = view._depthHistory.isValid() && _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) != nullptr;
+        return bHasTarget && view._transientPool.find( attachmentNames()._sceneDepth )._texture != nullptr;
     }
 
     void FramePassRecorder::recordDepthHistories( const RenderGraphPassContext& graphContext )
@@ -800,7 +800,7 @@ namespace sw
 
     bool FramePassRecorder::canCopyRainOcclusion() const
     {
-        return _state._rainOcclusion.hasParticleDepth() && _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) != 0;
+        return _state._rainOcclusion.hasParticleDepth() && _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) != nullptr;
     }
 
     void FramePassRecorder::registerDepthHistoryResources( RenderGraphImportedResourceTable& table ) const
@@ -901,9 +901,9 @@ namespace sw
     VFXSimulationFrameInput FramePassRecorder::makeVFXSimulationInput() const
     {
         VFXSimulationFrameInput input{};
-        input._bSimulationPipelineReady = _psoManager.getEnginePSO( RenderPassKind::VFXSimulation ) != 0;
-        input._bMeshPipelineReady       = _psoManager.getEnginePSO( RenderPassKind::VFXMeshInstance ) != 0;
-        input._bSortPipelineReady       = _psoManager.getEnginePSO( RenderPassKind::VFXParticleSort ) != 0;
+        input._bSimulationPipelineReady = _psoManager.getEnginePSO( RenderPassKind::VFXSimulation ) != nullptr;
+        input._bMeshPipelineReady       = _psoManager.getEnginePSO( RenderPassKind::VFXMeshInstance ) != nullptr;
+        input._bSortPipelineReady       = _psoManager.getEnginePSO( RenderPassKind::VFXParticleSort ) != nullptr;
         input._bNativeBindless          = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling();
         input._instanceBuffer           = _state._gpuScene.getInstanceBuffer();
         input._instanceUAV              = _state._gpuScene.getInstanceUAV();
@@ -1125,7 +1125,7 @@ namespace sw
     bool FramePassRecorder::canRunLateOcclusion() const
     {
         const FrameViewTarget& mainView = _state.getMainView();
-        return _bLatePhasePending != 0 && _pDevice != nullptr && _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != 0 && isCullViewReady( mainView._cullSlot, mainView._cullInput ) &&
+        return _bLatePhasePending != 0 && _pDevice != nullptr && _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != nullptr && isCullViewReady( mainView._cullSlot, mainView._cullInput ) &&
                _occludedOrders._uav != kInvalidDescriptorIndex && _lateCullCb.isValid() && canCopySceneDepth( mainView );
     }
 

@@ -171,7 +171,7 @@ namespace sw
         expect( bTracked, "the render target is not in the GPU memory tracker" );
     }
 
-    void RHIContractCheck::recordDraws( IRHICommandList& cmd )
+    void RHIContractCheck::recordDraws( IRHICommandList& cmd ) const
     {
         using Internal = RHIContractCheckInternal;
         const float4 firstColor{ Internal::kFull, 0.0f, 0.0f, 0.0f };

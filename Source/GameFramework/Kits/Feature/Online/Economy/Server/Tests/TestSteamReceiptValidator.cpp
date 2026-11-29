@@ -96,7 +96,7 @@ namespace
             }
         }
 
-        void submit( string_view payload )
+        void submit( string_view payload ) const
         {
             ReceiptValidationRequest request;
             request._storeName = "steam";
@@ -117,7 +117,7 @@ namespace
             return listResult.empty() ? ReceiptValidationResult{} : listResult.front();
         }
 
-        vector<ReceiptRefundNotification> takeRefunds()
+        vector<ReceiptRefundNotification> takeRefunds() const
         {
             vector<ReceiptRefundNotification> listNotification;
             _pValidator->pollRefunds( listNotification );

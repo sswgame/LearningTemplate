@@ -116,7 +116,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "RTSI" };
 
         RTSCommandInputComponent();
-        virtual ~RTSCommandInputComponent() override;
+        ~RTSCommandInputComponent() override;
 
         /** @brief 고른 유닛 · 부대를 씁니다(`ComponentStateCodec::captureObject`). 읽기는 사본에 받아 끝까지 맞으면 옮깁니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
@@ -213,7 +213,7 @@ namespace sw
         SW_TRANSIENT float3    _dragPoint;
         SW_TRANSIENT uint64    _appliedMatchID;   ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)
         SW_TRANSIENT uint64    _selectionMatchID; ///< 고르기가 속한 판(되돌린 구간이 실은 것이거나 맞춘 판)
-        SW_TRANSIENT uint8     _bInputLive;       ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
+        SW_TRANSIENT uint8     _bInputLive{};     ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
         SW_TRANSIENT uint8     _bNamesValid        : 1;
         SW_TRANSIENT uint8     _bDragging          : 1;
         SW_TRANSIENT uint8     _bDragPointValid    : 1;

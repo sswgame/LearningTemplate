@@ -44,7 +44,7 @@ namespace sw
     public:
         REFLECT_BODY();
         PointLight2DComponent();
-        virtual ~PointLight2DComponent() override = default;
+        ~PointLight2DComponent() override = default;
 
         /**
          * @brief 빛에서 @p distance 떨어진 곳의 감쇠(원뿔 제외)입니다. 셰이더 `LightData::computeLight2dAttenuation` 과 같은 식입니다.
@@ -110,7 +110,7 @@ namespace sw
     public:
         REFLECT_BODY();
         FreeformLight2DComponent();
-        virtual ~FreeformLight2DComponent() override = default;
+        ~FreeformLight2DComponent() override = default;
 
         /**
          * @brief 점 @p point 에서 다각형 @p listPolygon(월드, 감김 무관)의 감쇠입니다. 셰이더 `LightData::computeFreeformLight2dAttenuation` 과 같은 식입니다.
@@ -168,7 +168,7 @@ namespace sw
     public:
         REFLECT_BODY();
         GlobalLight2DComponent();
-        virtual ~GlobalLight2DComponent() override = default;
+        ~GlobalLight2DComponent() override = default;
 
     protected:
         void writeGPULightKindProperties( GPULight& outLight ) const override;

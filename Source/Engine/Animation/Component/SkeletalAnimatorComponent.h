@@ -182,7 +182,7 @@ namespace sw
         REFLECT_BODY();
 
         SkeletalAnimatorComponent();
-        virtual ~SkeletalAnimatorComponent() override;
+        ~SkeletalAnimatorComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

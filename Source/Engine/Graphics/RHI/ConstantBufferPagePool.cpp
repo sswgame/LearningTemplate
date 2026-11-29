@@ -98,7 +98,7 @@ namespace sw
             for ( const RetiredSlice& retired : listReady )
             {
                 const RHIBufferHandle closedPage = retired._slot.isValid() ? releaseSlotLocked( retired._slot ) : RHIBufferHandle{ 0 };
-                if ( closedPage != 0 )
+                if ( closedPage != nullptr )
                     listClosedPage.push_back( closedPage );
             }
         }
@@ -116,7 +116,7 @@ namespace sw
         }
         for ( const RHIBufferHandle page : listPage )
         {
-            if ( page != 0 )
+            if ( page != nullptr )
                 device.releaseHandle( page );
         }
     }
@@ -143,12 +143,12 @@ namespace sw
     bool ConstantBufferPagePool::openSlice( IRHIDevice& device, const ConstantBufferSlot& slot, const bool bNewPage, ConstantBufferPoolSlice& outSlice )
     {
         IRHIResourceFactory* const pFactory = device.getResourceFactory();
-        RHIBufferHandle            page     = 0;
+        RHIBufferHandle            page     = nullptr;
         if ( bNewPage )
         {
             // 새 페이지의 칸은 지금 이것 하나라 다른 스레드가 이 번호를 만지지 않는다 — 만들기는 잠금 밖에서 하고 표에만 잠가 넣는다.
             page = pFactory->createConstantBufferPage( RHIResourceCreateKey{}, ConstantBufferSlotAllocator::kPageBytes );
-            if ( page == 0 )
+            if ( page == nullptr )
             {
                 {
                     ScopedLock<mutex> lock{ _mutex };
@@ -187,7 +187,7 @@ namespace sw
         IRHIResourceFactory* const pFactory = device.getResourceFactory();
         const uint32               byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
         const RHIBufferHandle      buffer   = pFactory->createConstantBufferPage( RHIResourceCreateKey{}, byteSize );
-        if ( buffer == 0 )
+        if ( buffer == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "ConstantBufferPagePool.CouldNotCreateDedicated", "Could not create a dedicated constant buffer of %# bytes", byteSize );
             return false;
@@ -207,21 +207,21 @@ namespace sw
 
     void ConstantBufferPagePool::releaseSlot( IRHIDevice& device, const ConstantBufferSlot& slot )
     {
-        RHIBufferHandle closedPage = 0;
+        RHIBufferHandle closedPage = nullptr;
         {
             ScopedLock<mutex> lock{ _mutex };
             closedPage = releaseSlotLocked( slot );
         }
-        if ( closedPage != 0 )
+        if ( closedPage != nullptr )
             device.releaseHandle( closedPage );
     }
 
     RHIBufferHandle ConstantBufferPagePool::releaseSlotLocked( const ConstantBufferSlot& slot )
     {
         if ( _allocator.release( slot ) == false )
-            return 0;
+            return nullptr;
         const RHIBufferHandle page       = _listPageBuffer[slot._pageIndex];
-        _listPageBuffer[slot._pageIndex] = 0;
+        _listPageBuffer[slot._pageIndex] = nullptr;
         return page;
     }
 } // namespace sw

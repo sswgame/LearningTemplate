@@ -110,7 +110,7 @@ namespace sw
         REFLECT_BODY();
 
         ShooterBodyMovementComponent();
-        virtual ~ShooterBodyMovementComponent() override = default;
+        ~ShooterBodyMovementComponent() override = default;
 
         /**
          * @brief 이번 프레임의 의도로 한 걸음 갑니다(부른 쪽의 틱 — 자기 오브젝트). @p listBox 는 막는 상자, @p listFloor 는 이번 프레임의 움직이는 바닥입니다.

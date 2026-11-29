@@ -45,7 +45,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         RhythmViewComponent();
-        virtual ~RhythmViewComponent() override;
+        ~RhythmViewComponent() override;
 
         /** @brief 레인 액션이 비었으면 오류를 남깁니다(폴백 없음). 틱 그룹은 뷰와 같은 `PostUpdate` 입니다. */
         void onBeginPlay() override;

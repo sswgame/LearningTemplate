@@ -27,7 +27,7 @@ namespace sw
         REFLECT_BODY();
 
         ArenaEnemyAIComponent();
-        virtual ~ArenaEnemyAIComponent() override = default;
+        ~ArenaEnemyAIComponent() override = default;
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;

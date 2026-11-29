@@ -36,7 +36,7 @@ namespace sw
         /** @brief 두 칸의 내용을 맞바꿉니다. 옮기기가 쓴다. */
         void swap( RHIPipelineState& other ) noexcept { std::swap( _handle, other._handle ); }
         /** @brief PSO 가 만들어져 있는지 확인합니다. */
-        bool isValid() const { return _handle != 0; }
+        bool isValid() const { return _handle != nullptr; }
         /** @brief 그래픽스 PSO 를 만듭니다. 못 만들면 비우고 false 입니다(이유는 팩토리가 남긴다). */
         [[nodiscard]] bool createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc );
         /** @brief 컴퓨트 PSO 를 만듭니다. 못 만들면 비우고 false 입니다(이유는 팩토리가 남긴다). */

@@ -173,7 +173,7 @@ namespace sw
         return false;
     }
 
-    bool UserSettingsEngineHandlers::applyMouseSensitivity( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyMouseSensitivity( const UserSettingApplyParams& context ) const
     {
         float32 sensitivity{ 0.0f };
         if ( StringUtil::parseFloat( context._value, sensitivity ) == false )
@@ -183,7 +183,7 @@ namespace sw
         return true;
     }
 
-    bool UserSettingsEngineHandlers::applyGamepadSensitivity( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyGamepadSensitivity( const UserSettingApplyParams& context ) const
     {
         float32 sensitivity{ 0.0f };
         if ( StringUtil::parseFloat( context._value, sensitivity ) == false )
@@ -193,7 +193,7 @@ namespace sw
         return true;
     }
 
-    bool UserSettingsEngineHandlers::applyInvertX( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyInvertX( const UserSettingApplyParams& context ) const
     {
         bool bInvert{ false };
         if ( StringUtil::tryParseBool( context._value, bInvert ) == false )
@@ -203,7 +203,7 @@ namespace sw
         return true;
     }
 
-    bool UserSettingsEngineHandlers::applyInvertY( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyInvertY( const UserSettingApplyParams& context ) const
     {
         bool bInvert{ false };
         if ( StringUtil::tryParseBool( context._value, bInvert ) == false )
@@ -213,7 +213,7 @@ namespace sw
         return true;
     }
 
-    bool UserSettingsEngineHandlers::applyStickDeadzone( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyStickDeadzone( const UserSettingApplyParams& context ) const
     {
         float32 deadzone{ 0.0f };
         if ( StringUtil::parseFloat( context._value, deadzone ) == false )
@@ -223,7 +223,7 @@ namespace sw
         return true;
     }
 
-    bool UserSettingsEngineHandlers::applyToggleMode( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyToggleMode( const UserSettingApplyParams& context ) const
     {
         // 토글 목록은 맵 정의와 따로 남으므로(`InputAccessibilitySettings`) 액션이 아직 없어도 적어 둔다 — 게임이 맵을 만들면 그대로 평가된다.
         if ( _targets._pInputMap == nullptr )
@@ -233,7 +233,7 @@ namespace sw
         return true;
     }
 
-    bool UserSettingsEngineHandlers::applyKeyBinding( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyKeyBinding( const UserSettingApplyParams& context ) const
     {
         if ( context._pDef == nullptr )
             return true;
@@ -254,7 +254,7 @@ namespace sw
         return pInputMap->rebindSlot( def._action, slot, def._bindIndex );
     }
 
-    bool UserSettingsEngineHandlers::applyLanguage( const UserSettingApplyParams& context )
+    bool UserSettingsEngineHandlers::applyLanguage( const UserSettingApplyParams& context ) const
     {
         if ( _targets._pLocalizationManager == nullptr )
             return true;
@@ -311,7 +311,7 @@ namespace sw
         return true;
     }
 
-    void UserSettingsEngineHandlers::collectLanguages( vector<UserSettingOption>& outListOption )
+    void UserSettingsEngineHandlers::collectLanguages( vector<UserSettingOption>& outListOption ) const
     {
         outListOption.clear();
         if ( _targets._pLocalizationManager == nullptr )

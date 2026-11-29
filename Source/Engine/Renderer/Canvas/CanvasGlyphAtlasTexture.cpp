@@ -88,14 +88,14 @@ namespace sw
         destroyRetiredTextures( pDevice );
         for ( AtlasPage& page : _listPage )
         {
-            if ( pDevice != nullptr && page._texture != 0 )
+            if ( pDevice != nullptr && page._texture != nullptr )
             {
                 if ( page._srv != kInvalidDescriptorIndex )
                     pDevice->getResourceFactory()->unregisterBindlessTexture( page._srv );
                 pDevice->releaseHandle( page._texture );
             }
             // 끝나지 않은 전송이 있어도 파괴할 수 있다 — 백엔드가 GPU 자원 해제를 전송 뒤로 미룬다(전송 계약 6). 티켓은 옛 장치 것이라 버린다.
-            page._texture        = 0;
+            page._texture        = nullptr;
             page._srv            = kInvalidDescriptorIndex;
             page._registerTicket = RHITransferTicket{};
             page._bFailed        = SW_FALSE;
@@ -147,7 +147,7 @@ namespace sw
         AtlasPage& page = _listPage[upload._page];
         // 모양(한 변 · 텍셀 형식)이 바뀌면 페이지 텍스처를 물리고 새 모양으로 다시 만든다 — 언리얼 폰트 캐시 · 유니티 TextMeshPro 동적 아틀라스가 커질 때와 같다.
         const bool bShapeChanged = page._bytes.empty() == false && ( page._pageSize != pageSize || page._bytesPerTexel != upload._bytesPerTexel );
-        if ( bShapeChanged && page._texture != 0 )
+        if ( bShapeChanged && page._texture != nullptr )
             retirePageTexture( page );
         if ( page._bytes.empty() || upload._bWholePage == SW_TRUE || bShapeChanged )
         {
@@ -175,7 +175,7 @@ namespace sw
     void CanvasGlyphAtlasTexture::retirePageTexture( AtlasPage& page )
     {
         _listRetired.push_back( RetiredTexture{ page._texture, page._srv } );
-        page._texture         = 0;
+        page._texture         = nullptr;
         page._srv             = kInvalidDescriptorIndex;
         page._registerTicket  = RHITransferTicket{};
         page._bFailed         = SW_FALSE;
@@ -226,7 +226,7 @@ namespace sw
 
     bool CanvasGlyphAtlasTexture::ensurePageTexture( IRHIResourceFactory& factory, AtlasPage& page )
     {
-        if ( page._texture != 0 )
+        if ( page._texture != nullptr )
             return true;
         RHITextureDesc desc{};
         desc._width              = page._pageSize;
@@ -238,7 +238,7 @@ namespace sw
         desc._bIsDepthStencil    = SW_FALSE;
         desc._bIsUnorderedAccess = SW_FALSE;
         page._texture            = factory.createTexture2D( RHIResourceCreateKey{}, desc );
-        if ( page._texture == 0 )
+        if ( page._texture == nullptr )
         {
             failPage( page, "could not be created" );
             return false;

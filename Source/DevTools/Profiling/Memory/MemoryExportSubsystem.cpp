@@ -77,7 +77,7 @@ namespace sw
         return engine::getSubsystem<TaskSubsystem>().getStagePendingCount( _writeStage );
     }
 
-    void MemoryExportSubsystem::writeAsync( shared_ptr<const MemorySnapshot> pSnapshot, const AbsolutePath& folder )
+    void MemoryExportSubsystem::writeAsync( const shared_ptr<const MemorySnapshot>& pSnapshot, const AbsolutePath& folder )
     {
         const auto writeNow = [pSnapshot, folder]()
         {

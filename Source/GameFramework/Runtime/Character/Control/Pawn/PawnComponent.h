@@ -22,6 +22,8 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include <utility>
+
 namespace sw
 {
     class PrefabAsset;
@@ -82,8 +84,8 @@ namespace sw
         optional<int32> findButton( const hashed_string& name ) const;
         /** @brief 아날로그 이름의 인덱스입니다. 없으면 비어 있습니다. */
         optional<int32> findAnalog( const hashed_string& name ) const;
-        bool            isButtonDown( optional<int32> buttonIndex ) const { return _intent.isDown( buttonIndex ); }
-        bool            wasButtonTriggered( optional<int32> buttonIndex ) const { return _intent.wasTriggered( buttonIndex ); }
+        bool            isButtonDown( optional<int32> buttonIndex ) const { return _intent.isDown( std::move( buttonIndex ) ); }
+        bool            wasButtonTriggered( optional<int32> buttonIndex ) const { return _intent.wasTriggered( std::move( buttonIndex ) ); }
 
         /** @brief 지금 쥔 조종자 컴포넌트입니다. 없으면 무효 핸들입니다. */
         const TComponentHandle<ControllerComponent>& getController() const { return _controller; }

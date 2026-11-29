@@ -69,7 +69,7 @@ namespace sw
         _frameBeginNanos = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
     }
 
-    void ProfilerLaunchSubsystem::onFrameEnd()
+    void ProfilerLaunchSubsystem::onFrameEnd() const
     {
         if ( _frameBeginNanos == 0 )
             return;

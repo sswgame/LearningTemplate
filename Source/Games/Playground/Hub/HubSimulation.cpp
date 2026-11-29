@@ -340,7 +340,7 @@ namespace sw
         return iter != _mapParty.end() ? &iter->second : nullptr;
     }
 
-    void HubSimulation::addExperience( HubAvatar& avatar, int32 experience )
+    void HubSimulation::addExperience( HubAvatar& avatar, int32 experience ) const
     {
         HubProfile& profile = avatar._profile;
         profile._experience += experience;

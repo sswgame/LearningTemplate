@@ -76,7 +76,7 @@ namespace sw
             if ( observer._bActive == SW_FALSE )
                 continue;
             // 1) 사라졌거나 나가는 반경 밖으로 간 엔티티를 뺀다(차례는 그대로).
-            const auto leaveIt = std::remove_if( observer._listVisible.begin(), observer._listVisible.end(), [this, &observer]( uint32 entityID )
+            auto* const leaveIt = std::remove_if( observer._listVisible.begin(), observer._listVisible.end(), [this, &observer]( uint32 entityID )
             {
                 const auto positionIt = _mapPosition.find( entityID );
                 const bool bLeaving   = positionIt == _mapPosition.end() || _interest.isOutsideLeaveRadius( observer._center, positionIt->second );
@@ -93,7 +93,7 @@ namespace sw
                 _listEnterScratch.push_back( NetInterestGrid::getEntityID( key ) );
             }
             VectorUtil::sort( _listEnterScratch );
-            const auto enterEnd = std::unique( _listEnterScratch.begin(), _listEnterScratch.end() );
+            auto* const enterEnd = std::unique( _listEnterScratch.begin(), _listEnterScratch.end() );
             // 새로 보이는 엔티티는 깨운다 — 휴면 가구에 다가가면 보여야 한다.
             std::set_difference( _listEnterScratch.begin(), enterEnd, observer._listVisible.begin(), observer._listVisible.end(), std::back_inserter( _listRelevancyChanged ) );
             _listMergeScratch.clear();
@@ -194,7 +194,7 @@ namespace sw
         if ( pObserver != nullptr )
         {
             // 보이는 id 와 월드 목록이 둘 다 id 오름차순이다 — 월드 쪽 자리는 앞으로만 간다.
-            auto worldIt = listWorldEntity.begin();
+            const auto* worldIt = listWorldEntity.begin();
             for ( const uint32 entityID : pObserver->_listVisible )
             {
                 worldIt = std::lower_bound( worldIt, listWorldEntity.end(), entityID, []( const NetEntityState& entity, uint32 id )

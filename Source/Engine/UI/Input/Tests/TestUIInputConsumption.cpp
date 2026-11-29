@@ -28,7 +28,7 @@ namespace
         UIConsumptionScene() { SW_EXPECT_TRUE( _input.initialize() ); }
         ~UIConsumptionScene() { _input.shutdown(); }
 
-        void setKey( Key key, bool bDown ) { _input.getKeyboard()->setKeyDown( key, bDown ); }
+        void setKey( Key key, bool bDown ) const { _input.getKeyboard()->setKeyDown( key, bDown ); }
         bool isConsumed() const { return _consumption.isActionConsumed( _map, _input, _action ); }
     };
 } // namespace

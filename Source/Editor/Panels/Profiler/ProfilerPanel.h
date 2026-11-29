@@ -38,7 +38,7 @@ namespace sw::editor
         /** @brief 프로파일러 창을 만듭니다. */
         ProfilerPanel();
         /** @brief 해제할 GPU 리소스가 없으므로 아무것도 하지 않습니다. */
-        virtual ~ProfilerPanel() override = default;
+        ~ProfilerPanel() override = default;
 
         // ------------------------------------------------------------------------------
         // 1) EditorPanel: 제목과 그리기

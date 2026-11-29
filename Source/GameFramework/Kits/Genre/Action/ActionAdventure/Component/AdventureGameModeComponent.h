@@ -59,7 +59,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "VLDR" };
 
         AdventureGameModeComponent();
-        virtual ~AdventureGameModeComponent() override;
+        ~AdventureGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;

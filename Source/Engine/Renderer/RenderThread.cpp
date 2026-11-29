@@ -582,7 +582,7 @@ namespace sw
         takeScreenshotRequest();
         if ( _pFrameRenderer != nullptr )
         {
-            const bool bRequestedPresent = _requestedScreenshot._ticket != 0 && _requestedScreenshot._texture == 0;
+            const bool bRequestedPresent = _requestedScreenshot._ticket != 0 && _requestedScreenshot._texture == nullptr;
             const bool bPacketScreenshot = screenshot.empty() == false;
             _pFrameRenderer->getCapture().setPresentEnabled( _bScenarioCaptureEnabled.load( std::memory_order_acquire ) || bRequestedPresent || bPacketScreenshot );
         }
@@ -602,7 +602,7 @@ namespace sw
             return false;
         runQueuedCommands();
 
-        const bool          bOffscreen   = packet._outputRenderTarget != 0;
+        const bool          bOffscreen   = packet._outputRenderTarget != nullptr;
         IRHICommandContext* pFrameStream = _pDevice->getFrameStreamContext();
         if ( bOffscreen && pFrameStream == nullptr )
         {
@@ -866,7 +866,7 @@ namespace sw
             return;
         _requestedScreenshot = std::move( request );
         // 렌더 타깃은 이번 프레임에 그려지므로 기다리지 않는다. Present 캡처는 켠 뒤 한 프레임을 더 그린다.
-        _requestedScreenshotWaitFrames = _requestedScreenshot._texture == 0 ? RenderThreadInternal::kPresentCaptureWaitFrames : 0;
+        _requestedScreenshotWaitFrames = _requestedScreenshot._texture == nullptr ? RenderThreadInternal::kPresentCaptureWaitFrames : 0;
     }
 
     void RenderThread::writeRequestedScreenshot( bool bGraphDrew )
@@ -890,9 +890,9 @@ namespace sw
         pWrite->_pInFlight              = _pRequestedScreenshotWritesInFlight;
         pWrite->_ticket                 = request._ticket;
         pWrite->_output                 = request._output;
-        pWrite->_format                 = request._texture == 0 ? constant::render::kBackBufferFormat : request._format;
-        const bool bRead                = request._texture == 0 ? bGraphDrew && readPresentedBytes( request._name, pWrite->_bytes, pWrite->_layout ) // 그리지 않은 프레임의 캡처는 지난 그림이다
-                                                                : _pFrameRenderer->getCapture().readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
+        pWrite->_format                 = request._texture == nullptr ? constant::render::kBackBufferFormat : request._format;
+        const bool bRead                = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, pWrite->_bytes, pWrite->_layout ) // 그리지 않은 프레임의 캡처는 지난 그림이다
+                                                                      : _pFrameRenderer->getCapture().readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
         pWrite->_layout._pData          = nullptr;
         if ( bRead )
         {

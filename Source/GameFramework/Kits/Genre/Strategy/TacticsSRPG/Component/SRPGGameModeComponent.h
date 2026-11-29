@@ -41,7 +41,7 @@ namespace sw
         REFLECT_BODY();
 
         SRPGGameModeComponent();
-        virtual ~SRPGGameModeComponent() override;
+        ~SRPGGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

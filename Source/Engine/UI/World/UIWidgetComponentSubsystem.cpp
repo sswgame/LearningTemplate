@@ -24,6 +24,8 @@
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 
+#include <utility>
+
 namespace sw
 {
     UIWidgetComponentSubsystem::UIWidgetComponentSubsystem()
@@ -146,7 +148,7 @@ namespace sw
     void UIWidgetComponentSubsystem::removeScreenMarker( WidgetID widget )
     {
         UIScreen*    pMarkers = _markers.findScreen();
-        Widget*      pWidget  = pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( widget ) : nullptr;
+        Widget*      pWidget  = pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( std::move( widget ) ) : nullptr;
         PanelWidget* pRoot    = pWidget != nullptr ? pWidget->getParent() : nullptr;
         if ( pRoot == nullptr )
             return;
@@ -159,7 +161,7 @@ namespace sw
     Widget* UIWidgetComponentSubsystem::findScreenMarker( WidgetID widget ) const
     {
         const UIScreen* pMarkers = _markers.findScreen();
-        return pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( widget ) : nullptr;
+        return pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( std::move( widget ) ) : nullptr;
     }
 
     bool UIWidgetComponentSubsystem::routeWorldPointer( const Ray& ray, const UIPointerEvent& event )

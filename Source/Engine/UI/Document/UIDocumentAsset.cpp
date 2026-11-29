@@ -264,7 +264,7 @@ namespace sw
                 vector<UIBindingDef>*     _pOutListBinding;
                 string*                   _pError;
 
-                unique_ptr<Widget> failInstantiate( const UIDocumentAsset& document, const UIDocumentNode& node, string_view message )
+                unique_ptr<Widget> failInstantiate( const UIDocumentAsset& document, const UIDocumentNode& node, string_view message ) const
                 {
                     *_pError = XMLDocument::makeSourceError( document._path, node._sourceLine, message );
                     return {};

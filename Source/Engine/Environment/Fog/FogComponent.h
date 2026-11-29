@@ -32,7 +32,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( FogComponent );
 
         FogComponent();
-        virtual ~FogComponent() override = default;
+        ~FogComponent() override = default;
 
         /** @brief 지금 값입니다. */
         FogSettings makeSettings() const;

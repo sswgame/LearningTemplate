@@ -13,6 +13,8 @@
 #include "GameFramework/Runtime/Character/Input/TimingJudge.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -658,8 +660,8 @@ namespace sw
         JRPGBattleEvent event;
         event._kind        = kind;
         event._bEnemyActor = bEnemyActor;
-        event._actor       = actor;
-        event._target      = target;
+        event._actor       = std::move( actor );
+        event._target      = std::move( target );
         event._value       = value;
         event._id          = id;
         _eventBuffer.push( event );

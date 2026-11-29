@@ -10,10 +10,9 @@ namespace sw
 {
     ParserContext::ParserContext( const ParserConfig& config )
         : _pConfig{ &config }
-        , _index{ nullptr }
+        , _index{ clang_createIndex( 0, 0 ) }
         , _translationUnit{ nullptr }
     {
-        _index = clang_createIndex( 0, 0 );
     }
 
     ParserContext::~ParserContext()

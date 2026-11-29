@@ -124,7 +124,7 @@ namespace sw
         if ( _pDevice == nullptr )
             return false;
         const RHITextureHandle texture = _mainPool.findTexture( hashed_string::findInterned( attachmentName ) ); // 첨부 이름은 이미 intern 되어 있다 — 요청 글을 표에 넣지 않는다
-        if ( texture == 0 )
+        if ( texture == nullptr )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackTransientTransientNotFound", "readbackTransient: transient '%#' not found.", string( attachmentName ).c_str() );
             return false;
@@ -151,7 +151,7 @@ namespace sw
 
     bool FrameCapture::readbackTexture( RHITextureHandle texture, vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const
     {
-        if ( _pDevice == nullptr || texture == 0 )
+        if ( _pDevice == nullptr || texture == nullptr )
             return false;
         const bool bReadbackFailed = RHITransferUtil::readbackTexture2DAndWait( *_pDevice->getResourceFactory(), texture, 0, 0, outBytes, outLayout ) == false || outLayout._width == 0 ||
                                      outLayout._height == 0;

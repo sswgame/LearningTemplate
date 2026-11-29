@@ -212,7 +212,7 @@ namespace sw
          * @param countBufferOffset    그 버퍼 안의 바이트 오프셋입니다.
          */
         virtual void drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1,
-                                   RHIBufferHandle countBuffer = 0, uint32 countBufferOffset = 0 ) = 0;
+                                   RHIBufferHandle countBuffer = nullptr, uint32 countBufferOffset = 0 ) = 0;
         /**
          * @brief 스레드 그룹 수를 GPU 가 기록해 둔 버퍼로 컴퓨트를 디스패치합니다.
          * @param argumentBuffer `RHIDispatchIndirectCommand` 하나입니다. 그 구조체가 이 버퍼의 레이아웃 기준입니다.
@@ -227,7 +227,7 @@ namespace sw
          * @param drawCount 그릴 커맨드 수(개수 버퍼가 있으면 상한)입니다.
          * @param countBuffer 실제 개수를 GPU 가 기록해 두는 버퍼입니다(0 이면 drawCount 그대로). 지원하지 않는 백엔드는 drawCount 를 쓴다.
          */
-        virtual void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = 0,
+        virtual void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = nullptr,
                                           uint32 countBufferOffset = 0 ) = 0;
         // ------------------------------------------------------------------------------
         // 7) GPU 디버그 마커

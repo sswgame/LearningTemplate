@@ -17,14 +17,14 @@ namespace sw::editor
         class PrefabAssetTypeActions final : public IEditorAssetTypeActions
         {
         public:
-            virtual bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
+            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
             {
                 return EditorAssetThumbnailRenderer::drawPrefab( pDrawList, minPos, maxPos );
             }
 
-            [[nodiscard]] virtual bool canPlaceInViewport() const override { return true; }
+            [[nodiscard]] bool canPlaceInViewport() const override { return true; }
 
-            virtual void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const override
+            void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const override
             {
                 (void)EditorAssetCommands::spawnPrefabAt( pManager, pPath, pose ); // 실패는 spawnPrefabAt 이 알린다(편집 금지 · 읽지 못한 프리팹)
             }

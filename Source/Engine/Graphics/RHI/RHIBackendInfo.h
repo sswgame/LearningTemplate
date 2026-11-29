@@ -23,11 +23,11 @@ namespace sw
     struct RHIBackendInfo
     {
         RHIBackend          _backend;
-        const utf8*         _pName;        ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
-        ShaderTargetFormat  _shaderTarget; ///< 이 백엔드가 읽는 셰이더 바이트코드
-        const utf8*         _pModuleName;  ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
-        ProfilerGraphicsAPI _profilerAPI;  ///< 외부 프로파일러에 알리는 GPU API 종류
-        RHICapabilities     _capabilities; ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
+        const utf8*         _pName{};       ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
+        ShaderTargetFormat  _shaderTarget;  ///< 이 백엔드가 읽는 셰이더 바이트코드
+        const utf8*         _pModuleName{}; ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
+        ProfilerGraphicsAPI _profilerAPI;   ///< 외부 프로파일러에 알리는 GPU API 종류
+        RHICapabilities     _capabilities;  ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
     };
 } // namespace sw
 

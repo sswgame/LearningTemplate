@@ -152,7 +152,7 @@ namespace sw
             const AbsolutePath& filePath = listOrdered[index].second;
             if ( filePath.empty() )
             {
-                const auto generatedIt = std::find_if( listGenerated.begin(), listGenerated.end(), [&listOrdered, index]( const std::pair<string_view, vector<uint8>>& generated )
+                auto* const generatedIt = std::find_if( listGenerated.begin(), listGenerated.end(), [&listOrdered, index]( const std::pair<string_view, vector<uint8>>& generated )
                 { return PackStreamWriter::makePathHash( generated.first ) == listOrdered[index].first; } );
                 SW_ASSERT( generatedIt != listGenerated.end() ); // 빈 원본 경로는 위에서 만든 색인에만 쓴다
                 const expected<PackEntryStorage> entryStorage = PackEntryStorageRule::select( generatedIt->first, storage._listStoredExtension );

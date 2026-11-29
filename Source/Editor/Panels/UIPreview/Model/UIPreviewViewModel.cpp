@@ -39,6 +39,8 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include <utility>
+
 namespace sw::editor
 {
     /** @brief 되돌리기 항목이 모델을 가리키는 길입니다. 모델이 사라지면 `_pModel` 이 비어 항목은 아무것도 하지 않습니다. */
@@ -423,7 +425,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::select( WidgetID widget, uint32 ordinal )
     {
-        _selected        = widget;
+        _selected        = std::move( widget );
         _selectedOrdinal = ordinal;
     }
 

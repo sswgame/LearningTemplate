@@ -18,7 +18,7 @@ namespace sw
         release( &device );
         IRHIResourceFactory& factory = *device.getResourceFactory();
         _texture                     = factory.createTexture2D( RHIResourceCreateKey{}, desc );
-        if ( _texture == 0 )
+        if ( _texture == nullptr )
             return RHITextureEnsureResult::Failed;
         factory.setTextureDebugName( _texture, pDebugName );
         if ( bWantsSRV )
@@ -54,7 +54,7 @@ namespace sw
                 pDevice->getResourceFactory()->unregisterBindlessTexture( _srv );
             if ( _uav != kInvalidDescriptorIndex )
                 pDevice->getResourceFactory()->unregisterBindlessUAV( _uav );
-            if ( _texture != 0 )
+            if ( _texture != nullptr )
                 pDevice->releaseHandle( _texture );
         }
         *this = RHITextureSlot{};

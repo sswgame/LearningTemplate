@@ -516,7 +516,7 @@ SW_TEST_CASE( RHIHandleTableTest, GenerationInvalidatesStaleHandles )
     const RHIFrameFenceRing                 ring;
     RHIHandleTable<RHIBufferHandle, uint32> table{ ring };
     const RHIBufferHandle                   first = table.insert( 42u );
-    SW_EXPECT_TRUE( first != 0 );
+    SW_EXPECT_TRUE( first != nullptr );
     uint32* pSlot = table.get( first );
     SW_REQUIRE_NOT_NULL( pSlot );
     SW_EXPECT_EQUAL( 42u, *pSlot );
@@ -527,7 +527,7 @@ SW_TEST_CASE( RHIHandleTableTest, GenerationInvalidatesStaleHandles )
     SW_EXPECT_TRUE( table.get( first ) == nullptr );
 
     const RHIBufferHandle second = table.insert( 99u );
-    SW_EXPECT_TRUE( second != 0 );
+    SW_EXPECT_TRUE( second != nullptr );
     SW_EXPECT_TRUE( second != first );
     SW_EXPECT_TRUE( table.get( first ) == nullptr );
     uint32* pReused = table.get( second );

@@ -74,7 +74,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( SmartObjectComponent );
 
         SmartObjectComponent();
-        virtual ~SmartObjectComponent() override = default;
+        ~SmartObjectComponent() override = default;
 
         void onPostLoad() override;
         void onBeginPlay() override;

@@ -37,7 +37,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "FTSK" };
 
         FrontierSkirmishGameModeComponent();
-        virtual ~FrontierSkirmishGameModeComponent() override;
+        ~FrontierSkirmishGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

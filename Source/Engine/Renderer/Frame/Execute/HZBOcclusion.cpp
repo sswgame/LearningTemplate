@@ -116,7 +116,7 @@ namespace sw
         // 버퍼가 없는 뷰는 등록하지 않았다(`registerFrameResources`) 짓지 않는다. 있는데 선언 · 등록이 없으면 그래프가 전이를 내지 않았으므로 짓지 않는다(오류는 문맥이 남겼다).
         // 파이프라인 XML 의 `HZBBuild` 가 두 이름을 출력으로 적어야 한다.
         const bool bHasBuffers = target._hzb.isValid() && target._occlusionTiles.isValid();
-        const bool bDeclared   = bHasBuffers && graphContext.getBuffer( getPyramidUAV(), viewSlot ) != 0 && graphContext.getBuffer( getTilesUAV(), viewSlot ) != 0;
+        const bool bDeclared   = bHasBuffers && graphContext.getBuffer( getPyramidUAV(), viewSlot ) != nullptr && graphContext.getBuffer( getTilesUAV(), viewSlot ) != nullptr;
         if ( graphContext.getCommandList() == nullptr || bDeclared == false )
         {
             target._bHZBValid = SW_FALSE;

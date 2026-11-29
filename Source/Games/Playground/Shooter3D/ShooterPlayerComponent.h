@@ -93,7 +93,7 @@ namespace sw
         [[nodiscard]] static float32 chooseEyeHeight( float32 settingHeight, float32 bodyEyeHeight, float32 bodyLegLift, bool bNetDriven );
 
         ShooterPlayerComponent();
-        virtual ~ShooterPlayerComponent() override;
+        ~ShooterPlayerComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

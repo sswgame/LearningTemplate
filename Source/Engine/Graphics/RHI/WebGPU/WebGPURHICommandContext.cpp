@@ -212,7 +212,7 @@ namespace sw
 
         WGPURenderPassDepthStencilAttachment depth{};
         bool                                 bDepth = false;
-        if ( beginInfo._depthTarget != 0 )
+        if ( beginInfo._depthTarget != nullptr )
         {
             WebGPUTextureRecord* const pDepth    = _pDevice->findTexture( beginInfo._depthTarget );
             const WGPUTextureView      depthView = pDepth != nullptr ? pDepth->findAttachmentView( beginInfo._depthTargetSlice, beginInfo._depthTargetMip ) : nullptr;
@@ -242,7 +242,7 @@ namespace sw
         passDesc.colorAttachments       = colorCount > 0 ? arrColor : nullptr;
         passDesc.depthStencilAttachment = bDepth ? &depth : nullptr;
         _state._renderPass              = wgpuCommandEncoderBeginRenderPass( encoder, &passDesc );
-        _state._boundRenderPSO          = 0;
+        _state._boundRenderPSO          = nullptr;
         if ( _state._renderPass == nullptr )
             return RHIRenderPassBeginResult::Failed;
         return RHIRenderPassBeginResult::Begun;
@@ -255,7 +255,7 @@ namespace sw
         wgpuRenderPassEncoderEnd( _state._renderPass );
         wgpuRenderPassEncoderRelease( _state._renderPass );
         _state._renderPass     = nullptr;
-        _state._boundRenderPSO = 0;
+        _state._boundRenderPSO = nullptr;
     }
 
     void WebGPURHICommandContext::setViewportNative( const RHIViewport& viewport )
@@ -292,7 +292,7 @@ namespace sw
     WGPUTextureView WebGPURHICommandContext::resolveSampledView( uint32 slot, RHIDescriptorIndex index ) const
     {
         const WebGPUBindlessEntry  entry    = _pDevice->findBindless( _pDevice->_textureTable, index );
-        const WebGPUTextureRecord* pTexture = entry._texture != 0 ? _pDevice->findTexture( entry._texture ) : nullptr;
+        const WebGPUTextureRecord* pTexture = entry._texture != nullptr ? _pDevice->findTexture( entry._texture ) : nullptr;
         if ( pTexture == nullptr )
         {
             if ( index != kInvalidDescriptorIndex )
@@ -327,7 +327,7 @@ namespace sw
                 const uint32              slot  = binding - wgpu::kUShift;
                 const RHIDescriptorIndex  index = slot < RHIShaderSlots::kUnorderedAccessCount ? slots.get( RHIShaderSlotKind::UnorderedAccess, slot ) : kInvalidDescriptorIndex;
                 const WebGPUBindlessEntry entry = _pDevice->findBindless( _pDevice->_uavTable, index );
-                if ( entry._texture != 0 )
+                if ( entry._texture != nullptr )
                 {
                     const WebGPUTextureRecord* pTexture = _pDevice->findTexture( entry._texture );
                     if ( pTexture != nullptr && pTexture->_listSliceView.empty() == false )
@@ -336,7 +336,7 @@ namespace sw
                         continue;
                     }
                 }
-                const WebGPUBufferRecord* pBuffer = entry._buffer != 0 ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr )
                 {
                     if ( index != kInvalidDescriptorIndex )
@@ -367,7 +367,7 @@ namespace sw
                     continue;
                 }
                 const WebGPUBindlessEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
-                const WebGPUBufferRecord* pBuffer = entry._buffer != 0 ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr && index != kInvalidDescriptorIndex )
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
                 // 읽기 버퍼 자리는 버퍼 전체를 storage 로 건다. 구간 등록(상수 페이지)이나 Storage 용도가 없는 버퍼를 그대로 걸면 묶음 생성이 검증 오류다
@@ -398,7 +398,7 @@ namespace sw
             }
             const RHIDescriptorIndex  index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
             const WebGPUBindlessEntry entry   = _pDevice->findBindless( _pDevice->_bufferTable, index );
-            const WebGPUBufferRecord* pBuffer = entry._buffer != 0 ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+            const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
             if ( pBuffer == nullptr )
             {
                 if ( index != kInvalidDescriptorIndex )
@@ -489,7 +489,7 @@ namespace sw
     {
         // 멀티 드로우 · count 버퍼가 없다(`_bMultiDrawIndirect` 거짓) — 인자마다 한 번씩 낸다(DX11 의 루프와 같다). count 버퍼를 넘긴 호출은 능력을 무시한 결함이다.
         (void)countBufferOffset;
-        if ( countBuffer != 0 )
+        if ( countBuffer != nullptr )
             reportFatalError( "WebGPU drawIndirect with a count buffer - the backend reports no multi-draw-indirect" );
         const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( argumentBuffer );
         if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false )
@@ -504,7 +504,7 @@ namespace sw
                                                              uint32 countBufferOffset )
     {
         (void)countBufferOffset;
-        if ( countBuffer != 0 )
+        if ( countBuffer != nullptr )
             reportFatalError( "WebGPU drawIndexedIndirect with a count buffer - the backend reports no multi-draw-indirect" );
         const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( argumentBuffer );
         if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false || prepareIndexBuffer() == false )

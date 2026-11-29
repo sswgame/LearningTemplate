@@ -569,7 +569,7 @@ namespace sw
                                                      sceneFlow.beginSessionTravel() );
     }
 
-    void GameInstance::requestHomeScene()
+    void GameInstance::requestHomeScene() const
     {
         GameSceneSubsystem& sceneFlow = getSubsystem<GameSceneSubsystem>();
         if ( sceneFlow.hasTitleScene() ? sceneFlow.requestTitleScene() : sceneFlow.requestEntranceScene() )

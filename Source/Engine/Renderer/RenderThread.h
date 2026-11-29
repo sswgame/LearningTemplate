@@ -160,7 +160,7 @@ namespace sw
          *          요청은 렌더 스레드 하나가 받은 차례로 처리합니다(엔진 범위의 우편함 서비스 `ScreenshotRequestQueueSubsystem` — 우편함이 없는 호스트에서는 오류로 알리고 버립니다).
          * @return 이 요청의 표입니다 — 결과는 `findScreenshotResult` 로 읽는다(다른 쪽의 요청과 섞이지 않는다). 우편함이 없으면 0(`Unknown`)입니다.
          */
-        static uint32 requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture = 0, RHIFormat sourceFormat = RHIFormat::R8G8B8A8_UNORM );
+        static uint32 requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture = nullptr, RHIFormat sourceFormat = RHIFormat::R8G8B8A8_UNORM );
         /** @brief 표 @p ticket 의 요청 상태입니다(`requestScreenshot` 의 반환). 우편함이 없으면 `Unknown` 입니다. */
         [[nodiscard]] static ScreenshotTicketState findScreenshotResult( uint32 ticket );
         /**

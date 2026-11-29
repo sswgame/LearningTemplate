@@ -39,7 +39,7 @@ namespace sw::editor
         /** @brief Output Log 창을 만들고 Logger 를 구독합니다. */
         OutputLogPanel();
         /** @brief Logger 구독을 해제하고 창을 파괴합니다. */
-        virtual ~OutputLogPanel() override;
+        ~OutputLogPanel() override;
 
         // ------------------------------------------------------------------------------
         // 2) EditorPanel: 제목과 그리기

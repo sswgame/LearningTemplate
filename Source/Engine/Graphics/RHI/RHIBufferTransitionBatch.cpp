@@ -8,7 +8,7 @@ namespace sw
 {
     void RHIBufferTransitionBatch::add( RHIBufferHandle buffer, RHIBufferState state )
     {
-        if ( buffer == 0 )
+        if ( buffer == nullptr )
             return;
         // 한 단계의 목록은 짧다(컬링 슬롯 수 × 셋) — 선형 탐색이 맵보다 싸다.
         for ( RHIBufferTransition& transition : _listPending )

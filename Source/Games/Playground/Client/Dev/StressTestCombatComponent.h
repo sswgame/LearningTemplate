@@ -36,7 +36,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 애니메이션과 물리가 끝난 뒤에 실행합니다. 이번 프레임의 손 위치로 칼을 맞추고, 이번 프레임에 울린 알림을 셉니다.
 
         StressTestCombatComponent();
-        virtual ~StressTestCombatComponent() override = default;
+        ~StressTestCombatComponent() override = default;
 
         void onTick( TickContext& context ) override;
 

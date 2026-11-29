@@ -42,7 +42,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         JRPGAvatarComponent();
-        virtual ~JRPGAvatarComponent() override;
+        ~JRPGAvatarComponent() override;
 
         void onBeginPlay() override;
         /** @brief 세운 모습을 지웁니다. */

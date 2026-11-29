@@ -162,7 +162,7 @@ namespace sw
          * @brief 군중을 `_crowdDeltaTime` 만큼 진행합니다 — 군중 진행 태스크의 본문(워커)입니다. 군중 자신과 내비메시(읽기)만 만진다.
          * @details 진행하는 동안 게임 스레드는 이 군중을 만지지 않는다 — 군중을 만지는 길은 모두 `SceneNavigationSubsystem::waitCrowdUpdates` 를 먼저 지난다.
          */
-        void updateCrowd()
+        void updateCrowd() const
         {
             _pCrowd->update( _crowdDeltaTime );
         }
@@ -187,7 +187,7 @@ namespace sw
         /** @brief 스트리밍 타일 자리입니다(이분 찾기 — `_listStreamTile` 은 (Z, X) 순). 걸을 곳이 없는 자리 · 스트리밍하지 않으면 nullptr 입니다. */
         const NavStreamTile* findStreamTile( int32 tileX, int32 tileZ ) const
         {
-            const auto found = std::lower_bound( _listStreamTile.begin(), _listStreamTile.end(), int2{ tileX, tileZ }, []( const NavStreamTile& tile, const int2& key )
+            const auto* const found = std::lower_bound( _listStreamTile.begin(), _listStreamTile.end(), int2{ tileX, tileZ }, []( const NavStreamTile& tile, const int2& key )
             {
                 return tile._tileZ != key._y ? tile._tileZ < key._y : tile._tileX < key._x;
             } );

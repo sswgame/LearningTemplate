@@ -65,7 +65,7 @@ namespace sw
         REFLECT_BODY();
 
         MonsterHuntGameModeComponent();
-        virtual ~MonsterHuntGameModeComponent() override;
+        ~MonsterHuntGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

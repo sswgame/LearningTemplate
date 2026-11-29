@@ -25,7 +25,7 @@ namespace sw
     void RenderGraphImportedResourceTable::registerBufferEntry( Entry entry, const RHIStructuredBuffer& buffer )
     {
         // 크기 없는 버퍼는 받지 않는다 — 버퍼 보기(`RenderBufferInspector`)가 읽을 길이를 모르는 등록이 생기지 않게.
-        if ( buffer._buffer != 0 && ( buffer._elementSize == 0 || buffer._capacityElements == 0 ) )
+        if ( buffer._buffer != nullptr && ( buffer._elementSize == 0 || buffer._capacityElements == 0 ) )
         {
             SW_LOG_ERROR_ID( "RenderGraphImportedResourceTable.SizeMissing", "Frame resource '%#' slot %# was registered without an element size or capacity - the registration is ignored", entry._name.c_str(),
                              entry._slot );

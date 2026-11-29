@@ -631,8 +631,8 @@ namespace sw
             _textureUAVRegistry.clear();
             for ( uint32 index = 0; index < kBindlessBufferCapacity; ++index )
             {
-                publishBufferReadSlot( RHIDescriptorIndex{ index }, false, 0 );
-                publishBufferReadSlot( RHIDescriptorIndex{ index }, true, 0 );
+                publishBufferReadSlot( RHIDescriptorIndex{ index }, false, nullptr );
+                publishBufferReadSlot( RHIDescriptorIndex{ index }, true, nullptr );
             }
             // 합성 프레임버퍼 · PSO 호환 RP · desc RP 는 캐시가 한 번에 놓는다. 스왑체인 RP 는 아래에서 스왑체인이 놓는다.
             _renderPassCache.destroyAll( _device );
@@ -819,7 +819,7 @@ namespace sw
     RHIBufferHandle VulkanRHIDevice::createVulkanBuffer( uint64 sizeBytes, uint32 usageFlags, uint32 cbSlotSize, VulkanBufferMemory placement, const utf8* pName )
     {
         if ( _device == nullptr || sizeBytes == 0 )
-            return 0;
+            return nullptr;
 
         VkBufferCreateInfo bufferInfo{};
         bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
@@ -831,7 +831,7 @@ namespace sw
         if ( _memoryAllocator.createBuffer( bufferInfo, placement, pName, record._buffer, record._memory ) == false )
         {
             SW_LOG_ERROR_ID( "Vulkan.FailedCreateVkBufferUsage", "Failed to create the VkBuffer '%#' (%# bytes, usage=0x%#).", pName, sizeBytes, usageFlags );
-            return 0;
+            return nullptr;
         }
         record._sizeBytes  = sizeBytes;
         record._usage      = usageFlags;
@@ -3130,12 +3130,12 @@ namespace sw
         }
         else
         {
-            if ( _openStagingBlock._buffer != 0 && _openStagingBlock._offset + alignedSize > _openStagingBlock._capacity )
+            if ( _openStagingBlock._buffer != nullptr && _openStagingBlock._offset + alignedSize > _openStagingBlock._capacity )
             {
                 _listUsedStagingBlock.push_back( _openStagingBlock );
                 _openStagingBlock = UploadStagingBlock{};
             }
-            if ( _openStagingBlock._buffer == 0 )
+            if ( _openStagingBlock._buffer == nullptr )
             {
                 if ( _listFreeStagingBlock.empty() == false )
                 {
@@ -3172,7 +3172,7 @@ namespace sw
             return batch;
         // 이 버퍼의 복사가 읽는 블록은 모두 GPU 가 끝날 때까지 산다 — 열린 블록도 함께 넘긴다(남은 자리는 버린다; 다음 버퍼는 새 블록을 연다).
         batch._listBlock.swap( _listUsedStagingBlock );
-        if ( _openStagingBlock._buffer != 0 )
+        if ( _openStagingBlock._buffer != nullptr )
             batch._listBlock.push_back( _openStagingBlock );
         _openStagingBlock      = UploadStagingBlock{};
         VkCommandBuffer buffer = _openUploadBuffer;
@@ -3205,7 +3205,7 @@ namespace sw
         }
         for ( UploadStagingBlock block : batch._listBlock )
         {
-            if ( block._buffer == 0 )
+            if ( block._buffer == nullptr )
                 continue;
             if ( block._bDedicated != SW_FALSE )
             {
@@ -3221,7 +3221,7 @@ namespace sw
     void VulkanRHIDevice::destroyStagingBlock( const UploadStagingBlock& block )
     {
         VulkanBufferRecord owned;
-        if ( block._buffer == 0 || _gpuBuffers.take( block._buffer, owned ) == false )
+        if ( block._buffer == nullptr || _gpuBuffers.take( block._buffer, owned ) == false )
             return;
         _memoryAllocator.destroyBuffer( owned._buffer, owned._memory );
         getMemoryTracker().recordFree( RHIMemoryKey::makeBuffer( block._buffer ) );
@@ -3599,7 +3599,7 @@ namespace sw
     RHIBufferHandle VulkanRHIDevice::bindlessSourceBufferAt( RHIDescriptorIndex index ) const
     {
         // 락이 없다 — 표는 크기가 고정이고 등록 · 해제가 배타 락 아래에서 release 로 쓴다(`_arrBufferReadSlot`).
-        return index < kBindlessBufferCapacity ? _arrBufferReadSlot.get()[index].load( std::memory_order_acquire ) : 0;
+        return index < kBindlessBufferCapacity ? _arrBufferReadSlot.get()[index].load( std::memory_order_acquire ) : nullptr;
     }
 
     RHIBufferSlice VulkanRHIDevice::bindlessSourceSliceAt( RHIDescriptorIndex index ) const
@@ -3632,7 +3632,7 @@ namespace sw
 
     RHIBufferHandle VulkanRHIDevice::uavSourceBufferAt( RHIDescriptorIndex index ) const
     {
-        return index < kBindlessBufferCapacity ? _arrUAVBufferReadSlot.get()[index].load( std::memory_order_acquire ) : 0;
+        return index < kBindlessBufferCapacity ? _arrUAVBufferReadSlot.get()[index].load( std::memory_order_acquire ) : nullptr;
     }
 
     uint32 VulkanRHIDevice::getAllShaderStages() const
@@ -3998,7 +3998,7 @@ namespace sw
 
     bool VulkanRHIDevice::findBindlessSampleView( RHITextureHandle texture, VkImageView& outView, uint32& outLayout )
     {
-        VulkanTextureRecord* const pResolved = texture != 0 ? resolveTexture( texture ) : nullptr;
+        VulkanTextureRecord* const pResolved = texture != nullptr ? resolveTexture( texture ) : nullptr;
         if ( pResolved == nullptr || pResolved->_imageView == VK_NULL_HANDLE || pResolved->_dimension != RHITextureDimension::Texture2D )
             return false;
         const bool bDepth = pResolved->_bDepthStencil != SW_FALSE;
@@ -4024,7 +4024,7 @@ namespace sw
         _storageRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
             const UAVEntry* const            pEntry     = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
-            const VulkanTextureRecord* const pTexture   = pEntry != nullptr && pEntry->_texture != 0 ? resolveTexture( pEntry->_texture ) : nullptr;
+            const VulkanTextureRecord* const pTexture   = pEntry != nullptr && pEntry->_texture != nullptr ? resolveTexture( pEntry->_texture ) : nullptr;
             const VkDescriptorSet            textureSet = getTextureSet( slot );
             if ( pTexture == nullptr || pTexture->_imageView == VK_NULL_HANDLE || textureSet == VK_NULL_HANDLE )
                 return; // 놓인 RW 원소는 쓰지 않는다 — PARTIALLY_BOUND 라 동적으로 쓰지 않는 원소는 무효여도 된다
@@ -4489,7 +4489,7 @@ namespace sw
         }
 
         uint32 attachCount = key._colorCount;
-        if ( key._depth != 0 )
+        if ( key._depth != nullptr )
         {
             VulkanTextureRecord* pTex                    = resolveTexture( key._depth );
             const bool           bInvalidDepthAttachment = pTex == nullptr || pTex->findAttachmentView( key._depthSlice, key._depthMip ) == VK_NULL_HANDLE || pTex->_bDepthStencil == SW_FALSE;
@@ -4514,7 +4514,7 @@ namespace sw
 
     void VulkanRHIDevice::destroyCompositeFramebuffersUsing( RHITextureHandle texture )
     {
-        if ( texture == 0 || _device == nullptr )
+        if ( texture == nullptr || _device == nullptr )
             return;
         vector<VulkanRHIRenderPassCache::CompositeRecord> listDetached;
         _renderPassCache.detachCompositesUsing( texture, listDetached );

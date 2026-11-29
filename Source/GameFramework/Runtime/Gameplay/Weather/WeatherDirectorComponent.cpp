@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         WeatherDirectorComponent();
-        virtual ~WeatherDirectorComponent() override;
+        ~WeatherDirectorComponent() override;
 
         /** @brief 카탈로그를 받아 판 상태를 엽니다. 카탈로그를 읽지 못하거나 판 상태가 없으면 오류를 남기고 열지 않습니다. 날씨가 열리면 비가 데칼을 씻는다(`DecalRainWashSystem`). */
         void onBeginPlay() override;

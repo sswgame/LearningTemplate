@@ -46,14 +46,14 @@ namespace sw::editor
 {
     void EditorScreenshotCommands::captureGameView()
     {
-        EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), 0 );
+        EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), nullptr );
     }
 
     void EditorScreenshotCommands::captureSceneView()
     {
         // 씬 뷰 RT 는 에디터가 요청한 R8G8B8A8_UNORM 이다(`EditorRenderViewSubsystem::ensureViewTargetSize`). 단축키 · 버튼(UI)이 부르므로 UI 쪽 타깃 값을 읽는다.
         const RHITextureHandle renderTarget = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene )._renderTarget;
-        if ( renderTarget == 0 )
+        if ( renderTarget == nullptr )
         {
             editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning );
             return;

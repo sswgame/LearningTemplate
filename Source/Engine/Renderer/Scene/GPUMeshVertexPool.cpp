@@ -299,10 +299,10 @@ namespace sw
         unordered_map<const Mesh*, uint32> mapOldBase; // 이 호출 안에서만 — 맵의 메시는 모두 이번 update 에서 본 것이라 살아 있다
         for ( const auto& [contentID, entry] : _mapEntry )
         {
-            if ( oldVertexBuffer != 0 && entry._base != kInvalidBase )
+            if ( oldVertexBuffer != nullptr && entry._base != kInvalidBase )
                 mapOldBase[entry._pMesh] = entry._base;
         }
-        if ( oldVertexBuffer != 0 )
+        if ( oldVertexBuffer != nullptr )
             _listRetiredBuffer.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) );
         _indexBuffer.release( pDevice ); // 인덱스는 CPU 인덱스에서 새로 올린다(새 인덱스 버퍼에 구간 갱신)
         _allocator.reset( capacity );

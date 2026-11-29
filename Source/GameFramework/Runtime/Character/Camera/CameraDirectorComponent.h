@@ -77,7 +77,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 대상이 앞 그룹에서 움직인 뒤 입력을 읽고, 포즈는 틱 뒤에 쓴다. 뷰 타깃으로 읽는 매니저(PostUpdate)보다 앞 그룹이다.
 
         CameraDirectorComponent();
-        virtual ~CameraDirectorComponent() override;
+        ~CameraDirectorComponent() override;
 
         /** @brief 씬의 카메라 디렉터 목록(`ComponentRegistry`)에 등록합니다. "이 오브젝트를 따라가는 디렉터"를 씬 전체를 훑지 않고 찾을 수 있습니다. */
         void onRegister( GameObjectManager& manager ) override;

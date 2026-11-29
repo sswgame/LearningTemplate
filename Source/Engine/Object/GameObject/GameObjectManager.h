@@ -38,7 +38,7 @@ namespace sw
     /** @brief 한 파도에서 워커로 보낼 프레임 시스템 하나입니다 — 구간 값을 함께 복사해 든다(같은 파도의 시스템이 시스템을 붙이면 매니저의 시스템 목록이 옮겨진다). */
     struct FrameSystemParallelEntry
     {
-        ISceneParallelFrameSystem* _pSystem;
+        ISceneParallelFrameSystem* _pSystem{};
         ProfileScopeID             _scopeID; ///< 그 시스템의 `runOnAnyThread` 구간
     };
 
@@ -453,7 +453,7 @@ namespace sw
          * @details const 매니저에서도 부르는 명령 버퍼다(`executeOrDeferPostTickOnComponent` 와 같은 까닭). 핸들은 돌 때 다시 찾는다.
          */
         template <typename TFunc>
-        void executeOrDeferPostTickOnScene( TFunc func ) const
+        void executeOrDeferPostTickOnScene( const TFunc& func ) const
         {
             GameObjectManager* pManager = const_cast<GameObjectManager*>( this ); // 명령 버퍼 — 쓰기 가능한 매니저는 일이 도는 때(틱 밖 · 틱 뒤)에만 @p func 로 나간다
             _structuralChangeBuffer.executeOrDeferPostTick( [pManager, func]()

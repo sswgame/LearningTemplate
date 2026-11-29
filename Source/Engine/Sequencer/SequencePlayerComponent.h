@@ -58,7 +58,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
         SequencePlayerComponent();
-        virtual ~SequencePlayerComponent() override = default;
+        ~SequencePlayerComponent() override = default;
 
         void onBeginPlay() override;
         void onEndPlay() override;

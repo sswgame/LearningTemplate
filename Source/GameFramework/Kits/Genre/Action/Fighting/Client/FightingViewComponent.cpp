@@ -41,7 +41,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         FightingViewComponent();
-        virtual ~FightingViewComponent() override;
+        ~FightingViewComponent() override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 몸 · HUD 를 맞춥니다. */

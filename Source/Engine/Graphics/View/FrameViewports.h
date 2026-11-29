@@ -28,7 +28,7 @@ namespace sw
         int32            _windowY{ 0 };
 
         /** @brief 그릴 수 있는 출력인지 나타냅니다. */
-        bool isValid() const { return _renderTarget != 0 && _width > 0 && _height > 0; }
+        bool isValid() const { return _renderTarget != nullptr && _width > 0 && _height > 0; }
     };
 
     /// @brief 호스트가 한 프레임에 요청할 수 있는 미리보기 씬 뷰의 최대 수입니다(`FrameViewports::_arrPreviewView`).

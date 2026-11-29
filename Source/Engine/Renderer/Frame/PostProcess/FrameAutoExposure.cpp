@@ -152,7 +152,7 @@ namespace sw
             return;
         }
         const bool bHasHistory = view._autoExposureHistory.isValid();
-        const bool bHasPSO     = _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) != 0 || findHistogramPSO( view ) != 0;
+        const bool bHasPSO     = _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) != nullptr || findHistogramPSO( view ) != nullptr;
         const bool bMeasures   = view._settings.usesPostProcess() && bHasHistory && bHasPSO;
         if ( bMeasures == false )
             return;
@@ -221,7 +221,7 @@ namespace sw
                 source = view._transientPool.find( input._attachment );
         }
         // 톤맵하는 패스는 원본이 필수 입력이다(계약) — 이번 프레임에 없으면 그 패스도 그리지 못한다.
-        if ( source._texture == 0 )
+        if ( source._texture == nullptr )
             return;
 
         const RHITextureSlot&                    current  = view._autoExposureHistory.getCurrent();
@@ -244,7 +244,7 @@ namespace sw
 
         // 히스토그램 컴퓨트(네이티브 bindless) — 한 그룹이 표본을 모아 컷 · 적응까지 하고 이번 칸에 RW 로 쓴다. 풀스크린보다 표본이 16 배다.
         const RHIPipelineStateHandle histogramPSO = findHistogramPSO( view );
-        if ( histogramPSO != 0 )
+        if ( histogramPSO != nullptr )
         {
             constants._output = static_cast<uint32>( current._uav );
             cmd.setComputePipelineState( histogramPSO );

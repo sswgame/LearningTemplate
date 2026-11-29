@@ -31,7 +31,7 @@ namespace sw::editor
         /** @brief 전역 변수 창을 만듭니다(도구 창이라 닫힌 채 시작합니다). */
         GlobalVariablesPanel();
         /** @brief 추가 해제할 GPU 리소스는 없습니다. */
-        virtual ~GlobalVariablesPanel() override = default;
+        ~GlobalVariablesPanel() override = default;
 
         // ------------------------------------------------------------------------------
         // 1) EditorPanel — 제목/그리기

@@ -204,7 +204,7 @@ namespace sw
         return false;
     }
 
-    void ModuleCompiler::runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, StopToken stopToken )
+    void ModuleCompiler::runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, const StopToken& stopToken )
     {
         // 이 스레드의 할당은 빌드를 요청한 쪽의 용도로 센다.
         const ScopedMemoryTag threadMemoryTag{ memoryTag };

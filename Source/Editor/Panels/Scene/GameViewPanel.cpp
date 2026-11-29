@@ -62,13 +62,13 @@ namespace sw::editor
             return;
         EditorViewSurface::unregisterOverlayTexture( _pDevOverlayTextureID );
         _pDevOverlayTextureID = nullptr;
-        _devOverlayTexture    = 0;
+        _devOverlayTexture    = nullptr;
     }
 
     void GameViewPanel::syncDevOverlayTexture()
     {
         const RHITextureHandle texture = GameViewModel::findDevOverlayTexture();
-        if ( texture == _devOverlayTexture && ( _pDevOverlayTextureID != nullptr || texture == 0 ) )
+        if ( texture == _devOverlayTexture && ( _pDevOverlayTextureID != nullptr || texture == nullptr ) )
             return;
         releaseDevOverlayTexture();
         _pDevOverlayTextureID = EditorViewSurface::registerOverlayTexture( texture ); // 겹치기가 없거나 렌더 스레드가 아직 만들지 않았으면 nullptr(다음 프레임)

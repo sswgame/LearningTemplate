@@ -265,7 +265,7 @@ namespace sw::editor
                     }
                     for ( uint32 corner = 1; corner + 1 < polygonCount; ++corner )
                     {
-                        Triangle piece;
+                        Triangle piece{};
                         piece._arrVertex[0] = arrPolygon[0];
                         piece._arrVertex[1] = arrPolygon[corner];
                         piece._arrVertex[2] = arrPolygon[corner + 1];
@@ -311,7 +311,7 @@ namespace sw::editor
                 (void)PolygonTriangulationUtil::triangulate( listPoint2, listLoopIndex, listIndex ); // 실패하면 빈 목록이라 단면이 비고, 열린 고리 수로 알린다
                 for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
                 {
-                    Triangle cap;
+                    Triangle cap{};
                     cap._tag = tag;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
@@ -868,7 +868,7 @@ namespace sw::editor
                 }
                 for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
                 {
-                    Triangle cap;
+                    Triangle cap{};
                     cap._tag = inoutState._listTag[group];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
@@ -1178,7 +1178,7 @@ namespace sw::editor
                 outListTriangle.reserve( listInput.size() / 3 );
                 for ( size_t index = 0; index + 2 < listInput.size(); index += 3 )
                 {
-                    Triangle triangle;
+                    Triangle triangle{};
                     triangle._arrVertex[0] = listInput[index];
                     triangle._arrVertex[1] = listInput[index + 1];
                     triangle._arrVertex[2] = listInput[index + 2];

@@ -284,8 +284,8 @@ namespace sw
 
     RHIBufferHandle VulkanRHIResourceFactory::uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes )
     {
-        if ( handle == 0 )
-            return 0;
+        if ( handle == nullptr )
+            return nullptr;
         // 첫 내용은 업로드 커맨드버퍼로 간다(링 스테이징에 나눠 쓰고 CPU 대기 없음). 다음 그래픽스 제출이 그 버퍼를 제출 배열 맨 앞에 두므로,
         // 새 버퍼를 읽는 어느 그리기(이 호출 뒤에 기록된다)보다 먼저 실행된다 — 렌더 스레드 · 워커 · 프레임 밖 모두 같은 길이다.
         if ( _pDevice->recordUploadCopy( pData, sizeBytes, handle, 0 ) == false )
@@ -294,7 +294,7 @@ namespace sw
             RHIReleasedResource released;
             if ( destroyBufferNative( handle, released ) )
                 _pDevice->enqueueGPURelease( released._release ); // 아직 추적기에 오르지 않았다(입구가 만든 뒤에 올린다)
-            return 0;
+            return nullptr;
         }
         return handle;
     }
@@ -326,7 +326,7 @@ namespace sw
 
     bool VulkanRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
     {
-        if ( buffer == 0 )
+        if ( buffer == nullptr )
             return false;
         // 렌더 스레드의 기록 상태(`_recordingState` 의 묶인 정점 · 인덱스 버퍼)는 여기서 지우지 않는다. 이 함수는 게임 스레드에서도 불리는데 그 값은
         // 렌더 스레드만 쓴다(여기서 쓰면 경쟁이다). 핸들은 세대가 있어 다시 쓰이지 않으므로 지운 핸들은 드로우에서 풀리지 않고,
@@ -447,10 +447,10 @@ namespace sw
         probeDesc._bIsShaderResource = SW_TRUE;
         VkImageCreateInfo imageInfo{};
         if ( populateImageCreateInfo( probeDesc, imageInfo ) == false )
-            return 0;
+            return nullptr;
         VkImage probe{ VK_NULL_HANDLE };
         if ( isVkSuccess( vkCreateImage( _pDevice->_device, &imageInfo, nullptr, &probe ), "vkCreateImage (transient heap probe)" ) == false )
-            return 0;
+            return nullptr;
         VkMemoryRequirements requirements{};
         vkGetImageMemoryRequirements( _pDevice->_device, probe, &requirements );
         vkDestroyImage( _pDevice->_device, probe, nullptr );
@@ -458,7 +458,7 @@ namespace sw
         requirements.size                                   = sizeBytes;
         shared_ptr<VulkanRHIDevice::VulkanHeapMemory> pHeap = make_shared<VulkanRHIDevice::VulkanHeapMemory>();
         if ( _pDevice->_memoryAllocator.allocateHeap( requirements, "TransientHeap", pHeap->_memory ) == false )
-            return 0;
+            return nullptr;
         pHeap->_pOwner = &_pDevice->_memoryAllocator;
         const RHITransientHeapHandle handle{ _pDevice->_nextTransientHeap++ };
         _pDevice->_mapTransientHeap.emplace( handle, std::move( pHeap ) );
@@ -477,7 +477,7 @@ namespace sw
         if ( it == _pDevice->_mapTransientHeap.end() )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.PlacedTextureNoHeap", "createPlacedTexture2D: transient heap %# does not exist", heap.getPacked() );
-            return 0;
+            return nullptr;
         }
         return createTextureResource( desc, it->second, offsetBytes );
     }
@@ -491,7 +491,7 @@ namespace sw
     {
         VkImageCreateInfo imageInfo{};
         if ( populateImageCreateInfo( desc, imageInfo ) == false )
-            return 0;
+            return nullptr;
         const bool     bSliced = desc._dimension != RHITextureDimension::Texture2D;
         const VkFormat format  = imageInfo.format;
 
@@ -516,7 +516,7 @@ namespace sw
             if ( _pDevice->_memoryAllocator.createAliasingImage( pHeap->_memory, offsetBytes, imageInfo, record._image, allocationBytes ) == false )
             {
                 SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.PlacedTextureRejected", "createPlacedTexture2D: the %#x%# texture could not be placed at offset %#", desc._width, desc._height, offsetBytes );
-                return 0;
+                return nullptr;
             }
             record._heapMemory = pHeap;
         }
@@ -526,7 +526,7 @@ namespace sw
             if ( _pDevice->_memoryAllocator.createImage( imageInfo, bAttachment ? "RenderTarget" : "Texture", record._image, record._memory ) == false )
             {
                 SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.FailedCreateVkImageTexture2D", "Failed to create the VkImage for a %#x%# texture.", desc._width, desc._height );
-                return 0;
+                return nullptr;
             }
             allocationBytes = record._memory._sizeBytes;
         }
@@ -552,7 +552,7 @@ namespace sw
         {
             _pDevice->_memoryAllocator.destroyImage( record._image, record._memory );
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.FailedCreateVkImageViewTexture2D", "Failed to create VkImageView for Texture2D." );
-            return 0;
+            return nullptr;
         }
 
         if ( desc._bIsDepthStencil != SW_FALSE )
@@ -900,7 +900,7 @@ namespace sw
 
     bool VulkanRHIResourceFactory::destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased )
     {
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return false;
 
         VulkanRHIDevice::VulkanTextureRecord* pSlot = _pDevice->resolveTexture( texture );
@@ -1045,7 +1045,7 @@ namespace sw
     {
         // 기록 경로의 읽기 표는 바로 비운다(부르는 쪽이 배타 락을 쥐고 있다). 번호 재사용은 이 프레임의 커맨드가 끝난 뒤다 —
         // 같은 프레임에 등록된 새 버퍼가 아직 실행 중인 세트가 가리키던 자리를 받지 않도록 한다(언리얼의 지연 해제와 같다).
-        _pDevice->publishBufferReadSlot( index, bUAV, 0 );
+        _pDevice->publishBufferReadSlot( index, bUAV, nullptr );
         VulkanRHIDevice* pDevice = _pDevice;
         _pDevice->enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pDevice, index, bUAV]()
         {
@@ -1168,13 +1168,13 @@ namespace sw
         if ( renderState._fillMode == FillMode::Wireframe && _pDevice->_bFillModeNonSolid == 0 )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateWireframeFillNeeds", "createPipelineState: wireframe fill needs the fillModeNonSolid device feature ('%#')", desc._vertexShaderPath );
-            return 0;
+            return nullptr;
         }
         // 깊이 클립을 끄는 것(depthClampEnable)도 장치 기능이다. 없으면 켠 채로 그리지 않고 거절한다 — 다른 그림이 통과하면 안 된다.
         if ( renderState._bEnableDepthClip == SW_FALSE && _pDevice->_bDepthClamp == 0 )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateDepthClampNeeds", "createPipelineState: turning depth clip off needs the depthClamp device feature ('%#')", desc._vertexShaderPath );
-            return 0;
+            return nullptr;
         }
         // 서술체 해석 · 컴파일 · 정점 리플렉션 · 선택 스테이지 능력 거절은 앞단(`IRHIResourceFactory::createPipelineState`)이 끝냈다. 여기서는 모듈과 파이프라인만 만든다.
         const RHICompiledShaderStage& vsStage         = stages._vertex;
@@ -1183,13 +1183,13 @@ namespace sw
         if ( stages._bHasVertexShader == SW_FALSE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateNoVertexShader", "createPipelineState: a graphics PSO needs a vertex shader" );
-            return 0;
+            return nullptr;
         }
 
         if ( _pDevice->_pipelineLayout == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStatePipelineLayoutNull", "createPipelineState: pipeline layout is null" );
-            return 0;
+            return nullptr;
         }
 
         VkShaderModuleCreateInfo vsInfo{};
@@ -1201,7 +1201,7 @@ namespace sw
         if ( vkCreateShaderModule( _pDevice->_device, &vsInfo, nullptr, &vertShaderModule ) != VK_SUCCESS || vertShaderModule == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateVkCreateShaderModuleFailedVertex", "createPipelineState: vkCreateShaderModule failed for the vertex shader '%#'", desc._vertexShaderPath );
-            return 0;
+            return nullptr;
         }
 
         VkShaderModule fragShaderModule{ VK_NULL_HANDLE };
@@ -1215,7 +1215,7 @@ namespace sw
             {
                 vkDestroyShaderModule( _pDevice->_device, vertShaderModule, nullptr );
                 SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateVkCreateShaderModuleFailedPixel", "createPipelineState: vkCreateShaderModule failed for the pixel shader '%#'", desc._pixelShaderPath );
-                return 0;
+                return nullptr;
             }
         }
 
@@ -1280,7 +1280,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateOptionalStageFailed", "createPipelineState: vkCreateShaderModule failed for an optional stage (%#)", desc._vertexShaderPath.c_str() );
             destroyShaderModules();
-            return 0;
+            return nullptr;
         }
 
         VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
@@ -1383,7 +1383,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateIndependentBlendNeeds", "createPipelineState: render target %# blends differently from target 0, which needs the independentBlend device feature ('%#')",
                                  blendIndex, desc._vertexShaderPath );
                 destroyShaderModules();
-                return 0;
+                return nullptr;
             }
         }
 
@@ -1399,7 +1399,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateNoRenderPass", "createPipelineState: could not create the render pass for the PSO's attachment formats '%#'", desc._vertexShaderPath );
             destroyShaderModules();
-            return 0;
+            return nullptr;
         }
 
         VkPipelineDepthStencilStateCreateInfo depthStencil{};
@@ -1460,7 +1460,7 @@ namespace sw
         if ( createResult != VK_SUCCESS || newPipeline == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreatePipelineStateVkCreateGraphicsPipelinesFailed", "createPipelineState: vkCreateGraphicsPipelines failed (%#) '%#'", static_cast<int32>( createResult ), desc._vertexShaderPath );
-            return 0;
+            return nullptr;
         }
 
         VulkanRHIDevice::VulkanPipelineStateRecord record{};
@@ -1482,7 +1482,7 @@ namespace sw
              compShaderModule == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreateComputePipelineStateVkCreateShaderModuleFailed", "createComputePipelineState: vkCreateShaderModule failed" );
-            return 0;
+            return nullptr;
         }
 
         VkPipelineShaderStageCreateInfo compShaderStageInfo{};
@@ -1504,7 +1504,7 @@ namespace sw
         if ( newPipeline == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIResourceFactory.CreateComputePipelineStateVkCreateComputePipelinesFailed", "createComputePipelineState: vkCreateComputePipelines failed '%#'", shaderPath );
-            return 0;
+            return nullptr;
         }
 
         VulkanRHIDevice::VulkanPipelineStateRecord record{};

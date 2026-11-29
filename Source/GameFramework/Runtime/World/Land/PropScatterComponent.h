@@ -152,7 +152,7 @@ namespace sw
         REFLECT_BODY();
 
         PropScatterComponent();
-        virtual ~PropScatterComponent() override = default;
+        ~PropScatterComponent() override = default;
 
         void onBeginPlay() override;
         void onEndPlay() override;

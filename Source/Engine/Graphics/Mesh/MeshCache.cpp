@@ -255,7 +255,7 @@ namespace sw
         _pState->_pBoundDevice.store( pDevice, std::memory_order_release );
     }
 
-    ReloadResult MeshCache::reload( const AssetID& assetID )
+    ReloadResult MeshCache::reload( const AssetID& assetID ) const
     {
         const string_view relativePath = assetID.view();
         // 사용 중인 메시가 없으면 다시 읽을 것이 없다. 다음에 읽는 쪽이 새 내용을 읽는다. 읽지 못하면 `reloadShared` 가 오류를 남기고 이전 정점을 지킨다.

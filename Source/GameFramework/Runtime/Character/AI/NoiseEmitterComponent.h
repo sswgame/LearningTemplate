@@ -28,7 +28,7 @@ namespace sw
         static constexpr float32 kTickInterval = constant::time::kDefaultFixedStepSeconds; ///< 고정 걸음마다 한 번 — 지연 · 간격을 걸음 수로 센다(프레임 시간과 무관하게 같은 걸음)
 
         NoiseEmitterComponent();
-        virtual ~NoiseEmitterComponent() override = default;
+        ~NoiseEmitterComponent() override = default;
 
         /** @brief 같은 오브젝트에 AI 자극 원천이 없으면 오류를 남깁니다. */
         void onBeginPlay() override;

@@ -36,7 +36,7 @@ namespace sw
         static constexpr const utf8* kStyleClass = "damage";
 
         DamageNumberComponent();
-        virtual ~DamageNumberComponent() override = default;
+        ~DamageNumberComponent() override = default;
 
         /**
          * @brief 글 위젯을 같은 오브젝트의 `WidgetComponent` 에 넣고, 알파를 흐른 수명에서 구합니다.

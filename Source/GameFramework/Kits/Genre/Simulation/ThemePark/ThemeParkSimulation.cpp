@@ -37,7 +37,7 @@ namespace sw
             {
                 for ( const uint32 guestID : listGuestID )
                 {
-                    const auto guestIter = std::lower_bound( listGuest.begin(), listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
+                    const auto* const guestIter = std::lower_bound( listGuest.begin(), listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
                     { return guest._id < id; } );
                     if ( guestIter == listGuest.end() || guestIter->_id != guestID || guestIter->_state != state || guestIter->_targetRideIndex != rideIndex )
                         return false;
@@ -591,7 +591,7 @@ namespace sw
         guest._state = ParkGuestState::Walking;
     }
 
-    void ThemeParkSimulation::startWalkLeg( ParkGuest& guest, const float3& to, float32 minSeconds )
+    void ThemeParkSimulation::startWalkLeg( ParkGuest& guest, const float3& to, float32 minSeconds ) const
     {
         guest._walkFrom     = guest._position;
         guest._walkTo       = to;
@@ -671,7 +671,7 @@ namespace sw
 
     ParkGuest* ThemeParkSimulation::findGuest( uint32 guestID )
     {
-        const auto guestIter = std::lower_bound( _listGuest.begin(), _listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
+        auto* const guestIter = std::lower_bound( _listGuest.begin(), _listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
         { return guest._id < id; } );
         return ( guestIter != _listGuest.end() && guestIter->_id == guestID ) ? &*guestIter : nullptr;
     }

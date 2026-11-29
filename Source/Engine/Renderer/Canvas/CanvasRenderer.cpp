@@ -84,7 +84,7 @@ namespace sw
     uint32 CanvasRenderer::drawList( IRHIPassCommandList& cmd, const CanvasDrawList& list, uint32 quadBase, RHIPipelineStateHandle pso, uint32 targetWidth,
                                      uint32 targetHeight, uint32 colorVisionMode ) const
     {
-        const bool bNothingToDraw = list.isEmpty() || pso == 0 || _quadBuffer.getSlot().isValid() == false || targetWidth == 0 || targetHeight == 0;
+        const bool bNothingToDraw = list.isEmpty() || pso == nullptr || _quadBuffer.getSlot().isValid() == false || targetWidth == 0 || targetHeight == 0;
         if ( bNothingToDraw )
             return 0;
         SW_PROFILE_SCOPE( "RT.Canvas.Draw" );
@@ -163,7 +163,7 @@ namespace sw
             // 셋업에 없는 포맷은 등록(`CanvasTextureLeases::prepareTargets`)이 거절하고 알렸다 — 다른 포맷의 PSO 로 대신 그리지 않는다.
             RHIPipelineStateHandle pso{ 0 };
             const bool             bHasPSO              = psoCache.findOutputPSO( RenderPassKind::Canvas, pState->_pTexture->getFormat(), pso );
-            const bool             bInvalidCanvasTarget = bHasPSO == false || pso == 0 || width == 0 || height == 0;
+            const bool             bInvalidCanvasTarget = bHasPSO == false || pso == nullptr || width == 0 || height == 0;
             if ( bInvalidCanvasTarget )
                 continue;
             cmd.beginRenderPass( RHIRenderPassBeginInfo::color( texture, RHIRenderPassLoadOp::Clear, target._clearColor ).setExtent( width, height ) );

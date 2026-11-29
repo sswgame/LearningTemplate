@@ -94,18 +94,18 @@ namespace sw
         [[nodiscard]] static bool tryParseWindowMode( string_view text, WindowDisplayMode& outMode );
 
     private:
-        [[nodiscard]] bool applyMouseSensitivity( const UserSettingApplyParams& context );
-        [[nodiscard]] bool applyGamepadSensitivity( const UserSettingApplyParams& context );
-        [[nodiscard]] bool applyInvertX( const UserSettingApplyParams& context );
-        [[nodiscard]] bool applyInvertY( const UserSettingApplyParams& context );
-        [[nodiscard]] bool applyStickDeadzone( const UserSettingApplyParams& context );
-        [[nodiscard]] bool applyToggleMode( const UserSettingApplyParams& context );
-        [[nodiscard]] bool applyKeyBinding( const UserSettingApplyParams& context );
-        [[nodiscard]] bool applyLanguage( const UserSettingApplyParams& context );
+        [[nodiscard]] bool applyMouseSensitivity( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyGamepadSensitivity( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyInvertX( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyInvertY( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyStickDeadzone( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyToggleMode( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyKeyBinding( const UserSettingApplyParams& context ) const;
+        [[nodiscard]] bool applyLanguage( const UserSettingApplyParams& context ) const;
         [[nodiscard]] bool applyWindowMode( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyResolution( const UserSettingApplyParams& context );
         [[nodiscard]] bool applyVSync( const UserSettingApplyParams& context );
-        void               collectLanguages( vector<UserSettingOption>& outListOption );
+        void               collectLanguages( vector<UserSettingOption>& outListOption ) const;
         void               collectResolutions( vector<UserSettingOption>& outListOption );
 
         static bool isWindowModeName( string_view value );

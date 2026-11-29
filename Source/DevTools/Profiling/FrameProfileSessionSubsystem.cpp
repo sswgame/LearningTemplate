@@ -418,7 +418,7 @@ namespace sw
         return pacing;
     }
 
-    void FrameProfileSessionSubsystem::reportAllocations( [[maybe_unused]] uint64 frames )
+    void FrameProfileSessionSubsystem::reportAllocations( [[maybe_unused]] uint64 frames ) const
     {
         // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성에는 본문을 통째로 뺀다.
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )

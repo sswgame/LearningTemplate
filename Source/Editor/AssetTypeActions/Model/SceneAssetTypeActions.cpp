@@ -18,14 +18,14 @@ namespace sw::editor
         class SceneAssetTypeActions final : public IEditorAssetTypeActions
         {
         public:
-            virtual bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
+            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
             {
                 return EditorAssetThumbnailRenderer::drawScene( pDrawList, minPos, maxPos );
             }
 
             // 뷰포트에 놓아도 연다(놓을 수 있는 종류가 아니다 — 뷰포트 고스트가 "놓으면 연다" 고 알린다). 언리얼도 맵을 뷰포트에 끌면 연다.
             // 여는 일은 게임 단계가 한다(`EditorWorkspaceSubsystem::requestLoadScene` → `EditorGameStepOrder::kSceneSession`) — 콘텐츠 브라우저(UI)는 요청만 남긴다. 실패는 그때 씬 명령이 알린다.
-            [[nodiscard]] virtual bool open( string_view relativePath ) const override
+            [[nodiscard]] bool open( string_view relativePath ) const override
             {
                 editor::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( relativePath );
                 return true;

@@ -63,10 +63,10 @@ namespace sw::test
     /** @struct TestCaseRegistration @brief 케이스 하나의 등록 줄입니다. 글자는 등록한 이미지(모듈)의 정적 저장소(매개변수 케이스는 그 등록자)에 있습니다. */
     struct TestCaseRegistration
     {
-        const utf8*         _pName; ///< `<스위트>.<케이스>`(매개변수 케이스는 `<스위트>.<케이스>/<번호>`)
-        TestFunction        _pfnRun;
-        const utf8*         _pFile; ///< 케이스를 정의한 파일(스냅숏 폴더가 그 옆 `Snapshots/` 이다)
-        int32               _line;
+        const utf8*         _pName{}; ///< `<스위트>.<케이스>`(매개변수 케이스는 `<스위트>.<케이스>/<번호>`)
+        TestFunction        _pfnRun{};
+        const utf8*         _pFile{}; ///< 케이스를 정의한 파일(스냅숏 폴더가 그 옆 `Snapshots/` 이다)
+        int32               _line{};
         TestCaseOptions     _options{};
         TestIndexedFunction _pfnRunIndexed{ nullptr }; ///< 매개변수 케이스면 `_pfnRun` 대신 이것을 `_index` 로 부른다
         size_t              _index{ 0 };

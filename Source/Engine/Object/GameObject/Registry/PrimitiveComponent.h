@@ -48,7 +48,7 @@ namespace sw
         static constexpr uint32 kInvalidPrimitiveIndex = constant::invalid_index::kUint32;
 
         /** @brief 기본 소멸자입니다. */
-        virtual ~PrimitiveComponent() override = default;
+        ~PrimitiveComponent() override = default;
 
         /** @brief 레지스트리 번호입니다(읽기 전용 — 적는 것은 `PrimitiveRegistry` 뿐). 등록되지 않았으면 kInvalidPrimitiveIndex 입니다. GPUScene 인스턴스 칸을 찾는 마커 투영이 읽습니다. */
         uint32 getPrimitiveIndex() const { return _primitiveIndex; }

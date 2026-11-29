@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         ActionPlatformerGameModeComponent();
-        virtual ~ActionPlatformerGameModeComponent() override;
+        ~ActionPlatformerGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

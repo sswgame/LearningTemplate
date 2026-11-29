@@ -32,7 +32,7 @@ namespace sw
         /** @brief 기본 스포트라이트 값으로 만듭니다. */
         SpotLightComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~SpotLightComponent() override = default;
+        ~SpotLightComponent() override = default;
 
         /** @brief 빛이 닿는 반경입니다. 이 밖은 0 이 되어 계산에서 빠집니다. */
         float32 getRadius() const { return _radius; }

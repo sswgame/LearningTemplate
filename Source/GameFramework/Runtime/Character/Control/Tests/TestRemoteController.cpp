@@ -25,8 +25,8 @@ namespace
         RemoteControllerComponent* _pRemote{ nullptr };
 
         RemoteControllerTestRig()
+            : _pPawn( _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>() )
         {
-            _pPawn   = _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>();
             _pRemote = RemoteControllerComponent::spawnForConnection( _manager, hashed_string( "Remote" ), 0, *_pPawn );
             SW_REQUIRE_NOT_NULL( _pRemote );
             _manager.beginPlay();

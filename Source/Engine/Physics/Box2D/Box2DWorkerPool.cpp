@@ -151,7 +151,7 @@ namespace sw
         return true;
     }
 
-    void Box2DWorkerPool::runWorker( uint32 workerIndex, StopToken stopToken )
+    void Box2DWorkerPool::runWorker( uint32 workerIndex, const StopToken& stopToken )
     {
         ThreadName::setCurrentThreadName( "Box2DWorker" );
         while ( stopToken.isStopRequested() == false )

@@ -37,8 +37,8 @@ namespace
         IntentTrackControllerComponent* _pController{ nullptr };
 
         VehicleFixture()
+            : _pRider( _manager.createGameObject( hashed_string( "Rider" ) ) )
         {
-            _pRider       = _manager.createGameObject( hashed_string( "Rider" ) );
             _pRiderRoot   = _pRider->addComponent<SceneComponent>();
             _pRiderPawn   = _pRider->addComponent<PawnComponent>();
             _pVehicle     = _manager.createGameObject( hashed_string( "Car" ) );

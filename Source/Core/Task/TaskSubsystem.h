@@ -519,7 +519,7 @@ namespace sw
          * @details 돌려받지 않으면 백엔드 교체 · `gv_useRenderThread` 토글로 렌더 스레드를 새로 만들 때마다 새 슬롯을 받아, 상한(8)을 넘을 때
          *          두 스레드가 마지막 슬롯을 나눠 써 스크래치 벡터가 겹치고(힙 손상) 깨우기 하나가 엉뚱한 스레드로 갑니다.
          */
-        void releaseCurrentThreadHelperSlot();
+        void releaseCurrentThreadHelperSlot() const;
         /** @brief 워커가 아니면서 태스크를 실행할 수 있는 스레드의 상한입니다(메인 · 렌더 · 로더 · 업로드 · 에디터 등). */
         static constexpr uint32 kMaxHelperThreadCount = 8;
         /**

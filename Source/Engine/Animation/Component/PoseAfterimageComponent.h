@@ -37,7 +37,7 @@ namespace sw
         static constexpr uint32 kMaxGhostLimit = 16;
 
         PoseAfterimageComponent();
-        virtual ~PoseAfterimageComponent() override = default;
+        ~PoseAfterimageComponent() override = default;
 
         void onBeginPlay() override;
         void onEndPlay() override;

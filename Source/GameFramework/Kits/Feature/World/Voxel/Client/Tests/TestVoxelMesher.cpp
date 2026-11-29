@@ -21,8 +21,8 @@ namespace
         VoxelBlockIndex   _glass{ kVoxelAirBlock };
 
         VoxelMesherFixture()
+            : _stone( addBlock( "stone", true, 3, 1.0f ) )
         {
-            _stone = addBlock( "stone", true, 3, 1.0f );
             _glass = addBlock( "glass", false, 5, 0.5f );
             SW_REQUIRE_TRUE( _world.initialize( 2, 2, _catalog ) );
             _world.setChunkGenerator( []( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& ) {} );

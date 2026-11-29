@@ -88,8 +88,8 @@ namespace sw::editor
         struct Axis
         {
             float3      _direction;
-            const utf8* _pLabel;
-            ImU32       _color;
+            const utf8* _pLabel{};
+            ImU32       _color{};
         };
         // 테마 색 매크로는 토큰 이름을 글자 그대로 받는다(빌드 때 토큰 표와 맞춘다) — 축마다 따로 적는다.
         const Axis arrAxis[] = {

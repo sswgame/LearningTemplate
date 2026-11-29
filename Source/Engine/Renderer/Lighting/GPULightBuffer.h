@@ -265,7 +265,7 @@ namespace sw
         /** @brief 이번 프레임의 그리드 버퍼(t12)입니다. 생산자가 CPU 면 동적 버퍼, GPU 면 기본 힙 버퍼입니다. 그리드가 없으면 nullptr 입니다. */
         const RHIStructuredBuffer* findGridBuffer() const;
         /** @brief 셰이더에 걸 수 있는 상태인지 확인합니다. */
-        bool isBindable() const { return _count > 0 && _buffer._buffer != 0 && _buffer._srv != kInvalidDescriptorIndex; }
+        bool isBindable() const { return _count > 0 && _buffer._buffer != nullptr && _buffer._srv != kInvalidDescriptorIndex; }
         /** @brief 라이트 프로브 SH9 · 반사 프로브 · 스카이 라이트 버퍼(t13)입니다. 이번 프레임에 올린 원소가 없으면 nullptr 입니다(볼륨 원소도 목록에 없고 스카이 라이트도 없다). */
         const RHIStructuredBuffer* findProbeBuffer() const;
         /** @brief 프로브 갱신 컴퓨트가 프로브 버퍼를 쓰는 UAV 입니다. 이번 프레임에 쓸 수 없으면(실시간 볼륨이 없다 · 버퍼가 없다 · 백엔드가 UAV 를 거절했다) `kInvalidDescriptorIndex` 입니다. */

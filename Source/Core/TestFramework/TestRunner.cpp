@@ -310,7 +310,7 @@ namespace sw::test
                 return s_watchdog;
             }
 
-            static void watchCaseDeadline( StopToken stopToken )
+            static void watchCaseDeadline( const StopToken& stopToken )
             {
                 Watchdog& watchdog = getWatchdog();
                 while ( stopToken.isStopRequested() == false )

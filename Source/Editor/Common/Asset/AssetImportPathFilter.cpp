@@ -126,7 +126,7 @@ namespace sw::editor
             const AssetImportOverride& item       = listOverride[index];
             const bool                 bNameValid = item._key.empty() == false && std::all_of( item._key.begin(), item._key.end(), isNameChar );
             const bool                 bForbidden = std::find( listForbiddenKey.begin(), listForbiddenKey.end(), string_view{ item._key } ) != listForbiddenKey.end();
-            const auto                 itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
+            const auto* const          itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
             const bool                 bRepeated  = std::any_of( listOverride.begin(), itEnd, [&item]( const AssetImportOverride& other )
                              { return other._key == item._key; } );
             if ( bNameValid == false || bForbidden || bRepeated )

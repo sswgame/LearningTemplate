@@ -185,7 +185,7 @@ namespace sw
         void               shutdown();
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
-        void submitCall( const EconomyCall& call, ReplyDelegate onReply );
+        void submitCall( const EconomyCall& call, const ReplyDelegate& onReply );
         /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
         void update( UnixMilliseconds nowMs );
 

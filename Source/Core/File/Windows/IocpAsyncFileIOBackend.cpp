@@ -35,7 +35,7 @@ namespace sw
         /** @brief OS 에 걸린 읽기 하나 — OVERLAPPED 가 맨 앞이라 완료 패킷의 포인터에서 바로 찾는다. */
         struct IocpReadOperation
         {
-            OVERLAPPED                   _overlapped;
+            OVERLAPPED                   _overlapped{};
             shared_ptr<AsyncReadRequest> _pRequest;
             size_t                       _listIndex{ 0 }; ///< 백엔드의 걸린 연산 목록에서의 자리(`IocpAsyncFileIOBackend::_listOperation`)
         };

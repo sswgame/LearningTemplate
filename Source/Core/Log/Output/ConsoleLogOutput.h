@@ -20,7 +20,7 @@ namespace sw
     {
     public:
         ConsoleLogOutput();
-        virtual ~ConsoleLogOutput() override;
+        ~ConsoleLogOutput() override;
 
         ConsoleLogOutput( const ConsoleLogOutput& )            = delete;
         ConsoleLogOutput& operator=( const ConsoleLogOutput& ) = delete;

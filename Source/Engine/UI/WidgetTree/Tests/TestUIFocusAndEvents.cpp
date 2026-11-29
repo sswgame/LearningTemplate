@@ -28,12 +28,12 @@ namespace
         UITestLeaf*  _pD{ nullptr };
 
         UIFocusGrid()
+            : _pCanvas( &UITestUtil::setRoot<CanvasPanel>( _tree ) )
         {
-            _pCanvas = &UITestUtil::setRoot<CanvasPanel>( _tree );
-            _pA      = &UITestUtil::addFocusable( *_pCanvas, "a", 0.0f, 0.0f );
-            _pB      = &UITestUtil::addFocusable( *_pCanvas, "b", 100.0f, 0.0f );
-            _pC      = &UITestUtil::addFocusable( *_pCanvas, "c", 0.0f, 100.0f );
-            _pD      = &UITestUtil::addFocusable( *_pCanvas, "d", 100.0f, 100.0f );
+            _pA = &UITestUtil::addFocusable( *_pCanvas, "a", 0.0f, 0.0f );
+            _pB = &UITestUtil::addFocusable( *_pCanvas, "b", 100.0f, 0.0f );
+            _pC = &UITestUtil::addFocusable( *_pCanvas, "c", 0.0f, 100.0f );
+            _pD = &UITestUtil::addFocusable( *_pCanvas, "d", 100.0f, 100.0f );
             layout();
         }
 
@@ -640,7 +640,7 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureEndsButtonPress )
     tree.setRoot( std::move( button ) );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 20.0f } );
     uint32             clickCount{ 0 };
-    const Subscription clicked = pButton->getOnClicked().add( [&clickCount]( WidgetID )
+    const Subscription clicked = pButton->getOnClicked().add( [&clickCount]( const WidgetID& )
     { ++clickCount; } );
 
     UIPointerState pointer;
@@ -708,7 +708,7 @@ SW_TEST_CASE( UIFocusAndEventsTest, ButtonMayClearItsParentOnClick )
     (void)canvas.addChild( std::move( button ) );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     bool               bAliveInListener{ false };
-    const Subscription clicked = pButton->getOnClicked().add( [&canvas, &bDestroyed, &bAliveInListener]( WidgetID )
+    const Subscription clicked = pButton->getOnClicked().add( [&canvas, &bDestroyed, &bAliveInListener]( const WidgetID& )
     {
         canvas.clearChildren();
         bAliveInListener = bDestroyed == false;

@@ -176,7 +176,7 @@ namespace sw
         /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit VulkanRHIDevice( uint32 deviceGeneration );
         /** @brief 인스턴스, 디바이스, 스왑체인을 정리합니다. */
-        virtual ~VulkanRHIDevice() override;
+        ~VulkanRHIDevice() override;
 
         /** @brief Vulkan 인스턴스, 서피스, 디바이스, 스왑체인, 커맨드 풀, 동기화 객체를 만듭니다. */
         [[nodiscard]] bool initializeInternal( const RHIDeviceDesc& deviceDesc ) override;

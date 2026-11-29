@@ -96,7 +96,7 @@ namespace sw
         REFLECT_BODY();
 
         ScavengerGameModeComponent();
-        virtual ~ScavengerGameModeComponent() override;
+        ~ScavengerGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

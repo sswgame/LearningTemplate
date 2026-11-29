@@ -29,7 +29,7 @@ namespace sw
         static constexpr uint32 kMaxInfluencerCount = 4;
 
         FoliageInfluencerComponent();
-        virtual ~FoliageInfluencerComponent() override = default;
+        ~FoliageInfluencerComponent() override = default;
 
         float32 getRadius() const { return _radius; }
         void    setRadius( float32 radius ) { _radius = radius; }

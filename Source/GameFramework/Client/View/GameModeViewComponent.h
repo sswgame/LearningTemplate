@@ -133,7 +133,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
-        virtual ~GameModeViewComponent() override;
+        ~GameModeViewComponent() override;
 
         void onRegister( GameObjectManager& manager ) override;
         void onBeginPlay() override;

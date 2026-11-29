@@ -80,7 +80,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         CreatureTownViewComponent();
-        virtual ~CreatureTownViewComponent() override;
+        ~CreatureTownViewComponent() override;
 
         /** @brief 액션 이름 · 대화할 종이 비었으면 오류를 남깁니다(폴백 없음). 틱 그룹은 뷰의 `PostUpdate` 입니다. */
         void onBeginPlay() override;

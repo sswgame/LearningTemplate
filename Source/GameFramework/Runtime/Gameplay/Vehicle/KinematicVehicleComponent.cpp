@@ -22,6 +22,8 @@
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/World/Spline/SplineComponent.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -197,9 +199,9 @@ namespace sw
         KinematicVehicleInput input{};
         input._throttle      = MathUtil::clamp( worldMove._x * sinYaw + worldMove._z * cosYaw, -1.0f, 1.0f );
         input._steer         = MathUtil::clamp( worldMove._x * cosYaw - worldMove._z * sinYaw, -1.0f, 1.0f );
-        input._bDriftHeld    = intent.isDown( driftIndex ) ? SW_TRUE : SW_FALSE;
-        input._bBoostPressed = intent.wasTriggered( boostIndex ) ? SW_TRUE : SW_FALSE;
-        input._bJumpPressed  = intent.wasTriggered( jumpIndex ) ? SW_TRUE : SW_FALSE;
+        input._bDriftHeld    = intent.isDown( std::move( driftIndex ) ) ? SW_TRUE : SW_FALSE;
+        input._bBoostPressed = intent.wasTriggered( std::move( boostIndex ) ) ? SW_TRUE : SW_FALSE;
+        input._bJumpPressed  = intent.wasTriggered( std::move( jumpIndex ) ) ? SW_TRUE : SW_FALSE;
         return input;
     }
 

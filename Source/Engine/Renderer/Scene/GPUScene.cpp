@@ -157,7 +157,7 @@ namespace sw
         // 컬링 컴퓨트가 개수를 InterlockedAdd 로 만드는 동안 개수는 매 프레임 0 으로 되돌아가야 하는데, 그 일은 GPU 가 컬링 바로 앞에서 한다
         // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullView). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
-        const bool bCPUDirty = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == 0 || getIndirectArgsBuffer() == 0;
+        const bool bCPUDirty = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || getIndirectArgsBuffer() == nullptr;
         if ( bCPUDirty == false && _bBatchTablesDirty == SW_FALSE )
             return true;
 
@@ -173,7 +173,7 @@ namespace sw
         // 0 으로 올리면 안 된다. 컬링이 못 도는데 개수가 0 이면 그 프레임은 아무것도 안 그려진다.
         // 그래서 "요청했다"(_bGPUIndirectCountsRequested)와 "실제로 된다"(_bGPUFillsIndirectCounts)를 나눠 둔다.
         _bGPUFillsIndirectCounts =
-            ( _bGPUIndirectCountsRequested != SW_FALSE && _batchInfo._buffer != 0 && argsCount > 0 && hasAllVisibleBuffers() ) ? 1u : 0u;
+            ( _bGPUIndirectCountsRequested != SW_FALSE && _batchInfo._buffer != nullptr && argsCount > 0 && hasAllVisibleBuffers() ) ? 1u : 0u;
         populateIndirectCommands( argsCount );
         ensureInstanceSlotStream( pDevice, _snapshot.getVisibleSlotCount() );
         uploadIndirectArgs( phase, argsCount );
@@ -190,7 +190,7 @@ namespace sw
         _snapshot._bCPUDirty  = SW_FALSE;
         _bBatchTablesDirty    = SW_FALSE;
 
-        return _instances._buffer != 0 && getIndirectArgsBuffer() != 0;
+        return _instances._buffer != nullptr && getIndirectArgsBuffer() != nullptr;
     }
 
     void GPUScene::updateVertexPool( IRHIDevice* pDevice, uint32 meshPoolMaxVertices )
@@ -236,7 +236,7 @@ namespace sw
             const MeshVertexFormat             format    = batch._mesh != nullptr ? batch._mesh->getVertexFormat() : MeshVertexFormat::Packed;
             const GPUMeshVertexPool&           pool      = _arrVertexPool[static_cast<size_t>( format )];
             const GPUMeshVertexPool::Placement placement = pool.getPlacementOf( batch._mesh.get() );
-            if ( placement._baseVertex != GPUMeshVertexPool::kInvalidBase && pool.getVertexBuffer() != 0 )
+            if ( placement._baseVertex != GPUMeshVertexPool::kInvalidBase && pool.getVertexBuffer() != nullptr )
             {
                 gpu._vertexBuffer    = pool.getVertexBuffer();
                 gpu._attributeOffset = pool.getAttributeOffset();
@@ -247,8 +247,8 @@ namespace sw
                 continue;
             }
             // 풀 밖(풀을 껐거나 못 든 메시) — 자기 정점 · 인덱스 버퍼로 그린다. 구간의 첫 인덱스부터.
-            gpu._vertexBuffer = 0;
-            gpu._indexBuffer  = 0;
+            gpu._vertexBuffer = nullptr;
+            gpu._indexBuffer  = nullptr;
             gpu._baseVertex   = 0;
             gpu._firstIndex   = batch._sectionFirstIndex;
             if ( batch._mesh == nullptr )
@@ -741,7 +741,7 @@ namespace sw
     {
         for ( const GPUCullViewResources& view : _listCullView )
         {
-            if ( view._visibleInstances._buffer == 0 )
+            if ( view._visibleInstances._buffer == nullptr )
                 return false;
         }
         return true;
@@ -751,7 +751,7 @@ namespace sw
     {
         for ( const GPUCullViewResources& view : _listCullView )
         {
-            if ( view._indirectArgs._buffer == 0 || view._visibleInstances._buffer == 0 )
+            if ( view._indirectArgs._buffer == nullptr || view._visibleInstances._buffer == nullptr )
                 return false;
         }
         return true;
@@ -767,7 +767,7 @@ namespace sw
         populateIndirectCommands( argsCount );
         for ( GPUCullViewResources& view : _listCullView )
         {
-            if ( view._indirectArgs._buffer == 0 )
+            if ( view._indirectArgs._buffer == nullptr )
                 continue;
             (void)pDevice->getResourceFactory()->updateBuffer( view._indirectArgs._buffer, _listScratchIndirectCmd.data(), argsCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
         }
@@ -821,7 +821,7 @@ namespace sw
         _pUploadedMaterialGroups.reset(); // 버퍼를 놓았다 — 다음 업로드가 목록이 같아도 다시 올린다
         for ( GPUMeshBatchBinding& gpu : _listBatchBinding )
         {
-            gpu._materialBuffer = 0;
+            gpu._materialBuffer = nullptr;
             gpu._materialSRV    = kInvalidDescriptorIndex;
         }
         // 슬롯이 뷰 등록 해제와 버퍼 파괴를 순서까지 맞춰 처리한다. 손으로 풀어 쓰면 뷰 하나를 빠뜨려도 컴파일은 통과한다.
@@ -842,8 +842,8 @@ namespace sw
         _instanceSlotStreamCapacity = 0;
         for ( GPUMeshBatchBinding& gpu : _listBatchBinding )
         {
-            gpu._vertexBuffer = 0; // 풀을 놓았다. 다음 upload 가 다시 정한다
-            gpu._indexBuffer  = 0;
+            gpu._vertexBuffer = nullptr; // 풀을 놓았다. 다음 upload 가 다시 정한다
+            gpu._indexBuffer  = nullptr;
             gpu._baseVertex   = 0;
             gpu._firstIndex   = 0;
         }
@@ -930,7 +930,7 @@ namespace sw
         // 모자랄 때만 두 배로 키운다. 주의: "원소 수 × 2" 를 매번 요구하면 16 개를 넘은 뒤로는 머티리얼이 하나 늘 때마다 다시
         // 만든다(용량 34 < 요구 36 → 36, 다음엔 38 …). stride 가 달라지면 슬롯이 알아서 다시 만든다. 구조버퍼의 stride 는 뷰에 박혀 있어
         // 셰이더 선언과 달라지면 안 된다.
-        const bool   bFits            = ( gpu._slot._buffer != 0 ) && ( gpu._slot._elementSize == stride ) && ( gpu._slot._capacityElements >= elementCount );
+        const bool   bFits            = ( gpu._slot._buffer != nullptr ) && ( gpu._slot._elementSize == stride ) && ( gpu._slot._capacityElements >= elementCount );
         const uint32 capacityElements = bFits ? gpu._slot._capacityElements : MathUtil::max( elementCount * 2u, 16u );
         const bool   bRecreate        = ( bFits == false );
         if ( gpu._slot.ensureCapacity( pDevice, stride, capacityElements, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -1026,7 +1026,7 @@ namespace sw
         {
             const GPUMeshBatch&  batch = listBatch[batchIndex];
             GPUMeshBatchBinding& gpu   = _listBatchBinding[batchIndex];
-            gpu._materialBuffer        = 0;
+            gpu._materialBuffer        = nullptr;
             gpu._materialSRV           = kInvalidDescriptorIndex;
             gpu._materialCount         = 0;
             if ( batch._materialGroup == kInvalidMaterialGroup || batch._materialGroup >= groupCount )

@@ -1253,14 +1253,14 @@ namespace sw
         (void)issueSmart( unitID, building._rallyPoint, rallyTarget, false );
     }
 
-    void RTSSimulation::payCost( RTSPlayer& player, const RTSUnitDef& def )
+    void RTSSimulation::payCost( RTSPlayer& player, const RTSUnitDef& def ) const
     {
         // evaluateCost 가 둘 다 된다고 판단한 뒤에만 호출한다. 한쪽만 빠지는 일이 없게 하려는 것이다.
         if ( player._pWallet->trySpend( _settings._mineralCurrency, def._minerals ) == false || player._pWallet->trySpend( _settings._gasCurrency, def._gas ) == false )
             SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
     }
 
-    void RTSSimulation::refundCost( RTSPlayer& player, const RTSUnitDef& def )
+    void RTSSimulation::refundCost( RTSPlayer& player, const RTSUnitDef& def ) const
     {
         player._pWallet->add( _settings._mineralCurrency, def._minerals );
         player._pWallet->add( _settings._gasCurrency, def._gas );

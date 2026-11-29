@@ -110,7 +110,7 @@ namespace sw
         /** @brief 보고를 낸 프레임에 엔진 쪽 표(GPU 메모리 · 캐시 적중)를 남기고 `-gv_profileReportPath` 에 JSON 을 씁니다(경로가 비면 쓰지 않는다). */
         void reportEngineTables( string_view activeSceneID );
         /** @brief 측정 창의 프레임당 할당 수와(켰다면) 콜스택별 상위 자리를 로그로 남깁니다. */
-        void reportAllocations( uint64 frames );
+        void reportAllocations( uint64 frames ) const;
         /** @brief 측정 창 안 게임 스레드 프레임 간격(벽시계) 하나를 히치 꼬리에 더합니다. */
         void recordFrameInterval( int64 intervalMicro );
         /**

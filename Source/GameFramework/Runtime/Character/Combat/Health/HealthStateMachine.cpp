@@ -12,6 +12,8 @@
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -112,7 +114,7 @@ namespace sw
         _health = MathUtil::min( _health, maxHealth );
     }
 
-    HealthDamageResult HealthStateMachine::applyDamage( float32 amount, float32 poiseDamage, optional<int32> instigatorID )
+    HealthDamageResult HealthStateMachine::applyDamage( float32 amount, float32 poiseDamage, const optional<int32>& instigatorID )
     {
         HealthDamageResult result;
         amount      = MathUtil::max( 0.0f, amount );
@@ -292,7 +294,7 @@ namespace sw
     {
         if ( _state == LifeState::Dead )
             return;
-        enterDead( instigatorID );
+        enterDead( std::move( instigatorID ) );
     }
 
     void HealthStateMachine::pollEvents( vector<HealthEvent>& outListEvent )
@@ -323,7 +325,7 @@ namespace sw
         _reviverID     = constant::invalid_index::kInt32;
         _bReviving     = SW_FALSE;
         ++_downCount;
-        pushEvent( HealthEventKind::Downed, 0.0f, instigatorID );
+        pushEvent( HealthEventKind::Downed, 0.0f, std::move( instigatorID ) );
     }
 
     void HealthStateMachine::enterDead( optional<int32> instigatorID )
@@ -335,7 +337,7 @@ namespace sw
         _poiseBreak.clear();
         _reviverID = constant::invalid_index::kInt32;
         _bReviving = SW_FALSE;
-        pushEvent( HealthEventKind::Died, 0.0f, instigatorID );
+        pushEvent( HealthEventKind::Died, 0.0f, std::move( instigatorID ) );
     }
 
     void HealthStateMachine::finishRevive()
@@ -361,7 +363,7 @@ namespace sw
         HealthEvent event;
         event._type         = type;
         event._amount       = amount;
-        event._instigatorID = instigatorID;
+        event._instigatorID = std::move( instigatorID );
         _eventBuffer.push( event );
     }
 

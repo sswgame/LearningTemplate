@@ -55,7 +55,7 @@ namespace sw
         static constexpr bool kTickReadSafe = true;
 
         CityViewComponent();
-        virtual ~CityViewComponent() override;
+        ~CityViewComponent() override;
 
         /** @brief 틱 그룹은 뷰의 `PostUpdate` 입니다. */
         void onBeginPlay() override;

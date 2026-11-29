@@ -85,8 +85,8 @@ namespace sw
     {
         markBindingsDirty();
         _pState->_constantBuffers.invalidate();
-        _pState->_boundNativeGraphicsPSO = 0;
-        _pState->_boundNativeComputePSO  = 0;
+        _pState->_boundNativeGraphicsPSO = nullptr;
+        _pState->_boundNativeComputePSO  = nullptr;
         _pState->_pixelSRVMask           = 0;
         Memory::set( _pState->_arrPixelSRVTexture, 0, sizeof( _pState->_arrPixelSRVTexture ) );
         Memory::set( _pState->_arrComputeUAVBuffer, 0, sizeof( _pState->_arrComputeUAVBuffer ) );
@@ -159,7 +159,7 @@ namespace sw
         }
 
         ID3D11DepthStencilView* pDSV{ nullptr };
-        if ( beginInfo._depthTarget != 0 )
+        if ( beginInfo._depthTarget != nullptr )
         {
             D3D11RHIDevice::TextureRecord* pDepthTex = _pDevice->resolveTexture( beginInfo._depthTarget );
             if ( pDepthTex != nullptr )
@@ -237,7 +237,7 @@ namespace sw
                 break; // 읽기 · 복사 상태는 UAV 에서 뗀다
             }
         }
-        const bool bNoUAVToRelease = _pContext == nullptr || _pState == nullptr || buffer == 0 || bReleasesUAV == false;
+        const bool bNoUAVToRelease = _pContext == nullptr || _pState == nullptr || buffer == nullptr || bReleasesUAV == false;
         if ( bNoUAVToRelease )
             return;
 
@@ -247,7 +247,7 @@ namespace sw
             if ( _pState->_arrComputeUAVBuffer[slot] != buffer )
                 continue;
             _pContext->CSSetUnorderedAccessViews( slot, 1, &pNull, nullptr );
-            _pState->_arrComputeUAVBuffer[slot] = 0;
+            _pState->_arrComputeUAVBuffer[slot] = nullptr;
             if ( slot < RHIShaderSlots::kUnorderedAccessCount )
                 _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot ); // 걸린 채면 다음 디스패치가 다시 건다
         }
@@ -298,7 +298,7 @@ namespace sw
         }
         // 렌더 타깃 · 깊이는 그대로 두고(KEEP) UAV 하나만 건다. 같은 버퍼가 CS UAV 로 걸려 있으면 런타임이 그쪽을 뗀다.
         _pContext->OMSetRenderTargetsAndUnorderedAccessViews( D3D11_KEEP_RENDER_TARGETS_AND_DEPTH_STENCIL, nullptr, nullptr, slot, 1, &pUAV, nullptr );
-        _pState->_arrComputeUAVBuffer[slot] = 0; // CS 쪽 기록은 런타임이 뗐다
+        _pState->_arrComputeUAVBuffer[slot] = nullptr; // CS 쪽 기록은 런타임이 뗐다
         _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot );
     }
 
@@ -357,7 +357,7 @@ namespace sw
                 else
                 {
                     texture                                            = _pDevice->bindlessTextureAt( RHITextureSRVIndex{ index } );
-                    const D3D11RHIDevice::TextureRecord* const pRecord = texture != 0 ? _pDevice->resolveTexture( texture ) : nullptr;
+                    const D3D11RHIDevice::TextureRecord* const pRecord = texture != nullptr ? _pDevice->resolveTexture( texture ) : nullptr;
                     pSRV                                               = pRecord != nullptr ? pRecord->_srv.Get() : nullptr;
                 }
                 if ( pSRV == nullptr )
@@ -651,7 +651,7 @@ namespace sw
         // (countBuffer 는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 drawCount 를 상한으로 그대로 쓴다.)
         (void)countBuffer;
         (void)countBufferOffset;
-        const bool bNothingToDrawIndirect = _pDevice == nullptr || _pContext == nullptr || argumentBuffer == 0 || drawCount == 0;
+        const bool bNothingToDrawIndirect = _pDevice == nullptr || _pContext == nullptr || argumentBuffer == nullptr || drawCount == 0;
         if ( bNothingToDrawIndirect )
             return;
 
@@ -695,7 +695,7 @@ namespace sw
         // D3D11 에는 멀티 드로우도 개수 버퍼도 없다 — 커맨드마다 한 번씩(`drawIndirect` 와 같다).
         (void)countBuffer;
         (void)countBufferOffset;
-        if ( _pContext == nullptr || argumentBuffer == 0 || drawCount == 0 )
+        if ( _pContext == nullptr || argumentBuffer == nullptr || drawCount == 0 )
             return;
 
         ID3D11Buffer* pBuf = _pDevice->resolveBuffer( argumentBuffer );
@@ -713,7 +713,7 @@ namespace sw
 
     void D3D11RHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
-        if ( _pContext != nullptr && argumentBuffer != 0 )
+        if ( _pContext != nullptr && argumentBuffer != nullptr )
         {
             ID3D11Buffer* pBuf = _pDevice->resolveBuffer( argumentBuffer );
             if ( pBuf == nullptr )
@@ -766,7 +766,7 @@ namespace sw
             if ( _pState->_arrPixelSRVTexture[slot] != texture )
                 continue;
             setGraphicsShaderResource( slot, nullptr );
-            _pState->_arrPixelSRVTexture[slot] = 0;
+            _pState->_arrPixelSRVTexture[slot] = nullptr;
             _bindings.getSlots( RHIBindPoint::Graphics ).markDirty( RHIShaderSlotKind::ShaderResource, slot );
         }
     }

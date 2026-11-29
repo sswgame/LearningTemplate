@@ -429,7 +429,7 @@ namespace sw
         }
 
         /** @brief 아래 경계가 위 경계를 넘지 않는다. const 가 아니어도 된다. */
-        void validateRange( ValidationContext& context )
+        void validateRange( ValidationContext& context ) const
         {
             if ( _max < _min )
                 context.addError( "min is greater than max" );
@@ -1041,7 +1041,7 @@ namespace sw
 
         /** @brief 이 객체 칸의 위치 값 자리입니다. 리플렉션은 이 함수로 값을 찾습니다. */
         PROPERTY( Name = "_position", Category = "Transform" )
-        float3& getPositionRef() { return s_arrExternalPosition[_storageIndex]; }
+        float3& getPositionRef() const { return s_arrExternalPosition[_storageIndex]; }
 
         PROPERTY()
         int32 _level{ 0 };

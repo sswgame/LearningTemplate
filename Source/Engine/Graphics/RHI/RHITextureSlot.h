@@ -54,7 +54,7 @@ namespace sw
         /** @brief 두 칸의 내용을 맞바꿉니다. 옮기기가 쓴다 — 대입한 쪽의 옛 내용은 @p other 에 남는다(임시면 잊는다). */
         void swap( RHITextureSlot& other ) noexcept;
         /** @brief 텍스처와 요청한 뷰가 모두 있으면 true 입니다. */
-        bool isValid() const { return _texture != 0; }
+        bool isValid() const { return _texture != nullptr; }
         /**
          * @brief @p desc 의 크기 · 형식 · 뷰로 텍스처를 갖춥니다. 이미 그 모양이면 그대로 두고, 아니면 놓고 다시 만듭니다.
          * @return 텍스처나 요청한 뷰를 하나라도 못 만들면 모두 놓고 Failed 입니다(무엇을 끄는지는 부르는 쪽이 알린다). 새로 만들었으면 Created 다(`RHITextureEnsureResult`).

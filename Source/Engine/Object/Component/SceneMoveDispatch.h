@@ -76,7 +76,7 @@ namespace sw
          * @brief 트랜스폼 칸 @p slot 의 @p pComponent 를 그만 듣습니다(줄에 선 것도 버린다).
          * @details @p pComponent 는 칸의 주인인지 견주기만 한다 — 소스가 듣던 쪽보다 먼저 사라졌어도(같은 오브젝트의 해체 차례) 부를 수 있다.
          */
-        void untrack( uint32 slot, const SceneComponent* pComponent );
+        void untrack( uint32 slot, const SceneComponent* pComponent ) const;
         /** @brief 트랜스폼 칸 @p slot 의 주인이 아직 @p pComponent 이면 true 입니다(@p pComponent 는 견주기만 한다). */
         static bool isAlive( uint32 slot, const SceneComponent* pComponent );
         /** @brief 지난번 뒤로 움직인 것을 @p outListMoved 에 꺼냅니다(비우고 채운다, 하나씩 한 번). 차례는 정해져 있지 않습니다. */

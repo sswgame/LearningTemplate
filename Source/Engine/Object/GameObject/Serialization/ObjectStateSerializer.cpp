@@ -32,6 +32,8 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -903,7 +905,7 @@ namespace sw
         SW_ASSERT( _bFinished == false );
 
         const uint32 entryIndex = static_cast<uint32>( _listEntry.size() );
-        _listEntry.push_back( Entry{ pObject, savedID, savedName, bExternalParentAllowed, loadedPurpose, savedIDScope } );
+        _listEntry.push_back( Entry{ pObject, savedID, savedName, bExternalParentAllowed, std::move( loadedPurpose ), savedIDScope } );
         // 같은 id 나 이름이 둘이면 먼저 기록된 것을 쓴다(문서에 이름이 겹친 엔티티가 있을 수 있다).
         if ( savedID != 0 )
             _mapSavedIDToObject.emplace( savedID, pObject );

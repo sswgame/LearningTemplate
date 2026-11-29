@@ -60,7 +60,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
 
         InteractorComponent();
-        virtual ~InteractorComponent() override = default;
+        ~InteractorComponent() override = default;
 
         void onBeginPlay() override;
         void onEndPlay() override;

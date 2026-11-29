@@ -827,7 +827,7 @@ namespace sw
 
     const RHIStructuredBuffer* GPULightBuffer::findProbeBuffer() const
     {
-        const bool bReady = _probeElementCount > 0 && _probeBuffer._buffer != 0 && _probeBuffer._srv != kInvalidDescriptorIndex;
+        const bool bReady = _probeElementCount > 0 && _probeBuffer._buffer != nullptr && _probeBuffer._srv != kInvalidDescriptorIndex;
         return bReady ? &_probeBuffer : nullptr;
     }
 

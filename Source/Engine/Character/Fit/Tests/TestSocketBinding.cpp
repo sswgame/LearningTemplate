@@ -90,8 +90,8 @@ namespace
             SocketBindingComponent* _pBinding{ nullptr };
 
             Rig()
+                : _pHolder( _manager.createGameObject( hashed_string( "Holder" ) ) )
             {
-                _pHolder      = _manager.createGameObject( hashed_string( "Holder" ) );
                 _pUnit        = _manager.createGameObject( hashed_string( "Sword" ) );
                 _pHolderScene = _pHolder->addComponent<SceneComponent>();
                 _pUnitScene   = _pUnit->addComponent<SceneComponent>();

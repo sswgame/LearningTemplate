@@ -58,7 +58,7 @@ namespace sw
         REFLECT_BODY();
 
         RestaurantGameModeComponent();
-        virtual ~RestaurantGameModeComponent() override;
+        ~RestaurantGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

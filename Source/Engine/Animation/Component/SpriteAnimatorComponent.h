@@ -91,7 +91,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
         SpriteAnimatorComponent();
-        virtual ~SpriteAnimatorComponent() override = default;
+        ~SpriteAnimatorComponent() override = default;
 
         void onBeginPlay() override;
         void onEndPlay() override;

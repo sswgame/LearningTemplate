@@ -50,8 +50,8 @@ namespace
         static inline const hashed_string kFireResist{ "FireResist" };
 
         ZoneFixture()
+            : _pHero( _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>() )
         {
-            _pHero                        = _manager.createGameObject( hashed_string( "Hero" ) )->addComponent<AbilitySystemComponent>();
             unique_ptr<AttributeSet> pSet = make_unique<AttributeSet>();
             pSet->defineAttribute( kHealth, 100.0f );
             pSet->defineAttribute( hashed_string( "MaxHealth" ), 100.0f );
@@ -79,7 +79,7 @@ namespace
             (void)_catalog.addEffect( burn );
         }
 
-        GameObject& hero() { return *_pHero->getOwner(); }
+        GameObject& hero() const { return *_pHero->getOwner(); }
 
         static ZoneModuleDef makeModule( const utf8* pName, const utf8* pKind, std::initializer_list<std::pair<const utf8*, const utf8*>> listParam, const utf8* pCondition = "" )
         {

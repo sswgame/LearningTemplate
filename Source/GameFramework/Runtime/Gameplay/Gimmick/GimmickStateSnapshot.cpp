@@ -61,9 +61,9 @@ namespace sw
         uint32 skipped = 0;
         for ( const GimmickStateEntry& entry : _listEntry )
         {
-            const auto liveIt = std::lower_bound( listLive.begin(), listLive.end(), entry._ownerKey, []( const Live& live, uint64 key )
+            auto* const liveIt = std::lower_bound( listLive.begin(), listLive.end(), entry._ownerKey, []( const Live& live, uint64 key )
             { return live._ownerKey < key; } );
-            const bool bFound = liveIt != listLive.end() && liveIt->_ownerKey == entry._ownerKey;
+            const bool  bFound = liveIt != listLive.end() && liveIt->_ownerKey == entry._ownerKey;
             if ( bFound && liveIt->_pCircuit->restoreState( entry._state ) )
                 ++applied;
             else

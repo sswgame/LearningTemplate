@@ -13,6 +13,7 @@
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 
 #include <limits>
+#include <utility>
 
 namespace sw
 {
@@ -124,7 +125,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addSelector( optional<int32> parent, const utf8* pName, bool bReactive )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Selector, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Selector, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._bReactive = bReactive ? SW_TRUE : SW_FALSE;
         return index;
@@ -132,22 +133,22 @@ namespace sw
 
     expected<int32> BehaviorTree::addSequence( optional<int32> parent, const utf8* pName )
     {
-        return addNode( parent, BehaviorNodeKind::Sequence, pName );
+        return addNode( std::move( parent ), BehaviorNodeKind::Sequence, pName );
     }
 
     expected<int32> BehaviorTree::addInverter( optional<int32> parent )
     {
-        return addNode( parent, BehaviorNodeKind::Inverter, "Inverter" );
+        return addNode( std::move( parent ), BehaviorNodeKind::Inverter, "Inverter" );
     }
 
     expected<int32> BehaviorTree::addForceSuccess( optional<int32> parent )
     {
-        return addNode( parent, BehaviorNodeKind::ForceSuccess, "ForceSuccess" );
+        return addNode( std::move( parent ), BehaviorNodeKind::ForceSuccess, "ForceSuccess" );
     }
 
     expected<int32> BehaviorTree::addRepeat( optional<int32> parent, int32 count )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Repeat, "Repeat" );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Repeat, "Repeat" );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._count = MathUtil::max( 0, count );
         return index;
@@ -155,7 +156,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addCooldown( optional<int32> parent, float32 seconds )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Cooldown, "Cooldown" );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Cooldown, "Cooldown" );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._seconds = MathUtil::max( 0.0f, seconds );
         return index;
@@ -163,7 +164,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addTimeLimit( optional<int32> parent, float32 seconds )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::TimeLimit, "TimeLimit" );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::TimeLimit, "TimeLimit" );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._seconds = MathUtil::max( 0.0f, seconds );
         return index;
@@ -178,7 +179,7 @@ namespace sw
         if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
         condition.appendCompare( compare, value );
-        return addConditionDecorator( parent, key.c_str(), condition, abortMode );
+        return addConditionDecorator( std::move( parent ), key.c_str(), condition, abortMode );
     }
 
     expected<int32> BehaviorTree::addBlackboardPresence( optional<int32> parent, const hashed_string& key, bool bSet, BehaviorAbortMode abortMode )
@@ -188,12 +189,12 @@ namespace sw
         ConditionExpr condition;
         if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
-        return addConditionDecorator( parent, key.c_str(), condition, abortMode );
+        return addConditionDecorator( std::move( parent ), key.c_str(), condition, abortMode );
     }
 
     expected<int32> BehaviorTree::addConditionDecorator( optional<int32> parent, const utf8* pName, const ConditionExpr& condition, BehaviorAbortMode abortMode )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::BlackboardCondition, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::BlackboardCondition, pName );
         if ( index.has_value() == false )
             return index;
         BehaviorNode& node = _listNode[static_cast<size_t>( *index )];
@@ -204,7 +205,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addAction( optional<int32> parent, const utf8* pName, const GameActionCall& action )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Action, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Action, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._action = action;
         return index;
@@ -212,7 +213,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addCondition( optional<int32> parent, const utf8* pName, const ConditionExpr& condition )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Condition, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Condition, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._condition = condition;
         return index;
@@ -220,7 +221,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addSubTreeSlot( optional<int32> parent, const utf8* pName, const hashed_string& slot )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::SubTree, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::SubTree, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._key = slot;
         return index;
@@ -228,7 +229,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addAction( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Action, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Action, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._function = function;
         return index;
@@ -236,7 +237,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addCondition( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Condition, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Condition, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._function = function;
         return index;
@@ -244,7 +245,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addWait( optional<int32> parent, float32 seconds )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::Wait, "Wait" );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Wait, "Wait" );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._seconds = MathUtil::max( 0.0f, seconds );
         return index;
@@ -252,7 +253,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addMoveTo( optional<int32> parent, const hashed_string& destinationKey, float32 repathDistance )
     {
-        const expected<int32> index = addNode( parent, BehaviorNodeKind::MoveTo, destinationKey.c_str() );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::MoveTo, destinationKey.c_str() );
         if ( index.has_value() == false )
             return index;
         BehaviorNode& node   = _listNode[static_cast<size_t>( *index )];

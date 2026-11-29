@@ -15,6 +15,7 @@
 #include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace sw
 {
@@ -421,8 +422,8 @@ namespace sw
         BattleRoyaleEvent event;
         event._kind   = kind;
         event._player = player;
-        event._other  = other;
-        event._team   = team;
+        event._other  = std::move( other );
+        event._team   = std::move( team );
         event._value  = value;
         if ( player.has_value() && isValidPlayer( *player ) )
             event._position = _listPlayer[static_cast<size_t>( *player )]._position;

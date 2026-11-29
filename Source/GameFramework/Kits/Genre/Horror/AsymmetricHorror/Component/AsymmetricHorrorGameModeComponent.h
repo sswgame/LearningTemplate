@@ -41,7 +41,7 @@ namespace sw
         REFLECT_BODY();
 
         AsymmetricHorrorGameModeComponent();
-        virtual ~AsymmetricHorrorGameModeComponent() override;
+        ~AsymmetricHorrorGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

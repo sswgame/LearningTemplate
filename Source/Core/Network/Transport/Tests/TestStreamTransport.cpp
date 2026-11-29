@@ -129,7 +129,7 @@ namespace
             return true;
         }
 
-        void shutdown()
+        void shutdown() const
         {
             _client->shutdown();
             _server->shutdown();

@@ -29,7 +29,7 @@ namespace sw
         REFLECT_BODY();
 
         ConveyorComponent();
-        virtual ~ConveyorComponent() override = default;
+        ~ConveyorComponent() override = default;
 
         void onTick( TickContext& context ) override;
 

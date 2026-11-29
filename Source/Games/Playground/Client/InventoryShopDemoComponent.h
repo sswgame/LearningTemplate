@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         InventoryShopDemoComponent();
-        virtual ~InventoryShopDemoComponent() override;
+        ~InventoryShopDemoComponent() override;
 
         void onEndPlay() override;
         void serializeGameState( StateIO& io ) override;
