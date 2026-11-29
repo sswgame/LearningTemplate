@@ -67,9 +67,11 @@ float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
 float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
 {
     // 뷰의 후처리 값은 톤맵과 함께 간다 — 노출 · 컬러 그레이딩은 톤맵 앞, LUT · 색 보정 · 비네트 · 레터박스는 뒤(post_grade.hlsli). 후처리를 끈 뷰는 PSMain 에서 원본을 고른다.
-    color = CameraGrade::applyColorGrading( CameraGrade::applyExposure( color ) );
-    color = DisplayEncode::applyToneCurve( color ); // 출력 휘도를 아는 곡선, 결과는 sRGB 신호
-    return DisplayEncode::toViewOutput( CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, CameraGrade::applyLUT( color ) ) ) );
+    const float3 hdrColor = color;
+    color                 = CameraGrade::applyColorGrading( CameraGrade::applyExposure( color ) );
+    color                 = DisplayEncode::applyToneCurve( color ); // 출력 휘도를 아는 곡선, 결과는 sRGB 신호
+    // 화면 버퍼 보기(AO · 속도 · 톤맵 앞 색 · 노출 False Color)는 톤맵 출력을 그 버퍼로 바꾼다(tonemap.hlsl 과 같은 자리).
+    return CameraGrade::applyScreenBuffer( uv, hdrColor, DisplayEncode::toViewOutput( CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, CameraGrade::applyLUT( color ) ) ) ) );
 }
 
 // 후처리를 끈 뷰는 선형 원본을 낸다. 화면 뷰에 낼 때는 부호화한다.

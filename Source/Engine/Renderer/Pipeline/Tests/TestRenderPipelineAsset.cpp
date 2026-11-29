@@ -2103,7 +2103,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
 /**
  * @brief [RenderPipelineAssetTest] 디퍼드의 SSAO 는 조명 패스 앞에서 돌고 조명 패스만 AO 를 읽는다(RN-11)
  * @details AO 를 후처리(블룸)에서 최종 색 전체에 곱하면 직접광 · 자체 발광 · 반투명까지 어두워진다. 언리얼 · 유니티처럼 앰비언트 · 프로브 빛에만 든다(deferred_lighting.hlsl).
- *          블룸 · Present 의 입력 계약에서 AO 를 뺐으므로 후처리에 AOColor 를 선언한 XML 은 로드가 거절한다.
+ *          블룸의 입력 계약에는 AO 가 없어 후처리에 AOColor 를 선언한 XML 은 로드가 거절한다. 톤맵하는 패스만 예외다. 보기 모드 Ambient Occlusion 이 AO 를
+ *          출력 대신 보일 때만 읽고(post_grade.hlsli CameraGrade::applyScreenBuffer) 색에 곱하지 않는다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
 {
@@ -2126,6 +2127,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
             bLightReadAO = bReadsAO;
             continue;
         }
+        if ( pass.usesTonemap() )
+            continue;                                        // 보기 모드의 화면 버퍼 보기만 읽는다
         SW_EXPECT_FALSE_MSG( bReadsAO, pass._name.c_str() ); // 조명 밖에서는 AO 를 읽지 않는다
     }
     SW_REQUIRE_TRUE( ssaoIndex < listPass.size() && lightIndex < listPass.size() );

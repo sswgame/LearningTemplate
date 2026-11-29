@@ -610,6 +610,8 @@
 				<item>MotionBlurColor</item>
 				<item>SceneDepth</item>
 				<item>BloomBright</item>
+				<!-- 보기 모드 Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 모션 블러가 이미 읽어 저장하는 첨부라 대역폭이 늘지 않는다. -->
+				<item>SceneVelocity</item>
 			</_listInput>
 			<_listOutput>
 				<item>Swapchain</item>
