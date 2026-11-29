@@ -116,9 +116,9 @@ namespace sw
             static void writeTiming( DebugHUDSectionWriter& writer )
             {
                 FrameProfilerSubsystem& profiler  = engine::getSubsystem<FrameProfilerSubsystem>();
-                static const uint32     s_gtSlot  = profiler.registerScope( "GT.Frame" );
-                static const uint32     s_rtSlot  = profiler.registerScope( "RT.Frame" );
-                static const uint32     s_gpuSlot = profiler.registerScope( "GPU.Frame" );
+                static const uint32     s_gtSlot  = profiler.registerScope( ProfileKey::kGameFrame.c_str() );
+                static const uint32     s_rtSlot  = profiler.registerScope( ProfileKey::kRenderFrame.c_str() );
+                static const uint32     s_gpuSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str() );
                 writer.addLineFormat( "game thread", "%.2f ms", readLastFrameMilliseconds( s_gtSlot ) );
                 writer.addLineFormat( "render thread", "%.2f ms", readLastFrameMilliseconds( s_rtSlot ) );
                 writer.addLineFormat( "GPU", "%.2f ms", readLastFrameMilliseconds( s_gpuSlot ) );
@@ -127,9 +127,9 @@ namespace sw
             static void writeDraw( DebugHUDSectionWriter& writer )
             {
                 FrameProfilerSubsystem& profiler    = engine::getSubsystem<FrameProfilerSubsystem>();
-                static const uint32     s_drawSlot  = profiler.registerScope( "RT.Draw.indirectCalls" );
-                static const uint32     s_batchSlot = profiler.registerScope( "RT.Draw.gpuBatchCount" );
-                static const uint32     s_quadSlot  = profiler.registerScope( "UI.CanvasQuads" );
+                static const uint32     s_drawSlot  = profiler.registerScope( ProfileKey::kDrawIndirectCalls.c_str() );
+                static const uint32     s_batchSlot = profiler.registerScope( ProfileKey::kDrawGPUBatchCount.c_str() );
+                static const uint32     s_quadSlot  = profiler.registerScope( ProfileKey::kCanvasQuads.c_str() );
                 writer.addLineFormat( "draw calls", "%#", profiler.getLastFrameCount( s_drawSlot ) );
                 writer.addLineFormat( "GPU batches", "%#", profiler.getLastFrameCount( s_batchSlot ) );
                 const GameObjectManager* pManager = findActiveObjectManager();

@@ -592,7 +592,7 @@ namespace sw
         // 있다(이번 프레임 얼로케이터가 풀릴 때까지 펜스를 기다린다). 그 대기는 **씬 복잡도가 아니라 GPU 와 프레임
         // 페이싱**이 정한다(Release 와 DX12 벤치에서 큐브 2000개를 200개로 줄여도 거의 그대로다). 기록 경로를 CPU 에서
         // 줄여도 프레임은 줄지 않는다.
-        SW_PROFILE_SCOPE( "RT.Frame" );
+        SW_PROFILE_SCOPE( ProfileKey::kRenderFrame.c_str() );
 
         // 컨텍스트를 잡지 못한 프레임은 기록하지 않는다(GL 호출이 버려진다). postPresent 통지는 executePacket 이 그래도 보낸다.
         if ( ensureContextOnCurrentThread() == false )

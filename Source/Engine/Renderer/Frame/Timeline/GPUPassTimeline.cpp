@@ -154,7 +154,7 @@ namespace sw
         if ( _computeScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
             _computeScopeSlot = profiler.registerScope( "GPU.Compute" );
         if ( _frameScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
-            _frameScopeSlot = profiler.registerScope( "GPU.Frame" );
+            _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str() );
         reportSpan( _computeScopeSlot, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd );
         if ( lastEndMicro >= 0.0f && GPUTimestampSlotLayout::kFrameBegin < listGPUTimestampMicro.size() )
         {

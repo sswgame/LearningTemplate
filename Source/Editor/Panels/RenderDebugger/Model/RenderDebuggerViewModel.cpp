@@ -19,10 +19,10 @@ namespace sw::editor
     {
         struct RenderDebuggerViewModelInternal
         {
-            /** @brief 프로파일러 이름 @p pName 의 마지막 프레임 카운터 값입니다. 프로파일러가 없으면 0 입니다. */
-            static uint64 readCounter( FrameProfilerSubsystem* pProfiler, const utf8* pName )
+            /** @brief 프로파일러 카운터 @p key 의 마지막 프레임 값입니다. 프로파일러가 없으면 0 입니다. */
+            static uint64 readCounter( FrameProfilerSubsystem* pProfiler, ProfileKey key )
             {
-                return pProfiler != nullptr ? pProfiler->getLastFrameCount( pProfiler->registerScope( pName ) ) : 0u;
+                return pProfiler != nullptr ? pProfiler->getLastFrameCount( pProfiler->registerScope( key.c_str() ) ) : 0u;
             }
         };
     } // namespace
@@ -59,13 +59,13 @@ namespace sw::editor
         _state._cull                            = _sources._cull;
         using Internal                          = RenderDebuggerViewModelInternal;
         FrameProfilerSubsystem* const pProfiler = _sources._pProfiler;
-        _state._streaming._textureCount         = Internal::readCounter( pProfiler, "RT.TextureStreaming.textures" );
-        _state._streaming._belowWantedCount     = Internal::readCounter( pProfiler, "RT.TextureStreaming.belowWanted" );
-        _state._streaming._missingMipCount      = Internal::readCounter( pProfiler, "RT.TextureStreaming.missingMips" );
-        _state._streaming._uploadsWaiting       = Internal::readCounter( pProfiler, "RT.TextureUpload.waiting" );
-        _state._streaming._residentBytes        = Internal::readCounter( pProfiler, "RT.TextureStreaming.residentBytes" );
-        _state._streaming._poolBytes            = Internal::readCounter( pProfiler, "RT.TextureStreaming.poolBytes" );
-        _state._streaming._bytesInFlight        = Internal::readCounter( pProfiler, "RT.TextureStreaming.bytesInFlight" );
+        _state._streaming._textureCount         = Internal::readCounter( pProfiler, ProfileKey::kTextureStreamingTextures );
+        _state._streaming._belowWantedCount     = Internal::readCounter( pProfiler, ProfileKey::kTextureStreamingBelowWanted );
+        _state._streaming._missingMipCount      = Internal::readCounter( pProfiler, ProfileKey::kTextureStreamingMissingMips );
+        _state._streaming._uploadsWaiting       = Internal::readCounter( pProfiler, ProfileKey::kTextureUploadWaiting );
+        _state._streaming._residentBytes        = Internal::readCounter( pProfiler, ProfileKey::kTextureStreamingResidentBytes );
+        _state._streaming._poolBytes            = Internal::readCounter( pProfiler, ProfileKey::kTextureStreamingPoolBytes );
+        _state._streaming._bytesInFlight        = Internal::readCounter( pProfiler, ProfileKey::kTextureStreamingBytesInFlight );
         return _state;
     }
 

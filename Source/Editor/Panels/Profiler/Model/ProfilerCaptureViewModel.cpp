@@ -98,7 +98,7 @@ namespace sw::editor
     void ProfilerCaptureViewModel::pauseOnSpike()
     {
         float32    frameMicro{ 0.0f };
-        const bool bHasFrame = _scopeHistory.readValue( "GT.Frame", 0, frameMicro );
+        const bool bHasFrame = _scopeHistory.readValue( ProfileKey::kGameFrame.c_str(), 0, frameMicro );
         const bool bSpike    = bHasFrame && frameMicro >= _spikeThresholdMs * constant::time::kMicrosecondsPerMillisecond;
         if ( _bPauseOnSpike == SW_FALSE || bSpike == false )
             return;

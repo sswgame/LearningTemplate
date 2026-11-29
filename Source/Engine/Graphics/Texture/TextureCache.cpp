@@ -677,7 +677,7 @@ namespace sw
             ScopedLock<mutex>       lock{ _impl->_awaitingMutex };
             const size_t            takeCount = MathUtil::min( static_cast<size_t>( maxCount ), _impl->_listAwaitingUpload.size() );
             if ( bBlocking == false )
-                SW_PROFILE_COUNT( "RT.TextureUpload.waiting", _impl->_listAwaitingUpload.size() - takeCount ); // 프레임 상한에 밀려 다음 프레임으로 넘어간 수
+                SW_PROFILE_COUNT( ProfileKey::kTextureUploadWaiting.c_str(), _impl->_listAwaitingUpload.size() - takeCount ); // 프레임 상한에 밀려 다음 프레임으로 넘어간 수
             if ( takeCount == 0 )
                 return completedCount;
             listOperation.assign( std::make_move_iterator( _impl->_listAwaitingUpload.begin() ), std::make_move_iterator( _impl->_listAwaitingUpload.begin() + static_cast<ptrdiff_t>( takeCount ) ) );
@@ -782,7 +782,7 @@ namespace sw
             return upgradedCount;
 
         SW_PROFILE_SCOPE( "RT.TextureStreaming" );
-        SW_PROFILE_COUNT( "RT.TextureStreaming.poolBytes", _impl->_streamingPool.getUsedBytes() );
+        SW_PROFILE_COUNT( ProfileKey::kTextureStreamingPoolBytes.c_str(), _impl->_streamingPool.getUsedBytes() );
 
         // 1') 이번 프레임의 요구(화면 크기)를 항목에 적고, 정책(`TextureStreamingPolicy`)이 고른 내리기 · 다시 올리기를 줄 앞에 넣는다(R6-6).
         unordered_map<string, TextureStreamingDemand> mapFrameDemand;
@@ -811,7 +811,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _impl->_streamingMutex };
-            SW_PROFILE_COUNT( "RT.TextureStreaming.bytesInFlight", _impl->_bytesInFlight );
+            SW_PROFILE_COUNT( ProfileKey::kTextureStreamingBytesInFlight.c_str(), _impl->_bytesInFlight );
             for ( size_t index = 0; index < _impl->_listReading.size(); )
             {
                 if ( _impl->_listReading[index]._pResult->_state.load( std::memory_order_acquire ) == static_cast<uint8>( AsyncLoadState::Pending ) )
@@ -1074,10 +1074,10 @@ namespace sw
         config._promoteBudgetMarginPercent = budget._promoteBudgetMarginPercent;
         vector<TextureStreamingDecision> listDecision;
         TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, residentBytes, budget._poolBytes, config, listDecision );
-        SW_PROFILE_COUNT( "RT.TextureStreaming.residentBytes", residentBytes );
-        SW_PROFILE_COUNT( "RT.TextureStreaming.textures", streamingTextureCount );
-        SW_PROFILE_COUNT( "RT.TextureStreaming.belowWanted", belowWantedCount );
-        SW_PROFILE_COUNT( "RT.TextureStreaming.missingMips", missingMipCount );
+        SW_PROFILE_COUNT( ProfileKey::kTextureStreamingResidentBytes.c_str(), residentBytes );
+        SW_PROFILE_COUNT( ProfileKey::kTextureStreamingTextures.c_str(), streamingTextureCount );
+        SW_PROFILE_COUNT( ProfileKey::kTextureStreamingBelowWanted.c_str(), belowWantedCount );
+        SW_PROFILE_COUNT( ProfileKey::kTextureStreamingMissingMips.c_str(), missingMipCount );
         if ( listDecision.empty() && listRestore.empty() )
             return;
 

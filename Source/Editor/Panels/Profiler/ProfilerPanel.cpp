@@ -669,7 +669,7 @@ namespace sw::editor
     void ProfilerPanel::drawFrameGraph()
     {
         // 게임 스레드, 렌더 스레드, GPU 세 줄을 그린다. 같은 축(ms)으로 그려야 어느 쪽이 프레임 시간을 정하는지 보인다.
-        static constexpr const utf8* kArrSeriesName[] = { "GT.Frame", "RT.Frame", "GPU.Frame" };
+        static constexpr const utf8* kArrSeriesName[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
         float32                      maxMicro{ 1000.0f };
         for ( const utf8* pSeriesName : kArrSeriesName )
         {

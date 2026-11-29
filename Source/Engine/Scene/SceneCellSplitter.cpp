@@ -230,16 +230,13 @@ namespace sw
              */
             [[nodiscard]] static bool resolveHLODMeshTypes( const SceneEngineSubsystems& services, string_view scenePath, HLODMeshTypes& outTypes )
             {
-                static constexpr const utf8* kMeshTypeName      = "MeshComponent";
-                static constexpr const utf8* kInstancedTypeName = "InstancedMeshComponent";
-                static constexpr const utf8* kMergedTypeName    = "HLODMeshComponent";
-                const TypeInfo* const        pMeshType          = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( kMeshTypeName ) ) : nullptr;
-                const TypeInfo* const        pInstancedType     = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( kInstancedTypeName ) ) : nullptr;
-                const TypeInfo* const        pMergedType        = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( kMergedTypeName ) ) : nullptr;
+                const TypeInfo* const pMeshType      = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kMesh ) ) : nullptr;
+                const TypeInfo* const pInstancedType = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kInstancedMesh ) ) : nullptr;
+                const TypeInfo* const pMergedType    = services._pTypeRegistry != nullptr ? services._pTypeRegistry->findType( hashed_string( SceneMeshTypeNames::kHLODMesh ) ) : nullptr;
                 if ( pMeshType == nullptr || pInstancedType == nullptr || pMergedType == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "SceneCellSplitter.HLODTypesMissing", "Scene cook: '%#' streams but '%#', '%#' or '%#' is not in the type table - its HLOD proxies cannot be built", scenePath, kMeshTypeName,
-                                     kInstancedTypeName, kMergedTypeName );
+                    SW_LOG_ERROR_ID( "SceneCellSplitter.HLODTypesMissing", "Scene cook: '%#' streams but '%#', '%#' or '%#' is not in the type table - its HLOD proxies cannot be built", scenePath, SceneMeshTypeNames::kMesh,
+                                     SceneMeshTypeNames::kInstancedMesh, SceneMeshTypeNames::kHLODMesh );
                     return false;
                 }
                 static constexpr const utf8* kArrMeshKey[HLODMeshTypes::kKeyCount]      = { "_meshID", "_materialPath", "_sectionName", "_bStatic", "_bVisible" };
@@ -259,7 +256,7 @@ namespace sw
                 const PropertyInfo* pPositionProp = pMeshType->findPropertyInHierarchy( hashed_string( "_localPosition" ) );
                 if ( bPropertiesKnown == false || pPositionProp == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "SceneCellSplitter.HLODPropertiesMissing", "Scene cook: '%#' streams but '%#' or '%#' lacks a property the HLOD builder reads", scenePath, kMeshTypeName, kInstancedTypeName );
+                    SW_LOG_ERROR_ID( "SceneCellSplitter.HLODPropertiesMissing", "Scene cook: '%#' streams but '%#' or '%#' lacks a property the HLOD builder reads", scenePath, SceneMeshTypeNames::kMesh, SceneMeshTypeNames::kInstancedMesh );
                     return false;
                 }
                 outTypes._vectorTypeName = pPositionProp->_typeName;
@@ -346,11 +343,8 @@ namespace sw
             template <typename AppendComponent>
             [[nodiscard]] static vector<uint8> appendMergedGroups( const vector<HLODGroup>& listGroup, const uint32 maxInstanceCount, const HLODMeshTypes& types, const AppendComponent& appendComponent )
             {
-                static constexpr const utf8* kMergedTypeName    = "HLODMeshComponent";
-                static constexpr const utf8* kPartTypeName      = "HLODMeshPart";
-                static constexpr const utf8* kTransformTypeName = "InstancedMeshTransform";
-                const SerializeContext&      context            = SerializeContext::getDefault( SerializePurpose::Authoring );
-                vector<uint8>                listMerged( listGroup.size(), 0 );
+                const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+                vector<uint8>           listMerged( listGroup.size(), 0 );
                 for ( size_t firstIndex = 0; firstIndex < listGroup.size(); ++firstIndex )
                 {
                     // 같은 머티리얼의 아직 합치지 않은 묶음을 모은다(묶음 차례 — 결정적).
@@ -374,9 +368,9 @@ namespace sw
                     if ( partCount < 2 || listMember.front() != firstIndex )
                         continue;
                     center            = center * ( 1.0f / static_cast<float32>( partCount ) );
-                    XMLNode component = appendComponent( kMergedTypeName );
+                    XMLNode component = appendComponent( SceneMeshTypeNames::kHLODMesh );
                     component.setAttribute( "_materialPath", string_view( listGroup[firstIndex]._materialText ) );
-                    const XMLNode instance = component.appendChild( "_listInstance" ).appendChild( kTransformTypeName );
+                    const XMLNode instance = component.appendChild( "_listInstance" ).appendChild( SceneMeshTypeNames::kInstanceTransform );
                     instance.setAttribute( "_position", string_view( ValueSerializer::formatValueText( ValueAddress{ &center }, types._vectorTypeName, context ) ) );
                     const XMLNode listPart = component.appendChild( "_listPart" );
                     for ( const size_t groupIndex : listMember )
@@ -386,7 +380,7 @@ namespace sw
                         for ( size_t instanceIndex = 0; instanceIndex < group._listPosition.size(); ++instanceIndex )
                         {
                             const float3  relative = group._listPosition[instanceIndex] - center;
-                            const XMLNode part     = listPart.appendChild( kPartTypeName );
+                            const XMLNode part     = listPart.appendChild( SceneMeshTypeNames::kHLODMeshPart );
                             part.setAttribute( "_meshID", string_view( group._meshText ) );
                             part.setAttribute( "_sectionName", string_view( group._sectionText ) );
                             part.setAttribute( "_position", string_view( ValueSerializer::formatValueText( ValueAddress{ &relative }, types._vectorTypeName, context ) ) );
@@ -407,8 +401,6 @@ namespace sw
              */
             static void buildHLODProxies( const HLODMeshTypes& types, const unordered_map<uint64, GameObject*>& mapObjectByFileID, SceneDocument& inoutDoc, string_view scenePath )
             {
-                static constexpr const utf8*     kInstancedTypeName = "InstancedMeshComponent";
-                static constexpr const utf8*     kTransformTypeName = "InstancedMeshTransform";
                 unordered_set<const GameObject*> uniqueEntityObject;
                 for ( const auto& [fileID, pObject] : mapObjectByFileID )
                 {
@@ -473,14 +465,14 @@ namespace sw
                         if ( listMerged[groupIndex] != 0 )
                             continue;
                         const HLODGroup& group     = listGroup[groupIndex];
-                        XMLNode          component = appendComponent( kInstancedTypeName );
+                        XMLNode          component = appendComponent( SceneMeshTypeNames::kInstancedMesh );
                         component.setAttribute( "_meshID", string_view( group._meshText ) );
                         component.setAttribute( "_materialPath", string_view( group._materialText ) );
                         component.setAttribute( "_sectionName", string_view( group._sectionText ) );
                         const XMLNode listInstance = component.appendChild( "_listInstance" );
                         for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
                         {
-                            const XMLNode instance = listInstance.appendChild( kTransformTypeName );
+                            const XMLNode instance = listInstance.appendChild( SceneMeshTypeNames::kInstanceTransform );
                             instance.setAttribute( "_position", string_view( group._listTransformText[textIndex] ) );
                             instance.setAttribute( "_rotation", string_view( group._listTransformText[textIndex + 1] ) );
                             instance.setAttribute( "_scale", string_view( group._listTransformText[textIndex + 2] ) );
