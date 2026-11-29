@@ -47,7 +47,7 @@ namespace
             emitter._spawnRate            = 100.0f;
             emitter._lifetimeMin          = 5.0f;
             emitter._lifetimeMax          = 5.0f;
-            emitter._spawnHalfExtents     = float3{ 2.0f, 0.5f, 3.0f };
+            emitter._shape._halfExtents   = float3{ 2.0f, 0.5f, 3.0f };
             emitter._space                = space;
             emitter._sizeOverLife         = makeFlatCurve();
             emitter._colorOverLife._red   = makeFlatCurve();

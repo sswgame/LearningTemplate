@@ -9,7 +9,7 @@
  * 그룹 하나 = 방출기 하나(디스패치 하나). 디스패치 하나가 이번 프레임의 단계를 차례로 돌고, 단계 하나는 CPU 와 같은 순서다.
  *   1) 생성 — 일정(C++ VFXEmitterClock 이 정한 단계마다의 수와 첫 번호)대로 풀 한도까지 살아 있는 끝에 붙인다. 버린 수는 인자 버퍼에 쌓는다.
  *      난수는 CPU 와 같은 splitmix64 수열이다(64 비트 정수가 없는 SM5 를 위해 uint2 로 흉내 낸다 — x 가 아래 32 비트).
- *   2) 적분 · 깊이 충돌 · 수명 제거 — 중력 · 속도 · 나이를 더하고, 깊이 충돌(SW_VFX_FLAG_COLLIDE_*)이면 주 시점의 지난 프레임 깊이와 견줘 튀거나 없앤다.
+ *   2) 적분 · 깊이 충돌 · 수명 제거 — 중력 · 난류 · 항력(VFXForceDef) · 속도 · 나이를 더하고, 깊이 충돌(SW_VFX_FLAG_COLLIDE_*)이면 주 시점의 지난 프레임 깊이와 견줘 튀거나 없앤다.
  *      살아남은 입자를 다른 반쪽에 **안정 압축**한다(덩어리마다 그룹 공유 메모리의 접두사 합). 버퍼는 늘 태어난 순서다 — 띠가 정렬하지 않고 이웃을 잇는다.
  *   인스턴스 칸(dead list) — 새 입자는 빈 칸 스택 꼭대기에서 칸을 꺼내고(생성 k 번째는 꼭대기 - k), 죽은 입자는 같은 접두사 합의 죽은 차례로 꼭대기 위에 돌려준다.
  *      스택 깊이가 늘 풀 - 살아 있는 수라 원자 연산이 없고 결정적이다. 칸은 압축으로 자리가 옮겨도 입자를 따라간다(메시 입자의 인스턴스 칸이 고정된다 — vfx_mesh_instance.hlsl).
@@ -46,7 +46,19 @@ struct VFXParticleState
     float4 _positionAge;      // xyz 시뮬레이션 공간 위치, w 나이(초)
     float4 _velocityLifetime; // xyz 속도, w 수명(초)
     uint4  _particleIndex;    // xy 입자 번호(64 비트, x 가 아래), z 다중 그룹의 생존 표시, w 인스턴스 칸(빈 칸 스택에서 꺼냈다)
+    float4 _rotation;         // x 태어날 때의 각, y 각속도(그릴 때의 각은 x + y × 나이 — CPU VFXCPUSimulation 과 같다), zw 비어 있음
 };
+
+/** @brief 빈 입자 상태입니다(죽은 칸 · 범위 밖 자리를 채운다). 수명 1 이라 나이 비율이 0 으로 나뉘지 않는다. */
+VFXParticleState makeEmptyParticle()
+{
+    VFXParticleState particle;
+    particle._positionAge      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    particle._velocityLifetime = float4( 0.0f, 0.0f, 0.0f, 1.0f );
+    particle._particleIndex    = uint4( 0u, 0u, 0u, 0u );
+    particle._rotation         = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    return particle;
+}
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( VFXParticleState, g_VFXStateRW, 0 );
@@ -220,7 +232,105 @@ float evaluateCurve( uint firstRow, uint keyCount, float time )
     return value;
 }
 
-/** @brief 입자 번호 @p particleIndex 의 처음 상태입니다 — 수명 → 속도 x → y → z → 상자 x → y → z 순으로 난수를 하나씩 쓴다(CPU 와 같은 순서. 상자는 뒤라 점 생성의 수열이 그대로다). */
+/** @brief 길이가 0 이면 0 인 정규화입니다(C++ float3::normalize 와 같다 — HLSL normalize 는 0 에서 NaN 이다). */
+float3 normalizeOrZero( float3 value )
+{
+    const float lengthSquared = dot( value, value );
+    return lengthSquared > 0.0f ? value * rsqrt( lengthSquared ) : float3( 0.0f, 0.0f, 0.0f );
+}
+
+/** @brief 안쪽 비율 @p inner 부터 바깥까지 부피가 고르게 차는 거리 비율입니다(C++ VFXEffectDefInternal::computeRadiusRatio 와 같다). */
+float computeRadiusRatio( float inner, float unit, float power )
+{
+    return pow( lerpFloat( pow( inner, power ), 1.0f, unit ), 1.0f / power );
+}
+
+/** @brief 생성 모양의 방출기 공간 자리와 바깥쪽 방향입니다(C++ VFXSpawnShapeDef::computeOffset 과 같은 식). */
+float3 computeSpawnOffset( float u0, float u1, float u2, out float3 outDirection )
+{
+    const float4 shapeRow  = asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_SHAPE ) );
+    const uint   shapeType = asuint( shapeRow.w );
+    const float4 radiusRow = asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_RADIUS ) );
+    const float  inner     = 1.0f - radiusRow.y;
+    const float  angle     = kTwoPi * ( shapeType == SW_VFX_SPAWN_SHAPE_CIRCLE ? u0 : u1 );
+    float3       offset    = float3( lerpFloat( -shapeRow.x, shapeRow.x, u0 ), lerpFloat( -shapeRow.y, shapeRow.y, u1 ), lerpFloat( -shapeRow.z, shapeRow.z, u2 ) );
+    outDirection           = normalizeOrZero( offset );
+    if ( shapeType == SW_VFX_SPAWN_SHAPE_SPHERE || shapeType == SW_VFX_SPAWN_SHAPE_CONE )
+    {
+        // 구는 높이를, 원뿔은 축과의 각의 코사인을 고르게 뽑는다(띠의 넓이가 그 값에 비례해 겉면이 고르게 찬다).
+        const float height = shapeType == SW_VFX_SPAWN_SHAPE_SPHERE ? 1.0f - 2.0f * u0 : lerpFloat( 1.0f, cos( radiusRow.z ), u0 );
+        const float ring   = sqrt( max( 0.0f, 1.0f - height * height ) );
+        outDirection       = float3( ring * cos( angle ), height, ring * sin( angle ) );
+        offset             = outDirection * ( radiusRow.x * computeRadiusRatio( inner, u2, 3.0f ) );
+    }
+    else if ( shapeType == SW_VFX_SPAWN_SHAPE_CIRCLE )
+    {
+        outDirection = float3( cos( angle ), 0.0f, sin( angle ) );
+        offset       = outDirection * ( radiusRow.x * computeRadiusRatio( inner, u1, 2.0f ) );
+    }
+    return offset;
+}
+
+// ------------------------------------------------------------------------------
+// 컬 노이즈 난류 — C++ VFXForceDef::computeTurbulence 와 같은 식(정수 격자 해시 → 값 노이즈의 해석 미분 → 세 채널의 컬).
+// ------------------------------------------------------------------------------
+/** @brief 격자 칸 · 채널의 값 노이즈 높이입니다([-1, 1)) — C++ VFXForceDef::hashLatticeValue 와 비트까지 같다. */
+float hashLatticeValue( int3 cell, uint channel )
+{
+    const uint3 bits = asuint( cell );
+    uint        hash = ( bits.x * 0x8DA6B343u ) ^ ( bits.y * 0xD8163841u ) ^ ( bits.z * 0xCB1AB31Fu ) ^ ( channel * 0x165667B1u );
+    hash ^= hash >> 16u;
+    hash *= 0x7FEB352Du;
+    hash ^= hash >> 15u;
+    hash *= 0x846CA68Bu;
+    hash ^= hash >> 16u;
+    return (float)( hash >> 8u ) * ( 2.0f / 16777216.0f ) - 1.0f;
+}
+
+float3 sampleNoiseGradient( float3 position, uint channel )
+{
+    const float3 cellFloor = floor( position );
+    const int3   cell      = int3( cellFloor );
+    const float3 fraction  = position - cellFloor;
+    const float3 fade      = fraction * fraction * ( 3.0f - 2.0f * fraction );
+    const float3 slope     = 6.0f * fraction * ( 1.0f - fraction );
+    const float  a         = hashLatticeValue( cell, channel );
+    const float  b         = hashLatticeValue( cell + int3( 1, 0, 0 ), channel );
+    const float  c         = hashLatticeValue( cell + int3( 0, 1, 0 ), channel );
+    const float  d         = hashLatticeValue( cell + int3( 1, 1, 0 ), channel );
+    const float  e         = hashLatticeValue( cell + int3( 0, 0, 1 ), channel );
+    const float  f         = hashLatticeValue( cell + int3( 1, 0, 1 ), channel );
+    const float  g         = hashLatticeValue( cell + int3( 0, 1, 1 ), channel );
+    const float  h         = hashLatticeValue( cell + int3( 1, 1, 1 ), channel );
+    const float  k1        = b - a;
+    const float  k2        = c - a;
+    const float  k3        = e - a;
+    const float  k4        = a - b - c + d;
+    const float  k5        = a - c - e + g;
+    const float  k6        = a - b - e + f;
+    const float  k7        = -a + b + c - d + e - f - g + h;
+    return slope * float3( k1 + k4 * fade.y + k6 * fade.z + k7 * fade.y * fade.z, k2 + k5 * fade.z + k4 * fade.x + k7 * fade.z * fade.x, k3 + k6 * fade.x + k5 * fade.y + k7 * fade.x * fade.y );
+}
+
+/** @brief 시뮬레이션 공간 @p position 의 난류 가속입니다. 세기가 0 이면 0 이다. */
+float3 computeTurbulence( float3 position, float4 force )
+{
+    float3 acceleration = float3( 0.0f, 0.0f, 0.0f );
+    SW_BRANCH if ( force.y > 0.0f )
+    {
+        const float3 samplePoint = position * force.z;
+        const float3 gradient0   = sampleNoiseGradient( samplePoint, 0u );
+        const float3 gradient1   = sampleNoiseGradient( samplePoint, 1u );
+        const float3 gradient2   = sampleNoiseGradient( samplePoint, 2u );
+        acceleration             = float3( gradient2.y - gradient1.z, gradient0.z - gradient2.x, gradient1.x - gradient0.y ) * force.y;
+    }
+    return acceleration;
+}
+
+/**
+ * @brief 입자 번호 @p particleIndex 의 처음 상태입니다. 수명 → 속도 x → y → z → 생성 모양 셋 → 각 → 각속도 순으로 난수를 하나씩 쓴다(CPU 와 같은 순서).
+ * @details 모양은 늘 난수 셋을 쓴다. 원판이 하나를 버려도 회전의 수열이 모양에 따라 바뀌지 않는다.
+ */
 VFXParticleState makeParticle( uint2 particleIndex )
 {
     const uint4  seedRow     = loadParamRow( SW_VFX_PARAM_ROW_SEED );
@@ -233,12 +343,17 @@ VFXParticleState makeParticle( uint2 particleIndex )
     particle._velocityLifetime.x = lerpFloat( velocityMin.x, velocityMax.x, nextUnitFloat( state, seedRow.zw ) );
     particle._velocityLifetime.y = lerpFloat( velocityMin.y, velocityMax.y, nextUnitFloat( state, seedRow.zw ) );
     particle._velocityLifetime.z = lerpFloat( velocityMin.z, velocityMax.z, nextUnitFloat( state, seedRow.zw ) );
-    const float4 spawnBox        = asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_BOX ) );
-    particle._positionAge        = float4( 0.0f, 0.0f, 0.0f, 0.0f );
-    particle._positionAge.x      = lerpFloat( -spawnBox.x, spawnBox.x, nextUnitFloat( state, seedRow.zw ) );
-    particle._positionAge.y      = lerpFloat( -spawnBox.y, spawnBox.y, nextUnitFloat( state, seedRow.zw ) );
-    particle._positionAge.z      = lerpFloat( -spawnBox.z, spawnBox.z, nextUnitFloat( state, seedRow.zw ) );
-    particle._particleIndex      = uint4( particleIndex, 0u, 0u );
+    const float shapeU0          = nextUnitFloat( state, seedRow.zw );
+    const float shapeU1          = nextUnitFloat( state, seedRow.zw );
+    const float shapeU2          = nextUnitFloat( state, seedRow.zw );
+    float3      outward;
+    particle._positionAge = float4( computeSpawnOffset( shapeU0, shapeU1, shapeU2, outward ), 0.0f );
+    particle._velocityLifetime.xyz += outward * asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_RADIUS ).w );
+    const float4 rotation   = asfloat( loadParamRow( SW_VFX_PARAM_ROW_ROTATION ) );
+    particle._rotation      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    particle._rotation.x    = lerpFloat( rotation.x, rotation.y, nextUnitFloat( state, seedRow.zw ) );
+    particle._rotation.y    = lerpFloat( rotation.z, rotation.w, nextUnitFloat( state, seedRow.zw ) );
+    particle._particleIndex = uint4( particleIndex, 0u, 0u );
     // 시뮬레이션 공간으로 — 로컬 공간은 단위 행렬이라 값이 그대로다.
     particle._positionAge.xyz      = transformPoint4( SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION, particle._positionAge.xyz ).xyz;
     particle._velocityLifetime.xyz = transformVector( SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION, particle._velocityLifetime.xyz );
@@ -318,10 +433,13 @@ void resolveDepthCollision( inout VFXParticleState inoutParticle, uint flags, ou
     inoutParticle._velocityLifetime.xyz = transformVector( SW_VFX_PARAM_ROW_INVERSE_WORLD, velocity );
 }
 
-/** @brief 입자 하나의 한 단계(중력 · 속도 · 나이 · 깊이 충돌)와 생존 판정입니다. 두 경로가 같이 쓴다. */
+/** @brief 입자 하나의 한 단계(중력 · 난류 · 항력 · 속도 · 나이 · 깊이 충돌)와 생존 판정입니다. 두 경로가 같이 쓴다(CPU VFXCPUSimulation::integrateStep 과 같은 순서). */
 bool integrateParticle( inout VFXParticleState inoutParticle, float4 gravity, uint flags, bool bCollideDepth )
 {
+    const float4 force = asfloat( loadParamRow( SW_VFX_PARAM_ROW_FORCE ) );
     inoutParticle._velocityLifetime.xyz += gravity.xyz * gravity.w;
+    inoutParticle._velocityLifetime.xyz += computeTurbulence( inoutParticle._positionAge.xyz, force ) * gravity.w;
+    inoutParticle._velocityLifetime.xyz *= max( 0.0f, 1.0f - force.x * gravity.w );
     inoutParticle._positionAge.xyz += inoutParticle._velocityLifetime.xyz * gravity.w;
     inoutParticle._positionAge.w += gravity.w;
     bool bKilled = false;
@@ -366,6 +484,7 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
         output._positionSize = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         output._color        = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         output._rotationLife = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+        output._velocity     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         if ( bAlive )
         {
             const VFXParticleState particle  = g_VFXStateRW[currentBase + outputIndex];
@@ -374,7 +493,8 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
             output._color                    = float4( evaluateCurve( curveSizeRed.z, curveSizeRed.w, lifeRatio ), evaluateCurve( curveGreenBlue.x, curveGreenBlue.y, lifeRatio ),
                                                        evaluateCurve( curveGreenBlue.z, curveGreenBlue.w, lifeRatio ), evaluateCurve( curveAlpha.x, curveAlpha.y, lifeRatio ) ) *
                             userTint;
-            output._rotationLife          = float4( 0.0f, lifeRatio, 0.0f, 0.0f );
+            output._rotationLife          = float4( particle._rotation.x + particle._rotation.y * particle._positionAge.w, lifeRatio, 0.0f, 0.0f );
+            output._velocity              = float4( particle._velocityLifetime.xyz, 0.0f );
             g_VFXParticlesRW[outputIndex] = output;
             storeArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + outputIndex, particle._particleIndex.w ); // 메시 인스턴스 쓰기가 렌더 입력 순서로 칸을 읽는다
         }
@@ -452,12 +572,9 @@ void simulateSingleGroup( uint thread )
 #endif
         for ( uint chunkFirst = 0u; chunkFirst < chunkLimit; chunkFirst += SW_VFX_SIMULATE_THREAD_COUNT )
         {
-            const uint       slot   = chunkFirst + thread;
-            bool             bAlive = false;
-            VFXParticleState particle;
-            particle._positionAge      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
-            particle._velocityLifetime = float4( 0.0f, 0.0f, 0.0f, 1.0f );
-            particle._particleIndex    = uint4( 0u, 0u, 0u, 0u );
+            const uint       slot     = chunkFirst + thread;
+            bool             bAlive   = false;
+            VFXParticleState particle = makeEmptyParticle();
             if ( slot < totalCount )
             {
                 particle = g_VFXStateRW[sourceBase + slot];
@@ -601,11 +718,8 @@ void passCompact( uint thread, uint group )
     const uint sourceBase = ( 1u - newHalf ) * poolSize;
     const uint targetBase = newHalf * poolSize;
 
-    bool             bAlive = false;
-    VFXParticleState particle;
-    particle._positionAge      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
-    particle._velocityLifetime = float4( 0.0f, 0.0f, 0.0f, 1.0f );
-    particle._particleIndex    = uint4( 0u, 0u, 0u, 0u );
+    bool             bAlive   = false;
+    VFXParticleState particle = makeEmptyParticle();
     if ( slot < totalOld )
     {
         particle = g_VFXStateRW[sourceBase + slot];

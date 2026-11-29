@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="99a86d9f5d0e4c6a93f1e6e69262d19c"?>
+<!-- 입자 모듈 시나리오(game/playground/automation/vfxmodules)의 CPU 방출기. 모듈 값은 GPU 판(vfxmodules_gpu)과 같고,
+     CPU 전용 모듈(물리 레이캐스트 충돌, 레이어 0 이라 아무것에도 닿지 않는다)로 CPU 에서 돈다. -->
+<VFXEffectDef>
+	<_listEmitter>
+		<VFXEmitterDef _name="Swirl" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _bLooping="true"
+		               _maxParticles="64" _duration="1" _spawnRate="20" _lifetimeMin="2.5" _lifetimeMax="2.5"
+		               _velocityMin="0, 0.2, 0" _velocityMax="0, 0.4, 0" _gravity="0, 0, 0">
+			<_shape _type="Sphere" _radius="0.6" _radiusThickness="0.3" _outwardSpeed="1.5"/>
+			<_force _drag="0.8" _turbulenceStrength="3" _turbulenceFrequency="0.8"/>
+			<_rotation _angleMin="0" _angleMax="6.2831853" _angularVelocityMin="-2" _angularVelocityMax="2"/>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.5" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.9" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.2" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.8" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.2" _interpolation="Linear"/><FloatCurveKey _time="1" _value="1" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="0.9" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+			<_collision _mode="Bounce" _method="PhysicsRaycast" _layerMask="0"/>
+		</VFXEmitterDef>
+		<!-- 속도 늘임 정렬 + 소프트 파티클(GPU 판과 같은 값, CPU 전용 모듈로 CPU 에서 돈다). -->
+		<VFXEmitterDef _name="Streaks" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Additive" _bLooping="true"
+		               _maxParticles="48" _duration="1" _spawnRate="16" _lifetimeMin="1.2" _lifetimeMax="1.2"
+		               _velocityMin="-1.5, 2.5, -1.5" _velocityMax="1.5, 4, 1.5" _gravity="0, -6, 0">
+			<_sprite _alignment="VelocityStretch" _velocityStretch="0.08" _softFadeDistance="0.3"/>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.15" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="2" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="1.2" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.3" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+			<_collision _mode="Bounce" _method="PhysicsRaycast" _layerMask="0"/>
+		</VFXEmitterDef>
+		<!-- 수평 정렬 + 플립북(2 x 2, 프레임 섞기). -->
+		<VFXEmitterDef _name="Ripples" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _bLooping="true"
+		               _maxParticles="8" _duration="1" _spawnRate="3" _lifetimeMin="2" _lifetimeMax="2"
+		               _velocityMin="0, 0, 0" _velocityMax="0, 0, 0" _gravity="0, 0, 0">
+			<_sprite _alignment="Horizontal" _subImageColumns="2" _subImageRows="2" _bSubImageBlend="true"/>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.4" _interpolation="Linear"/><FloatCurveKey _time="1" _value="1.6" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="0.6" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.8" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="0.8" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+			<_collision _mode="Bounce" _method="PhysicsRaycast" _layerMask="0"/>
+		</VFXEmitterDef>
+	</_listEmitter>
+</VFXEffectDef>

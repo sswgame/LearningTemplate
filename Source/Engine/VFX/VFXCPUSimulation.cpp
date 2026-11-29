@@ -107,15 +107,17 @@ namespace sw
             particle._velocity._x   = MathUtil::lerpDelta( def._velocityMin._x, def._velocityMax._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
             particle._velocity._y   = MathUtil::lerpDelta( def._velocityMin._y, def._velocityMax._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
             particle._velocity._z   = MathUtil::lerpDelta( def._velocityMin._z, def._velocityMax._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            // 상자 생성은 속도 뒤의 난수를 쓴다 — 점 생성(상자 0)의 수열은 그대로다.
-            if ( def._spawnHalfExtents != float3::Zero )
-            {
-                particle._position._x = MathUtil::lerpDelta( -def._spawnHalfExtents._x, def._spawnHalfExtents._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-                particle._position._y = MathUtil::lerpDelta( -def._spawnHalfExtents._y, def._spawnHalfExtents._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-                particle._position._z = MathUtil::lerpDelta( -def._spawnHalfExtents._z, def._spawnHalfExtents._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );
-            }
-            particle._position = float3::transform( particle._position, _emitterToSimulation );
-            particle._velocity = float3::transformVector( particle._velocity, _emitterToSimulation );
+            // 모양은 속도 뒤의 난수 셋, 회전은 그 뒤 둘이다. 모양과 무관하게 늘 셋을 써서 회전의 수열이 모양에 따라 바뀌지 않는다(GPU makeParticle 과 같은 순서).
+            const float32 shapeU0 = VFXCPUSimulationInternal::nextUnitFloat( state );
+            const float32 shapeU1 = VFXCPUSimulationInternal::nextUnitFloat( state );
+            const float32 shapeU2 = VFXCPUSimulationInternal::nextUnitFloat( state );
+            float3        outward{};
+            particle._position = def._shape.computeOffset( shapeU0, shapeU1, shapeU2, outward );
+            particle._velocity += outward * def._shape._outwardSpeed;
+            particle._angle           = MathUtil::lerpDelta( def._rotation._angleMin, def._rotation._angleMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+            particle._angularVelocity = MathUtil::lerpDelta( def._rotation._angularVelocityMin, def._rotation._angularVelocityMax, VFXCPUSimulationInternal::nextUnitFloat( state ) );
+            particle._position        = float3::transform( particle._position, _emitterToSimulation );
+            particle._velocity        = float3::transformVector( particle._velocity, _emitterToSimulation );
             // 트인 하늘에서만 태어난다(강수) — 지붕이 생성 상자보다 높은 실내에서 비가 생기지 않는다. 생성은 초당 수백이라 한 번의 광선은 단계마다의 충돌보다 싸다
             // (언리얼 · 유니티 강수가 위에서 내려다본 가림 깊이를 보는 자리 — 물리 광선이라 따로 그리지 않는다).
             VFXCollisionHit roof{};
@@ -139,6 +141,8 @@ namespace sw
             Particle&    particle = _listParticle[particleIndex];
             const float3 from     = particle._position;
             particle._velocity += def._gravity * stepSeconds;
+            particle._velocity += def._force.computeTurbulence( particle._position ) * stepSeconds;
+            particle._velocity = particle._velocity * def._force.computeDragFactor( stepSeconds );
             particle._position += particle._velocity * stepSeconds;
             particle._age += stepSeconds;
             const bool bSurvivesCollision = pActiveCollision == nullptr || resolveCollision( particle, from, *pActiveCollision );
@@ -199,7 +203,8 @@ namespace sw
             output._positionSize = float4( particle._position, *def._sizeOverLife.evaluate( lifeRatio ) * _userValues._sizeScale );
             output._color        = float4( *def._colorOverLife._red.evaluate( lifeRatio ) * _userValues._tint._x, *def._colorOverLife._green.evaluate( lifeRatio ) * _userValues._tint._y,
                                            *def._colorOverLife._blue.evaluate( lifeRatio ) * _userValues._tint._z, *def._colorOverLife._alpha.evaluate( lifeRatio ) * _userValues._tint._w );
-            output._rotationLife = float4( 0.0f, lifeRatio, 0.0f, 0.0f );
+            output._rotationLife = float4( particle._angle + particle._angularVelocity * particle._age, lifeRatio, 0.0f, 0.0f );
+            output._velocity     = float4( particle._velocity, 0.0f );
             outListParticle.push_back( output );
         }
     }

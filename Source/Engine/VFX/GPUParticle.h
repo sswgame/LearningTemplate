@@ -1,7 +1,7 @@
 /**
  * @file VFXParticle.h
  * @brief 입자 하나의 렌더 입력 형식 `GPUParticle` 입니다. CPU 시뮬레이션과 GPU 시뮬레이션이 같은 형식을 냅니다.
- * @details float4 셋(48 바이트)이라 구조 버퍼의 한 원소가 됩니다. 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
+ * @details float4 넷(64 바이트)이라 구조 버퍼의 한 원소가 됩니다. 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
@@ -28,6 +28,47 @@ namespace sw
         OldestFirst,   ///< 수명 비율이 큰(오래된) 입자부터 — 어린 입자가 위에 보인다
         YoungestFirst, ///< 수명 비율이 작은(어린) 입자부터 — 오래된 입자가 위에 보인다
     };
+
+    /**
+     * @brief 빌보드 사각형이 향하는 쪽입니다(`VFXSpriteDef::_alignment`). 띠 · 메시는 쓰지 않는다.
+     * @details 언리얼 Niagara 스프라이트 렌더러의 Alignment(Unaligned · VelocityAligned)와 FacingMode(CustomFacingVector), 유니티 Render Alignment(View · Stretched Billboard · Horizontal Billboard) 자리다.
+     *          값은 particle.hlsl 플래그의 비트 2 · 3 으로 간다(`VFXParticleRenderer::kRootFlagAlignmentShift`).
+     */
+    ENUM()
+    enum class VFXSpriteAlignment : uint8
+    {
+        FaceCamera,      ///< 카메라를 본다. 회전은 화면 평면에서 돈다
+        VelocityStretch, ///< 화면에 비친 속도 방향으로 눕고, 그 방향으로 속력 × `_velocityStretch` 만큼 늘어난다(빗줄기 · 불똥)
+        Horizontal,      ///< 월드 위쪽을 보는 바닥 평면(물결 · 충격파 고리). 회전은 위쪽 축으로 돈다
+    };
+
+    /**
+     * @brief 빌보드 그리기 방식입니다(`VFXEmitterDef::_sprite`): 정렬, 플립북(서브 UV), 소프트 파티클.
+     * @details 언리얼 Niagara 스프라이트 렌더러의 Alignment · SubImage Size · SubUV Blending 과 머티리얼 DepthFade 자리다. 시뮬레이션과 무관한 그리기 값이라
+     *          방출기 데이터에서 입자 그리기(`GPUParticleBatch`)까지 이 묶음 그대로 가고, 렌더러가 방출기마다 그리기 기록 한 칸(particle.hlsl `ParticleDrawData`)으로 올린다.
+     *          플립북 프레임은 수명 비율 × 칸 수다(유니티 Texture Sheet Animation 의 Whole Sheet, 언리얼 SubUV Animation 의 Linear 기본값). 칸은 왼쪽 위부터 행 우선이다.
+     */
+    REFLECT()
+    struct SW_API VFXSpriteDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Which way the billboard quad faces" )
+        VFXSpriteAlignment _alignment{ VFXSpriteAlignment::FaceCamera };
+        PROPERTY( Min = 0.0, Units = s, Tooltip = "VelocityStretch only: extra length along the velocity per metre per second of speed" )
+        float32 _velocityStretch{ 0.0f };
+        PROPERTY( Min = 1, Tooltip = "Flipbook columns in the texture (1 = no flipbook)" )
+        uint32 _subImageColumns{ 1 };
+        PROPERTY( Min = 1, Tooltip = "Flipbook rows in the texture (1 = no flipbook)" )
+        uint32 _subImageRows{ 1 };
+        PROPERTY( Tooltip = "Cross-fade each flipbook frame into the next" )
+        bool _bSubImageBlend{ false };
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Fade the particle out over this distance in front of the scene depth (0 = hard edge)" )
+        float32 _softFadeDistance{ 0.0f };
+
+        /** @brief 칸이 모두 기본값이면 true 입니다(빌보드가 아닌 방출기는 이 묶음을 쓰지 않는다). */
+        [[nodiscard]] bool isDefault() const;
+    };
 } // namespace sw
 
 namespace sw
@@ -41,9 +82,10 @@ namespace sw
         float4 _positionSize{}; ///< xyz = 시뮬레이션 공간 위치(`VFXSimulationSpace` — 그리기의 행렬이 월드로 옮긴다), w = 크기
         float4 _color{};        ///< 선형 RGBA
         float4 _rotationLife{}; ///< x = 회전(라디안), y = 수명 비율(0 = 갓 태어남, 1 = 사라짐), zw = 비어 있음
+        float4 _velocity{};     ///< xyz = 시뮬레이션 공간 속도(m/s, 속도 늘임 정렬이 읽는다), w = 비어 있음
     };
 
-    static_assert( sizeof( GPUParticle ) == sizeof( float4 ) * 3, "GPUParticle must be exactly three float4 (structured buffer element)" );
+    static_assert( sizeof( GPUParticle ) == sizeof( float4 ) * 4, "GPUParticle must be exactly four float4 (structured buffer element)" );
 } // namespace sw
 
 namespace sw

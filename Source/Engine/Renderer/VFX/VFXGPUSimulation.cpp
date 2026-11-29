@@ -617,9 +617,21 @@ namespace sw
         const VFXEmitterUserValues& userValues = request._userValues;
         Internal::appendRow( _listParamWord, BitUtil::floatToBits( userValues._tint._x ), BitUtil::floatToBits( userValues._tint._y ), BitUtil::floatToBits( userValues._tint._z ), BitUtil::floatToBits( userValues._tint._w ) );
         Internal::appendRow( _listParamWord, BitUtil::floatToBits( userValues._sizeScale ), 0u, 0u, 0u );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( def._spawnHalfExtents._x ), BitUtil::floatToBits( def._spawnHalfExtents._y ), BitUtil::floatToBits( def._spawnHalfExtents._z ), 0u );
+        const VFXSpawnShapeDef& shape = def._shape;
+        Internal::appendRow( _listParamWord, BitUtil::floatToBits( shape._halfExtents._x ), BitUtil::floatToBits( shape._halfExtents._y ), BitUtil::floatToBits( shape._halfExtents._z ),
+                             static_cast<uint32>( shape._type ) );
         Internal::appendMatrixRows( _listParamWord, request._emitterToSimulation ); // 새 입자를 시뮬레이션 공간으로(`VFXCPUSimulation::spawnParticles` 와 같은 식)
-        static_assert( SW_VFX_PARAM_ROW_FIRST_STEP - SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION == SW_VFX_PARAM_ROW_INVERSE_WORLD - SW_VFX_PARAM_ROW_WORLD && SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION == SW_VFX_PARAM_ROW_SPAWN_BOX + 1u && SW_VFX_PARAM_ROW_SPAWN_BOX == SW_VFX_PARAM_ROW_USER_SIZE + 1u && SW_VFX_PARAM_ROW_USER_SIZE == 30u && SW_VFX_PARAM_ROW_USER_TINT == 29u && SW_VFX_PARAM_ROW_LIGHT == 28u, "the header rows above must match vfx_simulate.hlsli" );
+        Internal::appendRow( _listParamWord, BitUtil::floatToBits( shape._radius ), BitUtil::floatToBits( shape._radiusThickness ), BitUtil::floatToBits( shape._coneAngle ),
+                             BitUtil::floatToBits( shape._outwardSpeed ) );
+        const VFXRotationDef& rotation = def._rotation;
+        Internal::appendRow( _listParamWord, BitUtil::floatToBits( rotation._angleMin ), BitUtil::floatToBits( rotation._angleMax ), BitUtil::floatToBits( rotation._angularVelocityMin ),
+                             BitUtil::floatToBits( rotation._angularVelocityMax ) );
+        Internal::appendRow( _listParamWord, BitUtil::floatToBits( def._force._drag ), BitUtil::floatToBits( def._force._turbulenceStrength ), BitUtil::floatToBits( def._force._turbulenceFrequency ), 0u );
+        static_assert( SW_VFX_PARAM_ROW_SPAWN_RADIUS - SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION == SW_VFX_PARAM_ROW_INVERSE_WORLD - SW_VFX_PARAM_ROW_WORLD && SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION == SW_VFX_PARAM_ROW_SPAWN_SHAPE + 1u && SW_VFX_PARAM_ROW_SPAWN_SHAPE == SW_VFX_PARAM_ROW_USER_SIZE + 1u && SW_VFX_PARAM_ROW_USER_SIZE == 30u && SW_VFX_PARAM_ROW_USER_TINT == 29u && SW_VFX_PARAM_ROW_LIGHT == 28u, "the header rows above must match vfx_simulate.hlsli" );
+        static_assert( SW_VFX_PARAM_ROW_ROTATION == SW_VFX_PARAM_ROW_SPAWN_RADIUS + 1u && SW_VFX_PARAM_ROW_FORCE == SW_VFX_PARAM_ROW_ROTATION + 1u && SW_VFX_PARAM_ROW_FIRST_STEP == SW_VFX_PARAM_ROW_FORCE + 1u, "the module rows above must match vfx_simulate.hlsli" );
+        static_assert( static_cast<uint32>( VFXSpawnShape::Box ) == SW_VFX_SPAWN_SHAPE_BOX && static_cast<uint32>( VFXSpawnShape::Sphere ) == SW_VFX_SPAWN_SHAPE_SPHERE &&
+                           static_cast<uint32>( VFXSpawnShape::Cone ) == SW_VFX_SPAWN_SHAPE_CONE && static_cast<uint32>( VFXSpawnShape::Circle ) == SW_VFX_SPAWN_SHAPE_CIRCLE,
+                       "VFXSpawnShape values must match SW_VFX_SPAWN_SHAPE_* in vfx_simulate.hlsli" );
 
         // 일정 — 게임 스레드와 같은 시계를 같은 단계 수만큼 돌린다.
         for ( uint32 stepIndex = 0; stepIndex < steps; ++stepIndex )

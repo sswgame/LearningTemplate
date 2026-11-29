@@ -1597,6 +1597,7 @@ namespace sw
             batch._texturePath      = desc._texturePath;
             batch._bAdditive        = desc._bAdditive;
             batch._sortMode         = desc._sortMode;
+            batch._sprite           = desc._sprite;
         }
     };
 

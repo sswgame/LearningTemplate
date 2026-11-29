@@ -46,8 +46,10 @@ namespace sw
         /** @brief 입자 PSO 의 서술입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더 @p shaderPath 로 바꾼다(미리 곱한 알파 · 깊이 쓰기 없음 · 양면). */
         [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath );
 
-        /// @brief 플래그 루트 상수에서 순서 구간이 시작하는 비트입니다. 위 비트는 구간의 첫 칸 + 1(0 = 순서 없음)이다 — particle.hlsl 의 kParticleOrderShift 와 같다(루트 상수 16 칸이 다 차서 함께 싣는다).
-        static constexpr uint32 kRootFlagOrderShift = 2;
+        /// @brief 플래그 루트 상수에서 빌보드 정렬(`VFXSpriteAlignment`, 두 비트)이 시작하는 비트입니다. particle.hlsl 의 kParticleAlignmentShift 와 같다.
+        static constexpr uint32 kRootFlagAlignmentShift = 2;
+        /// @brief 플래그 루트 상수에서 순서 구간이 시작하는 비트입니다. 위 비트는 구간의 첫 칸 + 1(0 = 순서 없음)이다. particle.hlsl 의 kParticleOrderShift 와 같다(루트 상수 16 칸이 다 차서 함께 싣는다).
+        static constexpr uint32 kRootFlagOrderShift = 4;
 
         VFXParticleRenderer();
         ~VFXParticleRenderer();
@@ -93,10 +95,13 @@ namespace sw
     private:
         vector<GPUParticle> _listUploadScratch; ///< 모든 방출기의 입자를 이어 붙인 사본
         vector<uint32>      _listBatchBase;     ///< 방출기마다 공유 버퍼 안 시작 위치(GPU 방출기는 자리표)
+        vector<uint32>      _listDrawScratch;   ///< 그리기 기록을 이어 붙인 사본(기록 형식은 .cpp 안에 있어 단어로 쥔다)
         PathTextureSet      _textures;          ///< 입자 텍스처 — 놓지 않고 `release` 까지 쥔다
         RHIStructuredBuffer _particleBuffer;
         /// @brief 방출기 안 입자의 순서 목록(`uint32`)입니다. 입자 그리기가 있는 프레임에는 비어 있어도 한 칸을 올려 늘 건다(셰이더가 선언한 슬롯을 비워 두지 않는다).
-        RHIStructuredBuffer    _orderBuffer;
+        RHIStructuredBuffer _orderBuffer;
+        /// @brief 방출기마다의 그리기 기록(입자 구간 · 스프라이트 값, particle.hlsl `ParticleDrawData`)입니다. 원소 번호가 `listBatch` 의 번호다.
+        RHIStructuredBuffer    _drawBuffer;
         VFXGPUSimulation       _gpuSimulation;
         uint32                 _uploadedParticleCount;
         RHIPipelineStateHandle _psoSource{ 0 };   ///< 입자 PSO 서술을 지은 투명 패스 PSO 입니다(바뀌면 서술 · 지문을 다시 짓는다)

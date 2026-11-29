@@ -20,8 +20,8 @@
 #define SW_VFX_SIMULATE_THREAD_COUNT 256u
 // 메시 인스턴스 쓰기(vfx_mesh_instance.hlsl)의 그룹 크기 — 풀 자리 하나가 스레드 하나다.
 #define SW_VFX_MESH_INSTANCE_THREAD_COUNT 64u
-// 입자 상태 원소(VFXParticleState)의 float4 수 — 위치와 나이, 속도와 수명, 입자 번호(uint2)와 빈칸.
-#define SW_VFX_STATE_FLOAT4_COUNT 3u
+// 입자 상태 원소(VFXParticleState)의 float4 수: 위치와 나이, 속도와 수명, 입자 번호(uint2)와 빈칸, 회전.
+#define SW_VFX_STATE_FLOAT4_COUNT 4u
 // 디스패치 하나가 도는 단계의 상한. 렌더 스레드가 늦어 더 밀리면 남은 단계는 다음 프레임에 돈다.
 #define SW_VFX_MAX_STEPS_PER_DISPATCH 32u
 
@@ -44,9 +44,18 @@
 #define SW_VFX_PARAM_ROW_LIGHT                   28u // 파티클 라이트 (라이트 버퍼 안의 첫 슬롯 번호, 슬롯 수 — 0 이면 빛 없음, 월드 반경 실수, 세기 실수)
 #define SW_VFX_PARAM_ROW_USER_TINT               29u // 사용자 파라미터 색 곱 RGBA 실수(VFXEmitterUserValues::_tint)
 #define SW_VFX_PARAM_ROW_USER_SIZE               30u // 사용자 파라미터 크기 곱 실수, 0, 0, 0
-#define SW_VFX_PARAM_ROW_SPAWN_BOX               31u // 생성 상자의 반 크기 xyz 실수, 0(모두 0 이면 방출기 점 — VFXEmitterDef::_spawnHalfExtents)
+#define SW_VFX_PARAM_ROW_SPAWN_SHAPE             31u // 생성 모양 (상자 반 크기 xyz 실수, 모양 번호 SW_VFX_SPAWN_SHAPE_*) — VFXSpawnShapeDef
 #define SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION   32u // 새 입자의 위치 · 속도를 시뮬레이션 공간으로 옮기는 행렬 행 넷(32..35) — 로컬 공간은 단위, 월드 공간은 방출기 행렬 × 기준 틀의 역
-#define SW_VFX_PARAM_ROW_FIRST_STEP              36u // 단계마다 한 행 (만들 입자 수, 첫 입자 번호 lo, hi, 0) — 커브 키는 그 뒤
+#define SW_VFX_PARAM_ROW_SPAWN_RADIUS            36u // 생성 모양 (반지름, 반지름 두께, 원뿔 반각, 바깥쪽 속도) 실수
+#define SW_VFX_PARAM_ROW_ROTATION                37u // 회전 (태어날 때 각 최소, 최대, 각속도 최소, 최대) 실수 — VFXRotationDef
+#define SW_VFX_PARAM_ROW_FORCE                   38u // 힘 (항력, 난류 세기, 난류 주파수, 0) 실수 — VFXForceDef
+#define SW_VFX_PARAM_ROW_FIRST_STEP              39u // 단계마다 한 행 (만들 입자 수, 첫 입자 번호 lo, hi, 0) — 커브 키는 그 뒤
+
+// 생성 모양 번호 — C++ VFXSpawnShape 의 값과 같다(VFXGPUSimulation.cpp 의 static_assert).
+#define SW_VFX_SPAWN_SHAPE_BOX    0u
+#define SW_VFX_SPAWN_SHAPE_SPHERE 1u
+#define SW_VFX_SPAWN_SHAPE_CONE   2u
+#define SW_VFX_SPAWN_SHAPE_CIRCLE 3u
 // 커브 키 하나의 행 수 — (시각, 값, 들어오는 접선, 나가는 접선), (상수면 1, 직선이면 1, 0, 0). 둘 다 0 이면 에르미트다(FloatCurve 와 같은 식).
 #define SW_VFX_PARAM_ROWS_PER_KEY 2u
 
@@ -92,6 +101,7 @@ struct GPUParticle
     float4 _positionSize; // xyz = 시뮬레이션 공간 위치(그리기의 행렬이 월드로 옮긴다), w = 크기(월드 변 길이 — 그 행렬의 배율이 곱해진다)
     float4 _color;        // 선형 RGBA
     float4 _rotationLife; // x = 회전(라디안), y = 수명 비율, zw = 비어 있음
+    float4 _velocity;     // xyz = 시뮬레이션 공간 속도(m/s, 속도 늘임 정렬이 읽는다), w = 비어 있음
 };
 #endif
 
