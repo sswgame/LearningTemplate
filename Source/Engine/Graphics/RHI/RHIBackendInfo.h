@@ -258,6 +258,28 @@ namespace sw
             return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : nullptr;
         }
 
+        /**
+         * @brief 셰이더 형식 @p format 을 읽는 백엔드가 스테이지 @p stages 의 PSO 를 만들 수 있는지입니다(정적 능력 — 장치가 기동 때 더 좁힐 수는 있다).
+         * @details 쿠커가 이것으로 그 형식에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::buildGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
+         *          `MaterialPSOVariantSet` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 형식 쪽에 따로 적지 않는다. 형식을 읽는 백엔드가 없으면 false 입니다.
+         */
+        static constexpr bool canCreatePipeline( ShaderTargetFormat format, ShaderStageFlag stages, bool bMaterialTessellation )
+        {
+            for ( const RHIBackendInfo& info : kArrInfo )
+            {
+                if ( info._shaderTarget != format )
+                    continue;
+                const RHICapabilities& caps = info._capabilities;
+                if ( EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Geometry ) && caps._bGeometryStage == SW_FALSE )
+                    return false;
+                const bool bTessellation = EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Hull ) || EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Domain );
+                if ( bTessellation && caps._bTessellationStages == SW_FALSE )
+                    return false;
+                return bMaterialTessellation == false || caps._bMaterialTessellation != SW_FALSE;
+            }
+            return false;
+        }
+
         /** @brief 항목 순서가 열거값과 같은지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
         static constexpr bool isOrderedByBackend()
         {

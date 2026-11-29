@@ -23,8 +23,9 @@ PLAN = {
                 "vk": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "VULKAN=1"]},
                 "web": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "WEBGPU=1"]}},
     "formatDefines": {"dx11": [], "vk": [], "web": ["SW_STAGE_TEXTURE_UNIT_LIMIT=16", "SW_STAGE_STORAGE_BUFFER_LIMIT=10"]},
-    "requests": [{"source": "Game/Pack/shaders/a.hlsl", "entry": "", "stage": "vs", "defines": ["A=1"]}],
+    "requests": [{"source": "Game/Pack/shaders/a.hlsl", "entry": "", "stage": "vs", "defines": ["A=1"], "formats": ["dx11", "vk"]}],
 }
+ALL = ("dx11", "vk", "web")
 
 
 def write(path: Path, text: str = "") -> Path:
@@ -35,7 +36,7 @@ def write(path: Path, text: str = "") -> Path:
 
 class ReadVariantsTest(unittest.TestCase):
     def test_empty_entry_takes_the_stage_default_and_source_is_lowercase(self) -> None:
-        self.assertEqual(read_variants(PLAN), [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",))])
+        self.assertEqual(read_variants(PLAN), [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",), ("dx11", "vk"))])
 
 
 class SelectVariantsTest(unittest.TestCase):
@@ -48,8 +49,8 @@ class SelectVariantsTest(unittest.TestCase):
             lonely = write(root / "unused.hlsli")
             write(content / "game/pack/shaders/a.hlsl", '#include "binding.hlsli"\n')
             write(content / "game/pack/shaders/b.hlsl", "float4 VSMain() : SV_Position { return 0; }\n")
-            list_variant = [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ()), ShaderVariant("game/pack/shaders/b.hlsl", "VSMain", "vs", ()),
-                            ShaderVariant("game/pack/shaders/generated.hlsl", "VSMain", "vs", ())]   # 디스크에 없는 생성 소스
+            list_variant = [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL), ShaderVariant("game/pack/shaders/b.hlsl", "VSMain", "vs", (), ALL),
+                            ShaderVariant("game/pack/shaders/generated.hlsl", "VSMain", "vs", (), ALL)]   # 디스크에 없는 생성 소스
             selected, unreached = select_variants(list_variant, [deep, lonely], content, [root])
             self.assertEqual([variant.source for variant in selected], ["game/pack/shaders/a.hlsl"])
             self.assertEqual(unreached, [lonely.resolve()])
@@ -60,16 +61,16 @@ class SelectVariantsTest(unittest.TestCase):
 class CoverVariantsTest(unittest.TestCase):
     def test_keeps_first_variant_and_variants_with_new_define(self) -> None:
         def make(*defines: str) -> ShaderVariant:
-            return ShaderVariant("s.hlsl", "PSMain", "ps", defines)
+            return ShaderVariant("s.hlsl", "PSMain", "ps", defines, ALL)
 
-        list_variant = [make("A=1"), make("A=1", "B=1"), make("B=1"), make("A=0"), ShaderVariant("s.hlsl", "PSAlt", "ps", ("A=1",))]
+        list_variant = [make("A=1"), make("A=1", "B=1"), make("B=1"), make("A=0"), ShaderVariant("s.hlsl", "PSAlt", "ps", ("A=1",), ALL)]
         self.assertEqual(cover_variants(list_variant), [make("A=1"), make("A=1", "B=1"), make("A=0"), list_variant[-1]])
 
 
 class MakeCompileCommandTest(unittest.TestCase):
     def test_fxc_and_dxc_take_their_own_flag_form_and_all_define_sources(self) -> None:
         content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
-        variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",))
+        variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",), ALL)
         fxc = make_compile_command(PLAN, "dx11", variant, content, [root], Path("fxc.exe"), Path("out.bin"))
         self.assertEqual(fxc[:8], ["fxc.exe", "/nologo", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"])
         self.assertIn("/E", fxc)
@@ -84,7 +85,7 @@ class MakeCompileCommandTest(unittest.TestCase):
     def test_format_defines_reach_only_their_format(self) -> None:
         # 웹 형식의 단계 한도 define 이 빠지면 SW_STAGE_TEXTURE_LIMIT_16 갈래를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
         content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
-        variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ())
+        variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
         web = make_compile_command(PLAN, "web", variant, content, [root], Path("dxc.exe"), Path("out.spv"))
         for define in PLAN["formatDefines"]["web"]:
             self.assertEqual(web[web.index(define) - 1], "-D")

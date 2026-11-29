@@ -54,19 +54,22 @@ PLAN_TIMEOUT_SECONDS = 600
 
 @dataclass(frozen=True)
 class ShaderVariant:
-    """계획의 요청 하나 — 형식과 무관하다(형식 인자는 계획의 `formats` 칸)."""
+    """계획의 요청 하나. 형식 인자는 계획의 `formats` 칸이고, @p formats 는 쿠커가 이 요청을 굽는 형식 폴더다(`locateBinary`)."""
     source: str
     entry: str
     stage: str
     defines: tuple[str, ...]
+    formats: tuple[str, ...]
 
 
 def read_variants(plan: dict) -> list[ShaderVariant]:
     """계획의 요청. 진입점이 비었으면 스테이지 기본 진입점이다(쿠커 `ShaderStageInfo::resolveEntryPoint` 와 같은 규칙)."""
+    if plan["requests"] and "formats" not in plan["requests"][0]:
+        raise SystemExit("[shader-syntax] 계획의 요청에 formats 칸이 없다 — App 을 다시 지어 계획을 새로 쓴다")
     list_variant = []
     for request in plan["requests"]:
         entry = request["entry"] or plan["stages"][request["stage"]]["entry"]
-        list_variant.append(ShaderVariant(request["source"].lower(), entry, request["stage"], tuple(request["defines"])))
+        list_variant.append(ShaderVariant(request["source"].lower(), entry, request["stage"], tuple(request["defines"]), tuple(request["formats"])))
     return list_variant
 
 
@@ -116,11 +119,12 @@ def select_variants(list_variant: list[ShaderVariant], list_changed: list[Path],
 
 
 def cover_variants(list_variant: list[ShaderVariant]) -> list[ShaderVariant]:
-    """(소스, 진입점, 스테이지)마다 첫 변형과, 앞 변형에 없던 define 을 가진 변형만 남긴다(쿠커 표본 굽기 `ShaderCookSampleAxis::PermutationDefine` 과 같은 덮기)."""
-    map_covered: dict[tuple[str, str, str], set[str]] = {}
+    """(소스, 진입점, 스테이지, 형식)마다 첫 변형과, 앞 변형에 없던 define 을 가진 변형만 남긴다(쿠커 표본 굽기 `ShaderCookSampleAxis::PermutationDefine` 과 같은 덮기).
+    형식이 열쇠에 드는 것은 일부 형식에만 굽는 변형(변위)이 모든 형식에 굽는 변형을 덮어 그 형식을 빠뜨리지 않게 하려는 것이다."""
+    map_covered: dict[tuple[str, str, str, tuple[str, ...]], set[str]] = {}
     list_kept = []
     for variant in list_variant:
-        key = (variant.source, variant.entry, variant.stage)
+        key = (variant.source, variant.entry, variant.stage, variant.formats)
         covered = map_covered.get(key)
         if covered is None or not covered.issuperset(variant.defines):
             list_kept.append(variant)
@@ -224,7 +228,7 @@ class ShaderSyntaxCommand(Command):
         map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": find_fxc()}
         tint = get_bin_dir(args.preset, main_root) / executable_name("tint")
         # 계획에 칸이 없는 스테이지는 그 형식이 굽지 않는다(ShaderTargetFormatInfo::hasStage — WebGPU 의 헐 · 도메인 · 지오메트리). 쿠커와 같이 뺀다.
-        list_job = [(format_name, variant) for format_name in list_format for variant in selected if variant.stage in plan["formats"][format_name]]
+        list_job = [(format_name, variant) for format_name in list_format for variant in selected if format_name in variant.formats]
         for tool in {plan["formats"][format_name][variant.stage][0] for format_name, variant in list_job}:
             if map_compiler[tool] is None or not map_compiler[tool].is_file():
                 print(f"[shader-syntax] {tool} 실행 파일을 찾지 못했다: {map_compiler[tool]}")
