@@ -55,8 +55,8 @@ class RunStop(Exception):
     """검증을 멈춘다 — 글은 찍을 끝 줄이다."""
 
 
-def make_windows_failure(reason: str, sha: str, suffix: str = "") -> str:
-    return f"WINDOWS_FAILED ({reason}){suffix} - Linux 를 돌리지 않는다 sha={sha}"
+def make_windows_failure(reason: str, sha: str) -> str:
+    return f"WINDOWS_FAILED ({reason}) - Linux 를 돌리지 않는다 sha={sha}"
 
 
 def list_tree_changes(root: Path) -> list[str]:
@@ -359,9 +359,9 @@ class Stage(abc.ABC):
         """실행 인자 때문에 건너뛰면 그 까닭(그러면 통과 기록도 남기지 않는다)."""
         return None
 
-    def make_failure(self, reason: str, sha: str, suffix: str) -> str:
+    def make_failure(self, reason: str, sha: str) -> str:
         """졌을 때의 끝 줄."""
-        return make_windows_failure(reason, sha, suffix)
+        return make_windows_failure(reason, sha)
 
     def make_rerun(self) -> str:
         """이 단계를 다시 돌리는 명령 — 실패 요약에서 더 좁은 명령(ctest -R · 시나리오 재현 줄)을 모르는 줄에 적는다."""
@@ -369,12 +369,12 @@ class Stage(abc.ABC):
 
 
 class BackgroundStage(Stage):
-    """뒤에서 여러 단계와 겹쳐 도는 단계 — 입력이 마련되면 뜨고, `joined_before` 앞에서 합류하고, 졌으면 `failed_before` 앞에서 진다."""
+    """뒤에서 여러 단계와 겹쳐 도는 단계. 입력이 마련되면 뜨고, WINDOWS_OK 줄을 찍은 뒤(Linux 단계가 있으면 그 뒤) 합류한다. push 를 막지 않고 지면 끝 줄에서 진다.
+    언리얼 Horde 의 정적 분석처럼 제출을 막지 않는 따로 도는 작업이다. 기다리게 하면 GPU 단계가 논다(2026-11-29: tidy 1556 TU 를 1 시간 38 분 기다렸다)."""
 
+    blocks_push = False
     title: str
     log: str
-    joined_before: str
-    failed_before: str
     # 앞 단계가 져 멈출 때 자식 트리를 끊어도 되나. 빌드 폴더에 쓰는 갈래(배포 빌드 · 쿠킹)는 거짓 — 끊으면 다음 실행의 구성이 반쯤 쓴 폴더를 다툰다.
     cancel_on_stop: bool = False
 
@@ -389,7 +389,6 @@ class PreflightRun:
         self._jobs: list[tuple[Job, Future[bool]]] = []
         self._prepared: set[Prerequisite] = set()
         self._background: dict[str, tuple[Future[str | None] | None, float]] = {}   # 뜬 것 — 이름 → (까닭을 줄 일, 시작 시각)
-        self._deferred: dict[str, str] = {}   # 진 뒤쪽 단계 — 이름 → 까닭
         self._cancellations: dict[str, CancellationToken] = {}   # 멈추면 끊을 뒤쪽 단계 — 이름 → 표
         self._joined: set[str] = set()   # 합류해 결과를 적은 뒤쪽 단계
         self._current: tuple[str, float] | None = None
@@ -409,7 +408,6 @@ class PreflightRun:
             self._select()
             for stage in self.stages:
                 if stage.blocks_push:
-                    self._join_background(stage.name)
                     self._run_stage(stage)
             self._write_ok()
             return self._run_after_push()
@@ -428,6 +426,11 @@ class PreflightRun:
 
     # --- 고르기
 
+    @staticmethod
+    def _is_after_push(stage: Stage) -> bool:
+        """WINDOWS_OK 뒤에 차례로 도는 단계(--no-linux 가 뺀다). 뒤에서 도는 단계는 push 를 막지 않아도 --no-linux 에서 돈다."""
+        return not stage.blocks_push and not isinstance(stage, BackgroundStage)
+
     def _is_in_range(self, stage: Stage) -> bool:
         return self._start_names.index(self.shell.options.start) <= self._start_names.index(stage.last_start)
 
@@ -435,7 +438,7 @@ class PreflightRun:
         """돌 단계 — 통과 기록이 이 sha 를 덮으면 건너뛰고 기록을 이 sha 로 옮긴다(같은 기록을 따르는 단계는 한 번만 묻는다)."""
         map_record: dict[str, bool] = {}
         for stage in self.stages:
-            if not self._is_in_range(stage) or (self.shell.options.no_linux and not stage.blocks_push):
+            if not self._is_in_range(stage) or (self.shell.options.no_linux and self._is_after_push(stage)):
                 continue
             record = stage.record or stage.runs_with
             if record is not None and record not in map_record:
@@ -448,8 +451,6 @@ class PreflightRun:
     # --- 단계
 
     def _run_stage(self, stage: Stage) -> None:
-        if isinstance(stage, BackgroundStage):
-            return   # 입력이 마련될 때 뜬다(_prepare)
         self._enter(stage)
         try:
             if self._is_in_range(stage):
@@ -472,7 +473,7 @@ class PreflightRun:
             self._join_jobs()
         except StageFailedError as failed:
             self._record_stage_failure(stage, str(failed))
-            raise RunStop(stage.make_failure(str(failed), self.shell.sha, self._make_suffix())) from failed
+            raise RunStop(stage.make_failure(str(failed), self.shell.sha)) from failed
         if self._current is not None:
             self._pass(self._current[0], "passed", self._current[1])
 
@@ -499,11 +500,8 @@ class PreflightRun:
         count = 0 if self._dry else len(read_failures(self.shell.root))
         self.shell.write_line(f"{line} · 실패 {count} 건 {FAILURES_TABLE.as_posix()}" if count else line)
 
-    def _make_suffix(self) -> str:
-        return "".join(f" + {stage.title}" for stage in self.stages if isinstance(stage, BackgroundStage) and stage.name in self._deferred)
-
     def _stop(self, reason: str) -> RunStop:
-        return RunStop(make_windows_failure(reason, self.shell.sha, self._make_suffix()))
+        return RunStop(make_windows_failure(reason, self.shell.sha))
 
     def _write_ok(self) -> None:
         if self._dry:
@@ -515,16 +513,9 @@ class PreflightRun:
         self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{rerun})")
 
     def _run_after_push(self) -> int:
-        """WINDOWS_OK 뒤 단계 — 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다."""
+        """WINDOWS_OK 뒤 단계와 뒤에서 돌던 단계의 합류. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다."""
         options, sha = self.shell.options, self.shell.sha
-        if options.no_linux:
-            self._write_final("Linux 를 돌리지 않았다(--no-linux)")
-            return ExitCode.PASSED
-        list_stage = [stage for stage in self._selected if not stage.blocks_push]
-        if not list_stage:
-            if not self._dry:
-                self._write_final(f"VERIFIED={sha} (시작 단계 {options.start}, linux 는 단계 기록으로 건너뜀)")
-            return ExitCode.PASSED
+        list_stage = [stage for stage in self._selected if self._is_after_push(stage)]
         list_failure: list[str] = []
         list_skipped: list[str] = []
         map_started: dict[str, float] = {}
@@ -542,14 +533,23 @@ class PreflightRun:
                 stage.run(self.shell)
             except StageFailedError as failed:
                 self._record_stage_failure(stage, str(failed))
-                list_failure.append(stage.make_failure(str(failed), sha, ""))
+                list_failure.append(stage.make_failure(str(failed), sha))
                 result = "failed"
             if not self._dry:
                 self.shell.write_line(f"== {stage.name} {result} - 걸린 {format_duration(time.monotonic() - started)}")
-        self.shell.announce("done")
+        list_failure += self._join_background()
+        if list_stage:
+            self.shell.announce("done")
         if list_failure:
             self._write_final("\n".join(list_failure))
             return ExitCode.FAILURE
+        if options.no_linux:
+            self._write_final("Linux 를 돌리지 않았다(--no-linux)")
+            return ExitCode.PASSED
+        if not list_stage:
+            if not self._dry:
+                self._write_final(f"VERIFIED={sha} (시작 단계 {options.start}, linux 는 단계 기록으로 건너뜀)")
+            return ExitCode.PASSED
         if not list_skipped:
             for record, started in map_started.items():
                 self._pass(record, "passed", started)
@@ -599,9 +599,8 @@ class PreflightRun:
     def _start_background(self, stage: BackgroundStage) -> None:
         future: Future[str | None] | None = None
         if self._dry:
-            names = [other.name for other in self.stages]
-            overlapped = names[names.index(stage.name) + 1:names.index(stage.joined_before)]
-            self.shell.write_line(f"[dry] -- 갈래 {stage.title} (뒤에서 — {' · '.join(overlapped)} 와 겹치고 {stage.joined_before} 앞에서 합류)")
+            overlapped = [other.name for other in self.stages[self.stages.index(stage) + 1:] if other.blocks_push]
+            self.shell.write_line(f"[dry] -- 갈래 {stage.title} (뒤에서 — {' · '.join(overlapped)} 와 겹치고 WINDOWS_OK 뒤에 합류, push 를 막지 않는다)")
             scope = self.shell.stage_scope
             self._run_background(stage)
             self.shell.enter_stage(*scope)   # 같은 스레드에서 돌았다 — 띄운 단계의 머리로 되돌린다
@@ -649,11 +648,11 @@ class PreflightRun:
                 cancellation.cancel()
                 future.result()
 
-    def _join_background(self, before: str) -> None:
+    def _join_background(self) -> list[str]:
+        """뒤에서 돈 단계를 기다린다. 잠금은 끝까지 쥔다(tidy 가 ASan 컴파일 DB 를 읽는 동안 다음 실행이 같은 빌드 폴더를 다시 짓지 않게). 진 단계의 끝 줄을 준다."""
+        list_failure: list[str] = []
         for stage in self._selected:
-            if not isinstance(stage, BackgroundStage):
-                continue
-            if stage.joined_before == before:
+            if isinstance(stage, BackgroundStage):
                 self.shell.announce(f"{stage.title} 합류")
                 future, started = self._background[stage.name]
                 reason = future.result() if future is not None else None
@@ -662,10 +661,8 @@ class PreflightRun:
                     self._pass(stage.record, "passed", started)
                 else:
                     self._record_time(stage.record, "failed", started)
-                    self._deferred[stage.name] = reason
-                    self.shell.write_line(f"{stage.title} 가 졌다({stage.log}) - {stage.joined_before} 는 돌고 끝에서 진다")
-            if stage.failed_before == before and stage.name in self._deferred:
-                raise self._stop(self._deferred[stage.name])
+                    list_failure.append(stage.make_failure(reason, self.shell.sha))
+        return list_failure
 
     # --- 기록
 
