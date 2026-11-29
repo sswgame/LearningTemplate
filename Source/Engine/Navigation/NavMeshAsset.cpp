@@ -42,7 +42,7 @@ namespace sw
 
             struct BakeJob
             {
-                const INavMeshTileStore*       _pNavMesh{ nullptr };
+                const INavMesh*                _pNavMesh{ nullptr };
                 const NavMeshGeometry*         _pGeometry{ nullptr };
                 const vector<NavConvexVolume>* _pExtraVolume{ nullptr };
                 int32                          _tileCountX{ 0 };
@@ -283,7 +283,7 @@ namespace sw
 
 namespace sw
 {
-    bool NavMeshAsset::bakeAllTiles( INavMeshTileStore& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats )
+    bool NavMeshAsset::bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, NavMeshBakeStats* pOutStats )
     {
         const Stopwatch    stopwatch;
         const NavTileGrid& grid      = navMesh.getTileGrid();
@@ -328,7 +328,7 @@ namespace sw
         return failedCount == 0;
     }
 
-    bool NavMeshAsset::installTiles( INavMeshTileStore& navMesh, const vector<NavTileData>& listTile )
+    bool NavMeshAsset::installTiles( INavMesh& navMesh, const vector<NavTileData>& listTile )
     {
         bool bAll = true;
         for ( const NavTileData& tile : listTile )
