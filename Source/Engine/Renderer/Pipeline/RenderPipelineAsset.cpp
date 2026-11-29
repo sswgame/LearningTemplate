@@ -826,7 +826,7 @@ namespace sw
              */
             static uint32 validateRequiredCapabilities( const RenderPipelineDesc& desc, string_view sourcePath )
             {
-                constexpr RenderPassCapability kArrCapability[] = { RenderPassCapability::NativeBindless, RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages };
+                constexpr RenderPassCapability kArrCapability[] = { RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages };
                 const uint32                   declaredBits     = static_cast<uint32>( desc._requiredCapabilities );
                 uint32                         requiredBits     = 0;
                 uint32                         issueCount       = 0;
@@ -1115,6 +1115,25 @@ namespace sw
                     const RenderPassAttachment* pOutput = findAttachment( desc, outputName );
                     if ( pOutput != nullptr && isDepthAttachment( pOutput ) == false )
                         pass._listResolvedColorOutput.push_back( resolveAttachment( outputName ) );
+                }
+                if ( pass._type == RenderPassKind::Fullscreen )
+                {
+                    // PassCB 칸 이름 `g_<첨부>Index` · `g_<첨부>HistoryIndex` — 실행이 프레임마다 그 칸에 번호를 적으므로 로드 때 한 번 intern 한다
+                    const auto resolveIndexConstant = []( const hashed_string& resourceName )
+                    {
+                        StringBuilder<constant::buffer::kMax128> constantName;
+                        constantName.appendFormat( "g_%#Index", resourceName.c_str() );
+                        return hashed_string( string( constantName.view() ).c_str() );
+                    };
+                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedInput : pass._listResolvedInput )
+                    {
+                        resolvedInput._indexConstant = resolveIndexConstant( resolvedInput._attachment );
+                    }
+                    for ( RenderGraphPassDesc::ResolvedAttachment& resolvedOutput : pass._listResolvedColorOutput )
+                    {
+                        if ( resolvedOutput._historyResource.empty() == false )
+                            resolvedOutput._indexConstant = resolveIndexConstant( resolvedOutput._historyResource );
+                    }
                 }
                 for ( RenderPassValue& value : pass._listValue )
                 {
@@ -1949,8 +1968,6 @@ namespace sw
     RenderPassCapability RenderPipelineAsset::findUnsupportedCapabilities( const RHICapabilities& caps ) const
     {
         uint32 supportedBits = 0;
-        if ( caps._bNativeBindless != SW_FALSE )
-            supportedBits |= static_cast<uint32>( RenderPassCapability::NativeBindless );
         if ( caps._bGeometryStage != SW_FALSE )
             supportedBits |= static_cast<uint32>( RenderPassCapability::GeometryStage );
         if ( caps._bTessellationStages != SW_FALSE )

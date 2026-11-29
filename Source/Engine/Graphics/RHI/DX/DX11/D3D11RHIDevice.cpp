@@ -173,6 +173,8 @@ namespace sw
         pContext->VSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
         // 변위 머티리얼의 도메인 스테이지가 높이 맵을 읽는다(material_displacement.hlsli).
         pContext->DSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
+        // 컴퓨트도 엔진 칸 · 머티리얼 칸을 샘플한다(이름 바인딩 컴퓨트의 입력, binding_texture.hlsli 11-2).
+        pContext->CSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
     }
 
     void D3D11RHIDevice::flushDebugMessages( const utf8* pStage )

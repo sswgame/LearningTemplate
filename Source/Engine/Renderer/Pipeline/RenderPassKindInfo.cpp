@@ -208,12 +208,9 @@ namespace sw
 
     RenderPassCapability RenderGraphPassDesc::findRequiredCapabilities() const
     {
-        // 컴퓨트 구현(`_implementation="Compute"`)은 요구가 아니다 — 에뮬 백엔드는 같은 패스의 픽셀 구현이 돈다.
-        const RenderPassKindInfo& info          = RenderPassKindInfo::find( _type );
-        const bool                bNamedCompute = info.isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Name;
-        uint32                    bits          = 0;
-        if ( info.requiresNativeBindless() || bNamedCompute )
-            bits |= static_cast<uint32>( RenderPassCapability::NativeBindless );
+        // 네이티브 bindless 를 요구하는 패스는 없다. 컴퓨트 구현(`_implementation="Compute"`)은 에뮬 백엔드에서 같은 패스의 픽셀 구현이 돌고,
+        // 이름 바인딩 패스(풀스크린 · 컴퓨트)는 에뮬에서 머티리얼 칸 띠를 빌린다(`FrameRecorder::executeFullscreenPass`).
+        uint32 bits = 0;
         if ( _geometryEntryPoint.empty() == false )
             bits |= static_cast<uint32>( RenderPassCapability::GeometryStage );
         if ( _hullEntryPoint.empty() == false )

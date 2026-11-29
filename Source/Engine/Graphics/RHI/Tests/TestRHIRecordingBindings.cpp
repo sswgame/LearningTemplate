@@ -177,7 +177,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, SlotOutsideTheRangeIsRejected )
     SW_EXPECT_LOG( "RHI.ShaderSlotOutOfRange" );
     context.bindConstantBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kConstantBufferCount );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kBufferResourceCount );
-    (void)context.bindTextureParameter( RHITextureParameter::namedInput( 0 ), RHITextureSRVIndex{ 1 } );
+    (void)context.bindTextureParameter( RHITextureParameter::materialSlot( RHIShaderSlots::kShaderResourceCount ), RHITextureSRVIndex{ 1 } ); // 칸 16 + 64 는 표 밖
     context.bindComputeUAV( RHIUnorderedAccessIndex{ 1 }, RHIShaderSlots::kUnorderedAccessCount );
     for ( const RHIShaderSlots& slots : context.getBindings()._arrSlots )
     {
@@ -224,11 +224,10 @@ SW_TEST_CASE( RHIRecordingBindingsTest, ShaderIndexFollowsTheParameterKind )
     constexpr RHITextureSRVIndex  kSRV{ 41 };
     constexpr RHITextureParameter kRole{ EngineTextureRole::SceneDepth };
     constexpr RHITextureParameter kMaterial = RHITextureParameter::materialSlot( 3 );
-    constexpr RHITextureParameter kNamed    = RHITextureParameter::namedInput( 70 );
-    static_assert( kRole.getShaderIndex( true, kSRV ) == 41u && kMaterial.getShaderIndex( true, kSRV ) == 41u && kNamed.getShaderIndex( true, kSRV ) == 41u, "네이티브는 SRV 번호다" );
-    static_assert( kRole.getShaderIndex( false, kSRV ) == 0u && kMaterial.getShaderIndex( false, kSRV ) == 3u && kNamed.getShaderIndex( false, kSRV ) == 0u, "에뮬은 머티리얼 칸만 서수다" );
+    static_assert( kRole.getShaderIndex( true, kSRV ) == 41u && kMaterial.getShaderIndex( true, kSRV ) == 41u, "네이티브는 SRV 번호다" );
+    static_assert( kRole.getShaderIndex( false, kSRV ) == 0u && kMaterial.getShaderIndex( false, kSRV ) == 3u, "에뮬은 머티리얼 칸만 서수다" );
     static_assert( kRole.getEmulatedRegister() == shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth ), "엔진 역할은 역할 칸에 건다" );
-    static_assert( kMaterial.getEmulatedRegister() == shaderslot::kMaterialTexture0 + 3u && kNamed.getEmulatedRegister() == 70u, "머티리얼 칸 · 이름 붙은 입력의 칸" );
+    static_assert( kMaterial.getEmulatedRegister() == shaderslot::kMaterialTexture0 + 3u, "머티리얼 칸" );
     SW_EXPECT_EQUAL( 41u, kRole.getShaderIndex( true, kSRV ) ); // static_assert 만 있으면 테스트가 비어 보고된다
 }
 

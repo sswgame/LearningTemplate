@@ -1,9 +1,9 @@
 <?asset guid="e3c6f9edd1d44289a9d73d41d09280da"?>
 <!--
-	파이프라인 XML 만으로 픽셀 효과를 더한 포워드 파이프라인 — 코드 없이 패스 한 줄과 셰이더 하나다. 첨부 · 값은 이름으로 셰이더에 간다(네이티브 bindless). 시나리오: automation/fullscreenpass.
+	파이프라인 XML 만으로 픽셀 효과를 더한 포워드 파이프라인 — 코드 없이 패스 한 줄과 셰이더 하나다. 첨부 · 값은 이름으로 셰이더에 간다(에뮬 백엔드는 머티리얼 칸 띠). 시나리오: automation/fullscreenpass.
 	고르는 법: `-gv_renderPipeline=game/playground/pipeline/fullscreenpasspipeline.xml`.
 -->
-<RenderPipelineDesc _base="guid:c755b53333008817343dd6bd2fea1ed9" _name="FullscreenPassPipeline" _requiredCapabilities="NativeBindless">
+<RenderPipelineDesc _base="guid:c755b53333008817343dd6bd2fea1ed9" _name="FullscreenPassPipeline">
 	<_listAttachment>
 		<RenderPassAttachment _name="TonemapColor" _op="Remove" />
 		<RenderPassAttachment _name="TrailColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Load" _role="" _resolutionDivisor="1" _bHistory="true" />

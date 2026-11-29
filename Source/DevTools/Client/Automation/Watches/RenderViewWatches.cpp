@@ -163,17 +163,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `RHI.NativeBindless` 입니다. 셰이더가 bindless 번호로 텍스처를 읽는 장치(DX12 · Vulkan)면 1 입니다 — 이름 바인딩 패스가 도는 판정과 같은 함수다. */
-            [[nodiscard]] static bool readNativeBindless( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const RHISubsystem* const pSubsystem = engine::findSubsystem<RHISubsystem>();
-                const RHI* const          pRHI       = pSubsystem != nullptr ? pSubsystem->findRHI() : nullptr;
-                if ( pRHI == nullptr || pRHI->hasDevice() == false )
-                    return false;
-                outValue = pRHI->getDevice().supportsNativeBindlessSampling() ? 1.0 : 0.0;
-                return true;
-            }
-
             /** @brief 감시 값 `RHI.SupportsBC7` 입니다. 네 데스크톱 백엔드가 모두 1 이어야 합니다(`IRHIDevice::supportsTextureFormat` 의 실제 장치 답). */
             [[nodiscard]] static bool readSupportsBC7( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -196,7 +185,6 @@ namespace sw
     SW_AUTOMATION_WATCH( rhiSupportsBC7, "RHI.SupportsBC7", "1 when this device can sample BC7 textures", &RHISubsystemWatchesInternal::readSupportsBC7 );
     SW_AUTOMATION_WATCH( rhiMaterialTessellation, "RHI.MaterialTessellation", "1 when this device draws displaced materials (hull and domain stages on material shaders) - 0 on OpenGL and WebGPU",
                          &RHISubsystemWatchesInternal::readMaterialTessellation );
-    SW_AUTOMATION_WATCH( rhiNativeBindless, "RHI.NativeBindless", "1 when shaders read textures by bindless index (DX12, Vulkan) - name-bound Fullscreen and Compute passes run only here", &RHISubsystemWatchesInternal::readNativeBindless );
     SW_AUTOMATION_WATCH( rhiGeometryStage, "RHI.GeometryStage", "1 when pipeline passes can add a geometry stage - 0 on WebGPU and on Vulkan devices without geometryShader",
                          &RHISubsystemWatchesInternal::readGeometryStage );
     SW_AUTOMATION_WATCH( rhiTessellationStages, "RHI.TessellationStages", "1 when pipeline passes can add hull and domain stages - 0 on WebGPU and on Vulkan devices without tessellationShader (dzn)",

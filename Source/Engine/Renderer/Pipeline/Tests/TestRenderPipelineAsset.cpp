@@ -403,45 +403,40 @@ SW_TEST_CASE( RenderPipelineAssetTest, OptionalStagesFollowTheRules )
 
 /**
  * @brief [RenderPipelineAssetTest] 파이프라인이 밝힌 장치 능력을 백엔드 정적 능력 표마다 대조한다. 그 능력이 없는 백엔드만 거절하고, 밝히지 않았거나 남긴 능력은 로드 오류다
- * @details 변이: `findRequiredCapabilities` 가 이름 바인딩 컴퓨트를 보지 않으면 마지막 묶음의 밝히지 않은 패스가 읽힌다. 대조가 지오메트리 칸을 빠뜨리면 WebGPU 줄이 진다.
- *          엔진 파이프라인 줄은 모든 백엔드에서 돌아야 한다(배포 기본 파이프라인이 DX11 · GL · WebGPU 에서 패스를 잃지 않는다).
+ * @details 변이: `findRequiredCapabilities` 가 지오메트리 진입점을 보지 않으면 마지막 묶음의 밝히지 않은 패스가 읽힌다. 대조가 지오메트리 칸을 빠뜨리면 WebGPU 줄이 진다.
+ *          엔진 파이프라인과 이름 바인딩 파이프라인(풀스크린 · 컴퓨트 — 에뮬은 머티리얼 칸 띠를 빌린다) 줄은 모든 백엔드에서 돌아야 한다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
 {
     struct BackendCase
     {
         RHIBackend           _backend;
-        RenderPassCapability _fullscreen;   ///< 이름 바인딩 풀스크린 파이프라인에서 빠진 능력
         RenderPassCapability _geometry;     ///< 지오메트리 스테이지 파이프라인에서 빠진 능력
         RenderPassCapability _tessellation; ///< 헐 · 도메인 스테이지 파이프라인에서 빠진 능력
     };
     constexpr RenderPassCapability kNone      = RenderPassCapability::None;
-    constexpr RenderPassCapability kBindless  = RenderPassCapability::NativeBindless;
     constexpr BackendCase          kArrCase[] = {
-        {RHIBackend::DirectX11, kBindless,                               kNone,                                    kNone},
-        {RHIBackend::DirectX12,     kNone,                               kNone,                                    kNone},
-        {   RHIBackend::Vulkan,     kNone,                               kNone,                                    kNone}, // 정적 표는 후보다 — dzn 처럼 테셀레이션이 없는 장치는 장치 값으로 거절한다
-        {   RHIBackend::OpenGL, kBindless,                               kNone,                                    kNone},
-        {   RHIBackend::WebGPU, kBindless, RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages},
+        {RHIBackend::DirectX11,                               kNone,                                    kNone},
+        {RHIBackend::DirectX12,                               kNone,                                    kNone},
+        {   RHIBackend::Vulkan,                               kNone,                                    kNone}, // 정적 표는 후보다 — dzn 처럼 테셀레이션이 없는 장치는 장치 값으로 거절한다
+        {   RHIBackend::OpenGL,                               kNone,                                    kNone},
+        {   RHIBackend::WebGPU, RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages},
     };
     static_assert( SW_COUNT_OF( kArrCase ) == SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ), "one row per backend" );
-    RenderPipelineAsset fullscreen;
     RenderPipelineAsset geometry;
     RenderPipelineAsset tessellation;
-    SW_REQUIRE_TRUE( fullscreen.loadFromXMLFile( AssetID{ string_view( "game/playground/pipeline/fullscreenpasspipeline.xml" ) } ) );
     SW_REQUIRE_TRUE( geometry.loadFromXMLFile( AssetID{ string_view( "game/playground/pipeline/geometrystagepipeline.xml" ) } ) );
     SW_REQUIRE_TRUE( tessellation.loadFromXMLFile( AssetID{ string_view( "game/playground/pipeline/tessellationstagepipeline.xml" ) } ) );
     for ( const BackendCase& row : kArrCase )
     {
         const RHICapabilities caps  = RHIAvailability::query( row._backend );
         const utf8* const     pName = RHIBackendInfoTable::find( row._backend )->_pName;
-        SW_EXPECT_TRUE_MSG( fullscreen.findUnsupportedCapabilities( caps ) == row._fullscreen, pName );
         SW_EXPECT_TRUE_MSG( geometry.findUnsupportedCapabilities( caps ) == row._geometry, pName );
         SW_EXPECT_TRUE_MSG( tessellation.findUnsupportedCapabilities( caps ) == row._tessellation, pName );
     }
     for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
                                 "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml",
-                                "engine/pipeline/deferredpipeline_gi.xml" } )
+                                "engine/pipeline/deferredpipeline_gi.xml", "game/playground/pipeline/fullscreenpasspipeline.xml" } )
     {
         RenderPipelineAsset shipped;
         SW_REQUIRE_TRUE_MSG( shipped.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
@@ -456,10 +451,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
     using Util                   = ComputePassTestUtil;
     const string_view   kRootEnd = "><_listAttachment>";
     RenderPipelineAsset asset;
-    string              named = Util::makeXML( Util::withShader( "_inputBinding=\"Name\"" ), "<item>A</item>", "<item>B</item>" );
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, named ) ); // 이름 바인딩 컴퓨트가 요구하는 네이티브 bindless 를 밝히지 않았다
-    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( named, kRootEnd, " _requiredCapabilities=\"NativeBindless\"" ) );
-    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( asset, named ) );
+    const string        named = Util::makeXML( Util::withShader( "_inputBinding=\"Name\"" ), "<item>A</item>", "<item>B</item>" );
+    SW_EXPECT_TRUE( RenderPipelineTestUtil::load( asset, named ) ); // 이름 바인딩 컴퓨트는 능력을 요구하지 않는다
+    // geometrystagepipeline.xml 에서 능력 선언만 뺐다 — 지오메트리 스테이지를 쓰는 패스가 밝히지 않았다
+    const string undeclared = "<RenderPipelineDesc _base=\"guid:c755b53333008817343dd6bd2fea1ed9\" _name=\"Test\"><_listPass>"
+                              "<RenderGraphPassDesc _name=\"Tonemap\" _vertexEntryPoint=\"\" _geometryEntryPoint=\"GSMain\" _hullEntryPoint=\"\" _domainEntryPoint=\"\" />"
+                              "</_listPass></RenderPipelineDesc>";
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, undeclared ) );
     string role = Util::makeXML( Util::withShader(), "<item>A</item>", "<item>B</item>" );
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( role, kRootEnd, " _requiredCapabilities=\"GeometryStage\"" ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, role ) ); // 지오메트리 스테이지를 쓰는 패스가 없다
@@ -918,8 +916,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, NamedComputeBindingTakesValues )
     const auto makeXML = []( string_view binding, string_view inputs, uint32 valueCount, string_view type )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
-        // 이름 바인딩 컴퓨트는 네이티브 bindless 를 요구한다 — 파이프라인이 밝힌다(`_requiredCapabilities`).
-        xml.appendFormat( "<RenderPipelineDesc _name=\"Test\" %#><_listAttachment>", binding == "Name" ? "_requiredCapabilities=\"NativeBindless\"" : "" );
+        xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>" );
         xml.append( "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
                     "<RenderPassAttachment _name=\"B\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
                     "<RenderPassAttachment _name=\"C\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
@@ -964,7 +961,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
     const auto makeXML = []( string_view binding, string_view shader, string_view inputs, uint32 valueCount )
     {
         StringBuilder<constant::buffer::kMax4096> xml;
-        xml.append( "<RenderPipelineDesc _name=\"Test\" _requiredCapabilities=\"NativeBindless\"><_listAttachment>" // 풀스크린 패스는 바인딩과 무관하게 네이티브 bindless 를 요구한다
+        xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
                     "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
                     "<RenderPassAttachment _name=\"D\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
                     "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _bHistory=\"true\"/>"
@@ -979,7 +976,6 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
     const string_view kShader = "_shaderPath=\"game/playground/shaders/fullscreen_trail.hlsl\"";
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isViewPass() );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isRepeatableViewPass() );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).requiresNativeBindless() );
     SW_EXPECT_FALSE( RenderPassKindInfo::find( RenderPassKind::Fullscreen ).isGenericFullscreen() ); // 역할 계약이 없다
 
     RenderPipelineAsset named;
@@ -988,9 +984,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
     SW_EXPECT_EQUAL( 5u, pass.countNamedParams() ); // 출력 기록 + 입력 둘(깊이도 읽는다) + 값 둘
     SW_REQUIRE_EQUAL( size_t( 2 ), pass._listValue.size() );
     SW_EXPECT_TRUE( pass._listValue[1]._resolvedConstant == hashed_string( "g_Value1" ) );
-    SW_EXPECT_EQUAL( 0.25f, pass._listValue[0]._resolvedValue );                                          // 선형은 그대로
-    SW_EXPECT_EQUAL( Color::decodeSRGB( 0.25f ), pass._listValue[1]._resolvedValue );                     // sRGB 채널은 로드가 푼다
-    SW_EXPECT_TRUE( pass._listResolvedColorOutput[0]._historyResource == hashed_string( "OutHistory" ) ); // 셰이더 칸 g_OutHistoryIndex 의 레지스트리 열쇠
+    SW_EXPECT_EQUAL( 0.25f, pass._listValue[0]._resolvedValue );                                               // 선형은 그대로
+    SW_EXPECT_EQUAL( Color::decodeSRGB( 0.25f ), pass._listValue[1]._resolvedValue );                          // sRGB 채널은 로드가 푼다
+    SW_EXPECT_TRUE( pass._listResolvedColorOutput[0]._historyResource == hashed_string( "OutHistory" ) );      // 기록의 그래프 자원
+    SW_EXPECT_TRUE( pass._listResolvedColorOutput[0]._indexConstant == hashed_string( "g_OutHistoryIndex" ) ); // 실행이 번호를 적는 PassCB 칸
+    SW_EXPECT_TRUE( pass._listResolvedInput[1]._indexConstant == hashed_string( "g_DIndex" ) );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassFullscreenNeedsNamedBinding" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PassFullscreenNeedsShader" );
@@ -2103,8 +2101,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
     SW_EXPECT_TRUE( VectorUtil::contains( simple._listDefine, string( "SW_DEFERRED_TILE_CLASS=1" ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( complex._listDefine, string( "SW_DEFERRED_TILE_CLASS=0" ) ) );
     const RenderPassKindInfo& classify = RenderPassKindInfo::find( RenderPassKind::DeferredTileClassify );
-    SW_EXPECT_TRUE( classify.isComputePass() && classify.requiresNativeBindless() &&
-                    classify.requiresGPUCulling() );
+    SW_EXPECT_TRUE( classify.isComputePass() && classify.requiresGPUCulling() );
 }
 
 /**

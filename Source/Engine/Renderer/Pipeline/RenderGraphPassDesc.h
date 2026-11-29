@@ -372,12 +372,12 @@ namespace sw
      * @brief 패스가 장치에 요구하는 능력입니다. 비트 하나가 `RHICapabilities` 칸 하나이고, 파이프라인이 요구를 모두 밝힌다(`RenderPipelineDesc::_requiredCapabilities`).
      * @details 유니티 `#pragma require` · 언리얼 `ShouldCompilePermutation` 자리다. 없는 장치에서는 패스 하나를 빼고 그리지 않고 렌더러가 그 파이프라인을 고르지 않는다(`FrameRenderer`).
      *          멀티 드로우 · 그래픽스 UAV 쓰기는 엔진이 능력에 따라 길을 바꾸고(하나씩 그리기 · 메시지 채널 초기화 오류), 패스 서술이 고르는 능력이 아니라 여기 두지 않는다.
+     *          네이티브 bindless 도 같은 까닭으로 없다. 이름 바인딩 패스는 에뮬에서 머티리얼 칸 띠를 빌린다. 비트 0 은 그 능력이 쓰던 자리라 비워 둔다(구운 파이프라인의 비트 값이 그대로다).
      */
     ENUM( Flags )
     enum class RenderPassCapability : uint8
     {
         None               = 0,
-        NativeBindless     = BitUtil::bit( 0 ), ///< `_bNativeBindless` — 이름 바인딩 패스(풀스크린 · `_inputBinding="Name"` 컴퓨트)와 종류 표의 `kRequiresNativeBindless`
         GeometryStage      = BitUtil::bit( 1 ), ///< `_bGeometryStage` — `_geometryEntryPoint`
         TessellationStages = BitUtil::bit( 2 ), ///< `_bTessellationStages` — `_hullEntryPoint`
     };
@@ -661,7 +661,9 @@ namespace sw
         {
             hashed_string _attachment;
             /// @brief 첨부가 기록을 둘 때(`RenderPassAttachment::_bHistory`) 그 기록의 그래프 자원 이름(`<첨부>History`)입니다. 비면 기록이 없다. 출력이면 이 패스가 끝에 기록으로 복사한다.
-            hashed_string     _historyResource;
+            hashed_string _historyResource;
+            /// @brief 이름 바인딩 풀스크린 패스가 이 첨부의 번호를 적는 PassCB 칸(입력 `g_<첨부>Index`, 기록 있는 출력 `g_<첨부>HistoryIndex`)입니다. 다른 패스는 비어 있다.
+            hashed_string     _indexConstant;
             EngineTextureRole _role{ EngineTextureRole::Invalid };
         };
 

@@ -146,7 +146,7 @@ namespace sw
 
         /**
          * @brief 능력 @p caps 의 장치에 없는, 이 파이프라인이 밝힌(`RenderPipelineDesc::_requiredCapabilities`) 능력입니다. None 이면 이 장치에서 모든 패스가 돈다.
-         * @details 렌더러는 장치 값으로, 테스트는 백엔드 정적 표(`RHIBackendInfoTable`)로 부른다. 장치 값의 `_bNativeBindless` 는 장치가 실제로 번호로 샘플링하는지(`supportsNativeBindlessSampling`)다.
+         * @details 렌더러는 장치 값으로, 테스트는 백엔드 정적 표(`RHIBackendInfoTable`)로 부른다.
          */
         [[nodiscard]] RenderPassCapability findUnsupportedCapabilities( const RHICapabilities& caps ) const;
 

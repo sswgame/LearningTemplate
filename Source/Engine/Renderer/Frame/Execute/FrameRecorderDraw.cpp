@@ -1223,14 +1223,14 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso )
+    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, const RHITextureSRVIndex* pMaterialTexSRV )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );
-        if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) )
+        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTexSRV ) )
             context._pCmd->draw( 3, 0 );
     }
 } // namespace sw

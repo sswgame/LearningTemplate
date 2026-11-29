@@ -694,10 +694,8 @@ namespace sw
         bool shouldCreatePassPSO( RenderPassKind passType, const RHICapabilities& caps ) const
         {
             const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
-            // 진단 패스는 요청한 실행에서만 만든다. 네이티브 bindless 가 필요한 패스는 에뮬 백엔드에서 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다).
+            // 진단 패스는 요청한 실행에서만 만든다.
             if ( info.isDiagnostic() && RenderPassKindInfo::isDiagnosticRequested( passType ) == false )
-                return false;
-            if ( info.requiresNativeBindless() && _pDevice->supportsNativeBindlessSampling() == false )
                 return false;
             // HDR 화면 출력 패스는 모니터가 HDR 을 받을 때만 만든다(능력 표가 정한 길 — HDR 이 없는 기계는 PSO 도 패스도 없다). 실행 중 HDR 을 켜도 셋업의 이 PSO 를 쓴다.
             if ( RenderPassKindInfo::find( passType ).isDisplayOutputPass() && caps.hasHDRDisplayOutput() == false )
