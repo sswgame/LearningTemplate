@@ -126,6 +126,8 @@ class StageContext:
         self._local = threading.local()
         # 기록 이름 → (단계 시간 표 · 끝 줄에 붙일 한 칸, 단계 시간을 쌓을 이름). 범위로 돈 gpu-release 는 제 이름으로 쌓아 전체 실행의 p50 을 흐리지 않는다.
         self.stage_notes: dict[str, tuple[str, str]] = {}
+        # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 진 기록에 함께 적어 --rerun-failed 가 면제를 잇는다.
+        self.skipped_records: list[str] = []
 
     def record_stage_note(self, record: str, note: str, time_record: str = "") -> None:
         self.stage_notes[record] = (note, time_record or record)
@@ -469,7 +471,7 @@ class PreflightRun:
     def _select(self) -> None:
         """
         돌 단계 — 통과 기록이 이 sha 를 덮으면 건너뛰고 기록을 이 sha 로 옮긴다(같은 기록을 따르는 단계는 한 번만 묻는다).
-        `--from` 이 건너뛴 앞 단계도 기록이 덮으면 옮긴다. 옮기지 않으면 이 sha 에 앞 단계 기록이 없어 `--rerun-failed` 가 거절한다.
+        `--from` 이 건너뛴 앞 단계도 기록이 덮으면 옮긴다. 덮지 못하면 면제로 모아(`skipped_records`) 진 기록에 함께 적는다.
         """
         map_record: dict[str, bool] = {}
         for stage in self.stages:
@@ -484,7 +486,8 @@ class PreflightRun:
                 if not map_record[record]:
                     self._pass(record, "skipped", time.monotonic())
                 elif not in_range:
-                    self.shell.write_line(f"{stage.name}: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다")
+                    self.shell.skipped_records.append(record)
+                    self.shell.write_line(f"{stage.name}: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)")
             if in_range and (record is None or map_record[record]):
                 self._selected.append(stage)
 

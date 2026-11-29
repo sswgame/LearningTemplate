@@ -19,8 +19,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.verify_record import (  # noqa: E402
-    FAILURES_HEAD, FAILURES_TABLE, VerifyFailure, append_failures, decide_rerun, decide_scope_base, decide_skip, find_unverified_pushes, format_duration, format_remaining, is_non_input, reset_failures,
-    run_failures,
+    FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_rerun, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
+    format_remaining, is_non_input, plan_rerun, read_failed_tests, read_stages, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
 )
 from setup.git_hooks import install_pre_commit_hook  # noqa: E402
 
@@ -112,12 +112,50 @@ class VerifyRecordTest(unittest.TestCase):
                 self.assertIn(changed[-1], reason)
         self.assertEqual(decide(allowed, None)[0], [], "진 기록이 없으면 거절")
         self.assertEqual(decide(allowed, {"sha": base, "tests": []})[0], [])
-        tests, _, reason = decide(allowed, map_stage={**{key: value for key, value in stages.items() if key != "changed"}, "build": "b" * 40})
-        self.assertEqual(tests, [], "앞 단계가 진 커밋에서 통과하지 않았으면 거절")
-        self.assertIn(f"build: --from 으로 건너뜀, 기록은 {'b' * 10}", reason, "다른 커밋의 기록은 --from 으로 건너뛴 것으로 밝힌다")
+        behind = {**{key: value for key, value in stages.items() if key != "changed"}, "build": "b" * 40}
+        tests, _, reason = decide(allowed, map_stage=behind)
+        self.assertEqual(tests, [], "앞 단계가 진 커밋에서 통과하지 않았고 면제 기록도 없으면 거절")
+        self.assertIn(f"build: 기록이 {'b' * 10} 이고 진 실행의 면제 기록에 없다", reason)
         self.assertIn("changed: 기록 없음", reason)
         self.assertIn("preflight.sh --from build --no-linux", reason, "가장 앞의 빠진 단계부터 다시 돌라고 안내한다")
+        skipped = {**failure, "skipped": {"build": "b" * 40, "changed": ""}}
+        tests, _, reason = decide(allowed, skipped, behind)
+        self.assertEqual(tests, ["Scenario.login", "UnitTests.3"], "진 실행이 --from 으로 면제한 앞 단계는 통과로 본다(2026-11-29 build 거절)")
+        self.assertIn(f"build 는 진 실행이 --from 으로 면제(기록 {'b' * 10})", reason)
+        self.assertEqual(decide(["Source/Engine/Net/NetDriver.cpp"], skipped, behind)[0], [], "면제가 있어도 진 커밋 뒤 바뀐 파일은 판정한다")
+        self.assertEqual(decide(allowed, {**failure, "skipped": {"build": "b" * 40}}, behind)[0], [], "면제하지 않은 앞 단계(changed)가 빠지면 거절")
         self.assertEqual(decide(None)[0], [], "견주지 못하면 거절")
+
+    def test_record_files_round_trip_and_plan_rerun(self) -> None:
+        """기록 파일 쓰기 · 읽기와 plan_rerun 을 임시 폴더 · 가짜 git 으로. 진 실행의 면제가 다음 --rerun-failed 까지 이어진다."""
+        base, head, old = "a" * 40, "c" * 40, "b" * 40
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            config = {"_nonInputPaths": ["docs/"], "_rerunFailedPaths": ["Content/*.scenario.xml"]}
+            changed = ["Content/a.scenario.xml"]
+            with mock.patch("verify.verify_record.get_main_working_tree", return_value=root), \
+                    mock.patch("verify.verify_record.read_verify_list", side_effect=lambda key, _: config[key]), \
+                    mock.patch("verify.verify_record.list_changed_files", side_effect=lambda _, start, end: changed if (start, end) == (base, head) else ["Source/x.cpp"]):
+                for stage in ("build", "changed"):
+                    write_stage(root, stage, old)
+                write_stage(root, "cpu", base)
+                self.assertEqual(read_stages(root), {"build": old, "changed": old, "cpu": base})
+                write_failed_tests(root, "gpu-release", base, ["UnitTests.3", "Scenario.login", "UnitTests.3"], ["build", "changed"])
+                self.assertEqual(read_failed_tests(root)["gpu-release"], {"sha": base, "tests": ["Scenario.login", "UnitTests.3"], "skipped": {"build": old, "changed": old}})
+                self.assertEqual(plan_rerun(root, "gpu-release", head, ["build", "changed", "cpu"])[:2], (["Scenario.login", "UnitTests.3"], base))
+                changed = ["Source/x.cpp"]
+                self.assertEqual(plan_rerun(root, "gpu-release", head, ["build", "changed", "cpu"])[0], [], "진 커밋 뒤 소스가 바뀌면 거절")
+                write_failed_tests(root, "gpu-release", base, [])
+                self.assertEqual(read_failed_tests(root), {}, "통과하면 칸을 지운다")
+                write_ok(root, head)
+                self.assertEqual((root / OK_FILE).read_text(encoding="utf-8"), head + "\n")
+                self.assertEqual(sorted(path.name for path in (root / STAGES_FILE).parent.iterdir()), sorted([STAGES_FILE.name, FAILED_TESTS_FILE.name, OK_FILE.name]), "임시 파일이 남지 않는다")
+                (root / STAGES_FILE).write_text('{"build": "', encoding="utf-8")   # 반쯤 쓴 기록
+                with self.assertRaisesRegex(SystemExit, "verify.stages.json 가 깨졌다"):
+                    read_stages(root)
+                with self.assertRaises(SystemExit):
+                    write_stage(root, "cpu", head)
+                self.assertEqual((root / STAGES_FILE).read_text(encoding="utf-8"), '{"build": "', "깨진 기록을 빈 것으로 덮지 않는다")
 
     def test_pre_push_hook_checks_then_hands_refs_to_lfs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

@@ -413,8 +413,16 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 0)
         self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.list_call)
         self.assertFalse(any("verify-history pass changed" in line for line in shell.list_call))
-        self.assertIn("changed: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다", shell.list_line)
+        self.assertIn("changed: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)", shell.list_line)
         self.assertFalse(any("verify-history changed" in line for line in shell.list_call), "덮지 않아도 범위 밖 단계는 돌지 않는다")
+
+    def test_failed_run_records_skipped_stages(self) -> None:
+        """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계를 진 기록에 면제로 적는다 — 다음 --rerun-failed 가 그 면제를 잇는다(decide_rerun)."""
+        with mock.patch.object(preflight_stages, "read_lines", return_value=["The following tests FAILED:", "\t 12 - Scenario.login (Failed)"]):
+            shell = self.shell("-LE ^load$", skipped=["cpu"], start="gpu-release", no_linux=True)
+            self.assertEqual(self.run_all(shell), 1)
+        self.assertEqual(shell.skipped_records, ["build", "changed"], "기록이 덮은 cpu 는 옮기고 면제로 적지 않는다(뒤에서 도는 tidy 는 범위 안)")
+        self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA} Scenario.login --skipped=build --skipped=changed", shell.list_call)
 
     def test_dry_run_writes_no_record(self) -> None:
         shell = self.shell(dry_run=True)
@@ -642,6 +650,52 @@ class CommandTest(unittest.TestCase):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
                 PreflightCommand.main(argv)
             self.assertEqual(raised.exception.code, 2)
+
+    def test_run_rejects_before_starting_stages(self) -> None:
+        """PreflightCommand.run 의 거절 분기 — 워크트리 · 잠금 · 더러운 트리 · --rerun-failed 거절 · 격리 표 문제. 어느 것도 단계를 띄우지 않는다."""
+        import argparse
+        from common.command import ScriptContext
+        from verify import preflight
+        from verify.preflight import PreflightCommand, hold_verify_lock
+
+        def run(root: Path, argv: Sequence[str], **patches: object) -> tuple[int, str]:
+            command = PreflightCommand()
+            command.parser = argparse.ArgumentParser()
+            command.add_arguments(command.parser)
+            defaults = {"read_verify_number": lambda key, _: 6, "count_memory_jobs": lambda *_: 1, "read_head_commit": lambda _: SHA, "list_tree_changes": lambda _: [],
+                        "install_pre_commit_hook": lambda _: True, "hold_verify_lock": lambda _: mock.MagicMock(), "read_quarantine": lambda *_: ([], [])}
+            stream = io.StringIO()
+            with contextlib.ExitStack() as stack:
+                for name, value in {**defaults, **patches}.items():
+                    stack.enter_context(mock.patch.object(preflight, name, side_effect=value))
+                stack.enter_context(mock.patch.object(preflight, "PreflightRun", side_effect=AssertionError("단계를 띄웠다")))
+                stack.enter_context(mock.patch.object(StageContext, "run_record_command", return_value=True))
+                stack.enter_context(contextlib.redirect_stdout(stream))
+                stack.enter_context(mock.patch.object(sys.stdout, "reconfigure", create=True))   # 이제 sys.stdout 은 stream 이다
+                code = command.run(ScriptContext(root), command.parser.parse_args(argv))
+            return code, stream.getvalue()
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".git").write_text("gitdir: elsewhere", encoding="utf-8")
+            self.assertEqual(run(root, [])[0], 2)
+            self.assertIn("워크트리", run(root, [])[1])
+            (root / ".git").unlink()
+            self.assertEqual(run(root, [], hold_verify_lock=lambda _: False), (2, "다른 묶음 검증이 이 작업 폴더에서 돌고 있다(build/verify.lock) — 그것이 끝난 뒤 돌린다\n"))
+            held = hold_verify_lock(root / "build" / "verify.lock")
+            try:
+                self.assertIs(hold_verify_lock(root / "build" / "verify.lock"), False, "한 작업 폴더에 잠금은 하나")
+            finally:
+                held.close()
+            code, output = run(root, [], list_tree_changes=lambda _: [" M a.cpp"])
+            self.assertEqual(code, 2)
+            self.assertIn(" M a.cpp", output)
+            with mock.patch.object(preflight, "plan_rerun", return_value=([], "b" * 40, "gpu-release: 거절 까닭")):
+                self.assertEqual(run(root, ["--rerun-failed"]), (2, "[RerunFailed] gpu-release: 거절 까닭\n"))
+            code, output = run(root, [], read_quarantine=lambda *_: ([], ["Net.x: 만료가 지났다"]))
+            self.assertEqual(code, 1)
+            self.assertIn(f"WINDOWS_FAILED (quarantine table) - Linux 를 돌리지 않는다 sha={SHA}", output)
+            self.assertEqual([(failure.stage, failure.reason) for failure in read_failures(root)], [("quarantine", "Net.x: 만료가 지났다")], "격리 표 문제를 실패 요약에 적는다")
 
     def test_shell_entry_passes_arguments_through(self) -> None:
         text = (Path(__file__).resolve().parents[1] / "preflight.sh").read_text(encoding="utf-8")

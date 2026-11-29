@@ -300,7 +300,7 @@ class GpuReleaseStage(Stage):
         passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
         if not options.dry_run:
             list_failed = [] if passed else list_failed_ctest(read_lines(shell.root / f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.all.log"))
-            if not shell.run_record_command("verify-history", "failed", self.record, options.rerun_base or shell.sha, *list_failed):
+            if not shell.run_record_command("verify-history", "failed", self.record, options.rerun_base or shell.sha, *list_failed, *(f"--skipped={record}" for record in shell.skipped_records)):
                 raise StageFailedError("진 테스트 기록")
         if not passed:
             raise StageFailedError(f"{RELEASE.preset} ctest")
