@@ -496,8 +496,8 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     uint       orderIndex = dispatchThreadID.x;
     if ( phase == kCullPhaseLate )
     {
-        // 그룹 수는 64 단위로 올림한 값이라 마지막 그룹의 남는 스레드는 목록 밖이다.
-        if ( orderIndex >= g_OccludedOrders[kOccludedCountWord] )
+        // 그룹 수는 64 단위로 올림한 값이라 마지막 그룹의 남는 스레드는 목록 밖이다. 길이는 목록 용량(차례 수)을 넘지 않게 자른다(appendOccluded 가 넘는 것을 버렸다).
+        if ( orderIndex >= min( g_OccludedOrders[kOccludedCountWord], g_InstanceCount ) )
             return;
         orderIndex = g_OccludedOrders[kOccludedListBase + orderIndex];
     }
