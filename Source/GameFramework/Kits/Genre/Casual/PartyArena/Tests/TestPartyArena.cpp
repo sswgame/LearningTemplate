@@ -491,7 +491,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     SW_REQUIRE_TRUE( dashIntoOther() );
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
-    SW_EXPECT_EQUAL( 0, _arena.getMatch().getWinningTeam() );
+    SW_EXPECT_TRUE( _arena.getMatch().getWinningTeam() == 0 );
     const float32 endTime = _arena.getTime();
     step( 5 );
     SW_EXPECT_NEAR( endTime, _arena.getTime(), 0.0f );
@@ -500,7 +500,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     SW_REQUIRE_TRUE( open( 0.1f, 0 ) );
     step( 7 );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
-    SW_EXPECT_EQUAL( -1, _arena.getMatch().getWinningTeam() ); // 동점
+    SW_EXPECT_FALSE( _arena.getMatch().getWinningTeam().has_value() ); // 동점
+    SW_EXPECT_TRUE( readInFreshArena( writeBytes( _arena ) ) );        // 저장 바이트의 -1 이 무승부로 읽힌다
 
     TrampolineArena waiting;
     SW_REQUIRE_TRUE( waiting.initialize( _settings, 2, 0.0f, 0, 5u ) );

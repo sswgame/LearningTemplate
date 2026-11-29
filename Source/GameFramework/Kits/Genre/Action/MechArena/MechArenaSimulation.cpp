@@ -566,8 +566,7 @@ namespace sw
                 retirePilot( pilot );
             }
             _projectiles.clear();
-            const int32 winningTeam = _match.getWinningTeam(); // 무승부는 `kNoTeam` 이다 — 알림에는 빈 값으로 싣는다
-            pushEvent( MechArenaEvent::Kind::MatchEnded, nullopt, winningTeam == kNoTeam ? nullopt : optional<int32>( winningTeam ), 0.0f, hashed_string{} );
+            pushEvent( MechArenaEvent::Kind::MatchEnded, nullopt, _match.getWinningTeam(), 0.0f, hashed_string{} );
         }
     }
 
@@ -1005,7 +1004,7 @@ namespace sw
         outSnapshot                = MechArenaSnapshot{};
         outSnapshot._tick          = _tick;
         outSnapshot._phase         = _match.getPhase();
-        outSnapshot._winningTeam   = _match.getWinningTeam();
+        outSnapshot._winningTeam   = _match.getWinningTeam().value_or( constant::invalid_index::kInt32 ); // 와이어 칸은 무승부를 -1 로 싣는다
         outSnapshot._remainingTime = _match.getRemaining();
         outSnapshot._arenaHalfSize = _settings._arenaHalfSize;
         outSnapshot._ceiling       = _settings._ceiling;

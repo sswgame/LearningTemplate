@@ -163,13 +163,14 @@ namespace sw
         void eliminate( int32 participant );
         /** @brief 팀 점수를 더합니다. 거점, 목표, 탈출에 씁니다. */
         void addScore( int32 team, int32 amount );
-        /** @brief 판을 바로 끝냅니다. 탈출구나 화물 운반 같은 목표를 달성했을 때 씁니다. @p winningTeam 이 -1 이면 무승부입니다. */
-        void endMatch( int32 winningTeam );
+        /** @brief 판을 바로 끝냅니다. 탈출구나 화물 운반 같은 목표를 달성했을 때 씁니다. @p winningTeam 이 없거나 없는 팀이면 무승부입니다. */
+        void endMatch( optional<int32> winningTeam );
 
-        MatchPhase              getPhase() const { return _phase; }
-        float32                 getElapsed() const { return _elapsed; }
-        float32                 getRemaining() const;
-        int32                   getWinningTeam() const { return _winningTeam; }
+        MatchPhase getPhase() const { return _phase; }
+        float32    getElapsed() const { return _elapsed; }
+        float32    getRemaining() const;
+        /** @brief 이긴 팀입니다. 무승부이거나 아직 끝나지 않았으면 없습니다. */
+        optional<int32>         getWinningTeam() const { return _winningTeam >= 0 ? optional<int32>( _winningTeam ) : nullopt; }
         const MatchTeam*        findTeam( int32 team ) const;
         const MatchParticipant* findParticipant( int32 participant ) const;
         int32                   getTeamCount() const { return static_cast<int32>( _listTeam.size() ); }
@@ -206,7 +207,7 @@ namespace sw
         float32 _elapsed;
         PROPERTY( RuntimeState )
         float32 _phaseTime;
-        PROPERTY( RuntimeState, Min = -1 ) // `constant::invalid_index::kInt32` 이면 승리 팀이 없다
+        PROPERTY( RuntimeState, Min = -1 ) // 저장 바이트에서는 -1(`constant::invalid_index::kInt32`)이 승리 팀 없음이고, 밖으로는 `getWinningTeam` 이 optional 로 바꿔 낸다
         int32 _winningTeam;
         PROPERTY( RuntimeState )
         MatchPhase _phase;

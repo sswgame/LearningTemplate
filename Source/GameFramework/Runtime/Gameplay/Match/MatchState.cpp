@@ -235,8 +235,8 @@ namespace sw
     {
         if ( _phase == MatchPhase::Ended )
             return;
-        int32 standingTeam  = constant::invalid_index::kInt32;
-        int32 standingCount = 0;
+        optional<int32> standingTeam{};
+        int32           standingCount = 0;
         for ( size_t index = 0; index < _listTeam.size(); ++index )
         {
             if ( _listTeam[index]._bEliminated == SW_FALSE )
@@ -253,16 +253,16 @@ namespace sw
         }
         const bool bLastTeamStanding = standingCount == 1 && ( _settings._bLastTeamStandingWins || bAnyCostLoss ) && _listTeam.size() > 1;
         if ( standingCount == 0 )
-            endMatch( constant::invalid_index::kInt32 );
+            endMatch( nullopt );
         else if ( bLastTeamStanding )
             endMatch( standingTeam );
     }
 
     void MatchState::finishByScore()
     {
-        int32 bestTeam  = constant::invalid_index::kInt32;
-        int32 bestScore = 0;
-        bool  bTie      = false;
+        optional<int32> bestTeam{};
+        int32           bestScore = 0;
+        bool            bTie      = false;
         for ( size_t index = 0; index < _listTeam.size(); ++index )
         {
             const MatchTeam& team = _listTeam[index];
@@ -270,7 +270,7 @@ namespace sw
                 continue;
             // 코스트제에서는 남은 게이지가 점수이다.
             const int32 score = team._bIgnoreCost ? team._score : team._costPool;
-            if ( bestTeam < 0 || score > bestScore )
+            if ( bestTeam.has_value() == false || score > bestScore )
             {
                 bestTeam  = static_cast<int32>( index );
                 bestScore = score;
@@ -281,19 +281,19 @@ namespace sw
                 bTie = true;
             }
         }
-        endMatch( bTie ? constant::invalid_index::kInt32 : bestTeam );
+        endMatch( bTie ? nullopt : bestTeam );
     }
 
-    void MatchState::endMatch( int32 winningTeam )
+    void MatchState::endMatch( optional<int32> winningTeam )
     {
         if ( _phase == MatchPhase::Ended )
             return;
-        _winningTeam = isValidTeam( winningTeam ) ? winningTeam : constant::invalid_index::kInt32;
-        if ( _winningTeam >= 0 )
+        const bool bHasWinner = winningTeam.has_value() && isValidTeam( *winningTeam );
+        _winningTeam          = bHasWinner ? *winningTeam : constant::invalid_index::kInt32;
+        if ( bHasWinner )
             _listTeam[static_cast<size_t>( _winningTeam )]._placement = 1;
         setPhase( MatchPhase::Ended );
-        const optional<int32> winner = _winningTeam >= 0 ? optional<int32>( _winningTeam ) : nullopt; // _winningTeam 은 저장 형식이라 무승부가 -1 이다
-        pushEvent( MatchEvent::Kind::MatchEnded, nullopt, nullopt, winner, 0 );
+        pushEvent( MatchEvent::Kind::MatchEnded, nullopt, nullopt, getWinningTeam(), 0 );
     }
 
     const MatchTeam* MatchState::findTeam( int32 team ) const

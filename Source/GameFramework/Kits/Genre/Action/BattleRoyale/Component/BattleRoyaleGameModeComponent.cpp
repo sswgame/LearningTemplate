@@ -639,7 +639,7 @@ namespace sw
         endMatch( hashed_string( hasWon() ? kWinResult : kLoseResult ) );
         getSoundQueue().queueEvent( hasWon() ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "BattleRoyale.Ended", "[BattleRoyale] the match ends for squad %# - winning team %# (-1 = still fought or draw), %# people left", kPlayerSquad,
-                        _match.getMatchState().getWinningTeam(), _match.countRemainingPlayers() );
+                        _match.getMatchState().getWinningTeam().value_or( constant::invalid_index::kInt32 ), _match.countRemainingPlayers() );
     }
 
     void BattleRoyaleGameModeComponent::queuePersonSound( const utf8* pEventName, int32 person )

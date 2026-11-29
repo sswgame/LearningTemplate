@@ -635,7 +635,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, GaugeRespawnsThenEndsTheMatch )
     kill( 0, 1 );
     step( 1 );
     SW_EXPECT_TRUE( _world.isEnded() );
-    SW_EXPECT_EQUAL( 0, _world.getMatch().getWinningTeam() );
+    SW_EXPECT_TRUE( _world.getMatch().getWinningTeam() == 0 );
     SW_EXPECT_TRUE( pilot( 0 )._state == MechPilotState::Retired );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Retired );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
@@ -655,15 +655,21 @@ SW_TEST_CASE_F( MechArenaRulesTest, TimeLimitComparesGauges )
     kill( 0, 1 );
     step( 6 );
     SW_EXPECT_TRUE( _world.isEnded() );
-    SW_EXPECT_EQUAL( 0, _world.getMatch().getWinningTeam() );
+    SW_EXPECT_TRUE( _world.getMatch().getWinningTeam() == 0 );
 
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
+    _listEvent.clear();
     step( 6 );
     SW_EXPECT_TRUE( _world.isEnded() );
-    SW_EXPECT_EQUAL( -1, _world.getMatch().getWinningTeam() );
+    SW_EXPECT_FALSE( _world.getMatch().getWinningTeam().has_value() );
+    // 무승부는 알림에서 팀이 없고, 와이어 칸(스냅샷)에서만 -1 이다
+    SW_REQUIRE_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
     const MechArenaEvent* pEnded = findLastEvent( MechArenaEvent::Kind::MatchEnded );
     SW_REQUIRE_TRUE( pEnded != nullptr );
-    SW_EXPECT_FALSE( pEnded->_other.has_value() ); // 무승부는 빈 값이다
+    SW_EXPECT_FALSE( pEnded->_other.has_value() );
+    MechArenaSnapshot snapshot;
+    _world.makeSnapshot( snapshot );
+    SW_EXPECT_EQUAL( -1, snapshot._winningTeam );
 }
 
 /**
@@ -734,7 +740,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, MechSwapWaitsForTheNextSortie )
     kill( 1, 0 ); // 바뀐 기체의 코스트가 빠진다. 게이지가 바닥나 팀이 진다
     SW_EXPECT_EQUAL( 0, _world.getMatch().findTeam( 0 )->_costPool );
     step( 1 );
-    SW_EXPECT_EQUAL( 1, _world.getMatch().getWinningTeam() );
+    SW_EXPECT_TRUE( _world.getMatch().getWinningTeam() == 1 );
 }
 
 /**

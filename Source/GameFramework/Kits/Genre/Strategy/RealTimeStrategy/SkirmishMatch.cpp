@@ -229,8 +229,8 @@ namespace sw
             if ( _bReportedOver == SW_FALSE )
             {
                 _bReportedOver                            = SW_TRUE;
-                [[maybe_unused]] const int32 winner       = _world.getWinningTeam();
-                [[maybe_unused]] const bool  bHumanResult = _humanMask == kHumanPlayer0; // 혼자 하는 판만 "승리 · 패배" 다(2 인 대전은 두 사람이다)
+                [[maybe_unused]] const int32 winner       = _world.getWinningTeam().value(); // isOver 안이라 늘 있다
+                [[maybe_unused]] const bool  bHumanResult = _humanMask == kHumanPlayer0;     // 혼자 하는 판만 "승리 · 패배" 다(2 인 대전은 두 사람이다)
                 logStatus();
                 SW_LOG_INFO_ID( "SkirmishMatch.GameOverTeam", "[Skirmish] game over at t=%#s - team %# wins%#", static_cast<int32>( _world.getTime() ), winner,
                                 bHumanResult ? ( winner == _listPlayer.front()._start._team ? " (victory!)" : " (defeat)" ) : "" );
