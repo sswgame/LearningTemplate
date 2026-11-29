@@ -76,8 +76,9 @@ SW_TEST_CASE( HashUtilTest, DefaultHashUsesComputeHash )
 {
     const HashedKey key{ 1, 2 };
     SW_EXPECT_EQUAL( static_cast<size_t>( key.computeHash() ), sw::DefaultHash<HashedKey>{}( key ) );
-    const uint64 product = uint64{ 7 } * sw::HashUtil::kGoldenRatio64;
-    SW_EXPECT_EQUAL( static_cast<size_t>( ( product >> 32 ) | ( product << 32 ) ), sw::DefaultHash<int32>{}( 7 ) );
+    // 7 · 황금비의 바이트를 뒤집은 값이다.
+    SW_EXPECT_EQUAL( uint64{ 0x538454127B096493ull }, uint64{ 7 } * sw::HashUtil::kGoldenRatio64 );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 0x9364097B12548453ull ), sw::DefaultHash<int32>{}( 7 ) );
 
     const HashedKey                     swapped{ 2, 1 };
     sw::unordered_map<HashedKey, int32> mapValue;
@@ -93,6 +94,7 @@ SW_TEST_CASE( HashUtilTest, DefaultHashUsesComputeHash )
 /**
  * @brief [HashUtilTest] 정수 · 포인터 기본 해시는 아래 비트가 고르고, 해시 표가 32 비트 태그로 접어도(`lo ^ hi`) 위 32 비트만 다른 키가 갈린다
  * @details 음성 대조: 곱만 돌려주면 8 바이트 정렬 포인터의 아래 세 비트가 모두 0 이라 첫 단언이 진다(std 구성의 MSVC 버킷 마스크가 그 비트를 쓴다).
+ *          곱의 위아래 32 비트를 맞바꾸면 아래 세 비트가 덜 섞인 곱의 32~34 번째 비트라 첫 단언이 진다(64 개가 여덟 칸 중 두셋에 몰린다).
  *          곱을 `p ^ ( p >> 32 )` 로 접으면 태그 접기에서 위쪽 절반이 지워져 둘째 단언이 진다.
  */
 SW_TEST_CASE( HashUtilTest, IntegerHashSpreadsLowBitsAndKeepsHighHalfInTag )

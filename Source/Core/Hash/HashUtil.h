@@ -299,17 +299,19 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 정수 · 열거형 · 포인터 키의 기본 해시입니다. 황금비 곱셈 한 번 뒤 위아래 32 비트를 맞바꿉니다(피보나치 해싱).
+     * @brief 정수 · 열거형 · 포인터 키의 기본 해시입니다. 황금비 곱셈 한 번 뒤 바이트 순서를 뒤집습니다(피보나치 해싱).
      * @details `std::hash` 는 구현마다 다르다. MSVC 는 바이트마다 FNV-1a 를 돌고(8 바이트 키면 곱셈 여덟 번), libstdc++ · libc++ 는 항등이라
      *          std 구성의 2 의 거듭제곱 버킷(MSVC `unordered_map` 은 아래 비트를 마스크로 자른다)에서 8 바이트 정렬 포인터가 버킷 여덟 개 중 하나에 몰린다.
-     *          곱의 위쪽 비트가 키의 모든 비트를 섞으므로 그것을 아래로 내린다. 맞바꾸기(xor 접기가 아니라)인 까닭은 자체 해시 표가 해시를 다시 `lo ^ hi` 로
-     *          접어 태그로 쓰기 때문이다(`DenseHashTable::makeTag`) — xor 로 접어 두면 태그에서 위쪽 절반이 지워져 위 32 비트만 다른 키가 한 태그로 모인다.
+     *          곱은 위쪽 비트일수록 키의 모든 비트를 섞으므로 바이트를 뒤집어 맨 위 바이트를 맨 아래로 내린다. 위아래 32 비트를 맞바꾸면 아래 비트가 곱의
+     *          32 번째 비트 근처라 덜 섞인다(황금비의 아래 32 비트가 약 0.497 · 2^32 여서 8 바이트 간격 포인터 64 개가 버킷 여덟 개 중 두셋에, 연속 정수
+     *          65536 개가 버킷 65536 개 중 12 % 에 몰린다). xor 로 접지 않는 까닭은 자체 해시 표가 해시를 다시 `lo ^ hi` 로 접어 태그로 쓰기 때문이다
+     *          (`DenseHashTable::makeTag`). xor 로 접어 두면 태그에서 위쪽 절반이 지워져 위 32 비트만 다른 키가 한 태그로 모인다.
      *          값은 프로세스 안에서만 쓴다(해시 컨테이너 · `HashUtil::makeHash`). 파일 · 네트워크로 나가는 해시는 FNV(`appendValue64`)를 쓴다.
      */
     template <typename Key>
     struct DefaultHash<Key, std::enable_if_t<std::is_integral_v<Key> || std::is_enum_v<Key> || std::is_pointer_v<Key>>>
     {
-        /** @brief 키를 64 비트로 넓혀 곱하고 위아래 절반을 맞바꿔 돌려줍니다. 32 비트 `size_t` 에서는 곱의 위쪽 절반입니다. */
+        /** @brief 키를 64 비트로 넓혀 곱하고 바이트 순서를 뒤집어 돌려줍니다. 32 비트 `size_t` 에서는 곱의 위쪽 네 바이트를 뒤집은 값입니다. */
         [[nodiscard]] size_t operator()( const Key key ) const noexcept
         {
             uint64 wide = 0;
@@ -320,7 +322,11 @@ namespace sw
             else
                 wide = static_cast<uint64>( key );
             const uint64 product = wide * HashUtil::kGoldenRatio64;
-            return static_cast<size_t>( ( product >> 32 ) | ( product << 32 ) );
+#if defined( __GNUC__ ) || defined( __clang__ )
+            return static_cast<size_t>( __builtin_bswap64( product ) );
+#else
+            return static_cast<size_t>( _byteswap_uint64( product ) ); // <cstdlib>(StdHeaders.h) 가 선언한다
+#endif
         }
     };
 } // namespace sw
