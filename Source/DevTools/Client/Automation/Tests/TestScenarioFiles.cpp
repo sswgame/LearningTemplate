@@ -62,6 +62,32 @@ SW_TEST_CASE( ScenarioFilesTest, ScreenshotFileTakenTwiceIsRejected )
     SW_EXPECT_TRUE( rejected.error().detail().find( "a.ppm" ) != string_view::npos );
 }
 
+// `<ExpectImagesDiffer>` 의 두 사진은 렌더 정착 뒤 같은 차례로 찍어야 TAA 상태가 같다 - 정착 뒤 에셋 대기 한 프레임이 지터 위상을 바꿨다(postprocess_ssr · postprocess_material).
+SW_TEST_CASE( ScenarioFilesTest, ComparedScreenshotsNeedTheSameStabilityOrder )
+{
+    static constexpr string_view kAssets = " stability=\"Assets\"";
+    const auto                   check   = []( string_view firstSteps, string_view firstStability, string_view secondSteps )
+    {
+        StringBuilder<constant::buffer::kMax1024> text;
+        text.appendFormat( "<Scenario name=\"test.stability\">%#<Screenshot file=\"a.ppm\"%#/><DevCommand line=\"scene.layer A off\"/>%#<Screenshot file=\"b.ppm\"/>"
+                           "<ExpectImagesDiffer first=\"a.ppm\" second=\"b.ppm\" minDiffering=\"0\" maxDiffering=\"0.001\"/><Pass/></Scenario>",
+                           firstSteps, firstStability, secondSteps );
+        AutomationScenario scenario;
+        SW_EXPECT_TRUE( scenario.parse( text.view(), "test.scenario.xml" ).has_value() ); // 람다라 REQUIRE 의 빈 return 을 쓸 수 없다
+        return AutomationStepValidation::validateComparedScreenshotStability( scenario );
+    };
+    // 정착 뒤 에셋 대기가 한쪽에만 있다 - 두 차례를 오류에 적는다.
+    const expected<void> rejected = check( "<DevCommand line=\"camera.cut\"/><WaitRenderStable/><WaitUntil watch=\"Assets.Pending\" equals=\"0\"/>", kAssets,
+                                           "<DevCommand line=\"camera.cut\"/>" );
+    SW_REQUIRE_FALSE( rejected.has_value() );
+    SW_EXPECT_TRUE( rejected.error().detail().find( "first +1 WaitUntil(Assets.Pending) +1 Screenshot(Assets)" ) != string_view::npos );
+    SW_EXPECT_TRUE( rejected.error().detail().find( "second +1 Screenshot(Assets)" ) != string_view::npos );
+    // `<WaitRenderStable/>` 바로 뒤 `Assets` 사진은 `Render` 사진과 같은 프레임에 찍는다.
+    SW_EXPECT_TRUE( check( "<WaitRenderStable/>", kAssets, "<DevCommand line=\"camera.cut\"/>" ).has_value() );
+    // 정착하지 않는 사진(정착 대기 없는 `Assets` 는 쓴 사람이 고른 모양)은 보지 않는다.
+    SW_EXPECT_TRUE( check( "<WaitUntil watch=\"Assets.Pending\" equals=\"0\"/>", kAssets, "" ).has_value() );
+}
+
 // 사진 앞 렌더 정착의 벽시계 몫은 `stability` 를 열거로 읽어 정한다 - 적지 않은 사진 · `Render` 는 같은 몫을 받고 `None` 은 받지 않는다(글로 `render` 와 견주면 `Render` 가 몫을 잃었다).
 SW_TEST_CASE( ScenarioFilesTest, RenderStableScreenshotRaisesTheWallLimit )
 {

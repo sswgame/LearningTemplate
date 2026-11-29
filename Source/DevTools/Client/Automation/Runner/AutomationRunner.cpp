@@ -992,7 +992,9 @@ namespace sw
                                                    .and_then( [&]()
         { return AutomationStepValidation::validateScreenshotFiles( _scenario ); } )
                                                    .and_then( [&]()
-        { return AutomationStepValidation::validateStepPhaseOrder( _scenario ); } );
+        { return AutomationStepValidation::validateStepPhaseOrder( _scenario ); } )
+                                                   .and_then( [&]()
+        { return AutomationStepValidation::validateComparedScreenshotStability( _scenario ); } );
         if ( scenarioChecked.has_value() == false )
             return unexpected( AutomationStep::describeReason( scenarioChecked.error() ) );
         for ( const AutomationStep& step : _scenario.getSteps() )

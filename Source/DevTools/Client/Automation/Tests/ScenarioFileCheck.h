@@ -71,6 +71,7 @@ namespace sw::test
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateDesktopSteps( scenario ), path ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateScreenshotFiles( scenario ), path ) );
             SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateStepPhaseOrder( scenario ), path ) );
+            SW_EXPECT_EQUAL( string(), makeScenarioFailureText( AutomationStepValidation::validateComparedScreenshotStability( scenario ), path ) );
             if ( areRequiredModulesActive( scenario, pModuleLoader ) == false )
                 continue; // 그 모듈이 없는 빌드 — 이름은 그 모듈이 등록한다(실행기는 건너뜀으로 끝낸다)
             for ( const AutomationStep& step : scenario.getSteps() )

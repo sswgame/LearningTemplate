@@ -82,6 +82,14 @@ namespace sw
          *          적은 순서가 곧 도는 순서라는 형식의 약속을 지키게, 둘 사이에 `<AdvanceSimulation frames="1"/>` 를 두게 한다. 이 프로세스에 등록되지 않은 단계는 모르는 것이라 건너뛴다.
          */
         [[nodiscard]] static expected<void> validateStepPhaseOrder( const AutomationScenario& scenario );
+        /**
+         * @brief `<ExpectImagesDiffer>` 가 견주는 두 `<Screenshot>` 이 렌더 정착 뒤 다른 차례로 찍히면 거절합니다.
+         * @details 정착은 지터 위상 0 에서 선다. 그래서 찍는 프레임의 TAA 상태는 정착 뒤에 도는 단계(`camera.cut` · `WaitUntil Assets.Pending`)와 그 프레임 수,
+         *          사진의 `stability` 가 정한다. `stability="Render"` 는 `<WaitRenderStable/>` 다음 프레임의 `stability="Assets"` 와 같은 프레임에 찍는다(`holdScreenshot`).
+         *          정착하지 않는 사진(정착 대기 없이 찍는 `Assets` · `None`, 정착과 사진 사이에 다른 단계가 낀 것)은 쓰는 사람이 고른 모양이라 보지 않는다.
+         *          언리얼 스크린샷 비교는 지연 · 옵션을 테스트 속성으로 들어 두 장의 조건이 같다. 여기서는 단계 차례가 그 조건이라 읽을 때 맞춰 본다.
+         */
+        [[nodiscard]] static expected<void> validateComparedScreenshotStability( const AutomationScenario& scenario );
 
         /** @brief 못 본 까닭의 종류 이름입니다(보고에 적는다). */
         [[nodiscard]] static const utf8* getDependencyLabel( AutomationStepDependency dependency );

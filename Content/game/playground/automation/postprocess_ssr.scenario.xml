@@ -13,18 +13,14 @@
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<DevCommand line="camera.cut"/> <!-- 끈 사진도 컷 뒤에 — 비교할 사진이 같은 누적 출발점(지터 위상)에서 찍힌다 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<Screenshot file="ppssr_off.ppm" stability="Assets"/>
+	<Screenshot file="ppssr_off.ppm"/>
 
 	<DevCommand line="scene.layer SSR on"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="ppssr_on.ppm"/>
 	<DevCommand line="scene.layer SSR off"/>
-	<DevCommand line="camera.cut"/> <!-- 끈 사진과 같은 차례(컷 → 안정 → 에셋)로 찍어야 둘을 견줄 수 있다 -->
-	<WaitRenderStable/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<Screenshot file="ppssr_back.ppm" stability="Assets"/>
+	<DevCommand line="camera.cut"/> <!-- 끈 사진과 같은 차례(컷 → 사진)로 찍어야 둘을 견줄 수 있다(읽기가 견준다) -->
+	<Screenshot file="ppssr_back.ppm"/>
 
 	<DevCommand line="scene.layer BloomLamp on"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
