@@ -344,11 +344,11 @@ float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
 {
     const float shadow    = Shadow::sampleAtWorld( _worldPosition, surface._normal );
     float       occlusion = surface.getOcclusion();
-        #if !defined( MATERIAL_BLEND_TRANSLUCENT ) && !defined( WEBGPU )
+        #if !defined( MATERIAL_BLEND_TRANSLUCENT ) && !defined( SW_STAGE_TEXTURE_LIMIT_16 )
     // 포워드 불투명은 깊이 프리패스 뒤 SSAO 패스가 쓴 화면 가림을 머티리얼 가림에 곱한다(디퍼드 조명과 같은 자리라 앰비언트 · 프로브 빛에만 든다). 패스가 걸지 않았으면 1 이다.
-    // 반투명은 뒤 불투명의 깊이로 잰 가림이라 받지 않는다. 웹은 포워드 단계 텍스처 한도(16)가 차 읽지 않는다(DBuffer 와 같은 갈래).
+    // 반투명은 뒤 불투명의 깊이로 잰 가림이라 받지 않는다. 단계 텍스처 한도가 16 인 형식은 칸이 차 읽지 않는다(DBuffer 와 같은 갈래).
     const float4 clip = mul( float4( _worldPosition, 1.0f ), g_ViewProj );
-    occlusion *= PassTexture::sampleAmbientOcclusion( clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f );
+    occlusion *= PassTexture::sampleAmbientOcclusionTexel( clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f ).r;
         #endif
     float3 lit = Lighting::shadeLights( surface._albedo.rgb, _worldPosition, surface._normal, shadow, surface._roughness, surface._metallic, occlusion, _renderLayerMask );
     addEmissive( lit );

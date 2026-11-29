@@ -1719,7 +1719,17 @@ static float4 PassTexture::loadDBufferC( float2 pixelPosition )
     return Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( DBufferC ), pixelPosition * g_ViewRectSize.zw );
 }
 /**
- * @brief SSAO 결과. 파이프라인에 SSAO 가 없으면(인덱스 무효) 가림 없음(1)이다 — 0 으로 폴백하면 화면이 검게 된다.
+ * @brief AO 화면 버퍼의 텍셀(r = 가림, gba = 굽은 노멀 0.5 + 0.5 × n). 파이프라인에 AO 패스가 없으면(인덱스 무효) 가림 1 · 굽은 노멀 없음(gba 0.5)이다.
+ * @details 0 으로 폴백하면 화면이 검게 된다. 포워드 머티리얼 · AO 보기처럼 스칼라 가림만 쓰는 쪽은 r 을 읽는다.
+ */
+static float4 PassTexture::sampleAmbientOcclusionTexel( float2 uv )
+{
+    if ( g_AmbientOcclusionIndex == kInvalidIndex )
+        return float4( 1.0f, 0.5f, 0.5f, 0.5f );
+    return Bindless::sampleIndex( SW_ENGINE_ROLE( AmbientOcclusion ), PassTexture::toViewRectUV( uv ) );
+}
+/**
+ * @brief SSAO · GTAO 결과를 가림 · 굽은 가림 · 굽은 노멀로 푼다(디퍼드 조명). 파이프라인에 AO 패스가 없으면 셋 다 가림 없음이다.
  * @details AOColor 의 gba 는 굽은 노멀을 0.5 + 0.5 × n 으로 싣는다. 굽은 노멀을 만들지 않는 쪽(SSAO · 하늘 · 클리어 값)은 0 벡터(gba 0.5)를 적는다.
  *          굽은 노멀이 있으면(GTAO) 가림은 그 원뿔의 가림 @p outBentOcclusion 이고, 없으면(SSAO) 방향 없는 가림 @p outOcclusion 이다. 반사 가림 식이 둘을 다르게 쓴다
  *          (SurfaceBRDF::_occlusion · _bentOcclusion). 굽은 노멀이 없으면 @p outBentNormal 은 @p normal 이다. 길이 0.5 문턱은 8 비트 양자화 · 경계의 쌍선형 섞임에도
@@ -1727,12 +1737,7 @@ static float4 PassTexture::loadDBufferC( float2 pixelPosition )
  */
 static void PassTexture::sampleAmbientOcclusion( float2 uv, float3 normal, out float outOcclusion, out float outBentOcclusion, out float3 outBentNormal )
 {
-    outOcclusion     = 1.0f;
-    outBentOcclusion = 1.0f;
-    outBentNormal    = normal;
-    if ( g_AmbientOcclusionIndex == kInvalidIndex )
-        return;
-    const float4 sampled       = Bindless::sampleIndex( SW_ENGINE_ROLE( AmbientOcclusion ), PassTexture::toViewRectUV( uv ) );
+    const float4 sampled       = PassTexture::sampleAmbientOcclusionTexel( uv );
     const float3 bent          = sampled.gba * 2.0f - 1.0f;
     const float  lengthSquared = dot( bent, bent );
     const bool   bHasBent      = lengthSquared > 0.25f;

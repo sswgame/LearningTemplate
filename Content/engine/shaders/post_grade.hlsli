@@ -260,7 +260,7 @@ static float3 CameraGrade::applyScreenBuffer( float2 uv, float3 hdrColor, float3
     const uint mode   = (uint)( g_DisplayOutput.w + 0.5f );
     float3     result = viewOutput;
     SW_BRANCH if ( mode == kScreenBufferAmbientOcclusion )
-        result = DisplayEncode::toViewOutput( PassTexture::sampleAmbientOcclusion( uv ).xxx );
+        result = DisplayEncode::toViewOutput( PassTexture::sampleAmbientOcclusionTexel( uv ).rrr );
     else if ( mode == kScreenBufferVelocity )
         result = DisplayEncode::toViewOutput( float3( saturate( 0.5f + PassTexture::sampleVelocityPoint( uv ) * kScreenBufferVelocityScale ), 0.5f ) );
     else if ( mode == kScreenBufferPreTonemapHDRColor )
