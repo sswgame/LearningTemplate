@@ -186,10 +186,10 @@ namespace sw
                         // 쿠킹된 바이너리를 계약과 대조한다. 셰이더 헤더와 백엔드 상수가 한쪽만 바뀌면 여기서 이름과 숫자로 드러난다.
                         entry._violationCount = ShaderBindingValidatorIssue::validate( *reflected, format, binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
                         // 모든 목표 장치가 주는 groupshared 만 쓴다. 넘는 셰이더는 모바일 · 웹에서 PSO 가 서지 않으므로 굽기에서 막는다(장치 고르기도 같은 값을 요구한다).
-                        if ( reflected->_groupSharedBytes > RHICapabilities::kMinComputeSharedMemoryBytes )
+                        if ( reflected->_groupSharedBytes > RHIDeviceLimits::kMinComputeSharedMemoryBytes )
                         {
                             SW_LOG_ERROR_ID( "ShaderCooker.GroupSharedOverFloor", "%#: groupshared memory is %# bytes - every target device guarantees only %#", binaryPath,
-                                             reflected->_groupSharedBytes, RHICapabilities::kMinComputeSharedMemoryBytes );
+                                             reflected->_groupSharedBytes, RHIDeviceLimits::kMinComputeSharedMemoryBytes );
                             ++entry._violationCount;
                         }
                         entry._pReflection = sw::make_shared<const ShaderReflectionData>( std::move( *reflected ) );

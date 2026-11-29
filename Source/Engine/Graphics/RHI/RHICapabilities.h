@@ -9,6 +9,54 @@
 namespace sw
 {
     /**
+     * @brief 장치 한도 표입니다. 팩터리 입구(`IRHIResourceFactory`)가 버퍼 · 텍스처 생성과 PSO 의 groupshared 를 이 값과 견주고, 넘으면 만들지 않는다(폴백 없음).
+     * @details 언리얼 `GMaxTextureDimensions` · `GMaxComputeSharedMemory` 류 RHI 전역과 Godot `RenderingDevice::limit_get` 자리다. 정적 표(`RHIStaticCapabilities`)가 백엔드의
+     *          보장 값을 두고 Vulkan · GL · WebGPU 는 장치 질의로 덮는다. `kMin*` 은 엔진이 받는 장치의 하한이고 기본값도 하한이다. 하한에 못 미치는 장치는 기동에서 거른다(`findBelowFloor`).
+     *          하한은 Vulkan 1.2 명세 최솟값이자 Android Baseline 2022 프로필(VP_ANDROID_baseline_2022) 값이다. 이보다 올리려면 docs/agents/Platform.md 의 근거 규칙을 따른다.
+     *          https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax · https://www.w3.org/TR/webgpu/#limits
+     */
+    struct RHIDeviceLimits
+    {
+        /// @brief 컴퓨트 groupshared 하한입니다. 쿠커가 이보다 큰 셰이더를 거절한다. Vulkan `maxComputeSharedMemorySize` 명세 최솟값 · WebGPU `maxComputeWorkgroupStorageSize` 기본 · GLES 3.1 최솟값이 모두 16384 다.
+        static constexpr uint32 kMinComputeSharedMemoryBytes = 16384;
+        /// @brief 상수 버퍼 하나(묶는 구간)의 하한입니다. Vulkan `maxUniformBufferRange` · GL `GL_MAX_UNIFORM_BLOCK_SIZE` 최솟값이 16384 다(D3D · WebGPU 기본은 65536).
+        static constexpr uint32 kMinConstantBufferBytes = 16384;
+        /// @brief 구조 버퍼 하나의 하한입니다. Vulkan `maxStorageBufferRange` · WebGPU `maxStorageBufferBindingSize` · GL `GL_MAX_SHADER_STORAGE_BLOCK_SIZE` 최솟값 2^27 이다.
+        static constexpr uint32 kMinStorageBufferBytes = 1u << 27;
+        /// @brief 2D · 큐브 텍스처 한 변의 하한입니다. Vulkan `maxImageDimension2D` · `maxImageDimensionCube` 최솟값이 4096 이다(WebGPU 기본은 8192).
+        static constexpr uint32 kMinTextureDimension2D = 4096;
+        /// @brief 텍스처 배열 층 수의 하한입니다. Vulkan `maxImageArrayLayers` · WebGPU `maxTextureArrayLayers` 기본 · GLES 3.0 `GL_MAX_ARRAY_TEXTURE_LAYERS` 최솟값이 256 이다.
+        static constexpr uint32 kMinTextureArrayLayers = 256;
+
+        /// @brief 컴퓨트 셰이더 하나의 groupshared 바이트입니다(PSO 입구가 `RHICompiledShaderStage::_groupSharedBytes` 와 견준다). D3D 는 32 KB 고정, GL 은 4.3 코어 최솟값 32 KB 다.
+        uint32 _maxComputeSharedMemoryBytes{ kMinComputeSharedMemoryBytes };
+        /// @brief 상수 버퍼를 한 번에 묶는 바이트입니다(`createConstantBuffer` 크기 · 페이지 구간 크기). Vulkan `maxUniformBufferRange` · GL `GL_MAX_UNIFORM_BLOCK_SIZE` · WebGPU `maxUniformBufferBindingSize`.
+        uint32 _maxConstantBufferBytes{ kMinConstantBufferBytes };
+        /// @brief 구조 버퍼 하나의 바이트입니다(통째로 묶는다). Vulkan `maxStorageBufferRange` · GL `GL_MAX_SHADER_STORAGE_BLOCK_SIZE` · WebGPU `maxStorageBufferBindingSize` · D3D 자원 크기 상한.
+        uint32 _maxStorageBufferBytes{ kMinStorageBufferBytes };
+        /// @brief 2D · 큐브 텍스처 한 변입니다(두 한도 가운데 작은 값). Vulkan `maxImageDimension2D` · `maxImageDimensionCube`, GL `GL_MAX_TEXTURE_SIZE` · `GL_MAX_CUBE_MAP_TEXTURE_SIZE`, WebGPU `maxTextureDimension2D`.
+        uint32 _maxTextureDimension2D{ kMinTextureDimension2D };
+        /// @brief 텍스처 배열 층 수입니다. Vulkan `maxImageArrayLayers` · GL `GL_MAX_ARRAY_TEXTURE_LAYERS` · WebGPU `maxTextureArrayLayers`.
+        uint32 _maxTextureArrayLayers{ kMinTextureArrayLayers };
+
+        /** @brief 하한에 못 미친 첫 항목의 이름입니다(장치를 건너뛴 이유로 로그에 싣는다). 모두 넘으면 nullptr 입니다. */
+        [[nodiscard]] constexpr const utf8* findBelowFloor() const
+        {
+            if ( _maxComputeSharedMemoryBytes < kMinComputeSharedMemoryBytes )
+                return "max compute shared memory";
+            if ( _maxConstantBufferBytes < kMinConstantBufferBytes )
+                return "max constant buffer bytes";
+            if ( _maxStorageBufferBytes < kMinStorageBufferBytes )
+                return "max storage buffer bytes";
+            if ( _maxTextureDimension2D < kMinTextureDimension2D )
+                return "max texture dimension 2D";
+            if ( _maxTextureArrayLayers < kMinTextureArrayLayers )
+                return "max texture array layers";
+            return nullptr;
+        }
+    };
+
+    /**
      * @note 비트필드 대신 uint8 입니다. DLL 과 컴파일러 사이의 패킹, true 대입 문제를 피합니다. 0/1 만 씁니다.
      * @note 여기에 에디터 능력을 넣지 말 것. "이 백엔드로 에디터가 도는가" 는
      *       디바이스가 아니라 에디터가 아는 사실입니다. 에디터 UI 는 RHI 로 그리므로(`ImGuiRenderer`) 그 답은 에디터 렌더러의 초기화(PSO 생성)가 정합니다.
@@ -155,17 +203,8 @@ namespace sw
          *          https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion · https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
          */
         uint8 _bBlitChannelSwizzle{ SW_FALSE };
-        /**
-         * @brief 모든 목표 장치가 주는 컴퓨트 groupshared 바이트입니다. 쿠커가 이보다 큰 셰이더를 거절하고, Vulkan 장치 고르기는 이보다 작은 장치를 건너뛴다.
-         * @details Vulkan `maxComputeSharedMemorySize` 명세 최솟값 · WebGPU `maxComputeWorkgroupStorageSize` 기본 한도 · GLES 3.1 `GL_MAX_COMPUTE_SHARED_MEMORY_SIZE` 최솟값이 모두 16384 다.
-         *          https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax
-         */
-        static constexpr uint32 kMinComputeSharedMemoryBytes = 16384;
-        /**
-         * @brief 컴퓨트 셰이더 하나가 쓸 수 있는 groupshared 바이트입니다. PSO 공용 입구가 셰이더 리플렉션 값(`RHICompiledShaderStage::_groupSharedBytes`)과 대조한다.
-         * @details Vulkan 은 장치 한도, D3D11 · D3D12 는 고정 32 KB(D3D11_CS_TGSM_REGISTER_COUNT × 4), GL 은 4.3 코어 최솟값 32 KB, WebGPU 는 기본 한도 16 KB 다.
-         */
-        uint32 _maxComputeSharedMemoryBytes{ kMinComputeSharedMemoryBytes };
+        /** @brief 장치 한도 표입니다. 팩터리 입구가 생성 요청 · PSO 를 이 값과 견준다. */
+        RHIDeviceLimits _limits{};
         /** @brief 모니터가 알린 최대 휘도(nits)입니다. 모르면(SDR 만 내는 백엔드 · 표면 정보 없음) 0 입니다. 옵션 메뉴의 최대 휘도 기본을 고를 때 본다. */
         float32 _displayMaxLuminanceNits{ 0.0f };
 

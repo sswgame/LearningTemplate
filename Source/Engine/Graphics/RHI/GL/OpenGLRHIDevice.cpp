@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/BuildConfig.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -543,6 +544,31 @@ namespace sw
                 _initResult = RHIInitResult::DriverUnsupported;
                 return false;
             }
+            // 팩터리 입구가 견주는 한도(`RHIDeviceLimits`)다. 블록 크기는 GLint64 질의다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glGet.xhtml).
+            GLint64 maxUniformBlockBytes{ 0 };
+            GLint64 maxStorageBlockBytes{ 0 };
+            GLint   maxComputeSharedBytes{ 0 };
+            GLint   maxTextureSize{ 0 };
+            GLint   maxCubeTextureSize{ 0 };
+            GLint   maxArrayLayers{ 0 };
+            glGetInteger64v( GL_MAX_UNIFORM_BLOCK_SIZE, &maxUniformBlockBytes );
+            glGetInteger64v( GL_MAX_SHADER_STORAGE_BLOCK_SIZE, &maxStorageBlockBytes );
+            glGetIntegerv( GL_MAX_COMPUTE_SHARED_MEMORY_SIZE, &maxComputeSharedBytes );
+            glGetIntegerv( GL_MAX_TEXTURE_SIZE, &maxTextureSize );
+            glGetIntegerv( GL_MAX_CUBE_MAP_TEXTURE_SIZE, &maxCubeTextureSize );
+            glGetIntegerv( GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers );
+            constexpr GLint64 kUInt32Max               = static_cast<GLint64>( ~uint32{ 0 } );
+            _deviceLimits._maxConstantBufferBytes      = static_cast<uint32>( MathUtil::clamp( maxUniformBlockBytes, GLint64{ 0 }, kUInt32Max ) );
+            _deviceLimits._maxStorageBufferBytes       = static_cast<uint32>( MathUtil::clamp( maxStorageBlockBytes, GLint64{ 0 }, kUInt32Max ) );
+            _deviceLimits._maxComputeSharedMemoryBytes = static_cast<uint32>( MathUtil::max( maxComputeSharedBytes, 0 ) );
+            _deviceLimits._maxTextureDimension2D       = static_cast<uint32>( MathUtil::max( MathUtil::min( maxTextureSize, maxCubeTextureSize ), 0 ) );
+            _deviceLimits._maxTextureArrayLayers       = static_cast<uint32>( MathUtil::max( maxArrayLayers, 0 ) );
+            if ( const utf8* const pBelowFloor = _deviceLimits.findBelowFloor() )
+            {
+                SW_LOG_WARNING_ID( "OpenGL.DeviceLimitBelowFloor", "The OpenGL backend is unusable - %# is below the renderer's floor (RHIDeviceLimits)", pBelowFloor );
+                _initResult = RHIInitResult::DriverUnsupported;
+                return false;
+            }
             GLint maxFragmentTextureUnit{ 0 };
             GLint maxCombinedTextureUnit{ 0 };
             glGetIntegerv( GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentTextureUnit );
@@ -717,6 +743,7 @@ namespace sw
         // 4.6 코어 함수이고, 4.5 컨텍스트는 ARB_indirect_parameters 로 얻는다(`loadCore46Extensions`). 둘 다 없으면 drawCount 를 상한으로 그린다.
         caps._bDrawIndirectCount = glad_glMultiDrawElementsIndirectCount != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr ? SW_TRUE : SW_FALSE;
         caps._bWaveOperations    = _bWaveOperations;
+        caps._limits             = _deviceLimits; // 기동 질의 값 — 문맥 없는 스레드도 읽는다
         return caps;
     }
 
