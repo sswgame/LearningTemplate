@@ -309,7 +309,7 @@ namespace sw
             SW_PROFILE_COUNT( "RT.RHI.renderPassesResumed", 1 ); // 네이티브 끝 · 시작 없이 이은 패스 수 — 렌더 패스 병합의 지표
             return;
         }
-        endRenderPassBefore( "beginRenderPass" ); // 패스는 겹치지 않는다 — 닫지 않고 새로 열면 알린다(이을 수 없는 열어 둔 패스는 알리지 않고 닫는다)
+        endRenderPassBefore( "beginRenderPass", RHIOutOfPassCommand::NewRenderPass ); // 패스는 겹치지 않는다 — 닫지 않고 새로 열면 알린다(이을 수 없는 열어 둔 패스는 알리지 않고 닫는다)
         // 컬러 타깃 0 은 무효다(백버퍼는 `kRHIBackBufferTexture`) — 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
         if ( hasNullColorTarget( beginInfo ) )
         {
@@ -370,9 +370,43 @@ namespace sw
         endRenderPassNative();
     }
 
-    void IRHICommandContext::endRenderPassBefore( const utf8* pOperation )
+    void IRHICommandContext::countBrokenResume( RHIOutOfPassCommand command )
     {
-        closeSuspendedRenderPass(); // 논리 패스는 이미 닫혔다 — 빠지는 드로우가 없어 알리지 않는다
+        // renderPassesResumed 의 짝이다. 카운터 이름은 호출 자리마다 한 번 등록되므로 까닭마다 줄을 나눈다.
+        switch ( command )
+        {
+            case RHIOutOfPassCommand::Transition:
+                SW_PROFILE_COUNT( "RT.RHI.renderPassResumesBrokenByTransition", 1 );
+                break;
+            case RHIOutOfPassCommand::Copy:
+                SW_PROFILE_COUNT( "RT.RHI.renderPassResumesBrokenByCopy", 1 );
+                break;
+            case RHIOutOfPassCommand::Blit:
+                SW_PROFILE_COUNT( "RT.RHI.renderPassResumesBrokenByBlit", 1 );
+                break;
+            case RHIOutOfPassCommand::Dispatch:
+                SW_PROFILE_COUNT( "RT.RHI.renderPassResumesBrokenByDispatch", 1 );
+                break;
+            case RHIOutOfPassCommand::NewRenderPass: // 이을 수 없는 다음 패스는 잇기를 끊은 것이 아니다
+                break;
+        }
+    }
+
+    void IRHICommandContext::endRenderPassForCopy()
+    {
+        if ( _bRenderPassSuspended != SW_FALSE )
+            countBrokenResume( RHIOutOfPassCommand::Copy );
+        endRenderPass();
+    }
+
+    void IRHICommandContext::endRenderPassBefore( const utf8* pOperation, RHIOutOfPassCommand command )
+    {
+        // 논리 패스는 이미 닫혔으니 빠지는 드로우가 없어 알리지 않는다.
+        if ( _bRenderPassSuspended != SW_FALSE && canRecordInsideSuspendedRenderPass( command ) == false )
+        {
+            countBrokenResume( command );
+            closeSuspendedRenderPass();
+        }
         if ( _bRenderPassOpen == false )
             return;
         // 패스 밖의 일이 열린 패스를 닫으면 그 패스의 남은 드로우가 모두 빠진다(G버퍼가 패스를 연 뒤 입력을 걸어 장면이 사라졌다 — 132dd00f8e). 언리얼 RHI 검증처럼 그 자리에서 알리고 닫기는 그대로 한다.
@@ -437,7 +471,7 @@ namespace sw
 
     void IRHICommandContext::setComputePipelineState( RHIPipelineStateHandle pso )
     {
-        endRenderPassBefore( "setComputePipelineState" );
+        endRenderPassBefore( "setComputePipelineState", RHIOutOfPassCommand::Dispatch );
         if ( pso == _bindings._computePSO )
             return;
         _bindings.setComputePipeline( pso );
@@ -458,7 +492,7 @@ namespace sw
 
     void IRHICommandContext::dispatchCompute( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
     {
-        endRenderPassBefore( "dispatchCompute" );
+        endRenderPassBefore( "dispatchCompute", RHIOutOfPassCommand::Dispatch );
         recordComputeBindings();
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 ); // 간접 디스패치도 같은 카운터다 — GPU 주도 단계(다중 뷰 컬링)의 전후 지표
         dispatchComputeNative( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
@@ -466,7 +500,7 @@ namespace sw
 
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
-        endRenderPassBefore( "dispatchIndirect" );
+        endRenderPassBefore( "dispatchIndirect", RHIOutOfPassCommand::Dispatch );
         if ( requireBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
             return;
         recordComputeBindings();
@@ -491,7 +525,7 @@ namespace sw
     {
         if ( isTextureHandleValid( texture, "prepareTextureForShaderRead" ) == false )
             return;
-        endRenderPassBefore( "prepareTextureForShaderRead" );
+        endRenderPassBefore( "prepareTextureForShaderRead", RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );
         prepareTextureForShaderReadNative( texture );
     }
@@ -500,7 +534,7 @@ namespace sw
     {
         if ( isTextureHandleValid( texture, "prepareTextureForRenderTarget" ) == false )
             return;
-        endRenderPassBefore( "prepareTextureForRenderTarget" );
+        endRenderPassBefore( "prepareTextureForRenderTarget", RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );
         prepareTextureForRenderTargetNative( texture );
     }
@@ -509,7 +543,7 @@ namespace sw
     {
         if ( isTextureHandleValid( texture, "prepareTextureForUnorderedAccess" ) == false )
             return;
-        endRenderPassBefore( "prepareTextureForUnorderedAccess" );
+        endRenderPassBefore( "prepareTextureForUnorderedAccess", RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );
         prepareTextureForUnorderedAccessNative( texture );
     }
@@ -518,7 +552,7 @@ namespace sw
     {
         if ( pTransition == nullptr || count == 0 )
             return;
-        endRenderPassBefore( "transitionTextures" );
+        endRenderPassBefore( "transitionTextures", RHIOutOfPassCommand::Transition );
         for ( uint32 index = 0; index < count; ++index )
         {
             recordTextureUse( pTransition[index]._texture );
@@ -579,7 +613,7 @@ namespace sw
         const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo ), dst, describe( dst, dstInfo ), device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
         if ( blit.isEmpty() )
             return;
-        endRenderPassBefore( "blitTexture" );
+        endRenderPassBefore( "blitTexture", RHIOutOfPassCommand::Blit );
         recordTextureUse( src );
         recordTextureUse( dst );
         blitTextureNative( blit );
@@ -597,7 +631,7 @@ namespace sw
 
     void IRHICommandContext::transitionBuffer( RHIBufferHandle buffer, RHIBufferState newState )
     {
-        endRenderPassBefore( "transitionBuffer" );
+        endRenderPassBefore( "transitionBuffer", RHIOutOfPassCommand::Transition );
         recordBufferUse( buffer );
         transitionBufferNative( buffer, newState );
     }
@@ -606,7 +640,7 @@ namespace sw
     {
         if ( pTransition == nullptr || count == 0 )
             return;
-        endRenderPassBefore( "transitionBuffers" );
+        endRenderPassBefore( "transitionBuffers", RHIOutOfPassCommand::Transition );
         for ( uint32 index = 0; index < count; ++index )
         {
             recordBufferUse( pTransition[index]._buffer );
@@ -631,7 +665,7 @@ namespace sw
                             requireBufferKind( readback, Internal::kReadbackKinds, "copyBufferToReadback" );
         if ( bKinds == false )
             return;
-        endRenderPassBefore( "copyBufferToReadback" );
+        endRenderPassBefore( "copyBufferToReadback", RHIOutOfPassCommand::Copy );
         recordBufferUse( source );
         copyBufferToReadbackNative( copy );
     }
@@ -658,7 +692,7 @@ namespace sw
         using Internal = RHICommandContextInternal;
         if ( requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false || requireBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
             return;
-        endRenderPassBefore( "copyBufferRegion" );
+        endRenderPassBefore( "copyBufferRegion", RHIOutOfPassCommand::Copy );
         recordBufferUse( destination );
         recordBufferUse( source );
         copyBufferRegionNative( destination, destinationOffset, source, sourceOffset, sizeBytes );
@@ -666,7 +700,7 @@ namespace sw
 
     void IRHICommandContext::uavBarrier( RHIBufferHandle buffer )
     {
-        endRenderPassBefore( "uavBarrier" );
+        endRenderPassBefore( "uavBarrier", RHIOutOfPassCommand::Transition );
         SW_PROFILE_COUNT( "RT.RHI.uavBarriers", 1 ); // 버퍼 · 텍스처 판을 함께 센다(백엔드가 실제로 내는 배리어 수는 RT.Barrier.vkCalls 같은 백엔드 카운터)
         uavBarrierNative( buffer );
     }
@@ -674,7 +708,7 @@ namespace sw
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
     void IRHICommandContext::fullBarrier()
     {
-        endRenderPassBefore( "fullBarrier" );
+        endRenderPassBefore( "fullBarrier", RHIOutOfPassCommand::Transition );
         fullBarrierNative();
     }
 #endif
@@ -683,7 +717,7 @@ namespace sw
     {
         if ( isTextureHandleValid( texture, "beginTextureAlias" ) == false )
             return;
-        endRenderPassBefore( "beginTextureAlias" );
+        endRenderPassBefore( "beginTextureAlias", RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );
         beginTextureAliasNative( texture );
     }
@@ -692,7 +726,7 @@ namespace sw
     {
         if ( isTextureHandleValid( texture, "uavBarrierTexture" ) == false )
             return;
-        endRenderPassBefore( "uavBarrierTexture" );
+        endRenderPassBefore( "uavBarrierTexture", RHIOutOfPassCommand::Transition );
         recordTextureUse( texture );
         SW_PROFILE_COUNT( "RT.RHI.uavBarriers", 1 );
         uavBarrierTextureNative( texture );

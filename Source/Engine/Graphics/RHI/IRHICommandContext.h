@@ -24,6 +24,16 @@ namespace sw
         Failed,       ///< 타깃을 걸지 못했다(없는 핸들 · 면 범위 밖) — 이 패스의 드로우는 알리고 버린다
     };
 
+    /** @brief 열린 패스를 먼저 닫는 패스 밖의 일의 종류입니다. 이어 그리려고 열어 둔 네이티브 패스를 끊어야 하는지 백엔드가 이 종류로 답한다(`IRHICommandContext::canRecordInsideSuspendedRenderPass`). */
+    enum class RHIOutOfPassCommand : uint8
+    {
+        Transition,    ///< 텍스처 · 버퍼 상태 전이, UAV · 전체 배리어, 겹쳐 놓기 시작
+        Copy,          ///< 버퍼 구간 복사 · 되읽기 복사
+        Blit,          ///< 텍스처 블릿
+        Dispatch,      ///< 컴퓨트 PSO · 디스패치
+        NewRenderPass, ///< 이을 수 없는 다른 패스. 모든 백엔드가 닫는다
+    };
+
     /**
      * @class IRHICommandContext
      * @brief 곧바로 기록하는 커맨드 컨텍스트입니다. 렌더 패스의 규칙을 네 백엔드가 이 한 곳에서 같이 지킵니다.
@@ -36,8 +46,9 @@ namespace sw
      *            조용히 버린다.
      *          - 패스를 열면 그래픽스 파이프라인 · 셰이더 슬롯 · 정점 · 인덱스가 비고 뷰포트 · 가위는 패스 전체다(WebGPU · Metal 의 인코더와 같다). 패스 안의 것은 패스를 연 뒤에 건다.
      *          - `suspendRenderPass` 로 닫은 패스는 네이티브 패스가 열린 채 남는다. 다음 `beginRenderPass` 가 이을 수 있으면(`canResumeRenderPass`) 네이티브 끝 · 시작 없이 잇고,
-     *            그 밖의 일(패스 밖의 일 · 다른 패스 · `endRenderPass` · 리스트 닫기)은 그 앞에서 알리지 않고 닫는다. 표지 · 타임스탬프 · 브레드크럼은 DX12 · Vulkan 이 패스 안에서도
-     *            받으므로 닫지 않는다(WebGPU 만 패스 인코더 경계를 넘지 못해 백엔드가 닫는다).
+     *            다른 패스 · `endRenderPass` · 리스트 닫기는 그 앞에서 알리지 않고 닫는다. 패스 밖의 일은 백엔드가 그 일을 네이티브 패스 안에 기록하지 못할 때만 닫는다
+     *            (`canRecordInsideSuspendedRenderPass`). 표지 · 타임스탬프 · 브레드크럼은 DX12 · Vulkan 이 패스 안에서도
+     *            받으므로 닫지 않는다. WebGPU 는 패스 인코더 경계를 넘지 못해 백엔드가 점 표지로 바꾸거나 패스를 닫은 뒤로 미룬다(`WebGPURHICommandContext::beginEventMarker`).
      *          - 다른 파이프라인을 걸면 그 바인드 포인트의 셰이더 슬롯이 빈다(그래픽스는 정점 슬롯도). 같은 파이프라인을 다시 거는 것은 아무것도 바꾸지 않는다.
      *          바인딩 · 루트 상수 · 뷰포트 규약은 이 기반의 상태(`RHIRecordingBindings`) 하나이고, 백엔드는 드로우 · 디스패치 직전에 바뀐 것만 네이티브로 낸다 — 슬롯을 거는 호출은
      *          가상 호출 하나로 끝난다. 예전에는 다섯 백엔드가 슬롯 표를 따로 들어 PSO 바꿈 · 슬롯 범위 · 루트 상수 넘침 · 뷰포트의 가위가 저마다 달랐다.
@@ -86,10 +97,10 @@ namespace sw
         /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). 이어 그리려고 열어 둔 패스는 닫힌 것으로 본다. */
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
         /**
-         * @brief `suspendRenderPass` 가 열어 둔 네이티브 패스를 지금 닫습니다. 없으면 아무 일도 하지 않습니다.
-         * @details 기반을 거치지 않고 이 스트림에 기록하는 쪽(디바이스의 업로드 복사, WebGPU 의 표지 · 타임스탬프)이 그 앞에서 부른다.
+         * @brief 기반을 거치지 않고 이 스트림에 GPU 복사를 기록하기 전에 네이티브 패스를 닫습니다(`endRenderPass` 와 같다). 열어 둔 패스를 끊으면 `RT.RHI.renderPassResumesBrokenByCopy` 로 센다(컨텍스트의 복사와 같은 칸).
+         * @details 복사를 프레임 스트림에 넣는 백엔드(DX12 · Vulkan 의 렌더 스레드 갱신, WebGPU 의 큐 쓰기 앞 제출)만 부른다. DX11 · GL 의 즉시 갱신은 네이티브 패스와 상관없어 패스 묶음이 이어진다.
          */
-        void closeSuspendedRenderPass();
+        void endRenderPassForCopy();
         /**
          * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인이고, 저장 동작이 같거나 @p next 가 버리며(DontCare), @p next 의 로드가 모두 Load · DontCare 다.
          * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 열 때 버리기로 정한 첨부를 뒤 패스가 저장하려 하면 끝 동작이 뒤 패스의 뜻과 어긋난다.
@@ -188,6 +199,16 @@ namespace sw
         virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write ) = 0;
         /** @brief 네이티브 기록을 닫습니다. 열어 둔 네이티브 패스는 기반이 이미 닫았다. 리스트가 없는 문맥(프레임 스트림)은 할 일이 없다. */
         virtual void endCommandListNative() {}
+        /**
+         * @brief 이어 그리려고 열어 둔 네이티브 패스를 닫지 않고 @p command 를 기록할 수 있으면 true 입니다. 기본은 false 다.
+         * @details DX12 · Vulkan · WebGPU 는 네이티브 패스 안에 배리어 · 복사 · 디스패치를 기록할 수 없어 기본값을 쓴다. 패스 객체가 없는 DX11 · GL 은 걸어 둔 렌더 타깃을
+         *          건드리지 않는 종류만 true 로 답해 패스 묶음을 잇는다(언리얼 RHI 도 패스 경계는 백엔드 몫이다).
+         */
+        virtual bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const
+        {
+            (void)command;
+            return false;
+        }
 
         /** @brief 네이티브 기록 스트림을 새로 열었습니다(리스트 시작 · 프레임 스트림의 새 조각) — 걸린 것이 없다. 백엔드가 스트림을 여는 자리에서 부릅니다. */
         void resetBindings();
@@ -206,8 +227,15 @@ namespace sw
         /** @brief 뷰포트 · 가위를 패스 전체로 되돌립니다. 새로 연 패스와 이어 그린 패스가 같은 상태로 시작한다. */
         void resetPassViewport();
 
-        /** @brief 패스 밖의 일 @p pOperation 앞에서 열린 패스를 닫습니다. 열려 있었으면 알린다(`RHIDrawDiagnostics::reportRenderPassInterrupted`) — 닫기는 그대로 한다. */
-        void endRenderPassBefore( const utf8* pOperation );
+        /**
+         * @brief 패스 밖의 일 @p pOperation 앞에서 열린 패스를 닫습니다. 열려 있었으면 알린다(`RHIDrawDiagnostics::reportRenderPassInterrupted`). 닫기는 그대로 한다.
+         * @details 이어 그리려고 열어 둔 패스는 백엔드가 @p command 를 그 안에 기록하지 못할 때만 알리지 않고 닫으며 `RT.RHI.renderPassResumesBrokenBy*` 로 센다.
+         */
+        void endRenderPassBefore( const utf8* pOperation, RHIOutOfPassCommand command );
+        /** @brief `suspendRenderPass` 가 열어 둔 네이티브 패스를 지금 닫습니다. 없으면 아무 일도 하지 않습니다. */
+        void closeSuspendedRenderPass();
+        /** @brief 열어 둔 패스를 @p command 때문에 닫을 때 그 까닭의 칸에 셉니다(`renderPassesResumed` 의 짝). 닫기는 부르는 쪽이 한다. */
+        static void countBrokenResume( RHIOutOfPassCommand command );
         /** @brief 드로우를 내도 되는지 봅니다. 패스가 없으면 백버퍼가 없던 패스면 조용히, 아니면 알리고 false 입니다. */
         [[nodiscard]] bool isDrawAllowed() const;
         /** @brief 텍스처 핸들이 0 이 아니면 true 입니다. 0 이면 @p pOperation 이름으로 알리고 false 입니다(백버퍼는 `kRHIBackBufferTexture`). */

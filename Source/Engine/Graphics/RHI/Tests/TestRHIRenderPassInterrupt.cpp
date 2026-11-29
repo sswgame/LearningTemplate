@@ -130,6 +130,37 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassClosesSilentlyBeforeOther
     SW_EXPECT_EQUAL( 4u, context._endNativeCount );
 }
 
+/**
+ * @brief [RHIRenderPassInterruptTest] 백엔드가 패스 안에 기록할 수 있다고 답한 일(DX11 · GL 의 전이)은 열어 둔 패스를 끊지 않고, 답하지 않은 일(디스패치)만 끊는다. 열린 논리 패스는 어느 일이든 알리고 닫는다.
+ * @details 변이: 판정을 보지 않고 늘 닫으면 전이 뒤 네이티브 끝이 생겨 첫 단언이, 판정을 디스패치에도 적용하면 둘째 단언이, 논리 패스까지 판정으로 넘기면 끊김 알림이 없어 진다.
+ */
+SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassStaysOpenForCommandsTheBackendRecordsInside )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context._insideSuspendedPassMask    = 1u << static_cast<uint32>( RHIOutOfPassCommand::Transition );
+    const RHIRenderPassBeginInfo resume = RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load );
+
+    context.beginRenderPass( backBufferPass() );
+    context.suspendRenderPass();
+    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } );
+    context.uavBarrier( RHIBufferHandle{ 0x100000001ull } );
+    SW_EXPECT_EQUAL( 0u, context._endNativeCount );
+    context.beginRenderPass( resume );
+    SW_EXPECT_EQUAL( 1u, context._beginNativeCount ); // 이었다
+
+    context.suspendRenderPass();
+    context.dispatchCompute( 1, 1, 1 );
+    SW_EXPECT_EQUAL( 1u, context._endNativeCount );
+    context.beginRenderPass( resume );
+    SW_EXPECT_EQUAL( 2u, context._beginNativeCount ); // 끊긴 뒤라 새로 연다
+
+    SW_EXPECT_LOG( "RHI.RenderPassInterrupted" );
+    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } ); // 열린 논리 패스 안의 전이
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_EQUAL( 2u, context._endNativeCount );
+}
+
 /** @brief [RHIRenderPassInterruptTest] 이을 수 있는 패스는 같은 타깃(밉 · 면) · 크기 · 저장 동작에 Load · DontCare 로드뿐이다. 변이: 비교 하나를 빼면 진다. */
 SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndCompatibleStoreOps )
 {

@@ -158,6 +158,44 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
 }
 
 /**
+ * @brief [RHIBufferUploadRouteTest] 렌더 스레드의 버퍼 갱신은 이어 그리려고 열어 둔 패스를 닫지 않는다(닫기는 복사를 프레임 스트림에 넣는 백엔드의 `endRenderPassForCopy` 몫이다). 열린 패스 안의 갱신은 알리고 닫는다
+ * @details DX11 · GL 의 즉시 갱신은 네이티브 패스와 상관없어 묶음이 이어져야 한다. 변이: 입구가 열어 둔 패스를 닫으면 네이티브 끝이 생겨 첫 단언이, `endRenderPassForCopy` 가 열어 둔 패스를 닫지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RHIBufferUploadRouteTest, UploadBetweenResumablePassesKeepsTheNativePass )
+{
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory    = &factory;
+    device._pFrameStreamContext = &context;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    const RHIBufferHandle buffer = factory.makeBuffer();
+    const uint32          value  = 1;
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
+    context.suspendRenderPass();
+    SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 0u, context._endNativeCount );
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load ) );
+    SW_EXPECT_EQUAL( 1u, context._beginNativeCount ); // 이어 그렸다
+
+    SW_EXPECT_LOG( "RHI.BufferUpdateInsideRenderPass" );
+    SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_EQUAL( 1u, context._endNativeCount );
+
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load ) );
+    context.suspendRenderPass();
+    context.endRenderPassForCopy();
+    SW_EXPECT_EQUAL( 2u, context._endNativeCount );
+    context.endRenderPassForCopy(); // 닫을 패스가 없다
+    SW_EXPECT_EQUAL( 2u, context._endNativeCount );
+    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+}
+
+/**
  * @brief [RHIBufferUploadQueueTest] 렌더 그래프를 기록하는 스레드의 버퍼 갱신은 배포 구성에서도 거절된다. 구간이 끝나면 다시 받는다
  * @details 패스 리스트 앞에 실행될 복사가 그래프가 기록한 전이와 어긋나는 모양을 입구에서 막는다(개발 구성의 멈춤이던 검사). 변이: 판정이 구간을 보지 않으면 첫 갱신이 백엔드에 닿아 진다.
  */

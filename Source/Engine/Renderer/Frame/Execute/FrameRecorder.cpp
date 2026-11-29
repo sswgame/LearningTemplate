@@ -25,7 +25,6 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
-#include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -952,8 +951,7 @@ namespace sw
     {
         ++_state._transientAliasGeneration; // 뷰 풀이 다음 셋업에서 새 계획으로 다시 만든다
         _state._transientAliasPlan = RenderGraphAliasPlan{};
-        // NaN 감시는 그래프가 끝난 뒤 모든 패스 출력을 다시 읽는다 — 나눠 쓴 텍스처는 앞 첨부의 내용이 이미 덮였다. 감시를 켠 실행은 나누지 않는다.
-        if ( _state._settings._bAliasTransients == SW_FALSE || RenderDiagnostics::get()._bNanCheck != SW_FALSE )
+        if ( _state._settings._bAliasTransients == SW_FALSE )
             return;
 
         const RenderGraph&                   graph    = _state._graph;
@@ -968,7 +966,11 @@ namespace sw
             const bool bMemoryless = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
             if ( bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
                 continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
-            const hashed_string                name( attachment._name.c_str() );
+            const hashed_string name( attachment._name.c_str() );
+            // 그래프 뒤에 읽는 첨부(NaN 감시가 켜지면 모든 출력)는 나누지 않는다. 나눠 쓴 텍스처는 앞 첨부의 내용이 이미 덮였다. 저장 동작(`resolveStoreOp`)과 같은 판정을 쓴다.
+            // shortcut: 계획은 콜백을 묶을 때 한 번 짓는다. 프레임마다 바뀌는 추출(장면 캡처 · gpu.show 대상)은 다음 묶기까지 반영되지 않는다. 그 길이 별칭 첨부를 읽게 되면 추출이 바뀔 때 세대를 올린다.
+            if ( isAttachmentExtracted( name ) )
+                continue;
             const RenderGraphResourceLifetime* pLife = graph.findResourceLifetime( name );
             if ( pLife == nullptr )
                 continue;

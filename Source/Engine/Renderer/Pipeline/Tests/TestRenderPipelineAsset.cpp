@@ -78,6 +78,32 @@ namespace
             return asset.loadFromDiskFile( path );
         }
 
+        /**
+         * @brief 콘텐츠의 파이프라인 폴더(`engine/pipeline`, @p bGamePacks 면 게임 팩마다 `game/<팩>/pipeline` 도)에 있는 XML 의 에셋 id 입니다.
+         * @details 폴더를 훑으므로 새로 더한 파이프라인이 목록을 고치지 않아도 테스트에 든다.
+         */
+        [[nodiscard]] static vector<string> collectPipelineIDs( bool bGamePacks )
+        {
+            const AssetPaths&   paths       = engine::getSubsystem<AssetPaths>();
+            const AbsolutePath& contentRoot = paths.getRootFolderPath();
+            vector<string>      listDomain{ "engine" };
+            if ( bGamePacks )
+                SW_EXPECT_TRUE( AssetPaths::collectGamePackDomains( contentRoot, listDomain ) );
+            vector<string> listID;
+            for ( const string& domain : listDomain )
+            {
+                const AbsolutePath folder = contentRoot.join( domain ).join( "pipeline" );
+                if ( FileUtil::isDirectory( folder ) == false )
+                    continue; // 파이프라인을 두지 않은 게임 팩
+                vector<AbsolutePath> listFile;
+                SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, false ) );
+                for ( const AbsolutePath& file : listFile )
+                    listID.push_back( paths.toAssetID( file ) );
+            }
+            SW_EXPECT_TRUE( listID.empty() == false );
+            return listID;
+        }
+
         /** @brief 메시 패스의 렌더 상태 표기 @p state 로 읽습니다. */
         [[nodiscard]] static bool loadMeshState( RenderPipelineAsset& asset, string_view state, string_view type = "ForwardOpaque", bool bDepthAttachment = true )
         {
@@ -434,14 +460,14 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
         SW_EXPECT_TRUE_MSG( geometry.findUnsupportedCapabilities( caps ) == row._geometry, pName );
         SW_EXPECT_TRUE_MSG( tessellation.findUnsupportedCapabilities( caps ) == row._tessellation, pName );
     }
-    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
-                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml",
-                                "engine/pipeline/deferredpipeline_gi.xml", "game/playground/pipeline/fullscreenpasspipeline.xml" } )
+    vector<string> listEveryBackendPipeline = RenderPipelineTestUtil::collectPipelineIDs( false );
+    listEveryBackendPipeline.push_back( "game/playground/pipeline/fullscreenpasspipeline.xml" ); // 이름 바인딩 파이프라인도 에뮬 백엔드에서 돈다(머티리얼 칸 띠)
+    for ( const string& id : listEveryBackendPipeline )
     {
         RenderPipelineAsset shipped;
-        SW_REQUIRE_TRUE_MSG( shipped.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
+        SW_REQUIRE_TRUE_MSG( shipped.loadFromXMLFile( AssetID{ string_view( id ) } ), id.c_str() );
         for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
-            SW_EXPECT_TRUE_MSG( shipped.findUnsupportedCapabilities( info._capabilities ) == kNone, pPath );
+            SW_EXPECT_TRUE_MSG( shipped.findUnsupportedCapabilities( info._capabilities ) == kNone, id.c_str() );
     }
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassCapabilityNotDeclared" );
@@ -466,12 +492,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
 /** @brief [RenderPipelineAssetTest] 엔진 파이프라인이 모두 렌더 패스를 합쳐 검증을 통과한다. 디퍼드 반투명은 섞는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
 {
-    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
-                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml",
-                                "game/playground/pipeline/computepasspipeline.xml", "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/fullscreenpasspipeline.xml" } )
+    for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
     {
         RenderPipelineAsset asset;
-        SW_EXPECT_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
+        SW_EXPECT_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( id ) } ), id.c_str() );
     }
     RenderPipelineAsset deferred;
     SW_REQUIRE_TRUE( deferred.loadFromXMLFile( AssetID{ string_view( "engine/pipeline/deferredpipeline.xml" ) } ) );
@@ -1229,15 +1253,17 @@ SW_TEST_CASE( RenderPipelineAssetTest, WaveOperationVariantFollowsDeviceCapabili
 /** @brief [RenderPipelineAssetTest] 쿠킹이 펼친 글은 원본을 합쳐 읽은 것과 같은 값이고, 부모를 가리키지 않는다(팩 쿠커의 펼치기와 같은 함수) */
 SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
 {
-    const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-    const TypeInfo&     typeInfo    = *RenderPipelineDesc::StaticType();
-    for ( const utf8* pID : { "engine/pipeline/forwardtoonpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml",
-                              "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/geometrystagepipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
-                              "game/playground/pipeline/fullscreenpasspipeline.xml" } )
+    const AbsolutePath& contentRoot    = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const TypeInfo&     typeInfo       = *RenderPipelineDesc::StaticType();
+    uint32              inheritedCount = 0;
+    for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
     {
-        string sourceText;
+        const utf8* const pID = id.c_str();
+        string            sourceText;
         SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ pID }, sourceText ) );
-        SW_EXPECT_FALSE( DataInheritance::findBasePath( sourceText ).empty() );
+        if ( DataInheritance::findBasePath( sourceText ).empty() )
+            continue; // 부모가 없는 파이프라인(포워드 · 디퍼드 기준)은 펼칠 것이 없다
+        ++inheritedCount;
 
         DataInheritanceDiskSource source{ contentRoot, 8u }; // 설정(`EngineConfig.json`)과 같은 깊이 상한
         string                    flatText;
@@ -1254,6 +1280,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
         SW_REQUIRE_TRUE( merged.loadFromXMLFile( AssetID{ pID } ) );
         SW_EXPECT_EQUAL( XMLSerializer::serialize( &merged.getDesc(), typeInfo ), XMLSerializer::serialize( &cooked.getDesc(), typeInfo ) );
     }
+    SW_EXPECT_TRUE( inheritedCount > 0 ); // 상속한 파이프라인이 하나도 없으면 이 테스트는 아무것도 보지 않는다
 }
 
 /** @brief [RenderPipelineAssetTest] 자식으로 저장한 파일은 부모와 다른 칸만 적고, 다시 읽으면 같은 값이다. 기본값을 생략한 저장도 왕복한다 */
@@ -2036,9 +2063,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassRejectsTwoAccessesOfOneName )
 /** @brief [RenderPipelineAssetTest] 엔진 파이프라인은 모두 프레임 패스 한 벌(framecomputerenderfeature.xml)을 합쳐 컬링 · 그리드 · 스킨을 선언한다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
 {
-    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
-                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
+    for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( false ) )
     {
+        const utf8* const   pPath = id.c_str();
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
         for ( const RenderPassKind type : { RenderPassKind::DepthHistory, RenderPassKind::HZBBuild, RenderPassKind::VFXSimulation, RenderPassKind::VFXParticleSort, RenderPassKind::VFXMeshInstance,

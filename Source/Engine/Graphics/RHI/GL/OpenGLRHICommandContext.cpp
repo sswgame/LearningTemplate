@@ -417,6 +417,22 @@ namespace sw
             glClipControl( GL_LOWER_LEFT, GL_ZERO_TO_ONE );
     }
 
+    bool OpenGLRHICommandContext::canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const
+    {
+        // 이은 패스는 FBO · 클립 원점을 다시 걸지 않는다. 그것을 바꾸는 일만 패스를 끊는다(GL 은 FBO 가 걸린 채 디스패치 · 복사를 받는다).
+        switch ( command )
+        {
+            case RHIOutOfPassCommand::Transition:
+            case RHIOutOfPassCommand::Copy:     // GL_COPY_READ · WRITE_BUFFER 지점만 쓴다
+            case RHIOutOfPassCommand::Dispatch: // 드로우가 프로그램 · 슬롯을 다시 건다(bindDrawPipeline)
+                return true;
+            case RHIOutOfPassCommand::Blit: // glBlitFramebuffer 앞뒤로 FBO 를 바꿔 건다
+            case RHIOutOfPassCommand::NewRenderPass:
+                return false;
+        }
+        return false;
+    }
+
     void OpenGLRHICommandContext::uavBarrierNative( RHIBufferHandle buffer )
     {
         // GL 에는 버퍼 단위 배리어가 없다. 비트로 어떤 접근을 기다릴지 고른다.
