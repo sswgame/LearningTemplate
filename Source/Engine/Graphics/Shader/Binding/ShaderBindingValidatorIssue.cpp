@@ -744,37 +744,51 @@ namespace sw
                         textBuilder.appendFormat( "원소 크기 %# 가 %# 의 배수가 아닙니다 — GL std430 의 배열 간격과 DX 의 원소 간격이 달라진다(끝에 채움을 넣을 것)", element._totalSize, structAlign );
                         report( element._name, string( textBuilder.view() ) );
                     }
-                    validateKnownElementSize( element );
                 }
             }
 
             /**
-             * @brief 4-1) C++ 원소 형식이 있는 구조 버퍼: 리플렉션 stride 가 binding_slots.hlsli 13 절의 바이트 수와 같은가(C++ 쪽은 static_assert 가 같은 상수를 본다).
+             * @brief 4-1) 셰이더 구조체(구조 버퍼 원소 · 상수 버퍼)가 C++ 크기 표(`shaderslot::kGPUStructSizes`)의 줄과 같은 크기인가. 표에 없는 구조체는 DX 에서 위반이다.
              * @details 실행 중 stride 검사(`BindlessIndexValidator::validateStride`)는 진단을 켠 빌드에서 그 패스가 돌 때만 걸린다. 쿠킹에서 막아 셰이더만 고친 경우도 잡는다.
+             *          원소 크기는 모든 형식에서 본다(`-fvk-use-dx-layout` 이라 바이트가 같다). 상수 버퍼와 표에 없는 이름은 DX11 · DX12 만 본다 — SPIR-V 는 블록 크기를
+             *          16 바이트로 올리지 않고, Windows 쿠킹은 DX 를 늘 굽는다. 기본형 원소(`StructuredBuffer<uint>` — DX 는 멤버 `$Element` 하나로 낸다)는 묻지 않는다.
              */
-            void validateKnownElementSize( const ShaderBufferInfo& element )
+            void validateGPUStructSizes( const ShaderReflectionData& reflection )
             {
-                struct ElementSizeRow
+                const bool bDx = Internal::isSPIRV( _targetFormat ) == false;
+                for ( const ShaderBufferInfo& element : reflection._listStructuredElement )
                 {
-                    const utf8* _name;
-                    uint32      _bytes;
-                };
-                static constexpr ElementSizeRow kArrRow[] = {
-                    {      shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Instances],       shaderslot::kInstanceDataBytes},
-                    {         shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Lights],          shaderslot::kLightDataBytes},
-                    {        shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],          shaderslot::kBatchDataBytes},
-                    {                                                shaderslot::resname::kCanvasQuads,         shaderslot::kCanvasQuadBytes},
-                    {         shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals],          shaderslot::kDecalDataBytes},
-                    {shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], shaderslot::kLocalFogVolumeDataBytes},
-                };
-                for ( const ElementSizeRow& row : kArrRow )
-                {
-                    if ( ( element._name == row._name ) == false || element._totalSize == row._bytes )
-                        continue;
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "원소 크기 %# 가 C++ 원소 형식의 %# 바이트와 다릅니다(binding_slots.hlsli 13 절 — 셰이더 구조체와 C++ 형식을 함께 고칠 것)", element._totalSize, row._bytes );
-                    report( element._name, string( textBuilder.view() ) );
+                    const bool bScalarElement = element._listVariable.size() == 1 && element._listVariable[0]._name == "$Element";
+                    if ( bScalarElement == false )
+                        validateGPUStructSize( element, "원소", bDx );
                 }
+                if ( bDx == false )
+                    return;
+                for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
+                {
+                    // shortcut: 루트 상수 블록은 셰이더마다 내용이 다른데 이름(SwRootConstants)이 하나라 이 표로 못 묶는다. 셰이더별 열쇠를 둘 때 함께 본다.
+                    if ( buffer._name != shaderslot::cbname::kRootConstants )
+                        validateGPUStructSize( buffer, "상수 버퍼", true );
+                }
+            }
+
+            void validateGPUStructSize( const ShaderBufferInfo& buffer, const utf8* pWhat, bool bReportUnknown )
+            {
+                const shaderslot::GPUStructSize* const pRow = shaderslot::GPUStructSize::find( buffer._name.c_str() );
+                if ( pRow == nullptr )
+                {
+                    if ( bReportUnknown == false )
+                        return;
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "%# 가 C++ 크기 표(shaderslot::kGPUStructSizes)에 없습니다 — C++ 가 이 배치를 모른다(줄과 C++ 형식의 static_assert 를 더할 것)", string( pWhat ) );
+                    report( buffer._name, string( textBuilder.view() ) );
+                    return;
+                }
+                if ( pRow->_bytes == shaderslot::GPUStructSize::kLayoutFromReflection || buffer._totalSize == pRow->_bytes )
+                    return;
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "%# 크기 %# 가 C++ 형식의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes — 셰이더 구조체와 C++ 형식을 함께 고칠 것)", string( pWhat ), buffer._totalSize, pRow->_bytes );
+                report( buffer._name, string( textBuilder.view() ) );
             }
 
             /** @brief 리플렉션 형식 이름(`Float4`, `Uint2`, `Float4x4`, 스칼라)의 std430 기본 정렬입니다. */
@@ -903,6 +917,7 @@ namespace sw
         checks.validateSlotRulesAndCollisions( listReflected );
         checks.validateVertexInputs( reflection );
         checks.validateStructuredElementLayouts( reflection );
+        checks.validateGPUStructSizes( reflection );
         checks.validatePassConstants( reflection );
         checks.validateStageTextureUnitLimit( listReflected );
         checks.validateStageStorageBufferLimit( listReflected );

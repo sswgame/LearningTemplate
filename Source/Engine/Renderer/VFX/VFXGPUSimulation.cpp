@@ -70,6 +70,10 @@ namespace sw
             static constexpr uint32 kWordsPerRow = 4;
             /** @brief 입자 상태 원소 하나의 바이트 수입니다(vfx_simulate.hlsl 의 VFXParticleState). */
             static constexpr uint32 kStateStride = static_cast<uint32>( sizeof( float4 ) ) * SW_VFX_STATE_FLOAT4_COUNT;
+            static_assert( kStateStride == shaderslot::GPUStructSize::findBytes( "g_VFXStateRW" ), "the particle state stride must match vfx_simulate.hlsl VFXParticleState (shaderslot::kGPUStructSizes)" );
+            static_assert( sizeof( GPUParticle ) == shaderslot::GPUStructSize::findBytes( "g_VFXParticlesRW" ) && sizeof( GPUParticle ) == shaderslot::GPUStructSize::findBytes( "g_VFXParticles" ) &&
+                               sizeof( GPUParticle ) == shaderslot::GPUStructSize::findBytes( shaderslot::resname::kParticles ),
+                           "GPUParticle must match vfx_simulate.hlsli GPUParticle (shaderslot::kGPUStructSizes)" );
             /** @brief 입자 상태는 두 반쪽이다 — 단계마다 한쪽에서 읽어 다른 쪽에 압축한다. */
             static constexpr uint32 kStateHalfCount = 2;
             static_assert( SW_VFX_ARGS_WORD_ALIVE * sizeof( uint32 ) >= sizeof( RHIDrawIndirectCommand ), "the alive count must sit after the draw arguments" );

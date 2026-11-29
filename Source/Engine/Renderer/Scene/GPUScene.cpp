@@ -29,6 +29,8 @@ namespace sw
     // 셰이더 쪽 stride 는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue, binding_slots.hlsli 13 절).
     static_assert( sizeof( GPUInstance ) == shaderslot::kInstanceDataBytes, "GPUInstance must match InstanceData (instance_data.hlsli) byte for byte" );
     static_assert( sizeof( GPUBatchInfo ) == shaderslot::kBatchDataBytes, "GPUBatchInfo 는 batch_data.hlsli BatchData 와 같아야 한다" );
+    static_assert( sizeof( float4x4 ) == shaderslot::GPUStructSize::findBytes( shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds] ),
+                   "지난 월드 행렬 버퍼의 원소는 binding.hlsli InstancePrevWorld 와 같은 float4x4 다(shaderslot::kGPUStructSizes)" );
 
     namespace
     {

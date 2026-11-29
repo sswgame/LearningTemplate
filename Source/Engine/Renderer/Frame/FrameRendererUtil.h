@@ -175,6 +175,12 @@ namespace sw
             uint32  _transparentTailBase{ 0 }; ///< 순번 테이블의 0번이 가리키는 인스턴스 번호
             uint32  _arrSegment[4]{};          ///< 컬링 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸. 셰이더 g_Segment
         };
+        // 셰이더 cbuffer 크기는 굽기의 계약 검사가 같은 줄과 견준다(shaderslot::kGPUStructSizes).
+        static_assert( sizeof( GPUCullParams ) == shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kCull ), "GPUCullParams must match gpu_cull.hlsl CullParams" );
+        static_assert( sizeof( GPUAnimationParams ) == shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kAnimation ), "GPUAnimationParams must match instance_animation.hlsl AnimationParams" );
+        static_assert( sizeof( GPUMorphParams ) == shaderslot::GPUStructSize::findBytes( "MorphParams" ), "GPUMorphParams must match mesh_morph.hlsl MorphParams" );
+        static_assert( sizeof( GPUSkinParams ) == shaderslot::GPUStructSize::findBytes( "SkinParams" ), "GPUSkinParams must match mesh_skin.hlsl SkinParams" );
+        static_assert( sizeof( GPUSortParams ) == shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kSort ), "GPUSortParams must match instance_sort.hlsl SortParams" );
 
         static bool isDepthFormat( RHIFormat format ) { return RHIFormatInfo::isDepth( format ); }
         /**
