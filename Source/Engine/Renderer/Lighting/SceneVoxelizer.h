@@ -21,6 +21,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Lighting/SceneVoxelizeInput.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -73,12 +74,12 @@ namespace sw
     class SW_API SceneVoxelizer
     {
     public:
-        static constexpr uint32 kJobRowCount    = 9;           ///< 일 하나의 행 수(scene_voxelize.hlsl kJobRowCount)
-        static constexpr uint32 kThreadsPerRow  = 1u << 20u;   ///< 디스패치 한 줄의 스레드 수 — 한 축의 그룹 상한 65535(D3D11 · D3D12 · WebGPU 기본 · Vulkan 최소 보장)에 그룹 크기를 곱한 것보다 작다. 머리 행이 셰이더에 싣는다
-        static constexpr uint32 kNoEmission     = 0xFFFFFFFFu; ///< 발광 칸이 없는 격자의 발광 단어 번호(scene_voxelize.hlsl · probe_update.hlsl kNoEmission)
-        static constexpr uint32 kJobModePaint   = 0;           ///< 입력 행 머리의 일 종류 — 칠하기(scene_voxelize.hlsl kMode*)
-        static constexpr uint32 kJobModeClear   = 1;
-        static constexpr uint32 kJobModeRestore = 2;                                ///< 정적 사본에서 되돌리기
+        static constexpr uint32 kJobRowCount    = SW_VOXEL_JOB_ROW_COUNT;  ///< 일 하나의 행 수(scene_voxelize.hlsl kJobRowCount — 값은 binding_slots.hlsli 12 절)
+        static constexpr uint32 kThreadsPerRow  = 1u << 20u;               ///< 디스패치 한 줄의 스레드 수 — 한 축의 그룹 상한 65535(D3D11 · D3D12 · WebGPU 기본 · Vulkan 최소 보장)에 그룹 크기를 곱한 것보다 작다. 머리 행이 셰이더에 싣는다
+        static constexpr uint32 kNoEmission     = SW_VOXEL_NO_EMISSION;    ///< 발광 칸이 없는 격자의 발광 단어 번호(scene_voxelize.hlsl · probe_update.hlsl kNoEmission)
+        static constexpr uint32 kJobModePaint   = SW_VOXEL_JOB_MODE_PAINT; ///< 입력 행 머리의 일 종류 — 칠하기(scene_voxelize.hlsl kMode*)
+        static constexpr uint32 kJobModeClear   = SW_VOXEL_JOB_MODE_CLEAR;
+        static constexpr uint32 kJobModeRestore = SW_VOXEL_JOB_MODE_RESTORE;        ///< 정적 사본에서 되돌리기
         static constexpr uint32 kNoStaticCopy   = constant::invalid_index::kUint32; ///< 정적 사본이 없는 격자의 정적 단어 번호
 
         /**

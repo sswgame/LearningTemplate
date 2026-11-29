@@ -20,11 +20,11 @@
 #ifndef SW_ENGINE_MATERIALFUNCTIONS_HLSLI
 #define SW_ENGINE_MATERIALFUNCTIONS_HLSLI
 
-// 타일 해시 곱수 · 소금 — C++ MaterialProjection 의 kTileHashX · kTileHashY · kTileHashSalt 와 같은 값이다.
-static const uint kTileHashX    = 0x8DA6B343u;
-static const uint kTileHashY    = 0xD8163841u;
-static const uint kTileHashZ    = 0xCB1AB31Fu;
-static const uint kTileHashSalt = 0x68E31DA4u;
+// 타일 해시 곱수 · 소금 — C++ MaterialProjection 과 같은 값(binding_slots.hlsli 12 절)이다.
+static const uint kTileHashX    = SW_TILE_HASH_X;
+static const uint kTileHashY    = SW_TILE_HASH_Y;
+static const uint kTileHashZ    = SW_TILE_HASH_Z;
+static const uint kTileHashSalt = SW_TILE_HASH_SALT;
 // 해시 상위 24 비트를 [0, 1) 로(하위 비트는 품질이 낮다).
 static const float kHashToUnit = 1.0f / 16777216.0f;
 // 3 축 축 성분의 아래 한계(pow( 0, s ) 의 log( 0 ) 을 피한다) · 날카로움의 아래 한계 — C++ 와 같다.

@@ -16,7 +16,7 @@
  *   컴퓨트는 따로: b0 · t0..t3 읽기 버퍼 · u0..u3 쓰기 버퍼(셰이더 소유) · u4 셰이더 메시지 링(그래픽스 단계도 같은 u4) · u5..u7 RW 텍스처(에뮬) — 3 절
  *   s0..s6 정적 샘플러 · s7 그림자 비교(DX12 · Vulkan) | DX11 은 s0..s3 엔진 슬롯 결합 샘플러 + s9..s15 정적 세트 — 4 절
  *   t0 space1 / u0 space1 bindless 텍스처 배열(DX12), Vulkan 은 set 1 binding 0..3 — 5 절
- *   그 밖: Vulkan set 0 시프트(6) · GL SSBO · 이미지 유닛(7) · 라이트 타입(8) · 패스 플래그(9) · 버퍼 배치 상수(10).
+ *   그 밖: Vulkan set 0 시프트(6) · GL SSBO · 이미지 유닛(7) · 라이트 타입(8) · 패스 플래그(9) · 버퍼 배치 상수(10) · 볼륨 안개(11) · 패스별 입력 행 · 식 상수(12).
  *   에뮬 슬롯(엔진 텍스처 t32..t63 · 머티리얼 t16..t31)이 bindless 를 어떻게 흉내 내는지는 binding.hlsli 0 절(bindless 입문).
  *
  * 모델 (언리얼 GPUScene 식): 셰이더 선언은 네 백엔드에서 **같다** — register(b#/t#/u#) 하나로 쓰고, 백엔드는
@@ -474,5 +474,46 @@
 #define SW_FOG_VOLUME_DIM_Y 45u
 #define SW_FOG_VOLUME_DIM_Z 32u
 #define SW_FOG_VOLUME_NEAR  0.3f
+
+// ------------------------------------------------------------------------------
+// 12) 패스별 입력 행 · 식 상수 — 컴퓨트 하나와 그 C++ 기록자(또는 같은 값을 읽는 셰이더 둘)가 같아야 하는 수다. 두 쪽에 같은 이름 · 같은 값으로 따로 적던 것을 여기로 모았다
+//     (언리얼 ShaderParameterMacros · 유니티 ShaderVariables 의 공유 헤더 자리). 각 파일은 제 이름의 상수를 이 값으로 정의해 쓴다.
+// ------------------------------------------------------------------------------
+// GPU 컬링 단계(gpu_cull.hlsl g_CullPhase.x · C++ FrameRendererUtil::kCullPhase*) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
+#define SW_CULL_PHASE_SINGLE 0u
+#define SW_CULL_PHASE_EARLY  1u
+#define SW_CULL_PHASE_LATE   2u
+// HZB 에서 텍셀 하나가 16 px(2^(3+1))인 밉 — 가림 타일 되읽기가 이 밉의 최대 깊이다(hzb_build.hlsl · C++ HZBLayout::kTileMip).
+#define SW_HZB_TILE_MIP 3u
+// 자동 노출 휘도 히스토그램의 칸 수(auto_exposure.hlsl · C++ FrameAutoExposure::kHistogramBinCount, 언리얼 히스토그램 64 칸).
+#define SW_AUTO_EXPOSURE_HISTOGRAM_BIN_COUNT 64u
+// 화면 마커 투영 컴퓨트의 입력 행 배치(canvas_marker.hlsl · C++ CanvasMarkerProjection). 행 0..3 뷰 · 투영, 4 카메라, 5 뷰포트, 6 한계, 8 부터 마커마다 셋.
+#define SW_CANVAS_MARKER_ROW_VIEW_PROJECTION 0u
+#define SW_CANVAS_MARKER_ROW_CAMERA          4u
+#define SW_CANVAS_MARKER_ROW_VIEWPORT        5u
+#define SW_CANVAS_MARKER_ROW_LIMITS          6u
+#define SW_CANVAS_MARKER_ROW_FIRST_MARKER    8u
+#define SW_CANVAS_MARKER_ROW_COUNT           3u
+#define SW_CANVAS_MARKER_FLAG_ACTIVE         0x80000000u // 마커 비트의 켜짐 비트(CanvasMarkerFlag 위)
+// 점유 복셀 칠하기의 일 배치(scene_voxelize.hlsl · C++ SceneVoxelizer) — 일 하나의 행 수, 머리 행의 일 종류, 발광 칸이 없는 격자의 발광 단어 번호(probe_update.hlsl 도 읽는다).
+#define SW_VOXEL_JOB_ROW_COUNT    9u
+#define SW_VOXEL_JOB_MODE_PAINT   0u
+#define SW_VOXEL_JOB_MODE_CLEAR   1u
+#define SW_VOXEL_JOB_MODE_RESTORE 2u
+#define SW_VOXEL_NO_EMISSION      0xFFFFFFFFu
+// 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
+#define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
+#define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
+// 타일 반복 깨기의 해시 곱수(서로 다른 홀수)와 소금(material_functions.hlsli SurfaceFunction · C++ MaterialProjection).
+#define SW_TILE_HASH_X    0x8DA6B343u
+#define SW_TILE_HASH_Y    0xD8163841u
+#define SW_TILE_HASH_Z    0xCB1AB31Fu
+#define SW_TILE_HASH_SALT 0x68E31DA4u
+// 셰이더끼리 같아야 하는 값 — 하늘(sky.hlsl)과 볼륨 구름(volumetric_clouds.hlsl)의 지평선 구름 사라짐, 모션 블러 두 패스의 흐림 길이 상한(화면 폭 비율),
+// 깊이 클리어 값(아무것도 그리지 않은 픽셀 — 모션 블러 · TAA).
+#define SW_CLOUD_HORIZON_FADE_START 0.02f
+#define SW_CLOUD_HORIZON_FADE_RANGE 0.18f
+#define SW_MOTION_BLUR_MAX_UV       0.05f
+#define SW_DEPTH_CLEAR_FAR          1.0f
 
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

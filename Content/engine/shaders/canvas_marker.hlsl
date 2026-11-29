@@ -26,18 +26,18 @@ SW_DECLARE_STRUCTURED_BUFFER( float4, g_MarkerRows, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_MarkerInstances, 1 ); // GPUScene 인스턴스 버퍼 — 인스턴스 칸이 있는 마커만 읽는다(C++ 은 칸이 없으면 자리표를 건다)
 SW_DECLARE_RW_STRUCTURED_BUFFER( CanvasQuad, g_MarkerQuadsRW, 0 );
 
-// 입력 행 배치(C++ CanvasMarkerProjection::prepare 가 같은 순서로 올린다).
-static const uint kRowViewProjection = 0u; // 행 0..3 — 행 벡터 규약 뷰 · 투영 행렬의 행(clip = p.x * r0 + p.y * r1 + p.z * r2 + p.w * r3)
-static const uint kRowCamera         = 4u; // 카메라 xyz, asuint( 마커 수 )
-static const uint kRowViewport       = 5u; // UI 뷰포트 xy, UI 배율, 가장자리 여백(UI 단위)
-static const uint kRowLimits         = 6u; // 카메라 뒤 판정 w, 거리 배율 최소, 최대, 0
-static const uint kRowFirstMarker    = 8u; // 마커마다 세 행 — A: 월드 점 xyz, 최대 거리 · B: 화면 오프셋 xy, 기준 거리, asuint( 비트 ) · C: 월드 오프셋 xyz, asuint( 인스턴스 칸, 없음 = kInvalidIndex )
-static const uint kMarkerRowCount    = 3u;
+// 입력 행 배치(C++ CanvasMarkerProjection::prepare 가 같은 순서로 올린다 — 값은 binding_slots.hlsli 12 절).
+static const uint kRowViewProjection = SW_CANVAS_MARKER_ROW_VIEW_PROJECTION; // 행 0..3 — 행 벡터 규약 뷰 · 투영 행렬의 행(clip = p.x * r0 + p.y * r1 + p.z * r2 + p.w * r3)
+static const uint kRowCamera         = SW_CANVAS_MARKER_ROW_CAMERA;          // 카메라 xyz, asuint( 마커 수 )
+static const uint kRowViewport       = SW_CANVAS_MARKER_ROW_VIEWPORT;        // UI 뷰포트 xy, UI 배율, 가장자리 여백(UI 단위)
+static const uint kRowLimits         = SW_CANVAS_MARKER_ROW_LIMITS;          // 카메라 뒤 판정 w, 거리 배율 최소, 최대, 0
+static const uint kRowFirstMarker    = SW_CANVAS_MARKER_ROW_FIRST_MARKER;    // 마커마다 세 행 — A: 월드 점 xyz, 최대 거리 · B: 화면 오프셋 xy, 기준 거리, asuint( 비트 ) · C: 월드 오프셋 xyz, asuint( 인스턴스 칸, 없음 = kInvalidIndex )
+static const uint kMarkerRowCount    = SW_CANVAS_MARKER_ROW_COUNT;
 static const uint kNoInstance        = 0xFFFFFFFFu;
 
 // 마커 비트(C++ CanvasMarkerFlag + 켜짐 비트).
 static const uint kMarkerFlagClamp  = 1u;
-static const uint kMarkerFlagActive = 0x80000000u;
+static const uint kMarkerFlagActive = SW_CANVAS_MARKER_FLAG_ACTIVE;
 
 static const float kBigReach = 3.402823e38f;
 

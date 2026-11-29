@@ -22,6 +22,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHI.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
@@ -218,9 +219,8 @@ namespace sw
         }
         loadScope.beginPhase( AssetLoadPhase::Upload );
 
-        // 상수 버퍼는 256 바이트 단위다(D3D12 CBV 정렬). 파라미터가 없는 머티리얼도 한 단위를 잡는다 — 셰이더가 원소 하나를 읽는다.
-        constexpr uint32 kConstantBufferAlignment = 256u;
-        const uint32     bufferSize               = MathUtil::align( MathUtil::max( static_cast<uint32>( _data._bytes.size() ), 1u ), kConstantBufferAlignment );
+        // 상수 버퍼는 RHI 정렬 단위다(D3D12 CBV 256). 파라미터가 없는 머티리얼도 한 단위를 잡는다. 셰이더가 원소 하나를 읽는다.
+        const uint32 bufferSize = MathUtil::align( MathUtil::max( static_cast<uint32>( _data._bytes.size() ), 1u ), constant::render::kConstantBufferAlignment );
         _data._bytes.resize( bufferSize, 0 );
         _bufferGeneration.bump( this ); // 크기를 256 정렬로 맞췄다
 

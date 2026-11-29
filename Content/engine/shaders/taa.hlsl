@@ -22,7 +22,7 @@ static const float kMaxHistoryWeight     = SW_TAA_HISTORY_WEIGHT;         // 신
 static const float kMinHistoryWeight     = SW_TAA_MIN_HISTORY_WEIGHT;     // 기록을 믿기 어렵거나 빠른 픽셀의 기록 비율
 static const float kVarianceClipGamma    = SW_TAA_VARIANCE_CLIP_GAMMA;    // 분산 상자의 폭(σ 의 배수)
 static const float kVelocityRejectPixels = SW_TAA_VELOCITY_REJECT_PIXELS; // 이 화면 속도(출력 px)에서 기록 비율이 하한이 된다
-static const float kSkyDepth             = 1.0f;                          // 깊이 클리어 값 — 아무것도 그리지 않은 픽셀(속도 출력이 없다)
+static const float kSkyDepth             = SW_DEPTH_CLEAR_FAR;            // 깊이 클리어 값 — 아무것도 그리지 않은 픽셀(속도 출력이 없다)
 static const float kClipEpsilon          = 1.0e-5f;                       // 상자 폭이 0 인 축(단색 이웃)에서 나누기를 막는다
 
 struct TemporalAA

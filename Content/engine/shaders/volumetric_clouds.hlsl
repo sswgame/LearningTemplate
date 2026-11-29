@@ -18,8 +18,8 @@
  * 같은 파일의 `SW_PASS_CLOUD_SHADOW` 퍼뮤테이션이 같은 밀도로 구름 그림자 맵을 굽는다(파일 끝).
  */
 
-static const float kCloudHorizonFadeStart   = 0.02f; // sky.hlsl 과 같다 — 이 y 아래는 구름이 없다
-static const float kCloudHorizonFadeRange   = 0.18f;
+static const float kCloudHorizonFadeStart   = SW_CLOUD_HORIZON_FADE_START; // sky.hlsl 과 같은 값 — 이 y 아래는 구름이 없다
+static const float kCloudHorizonFadeRange   = SW_CLOUD_HORIZON_FADE_RANGE;
 static const float kCloudMaxMarchKm         = 14.0f;  // 지평선 쪽 시선이 걷는 길이의 상한
 static const float kCloudSkippedAlpha       = -1e-3f; // 걷지 않은 텍셀 표시(합성 쌍선형에 보이지 않을 만큼 작다)
 static const float kCloudMinTransmittance   = 0.01f;

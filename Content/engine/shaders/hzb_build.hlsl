@@ -23,7 +23,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( float2, g_HZBRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( float, g_OcclusionTilesRW, 1 );
 
 /// 텍셀 하나가 16 px 인 밉 — C++ `HZBLayout::kTileMip`.
-static const uint kTileMip = 3u;
+static const uint kTileMip = SW_HZB_TILE_MIP;
 
 SW_NUMTHREADS( 8, 8, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )

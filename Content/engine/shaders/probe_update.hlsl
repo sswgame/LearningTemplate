@@ -34,17 +34,17 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( float4, g_ProbeOutRW, 1 );
 // 입력 행 배치(C++ RealtimeProbeUpdater 가 같은 순서로 올린다).
 static const uint kRowHeader      = 0u; // asuint( 볼륨 수, 프레임 번호, 라이트 수, 0 )
 static const uint kRowSky         = 1u; // 하늘 SH 의 원시 계수 27 개를 float4 일곱에(1..7)
-static const uint kRowFirstVolume = 8u;
-static const uint kVolumeRowCount = 8u;
-static const uint kVolOrigin      = 0u;          // 프로브 시작점 xyz, 반사율
-static const uint kVolSpacing     = 1u;          // 프로브 간격 xyz, 새 값 섞는 비율
-static const uint kVolCounts      = 2u;          // asuint( 프로브 수 X, Y, Z, 프로브 버퍼 안의 첫 float4 번호 )
-static const uint kVolVoxelOrigin = 3u;          // 복셀 시작점 xyz, 칸 크기
-static const uint kVolVoxelDim    = 4u;          // asuint( 복셀 칸 수 X, Y, Z, 복셀 단어 버퍼 안의 첫 단어 )
-static const uint kVolHistory     = 5u;          // asuint( 기록의 첫 float4 번호, 첫 스레드 번호, 프로브 수, 광선 수 )
-static const uint kVolSchedule    = 6u;          // asuint( 갱신 주기, 기록이 쌓인 프레임 수, 발광 단어의 첫 단어(없으면 kNoEmission), asuint( 발광 배율 ) )
-static const uint kVolVisibility  = 7u;          // asuint( 프로브 버퍼 안의 모먼트 첫 float4 번호, 발광 목록의 첫 행(순위 1 부터 행마다 RGB9E5 넷), 0, 0 )
-static const uint kNoEmission     = 0xFFFFFFFFu; // RealtimeProbeUpdater::kNoEmission 과 같다
+static const uint kRowFirstVolume = SW_PROBE_UPDATE_HEADER_ROW_COUNT;
+static const uint kVolumeRowCount = SW_PROBE_UPDATE_VOLUME_ROW_COUNT;
+static const uint kVolOrigin      = 0u;                   // 프로브 시작점 xyz, 반사율
+static const uint kVolSpacing     = 1u;                   // 프로브 간격 xyz, 새 값 섞는 비율
+static const uint kVolCounts      = 2u;                   // asuint( 프로브 수 X, Y, Z, 프로브 버퍼 안의 첫 float4 번호 )
+static const uint kVolVoxelOrigin = 3u;                   // 복셀 시작점 xyz, 칸 크기
+static const uint kVolVoxelDim    = 4u;                   // asuint( 복셀 칸 수 X, Y, Z, 복셀 단어 버퍼 안의 첫 단어 )
+static const uint kVolHistory     = 5u;                   // asuint( 기록의 첫 float4 번호, 첫 스레드 번호, 프로브 수, 광선 수 )
+static const uint kVolSchedule    = 6u;                   // asuint( 갱신 주기, 기록이 쌓인 프레임 수, 발광 단어의 첫 단어(없으면 kNoEmission), asuint( 발광 배율 ) )
+static const uint kVolVisibility  = 7u;                   // asuint( 프로브 버퍼 안의 모먼트 첫 float4 번호, 발광 목록의 첫 행(순위 1 부터 행마다 RGB9E5 넷), 0, 0 )
+static const uint kNoEmission     = SW_VOXEL_NO_EMISSION; // C++ SceneVoxelizer::kNoEmission · scene_voxelize.hlsl 과 같은 값
 
 static const uint kProbeFloat4Count   = SW_LIGHT_PROBE_FLOAT4_COUNT;
 static const uint kMomentFloat4Count  = SW_PROBE_VISIBILITY_FLOAT4_COUNT;

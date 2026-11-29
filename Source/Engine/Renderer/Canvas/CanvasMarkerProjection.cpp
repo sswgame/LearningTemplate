@@ -11,6 +11,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Canvas/CanvasQuadBuffer.h"
 
@@ -20,14 +21,14 @@ namespace sw
     {
         struct CanvasMarkerProjectionInternal
         {
-            /** @brief 마커 투영 컴퓨트의 입력 행 배치입니다 — canvas_marker.hlsl 의 kRow* · kMarkerFlagActive · numthreads 와 같아야 합니다. */
-            static constexpr uint32 kRowViewProjection = 0;
-            static constexpr uint32 kRowCamera         = 4;
-            static constexpr uint32 kRowViewport       = 5;
-            static constexpr uint32 kRowLimits         = 6;
-            static constexpr uint32 kRowFirstMarker    = 8;
-            static constexpr uint32 kMarkerRowCount    = 3;
-            static constexpr uint32 kMarkerFlagActive  = 0x80000000u;
+            /** @brief 마커 투영 컴퓨트의 입력 행 배치입니다. 값은 canvas_marker.hlsl 과 함께 binding_slots.hlsli 12 절에서 읽는다(numthreads 는 셰이더 쪽). */
+            static constexpr uint32 kRowViewProjection = SW_CANVAS_MARKER_ROW_VIEW_PROJECTION;
+            static constexpr uint32 kRowCamera         = SW_CANVAS_MARKER_ROW_CAMERA;
+            static constexpr uint32 kRowViewport       = SW_CANVAS_MARKER_ROW_VIEWPORT;
+            static constexpr uint32 kRowLimits         = SW_CANVAS_MARKER_ROW_LIMITS;
+            static constexpr uint32 kRowFirstMarker    = SW_CANVAS_MARKER_ROW_FIRST_MARKER;
+            static constexpr uint32 kMarkerRowCount    = SW_CANVAS_MARKER_ROW_COUNT;
+            static constexpr uint32 kMarkerFlagActive  = SW_CANVAS_MARKER_FLAG_ACTIVE;
             /** @brief 셰이더 행에 쓰는 "인스턴스 칸 없음" 비트입니다(canvas_marker.hlsl 이 이 값이면 월드 점을 쓴다). */
             static constexpr uint32 kNoInstanceSlot = constant::invalid_index::kUint32;
         };
