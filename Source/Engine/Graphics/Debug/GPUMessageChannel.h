@@ -16,11 +16,12 @@
  * @note 슬롯 u4(`SW_SLOT_GPU_MESSAGE_UAV`)를 컴퓨트 · 그래픽스 단계가 함께 쓴다. SRV t 띠는 꽉 차 있어 t 가 아니라 u 다. DX11 픽셀 셰이더는 렌더 타깃이 넷 이하인 패스에서만 걸린다(binding_slots.hlsli 3 절).
  */
 #pragma once
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
@@ -75,18 +76,22 @@ namespace sw
         /** @brief 기록의 인자를 서식에 채워 @p pOut 에 씁니다(할당 없음, 넘치면 자른다). */
         void formatArgs( const GPUMessageRecord& record, utf8* pOut, uint32 capacity ) const;
 
-        /** @brief 표에 올립니다. 같은 id 가 이미 있거나 서식이 인자 칸과 맞지 않으면 false 이고 오류를 남깁니다. */
-        [[nodiscard]] static bool registerFormat( const GPUMessageFormat* pFormat );
-        /** @brief 표에서 뺍니다(모듈 언로드). */
-        static void unregisterFormat( const GPUMessageFormat* pFormat );
+        static constexpr const utf8* kEntryKind = "GPU message id";
+        /** @brief 중복 검사 이름(id 의 10 진 글)입니다. 이름 겹침 거절이 곧 id 겹침 거절이다. */
+        string getEntryName() const;
+        /** @brief 서식이 인자 칸과 맞지 않으면 등록이 거절된다(`NamedEntryRegistry` 의 공용 거절 로그). */
+        bool isEntryValid() const { return isConsistent(); }
+        /** @brief 등록 목록입니다(등록 순서). 올리기 · 내리기는 `NamedEntryRegistry` 다. 정적 등록(모듈 로더)과 읽기(렌더 스레드)가 겹쳐 잠금을 든다. */
+        static LockedRegistrationList<const GPUMessageFormat>& getEntries();
+
         /** @brief id 의 항목입니다. 없으면(셰이더와 표가 어긋남) nullptr 입니다. */
         [[nodiscard]] static const GPUMessageFormat* find( uint32 id );
         /** @brief 표의 항목 수입니다(검사 · 테스트용). */
         [[nodiscard]] static uint32 getRegisteredCount();
     };
 
-    /** @brief `SW_GPU_MESSAGE_FORMAT` 이 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 떼지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( GPUMessageFormatRegistrar, const GPUMessageFormat*, &GPUMessageFormat::registerFormat, &GPUMessageFormat::unregisterFormat );
+    /** @brief `SW_GPU_MESSAGE_FORMAT` 이 두는 정적 등록자입니다(거절된 등록은 떼지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( GPUMessageFormatRegistrar, GPUMessageFormat );
 
     /**
      * @struct GPUMessageRingRead

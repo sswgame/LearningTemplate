@@ -1,5 +1,5 @@
 /**
- * @file OnlineClientRegistry.h
+ * @file OnlineClientFactory.h
  * @brief 키트 클라이언트의 정적 등록입니다. 모듈이 올라오면 클라이언트 팩토리가 오르고, 게임 세션(`OnlineSessionSubsystem`)이 올라온 키트의 클라이언트를 만들어 묶습니다.
  * @details 키트는 클라이언트 `.cpp` 에 `SW_REGISTER_ONLINE_CLIENT( XClient );` 한 줄을 둡니다. 게임은 키트를 매니페스트 의존으로 싣고 `session.get<XClient>()` 만 부르면 되며,
  *          등록을 빠뜨려 응답이 안 오는 길이 없습니다. 서버 키트의 `SW_REGISTER_ONLINE_SERVER_KIT` 와 같은 모양이고, 언리얼 Online Services 의 인터페이스 등록 자리입니다(기억에 의존).
@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/FactoryRegistration.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -26,26 +26,24 @@ namespace sw
         string _platform{};  ///< 플랫폼 글(`[a-z0-9_]`)
     };
 
-    /** @brief 키트 클라이언트 팩토리입니다. 등록기가 가진 정적 객체이며 이름은 노드에 있습니다. */
-    struct OnlineClientFactory : FactoryRegistration
+    /**
+     * @brief 키트 클라이언트 팩토리입니다. 등록자가 가진 정적 객체입니다.
+     * @details 올리기 · 내리기 · 찾기는 `NamedEntryRegistry<OnlineClientFactory>` 가 한다. 만들기 함수가 비면 거절 로그를 남기고 올리지 않는다(`isEntryValid`).
+     */
+    struct OnlineClientFactory
     {
         using CreateFunction = unique_ptr<OnlineClientService> ( * )( OnlineServiceClient& client, const OnlineSessionInfo& info );
 
+        const utf8*    _pName{ nullptr };
         CreateFunction _pCreate{ nullptr };
         uint64         _typeHash{ 0 }; ///< `OnlineSessionSubsystem::find<T>` 가 찾는 형식 값
-    };
-} // namespace sw
 
-namespace sw
-{
-    /** @struct OnlineClientRegistry @brief 키트 클라이언트 팩토리의 레지스트리입니다. GameFramework 에 하나 있습니다. */
-    struct SW_GF_API OnlineClientRegistry
-    {
-        /** @brief 팩토리를 올립니다. 만들기 함수가 없거나 같은 이름이 있으면(오류 로그) 올리지 않고 false 입니다. */
-        [[nodiscard]] static bool registerFactory( OnlineClientFactory* pFactory );
-        static void               unregisterFactory( OnlineClientFactory* pFactory );
-        /** @brief 이름 순으로 @p outListFactory 에 담습니다. 비운 뒤 채웁니다. */
-        static void collectFactories( vector<OnlineClientFactory*>& outListFactory );
+        static constexpr const utf8* kEntryKind = "Online client";
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pCreate != nullptr; }
+        /** @brief 등록 표입니다(이름 순). GameFramework 이미지의 함수 정적이라 키트 이미지의 정적 등록자가 먼저 와도 서 있다. */
+        SW_GF_API static RegistrationList<const OnlineClientFactory>& getEntries();
     };
 } // namespace sw
 
@@ -65,8 +63,8 @@ namespace sw
         }
         /** @param pCreate `initialize( &client )` 하나로 묶이지 않는 클라이언트(계정 — 빌드 글을 받는다)의 만듦 함수입니다. */
         OnlineClientRegistrar( const utf8* pName, OnlineClientFactory::CreateFunction pCreate, SourceLocation site = SourceLocation::current() )
-            : _factory{ makeFactory( pName, pCreate ) }
-            , _registrar{ &_factory, &OnlineClientRegistry::registerFactory, &OnlineClientRegistry::unregisterFactory, site }
+            : _factory{ pName, pCreate, getSubsystemTypeHash<TClient>() }
+            , _registrar{ &_factory, &NamedEntryRegistry<OnlineClientFactory>::registerEntry, &NamedEntryRegistry<OnlineClientFactory>::unregisterEntry, site }
         {
         }
 
@@ -81,17 +79,9 @@ namespace sw
             pClient->initialize( &client );
             return pClient;
         }
-        static OnlineClientFactory makeFactory( const utf8* pName, OnlineClientFactory::CreateFunction pCreate )
-        {
-            OnlineClientFactory factory;
-            factory._pName    = pName;
-            factory._pCreate  = pCreate;
-            factory._typeHash = getSubsystemTypeHash<TClient>();
-            return factory;
-        }
 
-        OnlineClientFactory                   _factory;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<OnlineClientFactory*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        OnlineClientFactory                         _factory;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticRegistrar<const OnlineClientFactory*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw
 

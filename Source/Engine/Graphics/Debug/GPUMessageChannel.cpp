@@ -25,8 +25,6 @@ namespace sw
             /// 등록 이름은 id 의 10 진 글이다 — 이름 중복 거절이 곧 id 중복 거절이다.
             static void makeIDName( uint32 id, utf8* pOut, uint32 capacity ) { formatstring( pOut, capacity, "%#", id ); }
 
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getFormatList, const GPUMessageFormat, "GPUMessageFormat", RegistrationOrder::Insertion, true );
-
             /** @brief 인자 칸 하나를 종류대로 글로 씁니다. */
             static void formatArg( GPUMessageArg kind, uint32 bits, utf8* pOut, uint32 capacity )
             {
@@ -172,38 +170,26 @@ namespace sw
         pOut[written] = '\0';
     }
 
-    bool GPUMessageFormat::registerFormat( const GPUMessageFormat* pFormat )
-    {
-        if ( pFormat == nullptr )
-            return false;
-        if ( pFormat->isConsistent() == false )
-        {
-            SW_LOG_ERROR_ID( "GPUMessage.FormatArgMismatch", "GPU message %# format '%#' does not have one placeholder per used argument - not registered", pFormat->_id,
-                             pFormat->_pFormat != nullptr ? pFormat->_pFormat : "<null>" );
-            return false;
-        }
-        utf8 arrName[constant::buffer::kMax16];
-        GPUMessageInternal::makeIDName( pFormat->_id, arrName, sizeof( arrName ) );
-        // Reject: 겹친 id 의 기록은 먼저 서식으로 읽힌다. 개발 진단이라 멈추지 않고, 정적 등록 중의 겹침은 시작 로드 오류로 잡힌다.
-        const RegistrationResult result = GPUMessageInternal::getFormatList().addLogged( pFormat, "GPU message id", arrName );
-        return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
-    }
+    // Reject(기본 정책): 겹친 id 의 기록은 먼저 서식으로 읽힌다. 개발 진단이라 멈추지 않고, 정적 등록 중의 겹침은 시작 로드 오류로 잡힌다.
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( GPUMessageFormat::getEntries, const GPUMessageFormat, "GPUMessageFormat", RegistrationOrder::Insertion, true )
 
-    void GPUMessageFormat::unregisterFormat( const GPUMessageFormat* pFormat )
+    string GPUMessageFormat::getEntryName() const
     {
-        (void)GPUMessageInternal::getFormatList().remove( pFormat ); // 없는 항목이면 할 일이 없다
+        utf8 arrName[constant::buffer::kMax16];
+        GPUMessageInternal::makeIDName( _id, arrName, sizeof( arrName ) );
+        return string{ arrName };
     }
 
     const GPUMessageFormat* GPUMessageFormat::find( uint32 id )
     {
         utf8 arrName[constant::buffer::kMax16];
-        GPUMessageInternal::makeIDName( id, arrName, sizeof( arrName ) );
-        return GPUMessageInternal::getFormatList().findByName( arrName );
+        GPUMessageInternal::makeIDName( id, arrName, sizeof( arrName ) ); // 렌더 스레드가 읽을 때마다 불러 할당 없는 칸으로 짓는다
+        return getEntries().findByName( arrName );
     }
 
     uint32 GPUMessageFormat::getRegisteredCount()
     {
-        return GPUMessageInternal::getFormatList().withLock( []( const RegistrationList<const GPUMessageFormat>& list )
+        return getEntries().withLock( []( const RegistrationList<const GPUMessageFormat>& list )
         {
             return list.getCount();
         } );

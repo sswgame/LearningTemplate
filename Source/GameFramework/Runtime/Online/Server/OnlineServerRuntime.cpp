@@ -517,10 +517,9 @@ namespace sw
 
     expected<void> OnlineServerRuntime::addKits( bool bReverseIndependentOrder )
     {
-        Parts&                          parts = *_parts;
-        vector<OnlineServerKitFactory*> listFactory;
-        OnlineServerKitRegistry::collectFactories( listFactory );
-        vector<const OnlineServerKitEntry*> listEntryByFactory( listFactory.size(), nullptr );
+        Parts&                                      parts       = *_parts;
+        const vector<const OnlineServerKitFactory*> listFactory = OnlineServerKitFactory::getEntries().getItems(); // 사본 — 키트를 만드는 동안 표가 바뀌어도 색인이 어긋나지 않는다
+        vector<const OnlineServerKitEntry*>         listEntryByFactory( listFactory.size(), nullptr );
         if ( parts._config._listKit.empty() )
         {
             // 띄울 키트는 운영자가 고른다. 빌드에 포함된 키트를 모두 띄우면 데이터가 필요한 키트(경제의 카탈로그)가 기동을 막고, 띄울 생각이 없던 포트가 열린다.
