@@ -44,8 +44,8 @@ namespace sw::editor
         }
     }
 
-    bool EditorNodeGraphRules::canConnect( int32 pinA, const EditorGraphPinInfo& infoA, int32 pinB, const EditorGraphPinInfo& infoB, int32& outFromPin,
-                                           int32& outToPin, const utf8*& outReason )
+    bool EditorNodeGraphRules::canConnect( uint32 pinA, const EditorGraphPinInfo& infoA, uint32 pinB, const EditorGraphPinInfo& infoB, uint32& outFromPin,
+                                           uint32& outToPin, const utf8*& outReason )
     {
         outReason = nullptr;
         if ( pinA == pinB )
@@ -69,10 +69,10 @@ namespace sw::editor
         return true;
     }
 
-    void EditorNodeGraphRules::collectUnreachableNodes( const vector<int32>& listInputNode, const vector<EditorGraphEdge>& listEdge, vector<EditorGraphNodeIssue>& outListIssue )
+    void EditorNodeGraphRules::collectUnreachableNodes( const vector<uint32>& listInputNode, const vector<EditorGraphEdge>& listEdge, vector<EditorGraphNodeIssue>& outListIssue )
     {
         outListIssue.clear();
-        for ( const int32 nodeID : listInputNode )
+        for ( const uint32 nodeID : listInputNode )
         {
             bool bReached = false;
             for ( const EditorGraphEdge& edge : listEdge )
@@ -186,10 +186,10 @@ namespace sw::editor
         return {};
     }
 
-    optional<int32> EditorNodeGraphRules::findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint )
+    optional<uint32> EditorNodeGraphRules::findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint )
     {
-        optional<int32> nearestID;
-        float32         nearestDist = 0.0f;
+        optional<uint32> nearestID;
+        float32          nearestDist = 0.0f;
         for ( const EditorGraphNodeRect& rect : listRect )
         {
             const float2  delta = rect._position + rect._size * 0.5f - canvasPoint;

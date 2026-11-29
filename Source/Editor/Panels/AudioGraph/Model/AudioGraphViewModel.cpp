@@ -111,13 +111,13 @@ namespace sw::editor
         _pendingPlacedNode = -1;
     }
 
-    bool AudioGraphViewModel::tryDecodePin( int32 pinID, bool& outbInput ) const
+    bool AudioGraphViewModel::tryDecodePin( uint32 pinID, bool& outbInput ) const
     {
         uint32 nodeIndex = 0;
         return AudioGraphViewModel::tryDecodePinID( _editGraph, pinID, nodeIndex, outbInput );
     }
 
-    bool AudioGraphViewModel::connectPins( int32 fromPin, int32 toPin )
+    bool AudioGraphViewModel::connectPins( uint32 fromPin, uint32 toPin )
     {
         uint32     fromIndex = 0;
         uint32     toIndex   = 0;
@@ -152,10 +152,10 @@ namespace sw::editor
         return static_cast<uint32>( listNew.size() );
     }
 
-    void AudioGraphViewModel::collectNodeNames( const vector<int32>& listNodeID, vector<hashed_string>& outListName ) const
+    void AudioGraphViewModel::collectNodeNames( const vector<uint32>& listNodeID, vector<hashed_string>& outListName ) const
     {
         outListName.clear();
-        for ( const int32 nodeID : listNodeID )
+        for ( const uint32 nodeID : listNodeID )
         {
             uint32 nodeIndex = 0;
             if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) )
@@ -163,19 +163,19 @@ namespace sw::editor
         }
     }
 
-    void AudioGraphViewModel::applyDeletions( vector<int32>& inoutListLinkID, vector<int32>& inoutListNodeID )
+    void AudioGraphViewModel::applyDeletions( vector<uint32>& inoutListLinkID, vector<uint32>& inoutListNodeID )
     {
         // 번호가 밀리지 않게 큰 id 부터 지운다(같은 노드의 입력 자리도 뒤 자리가 큰 id 다). 링크를 먼저 지운 뒤 노드를 지운다.
-        VectorUtil::sort( inoutListLinkID, std::greater<int32>{} );
-        for ( const int32 linkID : inoutListLinkID )
+        VectorUtil::sort( inoutListLinkID, std::greater<uint32>{} );
+        for ( const uint32 linkID : inoutListLinkID )
         {
             uint32 readerIndex = 0;
             uint32 inputSlot   = 0;
             if ( AudioGraphViewModel::tryDecodeLinkID( _editGraph, linkID, readerIndex, inputSlot ) && AudioGraphViewModel::disconnect( _editGraph, readerIndex, inputSlot ) )
                 recordEdit( "Delete Audio Graph Link" );
         }
-        VectorUtil::sort( inoutListNodeID, std::greater<int32>{} );
-        for ( const int32 nodeID : inoutListNodeID )
+        VectorUtil::sort( inoutListNodeID, std::greater<uint32>{} );
+        for ( const uint32 nodeID : inoutListNodeID )
         {
             uint32 nodeIndex = 0;
             if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) && AudioGraphViewModel::removeNode( _editGraph, nodeIndex ) )
@@ -199,7 +199,7 @@ namespace sw::editor
         recordEdit( "Move Audio Graph Nodes" );
     }
 
-    void AudioGraphViewModel::selectNodeByID( int32 nodeID )
+    void AudioGraphViewModel::selectNodeByID( uint32 nodeID )
     {
         uint32 nodeIndex = 0;
         if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) )
@@ -241,19 +241,19 @@ namespace sw::editor
         recordEdit( kArrLabel[static_cast<uint32>( edit )] );
     }
 
-    bool AudioGraphViewModel::tryDecodeNodeID( const AudioGraphDef& def, int32 nodeID, uint32& outNodeIndex )
+    bool AudioGraphViewModel::tryDecodeNodeID( const AudioGraphDef& def, uint32 nodeID, uint32& outNodeIndex )
     {
-        const bool bInRange = 1 <= nodeID && nodeID <= static_cast<int32>( def._listNode.size() );
+        const bool bInRange = 1 <= nodeID && nodeID <= static_cast<uint32>( def._listNode.size() );
         if ( bInRange == false )
             return false;
         outNodeIndex = static_cast<uint32>( nodeID - 1 );
         return true;
     }
 
-    bool AudioGraphViewModel::tryDecodePinID( const AudioGraphDef& def, int32 pinID, uint32& outNodeIndex, bool& outbInput )
+    bool AudioGraphViewModel::tryDecodePinID( const AudioGraphDef& def, uint32 pinID, uint32& outNodeIndex, bool& outbInput )
     {
-        const int32 slot       = pinID % kPinScale;
-        const bool  bKnownSlot = pinID > 0 && slot <= 1;
+        const uint32 slot       = pinID % kPinScale;
+        const bool   bKnownSlot = pinID > 0 && slot <= 1;
         if ( bKnownSlot == false || tryDecodeNodeID( def, pinID / kPinScale, outNodeIndex ) == false )
             return false;
         outbInput = slot == 1;
@@ -261,7 +261,7 @@ namespace sw::editor
         return outbInput == false || AudioGraphRegistry::getNodeType( def._listNode[outNodeIndex]._type )._bSource == false;
     }
 
-    bool AudioGraphViewModel::tryDecodeLinkID( const AudioGraphDef& def, int32 linkID, uint32& outReaderIndex, uint32& outInputSlot )
+    bool AudioGraphViewModel::tryDecodeLinkID( const AudioGraphDef& def, uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot )
     {
         if ( linkID <= 0 || tryDecodeNodeID( def, linkID / kLinkScale, outReaderIndex ) == false )
             return false;

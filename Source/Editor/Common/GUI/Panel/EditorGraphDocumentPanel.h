@@ -68,9 +68,9 @@ namespace sw::editor
         void finishGraphCanvas( uint32 drawnNodeCount );
 
         /** @brief 노드를 그린 직후(`endNode` 뒤)에 호출합니다. 놓을 위치가 예약된 노드이면 그 위치에 두고 고른 노드로 삼습니다. */
-        void applyNodePlacement( int32 nodeID );
+        void applyNodePlacement( uint32 nodeID );
         /** @brief 캔버스에 노드 @p nodeID 를 지우라고 요청합니다. 지우기는 다음 `processCanvasDeletions` 가 목록에 반영합니다(잘라내기). */
-        void requestNodeDeletion( int32 nodeID ) { _nodeGraph.requestNodeDeletion( nodeID ); }
+        void requestNodeDeletion( uint32 nodeID ) { _nodeGraph.requestNodeDeletion( nodeID ); }
         /** @brief 이 패널 애셋 종류의 id 입니다(그래프 복사 버퍼의 열쇠 — 다른 종류의 그래프에는 붙지 않는다). */
         string getGraphClipboardKind() const { return string{ getDocumentKind().getID() }; }
         /** @brief 이 그래프 문서의 편집 알림 입구입니다 — 패널은 명령 묶음(`DialogueGraphEditModel` · `AnimationGraphEditModel`)에 넘기기만 한다(알림 · 이름은 명령이 낸다, 감사 E-16). */
@@ -84,13 +84,13 @@ namespace sw::editor
         void recordGraphEdit( string_view label ) const;
 
         /** @brief 새 노드 @p nodeID 를 다음에 그릴 때 캔버스 좌표 @p canvasPosition 에 둡니다. 데이터의 자리와 함께 정해야 하므로 파생 패널은 `placeNewNode` 로만 예약한다. */
-        void placeNodeOnNextDraw( int32 nodeID, const float2& canvasPosition );
+        void placeNodeOnNextDraw( uint32 nodeID, const float2& canvasPosition );
 
     protected:
         /** @brief 다음 그리기에서 위치를 정할 노드 하나입니다. */
         struct PendingPlacement
         {
-            int32  _nodeID{ 0 };
+            uint32 _nodeID{ 0 };
             float2 _position{};
         };
 
@@ -136,7 +136,7 @@ namespace sw::editor
         virtual void ensureDefaults() = 0;
 
         /** @brief 다음에 쓸 노드 ID 입니다. */
-        int32 nextNodeID() const { return nextItemID( _graph._listNode ); }
+        uint32 nextNodeID() const { return nextItemID( _graph._listNode ); }
         /**
          * @brief 주석 상자를 그리고, 보기 막대의 주석 단추가 낸 요청이면 새 상자를 더합니다. 캔버스 안에서 노드보다 먼저 부릅니다.
          * @details 상자의 자리 · 크기는 `cacheNodeLayout` 이 노드와 같은 규칙으로 싣는다(끌어 옮기거나 늘이면 편집).
@@ -153,7 +153,7 @@ namespace sw::editor
          * @brief 방금 더한 노드 @p nodeID 를 캔버스 좌표 @p canvasPosition(노드 검색 팝업을 연 자리 · 툴바가 정한 자리)에 둡니다. 캔버스에는 다음 그리기에, 데이터에는 지금 싣는다.
          * @details 데이터에 싣지 않으면 다음 프레임의 배치가 "노드 옮기기" 로 읽혀 더하기 하나가 되돌리기 두 단계가 되고, 캔버스에 알리지 않으면 노드가 원점에 놓인다.
          */
-        void placeNewNode( int32 nodeID, const float2& canvasPosition )
+        void placeNewNode( uint32 nodeID, const float2& canvasPosition )
         {
             for ( NodeType& node : _graph._listNode )
             {
@@ -164,7 +164,7 @@ namespace sw::editor
         }
 
         /** @brief 다음에 쓸 링크 ID 입니다. */
-        int32 nextLinkID() const { return nextItemID( _graph._listLink ); }
+        uint32 nextLinkID() const { return nextItemID( _graph._listLink ); }
 
         /** @brief 편집 중인 애셋의 사본입니다. */
         AssetType captureGraphData() const { return _graph; }
@@ -246,13 +246,13 @@ namespace sw::editor
          * @details 언리얼 그래프 편집기의 노드 복사와 같은 모양이다 — 고른 노드와 그 노드끼리의 링크를 애셋 XML 조각으로 만들어 편집기 복사 버퍼에 두고(OS 클립보드는 쓰지 않는다,
          *          `ObjectClipboardSubsystem` 와 같은 까닭), 붙일 때 노드 · 링크 id 를 새로 매긴다. 붙여 넣기는 마우스 자리에, 복제는 원본에서 조금 비켜 놓는다. 패널마다 다른 것은
          *          링크 양 끝이 어느 노드인지(@p linkNodes)와 양 끝을 새 노드 id 로 바꾸는 법(@p remapLink)뿐이다(대화는 핀 번호에 노드 id 가 들어 있다).
-         * @param linkNodes `( const LinkType&, int32& outFromNode, int32& outToNode ) -> void` 시그니처의 콜백입니다.
-         * @param remapLink `( LinkType&, int32 fromNode, int32 toNode ) -> void` 시그니처의 콜백입니다. 링크 양 끝을 새 노드 id 로 바꿉니다.
+         * @param linkNodes `( const LinkType&, uint32& outFromNode, uint32& outToNode ) -> void` 시그니처의 콜백입니다.
+         * @param remapLink `( LinkType&, uint32 fromNode, uint32 toNode ) -> void` 시그니처의 콜백입니다. 링크 양 끝을 새 노드 id 로 바꿉니다.
          */
         template <typename LinkNodesFn, typename RemapLinkFn>
         void processCanvasEditCommands( LinkNodesFn&& linkNodes, RemapLinkFn&& remapLink, const utf8* pPasteLabel )
         {
-            vector<int32>                listNodeID;
+            vector<uint32>               listNodeID;
             float2                       pastePosition{};
             const EditorGraphEditCommand command = _nodeGraph.queryEditCommand( listNodeID, pastePosition );
             if ( command == EditorGraphEditCommand::None )
@@ -281,7 +281,7 @@ namespace sw::editor
             EditorNodeGraph::storeClipboard( getGraphClipboardKind(), copied.toXML() );
             if ( command != EditorGraphEditCommand::Cut )
                 return;
-            for ( const int32 nodeID : listNodeID )
+            for ( const uint32 nodeID : listNodeID )
             {
                 requestNodeDeletion( nodeID );
             }
@@ -292,7 +292,7 @@ namespace sw::editor
          * @param linkNodes · remapLink 는 `processCanvasEditCommands` 와 같습니다.
          */
         template <typename LinkNodesFn, typename RemapLinkFn>
-        void duplicateGraphNodes( const vector<int32>& listNodeID, LinkNodesFn&& linkNodes, RemapLinkFn&& remapLink, const utf8* pLabel )
+        void duplicateGraphNodes( const vector<uint32>& listNodeID, LinkNodesFn&& linkNodes, RemapLinkFn&& remapLink, const utf8* pLabel )
         {
             pasteGraphNodes( copyGraphNodes( listNodeID, linkNodes ), false, float2{}, linkNodes, remapLink, pLabel );
         }
@@ -302,8 +302,8 @@ namespace sw::editor
          * @details 패널마다 다른 것은 "이 링크가 이 노드에 닿는가" 의 판단과 Undo 이름뿐이다.
          *          애니메이션은 노드 id 로, 대화는 핀 번호를 풀어서 판단한다. 노드를 지우면 그 노드에 닿은 링크도
          *          함께 지운다. 링크를 남기면 저장된 그래프에 없는 노드를 가리키게 된다.
-         * @param linkTouchesNode `( const LinkType&, int32 nodeID ) -> bool` 시그니처의 콜백입니다.
-         * @param onNodeDeleted `( int32 nodeID ) -> void` 시그니처의 콜백입니다. 선택 해제 같은 패널별 뒷정리를 합니다.
+         * @param linkTouchesNode `( const LinkType&, uint32 nodeID ) -> bool` 시그니처의 콜백입니다.
+         * @param onNodeDeleted `( uint32 nodeID ) -> void` 시그니처의 콜백입니다. 선택 해제 같은 패널별 뒷정리를 합니다.
          */
         template <typename LinkTouchesNodeFn, typename OnNodeDeletedFn>
         void processCanvasDeletions( LinkTouchesNodeFn&& linkTouchesNode, OnNodeDeletedFn&& onNodeDeleted, const utf8* pDeleteLinkLabel,
@@ -311,7 +311,7 @@ namespace sw::editor
         {
             EditorGraphRemoval removal;
             _nodeGraph.collectRemovals( removal );
-            for ( const int32 id : removal._listLinkID )
+            for ( const uint32 id : removal._listLinkID )
             {
                 VectorUtil::removeIf( _graph._listLink, [id]( const LinkType& link )
                 { return link._id == id; } );
@@ -319,7 +319,7 @@ namespace sw::editor
             }
             if ( EditorNodeGraph::removeComments( _graph._listComment, removal._listCommentID ) )
                 recordGraphEdit( "Delete Graph Comment" );
-            for ( const int32 id : removal._listNodeID )
+            for ( const uint32 id : removal._listNodeID )
             {
                 VectorUtil::removeIf( _graph._listNode, [id]( const NodeType& node )
                 { return node._id == id; } );
@@ -333,7 +333,7 @@ namespace sw::editor
     private:
         /** @brief 노드 @p listNodeID 와 그 노드끼리의 링크만 담은 애셋 조각입니다. */
         template <typename LinkNodesFn>
-        AssetType copyGraphNodes( const vector<int32>& listNodeID, LinkNodesFn&& linkNodes ) const
+        AssetType copyGraphNodes( const vector<uint32>& listNodeID, LinkNodesFn&& linkNodes ) const
         {
             AssetType copied;
             for ( const NodeType& node : _graph._listNode )
@@ -343,8 +343,8 @@ namespace sw::editor
             }
             for ( const LinkType& link : _graph._listLink )
             {
-                int32 fromNode = 0;
-                int32 toNode   = 0;
+                uint32 fromNode = 0;
+                uint32 toNode   = 0;
                 linkNodes( link, fromNode, toNode );
                 if ( VectorUtil::contains( listNodeID, fromNode ) && VectorUtil::contains( listNodeID, toNode ) )
                     copied._listLink.push_back( link );
@@ -367,9 +367,9 @@ namespace sw::editor
                 corner = float2{ MathUtil::min( corner._x, node._position._x ), MathUtil::min( corner._y, node._position._y ) };
             }
             // 복제는 원본 옆에 겹치지 않게(언리얼 Ctrl+W · 유니티 Ctrl+D 의 비켜 놓기), 붙여 넣기는 마우스 자리에.
-            const float2                    offset = bAtPosition ? anchor - corner : float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset };
-            vector<std::pair<int32, int32>> listIDMap;
-            int32                           newNodeID = nextNodeID();
+            const float2                      offset = bAtPosition ? anchor - corner : float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset };
+            vector<std::pair<uint32, uint32>> listIDMap;
+            uint32                            newNodeID = nextNodeID();
             for ( NodeType& node : pieces._listNode )
             {
                 listIDMap.emplace_back( node._id, newNodeID );
@@ -378,20 +378,20 @@ namespace sw::editor
                 placeNodeOnNextDraw( node._id, node._position );
                 _graph._listNode.push_back( node );
             }
-            const auto mapID = [&listIDMap]( int32 oldID )
+            const auto mapID = [&listIDMap]( uint32 oldID ) -> uint32
             {
-                for ( const std::pair<int32, int32>& entry : listIDMap )
+                for ( const std::pair<uint32, uint32>& entry : listIDMap )
                 {
                     if ( entry.first == oldID )
                         return entry.second;
                 }
                 return 0;
             };
-            int32 newLinkID = nextLinkID();
+            uint32 newLinkID = nextLinkID();
             for ( LinkType& link : pieces._listLink )
             {
-                int32 fromNode = 0;
-                int32 toNode   = 0;
+                uint32 fromNode = 0;
+                uint32 toNode   = 0;
                 linkNodes( link, fromNode, toNode );
                 link._id = newLinkID++;
                 remapLink( link, mapID( fromNode ), mapID( toNode ) );

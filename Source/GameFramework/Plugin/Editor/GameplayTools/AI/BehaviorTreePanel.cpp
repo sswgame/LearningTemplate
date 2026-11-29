@@ -46,10 +46,10 @@ namespace sw::editor
             static constexpr float32     kRowSpacing         = 110.0f; ///< 잎 하나마다 아래로 벌리는 간격(캔버스 좌표)
 
             // 핀 번호 = 노드 번호 × 2 + (나가는 핀이면 1). 노드 하나에 들어오는 핀(부모 쪽)과 나가는 핀(자식 쪽)이 하나씩이다.
-            static int32 makeInputPin( int32 nodeID ) { return nodeID * 2; }
-            static int32 makeOutputPin( int32 nodeID ) { return nodeID * 2 + 1; }
-            static int32 decodeNode( int32 pinID ) { return pinID / 2; }
-            static bool  isOutputPin( int32 pinID ) { return pinID % 2 == 1; }
+            static uint32 makeInputPin( uint32 nodeID ) { return nodeID * 2; }
+            static uint32 makeOutputPin( uint32 nodeID ) { return nodeID * 2 + 1; }
+            static uint32 decodeNode( uint32 pinID ) { return pinID / 2; }
+            static bool   isOutputPin( uint32 pinID ) { return pinID % 2 == 1; }
 
             static ImVec4 getTypeColor( BehaviorNodeKind type )
             {
@@ -88,7 +88,7 @@ namespace sw::editor
         , _listTaskName{}
         , _grid{}
         , _statusText{}
-        , _selectedID{ -1 }
+        , _selectedID{ BehaviorTreeEditModel::kNoNode }
         , _bLayoutPending{ SW_TRUE }
         , _bSelectPending{ SW_FALSE }
         , _bGridEdited{ SW_FALSE }
@@ -115,7 +115,7 @@ namespace sw::editor
             return ToolAssetLoadResult::Missing;
 
         _model.clear();
-        _selectedID     = -1;
+        _selectedID     = BehaviorTreeEditModel::kNoNode;
         _bLayoutPending = SW_TRUE;
         _nodeGraph.requestContentFit();
         const auto diskPath = getDocumentDiskPath();
@@ -188,7 +188,7 @@ namespace sw::editor
             return;
         }
         _model.setBaseID( baseID );
-        _selectedID     = -1;
+        _selectedID     = BehaviorTreeEditModel::kNoNode;
         _bLayoutPending = SW_TRUE;
         _nodeGraph.requestContentFit();
     }
@@ -259,7 +259,7 @@ namespace sw::editor
                         markStructureChanged();
                     if ( bDelete && _model.removeNode( _selectedID ) )
                     {
-                        _selectedID = -1;
+                        _selectedID = BehaviorTreeEditModel::kNoNode;
                         markStructureChanged();
                     }
                 }
@@ -308,10 +308,10 @@ namespace sw::editor
             const bool bActive = pRunner != nullptr && pRunner->isNodeActive( static_cast<int32>( index ) );
             drawNode( *pNode, bActive );
         }
-        for ( const int32 id : _listPreorder )
+        for ( const uint32 id : _listPreorder )
         {
             const BehaviorTreeEditNode* pNode = _model.find( id );
-            if ( pNode == nullptr || pNode->_parent < 0 )
+            if ( pNode == nullptr || pNode->_parent == BehaviorTreeEditModel::kNoNode )
                 continue;
             ed::Link( EditorNodeGraphID::toLinkID( id ), EditorNodeGraphID::toPinID( BehaviorTreePanelInternal::makeOutputPin( pNode->_parent ) ), EditorNodeGraphID::toPinID( BehaviorTreePanelInternal::makeInputPin( id ) ) );
         }
@@ -344,7 +344,7 @@ namespace sw::editor
         handleCanvasInteractions();
 
         if ( _nodeGraph.findSelectedNode( _selectedID ) == false )
-            _selectedID = -1;
+            _selectedID = BehaviorTreeEditModel::kNoNode;
 
         _nodeGraph.finishCanvas( _model.getNodeCount() );
         ed::SetCurrentEditor( nullptr );
@@ -355,7 +355,7 @@ namespace sw::editor
     {
         using Internal = BehaviorTreePanelInternal;
         _nodeGraph.beginNode( node._id );
-        if ( node._parent >= 0 )
+        if ( node._parent != BehaviorTreeEditModel::kNoNode )
         {
             _nodeGraph.beginPin( Internal::makeInputPin( node._id ), true );
             _nodeGraph.drawPinIcon( 0, true );
@@ -392,7 +392,7 @@ namespace sw::editor
         _nodeGraph.endNode();
     }
 
-    bool BehaviorTreePanel::findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo ) const
+    bool BehaviorTreePanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
         const BehaviorTreeEditNode* pNode = _model.find( BehaviorTreePanelInternal::decodeNode( pinID ) );
         if ( pNode == nullptr )
@@ -408,12 +408,12 @@ namespace sw::editor
     void BehaviorTreePanel::handleCanvasInteractions()
     {
         // 새 링크 = 부모 바꾸기. 방향(나가는 핀에서 들어오는 핀)과 타입 판정, 거절 표시는 프레임워크(`EditorNodeGraph::queryNewLink`)가 한다.
-        int32 fromPin{ 0 };
-        int32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( int32, EditorGraphPinInfo& )>, &BehaviorTreePanel::findGraphPin, this ), fromPin, toPin ) )
+        uint32 fromPin{ 0 };
+        uint32 toPin{ 0 };
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &BehaviorTreePanel::findGraphPin, this ), fromPin, toPin ) )
         {
-            const int32 parentID = BehaviorTreePanelInternal::decodeNode( fromPin );
-            const int32 childID  = BehaviorTreePanelInternal::decodeNode( toPin );
+            const uint32 parentID = BehaviorTreePanelInternal::decodeNode( fromPin );
+            const uint32 childID  = BehaviorTreePanelInternal::decodeNode( toPin );
             if ( _model.reparent( childID, parentID ) )
                 markStructureChanged();
             else
@@ -439,17 +439,17 @@ namespace sw::editor
         _nodeGraph.collectRemovals( removal, EditorGraphLinkRemoval::Reject );
         if ( removal._rejectedLinkCount > 0 )
             _statusText = "Links cannot be deleted - delete the node or link it to another parent";
-        for ( const int32 nodeID : removal._listNodeID )
+        for ( const uint32 nodeID : removal._listNodeID )
         {
             if ( _model.removeNode( nodeID ) )
             {
-                _selectedID = -1;
+                _selectedID = BehaviorTreeEditModel::kNoNode;
                 markStructureChanged();
             }
         }
     }
 
-    void BehaviorTreePanel::attachPastedSubtree( const expected<int32>& newID )
+    void BehaviorTreePanel::attachPastedSubtree( const expected<uint32>& newID )
     {
         if ( newID.has_value() == false )
         {
@@ -465,11 +465,11 @@ namespace sw::editor
     {
         // 노드 오른쪽 클릭 메뉴(복제 · 지우기) — 애니메이션 그래프 창과 같은 항목이다.
         ed::NodeId contextNode{};
-        int32      duplicateID = -1;
+        uint32     duplicateID = BehaviorTreeEditModel::kNoNode;
         ed::Suspend();
         if ( ed::ShowNodeContextMenu( &contextNode ) )
         {
-            _selectedID = static_cast<int32>( contextNode.Get() );
+            _selectedID = static_cast<uint32>( contextNode.Get() );
             EditorInputGUI::openPopup( "BehaviorNodeContext" );
         }
         if ( ImGui::BeginPopup( "BehaviorNodeContext" ) )
@@ -482,14 +482,14 @@ namespace sw::editor
         }
         ed::Resume();
 
-        vector<int32>                listNodeID;
+        vector<uint32>               listNodeID;
         float2                       pastePosition{};
         const EditorGraphEditCommand command = _nodeGraph.queryEditCommand( listNodeID, pastePosition );
         // 트리는 루트가 하나라 한 번에 하위 트리 하나만 다룬다 — 여럿 골랐으면 첫 노드다.
-        const int32 targetID = listNodeID.empty() ? -1 : listNodeID.front();
+        const uint32 targetID = listNodeID.empty() ? BehaviorTreeEditModel::kNoNode : listNodeID.front();
         if ( command == EditorGraphEditCommand::Duplicate )
             duplicateID = targetID;
-        if ( duplicateID >= 0 )
+        if ( duplicateID != BehaviorTreeEditModel::kNoNode )
         {
             attachPastedSubtree( _model.duplicateSubtree( duplicateID ) );
             return;
@@ -499,8 +499,8 @@ namespace sw::editor
             string text;
             if ( EditorNodeGraph::readClipboard( BehaviorTreePanelInternal::kClipboardKind, text ) == false )
                 return;
-            const int32 parentID = _model.getRootID() < 0 ? -1 : _selectedID;
-            if ( parentID < 0 && _model.getRootID() >= 0 )
+            const uint32 parentID = _model.getRootID() == BehaviorTreeEditModel::kNoNode ? BehaviorTreeEditModel::kNoNode : _selectedID;
+            if ( parentID == BehaviorTreeEditModel::kNoNode && _model.getRootID() != BehaviorTreeEditModel::kNoNode )
             {
                 _statusText = "Select the parent node first";
                 return;
@@ -517,17 +517,17 @@ namespace sw::editor
 
     void BehaviorTreePanel::addNodeFromSelection( BehaviorNodeKind type )
     {
-        int32 parentID = _selectedID;
-        if ( _model.getRootID() < 0 )
+        uint32 parentID = _selectedID;
+        if ( _model.getRootID() == BehaviorTreeEditModel::kNoNode )
         {
-            parentID = -1;
+            parentID = BehaviorTreeEditModel::kNoNode;
         }
         else if ( _model.find( parentID ) == nullptr )
         {
             _statusText = "Select the parent node first";
             return;
         }
-        const expected<int32> id = _model.addNode( parentID, type );
+        const expected<uint32> id = _model.addNode( parentID, type );
         if ( id.has_value() == false )
         {
             _statusText = "That node cannot take a child here (a leaf, a decorator that already has one, or the depth limit)";
@@ -545,7 +545,7 @@ namespace sw::editor
         _statusText.clear();
     }
 
-    float32 BehaviorTreePanel::layoutNode( int32 id, uint32 depth, float32& inoutNextRow )
+    float32 BehaviorTreePanel::layoutNode( uint32 id, uint32 depth, float32& inoutNextRow )
     {
         const BehaviorTreeEditNode* pNode = _model.find( id );
         if ( pNode == nullptr )
@@ -558,9 +558,9 @@ namespace sw::editor
         }
         else
         {
-            const vector<int32> listChild = pNode->_listChild; // 재귀 안에서 모델은 바뀌지 않지만 참조를 오래 쥐지 않는다
-            float32             firstRow  = 0.0f;
-            float32             lastRow   = 0.0f;
+            const vector<uint32> listChild = pNode->_listChild; // 재귀 안에서 모델은 바뀌지 않지만 참조를 오래 쥐지 않는다
+            float32              firstRow  = 0.0f;
+            float32              lastRow   = 0.0f;
             for ( size_t index = 0; index < listChild.size(); ++index )
             {
                 const float32 childRow = layoutNode( listChild[index], depth + 1, inoutNextRow );
@@ -580,7 +580,7 @@ namespace sw::editor
     void BehaviorTreePanel::layoutTree()
     {
         _listPlacement.clear();
-        if ( _model.getRootID() < 0 )
+        if ( _model.getRootID() == BehaviorTreeEditModel::kNoNode )
             return;
         float32 nextRow = 0.0f;
         (void)layoutNode( _model.getRootID(), 0, nextRow ); // 반환은 부모 줄 계산용이라 루트에서는 쓸 곳이 없다

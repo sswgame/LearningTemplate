@@ -44,7 +44,7 @@ namespace sw::editor
         /** @brief @p nodeName 이 미리보기의 지금 상태면 true 입니다. 상태가 없으면 false 입니다. */
         bool isCurrentState( string_view nodeName ) const;
         /** @brief 지난 단계에서 넘어간 전이 링크 id 를 꺼냅니다(한 번만 돌려준다). 없으면 0 입니다. 캔버스가 흐름을 보인다. */
-        [[nodiscard]] int32 takeFlowLinkID();
+        [[nodiscard]] uint32 takeFlowLinkID();
 
     private:
         /** @brief 플레이어에 @p graph 의 사본을 넣습니다. */
@@ -59,7 +59,7 @@ namespace sw::editor
         AnimationGraphPlayer _previewPlayer;    ///< 노드 이름만 넘긴다. 클립 없이 "끝나면 다음" 을 직접 진행한다
         string               _previewStateName; ///< 지난번 미리보기 상태다. 전이 흐름을 표시하는 데 쓴다
         float32              _holdSeconds;      ///< 지금 상태에 머문 시간
-        int32                _flowLinkID;       ///< 다음 캔버스에서 흐름을 보여 줄 전이다. 0 이면 없다
+        uint32               _flowLinkID;       ///< 다음 캔버스에서 흐름을 보여 줄 전이다. 0 이면 없다
         uint8                _bPlaying : 1;
     };
 } // namespace sw::editor

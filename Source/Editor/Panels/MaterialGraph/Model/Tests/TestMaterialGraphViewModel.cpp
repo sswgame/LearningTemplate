@@ -38,11 +38,11 @@ SW_TEST_CASE( MaterialGraphViewModelTest, ConnectReplacesLinkAndRejectsCycle )
 {
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
-    const int32 outFirst  = MaterialGraphViewModel::makeOutputPinID( 0, 0 );
-    const int32 outSecond = MaterialGraphViewModel::makeOutputPinID( 1, 0 );
-    const int32 inFirstA  = MaterialGraphViewModel::makeInputPinID( 0, 0 );
-    const int32 inSecondA = MaterialGraphViewModel::makeInputPinID( 1, 0 );
-    const int32 inOutput  = MaterialGraphViewModel::makeInputPinID( 2, 0 );
+    const uint32 outFirst  = MaterialGraphViewModel::makeOutputPinID( 0, 0 );
+    const uint32 outSecond = MaterialGraphViewModel::makeOutputPinID( 1, 0 );
+    const uint32 inFirstA  = MaterialGraphViewModel::makeInputPinID( 0, 0 );
+    const uint32 inSecondA = MaterialGraphViewModel::makeInputPinID( 1, 0 );
+    const uint32 inOutput  = MaterialGraphViewModel::makeInputPinID( 2, 0 );
 
     SW_EXPECT_TRUE( model.connectPins( outFirst, inSecondA ) );
     SW_EXPECT_FALSE( model.connectPins( outSecond, inFirstA ) ); // 1 → 2 → 1

@@ -120,7 +120,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
     SW_EXPECT_TRUE( graph._listNode[0]._loop == sw::optional<bool>( true ) ); // 물려받음
-    SW_EXPECT_EQUAL( int32{ 2 }, graph._listNode[1]._id );                    // 이름으로 짚었으니 id 는 물려받음
+    SW_EXPECT_EQUAL( uint32{ 2 }, graph._listNode[1]._id );                   // 이름으로 짚었으니 id 는 물려받음
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
     SW_REQUIRE_EQUAL( uint32{ 1 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );

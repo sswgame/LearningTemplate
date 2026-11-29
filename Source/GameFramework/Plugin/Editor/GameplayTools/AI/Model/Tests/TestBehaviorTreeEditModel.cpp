@@ -70,7 +70,7 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, EditNotifiesOnceAndParseKeepsTheRecorde
     } ) };
     BehaviorTreeEditModel      model;
     model.bindDocumentEditRecorder( recorder );
-    const expected<int32> root = model.addNode( -1, BehaviorNodeKind::Selector );
+    const expected<uint32> root = model.addNode( BehaviorTreeEditModel::kNoNode, BehaviorNodeKind::Selector );
     SW_REQUIRE_TRUE( root.has_value() );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Behavior Node" );

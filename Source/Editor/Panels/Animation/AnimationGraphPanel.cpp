@@ -59,38 +59,38 @@ namespace sw::editor
             static constexpr float32 kNewSectionGap = 0.1f;
 
             /** @brief 핀 번호의 자릿수 기준입니다. 한 노드가 가질 수 있는 핀 오프셋 개수이기도 합니다. */
-            static constexpr int32 kPinScale = 10;
+            static constexpr uint32 kPinScale = 10;
             /** @brief 입력 핀의 오프셋입니다. */
-            static constexpr int32 kPinOffsetIn = 1;
+            static constexpr uint32 kPinOffsetIn = 1;
             /** @brief 출력 핀의 오프셋입니다. */
-            static constexpr int32 kPinOffsetOut = 2;
+            static constexpr uint32 kPinOffsetOut = 2;
 
-            static int32 pinIn( int32 nodeID )
+            static uint32 pinIn( uint32 nodeID )
             {
                 return nodeID * kPinScale + kPinOffsetIn;
             }
-            static int32 pinOut( int32 nodeID )
+            static uint32 pinOut( uint32 nodeID )
             {
                 return nodeID * kPinScale + kPinOffsetOut;
             }
             /** @brief 핀 번호에서 노드 id 를 꺼냅니다. */
-            static int32 pinNodeID( int32 pin )
+            static uint32 pinNodeID( uint32 pin )
             {
                 return pin / kPinScale;
             }
             /** @brief 그 핀이 출력 핀인지 여부입니다. */
-            static bool isOutputPin( int32 pin )
+            static bool isOutputPin( uint32 pin )
             {
                 return ( pin % kPinScale ) == kPinOffsetOut;
             }
             /** @brief 링크 양 끝의 노드 id 입니다. 복사 · 붙여 넣기 · 복제가 쓴다. */
-            static void linkNodes( const AnimationGraphLink& link, int32& outFromNode, int32& outToNode )
+            static void linkNodes( const AnimationGraphLink& link, uint32& outFromNode, uint32& outToNode )
             {
                 outFromNode = link._fromNode;
                 outToNode   = link._toNode;
             }
             /** @brief 링크 양 끝을 새 노드 id 로 바꿉니다(전이 조건은 그대로). */
-            static void remapLink( AnimationGraphLink& link, int32 fromNode, int32 toNode )
+            static void remapLink( AnimationGraphLink& link, uint32 fromNode, uint32 toNode )
             {
                 link._fromNode = fromNode;
                 link._toNode   = toNode;
@@ -276,8 +276,8 @@ namespace sw::editor
     void AnimationGraphPanel::drawStateNodes()
     {
         // 핀 그림이 연결을 보이는 노드 — 노드마다 링크를 모두 훑지 않는다.
-        unordered_set<int32> uniqueLinkedIn;
-        unordered_set<int32> uniqueLinkedOut;
+        unordered_set<uint32> uniqueLinkedIn;
+        unordered_set<uint32> uniqueLinkedOut;
         for ( const GraphLink& link : _graph._listLink )
         {
             uniqueLinkedIn.insert( link._toNode );
@@ -330,7 +330,7 @@ namespace sw::editor
                       bConditioned ? 2.5f : 1.5f );
         }
         // 미리보기가 전이를 탔으면 그 링크에 흐름을 보인다(플레이 중 현재 전이 강조).
-        if ( const int32 flowLinkID = _preview.takeFlowLinkID(); flowLinkID != 0 )
+        if ( const uint32 flowLinkID = _preview.takeFlowLinkID(); flowLinkID != 0 )
             ed::Flow( EditorNodeGraphID::toLinkID( flowLinkID ) );
     }
 
@@ -341,13 +341,13 @@ namespace sw::editor
         ed::Suspend();
         if ( ed::ShowNodeContextMenu( &contextNode ) )
         {
-            _selectedNodeID = static_cast<int32>( contextNode.Get() );
+            _selectedNodeID = static_cast<uint32>( contextNode.Get() );
             EditorInputGUI::openPopup( "AnimationNodeContext" );
         }
         if ( ImGui::BeginPopup( "AnimationNodeContext" ) )
         {
             if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "Duplicate" ) ) )
-                duplicateGraphNodes( vector<int32>{ _selectedNodeID }, &AnimationGraphPanelInternal::linkNodes, &AnimationGraphPanelInternal::remapLink, "Duplicate Animation Graph Node" );
+                duplicateGraphNodes( vector<uint32>{ _selectedNodeID }, &AnimationGraphPanelInternal::linkNodes, &AnimationGraphPanelInternal::remapLink, "Duplicate Animation Graph Node" );
             if ( ImGui::MenuItem( SW_LOCKEY( "EdVerb", "Delete" ) ) )
                 requestNodeDeletion( _selectedNodeID );
             ImGui::EndPopup();
@@ -358,7 +358,7 @@ namespace sw::editor
     void AnimationGraphPanel::updateUnreachableIssues()
     {
         // 상태 그래프의 첫 노드가 진입이다 — 나머지는 들어오는 전환이 없으면 닿지 않는다.
-        vector<int32> listInputNode;
+        vector<uint32> listInputNode;
         for ( size_t index = 1; index < _graph._listNode.size(); ++index )
         {
             listInputNode.push_back( _graph._listNode[index]._id );
@@ -376,9 +376,9 @@ namespace sw::editor
 
     void AnimationGraphPanel::handleCanvasEdits()
     {
-        int32 fromPin{ 0 };
-        int32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( int32, EditorGraphPinInfo& )>, &AnimationGraphPanel::findGraphPin, this ), fromPin, toPin ) )
+        uint32 fromPin{ 0 };
+        uint32 toPin{ 0 };
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &AnimationGraphPanel::findGraphPin, this ), fromPin, toPin ) )
         {
             GraphLink link{};
             link._id       = nextLinkID();
@@ -393,7 +393,7 @@ namespace sw::editor
         float2 canvasPosition{};
         if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) && kindID < listKind.size() )
         {
-            const int32 nodeID = addNodeOfKind( kindID );
+            const uint32 nodeID = addNodeOfKind( kindID );
             if ( nodeID != 0 )
             {
                 placeNewNode( nodeID, canvasPosition );
@@ -404,9 +404,9 @@ namespace sw::editor
         // 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D). 잘라내기는 지우기 요청을 내므로 지우기 처리보다 먼저다.
         processCanvasEditCommands( &AnimationGraphPanelInternal::linkNodes, &AnimationGraphPanelInternal::remapLink, "Paste Animation Graph Nodes" );
 
-        processCanvasDeletions( []( const auto& link, int32 nodeID )
+        processCanvasDeletions( []( const auto& link, uint32 nodeID )
         { return link._fromNode == nodeID || link._toNode == nodeID; },
-                                []( int32 ) {}, "Delete Animation Graph Link", "Delete Animation Graph Node" );
+                                []( uint32 ) {}, "Delete Animation Graph Link", "Delete Animation Graph Node" );
     }
     void AnimationGraphPanel::ensureDefaults()
     {
@@ -450,26 +450,26 @@ namespace sw::editor
         return AnimationGraphEditModel::saveGraph( writer, captureGraphData(), getLoadedAssetPath() );
     }
 
-    int32 AnimationGraphPanel::addNamedNode( const utf8* pName )
+    uint32 AnimationGraphPanel::addNamedNode( const utf8* pName )
     {
         GraphNode n{};
         n._id                 = nextNodeID();
         n._name               = ( pName != nullptr ) ? pName : "Node";
         n._position._x        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 40.0f;
         n._position._y        = 40.0f + static_cast<float32>( _graph._listNode.size() ) * 30.0f;
-        const int32  nodeID   = n._id;
+        const uint32 nodeID   = n._id;
         const float2 position = n._position;
         _graph._listNode.push_back( std::move( n ) );
         placeNewNode( nodeID, position );
         return nodeID;
     }
 
-    int32 AnimationGraphPanel::addPoseNode( const hashed_string& typeName )
+    uint32 AnimationGraphPanel::addPoseNode( const hashed_string& typeName )
     {
         AnimationGraphPoseNodeDef def;
         if ( AnimationGraphEditModel::makeDefaultPoseNode( typeName, def ) == false )
             return 0; // 오류는 표가 남겼다
-        const int32 nodeID                = addNamedNode( typeName.c_str() );
+        const uint32 nodeID               = addNamedNode( typeName.c_str() );
         _graph._listNode.back()._poseNode = std::move( def );
         return nodeID;
     }
@@ -490,7 +490,7 @@ namespace sw::editor
         }
     }
 
-    int32 AnimationGraphPanel::addNodeOfKind( uint32 kindID )
+    uint32 AnimationGraphPanel::addNodeOfKind( uint32 kindID )
     {
         constexpr uint32 clipStateCount = SW_COUNT_OF( AnimationGraphPanelInternal::kArrClipStateName );
         if ( kindID < clipStateCount )
@@ -499,10 +499,10 @@ namespace sw::editor
         return poseIndex < _listPoseTypeName.size() ? addPoseNode( _listPoseTypeName[poseIndex] ) : 0;
     }
 
-    bool AnimationGraphPanel::findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo ) const
+    bool AnimationGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
-        const int32 nodeID = AnimationGraphPanelInternal::pinNodeID( pinID );
-        bool        bKnown = false;
+        const uint32 nodeID = AnimationGraphPanelInternal::pinNodeID( pinID );
+        bool         bKnown = false;
         for ( const GraphNode& node : _graph._listNode )
         {
             bKnown = bKnown || node._id == nodeID;
@@ -520,19 +520,19 @@ namespace sw::editor
         ed::NodeId      arrNode[kMaxSelection];
         const int32     nodeCount = ed::GetSelectedNodes( arrNode, kMaxSelection );
         // 고른 순서를 지킨다 — 새로 고른 것을 뒤에 붙이고, 풀린 것을 뺀다.
-        vector<int32> listNow;
+        vector<uint32> listNow;
         for ( int32 index = 0; index < nodeCount; ++index )
         {
-            if ( EditorNodeGraph::isCommentNode( static_cast<int32>( arrNode[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
-                listNow.push_back( static_cast<int32>( arrNode[index].Get() ) );
+            if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( arrNode[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
+                listNow.push_back( static_cast<uint32>( arrNode[index].Get() ) );
         }
-        vector<int32> listOrdered;
-        for ( const int32 nodeID : _listSelectionOrder )
+        vector<uint32> listOrdered;
+        for ( const uint32 nodeID : _listSelectionOrder )
         {
             if ( VectorUtil::contains( listNow, nodeID ) )
                 listOrdered.push_back( nodeID );
         }
-        for ( const int32 nodeID : listNow )
+        for ( const uint32 nodeID : listNow )
         {
             VectorUtil::addUnique( listOrdered, nodeID );
         }
@@ -544,8 +544,8 @@ namespace sw::editor
             _selectedNodeID = _listSelectionOrder.back();
             _selectedLinkID = 0;
         }
-        ed::LinkId  arrLink[1];
-        const int32 canvasLinkID = ed::GetSelectedLinks( arrLink, 1 ) > 0 ? static_cast<int32>( arrLink[0].Get() ) : 0;
+        ed::LinkId   arrLink[1];
+        const uint32 canvasLinkID = ed::GetSelectedLinks( arrLink, 1 ) > 0 ? static_cast<uint32>( arrLink[0].Get() ) : 0;
         if ( canvasLinkID != _canvasLinkID )
         {
             _canvasLinkID = canvasLinkID;

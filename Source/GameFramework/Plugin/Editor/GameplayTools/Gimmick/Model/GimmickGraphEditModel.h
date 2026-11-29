@@ -41,7 +41,7 @@ namespace sw::editor
         string           _params{}; ///< "name=value; name=value" (컴포넌트 저장 형식 그대로)
         GameObjectHandle _target{}; ///< 비면 회로를 가진 오브젝트
         float2           _position{};
-        int32            _graphID{ 0 }; ///< 안정된 번호입니다. 캔버스 노드 id 로 씁니다
+        uint32           _graphID{ 0 }; ///< 안정된 번호입니다. 캔버스 노드 id 로 씁니다
         bool             _bPlaced{ false };
     };
 } // namespace sw::editor
@@ -53,9 +53,9 @@ namespace sw::editor
     {
         string _fromPort{};
         string _toPort{};
-        int32  _fromNode{ 0 };
-        int32  _toNode{ 0 };
-        int32  _graphID{ 0 }; ///< 캔버스 링크 id 로 씁니다
+        uint32 _fromNode{ 0 };
+        uint32 _toNode{ 0 };
+        uint32 _graphID{ 0 }; ///< 캔버스 링크 id 로 씁니다
         bool   _bInvert{ false };
     };
 } // namespace sw::editor
@@ -70,7 +70,7 @@ namespace sw::editor
     {
     public:
         /** @brief 그래프 번호 0 은 "없음" 입니다. */
-        static constexpr int32 kNoGraphID = 0;
+        static constexpr uint32 kNoGraphID = 0;
         /** @brief 입력 · 출력 포트는 노드 종류마다 최대 32 개입니다(`GimmickNodeKind`). 핀 번호 계산이 이 값에 기댑니다. */
         static constexpr int32 kMaxPortCount = 32;
 
@@ -91,28 +91,28 @@ namespace sw::editor
         // 편집 — 실패하면 아무것도 바꾸지 않고 false(이유를 말하는 편집은 `Error`)입니다.
         // ------------------------------------------------------------------------------
         /** @brief 종류 @p kind 의 새 노드를 더하고 그래프 번호를 반환합니다. 모르는 종류이면 이유를 돌려줍니다. 이름은 `<종류>_<n>` 입니다. */
-        [[nodiscard]] expected<int32> addNode( const hashed_string& kind );
+        [[nodiscard]] expected<uint32> addNode( const hashed_string& kind );
         /**
          * @brief 노드 @p listGraphID 를 @p offset 만큼 비켜 복제하고, 그 노드끼리의 배선도 복제합니다(언리얼 그래프 Duplicate · 붙여 넣기).
          * @details 이름은 종류의 새 이름(`<종류>_<n>`)이고 매개변수 · 대상 · 반전은 원본과 같다. 없는 노드 번호는 건너뛴다.
          * @return 새 노드의 그래프 번호입니다(원본 순서).
          */
-        vector<int32> duplicateNodes( const vector<int32>& listGraphID, const float2& offset );
+        vector<uint32> duplicateNodes( const vector<uint32>& listGraphID, const float2& offset );
         /** @brief 노드와 그 노드에 닿은 배선을 지웁니다. */
-        [[nodiscard]] bool removeNode( int32 graphID );
+        [[nodiscard]] bool removeNode( uint32 graphID );
         /** @brief 노드 이름을 바꿉니다. 비었거나 다른 노드가 이미 쓰면 거절합니다. 배선은 따라갑니다. */
-        [[nodiscard]] expected<void> renameNode( int32 graphID, const hashed_string& newID );
+        [[nodiscard]] expected<void> renameNode( uint32 graphID, const hashed_string& newID );
         /** @brief 매개변수 하나를 바꿉니다. @p value 가 비면 그 매개변수를 지웁니다(종류의 기본값을 씁니다). */
-        [[nodiscard]] bool setNodeParam( int32 graphID, string_view name, string_view value );
-        [[nodiscard]] bool setNodeTarget( int32 graphID, GameObjectHandle target );
+        [[nodiscard]] bool setNodeParam( uint32 graphID, string_view name, string_view value );
+        [[nodiscard]] bool setNodeTarget( uint32 graphID, GameObjectHandle target );
         /**
          * @brief 출력 포트에서 입력 포트로 배선을 더합니다. 포트가 종류에 없거나 같은 배선이 이미 있으면 거절합니다.
          * @details 같은 입력 포트로 여러 배선이 들어오는 것은 허용한다(OR). 순환은 여기서 막지 않는다 — 지연(Delay)을 지나는 고리는 정상이라 `validate` 가 봅니다.
          * @return 새 배선의 그래프 번호입니다.
          */
-        [[nodiscard]] expected<int32> addWire( int32 fromNode, string_view fromPort, int32 toNode, string_view toPort );
-        [[nodiscard]] bool            removeWire( int32 wireGraphID );
-        [[nodiscard]] bool            setWireInvert( int32 wireGraphID, bool bInvert );
+        [[nodiscard]] expected<uint32> addWire( uint32 fromNode, string_view fromPort, uint32 toNode, string_view toPort );
+        [[nodiscard]] bool             removeWire( uint32 wireGraphID );
+        [[nodiscard]] bool             setWireInvert( uint32 wireGraphID, bool bInvert );
         /** @brief 가리키는 노드가 없는 배선을 지웁니다. 지운 수를 반환합니다. */
         int32 removeOrphanWires();
         /** @brief 입력 방향(왼쪽 → 오른쪽) 층으로 노드를 배치합니다. 순환은 층 계산을 노드 수에서 끊습니다. 모든 노드의 `_bPlaced` 를 false 로 둡니다. */
@@ -128,9 +128,9 @@ namespace sw::editor
         const vector<GimmickGraphWire>& getWires() const { return _listWire; }
         const vector<GimmickWireDesc>&  getOrphanWires() const { return _listOrphanWire; }
         vector<GraphCommentBox>&        getMutableComments() { return _listComment; }       ///< 캔버스가 주석 상자를 더하고 옮기고 지운다(고치면 패널이 편집으로 남긴다)
-        [[nodiscard]] optional<uint32>  findNodeIndex( int32 graphID ) const;               ///< 없으면 비어 있습니다
+        [[nodiscard]] optional<uint32>  findNodeIndex( uint32 graphID ) const;              ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findNodeIndexByID( const hashed_string& id ) const; ///< 없으면 비어 있습니다
-        [[nodiscard]] optional<uint32>  findWireIndex( int32 wireGraphID ) const;           ///< 없으면 비어 있습니다
+        [[nodiscard]] optional<uint32>  findWireIndex( uint32 wireGraphID ) const;          ///< 없으면 비어 있습니다
         const GimmickNodeKind*          findKind( const GimmickGraphNode& node ) const;
         /** @brief 매개변수 값입니다. 적혀 있지 않으면 빈 문자열입니다. */
         static string readParam( string_view params, string_view name );
@@ -159,7 +159,7 @@ namespace sw::editor
         vector<GimmickGraphWire>   _listWire;
         vector<GimmickWireDesc>    _listOrphanWire;
         vector<GraphCommentBox>    _listComment;
-        int32                      _nextNodeGraphID;
-        int32                      _nextWireGraphID;
+        uint32                     _nextNodeGraphID;
+        uint32                     _nextWireGraphID;
     };
 } // namespace sw::editor

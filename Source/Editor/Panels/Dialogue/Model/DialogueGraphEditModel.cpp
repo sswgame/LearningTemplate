@@ -68,9 +68,9 @@ namespace sw::editor
         endNode._position._y = 120.0f;
         outGraph._listNode.push_back( endNode );
 
-        const auto pinIn = []( int32 nodeID )
+        const auto pinIn = []( uint32 nodeID )
         { return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetIn ); };
-        const auto pinOut = []( int32 nodeID )
+        const auto pinOut = []( uint32 nodeID )
         { return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetOut ); };
         outGraph._listLink.push_back( DialogueAssetLink{ 1, pinOut( 1 ), pinIn( 2 ) } );
         outGraph._listLink.push_back( DialogueAssetLink{ 2, pinOut( 2 ), pinIn( 3 ) } );
@@ -79,7 +79,7 @@ namespace sw::editor
         outGraph._listLink.push_back( DialogueAssetLink{ 5, pinOut( 4 ), pinIn( 5 ) } );
     }
 
-    void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeKind type, int32 nodeID )
+    void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeKind type, uint32 nodeID )
     {
         DialogueAssetNode       node  = DialogueCursor::makeNode( type, nodeID );
         const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( type );
@@ -112,14 +112,14 @@ namespace sw::editor
     {
         if ( choiceIndex >= inoutNode._listChoice.size() )
             return;
-        const int32 removedPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( choiceIndex ) );
+        const uint32 removedPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( choiceIndex ) );
         VectorUtil::removeIf( inoutGraph._listLink, [removedPin]( const DialogueAssetLink& link )
         { return link._fromPin == removedPin; } );
         // 뒤 선택지의 링크는 번호가 하나 당겨진다 — 그대로 두면 다른 선택지를 가리키거나 없는 핀이 된다.
         for ( size_t index = choiceIndex + 1; index < inoutNode._listChoice.size(); ++index )
         {
-            const int32 oldPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) );
-            const int32 newPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) - 1 );
+            const uint32 oldPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) );
+            const uint32 newPin = DialogueGraphAsset::encodeChoicePin( inoutNode._id, static_cast<int32>( index ) - 1 );
             for ( DialogueAssetLink& link : inoutGraph._listLink )
             {
                 if ( link._fromPin == oldPin )
@@ -139,7 +139,7 @@ namespace sw::editor
         session.recordDocumentEdit( "Reset Dialogue Graph" );
     }
 
-    void DialogueGraphEditModel::linkPins( DialogueGraphAsset& inoutGraph, const EditorGraphEditSession& session, int32 linkID, int32 fromPin, int32 toPin )
+    void DialogueGraphEditModel::linkPins( DialogueGraphAsset& inoutGraph, const EditorGraphEditSession& session, uint32 linkID, uint32 fromPin, uint32 toPin )
     {
         decltype( inoutGraph._listLink )::value_type newLink{};
         newLink._id      = linkID;

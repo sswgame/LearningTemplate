@@ -141,11 +141,11 @@ namespace sw::editor
         }
     }
 
-    bool MaterialGraphViewModel::tryDecodePin( int32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const
+    bool MaterialGraphViewModel::tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const
     {
-        const int32 nodeID = pinID / kPinScale;
-        const int32 slot   = pinID % kPinScale;
-        if ( nodeID < 1 || nodeID > static_cast<int32>( _listNodePin.size() ) )
+        const uint32 nodeID = pinID / kPinScale;
+        const uint32 slot   = pinID % kPinScale;
+        if ( nodeID < 1 || nodeID > static_cast<uint32>( _listNodePin.size() ) )
             return false;
         outNodeIndex          = static_cast<uint32>( nodeID - 1 );
         outbInput             = slot < kOutputPinBase;
@@ -170,7 +170,7 @@ namespace sw::editor
         return false;
     }
 
-    bool MaterialGraphViewModel::connectPins( int32 fromPin, int32 toPin )
+    bool MaterialGraphViewModel::connectPins( uint32 fromPin, uint32 toPin )
     {
         uint32 fromNode = 0;
         uint32 fromSlot = 0;
@@ -204,7 +204,7 @@ namespace sw::editor
         return true;
     }
 
-    bool MaterialGraphViewModel::disconnectInputPin( int32 inputPin )
+    bool MaterialGraphViewModel::disconnectInputPin( uint32 inputPin )
     {
         uint32 nodeIndex = 0;
         uint32 slot      = 0;
@@ -248,14 +248,14 @@ namespace sw::editor
         return true;
     }
 
-    void MaterialGraphViewModel::removeNodes( const vector<int32>& listNodeID )
+    void MaterialGraphViewModel::removeNodes( const vector<uint32>& listNodeID )
     {
         if ( listNodeID.empty() )
             return;
         vector<string> listRemoved;
-        for ( const int32 nodeID : listNodeID )
+        for ( const uint32 nodeID : listNodeID )
         {
-            const bool bInRange = 1 <= nodeID && nodeID <= static_cast<int32>( _graph._listNode.size() );
+            const bool bInRange = 1 <= nodeID && nodeID <= static_cast<uint32>( _graph._listNode.size() );
             if ( bInRange )
                 listRemoved.push_back( _graph._listNode[static_cast<size_t>( nodeID - 1 )]._name );
         }
@@ -291,9 +291,9 @@ namespace sw::editor
         recordEdit( "Move Material Graph Node", false );
     }
 
-    void MaterialGraphViewModel::selectNodeByID( int32 nodeID )
+    void MaterialGraphViewModel::selectNodeByID( uint32 nodeID )
     {
-        const bool bInRange = 1 <= nodeID && nodeID <= static_cast<int32>( _graph._listNode.size() );
+        const bool bInRange = 1 <= nodeID && nodeID <= static_cast<uint32>( _graph._listNode.size() );
         _selectedNode       = bInRange ? nodeID - 1 : -1;
     }
 

@@ -49,7 +49,7 @@ namespace sw::editor
         {
             string _label{};
             string _port{};
-            int32  _nodeGraphID{ 0 };
+            uint32 _nodeGraphID{ 0 };
         };
 
         /** @brief 회로를 다시 읽은 뒤 창 상태(캔버스 자리 · 고른 노드 · 폼 · 문제)를 맞춥니다. */
@@ -70,23 +70,23 @@ namespace sw::editor
         void               drawIssueSection();
         bool               drawCommittedText( const utf8* pID, const string& current, string& outText, const utf8* pHint = nullptr );
         void               handleCanvasInteractions();
-        [[nodiscard]] bool findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo ) const;
-        bool               isPinLinked( int32 pinID ) const;
+        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
+        bool               isPinLinked( uint32 pinID ) const;
 
         // 편집 — 모델을 고치고 컴포넌트에 쓰고 Undo 에 올린다
         void commitEdit( const utf8* pLabel );
         void editAddNode( const hashed_string& kind, const float2* pPosition );
         void editRemove( const EditorGraphRemoval& removal );
         /** @brief 노드를 비켜 복제합니다(Ctrl+D · 붙여 넣기). 한 편집으로 남깁니다. */
-        void editDuplicate( const vector<int32>& listNode, const float2& offset );
+        void editDuplicate( const vector<uint32>& listNode, const float2& offset );
         /** @brief 캔버스 단축키 Ctrl+C · X · V · D 를 받습니다. 복사 버퍼에는 노드 번호를 둔다 — 붙여 넣기는 같은 회로의 그 노드를 복제한다. */
         void handleEditCommands();
         void editRemoveOrphanWires();
-        void editConnect( int32 fromNode, string_view fromPort, int32 toNode, string_view toPort );
-        void editRename( int32 nodeID, const string& newID );
-        void editSetParam( int32 nodeID, string_view name, string_view value );
-        void editSetTarget( int32 nodeID, GameObjectHandle target );
-        void editSetInvert( int32 wireID, bool bInvert );
+        void editConnect( uint32 fromNode, string_view fromPort, uint32 toNode, string_view toPort );
+        void editRename( uint32 nodeID, const string& newID );
+        void editSetParam( uint32 nodeID, string_view name, string_view value );
+        void editSetTarget( uint32 nodeID, GameObjectHandle target );
+        void editSetInvert( uint32 wireID, bool bInvert );
 
     private:
         GimmickGraphEditModel        _model;
@@ -99,7 +99,7 @@ namespace sw::editor
         string                       _statusText;
         uint64                       _signature;
         uint32                       _editID;
-        int32                        _selectedNode;
+        uint32                       _selectedNode;
         uint8                        _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
     };
 } // namespace sw::editor

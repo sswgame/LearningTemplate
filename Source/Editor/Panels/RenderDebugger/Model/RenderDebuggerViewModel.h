@@ -88,8 +88,8 @@ namespace sw::editor
     {
         static constexpr float32 kColumnSpacing = 280.0f; ///< 열 사이(캔버스 px) — 노드 폭(패스 이름 · 전이 · GPU 시간 줄)보다 넓게
         static constexpr float32 kRowSpacing    = 110.0f; ///< 행 사이
-        static constexpr int32   kNodeIDBase    = 100000; ///< 노드 id 의 시작 — 링크 id(1 부터)와 겹치지 않게
-        static constexpr int32   kIDsPerNode    = 4;      ///< 노드 하나가 쓰는 id 수(노드 · 입력 핀 · 출력 핀)
+        static constexpr uint32  kNodeIDBase    = 100000; ///< 노드 id 의 시작 — 링크 id(1 부터)와 겹치지 않게
+        static constexpr uint32  kIDsPerNode    = 4;      ///< 노드 하나가 쓰는 id 수(노드 · 입력 핀 · 출력 핀)
 
         vector<RenderGraphLayoutNode> _listNode; ///< 실행 순서(패스 번호 순)
         vector<RenderGraphLayoutLink> _listLink;
@@ -99,13 +99,13 @@ namespace sw::editor
         static RenderGraphLayout make( const RenderGraphSnapshot& snapshot );
 
         /** @brief 패스 @p pass 노드의 id 입니다. */
-        static int32 getNodeID( uint32 pass ) { return kNodeIDBase + static_cast<int32>( pass ) * kIDsPerNode; }
+        static uint32 getNodeID( uint32 pass ) { return kNodeIDBase + static_cast<uint32>( pass ) * kIDsPerNode; }
         /** @brief 패스 @p pass 의 입력 핀 id 입니다. */
-        static int32 getInputPinID( uint32 pass ) { return getNodeID( pass ) + 1; }
+        static uint32 getInputPinID( uint32 pass ) { return getNodeID( pass ) + 1; }
         /** @brief 패스 @p pass 의 출력 핀 id 입니다. */
-        static int32 getOutputPinID( uint32 pass ) { return getNodeID( pass ) + 2; }
+        static uint32 getOutputPinID( uint32 pass ) { return getNodeID( pass ) + 2; }
         /** @brief 링크 @p link 번호의 id 입니다(1 부터). */
-        static int32 getLinkID( uint32 link ) { return static_cast<int32>( link ) + 1; }
+        static uint32 getLinkID( uint32 link ) { return static_cast<uint32>( link ) + 1; }
     };
 } // namespace sw::editor
 

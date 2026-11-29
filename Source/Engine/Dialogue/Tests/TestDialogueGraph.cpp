@@ -83,8 +83,8 @@ namespace
         probeNode._listChoice    = { "a", "b" };
         asset._listNode.push_back( probeNode );
 
-        const int32 arrTargetID[] = { 10, 11, 12, 13, 14 };
-        for ( int32 targetID : arrTargetID )
+        const uint32 arrTargetID[] = { 10, 11, 12, 13, 14 };
+        for ( uint32 targetID : arrTargetID )
         {
             DialogueAssetNode target{};
             target._id   = targetID;
@@ -93,16 +93,16 @@ namespace
             asset._listNode.push_back( target );
         }
 
-        const int32 arrFromPin[] = {
+        const uint32 arrFromPin[] = {
             DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetOut ),
             DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetTrue ),
             DialogueGraphAsset::encodePin( 2, DialogueGraphAsset::kPinOffsetFalse ),
             DialogueGraphAsset::encodeChoicePin( 2, 0 ),
             DialogueGraphAsset::encodeChoicePin( 2, 1 ),
         };
-        for ( int32 linkIndex = 0; linkIndex < static_cast<int32>( SW_COUNT_OF( arrFromPin ) ); ++linkIndex )
+        for ( uint32 linkIndex = 0; linkIndex < static_cast<uint32>( SW_COUNT_OF( arrFromPin ) ); ++linkIndex )
         {
-            const int32 toPin = DialogueGraphAsset::encodePin( arrTargetID[linkIndex], DialogueGraphAsset::kPinOffsetIn );
+            const uint32 toPin = DialogueGraphAsset::encodePin( arrTargetID[linkIndex], DialogueGraphAsset::kPinOffsetIn );
             asset._listLink.push_back( DialogueAssetLink{ linkIndex + 1, arrFromPin[linkIndex], toPin } );
         }
         return asset;
@@ -116,11 +116,11 @@ namespace
  */
 SW_TEST_CASE( DialogueGraphTest, PinEncodeAndDecodeRoundTrip )
 {
-    const int32 outPin = DialogueGraphAsset::encodePin( 7, DialogueGraphAsset::kPinOffsetOut );
+    const uint32 outPin = DialogueGraphAsset::encodePin( 7, DialogueGraphAsset::kPinOffsetOut );
     SW_EXPECT_EQUAL( 7, DialogueGraphAsset::decodePinNodeID( outPin ) );
     SW_EXPECT_EQUAL( DialogueGraphAsset::kPinOffsetOut, DialogueGraphAsset::decodePinOffset( outPin ) );
 
-    const int32 choicePin = DialogueGraphAsset::encodeChoicePin( 12, 3 );
+    const uint32 choicePin = DialogueGraphAsset::encodeChoicePin( 12, 3 );
     SW_EXPECT_EQUAL( 12, DialogueGraphAsset::decodePinNodeID( choicePin ) );
     SW_EXPECT_EQUAL( DialogueGraphAsset::kPinOffsetChoiceBase + 3, DialogueGraphAsset::decodePinOffset( choicePin ) );
 
@@ -149,7 +149,7 @@ SW_TEST_CASE( DialogueGraphTest, PinRefusesOffsetsThatWouldOverflowTheNodeID )
     // 담기는 범위 안에서는 노드 id 가 절대 흔들리지 않는다.
     for ( int32 choiceIndex = 0; choiceIndex <= lastChoiceIndex; ++choiceIndex )
     {
-        const int32 pin = DialogueGraphAsset::encodeChoicePin( 5, choiceIndex );
+        const uint32 pin = DialogueGraphAsset::encodeChoicePin( 5, choiceIndex );
         SW_EXPECT_EQUAL( 5, DialogueGraphAsset::decodePinNodeID( pin ) );
     }
 }
@@ -391,7 +391,7 @@ SW_TEST_CASE( DialogueGraphTest, RejectsDanglingLink )
     DialogueGraphAsset       asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( valid.toXML() ) );
 
-    const int32 arrBadLink[][2] = {
+    const uint32 arrBadLink[][2] = {
         {      DialogueGraphAsset::encodePin( 4,  DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( 9,  DialogueGraphAsset::kPinOffsetIn )}, // 없는 노드로
         {DialogueGraphAsset::encodeChoicePin( 2,                                  2 ), DialogueGraphAsset::encodePin( 3,  DialogueGraphAsset::kPinOffsetIn )}, // 선택지는 둘뿐
         {      DialogueGraphAsset::encodePin( 4, DialogueGraphAsset::kPinOffsetTrue ), DialogueGraphAsset::encodePin( 3,  DialogueGraphAsset::kPinOffsetIn )}, // 대사에는 참 핀이 없다

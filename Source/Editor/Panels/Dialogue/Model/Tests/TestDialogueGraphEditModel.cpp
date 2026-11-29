@@ -48,8 +48,8 @@ SW_TEST_CASE( DialogueGraphEditModelTest, RemovingAChoiceKeepsTheOtherChoicesLin
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( choiceNode._listChoice.size() ) );
     SW_EXPECT_TRUE( choiceNode._listChoice[0] == "Could you give me some supplies first?" );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( graph._listLink.size() ) );
-    const int32 firstPin = DialogueGraphAsset::encodeChoicePin( 3, 0 );
-    uint32      count    = 0;
+    const uint32 firstPin = DialogueGraphAsset::encodeChoicePin( 3, 0 );
+    uint32       count    = 0;
     for ( const DialogueAssetLink& link : graph._listLink )
     {
         SW_EXPECT_FALSE( link._fromPin == DialogueGraphAsset::encodeChoicePin( 3, 1 ) );

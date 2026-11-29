@@ -43,9 +43,9 @@ namespace sw::editor
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
         void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다. 핀 번호의 위쪽 절반이 출력 핀이다. */
-        static constexpr int32 kPinScale = 256;
+        static constexpr uint32 kPinScale = 256;
         /** @brief 핀 번호에서 출력 핀을 가르는 값입니다. */
-        static constexpr int32 kOutputPinBase = 128;
+        static constexpr uint32 kOutputPinBase = 128;
         /** @brief 옮긴 것으로 보는 위치 차이(캔버스 좌표)입니다. */
         static constexpr float32 kMoveEpsilon = 0.5f;
         /** @brief 미리보기를 다시 만드는 간격(프레임)입니다. 끄는 동안 프레임마다 파일을 쓰지 않는다. */
@@ -74,29 +74,29 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) 캔버스 편집
         // ------------------------------------------------------------------------------
-        [[nodiscard]] static int32 makeNodeID( uint32 nodeIndex ) { return static_cast<int32>( nodeIndex ) + 1; }
-        [[nodiscard]] static int32 makeInputPinID( uint32 nodeIndex, uint32 slot ) { return makeNodeID( nodeIndex ) * kPinScale + static_cast<int32>( slot ); }
-        [[nodiscard]] static int32 makeOutputPinID( uint32 nodeIndex, uint32 slot ) { return makeNodeID( nodeIndex ) * kPinScale + kOutputPinBase + static_cast<int32>( slot ); }
+        [[nodiscard]] static uint32 makeNodeID( uint32 nodeIndex ) { return static_cast<uint32>( nodeIndex ) + 1; }
+        [[nodiscard]] static uint32 makeInputPinID( uint32 nodeIndex, uint32 slot ) { return makeNodeID( nodeIndex ) * kPinScale + static_cast<uint32>( slot ); }
+        [[nodiscard]] static uint32 makeOutputPinID( uint32 nodeIndex, uint32 slot ) { return makeNodeID( nodeIndex ) * kPinScale + kOutputPinBase + static_cast<uint32>( slot ); }
         /** @brief 핀 id 를 풉니다. 지금 사본에 없는 핀이면 false 입니다. */
-        [[nodiscard]] bool tryDecodePin( int32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const;
+        [[nodiscard]] bool tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const;
         /** @brief 노드의 입력 핀들입니다(종류 선언, 하위 그래프는 그 파일). 편집이 바뀔 때만 다시 만든다. */
         [[nodiscard]] const vector<MaterialGraphPinInfo>& getInputPins( uint32 nodeIndex ) const { return _listNodePin[nodeIndex]._listInput; }
         [[nodiscard]] const vector<MaterialGraphPinInfo>& getOutputPins( uint32 nodeIndex ) const { return _listNodePin[nodeIndex]._listOutput; }
 
         /** @brief 출력 핀에서 입력 핀으로 잇습니다. 입력 핀의 앞 링크는 바뀝니다. 고리가 생기면 false 이고 사본은 그대로입니다. */
-        bool connectPins( int32 fromPin, int32 toPin );
+        bool connectPins( uint32 fromPin, uint32 toPin );
         /** @brief 입력 핀의 링크를 끊습니다(캔버스의 링크 id 는 입력 핀 id 다). */
-        bool disconnectInputPin( int32 inputPin );
+        bool disconnectInputPin( uint32 inputPin );
         /** @brief 종류 @p kindName 의 노드를 자리 @p canvasPosition 에 넣고 고릅니다. 이름은 종류 이름 + 겹치지 않는 번호입니다. */
         bool addNode( string_view kindName, const float2& canvasPosition );
         /** @brief `addNode` 와 같되 노드의 에셋(텍스처 · 하위 그래프 파일)을 @p assetPath 로 채웁니다 — 에셋을 캔버스에 놓은 것이 되돌리기 한 단계다. */
         bool addAssetNode( string_view kindName, const float2& canvasPosition, string_view assetPath );
         /** @brief 캔버스 노드 id 들을 지우고 그 노드를 읽던 링크도 지웁니다. */
-        void               removeNodes( const vector<int32>& listNodeID );
+        void               removeNodes( const vector<uint32>& listNodeID );
         void               beginCanvasFrame();
         [[nodiscard]] bool isPlacingNode( uint32 nodeIndex ) const { return _placingNode >= 0 && static_cast<int32>( nodeIndex ) == _placingNode; }
         void               recordNodePosition( uint32 nodeIndex, const float2& position );
-        void               selectNodeByID( int32 nodeID );
+        void               selectNodeByID( uint32 nodeID );
 
         // ------------------------------------------------------------------------------
         // 3) 인스펙터

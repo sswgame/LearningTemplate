@@ -228,9 +228,9 @@ namespace sw::editor
         virtual void applyDocumentText( string_view /*text*/ ) {}
 
         template <typename TItem>
-        static int32 nextItemID( const vector<TItem>& list )
+        static uint32 nextItemID( const vector<TItem>& list )
         {
-            int32 maxID{ 0 };
+            uint32 maxID{ 0 };
             for ( const TItem& item : list )
             {
                 maxID = MathUtil::max( maxID, item._id );

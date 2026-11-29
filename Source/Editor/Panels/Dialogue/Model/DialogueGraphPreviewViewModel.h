@@ -47,16 +47,16 @@ namespace sw::editor
         void update( const DialogueGraphAsset& graph, float32 deltaSeconds );
 
         /** @brief 미리보기의 지금 노드입니다. 0 이면 없다. */
-        int32 getNodeID() const { return _nodeID; }
+        uint32 getNodeID() const { return _nodeID; }
 
     private:
         /** @brief 그 노드로 옮깁니다. 대사나 선택지 노드이면 뷰포트에 보이고, 끝 노드나 없는 노드(비어 있음)이면 멈춥니다. */
-        void enterNode( const DialogueGraphAsset& graph, optional<int32> nodeID );
+        void enterNode( const DialogueGraphAsset& graph, optional<uint32> nodeID );
 
     private:
         string  _graphPath;   ///< 미리보는 문서의 에셋 경로
         float32 _holdSeconds; ///< 지금 노드에 머문 시간
-        int32   _nodeID;
+        uint32  _nodeID;
         uint8   _bPlaying : 1;
     };
 } // namespace sw::editor

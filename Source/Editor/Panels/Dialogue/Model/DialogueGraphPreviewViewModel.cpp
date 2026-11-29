@@ -21,7 +21,7 @@ namespace sw::editor
     {
         const DialogueAssetNode* pStart = graph.findStartNode();
         _bPlaying                       = SW_TRUE;
-        enterNode( graph, pStart != nullptr ? optional<int32>( pStart->_id ) : nullopt );
+        enterNode( graph, pStart != nullptr ? optional<uint32>( pStart->_id ) : nullopt );
     }
 
     void DialogueGraphPreviewViewModel::step( const DialogueGraphAsset& graph, const DialogueStepInput& input )
@@ -29,7 +29,7 @@ namespace sw::editor
         if ( _nodeID <= 0 )
         {
             const DialogueAssetNode* pStart = graph.findStartNode();
-            enterNode( graph, pStart != nullptr ? optional<int32>( pStart->_id ) : nullopt );
+            enterNode( graph, pStart != nullptr ? optional<uint32>( pStart->_id ) : nullopt );
             return;
         }
         const DialogueAssetNode* pNode = graph.findNode( _nodeID );
@@ -83,7 +83,7 @@ namespace sw::editor
         }
     }
 
-    void DialogueGraphPreviewViewModel::enterNode( const DialogueGraphAsset& graph, optional<int32> nextNodeID )
+    void DialogueGraphPreviewViewModel::enterNode( const DialogueGraphAsset& graph, optional<uint32> nextNodeID )
     {
         _holdSeconds                   = 0.0f;
         const DialogueAssetNode* pNode = nextNodeID.has_value() ? graph.findNode( *nextNodeID ) : nullptr;
