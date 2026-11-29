@@ -178,11 +178,8 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "Id", TextArgumentList().addText( "displayName", lookup._identity._displayName.c_str() ).addText( "accountID", AdminToolSubsystem::formatAccountID( lookup._identity._accountID ).c_str() ).addText( "presence", lookup._bOnline == SW_TRUE ? "online" : "offline" ) ).c_str() );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##AdminBalance", 2, kTableFlags ) )
+        if ( EditorWidgets::beginHeaderTable( "##AdminBalance", { { "Asset" }, { "Amount" } }, kTableFlags ) )
         {
-            ImGui::TableSetupColumn( "Asset" );
-            ImGui::TableSetupColumn( "Amount" );
-            ImGui::TableHeadersRow();
             for ( const LedgerBalance& balance : lookup._listBalance )
             {
                 ImGui::TableNextRow();
@@ -288,14 +285,9 @@ namespace sw::editor
         EditorSelfTestMarks::record( "admin.audit.list" );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##AdminAudit", 5, kTableFlags, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 6.0f ) ) ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##AdminAudit", { { "Time (UTC)" }, { "Action" }, { "Subject" }, { "Change" }, { "Memo" } }, kTableFlags,
+                                              EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 6.0f ) ) ) == false )
             return;
-        ImGui::TableSetupColumn( "Time (UTC)" );
-        ImGui::TableSetupColumn( "Action" );
-        ImGui::TableSetupColumn( "Subject" );
-        ImGui::TableSetupColumn( "Change" );
-        ImGui::TableSetupColumn( "Memo" );
-        ImGui::TableHeadersRow();
         for ( const ServiceAuditEntry& entry : session.getAuditRows() )
         {
             ImGui::TableNextRow();
@@ -328,14 +320,9 @@ namespace sw::editor
             session.requestReports( false );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##AdminReport", 5, kTableFlags, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 7.0f ) ) ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
+                                              EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 7.0f ) ) ) == false )
             return;
-        ImGui::TableSetupColumn( "Time (UTC)" );
-        ImGui::TableSetupColumn( "Reason" );
-        ImGui::TableSetupColumn( "Target" );
-        ImGui::TableSetupColumn( "Reported line" );
-        ImGui::TableSetupColumn( "Action" );
-        ImGui::TableHeadersRow();
         // 처리 명령은 표를 다 그린 뒤 보낸다 — 메모리 제공자는 그 자리에서 답하고, 답을 받은 세션이 신고 목록을 다시 받아 바꾼다.
         // 그리는 중에 보내면 지금 도는 목록(`getReports`)이 바뀌어 반복자가 풀린 메모리를 가리킨다.
         string              resolveKey;

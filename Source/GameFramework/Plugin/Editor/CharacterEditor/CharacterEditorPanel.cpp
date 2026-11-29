@@ -362,10 +362,12 @@ namespace sw::editor
         // 목록(왼쪽) · 고른 소켓의 상세(오른쪽) 두 칸이 남은 높이를 모두 쓴다 — 언리얼 스켈레톤 에디터의 소켓 트리 · 디테일 배치. 예전에는 7 줄 고정 목록 아래에 상세를 쌓아
         // 소켓이 많으면 목록이 잘리고 창 아래 반이 비었다(uiaudit 36).
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( ImGui::BeginTable( "##SocketSplit", 2, kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y } ) == false )
+        if ( EditorWidgets::beginTable( "##SocketSplit", {
+                                                             {  "##List", ImGuiTableColumnFlags_WidthStretch, 0.35f},
+                                                             {"##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
+        },
+                                        kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y } ) == false )
             return;
-        ImGui::TableSetupColumn( "##List", ImGuiTableColumnFlags_WidthStretch, 0.35f );
-        ImGui::TableSetupColumn( "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f );
         ImGui::TableNextColumn();
         drawSocketList();
         ImGui::TableNextColumn();
@@ -701,7 +703,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "BodyChannelsEmpty" ) );
             return;
         }
-        if ( ImGui::BeginTable( "##BodyChannels", 4, ImGuiTableFlags_SizingStretchProp ) == false )
+        if ( EditorWidgets::beginTable( "##BodyChannels", 4, ImGuiTableFlags_SizingStretchProp ) == false )
             return;
         for ( const BodyCustomizationViewState::ChannelRow& row : state._listChannel )
         {
@@ -785,14 +787,14 @@ namespace sw::editor
             ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "charactereditor.body.highlight" );
-        if ( ImGui::BeginTable( "##DyeSections", 5, ImGuiTableFlags_SizingStretchProp ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##DyeSections",
+                                              { { SW_LOCKEY( "EdPlugin", "ColumnSection" ) },
+                                                { SW_LOCKEY( "EdPlugin", "ColumnAlias" ) },
+                                                { SW_LOCKEY( "EdPlugin", "ColumnGroups" ) },
+                                                { SW_LOCKEY( "EdPlugin", "ColumnDyeable" ) },
+                                                { SW_LOCKEY( "EdPlugin", "ColumnDyeChannels" ) } },
+                                              ImGuiTableFlags_SizingStretchProp ) == false )
             return;
-        ImGui::TableSetupColumn( SW_LOCKEY( "EdPlugin", "ColumnSection" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EdPlugin", "ColumnAlias" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EdPlugin", "ColumnGroups" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EdPlugin", "ColumnDyeable" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EdPlugin", "ColumnDyeChannels" ) );
-        ImGui::TableHeadersRow();
         for ( uint32 index = 0; index < static_cast<uint32>( state._listSection.size() ); ++index )
         {
             const BodyCustomizationViewState::SectionRow& row = state._listSection[index];
@@ -1174,7 +1176,7 @@ namespace sw::editor
             postBodyPreview( { PreviewAction::Step, {}, SW_FALSE } );
             _bodyStepTimer = BodyCustomizationViewModel::kPreviewStepSeconds;
         }
-        if ( ImGui::BeginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
+        if ( EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
         {
             const auto drawValue = []( const utf8* pLabel, float32 value )
             {

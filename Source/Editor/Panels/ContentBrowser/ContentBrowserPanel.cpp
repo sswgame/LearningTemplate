@@ -851,15 +851,15 @@ namespace sw::editor
         }
 
         constexpr ImGuiTableFlags kTableFlags  = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        const float32             dpiScale     = EditorThemeUtil::getDPIScale();
         const size_t              visibleCount = MathUtil::min( listReferenceResult.size(), ContentBrowserPanelInternal::kReferenceVisibleRowCount );
         const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
         string                    openPath;
-        if ( ImGui::BeginTable( "##cb_references", 2, kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
+        if ( EditorWidgets::beginHeaderTable( "##cb_references", {
+                                                                     { "Asset", ImGuiTableColumnFlags_WidthStretch },
+                                                                     { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
+        },
+                                              kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
         {
-            ImGui::TableSetupColumn( "Asset", ImGuiTableColumnFlags_WidthStretch );
-            ImGui::TableSetupColumn( "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f * dpiScale );
-            ImGui::TableHeadersRow();
             for ( size_t rowIndex = 0; rowIndex < listReferenceResult.size(); ++rowIndex )
             {
                 const EditorAssetReference& reference = listReferenceResult[rowIndex];
@@ -1396,12 +1396,14 @@ namespace sw::editor
         constexpr ImGuiTableFlags flags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
 
-        if ( ImGui::BeginTable( "##cb_list", 3, flags, ImGui::GetContentRegionAvail() ) )
+        if ( EditorWidgets::beginHeaderTable( "##cb_list",
+                                              {
+                                                  { "Name", ImGuiTableColumnFlags_WidthStretch },
+                                                  { "Type", ImGuiTableColumnFlags_WidthFixed, 90.0f },
+                                                  { "Path", ImGuiTableColumnFlags_WidthStretch }
+        },
+                                              flags, ImGui::GetContentRegionAvail() ) )
         {
-            ImGui::TableSetupColumn( "Name", ImGuiTableColumnFlags_WidthStretch );
-            ImGui::TableSetupColumn( "Type", ImGuiTableColumnFlags_WidthFixed, 90.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableSetupColumn( "Path", ImGuiTableColumnFlags_WidthStretch );
-            ImGui::TableHeadersRow();
 
             EditorVirtualList virtualList( static_cast<int32>( listVisible.size() ) );
             while ( virtualList.step() )

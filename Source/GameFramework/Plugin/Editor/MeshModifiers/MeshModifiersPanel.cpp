@@ -946,17 +946,18 @@ namespace sw::editor
         bool                                bChanged    = false;
         optional<Internal::NumberRowAction> rowAction;
         const ImGuiTableFlags               tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        if ( rowCount > 0 && ImGui::BeginTable( "##Rows", static_cast<int32>( columnCount ) + 2, tableFlags ) )
+        vector<EditorTableColumn>           listTableColumn;
+        listTableColumn.reserve( columnCount + 2 );
+        listTableColumn.push_back( EditorTableColumn{ "#", ImGuiTableColumnFlags_WidthFixed } );
+        for ( uint32 column = 0; column < columnCount; ++column )
         {
-            ImGui::TableSetupColumn( "#", ImGuiTableColumnFlags_WidthFixed );
-            for ( uint32 column = 0; column < columnCount; ++column )
-            {
-                const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
-                const bool  bWide       = bHasColumns && def._pColumn[column]._kind == MeshModifierListColumnKind::Vector3;
-                ImGui::TableSetupColumn( pColumnName != nullptr ? pColumnName : "", ImGuiTableColumnFlags_WidthStretch, bWide ? 3.0f : 1.0f );
-            }
-            ImGui::TableSetupColumn( "##Actions", ImGuiTableColumnFlags_WidthFixed );
-            ImGui::TableHeadersRow();
+            const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
+            const bool  bWide       = bHasColumns && def._pColumn[column]._kind == MeshModifierListColumnKind::Vector3;
+            listTableColumn.push_back( EditorTableColumn{ pColumnName != nullptr ? pColumnName : "", ImGuiTableColumnFlags_WidthStretch, bWide ? 3.0f : 1.0f } );
+        }
+        listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
+        if ( rowCount > 0 && EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, ImVec2{ 0.0f, 0.0f } ) )
+        {
 
             for ( size_t row = 0; row < rowCount; ++row )
             {

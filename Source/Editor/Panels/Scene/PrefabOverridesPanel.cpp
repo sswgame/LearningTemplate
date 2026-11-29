@@ -165,14 +165,16 @@ namespace sw::editor
 
     void PrefabOverridesPanel::drawOverrideTable()
     {
-        if ( ImGui::BeginTable( "PrefabOverridesTable", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
+        if ( EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
+                                              {
+                                                  { "Component", ImGuiTableColumnFlags_WidthFixed, 140.0f },
+                                                  { "Property", ImGuiTableColumnFlags_WidthFixed, 120.0f },
+                                                  { "Template Default", ImGuiTableColumnFlags_WidthStretch },
+                                                  { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
+                                                  { "Action", ImGuiTableColumnFlags_WidthFixed, 80.0f }
+        },
+                                              ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
         {
-            ImGui::TableSetupColumn( "Component", ImGuiTableColumnFlags_WidthFixed, 140.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableSetupColumn( "Property", ImGuiTableColumnFlags_WidthFixed, 120.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableSetupColumn( "Template Default", ImGuiTableColumnFlags_WidthStretch );
-            ImGui::TableSetupColumn( "Instance Value", ImGuiTableColumnFlags_WidthStretch );
-            ImGui::TableSetupColumn( "Action", ImGuiTableColumnFlags_WidthFixed, 80.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableHeadersRow();
 
             const vector<PrefabOverrideItem>& listOverride = _model.getOverrides();
             for ( size_t overrideIndex = 0; overrideIndex < listOverride.size(); ++overrideIndex )

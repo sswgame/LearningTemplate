@@ -79,12 +79,15 @@ namespace sw::editor
                 continue;
             if ( ImGui::CollapsingHeader( LocalizedText::findEnum( kind ), ImGuiTreeNodeFlags_DefaultOpen ) == false )
                 continue;
-            if ( ImGui::BeginTable( LocalizedText::findEnum( kind ), 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) == false )
+            if ( EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
+                                            {
+                                                { "On", ImGuiTableColumnFlags_WidthFixed, 32.0f },
+                                                { "Module" },
+                                                { "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f },
+                                                { "Status" }
+            },
+                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) == false )
                 continue;
-            ImGui::TableSetupColumn( "On", ImGuiTableColumnFlags_WidthFixed, 32.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableSetupColumn( "Module" );
-            ImGui::TableSetupColumn( "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableSetupColumn( "Status" );
             for ( const ModuleManifest& manifest : catalog.getManifests() )
             {
                 if ( manifest._kind != kind || filter.matchesAny( { manifest._name, manifest._description } ) == false || _model.isStateVisible( manifest._name ) == false )

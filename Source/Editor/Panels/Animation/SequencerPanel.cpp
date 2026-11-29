@@ -531,13 +531,13 @@ namespace sw::editor
         if ( _listCutItem.empty() )
             return; // 빈 차선은 컷 차선이 이유와 할 일을 적는다
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH;
-        if ( ImGui::BeginTable( "##shotList", 4, kFlags ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##shotList",
+                                              { { SW_LOCKEY( "EditorSequencer", "ShotCameraColumn" ) },
+                                                { SW_LOCKEY( "EditorSequencer", "ShotStartColumn" ) },
+                                                { SW_LOCKEY( "EditorSequencer", "ShotEndColumn" ) },
+                                                { SW_LOCKEY( "EditorSequencer", "ShotLengthColumn" ) } },
+                                              kFlags ) == false )
             return;
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotCameraColumn" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotStartColumn" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotEndColumn" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotLengthColumn" ) );
-        ImGui::TableHeadersRow();
         for ( size_t shotIndex = 0; shotIndex < _listCutItem.size(); ++shotIndex )
         {
             const int32              cutIndex = _listCutItem[shotIndex];

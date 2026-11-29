@@ -143,12 +143,9 @@ namespace sw::editor
                 ImGui::TextColored( EditorColorUtil::toImVec4( AnimationRewindPanelInternal::kNotifyText ), "%s", notify.c_str() );
             }
         }
-        if ( state._listCurveName.empty() == false && ImGui::BeginTable( "##RewindCurves", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
-                                                                         EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 8.0f ) ) ) )
+        if ( state._listCurveName.empty() == false && EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
+                                                                                       EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 8.0f ) ) ) )
         {
-            ImGui::TableSetupColumn( "Curve" );
-            ImGui::TableSetupColumn( "Value" );
-            ImGui::TableHeadersRow();
             for ( size_t curveIndex = 0; curveIndex < state._listCurveName.size() && curveIndex < state._listCurveValue.size(); ++curveIndex )
             {
                 ImGui::TableNextRow();

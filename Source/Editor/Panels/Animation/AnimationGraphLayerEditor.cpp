@@ -386,13 +386,15 @@ namespace sw::editor
         ImGui::BeginDisabled( bPreset );
         string committed;
         size_t removeIndex = inoutMask._listEntry.size();
-        if ( ImGui::BeginTable( "##maskEntries", 4, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+        if ( EditorWidgets::beginHeaderTable( "##maskEntries",
+                                              {
+                                                  { "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f },
+                                                  { "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f },
+                                                  { "Children", ImGuiTableColumnFlags_WidthFixed },
+                                                  { "##remove", ImGuiTableColumnFlags_WidthFixed }
+        },
+                                              ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
-            ImGui::TableSetupColumn( "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f );
-            ImGui::TableSetupColumn( "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f );
-            ImGui::TableSetupColumn( "Children", ImGuiTableColumnFlags_WidthFixed );
-            ImGui::TableSetupColumn( "##remove", ImGuiTableColumnFlags_WidthFixed );
-            ImGui::TableHeadersRow();
             for ( size_t entryIndex = 0; entryIndex < inoutMask._listEntry.size(); ++entryIndex )
             {
                 AnimationBoneMaskEntry& entry = inoutMask._listEntry[entryIndex];

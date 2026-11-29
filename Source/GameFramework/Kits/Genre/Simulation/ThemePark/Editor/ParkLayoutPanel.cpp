@@ -147,16 +147,17 @@ namespace sw::editor
 
         // 맨 아래 상태 줄 자리를 남긴다. 처음 정렬은 파일 순서다(SortTristate — 없으면 첫 칸으로 정렬된 채 시작한다).
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortTristate;
-        if ( ImGui::BeginTable( "##ParkRides", 6, kTableFlags, ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } ) )
+        if ( EditorWidgets::beginHeaderTable( "##ParkRides",
+                                              {
+                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnRide" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Name ) },
+                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnCost" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::BuildCost ) },
+                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnCapacity" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Capacity ) },
+                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnTime" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Time ) },
+                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Price ) },
+                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnCheck" ), ImGuiTableColumnFlags_NoSort }
+        },
+                                              kTableFlags, ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } ) )
         {
-            ImGui::TableSetupScrollFreeze( 0, 1 );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnRide" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<ImGuiID>( ParkRideSortColumn::Name ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCost" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<ImGuiID>( ParkRideSortColumn::BuildCost ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCapacity" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<ImGuiID>( ParkRideSortColumn::Capacity ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnTime" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<ImGuiID>( ParkRideSortColumn::Time ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<ImGuiID>( ParkRideSortColumn::Price ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCheck" ), ImGuiTableColumnFlags_NoSort );
-            ImGui::TableHeadersRow();
             const ImGuiTableSortSpecs* pSortState = ImGui::TableGetSortSpecs();
             if ( pSortState != nullptr && pSortState->SpecsCount > 0 )
                 model.collectRows( filter, static_cast<ParkRideSortColumn>( pSortState->Specs[0].ColumnUserID ), pSortState->Specs[0].SortDirection == ImGuiSortDirection_Descending, listRow );

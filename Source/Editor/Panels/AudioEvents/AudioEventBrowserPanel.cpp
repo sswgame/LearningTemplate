@@ -401,10 +401,13 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 
         AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
-        if ( ImGui::BeginTable( "##AudioEventParams", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
+        if ( EditorWidgets::beginTable( "##AudioEventParams",
+                                        {
+                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f },
+                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
+        },
+                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
         {
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch );
             for ( const AudioEventFieldRow& row : _listFieldRow )
             {
                 ImGui::TableNextRow();
@@ -436,15 +439,14 @@ namespace sw::editor
             return;
         }
         const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY;
-        if ( ImGui::BeginTable( "##AudioEventInstances", 5, flags ) )
+        if ( EditorWidgets::beginHeaderTable( "##AudioEventInstances",
+                                              { { SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
+                                              flags ) )
         {
-            ImGui::TableSetupScrollFreeze( 0, 1 );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) );
-            ImGui::TableHeadersRow();
             for ( const AudioInstanceStatus& row : _listInstanceRow )
             {
                 ImGui::TableNextRow();

@@ -83,15 +83,8 @@ namespace sw::editor
 
     void RigDebugPanel::drawNodeTable( int32 tableFlags )
     {
-        if ( ImGui::BeginTable( "##rig_nodes", 6, tableFlags ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##rig_nodes", { { "Node" }, { "Type" }, { "Bones" }, { "Weight" }, { "Effective" }, { "On" } }, tableFlags ) == false )
             return;
-        ImGui::TableSetupColumn( "Node" );
-        ImGui::TableSetupColumn( "Type" );
-        ImGui::TableSetupColumn( "Bones" );
-        ImGui::TableSetupColumn( "Weight" );
-        ImGui::TableSetupColumn( "Effective" );
-        ImGui::TableSetupColumn( "On" );
-        ImGui::TableHeadersRow();
         for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _viewState._listNode.size() ); ++nodeIndex )
         {
             const RigDebugNodeRow& node = _viewState._listNode[nodeIndex];
@@ -142,12 +135,8 @@ namespace sw::editor
     {
         // 대상 — 자기 유닛 대상(본 · 소켓)을 고르면 뷰포트에 기즈모가 뜬다(시각화 "Rig Target"). 끌기를 놓으면 그 대상의 오프셋을 리그 파일에 되써 넣는다.
         const uint32 targetCount = static_cast<uint32>( _viewState._listTarget.size() );
-        if ( targetCount > 0 && ImGui::BeginTable( "##rig_targets", 3, tableFlags ) )
+        if ( targetCount > 0 && EditorWidgets::beginHeaderTable( "##rig_targets", { { "Target" }, { "Translation" }, { "Gizmo" } }, tableFlags ) )
         {
-            ImGui::TableSetupColumn( "Target" );
-            ImGui::TableSetupColumn( "Translation" );
-            ImGui::TableSetupColumn( "Gizmo" );
-            ImGui::TableHeadersRow();
             for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
             {
                 const RigDebugTargetRow& target = _viewState._listTarget[targetIndex];

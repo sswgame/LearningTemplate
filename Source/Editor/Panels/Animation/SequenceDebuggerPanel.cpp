@@ -119,12 +119,8 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoBindingsHint" ) );
             return;
         }
-        if ( ImGui::BeginTable( "##sequence_bindings", 3, ImGuiTableFlags_SizingStretchProp ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##sequence_bindings", { { "Id" }, { "Binding" }, { "Object" } }, ImGuiTableFlags_SizingStretchProp ) == false )
             return;
-        ImGui::TableSetupColumn( "Id" );
-        ImGui::TableSetupColumn( "Binding" );
-        ImGui::TableSetupColumn( "Object" );
-        ImGui::TableHeadersRow();
         for ( const SequenceDebuggerBindingRow& row : _viewState._listBinding )
         {
             ImGui::TableNextRow();
@@ -163,13 +159,9 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "EmptyHistoryHint" ) );
             return;
         }
-        if ( ImGui::BeginTable( "##sequence_history", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
-                                EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 10.0f ) ) ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
+                                              EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 10.0f ) ) ) == false )
             return;
-        ImGui::TableSetupColumn( "Frame" );
-        ImGui::TableSetupColumn( "Kind" );
-        ImGui::TableSetupColumn( "What" );
-        ImGui::TableHeadersRow();
         for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )
         {
             ImGui::TableNextRow();
