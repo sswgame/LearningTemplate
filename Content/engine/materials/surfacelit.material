@@ -18,6 +18,11 @@
 		<item name="_surfaceBloodMask" type="Texture2D" displayName="Blood Mask" group="Surface State" bSrgb="0"/>
 		<item name="_surfaceWoundMask" type="Texture2D" displayName="Wound Mask" group="Surface State" bSrgb="0"/>
 		<item name="_surfaceTearMask" type="Texture2D" displayName="Tear Mask" group="Surface State" bSrgb="0"/>
+		<item name="_detailAlbedoMap" type="Texture2D" displayName="Detail Albedo (linear, 0.5 neutral)" group="Detail" bSrgb="0"/>
+		<item name="_detailNormalMap" type="Texture2D" displayName="Detail Normal" group="Detail" bSrgb="0"/>
+		<item name="_detailTiling" type="Float" defaultValue="0" displayName="Detail Tiling (UV scale, 0 = off)" group="Detail"/>
+		<item name="_detailAlbedoStrength" type="Range" defaultValue="1" min="0.0" max="1.0" displayName="Detail Albedo Strength" group="Detail"/>
+		<item name="_detailNormalScale" type="Range" defaultValue="1" min="0.0" max="2.0" displayName="Detail Normal Scale" group="Detail"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>
