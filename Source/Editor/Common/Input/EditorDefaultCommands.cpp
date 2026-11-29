@@ -1,7 +1,7 @@
 /**
  * @file EditorDefaultCommands.cpp
- * @brief 기본 커맨드 테이블(동작 · 활성 조건)과 레지스트리 다시 만들기입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
- * @details 테이블은 명령의 동작만 든다. 표시 · 배치는 `editor/commands/editor.commands.xml` 의 같은 id 줄이다(`EditorCommandInfoSet`).
+ * @brief 기본 커맨드의 등록 줄(동작 · 활성 조건)과 레지스트리 다시 만들기입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
+ * @details 등록 줄은 명령의 동작만 든다. 표시 · 배치는 `editor/commands/editor.commands.xml` 의 같은 id 줄이다(`EditorCommandInfoSet`).
  */
 #include "pch.h"
 
@@ -22,7 +22,6 @@
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
-#include "Editor/Common/GUI/Popup/CommandPalettePopup.h"
 #include "Editor/Common/GUI/Popup/QuickLauncherPopup.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
@@ -53,7 +52,7 @@ namespace sw::editor
     {
         struct EditorDefaultCommandsInternal
         {
-            /** @brief 커맨드 테이블과 등록 항목으로 레지스트리를 다시 만듭니다. 정의는 테이블 `_s_arrCommandRow` 뒤에 있다. */
+            /** @brief 등록 줄(`SW_EDITOR_COMMAND`)로 레지스트리를 다시 만듭니다. */
             static void rebuild();
 
             /**
@@ -66,15 +65,15 @@ namespace sw::editor
             };
 
             // ------------------------------------------------------------------------------
-            // 1) 커맨드 동작. 테이블이 함수 포인터로 가리킨다
+            // 1) 커맨드 동작. 파일 끝의 등록 줄이 함수 포인터로 가리킨다
             //
-            // 여기 있는 함수는 모두 테이블이 요구하는 시그니처에 맞추는 일을 한다. 대상이 이미 `void()` 나 `bool()` 이라면 테이블이
+            // 여기 있는 함수는 모두 등록 줄이 받는 시그니처에 맞추는 일을 한다. 대상이 이미 `void()` 나 `bool()` 이라면 등록 줄이
             // 그 함수를 직접 가리키면 되고, 감싸는 것은 이름만 하나 늘리는 일이다. `saveFocusedOrScene`, `requestExit`,
-            // `QuickLauncherPopup::toggle` 등은 테이블이 직접 가리킨다.
+            // `QuickLauncherPopup::toggleMode` 등은 등록 줄이 직접 가리킨다.
             //
             // 그러니 여기에 새 함수를 만들기 전에 직접 가리킬 수 없는 이유가 있어야 한다. 남아 있는 함수의 이유는 셋 중
             // 하나다.
-            //   - 반환형을 맞춘다: `commandNewScene` (대상은 `bool` 을 반환하는데 테이블은 `void()` 를 요구한다)
+            //   - 반환형을 맞춘다: `commandNewScene` (대상은 `bool` 을 반환하는데 등록 줄은 `void()` 를 받는다)
             //   - 인자를 고정한다: `commandAlign<TAxis>` (대상이 축과 정렬 두 인자를 받는다)
             //   - 대상을 찾아온다: `commandUndo` (`EditorUndoCommands` 가 포커스 창의 스택을 찾는다)
             //
@@ -313,7 +312,7 @@ namespace sw::editor
                 } ) );
             }
 
-            // 씬 표가 `void( EditorTransaction& )` 를 요구하므로 인자를 고정하는 함수는 필요하지만, 축마다 함수를 만들 이유는 없다. 축을 템플릿 인자로 받으면 표는 `&commandAlign<CoordinateAxis::X>` 로 가리킨다.
+            // 씬 명령은 `void( EditorTransaction& )` 를 받으므로 인자를 고정하는 함수는 필요하지만, 축마다 함수를 만들 이유는 없다. 축을 템플릿 인자로 받으면 등록 줄은 `&commandAlign<CoordinateAxis::X>` 로 가리킨다.
             // 축이 늘어나도 여기서 고칠 것은 없다.
             template <CoordinateAxis TAxis>
             static void commandAlign( EditorTransaction& /*transaction*/ )
@@ -357,7 +356,7 @@ namespace sw::editor
             }
 
             // ------------------------------------------------------------------------------
-            // 2) 활성 조건. 테이블이 함수 포인터로 가리킨다
+            // 2) 활성 조건. 등록 줄이 함수 포인터로 가리킨다
             // ------------------------------------------------------------------------------
             /** @brief RenderDoc 으로 다음 프레임을 캡처합니다(`viewport.renderDocCapture`). */
             static void commandRenderDocCapture() { RenderDocCapture::triggerCapture(); }
@@ -399,69 +398,45 @@ namespace sw::editor
                 GameObject* pObj = nullptr;
                 return findSelectedPrefabPath( pObj ).empty() == false;
             }
-
-            // ------------------------------------------------------------------------------
-            // 3) 기본 커맨드 테이블. 커맨드를 추가하려면 여기에 한 줄을 더한다
-            // ------------------------------------------------------------------------------
-            /** @brief 테이블의 항목 하나입니다. 동작만 든다 — 표시 · 배치는 `editor/commands/editor.commands.xml` 의 같은 id 줄이다. */
-            struct CommandRow
-            {
-                const utf8* _pID;
-                void ( *_pAction )();
-                bool ( *_pEnabled )();
-                EditorCommandEdit _edit; ///< `NoScene` 또는 `SceneUnrecorded` — 씬을 바꾸는 명령은 거래를 받는 표(`SceneCommandRow`)에 둔다
-            };
-
-            /** @brief 씬을 바꾸는 명령(`EditorCommandEdit::Scene`)의 항목입니다. 동작이 레지스트리가 연 거래 구간을 받는다 — 거래 없이 씬을 바꾸는 줄은 형식이 받지 않는다. */
-            struct SceneCommandRow
-            {
-                const utf8* _pID;
-                void ( *_pAction )( EditorTransaction& transaction );
-                bool ( *_pEnabled )();
-            };
-
-            /**
-             * @brief 에디터 커맨드의 원본 테이블입니다.
-             * @details 툴팁 · 메뉴에 단축키를 손으로 적지 않는다. `drawCommandItem` 이 입력 맵의 바인딩으로 만들어 붙이므로 라벨과 실제 처리가 어긋나지 않는다.
-             *          Exit 는 단축키를 적지 않는다 — Alt+F4 는 OS 가 창 닫기로 먼저 가로채는 조합이라 입력 맵이 처리하지 않는다.
-             */
-            inline static const CommandRow _s_arrCommandRow[] = {
-                {       editorcommand::kSceneNew,                                  &commandNewScene,               nullptr,         EditorCommandEdit::NoScene},
-                {      editorcommand::kSceneOpen,                                 &commandOpenScene,               nullptr,         EditorCommandEdit::NoScene},
-                {                   "asset.save",      &EditorSceneFileCommands::saveFocusedOrScene,               nullptr,         EditorCommandEdit::NoScene},
-                {              "scene.saveScene", &EditorSceneFileCommands::saveActiveSceneOrPrompt,               nullptr,         EditorCommandEdit::NoScene},
-                {             "editor.quickOpen",                       &QuickLauncherPopup::toggle,               nullptr,         EditorCommandEdit::NoScene},
-                {        "editor.commandPalette",                      &CommandPalettePopup::toggle,               nullptr,         EditorCommandEdit::NoScene},
-                {                  "editor.exit",             &EditorSceneFileCommands::requestExit,               nullptr,         EditorCommandEdit::NoScene},
-                {       editorcommand::kEditUndo,                                      &commandUndo,               nullptr,         EditorCommandEdit::History},
-                {       editorcommand::kEditRedo,                                      &commandRedo,               nullptr,         EditorCommandEdit::History},
-                {         "editor.themeSettings",                   &EditorMenuBar::openThemeDialog,               nullptr,         EditorCommandEdit::NoScene},
-                {            "build.compileGame",                               &commandCompileGame,       &isCompilerIdle,         EditorCommandEdit::NoScene},
-                {          "build.compileEditor",                             &commandCompileEditor,       &isCompilerIdle,         EditorCommandEdit::NoScene},
-                {editorcommand::kBuildCompileAll,                                &commandCompileAll,       &isCompilerIdle,         EditorCommandEdit::NoScene},
-                {                 "build.cancel",                               &commandCancelBuild,       &isCompilerBusy,         EditorCommandEdit::NoScene},
-                {      editorcommand::kPlayStart,                                      &commandPlay,               nullptr,         EditorCommandEdit::NoScene},
-                {          "viewport.screenshot",     &EditorScreenshotCommands::captureFocusedView,               nullptr,         EditorCommandEdit::NoScene},
-                {    "viewport.renderDocCapture",                          &commandRenderDocCapture, &isRenderDocAvailable,         EditorCommandEdit::NoScene},
-                {         "preset.loadComponent",                       &commandLoadComponentPreset,               nullptr, EditorCommandEdit::SceneUnrecorded}, // 파일 창을 연다 — 고르면 그때 기록한다
-                {         "preset.saveComponent",                       &commandSaveComponentPreset,               nullptr,         EditorCommandEdit::NoScene},
-            };
-
-            /** @brief 씬을 바꾸는 명령의 표입니다. 한 번 실행이 되돌리기 한 단계다(`EditorCommandSubsystem::executeDesc` 가 거래를 연다). */
-            inline static const SceneCommandRow _s_arrSceneCommandRow[] = {
-                {"clipboard.pasteComponentValues",          &commandPasteComponentValues,                    nullptr},
-                { "clipboard.pasteComponentAsNew",           &commandPasteComponentAsNew,                    nullptr},
-                {        "transform.snapToGround",                  &commandSnapToGround,              &hasSelection},
-                {              "transform.alignX",      &commandAlign<CoordinateAxis::X>,         &hasMultiSelection},
-                {              "transform.alignY",      &commandAlign<CoordinateAxis::Y>,         &hasMultiSelection},
-                {              "transform.alignZ",      &commandAlign<CoordinateAxis::Z>,         &hasMultiSelection},
-                {         "transform.distributeX", &commandDistribute<CoordinateAxis::X>,         &hasMultiSelection},
-                {         "transform.distributeY", &commandDistribute<CoordinateAxis::Y>,         &hasMultiSelection},
-                {         "transform.distributeZ", &commandDistribute<CoordinateAxis::Z>,         &hasMultiSelection},
-                {         "prefab.applyOverrides",          &commandApplyPrefabOverrides, &hasPrefabInstanceSelected}, // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
-            };
         };
     } // namespace
+} // namespace sw::editor
+
+// 기본 명령도 확장 · 다른 파일과 같은 등록 줄(`SW_EDITOR_COMMAND`)로 올린다. 언리얼 `FUICommandInfo` 처럼 명령을 정의하는 길은 하나다.
+// 툴팁 · 메뉴에 단축키를 손으로 적지 않는다(`drawCommandItem` 이 입력 맵 바인딩으로 붙인다). Exit 는 단축키가 없다(Alt+F4 는 OS 가 창 닫기로 먼저 가로챈다).
+namespace sw::editor
+{
+    SW_EDITOR_COMMAND( DefaultSceneNew, editorcommand::kSceneNew, &EditorDefaultCommandsInternal::commandNewScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSceneOpen, editorcommand::kSceneOpen, &EditorDefaultCommandsInternal::commandOpenScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAssetSave, "asset.save", &EditorSceneFileCommands::saveFocusedOrScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSceneSave, "scene.saveScene", &EditorSceneFileCommands::saveActiveSceneOrPrompt, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultQuickOpen, "editor.quickOpen", &QuickLauncherPopup::toggleMode<QuickLauncherMode::QuickOpen>, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCommandPalette, "editor.commandPalette", &QuickLauncherPopup::toggleMode<QuickLauncherMode::CommandPalette>, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultExit, "editor.exit", &EditorSceneFileCommands::requestExit, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultUndo, editorcommand::kEditUndo, &EditorDefaultCommandsInternal::commandUndo, nullptr, History, nullptr );
+    SW_EDITOR_COMMAND( DefaultRedo, editorcommand::kEditRedo, &EditorDefaultCommandsInternal::commandRedo, nullptr, History, nullptr );
+    SW_EDITOR_COMMAND( DefaultThemeSettings, "editor.themeSettings", &EditorMenuBar::openThemeDialog, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCompileGame, "build.compileGame", &EditorDefaultCommandsInternal::commandCompileGame, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCompileEditor, "build.compileEditor", &EditorDefaultCommandsInternal::commandCompileEditor, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCompileAll, editorcommand::kBuildCompileAll, &EditorDefaultCommandsInternal::commandCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCancelBuild, "build.cancel", &EditorDefaultCommandsInternal::commandCancelBuild, &EditorDefaultCommandsInternal::isCompilerBusy, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultPlayStart, editorcommand::kPlayStart, &EditorDefaultCommandsInternal::commandPlay, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultRenderDocCapture, "viewport.renderDocCapture", &EditorDefaultCommandsInternal::commandRenderDocCapture, &EditorDefaultCommandsInternal::isRenderDocAvailable, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultLoadComponentPreset, "preset.loadComponent", &EditorDefaultCommandsInternal::commandLoadComponentPreset, nullptr, SceneUnrecorded, nullptr ); // 파일 창을 열고, 고르면 그때 기록한다
+    SW_EDITOR_COMMAND( DefaultSaveComponentPreset, "preset.saveComponent", &EditorDefaultCommandsInternal::commandSaveComponentPreset, nullptr, NoScene, nullptr );
+
+    // 씬을 바꾸는 명령은 한 번 실행이 되돌리기 한 단계다(`EditorCommandSubsystem::executeDesc` 가 거래를 연다).
+    SW_EDITOR_COMMAND( DefaultPasteComponentValues, "clipboard.pasteComponentValues", &EditorDefaultCommandsInternal::commandPasteComponentValues, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultPasteComponentAsNew, "clipboard.pasteComponentAsNew", &EditorDefaultCommandsInternal::commandPasteComponentAsNew, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSnapToGround, "transform.snapToGround", &EditorDefaultCommandsInternal::commandSnapToGround, &EditorDefaultCommandsInternal::hasSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAlignX, "transform.alignX", &EditorDefaultCommandsInternal::commandAlign<CoordinateAxis::X>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAlignY, "transform.alignY", &EditorDefaultCommandsInternal::commandAlign<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAlignZ, "transform.alignZ", &EditorDefaultCommandsInternal::commandAlign<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultDistributeX, "transform.distributeX", &EditorDefaultCommandsInternal::commandDistribute<CoordinateAxis::X>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultDistributeY, "transform.distributeY", &EditorDefaultCommandsInternal::commandDistribute<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultDistributeZ, "transform.distributeZ", &EditorDefaultCommandsInternal::commandDistribute<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultApplyPrefabOverrides, "prefab.applyOverrides", &EditorDefaultCommandsInternal::commandApplyPrefabOverrides, &EditorDefaultCommandsInternal::hasPrefabInstanceSelected, Scene, nullptr ); // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
 } // namespace sw::editor
 
 namespace sw::editor
@@ -493,39 +468,6 @@ namespace sw::editor
 
         // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).
         EditorCommandInfoSet texts = EditorCommandInfoSet::loadRegistered();
-        for ( const EditorDefaultCommandsInternal::CommandRow& row : EditorDefaultCommandsInternal::_s_arrCommandRow )
-        {
-            EditorCommandDesc desc{};
-            desc._id = row._pID;
-            if ( texts.apply( desc ) == false )
-                continue;
-            // 표의 명령은 모두 전역 명령이라 대상을 받지 않는다 — 대상을 버리고 부른다.
-            if ( row._pAction != nullptr )
-                desc._action = [pfnAction = row._pAction]( const EditorCommandTarget& /*target*/ )
-                { pfnAction(); };
-            if ( row._pEnabled != nullptr )
-                desc._enabledPredicate = [pfnEnabled = row._pEnabled]( const EditorCommandTarget& /*target*/ )
-                { return pfnEnabled(); };
-            desc._edit = row._edit;
-
-            registry.registerCommand( std::move( desc ) );
-        }
-        for ( const EditorDefaultCommandsInternal::SceneCommandRow& row : EditorDefaultCommandsInternal::_s_arrSceneCommandRow )
-        {
-            EditorCommandDesc desc{};
-            desc._id = row._pID;
-            if ( texts.apply( desc ) == false )
-                continue;
-            desc._sceneAction = [pfnAction = row._pAction]( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
-            { pfnAction( transaction ); };
-            if ( row._pEnabled != nullptr )
-                desc._enabledPredicate = [pfnEnabled = row._pEnabled]( const EditorCommandTarget& /*target*/ )
-                { return pfnEnabled(); };
-            desc._edit = EditorCommandEdit::Scene;
-
-            registry.registerCommand( std::move( desc ) );
-        }
-        // 확장 모듈과 다른 파일의 등록 항목(SW_EDITOR_COMMAND)을 테이블과 같은 레지스트리에 합친다.
         EditorCommandSubsystem::appendRegistrations( registry, texts );
         registry.applyMenuLabels( texts );
         texts.reportUnused();

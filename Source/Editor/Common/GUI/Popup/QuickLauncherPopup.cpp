@@ -64,8 +64,13 @@ namespace sw::editor
     {
         struct QuickLauncherLayoutInternal
         {
-            static constexpr float32 kRowHeightScale  = 1.5f;  ///< 줄 높이 = 프레임 높이 × 이것
-            static constexpr float32 kDetailColumnPos = 0.55f; ///< 경로 열 = 이름 열 뒤 남은 폭의 이 비율 지점
+            static constexpr float32 kRowHeightScale       = 1.5f;  ///< 줄 높이 = 프레임 높이 × 이것
+            static constexpr float32 kDetailColumnPos      = 0.55f; ///< 경로 열 = 이름 열 뒤 남은 폭의 이 비율 지점
+            static constexpr float32 kQuickOpenColumns     = 83.0f; ///< Quick Open 창 폭(글자 칸)
+            static constexpr float32 kQuickOpenRows        = 21.0f; ///< Quick Open 창 높이(줄)
+            static constexpr float32 kPaletteColumns       = 77.0f; ///< Command Palette 창 폭(글자 칸)
+            static constexpr float32 kPaletteRows          = 19.0f; ///< Command Palette 창 높이(줄)
+            static constexpr float32 kPaletteDetailColumns = 24.0f; ///< Command Palette 오른쪽 끝의 설명 열이 차지하는 글자 칸 수
         };
     } // namespace
 } // namespace sw::editor
@@ -199,14 +204,22 @@ namespace sw::editor
         , _selectedIndex{ 0 }
         , _widestBadgeWidth{ 0.0f }
         , _badgeFontSize{ 0.0f }
+        , _mode{ QuickLauncherMode::QuickOpen }
         , _bJustOpened{ false }
         , _bExecuteWhenIndexed{ SW_FALSE }
     {
     }
 
-    void QuickLauncherPopup::open()
+    void QuickLauncherPopup::open( QuickLauncherMode mode )
     {
-        EditorPopupSubsystem::getInEditorScope().openPopup( kPopupID );
+        QuickLauncherPopup* pPopup = EditorPopupSubsystem::getInEditorScope().findPopup<QuickLauncherPopup>( kPopupID );
+        if ( pPopup == nullptr )
+            return;
+        // 다른 입구로 열려 있으면 닫았다 다시 열어 제공자 순서 · 검색 칸을 그 입구로 새로 맞춘다(VS Code 의 Ctrl+P 에서 Ctrl+Shift+P).
+        if ( pPopup->_mode != mode )
+            pPopup->EditorPopup::close();
+        pPopup->_mode = mode;
+        pPopup->EditorPopup::open();
     }
 
     void QuickLauncherPopup::close()
@@ -214,9 +227,13 @@ namespace sw::editor
         EditorPopupSubsystem::getInEditorScope().closePopup( kPopupID );
     }
 
-    void QuickLauncherPopup::toggle()
+    void QuickLauncherPopup::toggle( QuickLauncherMode mode )
     {
-        EditorPopupSubsystem::getInEditorScope().togglePopup( kPopupID );
+        QuickLauncherPopup* pPopup = EditorPopupSubsystem::getInEditorScope().findPopup<QuickLauncherPopup>( kPopupID );
+        if ( pPopup != nullptr && pPopup->EditorPopup::isOpen() && pPopup->_mode == mode )
+            pPopup->EditorPopup::close();
+        else
+            open( mode );
     }
 
     bool QuickLauncherPopup::isOpen()
@@ -242,12 +259,21 @@ namespace sw::editor
 
     void QuickLauncherPopup::rebuildIndex()
     {
-        // Quick Open 의 제공자 순서: 씬 오브젝트 → 에셋(색인이 오면 붙는다) → 명령 → 창(팔레트와 같은 제공자, 순서만 다르다)
+        // 입구마다 제공자 순서만 다르다. Quick Open: 씬 오브젝트 → 에셋(색인이 오면 붙는다) → 명령 → 창. Command Palette: 명령 → 창 → 씬 오브젝트 → 에셋.
         _listItem.clear();
         _listTailItem.clear();
-        EditorSearchItem::appendSceneObjects( _listItem );
-        EditorSearchItem::appendCommands( _listTailItem );
-        EditorSearchItem::appendPanels( _listTailItem );
+        if ( _mode == QuickLauncherMode::QuickOpen )
+        {
+            EditorSearchItem::appendSceneObjects( _listItem );
+            EditorSearchItem::appendCommands( _listTailItem );
+            EditorSearchItem::appendPanels( _listTailItem );
+        }
+        else
+        {
+            EditorSearchItem::appendCommands( _listItem );
+            EditorSearchItem::appendPanels( _listItem );
+            EditorSearchItem::appendSceneObjects( _listItem );
+        }
         _badgeFontSize = 0.0f;
         _fileIndexJob.request();
     }
@@ -328,6 +354,54 @@ namespace sw::editor
         return bClicked;
     }
 
+    bool QuickLauncherPopup::drawPaletteResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth )
+    {
+        bool                      bChosen = false;
+        editor::EditorSectionDesc resultsDesc{};
+        resultsDesc._pID   = "##PaletteResults";
+        resultsDesc._kind  = editor::EditorSectionKind::Child;
+        resultsDesc._flags = editor::EditorSectionFlags::Border;
+        if ( EditorChrome::beginSection( resultsDesc ) )
+        {
+            EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 명령 · 에셋 후보 전부에서 보이는 줄만 그린다
+            virtualList.includeItemByIndex( _selectedIndex );                           // 키로 고른 줄은 화면 밖이어도 그린다(Enter 가 그 줄을 실행한다)
+            while ( bChosen == false && virtualList.step() )
+            {
+                for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
+                {
+                    const EditorSearchItem& item      = *listFiltered[static_cast<size_t>( itemIndex )];
+                    const bool              bSelected = ( _selectedIndex == itemIndex );
+
+                    ImGui::PushID( itemIndex );
+
+                    fixed_string<constant::buffer::kMax256> labelBuf;
+                    formatstring( labelBuf.data(), labelBuf.capacity(), "[%#] %#", item._category.c_str(), item._title.c_str() );
+
+                    if ( ImGui::Selectable( labelBuf.c_str(), bSelected ) || ( bSelected && bEnterPressed ) )
+                    {
+                        _selectedIndex = itemIndex;
+                        bChosen        = true;
+                        ImGui::PopID();
+                        break; // 바깥 `while` 도 `bChosen` 을 보고 멈춘다
+                    }
+
+                    if ( item._detail.empty() == false )
+                    {
+                        ImGui::SameLine();
+                        ImGui::SetCursorPosX( overlayWidth - QuickLauncherLayoutInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x );
+                        ImGui::TextDisabled( "%s", item._detail.c_str() );
+                    }
+
+                    ImGui::PopID();
+                }
+            }
+            if ( listFiltered.empty() )
+                EditorWidgets::drawEmptyHint( bIndexOutstanding ? SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) : SW_LOCKEY( "EdCommon", "QuickOpenNoMatches" ) );
+        }
+        EditorChrome::endSection();
+        return bChosen;
+    }
+
     bool QuickLauncherPopup::resolvePendingExecute( int32 filteredCount, bool bIndexOutstanding, bool bExecute )
     {
         // 이름을 치고 바로 Enter 를 누르면 파일 목록(일 스레드)이 아직 안 왔을 수 있다 — 그때는 목록이 오는 대로 연다.
@@ -353,10 +427,13 @@ namespace sw::editor
         const bool bIndexOutstanding = _fileIndexJob.isPending();
         pollFileIndex();
 
+        // 입구마다 겉모양(크기 · 안내 글 · 결과 줄)이 갈린다. 검색 · 선택 · 색인 · 실행은 하나다.
+        const bool                      bQuickOpen = _mode == QuickLauncherMode::QuickOpen;
         editor::EditorSearchOverlayDesc overlayDesc{};
-        overlayDesc._pID          = "##QuickLauncherOverlay";
+        overlayDesc._pID          = bQuickOpen ? "##QuickLauncherOverlay" : "##CommandPalette";
         overlayDesc._pOpen        = &_bOpen;
-        overlayDesc._size         = EditorTextExtent::ofText( 83.0f, 21.0f );
+        overlayDesc._size         = bQuickOpen ? EditorTextExtent::ofText( QuickLauncherLayoutInternal::kQuickOpenColumns, QuickLauncherLayoutInternal::kQuickOpenRows )
+                                               : EditorTextExtent::ofText( QuickLauncherLayoutInternal::kPaletteColumns, QuickLauncherLayoutInternal::kPaletteRows );
         overlayDesc._pFocusOnOpen = &_bJustOpened;
 
         if ( EditorChrome::beginSearchOverlay( overlayDesc ) == false )
@@ -366,23 +443,28 @@ namespace sw::editor
             return;
         }
 
-        EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer,
-                                        SW_LOCKEY( "EdCommon", "QuickOpenHint" ), -1.0f, true );
+        if ( bQuickOpen )
+            EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "QuickOpenHint" ), -1.0f, true );
+        else
+            EditorWidgets::drawSearchField( "##PaletteSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "CommandPaletteHint" ), -1.0f, false );
 
         vector<const EditorSearchItem*> listFiltered;
-        // 에셋 색인이 오기 전에는 명령 · 창을 섞지 않는다 — 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`)
+        // 에셋 색인이 오기 전에는 Quick Open 의 명령 · 창을 섞지 않는다. 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`).
         if ( bIndexOutstanding )
             EditorSearchItem::filter( { &_listItem }, _searchBuffer.view(), listFiltered );
         else
             EditorSearchItem::filter( { &_listItem, &_listTailItem }, _searchBuffer.view(), listFiltered );
 
         const int32 filteredCount = static_cast<int32>( listFiltered.size() );
-        bool        bExecute      = EditorWidgets::updateListSelection( _selectedIndex, filteredCount, false );
+        const bool  bEnterPressed = EditorWidgets::updateListSelection( _selectedIndex, filteredCount, bQuickOpen == false );
 
         ImGui::Separator();
 
-        if ( drawResults( listFiltered, bIndexOutstanding ) )
-            bExecute = true;
+        bool bExecute = false;
+        if ( bQuickOpen )
+            bExecute = drawResults( listFiltered, bIndexOutstanding ) || bEnterPressed;
+        else
+            bExecute = drawPaletteResults( listFiltered, bIndexOutstanding, bEnterPressed, EditorChrome::resolveTextExtent( overlayDesc._size )._x );
 
         EditorChrome::endSearchOverlay();
 

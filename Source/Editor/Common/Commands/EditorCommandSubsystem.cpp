@@ -413,7 +413,7 @@ namespace sw::editor
         }
     }
 
-    // 에디터 코어의 명령 표시 파일 — 명령 표(`EditorCommandGUI`)와 코어 파일들의 등록 줄이 쓴다. 확장 모듈은 자기 파일을 등록한다.
+    // 에디터 코어의 명령 표시 파일. 코어 파일들의 등록 줄이 쓰고, 확장 모듈은 자기 파일을 등록한다.
     SW_EDITOR_COMMAND_INFO( EditorCore, "editor.commands", "editor/commands/editor.commands.xml" );
 } // namespace sw::editor
 

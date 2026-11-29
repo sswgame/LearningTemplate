@@ -391,9 +391,9 @@ namespace sw::editor
 {
     /**
      * @struct EditorCommandRegistration
-     * @brief 확장 모듈이나 EditorModule 의 임의의 파일이 커맨드 하나의 동작을 추가하는 등록 항목입니다.
+     * @brief 커맨드 하나의 동작을 추가하는 등록 항목입니다. 기본 명령(`EditorDefaultCommands.cpp`) · 에디터 파일 · 확장 모듈이 모두 이 한 길로 올린다.
      * @details 코드는 id 와 동작만 든다. 라벨 · 아이콘 · 메뉴 · 단축키 액션 · 맥락 메뉴는 그 모듈의 표시 파일(`*.commands.xml`, `SW_EDITOR_COMMAND_INFO`)이 id 로 정한다.
-     *          id 는 명령 표(`EditorCommandGUI.cpp` 의 `_s_arrCommandRow`)의 id 와도 겹치면 안 된다(`validate`). 문자열은 리터럴이어야 한다.
+     *          같은 id 의 두 번째 줄은 목록이 거절한다. 문자열은 리터럴이어야 한다.
      */
     struct EditorCommandRegistration : EditorExtensionRegistration
     {
