@@ -265,6 +265,14 @@ class VerifyHistoryTest(unittest.TestCase):
             cut_rows = read_batch_rows(cut, lambda path: "w")
             assert [(row.item, row.kind) for row in cut_rows] == [("p/a.scenario.xml", ""), ("p/b.scenario.xml", "Hang")], cut_rows
 
+            # 백엔드를 고르지 않은 체인(창 닫기 같은 한 백엔드 시나리오)은 부모 없이 단계 보고 하나를 report.json 에 남긴다 — 다시 돌 것이 없다
+            _, [single], _ = make_scenario_runs([item], {"p/a.scenario.xml": changed}, Path("B"), Path(temporary) / "single", lambda path: "w", batch_size=1)
+            write(single.folder / "report.json", stage("a", "DirectX12"))
+            single.result = ProcessResult(return_code=1)
+            assert make_retry_batches(single) == [], "단계 보고 하나를 부모 보고로 읽다 멈추지 않는다"
+            single_rows = read_batch_rows(single, lambda path: "w")
+            assert [(row.item, row.kind) for row in single_rows] == [("p/a.scenario.xml", "")], "통과한 한 백엔드 체인을 '보고가 없다' 로 세지 않는다"
+
     def test_kinds_flaky_and_slow(self) -> None:
         """실행 종류 · 흔들림 · 느려짐 · 단계 시간."""
         connection = sqlite3.connect(":memory:")

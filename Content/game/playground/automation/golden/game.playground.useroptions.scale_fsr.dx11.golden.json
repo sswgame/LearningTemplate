@@ -1,16 +1,12 @@
 {
     "backend": "dx11",
     "platform": "windows",
-    "commit": "3c20ec76f466b77028f2fbef59a39ee5b1ba1cc9-dirty",
-    "recordedUnixMs": 1795078656746,
-    "reason": "failed",
+    "commit": "4421c508010b6d4139f5a9e1c01170982453be7c-dirty",
+    "recordedUnixMs": 1795928414867,
+    "reason": "missing",
     "width": 160,
     "height": 143,
-    "previousDifference": {
-        "differingFraction": 0.027447552447552447,
-        "meanDistance": 0.002893927967457379,
-        "largestDeepRegionPixels": 0
-    },
+    "previousDifference": null,
     "limits": {
         "maxDifferingFraction": 0.01,
         "maxMeanDistance": 0.005,

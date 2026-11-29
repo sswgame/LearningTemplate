@@ -46,7 +46,7 @@ from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTE
 from common.exit_code import ExitCode
 from common.host_platform import is_windows_host, list_platform_folders
 from common.run_process import run_process
-from common.verify_config import count_memory_jobs
+from common.verify_config import MemoryAdmission
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
 DEFAULT_PRESET = "Ninja-Release"
@@ -400,7 +400,7 @@ class SyntaxCommand(Command):
 
         tree_root = context.root
         main_root = context.main_root
-        args.jobs = count_memory_jobs("syntax", args.jobs, tree_root)   # --jobs 는 상한 — 다른 작업자 · 묶음 검증과 겹쳐도 커밋 한도 안에서 돈다
+        admission = MemoryAdmission("syntax", args.jobs, tree_root)   # --jobs 는 상한 — 다른 작업자 · 묶음 검증과 겹쳐도 커밋 한도 안에서 돈다
         database_path = main_root / "build" / args.preset / "compile_commands.json"
         if not database_path.is_file():
             print(f"[syntax] {database_path} 가 없다 — 본 트리를 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")
@@ -408,7 +408,7 @@ class SyntaxCommand(Command):
         units = make_units(json.loads(database_path.read_text(encoding="utf-8")), main_root, tree_root)
         if args.headers is not None:
             with tempfile.TemporaryDirectory(prefix="sw-headers-") as work_folder:
-                return self._run_headers(args, units, tree_root, Path(work_folder))
+                return self._run_headers(args, units, tree_root, Path(work_folder), admission)
         selected, list_unbuilt, list_changed = units, [], []
         if not args.all:
             list_changed = [path if path.is_absolute() else tree_root / path for path in args.files or []]
@@ -424,7 +424,7 @@ class SyntaxCommand(Command):
 
         with tempfile.TemporaryDirectory(prefix="sw-reflect-") as work_folder:
             selected, reflection_failed_count = self._run_reflection(args, list_changed, selected, units, main_root, tree_root, Path(work_folder))
-            result = run_units(selected, args, lambda key, list_error: [key, *(f"  {line}" for line in list_error)])
+            result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)])
         return ExitCode.FAILURE if reflection_failed_count else result
 
     def _run_reflection(self, args: argparse.Namespace, list_changed: list[Path], selected: dict[str, SyntaxUnit], units: dict[str, SyntaxUnit],
@@ -461,7 +461,7 @@ class SyntaxCommand(Command):
         selected = {**selected, **make_generated_units(passed, work_folder, units, tree_root)}
         return {key: replace(unit, arguments=prepend_include(unit.arguments, list_output)) for key, unit in selected.items()}, failed_count
 
-    def _run_headers(self, args: argparse.Namespace, units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path) -> int:
+    def _run_headers(self, args: argparse.Namespace, units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path, admission: MemoryAdmission) -> int:
         list_path = [tree_root / "Source"] if args.all else [path if path.is_absolute() else tree_root / path for path in [*args.headers, *(args.files or [])]]
         if args.changed is not None:
             list_path += changed_files(tree_root, args.changed)
@@ -476,21 +476,21 @@ class SyntaxCommand(Command):
         def describe(key: str, list_error: list[str]) -> list[str] | None:
             return None if is_configuration_guard(tree_root / key, list_error) else describe_header_problem(key, list_error)
 
-        return run_units(selected, args, describe)
+        return run_units(selected, args, admission, describe)
 
 
-def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, describe: Callable[[str, list[str]], list[str] | None]) -> int:
-    """@p selected 를 동시에 본다. 진 TU 는 @p describe 가 만든 줄로 내고, @p describe 가 None 이면 구성 전용으로 건너뛴 것으로 센다."""
+def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None]) -> int:
+    """@p selected 를 동시에 본다(@p admission 이 TU 마다 남은 메모리를 다시 잰다). 진 TU 는 @p describe 가 만든 줄로 내고, @p describe 가 None 이면 구성 전용으로 건너뛴 것으로 센다."""
     defines = "".join(f" /D{name}" for name in args.define)
     selected = {key: replace(unit, arguments=unit.arguments + defines) for key, unit in selected.items()}
 
     lower_priority()
     started = time.monotonic()
-    print(f"[syntax] TU {len(selected)}개 · 동시 {args.jobs}", flush=True)
+    print(f"[syntax] TU {len(selected)}개 · 동시 상한 {admission.cpu_limit}", flush=True)
     failed_count = 0
     guarded_count = 0
-    with ThreadPoolExecutor(args.jobs) as pool:
-        for done_count, (key, list_error) in enumerate(zip(selected, pool.map(find_unit_problems, selected.values())), start=1):
+    with ThreadPoolExecutor(admission.cpu_limit) as pool:
+        for done_count, (key, list_error) in enumerate(zip(selected, pool.map(lambda unit: admission.run(find_unit_problems, unit), selected.values())), start=1):
             list_line = describe(key, list_error) if list_error else []
             if list_line is None:
                 guarded_count += 1
@@ -500,5 +500,5 @@ def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, describ
             if done_count % PROGRESS_STEP == 0:
                 print(f"[syntax] {done_count}/{len(selected)} ({time.monotonic() - started:.0f} s)", flush=True)
     guarded = f" · 구성 전용(스스로 #error) {guarded_count}개" if guarded_count else ""
-    print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected)}개 가운데 오류 {failed_count}개{guarded} ({time.monotonic() - started:.0f} s)")
+    print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected)}개 가운데 오류 {failed_count}개{guarded} ({time.monotonic() - started:.0f} s · 동시 최대 {admission.peak})")
     return ExitCode.FAILURE if failed_count else ExitCode.PASSED

@@ -34,8 +34,8 @@ namespace sw
             static constexpr float32 kShadowDepthBiasTexels{ 1.0f };
             /// @brief 노멀 오프셋(텍셀 수). 받는 점을 노멀 쪽으로 h 띄우면 빛 광선 위 깊이 여유가 h / sin(고도) 다 — 고도 20° 바닥에서 여드름 없이 지나는 값이다.
             static constexpr float32 kShadowNormalOffsetTexels{ 2.0f };
-            /// @brief 그늘 세기 — 1 이면 그늘이 완전히 검다.
-            static constexpr float32 kShadowStrength{ 0.45f };
+            /// @brief 그늘 세기. 그늘에서 직접광을 모두 끊고 밝기는 앰비언트가 맡는다(선형 셰이딩, 점광 · 스폿의 kLocalShadowStrength 와 같은 값).
+            static constexpr float32 kShadowStrength{ 1.0f };
             static constexpr float32 kDefaultShadowViewDistance{ 0.0f };
             static constexpr uint32  kDefaultShadowCascadeCount{ 1 };
             /// @brief 기본 원천 크기 — 해의 시직경(도). 언리얼 `LightSourceAngle` 의 기본값과 같다. PCSS 만 읽는다.

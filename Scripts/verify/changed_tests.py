@@ -41,7 +41,7 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_stage_report
+from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, is_stage_report, make_stage_report_path, read_json_object, read_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining
@@ -280,9 +280,17 @@ def make_scenario_batches(item: CtestItem, list_scenario: Sequence[tuple[str, li
 
 
 def read_batch_parent(batch: ScenarioBatch) -> list[BackendRun]:
-    """묶음의 부모 보고(`read_parent_report`, 보고 없이 끝난 단계는 지은 `Crash`). 파일이 없으면 빈 목록이다(부모가 시한에 끊겼다)."""
+    """
+    묶음의 부모 보고(`read_parent_report`, 보고 없이 끝난 단계는 지은 `Crash`). 파일이 없으면 빈 목록이다(부모가 시한에 끊겼다).
+    백엔드를 고르지 않은 체인(`-scenario-backends` 없이 한 백엔드로 도는 창 닫기 같은 시나리오)은 부모 없이 단계 보고 하나를 남긴다 — 다시 돌 자식이 없어 빈 목록이다.
+    """
     parent_path = batch.folder / "report.json"
-    return read_parent_report(parent_path) if parent_path.is_file() else []
+    if not parent_path.is_file():
+        return []
+    document = read_json_object(parent_path)
+    if document is not None and is_stage_report(document):
+        return []
+    return read_parent_report(parent_path)
 
 
 def list_batch_backends(batch: ScenarioBatch, list_parent: Sequence[BackendRun]) -> list[str]:
@@ -478,6 +486,15 @@ def read_stage_reports(batch: ScenarioBatch, stage_index: int, list_parent: Sequ
     return by_backend
 
 
+def read_single_run_report(batch: ScenarioBatch, index: int) -> dict[str, dict]:
+    """
+    백엔드를 고르지 않은 체인(부모 없이 한 백엔드로 돈다)의 단계 보고 — `report.json`(단계가 여럿이면 `report.<n>.json`)이 단계 보고 자체다.
+    부모 보고 체인이면 빈 사전이다(그 자식 보고는 `read_stage_reports` 가 읽는다).
+    """
+    report = read_stage_report(make_stage_report_path(batch.folder / "report.json", index, len(batch.list_stage)))
+    return {str(report.get("backend", "")): report} if report is not None else {}
+
+
 def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> list[ChangedRow]:
     """
     묶음의 시나리오마다 줄. 다시 돈 묶음의 보고가 앞 것을 덮는다(같은 백엔드는 마지막 것). 크래시는 그 백엔드에서 처음 빠진 단계에만 적힌다(`read_parent_report`). 뒤 단계는 다시 돌기가 맡았다.
@@ -499,6 +516,7 @@ def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> 
             last_result, last_folder = attempt.result or last_result, attempt.folder
             list_parent = read_batch_parent(attempt)
             by_backend.update(read_stage_reports(attempt, index, list_parent))
+            by_backend.update(read_single_run_report(attempt, index))
             if not list_parent and (attempt.result is None or attempt.result.timed_out):
                 list_hang += [ChangedRow(scenario, change, "Hang", f"[백엔드 {backend}] 보고 없이 끝났다(부모 보고 없음 — 시한 {attempt.timeout_seconds} 초) — {attempt.folder / 'parent.log'}", branch)
                               for backend in list_batch_backends(attempt, list_parent) if find_first_missing_stage(attempt, backend) == index]

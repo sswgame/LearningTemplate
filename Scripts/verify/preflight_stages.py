@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 from dataclasses import dataclass
 
 from verify.history_store import make_ctest_name_regex
@@ -19,6 +20,7 @@ from common.git import read_head_commit
 MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 STL_TEST_GLOBS = ("Source/Core/Container/Tests/*.cpp", "Source/Core/String/Tests/*.cpp")
+TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tidy.py 끝의 요약 줄
 
 
 # ------------------------------------------------------------------------------
@@ -89,17 +91,17 @@ class StdContainerJob(Job):
 
     def run(self, shell: StageContext) -> bool:
         list_test = [path.relative_to(shell.root).as_posix() for pattern in STL_TEST_GLOBS for path in sorted(shell.root.glob(pattern))]
-        command = [*SCRIPTS, "syntax", "--changed", "origin/main", "--direct", "--define", "SW_ENABLE_STL_CONTAINER", "--files", *list_test]
+        command = [*SCRIPTS, "syntax", "--changed", shell.find_scope_base(BuildStage.record), "--direct", "--define", "SW_ENABLE_STL_CONTAINER", "--files", *list_test]
         return shell.run_logged(self.name, command, "build/verify.stl.log", 20, exit_name=self.name) == 0
 
 
 class HeaderSyntaxJob(Job):
-    """바뀐 헤더 하나씩을 PCH 없이 구문 확인한다(ezEngine 의 헤더 단독 컴파일). 유니티 묶음 · PCH 가 가린 빠진 include 를 파일이 옮겨지기 전에 찾는다. 방금 지은 Release 의 컴파일 DB 를 쓴다."""
+    """build 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤 바뀐 헤더 하나씩을 PCH 없이 구문 확인한다(ezEngine 의 헤더 단독 컴파일). 유니티 묶음 · PCH 가 가린 빠진 include 를 파일이 옮겨지기 전에 찾는다. 방금 지은 Release 의 컴파일 DB 를 쓴다."""
 
     name = "header syntax"
 
     def run(self, shell: StageContext) -> bool:
-        command = [*SCRIPTS, "syntax", "--headers", "--changed", "origin/main"]
+        command = [*SCRIPTS, "syntax", "--headers", "--changed", shell.find_scope_base(BuildStage.record)]
         return shell.run_logged(self.name, command, "build/verify.headers.log", 20, exit_name=self.name) == 0
 
 
@@ -196,9 +198,9 @@ class BuildStage(Stage):
 
 
 class TidyStage(BackgroundStage):
-    """바뀐 파일 clang-tidy(origin/main 기준, 통과한 TU 는 포함 닫힘 해시로 캐시 — Saved/TidyCache). 방금 지은 ASan 의 컴파일 DB 를 쓴다(유니티를 끈 구성이라 원본 TU 가 DB 에 있다).
-    ASan 빌드 직후 떠 서버 · 배포 빌드, changed, cpu 와 겹치고(2026-11-21: 746 TU 2055 초를 build 단계 끝에서 기다렸다) GPU 단계가 혼자 돌게 그 앞에서 합류한다.
-    낮은 우선순위라 겹친 테스트가 CPU 를 먼저 받는다. --from changed|cpu|gpu-release 로도 건너뛰지 않는다 — 진 뒤 --from 으로 다시 돌려도 WINDOWS_OK 가 tidy 없이 나오지 않는다."""
+    """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — Saved/TidyCache). 방금 지은 ASan 의 컴파일 DB 를 쓴다(유니티를 끈 구성이라 원본 TU 가 DB 에 있다).
+    ASan 빌드 직후 떠 뒤 단계 모두와 겹치고, push 를 막지 않아 WINDOWS_OK 줄을 찍은 뒤 합류한다(BackgroundStage). 낮은 우선순위라 겹친 테스트가 CPU 를 먼저 받는다.
+    진단이 있으면 통과여도 실패 표에 한 줄 적어 다음 묶음에서 고친다. 지면 끝 줄 TIDY_FAILED 로 진다. --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
     name = "tidy"
     last_start = "gpu-release"
@@ -206,16 +208,27 @@ class TidyStage(BackgroundStage):
     inputs = (SANITIZER,)
     title = "clang-tidy"
     log = f"build/{SANITIZER.preset}/Testing/Logs/verify.tidy.log"
-    joined_before = "gpu-release"
-    failed_before = "flaky"
+    command = (*SCRIPTS, "tidy", "--changed", "origin/main")   # 다시 돌리는 명령의 보기. 실제 범위 기준은 run 이 통과 기록에서 고른다
+    cancel_on_stop = True   # 빌드 폴더에 쓰지 않고 통과한 TU 를 TU 마다 캐시에 쓰므로 끊어도 진행이 남는다
 
     def run(self, shell: StageContext) -> None:
-        if shell.run_logged("tidy", [*SCRIPTS, "tidy", "--changed", "origin/main"], self.log, 25, exit_name="tidy") != 0:
+        command = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
+        if shell.run_logged("tidy", command, self.log, 25, exit_name="tidy") != 0:
             raise StageFailedError(f"clang-tidy - {self.log}")
+        for line in read_lines(shell.root / self.log):
+            match = TIDY_SUMMARY.match(line)
+            if match is not None and int(match.group(1)) > 0:
+                shell.record_failure("clang-tidy", "Diagnostics", line, log=self.log, rerun=" ".join(command))
+
+    def make_failure(self, reason: str, sha: str) -> str:
+        return f"TIDY_FAILED sha={sha} - {self.log}"
+
+    def make_rerun(self) -> str:
+        return " ".join(self.command)
 
 
 class ChangedStage(Stage):
-    """origin/main 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_scenarios.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
+    """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_scenarios.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
     있으면 멈춘다. 지면 cpu · gpu-release 를 시작하지 않는다."""
 
     name = "changed"
@@ -226,12 +239,14 @@ class ChangedStage(Stage):
 
     def run(self, shell: StageContext) -> None:
         shell.announce("changed")
-        code = shell.run([*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset], self.log)
+        # gpu-release 가 통과한 커밋에서는 Release ctest 전부(이 단계가 고르는 항목을 모두 담는다)가 통과했다 — 그 뒤만 먼저 돌면 된다.
+        base = shell.find_scope_base(self.record, GpuReleaseStage.record)
+        code = shell.run([*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", base], self.log)
         shell.show_matches(self.log, CHANGED_SHOWN_LINE)   # 실행 줄(시각 · 진행 수 · 명령)은 로그에만 둔다
         if code != 0:
             raise StageFailedError("changed")
 
-    def make_failure(self, reason: str, sha: str, suffix: str) -> str:
+    def make_failure(self, reason: str, sha: str) -> str:
         return f"CHANGED_FAILED sha={sha} - {self.log} (cpu · gpu-release 를 시작하지 않는다)"
 
     def make_rerun(self) -> str:
@@ -313,7 +328,7 @@ class LoadStage(Stage):
         if not shell.run_tests(RELEASE.preset, "load", "-L", "^load$"):
             raise StageFailedError("load")
 
-    def make_failure(self, reason: str, sha: str, suffix: str) -> str:
+    def make_failure(self, reason: str, sha: str) -> str:
         return f"LOAD_FAILED sha={sha} - {self.log}"
 
 
@@ -333,7 +348,7 @@ class LinuxStage(Stage):
         if code != 0:
             raise StageFailedError("linux")
 
-    def make_failure(self, reason: str, sha: str, suffix: str) -> str:
+    def make_failure(self, reason: str, sha: str) -> str:
         return f"LINUX_FAILED sha={sha}"
 
     def make_rerun(self) -> str:
@@ -361,7 +376,7 @@ class SanitizeStage(Stage):
         if code != 0:
             raise StageFailedError("address")
 
-    def make_failure(self, reason: str, sha: str, suffix: str) -> str:
+    def make_failure(self, reason: str, sha: str) -> str:
         return f"SANITIZE_FAILED ({reason}) sha={sha} - {self.log}"
 
     def make_rerun(self) -> str:
