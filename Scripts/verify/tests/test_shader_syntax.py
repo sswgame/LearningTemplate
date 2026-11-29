@@ -6,14 +6,22 @@ shader-syntax 의 회귀 검사 — 계획 읽기, include 닫힘으로 진입�
 
 from __future__ import annotations
 
+import io
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.shader_syntax import ShaderVariant, cover_variants, make_compile_command, read_variants, select_variants  # noqa: E402
+from common.exit_code import ExitCode  # noqa: E402
+from common.git import get_main_working_tree  # noqa: E402
+from verify.shader_syntax import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, make_compile_command, read_dependency_dump,  # noqa: E402
+                                  read_variants, select_variants)
+
+MAIN_ROOT = get_main_working_tree(Path(__file__).resolve().parents[3])   # 워크트리에는 build 가 없다
+DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
 
 PLAN = {
     "includeRoots": ["engine/shaders"],
@@ -88,6 +96,47 @@ class MakeCompileCommandTest(unittest.TestCase):
         web = make_compile_command(PLAN, "web", variant, content, [root], Path("dxc.exe"), Path("out.spv"))
         for define in PLAN["formatDefines"]["web"]:
             self.assertEqual(web[web.index(define) - 1], "-D")
+
+
+class ResultCacheTest(unittest.TestCase):
+    @unittest.skipUnless(DXC.is_file(), "본 트리 vcpkg 의 dxc 가 없다")
+    def test_second_run_hits_and_read_header_change_or_failure_runs_again(self) -> None:
+        """같은 입력은 두 번째에 적중하고, 읽은 include 가 바뀌거나 define 이 바뀌면 다시 돈다. 진 변형은 적지 않아 늘 다시 돈다."""
+        plan = {"includeRoots": ["shaders"], "engineDefines": [], "formatDefines": {"vk": []}, "wgslFormat": "web", "tint": [],
+                "stages": {"vs": {"macro": "SW_SHADER_STAGE_VERTEX", "entry": "VSMain"}}, "formats": {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
+        with tempfile.TemporaryDirectory() as temporary:
+            content = Path(temporary).resolve() / "Content"
+            header = write(content / "shaders/inc.hlsli", "float4 f() { return 1; }\n")
+            write(content / "shaders/unused.hlsli", "\n")
+            source = write(content / "shaders/a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')
+            variant = ShaderVariant("shaders/a.hlsl", "VSMain", "vs", ())
+
+            def run(*list_variant: ShaderVariant) -> tuple[int, str]:
+                with tempfile.TemporaryDirectory() as work, mock.patch("verify.shader_syntax.CACHE_DIR", Path(temporary) / "cache"), \
+                     mock.patch("verify.shader_syntax.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+                    result = ShaderSyntaxCommand()._compile(plan, list(list_variant), ["vk"], content, [content / "shaders"], MAIN_ROOT,
+                                                            mock.Mock(preset="Ninja-Release", jobs=2), Path(work))
+                return result, output.getvalue()
+
+            self.assertIn("캐시 적중 0/1", run(variant)[1])
+            self.assertIn("캐시 적중 1/1", run(variant)[1])
+            write(content / "shaders/unused.hlsli", "// changed\n")
+            self.assertIn("캐시 적중 1/1", run(variant)[1])   # 읽지 않은 파일
+            write(header, "float4 f() { return 2; }\n")
+            self.assertIn("캐시 적중 0/1", run(variant)[1])   # 읽은 include
+            self.assertIn("캐시 적중 0/1", run(ShaderVariant("shaders/a.hlsl", "VSMain", "vs", ("X=1",)))[1])   # define
+            write(source, "float4 VSMain() : SV_Position { return missing; }\n")
+            for _ in range(2):
+                result, output = run(variant)
+                self.assertEqual(result, ExitCode.FAILURE)
+                self.assertIn("캐시 적중 0/1", output)   # 진 것은 적지 않는다
+
+
+class DependencyDumpTest(unittest.TestCase):
+    def test_reads_one_path_per_line_with_spaces_kept(self) -> None:
+        # dxc 1.9 `-M` 의 실제 꼴: 첫 줄에 대상과 원본, 다음 줄마다 파일 하나(공백 경로를 이스케이프하지 않는다).
+        dump = "C:\\t\\a.hlsl: C:\\t\\a.hlsl \\\n C:\\t/inc.hlsli \\\n C:\\t\\sub dir\\inc2.hlsli\n\n"
+        self.assertEqual(read_dependency_dump(dump), ["C:\\t\\a.hlsl", "C:\\t/inc.hlsli", "C:\\t\\sub dir\\inc2.hlsli"])
 
 
 if __name__ == "__main__":

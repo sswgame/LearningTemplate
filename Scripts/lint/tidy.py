@@ -44,6 +44,7 @@ from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER
                                      rewrite_command)
 from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR
+from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
 from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
@@ -58,15 +59,10 @@ ANY_INCLUDE_PATTERN = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:"([^"]+)"|<([^>
 #: 명령의 포함 폴더(-I · /I)와 강제 포함(/FI) — 붙여 쓴 꼴(`-ID:\…`)이다. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
 INCLUDE_DIR_PATTERN = re.compile(r'(?:^|\s)[-/](?:external:)?I("[^"]+"|\S+)')
 FORCE_INCLUDE_PATTERN = re.compile(r'(?:^|\s)[-/]FI("[^"]+"|\S+)')
-#: 결과 캐시 — 본 트리 기준.
+#: 결과 캐시 — 본 트리 기준(`common.result_cache`).
 CACHE_DIR = Path("Saved") / "TidyCache"
-#: 이 날 수 넘게 쓰이지 않은(적중은 시각을 올린다) 캐시 항목은 지운다 — TU 출력 몇 KB 가 키마다 쌓이기만 했다.
-CACHE_MAX_AGE_DAYS = 14
 #: `-###` 이 찍는 cc1 인자에서 시스템 포함 폴더와 대상(MSVC 판이 든다).
 SYSTEM_INCLUDE_PATTERN = re.compile(r'"-(?:internal-isystem|internal-externc-isystem|triple)" "([^"]+)"')
-#: 캐시한 출력 · 키 안의 경로 자리표시자. 이 트리 경로, 그리고 워크트리도 본 트리 것을 쓰는 build · Tools 의 본 트리 경로를 바꿔 두 트리가 같은 캐시를 나눈다.
-TREE_PLACEHOLDER = "<SW_TREE>"
-MAIN_PLACEHOLDER = "<SW_MAIN>"
 
 
 def clang_tidy_path(main_root: Path) -> Path:
@@ -241,22 +237,7 @@ def find_compiler(entry: dict) -> str:
     return match.group(1) or match.group(2)
 
 
-def root_pattern(root: Path) -> str:
-    """@p root 를 대소문자 · 구분자(`/` · `\\`)를 가리지 않고 찾는 꼴. 뒤가 구분자 · 따옴표 · 공백 · 끝일 때만 맞아 `…/tree2` 의 앞머리는 `…/tree` 가 아니다."""
-    return r"[/\\]".join(map(re.escape, root.as_posix().rstrip("/").split("/"))) + r'(?=[/\\"\s]|$)'
-
-
-def to_placeholder(text: str, tree_root: Path, main_root: Path) -> str:
-    """경로를 자리표시자로 바꾼다. 본 트리의 build · Tools(워크트리도 본 트리 것을 쓴다)를 먼저, 나머지 이 트리 경로를 다음에."""
-    text = re.sub(root_pattern(main_root) + r"(?=[/\\](?:build|tools)(?:[/\\]|$))", lambda _: MAIN_PLACEHOLDER, text, flags=re.IGNORECASE)
-    return re.sub(root_pattern(tree_root), lambda _: TREE_PLACEHOLDER, text, flags=re.IGNORECASE)
-
-
-def from_placeholder(text: str, tree_root: Path, main_root: Path) -> str:
-    return text.replace(MAIN_PLACEHOLDER, str(main_root)).replace(TREE_PLACEHOLDER, str(tree_root))
-
-
-def make_cache_material(entry: dict, closure: IncludeClosure, tree_root: Path, main_root: Path) -> str | None:
+def make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
     """TU 하나의 키 재료(명령 · 포함 닫힘의 경로와 해시)를 경로 자리표시자 꼴로. 같은 내용의 두 트리는 같은 글을 낸다. 닫힘을 풀 수 없으면 None."""
     command, directory = entry["command"], entry["directory"]
     include_dirs = tuple(normalize(os.path.join(directory, unquote(d))) for d in INCLUDE_DIR_PATTERN.findall(command))
@@ -265,47 +246,14 @@ def make_cache_material(entry: dict, closure: IncludeClosure, tree_root: Path, m
     if list_file is None:
         return None
     # 자리표시자로 바꾼 뒤에 줄을 세운다. 날 경로로 세우면 두 트리의 줄 순서가 다르다.
-    list_line = sorted(to_placeholder("\n".join(f"{path}={file_digest}" for path, file_digest in list_file), tree_root, main_root).split("\n"))
-    return "\n".join([to_placeholder(command, tree_root, main_root), *list_line])
+    list_line = sorted(cache.to_placeholder("\n".join(f"{path}={file_digest}" for path, file_digest in list_file)).split("\n"))
+    return "\n".join([cache.to_placeholder(command), *list_line])
 
 
-def make_cache_key(base_digest: str, entry: dict, closure: IncludeClosure, tree_root: Path, main_root: Path) -> str | None:
+def make_cache_key(base_digest: str, entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
     """TU 하나의 캐시 키(`make_base_digest` + `make_cache_material`). 포함 닫힘을 풀 수 없으면 None(캐시하지 않는다)."""
-    material = make_cache_material(entry, closure, tree_root, main_root)
+    material = make_cache_material(entry, closure, cache)
     return None if material is None else hashlib.sha256(f"{base_digest}\n{material}".encode()).hexdigest()
-
-
-def cache_path(cache_dir: Path, key: str) -> Path:
-    return cache_dir / key[:2] / f"{key}.txt"
-
-
-def read_cache(cache_dir: Path, key: str, tree_root: Path, main_root: Path) -> str | None:
-    path = cache_path(cache_dir, key)
-    if path.is_file() is False:
-        return None
-    os.utime(path)   # 정리(`prune_cache`)의 "마지막 사용"
-    return from_placeholder(path.read_text(encoding="utf-8"), tree_root, main_root)
-
-
-def write_cache(cache_dir: Path, key: str, output: str, tree_root: Path, main_root: Path) -> None:
-    path = cache_path(cache_dir, key)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(f".{os.getpid()}.tmp")
-    temporary.write_text(to_placeholder(output, tree_root, main_root), encoding="utf-8")
-    os.replace(temporary, path)   # 두 실행이 같은 키를 써도 반쯤 쓴 파일을 읽지 않는다
-
-
-def prune_cache(cache_dir: Path, now: float) -> int:
-    """`CACHE_MAX_AGE_DAYS` 넘게 쓰이지 않은 항목을 지우고 그 수를 돌려준다. 다른 실행이 먼저 지운 것은 세지 않는다."""
-    removed = 0
-    for path in cache_dir.glob("*/*") if cache_dir.is_dir() else ():
-        try:
-            if path.is_file() and now - path.stat().st_mtime > CACHE_MAX_AGE_DAYS * 86400:
-                path.unlink()
-                removed += 1
-        except FileNotFoundError:
-            continue
-    return removed
 
 
 def run_one(clang_tidy: Path, database_dir: Path, file_path: str, list_extra: list[str]) -> tuple[str, int, str]:
@@ -352,14 +300,14 @@ class TidyCommand(Command):
 
         lower_priority()
         started = time.monotonic()
-        cache_dir = main_root / CACHE_DIR
+        cache = ResultCache(main_root / CACHE_DIR, tree_root, main_root)
         base_digest = make_base_digest(clang_tidy, compiler, tree_root, main_root, list_extra) if use_cache else ""
         closure = IncludeClosure()
         list_result: list[tuple[str, int, str]] = []
         list_run: list[tuple[dict, str | None]] = []
         for entry in list_entry:
-            key = make_cache_key(base_digest, entry, closure, tree_root, main_root) if use_cache else None
-            cached = read_cache(cache_dir, key, tree_root, main_root) if key else None
+            key = make_cache_key(base_digest, entry, closure, cache) if use_cache else None
+            cached = cache.read(key) if key else None
             if cached is None:
                 list_run.append((entry, key))
             else:
@@ -374,14 +322,14 @@ class TidyCommand(Command):
                 for index, (future, key) in enumerate(futures, 1):
                     result = future.result()
                     if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
-                        write_cache(cache_dir, key, result[2], tree_root, main_root)
+                        cache.write(key, result[2])
                     list_result.append(result)
                     if index % 100 == 0:
                         print(f"[tidy] {index}/{len(futures)} TU (동시 최대 {admission.peak})", flush=True)
             if list_run:
                 print(f"[tidy] 돈 TU {len(list_run)} · 동시 최대 {admission.peak}", flush=True)
 
-        if use_cache and (removed := prune_cache(cache_dir, time.time())) > 0:
+        if use_cache and (removed := cache.prune(time.time())) > 0:
             print(f"[tidy] 캐시 정리 {removed} 항목({CACHE_MAX_AGE_DAYS} 일 넘게 쓰지 않음)", flush=True)
 
         diagnostics: dict[tuple[str, int, int, str], dict] = {}
