@@ -500,7 +500,8 @@ namespace sw
         if ( args.isEmpty() )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndirect" );
-        drawIndirectNative( args.getArgumentBuffer(), args.getArgumentOffset(), args.getCommandCount(), args.getCountBuffer(), args.getCountOffset() );
+        recordIndirectArgsUse( args );
+        drawIndirectNative( args );
     }
 
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
@@ -523,7 +524,8 @@ namespace sw
         if ( args.isEmpty() )
             return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndexedIndirect" );
-        drawIndexedIndirectNative( args.getArgumentBuffer(), args.getArgumentOffset(), args.getCommandCount(), args.getCountBuffer(), args.getCountOffset() );
+        recordIndirectArgsUse( args );
+        drawIndexedIndirectNative( args );
     }
 
     void IRHICommandContext::setComputePipelineState( RHIPipelineStateHandle pso )
@@ -571,7 +573,15 @@ namespace sw
         recordComputeBindings();
         validateRootConstants( RHIBindPoint::Compute, "dispatchIndirect" );
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 );
-        dispatchIndirectNative( args.getArgumentBuffer(), args.getArgumentOffset() );
+        recordIndirectArgsUse( args );
+        dispatchIndirectNative( args );
+    }
+
+    void IRHICommandContext::recordIndirectArgsUse( const RHICheckedIndirectArgs& args )
+    {
+        // GPU 가 이 프레임에 읽는 버퍼다. 적지 않으면 다른 스레드의 갱신이 쓰이는 중인 인자 버퍼를 덮어도 `RHIContractValidator::recordBufferUpload` 가 못 본다.
+        recordBufferUse( args.getArgumentBuffer() );
+        recordBufferUse( args.getCountBuffer() ); // 개수 버퍼가 없으면 0 이고 recordUse 가 거른다
     }
 
     bool IRHICommandContext::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const

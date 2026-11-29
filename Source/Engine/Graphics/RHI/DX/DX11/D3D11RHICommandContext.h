@@ -78,12 +78,10 @@ namespace sw
         void beginRecording();
         /** @brief 네이티브 컨텍스트 상태가 지워졌습니다(`ClearState` · `ExecuteCommandList( FALSE )` · 바깥 코드) — 걸린 것을 다음 드로우 · 디스패치가 다시 겁니다. */
         void                     onNativeStateCleared();
-        void                     drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1,
-                                                     RHIBufferHandle countBuffer = nullptr, uint32 countBufferOffset = 0 ) override;
-        void                     drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = nullptr,
-                                                            uint32 countBufferOffset = 0 ) override;
+        void                     drawIndirectNative( const RHICheckedIndirectArgs& args ) override;
+        void                     drawIndexedIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex = 0, int32 baseVertex = 0, uint32 startInstance = 0 ) override;
-        void                     dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0 ) override;
+        void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     beginEventMarker( const utf8* pName ) override;
         void                     writeBreadcrumb( uint32 markerID ) override;
         void                     endEventMarker() override;

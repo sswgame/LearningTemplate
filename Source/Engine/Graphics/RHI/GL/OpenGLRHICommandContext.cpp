@@ -810,18 +810,20 @@ namespace sw
         _pDevice->_recordingState._bScissorEnabled = SW_TRUE;
     }
 
-    void OpenGLRHICommandContext::drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount,
-                                                      RHIBufferHandle countBuffer, uint32 countBufferOffset )
+    void OpenGLRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        const bool bNothingToDrawIndirect = _pDevice->_bInitialized == SW_FALSE || argumentBuffer == nullptr || drawCount == 0;
-        if ( bNothingToDrawIndirect )
+        if ( _pDevice->_bInitialized == SW_FALSE )
             return;
+        const uint32          argumentBufferOffset = args.getArgumentOffset();
+        const uint32          drawCount            = args.getCommandCount();
+        const RHIBufferHandle countBuffer          = args.getCountBuffer();
+        const uint32          countBufferOffset    = args.getCountOffset();
 
         GLenum mode{ GL_TRIANGLES };
         bindDrawPipeline( mode );
 
         // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawArrays 와 같다).
-        const GLuint buf = _pDevice->resolveGlBuffer( argumentBuffer );
+        const GLuint buf = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
         if ( buf == 0 || bindVertexInputsForDraw() == false )
             return;
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, buf );
@@ -900,13 +902,16 @@ namespace sw
         unbindIndexedMesh();
     }
 
-    void OpenGLRHICommandContext::drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
-                                                             uint32 countBufferOffset )
+    void OpenGLRHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        const GLuint buf = _pDevice->_bInitialized != SW_FALSE && argumentBuffer != nullptr ? _pDevice->resolveGlBuffer( argumentBuffer ) : 0u;
-        GLenum       mode{ GL_TRIANGLES };
-        GLenum       indexType{ GL_UNSIGNED_INT };
-        if ( buf == 0 || drawCount == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
+        const uint32          argumentBufferOffset = args.getArgumentOffset();
+        const uint32          drawCount            = args.getCommandCount();
+        const RHIBufferHandle countBuffer          = args.getCountBuffer();
+        const uint32          countBufferOffset    = args.getCountOffset();
+        const GLuint          buf                  = _pDevice->_bInitialized != SW_FALSE ? _pDevice->resolveGlBuffer( args.getArgumentBuffer() ) : 0u;
+        GLenum                mode{ GL_TRIANGLES };
+        GLenum                indexType{ GL_UNSIGNED_INT };
+        if ( buf == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
             return;
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, buf );
         constexpr GLsizei stride  = sizeof( RHIDrawIndexedIndirectCommand );
@@ -932,12 +937,13 @@ namespace sw
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, 0 );
         unbindIndexedMesh();
     }
-    void OpenGLRHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
+    void OpenGLRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE || argumentBuffer == nullptr )
+        if ( _pDevice->_bInitialized == SW_FALSE )
             return;
 
-        GLuint buf = _pDevice->resolveGlBuffer( argumentBuffer );
+        const uint32 argumentBufferOffset = args.getArgumentOffset();
+        const GLuint buf                  = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
         if ( buf == 0 )
             return;
         // dispatchCompute 와 같다 — 간접 디스패치도 컴퓨트 PSO 의 프로그램으로 한다. 앞서 그래픽스 PSO 가 건 프로그램이 남아 있으면

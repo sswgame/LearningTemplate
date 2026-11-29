@@ -766,26 +766,22 @@ namespace sw
         }
     }
 
-    void D3D11RHICommandContext::drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount,
-                                                     RHIBufferHandle countBuffer, uint32 countBufferOffset )
+    void D3D11RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
     {
         // D3D11 에는 멀티 드로우도 countBuffer 도 없다. 커맨드마다 한 번씩 부른다.
-        // (countBuffer 는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 drawCount 를 상한으로 그대로 쓴다.)
-        (void)countBuffer;
-        (void)countBufferOffset;
-        const bool bNothingToDrawIndirect = _pDevice == nullptr || _pContext == nullptr || argumentBuffer == nullptr || drawCount == 0;
-        if ( bNothingToDrawIndirect )
+        // (countBuffer 는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 커맨드 수를 상한으로 그대로 쓴다.)
+        if ( _pDevice == nullptr || _pContext == nullptr )
             return;
 
-        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( argumentBuffer );
+        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pBuf == nullptr )
             return;
 
         drawWith<false>( [&]( ID3D11DeviceContext& context )
         {
-            for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
+            for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
             {
-                context.DrawInstancedIndirect( pBuf, argumentBufferOffset + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ) );
+                context.DrawInstancedIndirect( pBuf, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ) );
             }
         } );
     }
@@ -811,38 +807,34 @@ namespace sw
         { context.DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance ); } );
     }
 
-    void D3D11RHICommandContext::drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
-                                                            uint32 countBufferOffset )
+    void D3D11RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        // D3D11 에는 멀티 드로우도 개수 버퍼도 없다 — 커맨드마다 한 번씩(`drawIndirect` 와 같다).
-        (void)countBuffer;
-        (void)countBufferOffset;
-        if ( _pContext == nullptr || argumentBuffer == nullptr || drawCount == 0 )
+        // D3D11 에는 멀티 드로우도 개수 버퍼도 없다. 커맨드마다 한 번씩 부른다(`drawIndirect` 와 같다).
+        if ( _pContext == nullptr )
             return;
 
-        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( argumentBuffer );
+        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pBuf == nullptr )
             return;
 
         drawWith<true>( [&]( ID3D11DeviceContext& context )
         {
-            for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
+            for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
             {
-                context.DrawIndexedInstancedIndirect( pBuf, argumentBufferOffset + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+                context.DrawIndexedInstancedIndirect( pBuf, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
             }
         } );
     }
 
-    void D3D11RHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
+    void D3D11RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        if ( _pContext != nullptr && argumentBuffer != nullptr )
-        {
-            ID3D11Buffer* pBuf = _pDevice->resolveBuffer( argumentBuffer );
-            if ( pBuf == nullptr )
-                return;
-            bindComputePipelineForDispatch();
-            _pContext->DispatchIndirect( pBuf, argumentBufferOffset );
-        }
+        if ( _pContext == nullptr )
+            return;
+        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( args.getArgumentBuffer() );
+        if ( pBuf == nullptr )
+            return;
+        bindComputePipelineForDispatch();
+        _pContext->DispatchIndirect( pBuf, args.getArgumentOffset() );
     }
 
     void D3D11RHICommandContext::prepareTextureForShaderReadNative( RHITextureHandle texture )

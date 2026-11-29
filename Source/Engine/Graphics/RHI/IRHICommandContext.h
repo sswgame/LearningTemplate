@@ -168,18 +168,19 @@ namespace sw
         /** @brief 열린 패스의 가위를 겁니다. 패스 크기 안으로 이미 잘랐습니다. */
         virtual void setScissorRectNative( const RHIScissorRect& rect ) = 0;
         /** @brief 열린 네이티브 패스를 닫습니다. 기반이 열린 패스가 있을 때만 부른다. */
-        virtual void endRenderPassNative()                                                                                                                                      = 0;
-        virtual void drawNative( uint32 vertexCount, uint32 startVertex )                                                                                                       = 0;
-        virtual void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )                                                  = 0;
-        virtual void drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )                           = 0;
-        virtual void drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset ) = 0;
-        virtual void drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
-                                                uint32 countBufferOffset )                                                                                                      = 0;
-        virtual void dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )                                                      = 0;
-        virtual void dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )                                                                      = 0;
-        virtual void prepareTextureForShaderReadNative( RHITextureHandle texture )                                                                                              = 0;
-        virtual void prepareTextureForRenderTargetNative( RHITextureHandle texture )                                                                                            = 0;
-        virtual void prepareTextureForUnorderedAccessNative( RHITextureHandle texture )                                                                                         = 0;
+        virtual void endRenderPassNative()                                                                                                            = 0;
+        virtual void drawNative( uint32 vertexCount, uint32 startVertex )                                                                             = 0;
+        virtual void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )                        = 0;
+        virtual void drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) = 0;
+        /** @brief 간접 드로우의 백엔드 몸통입니다. 인자 · 개수 버퍼의 범위 · 정렬은 `validateIndirectArgs` 가 보았으니 백엔드는 다시 보지 않는다. */
+        virtual void drawIndirectNative( const RHICheckedIndirectArgs& args )                                              = 0;
+        virtual void drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )                                       = 0;
+        virtual void dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) = 0;
+        /** @brief 간접 디스패치의 백엔드 몸통입니다. 커맨드는 하나이고 개수 버퍼는 없다. */
+        virtual void dispatchIndirectNative( const RHICheckedIndirectArgs& args )       = 0;
+        virtual void prepareTextureForShaderReadNative( RHITextureHandle texture )      = 0;
+        virtual void prepareTextureForRenderTargetNative( RHITextureHandle texture )    = 0;
+        virtual void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) = 0;
         /** @brief 여러 텍스처 전이를 냅니다. 기본은 텍스처마다 `prepareTextureFor*Native` 다 — 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)가 덮어 한 번에 낸다. */
         virtual void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count );
         /** @brief 허용 조합을 지난 블릿입니다(같은 형식 · 같은 크기의 컬러 렌더 타깃 Texture2D 둘, 밉 0 · 면 0). 렌더 패스는 닫혀 있다. 백엔드는 모양을 다시 보지 않는다. */
@@ -263,6 +264,8 @@ namespace sw
 
         /** @brief (개발 구성) 이번 프레임이 @p buffer 의 전이 · 복사를 기록한다고 적습니다 — 다른 스레드의 갱신 판정(`RHIContractValidator::recordBufferUpload`)이 읽는다. */
         void recordBufferUse( RHIBufferHandle buffer );
+        /** @brief 간접 그리기 · 디스패치가 읽는 인자 버퍼와 개수 버퍼를 `recordBufferUse` 로 적습니다. */
+        void recordIndirectArgsUse( const RHICheckedIndirectArgs& args );
         /** @brief (개발 구성) 이번 프레임이 @p texture 의 전이 · 복사 · 렌더 타깃을 기록한다고 적습니다 — 전송 판정(`IRHIDevice::acceptTextureUpload`)이 읽는다. */
         void recordTextureUse( RHITextureHandle texture );
 

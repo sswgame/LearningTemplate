@@ -2,6 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
@@ -146,6 +147,38 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsOutsideABufferAreRejected )
     SW_EXPECT_EQUAL( 0u, context._endNativeCount );
     context.dispatchIndirect( structured, kLastDispatch );
     SW_EXPECT_EQUAL( 1u, context._dispatchNativeCount );
+}
+
+/**
+ * @brief [RHIBufferCopyTest] 간접 그리기 · 디스패치는 받은 인자 버퍼와 개수 버퍼를 이번 프레임의 버퍼 쓰임으로 적고, 거절한 인자 버퍼는 적지 않는다
+ * @details 다른 스레드의 버퍼 갱신 판정(`RHIContractValidator::recordBufferUpload`)이 이 기록을 읽는다. 변이: 입구가 `recordIndirectArgsUse` 를 부르지 않으면 뒤의 단언 셋이 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsAreRecordedAsBufferUse )
+{
+    if constexpr ( RHIContractValidator::kEnabled == false )
+        return; // 배포 구성은 버퍼 쓰임을 적지 않는다
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory               = &factory;
+    const RHIBufferHandle          outside = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle          args    = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle          count   = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle          compute = factory.makeBuffer( RHIBufferKind::Structured );
+    RHIUploadLog<RHIBufferHandle>& log     = device.getContractValidator().getBufferUploadLog();
+    log.beginFrame();
+    SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
+
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
+    context.drawIndirect( outside, 16, 16 ); // 16 바이트 넘친다
+    SW_EXPECT_FALSE( log.hasRecordedUse( outside ) );
+    context.drawIndirect( args, 0, 1, count, 0 );
+    context.endRenderPass();
+    context.dispatchIndirect( compute );
+    SW_EXPECT_TRUE( log.hasRecordedUse( args ) );
+    SW_EXPECT_TRUE( log.hasRecordedUse( count ) );
+    SW_EXPECT_TRUE( log.hasRecordedUse( compute ) );
+    log.endFrame();
 }
 
 /**
