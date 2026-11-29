@@ -281,6 +281,7 @@ namespace sw
             caps._bGPUBreadcrumbs              = _breadcrumbMode != VulkanBreadcrumbMode::None ? SW_TRUE : SW_FALSE;
             caps._bAsyncCompute                = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bGraphicsShaderWrites        = _bFragmentStores;
+            caps._bWaveOperations              = _bWaveOperations;
             caps._bPlacedTextures              = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
             caps._deviceFeatures               = _deviceFeatures;
             caps._bBlitChannelSwizzle          = _bBlitChannelSwizzle;
@@ -1032,6 +1033,7 @@ namespace sw
         uint16               _bSurfaceLost                        : 1; ///< 서피스를 잃었고 아직 다시 만들지 못했다(다음 beginFrame 이 다시 시도한다).
         uint16               _bDeviceFault                        : 1; ///< 디바이스에 VK_EXT_device_fault 를 켰는가(디바이스 손실 때 결함 주소 · 공급사 코드 질의)
         uint16               _bFragmentStores                     : 1; ///< 프래그먼트 셰이더가 스토리지 버퍼에 쓸 수 있는가(fragmentStoresAndAtomics — 셰이더 메시지 채널의 그래픽스 단계)
+        uint16               _bWaveOperations                     : 1; ///< 컴퓨트 서브그룹 BASIC + BALLOT 이 있다(`VulkanPhysicalDeviceProbe::hasWaveOperations`)
         uint16               _bGPUAssistedValidationRequested     : 1; ///< 검증 레이어의 GPU 보조 검증을 켠다(`RHIDeviceDesc::_bGPUBasedValidation`, R-9)
         uint16               _bSynchronizationValidationRequested : 1; ///< 검증 레이어의 동기화 검증을 켠다(`RHIDeviceDesc::_bSynchronizationValidation`, R-9)
         /// @brief 새 번호를 세 링 세트에 바로 쓰는가(장치 생성 때 고정 — `descriptorBindingUpdateUnusedWhilePending` 이 있으면). 없으면 지금 슬롯 세트만 쓰고 나머지는 그 슬롯의 차례에 쓴다(R-6).

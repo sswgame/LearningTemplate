@@ -391,6 +391,14 @@ namespace sw
                         outListMeshPass.push_back( std::move( passInfo ) );
                     }
                     appendPassStages( outListRequest, tableStages, {}, info.getReadableRoleMask() );
+                    // 웨이브 없는 장치의 변형 — 장치 능력은 쿠킹 때 모르므로 런타임(`FramePSOManager::createPassPSOs`)이 고를 수 있는 두 변형을 모두 굽는다.
+                    if ( info.usesWaveOperations() )
+                    {
+                        RenderPassShaderStages noWaveStages = tableStages;
+                        for ( RenderPassShaderStage& stage : noWaveStages._listStage )
+                            RenderPassKindInfo::appendWaveOperationDefine( passType, false, stage._listDefine );
+                        appendPassStages( outListRequest, noWaveStages, {}, info.getReadableRoleMask() );
+                    }
                 }
             }
 

@@ -1206,6 +1206,26 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
     SW_EXPECT_TRUE( bloom.hasStage( ShaderStage::Pixel ) ); // 에뮬 백엔드가 쓰는 픽셀 구현도 함께 나온다(출력 선언이 없으면 표의 RT 수)
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 웨이브 연산을 쓰는 컬링만 웨이브 없는 장치에서 `SW_NO_WAVE_OPS` 변형을 고른다
+ * @details 변이: 판정이 장치 능력을 보지 않으면 웨이브 있는 장치 줄이, 패스 깃발을 보지 않으면 되돌리기 커널 줄이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, WaveOperationVariantFollowsDeviceCapability )
+{
+    const string   noWave{ kNoWaveOperationsDefine };
+    vector<string> listDefine;
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, true, listDefine );
+    SW_EXPECT_TRUE( listDefine.empty() );
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, false, listDefine );
+    SW_EXPECT_TRUE( VectorUtil::contains( listDefine, noWave ) );
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, false, listDefine );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listDefine.size() ); // 두 번 붙이지 않는다
+
+    vector<string> listResetDefine;
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::IndirectArgsReset, false, listResetDefine ); // 같은 파일이지만 웨이브를 쓰지 않는 커널
+    SW_EXPECT_TRUE( listResetDefine.empty() );
+}
+
 /** @brief [RenderPipelineAssetTest] 쿠킹이 펼친 글은 원본을 합쳐 읽은 것과 같은 값이고, 부모를 가리키지 않는다(팩 쿠커의 펼치기와 같은 함수) */
 SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
 {
