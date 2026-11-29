@@ -1,7 +1,7 @@
 /**
  * @file NavClusterGraph.h
  * @brief 내비메시의 대략 그래프입니다 — 타일 안에서 이어진 폴리곤 덩어리(클러스터) 하나가 노드, 타일 경계 · 오프 메시 링크로 이어진 두 클러스터가 간선입니다.
- * @details 스트리밍 월드의 먼 경로(계층 경로)가 씁니다. 쿠킹이 모든 타일을 끼운 내비메시에서 짓고(`INavMeshTileStore::collectClusterGraph`) 쿠킹본 항목에 싣습니다
+ * @details 스트리밍 월드의 먼 경로(계층 경로)가 씁니다. 쿠킹이 모든 타일을 끼운 내비메시에서 짓고(`INavMesh::collectClusterGraph`) 쿠킹본 항목에 싣습니다
  *          (`NavMeshAssetEntry::_clusterGraph`). 런타임은 타일이 오르지 않은 구역도 이 그래프로 지나갈 클러스터 열을 정하고, 오른 구간만 Detour 로 세밀하게 걷습니다
  *          (`NavStreamRoute`). 언리얼 Recast 의 클러스터 링크(`dtNavMesh` cluster · `FindHierarchicalPath`) · World Partition 내비 청크의 자리입니다.
  *

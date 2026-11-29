@@ -101,7 +101,7 @@ namespace sw
 
         /**
          * @brief 로드 단계를 시작합니다. `Async` 는 엔진 태스크가 있으면 낮은 우선순위 워커 태스크로, 없으면(테스트 · 도구) 이 자리에서 실행합니다.
-         *        `OnCallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Async` 를 이 자리에서 실행합니다(`canLoadOnWorker`).
+         *        `OnCallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Async` 를 이 자리에서 실행합니다(`canLoadOnWorker`). 결정적 실행도 그렇다(`AssetManager::launchLoadJob`).
          * @details 태스크는 이 로드 작업을 `shared_ptr` 로 쥐므로 핸들이 먼저 사라져도 해제된 로드 작업에 쓰지 않습니다.
          */
         static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, AssetLoadStart start );

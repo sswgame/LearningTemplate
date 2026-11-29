@@ -3,7 +3,8 @@
  * @brief 이름 → 정적 등록 줄 표의 공통 함수 `NamedEntryRegistry<TEntry>` 입니다(동작 · 조건 · 지역 모듈 종류 · 화면 스위치 · 감시 값 등).
  * @details 저장소(정적 목록)는 항목 형식의 이미지가 하나 정의하고(`TEntry::getEntries`), 올리기 · 내리기 · 찾기 · 이름 목록 · 세대는 여기 한 벌이다. 표마다 손으로 쓰던
  *          등록 함수 묶음과 손 등록자(등록 자리를 남기지 않아 겹친 이름이 시작 검사를 지나갔다)를 대신한다.
- *          항목 형식이 갖출 것 셋: `static RegistrationList<const TEntry>& getEntries()` 또는 `static LockedRegistrationList<const TEntry>& getEntries()`(내보낸 함수),
+ *          항목 형식이 갖출 것 셋: `static RegistrationList<const TEntry>& getEntries()` 또는 `static LockedRegistrationList<const TEntry>& getEntries()`(내보낸 함수,
+ *          겹친 이름에 멈출 표는 `RegistrationList<const TEntry, DuplicateNamePolicy::Fatal>` — `OnlineProtocolEntry`),
  *          `kEntryKind`(거절 로그의 영문 이름), `getEntryName()`(`const utf8*` 또는 글).
  *          고를 것 둘: `int32 getEntryOrder() const`(`ByOrderThenName` 목록의 정렬 값), `bool isEntryValid() const`(필수 함수 칸이 찼는지 — 거짓이면 거절 로그를 남긴다).
  *          잠금 없는 목록(`RegistrationList`)은 게임 스레드와 정적 초기화에서만 만지는 표가 쓴다. 등록(모듈 로더 스레드)과 찾기(데이터를 읽는 스레드)가 겹치면 `LockedRegistrationList` 다.

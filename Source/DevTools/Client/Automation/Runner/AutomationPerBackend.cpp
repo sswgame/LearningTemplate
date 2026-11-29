@@ -28,6 +28,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
+#include "sw/config/AutomationReportKeys.gen.h"
 #include "sw/config/CookContract.gen.h"
 
 namespace sw
@@ -147,8 +148,8 @@ namespace sw
                 if ( document.parse( text, reportPath.str() ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
                 const JSONValue       root     = document.getRoot();
-                const optional<int32> exitCode = root.readRequired<int32>( "exitCode" );
-                const JSONValue       records  = root.get( "records" );
+                const optional<int32> exitCode = root.readRequired<int32>( AutomationReportKey::kExitCode );
+                const JSONValue       records  = root.get( AutomationReportKey::kRecords );
                 if ( exitCode.has_value() == false || records.isArray() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no exitCode or records[]", reportPath.str() } );
                 outListRecordLine.clear();
@@ -176,15 +177,15 @@ namespace sw
                 if ( document.parse( text, reportPath.str() ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
                 const JSONValue       root     = document.getRoot();
-                const optional<int32> exitCode = root.readRequired<int32>( "exitCode" );
+                const optional<int32> exitCode = root.readRequired<int32>( AutomationReportKey::kExitCode );
                 if ( exitCode.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no exitCode", reportPath.str() } );
                 StageReportResult runResult;
                 runResult._exitCode     = *exitCode;
-                runResult._name         = root.get( "name" ).asString();
-                const JSONValue reading = root.get( "failure" );
-                runResult._kind         = reading.isObject() ? reading.get( "kind" ).asString() : string{};
-                runResult._reason       = reading.isObject() ? reading.get( "reason" ).asString() : root.get( "reason" ).asString();
+                runResult._name         = root.get( AutomationReportKey::kName ).asString();
+                const JSONValue reading = root.get( AutomationReportKey::kFailure );
+                runResult._kind         = reading.isObject() ? reading.get( AutomationReportKey::kKind ).asString() : string{};
+                runResult._reason       = reading.isObject() ? reading.get( AutomationReportKey::kReason ).asString() : root.get( AutomationReportKey::kReason ).asString();
                 return runResult;
             }
 
@@ -303,54 +304,54 @@ namespace sw
                 string     json;
                 JSONWriter writer{ json, 2 };
                 writer.beginObject();
-                writer.key( "scenario" );
+                writer.key( AutomationReportKey::kScenario );
                 writer.valueString( options._scenarioPath );
-                writer.key( "exitCode" );
+                writer.key( AutomationReportKey::kExitCode );
                 writer.valueInt( exitCode );
-                writer.key( "backends" );
+                writer.key( AutomationReportKey::kBackends );
                 writer.beginArray();
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const unique_ptr<Child>& pChild = listChild[childIndex];
                     writer.beginObject();
-                    writer.key( "startedAtUnixMs" );
+                    writer.key( AutomationReportKey::kStartedAtUnixMs );
                     writer.valueInt( pChild->_startedAtUnixMs );
-                    writer.key( "stages" );
+                    writer.key( AutomationReportKey::kStages );
                     writer.beginArray();
                     for ( const string& path : AutomationScenarioChain::splitList( listScenarioList[childIndex] ) )
                     {
                         const auto it = std::find_if( listStageName.begin(), listStageName.end(), [&path]( const std::pair<string, string>& entry )
                         { return entry.first == path; } );
                         writer.beginObject();
-                        writer.key( "path" );
+                        writer.key( AutomationReportKey::kPath );
                         writer.valueString( path );
-                        writer.key( "name" );
+                        writer.key( AutomationReportKey::kName );
                         writer.valueString( it != listStageName.end() && it->second.empty() == false ? it->second : path );
                         writer.endObject();
                     }
                     writer.endArray();
-                    writer.key( "backend" );
+                    writer.key( AutomationReportKey::kBackend );
                     writer.valueString( pChild->_backend );
-                    writer.key( "result" );
+                    writer.key( AutomationReportKey::kResult );
                     writer.valueString( pChild->_exitCode.has_value() ? describeExitCode( *pChild->_exitCode ) : "unfinished" );
-                    writer.key( "exitCode" );
+                    writer.key( AutomationReportKey::kExitCode );
                     if ( pChild->_exitCode.has_value() )
                         writer.valueInt( *pChild->_exitCode );
                     else
                         writer.valueNull();
-                    writer.key( "log" );
+                    writer.key( AutomationReportKey::kLog );
                     writer.valueString( pChild->_logPath.str() );
-                    writer.key( "report" );
+                    writer.key( AutomationReportKey::kReport );
                     writer.valueString( pChild->_reportPath.str() );
                     writer.endObject();
                 }
                 writer.endArray();
-                writer.key( "recordMismatches" ); // 백엔드 사이에 다른 기록 · 읽지 못한 자식 보고(`compareChildRecords`)
+                writer.key( AutomationReportKey::kRecordMismatches ); // 백엔드 사이에 다른 기록 · 읽지 못한 자식 보고(`compareChildRecords`)
                 writer.beginArray();
                 for ( const string& mismatch : listRecordMismatch )
                     writer.valueString( mismatch );
                 writer.endArray();
-                writer.key( "stageFailures" ); // 진 단계를 백엔드로 접은 요약(`foldFailures`)
+                writer.key( AutomationReportKey::kStageFailures ); // 진 단계를 백엔드로 접은 요약(`foldFailures`)
                 writer.beginArray();
                 for ( const string& line : listFailureLine )
                     writer.valueString( line );

@@ -42,6 +42,7 @@ namespace sw::editor
 
     MaterialGraphViewModel::MaterialGraphViewModel()
         : _graph{}
+        , _packKinds{}
         , _result{}
         , _preview{}
         , _listNodePin{}
@@ -56,6 +57,12 @@ namespace sw::editor
         , _bPreviewDirty{ SW_TRUE }
         , _bSubgraph{ SW_FALSE }
     {
+    }
+
+    void MaterialGraphViewModel::reloadPackKinds()
+    {
+        _bCompileDirty = SW_TRUE;
+        (void)_packKinds.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
     }
 
     bool MaterialGraphViewModel::load( string_view path )

@@ -87,10 +87,12 @@ namespace sw::editor
                 continue;
             _selectedCategory = categoryIndex;
             userSettings.collectSettings( category._id, listDef );
-            if ( ImGui::BeginTable( "##UserSettingsTable", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
+            if ( EditorWidgets::beginTable( "##UserSettingsTable", {
+                                                                       { "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f },
+                                                                       { "Value", ImGuiTableColumnFlags_WidthStretch }
+            },
+                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
             {
-                ImGui::TableSetupColumn( "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f * EditorThemeUtil::getDPIScale() );
-                ImGui::TableSetupColumn( "Value", ImGuiTableColumnFlags_WidthStretch );
                 for ( const UserSettingDef* pDef : listDef )
                 {
                     drawUserSettingsRow( userSettings, *pDef );

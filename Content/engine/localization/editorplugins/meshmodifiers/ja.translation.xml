@@ -48,7 +48,6 @@
 		<entry key="EdMeshModifiers.PointPosition" text="位置" sourceHash="c1611c0558728a2a" />
 		<entry key="EdMeshModifiers.PreviewTime" text="プレビュー時間" sourceHash="c6552dd0fb586094" />
 		<entry key="EdMeshModifiers.RecomputeNormals" text="法線の再計算" sourceHash="2a5bbf4552aa7855" />
-		<entry key="EdMeshModifiers.Redo" text="やり直し" sourceHash="7417792bbe720149" />
 		<entry key="EdMeshModifiers.ReferenceNoMatch"
 		       text="次のコンポーネントを持つオブジェクトがありません:"
 		       sourceHash="4e824d53a2525bd0" />
@@ -66,7 +65,6 @@
 		       text="スタックの結果で対象メッシュをシェーディングします。有効なモディファイアがすべて対応していればコンピュートシェーダーで実行し、そうでなければ CPU の結果を頂点としてアップロードします。オフにすると元のメッシュとワイヤープレビューのままです。"
 		       sourceHash="7d5df56f33074e8f" />
 		<entry key="EdMeshModifiers.SpaceReference" text="参照オブジェクト" sourceHash="f99ff83cb627c00d" />
-		<entry key="EdMeshModifiers.Undo" text="元に戻す" sourceHash="8f4be9f086eb530f" />
 		<entry key="EdMeshModifiers.UseSelection" text="選択を使用" sourceHash="18163441a7dc78f2" />
 		<entry key="EdMeshModifiers.UseSelectionForParam" text="選択を使用" sourceHash="18163441a7dc78f2" />
 		<entry key="EdMeshModifiers.WarpExportPath" text="ワープファイル (.mfwarp)" sourceHash="ab63f8ba7f42ead5" />

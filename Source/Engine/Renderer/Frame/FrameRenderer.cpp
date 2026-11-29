@@ -13,6 +13,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
@@ -27,7 +28,6 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -37,6 +37,7 @@
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
@@ -86,6 +87,7 @@ namespace sw
         , _publishedPSOBaseFallbackBatches{ 0 }
         , _publishedVisibilitySkippedPasses{ 0 }
         , _publishedUnreadCulledPasses{ 0 }
+        , _publishedSkyLUTBakedPasses{ 0 }
         , _publishedViewTransientRebuildCount{}
         , _publishedPSOBaseFallbackBatchesTotal{}
         , _publishedOcclusionTilesBuilt{ 0 }
@@ -116,6 +118,38 @@ namespace sw
         request._path  = string( path );
         request._asset = SharedAssetCache<RenderPipelineAsset>::acquire( path ).snapshot();
         return request;
+    }
+
+    RenderPipelineRequest RenderPipelineRequest::choose( const Choice& choice )
+    {
+        if ( choice._commandLinePath.empty() == false )
+            return load( choice._commandLinePath );
+
+        const bool                bDeferred = choice._bDeferred && choice._deferredPath.empty() == false;
+        const vector<string_view> listPath  = bDeferred ? vector<string_view>{ choice._deferredPath } : choice._listFamilyPath;
+        for ( const string_view path : listPath )
+        {
+            RenderPipelineRequest request = load( path );
+            if ( request._asset == nullptr )
+                return request; // 계열 파일을 읽지 못한 것은 그 오류다 — 다음 변형으로 넘어가면 기본 파일의 고장을 가린다
+            bool bSupportsAll = true;
+            for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
+                bSupportsAll = bSupportsAll && request._asset->supportsFeature( feature );
+            if ( bSupportsAll )
+                return request;
+        }
+
+        StringBuilder<constant::buffer::kMax512> familyBuilder;
+        for ( const string_view path : listPath )
+            familyBuilder.appendFormat( familyBuilder.view().empty() ? "%#" : ", %#", path );
+        StringBuilder<constant::buffer::kMax256> featureBuilder;
+        for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
+            featureBuilder.appendFormat( featureBuilder.view().empty() ? "%#" : ", %#", getEnumName( feature ) );
+        SW_LOG_ERROR_ID( "FrameRenderer.NoPipelineSupportsFeatures", "No render pipeline in the family [%#] provides the features the game requires [%#] - add a variant to _listRenderPipeline or drop the requirement",
+                         familyBuilder.view(), featureBuilder.view() );
+        RenderPipelineRequest failed{};
+        failed._path = listPath.empty() ? string{} : string( listPath.front() );
+        return failed;
     }
 
     bool FrameRenderer::initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
@@ -240,6 +274,23 @@ namespace sw
         // 협력 객체들이 참조로 읽는 자기 사본이다 — 읽은 파이프라인은 화면 밖 렌더러와 함께 쓴다.
         _pipelineResource.getDesc() = _pipeline._asset->getDesc();
 
+        // 장치에 없는 능력을 밝힌 파이프라인은 고르지 않는다. 패스 하나를 빼고 그리면 그 효과가 이 백엔드에서만 사라진다(로드가 밝힌 능력과 패스의 요구가 같은지 봤다).
+        if ( _pDevice != nullptr )
+        {
+            RHICapabilities deviceCaps             = _pDevice->getCapabilities();
+            deviceCaps._bNativeBindless            = _pDevice->supportsNativeBindlessSampling() ? SW_TRUE : SW_FALSE; // 정적 표 값은 후보다 — 번호 샘플링 길은 장치가 정한다
+            const RenderPassCapability unsupported = _pipelineResource.findUnsupportedCapabilities( deviceCaps );
+            if ( unsupported != RenderPassCapability::None )
+            {
+                StringBuilder<constant::buffer::kMax512> message;
+                message.appendFormat( "pipeline '%#' needs device capabilities this %# device lacks (RenderPassCapability bits %#: 1 NativeBindless, 2 GeometryStage, 4 TessellationStages) - pick another pipeline on this backend", _pipeline._path,
+                                      _pDevice->getBackendType(), static_cast<uint32>( unsupported ) );
+                _statusMessage = message.view();
+                SW_LOG_ERROR_ID( "FrameRenderer.PipelineNeedsCapability", "%#", _statusMessage );
+                return false;
+            }
+        }
+
         const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getGraphPass();
         if ( listPass.empty() )
         {
@@ -325,6 +376,7 @@ namespace sw
         _state._frameClock.advance( FrameTimeMode::current().getFixedFrameDelta() );
         _pDevice                               = pDevice;
         _state._outputRenderTarget             = packet._outputRenderTarget;
+        _state._extractedAttachment            = packet._extractedAttachment;
         _state.getMainView()._settings         = packet._mainView;
         _state.getMainView()._bRenderThisFrame = SW_TRUE; // 주 시점은 늘 그린다 — 뷰를 도는 코드가 추가 뷰와 같은 판정을 본다
         // _state._gpuScene 은 FrameRenderer 가 프레임 사이에 계속 소유한다(GPU 버퍼, 핸들, 머티리얼 데이터 버퍼를 보존한다).
@@ -737,7 +789,7 @@ namespace sw
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
         if ( _host._pProfiler != nullptr )
         {
-            const RHITimestampFrame* pFrame = _state._gpuFrameClock.readBack( pDevice->findTimestampProvider(), _state._gpuPassTimeline.isRecording() );
+            const RHITimestampFrame* pFrame = _state._gpuFrameClock.readBack( pDevice, _state._gpuPassTimeline.isRecording() );
             if ( pFrame != nullptr )
                 _state._gpuPassTimeline.reportAndExport( pDevice, *pFrame, _pipelineResource.getGraphPass(), _pipelineResource.getFramePass() );
         }
@@ -793,12 +845,12 @@ namespace sw
         const float32        skyModeValue    = static_cast<float32>( static_cast<uint8>( sky._mode ) );
         _state._frameSky._atmosphereRayleigh = float4{ rayleigh._x, rayleigh._y, rayleigh._z, skyModeValue };
         _state._frameSky._atmosphereMie      = float4{ atmosphere.computeMieBeta(), SkyAtmosphere::kMieScaleHeightKm, atmosphere._mieAnisotropy, atmosphere._sunIntensity };
-        _state._frameSky._atmosphereGeometry = float4{ atmosphere._planetRadiusKm, atmosphere._atmosphereHeightKm, atmosphere._observerAltitudeKm, atmosphere._sunDiscAngle };
+        _state._frameSky._atmosphereGeometry = float4{ atmosphere._planetRadiusKm, atmosphere._atmosphereHeightKm, atmosphere._observerAltitudeKm, atmosphere._sunDiscAngle.radians() };
 
         // 구름 층 — 바람 방향은 라디안을 단위 벡터로 바꿔 싣는다.
         const SkyClouds& clouds      = sky._clouds;
         _state._frameSky._cloudShape = float4{ MathUtil::saturate( clouds._coverage ), clouds._altitudeKm, clouds._scale, MathUtil::saturate( clouds._opacity ) };
-        _state._frameSky._cloudWind  = float4{ MathUtil::cos( clouds._windDirection ), MathUtil::sin( clouds._windDirection ), clouds._windSpeedKmPerSecond, clouds._softness };
+        _state._frameSky._cloudWind  = float4{ MathUtil::cos( clouds._windDirection.radians() ), MathUtil::sin( clouds._windDirection.radians() ), clouds._windSpeedKmPerSecond, clouds._softness };
         _state._frameSky._cloudColor = float4{ clouds._color._x, clouds._color._y, clouds._color._z, static_cast<float32>( static_cast<uint8>( clouds._mode ) ) };
         if ( clouds._mode != SkyCloudMode::Volumetric )
             return;
@@ -843,6 +895,13 @@ namespace sw
         sceneState._bDecals            = _state._listFrameDecalDraw.empty() ? SW_FALSE : SW_TRUE;
         sceneState._bVolumetricClouds  = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._clouds._mode == SkyCloudMode::Volumetric ? SW_TRUE : SW_FALSE;
         sceneState._bSkyAtmosphere     = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._mode == SkyMode::Atmosphere ? SW_TRUE : SW_FALSE;
+        // 대기 LUT 가 읽는 값(sky.hlsl 의 g_SkyAtmosphere* · g_SkyGround · g_KeyLightDirIntensity.xyz) — `updatePassConstants` 가 싣는 것과 같은 칸이다.
+        const float4& lightDir                     = _state._frameLight._dirIntensity;
+        sceneState._skyLUTInputs._arrAtmosphere[0] = _state._frameSky._atmosphereRayleigh;
+        sceneState._skyLUTInputs._arrAtmosphere[1] = _state._frameSky._atmosphereMie;
+        sceneState._skyLUTInputs._arrAtmosphere[2] = _state._frameSky._atmosphereGeometry;
+        sceneState._skyLUTInputs._arrAtmosphere[3] = _state._frameSky._groundIntensity;
+        sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
         const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
@@ -886,6 +945,7 @@ namespace sw
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
         _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
+        _publishedSkyLUTBakedPasses.store( selection._skyLUTBakedCount );
         if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )

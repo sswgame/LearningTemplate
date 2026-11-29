@@ -9,6 +9,7 @@
     #include "Core/Concurrency/ThreadName.h"
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
+    #include "Core/Math/MathUtil.h"
     #include "Core/Memory/Memory.h"
     #include "Core/Process/Process.h"
     #include "Core/Time/IClock.h"
@@ -46,17 +47,6 @@ namespace sw
             static int32 enterRing( int32 ringFd, uint32 submitCount, uint32 minCompleteCount, uint32 flags )
             {
                 return static_cast<int32>( syscall( __NR_io_uring_enter, ringFd, submitCount, minCompleteCount, flags, nullptr, 0 ) );
-            }
-
-            /** @brief @p value 이상인 가장 작은 2 의 거듭제곱입니다. */
-            static uint32 roundUpToPowerOfTwo( uint32 value )
-            {
-                uint32 result = 1;
-                while ( result < value )
-                {
-                    result <<= 1;
-                }
-                return result;
             }
         };
 
@@ -121,7 +111,7 @@ namespace sw
         bool start() override
         {
             // 걸린 읽기(상한) + 깨우기 읽기 하나 + 여유. 상한을 큐가 지키므로 SQ 가 넘치지 않는다.
-            const uint32    entryCount = LinuxAsyncFileIOBackendInternal::roundUpToPowerOfTwo( _maxInFlightCount + 2 );
+            const uint32    entryCount = MathUtil::roundUpToPowerOfTwo( _maxInFlightCount + 2 );
             io_uring_params params{};
             _ringFd = LinuxAsyncFileIOBackendInternal::setupRing( entryCount, params );
             if ( _ringFd < 0 )

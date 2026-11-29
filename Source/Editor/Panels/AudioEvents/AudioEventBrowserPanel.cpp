@@ -250,11 +250,9 @@ namespace sw::editor
     void AudioEventBrowserPanel::drawLibraryEditor()
     {
         ImGui::BeginDisabled( isDocumentDirty() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "SaveEdits" ) ) )
-            (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패는 saveToAsset 가 오류로 남기고 사본은 그대로다
+        // 실패는 saveToAsset 가 오류로 남기고 사본은 그대로다. 단추는 고치기 전 Edit 단추 자리(데이터 파일 열기 옆)에 선다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "audioevents", SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
         ImGui::EndDisabled();
-        EditorSelfTestMarks::record( "audioevents.save" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) ) )
         {
@@ -403,10 +401,13 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 
         AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
-        if ( ImGui::BeginTable( "##AudioEventParams", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
+        if ( EditorWidgets::beginTable( "##AudioEventParams",
+                                        {
+                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f },
+                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
+        },
+                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
         {
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f * EditorThemeUtil::getDPIScale() );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch );
             for ( const AudioEventFieldRow& row : _listFieldRow )
             {
                 ImGui::TableNextRow();
@@ -438,15 +439,14 @@ namespace sw::editor
             return;
         }
         const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY;
-        if ( ImGui::BeginTable( "##AudioEventInstances", 5, flags ) )
+        if ( EditorWidgets::beginHeaderTable( "##AudioEventInstances",
+                                              { { SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) },
+                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
+                                              flags ) )
         {
-            ImGui::TableSetupScrollFreeze( 0, 1 );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) );
-            ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) );
-            ImGui::TableHeadersRow();
             for ( const AudioInstanceStatus& row : _listInstanceRow )
             {
                 ImGui::TableNextRow();

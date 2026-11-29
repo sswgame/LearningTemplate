@@ -74,7 +74,7 @@ namespace sw
         float3        _position{};
         hashed_string _itemID{};
         float32       _age{ 0.0f };
-        int32         _serial{ 0 };
+        uint32        _serial{ 0 }; ///< 1 부터 나눠 준 번호이다(0 은 놓이지 않은 것)
     };
 } // namespace sw
 
@@ -90,7 +90,7 @@ namespace sw
         };
         float3        _position{}; ///< 놓인 자리
         hashed_string _itemID{};
-        int32         _serial{ 0 };
+        uint32        _serial{ 0 };
         Kind          _kind{ Kind::Spawned };
     };
 } // namespace sw
@@ -154,7 +154,7 @@ namespace sw
         PartyItemSpawnSettings             _settings;
         GameRandom                         _random;
         Countdown                          _spawnTimer;
-        int32                              _nextSerial;
+        uint32                             _nextSerial;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<PartyItemSpawner>::acquire` 로 한 벌을 받습니다. */

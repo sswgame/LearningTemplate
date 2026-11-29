@@ -16,6 +16,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "DevTools/Client/Render/BindlessStreamingStorm.h"
 #include "DevTools/Client/Render/GPUNanCheck.h"
 #include "DevTools/Client/Render/MeshVertexCheck.h"
 #include "DevTools/Client/Render/RHIContractCheck.h"
@@ -160,6 +161,7 @@ namespace sw
             {
                 _meshVertexCheck.service( cmd, device, scene, registry );
                 _rhiContractCheck.service( cmd, device, registry );
+                _bindlessStorm.service( device );
             }
             void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
                                         RenderDebugRegistrySubsystem& registry ) override
@@ -214,7 +216,7 @@ namespace sw
                 listTarget.reserve( pool.getAll().size() + listExtraTarget.size() );
                 for ( const auto& [name, attachment] : pool.getAll() )
                 {
-                    if ( attachment._texture == nullptr )
+                    if ( attachment._texture == nullptr || attachment._bMemoryless != 0 ) // 메모리 없는 첨부는 셰이더로 읽을 수 없어 목록 창이 그리지 못한다
                         continue;
                     RenderTargetInfo info{};
                     info._name       = name.c_str();
@@ -301,6 +303,7 @@ namespace sw
                 _bufferInspector.release();
                 _meshVertexCheck.release( pDevice );
                 _rhiContractCheck.release( pDevice );
+                _bindlessStorm.release( pDevice );
                 _nanCheckCommandList.reset();
                 _nanCheck.shutdown();
             }
@@ -445,6 +448,7 @@ namespace sw
         private:
             MeshVertexCheck                     _meshVertexCheck;
             RHIContractCheck                    _rhiContractCheck;
+            BindlessStreamingStorm              _bindlessStorm;
             RenderBufferInspector               _bufferInspector;
             GPUNanCheck                         _nanCheck;
             unique_ptr<IRHICommandList>         _nanCheckCommandList;

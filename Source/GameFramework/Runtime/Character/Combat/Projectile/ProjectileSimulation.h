@@ -9,6 +9,7 @@
  *          결정성: 이 TU 는 결정성 표(`Config/Build/DeterministicSources.json`)에 있고 삼각함수는 `DeterministicMathUtil` 이다. 중력은 쓰는 쪽이 값(가속의 크기)으로 넘긴다 — 물리 설정을 읽지 않는다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -27,39 +28,59 @@ namespace sw
     class Archive;
 
     /**
+     * @brief 탄을 쏜 · 노리는 · 맞은 대상의 번호입니다(`ProjectileState::_owner` · `_target` · 꿰뚫은 목록, `ProjectileHit::_other`).
+     * @details 값은 쓰는 쪽이 정하고(조종사 · 차 · 포탑 대상의 첨자, 아레나 유닛 번호) 시뮬레이션은 같은지만 본다. 편 번호(`_team`)와 섞어 넘기지 못하게 형식을 따로 둔다.
+     *          없음은 모든 비트가 1 인 값이다. 첨자를 쓰는 쪽이 0 을 그대로 넣을 수 있고, 저장 바이트가 예전 int32 -1 과 같다(언리얼 `INDEX_NONE` 자리).
+     */
+    struct ProjectileTargetID
+    {
+        static constexpr uint32 kNoneValue = 0xFFFFFFFFu;
+
+        uint32 _value{ kNoneValue };
+
+        /** @brief 첨자 @p index 의 번호입니다. 음수면 없음입니다. */
+        static constexpr ProjectileTargetID fromIndex( int32 index ) { return ProjectileTargetID{ index < 0 ? kNoneValue : static_cast<uint32>( index ) }; }
+        constexpr bool                      isValid() const { return _value != kNoneValue; }
+        /** @brief 첨자로 되돌립니다. 없음이면 -1 입니다(쓰는 쪽의 첨자 검사가 받는 꼴). int32 를 넘는 값은 음수가 되어 첨자 검사에서 진다. */
+        constexpr int32 toIndex() const { return isValid() ? static_cast<int32>( _value ) : constant::invalid_index::kInt32; }
+        constexpr bool  operator==( const ProjectileTargetID& other ) const { return _value == other._value; }
+        constexpr bool  operator!=( const ProjectileTargetID& other ) const { return _value != other._value; }
+    };
+
+    /**
      * @brief 날아가는 탄 하나입니다. 운동 값까지 들고 있어 정의를 다시 찾지 않고 상태만으로 다시 돕니다(세이브 · 롤백 · 리플레이).
      * @details `_owner` · `_team` · `_target` · `_payload` · `_arrHitTarget` 은 쓰는 쪽의 번호다(조종사 · 차 · 편 · 슬롯). 시뮬레이션은 `_target` 을 유도 대상으로 넘기고 나머지는 사건에 실어 돌려준다.
      */
     struct SW_GF_API ProjectileState
     {
-        hashed_string _defID; ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
-        float3        _position;
-        float3        _previousPosition; ///< 지난 걸음의 위치. 이 선분으로 맞음을 판정해 빠른 탄이 얇은 벽을 건너뛰지 않는다
-        float3        _velocity;
-        float32       _damage;
-        float32       _age;
-        float32       _travelled;   ///< 날아간 거리(m)
-        float32       _lifetime;    ///< 0 = 없음
-        float32       _range;       ///< 0 = 없음
-        float32       _gravity;     ///< 아래(−Y) 가속(m/s²). 배율을 곱한 값이다
-        float32       _drag;        ///< 초당 속도 감소 비율
-        float32       _turnRate;    ///< 유도 각속도(라디안/초)
-        float32       _radius;      ///< 맞음 반지름
-        float32       _blastRadius; ///< 끝날 때 터지는 반지름(쓰는 쪽이 범위를 찾는다)
-        float32       _restitution; ///< 튕길 때 남는 속도 비율
-        uint32        _id;
-        uint32        _payload; ///< 쓰는 쪽의 반응 데이터 번호(슬롯 · 정의 인덱스)
-        int32         _owner;
-        int32         _team;
-        int32         _target;     ///< 유도 대상(−1 = 없음)
-        int32         _pierceLeft; ///< 남은 관통 수
-        int32         _bounceLeft; ///< 남은 튕김 수
+        hashed_string      _defID; ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
+        float3             _position;
+        float3             _previousPosition; ///< 지난 걸음의 위치. 이 선분으로 맞음을 판정해 빠른 탄이 얇은 벽을 건너뛰지 않는다
+        float3             _velocity;
+        float32            _damage;
+        float32            _age;
+        float32            _travelled;   ///< 날아간 거리(m)
+        float32            _lifetime;    ///< 0 = 없음
+        float32            _range;       ///< 0 = 없음
+        float32            _gravity;     ///< 아래(−Y) 가속(m/s²). 배율을 곱한 값이다
+        float32            _drag;        ///< 초당 속도 감소 비율
+        float32            _turnRate;    ///< 유도 각속도(라디안/초)
+        float32            _radius;      ///< 맞음 반지름
+        float32            _blastRadius; ///< 끝날 때 터지는 반지름(쓰는 쪽이 범위를 찾는다)
+        float32            _restitution; ///< 튕길 때 남는 속도 비율
+        uint32             _id;
+        uint32             _payload; ///< 쓰는 쪽의 반응 데이터 번호(슬롯 · 정의 인덱스)
+        ProjectileTargetID _owner;
+        int32              _team;
+        ProjectileTargetID _target;     ///< 유도 대상(없으면 무효)
+        int32              _pierceLeft; ///< 남은 관통 수
+        int32              _bounceLeft; ///< 남은 튕김 수
         /// 꿰뚫은 대상(겹침 없음). 쓰는 쪽의 `sweep` 은 `hasHit` 인 대상을 건너뛴다 — "방금 하나" 만 기억하면 겹친 두 대상을 번갈아 다시 맞힌다(G-10).
         /// 언리얼 GAS 타깃 데이터의 "이미 맞힌 액터" 목록(`TArray`)과 같은 자리 — 상한이 없어 관통 수가 커도 먼저 맞힌 것을 잊지 않는다. 꿰뚫지 않는 탄은 비어 있어 할당이 없다.
-        vector<int32>          _listHitTarget;
-        uint8                  _bAlive     : 1;
-        uint8                  _bReflected : 1; ///< 되받아친 탄이다
-        [[maybe_unused]] uint8 _reserved   : 6;
+        vector<ProjectileTargetID> _listHitTarget;
+        uint8                      _bAlive     : 1;
+        uint8                      _bReflected : 1; ///< 되받아친 탄이다
+        [[maybe_unused]] uint8     _reserved   : 6;
 
         ProjectileState();
 
@@ -71,9 +92,9 @@ namespace sw
 
         float32 getSpeed() const { return _velocity.getLength(); }
         /** @brief @p other 를 이미 꿰뚫었습니다(튕기거나 되받아치면 잊는다). */
-        bool hasHit( int32 other ) const;
+        bool hasHit( ProjectileTargetID other ) const;
         /** @brief @p other 를 꿰뚫은 대상으로 기억합니다. */
-        void rememberHit( int32 other );
+        void rememberHit( ProjectileTargetID other );
         /** @brief 꿰뚫은 대상을 모두 잊습니다(방향이 바뀐 탄은 같은 대상을 다시 맞힐 수 있다). */
         void clearHits();
         /** @brief 탄을 되받아칩니다(패리 · 반사막). 속도는 반대로 @p speedScale 배, 피해는 @p damageScale 배가 되고 편이 @p team 이 됩니다. */
@@ -97,11 +118,11 @@ namespace sw
      */
     struct ProjectileHit
     {
-        float3            _position{};
-        float3            _normal{};  ///< 맞은 면의 바깥 법선(단위). 튕김 · 맞음 데칼이 쓴다. 대상이면 그 몸의 면, 판 밖이면 넘은 경계의 안쪽
-        hashed_string     _surface{}; ///< 표면 이름(맞음 표를 찾는다). 비어도 된다
-        int32             _other{ constant::invalid_index::kInt32 };
-        ProjectileHitKind _kind{ ProjectileHitKind::Target };
+        float3             _position{};
+        float3             _normal{};  ///< 맞은 면의 바깥 법선(단위). 튕김 · 맞음 데칼이 쓴다. 대상이면 그 몸의 면, 판 밖이면 넘은 경계의 안쪽
+        hashed_string      _surface{}; ///< 표면 이름(맞음 표를 찾는다). 비어도 된다
+        ProjectileTargetID _other{};
+        ProjectileHitKind  _kind{ ProjectileHitKind::Target };
 
         /** @brief 가운데 @p center 인 구 · 원 몸을 @p travel 쪽으로 가던 탄이 @p point 에서 맞았을 때의 바깥 법선입니다. 점이 가운데이면 몸을 정면으로 지난 것이라 탄이 온 쪽입니다. */
         static float3 makeBodyNormal( const float3& point, const float3& center, const float3& travel )
@@ -200,7 +221,7 @@ namespace sw
         const vector<ProjectileState>& getProjectiles() const { return _listProjectile; }
         /** @brief 쓰는 쪽이 탄을 고칩니다(유도 대상 바꾸기 · 반사 · 맞아서 끝내기). 끝낸 탄은 `removeDead` 나 다음 `step` 이 뺍니다. */
         vector<ProjectileState>& accessProjectiles() { return _listProjectile; }
-        uint32                   getNextID() const { return _nextID; }
+        uint32                   getNextID() const { return _projectileIDAllocator.getNextValue(); }
 
         /**
          * @brief 다음 id 와 살아 있는 탄을 씁니다. 평면 법선은 설정이라 싣지 않습니다.
@@ -213,6 +234,6 @@ namespace sw
         vector<ProjectileState> _listProjectile;
         vector<ProjectileEvent> _listEventScratch; ///< 이번 걸음의 사건(`step`). 상태가 아니라 저장하지 않는다
         float3                  _planeNormal;
-        uint32                  _nextID;
+        IDAllocator<uint32>     _projectileIDAllocator;
     };
 } // namespace sw

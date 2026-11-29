@@ -241,6 +241,7 @@ namespace sw
             /**
              * @brief 머티리얼 텍스처 인덱스를 검사하고, 에뮬 백엔드(DX11 · GL)면 t16..t31 에 서수대로 겁니다.
              * @details 네이티브 bindless 백엔드는 인덱스가 이미 MaterialCB 에 있어 걸 필요가 없지만, 같은 번호가 머티리얼 데이터에 들어가 있어 검사는 네 백엔드 모두 한다.
+             *          씬 배치는 네이티브에서 칸이 비어 있어 nullptr 을 넘기고, 검사는 사본을 배치에 얹는 자리(`GPUScene::upload`)가 한다.
              */
             static void bindMaterialTextures( IRHIPassCommandList& cmd, bool bNativeBindless, const RHITextureSRVIndex* pMaterialTexSRV,
                                               const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
@@ -257,7 +258,7 @@ namespace sw
                 for ( uint32 texIndex = 0; texIndex < shaderslot::kMaterialTextureCount; ++texIndex )
                 {
                     if ( pMaterialTexSRV[texIndex] != kInvalidDescriptorIndex )
-                        cmd.bindShaderResource( pMaterialTexSRV[texIndex], shaderslot::kMaterialTexture0 + texIndex );
+                        (void)cmd.bindTextureParameter( RHITextureParameter::materialSlot( texIndex ), pMaterialTexSRV[texIndex] ); // 서수는 이미 머티리얼 데이터에 있다
                 }
             }
 
@@ -279,7 +280,7 @@ namespace sw
                         if ( pTex != nullptr && pTex->_srv != kInvalidDescriptorIndex )
                         {
                             validateIndex( pIndexCheck, bCheckIndex, pTex->_srv, bind._lookupKey );
-                            cmd.bindShaderResource( pTex->_srv, bind._registerIndex );
+                            (void)cmd.bindTextureParameter( RHITextureParameter::namedInput( bind._registerIndex ), pTex->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
                         }
                         continue;
                     }

@@ -159,12 +159,10 @@ namespace sw::editor
 
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionAttributes" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
-            if ( ImGui::BeginTable( "##Attributes", 3, kTableFlags ) )
+            if ( EditorWidgets::beginHeaderTable( "##Attributes",
+                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) } },
+                                                  kTableFlags ) )
             {
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) );
-                ImGui::TableHeadersRow();
                 for ( const AbilityDebugAttributeRow& row : _state._snapshot._listAttribute )
                 {
                     ImGui::TableNextRow();
@@ -181,13 +179,13 @@ namespace sw::editor
 
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionEffects" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
-            if ( ImGui::BeginTable( "##Effects", 4, kTableFlags ) )
+            if ( EditorWidgets::beginHeaderTable( "##Effects",
+                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
+                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnRemaining" ) },
+                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnStacks" ) },
+                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
+                                                  kTableFlags ) )
             {
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnRemaining" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnStacks" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) );
-                ImGui::TableHeadersRow();
                 for ( const AbilityDebugEffectRow& row : _state._snapshot._listEffect )
                 {
                     ImGui::TableNextRow();
@@ -209,11 +207,8 @@ namespace sw::editor
 
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionTags" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
-            if ( ImGui::BeginTable( "##Tags", 2, kTableFlags ) )
+            if ( EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
             {
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) );
-                ImGui::TableHeadersRow();
                 for ( const AbilityDebugTagRow& row : _state._snapshot._listTag )
                 {
                     ImGui::TableNextRow();
@@ -228,12 +223,10 @@ namespace sw::editor
 
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionAbilities" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
-            if ( ImGui::BeginTable( "##Abilities", 3, kTableFlags ) )
+            if ( EditorWidgets::beginHeaderTable( "##Abilities",
+                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
+                                                  kTableFlags ) )
             {
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) );
-                ImGui::TableHeadersRow();
                 for ( const AbilityDebugAbilityRow& row : _state._snapshot._listAbility )
                 {
                     ImGui::TableNextRow();
@@ -257,13 +250,13 @@ namespace sw::editor
             EditorSelfTestMarks::record( "abilityDebug.log" );
             if ( _state._snapshot._listLog.empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityDebug", "HintNoLog" ) );
-            else if ( ImGui::BeginTable( "##EffectLog", 4, kTableFlags ) )
+            else if ( EditorWidgets::beginHeaderTable( "##EffectLog",
+                                                       { { SW_LOCKEY( "EdAbilityDebug", "ColumnTime" ) },
+                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnEvent" ) },
+                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
+                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
+                                                       kTableFlags ) )
             {
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnTime" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnEvent" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) );
-                ImGui::TableSetupColumn( SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) );
-                ImGui::TableHeadersRow();
                 for ( const AbilityDebugLogRow& row : _state._snapshot._listLog )
                 {
                     ImGui::TableNextRow();

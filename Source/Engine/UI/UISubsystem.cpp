@@ -41,6 +41,7 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
+#include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Menu/PauseMenuScreen.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -229,7 +230,7 @@ namespace sw
         , _engineDocuments{}
         , _optionsMenuDocument{}
         , _pauseMenuDocument{}
-        , _nextScreenHandle{ 1 }
+        , _screenHandleAllocator{}
         , _nextPushOrder{ 0 }
         , _textRevision{ 0 }
         , _converterRevision{ 0 }
@@ -434,7 +435,7 @@ namespace sw
         SW_ASSERT( screen->_pUISystem == nullptr );
         screen->_pUISystem = this;
         rebuildStyleSet( *screen );
-        screen->_handle    = UIScreenHandle{ _nextScreenHandle++ };
+        screen->_handle    = UIScreenHandle{ _screenHandleAllocator.allocate() };
         screen->_pushOrder = _nextPushOrder++;
         screen->_bClosing  = SW_FALSE;
         // 숨김 요청이 걸린 레이어에 열리는 화면도 숨긴다(포토 모드 중에 뜬 알림이 그려지지 않게).
@@ -586,7 +587,7 @@ namespace sw
         screen->_documentPath       = PathText::normalizePath( documentPath ).str();
         screen->_listBinding        = std::move( listBinding );
         screen->_listStyleSheet     = std::move( listStyleSheet );
-        screen->_handle             = UIScreenHandle{ _nextScreenHandle++ };
+        screen->_handle             = UIScreenHandle{ _screenHandleAllocator.allocate() };
         applyDocumentAnimations( *screen ); // 등록만 한다 — `Open` 은 스택에 올릴 때(`pushScreen`) 튼다
         rebuildStyleSet( *screen );
         return screen;
@@ -1168,7 +1169,7 @@ namespace sw
         {
             _paintState.markLastCanvasReused();
             SW_PROFILE_COUNT( "UI.PaintWidgets", 0 );
-            SW_PROFILE_COUNT( "UI.CanvasQuads", _paintState.getCanvas()._listQuad.size() );
+            SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), _paintState.getCanvas()._listQuad.size() );
             return;
         }
         CanvasDrawList& target = _paintState.beginPaint( bReusableFrame, _viewport._physicalSize );
@@ -1195,7 +1196,7 @@ namespace sw
                 UIPaintContext::paintFocusRing( *pFocused, painter );
         }
         SW_PROFILE_COUNT( "UI.PaintWidgets", paintedCount );
-        SW_PROFILE_COUNT( "UI.CanvasQuads", target._listQuad.size() );
+        SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), target._listQuad.size() );
         _paintState.endPaint( painter.getDeferredGlyphCount() );
     }
 

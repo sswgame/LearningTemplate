@@ -27,7 +27,7 @@ namespace sw
             return AbilitySpecHandle{};
 
         unique_ptr<AbilitySpec> pSpec = make_unique<AbilitySpec>();
-        pSpec->_handle                = AbilitySpecHandle{ ++_nextHandleID };
+        pSpec->_handle                = AbilitySpecHandle{ _handleIDAllocator.allocate() };
         pSpec->_pAbility              = std::move( pAbility );
         pSpec->_level                 = level;
         pSpec->_inputID               = inputID;

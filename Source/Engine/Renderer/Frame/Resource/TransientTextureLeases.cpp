@@ -73,7 +73,8 @@ namespace sw
         const bool bSameShape = left._width == right._width && left._height == right._height && left._arraySize == right._arraySize && left._mipLevels == right._mipLevels &&
                                 left._format == right._format && left._dimension == right._dimension;
         const bool bSameUsage = left._bIsRenderTarget == right._bIsRenderTarget && left._bIsDepthStencil == right._bIsDepthStencil && left._bIsShaderResource == right._bIsShaderResource &&
-                                left._bIsUnorderedAccess == right._bIsUnorderedAccess && left._bIsTransient == right._bIsTransient;
+                                left._bIsUnorderedAccess == right._bIsUnorderedAccess && left._bIsTransient == right._bIsTransient &&
+                                left._bIsMemoryless == right._bIsMemoryless;
         const bool bSameClear = left._clearDepth == right._clearDepth && left._clearStencil == right._clearStencil && Memory::compare( &left._clearColor, &right._clearColor, sizeof( float4 ) ) == 0;
         return bSameShape && bSameUsage && bSameClear;
     }

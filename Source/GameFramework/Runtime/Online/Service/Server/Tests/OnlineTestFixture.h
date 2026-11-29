@@ -48,7 +48,7 @@ namespace sw::test
     /**
      * @brief 테스트 로그인 서비스의 프로토콜 항목입니다(서버와 클라이언트가 같은 해시를 얻는다).
      * @details 항목은 GameFramework.dll 한 곳(`OnlineTestFixture.cpp`)에 있다 — 헤더의 inline 변수면 이 헤더를 include 하는 DLL(키트 끝단 테스트)마다 한 벌씩 생겨
-     *          같은 이름이 레지스트리에 두 번 올라 멈춘다(`OnlineProtocolRegistry::registerEntry`).
+     *          같은 이름이 레지스트리에 두 번 올라 멈춘다(`OnlineProtocolEntry::EntryList` 의 `Fatal` 정책).
      */
     SW_GF_API const OnlineProtocolEntry& getTestLoginProtocol();
 

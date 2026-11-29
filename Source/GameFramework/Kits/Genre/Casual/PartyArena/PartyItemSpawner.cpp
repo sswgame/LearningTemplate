@@ -30,7 +30,7 @@ namespace sw
         , _settings{}
         , _random{}
         , _spawnTimer{}
-        , _nextSerial{ 1 }
+        , _nextSerial{ 1u }
     {
     }
 
@@ -46,7 +46,7 @@ namespace sw
         _random.setSeed( seed );
         _listInstance.clear();
         _eventBuffer.clear();
-        _nextSerial = 1;
+        _nextSerial = 1u;
         _spawnTimer.start( _settings._minInterval );
         return true;
     }
@@ -60,13 +60,13 @@ namespace sw
             io.value( instance._itemID );
             io.value( instance._age );
             io.value( instance._serial );
-            io.check( findItem( instance._itemID ) != nullptr && 0.0f <= instance._age && 1 <= instance._serial );
+            io.check( findItem( instance._itemID ) != nullptr && 0.0f <= instance._age && instance._serial != 0u );
         } );
         io.check( _listInstance.size() <= static_cast<size_t>( _settings._maxActive ) );
         io.value( _random );
         io.value( _spawnTimer );
         io.value( _nextSerial );
-        io.check( 1 <= _nextSerial );
+        io.check( _nextSerial != 0u );
         if ( io.isWriting() )
             return;
         // 번호는 하나씩 오르므로 놓인 것은 모두 다음 번호보다 작다. 어기면 새 아이템이 같은 번호를 받는다.

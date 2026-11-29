@@ -69,9 +69,7 @@
 	<Catalog root="ScavengerCatalog">
 		<Reference owner="Moon" attribute="scraps" target="Scrap"/>
 	</Catalog>
-	<Catalog root="SurvivalHorrorCatalog">
-		<Reference owner="KeyLock" attribute="key" target="Item"/>
-	</Catalog>
+	<!-- 생존 공포의 자물쇠 key · 조합 아이템은 공통 아이템 카탈로그(다른 파일)라 이 표에 적지 않는다 — 판을 열 때 SurvivalHorrorCatalog::validateItems 가 본다. -->
 	<Catalog root="JRPGCatalog">
 		<Reference owner="Class/Learn" attribute="spell" target="Spell"/>
 		<Reference owner="Spell" attribute="manual" target="Manual"/>
@@ -143,8 +141,7 @@
 	<Field owner="ScavengerGameModeComponent" field="_companyMoon" tag="ScavengerMoonDef"/>
 	<Field owner="ScavengerGameModeComponent" field="_unlockItem" tag="ItemDef"/>
 	<Field owner="ScavengerGameModeComponent" field="_speedItem" tag="ItemDef"/>
-	<CatalogKey tag="SurvivalHorrorItemDef" catalog="SurvivalHorrorCatalog" entry="Item"/>
-	<Field owner="SurvivalHorrorGameModeComponent" field="_ammoItem" tag="SurvivalHorrorItemDef"/>
+	<Field owner="SurvivalHorrorGameModeComponent" field="_ammoItem" tag="ItemDef"/>
 	<CatalogKey tag="AsymmetricHorrorKillerDef" catalog="AsymmetricHorrorRules" entry="Killer"/>
 	<Field owner="AsymmetricHorrorGameModeComponent" field="_killer" tag="AsymmetricHorrorKillerDef"/>
 	<CatalogKey tag="KartTrackDef" catalog="KartTrackCatalog" entry="Track"/>
@@ -205,11 +202,10 @@
 	<Field owner="MeadowBuildStep" field="_partID" tag="HousingPartDef"/>
 	<CatalogKey tag="WesternRegionDef" catalog="WesternCatalog" entry="Region"/>
 	<CatalogKey tag="WesternHorseDef" catalog="WesternCatalog" entry="Horse"/>
-	<CatalogKey tag="WesternHuntWeaponDef" catalog="WesternCatalog" entry="HuntWeapon"/>
 	<CatalogKey tag="WesternHitZoneDef" catalog="WesternCatalog" entry="HitZone"/>
 	<Field owner="WesternGameModeComponent" field="_regionID" tag="WesternRegionDef"/>
 	<Field owner="WesternHorseComponent" field="_breed" tag="WesternHorseDef"/>
-	<Field owner="WesternDeedComponent" field="_weapon" tag="WesternHuntWeaponDef"/>
+	<Field owner="WesternDeedComponent" field="_weapon" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_zone" tag="WesternHitZoneDef"/>
 	<CatalogKey tag="AdventureRegionDef" catalog="AdventureRegionCatalog" entry="Region"/>
 	<Field owner="AdventureGameModeComponent" field="_startRegion" tag="AdventureRegionDef"/>
@@ -249,13 +245,11 @@
 	<CatalogKey tag="WesternCrimeDef" catalog="WesternCatalog" entry="Crime"/>
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>
-	<CatalogKey tag="WesternFoodDef" catalog="WesternCatalog" entry="Food"/>
-	<CatalogKey tag="WesternClothingDef" catalog="WesternCatalog" entry="Clothing"/>
 	<Field owner="WesternDeedComponent" field="_crime" tag="WesternCrimeDef"/>
 	<Field owner="WesternDeedComponent" field="_honorAction" tag="WesternHonorActionDef"/>
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
-	<Field owner="WesternDeedComponent" field="_food" tag="WesternFoodDef"/>
-	<Field owner="WesternDeedComponent" field="_clothing" tag="WesternClothingDef"/>
+	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
+	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
 	<!-- 서식지 키의 오브젝트는 항목 id 가 아니라 <Habitat><Key object> 값이다. -->
 	<CatalogKey tag="HabitatDef" catalog="CreatureLifeCatalog" entry="Habitat"/>
 	<CatalogKey tag="HabitatCell" catalog="CreatureLifeCatalog" entry="Habitat/Key" targetKey="object"/>

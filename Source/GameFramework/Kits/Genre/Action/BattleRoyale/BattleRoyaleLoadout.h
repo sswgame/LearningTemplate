@@ -13,11 +13,12 @@
 
 namespace sw
 {
-    struct BattleRoyaleArmorDef;
+    struct BattleRoyaleArmorFragment;
 
     class Archive;
     class BattleRoyaleCatalog;
     class Inventory;
+    class ItemCatalog;
     class WeaponState;
 
     /** @brief 맞은 부위입니다. 머리는 헬멧이, 몸은 조끼가 막고 팔다리는 막지 않습니다. */
@@ -31,8 +32,9 @@ namespace sw
     /** @brief 입은 방어구 슬롯 하나입니다. */
     struct BattleRoyaleArmorSlot
     {
-        const BattleRoyaleArmorDef* _pDef{ nullptr };
-        float32                     _durability{ 0.0f };
+        const BattleRoyaleArmorFragment* _pDef{ nullptr };
+        hashed_string                    _itemID{}; ///< 세이브에 싣는 아이템 id(조각에는 id 가 없다)
+        float32                          _durability{ 0.0f };
 
         bool isEmpty() const { return _pDef == nullptr; }
     };
@@ -53,7 +55,7 @@ namespace sw
 {
     /**
      * @class BattleRoyaleLoadout
-     * @brief 한 사람의 헬멧, 조끼, 가방입니다. 카탈로그는 빌려 씁니다.
+     * @brief 한 사람의 헬멧, 조끼, 가방입니다. 카탈로그는 빌려 씁니다(방어구 · 가방 수치는 아이템 카탈로그의 조각).
      * @details 방어구는 맞은 피해(줄이기 전 값)만큼 내구도가 닳고, 0이 되는 한 방까지는 막은 뒤 부서져 사라진다. 가방은 인벤토리 무게 한도를 `기본 + 가방 용량` 으로 바꾼다.
      *          지금 든 무게가 새 한도를 넘으면 가방을 바꾸지 않는다(작은 가방으로 바꿔서 물건이 사라지는 일을 막는다).
      */
@@ -62,7 +64,7 @@ namespace sw
     public:
         BattleRoyaleLoadout();
 
-        void initialize( const BattleRoyaleCatalog& catalog );
+        void initialize( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog );
         /** @brief 방어구를 입습니다. 같은 슬롯의 방어구는 벗겨지며, 게임이 바닥에 떨어뜨립니다. @p durability 가 음수면 새것이고, 최대를 넘으면 최대입니다. 모르는 id 이거나 내구도가 0 · NaN 이면(부서진 방어구) 입히지 않고 false 를 반환합니다. */
         [[nodiscard]] bool tryEquipArmor( const hashed_string& itemID, float32 durability = -1.0f );
         /** @brief 가방을 멥니다(빈 id 는 가방을 벗는 것입니다). 모르는 가방이거나 무게가 넘치면 상태를 바꾸지 않고 false 를 반환합니다. */
@@ -90,6 +92,7 @@ namespace sw
 
     private:
         const BattleRoyaleCatalog* _pCatalog;
+        const ItemCatalog*         _pItemCatalog;
         BattleRoyaleArmorSlot      _helmet;
         BattleRoyaleArmorSlot      _vest;
         hashed_string              _backpackID;

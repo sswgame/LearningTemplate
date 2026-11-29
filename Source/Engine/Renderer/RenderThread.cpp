@@ -17,7 +17,6 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
-#include "Engine/Graphics/RHI/IRHIContextThreadBinding.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
@@ -106,12 +105,11 @@ namespace sw
                 --*write._pInFlight;
             }
 
-            /** @brief 컨텍스트가 스레드에 묶이는 디바이스(DX11, GL)면 이 스레드에서 컨텍스트를 뗍니다. 그 능력이 없는 디바이스는 할 일이 없습니다. */
-            static void unbindGraphicsContext( const IRHIDevice* pDevice )
+            /** @brief 컨텍스트가 스레드에 묶이는 디바이스(DX11, GL)면 이 스레드에서 컨텍스트를 뗍니다. 묶이지 않는 디바이스는 할 일이 없습니다. */
+            static void unbindGraphicsContext( IRHIDevice* pDevice )
             {
-                IRHIContextThreadBinding* pBinding = pDevice != nullptr ? pDevice->findContextThreadBinding() : nullptr;
-                if ( pBinding != nullptr )
-                    pBinding->unbindGraphicsContext();
+                if ( pDevice != nullptr )
+                    pDevice->unbindGraphicsContext();
             }
         };
     } // namespace
@@ -501,10 +499,9 @@ namespace sw
 
     void RenderThread::releaseContextAfterJob()
     {
-        IRHIContextThreadBinding* pContextBinding = _pDevice->findContextThreadBinding();
-        if ( pContextBinding != nullptr && _bContextBound.load( std::memory_order_relaxed ) )
+        if ( _bContextBound.load( std::memory_order_relaxed ) )
         {
-            pContextBinding->unbindGraphicsContext();
+            _pDevice->unbindGraphicsContext();
             _bContextBound = false;
         }
     }
@@ -595,7 +592,7 @@ namespace sw
         // 있다(이번 프레임 얼로케이터가 풀릴 때까지 펜스를 기다린다). 그 대기는 **씬 복잡도가 아니라 GPU 와 프레임
         // 페이싱**이 정한다(Release 와 DX12 벤치에서 큐브 2000개를 200개로 줄여도 거의 그대로다). 기록 경로를 CPU 에서
         // 줄여도 프레임은 줄지 않는다.
-        SW_PROFILE_SCOPE( "RT.Frame" );
+        SW_PROFILE_SCOPE( ProfileKey::kRenderFrame.c_str() );
 
         // 컨텍스트를 잡지 못한 프레임은 기록하지 않는다(GL 호출이 버려진다). postPresent 통지는 executePacket 이 그래도 보낸다.
         if ( ensureContextOnCurrentThread() == false )
@@ -931,8 +928,7 @@ namespace sw
 
         // 실패 로그는 디바이스가 남긴다(가진 스레드와 시간까지 포함한다). 같은 실패를 두 줄로 남기지 않는다.
         // 컨텍스트가 스레드에 묶이지 않는 디바이스(DX12, Vulkan)는 붙일 것이 없어 바로 붙은 것으로 본다.
-        IRHIContextThreadBinding* pContextBinding = _pDevice->findContextThreadBinding();
-        if ( pContextBinding != nullptr && pContextBinding->bindGraphicsContext() == false )
+        if ( _pDevice->bindGraphicsContext() == false )
             return false;
         _bContextBound = true;
         return true;

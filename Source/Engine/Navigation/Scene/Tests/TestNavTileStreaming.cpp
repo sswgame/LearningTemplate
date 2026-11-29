@@ -224,7 +224,7 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    const INavMeshTileStore* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
     SW_EXPECT_TRUE( navigation.isLoadedFromCooked( agentName ) );
     SW_EXPECT_EQUAL( 0u, pNavMesh->getLoadedTileCount() ); // 원점이 오기 전에는 타일이 없다
@@ -278,7 +278,7 @@ SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
     const Subscription groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    const INavMeshTileStore* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
 
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
@@ -308,7 +308,7 @@ SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    const INavMeshTileStore* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
 
     const float3 start{ 32.0f, 0.5f, 2.0f };

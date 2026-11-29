@@ -146,6 +146,7 @@ namespace sw
         UniformConstant = 0u,
         Input           = 1u,
         Uniform         = 2u,
+        Workgroup       = 4u, ///< HLSL groupshared
         StorageBuffer   = 12u,
     };
 

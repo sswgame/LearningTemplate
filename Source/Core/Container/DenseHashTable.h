@@ -25,6 +25,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
     #error "DenseHashTable is the native hash table: include Core/Container/unordered_map.h or unordered_set.h (std aliases under SW_ENABLE_STL_CONTAINER)"
@@ -119,12 +120,7 @@ namespace sw::internal
         {
             if ( count <= _listBucket.size() )
                 return;
-            size_t bucketCount = _listBucket.empty() ? kMinBucketCount : _listBucket.size();
-            while ( bucketCount < count )
-            {
-                bucketCount *= 2;
-            }
-            rebuild( listNode, bucketCount );
+            rebuild( listNode, MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( count ) ) );
         }
 
         /** @brief 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱(최소 `kMinBucketCount`)으로 줄입니다. 원소가 없으면 버퍼를 놓습니다. */
@@ -136,11 +132,7 @@ namespace sw::internal
                 _listBucket.shrink_to_fit();
                 return;
             }
-            size_t bucketCount = kMinBucketCount;
-            while ( bucketCount < listNode.size() )
-            {
-                bucketCount *= 2;
-            }
+            const size_t bucketCount = MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( listNode.size() ) );
             if ( bucketCount < _listBucket.size() )
             {
                 rebuild( listNode, bucketCount );

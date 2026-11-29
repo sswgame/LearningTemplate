@@ -16,6 +16,47 @@
 namespace sw
 {
     /**
+     * @struct EmulatedMaterialTextureSlots
+     * @brief 에뮬 bindless 백엔드(DX11 · GL · WebGPU)가 배치마다 t16..t31 에 거는 머티리얼 텍스처 SRV(서수 순서)입니다. 네이티브 bindless 백엔드에서는 늘 빈 값입니다.
+     * @details 네이티브(DX12 · Vulkan)는 텍스처 번호를 머티리얼 원소 바이트(g_SwMaterials)에서 읽으므로 이 칸을 채우지 않는다. 그래서 병합 키에서 비교해도
+     *          빈 값끼리라 늘 같고, 텍스처만 다른 배치가 멀티 드로우 하나로 묶인다(언리얼 bindless 머티리얼이 텍스처를 드로우 키에서 빼는 자리).
+     *          초기값은 칸마다 적는다. 빠진 칸은 0(유효한 SRV 번호)이 되어 다른 텍스처를 건다.
+     */
+    struct EmulatedMaterialTextureSlots
+    {
+        RHITextureSRVIndex _arrSRV[shaderslot::kMaterialTextureCount] = {
+            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
+            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
+            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
+            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex };
+        static_assert( shaderslot::kMaterialTextureCount == 16, "_arrSRV 의 초기값을 칸 수만큼 적는다" );
+
+        /** @brief 머티리얼 사본의 SRV @p arrSRV 를 백엔드에 맞게 담은 칸입니다. 네이티브 bindless(@p bNativeBindless)면 빈 칸입니다. */
+        static EmulatedMaterialTextureSlots make( const RHITextureSRVIndex ( &arrSRV )[shaderslot::kMaterialTextureCount], bool bNativeBindless )
+        {
+            EmulatedMaterialTextureSlots slots{};
+            if ( bNativeBindless )
+                return slots;
+            for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
+            {
+                slots._arrSRV[slot] = arrSRV[slot];
+            }
+            return slots;
+        }
+
+        bool operator==( const EmulatedMaterialTextureSlots& other ) const
+        {
+            for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
+            {
+                if ( _arrSRV[slot] != other._arrSRV[slot] )
+                    return false;
+            }
+            return true;
+        }
+        bool operator!=( const EmulatedMaterialTextureSlots& other ) const { return ( *this == other ) == false; }
+    };
+
+    /**
      * @struct GPUMeshBatchBinding
      * @brief 배치 하나의 렌더 쪽 값입니다. `GPUScene` 이 스냅샷을 받을 때마다 기본값으로 다시 깔고 upload 가 채운다(예전 사본과 같은 수명).
      */
@@ -48,23 +89,15 @@ namespace sw
         RHIBufferSRVIndex _materialSRV = kInvalidDescriptorIndex;
         /** @brief 그룹 버퍼의 원소 수입니다. 드로우 루트 상수 g_SwMaterialCount 로 넘겨 셰이더가 인덱스를 클램프하게 합니다. */
         uint32 _materialCount{ 0 };
-        /**
-         * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스(서수 순서)입니다. 네이티브 bindless 가 아닌 백엔드(DX11 · GL — t16..t31 에 직접 건다)에서만 씁니다.
-         * @note 초기값은 칸마다 적는다 — 빠진 칸은 0(유효한 SRV 번호)이 되어 다른 텍스처를 건다. 칸 수가 바뀌면 아래 static_assert 가 먼저 멈춘다.
-         */
-        RHITextureSRVIndex _arrMaterialTexSRV[shaderslot::kMaterialTextureCount] = {
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-            kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex };
-        static_assert( shaderslot::kMaterialTextureCount == 16, "_arrMaterialTexSRV 의 초기값을 칸 수만큼 적는다" );
+        /** @brief 배치 머리 원소의 머티리얼 텍스처 칸입니다. 에뮬 bindless 백엔드만 채운다(`EmulatedMaterialTextureSlots`). */
+        EmulatedMaterialTextureSlots _emulatedMaterialTextures{};
 
         /** @brief 정점 · 인덱스 버퍼가 있어 그릴 수 있으면 true 입니다(둘은 짝이다 — 풀의 둘, 아니면 메시의 둘). */
         bool hasGeometry() const { return _vertexBuffer != nullptr && _indexBuffer != nullptr; }
 
         /**
-         * @brief 두 배치가 머티리얼 쪽에서 멀티 드로우 하나로 묶일 수 있는지 판단합니다. 버퍼, SRV, 원소 수, 텍스처가 같아야 하고, 머티리얼 CB 는
-         *        셰이더가 그 슬롯을 바인딩할 때만(@p bShaderBindsMaterialCb) 비교합니다.
+         * @brief 두 배치가 머티리얼 쪽에서 멀티 드로우 하나로 묶일 수 있는지 판단합니다. 버퍼, SRV, 원소 수, 에뮬 텍스처 칸이 같아야 하고, 머티리얼 CB 는
+         *        셰이더가 그 슬롯을 바인딩할 때만(@p bShaderBindsMaterialCb) 비교합니다. 네이티브 bindless 백엔드의 텍스처 칸은 비어 있어 키를 가르지 않는다.
          * @details GPUScene 경로의 셰이더는 머티리얼을 구조 버퍼(`g_SwMaterials`, t5)에서 인스턴스의 `_materialIndex` 로 읽으므로 CB 슬롯이 없다.
          *          그런 셰이더에서 `_materialCb` 를 키에 넣으면 깊이순으로 섞인 투명 배치들이 이미지에 영향이 없는 값 때문에 하나씩 따로 그려진다
          *          (큐브 8000개와 도형 8종 씬에서 배치 1795개가 드로우 1206회였고, 이 값을 빼면 3회이면서 화면은 같다).
@@ -76,12 +109,7 @@ namespace sw
                 return false;
             if ( bShaderBindsMaterialCb && other._materialCb != head._materialCb )
                 return false;
-            for ( uint32 texIndex = 0; texIndex < shaderslot::kMaterialTextureCount; ++texIndex )
-            {
-                if ( other._arrMaterialTexSRV[texIndex] != head._arrMaterialTexSRV[texIndex] )
-                    return false;
-            }
-            return true;
+            return other._emulatedMaterialTextures == head._emulatedMaterialTextures;
         }
     };
 } // namespace sw

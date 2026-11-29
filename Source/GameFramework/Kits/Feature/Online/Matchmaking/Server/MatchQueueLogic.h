@@ -19,6 +19,7 @@
  *          Nakama 의 메모리 매처, OpenMatch 의 디렉터와 할당기, PlayFab 의 Matchmaking 에서 Multiplayer Servers 로 이어지는 흐름에 해당한다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -34,6 +35,7 @@
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "GameFramework/Kits/Feature/Online/Matchmaking/Server/MatchMaker.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServerDirectoryReader.h"
+#include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
 
@@ -297,7 +299,7 @@ namespace sw
         /** @brief 티켓을 만듭니다. 파티면 파티 기록에 먼저 잡고(`onPartyTicketReserved`), 혼자면 바로 대기열에 넣습니다. */
         void submitTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID );
         void onPartyTicketReserved( uint64 ticketID, MatchmakingServiceResult result, const PartySnapshot& party );
-        void enqueueTicket( const PendingJoin& join, const MatchTicket& ticket );
+        void enqueueTicket( const MatchModeDef& mode, const PendingJoin& join, const MatchTicket& ticket );
         /** @brief 백필로 채운 티켓을 게임 서버(배정)와 티켓을 낸 서버(결과)에 알립니다. */
         void deliverBackfill( const MatchBackfilled& backfilled, UnixMilliseconds nowMs );
         /**
@@ -325,7 +327,9 @@ namespace sw
         static void        fillTeam( const MatchFormed& match, AccountID accountID, MatchAssignment& inoutAssignment );
 
     private:
-        unordered_map<string, MatchModeDef>      _mapMode;
+        using ModeCatalog = GameCatalog<MatchModeDef, GameCatalogNoBase, &MatchModeDef::_modeID>;
+
+        ModeCatalog                              _modeCatalog; ///< 등록 순서다. 모드를 모르는 빠지기가 이 순서로 모든 모드에서 뺀다
         unordered_map<string, ModeState>         _mapModeState;
         unordered_map<uint64, LocalTicket>       _mapLocalTicket; ///< 이 서버가 낸 티켓이다
         unordered_map<AccountID, uint64>         _mapAccountToTicket;
@@ -337,7 +341,7 @@ namespace sw
         EventBuffer<MatchQueueTopicChange>       _topicBuffer;
         MatchQueueDependencies                   _dependencies;
         Subscription                             _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
-        uint64                                   _nextLookupTag;
+        IDAllocator<uint64>                      _lookupTagAllocator;
         int64                                    _nowMs;    ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
         uint32                                   _sequence; ///< `allocateID` 의 순번이다
     };

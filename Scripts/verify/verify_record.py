@@ -35,6 +35,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
+from common.automation_report_keys import ReportKey  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files, run_git  # noqa: E402
 from common.stage_report import find_dump_path  # noqa: E402
@@ -75,12 +76,12 @@ class VerifyFailure:
         시나리오 보고 JSON 하나(`AutomationReportWriter`). 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서 읽는다.
         다시 돌릴 명령은 @p rerun, 없으면 보고의 재현 명령(그 시나리오 · 백엔드 하나를 띄우는 App 명령줄)이다.
         """
-        failure = report.get("failure") or {}
-        reproduce = str(report.get("reproduce", ""))
+        failure = report.get(ReportKey.failure) or {}
+        reproduce = str(report.get(ReportKey.reproduce, ""))
         match = LOG_FILE_ARGUMENT.search(reproduce)
-        log = match.group(1) if match else str(report.get("log", ""))   # 지은 Crash 보고(`make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
-        return VerifyFailure(stage, str(report.get("name", "")), str(failure.get("kind") or report.get("result", "")),
-                             str(failure.get("reason") or report.get("reason", "")), str(report.get("backend", "")), log, find_dump_path(log), rerun=rerun or reproduce)
+        log = match.group(1) if match else str(report.get(ReportKey.log, ""))   # 지은 Crash 보고(`make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
+        return VerifyFailure(stage, str(report.get(ReportKey.name, "")), str(failure.get(ReportKey.kind) or report.get(ReportKey.result, "")),
+                             str(failure.get(ReportKey.reason) or report.get(ReportKey.reason, "")), str(report.get(ReportKey.backend, "")), log, find_dump_path(log), rerun=rerun or reproduce)
 
     @staticmethod
     def from_quarantine_problems(stage: str, list_problem: Sequence[str]) -> list[VerifyFailure]:

@@ -206,7 +206,7 @@ namespace sw
         return ScavengerActionResult::Ok;
     }
 
-    ScavengerPickupResult ScavengerExpedition::pickUp( int32 player, int32 uid )
+    ScavengerPickupResult ScavengerExpedition::pickUp( int32 player, uint32 uid )
     {
         const bool bPickupUnavailable = _phase != ScavengerPhase::Landed || isValidPlayer( player ) == false || _listCrew[static_cast<size_t>( player )].isDead();
         if ( bPickupUnavailable )
@@ -221,7 +221,7 @@ namespace sw
         return member._carry.add( scrap );
     }
 
-    ScavengerActionResult ScavengerExpedition::dropItem( int32 player, int32 uid )
+    ScavengerActionResult ScavengerExpedition::dropItem( int32 player, uint32 uid )
     {
         if ( _phase != ScavengerPhase::Landed )
             return ScavengerActionResult::WrongPhase;
@@ -257,7 +257,7 @@ namespace sw
         int32 count = 0;
         while ( member._carry.getCount() > 0 )
         {
-            const int32 uid = member._carry.getScraps().front()._uid;
+            const uint32 uid = member._carry.getScraps().front()._uid;
             if ( dropItem( player, uid ) != ScavengerActionResult::Ok )
                 break;
             ++count;

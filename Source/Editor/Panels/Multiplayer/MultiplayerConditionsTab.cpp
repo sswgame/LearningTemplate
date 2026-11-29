@@ -115,7 +115,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsPreset" ) );
 
         ImGui::Separator();
-        if ( ImGui::BeginTable( "##ConditionsLinks", 2, ImGuiTableFlags_SizingStretchSame ) )
+        if ( EditorWidgets::beginTable( "##ConditionsLinks", 2, ImGuiTableFlags_SizingStretchSame ) )
         {
             EditorNetEmulationOptions up        = _viewState._up;
             EditorNetEmulationOptions down      = _viewState._down;

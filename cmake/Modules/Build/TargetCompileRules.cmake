@@ -355,22 +355,11 @@ function(sw_apply_layer_guards PART GUARD_ROOT)
 	target_include_directories(${PART} BEFORE PRIVATE "${GUARD_ROOT}")
 endfunction()
 
-# sw_add_layer_guards: 모듈 층 표(`Scripts/generate/module_layer_guards.py` 가 쓴 `<VAR_PREFIX>_LIST` · `<VAR_PREFIX>_<N>_HEADERS`)를 읽어 부분 PART(층 LAYER)에
-#   LAYER 보다 위 층의 헤더마다 `#error` 가드를 둔다. MODULE 은 가드 폴더 · 메시지 이름이고 표 파일은 `Config/Rules/Layers/<MODULE>Layers.toml` 이다.
-function(sw_add_layer_guards PART LAYER VAR_PREFIX MODULE)
-	set(guard_root "${CMAKE_BINARY_DIR}/generated/sw/${MODULE}LayerGuards/layer${LAYER}")
-	set(list_new_guard "")
-	foreach(upper_layer IN LISTS ${VAR_PREFIX}_LIST)
-		if(NOT upper_layer GREATER LAYER)
-			continue()
-		endif()
-		set(guard_content "#error \"${MODULE} layer ${upper_layer} header cannot be included from layer ${LAYER} code (Config/Rules/Layers/${MODULE}Layers.toml). A lower layer must not see an upper layer: move what you need down, or invert the dependency.\"
-")
-		foreach(header IN LISTS ${VAR_PREFIX}_${upper_layer}_HEADERS)
-			sw_write_layer_guard(list_new_guard "${guard_root}/${header}" "${guard_content}")
-		endforeach()
-	endforeach()
-	sw_apply_layer_guards(${PART} "${guard_root}" ${list_new_guard})
+# sw_add_layer_guards: 부분 PART(층 LAYER)의 include 자리 맨 앞에 모듈 MODULE(Engine · GameFramework · Core)의 층 가드 폴더를 둔다.
+#   가드 파일(LAYER 보다 위 층의 헤더마다 `#error`)은 configure 생성기(`Scripts/generate/module_layer_guards.py`)가 표(`Config/Rules/Layers/<MODULE>Layers.toml`)로 쓴다.
+#   판정이 파이썬 한 곳이라 `py -3 -m Scripts syntax` 가 워크트리의 표로 같은 가드를 다시 만든다.
+function(sw_add_layer_guards PART LAYER MODULE)
+	target_include_directories(${PART} BEFORE PRIVATE "${CMAKE_BINARY_DIR}/generated/sw/${MODULE}LayerGuards/layer${LAYER}")
 endfunction()
 
 # ------------------------------------------------------------------------------

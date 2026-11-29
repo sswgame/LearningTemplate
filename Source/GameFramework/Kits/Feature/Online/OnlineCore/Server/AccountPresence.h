@@ -80,11 +80,11 @@ namespace sw
         bool sendRemotePush( const AccountID accountID, const TPushName pushName, const TBody& body )
         {
             OnlinePushRelay relay;
-            if ( OnlinePushRelayRegistry::makeRelay( accountID, pushName, body, relay ) == false )
+            if ( OnlinePushRelay::make( accountID, pushName, body, relay ) == false )
                 return false;
             return relayRemotePush( relay );
         }
-        /** @brief 만든 중계 봉투(`OnlinePushRelayRegistry::makeRelay`)를 그 계정의 서버로 넘깁니다. 서버 여럿이 아니면 false. */
+        /** @brief 만든 중계 봉투(`OnlinePushRelay::make`)를 그 계정의 서버로 넘깁니다. 서버 여럿이 아니면 false. */
         virtual bool relayRemotePush( const OnlinePushRelay& relay ) = 0;
 
     protected:

@@ -48,15 +48,15 @@ namespace sw::editor
              */
             static bool beginVariableTable( const utf8* pID, ImGuiTableFlags flags, float32 outerHeight )
             {
-                if ( ImGui::BeginTable( pID, 5, flags, ImVec2( 0.0f, outerHeight ) ) == false )
-                    return false;
-                ImGui::TableSetupColumn( "Pin", ImGuiTableColumnFlags_WidthFixed, 30.0f * EditorThemeUtil::getDPIScale() );
-                ImGui::TableSetupColumn( "Name", ImGuiTableColumnFlags_WidthFixed, 180.0f * EditorThemeUtil::getDPIScale() );
-                ImGui::TableSetupColumn( "Type", ImGuiTableColumnFlags_WidthFixed, 60.0f * EditorThemeUtil::getDPIScale() );
-                ImGui::TableSetupColumn( "Value", ImGuiTableColumnFlags_WidthStretch );
-                ImGui::TableSetupColumn( "Reset", ImGuiTableColumnFlags_WidthFixed, 50.0f * EditorThemeUtil::getDPIScale() );
-                ImGui::TableHeadersRow();
-                return true;
+                return EditorWidgets::beginHeaderTable( pID,
+                                                        {
+                                                            { "Pin", ImGuiTableColumnFlags_WidthFixed, 30.0f },
+                                                            { "Name", ImGuiTableColumnFlags_WidthFixed, 180.0f },
+                                                            { "Type", ImGuiTableColumnFlags_WidthFixed, 60.0f },
+                                                            { "Value", ImGuiTableColumnFlags_WidthStretch },
+                                                            { "Reset", ImGuiTableColumnFlags_WidthFixed, 50.0f }
+                },
+                                                        flags, ImVec2( 0.0f, outerHeight ) );
             }
 
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )

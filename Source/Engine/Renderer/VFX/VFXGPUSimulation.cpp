@@ -577,8 +577,7 @@ namespace sw
         const bool   bDepthReady    = collisionFlags != 0u && depth._texture != nullptr && depth._uav != kInvalidDescriptorIndex;
         const uint32 flags          = ( state._bNeedsReset ? SW_VFX_FLAG_RESET : 0u ) | ( bRibbon ? SW_VFX_FLAG_RIBBON : 0u ) | collisionFlags |
                              ( bDepthReady ? SW_VFX_FLAG_DEPTH_READY : 0u );
-        // 네이티브는 RW 텍스처 배열의 번호로, 에뮬은 슬롯 0 의 서수로 고른다(Bindless::loadRwTexture2D).
-        const uint32 historyIndex = _frameInput._bNativeBindless ? static_cast<uint32>( depth._uav ) : 0u;
+        const uint32 historyIndex = computeshader::rwTextureIndex( VFXSimulationShader::kSceneDepthSlot, _frameInput._bNativeBindless, depth._uav );
 
         Internal::appendRow( _listParamWord, def._maxParticles, steps, flags, GPUParticle::kVertexCount );
         Internal::appendRow( _listParamWord, Internal::lowWord( baseSeed ), Internal::highWord( baseSeed ), Internal::lowWord( HashUtil::kGoldenRatio64 ),
@@ -844,11 +843,12 @@ namespace sw
             const bool bWritesLights = dispatch._bLights && bLightBufferReady;
             if ( bWritesLights )
                 parameters.set( VFXSimulationShader::Lights, _frameInput._lightUAV );
-            const VFXDepthHistoryInput& depth = getCollisionDepth( state._clock.getDef()._collision );
-            if ( depth._texture != nullptr )
-                parameters.set( VFXSimulationShader::SceneDepth, depth._uav ); // 에뮬 백엔드의 RW 칸 0(네이티브는 루트 상수의 번호로 읽는다)
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
+            // 깊이는 RW 칸 kSceneDepthSlot 이다. 번호는 기록 전에 매개변수 버퍼에 적었다(`appendParams` 의 historyIndex 가 같은 규약이라 돌려받은 번호는 버린다).
+            const VFXDepthHistoryInput& depth = getCollisionDepth( state._clock.getDef()._collision );
+            if ( depth._texture != nullptr )
+                (void)cmd.bindComputeRWTexture( VFXSimulationShader::kSceneDepthSlot, depth._uav );
             recordEmitterPasses( context, dispatch );
             if ( bWritesLights )
                 context.uavBarrier( getLightBufferUAV() ); // 다음 방출기가 같은 버퍼의 다른 슬롯 범위를 쓴다 — 범위가 겹치지 않아도 상태 추적을 맞춘다

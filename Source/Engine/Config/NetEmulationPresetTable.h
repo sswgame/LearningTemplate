@@ -67,7 +67,7 @@ namespace sw
         vector<NetEmulationPresetDef> _listPreset;
 
         /**
-         * @brief 읽은 표를 검사합니다(빈 표 · 이름 없음 · 겹친 이름). 읽기는 `loadFromAsset` · `loadFromDiskFile` 이고, 틀리면 표를 비운 채 false 다.
+         * @brief 읽은 표를 검사합니다(빈 표 · 이름 없음 · 겹친 이름). 읽기는 `loadFromAsset` · `loadFromDiskFile` 이고, 틀리면 false 이고 표는 부르기 전 값 그대로다.
          * @details 엔진 팩의 표 경로는 엔진 기본 에셋 표(`EngineDefaultAssets::_netEmulationPresets`)가 기준이다. 코드에 경로를 두지 않는다.
          */
         void validate( ValidationContext& context ) const;

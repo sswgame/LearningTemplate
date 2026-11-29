@@ -220,11 +220,12 @@ namespace sw
         return ConquestResult::Ok;
     }
 
-    optional<int32> ConquestSimulation::spawnUnit( const hashed_string& unitID, ConquestTeam team, float32 x, ConquestOrder order )
+    optional<uint32> ConquestSimulation::spawnUnit( const hashed_string& unitID, ConquestTeam team, float32 x, ConquestOrder order )
     {
         const ConquestUnitDef* pDef = _pCatalog != nullptr ? _pCatalog->findUnit( unitID ) : nullptr;
         if ( pDef == nullptr || team == ConquestTeam::Neutral )
             return nullopt;
+        SW_ASSERT( _nextUnitID != ConquestUnit::kNoUnit ); // 감기면 옛 번호와 겹친다
         ConquestUnit unit;
         unit._pDef      = pDef;
         unit._x         = x;
@@ -352,7 +353,7 @@ namespace sw
             // 걸음 끝에 죽은 병사를 지우므로 상태에 든 병사는 살아 있다.
             const bool bSquadValid   = unit._squadSlot >= constant::invalid_index::kInt32 && ( unit._team == ConquestTeam::Player || unit._squadSlot == constant::invalid_index::kInt32 );
             const bool bPlantedValid = unit._bPlanted == SW_FALSE || unit._pDef->_siegeRole == ConquestSiegeRole::Ladder;
-            io.check( unit._team != ConquestTeam::Neutral && 0.0f < unit._health && unit._health <= unit._pDef->_health && unit._unitID >= 1 && bSquadValid && bPlantedValid );
+            io.check( unit._team != ConquestTeam::Neutral && 0.0f < unit._health && unit._health <= unit._pDef->_health && unit._unitID != ConquestUnit::kNoUnit && bSquadValid && bPlantedValid );
         } );
         io.value( _resource );
         io.value( _commander._x );
@@ -400,7 +401,7 @@ namespace sw
         }
 
         // 병사 번호는 겹치지 않고 다음 번호보다 작다 — 겹치면 `findUnit` 이 다른 병사를 돌려주고, 새 병사가 옛 번호를 받는다.
-        if ( VectorUtil::findDuplicateBy<&ConquestUnit::_unitID>( _listUnit ) != nullptr || _nextUnitID < 1 )
+        if ( VectorUtil::findDuplicateBy<&ConquestUnit::_unitID>( _listUnit ) != nullptr || _nextUnitID == ConquestUnit::kNoUnit )
             return false;
         for ( const ConquestUnit& unit : _listUnit )
         {
@@ -494,7 +495,7 @@ namespace sw
         { return site._pDef->_id == siteID; } );
     }
 
-    const ConquestUnit* ConquestSimulation::findUnit( int32 unitID ) const
+    const ConquestUnit* ConquestSimulation::findUnit( uint32 unitID ) const
     {
         return VectorUtil::findBy<&ConquestUnit::_unitID>( _listUnit, unitID );
     }
@@ -759,9 +760,9 @@ namespace sw
                     building._trainProgress    = 0.0f;
                     const hashed_string unitID = building._listQueue.front();
                     building._listQueue.erase( building._listQueue.begin() );
-                    const optional<int32> spawnedID = spawnUnit( unitID, ConquestTeam::Player, site._pDef->_x, ConquestOrder::Follow );
+                    const optional<uint32> spawnedID = spawnUnit( unitID, ConquestTeam::Player, site._pDef->_x, ConquestOrder::Follow );
                     if ( spawnedID.has_value() )
-                        pushEvent( ConquestEvent::Kind::UnitTrained, unitID, *spawnedID, ConquestTeam::Player );
+                        pushEvent( ConquestEvent::Kind::UnitTrained, unitID, 0, ConquestTeam::Player, spawnedID );
                 }
             }
         }
@@ -989,7 +990,7 @@ namespace sw
             if ( bDepleted && victim._bAlive == SW_TRUE )
             {
                 victim._bAlive = SW_FALSE;
-                pushEvent( ConquestEvent::Kind::UnitDied, victim._pDef->_id, victim._unitID, victim._team );
+                pushEvent( ConquestEvent::Kind::UnitDied, victim._pDef->_id, 0, victim._team, victim._unitID );
             }
             return;
         }
@@ -1039,13 +1040,14 @@ namespace sw
         return home;
     }
 
-    void ConquestSimulation::pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value, ConquestTeam team )
+    void ConquestSimulation::pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value, ConquestTeam team, optional<uint32> unitID )
     {
         ConquestEvent event;
-        event._kind  = kind;
-        event._id    = id;
-        event._value = value;
-        event._team  = team;
+        event._kind   = kind;
+        event._id     = id;
+        event._value  = value;
+        event._team   = team;
+        event._unitID = unitID;
         _eventBuffer.push( event );
     }
 } // namespace sw

@@ -23,6 +23,9 @@
 
 namespace sw
 {
+    enum class RenderPipelineFeature : uint8; // 정의는 Engine/Config/PackEngineSettings.h(팩이 요구를 적는 칸의 형식)
+    struct RHICapabilities;
+
     /** @brief 파이프라인의 셰이딩 방식입니다(유니티 Rendering Path 자리). 패스 구성과 맞아야 합니다 — Deferred 는 GBuffer · Lighting 패스가 있고, Forward 는 GBuffer 패스가 없다(검증). */
     ENUM()
     enum class RenderPipelineShadingModel : uint8
@@ -43,6 +46,14 @@ namespace sw
         /** @brief 셰이딩 방식입니다. 모르는 이름은 읽기에서 진다(열거). */
         PROPERTY()
         RenderPipelineShadingModel _shadingModel{ RenderPipelineShadingModel::Forward };
+
+        /**
+         * @brief 패스들이 장치에 요구하는 능력입니다(`A | B`, 유니티 `#pragma require` 자리). 패스의 요구(`RenderGraphPassDesc::findRequiredCapabilities`)와 같아야 하고, 빠지거나 남으면 로드 오류다.
+         * @details 모든 백엔드에서 돌지 않는 파이프라인은 작성자가 알고 적게 한다. 쿠킹도 파이프라인을 모두 읽으므로 DX12 장비에서 만든 파이프라인의 DX11 · GL · WebGPU 공백이 쿠킹 오류로 나온다.
+         *          렌더러는 장치에 없는 능력을 밝힌 파이프라인을 고르지 않는다(`FrameRenderer.PipelineNeedsCapability`). 패스 하나를 빼고 그리면 그 효과가 그 백엔드에서만 사라진다.
+         */
+        PROPERTY()
+        RenderPassCapability _requiredCapabilities{ RenderPassCapability::None };
 
         /** @brief 그래프가 쓰는 임시 어태치먼트와 논리 어태치먼트입니다. */
         PROPERTY()
@@ -133,6 +144,12 @@ namespace sw
          */
         [[nodiscard]] uint32 validate( string_view sourcePath );
 
+        /**
+         * @brief 능력 @p caps 의 장치에 없는, 이 파이프라인이 밝힌(`RenderPipelineDesc::_requiredCapabilities`) 능력입니다. None 이면 이 장치에서 모든 패스가 돈다.
+         * @details 렌더러는 장치 값으로, 테스트는 백엔드 정적 표(`RHIBackendInfoTable`)로 부른다. 장치 값의 `_bNativeBindless` 는 장치가 실제로 번호로 샘플링하는지(`supportsNativeBindlessSampling`)다.
+         */
+        [[nodiscard]] RenderPassCapability findUnsupportedCapabilities( const RHICapabilities& caps ) const;
+
         const vector<RenderGraphPassDesc>& getGraphPass() const { return _desc._listPass; }
         /** @brief 프레임 그래프의 패스입니다(`RenderPipelineDesc::_listFramePass`). */
         const vector<RenderGraphPassDesc>& getFramePass() const { return _desc._listFramePass; }
@@ -145,6 +162,8 @@ namespace sw
         bool hasFramePass( RenderPassKind type ) const;
         /** @brief 이 파이프라인이 종류 @p type 의 뷰 패스를 하나라도 선언했는지입니다(있는지만 묻는다 — 여러 번 둘 수 있는 종류도 된다). */
         bool hasPass( RenderPassKind type ) const;
+        /** @brief 이 파이프라인이 게임이 요구한 기능 @p feature 를 받는지입니다. 기능마다 그것을 그리는 패스가 있는지로 답한다(따로 적는 선언이 없어 패스 구성과 어긋나지 않는다). */
+        bool supportsFeature( RenderPipelineFeature feature ) const;
         /**
          * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.
@@ -160,10 +179,10 @@ namespace sw
          */
         const RenderGraphPassDesc* findUniquePass( RenderPassKind type ) const;
         /**
-         * @brief 종류 @p type 이면서 깊이 첨부의 역할이 @p depthRole(`RenderPassInputRole` 정수 — `RenderGraphPassDesc::_resolvedDepthRole`)인 뷰 패스 하나입니다(방향광 그림자 = ShadowMap).
+         * @brief 종류 @p type 이면서 깊이 첨부의 역할이 @p depthRole(`RenderGraphPassDesc::_resolvedDepthRole`)인 뷰 패스 하나입니다(방향광 그림자 = ShadowMap).
          *        없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. 여러 번 둘 수 있는 종류에서 패스 하나를 서술로 고르는 자리다.
          */
-        const RenderGraphPassDesc* findUniquePassByDepthRole( RenderPassKind type, uint8 depthRole ) const;
+        const RenderGraphPassDesc* findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const;
         /**
          * @brief 톤맵하는 뷰 패스(`RenderGraphPassDesc::usesTonemap` — Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
          * @details 자동 노출 기록을 읽고 쓰는 패스 · 업스케일 자리가 이 답 하나를 본다.

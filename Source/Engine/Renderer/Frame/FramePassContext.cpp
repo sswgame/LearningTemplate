@@ -13,6 +13,14 @@ namespace sw
         _lastBindPSO = nullptr;
     }
 
+    void FramePassContext::endRenderPass()
+    {
+        if ( _pPassDesc != nullptr && _pPassDesc->_bSuspendRenderPass != SW_FALSE )
+            _pCmd->suspendRenderPass();
+        else
+            _pCmd->endRenderPass();
+    }
+
     void FramePassContext::setPipeline( RHIPipelineStateHandle pso )
     {
         _pCmd->setPipelineState( pso );

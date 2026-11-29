@@ -91,8 +91,6 @@ namespace sw
         void resetMotion() override;
 
     private:
-        /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateLayer( ValidationContext& context ) const;
         /** @brief 입력 칸을 잠그고 @p function( CharacterCommand2D& ) 을 부릅니다(아무 스레드). */
         template <typename TFunction>
         void editCommand( TFunction&& function ) const;
@@ -106,7 +104,7 @@ namespace sw
         Radians _maxSlopeAngle;
         PROPERTY( Category = "Character", Tooltip = "Multiplier on scene gravity (0 floats)" )
         float32 _gravityScale;
-        PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", Validate = validateLayer, Meta = "NameSource=CollisionProfile" )
+        PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Character" };
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep an overlap-only capsule body on the character so triggers feel it (it neither blocks nor pushes)" )
         bool _bInnerBody;

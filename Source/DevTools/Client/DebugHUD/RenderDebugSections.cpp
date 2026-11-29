@@ -39,11 +39,11 @@ namespace sw
             static constexpr int32 kStreamingOrder     = 24;
             static constexpr int32 kFrameDebuggerOrder = 26;
 
-            /** @brief 프로파일러 카운터 @p pName 의 마지막 프레임 값입니다. */
-            static uint64 readCounter( const utf8* pName )
+            /** @brief 프로파일러 카운터 @p key 의 마지막 프레임 값입니다. */
+            static uint64 readCounter( ProfileKey key )
             {
                 FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                return profiler.getLastFrameCount( profiler.registerScope( pName ) );
+                return profiler.getLastFrameCount( profiler.registerScope( key.c_str() ) );
             }
 
             static void writeOcclusion( DebugHUDSectionWriter& writer )
@@ -78,17 +78,17 @@ namespace sw
 
             static void writeStreaming( DebugHUDSectionWriter& writer )
             {
-                const uint64 textureCount = readCounter( "RT.TextureStreaming.textures" );
-                const uint64 belowWanted  = readCounter( "RT.TextureStreaming.belowWanted" );
+                const uint64 textureCount = readCounter( ProfileKey::kTextureStreamingTextures );
+                const uint64 belowWanted  = readCounter( ProfileKey::kTextureStreamingBelowWanted );
                 writer.addLineFormat( "textures", "%# streaming", textureCount );
                 // 원하는 밉보다 거친 밉만 올라온 텍스처(요청 밉 대 올라온 밉) — 0 이 아니면 스트리밍이 따라오는 중이거나 예산이 모자라다.
                 StringBuilder<constant::buffer::kMax64> belowWantedText;
-                belowWantedText.appendFormat( "%# (%# mips)", belowWanted, readCounter( "RT.TextureStreaming.missingMips" ) );
+                belowWantedText.appendFormat( "%# (%# mips)", belowWanted, readCounter( ProfileKey::kTextureStreamingMissingMips ) );
                 writer.addLine( "below wanted mip", belowWantedText.view(), belowWanted > 0 ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
-                writer.addLineFormat( "uploads waiting", "%#", readCounter( "RT.TextureUpload.waiting" ) );
-                writer.addLineFormat( "resident", "%.1f MB", static_cast<float64>( readCounter( "RT.TextureStreaming.residentBytes" ) ) / kBytesPerMegabyte );
-                writer.addLineFormat( "pool", "%.1f MB", static_cast<float64>( readCounter( "RT.TextureStreaming.poolBytes" ) ) / kBytesPerMegabyte );
-                writer.addLineFormat( "in flight", "%.1f MB", static_cast<float64>( readCounter( "RT.TextureStreaming.bytesInFlight" ) ) / kBytesPerMegabyte );
+                writer.addLineFormat( "uploads waiting", "%#", readCounter( ProfileKey::kTextureUploadWaiting ) );
+                writer.addLineFormat( "resident", "%.1f MB", static_cast<float64>( readCounter( ProfileKey::kTextureStreamingResidentBytes ) ) / kBytesPerMegabyte );
+                writer.addLineFormat( "pool", "%.1f MB", static_cast<float64>( readCounter( ProfileKey::kTextureStreamingPoolBytes ) ) / kBytesPerMegabyte );
+                writer.addLineFormat( "in flight", "%.1f MB", static_cast<float64>( readCounter( ProfileKey::kTextureStreamingBytesInFlight ) ) / kBytesPerMegabyte );
             }
 
             static void writeFrameDebugger( DebugHUDSectionWriter& writer )

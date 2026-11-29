@@ -2,13 +2,16 @@
 <?asset guid="b9afa91390ec667bb009d86bc1e26c97"?>
 <!-- Playground 팩의 설정 — 기본 실기동은 마을(maps/hub — 서부 평원 maps/prairie 를 바탕으로 물려받아 말을 타고 돌며 장소 · 사물로 장르 미니게임에 들어간다)을 연다(배포본도 씬 로드 경로 SCN1 · 프리팹 GUID 해석을 거치게). -->
 <GameSettings>
-  <!-- 엔진이 읽는 칸(PackEngineSettings) — 창 제목 · 렌더 파이프라인 · 사용자 설정과 텔레메트리 스키마 · UI 규칙 -->
+  <!-- 엔진이 읽는 칸(PackEngineSettings) — 창 제목 · 렌더 기능 요구 · 사용자 설정과 텔레메트리 스키마 · UI 규칙 -->
   <!-- 덮어쓰기 층 layers/zones: 엔진 표면 종류 표에 지역 프로필(빙판 · 바다 · 용암 · 가시덩굴)을 얹는다 — 프로필이 이 게임의 이펙트를 부른다. -->
   <!-- _bUIPauseMenu: Esc · 패드 Start 가 엔진 일시정지 메뉴를 연다(런타임 UI 시나리오 frontend · pausemenu) -->
   <!-- 컷씬 입력 레이어가 이동을 막는 동안에도 메뉴 · 옵션이 열리는지 automation/cutscenetrigger 가 본다. -->
   <!-- 사용자 설정 스키마(키 바인딩)는 미니게임들의 몫을 한 파일에 모은다(data/playground.settings.xml). -->
-  <!-- _renderPipeline: 깊이 프리패스 포워드(forwardprepasspipeline). 이 팩은 탄 맞음이 DBuffer 데칼(탄흔 · 피)을 세우는데 프리패스 없는 포워드에는 Decal 패스가 없다. 언리얼 DBuffer 데칼 · 유니티 URP DBuffer 데칼 기능도 프로젝트 단위로 프리패스를 강제한다. -->
-  <Engine _windowTitle="SWEngine" _renderPipeline="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87" _bUIPauseMenu="true">
+  <!-- _listRequiredRenderFeature: 탄 맞음이 DBuffer 데칼(탄흔 · 피)을 세운다. 파이프라인 파일은 플랫폼의 계열(EngineConfig _listRenderPipeline)에서 이 기능을 받는 첫 파일이다(데스크톱 forwardprepass, Android forwardmobileprepass). 언리얼 r.DBuffer · 유니티 URP DBuffer 데칼 Renderer Feature 자리다. -->
+  <Engine _windowTitle="SWEngine" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87" _bUIPauseMenu="true">
+    <_listRequiredRenderFeature>
+      <item>DBufferDecal</item>
+    </_listRequiredRenderFeature>
     <!-- 팩이 사용자 설정의 기본값을 바꾸는 길(automation/packsettingdefault). 시나리오 화면에 닿지 않는 값(HDR 출력에서만 쓰는 종이 흰색)으로 본다. 시야각을 바꾸면 3 인칭 카메라 골든이 모두 바뀐다. -->
     <_mapUserSettingDefault>
       <entry key="display.hdrPaperWhite">240</entry>

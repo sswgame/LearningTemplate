@@ -32,7 +32,7 @@ namespace sw
         , _writer{}
         , _pHost{ nullptr }
         , _pManager{ nullptr }
-        , _nextPlayID{ 1 }
+        , _playIDAllocator{}
     {
     }
 
@@ -43,8 +43,8 @@ namespace sw
         _listPlay.clear();
         _listSeenTrigger.clear();
         _listJoiningConnection.clear();
-        _stats      = SequenceReplicationStats{};
-        _nextPlayID = 1;
+        _stats = SequenceReplicationStats{};
+        _playIDAllocator.restore( 1 );
         if ( pManager == nullptr )
             return;
         pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
@@ -202,7 +202,7 @@ namespace sw
             ++_stats._unreplicableCount;
             return;
         }
-        play._playID = _nextPlayID++;
+        play._playID = _playIDAllocator.allocate();
         if ( writeStart( play ) == false )
             return; // 같은 프레임에 끝났다(건너뛰기) — 보낼 재생이 없다
         _stats._startSentCount += sendToAudience( play );

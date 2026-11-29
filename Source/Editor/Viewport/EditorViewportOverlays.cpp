@@ -236,10 +236,11 @@ namespace sw::editor
                 }
             }
 
-            static void drawTransformBar( EditorViewportOverlayBars& overlayBars, bool bVertical, bool bEnabled )
+            static void drawTransformBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& toolbarState )
             {
-                ImGui::BeginDisabled( bEnabled == false );
-                EditorWidgets::drawGizmoOperationControls( "gizmo", bVertical );
+                ImGui::BeginDisabled( toolbarState._selectedObjectCount == 0 );
+                if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "gizmo", toolbarState._gizmoTool, bVertical ) )
+                    overlayBars._requestedGizmoTool = *changed;
 
                 nextItem( bVertical );
                 const utf8* arrSnapLabel[] = { "0.1", "0.5", "1.0", "5.0", "10.0" };
@@ -438,7 +439,7 @@ namespace sw::editor
             if ( state._id == "view" )
                 EditorViewportOverlaysInternal::drawViewBar( overlayBars, bVertical, toolbarState );
             else if ( state._id == "transform" )
-                EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState._selectedObjectCount > 0 );
+                EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState );
             else if ( state._id == "display" )
                 EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical );
             else if ( state._id == "tools" )

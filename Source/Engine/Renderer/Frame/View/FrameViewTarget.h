@@ -50,6 +50,18 @@ namespace sw
     };
 
     /**
+     * @struct SkyLUTInputs
+     * @brief 대기 LUT 넷(sky.hlsl)이 읽는 프레임 값입니다. 지난번 구운 값과 같으면 LUT 를 다시 굽지 않는다(`FrameViewResources::applyViewPassSelection`).
+     * @details 전달률 · 다중 산란은 대기 칸(`_arrAtmosphere`)만, 하늘 보기는 해 방향까지, 공중 원근은 뷰-투영까지 읽는다.
+     *          언리얼은 네 LUT 를 프레임마다 굽는다(`RenderSkyAtmosphereLookUpTables`). 여기서는 값이 그대로인 프레임을 건너뛴다(모바일 타일 GPU 의 패스 수 · 대역폭).
+     */
+    struct SkyLUTInputs
+    {
+        float4 _arrAtmosphere[4]{}; ///< 레일리 · 미 · 기하 · 땅 색(`FrameSkyState` 의 g_SkyAtmosphere* · g_SkyGround)
+        float4 _toLight{};          ///< 키 라이트가 나아가는 방향(xyz, w 는 0 — 세기는 LUT 가 읽지 않는다)
+    };
+
+    /**
      * @brief 뷰 하나가 프레임을 넘어 유지하는 상태입니다. 트랜지언트 풀, 추가 뷰의 컬링 입력, TAA 히스토리, 직렬 커맨드 리스트, 출력 텍스처가 들어 있습니다.
      * @details 주 시점은 뷰 목록의 0 번이고(`FrameRenderState::getMainView`), 추가 뷰는 카메라 id(`_viewID`)로 찾는다. 패스 코드는 지금 그리는 뷰
      *          (`FrameRecorder::_pActiveView`)의 것만 본다. 뷰가 바뀌면 트랜지언트 이름(SceneColor 등)이 다른 텍스처를 가리키기 때문이다.
@@ -127,6 +139,7 @@ namespace sw
         RenderView _shadowCullInput;
         uint32     _cullSlot{ kMainCullSlot };
         uint32     _shadowCullSlot{ kMainCullSlot + 1u }; ///< 그림자 패스가 쓰는 컬링 슬롯(`kCullSlotsPerView`)
+        uint32     _cascadeTileView{ 0 };                 ///< 그림자 타일 표(`FrameRenderState::_shadowTileViews`)에서 이 뷰의 캐스케이드 0 이 든 원소. 표를 올릴 때 정한다
         uint32     _outputWidth{ 0 };                     ///< 출력 크기(렌더 텍스처, 화면 사각형)
         uint32     _outputHeight{ 0 };
         uint32     _shadowMapResolution{ 0 };                           ///< 풀이 가진 그림자 맵 한 변(0이면 아직 없음). 품질이 바뀌면 풀을 다시 만든다.
@@ -168,6 +181,11 @@ namespace sw
         RHITextureSlot _postProcessChainAfterTonemap;
         /// @brief 파이프라인 패스(`RenderPipelineAsset::getGraphPass` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)의 결과 하나다. 실행 입구(`FrameRecorder::executePass`)가 그대로 따른다.
         vector<uint8> _listPassDisabled;
+        /// @brief 대기 LUT 를 마지막으로 구운 값(`SkyLUTInputs` · 공중 원근의 뷰-투영)과, LUT 마다(전달률 · 다중 산란 · 하늘 보기 · 공중 원근 차례의 비트) 그 값으로 구운 내용이 첨부에 남았는지입니다.
+        ///        풀을 새로 만들거나 LUT 패스가 한 프레임이라도 빠지면 그 비트가 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
+        SkyLUTInputs _skyLUTInputs{};
+        float4x4     _skyLUTViewProj{};
+        uint8        _skyLUTBakedMask{ 0 };
         /**
          * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGBA8)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
          * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.

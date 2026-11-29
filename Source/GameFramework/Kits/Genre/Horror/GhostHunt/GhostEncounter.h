@@ -6,6 +6,7 @@
  *          (높이를 무시하는 XZ 원뿔)을 쓴다. 흡입 중 도망 방향은 시드를 고정한 `GameRandom` 이 정하므로, 같은 시드와 같은 입력이면 같은 싸움이 된다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Macros.h"
@@ -176,7 +177,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _suctionTarget;
         PROPERTY( RuntimeState )
-        uint32 _nextGhostID;
+        IDAllocator<uint32> _ghostIDAllocator;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _vacuumStage;
     };

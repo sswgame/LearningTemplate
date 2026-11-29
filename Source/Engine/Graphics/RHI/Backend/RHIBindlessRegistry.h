@@ -1,22 +1,134 @@
 /**
  * @file RHIBindlessRegistry.h
  * @brief bindless 번호 공간 하나의 등록표입니다 — 번호 발급 · 생존 · 해제 대기(GPU 펜스 뒤 재사용) · 이중 해제 거절을 한 곳에서 지킵니다.
- * @details 다섯 백엔드가 같은 표(값 배열 + `IndexFreeList` + 손으로 쓴 해제 대기 상태)를 따로 쓰던 것을 모은다. 백엔드는 값의 뜻(어느 자원인가)과
+ * @details 다섯 백엔드가 같은 표(값 배열 + `IDAllocator<uint32, IDPolicy::Reuse>` + 손으로 쓴 해제 대기 상태)를 따로 쓰던 것을 모은다. 백엔드는 값의 뜻(어느 자원인가)과
  *          디스크립터 쓰기 훅(Vulkan `writeBindlessTextureSlot` · DX12 `CreateShaderResourceView`)만 맡는다.
  *          잠금은 갖지 않는다 — `RHIRetireList` 처럼 쓰는 쪽이 자기 `_bindlessMutex` 아래에서 부른다(그 잠금이 상수 버퍼 크기 표 같은 이웃 상태도 함께 지킨다).
  *          언리얼 `FD3D12BindlessDescriptorAllocator`(번호 할당 + 펜스 뒤 반납)와 Godot `RID_Owner` 의 빈 칸 재사용과 같은 자리다(기억에 의존한 비교).
  *          번호 발급기(`RHIBindlessIndexAllocator`)는 따로 둔다 — DX12 처럼 한 힙 번호 공간을 SRV · UAV 표 둘이 나누면 두 등록표가 발급기 하나를 함께 쓴다.
  */
 #pragma once
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#if !defined( SW_SHIPPING )
+    #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#endif
 
 namespace sw
 {
+#if defined( SW_SHIPPING )
+    /** @brief 백엔드 `_bindlessMutex` 의 잠금 형식입니다. 배포는 `shared_mutex` 그대로이고 대기를 재지 않는다. */
+    using RHIBindlessMutex = shared_mutex;
+#else
+    /**
+     * @brief 백엔드 `_bindlessMutex` 의 잠금 형식입니다. 먼저 한 번 시도하고, 못 얻어 기다린 시간만 `RT.Bindless.lockWait` 구간에 쌓는다(배포는 `shared_mutex` 별칭).
+     * @details 잠금 자리 90 여 곳에 계측을 붙이지 않고 형식 하나에서 잰다. Tracy `TracyLockable` 도 잠금 형식이 경합을 잰다. 기다리지 않은 잠금은 구간을 열지 않는다.
+     *          시도가 지면 안의 `shared_mutex::lock` 이 교착 검출기에 대기를 알린다. 시도는 기다리지 않으므로 알리지 않아도 검출이 같다.
+     */
+    class SW_CAPABILITY( "shared_mutex" ) RHIBindlessMutex
+    {
+    public:
+        RHIBindlessMutex()                                     = default;
+        RHIBindlessMutex( const RHIBindlessMutex& )            = delete;
+        RHIBindlessMutex& operator=( const RHIBindlessMutex& ) = delete;
+
+        void lock() SW_ACQUIRE_LOCK();
+        bool try_lock() SW_TRY_ACQUIRE_LOCK( true );
+        void unlock() SW_RELEASE_LOCK();
+        void lock_shared() SW_ACQUIRE_SHARED_LOCK();
+        bool try_lock_shared() SW_TRY_ACQUIRE_SHARED_LOCK( true );
+        void unlock_shared() SW_RELEASE_SHARED_LOCK();
+
+    private:
+        shared_mutex _mutex;
+    };
+
+    // 잠금 타입 자신의 구현은 안의 잠금을 부르므로 분석하지 않는다(`mutex.h` 와 같다).
+    SW_NO_THREAD_SAFETY_ANALYSIS inline void RHIBindlessMutex::lock()
+    {
+        if ( _mutex.try_lock() )
+            return;
+        SW_PROFILE_SCOPE( "RT.Bindless.lockWait" );
+        _mutex.lock();
+    }
+    SW_NO_THREAD_SAFETY_ANALYSIS inline bool RHIBindlessMutex::try_lock()
+    {
+        return _mutex.try_lock();
+    }
+    SW_NO_THREAD_SAFETY_ANALYSIS inline void RHIBindlessMutex::unlock()
+    {
+        _mutex.unlock();
+    }
+    SW_NO_THREAD_SAFETY_ANALYSIS inline void RHIBindlessMutex::lock_shared()
+    {
+        if ( _mutex.try_lock_shared() )
+            return;
+        SW_PROFILE_SCOPE( "RT.Bindless.lockWait" );
+        _mutex.lock_shared();
+    }
+    SW_NO_THREAD_SAFETY_ANALYSIS inline bool RHIBindlessMutex::try_lock_shared()
+    {
+        return _mutex.try_lock_shared();
+    }
+    SW_NO_THREAD_SAFETY_ANALYSIS inline void RHIBindlessMutex::unlock_shared()
+    {
+        _mutex.unlock_shared();
+    }
+
+    /** @brief 번호 공간 하나의 산 칸 수와 그 최고 수입니다(배포 제외). 디스크립터 배열 크기를 정할 근거다. */
+    struct RHIBindlessOccupancy
+    {
+        uint32 _live{ 0 };
+        uint32 _peak{ 0 }; ///< 장치를 세운 뒤(`clear` 뒤) 가장 많았던 산 칸 수
+
+        void add()
+        {
+            ++_live;
+            if ( _live > _peak )
+                _peak = _live;
+        }
+        void remove() { --_live; }
+        /** @brief 표 둘을 한 공간으로 더합니다. 최고 수의 합은 위 한계다(두 표가 같은 때 최고였을 때만 맞다). */
+        RHIBindlessOccupancy& operator+=( const RHIBindlessOccupancy& other )
+        {
+            _live += other._live;
+            _peak += other._peak;
+            return *this;
+        }
+    };
+    /** @brief 등록표 하나의 주인 종류별 점유입니다. DX12 처럼 한 표에 텍스처 · 버퍼 SRV 가 섞여도 나눠 센다. */
+    struct RHIBindlessRegistryOccupancy
+    {
+        RHIBindlessOccupancy _texture;
+        RHIBindlessOccupancy _buffer; ///< 주인이 텍스처가 아닌 칸
+    };
+    /** @brief 장치의 공간별 점유입니다(`IRHIDevice::collectBindlessOccupancy`). 셰이더가 읽는 텍스처 · 버퍼 번호와 쓰기 번호(UAV)로 나눈다. */
+    struct RHIBindlessSpaceOccupancy
+    {
+        RHIBindlessOccupancy _texture;
+        RHIBindlessOccupancy _buffer;
+        RHIBindlessOccupancy _uav;
+
+        /** @brief 읽기 표 하나를 텍스처 · 버퍼 공간에 더합니다. */
+        void addReadRegistry( const RHIBindlessRegistryOccupancy& registry )
+        {
+            _texture += registry._texture;
+            _buffer += registry._buffer;
+        }
+        /** @brief 쓰기 표 하나를 UAV 공간에 더합니다. */
+        void addUAVRegistry( const RHIBindlessRegistryOccupancy& registry )
+        {
+            _uav += registry._texture;
+            _uav += registry._buffer;
+        }
+    };
+#endif
+
     /** @brief 비운 번호를 언제 다시 내는가입니다(`RHIBindlessRegistry::release`). */
     enum class RHIBindlessReuse : uint8
     {
@@ -99,9 +211,9 @@ namespace sw
         void free( uint32 index ) { _freeIndex.push( index ); }
 
     private:
-        IndexFreeList _freeIndex;
-        uint32        _nextIndex;
-        uint32        _capacity;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeIndex;
+        uint32                               _nextIndex;
+        uint32                               _capacity;
     };
 
     /**
@@ -114,7 +226,7 @@ namespace sw
      *          언리얼은 뷰가 자기 bindless 핸들(`FRHIDescriptorHandle`)을 들고 해제 때 그 번호만 돌려준다. 여기서는 그 목록을 등록표가 들어, 백엔드마다 자원
      *          레코드가 따로 목록을 들다 한 표(텍스처 UAV)를 빠뜨리는 일이 생길 수 없다.
      * @code
-     *     UniqueLock<shared_mutex> lock{ _bindlessMutex };
+     *     UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
      *     const RHIDescriptorIndex index = _textureRegistry.allocate( texture );     // 꽉 차면 kInvalidDescriptorIndex
      *     if ( _textureRegistry.release( index, RHIBindlessReuse::AfterFence ) )   // 비었으면 false(이중 해제)
      *         enqueueGPURelease( [=] { lock; _textureRegistry.finishRelease( index ); }, key );
@@ -160,6 +272,9 @@ namespace sw
             _mapTextureIndex.clear();
             if ( _pAllocator == &_ownAllocator )
                 _ownAllocator.reset( _firstIndex );
+#if !defined( SW_SHIPPING )
+            _occupancy = {};
+#endif
         }
 
         /**
@@ -248,6 +363,9 @@ namespace sw
                 unlinkOwner( _mapBufferIndex, owner._buffer, index );
                 unlinkOwner( _mapTextureIndex, owner._texture, index );
             }
+#if !defined( SW_SHIPPING )
+            findOccupancy( _listEntry[index] ).remove();
+#endif
             _listEntry[index] = TEntry{};
             _listLink[index]  = static_cast<uint8>( RHIBindlessLink::Owned );
             if ( reuse == RHIBindlessReuse::Immediately )
@@ -294,10 +412,18 @@ namespace sw
         RHIBindlessLink getLink( RHIDescriptorIndex index ) const { return index < _listLink.size() ? static_cast<RHIBindlessLink>( _listLink[index] ) : RHIBindlessLink::Owned; }
         /** @brief 텍스처 @p texture 의 산 칸 수입니다(빌린 칸은 세지 않는다). */
         uint32 getTextureIndexCount( RHITextureHandle texture ) const { return countOwned( _mapTextureIndex, texture ); }
+#if !defined( SW_SHIPPING )
+        /** @brief 주인 종류별 산 칸 수와 최고 수입니다. 장치가 `_bindlessMutex` 아래에서 읽어 프레임마다 카운터로 낸다(`IRHIDevice::reportResourceCounts`). */
+        const RHIBindlessRegistryOccupancy& getOccupancy() const { return _occupancy; }
+#endif
 
     private:
         template <typename Handle>
         using OwnerIndexMap = unordered_map<Handle, vector<RHIDescriptorIndex>>;
+
+#if !defined( SW_SHIPPING )
+        RHIBindlessOccupancy& findOccupancy( const TEntry& entry ) { return TOwnerOf{}( entry )._texture != nullptr ? _occupancy._texture : _occupancy._buffer; }
+#endif
 
         void store( RHIDescriptorIndex index, const TEntry& entry, RHIBindlessLink link )
         {
@@ -306,6 +432,11 @@ namespace sw
                 _listEntry.resize( index + 1 );
                 _listLink.resize( index + 1, static_cast<uint8>( RHIBindlessLink::Owned ) );
             }
+#if !defined( SW_SHIPPING )
+            if ( isLive( index ) ) // `rebind` 는 산 칸을 덮는다. 옛 값의 종류에서 뺀다
+                findOccupancy( _listEntry[index] ).remove();
+            findOccupancy( entry ).add();
+#endif
             _listEntry[index] = entry;
             _listLink[index]  = static_cast<uint8>( link );
             if ( link == RHIBindlessLink::Borrowed )
@@ -368,5 +499,8 @@ namespace sw
         RHIBindlessIndexAllocator       _ownAllocator;
         RHIBindlessIndexAllocator*      _pAllocator; ///< 자기 발급기 또는 다른 표와 나누는 발급기
         uint32                          _firstIndex; ///< 자기 발급기가 내는 첫 번호(`clear` 가 여기로 되감는다)
+#if !defined( SW_SHIPPING )
+        RHIBindlessRegistryOccupancy _occupancy;
+#endif
     };
 } // namespace sw

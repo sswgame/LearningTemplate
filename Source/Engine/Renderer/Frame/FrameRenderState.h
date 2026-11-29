@@ -228,8 +228,8 @@ namespace sw
                 return frustum.overlapsBox( center - extent, center + extent );
             }
         };
-        static constexpr uint32 kGPUDecalShaderBytes = 176; ///< decal.hlsl DecalData 의 크기(행렬 둘 + float4 셋)
-        static_assert( sizeof( GPUDecal ) == kGPUDecalShaderBytes, "GPUDecal must match decal.hlsl DecalData" );
+        // 셰이더 쪽 크기는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue).
+        static_assert( sizeof( GPUDecal ) == shaderslot::kDecalDataBytes, "GPUDecal must match decal.hlsl DecalData" );
         /**
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`_decalBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
          *        (`FrameRecorder::executeDecalPass` — 네이티브 bindless 는 모두 하나).
@@ -258,11 +258,12 @@ namespace sw
             float4   _heightParams{}; ///< x 높이 감쇠(1/m), y 상자 월드 높이(m), zw 0
             float4   _screenRect{};   ///< 주 시점 화면 uv 의 사각형(최소 xy, 최대 zw) — froxel 이 이 밖이면 상자를 보지 않는다
         };
-        static constexpr uint32 kGPULocalFogVolumeShaderBytes = 112; ///< volumetric_fog.hlsl LocalFogVolumeData 의 크기(행렬 하나 + float4 셋)
-        static_assert( sizeof( GPULocalFogVolume ) == kGPULocalFogVolumeShaderBytes, "GPULocalFogVolume must match volumetric_fog.hlsl LocalFogVolumeData" );
+        static_assert( sizeof( GPULocalFogVolume ) == shaderslot::kLocalFogVolumeDataBytes, "GPULocalFogVolume must match volumetric_fog.hlsl LocalFogVolumeData" );
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
         RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`FrameRecorder::executeVolumetricFogPass`)
         LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)
+        vector<float4x4>          _listShadowTileView{};              ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
+        RHIStructuredBuffer       _shadowTileViews{};                 ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameRecorder::drawShadowTiles`)
         SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값
         hashed_string             _skyHdriPath{};                     ///< 지금 쥔 HDRI 하늘 텍스처의 경로입니다(`FrameRenderer::applyFrameSky`). 비었으면 쥔 것이 없다
         TextureHandle             _skyHdriLoad{};                     ///< HDRI 하늘 텍스처의 로드 핸들입니다(참조를 쥔다). 스카이 패스가 준비된 것만 읽는다
@@ -308,6 +309,7 @@ namespace sw
         /// @brief 병렬 기록(`RenderGraph::executeParallel`)이 쓰는 태스크 매니저입니다. 없으면 직렬로 기록합니다.
         TaskSubsystem*   _pTaskManager{ nullptr };
         RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력 RT(에디터 게임 뷰). 0 이면 백버퍼
+        hashed_string    _extractedAttachment{};   ///< 이번 프레임 그래프 뒤에 읽을 첨부(패킷의 `_extractedAttachment`) — 마지막 쓰기를 버리지 않는다(`FrameRecorder::isAttachmentExtracted`)
         float4           _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
         FrameLightState  _frameLight{}; ///< float4 둘(32바이트)이다.
         FrameSkyState    _frameSky{};   ///< `_bHasFrameSky` 가 0 이면 쓰지 않는다.

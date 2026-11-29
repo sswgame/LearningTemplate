@@ -27,8 +27,8 @@ namespace sw
         , _mapAvatar{}
         , _mapParty{}
         , _listPlacement{}
-        , _nextAvatarID{ 1 }
-        , _nextPartyID{ 1 }
+        , _avatarIDAllocator{}
+        , _partyIDAllocator{}
     {
     }
 
@@ -93,7 +93,7 @@ namespace sw
         HubAvatar avatar;
         avatar._profile    = profile;
         avatar._accountID  = accountID;
-        avatar._avatarID   = _nextAvatarID++;
+        avatar._avatarID   = _avatarIDAllocator.allocate();
         avatar._bChanged   = SW_TRUE;
         avatar._moveBudget = _rules._maxMoveStep; // 들어온 자리에서 한 걸음은 바로 걷는다
         // 저장된 자리가 지금 허브 밖이면(규칙이 바뀌었다) 나는 자리에서 다시 시작한다 — 진행은 그대로다.
@@ -231,7 +231,7 @@ namespace sw
         if ( pLeader->_partyID == 0 )
         {
             HubParty party;
-            party._partyID = _nextPartyID++;
+            party._partyID = _partyIDAllocator.allocate();
             party._listMember.push_back( leaderAvatarID );
             pLeader->_partyID         = party._partyID;
             _mapParty[party._partyID] = party;

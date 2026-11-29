@@ -588,7 +588,7 @@ namespace sw
 
         // 게임 스레드 전체를 한 구간으로 잡는다. 보고서가 RT 구간만 보여 주면 "프레임의 몇 % 를 측정했나" 에
         // 답할 수 없다. 그 답이 없으면 다음 최적화 대상을 고르는 근거도 없다.
-        SW_PROFILE_SCOPE( "GT.Frame" );
+        SW_PROFILE_SCOPE( ProfileKey::kGameFrame.c_str() );
 
         // 프레임 순서가 곧 의미다: 공용 서브시스템 → 씬 틱 → 관찰자 → 런타임 UI → 렌더 패킷.
         updateFrameSubsystems();

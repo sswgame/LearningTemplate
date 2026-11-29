@@ -97,22 +97,9 @@ endforeach()
 
 # ------------------------------------------------------------------------------
 # 4) 위 층 가드 — 부분 N 은 N 보다 위 층의 헤더마다 같은 경로의 `#error` 파일을 include 자리 맨 앞에 둔다. 층 N 의 .cpp 가 위 층 헤더를
-#    include 하면(헤더를 거친 전이 include 도) 컴파일이 멈춘다. 쓰기 · 낡은 가드 지우기는 Engine · Editor 층과 같은 함수다(TargetCompileRules.cmake).
+#    include 하면(헤더를 거친 전이 include 도) 컴파일이 멈춘다. 가드 파일은 configure 생성기(`Scripts/generate/module_layer_guards.py`)가 쓰고 여기서는 폴더만 둔다(`sw_add_layer_guards`).
 #    헤더는 그 헤더를 include 하는 같은 · 아래 층 .cpp 와 부분의 pch 를 컴파일할 때 걸린다(Engine 층 부분과 같은 틈 — 아무도 include 하지 않는 헤더는 보지 않는다).
 # ------------------------------------------------------------------------------
-function(sw_write_core_layer_guards PART LAYER)
-	set(guard_root "${CMAKE_BINARY_DIR}/generated/sw/CoreLayerGuards/layer${LAYER}")
-	set(list_guard "")
-	foreach(header IN LISTS list_core_layer_header)
-		set(header_layer ${core_header_layer_${header}})
-		if(NOT header_layer GREATER LAYER)
-			continue()
-		endif()
-		sw_write_layer_guard(list_guard "${guard_root}/Core/${header}" "#error \"Core layer ${header_layer} header cannot be included from layer ${LAYER} Core code (Config/Rules/Layers/CoreLayers.toml). A lower layer must not see an upper one: move what you need down, or report through SW_LOW_LEVEL_REPORT.\"
-")
-	endforeach()
-	sw_apply_layer_guards(${PART} "${guard_root}" ${list_guard})
-endfunction()
 
 # ------------------------------------------------------------------------------
 # 5) 층 부분 — 한 번만 컴파일한다. ReflectionParser 는 Core STATIC 을 링크하고, Engine 은 같은 OBJECT 들을 넣어 Dev 에서 Engine.dll 로 export 한다
@@ -146,7 +133,7 @@ foreach(layer IN LISTS list_core_layer)
 	)
 	target_include_directories(${part_name} PRIVATE "${pch_entry_dir}") # `Source/Core` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 이 생성 헤더로 푼다
 	sw_apply_target_layer_guard(${part_name} core) # 타깃 경계 — Core 는 Engine 과 그 위를 보지 못한다
-	sw_write_core_layer_guards(${part_name} ${layer})
+	sw_add_layer_guards(${part_name} ${layer} Core)
 	target_link_libraries(${part_name} PUBLIC sw_public_source_includes)
 	target_link_libraries(${part_name} PUBLIC sw_third_party_includes)
 	if(NOT SW_STATIC_MODULES) # Engine 이 공유 라이브러리일 때만 내보낸다

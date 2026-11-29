@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -200,12 +200,12 @@ namespace sw::editor
         unordered_map<RHITextureHandle, RHITextureSRVIndex> _mapForeignSRV;
         atomic<uint32>                                      _platformWindowFrames{ 0 }; ///< 보조 창에 그린 횟수(감시 값 `Editor.PlatformWindowFrames`) — 렌더 스레드가 올리고 게임 스레드가 읽는다
 
-        mutable mutex                        _textureMutex; ///< 칸 표 — UI 스레드(등록 · 해제 예약)와 렌더 스레드(번호 등록 · 반환)가 함께 쓴다
-        vector<TextureSlot> _listTextureSlot SW_GUARDED_BY( _textureMutex );
-        IndexFreeList _freeSlot              SW_GUARDED_BY( _textureMutex );
-        vector<TextureOp> _listTextureOp     SW_GUARDED_BY( _textureMutex ); ///< UI 스레드가 낸 텍스처 연산(낸 순서) — 렌더 스레드의 `prepareFrame` 이 비운다
-        vector<TextureOp>                    _listApplyingOp;                ///< 렌더 스레드가 적용 중인 연산(잠금 밖에서 쓰려고 바꿔 받는다 — 저장소를 다시 쓴다)
-        EditorDrawReleaseQueue               _drawReleaseQueue;
+        mutable mutex                                  _textureMutex; ///< 칸 표 — UI 스레드(등록 · 해제 예약)와 렌더 스레드(번호 등록 · 반환)가 함께 쓴다
+        vector<TextureSlot> _listTextureSlot           SW_GUARDED_BY( _textureMutex );
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot SW_GUARDED_BY( _textureMutex );
+        vector<TextureOp> _listTextureOp               SW_GUARDED_BY( _textureMutex ); ///< UI 스레드가 낸 텍스처 연산(낸 순서) — 렌더 스레드의 `prepareFrame` 이 비운다
+        vector<TextureOp>                              _listApplyingOp;                ///< 렌더 스레드가 적용 중인 연산(잠금 밖에서 쓰려고 바꿔 받는다 — 저장소를 다시 쓴다)
+        EditorDrawReleaseQueue                         _drawReleaseQueue;
 
         /** @brief ImGui 렌더러 칸(`BackendRendererUserData`)에 건 렌더러의 상태입니다. 창 훅이 찾는다. 없으면 nullptr 입니다. */
         static Impl* findImpl()
@@ -461,7 +461,7 @@ namespace sw::editor
         arrRoot[Internal::kRootOffsetY] = BitUtil::floatToBits( 1.0f - drawData.DisplayPos.y * scaleY );
 
         RHITextureSRVIndex boundSRV{ kInvalidDescriptorIndex };              // 에뮬 백엔드의 t16 — 명령 대부분이 글꼴 아틀라스 하나라 바뀔 때만 다시 건다
-        uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindRawMaterialTexture`)
+        uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindTextureParameter`)
         for ( const ImDrawList* pList : drawData.CmdLists )
         {
             const auto it = _mapListBase.find( pList );
@@ -506,7 +506,7 @@ namespace sw::editor
                 arrRoot[Internal::kRootIndexBase]  = it->second._indexHalf + cmd.IdxOffset;
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.
                 if ( srv != boundSRV )
-                    textureIndex = pCmd->bindRawMaterialTexture( srv, 0 );
+                    textureIndex = pCmd->bindTextureParameter( RHITextureParameter::materialSlot( 0 ), srv );
                 boundSRV                            = srv;
                 arrRoot[Internal::kRootTexture]     = textureIndex;
                 arrRoot[Internal::kRootLinearTexel] = texture._bLinearTexel ? 1u : 0u;

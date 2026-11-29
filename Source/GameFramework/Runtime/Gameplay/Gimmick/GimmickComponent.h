@@ -9,6 +9,7 @@
  *          오브젝트까지의 거리이다(`planar` 이면 Z 를 뺀 2D 거리). 액추에이터는 다음과 같이 동작한다. Door, Elevator, Rotator 는 플레이 시작 시점의 로컬 자세(`_listRestPose`)에 값을 더한다.
  *          Mover 는 대상(없으면 소유자)의 `SplineComponent` 월드 곡선 위의 위치를 월드 위치로 쓴다. Light 는 `LightComponent` 의 세기를, Enable 은 오브젝트의 켜기와 끄기를 바꾼다.
  *          Spawner 는 프리팹을 스폰하고, Sound 는 `GameSound` 를 재생하며, Hazard 는 켜져 있는 동안 대상 트리거에 겹친 것들에게 피해를 준다(맞음 길과 그쪽 트리거의 Damage).
+ *          Flag 는 씬의 열린 월드 플래그(`IGameFlagsOwner`, 판 상태)를 On 출력에 맞춘다(`GimmickFlagBinding` — 던전 · 순서 퍼즐과 같은 규칙).
  *          모두 2D(XY 평면)와 3D 에서 같게 동작한다. 위치, 회전, 축은 데이터의 벡터를 그대로 쓴다.
  *
  *          고정 스텝으로 돈다(`_stepTime`). 스텝을 실행한 틱마다 회로 상태를 `_state`(PROPERTY, `GimmickState`)에 써 두므로, 레벨 세이브와 핫 리로드와 플레이 복원이
@@ -168,6 +169,11 @@ namespace sw
         /** @brief 모아 둔 일을 적용합니다: 읽은 충격 몫 비우기, 펄스를 (스텝, 노드) 순서로, 상태 작동기를 마지막 값으로(틱 뒤 · 틱 밖). */
         void applyPendingActuators( GameObjectManager& manager );
         void applyActuator( GameObjectManager& manager, int32 node, Binding binding );
+        /**
+         * @brief `Flag` 노드의 플래그를 씬의 열린 월드 플래그(`IGameFlagsOwner::findOpen`)에 맞춥니다. 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
+         * @details 플래그 주인이 없으면 쓰지 않는다. @p bReportMissingOwner 이면 그때 오류를 한 번(다시 지을 때까지) 남긴다 — 시작 · 복원은 판 상태가 아직 열리기 전일 수 있어 틱에서만 알린다.
+         */
+        void applyFlags( const GameObjectManager& manager, bool bReportMissingOwner );
         void storeState();
         /**
          * @brief 저장 상태(씬, 프리팹, 레벨 세이브의 `_state`, 체크포인트)를 회로에 적용하는 유일한 경로입니다. `onPostLoad`, `onBeginPlay`, `restoreCheckpoint` 가 이것을 거칩니다.
@@ -202,13 +208,15 @@ namespace sw
 
         SW_TRANSIENT Gimmick _circuit;
         SW_TRANSIENT vector<Binding> _listBinding;
-        SW_TRANSIENT vector<TagContainer> _listNodeTag;    ///< 노드마다 근접 트리거의 태그(`bindNodes` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
-        SW_TRANSIENT vector<GameObject*> _listTagged;      ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
-        SW_TRANSIENT vector<hashed_string> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 비어 있다
-        SW_TRANSIENT vector<int32> _listPendingPulse;      ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
-        SW_TRANSIENT vector<TriggerRead> _listTriggerRead; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
-        SW_TRANSIENT vector<float32>   _listPlateWeight;   ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
-        SW_TRANSIENT ValidationContext _issues;
-        SW_TRANSIENT GimmickState      _checkpoint; ///< 비어 있으면 잡은 체크포인트가 없다
+        SW_TRANSIENT vector<TagContainer> _listNodeTag;           ///< 노드마다 근접 트리거의 태그(`bindNodes` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
+        SW_TRANSIENT vector<GameObject*> _listTagged;             ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
+        SW_TRANSIENT vector<hashed_string> _listPulsePort;        ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 비어 있다
+        SW_TRANSIENT vector<int32> _listPendingPulse;             ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
+        SW_TRANSIENT vector<TriggerRead> _listTriggerRead;        ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
+        SW_TRANSIENT vector<float32> _listPlateWeight;            ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
+        SW_TRANSIENT vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`bindNodes` 가 모은다)
+        SW_TRANSIENT ValidationContext          _issues;
+        SW_TRANSIENT GimmickState               _checkpoint;                    ///< 비어 있으면 잡은 체크포인트가 없다
+        SW_TRANSIENT uint8                      _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };
 } // namespace sw

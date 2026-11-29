@@ -210,7 +210,7 @@ namespace
             return def;
         }
 
-        static bool readFixture( PartyItemSpawner& spawner, const utf8* pItemID, float32 age, int32 serial, int32 nextSerial, uint32 count = 1 )
+        static bool readFixture( PartyItemSpawner& spawner, const utf8* pItemID, float32 age, uint32 serial, uint32 nextSerial, uint32 count = 1 )
         {
             GameRandom random;
             random.setSeed( 3 );
@@ -221,7 +221,7 @@ namespace
                 written << float3{};
                 StateIO::writeName( written, hashed_string( pItemID ) );
                 written << age;
-                written << serial + static_cast<int32>( index );
+                written << serial + index;
             }
             StateIO::writeRandom( written, random );
             StateIO::writeCountdown( written, Countdown{} );
@@ -731,7 +731,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
     spawner.update( GameSeconds{ 0.5f } );
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getInstances().size() );
     const PartyItemInstance& first = spawner.getInstances()[0];
-    SW_EXPECT_EQUAL( 1, first._serial );
+    SW_EXPECT_EQUAL( 1u, first._serial );
     SW_EXPECT_NEAR( 1.5f, first._position._y, kPartyTolerance );
     SW_EXPECT_TRUE( first._position._x * first._position._x + first._position._z * first._position._z <= 25.0f + kPartyTolerance );
 
@@ -804,9 +804,9 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
     PartyItemInstance item;
     SW_EXPECT_FALSE( spawner.tryPickUp( second + float3{ 100.0f, 0.0f, 0.0f }, 1.0f, item ) );
     SW_REQUIRE_TRUE( spawner.tryPickUp( second, 0.5f, item ) );
-    SW_EXPECT_EQUAL( 2, item._serial );
+    SW_EXPECT_EQUAL( 2u, item._serial );
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getInstances().size() );
-    SW_EXPECT_EQUAL( 1, spawner.getInstances()[0]._serial );
+    SW_EXPECT_EQUAL( 1u, spawner.getInstances()[0]._serial );
 
     vector<PartyItemEvent> listEvent;
     spawner.pollEvents( listEvent ); // 줍기는 알리지 않는다 — 놓인 알림 둘뿐이고 저마다 놓인 자리를 든다
@@ -840,7 +840,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
     restored.update( GameSeconds{ 1.0f } );
     SW_REQUIRE_EQUAL( size_t( 2 ), source.getInstances().size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), restored.getInstances().size() );
-    SW_EXPECT_EQUAL( 2, restored.getInstances()[1]._serial );
+    SW_EXPECT_EQUAL( 2u, restored.getInstances()[1]._serial );
     SW_EXPECT_NEAR( source.getInstances()[1]._position._x, restored.getInstances()[1]._position._x, 0.0f );
     SW_EXPECT_NEAR( source.getInstances()[1]._position._z, restored.getInstances()[1]._position._z, 0.0f );
 }

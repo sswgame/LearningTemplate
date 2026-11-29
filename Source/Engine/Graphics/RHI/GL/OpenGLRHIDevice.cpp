@@ -12,7 +12,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h"
-#include "Engine/Graphics/RHI/GL/OpenGLRHICommandList.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
@@ -61,8 +60,6 @@ namespace sw
         , _readbackSolo{}
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
-        , _contextThreadBinding{ *this }
         , _arrRootConstantUbo{}
         , _stagingRingBuffer{ 0 }
         , _readbackRingBuffer{ 0 }
@@ -76,9 +73,7 @@ namespace sw
         , _bTextureETC2{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
-        _resourceImpl          = sw::make_unique<OpenGLRHIResourceFactory>( this );
-        _pTimestampProvider    = &_timestampProvider;
-        _pContextThreadBinding = &_contextThreadBinding;
+        _resourceImpl = sw::make_unique<OpenGLRHIResourceFactory>( this );
     }
 
     OpenGLRHIDevice::~OpenGLRHIDevice()
@@ -355,7 +350,7 @@ namespace sw
 
     bool OpenGLRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         if ( space == RHIBindlessIndexSpace::Texture )
             return _textureRegistry.isLive( index );
         return _bufferRegistry.isLive( index );
@@ -363,19 +358,19 @@ namespace sw
 
     OpenGLRHIDevice::BindlessResourceRecord OpenGLRHIDevice::findBindlessBuffer( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _bufferRegistry.get( index );
     }
 
     OpenGLRHIDevice::BindlessResourceRecord OpenGLRHIDevice::findBindlessUAV( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _uavRegistry.get( index );
     }
 
     RHITextureHandle OpenGLRHIDevice::findBindlessTexture( RHITextureSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _textureRegistry.get( index )._texture;
     }
 
@@ -662,7 +657,7 @@ namespace sw
             _engineSampler   = engineSampler;
         }
 
-        _frameStreamContext = sw::make_unique<OpenGLRHICommandContext>( this );
+        _frameStreamContext = sw::make_unique<OpenGLRHICommandContext>( this, false );
 
         SW_LOG_INFO_ID( "OpenGL.OpenGLRHIBackendDevice", "OpenGL RHI Backend Device Active (DirectX Coordinate System & Top-Left UV Texture Space Configured)" );
         // GL 은 어댑터를 고르지 않는다(드라이버 · 실행 파일 내보내기가 정한다) — 어느 GPU 에서 도는지 남긴다(DX 의 AdapterSelected 자리, 제조사마다 그림이 다를 때 가른다).
@@ -688,6 +683,16 @@ namespace sw
                 glad_glMultiDrawElementsIndirectCount = reinterpret_cast<PFNGLMULTIDRAWELEMENTSINDIRECTCOUNTPROC>( _platformContext->findProc( "glMultiDrawElementsIndirectCountARB" ) );
             }
         }
+    }
+
+    RHICapabilities OpenGLRHIDevice::getCapabilities() const
+    {
+        RHICapabilities caps = RHIAvailability::query( RHIBackend::OpenGL );
+        // glBlitFramebuffer 는 읽기 · 쓰기 버퍼의 정규화 형식이 달라도 옮긴다(정수 · 부동소수 섞임만 오류).
+        caps._bBlitChannelSwizzle = SW_TRUE;
+        // 4.6 코어 함수이고, 4.5 컨텍스트는 ARB_indirect_parameters 로 얻는다(`loadCore46Extensions`). 둘 다 없으면 drawCount 를 상한으로 그린다.
+        caps._bDrawIndirectCount = glad_glMultiDrawElementsIndirectCount != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr ? SW_TRUE : SW_FALSE;
+        return caps;
     }
 
     bool OpenGLRHIDevice::initializeStagingRing( uint64 capacityBytes, uint64 soloMaxBytes )
@@ -875,7 +880,7 @@ namespace sw
         } );
         _recordingState = OpenGLRecordingState{};
         {
-            UniqueLock<shared_mutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
             _bufferRegistry.clear();
             _uavRegistry.clear();
             _textureRegistry.clear();
@@ -1067,7 +1072,7 @@ namespace sw
         return outFrame._listMicro.empty() == false;
     }
 
-    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos ) const
+    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )
     {
         outGPUNanos = 0;
         // GL_TIMESTAMP 는 기다리지 않고 지금 GPU 시계(나노초, 쿼리 타임스탬프와 같은 시계)를 준다. 컨텍스트를 소유한 스레드에서만 부른다.
@@ -1188,6 +1193,16 @@ namespace sw
         _pCurrentSwapChain = &swapChain;
         return true;
     }
+
+#if !defined( SW_SHIPPING )
+    void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _textureRegistry.getOccupancy() );
+        out.addReadRegistry( _bufferRegistry.getOccupancy() );
+        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+    }
+#endif
 
     void OpenGLRHIDevice::beginFrameInternal()
     {
@@ -1393,7 +1408,7 @@ namespace sw
             retireFinishedTransfers();
             return true;
         }
-        const bool bBorrowed = requiresExclusiveContextThread() && tryMakeCurrentAndRecordOwner();
+        const bool bBorrowed = tryMakeCurrentAndRecordOwner();
         if ( bBorrowed == false )
             return false;
         retireFinishedTransfers();
@@ -1475,7 +1490,7 @@ namespace sw
 
     unique_ptr<IRHICommandList> OpenGLRHIDevice::createCommandList()
     {
-        return make_unique<OpenGLRHICommandList>( this );
+        return make_unique<OpenGLRHICommandContext>( this, true );
     }
 
     void OpenGLRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )

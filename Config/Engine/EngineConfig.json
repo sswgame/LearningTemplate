@@ -103,7 +103,7 @@
             "_captureSunAngle": 0.5
         },
         "_rainOcclusionResolution": 512,
-        "_renderPipeline": "engine/pipeline/forwardpipeline.xml",
+        "_listRenderPipeline": [ "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml" ],
         "_skyClouds": {
             "_bVolumetric": true,
             "_viewStepCount": 48,

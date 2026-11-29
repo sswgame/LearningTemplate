@@ -359,16 +359,16 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "ReadingBuffer" ) );
         else if ( state._selectedBuffer.has_value() && rowCount == 0 )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "BufferNotRead" ) );
-        if ( rowCount > 0 && ImGui::BeginTable( "##bufferRows", static_cast<int32>( layout._columnCount ) + 1, RenderDebuggerPanelInternal::kTableFlags ) )
+        // 번호 열 + 4 바이트 칸 — 숫자는 오른쪽 맞춤(표 규칙).
+        vector<EditorTableColumn> listTableColumn;
+        listTableColumn.reserve( layout._columnCount + 1 );
+        listTableColumn.push_back( EditorTableColumn{ "#" } );
+        for ( uint32 column = 0; column < layout._columnCount; ++column )
         {
-            // 번호 열 + 4 바이트 칸 — 숫자는 오른쪽 맞춤(표 규칙).
-            ImGui::TableSetupScrollFreeze( 0, 1 );
-            ImGui::TableSetupColumn( "#" );
-            for ( uint32 column = 0; column < layout._columnCount; ++column )
-            {
-                ImGui::TableSetupColumn( layout._listColumnName[column].c_str() );
-            }
-            ImGui::TableHeadersRow();
+            listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
+        }
+        if ( rowCount > 0 && EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, ImVec2{ 0.0f, 0.0f } ) )
+        {
             vector<string>    listCell;
             EditorVirtualList virtualList( static_cast<int32>( rowCount ) );
             while ( virtualList.step() )

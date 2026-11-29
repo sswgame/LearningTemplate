@@ -16,7 +16,7 @@ namespace sw
 {
     PairedAnimationSystem::PairedAnimationSystem()
         : _listSession{}
-        , _nextSessionID{ 1 }
+        , _sessionIDAllocator{}
         , _userCount{ 0 }
     {
     }
@@ -85,12 +85,11 @@ namespace sw
             if ( isParticipant( binding._animator ) )
                 return PairedAnimationStartResult::ParticipantBusy;
         }
-        unique_ptr<PairedAnimationSession> session = sw::make_unique<PairedAnimationSession>( _nextSessionID, std::move( def ) );
+        unique_ptr<PairedAnimationSession> session = sw::make_unique<PairedAnimationSession>( _sessionIDAllocator.getNextValue(), std::move( def ) );
         const PairedAnimationStartResult   result  = session->start( manager, listBinding );
         if ( result != PairedAnimationStartResult::Started )
             return result;
-        outSessionID = _nextSessionID;
-        ++_nextSessionID;
+        outSessionID = _sessionIDAllocator.allocate();
         _listSession.push_back( std::move( session ) );
         return result;
     }
@@ -164,8 +163,8 @@ namespace sw
         const PairedAnimationStartResult   result  = session->restore( manager, listBinding, snapshot );
         if ( result != PairedAnimationStartResult::Started )
             return result;
-        if ( _nextSessionID <= snapshot._sessionID )
-            _nextSessionID = snapshot._sessionID + 1;
+        if ( _sessionIDAllocator.getNextValue() <= snapshot._sessionID )
+            _sessionIDAllocator.restore( snapshot._sessionID + 1 );
         if ( endedIndex < _listSession.size() )
             _listSession[endedIndex] = std::move( session );
         else

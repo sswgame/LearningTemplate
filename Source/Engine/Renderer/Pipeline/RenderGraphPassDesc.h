@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -12,6 +13,7 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
@@ -294,8 +296,8 @@ namespace sw
          */
         NanCheck,
         /**
-         * @brief 간접 인자의 인스턴스 개수를 GPU 에서 되돌리는 컴퓨트(gpu_cull.hlsl 의 `SW_CULL_RESET_ARGS`)입니다. 컬링 슬롯마다 컬링 앞에서 배치마다 스레드 하나가
-         *        개수를 0 으로 쓴다 — CPU 가 프레임마다 인자 전체를 다시 올리던 일을 대신한다(`FramePassRecorder::dispatchCullView`).
+         * @brief 간접 인자의 인스턴스 개수를 GPU 에서 되돌리는 컴퓨트(gpu_cull.hlsl 의 `SW_CULL_RESET_ARGS`)입니다. 컬링 묶음마다 컬링 앞에서 배치 × 슬롯마다 스레드 하나가
+         *        개수를 0 으로 쓴다 — CPU 가 프레임마다 인자 전체를 다시 올리던 일을 대신한다(`FramePassRecorder::dispatchCullGroup`).
          *        컬링과 같은 조건(간접 인자 능력)이고 GPUCull 패스 안의 첫 디스패치라 따로 선언하지 않는다.
          */
         IndirectArgsReset,
@@ -366,8 +368,35 @@ namespace sw
     };
 
     /**
+     * @enum RenderPassCapability
+     * @brief 패스가 장치에 요구하는 능력입니다. 비트 하나가 `RHICapabilities` 칸 하나이고, 파이프라인이 요구를 모두 밝힌다(`RenderPipelineDesc::_requiredCapabilities`).
+     * @details 유니티 `#pragma require` · 언리얼 `ShouldCompilePermutation` 자리다. 없는 장치에서는 패스 하나를 빼고 그리지 않고 렌더러가 그 파이프라인을 고르지 않는다(`FrameRenderer`).
+     *          멀티 드로우 · 그래픽스 UAV 쓰기는 엔진이 능력에 따라 길을 바꾸고(하나씩 그리기 · 메시지 채널 초기화 오류), 패스 서술이 고르는 능력이 아니라 여기 두지 않는다.
+     */
+    ENUM( Flags )
+    enum class RenderPassCapability : uint8
+    {
+        None               = 0,
+        NativeBindless     = BitUtil::bit( 0 ), ///< `_bNativeBindless` — 이름 바인딩 패스(풀스크린 · `_inputBinding="Name"` 컴퓨트)와 종류 표의 `kRequiresNativeBindless`
+        GeometryStage      = BitUtil::bit( 1 ), ///< `_bGeometryStage` — `_geometryEntryPoint`
+        TessellationStages = BitUtil::bit( 2 ), ///< `_bTessellationStages` — `_hullEntryPoint`
+    };
+
+    /**
+     * @enum RenderPassValueSpace
+     * @brief 패스 값을 적은 공간입니다. 색 채널을 적는 값은 `SRGB` 로 두고 로드가 한 번 풀어 셰이더는 늘 선형 값을 받는다(유니티 셰이더 프로퍼티 `[Gamma]` 와 같은 자리).
+     */
+    ENUM()
+    enum class RenderPassValueSpace : uint8
+    {
+        Linear, ///< 적은 값 그대로(세기 · 비율 · 알파 · HDR 색)
+        SRGB,   ///< 적는 색의 채널 하나(Color.h 의 적는 색 규칙)
+    };
+
+    /**
      * @struct RenderPassValue
      * @brief 이름 바인딩 패스의 이름 있는 실수 값 하나입니다(`_listValue`). 컴퓨트는 루트 상수, 풀스크린은 PassCB 의 `g_<이름>` 으로 간다(언리얼 RDG 패스 파라미터 · 유니티 머티리얼 프로퍼티 자리).
+     * @details 실행은 `_resolvedValue` 만 읽는다. 적은 값 `_value` 를 셰이더에 바로 넘기면 sRGB 로 적은 색이 풀리지 않은 채 간다.
      */
     REFLECT()
     struct RenderPassValue
@@ -379,8 +408,13 @@ namespace sw
         PROPERTY()
         float32 _value{ 0.0f };
 
+        PROPERTY()
+        RenderPassValueSpace _space{ RenderPassValueSpace::Linear };
+
         /** @brief PassCB 칸 이름 `g_<이름>` 입니다 — 로드가 한 번 intern 한다(풀스크린 실행이 프레임마다 이 열쇠로 값을 건다). */
         hashed_string _resolvedConstant;
+        /** @brief 셰이더에 넘기는 선형 값입니다. 로드가 `_space` 에 따라 한 번 푼다. */
+        float32 _resolvedValue{ 0.0f };
     };
 
     /**
@@ -413,6 +447,7 @@ namespace sw
         RenderPassAttachment() noexcept
             : _bHistory{ SW_FALSE }
             , _bClearColorSRGB{ SW_FALSE }
+            , _bRenderPassLocal{ SW_FALSE }
             , _reservedFlags{ 0 }
         {
         }
@@ -447,7 +482,7 @@ namespace sw
         [[nodiscard]] SW_API RHIAttachmentOps getOps() const;
 
         /**
-         * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`RenderPassInputRole` 이름: GBufferAlbedo, GBufferNormal, GBufferMaterial, ShadowMap, AmbientOcclusion,
+         * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`EngineTextureRole` 이름: GBufferAlbedo, GBufferNormal, GBufferMaterial, ShadowMap, AmbientOcclusion,
          *        BloomBright, SceneDepth, SourceColor). 비어 있으면 원본 이름(GBufferAlbedo 등)과 포맷으로 정합니다.
          * @details 역할을 이름으로만 정하면 G버퍼, 그림자 맵, AO 첨부의 이름을 바꿀 때 Lighting 의 입력 계약이 깨진다(역할 없는 컬러는
          *          모두 SourceColor). 언리얼 RDG 는 패스 파라미터 구조체의 멤버로, 유니티 RenderGraph 는 셰이더 프로퍼티 이름으로 텍스처를 바인딩한다.
@@ -499,11 +534,21 @@ namespace sw
          *          백버퍼 클리어 색(`FrameRenderState::_clearColor`)은 SceneColor 선언의 적은 값을 그대로 받는다(화면 신호라 풀지 않는다).
          */
         PROPERTY()
-        uint8                  _bClearColorSRGB : 1;
-        [[maybe_unused]] uint8 _reservedFlags   : 6;
+        uint8 _bClearColorSRGB : 1;
+        /**
+         * @brief 한 렌더 패스 묶음 안에서만 사는 첨부입니다. 여는 패스가 모두 이어 그리는 사슬(`RenderGraphPassDesc::_bSuspendRenderPass`)이고 뒤에 읽는 쪽이 없다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
+         * @details 타일 GPU 는 이 첨부를 타일 메모리에만 둔다(`isMemoryless`, Vulkan TRANSIENT_ATTACHMENT + LAZILY_ALLOCATED, 언리얼 TexCreate_Memoryless · 유니티 RenderTextureMemoryless).
+         */
+        uint8                  _bRenderPassLocal : 1;
+        [[maybe_unused]] uint8 _reservedFlags    : 5;
 
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
+        /**
+         * @brief 이 첨부를 메모리 없는 텍스처(타일 메모리만, 셰이더 읽기 · 복사 없음)로 만들면 true 입니다. 한 묶음 안에서만 살고(`_bRenderPassLocal`) 장치에 지연 할당 메모리가 있을 때다.
+         * @details 그 밖의 장치는 보통 텍스처다. 묶음이 기록에서 끊겨도 앞 패스의 저장 동작(Store)이 내용을 지켜 그림은 같다. 그때만 드라이버가 메모리를 잡는다.
+         */
+        [[nodiscard]] bool isMemoryless( bool bLazilyAllocatedMemory ) const { return bLazilyAllocatedMemory && _bRenderPassLocal != SW_FALSE; }
 
         /** @brief 나눗수(`_resolutionDivisor`)가 받는 값인지 반환합니다(1 · 2 · 4 · 8 · 16, 상한 `kMaxResolutionDivisor` 안의 2 의 거듭제곱). */
         [[nodiscard]] static constexpr bool isSupportedResolutionDivisor( uint32 divisor );
@@ -603,22 +648,21 @@ namespace sw
         hashed_string _resolvedName;
 
         /**
-         * @brief `_depthAttachment` 의 역할(`RenderPassInputRole` 정수 — 이 헤더는 그 enum 을 모른다)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다.
+         * @brief `_depthAttachment` 의 역할입니다(깊이 첨부가 없으면 Invalid). XML 로드 시 RenderPipelineAsset 가 채웁니다.
          * @details 그림자 패스는 이 값으로 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
          */
-        uint8 _resolvedDepthRole{ 0 };
+        EngineTextureRole _resolvedDepthRole{ EngineTextureRole::Invalid };
 
         /**
          * @brief 해석한 첨부 하나(이름, 역할)입니다. 입력 목록과 컬러 출력 목록이 같은 구조를 씁니다.
-         * @details 역할 값은 `RenderPassInputRole` 인데 이 헤더가 그 enum 을 모르므로(계약 헤더가 이 헤더를 include 한다) 정수로 둔다.
-         *          역할은 첨부의 `_role` 선언, 원본 이름, 포맷 순으로 정한다(`resolveRenderPassInputRole`).
+         * @details 역할은 첨부의 `_role` 선언, 원본 이름, 포맷 순으로 정한다(`resolveRenderPassInputRole`).
          */
         struct ResolvedAttachment
         {
             hashed_string _attachment;
             /// @brief 첨부가 기록을 둘 때(`RenderPassAttachment::_bHistory`) 그 기록의 그래프 자원 이름(`<첨부>History`)입니다. 비면 기록이 없다. 출력이면 이 패스가 끝에 기록으로 복사한다.
-            hashed_string _historyResource;
-            uint8         _role{ 0 };
+            hashed_string     _historyResource;
+            EngineTextureRole _role{ EngineTextureRole::Invalid };
         };
 
         /**
@@ -733,23 +777,38 @@ namespace sw
         vector<RenderPassValue> _listValue;
 
         /**
-         * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`RenderPassInputRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassKindInfo::_defaultHistoryRole`)이다.
+         * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassKindInfo::_defaultHistoryRole`)이다.
          * @details 실행의 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 기록을 버리는 프레임은 그 칸에 이번 원본(SourceColor 입력)을 걸고, 원본 입력이 없으면 걸지 않는다.
          *          첫 출력이 기록 첨부(`_bHistory`)여야 하고 역할 바인딩으로 그리는 그래픽스 패스만 적는다(검증). 이름 바인딩 패스는 `g_<출력>HistoryIndex` 로 받는다.
          */
         PROPERTY( SkipIfEmpty )
         string _historyRole;
 
-        /** @brief `_historyRole`(비면 표 기본값)을 해석한 역할(`RenderPassInputRole` 정수)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
-        uint8 _resolvedHistoryRole{ 0 };
+        /** @brief `_historyRole`(비면 표 기본값)을 해석한 역할(없으면 Invalid)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
+        EngineTextureRole _resolvedHistoryRole{ EngineTextureRole::Invalid };
 
         /**
          * @brief 이 패스가 시간 누적의 기준이다. 첫 출력의 기록이 이어지는 동안 뷰-투영에 서브픽셀 지터를 싣는다(`FrameRecorder::applyViewProjection`).
          * @details 첫 출력이 기록 첨부여야 하고 파이프라인에 하나만 둔다. TAA 는 적어야 한다(검증). 패스 종류를 보지 않으므로 새 시간 누적 패스(Fullscreen)도 이 칸만 적으면 지터를 받는다.
          */
         PROPERTY()
-        uint8                  _bTemporalJitter   : 1;
-        [[maybe_unused]] uint8 _reservedPassFlags : 7;
+        uint8 _bTemporalJitter : 1;
+        /**
+         * @brief 이 패스의 렌더 패스를 닫지 않고 열어 둔다(`IRHIPassCommandList::suspendRenderPass`). 다음에 같은 첨부를 여는 패스가 이어 그린다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
+         * @details 다음 오프너(이 패스의 첨부를 쓰는 다음 패스)가 같은 첨부 집합 · 차례로 열고 그 첨부를 텍스처로 읽지 않을 때만 켠다(`RenderPipelineAsset::resolveRenderPassGroups`). 예측일 뿐이다 —
+         *          사이에 돈 패스 · 전이가 있으면 기록이 그 앞에서 닫으므로 틀려도 그림은 같다(언리얼 RDG 가 컴파일 때 정하는 렌더 패스 병합 자리).
+         */
+        uint8                  _bSuspendRenderPass : 1;
+        [[maybe_unused]] uint8 _reservedPassFlags  : 6;
+
+        /**
+         * @brief 이 패스가 마지막으로 여는 첨부 가운데 뒤에 읽는 쪽이 없는 것입니다. 패스 끝 저장 동작이 DontCare 다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
+         * @details 선언된 텍스처 읽기, 기록, 지난 프레임 잇기(`Load`), 엔진 읽기(장면 깊이 · 그림자 맵 역할)가 없을 때만 든다(`RenderPipelineAsset::validate` 의 `resolveDiscardedAttachments`).
+         *          그 프레임에 추출을 건 첨부(`FrameRecorder::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
+         */
+        vector<hashed_string> _listDiscardedAttachment;
+        /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
+        [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
 
         /**
          * @brief 이름 바인딩 컴퓨트 패스가 쓰는 루트 상수 칸 수입니다(크기 둘 + 출력 + 이름 칸). 로드 검증과 실행이 같은 차례를 이 값 하나로 본다.
@@ -791,6 +850,8 @@ namespace sw
         [[nodiscard]] bool usesEngineResource( RenderPassEngineResource resource ) const;
         /** @brief 이 패스가 입력을 RW 텍스처로 읽는지(UAV 읽기) 반환합니다. RW 칸 바인딩(`_inputBinding="Role"`)의 파이프라인 컴퓨트 패스다. 이름 바인딩은 셰이더 읽기 번호로 읽는다. */
         [[nodiscard]] bool usesUAVInputs() const;
+        /** @brief 이 패스가 장치에 요구하는 능력입니다. 로드 검증이 파이프라인이 밝힌 능력과 맞대고, 렌더러는 밝힌 능력을 장치와 맞댄다. */
+        [[nodiscard]] RenderPassCapability findRequiredCapabilities() const;
         /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
         [[nodiscard]] bool usesTonemap() const;
         /**

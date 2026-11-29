@@ -13,7 +13,7 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 #include "GameFramework/Runtime/Online/Service/IOnlineLocalServer.h"
-#include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"
+#include "GameFramework/Runtime/Online/Service/OnlineClientFactory.h"
 #include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 
 namespace sw
@@ -67,10 +67,9 @@ namespace sw
 
     SubsystemInitResult OnlineSessionSubsystem::initializeSubsystem()
     {
-        const OnlineSessionInfo      info = OnlineSessionSubsystemInternal::makeInfo( _settings );
-        vector<OnlineClientFactory*> listFactory;
-        OnlineClientRegistry::collectFactories( listFactory );
-        for ( OnlineClientFactory* pFactory : listFactory )
+        const OnlineSessionInfo                  info        = OnlineSessionSubsystemInternal::makeInfo( _settings );
+        const vector<const OnlineClientFactory*> listFactory = OnlineClientFactory::getEntries().getItems(); // 사본 — 만드는 동안 표가 바뀌어도 훑기가 깨지지 않는다
+        for ( const OnlineClientFactory* pFactory : listFactory )
         {
             ClientEntry entry;
             entry._client   = pFactory->_pCreate( _client, info );

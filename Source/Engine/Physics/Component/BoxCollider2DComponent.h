@@ -167,8 +167,6 @@ namespace sw
         BoxCollider2DShape makeBodyShape( const float2& center ) const;
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
         SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
-        /** @brief `_layer` 가 충돌 프로필 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateLayer( ValidationContext& context ) const;
 
         /**
          * @brief 콜라이더 오프셋 · 반 크기입니다(오너 로컬).
@@ -180,7 +178,7 @@ namespace sw
         PROPERTY( Category = "Collider", DisplayName = "Half Extents", Tooltip = "Collider box half size (local; follows the owner rotation and scale)", Units = m,
                   Meta = "Shape=Box, ShapeCenter=_offsetPos, ShapeScale=Physics2D" )
         float2 _halfExtents;
-        PROPERTY( Category = "Collider", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", Validate = validateLayer, Meta = "NameSource=CollisionProfile" )
+        PROPERTY( Category = "Collider", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer;
         PROPERTY( Category = "Collider", DisplayName = "Continuous", Tooltip = "Sweep the box from its last physics frame so a fast mover cannot pass through a thin collider" )
         bool _bContinuous;

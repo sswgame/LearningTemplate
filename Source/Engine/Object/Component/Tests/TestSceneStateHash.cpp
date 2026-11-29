@@ -22,6 +22,7 @@
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include <limits>
+#include <type_traits>
 
 using namespace sw;
 
@@ -81,6 +82,31 @@ SW_TEST_CASE( SceneStateHashTest, EveryValueFoldNormalizesSignedZeroAndNan )
     const float32 value = 1.5f;
     SW_EXPECT_EQUAL( foldOne( value ), HashUtil::appendBytes64( HashUtil::kFNVOffset64, &value, sizeof( value ) ) );
     SW_EXPECT_EQUAL( HashUtil::appendValue64( HashUtil::kFNVOffset64, -0.0f ), HashUtil::appendValue64( HashUtil::kFNVOffset64, 0.0f ) );
+}
+
+// 바이트 길(`addBytes`)은 바이트 배열만 받는다. `builder.addBytes( &floatValue, sizeof( floatValue ) )` 는 const float* 가 const uint8* 로 바뀌지 않아
+// 컴파일 오류다. 실수는 정규화하는 `addValue` 로만 들어간다.
+static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const uint8*, size_t>, "바이트 배열은 받는다" );
+static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const float32*, size_t> == false, "실수 주소는 바이트 길로 못 들어간다" );
+static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const float3*, size_t> == false, "실수가 든 구조체 주소도 못 들어간다" );
+static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const void*, size_t> == false, "형식을 지운 주소도 못 들어간다" );
+
+/**
+ * @brief [SceneStateHashTest] 이름은 이름 해시로 접혀 철자의 대소문자와 무관하고, 다른 이름과는 갈린다
+ */
+SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
+{
+    const auto foldName = []( const utf8* pText )
+    {
+        StateHashBuilder builder;
+        builder.addName( hashed_string( pText ) );
+        return builder.getHash();
+    };
+    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
+    SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
+    StateHashBuilder fromText;
+    fromText.addValue( hashed_string::computeHash( "STATEHASHHERO" ) ); // intern 하지 않은 글에서도 같은 값이다(`SceneObjectHash::compute`)
+    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.getHash() );
 }
 
 /**

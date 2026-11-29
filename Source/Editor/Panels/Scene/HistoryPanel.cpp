@@ -72,12 +72,14 @@ namespace sw::editor
 
                 // 명령 히스토리 리스트 테이블
                 // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다).
-                if ( ImGui::BeginTable( "HistoryTable", 3, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY ) )
+                if ( EditorWidgets::beginHeaderTable( "HistoryTable",
+                                                      {
+                                                          { "Step", ImGuiTableColumnFlags_WidthFixed, 50.0f },
+                                                          { "Status", ImGuiTableColumnFlags_WidthFixed, 30.0f },
+                                                          { "Action", ImGuiTableColumnFlags_WidthStretch }
+                },
+                                                      ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY ) )
                 {
-                    ImGui::TableSetupColumn( "Step", ImGuiTableColumnFlags_WidthFixed, 50.0f * EditorThemeUtil::getDPIScale() );
-                    ImGui::TableSetupColumn( "Status", ImGuiTableColumnFlags_WidthFixed, 30.0f * EditorThemeUtil::getDPIScale() );
-                    ImGui::TableSetupColumn( "Action", ImGuiTableColumnFlags_WidthStretch );
-                    ImGui::TableHeadersRow();
 
                     // 0번 엔트리: 초기 상태 (Initial State)
                     ImGui::TableNextRow();

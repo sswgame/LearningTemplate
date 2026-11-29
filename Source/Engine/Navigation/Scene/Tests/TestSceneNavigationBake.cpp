@@ -8,7 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Navigation/INavMeshTileStore.h"
+#include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
@@ -82,14 +82,14 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
     navigation.setSettings( settings );
 
-    const INavMeshTileStore* pFirst = navigation.ensureNavMesh( agentName );
+    const INavMesh* pFirst = navigation.ensureNavMesh( agentName );
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_TRUE( pFirst->getPolygonCount() > 0 );
 
     // 에디터 베이크 버튼과 같은 길 — 마련했던 종류를 버리고 다시 세운다.
     SW_EXPECT_EQUAL( 1u, navigation.rebakeAllNavMeshes() );
     navigation.flushTileBakes();
-    const INavMeshTileStore* pRebaked = navigation.findNavMesh( agentName );
+    const INavMesh* pRebaked = navigation.findNavMesh( agentName );
     SW_REQUIRE_NOT_NULL( pRebaked );
     SW_EXPECT_TRUE( pRebaked->getPolygonCount() > 0 );
     vector<hashed_string> listAgentType;

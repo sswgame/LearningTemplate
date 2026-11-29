@@ -31,7 +31,8 @@ namespace sw::editor
 
                 ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Transform" ) );
 
-                EditorWidgets::drawGizmoOperationControls( "inspector.gizmo" );
+                if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "inspector.gizmo", InspectorComponentEdit::getGizmoTool() ) )
+                    InspectorComponentEdit::setGizmoTool( *changed );
 
                 if ( EditorWidgets::drawVec3Control( "Position", values._localPosition, 0.0f, 80.0f, 0.1f ) )
                     InspectorComponentEdit::setLocalPosition( target, values._localPosition );

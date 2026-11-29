@@ -105,6 +105,8 @@ namespace sw
         [[nodiscard]] static float3 decodeSRGB( const float3& srgb ) noexcept;
         /** @brief RGB 만 풀고 알파(불투명도)는 그대로입니다. */
         [[nodiscard]] static float4 decodeSRGB( const float4& srgb ) noexcept;
+        /** @brief 채널 하나를 풉니다. 색을 채널마다 따로 적는 칸(파이프라인 패스 값 `RenderPassValue`)이 쓴다. */
+        [[nodiscard]] static float32 decodeSRGB( float32 srgb ) noexcept;
         /** @brief 지각 밝기(Rec.709 가중치, RGB 가 같은 색 공간일 때)입니다. */
         [[nodiscard]] constexpr float32 getLuminance() const noexcept { return _r * 0.2126f + _g * 0.7152f + _b * 0.0722f; }
 

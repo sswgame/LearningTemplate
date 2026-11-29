@@ -419,7 +419,7 @@ SW_TEST_CASE( SkyTest, SameRadianceComparesEveryRadianceField )
         []( SkyGradient& sky )
     { sky._atmosphere._observerAltitudeKm += 0.1f; },
         []( SkyGradient& sky )
-    { sky._atmosphere._sunDiscAngle += 0.01f; },
+    { sky._atmosphere._sunDiscAngle += Radians::fromRadians( 0.01f ); },
         []( SkyGradient& sky )
     { sky.setSun( float3{ -1.0f, -1.0f, 0.0f }, sky._sunColor ); },
         []( SkyGradient& sky )

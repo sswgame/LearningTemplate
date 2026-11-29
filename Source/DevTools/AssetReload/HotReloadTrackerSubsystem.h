@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -141,7 +142,7 @@ namespace sw
     private:
         mutable mutex                            _mutex;
         vector<HotReloadTrackerEntry> _listEntry SW_GUARDED_BY( _mutex );
-        uint64 _nextSequence                     SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _sequenceAllocator   SW_GUARDED_BY( _mutex );
         uint32                                   _arrAttemptCount[kHotReloadKindCount] SW_GUARDED_BY( _mutex );
         float64                                  _arrLastElapsedMs[kHotReloadKindCount] SW_GUARDED_BY( _mutex );
         ModuleReloadPhases _lastModulePhases     SW_GUARDED_BY( _mutex );

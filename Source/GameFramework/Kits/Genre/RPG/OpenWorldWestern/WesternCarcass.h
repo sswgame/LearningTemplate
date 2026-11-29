@@ -14,6 +14,7 @@
 namespace sw
 {
     class GameRandom;
+    class ItemCatalog;
     class ItemStackList;
     class LootCatalog;
     class WesternCatalog;
@@ -47,10 +48,13 @@ namespace sw
         uint8 _bSkinned{ SW_FALSE };
 
         // 상태가 없는 계산입니다. 등급 = 원래 품질 − (크기에 맞지 않는 무기면 1) − 부위 벌점 − (더 맞힌 발 × 벌점)이며, 0..품질 범위로 자릅니다.
-        /** @brief 잡은 순간의 가죽 등급(0..3)을 반환합니다. 모르는 동물이면 0 을 반환하고, 모르는 무기와 부위는 벌점이 없는 것으로 봅니다. */
-        static int32 computePeltStars( const WesternCatalog& catalog, const WesternKill& kill );
+        /**
+         * @brief 잡은 순간의 가죽 등급(0..3)을 반환합니다. 모르는 동물이면 0 을 반환하고, 모르는 부위와 `WesternHuntWeapon` 조각이 없는 무기는 벌점이 없는 것으로 봅니다.
+         * @param items 무기 조각(`WesternHuntWeaponFragment`)을 찾는 공통 아이템 카탈로그
+         */
+        static int32 computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill );
         /** @brief 잡은 사체를 만듭니다. */
-        static WesternCarcass makeCarcass( const WesternCatalog& catalog, const WesternKill& kill );
+        static WesternCarcass makeCarcass( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill );
         /** @brief 사체를 @p gameHours 만큼 묵힙니다. */
         static void ageCarcass( WesternCarcass& inoutCarcass, float32 gameHours );
         /** @brief 썩은 정도를 반영한 사체의 지금 등급을 반환합니다. */

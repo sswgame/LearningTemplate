@@ -110,7 +110,7 @@ namespace sw
         table.registerBuffer( getTilesUAV()._name, viewSlot, target._occlusionTiles, RenderGraphAccess::ShaderRead );
     }
 
-    bool HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, IRHIDevice& device, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
+    bool HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
                                const float4x4& viewProj, bool bWriteTiles, FrameViewTarget& target ) const
     {
         // 버퍼가 없는 뷰는 등록하지 않았다(`registerFrameResources`) 짓지 않는다. 있는데 선언 · 등록이 없으면 그래프가 전이를 내지 않았으므로 짓지 않는다(오류는 문맥이 남겼다).
@@ -122,10 +122,10 @@ namespace sw
             target._bHZBValid = SW_FALSE;
             return false;
         }
-        return recordPyramid( *graphContext.getCommandList(), device, pipeline, depthWidth, depthHeight, viewProj, bWriteTiles, target, HZBGraphBarriers{ graphContext, viewSlot } );
+        return recordPyramid( *graphContext.getCommandList(), pipeline, depthWidth, depthHeight, viewProj, bWriteTiles, target, HZBGraphBarriers{ graphContext, viewSlot } );
     }
 
-    bool HZBOcclusion::recordInViewPass( const RenderGraphPassContext& graphContext, IRHIDevice& device, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
+    bool HZBOcclusion::recordInViewPass( const RenderGraphPassContext& graphContext, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
                                          const float4x4& viewProj, FrameViewTarget& target ) const
     {
         if ( graphContext.getCommandList() == nullptr )
@@ -133,11 +133,11 @@ namespace sw
             target._bHZBValid = SW_FALSE;
             return false;
         }
-        return recordPyramid( *graphContext.getCommandList(), device, pipeline, depthWidth, depthHeight, viewProj, false, target, HZBViewPassBarriers{ graphContext } );
+        return recordPyramid( *graphContext.getCommandList(), pipeline, depthWidth, depthHeight, viewProj, false, target, HZBViewPassBarriers{ graphContext } );
     }
 
     template <typename Barriers>
-    bool HZBOcclusion::recordPyramid( IRHIPassCommandList& cmd, IRHIDevice& device, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight, const float4x4& viewProj,
+    bool HZBOcclusion::recordPyramid( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight, const float4x4& viewProj,
                                       bool bWriteTiles, FrameViewTarget& target, const Barriers& barriers ) const
     {
         using Internal         = HZBOcclusionInternal;
@@ -156,19 +156,16 @@ namespace sw
 
         // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassRecorder::recordDepthHistory` · `recordCurrentDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
         barriers.begin();
-        // 깊이 사본은 에뮬 백엔드의 RW 칸 0 이다(네이티브는 셰이더가 루트 상수의 번호로 읽어 칸이 리플렉션에 없다).
         ComputeShaderParameters<HZBBuildShader> parameters;
         parameters.set( HZBBuildShader::HZB, target._hzb._uav );
         parameters.set( HZBBuildShader::TileDepths, target._occlusionTiles._uav );
-        parameters.set( HZBBuildShader::DepthHistory, target._depthHistory._uav );
         if ( parameters.apply( cmd, pipeline ) == false )
         {
             barriers.end();
             return false;
         }
         Internal::RootConstants constants{};
-        // 네이티브는 RW 텍스처 배열의 번호로, 에뮬은 RW 슬롯 0 의 서수로 고른다(Bindless::loadRwTexture2D — GPU 입자와 같다).
-        constants._depthIndex  = device.supportsNativeBindlessSampling() ? static_cast<uint32>( target._depthHistory._uav ) : 0u;
+        constants._depthIndex  = cmd.bindComputeRWTexture( HZBBuildShader::kDepthHistorySlot, target._depthHistory._uav );
         constants._depthWidth  = depthWidth;
         constants._depthHeight = depthHeight;
         constants._tileColumns = bWriteTiles ? target._occlusionColumns : 0u;
@@ -262,9 +259,14 @@ namespace sw
             _readbackSerial = next;
     }
 
-    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, FrameRendererUtil::GPUCullParams& inoutParams )
+    bool HZBOcclusion::usesOcclusion( const FrameViewTarget& view )
     {
-        const bool bOccludes          = view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
+        return view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
+    }
+
+    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, FrameRendererUtil::GPUCullView& inoutParams )
+    {
+        const bool bOccludes          = usesOcclusion( view );
         inoutParams._arrHZBControl[3] = bOccludes ? config._footprintTexels : 0u;
         if ( bOccludes == false )
             return;

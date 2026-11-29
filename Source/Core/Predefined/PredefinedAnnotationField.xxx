@@ -136,6 +136,9 @@ REGISTER_ANNOTATION_FIELD( Property, RuntimeState, _bRuntimeState, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, Interp, _bInterp, Runtime )
 // 프로퍼티 검증 함수 — 같은 타입의 void fn( ValidationContext& context ) [const]. 문제는 context.addError · addWarning 으로 적는다
 REGISTER_ANNOTATION_FIELD( Property, Validate, _validate, Runtime )
+// 이름 칸(hashed_string 과 그 vector)이 고르는 이름 표의 출처(`PropertyNameSource` 에 올린 이름: CollisionProfile · CollisionChannel · PhysicsMaterial · SortingLayer · NavArea).
+// 리플렉션 검증이 값이 표에 있는지 보고, 인스펙터는 그 표에서 고르게 한다. 언리얼 meta=(GetOptions=Fn) 자리이고, 검증도 같은 줄이 맡는다
+REGISTER_ANNOTATION_FIELD( Property, NameSource, _nameSource, Runtime )
 // 허용 범위입니다. 숫자 하나, 또는 따옴표 안에 쉼표로 나눈 숫자 · 앞선 필드 이름 목록("-_halfSize, 0, -_halfSize")을 적습니다. 수학 타입은 원소마다 적습니다.
 // 스키마 결합형(롤백 · 넷) 스키마는 이 범위를 와이어 범위로 씁니다. 정수는 범위 비트 수로 쓰고, 범위 밖 값은 쓰기 실패입니다.
 REGISTER_ANNOTATION_FIELD_FN( Property, Min, _minRangeExpr, applyMinRange, Manual )

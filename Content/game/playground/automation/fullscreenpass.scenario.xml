@@ -6,10 +6,12 @@
 -->
 <Scenario name="game.playground.fullscreenpass" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
-	<Launch variable="gv_renderPipeline" value="game/playground/pipeline/fullscreenpasspipeline.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<SkipUnless watch="RHI.NativeBindless" reason="name-bound passes read inputs by bindless index - DX11, OpenGL and WebGPU have no PSO for them (FrameRecorder.FullscreenPassNotReady)"/>
+	<SkipUnless watch="RHI.NativeBindless" reason="name-bound passes read inputs by bindless index - the renderer refuses this pipeline on DX11, OpenGL and WebGPU (FrameRenderer.PipelineNeedsCapability)"/>
+	<!-- 능력을 본 뒤에 고른다 — 기동 인자로 주면 능력 없는 백엔드에서 렌더러가 기동부터 거절한다 -->
+	<Variable name="gv_renderPipeline" value="game/playground/pipeline/fullscreenpasspipeline.xml"/>
+	<WaitRenderStable/>
 	<Screenshot file="fullscreentrail.ppm"/>
 	<ExpectImage file="fullscreentrail.ppm" golden="fullscreentrail"/>
 	<Pass/>

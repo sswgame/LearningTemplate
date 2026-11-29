@@ -101,13 +101,14 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##bugreport_rows", 3, kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##bugreport_rows",
+                                              {
+                                                  {"Folder", ImGuiTableColumnFlags_WidthStretch,  1.0f},
+                                                  {  "Note", ImGuiTableColumnFlags_WidthStretch,  2.0f},
+                                                  {      "",   ImGuiTableColumnFlags_WidthFixed, 96.0f}
+        },
+                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
             return;
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
-        ImGui::TableSetupColumn( "Folder", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableSetupColumn( "Note", ImGuiTableColumnFlags_WidthStretch, 2.0f );
-        ImGui::TableSetupColumn( "", ImGuiTableColumnFlags_WidthFixed, 96.0f * dpiScale );
-        ImGui::TableHeadersRow();
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
         {
             const BugReportRow& row = listRow[rowIndex];

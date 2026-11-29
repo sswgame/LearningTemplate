@@ -1,7 +1,7 @@
 /**
  * @file WesternCatalog.h
- * @brief 오픈월드 서부극의 데이터입니다. 범죄, 지역, 추적 단계, 명예 단계와 행동, 말 품종, 유대 단계, 먹이, 음식, 옷, 생존 수치, 데드아이 단계,
- *        동물, 사냥 무기, 명중 부위, 가죽 등급 값을 담습니다.
+ * @brief 오픈월드 서부극의 데이터입니다. 범죄, 지역, 추적 단계, 명예 단계와 행동, 말 품종, 유대 단계, 생존 수치, 데드아이 단계,
+ *        동물, 명중 부위, 가죽 등급 값을 담습니다. 음식 · 옷 · 사냥 무기는 아이템 조각(`WesternFoodFragment` 등)으로 공통 `ItemCatalog` 에 둡니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -206,14 +206,17 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 먹을 것 하나입니다. 말 먹이와 사람 음식이 같은 구조입니다(코어 회복, 바로 회복, 유대). */
+    /**
+     * @brief 서부극 음식의 아이템 조각입니다(`<Item id="jerky"><WesternFood healthCore="25" health="20"/></Item>`, 공통 `ItemCatalog`).
+     *        말 먹이와 사람 음식이 같은 구조입니다(코어 회복, 바로 회복, 유대). 조각이 없는 아이템은 먹지 못합니다.
+     */
     REFLECT()
-    struct WesternFoodDef
+    struct WesternFoodFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
+        static constexpr const utf8* kFragmentName = "WesternFood";
+
         PROPERTY()
         float32 _healthCore{ 0.0f };
         PROPERTY()
@@ -231,14 +234,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 옷 한 벌입니다(겹쳐 입습니다). */
+    /** @brief 서부극 옷 한 벌의 아이템 조각입니다(`<WesternClothing warmth="15"/>`, 겹쳐 입습니다). 조각이 없는 아이템은 입지 못합니다. */
     REFLECT()
-    struct WesternClothingDef
+    struct WesternClothingFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
+        static constexpr const utf8* kFragmentName = "WesternClothing";
+
         PROPERTY()
         float32 _warmth{ 0.0f }; ///< 체감 온도에 더한다
     };
@@ -342,15 +345,18 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 사냥에 쓴 무기 하나의 규칙입니다. */
+    /** @brief 사냥에 쓴 무기의 아이템 조각입니다(`<WesternHuntWeapon sizes="Small" ruinsPelt="true"/>`). 조각이 없는 무기는 크기 감점 없이 친다. */
     REFLECT()
-    struct WesternHuntWeaponDef
+    struct SW_KIT_API WesternHuntWeaponFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
-        uint8         _sizeMask{ 0x7 }; ///< 알맞은 크기(비트는 `WesternAnimalSize`)이며, 아니면 한 단계 떨어진다
+        static constexpr const utf8* kFragmentName = "WesternHuntWeapon";
+
+        /** @brief 스키마 칸과 `sizes`(손 읽기, 크기 이름 목록)를 읽습니다. 모르는 크기는 오류이고 false 입니다. */
+        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
+
+        uint8 _sizeMask{ 0x7 }; ///< 알맞은 크기(비트는 `WesternAnimalSize`)이며, 아니면 한 단계 떨어진다
         PROPERTY()
         bool _bRuinsPelt{ false }; ///< 폭발물이라 가죽을 못 쓴다
     };
@@ -433,16 +439,14 @@ namespace sw
      *       <Horse id="arabian" health="90" stamina="120" speed="1.2" courage="0.7" gallopDrain="12" coreDrain="2" gallopCoreDrain="6" healthRegenRatio="0.02" healthRegenDelay="3" staminaRegenRatio="0.1" staminaRegenDelay="1" exhaustRatio="0.25"/>
      *       <Bond level="1" xp="0"/><Bond level="2" xp="100" unlocks="rear" stamina="10" fearResist="0.1"/>
      *       <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
-     *       <Food id="hay" healthCore="25" staminaCore="15" bond="5"/>
-     *       <Clothing id="sheepskin_coat" warmth="15"/>
      *       <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" deadEyeDrain="20" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
      *       <DeadEye level="1" timeScale="0.5" marks="0"/><DeadEye level="2" timeScale="0.4" marks="3"/>
      *       <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
-     *       <HuntWeapon id="varmint_rifle" sizes="Small"/><HuntWeapon id="dynamite" ruinsPelt="true"/>
      *       <HitZone id="head" penalty="0"/><HitZone id="body" penalty="1"/>
      *       <PeltGrade scales="0,0.3,0.6,1"/>
      *     </WesternCatalog>
      * @endcode
+     * @details 음식 · 옷 · 사냥 무기는 공통 `ItemCatalog` 의 아이템 조각(`WesternFoodFragment` · `WesternClothingFragment` · `WesternHuntWeaponFragment`)이다(언리얼 Lyra 아이템 조각 자리).
      */
     class SW_KIT_API WesternCatalog : public XMLCatalog<WesternCatalog>
     {
@@ -457,19 +461,16 @@ namespace sw
 
         WesternCatalog();
 
-        const WesternCrimeDef*    findCrime( const hashed_string& id ) const { return _crimeCatalog.find( id ); }
-        const WesternRegionDef*   findRegion( const hashed_string& id ) const { return _regionCatalog.find( id ); }
-        const WesternHorseDef*    findHorse( const hashed_string& id ) const { return _horseCatalog.find( id ); }
-        const WesternFoodDef*     findFood( const hashed_string& id ) const { return _foodCatalog.find( id ); }
-        const WesternClothingDef* findClothing( const hashed_string& id ) const { return _clothingCatalog.find( id ); }
-        const WesternAnimalDef*   findAnimal( const hashed_string& id ) const { return _animalCatalog.find( id ); }
+        const WesternCrimeDef*  findCrime( const hashed_string& id ) const { return _crimeCatalog.find( id ); }
+        const WesternRegionDef* findRegion( const hashed_string& id ) const { return _regionCatalog.find( id ); }
+        const WesternHorseDef*  findHorse( const hashed_string& id ) const { return _horseCatalog.find( id ); }
+        const WesternAnimalDef* findAnimal( const hashed_string& id ) const { return _animalCatalog.find( id ); }
         /** @brief 전리품 테이블(`loot`)을 적은 첫 동물입니다. 없으면 nullptr 입니다. */
         const WesternAnimalDef* findAnimalWithLoot() const
         {
             return _animalCatalog.findIf( []( const WesternAnimalDef& animal )
             { return animal._lootTable.empty() == false; } );
         }
-        const WesternHuntWeaponDef*  findHuntWeapon( const hashed_string& id ) const { return _huntWeaponCatalog.find( id ); }
         const WesternHitZoneDef*     findHitZone( const hashed_string& id ) const { return _hitZoneCatalog.find( id ); }
         const WesternHonorActionDef* findHonorAction( const hashed_string& id ) const { return _honorActionCatalog.find( id ); }
         const WesternHonorTierDef*   findHonorTier( const hashed_string& name ) const;
@@ -494,7 +495,6 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "WesternCatalog"; ///< 루트 원소(`XMLCatalog`)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadPeltGrade( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadHuntWeapon( const XMLNode& node, ValidationContext& context );
         /** @brief `<Honor>` 를 읽습니다. 범위가 깨졌으면 세력을 넣지 않고, 단계 · 행동의 스키마 오류는 그것만 빼고 false 입니다. */
         [[nodiscard]] bool loadHonor( const XMLNode& node, ValidationContext& context );
 
@@ -502,10 +502,7 @@ namespace sw
         GameCatalog<WesternCrimeDef>       _crimeCatalog;
         GameCatalog<WesternRegionDef>      _regionCatalog;
         GameCatalog<WesternHorseDef>       _horseCatalog;
-        GameCatalog<WesternFoodDef>        _foodCatalog;
-        GameCatalog<WesternClothingDef>    _clothingCatalog;
         GameCatalog<WesternAnimalDef>      _animalCatalog;
-        GameCatalog<WesternHuntWeaponDef>  _huntWeaponCatalog;
         GameCatalog<WesternHitZoneDef>     _hitZoneCatalog;
         GameCatalog<WesternHonorActionDef> _honorActionCatalog;
         vector<WesternHonorTierDef>        _listHonorTier;    ///< 낮은 값부터

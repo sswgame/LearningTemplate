@@ -38,7 +38,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _weight{ 0.0f };
         PROPERTY()
-        int32 _uid{ 0 };
+        uint32 _uid{ 0 }; ///< 시설이 나눠 준 번호이다(0 은 아직 놓지 않은 것)
         PROPERTY( Min = 0 )
         int32 _value{ 0 };
         PROPERTY( Min = -1 )
@@ -84,15 +84,15 @@ namespace sw
         bool unlockDoor( const hashed_string& roomID );
         bool canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;
         /** @brief 바닥에 놓고 새 고유 번호를 반환합니다. */
-        int32 placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID );
+        uint32 placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID );
         /** @brief 바닥에서 집어 올립니다. 그 방에 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryTakeScrap( int32 uid, const hashed_string& areaID, ScavengerScrap& outScrap );
+        [[nodiscard]] bool tryTakeScrap( uint32 uid, const hashed_string& areaID, ScavengerScrap& outScrap );
 
         const AreaGraph& getGraph() const { return _graph; }
         /** @brief 빌린 플래그를 반환합니다(빌리지 않았으면 빈 플래그입니다). */
         const GameFlags&              getFlags() const;
         const vector<ScavengerScrap>& getGroundScrap() const { return _listGroundScrap; }
-        const ScavengerScrap*         findGroundScrap( int32 uid ) const;
+        const ScavengerScrap*         findGroundScrap( uint32 uid ) const;
         /** @brief 바닥 고철 가치의 합을 반환합니다(시신은 제외합니다). */
         int32 computeGroundValue() const;
         int32 getRoomCount() const { return _roomCount; }
@@ -119,7 +119,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _layoutSeed; ///< 그래프를 만든 시드
         PROPERTY( RuntimeState, Min = 1 )
-        int32 _nextUid;
+        uint32 _nextUid;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _roomCount;
         PROPERTY( RuntimeState, Min = 0 )

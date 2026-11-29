@@ -27,29 +27,43 @@ namespace
 {
     constexpr const utf8* kSurvivalHorrorXML = R"(<SurvivalHorrorCatalog>
   <Rules maxHealth="100" maxSanity="100" darknessDrain="10" sanityRegen="5" sanityRegenDelay="2" repeatSightingScale="0.5" hallucinationThreshold="0.3" maxAimSway="2" maxBattery="10" batteryDrain="2" gridWidth="4" gridHeight="2"/>
-  <Item id="herb" kind="Heal" heal="25" maxStack="2"/>
-  <Item id="calm" kind="Heal" sanity="30"/>
-  <Item id="cell" kind="Battery" battery="5"/>
-  <Item id="ammo" kind="Ammo" maxStack="10"/>
-  <Item id="keyRed" kind="Key"/>
-  <Item id="keySpare" kind="Key"/>
-  <Item id="ribbon" kind="SaveItem" maxStack="3"/>
-  <Item id="mix" kind="Heal" heal="60"/>
-  <Item id="big" w="3" h="2"/>
-  <Item id="board" w="2" h="2"/>
   <Combine id="mixHerbs" a="herb" b="herb" out="mix"/>
   <Combine id="makeBig" a="ammo" b="calm" out="big"/>
   <Combine id="makeHuge" a="calm" b="board" out="big"/>
   <Monster id="zombie" sanityLoss="20"/>
-  <KeyLock id="redDoor" key="keyRed" flag="redOpen"/>
-  <KeyLock id="spareDoor" key="keySpare" flag="spareOpen" consumeKey="false"/>
-  <DialLock id="safe" code="3 1 4" flag="safeOpen" attempts="2"/>
-  <DialLock id="free" code="1" flag="freeOpen"/>
-  <Sequence id="bells" steps="low,high" flag="bellsDone" mistakeSanity="5"/>
+  <Lock id="redDoor" key="keyRed" flag="redOpen"/>
+  <Lock id="spareDoor" key="keySpare" flag="spareOpen" consumeKey="false"/>
+  <Lock id="safe" code="3 1 4" flag="safeOpen" attempts="2"/>
+  <Lock id="free" code="1" flag="freeOpen"/>
+  <Sequence id="bells" mistakeSanity="5">
+    <Gimmick>
+      <Node id="low" kind="Interaction"/>
+      <Node id="high" kind="Interaction"/>
+      <Node id="order" kind="Sequence" count="2" wrongCountsAsFirst="0"/>
+      <Node id="done" kind="Flag" flag="bellsDone"/>
+      <Wire from="low.OnUsed" to="order.In0"/>
+      <Wire from="high.OnUsed" to="order.In1"/>
+      <Wire from="order.Done" to="done.In"/>
+    </Gimmick>
+  </Sequence>
   <Document id="diary" title="Diary" clues="knife,gloves"/>
   <Document id="note"/>
   <Deduction id="culprit" answer="butler" links="knife-gloves" flag="solved" wrongSanity="15"/>
 </SurvivalHorrorCatalog>)";
+
+    /** @brief 판의 아이템입니다. 쓰임은 `SurvivalHorrorItem` 조각, 격자 칸은 `GridShape` 조각(없으면 1x1)이다. */
+    constexpr const utf8* kSurvivalHorrorItemsXML = R"(<ItemCatalog>
+  <Item id="herb" maxStack="2"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
+  <Item id="calm"><SurvivalHorrorItem kind="Heal" sanity="30"/></Item>
+  <Item id="cell"><SurvivalHorrorItem kind="Battery" battery="5"/></Item>
+  <Item id="ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
+  <Item id="keyRed"><SurvivalHorrorItem kind="Key"/></Item>
+  <Item id="keySpare"><SurvivalHorrorItem kind="Key"/></Item>
+  <Item id="ribbon" maxStack="3"><SurvivalHorrorItem kind="SaveItem"/></Item>
+  <Item id="mix"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
+  <Item id="big"><GridShape w="3" h="2"/></Item>
+  <Item id="board"><GridShape w="2" h="2"/></Item>
+</ItemCatalog>)";
 
     constexpr const utf8* kSurvivalHorrorGraphXML = R"(<AreaGraph><Area id="hall"/><Area id="cellar"/><Area id="attic"/>
   <Link from="hall" to="cellar" requires="redOpen"/></AreaGraph>)";
@@ -64,7 +78,7 @@ namespace
         vector<hashed_string>                   _listClue{};
         vector<hashed_string>                   _listSolved{};
         vector<std::pair<hashed_string, int32>> _listDial{};
-        vector<std::pair<hashed_string, int32>> _listSequence{};
+        vector<hashed_string>                   _listSequence{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
         vector<SurvivalHorrorClueLink>          _listLink{};
         hashed_string                           _area{ "hall" };
         float32                                 _health{ 100.0f };
@@ -116,7 +130,14 @@ namespace
             writeNames( written, _listClue );
             writeNames( written, _listSolved );
             writeCounts( written, _listDial );
-            writeCounts( written, _listSequence );
+            written << static_cast<uint32>( _listSequence.size() );
+            for ( const hashed_string& puzzleID : _listSequence )
+            {
+                StateIO::writeName( written, puzzleID );
+                Gimmick circuit = *inoutSession.findSequenceCircuit( "bells" ); // 회로 바이트는 형식이 맞는 것을 빌린다
+                StateIO io( written );
+                io.value( circuit );
+            }
             Archive reading( written.getData(), written.getSize() );
             return inoutSession.readState( reading );
         }
@@ -129,7 +150,7 @@ namespace
         AreaGraph                   _graph{};
         GameFlags                   _flags{};
         GridInventory               _grid{};
-        ItemCatalog                 _items{}; ///< 아이템 정의가 없는 판(겹침 수 1)
+        ItemCatalog                 _items{};
         Inventory                   _box{};
         SurvivalHorrorSession       _session{};
         vector<SurvivalHorrorEvent> _listEvent{};
@@ -137,6 +158,7 @@ namespace
         SurvivalHorrorRulesTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorRulesTest" ) );
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _box.initialize( _items, 4 ) );
             SW_REQUIRE_TRUE( open() );
@@ -167,7 +189,7 @@ namespace
         }
 
         /** @brief 아이템을 넣고 그 슬롯 번호를 반환합니다. */
-        int32 give( const hashed_string& itemID, int32 count = 1 )
+        uint32 give( const hashed_string& itemID, int32 count = 1 )
         {
             SW_EXPECT_EQUAL( count, _grid.addItem( itemID, count ) );
             for ( const GridItem& item : _grid.getItems() )
@@ -175,7 +197,7 @@ namespace
                 if ( item._itemID == itemID )
                     return item._instanceID;
             }
-            return -1;
+            return GridInventory::kNoInstance;
         }
     };
 
@@ -245,23 +267,30 @@ namespace
 // ── 카탈로그 ──────────────────────────────────────────────────────────
 
 /**
- * @brief [SurvivalHorrorTest] 원소마다 읽는다. 조합은 재료 순서를 가리지 않고, 격자 모양은 아이템 정의에서 온다
+ * @brief [SurvivalHorrorTest] 원소마다 읽는다. 조합은 재료 순서를 가리지 않고, 쓰임 · 격자 모양은 공통 아이템 카탈로그의 조각에서 온다
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
 {
     SurvivalHorrorCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivalHorrorXML, "SurvivalHorrorTest" ) );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.validateItems( items ) );
 
     SW_EXPECT_EQUAL( 4, catalog.getRules()._gridWidth );
-    SW_REQUIRE_TRUE( catalog.findItem( "herb" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findItem( "herb" )->_kind == SurvivalHorrorItemKind::Heal );
-    SW_EXPECT_NEAR( 25.0f, catalog.findItem( "herb" )->_healAmount, kHorrorTolerance );
-    SW_REQUIRE_TRUE( catalog.findKeyLock( "spareDoor" ) != nullptr );
-    SW_EXPECT_FALSE( catalog.findKeyLock( "spareDoor" )->_bConsumeKey );
-    SW_EXPECT_TRUE( catalog.findKeyLock( "redDoor" )->_bConsumeKey );
-    SW_REQUIRE_TRUE( catalog.findDialLock( "safe" ) != nullptr );
-    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findDialLock( "safe" )->_listDigit.size() );
-    SW_EXPECT_EQUAL( 4, catalog.findDialLock( "safe" )->_listDigit[2] );
+    const SurvivalHorrorItemFragment* pHerb = items.findFragment<SurvivalHorrorItemFragment>( "herb" );
+    SW_REQUIRE_TRUE( pHerb != nullptr );
+    SW_EXPECT_TRUE( pHerb->_kind == SurvivalHorrorItemKind::Heal );
+    SW_EXPECT_NEAR( 25.0f, pHerb->_healAmount, kHorrorTolerance );
+    SW_EXPECT_TRUE( items.findFragment<SurvivalHorrorItemFragment>( "big" ) == nullptr ); // 쓰임 조각이 없는 아이템
+    SW_REQUIRE_TRUE( catalog.findLock( "spareDoor" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.findLock( "spareDoor" )->_bConsumeKey );
+    SW_EXPECT_FALSE( catalog.findLock( "spareDoor" )->isDial() );
+    SW_EXPECT_TRUE( catalog.findLock( "redDoor" )->_bConsumeKey );
+    SW_REQUIRE_TRUE( catalog.findLock( "safe" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.findLock( "safe" )->needsKey() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findLock( "safe" )->_listDigit.size() );
+    SW_EXPECT_EQUAL( 4, catalog.findLock( "safe" )->_listDigit[2] );
     SW_REQUIRE_TRUE( catalog.findDeduction( "culprit" ) != nullptr );
     SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.findDeduction( "culprit" )->_listRequiredLink.size() );
     SW_EXPECT_TRUE( catalog.findDeduction( "culprit" )->_listRequiredLink[0].isSame( "gloves", "knife" ) );
@@ -274,7 +303,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
     SW_EXPECT_TRUE( catalog.findCombine( "herb", "calm" ) == nullptr );
 
     GridInventory grid;
-    SW_REQUIRE_TRUE( grid.initialize( catalog.makeShapeLookup(), 3, 2 ) );
+    SW_REQUIRE_TRUE( grid.initialize( items.makeShapeLookup(), 3, 2 ) );
     SW_EXPECT_EQUAL( 1, grid.addItem( "big", 1 ) );
     SW_EXPECT_EQUAL( 0, grid.countFreeCells() );
     SW_EXPECT_EQUAL( 0, grid.addItem( "nothing", 1 ) ); // 모르는 아이템은 놓을 수 없다
@@ -287,9 +316,9 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDialLock )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1" flag="first"/><DialLock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_REQUIRE_TRUE( catalog.findDialLock( "a" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findDialLock( "a" )->_flag == hashed_string( "first" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1" flag="first"/><Lock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.findLock( "a" ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findLock( "a" )->_flag == hashed_string( "first" ) );
 }
 
 /**
@@ -299,8 +328,13 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateSequence )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a" steps="x" flag="first"/><Sequence id="a" steps="y" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findSequence( "a" )->_flag == hashed_string( "first" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog>
+  <Sequence id="a" mistakeSanity="1"><Gimmick><Node id="x" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="x.OnUsed" to="order.In0"/></Gimmick></Sequence>
+  <Sequence id="a" mistakeSanity="2"><Gimmick><Node id="y" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="y.OnUsed" to="order.In0"/></Gimmick></Sequence>
+</SurvivalHorrorCatalog>)",
+                                                  "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.findSequence( "a" ) != nullptr );
+    SW_EXPECT_NEAR( 1.0f, catalog.findSequence( "a" )->_mistakeSanity, kHorrorTolerance );
 }
 
 /**
@@ -338,14 +372,27 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateCombine )
 }
 
 /**
- * @brief [SurvivalHorrorTest] 스키마 읽기 원소의 겹친 id 도 거절한다(`GameDataXML::readInto`)
+ * @brief [SurvivalHorrorTest] 한 아이템에 같은 조각이 둘이면 그 아이템을 넣지 않는다(어느 쪽이 이기는지 정할 수 없다)
  */
-SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateItem )
+SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesDuplicateFragment )
 {
-    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Item id="a" w="2"/><Item id="a" w="3"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_EQUAL( 2, catalog.findItem( "a" )->_width );
+    SW_EXPECT_LOG( "ItemCatalog.DuplicateFragment" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+    ItemCatalog items;
+    SW_EXPECT_FALSE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="a"><GridShape w="2"/><GridShape w="3"/></Item></ItemCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( items.find( "a" ) == nullptr );
+}
+
+/**
+ * @brief [SurvivalHorrorTest] 어느 키트도 선언하지 않은 조각 원소(오타)는 그 아이템을 넣지 않는 오류다(조용히 버리면 쓰임이 없는 아이템이 된다)
+ */
+SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesUnknownFragment )
+{
+    SW_EXPECT_LOG( "ItemCatalog.UnknownFragment" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+    ItemCatalog items;
+    SW_EXPECT_FALSE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="a"><SurvivalHorrorItme kind="Heal"/></Item></ItemCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( items.find( "a" ) == nullptr );
 }
 
 /**
@@ -353,30 +400,50 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateItem )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.DialLockBadDigit" );
+    SW_EXPECT_LOG( "Lock.BadDigit" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findDialLock( "a" ) == nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findLock( "a" ) == nullptr );
 }
 
 /**
- * @brief [SurvivalHorrorTest] 번호 없는 다이얼은 풀 수 없으므로 넣지 않는다
+ * @brief [SurvivalHorrorTest] 빈 code 는 번호 없이 열리는 자물쇠가 되므로 넣지 않는다
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.DialLockNeedsCode" );
+    SW_EXPECT_LOG( "Lock.EmptyCode" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
- * @brief [SurvivalHorrorTest] 걸음 없는 순서 퍼즐은 넣지 않는다
+ * @brief [SurvivalHorrorTest] 결함: 자물쇠 스키마가 종류마다 따로여서 조건식을 적을 자리가 없었다. 조건식이 거짓이면 열쇠가 있어도 열리지 않는다
  */
-SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutSteps )
+SW_TEST_CASE( SurvivalHorrorTest, LockConditionGatesKey )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.SequenceNeedsStepsB" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="door" key="keyRed" requires="powerOn" flag="doorOpen"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    const LockDef* pLock = catalog.findLock( "door" );
+    SW_REQUIRE_TRUE( pLock != nullptr );
+    GameFlags flags;
+    SW_EXPECT_FALSE( pLock->isConditionMet( flags ) );
+    flags.setFlag( "powerOn", 1 );
+    SW_EXPECT_TRUE( pLock->isConditionMet( flags ) );
+}
+
+/**
+ * @brief [SurvivalHorrorTest] 걸음 회로가 없거나 결과를 낼 Sequence 노드가 하나가 아니면 넣지 않는다
+ */
+SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutOneOrderNode )
+{
+    SW_EXPECT_LOG( "SurvivalHorrorCatalog.SequenceNeedsOneOrderNode" );
+    SurvivalHorrorCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="b"><Gimmick>
+  <Node id="x" kind="Interaction"/><Node id="one" kind="Sequence" count="1"/><Node id="two" kind="Sequence" count="1"/>
+  <Wire from="x.OnUsed" to="one.In0"/><Wire from="x.OnUsed" to="two.In0"/></Gimmick></Sequence></SurvivalHorrorCatalog>)",
+                                                   "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findSequence( "b" ) == nullptr );
 }
 
 /**
@@ -400,13 +467,31 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSelfLink )
 }
 
 /**
- * @brief [SurvivalHorrorTest] 자물쇠가 가리키는 열쇠는 뒤에 적혀도 되고, 끝까지 없으면 로드 실패다
+ * @brief [SurvivalHorrorTest] 자물쇠 열쇠 · 조합 아이템은 다른 파일(아이템 카탈로그)이라 판을 열 때 본다. 없는 것마다 알리고 거절한다
  */
-SW_TEST_CASE( SurvivalHorrorTest, CatalogReportsLockWithUnknownKey )
+SW_TEST_CASE( SurvivalHorrorTest, ValidateItemsReportsUnknownKeyAndCombineItem )
 {
-    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_LOG( "SurvivalHorrorCatalog.UnknownKeyItem" );
+    SW_EXPECT_LOG( "SurvivalHorrorCatalog.UnknownCombineItem" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><KeyLock id="a" key="later" flag="f"/><KeyLock id="b" key="nothing" flag="g"/><Item id="later"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
+        R"(<SurvivalHorrorCatalog><Lock id="a" key="known" flag="f"/><Lock id="b" key="nothing" flag="g"/><Combine id="c" a="known" b="ghost" out="known"/></SurvivalHorrorCatalog>)",
+        "SurvivalHorrorTest" ) );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="known"/></ItemCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.validateItems( items ) );
+}
+
+/**
+ * @brief [SurvivalHorrorRulesTest] 아이템 카탈로그에 없는 열쇠를 든 카탈로그로는 판을 열지 않는다
+ */
+SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesUnknownKeyItem )
+{
+    SW_EXPECT_LOG( "SurvivalHorrorCatalog.UnknownKeyItem" );
+    SurvivalHorrorCatalog broken;
+    SW_REQUIRE_TRUE( broken.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" key="nothing" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SurvivalHorrorSession session;
+    SW_EXPECT_FALSE( session.initialize( broken, _graph, "hall", _flags, _grid, _box ) );
 }
 
 /**
@@ -426,8 +511,10 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesOutOfRangeItem )
 {
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Item id="a" w="9"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+    ItemCatalog items;
+    SW_EXPECT_FALSE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="a"><GridShape w="9"/></Item></ItemCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( items.find( "a" ) == nullptr );
 }
 
 // ── 세션 시작 ─────────────────────────────────────────────────────────
@@ -588,7 +675,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, HallucinationFollowsSanity )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, UsingItems )
 {
-    const int32 herb = give( "herb", 2 );
+    const uint32 herb = give( "herb", 2 );
     _session.applyDamage( 50.0f );
     _session.applyDamage( -5.0f );
     SW_EXPECT_NEAR( 50.0f, _session.getHealth(), kHorrorTolerance );
@@ -610,7 +697,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, UsingItems )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeadCannotUseItems )
 {
-    const int32 herb = give( "herb" );
+    const uint32 herb = give( "herb" );
     _session.applyDamage( 999.0f );
     SW_EXPECT_TRUE( _session.isDead() );
     SW_EXPECT_FALSE( _session.tryUseItem( herb ) );
@@ -635,7 +722,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ConsumingAmmo )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, ItemBoxMovesItems )
 {
-    const int32 ammo = give( "ammo", 3 );
+    const uint32 ammo = give( "ammo", 3 );
     SW_EXPECT_FALSE( _session.storeInBox( ammo, 0 ) );
     SW_EXPECT_FALSE( _session.storeInBox( ammo, -1 ) );
     SW_EXPECT_FALSE( _session.storeInBox( ammo, 4 ) );
@@ -656,7 +743,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ItemBoxMovesItems )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombiningItems )
 {
-    const int32 herb = give( "herb", 2 );
+    const uint32 herb = give( "herb", 2 );
     SW_EXPECT_FALSE( _session.combineItems( herb, 999 ) );
     SW_EXPECT_FALSE( _session.combineItems( herb, give( "keyRed" ) ) );
     SW_EXPECT_EQUAL( 2, _grid.getItemCount( "herb" ) );
@@ -666,7 +753,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombiningItems )
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "mix" ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::Combined ) );
 
-    const int32 lone = give( "herb" );
+    const uint32 lone = give( "herb" );
     SW_EXPECT_FALSE( _session.combineItems( lone, lone ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "herb" ) );
 }
@@ -678,8 +765,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
 {
     // 4 x 2 격자의 (1, 1) 에 열쇠가 있어 3 x 2 결과가 들어갈 자리가 없다.
     SW_REQUIRE_TRUE( _grid.placeItem( "keyRed", 1, 1, 1, false ).has_value() );
-    const int32 ammo = give( "ammo" );
-    const int32 calm = give( "calm" );
+    const uint32 ammo = give( "ammo" );
+    const uint32 calm = give( "calm" );
     SW_EXPECT_FALSE( _session.combineItems( ammo, calm ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ammo" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "calm" ) );
@@ -692,8 +779,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, RolledBackCombineKeepsEveryItemInPlace )
 {
-    const optional<int32> wide = _grid.placeItem( "board", 1, 0, 0, false );
-    const optional<int32> calm = _grid.placeItem( "calm", 1, 3, 1, false );
+    const optional<uint32> wide = _grid.placeItem( "board", 1, 0, 0, false );
+    const optional<uint32> calm = _grid.placeItem( "calm", 1, 3, 1, false );
     SW_REQUIRE_TRUE( wide.has_value() && calm.has_value() && _grid.placeItem( "keyRed", 1, 2, 0, false ).has_value() );
     SW_EXPECT_FALSE( _session.combineItems( *calm, *wide ) ); // (2, 0) 의 열쇠 때문에 3 x 2 결과가 들어갈 자리가 없다
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "board" ) );
@@ -820,6 +907,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
 {
     SW_EXPECT_TRUE( _session.pressSequenceStep( "nothing", "low" ) == SurvivalHorrorPuzzleResult::Unknown );
+    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "mid" ) == SurvivalHorrorPuzzleResult::Unknown );   // 회로에 없는 버튼
+    SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "order" ) == SurvivalHorrorPuzzleResult::Unknown ); // 트리거가 아닌 노드
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     SW_EXPECT_TRUE( _session.pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Wrong );
     SW_EXPECT_NEAR( 95.0f, _session.getSanity().getValue(), kHorrorTolerance );
@@ -981,9 +1070,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     good._listDial     = {
         { "safe", 2 }
     };
-    good._listSequence = {
-        { "bells", 1 }
-    };
+    good._listSequence = { "bells" };
     good._listLink.push_back( SurvivalHorrorClueLink{ "knife", "gloves" } );
     good._health = 50.0f;
     SW_REQUIRE_TRUE( good.read( _session ) ); // 형식은 맞다
@@ -1037,17 +1124,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     SW_EXPECT_TRUE( fixture.read( _session ) );
 
     fixture               = good;
-    fixture._listSequence = {
-        { "nothing", 1 }
-    };
+    fixture._listSequence = { "nothing" };
     SW_EXPECT_FALSE( fixture.read( _session ) );
-    fixture._listSequence = {
-        { "bells", 2 }
-    }; // 걸음 수를 넘는 index 이다
-    SW_EXPECT_FALSE( fixture.read( _session ) );
-    fixture._listSequence = {
-        { "bells", -1 }
-    };
+    fixture._listSequence = { "bells", "bells" }; // 같은 퍼즐의 회로가 둘이다
     SW_EXPECT_FALSE( fixture.read( _session ) );
 
     fixture = good;

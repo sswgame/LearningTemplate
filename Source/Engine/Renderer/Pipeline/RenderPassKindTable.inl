@@ -39,7 +39,7 @@ namespace sw
         static constexpr RHIFormat kArrDisplayHDR10Format[] = { RHIFormat::R10G10B10A2_UNORM };
         static constexpr RHIFormat kArrDisplaySceneFormat[] = { RHIFormat::R16G16B16A16_FLOAT };
 
-        using Role      = RenderPassInputRole;
+        using Role      = EngineTextureRole;
         using Flag      = RenderPassTraitFlag;
         using Execution = RenderPassExecution;
         using Scope     = RenderPassScope;
@@ -271,12 +271,12 @@ namespace sw
                     .contract( makeContract( { Role::SourceColor }, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
                 // 화면에 낼 색(SourceColor)은 필수 입력이다 — 옛 코드는 선언이 없으면 "가장 나중 컬러" 를 이름 후보로 짐작했다(resolvePresentSource).
-                // 후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다.
+                // 후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다. BloomBright(BloomDownsample 출력)를 선언하면 체인의 블룸이 그것을 업샘플한다(모바일 파이프라인의 1/4 블룸).
                 // 셰이더 메시지 대상이다(kGPUMessageTarget) — PresentOutput::write 의 SW_GPU_PRINT(고른 픽셀의 화면 색, 어느 Present 셰이더든).
                 Row( RenderPassKind::Present )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFullscreenBlit )
-                    .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth } ) )
+                    .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright } ) )
                     .flags( Flag::kHasInputContract | Flag::kOutputPass | Flag::kGPUMessageTarget )
                     .engineResources( { RenderPassEngineResource::UpscaleIntermediate } ),
                 // 뒤집은 껍질 — 머티리얼 셰이더(toon.hlsl)의 외곽선 퍼뮤테이션으로, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다.
@@ -638,21 +638,20 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderNanCheck )
                     .computeParameters( GPUNanCheckShader::kParameters, GPUNanCheckShader::Count )
                     .execution( Execution::EngineCompute )
-                    .flags( Flag::kDiagnostic | Flag::kRequiresNativeBindless ),
-                // HDR 원본을 엔진 텍스처(bindless)로 읽고 노출 기록 칸에 RW 로 쓴다 — 샘플 텍스처를 컴퓨트에서 읽을 수 없는 에뮬 백엔드에는 만들지 않는다(풀스크린 `AutoExposure` 가 돈다).
+                    .flags( Flag::kDiagnostic ),
+                // HDR 원본을 엔진 텍스처(SourceColor 칸)로 읽고 노출 기록 칸에 RW 로 쓴다. 컴퓨트가 없는 백엔드는 풀스크린 `AutoExposure` 가 돈다.
                 Row( RenderPassKind::AutoExposureHistogram )
                     .scope( Scope::Internal )
                     .shader( &EngineDefaultAssets::_shaderAutoExposure )
                     .passDefine( kPassAutoExposureHistogramDefine )
-                    .execution( Execution::EngineCompute )
-                    .flags( Flag::kRequiresNativeBindless ),
-                // G버퍼 알베도를 엔진 텍스처(bindless)로 읽고 간접 인자를 쓴다 — 간접 인자 능력(컬링과 같다)과 네이티브 bindless 가 함께 있어야 한다. 에뮬은 풀스크린 조명이다.
+                    .execution( Execution::EngineCompute ),
+                // G버퍼 알베도를 엔진 텍스처(GBufferAlbedo 칸)로 읽고 간접 인자를 쓴다 — 간접 인자 능력(컬링과 같다)이 있어야 한다. 없으면 풀스크린 조명이다.
                 Row( RenderPassKind::DeferredTileClassify )
                     .scope( Scope::Internal )
                     .shader( &EngineDefaultAssets::_shaderDeferredTileClassify )
                     .computeParameters( DeferredTileClassifyShader::kParameters, DeferredTileClassifyShader::Count )
                     .execution( Execution::EngineCompute )
-                    .flags( Flag::kRequiresGPUCulling | Flag::kRequiresNativeBindless ),
+                    .flags( Flag::kRequiresGPUCulling ),
                 // 구조 버퍼의 원자 쓰기만 쓴다 — 컴퓨트 능력 하나면 된다(DX11 도 돈다).
                 Row( RenderPassKind::SceneVoxelize )
                     .scope( Scope::Frame )

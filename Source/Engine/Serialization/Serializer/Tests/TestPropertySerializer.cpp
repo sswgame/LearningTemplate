@@ -3,6 +3,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetRegistry.h"
@@ -22,6 +23,8 @@
 #include "Engine/Serialization/Serializer/Tests/SerializerSample.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include <algorithm>
 
 // ValueSerializerTest · PropertySerializerTest · PropertyConstraintsTest · SchemaMigrateTest · DataPathTest — 직렬화 공통 도우미: 값 텍스트 왕복 · 범위 밖 정수 거절 · 키 철자 일치 · 모르는 이름 · 비트필드 한 칸만 쓰기 ·
 // 페이로드 끝까지 읽기 · 선언 범위(경계 포함) · 선언 기본값, 판 정확 일치(옛 판은 이관하지 않고 거절) · orphan 정책(텍스트는 버리고 알림, 바이너리는 거절) ·
@@ -680,6 +683,62 @@ SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReport
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SerializerSampleGroup group;
     SW_EXPECT_FALSE( XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), R"(<SerializerSampleGroup><_count>5</_count></SerializerSampleGroup>)" ) );
+}
+
+/**
+ * @brief [SchemaMigrateTest] 세 형식(JSON · XML · 바이너리)의 소프트 읽기는 같은 원본에서 같은 결과를 낸다. 모르는 칸 둘은 같은 이름 해시의 orphan 이 되고,
+ *        아는 칸만 읽히며, 적히지 않은 칸은 읽기 전 값이다(세 형식이 `ObjectReadSession` 하나로 읽는다)
+ */
+SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
+{
+    SerializerSamplePart source;
+    source._count             = 9;
+    source._name              = "written";
+    source._extra             = 4.5f;
+    const TypeInfo& partType  = *SerializerSamplePart::StaticType();
+    const TypeInfo& groupType = *SerializerSampleGroup::StaticType();
+
+    const expected<string> json = JSONSerializer::serialize( &source, partType );
+    SW_REQUIRE_TRUE( json.has_value() );
+    // XML 은 루트 이름이 타입 이름이라, 받는 타입의 이름으로 바꿔 같은 칸을 다른 타입으로 읽는다.
+    const string  xml = StringUtil::replace( XMLSerializer::serialize( &source, partType ), "SerializerSamplePart", "SerializerSampleGroup" );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, partType, bytes ) );
+
+    vector<uint32> listExpectedHash{ static_cast<uint32>( hashed_string::computeHash( string_view{ "_name" } ) ), static_cast<uint32>( hashed_string::computeHash( string_view{ "_extra" } ) ) };
+    std::sort( listExpectedHash.begin(), listExpectedHash.end() );
+    const auto expectSameRead = [&listExpectedHash]( const SoftReadResult result, const SerializerSampleGroup& read, const vector<SchemaOrphanValue>& listOrphan )
+    {
+        SW_EXPECT_TRUE( result == SoftReadResult::Read );
+        SW_EXPECT_EQUAL( 9, read._count );
+        SW_EXPECT_TRUE( read._listText == vector<string>{ "kept" } ); // 적히지 않은 칸은 읽기 전 값이다
+        vector<uint32> listHash;
+        for ( const SchemaOrphanValue& orphan : listOrphan )
+        {
+            listHash.push_back( orphan._nameHash );
+        }
+        std::sort( listHash.begin(), listHash.end() );
+        SW_EXPECT_TRUE( listHash == listExpectedHash );
+    };
+
+    {
+        SerializerSampleGroup read;
+        read._listText = { "kept" };
+        vector<SchemaOrphanValue> listOrphan;
+        expectSameRead( JSONSerializer::deserializeSoft( &read, groupType, *json, &listOrphan ), read, listOrphan );
+    }
+    {
+        SerializerSampleGroup read;
+        read._listText = { "kept" };
+        vector<SchemaOrphanValue> listOrphan;
+        expectSameRead( XMLSerializer::deserializeSoft( &read, groupType, xml, &listOrphan ), read, listOrphan );
+    }
+    {
+        SerializerSampleGroup read;
+        read._listText = { "kept" };
+        vector<SchemaOrphanValue> listOrphan;
+        expectSameRead( BinarySerializer::deserializeSoft( &read, groupType, bytes.data(), bytes.size(), &listOrphan ), read, listOrphan );
+    }
 }
 
 /** @brief [DataPathTest] 만든 직후의 칸은 읽지 않음이고, 데이터 읽기가 앞뒤 공백을 뺀 경로를 넣으며, 빈 글은 칸을 비운다 */

@@ -10,15 +10,14 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <algorithm>
 
 namespace sw
 {
     BattleRoyaleCatalog::BattleRoyaleCatalog()
-        : _armorCatalog{}
-        , _backpackCatalog{}
-        , _lootSpotCatalog{}
+        : _lootSpotCatalog{}
         , _zone{}
         , _flight{}
         , _fall{}
@@ -26,12 +25,6 @@ namespace sw
         , _supplyDrop{}
         , _mapSize{ 1000.0f }
     {
-    }
-
-    const hashed_string& BattleRoyaleCatalog::getHelmetSlotName()
-    {
-        static const hashed_string name( "Helmet" );
-        return name;
     }
 
     uint32 BattleRoyaleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -45,8 +38,6 @@ namespace sw
 
         using Element                          = XMLCatalogElement<BattleRoyaleCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&BattleRoyaleCatalog::loadArmor>( "Armor" ),
-            Element::of<&BattleRoyaleCatalog::_backpackCatalog>( "Backpack" ),
             Element::of<&BattleRoyaleCatalog::_lootSpotCatalog>( "LootSpot" ),
             Element::of<&BattleRoyaleCatalog::_player>( "Player" ),
             Element::of<&BattleRoyaleCatalog::_flight>( "Flight" ),
@@ -58,21 +49,6 @@ namespace sw
         if ( _zone._listPhase.empty() )
             context.addWarning( "BattleRoyaleCatalog.NoZonePhasesZone", "no zone phases - the zone never shrinks" );
         return result._loadedCount;
-    }
-
-    bool BattleRoyaleCatalog::loadArmor( const XMLNode& node, ValidationContext& context )
-    {
-        BattleRoyaleArmorDef armor;
-        if ( XMLFields::readProperties( node, armor, context ) == false )
-            return false;
-        // 장비는 헬멧이 아니면 조끼로 입는다. 슬롯 오타가 말없이 조끼가 되지 않게 여기서 막는다.
-        if ( armor._slot != BattleRoyaleCatalog::getHelmetSlotName() && armor._slot != hashed_string( "Vest" ) )
-        {
-            context.addError( "BattleRoyaleCatalog.ArmorUnknownSlot", "<Armor id=\"%#\"> slot '%#' is neither Helmet nor Vest", armor._id.c_str(), armor._slot.c_str() );
-            return false;
-        }
-        (void)_armorCatalog.add( armor );
-        return true;
     }
 
     bool BattleRoyaleCatalog::loadZone( const XMLNode& node, ValidationContext& context )
@@ -99,6 +75,9 @@ namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( BattleRoyaleArmor, BattleRoyaleArmorFragment );
+    SW_ITEM_FRAGMENT( BattleRoyaleBackpack, BattleRoyaleBackpackFragment );
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<BattleRoyaleCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( BattleRoyaleCatalog, BattleRoyaleCatalog, SW_KIT_API, BattleRoyaleCatalog::kAssetType.withLoader( AssetTypeLoader::of<BattleRoyaleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

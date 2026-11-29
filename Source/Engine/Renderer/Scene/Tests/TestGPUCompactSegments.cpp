@@ -71,6 +71,46 @@ SW_TEST_CASE( GPUCompactSegmentTest, SegmentsJoinOnlyBatchesDrawnTogether )
 }
 
 /**
+ * @brief [GPUCompactSegmentTest] 텍스처만 다른 배치는 네이티브 bindless 에서 한 구간, 에뮬 bindless 에서 텍스처마다 한 구간이다
+ * @details 변이: 네이티브에서도 텍스처 칸을 채우거나(`EmulatedMaterialTextureSlots::make`) 에뮬에서 병합 키가 칸을 보지 않으면 어느 한쪽 단언이 진다.
+ */
+SW_TEST_CASE( GPUCompactSegmentTest, TextureOnlyDifferenceSplitsOnlyEmulatedBindless )
+{
+    RHITextureSRVIndex arrTextureA[shaderslot::kMaterialTextureCount];
+    RHITextureSRVIndex arrTextureB[shaderslot::kMaterialTextureCount];
+    for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
+    {
+        arrTextureA[slot] = kInvalidDescriptorIndex;
+        arrTextureB[slot] = kInvalidDescriptorIndex;
+    }
+    arrTextureA[0] = RHITextureSRVIndex{ 7 };
+    arrTextureB[0] = RHITextureSRVIndex{ 8 };
+
+    vector<GPUMeshBatch>        listBatch;
+    vector<GPUMeshBatchBinding> listBinding;
+    const bool                  arrNativeBindless[] = { true, false };
+    for ( const bool bNativeBindless : arrNativeBindless )
+    {
+        makeBatches( 8, listBatch, listBinding );
+        for ( uint32 index = 0; index < 8; ++index )
+        {
+            listBinding[index]._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( index < 4 ? arrTextureA : arrTextureB, bNativeBindless );
+        }
+        const vector<uint32> listSegment = collectSegments( listBatch, listBinding, 8 );
+        SW_EXPECT_TRUE( GPUMeshBatchBinding::canShareMaterialBinding( listBinding[0], listBinding[4], false ) == bNativeBindless );
+        if ( bNativeBindless )
+        {
+            SW_EXPECT_EQUAL( 8u, listSegment[0] );
+        }
+        else
+        {
+            SW_EXPECT_EQUAL( 4u, listSegment[0] );
+            SW_EXPECT_EQUAL( 4u, listSegment[4] );
+        }
+    }
+}
+
+/**
  * @brief [GPUCompactSegmentTest] 묶음이 구간 여럿으로 빈틈없이 나뉠 때만 모은 인자로 그린다
  * @details 변이: 구간 머리가 아닌 자리나 구간 중간에서 끝나는 묶음을 받으면 남의 배치를 그린다.
  */

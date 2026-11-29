@@ -6,7 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
@@ -390,30 +390,30 @@ namespace sw
     {
         using Internal = EpollStreamTransportInternal;
 
-        mutable mutex                       _tableMutex;
-        vector<unique_ptr<EpollConnection>> _listConnection;
-        IndexFreeList                       _freeSlot;
-        vector<unique_ptr<EpollLoop>>       _listLoop;
-        int32                               _loopCount{ 0 };
-        OnceInit<StreamTransportConfig>     _settings;                        ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
-        OnceInit<IStreamHandler*>           _pHandler;                        ///< 위와 같다.
-        int64                               _manualNextSweepNanoseconds{ 0 }; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
-        int32                               _listenFd{ -1 };
-        atomic<uint32>                      _nextLoop{ 0 };
-        atomic<int32>                       _openCount{ 0 };
-        atomic<uint64>                      _acceptedCount{ 0 };
-        atomic<uint64>                      _connectedCount{ 0 };
-        atomic<uint64>                      _closedCount{ 0 };
-        atomic<uint64>                      _receivedBytes{ 0 };
-        atomic<uint64>                      _sentBytes{ 0 };
-        atomic<uint64>                      _receiveCallCount{ 0 };
-        atomic<uint64>                      _sendCallCount{ 0 };
-        atomic<bool>                        _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
-        atomic<bool>                        _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
-        StopSource                          _stop;
-        uint16                              _listenPort{ 0 };
-        uint8                               _bThreaded{ SW_FALSE };
-        uint8                               _bInitialized{ SW_FALSE };
+        mutable mutex                        _tableMutex;
+        vector<unique_ptr<EpollConnection>>  _listConnection;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;
+        vector<unique_ptr<EpollLoop>>        _listLoop;
+        int32                                _loopCount{ 0 };
+        OnceInit<StreamTransportConfig>      _settings;                        ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
+        OnceInit<IStreamHandler*>            _pHandler;                        ///< 위와 같다.
+        int64                                _manualNextSweepNanoseconds{ 0 }; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
+        int32                                _listenFd{ -1 };
+        atomic<uint32>                       _nextLoop{ 0 };
+        atomic<int32>                        _openCount{ 0 };
+        atomic<uint64>                       _acceptedCount{ 0 };
+        atomic<uint64>                       _connectedCount{ 0 };
+        atomic<uint64>                       _closedCount{ 0 };
+        atomic<uint64>                       _receivedBytes{ 0 };
+        atomic<uint64>                       _sentBytes{ 0 };
+        atomic<uint64>                       _receiveCallCount{ 0 };
+        atomic<uint64>                       _sendCallCount{ 0 };
+        atomic<bool>                         _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
+        atomic<bool>                         _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
+        StopSource                           _stop;
+        uint16                               _listenPort{ 0 };
+        uint8                                _bThreaded{ SW_FALSE };
+        uint8                                _bInitialized{ SW_FALSE };
 
         /**
          * @brief 루프 하나를 반환합니다. 루프 테이블(`_listLoop`)은 initialize 뒤 바뀌지 않으므로 const 로 읽습니다.

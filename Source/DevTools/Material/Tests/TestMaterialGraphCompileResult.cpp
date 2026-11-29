@@ -7,6 +7,7 @@
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 #include "DevTools/Material/MaterialGraphDef.h"
 #include "DevTools/Material/MaterialGraphGeneratedPaths.h"
+#include "DevTools/Material/MaterialGraphNodeLibrary.h"
 #include "DevTools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Engine/Content/AssetGUID.h"
@@ -20,7 +21,31 @@ namespace
 {
     struct MaterialGraphTestUtil
     {
-        static constexpr const utf8* kSource = "game/x/materials/test.matgraph.xml";
+        static constexpr const utf8* kSource          = "game/x/materials/test.matgraph.xml";
+        static constexpr const utf8* kCustomSample    = "game/playground/materials/matgraph/custom_nodes.matgraph.xml";
+        static constexpr const utf8* kSamplePackKinds = "game/playground/materials/matgraph/playground.matnodes.xml";
+
+        /** @brief @p text 안 @p part 의 수입니다. */
+        [[nodiscard]] static size_t countOf( string_view text, string_view part )
+        {
+            size_t count = 0;
+            for ( size_t position = text.find( part ); position != string_view::npos; position = text.find( part, position + 1 ) )
+            {
+                ++count;
+            }
+            return count;
+        }
+
+        /** @brief Custom 노드 `C` 하나(@p inputs · @p output · @p body, 링크 @p links)를 BaseColor 에 이은 그래프를 컴파일합니다. 상수 `K` 가 함께 있다. */
+        [[nodiscard]] static bool compileCustom( string_view inputs, string_view output, string_view body, string_view links, MaterialGraphCompileResult& outResult )
+        {
+            string values{ "Inputs=" };
+            values.append( inputs ).append( ",Output=" ).append( output ).append( ",Body=" ).append( body );
+            string nodes = makeNode( "K", "Constant", {}, "Value=2" );
+            nodes.append( makeNode( "C", "Custom", links, values ) );
+            nodes.append( makeNode( "Out", "Output", "BaseColor=C.Out" ) );
+            return compileNodes( nodes, outResult );
+        }
 
         /** @brief 노드 하나의 XML 입니다. @p links 는 `핀=노드.출력` 을 쉼표로 나눈 글입니다. */
         static string makeNode( string_view name, string_view kind, string_view links = {}, string_view values = {} )
@@ -409,8 +434,10 @@ SW_TEST_CASE( MaterialGraphCompilerTest, GeneratedPathsFollowGraphPath )
 /** @brief [MaterialGraphCompilerTest] 저장소의 생성물은 그래프와 같다 — 다르면 `App --cook-shaders` 로 다시 쓴다(그래프를 손으로 고치고 생성하지 않은 것이다) */
 SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
 {
-    // 하위 그래프 견본(rim_glow)과 층 견본(layered_stone)
-    for ( const utf8* const pGraphID : { "game/playground/materials/matgraph/rim_glow.matgraph.xml", "game/playground/materials/matgraph/layered_stone.matgraph.xml" } )
+    // 하위 그래프 견본(rim_glow), 층 견본(layered_stone), 손으로 쓴 HLSL 견본(custom_nodes — 팩 노드 종류를 쓴다)
+    MaterialGraphNodeLibrary packKinds;
+    SW_REQUIRE_TRUE( packKinds.loadFile( MaterialGraphTestUtil::kSamplePackKinds ) );
+    for ( const utf8* const pGraphID : { "game/playground/materials/matgraph/rim_glow.matgraph.xml", "game/playground/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
     {
         MaterialGraphDef graph;
         SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ pGraphID } ) );
@@ -510,4 +537,163 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerProblemsAreReported )
     MaterialGraphCompileResult alpha;
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileLayered( MaterialGraphTestUtil::makeNode( "Wet", "Layer" ), alphaID, alpha ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( alpha, "BadLayerPin", "Wet" ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] Custom 노드는 `Inputs` 선언이 핀이 되고 `Body` 가 평가 함수 앞의 `sw_custom_<번호>( PixelContext context, 입력… )` 함수가 된다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodeBecomesFunction )
+{
+    MaterialGraphCompileResult result;
+    SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileCustom( "A:float|B:float3=0 0 1", "float3", "return B * A;", "A=K.Out", result ) );
+    const size_t functionAt = result._hlsl.find( "float3 sw_custom_2( PixelContext context, float A, float3 B )\n{\nreturn B * A;\n}\n" );
+    SW_REQUIRE_TRUE( functionAt != string::npos );
+    SW_EXPECT_TRUE( functionAt < result._hlsl.find( "evaluateMaterialGraph( PixelContext context )" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "const float3 n2_Out = sw_custom_2( context, n1_Out, float3( 0.0f, 0.0f, 1.0f ) );" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._baseColor = n2_Out;" ) );
+
+    MaterialGraphDef graph;
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText(
+        MaterialGraphTestUtil::wrapGraph( MaterialGraphTestUtil::makeNode( "C", "Custom", {}, "Inputs=A:float|B:float3=0 0 1,Output=float2" ) ), MaterialGraphTestUtil::kSource ) );
+    vector<MaterialGraphPinInfo> listInput;
+    vector<MaterialGraphPinInfo> listOutput;
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[0], listInput, listOutput ) );
+    SW_REQUIRE_TRUE( listInput.size() == 2 && listOutput.size() == 1 );
+    SW_EXPECT_EQUAL( string( "B" ), listInput[1]._name );
+    SW_EXPECT_TRUE( listInput[1]._type == MaterialGraphValueKind::Float3 );
+    SW_EXPECT_TRUE( listOutput[0]._type == MaterialGraphValueKind::Float2 );
+}
+
+/** @brief [MaterialGraphCompilerTest] Custom 의 선언 · 본문이 생성물을 깨거나 이름이 겹치면 컴파일 문제다(중괄호 짝 · 전처리 줄 · 닫히지 않은 주석 · 겹친 입력 · 예약 이름 · 없는 핀) */
+SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodeRejectsTextThatBreaksTheShader )
+{
+    struct Case
+    {
+        const utf8* _pInputs;
+        const utf8* _pOutput;
+        const utf8* _pBody;
+        const utf8* _pIssue;
+    };
+    const Case kArrCase[] = {
+        {          "A:float", "float3", "return A; } float3 leak() { return 0;", "BadCustom"},
+        {          "A:float", "float3",                           "return A; }", "BadCustom"},
+        {          "A:float", "float3",                "#define A 1\nreturn A;", "BadCustom"},
+        {          "A:float", "float3",                     "return A; /* open", "BadCustom"},
+        {  "A:float|A:float", "float3",                             "return A;", "BadCustom"},
+        {    "context:float", "float3",                       "return context;", "BadCustom"},
+        {"sw_custom_1:float", "float3",                             "return 1;", "BadCustom"},
+        {            "A:any", "float3",                             "return A;", "BadCustom"},
+        {          "A:float", "float5",                             "return A;", "BadCustom"},
+        {          "A:float", "float3",                                      "", "BadCustom"},
+    };
+    for ( const Case& testCase : kArrCase )
+    {
+        MaterialGraphCompileResult result;
+        SW_EXPECT_FALSE( MaterialGraphTestUtil::compileCustom( testCase._pInputs, testCase._pOutput, testCase._pBody, "A=K.Out", result ) );
+        SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( result, testCase._pIssue, "C" ) );
+    }
+    MaterialGraphCompileResult unknownPin;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileCustom( "A:float=1", "float3", "return A;", "Missing=K.Out", unknownPin ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( unknownPin, "UnknownPin", "C" ) );
+    MaterialGraphCompileResult missingPin;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileCustom( "A:float!", "float3", "return A;", {}, missingPin ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( missingPin, "MissingPin", "C" ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] CustomFunction 은 shaders 폴더의 `.hlsli` 를 한 번만 붙여 넣고 함수를 부른다. include · 없는 함수 · shaders 밖 경로 · 다른 파일의 같은 함수 이름은 문제다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
+{
+    const test::ScopedScratchDomain domain;
+    (void)domain.makeDiskFolder( "shaders" );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shaders/twice.hlsli" ), "#ifndef TWICE\n#define TWICE\nfloat twice( float x )\n{\n    return x * 2.0f;\n}\n#endif\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shaders/other.hlsli" ), "float twice( float x ) { return x; }\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shaders/include.hlsli" ), "#include \"lighting.hlsli\"\nfloat twice( float x ) { return x; }\n" ).has_value() );
+    const string twiceID   = test::ScopedScratchDomain::makeID( "shaders/twice.hlsli" ).str();
+    const string otherID   = test::ScopedScratchDomain::makeID( "shaders/other.hlsli" ).str();
+    const string includeID = test::ScopedScratchDomain::makeID( "shaders/include.hlsli" ).str();
+    const auto   makeCall  = []( string_view name, string_view file, string_view function )
+    {
+        string values{ "File=" };
+        values.append( file ).append( ",Function=" ).append( function ).append( ",Inputs=X:float=1,Output=float" );
+        return MaterialGraphTestUtil::makeNode( name, "CustomFunction", {}, values );
+    };
+    const auto compileTwo = [&]( string_view secondFile, string_view secondFunction, MaterialGraphCompileResult& outResult )
+    {
+        string nodes = makeCall( "F1", twiceID, "twice" );
+        nodes.append( makeCall( "F2", secondFile, secondFunction ) );
+        nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=F1.Out,Roughness=F2.Out" ) );
+        return MaterialGraphTestUtil::compileNodes( nodes, outResult );
+    };
+
+    MaterialGraphCompileResult result;
+    SW_REQUIRE_TRUE( compileTwo( twiceID, "twice", result ) );
+    string fileLine{ "// File " };
+    fileLine.append( twiceID );
+    SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, fileLine ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "    return x * 2.0f;" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "_Out = twice( 1.0f );" ) );
+
+    MaterialGraphCompileResult conflict;
+    SW_EXPECT_FALSE( compileTwo( otherID, "twice", conflict ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( conflict, "FunctionConflict", "F1" ) || MaterialGraphTestUtil::hasIssue( conflict, "FunctionConflict", "F2" ) );
+    MaterialGraphCompileResult included;
+    SW_EXPECT_FALSE( compileTwo( includeID, "twice", included ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( included, "BadCustom", "F2" ) );
+    MaterialGraphCompileResult missingFunction;
+    SW_EXPECT_FALSE( compileTwo( twiceID, "thrice", missingFunction ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( missingFunction, "BadCustom", "F2" ) );
+    MaterialGraphCompileResult outsideShaders;
+    SW_EXPECT_FALSE( compileTwo( "game/x/materials/twice.hlsli", "twice", outsideShaders ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( outsideShaders, "BadCustom", "F2" ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] 팩 선언 파일의 노드 종류는 소유자가 있는 동안만 등록표에 있고, 엔진 이름과 겹치거나 식이 줄을 깨면 거절된다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, PackKindsComeFromLibraryData )
+{
+    const auto readDef = []( string_view kindText, MaterialGraphNodeLibraryDef& outDef )
+    {
+        string text{ "<MaterialGraphNodeLibraryDef formatVersion=\"0\"><_listKind>" };
+        text.append( kindText ).append( "</_listKind></MaterialGraphNodeLibraryDef>" );
+        return outDef.loadFromDetachedText( text, "test.matnodes.xml" );
+    };
+    {
+        MaterialGraphNodeLibraryDef def;
+        SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeDecl _name=\"TestPackTriple\" _category=\"Test\" _inputs=\"In:any!\" _outputs=\"Out:any=$In * 3.0f\" />", def ) );
+        MaterialGraphNodeLibrary library;
+        SW_REQUIRE_TRUE( library.addKinds( def, "test.matnodes.xml" ) );
+        SW_EXPECT_EQUAL( size_t{ 1 }, library.getKindCount() );
+        string nodes = MaterialGraphTestUtil::makeNode( "K", "Constant", {}, "Value=2" );
+        nodes.append( MaterialGraphTestUtil::makeNode( "T", "TestPackTriple", "In=K.Out" ) );
+        nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=T.Out" ) );
+        MaterialGraphCompileResult result;
+        SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
+        SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "const float n2_Out = n1_Out * 3.0f;" ) );
+    }
+    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackTriple" ) == nullptr ); // 소유자가 사라지면 내려간다
+
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
+    SW_EXPECT_LOG( "MaterialGraph.PackKindRejected" );
+    MaterialGraphNodeLibraryDef rejected;
+    SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeDecl _name=\"Add\" _inputs=\"A:float!\" _outputs=\"Out:float=$A\" />"
+                              "<MaterialGraphNodeDecl _name=\"TestPackLeak\" _inputs=\"A:float!\" _outputs=\"Out:float=$A; } float leak() { return 0\" />",
+                              rejected ) );
+    MaterialGraphNodeLibrary library;
+    SW_EXPECT_FALSE( library.addKinds( rejected, "test.matnodes.xml" ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, library.getKindCount() );
+    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackLeak" ) == nullptr );
+    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "Add" )->getSourceFile().empty() ); // 엔진 등록은 그대로다
+}
+
+/** @brief [MaterialGraphCompilerTest] 견본 custom_nodes 는 팩 종류 · CustomFunction · Custom 을 함께 쓰고, 같은 파일을 두 노드가 써도 한 번만 붙는다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
+{
+    MaterialGraphNodeLibrary packKinds;
+    SW_REQUIRE_TRUE( packKinds.loadFile( MaterialGraphTestUtil::kSamplePackKinds ) );
+    MaterialGraphDef graph;
+    SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ MaterialGraphTestUtil::kCustomSample } ) );
+    MaterialGraphCompileResult result;
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kCustomSample, result ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, "// File game/playground/shaders/custom/wave_bands.hlsli" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "computeWaveBands( context._uv, " ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "return lerp( Cold, Warm, Mask );" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "tintByHeight( " ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "float _frequency;" ) );
 }

@@ -13,7 +13,6 @@
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h"
-#include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandList.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
@@ -117,10 +116,8 @@ namespace sw
         , _readbackTable{}
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
     {
-        _resourceImpl       = sw::make_unique<D3D12RHIResourceFactory>( this );
-        _pTimestampProvider = &_timestampProvider;
+        _resourceImpl = sw::make_unique<D3D12RHIResourceFactory>( this );
     }
 
     D3D12RHIDevice::~D3D12RHIDevice()
@@ -215,7 +212,7 @@ namespace sw
 
     bool D3D12RHIDevice::acquireOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle )
     {
-        IndexFreeList&                                        freeList = bDepth ? _freeOffscreenDSV : _freeOffscreenRTV;
+        IDAllocator<uint32, IDPolicy::Reuse>&                 freeList = bDepth ? _freeOffscreenDSV : _freeOffscreenRTV;
         uint32&                                               nextSlot = bDepth ? _nextOffscreenDSVIndex : _nextOffscreenRTVIndex;
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>>& listPage = bDepth ? _listOffscreenDSVPage : _listOffscreenRTVPage;
         const D3D12_DESCRIPTOR_HEAP_TYPE                      heapType = bDepth ? D3D12_DESCRIPTOR_HEAP_TYPE_DSV : D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
@@ -312,9 +309,9 @@ namespace sw
     void D3D12RHIDevice::flushBindlessRingSlot()
     {
         // 미러를 비우므로 배타 락이다(rebind 가 같은 락 아래에서 예약한다). 죽은 번호(그 사이 해제)는 건너뛴다 — 번호는 펜스 뒤에야 다시 나간다.
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> registryLock{ _bindlessMutex };
-        const uint32             slot = _frameRing.currentIndex();
+        const ScopedDeferredLog      deferredLog;
+        UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+        const uint32                 slot = _frameRing.currentIndex();
         _bindlessRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
             if ( _srvRegistry.isLive( index ) )
@@ -1259,7 +1256,7 @@ namespace sw
         _srvRegistry.clear();
         _uavRegistry.clear();
         {
-            UniqueLock<shared_mutex> registryLock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
             _bindlessRingMirror.clear();
         }
         _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
@@ -1482,7 +1479,7 @@ namespace sw
 
     unique_ptr<IRHICommandList> D3D12RHIDevice::createCommandList()
     {
-        unique_ptr<D3D12RHICommandList> list = make_unique<D3D12RHICommandList>( this );
+        unique_ptr<D3D12RHICommandContext> list = make_unique<D3D12RHICommandContext>( this, D3D12_COMMAND_LIST_TYPE_DIRECT );
         if ( list->isValid() == false )
         {
             if ( _bDeviceRemovedLogged.load( std::memory_order_relaxed ) == SW_FALSE )
@@ -1492,12 +1489,12 @@ namespace sw
         return list;
     }
 
-    void D3D12RHIDevice::registerCommandList( D3D12RHICommandList* pCmdList )
+    void D3D12RHIDevice::registerCommandList( D3D12RHICommandContext* pCmdList )
     {
         _liveCommandLists.add( pCmdList );
     }
 
-    void D3D12RHIDevice::unregisterCommandList( D3D12RHICommandList* pCmdList )
+    void D3D12RHIDevice::unregisterCommandList( D3D12RHICommandContext* pCmdList )
     {
         _liveCommandLists.remove( pCmdList );
     }
@@ -1521,7 +1518,7 @@ namespace sw
 
     void D3D12RHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
     {
-        D3D12RHICommandList* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
+        D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
         if ( pNative == nullptr || _commandQueue == nullptr )
             return;
 
@@ -1541,8 +1538,8 @@ namespace sw
 
     void D3D12RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        D3D12RHICommandList* pNative                  = static_cast<D3D12RHICommandList*>( pCmdList );
-        const bool           bCannotSubmitCommandList = pNative == nullptr || _commandQueue == nullptr || _pActiveFrameList == nullptr;
+        D3D12RHICommandContext* pNative                  = static_cast<D3D12RHICommandContext*>( pCmdList );
+        const bool              bCannotSubmitCommandList = pNative == nullptr || _commandQueue == nullptr || _pActiveFrameList == nullptr;
         if ( bCannotSubmitCommandList )
             return;
 
@@ -1644,7 +1641,7 @@ namespace sw
     {
         if ( _computeQueue == nullptr )
             return IRHIDevice::createAsyncComputeCommandList(); // 능력이 거짓인 길 — 오류를 남기고 nullptr
-        unique_ptr<D3D12RHICommandList> list = make_unique<D3D12RHICommandList>( this, D3D12_COMMAND_LIST_TYPE_COMPUTE );
+        unique_ptr<D3D12RHICommandContext> list = make_unique<D3D12RHICommandContext>( this, D3D12_COMMAND_LIST_TYPE_COMPUTE );
         if ( list->isValid() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "D3D12.CreateAsyncComputeListFailed", "D3D12RHIDevice::createAsyncComputeCommandList: failed to create the native compute command list." );
@@ -1655,7 +1652,7 @@ namespace sw
 
     RHIQueueSyncPoint D3D12RHIDevice::submitAsyncComputeInternal( IRHICommandList* pCmdList )
     {
-        D3D12RHICommandList* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
+        D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
         if ( _computeQueue == nullptr )
             return IRHIDevice::submitAsyncComputeInternal( pCmdList );
         if ( pNative == nullptr || pNative->getNativeCommandList() == nullptr )
@@ -2109,6 +2106,15 @@ namespace sw
         const D3D12_RANGE emptyRange{ 0, 0 };
         _timestampReadback->Unmap( 0, &emptyRange );
     }
+
+    #if !defined( SW_SHIPPING )
+    void D3D12RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _srvRegistry.getOccupancy() ); // SRV/CBV 표 하나에 텍스처 · 버퍼가 섞인다. 등록표가 주인 종류로 나눠 센다
+        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+    }
+    #endif
 
     void D3D12RHIDevice::beginFrameInternal()
     {

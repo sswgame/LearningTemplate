@@ -99,7 +99,7 @@ namespace sw
          * @details 셰이더는 그 인덱스를 kInvalidIndex 로 읽고 폴백한다(AO 는 1). 같은 프레임 안에서 "이 입력이 실제로 이미지를 바꾸는가" 를 비교할 수 있다.
          *          입력을 매 프레임 계산하기만 하고 화면에는 쓰지 않는 결함을 픽셀로 잡는다.
          */
-        void setInputRoleEnabled( RenderPassInputRole role, bool bEnabled );
+        void setInputRoleEnabled( EngineTextureRole role, bool bEnabled );
         /**
          * @brief 거르기 @p filter 의 패스가 이 배치를 그리는지 반환합니다. 패스가 머티리얼 define 으로 배치를 거르면(메시 외곽선) 퍼뮤테이션에 그 define 이 있어야 합니다.
          * @details 판정은 `MaterialPassFilter::shouldDraw` 하나로 한다. 머티리얼 PSO 변형과 셰이더 쿠커도 같은 판정을 쓴다. 거르기는 패스 서술의 것이다(`RenderGraphPassDesc::_resolvedMaterialFilter`).
@@ -197,9 +197,19 @@ namespace sw
             hashed_string                                          _passDepth;           ///< 바인딩할 뎁스. 선언이 없거나 이번 프레임에 없으면 빈 이름
             bool                                                   _bTransparentBatch{}; ///< 이 패스가 투명 배치를 그리는지(테이블 플래그)
         };
+        /// @brief 드로우 루트 상수에서 그림자 타일 원소가 시작하는 칸입니다(binding.hlsli 의 g_SwMaterialCount 다음 g_SwShadowTileEntry · g_SwShadowTileFirstSlot).
+        static constexpr uint32 kShadowTileRootConstantOffset = 1u;
+        /** @brief 그림자 패스가 그리는 타일 하나 — 그 타일(칸 · 행렬), 그 타일이 그리는 컬링 슬롯, 그림자 타일 표(`FrameRenderState::_shadowTileViews`)의 원소입니다. */
+        struct ShadowTileRef
+        {
+            const ShadowTileDraw* _pTile{ nullptr };
+            uint32                _cullSlot{ 0 };
+            uint32                _tileView{ 0 };
+        };
         /** @brief `drawGPUBatches` 가 한 패스 동안 들고 가는 값입니다 — 그릴 배치 · 입자 자리, 지금 걸린 PSO · 정점 버퍼, 입자 커서, 그린 호출 수. */
         struct BatchDrawState
         {
+            vector_reference<const ShadowTileRef>              _listShadowTile{}; ///< 비어 있지 않으면 묶음마다 이 타일들을 차례로 그린다(타일 칸 뷰포트 · 루트 상수의 타일 원소 · 그 타일 슬롯의 인자)
             vector_reference<const GPUMeshBatch>               _batches{};
             const GPUMeshBatchPSO*                             _pBatchPSO{ nullptr }; ///< 지금 바퀴(보기 모드)의 변형 조건별 PSO(`FramePSOManager::findBatchPSORow`)
             span<const uint32>                                 _listVariant{};        ///< 배치 번호 → 변형 조건 번호
@@ -209,7 +219,8 @@ namespace sw
             RHIPipelineStateHandle                             _boundPSO{ 0 };     ///< 지금 커맨드 리스트에 걸린 PSO(배치마다 다를 수 있어 바뀔 때만 다시 건다)
             RHIBufferHandle                                    _boundVertexBuffer{ 0 };
             RHIBufferHandle                                    _slotStream{ 0 }; ///< 인스턴스 슬롯 스트림(슬롯 1)
-            RHIBufferHandle                                    _argsBuffer{ 0 }; ///< 이 패스의 뷰가 만든 간접 인자
+            RHIBufferHandle                                    _argsBuffer{ 0 }; ///< 모든 컬링 슬롯의 간접 인자
+            uint32                                             _argsBase{ 0 };   ///< 이 패스의 슬롯 구간이 시작하는 원소(`GPUCullLayout::getArgsBase`)
             RenderPassKind                                     _passType{};
             const MaterialPassFilter*                          _pMaterialFilter{ nullptr };              ///< 이 패스가 그리는 머티리얼(패스 서술의 거르기 · 서술이 없으면 표의 기본값)
             ShadowCasterFilter                                 _casterFilter{ ShadowCasterFilter::All }; ///< 그림자 캐시의 정적 · 움직임 거르기(패스 컨텍스트의 값)
@@ -372,7 +383,7 @@ namespace sw
         /** @brief 패스 @p passDesc 의 첫 컬러 출력의 기록입니다(시간 누적 패스가 자기 지난 출력을 읽는다). 기록이 없으면 nullptr 입니다. */
         const FrameViewHistory* findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const;
         /** @brief 역할의 셰이더 이름입니다. intern 된 hashed_string 입니다. */
-        const hashed_string& inputRoleName( RenderPassInputRole role ) const;
+        const hashed_string& inputRoleName( EngineTextureRole role ) const;
         /**
          * @brief 방향광 그림자 패스(깊이 첨부가 ShadowMap 역할)를 그립니다 — 지금 뷰의 캐스케이드 타일을 방향광 아틀라스의 자기 칸(뷰포트)에 그립니다.
          * @details 타일마다 `g_LightViewProj` 를 그 타일의 행렬로 바꿔 씬을 한 번씩 그린다. 주 시점 캐스케이드는 자기 컬링 슬롯, 추가 뷰는 합친 칸이다.
@@ -386,6 +397,15 @@ namespace sw
         void drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer );
         /** @brief 그림자 타일 하나의 칸을 뷰포트로 잡고 새 상수 슬롯에 그 타일의 행렬을 올립니다. 링이 고갈되면 false 이고 그 타일은 그리지 않는다(앞 타일의 행렬로 그리지 않는다). */
         [[nodiscard]] bool beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile );
+        /**
+         * @brief 그림자 타일 여럿을 그립니다. 묶을 수 있으면(`canMergeShadowTiles`) 타일 표를 걸고 배치 묶음마다 바인딩을 한 번만 한 뒤 타일마다 뷰포트 · 루트 상수 · 간접 인자만 바꿔 부른다.
+         *        묶을 수 없으면 타일마다 새 상수 슬롯에 그 타일의 행렬을 올려 씬을 한 번씩 그린다(`beginShadowTile`). 두 길의 그림은 같다(정점 셰이더가 같은 행렬로 투영한다).
+         * @details 언리얼 VSM · 인스턴스드 스테레오처럼 뷰 번호를 인스턴스에서 고르게 해 타일 수만큼의 바인딩 · 상수 버퍼 갱신을 없앤다. 거르기는 부르는 쪽의 `_shadowCasterFilter` 하나다.
+         * @return 타일을 하나도 빠뜨리지 않았으면 true 입니다(상수 링이 고갈되면 그 타일 · 묶음 전체가 빠진다).
+         */
+        [[nodiscard]] bool drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
+        /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(웹은 읽지 않는다). */
+        bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
         /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 빛이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
         uint32 findLocalShadowCullSlot( uint32 localTileIndex ) const;
         /** @brief 그림자 캐시 층을 그래프 기록 전에 만듭니다(점광 · 스폿 아틀라스와 같은 형식 · 크기). 기록 중에는 자원을 만들 수 없다. */
@@ -467,8 +487,10 @@ namespace sw
          * @brief GPUScene 배치를 간접 드로우로 그립니다.
          * @param pParticleSlot 투명 패스의 입자 자리(`findActiveParticleSlots`). 주면 배치 순서의 그 자리마다 입자를 끼우고 멀티 드로우 묶음을 그 자리에서 끊으며,
          *                      남은 입자는 모든 배치 뒤에 그린다. 투명 큐가 아닌 패스(외곽선 · 그림자 등)는 nullptr 이다.
+         * @param listShadowTile 묶어 그리는 그림자 타일(`drawShadowTiles`). 비었으면 이 패스의 컬링 슬롯(`FramePassContext::_cullViewIndex`) 하나로 그린다.
          */
-        void drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlot );
+        void drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlot,
+                             vector_reference<const ShadowTileRef> listShadowTile );
         /** @brief 보기 모드 한 바퀴를 그립니다. 첫 바퀴(@p bDrawsParticles)만 배치 순서의 자기 자리에 입자를 끼웁니다. */
         void drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles );
         /** @brief @p orderIndex 의 배치와 한 멀티 드로우 묶음이 되는 연속 배치 수를 셉니다(묶지 않으면 1, 다음 입자 자리가 묶음 안에 들면 그 자리에서 끊는다). */
@@ -481,8 +503,8 @@ namespace sw
          * @return 그렸으면 true 입니다. 그 보기 모드의 머티리얼 변형이 없으면(만들 때 오류를 남겼다) 그리지 않고 false 입니다.
          */
         bool drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, uint32 groupCount );
-        /** @brief 배치 인자 [@p firstArg, +@p groupCount) 를 그립니다 — 압축 구간으로 나뉘면 개수 버퍼 간접 그리기(`GPUScene::collectCompactSegments`), 아니면 멀티 드로우 한 번입니다. */
-        void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 firstArg, uint32 groupCount ) const;
+        /** @brief 슬롯 구간(@p argsBase 원소부터)의 배치 인자 [@p firstArg, +@p groupCount) 를 그립니다. 압축 구간으로 나뉘면 개수 버퍼 간접 그리기(`GPUScene::collectCompactSegments`), 아니면 멀티 드로우 한 번입니다. */
+        void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArg, uint32 groupCount ) const;
         /** @brief 투명 큐(메시 투명 배치와 입자 그리기를 한 순서로)를 지금 열린 투명 패스에 그립니다. */
         void drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso );
         /** @brief 지금 그리는 뷰의 입자 자리입니다. 추가 뷰는 자기 순서가 있으면 그것, 없으면 주 시점의 것(그 뷰도 주 배치 순서로 그린다)입니다. */
@@ -569,6 +591,13 @@ namespace sw
          * @details 이름 하나로 둘 다 필요한 곳(registerPassTexture)이 패스마다 여러 번 돈다. 조회를 한 번만 하므로 해시도 한 번이다.
          */
         TransientAttachmentPool::Attachment findTransientAttachment( const hashed_string& name ) const;
+        /**
+         * @brief 이번 프레임에 그래프 밖의 누가 @p name 의 내용을 읽으면 true 입니다(언리얼 RDG `QueueTextureExtraction` 자리). 상시 엔진 읽기는 로드가 이미 뺐다(`_listDiscardedAttachment`).
+         * @details 장면 캡처가 패킷으로 알린 첨부, `gpu.show` 가 보는 첨부, NaN 감시(모든 패스 출력을 읽는다)다.
+         */
+        bool isAttachmentExtracted( const hashed_string& name ) const;
+        /** @brief 패스 @p context 가 여는 첨부 @p name 의 저장 동작입니다. 그 패스가 마지막으로 열고 읽는 쪽도 추출도 없으면 DontCare, 아니면 선언 값 @p declared 다. */
+        RHIRenderPassStoreOp resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const;
         /** @brief 트랜지언트 텍스처 핸들을 찾습니다. 없으면 0 입니다. */
         RHITextureHandle findTransient( const hashed_string& name ) const;
         /**

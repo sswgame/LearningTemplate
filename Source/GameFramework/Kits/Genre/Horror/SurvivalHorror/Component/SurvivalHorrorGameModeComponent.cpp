@@ -70,7 +70,7 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _areaGraph, _pGraphAsset ) == false )
             return false;
-        if ( _stage.validate( *_pCatalog, *_pGraphAsset ) == false || openSession() == false )
+        if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset ) == false || openSession() == false )
             return false;
         _command = SurvivalHorrorCommand{};
         _listUsedSpot.assign( _stage._listSpot.size(), SW_FALSE );
@@ -138,9 +138,10 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::movePlayer( const float2& delta )
     {
-        const AreaWalk walk = _graph.walk( _session.getCurrentArea(), _playerPosition, delta, _flags );
-        _playerPosition     = walk._position;
-        if ( walk._pBlocked != nullptr && _pCatalog->findKeyLock( walk._pBlocked->_kind ) != nullptr )
+        const AreaWalk walk         = _graph.walk( _session.getCurrentArea(), _playerPosition, delta, _flags );
+        _playerPosition             = walk._position;
+        const LockDef* pBlockedLock = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_kind ) : nullptr;
+        if ( pBlockedLock != nullptr && pBlockedLock->needsKey() )
             (void)_session.useKey( walk._pBlocked->_kind ); // 연결의 종류가 자물쇠 id 다 — 열쇠가 없으면 그대로 막힌다
         if ( walk._pEntered != nullptr && _session.tryMoveTo( walk._pEntered->_id ) )
             witnessMonsters();
@@ -189,8 +190,8 @@ namespace sw
             }
             case SurvivalHorrorSpotKind::DialLock:
             {
-                const SurvivalHorrorDialLockDef* const pLock = _pCatalog->findDialLock( spot._id );
-                if ( pLock != nullptr && ( spot._clue.empty() || _session.hasClue( spot._clue ) ) )
+                const LockDef* const pLock = _pCatalog->findLock( spot._id );
+                if ( pLock != nullptr && pLock->isDial() && ( spot._clue.empty() || _session.hasClue( spot._clue ) ) )
                     (void)_session.enterDialCode( spot._id, pLock->_listDigit ); // 단서가 번호를 알려 준다
                 break;
             }
@@ -234,11 +235,11 @@ namespace sw
         }
         for ( const GridItem& item : _bag.getItems() )
         {
-            const SurvivalHorrorItemDef* const pItem = _pCatalog->findItem( item._itemID );
-            if ( pItem == nullptr || pItem->_kind == SurvivalHorrorItemKind::Key )
-                continue;
-            const int32 instanceID = item._instanceID;
-            const int32 count      = item._count;
+            const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
+            if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
+                continue; // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
+            const uint32 instanceID = item._instanceID;
+            const int32  count      = item._count;
             (void)_session.storeInBox( instanceID, count ); // 상자가 차면 거절한다
             return;
         }
@@ -259,12 +260,12 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::heal()
     {
-        vector<int32> listInstance;
+        vector<uint32> listInstance;
         for ( const GridItem& item : _bag.getItems() )
         {
             listInstance.push_back( item._instanceID );
         }
-        for ( const int32 instanceID : listInstance )
+        for ( const uint32 instanceID : listInstance )
         {
             if ( _session.tryUseItem( instanceID ) )
             {
@@ -272,9 +273,9 @@ namespace sw
                 return;
             }
         }
-        for ( const int32 firstID : listInstance )
+        for ( const uint32 firstID : listInstance )
         {
-            for ( const int32 secondID : listInstance )
+            for ( const uint32 secondID : listInstance )
             {
                 if ( _session.combineItems( firstID, secondID ) )
                     return;

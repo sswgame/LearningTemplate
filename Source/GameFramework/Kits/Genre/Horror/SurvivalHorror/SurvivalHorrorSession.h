@@ -20,6 +20,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 namespace sw
@@ -36,12 +37,13 @@ namespace sw
     enum class SurvivalHorrorPuzzleResult : uint8
     {
         Solved = 0,
-        Progress,      ///< 순서 퍼즐에서 맞는 한 걸음이다
-        Wrong,         ///< 틀렸다(벌칙이 있으면 받았다)
-        AlreadySolved, ///< 이미 풀었다(아무 일도 없다)
-        LockedOut,     ///< 시도 횟수를 다 써서 더는 할 수 없다
-        MissingItem,   ///< 열쇠가 없거나 추리에 쓸 단서가 없다
-        Unknown        ///< 그런 정의가 없다
+        Progress,       ///< 순서 퍼즐에서 맞는 한 걸음이다
+        Wrong,          ///< 틀렸다(벌칙이 있으면 받았다)
+        AlreadySolved,  ///< 이미 풀었다(아무 일도 없다)
+        LockedOut,      ///< 시도 횟수를 다 써서 더는 할 수 없다
+        MissingItem,    ///< 열쇠가 없거나 추리에 쓸 단서가 없다
+        Unknown,        ///< 그런 정의가 없다
+        ConditionNotMet ///< 자물쇠의 조건식(`requires`)이 거짓이다
     };
 
     /** @brief 세이브 결과입니다. */
@@ -103,8 +105,10 @@ namespace sw
         /**
          * @brief 새 판을 시작하고 @p startArea 에 들어갑니다(비면 아직 어느 방에도 있지 않다).
          * @details 카탈로그와 방 그래프, 플래그(풀린 퍼즐과 문, 길 조건이 읽는다)를 빌린다. 격자 가방(@p inventory, 장르 고유 그릇이라 게임이 가진다)과 아이템 상자(@p itemBox, 세계 보관함)도 빌리므로 세션보다 오래 살아야 한다.
-         *          격자 가방은 여기서 카탈로그의 모양과 규칙의 크기로 다시 연다. 이 함수를 호출하기 전에는 다른 함수를 호출하지 않는다.
-         *          그래프에 없는 시작 방이거나, 정신력 · 배터리 게이지 · 격자 크기 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 세션은 그대로이다.
+         *          아이템 정의(쓰임 조각 · 격자 모양 · 겹침 수)는 상자가 쥔 아이템 카탈로그(`Inventory::getCatalog`)에서 읽고, 격자 가방은 여기서 그 모양과 규칙의 크기로 다시 연다.
+         *          이 함수를 호출하기 전에는 다른 함수를 호출하지 않는다.
+         *          그래프에 없는 시작 방, 카탈로그 없는 상자, 아이템 카탈로그에 없는 열쇠 · 조합 아이템(`SurvivalHorrorCatalog::validateItems`), 범위 밖 정신력 · 배터리 게이지 · 격자 크기 설정이면
+         *          오류를 남기고 false 를 반환하며 세션은 그대로이다.
          */
         [[nodiscard]] bool initialize( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, const hashed_string& startArea, GameFlags& flags, GridInventory& inventory,
                                        Inventory& itemBox );
@@ -116,17 +120,17 @@ namespace sw
         GridInventory&       getInventory() { return *_pInventory; }
         const GridInventory& getInventory() const { return *_pInventory; }
         /** @brief 가방 슬롯 하나에서 @p count 개를 상자로 넣습니다. 모자라면 false 를 반환합니다. */
-        [[nodiscard]] bool storeInBox( int32 instanceID, int32 count );
+        [[nodiscard]] bool storeInBox( uint32 instanceID, int32 count );
         /** @brief 상자에서 꺼내 가방에 넣고 넣은 개수를 반환합니다(슬롯이 모자란 만큼은 상자에 남습니다). */
         int32 takeFromBox( const hashed_string& itemID, int32 count );
         /** @brief 두 슬롯의 아이템을 하나씩 써서 섞습니다(약초, 화약). 레시피가 없거나 결과를 둘 슬롯이 없으면 아무것도 바꾸지 않고 false 를 반환합니다. */
-        [[nodiscard]] bool combineItems( int32 firstInstanceID, int32 secondInstanceID );
+        [[nodiscard]] bool combineItems( uint32 firstInstanceID, uint32 secondInstanceID );
 
         // ── 자원 ──────────────────────────────────────────────────────────
         /** @brief 가방의 탄약을 @p count 발 씁니다. 모자라면 쏘지 않고 false 를 반환합니다. */
         [[nodiscard]] bool tryConsumeAmmo( const hashed_string& ammoItemID, int32 count );
         /** @brief 회복, 진정, 배터리 아이템 하나를 씁니다. 쓸 수 없는 아이템이거나 이미 죽었으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryUseItem( int32 instanceID );
+        [[nodiscard]] bool tryUseItem( uint32 instanceID );
         void               applyDamage( float32 amount );
         /** @brief 세이브합니다(타자기). 규칙의 제한(횟수, 잉크 리본)을 따릅니다. */
         [[nodiscard]] SurvivalHorrorSaveResult trySave();
@@ -147,8 +151,14 @@ namespace sw
         SurvivalHorrorPuzzleResult useKey( const hashed_string& lockID );
         /** @brief 다이얼 자물쇠에 번호를 넣습니다. */
         SurvivalHorrorPuzzleResult enterDialCode( const hashed_string& lockID, const vector<int32>& listDigit );
-        /** @brief 순서 퍼즐의 다음 걸음을 누릅니다. 틀리면 처음부터 다시 합니다. */
+        /**
+         * @brief 순서 퍼즐의 버튼 @p step(걸음 회로의 트리거 노드 id)을 누르고 결과를 그 자리에서 돌려줍니다. 틀리면 벌칙을 받고 회로가 처음 상태로 돌아갑니다.
+         * @details 걸음 회로는 이벤트로 돈다(시간으로 돌지 않는다). 누름 하나가 충격 + 스텝이고, 결과를 읽은 뒤 충격이 빠진 정리 스텝을 한 번 더 돌린다.
+         *          모르는 퍼즐 · 회로에 없는 버튼은 `Unknown` 이다.
+         */
         SurvivalHorrorPuzzleResult pressSequenceStep( const hashed_string& puzzleID, const hashed_string& step );
+        /** @brief 순서 퍼즐의 걸음 회로입니다(노드 출력 · 상태를 읽는다). 모르는 퍼즐이면 nullptr 입니다. */
+        const Gimmick* findSequenceCircuit( const hashed_string& puzzleID ) const;
         /** @brief 지금 방에서 바로 이어진 방으로 갑니다. 잠긴 문이면 false 를 반환합니다. */
         [[nodiscard]] bool tryMoveTo( const hashed_string& areaID );
 
@@ -170,7 +180,7 @@ namespace sw
         void pollEvents( vector<SurvivalHorrorEvent>& outListEvent );
 
         /**
-         * @brief 정신력과 배터리 게이지, 본 괴물, 읽은 문서, 단서, 푼 퍼즐(이름 순), 다이얼 시도와 순서 진행(이름 순), 단서 연결, 현재 위치, 체력, 세이브 수,
+         * @brief 정신력과 배터리 게이지, 본 괴물, 읽은 문서, 단서, 푼 퍼즐(이름 순), 다이얼 시도(이름 순), 순서 퍼즐의 걸음 회로 상태(카탈로그 순서), 단서 연결, 현재 위치, 체력, 세이브 수,
          *        틀린 추리 수, 손전등, 환각을 씁니다. 같은 상태면 같은 바이트가 나옵니다. 카탈로그, 빌린 격자 가방, 아이템 상자, 플래그, 방 그래프는 저장하지 않고, 이벤트는 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. `initialize` 전이거나, 데이터가 깨졌거나, 범위 밖 값이나 카탈로그에 없는 id 가 있으면 false 를 반환하고 상태는 그대로입니다.
          */
@@ -190,8 +200,19 @@ namespace sw
         void pushEvent( SurvivalHorrorEvent::Kind kind, const hashed_string& id, float32 value = 0.0f );
         void refreshHallucination();
         bool markSolved( const hashed_string& puzzleID, const hashed_string& flag );
-        /** @brief 읽은 상태가 카탈로그와 맞는지 봅니다(체력과 세이브 수의 범위, 정의가 있는 id, 다이얼 시도와 순서 진행의 범위, 가진 단서의 연결, 그래프에 있는 방). */
+        /** @brief 읽은 상태가 카탈로그와 맞는지 봅니다(체력과 세이브 수의 범위, 정의가 있는 id, 다이얼 시도의 범위, 가진 단서의 연결, 그래프에 있는 방). */
         [[nodiscard]] bool isStateConsistent() const;
+        /** @brief 순서 퍼즐마다 id 와 걸음 회로 상태를 씁니다(카탈로그 순서). 읽을 때 id 로 짝짓고, 적히지 않은 퍼즐은 처음 상태입니다. 모르는 id · 같은 id 둘은 거절합니다. */
+        void serializeSequenceStates( StateIO& io );
+
+    private:
+        /** @brief 순서 퍼즐 하나의 걸음 회로입니다. */
+        struct SequenceRuntime
+        {
+            Gimmick                    _circuit{};
+            vector<GimmickFlagBinding> _listFlag{};
+            int32                      _orderNode{ 0 }; ///< 결과를 내는 `Sequence` 노드(카탈로그가 하나뿐임을 보았다)
+        };
 
     private:
         SW_CODEC_STATE RegenGauge _sanity;
@@ -200,8 +221,8 @@ namespace sw
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueReadDocument;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueClue;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueSolvedPuzzle;
-        SW_CODEC_STATE unordered_map<hashed_string, int32> _mapDialAttempt;      ///< 다이얼 자물쇠별 틀린 횟수
-        SW_CODEC_STATE unordered_map<hashed_string, int32> _mapSequenceProgress; ///< 순서 퍼즐별로 맞힌 걸음 수
+        SW_CODEC_STATE unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
+        SW_CODEC_STATE vector<SequenceRuntime> _listSequence;               ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorClueLink> _listClueLink;
         SW_TRANSIENT NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;

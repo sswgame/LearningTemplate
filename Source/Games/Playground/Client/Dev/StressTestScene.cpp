@@ -67,6 +67,8 @@ namespace sw
         constexpr size_t kChurnInstanceCap = 512;
         /** @brief 래그돌 군중이 쓰러진 수를 로그로 남기는 프레임 간격입니다. 소수로 정했으므로 `-gv_stressTestRagdollPeriod` 의 배수와 겹치지 않아, 같은 상태만 기록되는 일이 없습니다. */
         constexpr uint32 kRagdollLogInterval = 97;
+        /** @brief `-gv_stressTestMaterialTextures=1` 이 바꾸는 텍스처 파라미터입니다(씬 기본 머티리얼의 알베도 맵). */
+        constexpr const utf8* kBenchAlbedoParameter = "_albedoMap";
         /**
          * @brief 벤치가 섞어 쓸 도형입니다. `PrimitiveMeshBuilder::createPrimitive` 가 아는 이름입니다.
          * @note 큐브가 첫 번째여야 합니다. `-gv_stressTestMeshShapes=1`(기본값)일 때 큐브만 그려야
@@ -257,6 +259,13 @@ namespace sw
      *       여러 번 실행되는 경로여서 DX12 업로드 얼로케이터의 펜스 구간 처리(`updateBuffer`)를 테스트하기에 좋습니다.
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialInstances, 0, "벤치 큐브마다 MaterialInstance 부여 (배치를 큐브 수만큼 가른다)" );
+
+    /**
+     * @brief `-gv_stressTestMaterialTextures=1`: 큐브마다 준 머티리얼 인스턴스(`-gv_stressTestMaterialInstances=1`)가 색 대신 알베도 맵만 바꿉니다(설정 `_listBenchTexture` 를 돌려 쓴다).
+     * @details 셰이더 · 파라미터 값이 같고 텍스처만 다른 머티리얼의 병합 측정 장면(bindless 계획 S2)이다. 네이티브 bindless(DX12 · Vulkan)는 이런 배치를 멀티 드로우 하나로 묶고,
+     *          에뮬(DX11 · GL · WebGPU)은 텍스처 칸이 달라 따로 그린다 — `RT.Draw.indirectCalls` 로 견준다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMaterialTextures, 0, "큐브별 머티리얼 인스턴스가 알베도 맵만 바꾼다 (0=색을 바꾼다)" );
 
     /**
      * @brief `-gv_stressTestMeshVariants=N`: 벤치가 쓸 메시 종류 수입니다. 배치 키에 메시가 들어가므로 곧 배치 수입니다.
@@ -686,8 +695,12 @@ namespace sw
             Material* pCubeMaterial = pMesh->getMaterial(); // 원시 도형은 씬 기본, 스캔 소품은 자기 머티리얼(spawnCube)
             if ( bPerCubeMaterial && pCubeMaterial != nullptr )
             {
-                shared_ptr<MaterialInstance> instance = MaterialInstance::create( pCubeMaterial );
-                instance->setVectorParameter( hashed_string( kMaterialColorParameter ), makeBenchColor( index ) );
+                shared_ptr<MaterialInstance>       instance    = MaterialInstance::create( pCubeMaterial );
+                const vector<AssetRef<Texture2D>>& listTexture = _settings._listBenchTexture;
+                if ( gv_stressTestMaterialTextures != 0 && listTexture.empty() == false )
+                    instance->setTextureParameter( hashed_string( kBenchAlbedoParameter ), listTexture[index % listTexture.size()].path() );
+                else
+                    instance->setVectorParameter( hashed_string( kMaterialColorParameter ), makeBenchColor( index ) );
                 _listChurnInstance.push_back( instance );
                 pMesh->setMaterialInstance( std::move( instance ) );
             }

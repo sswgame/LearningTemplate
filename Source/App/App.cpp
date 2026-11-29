@@ -252,7 +252,7 @@ namespace sw
             /** @brief 이 기계 · 빌드가 그 백엔드를 못 돌린다는(환경) 결과면 true 입니다. 결함일 수 있는 `Failed` 는 false 입니다. */
             static constexpr bool isRHIUnusableHere( RHIInitResult result )
             {
-                return result == RHIInitResult::BackendNotBuilt || result == RHIInitResult::DriverUnsupported;
+                return result == RHIInitResult::BackendNotBuilt || result == RHIInitResult::DriverUnsupported || result == RHIInitResult::DeviceUnsupported;
             }
 
             /** @brief 엔진 설정에서 프레임 시간 정책 값을 꺼냅니다(값의 출처는 `Config/Engine/EngineConfig.json` 하나다). */

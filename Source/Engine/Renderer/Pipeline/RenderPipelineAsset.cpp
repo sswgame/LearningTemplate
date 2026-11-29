@@ -4,13 +4,16 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
+#include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -74,6 +77,18 @@ namespace sw
         { return pass._type == type; } );
     }
 
+    bool RenderPipelineAsset::supportsFeature( RenderPipelineFeature feature ) const
+    {
+        switch ( feature )
+        {
+            case RenderPipelineFeature::DBufferDecal:
+                return hasPass( RenderPassKind::Decal );
+            case RenderPipelineFeature::DepthPrepass:
+                return hasPass( RenderPassKind::DepthPrepass );
+        }
+        return false;
+    }
+
     namespace
     {
         /** @brief 조건 @p fnMatch 에 맞는 뷰 패스 하나를 찾습니다. 둘이면 @p pWhat 으로 오류를 남기고 nullptr 이다(로드 검증의 차례에 기대지 않는다). */
@@ -107,7 +122,7 @@ namespace sw
         { return pass._type == type; }, "pass of one type" );
     }
 
-    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, uint8 depthRole ) const
+    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const
     {
         return findSinglePass( _desc._listPass, [type, depthRole]( const RenderGraphPassDesc& pass )
         { return pass._type == type && pass._resolvedDepthRole == depthRole; }, "pass of one type and depth role" );
@@ -156,8 +171,14 @@ namespace sw
 
     RenderGraphPassDesc::RenderGraphPassDesc()
         : _bTemporalJitter{ SW_FALSE }
+        , _bSuspendRenderPass{ SW_FALSE }
         , _reservedPassFlags{ 0 }
     {
+    }
+
+    bool RenderGraphPassDesc::canDiscardAttachment( const hashed_string& name ) const
+    {
+        return name.empty() == false && VectorUtil::contains( _listDiscardedAttachment, name );
     }
 
     bool RenderPipelineAsset::mergeRenderPassRefs( string_view sourcePath )
@@ -238,11 +259,11 @@ namespace sw
                     if ( attachment.isFixedSize() )
                     {
                         // 고정 크기는 배율 규칙과 함께 쓰지 않는다 — 어느 쪽이 크기를 정하는지 둘이 되면 렌더 배율이 바뀔 때 PSO · 뷰포트가 갈린다.
-                        const bool                bBothAxes = attachment._width != 0 && attachment._height != 0;
-                        const bool                bScaled   = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
-                        const RenderPassInputRole fixedRole =
+                        const bool              bBothAxes = attachment._width != 0 && attachment._height != 0;
+                        const bool              bScaled   = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
+                        const EngineTextureRole fixedRole =
                             resolveRenderPassInputRole( attachment._name, isDepthAttachment( &attachment ), string_view( attachment._role ) );
-                        const bool bShadowAtlas = fixedRole == RenderPassInputRole::ShadowMap || fixedRole == RenderPassInputRole::LocalShadowMap;
+                        const bool bShadowAtlas = fixedRole == EngineTextureRole::ShadowMap || fixedRole == EngineTextureRole::LocalShadowMap;
                         if ( bBothAxes == false || bScaled || bShadowAtlas )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFixedSizeInvalid",
@@ -257,8 +278,8 @@ namespace sw
                         ++issueCount;
                     }
                     // 역할 선언은 아는 글이어야 한다. 모르는 글을 조용히 이름 · 포맷 규칙으로 넘기면 선언한 사람이 왜 안 걸리는지 모른다.
-                    RenderPassInputRole declaredRole{ RenderPassInputRole::Invalid };
-                    if ( attachment._role.empty() == false && tryParseRenderPassInputRole( attachment._role, declaredRole ) == false )
+                    EngineTextureRole declaredRole{ EngineTextureRole::Invalid };
+                    if ( attachment._role.empty() == false && tryParseAttachmentRole( attachment._role, declaredRole ) == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of SourceColor, SceneDepth, GBufferAlbedo, GBufferNormal, GBufferMaterial, "
                                                                                           "GBufferCustomData, ShadowMap, AmbientOcclusion, BloomBright, SceneColorCopy, SceneDepthCopy, Velocity, Distortion, ContactShadow, SkyClouds, FogVolume",
@@ -340,6 +361,141 @@ namespace sw
                 if ( targetCount == 1 )
                     pass._resolvedRenderState.setAllBlendTargets( pass._listBlendTarget[0] );
                 return issueCount;
+            }
+
+            /** @brief 패스가 첨부로 여는 이름입니다 — 컬러 출력(선언 차례) 뒤에 깊이. 렌더 패스 하나의 첨부 집합이다. */
+            static void collectOpenedAttachments( const RenderGraphPassDesc& pass, vector<hashed_string>& outListAttachment )
+            {
+                outListAttachment.clear();
+                for ( const hashed_string& output : pass._listResolvedOutput )
+                {
+                    if ( output != pass._resolvedDepthAttachment )
+                        outListAttachment.push_back( output );
+                }
+                if ( pass._resolvedDepthAttachment.empty() == false )
+                    outListAttachment.push_back( pass._resolvedDepthAttachment );
+            }
+
+            /** @brief 래스터 렌더 패스를 여는 뷰 패스면 true 입니다. 컴퓨트 구현 · 기록 출력(끝에 복사한다)이 있는 패스는 렌더 패스를 이어 줄 수 없다. */
+            static bool canShareRenderPass( const RenderGraphPassDesc& pass )
+            {
+                const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
+                if ( info.isViewPass() == false || info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute )
+                    return false;
+                for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
+                {
+                    if ( output._historyResource.empty() == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief @p pass 가 @p listAttachment 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
+            static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& listAttachment )
+            {
+                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                {
+                    const bool bOpened = VectorUtil::contains( pass._listResolvedOutput, input._attachment ) || input._attachment == pass._resolvedDepthAttachment;
+                    if ( bOpened == false && VectorUtil::contains( listAttachment, input._attachment ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /**
+             * @brief 렌더 패스 묶음을 정합니다(`RenderGraphPassDesc::_bSuspendRenderPass`). 패스의 첨부를 다음으로 여는 패스(다음 오프너)가 같은 첨부 집합 · 차례이고 그 첨부를 텍스처로 읽지 않으면 켠다.
+             * @details 사이에서 그 첨부를 읽기만 하는 패스는 건너뛴다 — 그 패스가 도는 프레임은 읽기 전이가 기록 앞에서 패스를 닫고, 돌지 않는 프레임(볼륨 구름이 없는 씬)은 잇는다.
+             *          선언 차례로 보는 예측이고 실행 차례 · 뷰마다 빠지는 패스는 기록(`IRHICommandContext::canResumeRenderPass`)이 다시 본다. 언리얼 RDG 는 컴파일 때 같은 판정
+             *          (같은 렌더 타깃, 사이에 배리어 없음)으로 이웃 래스터 패스의 끝 · 시작을 건너뛴다.
+             */
+            static void resolveRenderPassGroups( RenderPipelineDesc& desc )
+            {
+                vector<hashed_string> listAttachment;
+                vector<hashed_string> listNextAttachment;
+                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                {
+                    RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                    pass._bSuspendRenderPass  = SW_FALSE;
+                    collectOpenedAttachments( pass, listAttachment );
+                    if ( listAttachment.empty() || canShareRenderPass( pass ) == false )
+                        continue;
+                    for ( size_t nextIndex = passIndex + 1; nextIndex < desc._listPass.size(); ++nextIndex )
+                    {
+                        const RenderGraphPassDesc& next = desc._listPass[nextIndex];
+                        collectOpenedAttachments( next, listNextAttachment );
+                        const bool bUsesAnyAttachment = VectorUtil::findIf( listNextAttachment, [&listAttachment]( const hashed_string& name )
+                        { return VectorUtil::contains( listAttachment, name ); } ) != nullptr;
+                        if ( bUsesAnyAttachment == false )
+                            continue;
+                        const bool bSameRenderPass = canShareRenderPass( next ) && listNextAttachment == listAttachment && usesAnyAttachmentAsTexture( next, listAttachment ) == false;
+                        pass._bSuspendRenderPass   = bSameRenderPass ? SW_TRUE : SW_FALSE;
+                        break;
+                    }
+                }
+            }
+
+            /**
+             * @brief 엔진 코드가 XML 선언 없이 이름으로 읽는 첨부의 역할이면 true 입니다. 그래프 뒤에 내용이 필요하다(언리얼 RDG `QueueTextureExtraction` 의 상시 추출).
+             * @details 장면 깊이는 다음 프레임의 깊이 기록 · HZB · 입자 충돌이 읽고, 그림자 맵은 그림자 캐시가 층을 복원할 때 읽는다(`FramePassRecorder`, `ShadowCache`).
+             *          프레임마다 달라지는 개발 읽기(gpu.show · NaN 감시 · 장면 캡처)는 실행이 본다(`FrameRecorder::isAttachmentExtracted`).
+             */
+            static bool isEngineExtractedRole( EngineTextureRole role )
+            {
+                return role == EngineTextureRole::SceneDepth || role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
+            }
+
+            /** @brief @p pass 가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. */
+            static bool isOpenedAttachment( const RenderGraphPassDesc& pass, const hashed_string& name )
+            {
+                return VectorUtil::contains( pass._listResolvedOutput, name ) || pass._resolvedDepthAttachment == name;
+            }
+
+            /**
+             * @brief 읽는 쪽이 없는 첨부의 마지막 쓰기를 버리게 정합니다(`RenderGraphPassDesc::_listDiscardedAttachment`, `RenderPassAttachment::_bRenderPassLocal`). 묶음(`resolveRenderPassGroups`)을 본다.
+             * @details 버리는 첨부: 다른 패스의 텍스처 입력 · 기록 · 지난 프레임 잇기(`Load`) · RW(컴퓨트) · 엔진 읽기가 없다. 마지막으로 여는 래스터 패스 하나만 DontCare 로 닫고 앞 패스는 저장한다 —
+             *          기록 차례 · 뷰마다 빠지는 패스 때문에 묶음이 끊기면 뒤 패스가 앞 내용을 불러야 한다. 여는 패스가 모두 이어 그리는 사슬이면 한 렌더 패스 안에서만 사는 첨부다.
+             *          XML 이 DontCare 를 적은 첨부는 검증(3-8)이 이미 막았고 여는 패스마다 DontCare 라 여기서 다루지 않는다.
+             */
+            static void resolveDiscardedAttachments( RenderPipelineDesc& desc )
+            {
+                for ( RenderGraphPassDesc& pass : desc._listPass )
+                    pass._listDiscardedAttachment.clear();
+                vector<size_t> listOpener;
+                for ( RenderPassAttachment& attachment : desc._listAttachment )
+                {
+                    attachment._bRenderPassLocal = SW_FALSE;
+                    const hashed_string     name( attachment._name.c_str() );
+                    const EngineTextureRole role  = resolveRenderPassInputRole( attachment._name, isDepthAttachment( &attachment ), string_view( attachment._role ) );
+                    const bool              bKept = attachment._bHistory != SW_FALSE || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
+                                       isEngineExtractedRole( role ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, true ) ||
+                                       RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, false );
+                    if ( bKept )
+                        continue;
+                    listOpener.clear();
+                    bool bRead = false;
+                    for ( size_t passIndex = 0; passIndex < desc._listPass.size() && bRead == false; ++passIndex )
+                    {
+                        const RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                        if ( isOpenedAttachment( pass, name ) )
+                            listOpener.push_back( passIndex );
+                        else
+                            bRead = VectorUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            { return input._attachment == name; } );
+                    }
+                    if ( bRead || listOpener.empty() || canShareRenderPass( desc._listPass[listOpener.back()] ) == false )
+                        continue;
+                    desc._listPass[listOpener.back()]._listDiscardedAttachment.push_back( name );
+                    // 후처리 머티리얼은 사슬 사이에 자기 타깃을 복사한다 — 메모리 없는 텍스처는 복사 원본이 될 수 없다(Vulkan TRANSIENT_ATTACHMENT 는 첨부 용도만 받는다,
+                    // https://registry.khronos.org/vulkan/specs/latest/man/html/VkImageCreateInfo.html).
+                    bool bChained = true;
+                    for ( size_t openerIndex = 0; openerIndex < listOpener.size() && bChained; ++openerIndex )
+                    {
+                        const RenderGraphPassDesc& opener = desc._listPass[listOpener[openerIndex]];
+                        const bool                 bLast  = openerIndex + 1 == listOpener.size();
+                        bChained                          = canShareRenderPass( opener ) && opener._type != RenderPassKind::PostProcessMaterial && ( bLast || opener._bSuspendRenderPass != SW_FALSE );
+                    }
+                    attachment._bRenderPassLocal = bChained ? SW_TRUE : SW_FALSE;
+                }
             }
 
             /**
@@ -632,6 +788,43 @@ namespace sw
                 return issueCount;
             }
 
+            /**
+             * @brief 패스들이 요구하는 장치 능력이 파이프라인이 밝힌 `_requiredCapabilities` 와 같은가. 능력 비트마다 따로 알린다.
+             * @details 빠진 능력은 그 능력이 없는 백엔드에서 패스 하나가 조용히 빠지는 자리다. 남는 능력은 돌 수 있는 백엔드에서 렌더러가 파이프라인을 거절하게 한다.
+             */
+            static uint32 validateRequiredCapabilities( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                constexpr RenderPassCapability kArrCapability[] = { RenderPassCapability::NativeBindless, RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages };
+                const uint32                   declaredBits     = static_cast<uint32>( desc._requiredCapabilities );
+                uint32                         requiredBits     = 0;
+                uint32                         issueCount       = 0;
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    const uint32 passBits = static_cast<uint32>( pass.findRequiredCapabilities() );
+                    requiredBits |= passBits;
+                    for ( const RenderPassCapability capability : kArrCapability )
+                    {
+                        const uint32 bit = static_cast<uint32>( capability );
+                        if ( ( passBits & bit ) == 0 || ( declaredBits & bit ) != 0 )
+                            continue;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassCapabilityNotDeclared",
+                                         "[%#] pass '%#' needs the device capability %# - write it in _requiredCapabilities (backends without it do not take this pipeline)", sourcePath, pass._name,
+                                         getEnumName( capability ) );
+                        ++issueCount;
+                    }
+                }
+                for ( const RenderPassCapability capability : kArrCapability )
+                {
+                    const uint32 bit = static_cast<uint32>( capability );
+                    if ( ( declaredBits & bit ) == 0 || ( requiredBits & bit ) != 0 )
+                        continue;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.CapabilityDeclaredButUnused", "[%#] _requiredCapabilities has %# but no pass needs it - remove it (backends without it would refuse this pipeline)",
+                                     sourcePath, getEnumName( capability ) );
+                    ++issueCount;
+                }
+                return issueCount;
+            }
+
             /** @brief 2-0) 패스 이름은 하나뿐이어야 한다 — 이름이 패스의 열쇠라 뒤의 것은 버려진다. */
             static uint32 validatePassNamesUnique( const RenderPipelineDesc& desc, string_view sourcePath )
             {
@@ -701,8 +894,8 @@ namespace sw
                 uint32 jitterPassCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassInputRole historyRole = static_cast<RenderPassInputRole>( pass._resolvedHistoryRole );
-                    if ( pass._historyRole.empty() == false && historyRole == RenderPassInputRole::Invalid )
+                    const EngineTextureRole historyRole = pass._resolvedHistoryRole;
+                    if ( pass._historyRole.empty() == false && historyRole == EngineTextureRole::Invalid )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleUnknown", "[%#] pass '%#': unknown _historyRole '%#' - write an input role name (GBufferAlbedo for TAA and VolumetricClouds)",
                                          sourcePath, pass._name, pass._historyRole );
@@ -717,11 +910,11 @@ namespace sw
                         ++issueCount;
                     }
                     const bool bInputRole = VectorUtil::containsIf( pass._listResolvedInput, [historyRole]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                    { return static_cast<RenderPassInputRole>( input._role ) == historyRole; } );
-                    if ( historyRole != RenderPassInputRole::Invalid && bInputRole )
+                    { return input._role == historyRole; } );
+                    if ( historyRole != EngineTextureRole::Invalid && bInputRole )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleIsInput", "[%#] pass '%#': history role %# is also an input role - the history would replace that input",
-                                         sourcePath, pass._name, getRenderPassInputRoleName( historyRole ) );
+                                         sourcePath, pass._name, getEngineTextureRoleName( historyRole ) );
                         ++issueCount;
                     }
                     if ( pass._type == RenderPassKind::TAA && pass._bTemporalJitter == SW_FALSE )
@@ -741,7 +934,7 @@ namespace sw
                 {
                     return VectorUtil::containsIf( desc._listPass, [&attachment]( const RenderGraphPassDesc& pass )
                     {
-                        const bool bTemporalPass = pass._resolvedHistoryRole != static_cast<uint8>( RenderPassInputRole::Invalid ) || pass._bTemporalJitter != SW_FALSE;
+                        const bool bTemporalPass = pass._resolvedHistoryRole != EngineTextureRole::Invalid || pass._bTemporalJitter != SW_FALSE;
                         return bTemporalPass && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment.view() == string_view( attachment._name );
                     } );
                 };
@@ -782,8 +975,8 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassInputRole role = static_cast<RenderPassInputRole>( pass._resolvedDepthRole );
-                    if ( pass._type != RenderPassKind::Shadow || role == RenderPassInputRole::ShadowMap || role == RenderPassInputRole::LocalShadowMap )
+                    const EngineTextureRole role = pass._resolvedDepthRole;
+                    if ( pass._type != RenderPassKind::Shadow || role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowDepthRole", "[%#] shadow pass '%#': depth attachment '%#' declares no shadow role - write _role=\"ShadowMap\" (directional cascades) or \"LocalShadowMap\" (point · spot tiles)",
                                      sourcePath, pass._name, pass._depthAttachment );
@@ -860,8 +1053,8 @@ namespace sw
                 pass._resolvedDepthAttachment =
                     pass._depthAttachment.empty() ? hashed_string{} : hashed_string( pass._depthAttachment.c_str() );
                 const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : findAttachment( desc, pass._depthAttachment );
-                pass._resolvedDepthRole            = pass._depthAttachment.empty() ? static_cast<uint8>( RenderPassInputRole::Invalid )
-                                                                                   : static_cast<uint8>( resolveRenderPassInputRole( pass._depthAttachment, true, pDepth != nullptr ? string_view( pDepth->_role ) : string_view{} ) );
+                pass._resolvedDepthRole            = pass._depthAttachment.empty() ? EngineTextureRole::Invalid
+                                                                                   : resolveRenderPassInputRole( pass._depthAttachment, true, pDepth != nullptr ? string_view( pDepth->_role ) : string_view{} );
                 pass._listResolvedInput.clear();
                 pass._listResolvedOutput.clear();
                 pass._listResolvedColorOutput.clear();
@@ -870,8 +1063,7 @@ namespace sw
                     const RenderPassAttachment*             pAttachment = findAttachment( desc, attachmentName );
                     RenderGraphPassDesc::ResolvedAttachment resolved{};
                     resolved._attachment = hashed_string( attachmentName.c_str() );
-                    resolved._role       = static_cast<uint8>(
-                        resolveRenderPassInputRole( attachmentName, isDepthAttachment( pAttachment ), pAttachment != nullptr ? string_view( pAttachment->_role ) : string_view{} ) );
+                    resolved._role       = resolveRenderPassInputRole( attachmentName, isDepthAttachment( pAttachment ), pAttachment != nullptr ? string_view( pAttachment->_role ) : string_view{} );
                     if ( pAttachment != nullptr && pAttachment->_bHistory != SW_FALSE )
                     {
                         // 기록의 그래프 자원 이름 — 로드 때 한 번 intern 한다(실행은 프레임마다 이 값을 쓴다)
@@ -897,12 +1089,13 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> constantName;
                     constantName.appendFormat( "g_%#", value._name );
                     value._resolvedConstant = hashed_string( string( constantName.view() ).c_str() );
+                    value._resolvedValue    = value._space == RenderPassValueSpace::SRGB ? Color::decodeSRGB( value._value ) : value._value;
                 }
                 // 기록 칸은 서술이 적은 역할이 표의 기본값을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validateAttachmentHistories`)이 알린다.
-                RenderPassInputRole historyRole = RenderPassKindInfo::find( pass._type ).getDefaultHistoryRole();
-                if ( pass._historyRole.empty() == false && tryParseRenderPassInputRole( pass._historyRole, historyRole ) == false )
-                    historyRole = RenderPassInputRole::Invalid;
-                pass._resolvedHistoryRole = static_cast<uint8>( historyRole );
+                EngineTextureRole historyRole = RenderPassKindInfo::find( pass._type ).getDefaultHistoryRole();
+                if ( pass._historyRole.empty() == false && tryParseAttachmentRole( pass._historyRole, historyRole ) == false )
+                    historyRole = EngineTextureRole::Invalid;
+                pass._resolvedHistoryRole = historyRole;
             }
 
             /** @brief 2-1) 패스 하나의 타입 표기가 해석되는가, 입출력이 선언된 첨부를 가리키는가. */
@@ -1151,7 +1344,7 @@ namespace sw
                         continue;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        if ( static_cast<RenderPassInputRole>( input._role ) != RenderPassInputRole::SourceColor )
+                        if ( input._role != EngineTextureRole::SourceColor )
                             continue;
                         const RenderPassAttachment* pSource = findAttachment( desc, input._attachment.view() );
                         if ( pSource == nullptr || pSource->_resolutionSpace == pFirst->_resolutionSpace )
@@ -1244,7 +1437,7 @@ namespace sw
                     const vector<RenderGraphPassDesc::ResolvedAttachment>& listColor = pass._listResolvedColorOutput;
                     for ( size_t outputIndex = 0; outputIndex < listColor.size(); ++outputIndex )
                     {
-                        if ( static_cast<RenderPassInputRole>( listColor[outputIndex]._role ) != RenderPassInputRole::Velocity )
+                        if ( listColor[outputIndex]._role != EngineTextureRole::Velocity )
                             continue;
                         const hashed_string& outputName = listColor[outputIndex]._attachment;
                         if ( RenderPassKindInfo::find( pass._type ).writesVelocity() == false )
@@ -1290,13 +1483,13 @@ namespace sw
                     uint32 sourceColorCount{ 0 };
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        const RenderPassInputRole role = static_cast<RenderPassInputRole>( input._role );
-                        if ( role == RenderPassInputRole::SourceColor )
+                        const EngineTextureRole role = input._role;
+                        if ( role == EngineTextureRole::SourceColor )
                             ++sourceColorCount;
                         if ( pContract->hasRole( role ) )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNot", "[%#] pass '%#' (%#): input '%#' (role %#) is not read by this pass type - it is declared but never bound",
-                                         sourcePath, pass._name, getEnumName( pass._type ), input._attachment.c_str(), getRenderPassInputRoleName( role ) );
+                                         sourcePath, pass._name, getEnumName( pass._type ), input._attachment.c_str(), getEngineTextureRoleName( role ) );
                         ++issueCount;
                     }
                     if ( sourceColorCount > 1 )
@@ -1307,13 +1500,13 @@ namespace sw
                     }
                     for ( uint32 requiredIndex = 0; requiredIndex < pContract->_requiredCount; ++requiredIndex )
                     {
-                        const RenderPassInputRole required = pContract->_arrRequired[requiredIndex];
-                        const bool                bFound   = VectorUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                                         { return static_cast<RenderPassInputRole>( input._role ) == required; } );
+                        const EngineTextureRole required = pContract->_arrRequired[requiredIndex];
+                        const bool              bFound   = VectorUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                                       { return input._role == required; } );
                         if ( bFound )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassRequiredInputRole", "[%#] pass '%#' (%#): required input (role %#) is not declared - the shader reads kInvalidIndex",
-                                         sourcePath, pass._name, getEnumName( pass._type ), getRenderPassInputRoleName( required ) );
+                                         sourcePath, pass._name, getEnumName( pass._type ), getEngineTextureRoleName( required ) );
                         ++issueCount;
                     }
                 }
@@ -1387,7 +1580,7 @@ namespace sw
                     }
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::FogVolume )
+                        if ( input._role == EngineTextureRole::FogVolume )
                             validateExtent( pass, input._attachment.view() );
                     }
                 }
@@ -1439,7 +1632,7 @@ namespace sw
                     uint32                                         sourceCount = 0;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        if ( static_cast<RenderPassInputRole>( input._role ) != RenderPassInputRole::SourceColor )
+                        if ( input._role != EngineTextureRole::SourceColor )
                             continue;
                         pSource = &input;
                         ++sourceCount;
@@ -1493,8 +1686,8 @@ namespace sw
              */
             static uint32 validateDecalPasses( const RenderPipelineDesc& desc, string_view sourcePath )
             {
-                uint32                    issueCount{ 0 };
-                const RenderPassInputRole arrExpected[] = { RenderPassInputRole::DBufferA, RenderPassInputRole::DBufferB, RenderPassInputRole::DBufferC };
+                uint32                  issueCount{ 0 };
+                const EngineTextureRole arrExpected[] = { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     if ( pass._type != RenderPassKind::Decal )
@@ -1502,7 +1695,7 @@ namespace sw
                     bool bShape = pass._listResolvedColorOutput.size() == SW_COUNT_OF( arrExpected );
                     for ( size_t index = 0; bShape && index < SW_COUNT_OF( arrExpected ); ++index )
                     {
-                        bShape = static_cast<RenderPassInputRole>( pass._listResolvedColorOutput[index]._role ) == arrExpected[index];
+                        bShape = pass._listResolvedColorOutput[index]._role == arrExpected[index];
                     }
                     if ( bShape )
                         continue;
@@ -1596,8 +1789,8 @@ namespace sw
                         {
                             if ( input._attachment != output )
                                 continue;
-                            const RenderPassInputRole role      = static_cast<RenderPassInputRole>( input._role );
-                            bool                      bRequired = false;
+                            const EngineTextureRole role      = input._role;
+                            bool                    bRequired = false;
                             for ( uint32 requiredIndex = 0; pContract != nullptr && requiredIndex < pContract->_requiredCount; ++requiredIndex )
                             {
                                 bRequired = bRequired || pContract->_arrRequired[requiredIndex] == role;
@@ -1606,7 +1799,7 @@ namespace sw
                             if ( bOptionalRead )
                                 continue;
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassReadsRoleNot", "[%#] pass '%#' reads '%#' (role %#) not as an optional input - when '%#' (%#) is off that input is absent", sourcePath, other._name,
-                                             outputName, getRenderPassInputRoleName( role ), pass._name, getEnumName( pass._type ) );
+                                             outputName, getEngineTextureRoleName( role ), pass._name, getEnumName( pass._type ) );
                             ++issueCount;
                         }
                     }
@@ -1693,6 +1886,7 @@ namespace sw
         issueCount += Internal::validateShadowDepthRoles( _desc, sourcePath );
         issueCount += Internal::validatePassRenderState( _desc, sourcePath );
         issueCount += Internal::validateComputePasses( _desc, sourcePath );
+        issueCount += Internal::validateRequiredCapabilities( _desc, sourcePath );
         issueCount += Internal::validateFrameGraph( _desc, sourcePath );
         issueCount += Internal::validateModuleShaderList( _desc, sourcePath );
         issueCount += Internal::validateColorOutputLimit( _desc, sourcePath );
@@ -1709,6 +1903,8 @@ namespace sw
         issueCount += Internal::validatePostProcessMaterialPasses( _desc, sourcePath );
         issueCount += Internal::validateDecalPasses( _desc, sourcePath );
         issueCount += Internal::validateAttachmentStoreOps( _desc, sourcePath );
+        Internal::resolveRenderPassGroups( _desc );     // 해석한 첨부 · 입력(위의 2)을 본다
+        Internal::resolveDiscardedAttachments( _desc ); // 묶음을 본다
         // 그래프 컴파일은 서술이 맞을 때만 본다 — 앞 규칙이 알린 결함(없는 첨부 · 겹친 이름)이 그래프 오류로 한 번 더 나오지 않게.
         if ( issueCount == 0 )
             issueCount += Internal::validateGraphsCompile( *this, sourcePath );
@@ -1716,6 +1912,18 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderPipelineAsset.PipelineValidationFoundIssues", "[%#] Pipeline validation found %# issues - the render result may be wrong or the GPU may die",
                              sourcePath, issueCount );
         return issueCount;
+    }
+
+    RenderPassCapability RenderPipelineAsset::findUnsupportedCapabilities( const RHICapabilities& caps ) const
+    {
+        uint32 supportedBits = 0;
+        if ( caps._bNativeBindless != SW_FALSE )
+            supportedBits |= static_cast<uint32>( RenderPassCapability::NativeBindless );
+        if ( caps._bGeometryStage != SW_FALSE )
+            supportedBits |= static_cast<uint32>( RenderPassCapability::GeometryStage );
+        if ( caps._bTessellationStages != SW_FALSE )
+            supportedBits |= static_cast<uint32>( RenderPassCapability::TessellationStages );
+        return static_cast<RenderPassCapability>( static_cast<uint32>( _desc._requiredCapabilities ) & ~supportedBits );
     }
 
 } // namespace sw

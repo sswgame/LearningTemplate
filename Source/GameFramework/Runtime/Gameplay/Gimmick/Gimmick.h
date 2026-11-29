@@ -24,6 +24,8 @@
 namespace sw
 {
     class DebugHUDSectionWriter;
+    class GameFlags;
+    class StateIO;
     class ValidationContext;
 } // namespace sw
 
@@ -138,6 +140,11 @@ namespace sw
          *          `Mismatch` 는 어떤 한계로도 받지 않는다. 받지 않은 결과를 무엇으로 볼지는 부르는 쪽이 정한다(`GimmickComponent::applySavedState`).
          */
         GimmickStateLoad loadState( const GimmickState& state, GimmickStateMatch weakestAccepted );
+        /**
+         * @brief 상태(`saveState` 와 같은 칸)를 상태 바이트로 쓰거나 읽습니다. 회로를 품은 규칙 상태(던전 장치)가 `io.value( _circuit )` 로 싣습니다.
+         * @details 읽기는 끝까지 맞은 뒤 `loadState( …, NodeSetChanged )` 로 옮긴다. 세이브 뒤 회로 데이터에 노드가 늘거나 줄어도 이어지고, `Mismatch` 는 거절한다.
+         */
+        void serializeState( StateIO& io );
         /** @brief 상태의 64 비트 해시입니다. 스키마 결합형 바이트(`LayoutSerializer::write`)의 FNV-1a 입니다. 같은 입력이면 같은 값이 나오므로 결정성 검증과 비동기 감지에 씁니다. */
         uint64 computeStateHash() const;
 
@@ -223,5 +230,23 @@ namespace sw
         float32                   _stepTime;
         GimmickOutputTransition   _arrTransition[kTransitionCapacity]; ///< 최근 출력 전이 고리(진단 — 상태가 아니다)
         uint32                    _transitionCount;                    ///< 기록한 전이의 누계(고리의 다음 칸은 `% kTransitionCapacity`)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 회로의 `Flag` 노드 하나와 그 게임 플래그 이름입니다. 회로를 돌리는 쪽(던전 장치, 생존 공포 순서 퍼즐, 씬 `GimmickComponent`)이 모두 이것으로 플래그를 쓴다.
+     * @details 플래그의 주인은 회로다. 스텝 뒤에 플래그를 On 출력 수준에 맞추므로, 다른 곳에서 바꾼 값은 다음 맞춤에서 회로 값으로 돌아간다(소스 엔진 env_global 이 전역 상태를 쥐는 자리).
+     */
+    struct SW_GF_API GimmickFlagBinding
+    {
+        int32         _node{ 0 };
+        hashed_string _flag{};
+
+        /** @brief 플래그를 노드의 On 출력에 맞춥니다. 값을 바꿨으면 true 입니다(알림을 낼 자리). */
+        bool apply( const Gimmick& circuit, GameFlags& flags ) const;
+        /** @brief @p circuit 의 `Flag` 노드를 노드 순서로 @p outListBinding 에 채웁니다(먼저 비운다). */
+        static void collect( const Gimmick& circuit, vector<GimmickFlagBinding>& outListBinding );
     };
 } // namespace sw

@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
-#include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"
+#include "GameFramework/Runtime/Online/Service/OnlineClientFactory.h"
 
 namespace sw
 {

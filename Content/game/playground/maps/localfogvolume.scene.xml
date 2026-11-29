@@ -6,19 +6,9 @@
 		<entity id="6" name="Fog">
 			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
 				<_listComponent>
-					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9"
-					              _density="0.03"
-					              _heightFalloff="0.05"
-					              _baseHeight="0"
-					              _startDistance="0"
-					              _maxOpacity="1"
-					              _inscatterColor="1,0.9,0.7"
-					              _inscatterIntensity="0"
-					              _inscatterExponent="8"
-					              _bVolumetric="true"
-					              _volumeDistance="64"
-					              _scattering="6"
-					              _anisotropy="0.3" />
+					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9" _inscatterColor="1,0.9,0.7">
+						<_settings _density="0.03" _heightFalloff="0.05" _baseHeight="0" _startDistance="0" _maxOpacity="1" _inscatterIntensity="0" _inscatterExponent="8" _bVolumetric="true" _volumeDistance="64" _scattering="6" _anisotropy="0.3" />
+					</FogComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

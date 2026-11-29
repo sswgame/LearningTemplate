@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="0ef49d94ce047fb5c505986ec99c2844"?>
+<!-- 팩 노드 종류 견본 — 게임이 엔진 등록 없이 더하는 머티리얼 그래프 노드다. 글 문법은 SW_MATERIAL_GRAPH_NODE 와 같고, _include 의 함수는 이 종류를 쓰는 머티리얼에 한 번 붙여 넣는다. 쓰는 곳: custom_nodes.matgraph.xml. -->
+<MaterialGraphNodeLibraryDef formatVersion="0">
+	<_listKind>
+		<MaterialGraphNodeDecl _name="HeightTint" _category="Playground" _inputs="Color:float3!|Height:float=0.5" _outputs="Out:float3=tintByHeight( $Color, $Height )" _settings="" _include="game/playground/shaders/custom/wave_bands.hlsli" />
+	</_listKind>
+</MaterialGraphNodeLibraryDef>

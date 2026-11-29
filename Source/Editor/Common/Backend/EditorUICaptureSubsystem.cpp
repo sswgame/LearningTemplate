@@ -182,7 +182,7 @@ namespace sw::editor
     uint32 EditorUICaptureSubsystem::request( const AbsolutePath& path )
     {
         EditorUICaptureJob job{};
-        job._ticket = _nextTicket++;
+        job._ticket = _ticketAllocator.allocate();
         job._path   = path;
         _listQueued.push_back( std::move( job ) );
         return _listQueued.back()._ticket;

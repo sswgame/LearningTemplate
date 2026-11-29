@@ -97,6 +97,22 @@ namespace sw
         /** @brief 파이프라인 @p path 를 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 읽지 못하면 `_asset` 이 비고 이유는 로그에 남는다. */
         [[nodiscard]] SW_API static RenderPipelineRequest load( string_view path );
 
+        /** @brief 그릴 파이프라인을 고르는 입력입니다(게임 스레드가 변수 · 설정에서 뜬다). */
+        struct Choice
+        {
+            string_view                       _commandLinePath{};     ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
+            string_view                       _deferredPath{};        ///< 엔진 기본 디퍼드 — `_bDeferred` 면 계열이 이 파일 하나다
+            vector<string_view>               _listFamilyPath{};      ///< 엔진 렌더 설정의 계열(`RenderConfig::_listRenderPipeline`, 플랫폼 · 품질 단계)
+            span<const RenderPipelineFeature> _listRequiredFeature{}; ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
+            bool                              _bDeferred{ false };    ///< `-gv_deferredShading`
+        };
+        /**
+         * @brief 계열에서 요구 기능을 모두 받는 첫 파일을 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.
+         * @details 받는 파일이 없거나 계열이 비면 오류를 남기고 `_asset` 이 빈 판입니다(렌더러가 서지 않는다 — 기능을 빼고 그리지 않는다). 읽지 못한 계열 파일은 그 오류로 멈춘다.
+         *          언리얼은 r.DBuffer 가 깊이 프리패스를 켜고 플랫폼 DeviceProfile 이 렌더러를 고르며, 유니티 URP 는 Quality 단계의 Pipeline Asset 이 Renderer 목록을 든다 — 이 둘을 계열 × 요구로 합친 꼴이다.
+         */
+        [[nodiscard]] SW_API static RenderPipelineRequest choose( const Choice& choice );
+
         string                                _path{};  ///< 파이프라인 XML(비면 "정하지 않음" — 화면 밖 렌더러는 주 렌더러의 것을 쓴다)
         shared_ptr<const RenderPipelineAsset> _asset{}; ///< 읽은 파이프라인(읽지 못했으면 비어 있다)
 
@@ -234,7 +250,7 @@ namespace sw
          * @details 셰이더는 그 인덱스를 kInvalidIndex 로 읽고 폴백한다(AO 는 1). 같은 프레임 안에서 "이 입력이 실제로 이미지를 바꾸는가" 를 비교할 수 있다.
          *          입력을 매 프레임 계산하기만 하고 화면에는 쓰지 않는 결함을 픽셀로 잡는다. 바인딩은 패스 실행(`FrameRecorder`)이 한다.
          */
-        void setInputRoleEnabled( RenderPassInputRole role, bool bEnabled ) { _passExecutor.setInputRoleEnabled( role, bEnabled ); }
+        void setInputRoleEnabled( EngineTextureRole role, bool bEnabled ) { _passExecutor.setInputRoleEnabled( role, bEnabled ); }
         /** @brief 초기화와 파이프라인 상태를 반환합니다. */
         FrameRendererStatus getStatus() const { return _status; }
         /** @brief Failed 일 때의 원인 메시지입니다(그 밖에는 비어 있습니다). */
@@ -344,6 +360,8 @@ namespace sw
         /** @brief 마지막 프레임 주 시점의 패스 고르기가 뺀 패스 수입니다 — 화면에 없는 배치 종류 때문(`Render.VisibilitySkippedPasses`)과 출력을 읽는 쪽이 없어서(`Render.UnreadCulledPasses`). */
         uint32 getPublishedVisibilitySkippedPasses() const { return _publishedVisibilitySkippedPasses.load(); }
         uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
+        /** @brief 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수입니다(0..4, 감시 값 `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다. */
+        uint32 getPublishedSkyLUTBakedPasses() const { return _publishedSkyLUTBakedPasses.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
         /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
@@ -625,6 +643,7 @@ namespace sw
         atomic<uint32> _publishedPSOBaseFallbackBatches;  ///< 마지막 프레임에 기본 변형으로 대신 그린 배치 묶음 수(감시 값 `Render.PSOBaseFallbackBatches`)
         atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
         atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
+        atomic<uint32> _publishedSkyLUTBakedPasses;       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(`Render.SkyLUTBakedPasses`)
         DevCounter     _publishedViewTransientRebuildCount;
         DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
         atomic<uint8>  _publishedOcclusionTilesBuilt;

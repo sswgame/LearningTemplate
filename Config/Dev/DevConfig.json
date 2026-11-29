@@ -74,6 +74,9 @@
     "_shaderCookSample": {
         "_listCoverAxis": [ "Source", "EntryPoint", "Stage", "PermutationDefine" ]
     },
+    "_shaderWarning": {
+        "_listAllowed": []
+    },
     "_sourceStore": {
         "_root": "SourceStore",
         "_rootEnvironment": ""

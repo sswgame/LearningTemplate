@@ -376,13 +376,16 @@ namespace sw::editor
         const bool bOpen = ImGui::CollapsingHeader( row._label.c_str(), ImGuiTreeNodeFlags_DefaultOpen );
         if ( bOpen != bExpanded )
             _model.setRowExpanded( row._rowID, bOpen );
-        if ( bOpen == false || ImGui::BeginTable( row._label.c_str(), 2, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable ) == false ) // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
+        // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
+        if ( bOpen == false || EditorWidgets::beginTable( row._label.c_str(), {
+                                                                                  { "Name", ImGuiTableColumnFlags_WidthFixed, 150.0f },
+                                                                                  { "Value", ImGuiTableColumnFlags_WidthStretch }
+        },
+                                                          ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable ) == false )
         {
             _model.setRowHeight( row._rowID, ImGui::GetCursorScreenPos().y - startY );
             return false;
         }
-        ImGui::TableSetupColumn( "Name", ImGuiTableColumnFlags_WidthFixed, 150.0f * EditorThemeUtil::getDPIScale() );
-        ImGui::TableSetupColumn( "Value", ImGuiTableColumnFlags_WidthStretch );
         _bTableOpen = SW_TRUE;
         _model.setRowHeight( row._rowID, ImGui::GetCursorScreenPos().y - startY );
         return true;

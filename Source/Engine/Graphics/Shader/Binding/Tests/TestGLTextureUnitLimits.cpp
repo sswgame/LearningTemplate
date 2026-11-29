@@ -34,18 +34,14 @@ SW_TEST_CASE( GLTextureUnitLimitsTest, CombinedBelowEngineSlotEndFails )
     SW_EXPECT_EQUAL( TextureUnitCheck::Combined, validateTextureUnits( 32, static_cast<int32>( shaderslot::gl::kCombinedTextureUnitCount ) - 1 ) );
 }
 
-/**
- * @brief [GLTextureUnitLimitsTest] 에뮬 엔진 칸 이름은 실행 식으로 찾아도 컴파일 시점 값과 같고, 표에 없는 이름은 찾지 못한다
- * @details 표에 없는 이름의 `getSlot` 은 실행 식이면 멈춘다(`unknownEngineTextureName` — 프로세스 안에서 확인할 수 없어 판정 함수 `tryFindOrdinal` 만 본다).
- *          예전에는 칸 `~0u` 를 조용히 돌려줘 셰이더가 그 입력을 못 읽었다.
- */
-SW_TEST_CASE( GLTextureUnitLimitsTest, EmulatedSlotNamesResolveOrRefuse )
+/** @brief [GLTextureUnitLimitsTest] 에뮬 엔진 칸은 역할 순서대로 t32.. 에 놓이고, 역할의 이름은 셰이더 필드(`g_<이름>Index`)의 이름이다. 변이: 칸 시작을 바꾸거나 이름 줄을 맞바꾸면 진다. */
+SW_TEST_CASE( GLTextureUnitLimitsTest, EmulatedSlotsFollowTheRoleOrder )
 {
-    constexpr uint32 kSourceColorSlot = shaderslot::emulated::getSlot( "SourceColor" );
-    const string     runtimeName{ "SourceColor" }; // 상수 문맥이 아닌 이름 — 부르는 자리(`bindSampledTexture( srv, getSlot( … ) )`)와 같은 길
-    SW_EXPECT_EQUAL( kSourceColorSlot, shaderslot::emulated::getSlot( runtimeName.c_str() ) );
-    uint32 ordinal = 0;
-    SW_EXPECT_FALSE( shaderslot::emulated::tryFindOrdinal( "SourceColour", ordinal ) );
+    SW_EXPECT_EQUAL( shaderslot::kEngineTexture0, shaderslot::emulated::getSlot( EngineTextureRole::ShadowMap ) );
+    SW_EXPECT_EQUAL( shaderslot::kEngineTexture0 + 1u, shaderslot::emulated::getSlot( EngineTextureRole::SourceColor ) );
+    SW_EXPECT_EQUAL( shaderslot::kEngineTexture0 + shaderslot::kEngineTextureCount - 1u, shaderslot::emulated::getSlot( EngineTextureRole::FogVolume ) );
+    SW_EXPECT_TRUE( string_view{ shaderslot::emulated::kEngineTextureNames[EngineTextureRole::SourceColor] } == "SourceColor" );
+    SW_EXPECT_TRUE( string_view{ shaderslot::emulated::kEngineTextureNames[EngineTextureRole::SurfaceDeform] } == "SurfaceDeform" );
 }
 
 SW_TEST_CASE( GLTextureUnitLimitsTest, FragmentBelowBudgetFails )

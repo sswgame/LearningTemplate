@@ -810,6 +810,51 @@ SW_TEST_CASE( ShadowSetupTest, LocalLightsCarryTheirOwnCullFrustum )
 }
 
 /**
+ * @brief [ShadowSetupTest] 그림자 타일 표는 점광 · 스폿 타일이 타일 번호 그대로 앞에 있고, 뷰마다 캐스케이드 칸이 최대 수만큼 붙는다(정점 셰이더가 고르는 원소 = 그리는 쪽이 루트 상수로 준 원소)
+ * @details 점광 하나(면 여섯)와 스폿 하나에 뷰 둘을 붙인다. 변이: 쓰지 않는 캐스케이드 칸을 건너뛰면 둘째 뷰의 첫 원소가 앞당겨져 그 뷰의 캐스케이드가 첫 뷰의 행렬로 그려진다.
+ */
+SW_TEST_CASE( ShadowSetupTest, TileViewTableKeepsLocalTilesThenCascadesPerView )
+{
+    using Internal = sw::ShadowSetupTestInternal;
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( Internal::makePointLight( sw::float3{ 10.0f, 3.0f, -4.0f }, 6.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ -5.0f, 4.0f, 2.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    sw::FrameShadowData  frame;
+    sw::LocalShadowAtlas atlas;
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderConfig(), Internal::makeShadowLights( { 0u, 1u } ), atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 7 ) );
+
+    sw::ViewShadowData arrView[2]{};
+    for ( uint32 viewIndex = 0; viewIndex < 2; ++viewIndex )
+    {
+        arrView[viewIndex]._cascadeCount = 2;
+        for ( uint32 cascadeIndex = 0; cascadeIndex < 2; ++cascadeIndex )
+            arrView[viewIndex]._arrCascadeTile[cascadeIndex]._viewProj._41 = static_cast<float32>( 100u * ( viewIndex + 1u ) + cascadeIndex );
+    }
+    sw::vector<sw::float4x4> listView;
+    sw::FrameShadowData::collectLocalTileViews( frame._listLocalTile, listView );
+    const uint32 firstView  = sw::FrameShadowData::appendCascadeTileViews( arrView[0], listView );
+    const uint32 secondView = sw::FrameShadowData::appendCascadeTileViews( arrView[1], listView );
+
+    SW_EXPECT_EQUAL( firstView, 7u );
+    SW_EXPECT_EQUAL( secondView, 7u + sw::shaderslot::kShadowCascadeMax );
+    SW_REQUIRE_EQUAL( listView.size(), static_cast<size_t>( 7u + 2u * sw::shaderslot::kShadowCascadeMax ) );
+    for ( uint32 tileIndex = 0; tileIndex < 7; ++tileIndex )
+    {
+        SW_EXPECT_NEAR( listView[tileIndex]._11, frame._listLocalTile[tileIndex]._viewProj._11, 1e-6f );
+        SW_EXPECT_NEAR( listView[tileIndex]._43, frame._listLocalTile[tileIndex]._viewProj._43, 1e-6f );
+    }
+    for ( uint32 cascadeIndex = 0; cascadeIndex < 2; ++cascadeIndex )
+    {
+        SW_EXPECT_NEAR( listView[firstView + cascadeIndex]._41, static_cast<float32>( 100u + cascadeIndex ), 1e-6f );
+        SW_EXPECT_NEAR( listView[secondView + cascadeIndex]._41, static_cast<float32>( 200u + cascadeIndex ), 1e-6f );
+    }
+    // 다시 채우면 앞 프레임의 원소가 남지 않는다.
+    sw::FrameShadowData::collectLocalTileViews( frame._listLocalTile, listView );
+    SW_EXPECT_EQUAL( listView.size(), static_cast<size_t>( 7 ) );
+}
+
+/**
  * @brief [ShadowSetupTest] 두 빛의 우선순위가 뒤집혀도 움직이지 않은 빛은 칸이 그대로라 그림자 캐시가 Reuse 다(감사 RN-4 — 예전 캐시 키는 우선순위 정렬 뒤 순번이었다)
  * @details 스폿 둘(10 m · 30 m)을 카메라가 한쪽 끝에서 보다가 반대쪽 끝으로 옮긴다. 둘 다 가장 큰 칸이라 크기가 그대로이고, 타일 차례는 뒤집히지만
  *          할당기가 서 있던 칸을 지키고 캐시가 정체(컴포넌트 id)로 짝짓는다. 언리얼 VSM 의 빛별 캐시와 같은 결과다.
@@ -934,12 +979,9 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     SW_EXPECT_TRUE( Internal::overlaps( cascadeCell, spotCell ) ); // 좌표는 겹친다 — 다른 텍스처라서 성립한다
 
     // 그림자 역할은 첨부가 적은 칸이 정한다 — 이름만으로는 장면 깊이다(이름을 바꾼 그림자 첨부가 조용히 화면 크기가 되지 않게 로드가 역할을 요구한다).
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "ShadowMap" ) == sw::RenderPassInputRole::ShadowMap );
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "AnyAtlas", true, "LocalShadowMap" ) == sw::RenderPassInputRole::LocalShadowMap );
-    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "" ) == sw::RenderPassInputRole::SceneDepth );
-    uint32 directionalOrdinal = 0;
-    uint32 localOrdinal       = 0;
-    SW_REQUIRE_TRUE( sw::shaderslot::emulated::tryFindOrdinal( "ShadowMap", directionalOrdinal ) );
-    SW_REQUIRE_TRUE( sw::shaderslot::emulated::tryFindOrdinal( "LocalShadowMap", localOrdinal ) );
-    SW_EXPECT_TRUE( directionalOrdinal != localOrdinal );
+    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "ShadowMap" ) == sw::EngineTextureRole::ShadowMap );
+    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "AnyAtlas", true, "LocalShadowMap" ) == sw::EngineTextureRole::LocalShadowMap );
+    SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "" ) == sw::EngineTextureRole::SceneDepth );
+    // 두 그림자 역할은 에뮬 엔진 칸도 따로 쓴다(셰이더의 g_<이름>Index 가 다른 칸에서 읽는다).
+    SW_EXPECT_TRUE( sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::ShadowMap ) != sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::LocalShadowMap ) );
 }

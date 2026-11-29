@@ -2,18 +2,15 @@
 
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
 
+#include "Core/Math/MathUtil.h"
+
 namespace sw
 {
     uint32 ConstantBufferSlotAllocator::findSlotBytes( const uint32 sizeBytes )
     {
         if ( sizeBytes == 0 || sizeBytes > kMaxSlotBytes )
             return 0;
-        uint32 slotBytes = kMinSlotBytes;
-        while ( slotBytes < sizeBytes )
-        {
-            slotBytes <<= 1u;
-        }
-        return slotBytes;
+        return MathUtil::max( kMinSlotBytes, MathUtil::roundUpToPowerOfTwo( sizeBytes ) );
     }
 
     ConstantBufferSlot ConstantBufferSlotAllocator::allocate( const uint32 sizeBytes, bool& outbNewPage )

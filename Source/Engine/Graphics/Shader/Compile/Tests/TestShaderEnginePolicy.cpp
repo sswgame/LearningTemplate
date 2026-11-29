@@ -4,6 +4,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
@@ -176,4 +177,22 @@ SW_TEST_CASE( ShaderEngineDefinesTest, StageMacroIsUniquePerStage )
         for ( uint32 second = first + 1; second < static_cast<uint32>( ShaderStage::Count ); ++second )
             SW_EXPECT_FALSE( StringUtil::equals( string_view( pFirst ), string_view( ShaderStageInfo::find( static_cast<ShaderStage>( second ) )._pStageMacro ) ) );
     }
+}
+
+/** @brief [ShaderWarningPolicyTest] 경고 줄만 보고(DXC · FXC 꼴), 목록의 글이 든 줄은 받아 주며, 목록 밖 줄만 돌려준다 */
+SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
+{
+    ShaderWarningPolicy policy;
+    policy._listAllowed.push_back( ShaderAllowedWarning{ "X3571", "test" } );
+    const string_view text       = "a.hlsl:3:5: warning: implicit truncation of vector type [-Wconversion]\n"
+                                   "    float2 v = f4;\n"
+                                   "               ^\n"
+                                   "a.hlsl(7,9-20): warning X3571: pow(f, e) will not work for negative f\n"
+                                   "a.hlsl:9:1: note: declared here\n";
+    const string      disallowed = policy.findDisallowedWarnings( text );
+    SW_EXPECT_TRUE( disallowed.find( "-Wconversion" ) != string::npos );
+    SW_EXPECT_TRUE( disallowed.find( "X3571" ) == string::npos );
+    SW_EXPECT_TRUE( disallowed.find( "note" ) == string::npos );
+    SW_EXPECT_TRUE( policy.findDisallowedWarnings( "" ).empty() );
+    SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<ShaderWarningPolicy>( R"({ "_listAllowed": [ { "_pattern": "X3571", "_reason": "" } ] })", "test" ).has_value() == false );
 }

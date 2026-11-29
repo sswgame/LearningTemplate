@@ -15,6 +15,13 @@ namespace sw
      */
     struct SW_API RHICapabilities
     {
+        /**
+         * @brief 엔진이 받는 장치의 컴퓨트 그룹 스레드 수 하한입니다(Vulkan `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]`, 명세 최솟값 128).
+         * @details 쿠커가 그룹 크기(리플렉션 numthreads)의 곱이 이를 넘는 셰이더를 `ShaderCooker.GroupSizeOverFloor` 로 막고, 장치 고르기는 이 값만 본다.
+         *          D3D11 · D3D12 는 1024, WebGPU 기본 한도는 256 이다.
+         */
+        static constexpr uint32 kMinComputeWorkGroupInvocations = 256;
+
         uint8 _bBindless{ SW_FALSE };       ///< 디스크립터 인덱스 테이블 (드로우 시 바인드로 에뮬 가능)
         uint8 _bNativeBindless{ SW_FALSE }; ///< 하드웨어 디스크립터 인덱싱 / bindless 샘플링
         uint8 _bCompute{ SW_TRUE };         ///< 컴퓨트 셰이더
@@ -25,7 +32,37 @@ namespace sw
          *          언리얼도 스킨 캐시를 못 쓰면 일반 정점 팩토리로 되돌립니다. 그리기가 멈추지는 않습니다.
          */
         uint8 _bGPUMeshMorph{ SW_FALSE };
-        uint8 _bMultiDrawIndirect{ SW_FALSE };        ///< 멀티 드로우 / count 버퍼 (DX12/VK/GL; DX11은 루프)
+        /**
+         * @brief 간접 그리기 한 번에 인자 여러 개(drawCount > 1)를 받아 이웃 배치를 묶어도 되는지입니다. 묶기(`FrameRecorder` 의 `_bMerge`)와 2 단계 가림이 본다.
+         * @details DX12 · GL 은 참, Vulkan 은 장치 기능 `multiDrawIndirect` 다. DX11 은 백엔드가 인자마다 한 번씩 부르는 루프지만 참으로 둔다(호출 수가 묶지 않을 때와 같다).
+         *          WebGPU 는 거짓이다. 개수 버퍼는 `_bDrawIndirectCount` 가 따로 말한다.
+         */
+        uint8 _bMultiDrawIndirect{ SW_FALSE };
+        /**
+         * @brief GPU 가 적은 개수 버퍼로 간접 그리기 수를 정할 수 있는지입니다(`drawIndexedIndirect` 의 `countBuffer`). 압축 구간(`GPUScene::uploadBatchTable`)이 본다.
+         * @details DX12 는 ExecuteIndirect 의 개수 인자로 참, Vulkan 은 1.2 기능 `drawIndirectCount` 에 함수까지 얻었을 때, GL 은 `glMultiDraw*IndirectCount`(4.6 · ARB_indirect_parameters)가 있을 때 참이다.
+         *          DX11 · WebGPU 는 거짓이다. 거짓이면 백엔드가 drawCount 를 상한으로 모두 그리므로 압축해도 줄어드는 호출이 없다(언리얼 `GRHISupportsDrawIndirectCount` 자리).
+         */
+        uint8 _bDrawIndirectCount{ SW_FALSE };
+        /**
+         * @brief 간접 그리기가 직접 그리기와 비슷한 값인지입니다. Mali Job Manager 세대(G57 ~ G78)는 거짓이다(`VulkanPhysicalDeviceProbe::isFastIndirectDraw`).
+         * @details 거짓인 장치는 GPU 컬링 결과를 직접 그리기로 내는 길(모바일 계획 M4)이 쓸 값이다. 데스크톱 백엔드는 참이다.
+         */
+        uint8 _bFastIndirectDraw{ SW_FALSE };
+        /**
+         * @brief 타일 기반 렌더러인지입니다. Vulkan 은 Android 이거나 지연 할당 메모리 형식이 있으면 참이고, 데스크톱 백엔드는 거짓이다.
+         * @details 참이면 렌더 패스를 쪼개는 일(2 단계 가림의 늦은 단계 · `FramePassRecorder::isTwoPhaseOcclusionEnabled`)이 타일 메모리를 다시 읽고 쓰게 한다(언리얼 `IsMobilePlatform` · 유니티 `SystemInfo.hasTiledGPU` 자리).
+         */
+        uint8 _bTileBasedRenderer{ SW_FALSE };
+        /** @brief 지연 할당 메모리(VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT)가 있어 일시 첨부를 타일 메모리에만 둘 수 있는지입니다. Vulkan 만 참일 수 있다. */
+        uint8 _bLazilyAllocatedMemory{ SW_FALSE };
+        /** @brief 그리기 · 첨부마다 픽셀 셰이딩 비율을 낮출 수 있는지입니다(VK_KHR_fragment_shading_rate 의 `pipelineFragmentShadingRate` — 켠 장치만). 다른 백엔드는 질의하지 않아 거짓이다. */
+        uint8 _bFragmentShadingRate{ SW_FALSE };
+        /**
+         * @brief 같은 픽셀의 색 첨부 읽기가 그리기 순서대로 보이는지입니다(VK_EXT · VK_ARM_rasterization_order_attachment_access 의 `rasterizationOrderColorAttachmentAccess` — 켠 장치만).
+         * @details 타일러에서 서브패스 입력을 배리어 없이 읽게 한다. 다른 백엔드는 질의하지 않아 거짓이다.
+         */
+        uint8 _bRasterOrderAttachmentAccess{ SW_FALSE };
         uint8 _bParallelCommandRecording{ SW_FALSE }; ///< 멀티스레드 커맨드 리스트 병렬 기록 및 제출 지원 (DX12/VK)
         uint8 _bRequiresWindowRecreate{ SW_FALSE };   ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
         /**
@@ -116,6 +153,17 @@ namespace sw
          *          https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion · https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
          */
         uint8 _bBlitChannelSwizzle{ SW_FALSE };
+        /**
+         * @brief 모든 목표 장치가 주는 컴퓨트 groupshared 바이트입니다. 쿠커가 이보다 큰 셰이더를 거절하고, Vulkan 장치 고르기는 이보다 작은 장치를 건너뛴다.
+         * @details Vulkan `maxComputeSharedMemorySize` 명세 최솟값 · WebGPU `maxComputeWorkgroupStorageSize` 기본 한도 · GLES 3.1 `GL_MAX_COMPUTE_SHARED_MEMORY_SIZE` 최솟값이 모두 16384 다.
+         *          https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax
+         */
+        static constexpr uint32 kMinComputeSharedMemoryBytes = 16384;
+        /**
+         * @brief 컴퓨트 셰이더 하나가 쓸 수 있는 groupshared 바이트입니다. PSO 공용 입구가 셰이더 리플렉션 값(`RHICompiledShaderStage::_groupSharedBytes`)과 대조한다.
+         * @details Vulkan 은 장치 한도, D3D11 · D3D12 는 고정 32 KB(D3D11_CS_TGSM_REGISTER_COUNT × 4), GL 은 4.3 코어 최솟값 32 KB, WebGPU 는 기본 한도 16 KB 다.
+         */
+        uint32 _maxComputeSharedMemoryBytes{ kMinComputeSharedMemoryBytes };
         /** @brief 모니터가 알린 최대 휘도(nits)입니다. 모르면(SDR 만 내는 백엔드 · 표면 정보 없음) 0 입니다. 옵션 메뉴의 최대 휘도 기본을 고를 때 본다. */
         float32 _displayMaxLuminanceNits{ 0.0f };
 

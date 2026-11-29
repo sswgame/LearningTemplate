@@ -46,6 +46,7 @@ SW_DECLARE_CBUFFER( SortParams, SW_SLOT_COMPUTE_CB )
     uint   g_BatchCount;
     uint   g_UseViewRank;         // 1 = 추가 뷰 — t2 의 뷰 순번으로 정렬한다, 0 = 인스턴스 번호
     uint   g_TransparentTailBase; // 순번 표 0 번의 인스턴스 번호
+    uint4  g_Segment;             // 컬링 슬롯 구간의 시작(C++ GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸 — 슬롯이 버퍼를 나눠 쓴다(gpu_cull.hlsl CullView::_segment)
 };
 
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
@@ -58,7 +59,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 /** @brief 배치 @p batchIndex 의 가시 인스턴스 수(컬링이 센 instanceCount)입니다. */
 uint loadVisibleCount( uint batchIndex )
 {
-    return g_IndirectArgs.Load( SceneDrawArgs::address( batchIndex, kSceneDrawArgsInstanceCountOffset ) );
+    return g_IndirectArgs.Load( SceneDrawArgs::address( g_Segment.x + batchIndex, kSceneDrawArgsInstanceCountOffset ) );
 }
 
 #if defined( SW_SORT_MULTI_PASS )
@@ -126,7 +127,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     const uint      batchIndex = SW_ROOT( g_SortBatch );
     const uint      span       = SW_ROOT( g_SortSpan );
     const BatchData info       = g_BatchInfo[batchIndex];
-    const uint      slots      = info._visibleBase;
+    const uint      slots      = g_Segment.y + info._visibleBase;
     const uint      count      = loadVisibleCount( batchIndex );
 
     if ( stage == kSortStageFlip || stage == kSortStageDistance )
@@ -227,8 +228,8 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
         return;
 
     const uint count = min( loadVisibleCount( batchIndex ), (uint)SW_SORT_MAX_ELEMENTS );
-    const uint base  = info._instanceBase; // 인스턴스 구간의 시작 — 키의 배치 안 번호와 되쓰는 인스턴스 번호가 이 축이다
-    const uint slots = info._visibleBase;  // 가시 구간의 시작 — 가시 목록을 읽고 쓰는 축이다
+    const uint base  = info._instanceBase;              // 인스턴스 구간의 시작 — 키의 배치 안 번호와 되쓰는 인스턴스 번호가 이 축이다
+    const uint slots = g_Segment.y + info._visibleBase; // 슬롯 구간 안 가시 구간의 시작 — 가시 목록을 읽고 쓰는 축이다
 
     // **실제 개수의 다음 2의 거듭제곱까지만 일한다.** 늘 512 칸을 채우고 비교하면 인스턴스가 열 개인 배치도 512 칸
     // 분량이고, 작은 씬에서 컬링·정렬 프리패스 비용의 대부분이 이 패딩이 된다.

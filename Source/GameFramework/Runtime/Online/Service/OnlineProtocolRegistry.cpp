@@ -11,32 +11,24 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct OnlineProtocolRegistryInternal
-        {
-            /** @brief 등록 목록입니다(함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다). 겹친 이름은 멈춘다: 빠진 항목은 스키마 해시에서 빠져 이 빌드가 다른 서버와 어긋난다. */
-            static SW_DEFINE_REGISTRATION_LIST( getList, FactoryRegistration::FatalList, "Online protocol", RegistrationOrder::ByOrderThenName, true )
-        };
-    } // namespace
-} // namespace sw
+    SW_DEFINE_REGISTRATION_LIST( OnlineProtocolEntry::getEntries, OnlineProtocolEntry::EntryList, "Online protocol", RegistrationOrder::ByOrderThenName, true )
 
-namespace sw
-{
     OnlineProtocolEntry::OnlineProtocolEntry( const utf8* pName, uint16 methodRange, SchemaHashFunction pComputeMethodHash, SchemaHashFunction pComputeMessageHash )
-        : FactoryRegistration{}
+        : _pName{ pName }
         , _pComputeMethodHash{ pComputeMethodHash }
         , _pComputeMessageHash{ pComputeMessageHash }
         , _methodRange{ methodRange }
     {
-        _pName = pName;
-        _order = static_cast<int32>( methodRange );
-        OnlineProtocolRegistry::registerEntry( this );
+        if ( NamedEntryRegistry<OnlineProtocolEntry>::registerEntry( this ) )
+            return;
+        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭(해시가 키트 목록과 어긋난다)으로 모든 구성에서 멈춘다.
+        // 정적 초기화 중이라 로거가 아직 없을 수 있어 `reportFatalError` 는 표준 오류에 먼저 쓴다.
+        reportFatalError( "Online protocol entry could not be registered (missing name)" );
     }
 
     OnlineProtocolEntry::~OnlineProtocolEntry()
     {
-        OnlineProtocolRegistry::unregisterEntry( this );
+        NamedEntryRegistry<OnlineProtocolEntry>::unregisterEntry( this );
     }
 
     uint64 OnlineProtocolEntry::computeNameOrderHash( const vector<string>& listMethodName, const vector<string>& listPushName )
@@ -71,29 +63,14 @@ namespace sw
         return listName;
     }
 
-    void OnlineProtocolRegistry::registerEntry( OnlineProtocolEntry* pEntry )
-    {
-        if ( FactoryRegistration::addTo( OnlineProtocolRegistryInternal::getList(), pEntry ) )
-            return;
-        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭(해시가 키트 목록과 어긋난다)으로 모든 구성에서 멈춘다.
-        // 정적 초기화 중이라 로거가 아직 없을 수 있어 `reportFatalError` 는 표준 오류에 먼저 쓴다.
-        reportFatalError( "Online protocol entry could not be registered (missing name)" );
-    }
-
-    void OnlineProtocolRegistry::unregisterEntry( OnlineProtocolEntry* pEntry )
-    {
-        (void)OnlineProtocolRegistryInternal::getList().remove( pEntry ); // 올라 있지 않은 것을 빼는 것은 할 일이 없다
-    }
-
     uint64 OnlineProtocolRegistry::computeSchemaHash()
     {
         uint64 hash = HashUtil::combine( 0, OnlineProtocolConstant::kBaseVersion );
-        for ( const FactoryRegistration* pNode : OnlineProtocolRegistryInternal::getList().getItems() )
+        for ( const OnlineProtocolEntry* pEntry : OnlineProtocolEntry::getEntries().getItems() )
         {
-            const OnlineProtocolEntry* pEntry = static_cast<const OnlineProtocolEntry*>( pNode );
-            hash                              = HashUtil::combine( hash, pEntry->_methodRange );
-            hash                              = HashUtil::combine( hash, pEntry->_pComputeMethodHash() );
-            hash                              = HashUtil::combine( hash, pEntry->_pComputeMessageHash() );
+            hash = HashUtil::combine( hash, pEntry->_methodRange );
+            hash = HashUtil::combine( hash, pEntry->_pComputeMethodHash() );
+            hash = HashUtil::combine( hash, pEntry->_pComputeMessageHash() );
         }
         return hash;
     }

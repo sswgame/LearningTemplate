@@ -2,7 +2,8 @@
  * @file MaterialGraphNodeRegistry.h
  * @brief 머티리얼 그래프 노드 종류의 등록표입니다. 새 노드는 `SW_MATERIAL_GRAPH_NODE` 한 줄이고(`MaterialGraphNodes.cpp`), 컴파일러와 편집기 메뉴가 이 표를 읽습니다.
  * @details 글은 짧은 기호로 적는다(문법은 `docs/agents/Rendering.md "머티리얼 그래프"`). 등록은 정적 초기화에서 글 조각(`string_view`)만 나눠 힙을 쓰지 않는다.
- *          등록은 엔진 안에만 둔다. 팩 쿠킹은 게임 모듈을 올리기 전에 돌아(`HeadlessSubsystem::runCookTask`) 키트 · 게임의 등록을 보지 못한다 — 게임 전용 재사용은 하위 그래프로 한다.
+ *          C++ 등록은 엔진 안에만 둔다. 팩 쿠킹은 게임 모듈을 올리기 전에 돌아(`HeadlessSubsystem::runCookTask`) 키트 · 게임의 등록을 보지 못한다.
+ *          게임 · 키트의 노드 종류는 팩 안의 선언 파일(`*.matnodes.xml`, `MaterialGraphNodeLibrary`)에 같은 선언 글로 적고, 읽은 동안 이 등록표에 오른다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -39,6 +40,7 @@ namespace sw
         GraphInput,  ///< 하위 그래프의 입력 핀 선언(설정 `Name` · `Type`)
         GraphOutput, ///< 하위 그래프의 출력 핀 선언(설정 `Name`, 입력 `Value`)
         Layer,       ///< 머티리얼 층 — 층 그래프(`_subgraph`)를 펼쳐 출력 위에 마스크로 얹는다. 머티리얼 그래프에만 둔다(`docs/agents/Rendering.md "머티리얼 그래프"` 의 층)
+        Custom,      ///< 손으로 쓴 HLSL 함수. 입력 핀 · 출력 형식은 노드 값(`Inputs` · `Output`)이고, 본문은 `Body`(Custom) 또는 `.hlsli` 파일의 `Function`(CustomFunction)이다
     };
 
     /** @brief 입력 핀 선언 하나입니다. `Name:type`, 필수면 `!`, 기본이 있으면 `=수치` 또는 `=HLSL 식`. */
@@ -85,8 +87,11 @@ namespace sw
          * @param pSettings 설정, `|` 로 나눈다
          * @param pParameter 이 노드가 머티리얼 칸이 되면 `HLSL 형식:프로퍼티 형식`(`float4:Color`). 설정 `Parameter` 가 칸 이름이고 식의 `%Parameter` 가 그 칸을 읽는다. 아니면 빈 글
          * @param role 컴파일에서 맡는 역할
+         * @param pInclude 식이 부르는 함수가 든 `.hlsli` 에셋 경로. 이 종류를 쓰는 머티리얼에 한 번 붙여 넣는다. 없으면 빈 글
+         * @param pSource 이 종류를 선언한 팩 파일(`*.matnodes.xml`). 엔진 등록은 빈 글
          */
-        MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role );
+        MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
+                               const utf8* pInclude = "", const utf8* pSource = "" );
         ~MaterialGraphNodeKind();
         MaterialGraphNodeKind( const MaterialGraphNodeKind& )            = delete;
         MaterialGraphNodeKind& operator=( const MaterialGraphNodeKind& ) = delete;
@@ -122,6 +127,10 @@ namespace sw
         [[nodiscard]] string_view getParameterHLSLType() const { return _parameterHLSLType; }
         /** @brief 머티리얼 칸의 프로퍼티 형식입니다. 등록 글(`float4:Color`)의 뒤쪽을 `MaterialPacking::stringToType` 으로 읽은 값이고, 파라미터 노드가 아니면 `Unknown` 입니다. */
         [[nodiscard]] MaterialPropertyKind getParameterPropertyType() const { return _parameterPropertyType; }
+        /** @brief 식이 부르는 함수가 든 `.hlsli` 에셋 경로입니다. 없으면 빈 글입니다. */
+        [[nodiscard]] string_view getIncludeFile() const { return _include; }
+        /** @brief 이 종류를 선언한 팩 파일입니다. 엔진 등록이면 빈 글입니다. */
+        [[nodiscard]] string_view getSourceFile() const { return _source; }
         /** @brief 입력 핀 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findInputIndex( string_view name ) const;
         /** @brief 설정입니다. 없으면 nullptr 입니다. */
@@ -134,6 +143,8 @@ namespace sw
         const utf8*              _pCategory;
         const utf8*              _pProblem;
         string_view              _parameterHLSLType;
+        string_view              _include;
+        string_view              _source;
         MaterialPropertyKind     _parameterPropertyType;
         MaterialGraphPinDecl     _arrInput[kMaxInput];
         MaterialGraphOutputDecl  _arrOutput[kMaxOutput];
@@ -154,6 +165,8 @@ namespace sw
         SW_DEVTOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
         /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */
         SW_DEVTOOLS_API static void collectProblems( vector<string>& outListProblem );
+        /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */
+        [[nodiscard]] SW_DEVTOOLS_API static bool parsePinDecl( string_view entry, MaterialGraphPinDecl& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */
         [[nodiscard]] SW_DEVTOOLS_API static MaterialGraphValueKind parseValueType( string_view name );
         /** @brief 형식의 HLSL 이름입니다(`float3`). */

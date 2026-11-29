@@ -8,12 +8,12 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `<도메인>/pipeline/*.xml` (`RenderPipelineDesc`) | 첨부, 패스 그래프, 패스별 PSO 설정(`-gv_renderPipeline=` 또는 팩 설정) |
+| `<도메인>/pipeline/*.xml` (`RenderPipelineDesc`) | 첨부, 패스 그래프, 패스별 PSO 설정(`-gv_renderPipeline=` 또는 엔진 렌더 설정 계열) |
 | `engine/renderfeature/*.xml` (`RenderFeatureDesc`) | 여러 파이프라인이 함께 쓰는 묶음(`_listRenderFeatureRef` 로 가져온다). 프레임 패스 한 벌은 `framecomputerenderfeature.xml` |
 | `engine/renderstate/blendpresets.xml` | 블렌드 프리셋 — 줄을 더하면 코드 없이 새 프리셋 |
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(머티리얼 XML 은 앞 `_` 와 불리언 `b` 를 뗀 이름) |
 
-- 파이프라인 고르기는 `-gv_renderPipeline` → `-gv_deferredShading` → 팩 설정 `_renderPipeline` → 엔진 렌더 설정 `_render._renderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 덮는다)이다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
+- 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 앞이 기본, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다(한 퍼뮤테이션 이름은 한 번).
 - 패스 칸은 리플렉션 enum 이다 — 철자 오타는 읽기 오류. 메시 · 증폭 스테이지는 없다.
 - 뷰 패스 종류는 파이프라인에 한 번이다. `RenderPassKindInfo::isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 그래픽스 패스 PSO 는 패스 이름이 열쇠라(`FramePSOManager::getPassPSO`) 같은 종류의 패스마다 제 서술로 그린다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류는 컴파일 오류 — 서술로 고른다).
@@ -115,7 +115,11 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 | 머티리얼 칸 형식 | `float` · `float4` · `uint`(텍스처 번호)만 |
 
 - 식에는 `PixelContext` 칸(`context._uv` 등)과 `SurfaceFunction::*`(`material_functions.hlsli`) 같은 공용 함수만 쓴다. 식 안에 `|` 를 쓰지 않는다 — 비트 연산은 함수로 감싼 `.hlsli` 를 더한다.
-- **등록은 엔진 안에만.** 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 키트 · 게임 등록을 보지 못한다. 게임 전용 재사용은 하위 그래프로(테스트 `EveryRegisteredKindParses` · `EverySnippetExpands`).
+- **C++ 등록은 엔진 안에만.** 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 키트 · 게임 등록을 보지 못한다(테스트 `EveryRegisteredKindParses` · `EverySnippetExpands`). 게임 · 키트의 노드 종류는 팩 안 `*.matnodes.xml` 의 `MaterialGraphNodeDecl`(`_name` · `_category` · `_inputs` · `_outputs` · `_settings` 는 위 표와 같은 글, `_include` 는 식이 부르는 함수의 `.hlsli`)로 더한다. 쿠킹과 그래프 창이 읽는 동안 등록표에 오르고, 엔진 이름과 겹치거나 식에 `;` · `{` · `}` · `#` · 주석 · 줄바꿈이 있으면 거절된다(`MaterialGraph.PackKindRejected`).
+
+### 손으로 쓴 HLSL
+
+`Custom` · `CustomFunction` 노드의 핀은 값 `Inputs`(입력 칸 문법, 형식은 `float` ~ `float4`만)와 `Output` 이 정하고 출력 핀은 `Out` 하나다. `Custom` 은 `Body` 를 `sw_custom_<번호>( PixelContext context, 입력… )` 함수 본문으로 펼친다(언리얼 Custom 노드). `CustomFunction` 은 `File`(도메인 `shaders` 폴더 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다(유니티 Custom Function 의 File 모드). 붙여 넣는 것은 미리보기 생성물이 작업 도메인에 있어 상대 include 가 닿지 않아서이고, 파일 글이 내용 해시에 들어 파일만 고쳐도 다시 쿠킹된다. 그래서 붙여 넣는 파일에는 `#include` 를 쓰지 못하고(엔진 헤더는 이미 들어와 있다) 본문에는 전처리 줄을 쓰지 못한다. 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `game/playground/materials/matgraph/custom_nodes.matgraph.xml`.
 
 ### 하위 그래프 · 층
 

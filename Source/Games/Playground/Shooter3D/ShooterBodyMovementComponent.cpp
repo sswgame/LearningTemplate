@@ -31,7 +31,7 @@ namespace sw
         , _bNetDriven{ SW_FALSE }
         , _reserved{ 0 }
         , _suspendCount{ 0 }
-        , _nextSuspensionID{ 1 }
+        , _suspensionIDAllocator{}
         , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ShooterBodyMovementComponent::releaseSuspension, this ) }
     {
     }
@@ -39,7 +39,7 @@ namespace sw
     Subscription ShooterBodyMovementComponent::suspend()
     {
         _suspendCount.fetch_add( 1, std::memory_order_relaxed );
-        return _suspensionSubscriptions.issue( _nextSuspensionID++ );
+        return _suspensionSubscriptions.issue( _suspensionIDAllocator.allocate() );
     }
 
     void ShooterBodyMovementComponent::releaseSuspension( uint64 suspensionID )

@@ -2,7 +2,7 @@
 
 #include "Core/Spatial/BVHTree3D.h"
 
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/Math.h"

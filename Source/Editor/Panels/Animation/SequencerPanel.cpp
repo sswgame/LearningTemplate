@@ -232,10 +232,7 @@ namespace sw::editor
             if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Load" ) ) )
                 reloadDocument();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "LoadTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-                (void)saveDocumentAndClearDirty(); // 실패는 저장 커맨드가 알린다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "SaveTip" ) );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "sequencer", SW_LOCKEY( "EditorSequencer", "SaveTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
             if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Play" ) ) )
                 playPreview( 1.0f );
@@ -534,13 +531,13 @@ namespace sw::editor
         if ( _listCutItem.empty() )
             return; // 빈 차선은 컷 차선이 이유와 할 일을 적는다
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH;
-        if ( ImGui::BeginTable( "##shotList", 4, kFlags ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##shotList",
+                                              { { SW_LOCKEY( "EditorSequencer", "ShotCameraColumn" ) },
+                                                { SW_LOCKEY( "EditorSequencer", "ShotStartColumn" ) },
+                                                { SW_LOCKEY( "EditorSequencer", "ShotEndColumn" ) },
+                                                { SW_LOCKEY( "EditorSequencer", "ShotLengthColumn" ) } },
+                                              kFlags ) == false )
             return;
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotCameraColumn" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotStartColumn" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotEndColumn" ) );
-        ImGui::TableSetupColumn( SW_LOCKEY( "EditorSequencer", "ShotLengthColumn" ) );
-        ImGui::TableHeadersRow();
         for ( size_t shotIndex = 0; shotIndex < _listCutItem.size(); ++shotIndex )
         {
             const int32              cutIndex = _listCutItem[shotIndex];

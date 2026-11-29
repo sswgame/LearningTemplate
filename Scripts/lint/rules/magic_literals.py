@@ -86,8 +86,12 @@ class LiteralRow:
         return self.place == COUNTED_PLACE or (self.place == "field-default" and self.kind == "minus-one")
 
 
-def classify_place(relative: str, line: str) -> str:
-    """리터럴이 놓인 장소입니다. 생성물 · 테스트가 가장 먼저(줄 모양과 무관하게 옮기지 않는다)."""
+def classify_place(relative: str, line: str, in_call: bool = False) -> str:
+    """
+    리터럴이 놓인 장소입니다. 생성물 · 테스트가 가장 먼저(줄 모양과 무관하게 옮기지 않는다).
+    @p in_call 은 줄이 아직 닫히지 않은 괄호 안(여러 줄에 걸친 호출 인자)에서 시작한다는 뜻이다. 그 안의 `{ … },` 줄은 이름 붙은 표의 행이 아니라
+    호출에 넘기는 중괄호 목록이라 일반 코드로 센다(`beginHeaderTable( "##id", { { "Weight", flags, 0.6f }, … } )` 의 0.6f 가 빠져 기준선이 거짓으로 줄었다).
+    """
     if ".gen." in relative or "/Generated/" in relative or ".generated." in relative:
         return "generated"
     if "/Tests/" in relative:
@@ -99,7 +103,7 @@ def classify_place(relative: str, line: str) -> str:
     if NAMED_DEFINITION.search(line) is not None:
         return "named-definition"
     if TABLE_ROW.match(line) is not None:
-        return "table-row"
+        return "code" if in_call else "table-row"
     if FIELD_DEFAULT.match(line) is not None:
         return "field-default"
     return "code"
@@ -120,10 +124,17 @@ def is_common_float(value: str) -> bool:
 def find_literals(file: SourceFile) -> list[LiteralRow]:
     """파일 하나의 리터럴을 모읍니다. 주석 · 문자열 · 전처리 줄은 보지 않는다."""
     list_row: list[LiteralRow] = []
+    paren_depth = 0       # 앞 줄까지 열린 괄호 수 — 주석 · 문자열은 file.code 가 지웠다
+    b_named_call = False  # 열린 괄호가 이름 붙은 정의의 것이다(`constexpr auto kArrRow = makeKeyedEnumTable<…>( {` — 행이 그 표의 행이다)
     for index, line in enumerate(file.code.split("\n")):
+        in_call = paren_depth > 0 and not b_named_call
+        if paren_depth == 0:
+            b_named_call = NAMED_DEFINITION.search(line) is not None
+        paren_depth = max(0, paren_depth + line.count("(") - line.count(")"))
+        b_named_call = b_named_call and paren_depth > 0
         if not any(char.isdigit() for char in line):
             continue
-        place = classify_place(file.path, line)
+        place = classify_place(file.path, line, in_call)
 
         def add_row(kind: str, value: str, common: bool) -> None:
             list_row.append(LiteralRow(kind, value, place, common))
@@ -207,6 +218,10 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("const Vec3 down( 0.0f, -1, 0.0f );") == [], "direction -1 is arithmetic"
         assert counted_values("static constexpr float32 kSpeed = 3.5f;") == [], "a named definition is not counted"
         assert counted_values("    { 3.5f, 12, 0x10 },") == [], "an initializer table row is not counted"
+        assert counted_values("static constexpr Row kArrRow[] = {\n    { 3.5f, 12 },\n};") == [], "a row of a named table is not counted"
+        assert counted_values("beginTable( \"##t\",\n    { { \"Weight\", 0, 0.6f },\n      { \"Name\" } },\n    flags );") == ["0.6f"], "a braced list passed to a call is code"
+        assert counted_values("foo( a );\n    { 3.5f, 12 },") == [], "a closed call does not leak into the next line"
+        assert counted_values("constexpr auto kArrRow = makeKeyedEnumTable<Kind, Row>( {\n    { Kind::A, 3.5f },\n} );") == [], "a row of a named table built by a call is not counted"
         assert counted_values("int32 _target = -1;") == ["-1"], "an index sentinel -1 is counted"
         assert counted_values("io.check( 0 <= a && -1 <= b );") == ["-1"], "-1 after a logical operator is unary"
         assert counted_values("        float32 _walkSpeed{ 3.5f }; ///< 걷기 속도") == [], "a field default is the tuning value's home"

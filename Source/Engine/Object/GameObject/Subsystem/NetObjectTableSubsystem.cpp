@@ -21,7 +21,7 @@ namespace sw
         , _listScene{}
         , _listSpawned{}
         , _mapSpawnedNetID{}
-        , _nextSpawned{ 1 }
+        , _spawnedSerialAllocator{}
         , _spawnedRevision{ 0 }
     {
     }
@@ -31,7 +31,7 @@ namespace sw
         _listScene.clear();
         _listSpawned.clear();
         _mapSpawnedNetID.clear();
-        _nextSpawned = 1;
+        _spawnedSerialAllocator = {};
         ++_spawnedRevision;
     }
 
@@ -168,7 +168,7 @@ namespace sw
         if ( pExisting != nullptr )
             return pExisting->_netID;
         Entry entry{};
-        entry._netID  = ( _nextSpawned++ << 1 ) | kSpawnedBit;
+        entry._netID  = ( _spawnedSerialAllocator.allocate() << 1 ) | kSpawnedBit;
         entry._object = object.getHandle();
         const auto it = std::lower_bound( _listSpawned.begin(), _listSpawned.end(), entry._netID, []( const Entry& other, NetObjectID id )
         { return other._netID < id; } );

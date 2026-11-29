@@ -125,8 +125,8 @@ namespace sw
         desc._format            = RenderPassKindInfo::find( RenderPassKind::AutoExposure ).getColorFormats()[0]; // 측정 PSO 와 같은 포맷 한 곳(R 지금 EV · G 목표 EV)
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
-        // 히스토그램 컴퓨트가 도는 백엔드(PSO 를 만드는 조건과 같다 — 네이티브 bindless + 컴퓨트)는 같은 칸에 RW 로도 쓴다. 풀스크린 길은 RT 로 쓴다.
-        const bool bHistogramCompute = _pDevice->supportsNativeBindlessSampling() && _pDevice->getCapabilities()._bCompute != SW_FALSE;
+        // 히스토그램 컴퓨트가 도는 백엔드(PSO 를 만드는 조건과 같다 — 컴퓨트)는 같은 칸에 RW 로도 쓴다. 풀스크린 길은 RT 로 쓴다.
+        const bool bHistogramCompute = _pDevice->getCapabilities()._bCompute != SW_FALSE;
         desc._bIsUnorderedAccess     = bHistogramCompute ? SW_TRUE : SW_FALSE;
         if ( view._autoExposureHistory.ensure( *_pDevice, desc, "AutoExposure" ) == false )
             SW_LOG_ERROR_ONCE_ID( "FrameAutoExposure.FailedCreateAutoExposure", "Failed to create the auto exposure history (2 x 1x1 R32 float RT) - auto exposure is not measured on this view" );
@@ -217,7 +217,7 @@ namespace sw
         TransientAttachmentPool::Attachment source{};
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
         {
-            if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::SourceColor )
+            if ( input._role == EngineTextureRole::SourceColor )
                 source = view._transientPool.find( input._attachment );
         }
         // 톤맵하는 패스는 원본이 필수 입력이다(계약) — 이번 프레임에 없으면 그 패스도 그리지 못한다.
@@ -229,9 +229,7 @@ namespace sw
         const RHITextureHandle                   target   = current._texture;
         IRHIPassCommandList&                     cmd      = *context._pCmd;
         FrameAutoExposureInternal::RootConstants constants{};
-        // 컴퓨트 판은 네이티브 bindless 에서만 만든다(`findHistogramPSO`) — 번호 그대로다. 그리기 판은 PSO 뒤에 `bindSampledTexture` 가 다시 정한다.
-        constants._source       = static_cast<uint32>( source._srv );
-        constants._history      = static_cast<uint32>( previous._srv );
+        // 원본 · 지난 칸 · 이번 칸의 번호는 PSO 뒤에 거는 호출(`bindComputeTextureParameter` · `bindComputeRWTexture` · `bindTextureParameter`)이 정한다.
         constants._minEv        = view._autoExposureParams._x;
         constants._maxEv        = view._autoExposureParams._y;
         constants._rateUp       = view._autoExposureParams._z;
@@ -242,16 +240,18 @@ namespace sw
         // (지난 칸 셰이더 읽기, 이번 칸 RW 텍스처). 이번 칸은 같은 패스(톤맵)가 읽으므로 쓴 뒤 셰이더 읽기로 옮긴다.
         const RenderGraphPassContext& graphPass = *context._pGraphPass;
 
-        // 히스토그램 컴퓨트(네이티브 bindless) — 한 그룹이 표본을 모아 컷 · 적응까지 하고 이번 칸에 RW 로 쓴다. 풀스크린보다 표본이 16 배다.
+        // 히스토그램 컴퓨트 — 한 그룹이 표본을 모아 컷 · 적응까지 하고 이번 칸에 RW 로 쓴다. 풀스크린보다 표본이 16 배다.
         const RHIPipelineStateHandle histogramPSO = findHistogramPSO( view );
         if ( histogramPSO != nullptr )
         {
-            constants._output = static_cast<uint32>( current._uav );
             cmd.setComputePipelineState( histogramPSO );
+            constants._source  = cmd.bindComputeTextureParameter( EngineTextureRole::SourceColor, source._srv );
+            constants._history = cmd.bindComputeTextureParameter( EngineTextureRole::AutoExposure, previous._srv );
+            constants._output  = cmd.bindComputeRWTexture( ComputeRWTextureSlot::Slot0, current._uav );
             cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
             cmd.dispatchCompute( 1, 1, 1 );
             graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
-            context._resourceRegistry.registerTexture( attachmentNames()._autoExposure, target, current._srv );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::AutoExposure ), target, current._srv );
             return;
         }
         // 1 px 그리기 판: 이번 칸을 렌더 타깃으로 옮긴다(선언은 UAV, 컴퓨트 판이 기본이다).
@@ -260,12 +260,12 @@ namespace sw
         context.beginRenderPass( RHIRenderPassBeginInfo::color( target, RHIRenderPassLoadOp::DontCare ).setExtent( 1, 1 ) );
         context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) );
         // 입력 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(auto_exposure.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
-        constants._source  = cmd.bindSampledTexture( source._srv, shaderslot::emulated::getSlot( "SourceColor" ) );
-        constants._history = cmd.bindSampledTexture( previous._srv, shaderslot::emulated::getSlot( "AutoExposure" ) );
+        constants._source  = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
+        constants._history = cmd.bindTextureParameter( EngineTextureRole::AutoExposure, previous._srv );
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
         graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
-        context._resourceRegistry.registerTexture( attachmentNames()._autoExposure, target, current._srv );
+        context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::AutoExposure ), target, current._srv );
     }
 } // namespace sw

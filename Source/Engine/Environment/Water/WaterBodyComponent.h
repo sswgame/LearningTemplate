@@ -26,6 +26,7 @@ namespace sw
     class Mesh;
     struct MeshAssetData;
     struct MeshAssetFormat;
+    struct FogSettings;
 
     class GameObjectManager;
     class MeshInstanceBatch;
@@ -39,17 +40,6 @@ namespace sw
     {
         Lake = 0, ///< 오너 위치를 중심으로 한 사각 수면이다(`_size`).
         River,    ///< `_listRiverPoint` 를 이은 띠다(폭 `_riverWidth`). 점마다 수면 높이가 다르다.
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 물속 안개 값입니다(`WaterBodyComponent::findUnderwaterFog`). 안개 패스는 이 값을 읽습니다. */
-    struct UnderwaterFogValues
-    {
-        float4  _color{ 0.05f, 0.2f, 0.25f, 1.0f }; ///< 선형 RGB(`findUnderwaterFog` 가 적은 sRGB 를 푼 값)
-        float32 _density{ 0.15f };
-        float32 _depth{ 0.0f }; ///< 수면에서 아래로 측정한 깊이(m)
     };
 } // namespace sw
 
@@ -171,10 +161,10 @@ namespace sw
         float32 getWaveAmplitudeScale() const { return _waveAmplitudeScale; }
 
         /**
-         * @brief @p manager 의 물 가운데 @p viewPosition 을 물속에 둔 첫 물의 안개를 구합니다. 물속 안개를 켠 물만 봅니다. 없으면 false 를 반환합니다.
-         * @details `FogComponent::findFog` 가 이 값을 읽어 안개 패스(`RenderPassKind::Fog`)의 값을 덮는다 — 균일 안개, 볼륨 없음.
+         * @brief @p manager 의 물 가운데 @p viewPosition 을 물속에 둔 첫 물의 안개를 @p outSettings 에 채웁니다. 물속 안개를 켠 물만 봅니다. 없으면 false 이고 @p outSettings 는 그대로입니다.
+         * @details 높이 감쇠 0 의 균일 안개이고 라이트 산란 · 볼륨은 없다(나머지 칸은 `FogSettings` 기본값). `FogComponent::findFog` 가 이 값으로 컴포넌트의 안개를 덮는다.
          */
-        [[nodiscard]] static bool findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, UnderwaterFogValues& outFog );
+        [[nodiscard]] static bool findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
         /** @brief @p manager 의 물 가운데 월드 (x, z) 를 덮는 첫 물입니다. 빌린 포인터입니다. */
         static WaterBodyComponent* findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
 

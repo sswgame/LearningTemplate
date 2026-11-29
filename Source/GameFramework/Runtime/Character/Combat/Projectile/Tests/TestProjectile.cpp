@@ -41,9 +41,9 @@ namespace
 
         bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
-            if ( projectile._target < 0 || projectile._target >= static_cast<int32>( _listTarget.size() ) )
+            if ( projectile._target.isValid() == false || projectile._target._value >= _listTarget.size() )
                 return false;
-            outPoint = _listTarget[static_cast<size_t>( projectile._target )];
+            outPoint = _listTarget[projectile._target._value];
             return true;
         }
 
@@ -55,7 +55,7 @@ namespace
             bool          bHit    = false;
             for ( size_t index = 0; index < _listTarget.size(); ++index )
             {
-                if ( projectile.hasHit( static_cast<int32>( index ) ) || length <= 0.0f )
+                if ( projectile.hasHit( ProjectileTargetID{ static_cast<uint32>( index ) } ) || length <= 0.0f )
                     continue;
                 // 선분에서 대상에 가장 가까운 점까지의 거리로 본다(시험용 단순 판정).
                 const float3  direction = segment / length;
@@ -66,7 +66,7 @@ namespace
                     best             = along;
                     outHit._position = closest;
                     outHit._normal   = ProjectileHit::makeBodyNormal( closest, _listTarget[index], direction );
-                    outHit._other    = static_cast<int32>( index );
+                    outHit._other    = ProjectileTargetID{ static_cast<uint32>( index ) };
                     outHit._kind     = ProjectileHitKind::Target;
                     bHit             = true;
                 }
@@ -236,9 +236,9 @@ SW_TEST_CASE( ProjectileTest, PierceHitsTheNextTarget )
         Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
     SW_REQUIRE_EQUAL( 2, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
-    SW_EXPECT_EQUAL( 0, listEvent[0]._hit._other );
+    SW_EXPECT_EQUAL( 0u, listEvent[0]._hit._other._value );
     SW_EXPECT_TRUE( listEvent[0]._projectile._bAlive == SW_TRUE );
-    SW_EXPECT_EQUAL( 1, listEvent[1]._hit._other );
+    SW_EXPECT_EQUAL( 1u, listEvent[1]._hit._other._value );
     SW_EXPECT_TRUE( listEvent[1]._projectile._bAlive == SW_FALSE );
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
 }
@@ -260,9 +260,9 @@ SW_TEST_CASE( ProjectileTest, FastPierceHitsEveryTargetInOneStep )
 
     const vector<ProjectileEvent>& listEvent = simulation.step( 1.0f / 60.0f, world );
     SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() );
-    SW_EXPECT_EQUAL( 1, listEvent[0]._hit._other ); // x = 2
-    SW_EXPECT_EQUAL( 0, listEvent[1]._hit._other ); // x = 4
-    SW_EXPECT_EQUAL( 2, listEvent[2]._hit._other ); // x = 6 — 관통 둘을 다 써 여기서 끝난다
+    SW_EXPECT_EQUAL( 1u, listEvent[0]._hit._other._value ); // x = 2
+    SW_EXPECT_EQUAL( 0u, listEvent[1]._hit._other._value ); // x = 4
+    SW_EXPECT_EQUAL( 2u, listEvent[2]._hit._other._value ); // x = 6 — 관통 둘을 다 써 여기서 끝난다
     SW_EXPECT_TRUE( listEvent[0]._projectile._bAlive == SW_TRUE );
     SW_EXPECT_TRUE( listEvent[1]._projectile._bAlive == SW_TRUE );
     SW_EXPECT_TRUE( listEvent[2]._projectile._bAlive == SW_FALSE );
@@ -290,8 +290,8 @@ SW_TEST_CASE( ProjectileTest, PierceHitsOverlappingTargetsOnceEach )
         Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
     SW_REQUIRE_EQUAL( 2, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
-    SW_EXPECT_EQUAL( 0, listEvent[0]._hit._other );
-    SW_EXPECT_EQUAL( 1, listEvent[1]._hit._other );
+    SW_EXPECT_EQUAL( 0u, listEvent[0]._hit._other._value );
+    SW_EXPECT_EQUAL( 1u, listEvent[1]._hit._other._value );
     SW_REQUIRE_EQUAL( size_t( 1 ), simulation.getProjectiles().size() );
     SW_EXPECT_EQUAL( 1, simulation.getProjectiles()[0]._pierceLeft );
 }
@@ -376,7 +376,7 @@ SW_TEST_CASE( ProjectileTest, HomingTurnsTowardTheTargetInThePlane )
     ProjectileSimulation simulation;
     simulation.setPlaneNormal( float3{ 0.0f, 0.0f, 1.0f } ); // 2D(XY) 키트와 같은 평면
     ProjectileState missile = Util::makeBullet( 10.0f );
-    missile._target         = 0;
+    missile._target         = ProjectileTargetID{ 0 };
     missile._turnRate       = MathUtil::toRadian( 90.0f );
     (void)simulation.spawn( missile );
     vector<ProjectileEvent> listEvent;
@@ -427,7 +427,7 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
     };
     ProjectileSimulation original;
     ProjectileState      missile = Util::makeBullet( 5.0f );
-    missile._target              = 0;
+    missile._target              = ProjectileTargetID{ 0 };
     missile._turnRate            = 2.0f;
     missile._gravity             = 1.0f;
     missile._drag                = 0.1f;
@@ -486,19 +486,25 @@ SW_TEST_CASE( ProjectileTest, StepReturnsOnlyThisStepEvents )
  */
 SW_TEST_CASE( ProjectileTest, PierceMemoryHasNoLimit )
 {
-    ProjectileState bullet       = Util::makeBullet( 10.0f );
-    constexpr int32 kTargetCount = 20;
-    for ( int32 target = 0; target < kTargetCount; ++target )
+    ProjectileState  bullet       = Util::makeBullet( 10.0f );
+    constexpr uint32 kTargetCount = 20;
+    for ( uint32 target = 0; target < kTargetCount; ++target )
     {
-        bullet.rememberHit( target );
+        bullet.rememberHit( ProjectileTargetID{ target } );
     }
-    bullet.rememberHit( 3 ); // 겹쳐 넣지 않는다
-    for ( int32 target = 0; target < kTargetCount; ++target )
+    bullet.rememberHit( ProjectileTargetID{ 3 } ); // 겹쳐 넣지 않는다
+    bullet.rememberHit( ProjectileTargetID{} );    // 없음은 넣지 않는다
+    for ( uint32 target = 0; target < kTargetCount; ++target )
     {
-        SW_EXPECT_TRUE( bullet.hasHit( target ) );
+        SW_EXPECT_TRUE( bullet.hasHit( ProjectileTargetID{ target } ) );
     }
-    SW_EXPECT_FALSE( bullet.hasHit( kTargetCount ) );
+    SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{ kTargetCount } ) );
+    SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{} ) );
     SW_EXPECT_EQUAL( size_t( kTargetCount ), bullet._listHitTarget.size() );
+    // 첨자를 쓰는 쪽(조종사 · 차)의 왕복이다. 음수는 없음이고, 저장 바이트는 예전 -1 과 같다.
+    SW_EXPECT_EQUAL( -1, ProjectileTargetID::fromIndex( -1 ).toIndex() );
+    SW_EXPECT_EQUAL( 4, ProjectileTargetID::fromIndex( 4 ).toIndex() );
+    SW_EXPECT_EQUAL( 0xFFFFFFFFu, ProjectileTargetID::fromIndex( -1 )._value );
 
     ProjectileSimulation original;
     (void)original.spawn( bullet );
@@ -508,9 +514,9 @@ SW_TEST_CASE( ProjectileTest, PierceMemoryHasNoLimit )
     Archive              reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), restored.getProjectiles().size() );
-    SW_EXPECT_TRUE( restored.getProjectiles()[0].hasHit( 0 ) );
-    SW_EXPECT_TRUE( restored.getProjectiles()[0].hasHit( kTargetCount - 1 ) );
+    SW_EXPECT_TRUE( restored.getProjectiles()[0].hasHit( ProjectileTargetID{ 0 } ) );
+    SW_EXPECT_TRUE( restored.getProjectiles()[0].hasHit( ProjectileTargetID{ kTargetCount - 1 } ) );
 
     bullet.deflect( 1, 1.0f, 1.0f );
-    SW_EXPECT_FALSE( bullet.hasHit( 0 ) );
+    SW_EXPECT_FALSE( bullet.hasHit( ProjectileTargetID{ 0 } ) );
 }

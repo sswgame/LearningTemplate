@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/FactoryRegistration.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -46,6 +46,37 @@ namespace sw
         vector<uint8> _bodyBytes{}; ///< 본문의 A(`MixedBuildCodec::encode`, 본문 타입의 `kBusVersion` 머리)
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
+
+        /** @brief 알림 @p pushName 과 본문 @p body 로 봉투를 만듭니다. 열거자에 리플렉션 이름이 없거나 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
+        template <typename TPushName, typename TBody>
+        [[nodiscard]] static bool make( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
+        {
+            static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
+            const hashed_string pushEnum = typeFqn<TPushName>();
+            const utf8*         pName    = findEnumName( pushEnum, static_cast<int64>( pushName ) );
+            if ( pName == nullptr )
+            {
+                recordMissingPushName( pushEnum, static_cast<int64>( pushName ) );
+                return false;
+            }
+            outRelay._accountID = accountID;
+            outRelay._pushEnum  = pushEnum.c_str();
+            outRelay._pushName  = pName;
+            outRelay._bodyType  = TBody::StaticType()->_fullyQualifiedName.c_str();
+            return MixedBuildCodec::encode( TBody::kBusVersion, body, outRelay._bodyBytes );
+        }
+
+        /**
+         * @brief 이 빌드의 알림 번호와 B 본문으로 바꿉니다(항목은 `OnlinePushRelayEntry::find`).
+         * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 (열거형, 열거자)마다 한 번 오류 로그와 카운터를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool convert( uint16& outKind, BitWriter& outBody ) const;
+
+        /** @brief 바꾸지 못해 버린 중계 수입니다(진단, 테스트). */
+        static uint64 getRejectedCount();
+
+    private:
+        static void recordMissingPushName( const hashed_string& pushEnum, int64 value );
     };
 } // namespace sw
 
@@ -64,9 +95,16 @@ namespace sw
      * @class OnlinePushRelayEntry
      * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 만들면 등록되고 파괴되면 제거됩니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
      */
-    class SW_KIT_SERVER_API OnlinePushRelayEntry final : private FactoryRegistration
+    class SW_KIT_SERVER_API OnlinePushRelayEntry final
     {
     public:
+        /**
+         * @brief 등록 표의 형식입니다. 겹친 이름은 멈춘다(`Fatal`).
+         * @details 언리얼 · Godot 의 클래스 등록은 오류 뒤 먼저 것을 두지만, 여기서 빠진 항목의 알림은 다른 서버가 조용히 받지 못하고 고칠 곳은 항목 선언이다.
+         */
+        using EntryList                         = RegistrationList<const OnlinePushRelayEntry, DuplicateNamePolicy::Fatal>;
+        static constexpr const utf8* kEntryKind = "online push relay";
+
         /**
          * @param pName 로그와 목록에 쓰는 이름(문자열 리터럴, 빌드 안에서 하나뿐)입니다.
          * 나머지는 키트의 메서드 테이블(`XxxMethod`), 알림 열거자, 키트 메시지 목록(`XxxProtocol::MessageTypes`), 본문 타입 태그입니다.
@@ -99,8 +137,16 @@ namespace sw
         /** @brief @p relay 가 이 알림(열거형 FQN, 열거자 이름)이면 true 입니다. */
         bool matches( const OnlinePushRelay& relay ) const;
 
+        const utf8* getEntryName() const { return _pName; }
+        int32       getEntryOrder() const { return static_cast<int32>( _kind ); }
+        /** @brief 등록 표입니다(`NamedEntryRegistry<OnlinePushRelayEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
+        static EntryList& getEntries();
+
+        /** @brief @p relay 의 항목입니다. 없으면 nullptr 입니다. */
+        static const OnlinePushRelayEntry* find( const OnlinePushRelay& relay );
+
     private:
-        friend struct OnlinePushRelayRegistry;
+        friend struct OnlinePushRelay;
 
         using FqnFunction     = hashed_string ( * )();
         using ConvertFunction = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
@@ -124,55 +170,11 @@ namespace sw
         }
 
     private:
+        const utf8*     _pName;
         FqnFunction     _pGetPushEnumFqn;
         FqnFunction     _pGetBodyFqn;
         ConvertFunction _pConvert;
         int64           _pushValue;
         uint16          _kind;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @struct OnlinePushRelayRegistry @brief 중계 항목의 레지스트리와 봉투 만들기 · 바꾸기입니다. GameFramework 에 하나 있습니다. */
-    struct SW_KIT_SERVER_API OnlinePushRelayRegistry
-    {
-        /** @brief @p relay 의 항목입니다. 없으면 nullptr 입니다. */
-        static const OnlinePushRelayEntry* findEntry( const OnlinePushRelay& relay );
-
-        /**
-         * @brief @p relay 를 이 빌드의 알림 번호와 B 본문으로 바꿉니다.
-         * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 (열거형, 열거자)마다 한 번 오류 로그와 카운터를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool convert( const OnlinePushRelay& relay, uint16& outKind, BitWriter& outBody );
-
-        /** @brief 바꾸지 못해 버린 중계 수입니다(진단, 테스트). */
-        static uint64 getRejectedCount();
-
-        /** @brief 알림 @p pushName 과 본문 @p body 로 봉투를 만듭니다. 열거자에 리플렉션 이름이 없거나 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
-        template <typename TPushName, typename TBody>
-        [[nodiscard]] static bool makeRelay( const AccountID accountID, const TPushName pushName, const TBody& body, OnlinePushRelay& outRelay )
-        {
-            static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
-            const hashed_string pushEnum = typeFqn<TPushName>();
-            const utf8*         pName    = findEnumName( pushEnum, static_cast<int64>( pushName ) );
-            if ( pName == nullptr )
-            {
-                recordMissingPushName( pushEnum, static_cast<int64>( pushName ) );
-                return false;
-            }
-            outRelay._accountID = accountID;
-            outRelay._pushEnum  = pushEnum.c_str();
-            outRelay._pushName  = pName;
-            outRelay._bodyType  = TBody::StaticType()->_fullyQualifiedName.c_str();
-            return MixedBuildCodec::encode( TBody::kBusVersion, body, outRelay._bodyBytes );
-        }
-
-    private:
-        friend class OnlinePushRelayEntry;
-
-        static void registerEntry( OnlinePushRelayEntry* pEntry );
-        static void unregisterEntry( OnlinePushRelayEntry* pEntry );
-        static void recordMissingPushName( const hashed_string& pushEnum, int64 value );
     };
 } // namespace sw

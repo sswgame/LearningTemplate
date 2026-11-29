@@ -119,7 +119,7 @@ namespace sw
         context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) );
         // 원본 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor 칸(fsr1.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         FrameUpscaleInternal::RootConstants constants{};
-        constants._source             = cmd.bindSampledTexture( source._srv, shaderslot::emulated::getSlot( "SourceColor" ) );
+        constants._source             = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
         constants._inputWidth         = static_cast<float32>( view.scaleToRect( source, true ) );
         constants._inputHeight        = static_cast<float32>( view.scaleToRect( source, false ) );
         constants._inputTextureWidth  = static_cast<float32>( source._width );
@@ -140,7 +140,7 @@ namespace sw
         IRHIPassCommandList&         cmd = *context._pCmd;
         context.setPipeline( pso );
         FrameUpscaleInternal::RootConstants constants{};
-        constants._source       = cmd.bindSampledTexture( view._upscaleIntermediate._srv, shaderslot::emulated::getSlot( "SourceColor" ) );
+        constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, view._upscaleIntermediate._srv );
         constants._outputWidth  = static_cast<float32>( view._upscaleIntermediate._width ); // 픽셀 = 정점 UV × 중간 RT 크기(SV_Position 은 GL 기본 프레임버퍼에서 원점이 다르다)
         constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._height );
         constants._sharpness    = _frameSettings._upscalerSharpness; // 사본을 뜰 때 0 아래를 잘랐다

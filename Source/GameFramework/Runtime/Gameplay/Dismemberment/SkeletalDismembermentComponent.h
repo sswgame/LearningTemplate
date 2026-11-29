@@ -91,12 +91,6 @@ namespace sw
         optional<uint32> findRegionIndex( const hashed_string& region ) const;
 
     private:
-        /** @brief `_pieceLayer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validatePieceLayer( ValidationContext& context ) const;
-        /** @brief `_pieceMaterial` 가 물리 재질 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validatePieceMaterial( ValidationContext& context ) const;
-
-    private:
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */
         void handleFatalHit( const HitInfo& hit );
         /**
@@ -120,9 +114,9 @@ namespace sw
         AssetRef<FitTables> _regionTablePath;
         PROPERTY( Category = "Dismemberment", DisplayName = "Severable Regions", Tooltip = "Regions a fatal hit may cut off" )
         vector<hashed_string> _listSeverableRegion;
-        PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Layer", Tooltip = "Collision layer of the severed piece", Validate = validatePieceLayer )
+        PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Layer", Tooltip = "Collision layer of the severed piece", NameSource = CollisionProfile )
         hashed_string _pieceLayer{ "Debris" };
-        PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Material", Tooltip = "Physics material of the severed piece", Validate = validatePieceMaterial )
+        PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Material", Tooltip = "Physics material of the severed piece", NameSource = PhysicsMaterial )
         hashed_string _pieceMaterial{ "Flesh" };
         PROPERTY( Required, Category = "Dismemberment", DisplayName = "Severed Surface Channel", Tooltip = "Surface channel raised on the severed region" )
         hashed_string _severedSurfaceChannel;

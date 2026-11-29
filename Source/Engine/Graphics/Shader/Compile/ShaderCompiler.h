@@ -270,6 +270,42 @@ namespace sw
         CookRecord _record;
         bool       _bSuccess{ false }; ///< 컴파일 성공 여부
     };
+
+    /** @struct ShaderAllowedWarning @brief 컴파일이 받아 주는 경고 하나입니다. */
+    REFLECT()
+    struct SW_API ShaderAllowedWarning
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _pattern; ///< 경고 줄에 이 글이 들면 받아 준다(DXC 는 `[-W이름]`, FXC 는 `X3206` 같은 번호)
+        PROPERTY( Required )
+        string _reason; ///< 받아 주는 까닭
+    };
+
+    /**
+     * @struct ShaderWarningPolicy
+     * @brief 성공한 컴파일의 경고를 가르는 목록입니다(`Config/Dev/DevConfig.json:_shaderWarning`). 목록 밖 경고는 컴파일 실패다.
+     * @details 실행 중 컴파일과 쿠킹이 같은 DDC 를 쓴다. 실행 중에 경고를 지나 캐시에 든 바이트코드는 쿠킹이 캐시로 받아 경고를 다시 못 보므로, 실패로 가르는 자리는 컴파일 한 곳이다.
+     *          언리얼은 셰이더마다 `CFLAG_WarningsAsErrors` 를 켤 수 있다. 이 엔진은 모두 켜고 받아 줄 것만 목록에 둔다(린트 기준선과 같은 꼴).
+     */
+    REFLECT()
+    struct SW_API ShaderWarningPolicy
+    {
+        REFLECT_BODY();
+
+        static constexpr ConfigFileID<ShaderWarningPolicy> kConfigFile{ kDevConfigFile, "_shaderWarning" };
+
+        PROPERTY( Required )
+        vector<ShaderAllowedWarning> _listAllowed;
+
+        /** @brief 컴파일러가 낸 글 @p compilerText 에서 목록 밖 경고 줄만 모아 돌려줍니다. 경고가 아닌 줄(코드 · 화살표 · note)은 보지 않는다. */
+        [[nodiscard]] string findDisallowedWarnings( string_view compilerText ) const;
+        /** @brief 목록의 글을 섞은 해시입니다. 도구 지문에 들어 목록을 바꾸면 옛 컴파일 기록이 낡는다. */
+        [[nodiscard]] uint64 computeHash() const;
+        /** @brief 빈 글 · 빈 까닭을 오류로 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        void validate( ValidationContext& context ) const;
+    };
 } // namespace sw
 
 namespace sw

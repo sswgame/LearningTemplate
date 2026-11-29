@@ -14,7 +14,7 @@
 namespace sw
 {
     X11SplashWindow::X11SplashWindow()
-        : SplashWindowBase{}
+        : SplashWindow{}
         , _splashThread{}
     {
     }
@@ -38,7 +38,7 @@ namespace sw
         _status = StringUtil::isNullOrEmpty( pInitialStatus ) ? "Initializing..." : pInitialStatus;
         _width  = width;
         _height = height;
-        createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::initialize`) — 없으면 빈 스플래시다
+        createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 빈 스플래시다
 
         // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다 — 첫 Xlib 호출 전에 스레드 초기화를 한다(스플래시가 기동에서 가장 먼저 X 를 연다).
         (void)XInitThreads();

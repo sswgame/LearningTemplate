@@ -19,4 +19,11 @@ namespace sw::editor
         Scale,         ///< 크기(R)
         Count
     };
+
+    /** @brief 기즈모 도구 상태(조작 · 로컬 스페이스) 값입니다. 원본은 워크스페이스이고, 툴바 위젯(View)은 이 값을 받아 그린 뒤 고른 바뀜을 이 값으로 돌려준다. */
+    struct GizmoToolState
+    {
+        GizmoOperation _operation{ GizmoOperation::Translate };
+        bool           _bLocalSpace{ true };
+    };
 } // namespace sw::editor

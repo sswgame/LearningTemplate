@@ -234,7 +234,8 @@ namespace sw
             }
             case RegistrationResult::NullItem:
             {
-                SW_LOG_ERROR_ID( "Registration.NullItem", "%# was registered as null - ignored", pWhat );
+                // 필수 칸이 빈 등록(`NamedEntryRegistry` 의 `isEntryValid`)도 이 줄이라 어느 항목인지 이름을 함께 적는다.
+                SW_LOG_ERROR_ID( "Registration.NullItem", "%# '%#' was registered as null or with a required field missing - ignored", pWhat, name );
                 return;
             }
             case RegistrationResult::Added:

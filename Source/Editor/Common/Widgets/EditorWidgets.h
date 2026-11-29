@@ -3,6 +3,7 @@
  * @brief 에디터 창들이 함께 쓰는 ImGui 위젯입니다.
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -10,9 +11,11 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include <cstddef>
+#include <initializer_list>
 
 namespace sw::editor
 {
@@ -69,6 +72,19 @@ namespace sw::editor
 {
     class EditableAssetPath;
 
+    /**
+     * @brief 머리 줄 있는 표의 열 하나입니다(`EditorWidgets::beginHeaderTable`). 이름만 주면(`{ "Name" }`) 폭은 표의 크기 정하기(`ImGuiTableFlags_Sizing*`)를 따른다.
+     * @details @p _width 는 늘어남 열이면 가중치, 고정 열이면 96 DPI 기준 폭이다. 고정 폭의 DPI 배율은 표가 곱한다(부르는 쪽마다 곱하면 빠뜨리는 곳이 생긴다).
+     */
+    struct EditorTableColumn
+    {
+        const utf8* _pLabel        = nullptr;
+        int32       _flags         = 0;    ///< `ImGuiTableColumnFlags_` 값
+        float32     _width         = 0.0f; ///< 가중치 또는 96 DPI 기준 고정 폭. 0 이면 ImGui 기본
+        uint32      _userID        = 0;    ///< 정렬 명세(`TableGetSortSpecs`)가 돌려주는 열 id(`ColumnUserID`)
+        float32     _measuredWidth = 0.0f; ///< 글 · 단추 너비로 이미 화면 픽셀로 잰 고정 폭. 0 이 아니면 `_width` 대신 배율 없이 쓴다
+    };
+
     // ------------------------------------------------------------------------------
     // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
     // ------------------------------------------------------------------------------
@@ -104,11 +120,12 @@ namespace sw::editor
         /**
          * @brief 기즈모 조작 모드(이동, 회전, 크기)와 로컬 공간 토글을 한 줄로 그립니다.
          * @details 뷰포트 툴바와 인스펙터가 함께 쓴다. 각자 그리면 한쪽만 고쳤을 때 두 화면이 서로 다른 모드를 가리킨다.
-         *          값은 워크스페이스가 보관하므로(`getGizmoOperation`) 여기에는 그리는 방법만 모은다.
-         * @param pMarkScope 단추 레이블(`<scope>.translate` · `.rotate` · `.scale` · `.space`)의 앞부분입니다. 그리는 자리마다 다르다 — 한 프레임에 같은 레이블이
+         *          값의 원본은 워크스페이스다. 위젯은 @p current 만 보고, 부르는 쪽이 자기 Model 에서 값을 받아 넘기고 돌려받은 바뀜을 적용한다(MVVM View 가드).
+         * @param pMarkScope 단추 레이블(`<scope>.translate` · `.rotate` · `.scale` · `.space`)의 앞부분입니다. 그리는 자리마다 다르다. 한 프레임에 같은 레이블이
          *                   두 자리에 남으면 자체 테스트가 어느 쪽인지 모르고 자리 잡기를 끝내 못 본다.
+         * @return 사용자가 단추를 눌렀으면 바뀐 상태, 아니면 비어 있습니다.
          */
-        static void drawGizmoOperationControls( const utf8* pMarkScope, bool bVertical = false );
+        [[nodiscard]] static optional<GizmoToolState> drawGizmoOperationControls( const utf8* pMarkScope, const GizmoToolState& current, bool bVertical = false );
 
         /**
          * @brief 토글 · 필터 칩 버튼을 그립니다. 클릭되면 true 를 반환합니다.
@@ -247,6 +264,25 @@ namespace sw::editor
          * @details `ImGui::BeginCombo( "Name###id" )` 는 이름표를 오른쪽에 붙여 다음 칸의 이름처럼 읽혔다(Packaging "Client [v] Target Empty [v]"). id 는 @p pLabel 전체에서 뽑는다.
          */
         [[nodiscard]] static bool beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0 );
+        /**
+         * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 true 이고 `ImGui::EndTable()` 로 닫습니다. @p flags 는 `ImGuiTableFlags_` 값입니다.
+         * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
+         */
+        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
+        /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다(0 은 ImGui 기본, 음수는 남은 자리에서 뺀 크기). */
+        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
+        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /**
+         * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 닫기는 `ImGui::EndTable()` 입니다.
+         * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(`EditorImGuiInputGuard.h`).
+         */
+        [[nodiscard]] static bool beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
+        [[nodiscard]] static bool beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static bool beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
+        [[nodiscard]] static bool beginTable( const utf8* pID, int32 columnCount, int32 flags );
+        [[nodiscard]] static bool beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.
@@ -423,5 +459,12 @@ namespace sw::editor
          * @brief 물음표 '(?)' 도움말 마커를 표시하고 호버 시 툴팁을 띄웁니다.
          */
         static void drawHelpMarker( const utf8* pDesc );
+
+    private:
+        // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).
+        /** @brief 0건 안내를 한 번 그렸다고 적습니다. @p filteredFrame 은 검색어가 있을 때 그 ImGui 프레임이고, 없으면 0 입니다. */
+        static void recordNoSearchResultHint( uint32 filteredFrame );
+        /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
+        static uint32 getFilteredNoResultHintFrame();
     };
 } // namespace sw::editor

@@ -218,9 +218,9 @@ namespace sw
 
         bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
-            if ( _world.isTargetable( projectile._target ) == false )
+            if ( _world.isTargetable( projectile._target.toIndex() ) == false )
                 return false;
-            outPoint = _world.computeCenter( _world._listPilot[static_cast<size_t>( projectile._target )] );
+            outPoint = _world.computeCenter( _world._listPilot[static_cast<size_t>( projectile._target._value )] );
             return true;
         }
 
@@ -230,7 +230,7 @@ namespace sw
             const float32 length  = segment.getLength();
             if ( length > MechArenaSimulationInternal::kTiny )
             {
-                const int32 ownerTeam = _world.isValidPilot( projectile._owner ) ? _world._listPilot[static_cast<size_t>( projectile._owner )]._team : kNoTeam;
+                const int32 ownerTeam = _world.isValidPilot( projectile._owner.toIndex() ) ? _world._listPilot[static_cast<size_t>( projectile._owner._value )]._team : kNoTeam;
                 const Ray   ray{ from, segment / length };
                 int32       hitPilot    = constant::invalid_index::kInt32;
                 float32     hitDistance = length;
@@ -239,7 +239,7 @@ namespace sw
                 {
                     const MechPilot& candidate = _world._listPilot[static_cast<size_t>( other )];
                     float32          distance  = 0.0f;
-                    if ( projectile.hasHit( other ) || _world.isEnemyTarget( ownerTeam, other ) == false )
+                    if ( projectile.hasHit( ProjectileTargetID::fromIndex( other ) ) || _world.isEnemyTarget( ownerTeam, other ) == false )
                         continue;
                     const float3 center = _world.computeCenter( candidate );
                     if ( Ray::intersectSphere( ray, center, candidate.getMech()->_radius, hitDistance, distance ) && distance <= hitDistance )
@@ -253,7 +253,7 @@ namespace sw
                 {
                     outHit._position = from + ray._direction * hitDistance;
                     outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, hitCenter, ray._direction );
-                    outHit._other    = hitPilot;
+                    outHit._other    = ProjectileTargetID::fromIndex( hitPilot );
                     outHit._kind     = ProjectileHitKind::Target;
                     return true;
                 }
@@ -806,9 +806,9 @@ namespace sw
         {
             ProjectileState projectile = ProjectileState::launch( weapon.getShot(), origin, ray._direction, _settings._gravity );
             projectile._turnRate += MathUtil::toRadian( slot._homing );
-            projectile._owner  = pilotIndex;
+            projectile._owner  = ProjectileTargetID::fromIndex( pilotIndex );
             projectile._team   = pilot._team;
-            projectile._target = target;
+            projectile._target = ProjectileTargetID::fromIndex( target );
             launch( pilotIndex, slotIndex, ray._direction, projectile, slot );
         }
     }
@@ -832,9 +832,9 @@ namespace sw
         const ProjectileDef& def        = *_pProjectileCatalog->find( slot._projectileID );
         ProjectileState      projectile = ProjectileState::launch( ResolvedShot::resolve( def, {}, {} ), origin, direction, _settings._gravity );
         projectile._turnRate += MathUtil::toRadian( slot._homing );
-        projectile._owner  = pilotIndex;
+        projectile._owner  = ProjectileTargetID::fromIndex( pilotIndex );
         projectile._team   = pilot._team;
-        projectile._target = target;
+        projectile._target = ProjectileTargetID::fromIndex( target );
         launch( pilotIndex, slotIndex, direction, projectile, slot );
     }
 
@@ -1058,7 +1058,7 @@ namespace sw
         {
             MechProjectileSnapshot entry;
             entry._position = projectile._position;
-            entry._owner    = projectile._owner;
+            entry._owner    = projectile._owner.toIndex();
             outSnapshot._listProjectile.push_back( entry );
         }
     }
@@ -1117,8 +1117,8 @@ namespace sw
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
             // 탄속 0 인 탄은 날아가지 않는 광선이라 쏠 때 탄이 되지 않는다. 사거리 없는 탄은 판 밖에 닿기 전까지 남는다 — 둘 다 이 판이 쏘지 않는 탄이다.
-            io.check( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && -1 <= projectile._owner && projectile._owner < static_cast<int32>( pilotCount ) &&
-                      -1 <= projectile._target && projectile._target < static_cast<int32>( pilotCount ) && findProjectileSlot( projectile._payload ) != nullptr );
+            io.check( projectile.getSpeed() > 0.0f && projectile._range > 0.0f && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < static_cast<int32>( pilotCount ) &&
+                      -1 <= projectile._target.toIndex() && projectile._target.toIndex() < static_cast<int32>( pilotCount ) && findProjectileSlot( projectile._payload ) != nullptr );
         }
         _eventBuffer.clear();
     }
@@ -1512,7 +1512,7 @@ namespace sw
             const MechWeaponSlotDef* pSlot = findProjectileSlot( event._projectile._payload );
             if ( pSlot == nullptr )
                 continue; // 쏠 때와 상태 읽기가 번호를 봤으므로 닿지 않는다
-            resolveHit( event._projectile._owner, event._hit._other, event._projectile._damage, pSlot->_downValue, pSlot->_knockback, pSlot->_staggerTime, false, pSlot->_kind, hashed_string{} );
+            resolveHit( event._projectile._owner.toIndex(), event._hit._other.toIndex(), event._projectile._damage, pSlot->_downValue, pSlot->_knockback, pSlot->_staggerTime, false, pSlot->_kind, hashed_string{} );
         }
     }
 } // namespace sw

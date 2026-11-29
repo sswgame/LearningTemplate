@@ -631,6 +631,35 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementInvalidLayouts )
 }
 
 /**
+ * @brief [ShaderBindingValidatorTest] C++ 원소 형식이 있는 구조 버퍼(g_SwDecals · g_SwLocalFogVolumes)는 stride 가 binding_slots.hlsli 13 절 바이트와 다르면 위반이다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    ShaderBufferInfo fogVolume{};
+    fogVolume._name      = shaderslot::resname::kLocalFogVolumes;
+    fogVolume._totalSize = shaderslot::kLocalFogVolumeDataBytes;
+    Util::addElementMember( fogVolume, "_worldToLocal", "Float4x4", 0 );
+    Util::addElementMember( fogVolume, "_colorDensity", "Float4", 64 );
+    Util::addElementMember( fogVolume, "_heightParams", "Float4", 80 );
+    Util::addElementMember( fogVolume, "_screenRect", "Float4", 96 );
+    Util::expectElementViolations( fogVolume, 0 );
+
+    ShaderBufferInfo shortFogVolume = fogVolume;
+    shortFogVolume._listVariable.pop_back(); // 셰이더에서만 칸 하나를 뺀 모양
+    shortFogVolume._totalSize = shaderslot::kLocalFogVolumeDataBytes - 16;
+    Util::expectElementViolations( shortFogVolume, 1 );
+
+    ShaderBufferInfo decal{};
+    decal._name      = shaderslot::resname::kDecals;
+    decal._totalSize = shaderslot::kDecalDataBytes + 16;
+    Util::addElementMember( decal, "_worldToDecal", "Float4x4", 0 );
+    Util::expectElementViolations( decal, 1 );
+}
+
+/**
  * @brief [ShaderBindingValidatorTest] 단계 텍스처 단위 한도: 고정 칸 백엔드(GL)는 표의 한도를 넘는 텍스처 단위를 위반으로 세고, 결합 샘플러(같은 binding 의 텍스처 · 샘플러)와
  *        배열 원소를 단위로 센다. bindless 백엔드(DX12 · Vulkan)는 한도가 없다. 엔진 18 칸 + 머티리얼 16 칸을 다 쓰던 forward_lit 이 Mesa 에서 링크에 실패한 결함을 쿠킹에서 막는다.
  */

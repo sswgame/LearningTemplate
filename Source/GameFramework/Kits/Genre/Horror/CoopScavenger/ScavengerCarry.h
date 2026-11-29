@@ -46,7 +46,7 @@ namespace sw
         /** @brief 넣습니다. `evaluatePickup` 이 Ok 가 아니면 넣지 않고 그 결과를 반환합니다. */
         ScavengerPickupResult add( const ScavengerScrap& scrap );
         /** @brief 고유 번호로 꺼냅니다. 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryRemove( int32 uid, ScavengerScrap& outScrap );
+        [[nodiscard]] bool tryRemove( uint32 uid, ScavengerScrap& outScrap );
         /** @brief 모두 꺼내 @p outListScrap 뒤에 붙입니다(내려놓을 때와 죽었을 때 씁니다). */
         void takeAll( vector<ScavengerScrap>& outListScrap );
 

@@ -86,7 +86,7 @@ foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
 		SOURCES ${game_framework_layer_source_${layer}}
 		LINK_OWNER
 	)
-	sw_add_layer_guards(GameFrameworkLayer${layer} ${layer} SW_GAMEFRAMEWORK_LAYER GameFramework)
+	sw_add_layer_guards(GameFrameworkLayer${layer} ${layer} GameFramework)
 endforeach()
 
 add_subdirectory(Kits)

@@ -47,6 +47,7 @@ namespace sw
         , _pInventory{ nullptr }
         , _regionID{}
         , _pCatalog{ nullptr }
+        , _pItemCatalog{ nullptr }
         , _pLoot{ nullptr }
         , _lastClockHours{ 0.0 }
         , _regionBaseTemperature{ 0.0f }
@@ -55,7 +56,7 @@ namespace sw
     {
     }
 
-    bool WesternOutlaw::initialize( const WesternCatalog& catalog, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
+    bool WesternOutlaw::initialize( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
                                     WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
                                     const AIPerceptionSettings& sight )
     {
@@ -71,7 +72,7 @@ namespace sw
                              pLootAnimal->_lootTable.c_str() );
             return false;
         }
-        if ( _survival.initialize( catalog ) == false )
+        if ( _survival.initialize( catalog, items ) == false )
             return false; // 까닭은 생존이 남겼다
         _honor.initialize( catalog, reputation );
         _law.initialize( catalog );
@@ -84,6 +85,7 @@ namespace sw
         _pInventory            = pInventory;
         _regionID              = regionID;
         _pCatalog              = &catalog;
+        _pItemCatalog          = &items;
         _pLoot                 = pLoot;
         _regionBaseTemperature = regionBaseTemperature;
         _bClockSeen            = SW_FALSE;
@@ -93,9 +95,10 @@ namespace sw
         return true;
     }
 
-    void WesternOutlaw::rebindCatalog( const WesternCatalog& catalog )
+    void WesternOutlaw::rebindCatalog( const WesternCatalog& catalog, const ItemCatalog& items )
     {
-        _pCatalog = &catalog;
+        _pCatalog     = &catalog;
+        _pItemCatalog = &items;
         _honor.initialize( catalog, *_pReputation );
     }
 
@@ -211,7 +214,7 @@ namespace sw
         kill._weaponID = deed._weapon;
         kill._zoneID   = deed._zone;
         kill._hitCount = deed._hitCount;
-        _listCarcass.push_back( WesternCarcass::makeCarcass( *_pCatalog, kill ) );
+        _listCarcass.push_back( WesternCarcass::makeCarcass( *_pCatalog, *_pItemCatalog, kill ) );
         return true;
     }
 
@@ -302,7 +305,7 @@ namespace sw
 
     void WesternOutlaw::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
+        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
             return;
         io.header( kStateFormat );
         if ( io.isOk() == false )
@@ -312,7 +315,7 @@ namespace sw
             _law = WesternLawState{};
             _law.initialize( *_pCatalog );
             _survival = WesternSurvival{};
-            if ( io.check( _survival.initialize( *_pCatalog ) ) == false )
+            if ( io.check( _survival.initialize( *_pCatalog, *_pItemCatalog ) ) == false )
                 return;
         }
         io.value( _law ); // 법 · 생존은 제 본문(리플렉션 칸 + 손 값)으로 싣는다

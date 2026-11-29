@@ -3,19 +3,20 @@
 <!-- 사격장 의 장비 아이템(게임플레이 정의). 외형은 visual 이 가리키는 data/appearance/itemvisuals.xml 의 항목이다 — 아티스트는 이 파일을 건드리지 않는다.
      블래스터 셋은 플레이어 무기(weapons.xml 의 rifle · shotgun · pistol)의 외형이다 — weapons.xml 의 item 이 이 id 를 가리키고, 무기를 바꾸면 MainHand 칸의 아이템이 바뀐다.
      무기의 표시 이름은 여기 name 이 유일한 원본이다(HUD 의 WeaponName · ItemName 두 줄이 모두 이것을 읽는다).
-     _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md). 다른 게임 팩은 _base="common/data/items.xml#helmet_knight" 로 물려받는다. -->
+     _base 는 다른 칸만 적는 부모 항목이다(docs/agents/DataInheritance.md). 다른 게임 팩은 _base="common/data/items.xml#helmet_knight" 로 물려받는다.
+     배틀로얄 미니게임(game/playground data/battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
 
 <ItemCatalog>
-  <Item id="helmet_knight" name="Knight Helmet" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy,Set.Knight"><Stats armor="3"/></Item>
-  <Item id="cape_rogue" name="Travel Cape" category="Armor" slot="Back" visual="cape_rogue" tags="Cloth,Set.Knight"/>
-  <Item id="shield_round" name="Round Shield" category="Armor" slot="Shield" visual="shield_round" tags="Armor.Light,Set.Knight"><Stats armor="2"/></Item>
+  <Item id="helmet_knight" name="Knight Helmet" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy,Set.Knight"><Stats armor="3"/><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>
+  <Item id="cape_rogue" name="Travel Cape" category="Armor" slot="Back" visual="cape_rogue" tags="Cloth,Set.Knight"><BattleRoyaleBackpack tier="1" capacity="50"/></Item>
+  <Item id="shield_round" name="Round Shield" category="Armor" slot="Shield" visual="shield_round" tags="Armor.Light,Set.Knight"><Stats armor="2"/><BattleRoyaleArmor slot="Vest" tier="1" reduction="0.3" durability="80"/></Item>
   <Item id="helmet_knight_merged" _base="helmet_knight" name="Knight Helmet (Merged)" visual="helmet_knight_merged" tags="Armor.Heavy"/>
   <Item id="shield_round_merged" _base="shield_round" name="Round Shield (Merged)" visual="shield_round_merged" tags="Armor.Light"/>
   <Item id="sword_knight_merged" name="Knight Sword (Merged)" category="Weapon" slot="Weapon" visual="sword_knight_merged"/>
   <Item id="scifi_rifle" name="Assault Rifle" category="Weapon" slot="Weapon" visual="scifi_rifle"/>
   <Item id="scifi_shotgun" name="Pump Shotgun" category="Weapon" slot="Weapon" visual="scifi_shotgun"/>
   <Item id="scifi_pistol" name="Pistol" category="Weapon" slot="Weapon" visual="scifi_pistol"/>
-  <Item id="helmet_skeleton" name="Rusted Helm" category="Armor" slot="Head" visual="helmet_skeleton" tags="Armor.Heavy"/>
+  <Item id="helmet_skeleton" name="Rusted Helm" category="Armor" slot="Head" visual="helmet_skeleton" tags="Armor.Heavy"><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.2" durability="40"/></Item>
   <Item id="cape_heraldic" name="Heraldic Cape" category="Armor" slot="Back" visual="cape_heraldic_ubc" tags="Cloth"/>
   <Item id="cape_skeleton" name="Tattered Cape" category="Armor" slot="Back" visual="cape_skeleton" tags="Cloth"/>
   <Item id="shield_skeleton" name="Bone Shield" category="Armor" slot="Shield" visual="shield_skeleton" tags="Armor.Light"/>
@@ -44,8 +45,19 @@
   <Item id="robe_wick" name="Wick Robe" category="Armor" slot="Armor" value="20"><Stats defense="12"/></Item>
   <Item id="tome_ember" name="Ember Tome" category="Quest"/>
   <!-- 항구 식당 미니게임(game/playground restaurantsim)의 재료(장 · 레시피가 이 id 를 가리킨다). 외형이 없다. -->
-  <Item id="broth_noodle" name="Broth Noodles" category="Food" maxStack="20"/>
-  <Item id="harbor_fish" name="Harbor Fish" category="Food" maxStack="20"/>
+  <Item id="broth_noodle" name="Broth Noodles" category="Food" maxStack="20"><RestaurantIngredient shelfLife="3"/></Item>
+  <Item id="harbor_fish" name="Harbor Fish" category="Food" maxStack="20"><RestaurantIngredient shelfLife="1"/></Item>
   <!-- 늪지 사냥 미니게임(game/playground monsterhuntrpg)의 오일 재료. 외형이 없다. -->
   <Item id="mire_fat" name="Mire Fat" category="Material" maxStack="10"/>
+  <!-- 생존 공포 미니게임(game/playground data/horror.xml)의 열쇠 · 약초 · 잉크 리본 · 탄. 쓰임은 <SurvivalHorrorItem> 조각, 격자 칸은 <GridShape>(없으면 1x1)다. 외형이 없다. -->
+  <Item id="keyRed" name="Red Key" category="Key"><SurvivalHorrorItem kind="Key"/></Item>
+  <Item id="herbGreen" name="Green Herb" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
+  <Item id="herbMix" name="Mixed Herbs" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
+  <Item id="ribbon" name="Ink Ribbon" category="Consumable"><SurvivalHorrorItem kind="SaveItem"/></Item>
+  <Item id="bullet" name="Handgun Bullets" category="Ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
+  <!-- 서부 평원 미니게임(game/playground wildwest/data/western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
+  <Item id="oats" name="Oats" category="Food" maxStack="10"><WesternFood stamina="100" staminaCore="10"/></Item>
+  <Item id="jerky" name="Jerky" category="Food" maxStack="10"><WesternFood healthCore="25" staminaCore="25" health="20"/></Item>
+  <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
+  <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
 </ItemCatalog>

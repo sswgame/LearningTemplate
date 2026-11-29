@@ -161,30 +161,14 @@ namespace sw::editor
             _indexJob.request();
         }
         EditorSelfTestMarks::record( "catalog.refresh" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
         ImGui::BeginDisabled( _session.hasFile() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 실패하면 상태 줄에 이유가 있다
-        EditorSelfTestMarks::record( "catalog.save" );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "catalog", nullptr );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Revert" ) ) )
             revertToSavedText();
         EditorSelfTestMarks::record( "catalog.revert" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
-        // 단추도 Ctrl+Z · History 창과 같은 문서 스택을 움직인다. 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
-        ImGui::BeginDisabled( canUndoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Undo" ) ) )
-        {
-            SW_LOG_INFO_ID( "Catalog.Undo", "Catalog undo" );
-            (void)undoDocument();
-        }
-        EditorSelfTestMarks::record( "catalog.undo" );
-        ImGui::EndDisabled();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Redo" ) ) );
-        ImGui::BeginDisabled( canRedoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Redo" ) ) )
-            (void)redoDocument();
-        ImGui::EndDisabled();
+        drawUndoRedoButtons( "catalog" ); // 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "Validate" ) ) )
             validateCurrentFile();

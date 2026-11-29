@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from common import app_arguments
+from common.automation_report_keys import ReportKey
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
 from common.log_lines import count_id, read_log
@@ -111,14 +112,14 @@ class ChildProcess:
         """
         if self.report_path is None:
             return {}
-        entry = {"result": "", "exitCode": self.return_code, "log": str(self.log), "report": str(self.report_path), "startedAtUnixMs": self.started_at_unix_ms,
-                 "stages": [{"path": self.scenario, "name": self.name}]}
+        entry = {ReportKey.result: "", ReportKey.exitCode: self.return_code, ReportKey.log: str(self.log), ReportKey.report: str(self.report_path),
+                 ReportKey.startedAtUnixMs: self.started_at_unix_ms, ReportKey.stages: [{ReportKey.path: self.scenario, ReportKey.name: self.name}]}
         return read_stage_runs(entry)[0].report or {}
 
     def records(self) -> dict[str, float]:
         """시나리오의 `<Record watch>` 값들(보고의 `records[]` — `frame N <감시 값> = <수>`). 감시 값 이름 → 마지막 값."""
         values = {}
-        for line in self.scenario_report().get("records", []):
+        for line in self.scenario_report().get(ReportKey.records, []):
             head, _, value = line.rpartition(" = ")
             values[head.split(" ", 2)[2]] = float(value)
         return values
@@ -126,13 +127,13 @@ class ChildProcess:
     def scenario_problems(self) -> list[str]:
         """시나리오로 띄운 프로세스가 통과하지 않은 까닭(통과면 빈 목록)."""
         report = self.scenario_report()
-        if self.return_code == 0 and (self.report_path is None or report.get("result") in PASSED_RESULTS):
+        if self.return_code == 0 and (self.report_path is None or report.get(ReportKey.result) in PASSED_RESULTS):
             return []
         if self.lost_peer is not None:
             peer = self.lost_peer
             return [f"{self.name} was stopped because {peer.name} ended first with code {peer.return_code} (log: {peer.log})"]
-        failure = report.get("failure") or {}
-        return [f"{self.name} exited with code {self.return_code}: {failure.get('kind', 'no report')} {failure.get('reason', '')} at {failure.get('step', '?')} (log: {self.log})"]
+        failure = report.get(ReportKey.failure) or {}
+        return [f"{self.name} exited with code {self.return_code}: {failure.get(ReportKey.kind, 'no report')} {failure.get(ReportKey.reason, '')} at {failure.get(ReportKey.step, '?')} (log: {self.log})"]
 
     def wait(self, timeout_seconds: float) -> bool:
         """스스로 끝나기를 기다린다. 묶음의 다른 프로세스가 뜻밖에 끝나면 이쪽도 멈추고(`lost_peer`) 거짓, 시간을 넘기면 죽이고 거짓."""

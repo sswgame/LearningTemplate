@@ -11,6 +11,7 @@
  *          DX11 과 GL 은 슬롯이다. 텍스처만 DX12 와 Vulkan 이 무제한 배열(`bindless::`)이고 DX11 과 GL 은 고정 슬롯이다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -20,6 +21,62 @@
 
 namespace sw
 {
+    /**
+     * @brief 엔진 텍스처 역할입니다. 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 하나가 역할 하나이고, 칸 번호가 열거자 순서입니다(`shaderslot::emulated::getSlot`).
+     * @details 칸을 이름 문자열로 고르면 실행 식으로 넘긴 이름을 컴파일이 막지 못한다. 열거자로만 고르므로 표에 없는 역할은 쓸 수 없다.
+     *          이름(`g_<이름>Index` 의 `<이름>`)은 `shaderslot::emulated::kEngineTextureNames` 가 줄마다 열거자를 적어 든다.
+     */
+    enum class EngineTextureRole : uint8
+    {
+        ShadowMap,            ///< 그림자 깊이
+        SourceColor,          ///< 패스가 가공할 컬러(직전 패스의 출력)
+        GBufferAlbedo,        ///< G버퍼 알베도
+        AmbientOcclusion,     ///< SSAO 결과(AOColor). 없으면 kInvalidIndex — AO 1
+        SceneColorCopy,       ///< 반투명 앞에 떠 둔 장면 색 사본 — 반투명 패스가 선언했을 때만(water.hlsl 굴절)
+        SceneDepthCopy,       ///< 반투명 앞에 떠 둔 장면 깊이 사본(R32 실수) — 반투명 패스가 선언했을 때만(water.hlsl 두께)
+        GBufferNormal,        ///< G버퍼 노멀
+        BloomBright,          ///< 반해상도 블룸 밝은 부분(BloomDownsample 출력). 없으면 원본에서 직접 구한다
+        SceneDepth,           ///< 씬 깊이
+        GBufferMaterial,      ///< G버퍼 머티리얼 칸(금속도 · 거칠기) — 디퍼드 조명(PassTexture::loadGbufferMaterial)
+        Light2DCookieAtlas,   ///< 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 2D 빛이 있는 프레임에만
+        AutoExposure,         ///< 자동 노출의 이번 EV(1x1 R32) — 톤맵하는 패스에만(post_grade.hlsli). 없으면 EV 0
+        Velocity,             ///< 화면 속도(SceneVelocity, R16G16 실수) — TAA · 모션 블러가 선언했을 때만
+        Distortion,           ///< 화면 왜곡 오프셋(SceneDistortion, R16G16 실수) — 왜곡 적용 패스가 선언했을 때만
+        ColorGradingLUT,      ///< 컬러 그레이딩 LUT(가로 N² × 세로 N 띠, PostProcessValues::_colorGradingLUT) — 톤맵하는 패스에, 읽힌 LUT 가 있는 뷰만
+        BloomDirtMask,        ///< 블룸 먼지 마스크(PostProcessValues::_bloomDirtMask) — 블룸을 더하는 패스에, 읽힌 마스크가 있는 뷰만
+        ContactShadow,        ///< 접촉 그림자 마스크(ContactShadow 패스 출력, 채널 넷 = 빛 넷) — 조명 · 포워드 불투명이 선언했을 때만. 없으면 1(가림 없음)
+        GBufferCustomData,    ///< G버퍼 사용자 칸(셰이딩 모델 번호마다의 값) — 디퍼드 조명(PassTexture::sampleGbufferCustomData)
+        SurfaceDeform,        ///< 표면 변형 층의 높이 텍스처(SurfaceDeformSubsystem, 창은 g_SurfaceDeformParams) — 씬 지오메트리 패스에, 찍은 적이 있는 씬만. 정점 단계가 읽는다
+        LocalShadowMap,       ///< 점광 · 스폿 그림자 아틀라스(방향광 ShadowMap 과 다른 텍스처 — 감사 RN-4). 그림자 캐시 복원 드로우 동안은 캐시 층
+        ColorGradingLUTBlend, ///< 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(PostProcessValues::_colorGradingLUTBlend) — 톤맵하는 패스에, 두 LUT 가 다 읽힌 뷰만
+        VelocityNeighborMax,  ///< 모션 블러 이웃 최대 속도(MotionBlurNeighborMax 출력, 16² 픽셀 타일) — 모션 블러가 선언했을 때만
+        DBufferA,             ///< DBuffer 데칼 색(rgb 덮인 색, a 남은 비율, Decal 패스 출력). 베이스 패스(G버퍼 · 포워드 불투명)가 선언했고 이번 뷰에 데칼이 있을 때만
+        DBufferB,             ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5, a 남은 비율)
+        DBufferC,             ///< DBuffer 데칼 거칠기 · 금속도(r · g 덮인 값, a 남은 비율)
+        SkyClouds,            ///< 볼륨 구름(VolumetricClouds 출력, 저해상도, 산란 rgb · 불투명도 a). 스카이 패스가 선언했고 이번 뷰에 볼륨 구름이 있을 때만
+        RainOcclusion,        ///< 비 가림 맵의 깊이(FrameRainOcclusion) — 젖는 표면(지형 · 환경 표면 · 변형 지면 · 물)이 읽는다. 씬이 켜고 날씨가 있는 프레임만(웹은 읽지 않는다)
+        SkyTransmittance,     ///< 대기 전달률 LUT(SkyTransmittanceLUT 패스 출력) — 다중 산란 · 하늘 보기 · 공중 원근 LUT 패스와 스카이 패스(해 원반 · 평면 구름)가 읽는다. 대기 모드인 뷰만
+        SkyView,              ///< 하늘 보기 LUT(SkyViewLUT 패스 출력, 해 방위 기준 위도 · 경도) — 스카이 패스가 읽는다. 대기 모드인 뷰만
+        SkyAerialPerspective, ///< 공중 원근 LUT(SkyAerialPerspective 패스 출력, 깊이 조각을 가로로 이은 2D) — 안개 패스가 읽는다. 대기 모드인 뷰만
+        CloudShadow,          ///< 구름 그림자 맵(CloudShadow 패스 출력, 해 쪽 전달률) — 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 있고 gv_cloudShadows 가 켠 뷰만(웹은 읽지 않는다)
+        FogVolume,            ///< 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력) — 안개 패스가 선언했고 이번 뷰에 볼륨 안개 패스가 돌았을 때만
+        Count,
+        /// 역할 없음(첨부 · 기록 칸이 비었다). 칸 번호가 0 부터 열거자 순서라 0 을 비울 수 없어 칸 밖(Count 뒤)에 둔다. `getSlot` 에 넘기지 않는다.
+        Invalid = 0xFF,
+    };
+
+    /**
+     * @brief 에뮬 백엔드(DX11 · GL)의 컴퓨트 RW 텍스처 칸(u5..u7, 셰이더의 `g_SwRWSlot<n>`)입니다. 열거자 값이 셰이더가 받는 서수(`Bindless::loadRwTexture2D` 의 index)입니다.
+     * @details 칸은 이 열거자로만 고른다(`EngineTextureRole` 과 같은 꼴). 이름은 `shaderslot::emulated::kRWTextureNames` 가 든다.
+     */
+    enum class ComputeRWTextureSlot : uint8
+    {
+        Slot0,
+        Slot1,
+        Slot2,
+        Count,
+    };
+
     namespace shaderslot
     {
         // ------------------------------------------------------------------------------
@@ -220,6 +277,15 @@ namespace sw
         inline constexpr uint32 kShadowTileElementCount = SW_SHADOW_TILE_ELEMENT_COUNT;
         /// @brief 점광 그림자의 면 수입니다(+X −X +Y −Y +Z −Z 순 — 셰이더의 면 고르기와 같은 순서).
         inline constexpr uint32 kPointShadowFaceCount = SW_POINT_SHADOW_FACE_COUNT;
+        /// @brief 엔진 구조 버퍼의 원소 바이트 수입니다(binding_slots.hlsli 13 절). C++ 원소 형식의 static_assert 와 쿠킹 리플렉션 stride 가 함께 이 값을 본다.
+        inline constexpr uint32 kInstanceDataBytes = SW_INSTANCE_DATA_BYTES; ///< g_SwInstances ↔ GPUInstance
+        inline constexpr uint32 kLightDataBytes    = SW_LIGHT_DATA_BYTES;    ///< g_SwLights ↔ GPULight
+        inline constexpr uint32 kBatchDataBytes    = SW_BATCH_DATA_BYTES;    ///< g_SwBatches ↔ GPUBatchInfo
+        inline constexpr uint32 kCanvasQuadBytes   = SW_CANVAS_QUAD_BYTES;   ///< g_SwCanvasQuads ↔ CanvasQuad
+        /// @brief 데칼 버퍼(g_SwDecals) 원소 바이트 수입니다. C++ GPUDecal 의 sizeof 와 쿠킹 리플렉션 stride 가 이 값이어야 합니다(binding_slots.hlsli 13 절).
+        inline constexpr uint32 kDecalDataBytes = SW_DECAL_DATA_BYTES;
+        /// @brief 지역 안개 볼륨 버퍼(g_SwLocalFogVolumes) 원소 바이트 수입니다. C++ GPULocalFogVolume 과 쿠킹 리플렉션 stride 가 이 값이어야 합니다.
+        inline constexpr uint32 kLocalFogVolumeDataBytes = SW_LOCAL_FOG_VOLUME_DATA_BYTES;
 
         /**
          * @brief 라이트 그리드(클러스터드 라이팅)의 단어 배치입니다. 원본은 binding_slots.hlsli 10절이고, C++ `LightGrid`, 셰이더 `LightCursor::begin`, 컴퓨트 light_grid.hlsl 이 같은 값을 읽습니다.
@@ -450,7 +516,6 @@ namespace sw
             inline constexpr const utf8* kSamplerSlot          = "g_SwSampler";            ///< 뒤에 0..6 이 붙는다. DX12 정적 샘플러 s#(배열은 정적 샘플러로 채울 수 없다).
             inline constexpr const utf8* kShadowSampler        = "g_SwSamplerShadowCmp";   ///< s7 비교 샘플러
             inline constexpr const utf8* kGPUMessageRing       = "g_GPUMessageRW";         ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
-            inline constexpr const utf8* kRwTextureSlot        = "g_SwRWSlot";             ///< 뒤에 0..2 가 붙는다(DX11/GL 컴퓨트 RW 텍스처 슬롯).
             inline constexpr const utf8* kVisibleInstances     = "g_SwVisibleInstanceIDs"; ///< t6(그래픽스). 컬링이 만든 가시 목록
             inline constexpr const utf8* kMorphVertices        = "g_SwMorphVertices";      ///< t7(그래픽스). GPU 가 변형한 정점 풀
             inline constexpr const utf8* kLights               = "g_SwLights";             ///< t8(그래픽스). 씬 라이트 목록
@@ -458,6 +523,7 @@ namespace sw
             inline constexpr const utf8* kVertexAnimation      = "g_SwVertexAnimation";    ///< t10(그래픽스). 정점 애니메이션(VAT) 테이블
             inline constexpr const utf8* kCanvasQuads          = "g_SwCanvasQuads";        ///< t11(캔버스 패스). 화면 2D 사각형
             inline constexpr const utf8* kParticles            = "g_SwParticles";          ///< t11(투명 패스의 입자 그리기). 방출기 하나의 입자(particle.hlsl)
+            inline constexpr const utf8* kShadowTiles          = "g_SwShadowTiles";        ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
             inline constexpr const utf8* kParticleOrder        = "g_SwParticleOrder";      ///< t3(투명 패스의 입자 그리기). 정렬 모드가 있는 방출기의 입자 번호 순서(particle.hlsl)
             inline constexpr const utf8* kLightGrid            = "g_SwLightGrid";          ///< t12(그래픽스). 뷰마다의 라이트 그리드 단어
             inline constexpr const utf8* kLightProbes          = "g_SwLightProbes";        ///< t13(그래픽스). 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개)
@@ -478,6 +544,8 @@ namespace sw
             inline constexpr const utf8* kCullVisibleIDs       = "g_VisibleInstanceIDs"; ///< 컬링 u1. 압축해서 쓰는 쪽
             inline constexpr const utf8* kCullLODState         = "g_LODState";           ///< 컬링 u2. 인스턴스마다의 LOD 전환 상태(크로스페이드)
             inline constexpr const utf8* kAnimationInstancesRw = "g_InstancesRW";        ///< instance_animation u0. 월드 행렬을 고쳐 쓴다.
+            inline constexpr const utf8* kDecals               = "g_SwDecals";           ///< decal.hlsl 패스 SRV. 원소 DecalData(kDecalDataBytes)
+            inline constexpr const utf8* kLocalFogVolumes      = "g_SwLocalFogVolumes";  ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(kLocalFogVolumeDataBytes)
         } // namespace resname
 
         // 계약의 내부 일관성을 검사한다. 값을 바꾸면 여기서 먼저 걸린다.
@@ -519,7 +587,7 @@ namespace sw
                        "라이트 타입 값이 타입 수 안에 있어야 한다" );
         /**
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 표입니다 — 이 표가 유일한 원본이고, 이름 하나가 칸 하나입니다(칸 번호 = 표의 순서).
-         * @details 이름은 `g_<이름>Index` 의 `<이름>` 이다(역할 이름 `getRenderPassInputRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
+         * @details 이름은 `g_<이름>Index` 의 `<이름>` 이다(역할 이름 `getEngineTextureRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
          *          칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 두는 것과 같다).
          *          셰이더 컴파일러가 항목마다 `SW_EMU_SLOT_<이름>=<칸>` 과 `SW_ENGINE_TEXTURE_INDEX_<칸>=g_<이름>Index` 매크로를 모든 컴파일에 넣는다
          *          (`ShaderCompiler::appendEngineDefines`). `binding.hlsli` 는 둘째 매크로로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드)와
@@ -532,77 +600,46 @@ namespace sw
             inline constexpr const utf8* kSlotMacroPrefix  = "SW_EMU_SLOT_";
             inline constexpr const utf8* kIndexMacroPrefix = "SW_ENGINE_TEXTURE_INDEX_"; ///< 뒤에 칸 번호가 붙고 값은 `g_<이름>Index` 다(PassCB 필드 이름).
 
-            inline constexpr const utf8* kEngineTextureNames[] = {
-                "ShadowMap",            ///< 그림자 깊이
-                "SourceColor",          ///< 패스가 가공할 컬러(직전 패스의 출력)
-                "GBufferAlbedo",        ///< G버퍼 알베도
-                "AmbientOcclusion",     ///< SSAO 결과(AOColor). 없으면 kInvalidIndex — AO 1
-                "SceneColorCopy",       ///< 반투명 앞에 떠 둔 장면 색 사본 — 반투명 패스가 선언했을 때만(water.hlsl 굴절)
-                "SceneDepthCopy",       ///< 반투명 앞에 떠 둔 장면 깊이 사본(R32 실수) — 반투명 패스가 선언했을 때만(water.hlsl 두께)
-                "GBufferNormal",        ///< G버퍼 노멀
-                "BloomBright",          ///< 반해상도 블룸 밝은 부분(BloomDownsample 출력). 없으면 원본에서 직접 구한다
-                "SceneDepth",           ///< 씬 깊이
-                "GBufferMaterial",      ///< G버퍼 머티리얼 칸(금속도 · 거칠기) — 디퍼드 조명(PassTexture::loadGbufferMaterial)
-                "Light2DCookieAtlas",   ///< 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 2D 빛이 있는 프레임에만
-                "AutoExposure",         ///< 자동 노출의 이번 EV(1x1 R32) — 톤맵하는 패스에만(post_grade.hlsli). 없으면 EV 0
-                "Velocity",             ///< 화면 속도(SceneVelocity, R16G16 실수) — TAA · 모션 블러가 선언했을 때만
-                "Distortion",           ///< 화면 왜곡 오프셋(SceneDistortion, R16G16 실수) — 왜곡 적용 패스가 선언했을 때만
-                "ColorGradingLUT",      ///< 컬러 그레이딩 LUT(가로 N² × 세로 N 띠, PostProcessValues::_colorGradingLUT) — 톤맵하는 패스에, 읽힌 LUT 가 있는 뷰만
-                "BloomDirtMask",        ///< 블룸 먼지 마스크(PostProcessValues::_bloomDirtMask) — 블룸을 더하는 패스에, 읽힌 마스크가 있는 뷰만
-                "ContactShadow",        ///< 접촉 그림자 마스크(ContactShadow 패스 출력, 채널 넷 = 빛 넷) — 조명 · 포워드 불투명이 선언했을 때만. 없으면 1(가림 없음)
-                "GBufferCustomData",    ///< G버퍼 사용자 칸(셰이딩 모델 번호마다의 값) — 디퍼드 조명(PassTexture::sampleGbufferCustomData)
-                "SurfaceDeform",        ///< 표면 변형 층의 높이 텍스처(SurfaceDeformSubsystem, 창은 g_SurfaceDeformParams) — 씬 지오메트리 패스에, 찍은 적이 있는 씬만. 정점 단계가 읽는다
-                "LocalShadowMap",       ///< 점광 · 스폿 그림자 아틀라스(방향광 ShadowMap 과 다른 텍스처 — 감사 RN-4). 그림자 캐시 복원 드로우 동안은 캐시 층
-                "ColorGradingLUTBlend", ///< 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(PostProcessValues::_colorGradingLUTBlend) — 톤맵하는 패스에, 두 LUT 가 다 읽힌 뷰만
-                "VelocityNeighborMax",  ///< 모션 블러 이웃 최대 속도(MotionBlurNeighborMax 출력, 16² 픽셀 타일) — 모션 블러가 선언했을 때만
-                "DBufferA",             ///< DBuffer 데칼 색(rgb 덮인 색, a 남은 비율, Decal 패스 출력). 베이스 패스(G버퍼 · 포워드 불투명)가 선언했고 이번 뷰에 데칼이 있을 때만
-                "DBufferB",             ///< DBuffer 데칼 노멀(rgb 덮인 월드 노멀 × 0.5 + 0.5, a 남은 비율)
-                "DBufferC",             ///< DBuffer 데칼 거칠기 · 금속도(r · g 덮인 값, a 남은 비율)
-                "SkyClouds",            ///< 볼륨 구름(VolumetricClouds 출력, 저해상도, 산란 rgb · 불투명도 a). 스카이 패스가 선언했고 이번 뷰에 볼륨 구름이 있을 때만
-                "RainOcclusion",        ///< 비 가림 맵의 깊이(FrameRainOcclusion) — 젖는 표면(지형 · 환경 표면 · 변형 지면 · 물)이 읽는다. 씬이 켜고 날씨가 있는 프레임만(웹은 읽지 않는다)
-                "SkyTransmittance",     ///< 대기 전달률 LUT(SkyTransmittanceLUT 패스 출력) — 다중 산란 · 하늘 보기 · 공중 원근 LUT 패스와 스카이 패스(해 원반 · 평면 구름)가 읽는다. 대기 모드인 뷰만
-                "SkyView",              ///< 하늘 보기 LUT(SkyViewLUT 패스 출력, 해 방위 기준 위도 · 경도) — 스카이 패스가 읽는다. 대기 모드인 뷰만
-                "SkyAerialPerspective", ///< 공중 원근 LUT(SkyAerialPerspective 패스 출력, 깊이 조각을 가로로 이은 2D) — 안개 패스가 읽는다. 대기 모드인 뷰만
-                "CloudShadow",          ///< 구름 그림자 맵(CloudShadow 패스 출력, 해 쪽 전달률) — 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 있고 gv_cloudShadows 가 켠 뷰만(웹은 읽지 않는다)
-                "FogVolume",            ///< 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력) — 안개 패스가 선언했고 이번 뷰에 볼륨 안개 패스가 돌았을 때만
-            };
-            static_assert( sizeof( kEngineTextureNames ) / sizeof( kEngineTextureNames[0] ) == kEngineTextureCount, "엔진 텍스처 칸 표와 칸 수(SW_ENGINE_TEXTURE_COUNT)가 다르다" );
+            inline constexpr EnumArray<EngineTextureRole, const utf8*> kEngineTextureNames = makeKeyedEnumTable<EngineTextureRole, const utf8*>( {
+                {           EngineTextureRole::ShadowMap,            "ShadowMap"},
+                {         EngineTextureRole::SourceColor,          "SourceColor"},
+                {       EngineTextureRole::GBufferAlbedo,        "GBufferAlbedo"},
+                {    EngineTextureRole::AmbientOcclusion,     "AmbientOcclusion"},
+                {      EngineTextureRole::SceneColorCopy,       "SceneColorCopy"},
+                {      EngineTextureRole::SceneDepthCopy,       "SceneDepthCopy"},
+                {       EngineTextureRole::GBufferNormal,        "GBufferNormal"},
+                {         EngineTextureRole::BloomBright,          "BloomBright"},
+                {          EngineTextureRole::SceneDepth,           "SceneDepth"},
+                {     EngineTextureRole::GBufferMaterial,      "GBufferMaterial"},
+                {  EngineTextureRole::Light2DCookieAtlas,   "Light2DCookieAtlas"},
+                {        EngineTextureRole::AutoExposure,         "AutoExposure"},
+                {            EngineTextureRole::Velocity,             "Velocity"},
+                {          EngineTextureRole::Distortion,           "Distortion"},
+                {     EngineTextureRole::ColorGradingLUT,      "ColorGradingLUT"},
+                {       EngineTextureRole::BloomDirtMask,        "BloomDirtMask"},
+                {       EngineTextureRole::ContactShadow,        "ContactShadow"},
+                {   EngineTextureRole::GBufferCustomData,    "GBufferCustomData"},
+                {       EngineTextureRole::SurfaceDeform,        "SurfaceDeform"},
+                {      EngineTextureRole::LocalShadowMap,       "LocalShadowMap"},
+                {EngineTextureRole::ColorGradingLUTBlend, "ColorGradingLUTBlend"},
+                { EngineTextureRole::VelocityNeighborMax,  "VelocityNeighborMax"},
+                {            EngineTextureRole::DBufferA,             "DBufferA"},
+                {            EngineTextureRole::DBufferB,             "DBufferB"},
+                {            EngineTextureRole::DBufferC,             "DBufferC"},
+                {           EngineTextureRole::SkyClouds,            "SkyClouds"},
+                {       EngineTextureRole::RainOcclusion,        "RainOcclusion"},
+                {    EngineTextureRole::SkyTransmittance,     "SkyTransmittance"},
+                {             EngineTextureRole::SkyView,              "SkyView"},
+                {EngineTextureRole::SkyAerialPerspective, "SkyAerialPerspective"},
+                {         EngineTextureRole::CloudShadow,          "CloudShadow"},
+                {           EngineTextureRole::FogVolume,            "FogVolume"},
+            } );
+            static_assert( kEnumCount<EngineTextureRole> == kEngineTextureCount, "엔진 텍스처 역할 수와 칸 수(SW_ENGINE_TEXTURE_COUNT)가 다르다" );
 
-            /** @brief 이름의 칸 번호(0..kEngineTextureCount-1)를 돌려줍니다. 표에 없으면 false 입니다. */
-            [[nodiscard]] constexpr bool tryFindOrdinal( const utf8* pName, uint32& outOrdinal )
+            /** @brief 역할의 HLSL 레지스터(t#)입니다. */
+            [[nodiscard]] constexpr uint32 getSlot( EngineTextureRole role )
             {
-                for ( uint32 ordinal = 0; ordinal < kEngineTextureCount; ++ordinal )
-                {
-                    const utf8* pLeft  = kEngineTextureNames[ordinal];
-                    const utf8* pRight = pName;
-                    while ( *pLeft != '\0' && *pLeft == *pRight )
-                    {
-                        ++pLeft;
-                        ++pRight;
-                    }
-                    if ( *pLeft == *pRight )
-                    {
-                        outOrdinal = ordinal;
-                        return true;
-                    }
-                }
-                return false;
-            }
-
-            /**
-             * @brief 상수 문맥이 아닌 함수 — `getSlot` 이 표에 없는 이름을 받으면 이것을 불러 constexpr 초기화가 컴파일에서 멈춘다.
-             * @details 실행 식으로 부른 자리(`bindSampledTexture( srv, getSlot( "…" ) )`)는 컴파일이 막지 못한다. 그때는 칸 `~0u` 로 걸어 셰이더가 입력을 조용히 못 읽는 대신 멈춘다.
-             */
-            [[noreturn]] inline uint32 unknownEngineTextureName()
-            {
-                ::sw::internal::reportFatal( __FILE__, __LINE__, "shaderslot::emulated::getSlot: the name is not in kEngineTextureNames" );
-            }
-
-            /** @brief 이름의 HLSL 레지스터(t#)입니다. `constexpr` 변수로 받으면 표에 없는 이름은 컴파일에서, 실행 식이면 실행에서 멈춘다 — 부르는 쪽은 표의 이름 리터럴을 넘긴다. */
-            [[nodiscard]] constexpr uint32 getSlot( const utf8* pName )
-            {
-                uint32 ordinal = 0;
-                return tryFindOrdinal( pName, ordinal ) ? kEngineTexture0 + ordinal : unknownEngineTextureName();
+                return kEngineTexture0 + static_cast<uint32>( role );
             }
 
             /**
@@ -610,7 +647,31 @@ namespace sw
              * @details 다른 칸은 픽셀 단계만 읽어 DX11 이 정점 단계에 걸지 않는다 — 렌더 타깃이 되는 칸을 정점 단계에 걸면 픽셀 SRV 하자드 추적 밖에 남는다.
              *          이 칸은 CPU 텍스처라 렌더 타깃이 되지 않는다. GL 유닛은 모든 단계가 보고, DX12 · Vulkan 은 bindless 다.
              */
-            inline constexpr uint32 kVertexStageEngineTexture = getSlot( "SurfaceDeform" );
+            inline constexpr uint32 kVertexStageEngineTexture = getSlot( EngineTextureRole::SurfaceDeform );
+
+            /** @brief 컴퓨트 RW 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_RW_TEXTURE2D` 셋). */
+            inline constexpr EnumArray<ComputeRWTextureSlot, const utf8*> kRWTextureNames = makeKeyedEnumTable<ComputeRWTextureSlot, const utf8*>( {
+                {ComputeRWTextureSlot::Slot0, "g_SwRWSlot0"},
+                {ComputeRWTextureSlot::Slot1, "g_SwRWSlot1"},
+                {ComputeRWTextureSlot::Slot2, "g_SwRWSlot2"},
+            } );
+            static_assert( kEnumCount<ComputeRWTextureSlot> == kComputeTextureUAVSlotCount, "컴퓨트 RW 텍스처 칸 열거자 수와 칸 수(SW_COMPUTE_TEXUAV_SLOT_COUNT)가 다르다" );
+
+            /** @brief 칸의 셰이더 선언 이름입니다. 매개변수 표(상수 문맥)도 이것으로 이름을 적는다. */
+            [[nodiscard]] constexpr const utf8* getRWTextureName( ComputeRWTextureSlot slot )
+            {
+                return kRWTextureNames.data()[static_cast<size_t>( slot )];
+            }
+            /** @brief @p name 이 컴퓨트 RW 텍스처 칸 이름인지 봅니다(리플렉션 이름 대조). */
+            [[nodiscard]] inline bool isRWTextureName( string_view name )
+            {
+                for ( const utf8* pName : kRWTextureNames )
+                {
+                    if ( name == string_view( pName ) )
+                        return true;
+                }
+                return false;
+            }
         } // namespace emulated
 
         static_assert( kPassConstantBuffer != kMaterialConstantBuffer && kMaterialConstantBuffer < kConstantBufferSlotCount &&

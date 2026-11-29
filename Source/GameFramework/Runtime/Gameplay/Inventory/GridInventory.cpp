@@ -32,7 +32,7 @@ namespace sw
         _shapeLookup = shapeLookup;
         _topology    = GridTopology( width, height );
         _listItem.clear();
-        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), constant::invalid_index::kInt32 );
+        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
         ++_revision;
         return true;
     }
@@ -42,7 +42,7 @@ namespace sw
         if ( width < _topology._width || height < _topology._height || width > kMaxSide || height > kMaxSide )
             return false;
         _topology = GridTopology( width, height );
-        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), constant::invalid_index::kInt32 );
+        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
         for ( const GridItem& item : _listItem )
         {
             fillItemCells( item, item._instanceID );
@@ -54,11 +54,11 @@ namespace sw
     void GridInventory::clear()
     {
         _listItem.clear();
-        _listCell.assign( _listCell.size(), constant::invalid_index::kInt32 );
+        _listCell.assign( _listCell.size(), kNoInstance );
         ++_revision;
     }
 
-    bool GridInventory::canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, int32 ignoreInstanceID ) const
+    bool GridInventory::canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID ) const
     {
         GridItemShape shape;
         if ( findShape( itemID, shape ) == false )
@@ -73,8 +73,8 @@ namespace sw
         {
             for ( int32 cellX = x; cellX < x + footWidth; ++cellX )
             {
-                const int32 occupant = _listCell[static_cast<size_t>( _topology.toIndex( cellX, cellY ) )];
-                if ( occupant >= 0 && occupant != ignoreInstanceID )
+                const uint32 occupant = _listCell[static_cast<size_t>( _topology.toIndex( cellX, cellY ) )];
+                if ( occupant != kNoInstance && occupant != ignoreInstanceID )
                     return false;
             }
         }
@@ -103,12 +103,12 @@ namespace sw
         return false;
     }
 
-    optional<int32> GridInventory::placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated )
+    optional<uint32> GridInventory::placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated )
     {
         GridItemShape shape;
         const bool    bCannotAddItem = findShape( itemID, shape ) == false || count <= 0 || count > shape._maxStack || canPlace( itemID, x, y, bRotated ) == false;
-        if ( bCannotAddItem )
-            return nullopt;
+        if ( bCannotAddItem || _nextInstanceID == kNoInstance )
+            return nullopt; // 번호가 다 돌면 옛 번호와 겹치므로 놓지 않는다
         GridItem item;
         item._itemID     = itemID;
         item._instanceID = _nextInstanceID++;
@@ -175,7 +175,7 @@ namespace sw
         return true;
     }
 
-    int32 GridInventory::takeFromInstance( int32 instanceID, int32 count )
+    int32 GridInventory::takeFromInstance( uint32 instanceID, int32 count )
     {
         const optional<int32> foundIndex = findItemIndex( instanceID );
         if ( foundIndex.has_value() == false || count <= 0 )
@@ -190,7 +190,7 @@ namespace sw
         return taken;
     }
 
-    bool GridInventory::moveItem( int32 instanceID, int32 x, int32 y, bool bRotated )
+    bool GridInventory::moveItem( uint32 instanceID, int32 x, int32 y, bool bRotated )
     {
         const optional<int32> itemIndex = findItemIndex( instanceID );
         if ( itemIndex.has_value() == false )
@@ -198,7 +198,7 @@ namespace sw
         GridItem& item = _listItem[static_cast<size_t>( *itemIndex )];
         if ( canPlace( item._itemID, x, y, bRotated, instanceID ) == false )
             return false;
-        fillItemCells( item, constant::invalid_index::kInt32 );
+        fillItemCells( item, kNoInstance );
         item._x        = x;
         item._y        = y;
         item._bRotated = bRotated ? SW_TRUE : SW_FALSE;
@@ -207,7 +207,7 @@ namespace sw
         return true;
     }
 
-    bool GridInventory::rotateItem( int32 instanceID )
+    bool GridInventory::rotateItem( uint32 instanceID )
     {
         const GridItem* pItem = findInstance( instanceID );
         if ( pItem == nullptr )
@@ -215,15 +215,15 @@ namespace sw
         return moveItem( instanceID, pItem->_x, pItem->_y, pItem->_bRotated == SW_FALSE );
     }
 
-    optional<int32> GridInventory::findInstanceAt( int32 x, int32 y ) const
+    optional<uint32> GridInventory::findInstanceAt( int32 x, int32 y ) const
     {
         if ( _topology.isInside( x, y ) == false )
             return nullopt;
-        const int32 occupant = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
-        return occupant >= 0 ? optional<int32>( occupant ) : nullopt;
+        const uint32 occupant = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
+        return occupant != kNoInstance ? optional<uint32>( occupant ) : nullopt;
     }
 
-    const GridItem* GridInventory::findInstance( int32 instanceID ) const
+    const GridItem* GridInventory::findInstance( uint32 instanceID ) const
     {
         const optional<int32> itemIndex = findItemIndex( instanceID );
         return itemIndex.has_value() ? &_listItem[static_cast<size_t>( *itemIndex )] : nullptr;
@@ -243,9 +243,9 @@ namespace sw
     int32 GridInventory::countFreeCells() const
     {
         int32 freeCount = 0;
-        for ( const int32 occupant : _listCell )
+        for ( const uint32 occupant : _listCell )
         {
-            if ( occupant < 0 )
+            if ( occupant == kNoInstance )
                 ++freeCount;
         }
         return freeCount;
@@ -261,7 +261,7 @@ namespace sw
         return true;
     }
 
-    optional<int32> GridInventory::findItemIndex( int32 instanceID ) const
+    optional<int32> GridInventory::findItemIndex( uint32 instanceID ) const
     {
         return VectorUtil::findIndexBy<&GridItem::_instanceID, int32>( _listItem, instanceID );
     }
@@ -272,7 +272,7 @@ namespace sw
         outHeight = bRotated ? shape._width : shape._height;
     }
 
-    void GridInventory::fillItemCells( const GridItem& item, int32 value )
+    void GridInventory::fillItemCells( const GridItem& item, uint32 value )
     {
         GridItemShape shape;
         if ( findShape( item._itemID, shape ) == false )
@@ -291,7 +291,7 @@ namespace sw
 
     void GridInventory::eraseItemAt( size_t itemIndex )
     {
-        fillItemCells( _listItem[itemIndex], constant::invalid_index::kInt32 );
+        fillItemCells( _listItem[itemIndex], kNoInstance );
         _listItem.erase( _listItem.begin() + static_cast<ptrdiff_t>( itemIndex ) );
     }
 
@@ -310,7 +310,7 @@ namespace sw
         if ( io.check( bSizeValid && VectorUtil::findDuplicateBy<&GridItem::_instanceID>( _listItem ) == nullptr ) == false )
             return;
         _topology = GridTopology( width, height );
-        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), constant::invalid_index::kInt32 );
+        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
         for ( const GridItem& item : _listItem )
         {
             if ( io.check( item._instanceID < _nextInstanceID && canPlace( item._itemID, item._x, item._y, item._bRotated == SW_TRUE ) ) == false )

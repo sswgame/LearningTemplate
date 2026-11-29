@@ -326,31 +326,31 @@ namespace sw::editor
     }
 
     // 오브젝트 메뉴(계층 창의 행 · 빈 곳, 씬 뷰에서 오브젝트 위). 100 단위가 바뀌는 자리에 구분선이 들어간다.
-    SW_EDITOR_CONTEXT_COMMAND( ObjectCreate, editorcommand::kSceneObjectCreate, &EditorSceneObjectCommandsInternal::runCreate, nullptr, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectCreateChild, "scene.object.createChild", &EditorSceneObjectCommandsInternal::runCreateChild, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectCreateFolder, "scene.object.createFolder", &EditorSceneObjectCommandsInternal::runCreateFolder, nullptr, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectCreateFolderInside, "scene.object.createFolderInside", &EditorSceneObjectCommandsInternal::runCreateFolderInside, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectMoveUp, "scene.object.moveUp", &EditorSceneObjectCommandsInternal::runMoveUp, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectMoveDown, "scene.object.moveDown", &EditorSceneObjectCommandsInternal::runMoveDown, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectDuplicate, "scene.duplicate", &EditorSceneObjectCommandsInternal::runDuplicate, &EditorSceneObjectCommands::hasTargetObjects, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectCopy, "scene.copy", &EditorSceneObjectCommandsInternal::runCopy, &EditorSceneObjectCommands::hasTargetObjects, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectPaste, "scene.paste", &EditorSceneObjectCommandsInternal::runPaste, &EditorSceneObjectCommandsInternal::canPaste, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectUnparent, "scene.object.unparent", &EditorSceneObjectCommandsInternal::runUnparent, &EditorSceneObjectCommandsInternal::hasParentedTarget, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ObjectDestroy, "scene.delete", &EditorSceneObjectCommandsInternal::runDestroy, &EditorSceneObjectCommands::hasTargetObjects, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreate, editorcommand::kSceneObjectCreate, &EditorSceneObjectCommandsInternal::runCreate, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreateChild, "scene.object.createChild", &EditorSceneObjectCommandsInternal::runCreateChild, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreateFolder, "scene.object.createFolder", &EditorSceneObjectCommandsInternal::runCreateFolder, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreateFolderInside, "scene.object.createFolderInside", &EditorSceneObjectCommandsInternal::runCreateFolderInside, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectMoveUp, "scene.object.moveUp", &EditorSceneObjectCommandsInternal::runMoveUp, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectMoveDown, "scene.object.moveDown", &EditorSceneObjectCommandsInternal::runMoveDown, &EditorSceneObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectDuplicate, "scene.duplicate", &EditorSceneObjectCommandsInternal::runDuplicate, &EditorSceneObjectCommands::hasTargetObjects, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCopy, "scene.copy", &EditorSceneObjectCommandsInternal::runCopy, &EditorSceneObjectCommands::hasTargetObjects, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ObjectPaste, "scene.paste", &EditorSceneObjectCommandsInternal::runPaste, &EditorSceneObjectCommandsInternal::canPaste, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectUnparent, "scene.object.unparent", &EditorSceneObjectCommandsInternal::runUnparent, &EditorSceneObjectCommandsInternal::hasParentedTarget, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectDestroy, "scene.delete", &EditorSceneObjectCommandsInternal::runDestroy, &EditorSceneObjectCommands::hasTargetObjects, Scene, nullptr );
 
     // 씬 뷰의 빈 곳 메뉴(R6 — 코어 항목은 확장이 없어도 열린다).
-    SW_EDITOR_CONTEXT_COMMAND( ViewportCreateHere, "scene.viewport.createHere", &EditorSceneObjectCommandsInternal::runCreateHere, nullptr, Scene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ViewportPaste, "scene.viewport.paste", &EditorSceneObjectCommandsInternal::runPaste, &EditorSceneObjectCommandsInternal::canPaste, Scene, nullptr );
+    SW_EDITOR_COMMAND( ViewportCreateHere, "scene.viewport.createHere", &EditorSceneObjectCommandsInternal::runCreateHere, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( ViewportPaste, "scene.viewport.paste", &EditorSceneObjectCommandsInternal::runPaste, &EditorSceneObjectCommandsInternal::canPaste, Scene, nullptr );
 
     // 컴포넌트 메뉴 — 계층 창의 컴포넌트 행 · 인스펙터의 메인 카드 · 미리보기 카드가 같은 메뉴다. 프리셋 하위 메뉴(400)는 인스펙터 파일에 있다.
     // 지우기 · 옮기기 · 붙여넣기는 플레이 중에도 된다(사본을 바로 바꾸고 Stop 이 되돌린다 — 인스펙터 편집 규칙). 그래서 편집 칸이 SceneDuringPlay 다(거래는 받는다).
-    SW_EDITOR_CONTEXT_COMMAND( ComponentSelectOwner, "scene.component.selectOwner", &EditorSceneObjectCommandsInternal::runSelectOwner, &EditorSceneObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ComponentCopy, "scene.component.copy", &EditorSceneObjectCommandsInternal::runCopyComponent, &EditorSceneObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ComponentPasteValues, "scene.component.pasteValues", &EditorSceneObjectCommandsInternal::runPasteComponentValues, &EditorSceneObjectCommandsInternal::canPasteComponentValues, SceneDuringPlay, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ComponentPasteAsNew, "scene.component.pasteAsNew", &EditorSceneObjectCommandsInternal::runPasteComponentAsNew, &EditorSceneObjectCommandsInternal::canPasteComponentAsNew, SceneDuringPlay, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ComponentMoveUp, "scene.component.moveUp", &EditorSceneObjectCommandsInternal::runMoveComponentUp, &EditorSceneObjectCommandsInternal::canMoveComponentUp, SceneDuringPlay, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ComponentMoveDown, "scene.component.moveDown", &EditorSceneObjectCommandsInternal::runMoveComponentDown, &EditorSceneObjectCommandsInternal::canMoveComponentDown, SceneDuringPlay, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( ComponentRemove, "scene.component.remove", &EditorSceneObjectCommandsInternal::runRemoveComponent, &EditorSceneObjectCommandsInternal::hasTargetComponent, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentSelectOwner, "scene.component.selectOwner", &EditorSceneObjectCommandsInternal::runSelectOwner, &EditorSceneObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ComponentCopy, "scene.component.copy", &EditorSceneObjectCommandsInternal::runCopyComponent, &EditorSceneObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ComponentPasteValues, "scene.component.pasteValues", &EditorSceneObjectCommandsInternal::runPasteComponentValues, &EditorSceneObjectCommandsInternal::canPasteComponentValues, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentPasteAsNew, "scene.component.pasteAsNew", &EditorSceneObjectCommandsInternal::runPasteComponentAsNew, &EditorSceneObjectCommandsInternal::canPasteComponentAsNew, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentMoveUp, "scene.component.moveUp", &EditorSceneObjectCommandsInternal::runMoveComponentUp, &EditorSceneObjectCommandsInternal::canMoveComponentUp, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentMoveDown, "scene.component.moveDown", &EditorSceneObjectCommandsInternal::runMoveComponentDown, &EditorSceneObjectCommandsInternal::canMoveComponentDown, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentRemove, "scene.component.remove", &EditorSceneObjectCommandsInternal::runRemoveComponent, &EditorSceneObjectCommandsInternal::hasTargetComponent, SceneDuringPlay, nullptr );
 } // namespace sw::editor
 
 namespace sw::editor

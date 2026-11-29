@@ -561,7 +561,7 @@ namespace sw
         return pRuntime != nullptr ? pRuntime : createRuntime( agentType, arrival );
     }
 
-    const INavMeshTileStore* SceneNavigationSubsystem::ensureNavMesh( const hashed_string& agentType )
+    const INavMesh* SceneNavigationSubsystem::ensureNavMesh( const hashed_string& agentType )
     {
         // 도구 · 테스트 · 쿠킹이 "지금" 마련하는 길이다 — 결과를 그 자리에서 쓰므로 메시를 그 자리에서 읽는다(갱신은 `Defer` 로 기다리지 않는다).
         NavMeshRuntime* pRuntime = getOrCreateRuntime( agentType, NavMeshArrival::Wait );
@@ -606,10 +606,10 @@ namespace sw
 
     bool SceneNavigationSubsystem::makeCookedEntry( const hashed_string& agentType, NavMeshAssetEntry& outEntry )
     {
-        outEntry                                     = NavMeshAssetEntry{};
-        const INavMeshTileStore* pNavMesh            = ensureNavMesh( agentType );
-        NavMeshRuntime*          pRuntime            = findRuntime( agentType );
-        const bool               bRuntimeUnavailable = pNavMesh == nullptr || pRuntime == nullptr || pRuntime->_pGeometry == nullptr;
+        outEntry                            = NavMeshAssetEntry{};
+        const INavMesh* pNavMesh            = ensureNavMesh( agentType );
+        NavMeshRuntime* pRuntime            = findRuntime( agentType );
+        const bool      bRuntimeUnavailable = pNavMesh == nullptr || pRuntime == nullptr || pRuntime->_pGeometry == nullptr;
         if ( bRuntimeUnavailable )
             return false;
         outEntry._agentType    = pRuntime->_agentType;
@@ -628,7 +628,7 @@ namespace sw
         return true;
     }
 
-    const INavMeshTileStore* SceneNavigationSubsystem::findNavMesh( const hashed_string& agentType ) const
+    const INavMesh* SceneNavigationSubsystem::findNavMesh( const hashed_string& agentType ) const
     {
         const NavMeshRuntime* pRuntime = findRuntime( agentType );
         return pRuntime != nullptr ? pRuntime->_pNavMesh.get() : nullptr;

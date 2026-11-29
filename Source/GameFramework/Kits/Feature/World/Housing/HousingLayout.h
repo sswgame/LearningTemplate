@@ -6,6 +6,7 @@
  *          싣지 않는다 — 심즈도 건축 모드를 나가면 되돌리기가 사라진다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -199,7 +200,7 @@ namespace sw
         const vector<HousingPlacement>& getPlacements() const { return _listPlacement; }
         const HousingPlotSettings&      getSettings() const { return _settings; }
         const HousingPartCatalog*       getCatalog() const { return _pCatalog; }
-        uint32                          getNextPlacementID() const { return _nextPlacementID; }
+        uint32                          getNextPlacementID() const { return _placementIDAllocator.getNextValue(); }
         /** @brief 배치가 바뀔 때마다 오릅니다. 뷰가 다시 맞출 때를 압니다. */
         uint32 getRevision() const { return _revision; }
         /** @brief 부지 기준 3D 자리(층 높이를 더한 바닥)입니다. */
@@ -267,7 +268,7 @@ namespace sw
         SW_TRANSIENT vector<Edit> _listEdit;
         SW_TRANSIENT uint32       _editCursor; ///< [0, 이것) 은 되돌릴 수 있고 [이것, 끝) 은 다시 할 수 있다
         PROPERTY( RuntimeState, Min = 1 )
-        uint32              _nextPlacementID;
+        IDAllocator<uint32> _placementIDAllocator;
         SW_TRANSIENT uint32 _revision;
     };
 } // namespace sw

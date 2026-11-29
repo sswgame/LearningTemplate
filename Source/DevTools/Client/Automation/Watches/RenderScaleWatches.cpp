@@ -1,7 +1,7 @@
 /**
  * @file RenderScaleWatches.cpp
  * @brief 자동 렌더 배율 · 뷰 사각형의 자동화 감시 값입니다(`Render.AutoRenderScale` · `Render.ViewRectWidth` · `Render.ViewRectHeight` · `Render.ViewPoolWidth` ·
- *        `Render.ViewTransientRebuildCount` · `Render.OcclusionTilesBuilt`)과 2 단계 HZB 가림(`Render.OcclusionTwoPhase` · `Render.OcclusionLatePhase`), PSO 대신 그리기(`Render.PSOBaseFallbackBatches*`) · 패스 빼기(`Render.VisibilitySkippedPasses` · `Render.UnreadCulledPasses`)입니다.
+ *        `Render.ViewTransientRebuildCount` · `Render.OcclusionTilesBuilt`)과 2 단계 HZB 가림(`Render.OcclusionTwoPhase` · `Render.OcclusionLatePhase`), PSO 대신 그리기(`Render.PSOBaseFallbackBatches*`) · 패스 빼기(`Render.VisibilitySkippedPasses` · `Render.UnreadCulledPasses`) · 대기 LUT 굽기(`Render.SkyLUTBakedPasses`)입니다.
  * @details 시나리오(game/playground/automation/renderscalestep · occlusion_twophase)만 읽는 값이라 렌더러 TU 가 아니라 이 파일에 둔다(`RenderViewWatches.cpp` 와 같은 모양).
  *          배율은 게임 스레드의 패킷 빌더가, 사각형 · 풀 · 가림 타일은 렌더 스레드가 원자값으로 올린 것이다(`FrameRenderer::getPublished*`).
  */
@@ -137,6 +137,12 @@ namespace sw
             { return renderer.getPublishedUnreadCulledPasses(); } );
         }
 
+        [[nodiscard]] bool readSkyLUTBakedPasses( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return readPublished( outValue, []( const FrameRenderer& renderer )
+            { return renderer.getPublishedSkyLUTBakedPasses(); } );
+        }
+
         /** @brief 주 시점 컬링 통계 하나를 읽습니다. 읽을 때마다 빠진 수 나누기를 요청한다(렌더 디버거와 같은 길 — 요청한 동안만 컬링이 센다). 아직 값이 없으면 false 다. */
         template <typename TRead>
         [[nodiscard]] bool readCullStats( float64& outValue, TRead read )
@@ -196,6 +202,8 @@ namespace sw
                          "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
                          &readVisibilitySkippedPasses );
     SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &readUnreadCulledPasses );
+    SW_AUTOMATION_WATCH( renderSkyLUTBakedPasses, "Render.SkyLUTBakedPasses",
+                         "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)", &readSkyLUTBakedPasses );
     SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
                          &readCullFrustumCulled );
     SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)", &readCullOccluded );

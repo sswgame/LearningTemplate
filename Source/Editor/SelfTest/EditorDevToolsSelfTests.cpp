@@ -615,7 +615,7 @@ namespace sw::editor
     SW_EDITOR_PROPERTY_DRAWER( SelfTestDrawerProbe, "SelfTestDrawerProbe", EditorSelfTestDevToolsInternal::SelfTestPropertyDrawer );
     SW_EDITOR_SELF_TEST( PropertyDrawer, "inspector.propertyDrawerRegistered", 760, &EditorSelfTestDevToolsInternal::runPropertyDrawerRegistered );
     // 등록 항목 커맨드의 예제다. 테이블이 아닌 파일에서 한 줄로 추가한 커맨드가 팔레트에 나온다. 메뉴 경로가 없으면 팔레트와 단축키만 쓴다.
-    SW_EDITOR_COMMAND( SelfTestPing, "selftest.ping", &EditorSelfTestDevToolsInternal::runPingCommand, nullptr, NoScene );
+    SW_EDITOR_COMMAND( SelfTestPing, "selftest.ping", &EditorSelfTestDevToolsInternal::runPingCommand, nullptr, NoScene, nullptr );
     SW_EDITOR_SELF_TEST( SceneViewGizmo, "sceneView.gizmoMovesTheSelection", 760, &EditorSelfTestDevToolsInternal::GizmoTestState::runGizmoMovesTheSelection );
     SW_EDITOR_SELF_TEST( SceneViewGridAndGizmo, "sceneView.gridAndGizmoDraw", 765, &EditorSelfTestDevToolsInternal::OverlayTestState::runGridAndGizmoDraw );
     SW_EDITOR_SELF_TEST( GameViewNoOverlays, "gameView.hidesEditorOverlays", 770, &EditorSelfTestDevToolsInternal::OverlayTestState::runGameViewHidesEditorOverlays );

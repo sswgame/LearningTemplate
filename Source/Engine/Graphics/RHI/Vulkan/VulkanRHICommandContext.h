@@ -4,34 +4,54 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
 namespace sw
 {
     struct VulkanDescriptorPoolSet;
-    struct VulkanRecordingState;
     struct VulkanSlotState;
 
     class VulkanRHIDevice;
 
+    /**
+     * @class VulkanRHICommandContext
+     * @brief Vulkan 명령을 내는 구현체입니다. 디바이스의 프레임 세그먼트에 기록하는 프레임 스트림과, 자기 커맨드 풀 · 버퍼를 가진 커맨드 리스트가 같은 형식입니다.
+     * @details 리스트(`createCommandList`)는 자기 커맨드 풀 · 커맨드 버퍼 · 기록 상태를 가진다. `VkCommandPool` 은 외부 동기화 대상이라 여러 리스트가 서로 다른 스레드에서
+     *          동시에 기록하려면 풀이 리스트마다 따로여야 한다(DX12 의 얼로케이터와 같은 제약). 쌍은 디바이스 풀에서 빌리고 다 쓰면 GPU 펜스 통과 후 돌려준다.
+     *          `endCommandList` 로 버퍼를 닫고 `IRHIDevice::executeCommandList` 로 넘기면 디바이스가 프레임 스트림을 그 지점에서 잘라
+     *          [지금까지의 세그먼트][이 리스트][새 세그먼트] 순서로 잇고 `endFrame` 에서 한 번에 제출한다. 같은 큐의 제출 순서가 곧 실행 순서다.
+     *          언리얼 `FVulkanCommandListContext` 처럼 백엔드 기록 형식은 하나다(감싸는 리스트 형식은 넘기기만 했다).
+     */
     class VulkanRHICommandContext : public IRHICommandContext
     {
     public:
         /**
-         * @brief 디바이스의 기록 상태와 버퍼를 쓰는 프레임 스트림 컨텍스트를 만듭니다.
-         * @details 백버퍼 패스와 Present 처럼 "디바이스가 직접 여는 버퍼"(프레임 세그먼트)에 기록하는 경로용입니다.
+         * @brief @p bCommandList 가 거짓이면 디바이스의 기록 상태와 버퍼(프레임 세그먼트)를 쓰는 프레임 스트림입니다. 참이면 디바이스 풀에서 커맨드 풀 · 버퍼 쌍을 빌린 리스트입니다.
+         * @details 리스트는 자기 버퍼와 상태를 가져 여러 리스트가 동시에 기록해도 서로의 바인딩 캐시를 건드리지 않는다.
          */
-        explicit VulkanRHICommandContext( VulkanRHIDevice* pDevice );
-        /**
-         * @brief 지정한 커맨드 버퍼와 기록 상태에 기록하는 컨텍스트를 만듭니다.
-         * @details `VulkanRHICommandList` 처럼 자기 버퍼와 상태를 소유하는 쪽이 씁니다. 여러 리스트가
-         *          동시에 기록해도 서로의 바인딩 캐시를 건드리지 않습니다.
-         */
-        VulkanRHICommandContext( VulkanRHIDevice* pDevice, VkCommandBuffer targetBuffer, VulkanRecordingState* pState,
-                                 VulkanDescriptorPoolSet* pDescriptorPoolSet );
-        /** @brief 이 컨텍스트가 브레드크럼을 쓰는 칸의 시작입니다(비동기 컴퓨트 리스트는 제 칸 — `VulkanRHIDevice::kComputeBreadcrumbSlotBase`). */
-        void setBreadcrumbSlotBase( uint32 slotBase ) { _breadcrumbSlotBase = slotBase; }
-        ~VulkanRHICommandContext() override = default;
+        VulkanRHICommandContext( VulkanRHIDevice* pDevice, bool bCommandList );
+        /** @brief 리스트면 빌린 쌍을 GPU 펜스 통과 후 풀로 돌려보냅니다. */
+        ~VulkanRHICommandContext() override;
+        VulkanRHICommandContext( const VulkanRHICommandContext& )            = delete;
+        VulkanRHICommandContext& operator=( const VulkanRHICommandContext& ) = delete;
+
+        // ------------------------------------------------------------------------------
+        // 커맨드 리스트만 뜻이 있는 것. 프레임 스트림에서는 아무것도 하지 않는다(프레임 스트림의 열고 닫기는 디바이스의 beginFrame · endFrame 이 한다)
+        // ------------------------------------------------------------------------------
+        /** @brief 비동기 컴퓨트 큐에 내는 리스트로 정합니다(`VulkanRHIDevice::createAsyncComputeCommandList`). 브레드크럼 칸과 타임스탬프 슬롯의 큐 표시가 따라온다. */
+        void setComputeQueueList( uint32 breadcrumbSlotBase )
+        {
+            _bComputeQueueList  = SW_TRUE;
+            _breadcrumbSlotBase = breadcrumbSlotBase;
+        }
+        /** @brief `IRHIDevice::executeCommandList` 가 프레임 스트림에 끼워 넣는 리스트의 네이티브 버퍼입니다. */
+        VkCommandBuffer nativeCommandBuffer() const { return _entry._buffer; }
+        void            beginCommandList() override;
+        void            endCommandListNative() override;
+        void            writeTimestamp( uint32 slotIndex ) override;
+        /** @brief 디바이스가 종료될 때 쌍을 지금 파괴하고 연결을 끊습니다(`RHILiveCommandListSet::detachAll`). */
+        void detachFromDevice();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
@@ -74,12 +94,6 @@ namespace sw
 
         /** @brief 새 커맨드 버퍼에 기록을 시작합니다 — 걸린 것이 없다(`VulkanRecordingState` 를 되돌리는 자리와 짝이다). */
         void beginRecording() { resetBindings(); }
-        /** @brief 기록 대상 버퍼와 풀 그룹을 교체합니다(소유자가 버퍼와 풀 쌍을 바꿀 때). */
-        void rebindCommandBuffer( VkCommandBuffer targetBuffer, VulkanDescriptorPoolSet* pDescriptorPoolSet )
-        {
-            _targetBuffer       = targetBuffer;
-            _pDescriptorPoolSet = pDescriptorPoolSet;
-        }
 
     private:
         /**
@@ -115,5 +129,12 @@ namespace sw
         fixed_string<constant::buffer::kMax64> _lastEventMarker;
         /// @brief AMD 표지 버퍼에서 이 컨텍스트의 칸 시작입니다 — 그래픽스 0, 비동기 컴퓨트 2(큐마다 제 칸이라 두 큐의 쓰기가 겹치지 않는다).
         uint32 _breadcrumbSlotBase;
+        /// @brief 리스트 전용 커맨드 풀과 커맨드 버퍼입니다(프레임 스트림은 비어 있다).
+        VulkanCommandListEntry _entry;
+        /// @brief 리스트의 기록 상태입니다(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다).
+        VulkanRecordingState _ownState;
+        uint8                _bCommandList      : 1; ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
+        uint8                _bEntryDirty       : 1; ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
+        uint8                _bComputeQueueList : 1; ///< 비동기 컴퓨트 큐에 내는 리스트다(setComputeQueueList)
     };
 } // namespace sw

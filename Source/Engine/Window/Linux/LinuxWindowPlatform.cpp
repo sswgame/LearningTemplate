@@ -34,7 +34,7 @@ namespace sw
 #endif
             }
 
-            static unique_ptr<SplashWindowBase> createSplash()
+            static unique_ptr<SplashWindow> createSplash()
             {
                 // 메인 창과 같은 계층을 고른다(`SW_WINDOW_BACKEND`). 모르는 값이면 읽는 쪽이 오류를 남겼고 `isSplashSupported` 가 false 라 여기 오지 않는다.
                 LinuxWindowBackend backend = LinuxWindowBackend::X11;

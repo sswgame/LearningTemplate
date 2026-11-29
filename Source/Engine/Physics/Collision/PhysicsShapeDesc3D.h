@@ -82,7 +82,7 @@ namespace sw
         /** @brief `_meshPath` 메시에서 이 이름의 구간 삼각형만 씁니다(비었으면 메시 전체). 오브젝트 여럿의 기하를 파일 하나에 담는 쿠킹 산출물(씬의 구운 길 메시)이 쓴다. */
         PROPERTY( Tooltip = "Convex hull / triangle mesh: only this mesh section of _meshPath (empty: the whole mesh)" )
         hashed_string _meshSection{};
-        PROPERTY( Tooltip = "Physics material name (empty: the body's material)", Meta = "NameSource=PhysicsMaterial" )
+        PROPERTY( Tooltip = "Physics material name (empty: the body's material)", NameSource = PhysicsMaterial )
         hashed_string _material{};
     };
 } // namespace sw
@@ -110,7 +110,7 @@ namespace sw
         Radians _localAngle{};
         PROPERTY( Tooltip = "Polygon / chain points (body local)" )
         vector<float2> _listPoint;
-        PROPERTY( Tooltip = "Physics material name (empty: the body's material)", Meta = "NameSource=PhysicsMaterial" )
+        PROPERTY( Tooltip = "Physics material name (empty: the body's material)", NameSource = PhysicsMaterial )
         hashed_string _material{};
         PROPERTY( Tooltip = "Chain: connect the last point back to the first" )
         bool _bLoop{ SW_FALSE };

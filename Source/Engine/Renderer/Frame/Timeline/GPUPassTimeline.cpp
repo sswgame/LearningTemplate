@@ -4,7 +4,6 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/ProfilerBackend.h"
@@ -155,7 +154,7 @@ namespace sw
         if ( _computeScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
             _computeScopeSlot = profiler.registerScope( "GPU.Compute" );
         if ( _frameScopeSlot == FrameProfilerSubsystem::kInvalidSlot )
-            _frameScopeSlot = profiler.registerScope( "GPU.Frame" );
+            _frameScopeSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str() );
         reportSpan( _computeScopeSlot, GPUTimestampSlotLayout::kComputeBegin, GPUTimestampSlotLayout::kComputeEnd );
         if ( lastEndMicro >= 0.0f && GPUTimestampSlotLayout::kFrameBegin < listGPUTimestampMicro.size() )
         {
@@ -168,9 +167,8 @@ namespace sw
     void GPUPassTimeline::exportToExternalTimeline( [[maybe_unused]] IRHIDevice* pDevice, [[maybe_unused]] const RHITimestampFrame& frame )
     {
 #if SW_PROFILER_BACKEND_COMPILED
-        IProfilerBackend*      pBackend    = ProfilerBackend::getActiveBackend();
-        IRHITimestampProvider* pTimestamps = pDevice != nullptr ? pDevice->findTimestampProvider() : nullptr;
-        if ( pBackend == nullptr || pTimestamps == nullptr )
+        IProfilerBackend* pBackend = ProfilerBackend::getActiveBackend();
+        if ( pBackend == nullptr || pDevice == nullptr )
             return;
 
         if ( _exporter.isContextOpenFor( pDevice, pBackend ) == false )
@@ -179,7 +177,7 @@ namespace sw
             if ( _pFailedDevice == pDevice )
                 return;
             int64      gpuNow{ 0 };
-            const bool bClockRead = pTimestamps->readGPUClockNanos( gpuNow );
+            const bool bClockRead = pDevice->readGPUClockNanos( gpuNow );
             // 뷰어가 큐 이름 옆에 GPU API 종류를 보여 준다.
             const RHIBackendInfo* pInfo = RHIBackendInfoTable::find( pDevice->getBackendType() );
             // 비동기 컴퓨트 큐를 재는 백엔드(DX12 · Vulkan)는 그 큐의 줄을 따로 연다 — 그래픽스 큐와 겹치는 구간은 한 트리에 담을 수 없다.
@@ -187,7 +185,7 @@ namespace sw
             computeQueueName.appendFormat( "%# async compute", pDevice->getBackendName() );
             const bool bOpened = bClockRead && pInfo != nullptr &&
                                  _exporter.openContext( *pBackend, pInfo->_profilerAPI, pDevice->getBackendName(),
-                                                        pTimestamps->isComputeQueueTimestampComparable() ? computeQueueName.c_str() : nullptr, pDevice, gpuNow );
+                                                        pDevice->isComputeQueueTimestampComparable() ? computeQueueName.c_str() : nullptr, pDevice, gpuNow );
             if ( bOpened == false )
             {
                 _pFailedDevice = pDevice;
@@ -197,10 +195,10 @@ namespace sw
             }
             SW_LOG_INFO_ID( "FrameRenderer.GPUTimelineExternalProfiler2", "GPU timeline for the external profiler opened on %#", pDevice->getBackendName() );
         }
-        else if ( pTimestamps->isGPUClockReadCheap() && _exporter.advanceAndCheckResync() )
+        else if ( pDevice->isGPUClockReadCheap() && _exporter.advanceAndCheckResync() )
         {
             int64 gpuNow{ 0 };
-            if ( pTimestamps->readGPUClockNanos( gpuNow ) )
+            if ( pDevice->readGPUClockNanos( gpuNow ) )
                 _exporter.resyncClock( *pBackend, gpuNow );
         }
 

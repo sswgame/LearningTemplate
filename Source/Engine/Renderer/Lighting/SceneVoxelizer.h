@@ -21,6 +21,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Lighting/SceneVoxelizeInput.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -73,13 +74,28 @@ namespace sw
     class SW_API SceneVoxelizer
     {
     public:
-        static constexpr uint32 kJobRowCount    = 9;           ///< 일 하나의 행 수(scene_voxelize.hlsl kJobRowCount)
-        static constexpr uint32 kThreadsPerRow  = 1u << 20u;   ///< 디스패치 한 줄의 스레드 수 — 한 축의 그룹 상한 65535(D3D11 · D3D12 · WebGPU 기본 · Vulkan 최소 보장)에 그룹 크기를 곱한 것보다 작다. 머리 행이 셰이더에 싣는다
-        static constexpr uint32 kNoEmission     = 0xFFFFFFFFu; ///< 발광 칸이 없는 격자의 발광 단어 번호(scene_voxelize.hlsl · probe_update.hlsl kNoEmission)
-        static constexpr uint32 kJobModePaint   = 0;           ///< 입력 행 머리의 일 종류 — 칠하기(scene_voxelize.hlsl kMode*)
-        static constexpr uint32 kJobModeClear   = 1;
-        static constexpr uint32 kJobModeRestore = 2;                                ///< 정적 사본에서 되돌리기
+        static constexpr uint32 kJobRowCount    = SW_VOXEL_JOB_ROW_COUNT;  ///< 일 하나의 행 수(scene_voxelize.hlsl kJobRowCount — 값은 binding_slots.hlsli 12 절)
+        static constexpr uint32 kThreadsPerRow  = 1u << 20u;               ///< 디스패치 한 줄의 스레드 수 — 한 축의 그룹 상한 65535(D3D11 · D3D12 · WebGPU 기본 · Vulkan 최소 보장)에 그룹 크기를 곱한 것보다 작다. 머리 행이 셰이더에 싣는다
+        static constexpr uint32 kNoEmission     = SW_VOXEL_NO_EMISSION;    ///< 발광 칸이 없는 격자의 발광 단어 번호(scene_voxelize.hlsl · probe_update.hlsl kNoEmission)
+        static constexpr uint32 kJobModePaint   = SW_VOXEL_JOB_MODE_PAINT; ///< 입력 행 머리의 일 종류 — 칠하기(scene_voxelize.hlsl kMode*)
+        static constexpr uint32 kJobModeClear   = SW_VOXEL_JOB_MODE_CLEAR;
+        static constexpr uint32 kJobModeRestore = SW_VOXEL_JOB_MODE_RESTORE;        ///< 정적 사본에서 되돌리기
         static constexpr uint32 kNoStaticCopy   = constant::invalid_index::kUint32; ///< 정적 사본이 없는 격자의 정적 단어 번호
+
+        /** @brief 1 차원 스레드를 한 줄 `kThreadsPerRow` 씩 접은 디스패치 스레드 수(가로 x, 세로 y)입니다. */
+        struct DispatchSize
+        {
+            uint32 _x{ 0 };
+            uint32 _y{ 0 };
+        };
+        /**
+         * @brief 스레드 @p threadCount 개를 한 축 그룹 상한(65535) 안으로 접은 디스패치 크기입니다. 셰이더는 y × kThreadsPerRow + x 로 번호를 되찾고 @p threadCount 이상이면 돌아간다.
+         * @details 복셀 칠하기(scene_voxelize.hlsl)와 프로브 갱신(probe_update.hlsl)이 같이 쓴다. 언리얼 `FComputeShaderUtils::GetGroupCountWrapped` 와 같은 자리다.
+         */
+        [[nodiscard]] static constexpr DispatchSize computeDispatchSize( uint32 threadCount )
+        {
+            return DispatchSize{ threadCount < kThreadsPerRow ? threadCount : kThreadsPerRow, threadCount / kThreadsPerRow + ( threadCount % kThreadsPerRow != 0 ? 1u : 0u ) };
+        }
 
         /**
          * @brief 상자 @p bounds 를 덮는 격자와 레지스트리의 메시를 모은 장면을 만듭니다.

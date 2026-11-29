@@ -71,7 +71,7 @@ namespace sw
         , _pTaskManager{ nullptr }
         , _pHasher{ nullptr }
         , _settings{}
-        , _nextJobID{ 1 }
+        , _jobIDAllocator{}
         , _reservedCount{ 0 }
         , _runningCount{ 0 }
     {
@@ -109,7 +109,7 @@ namespace sw
         unique_ptr<HashJob> pJob = make_unique<HashJob>();
         pJob->_pOwner            = this;
         pJob->_request           = std::move( request );
-        pJob->_completion._jobID = _nextJobID++;
+        pJob->_completion._jobID = _jobIDAllocator.allocate();
         const uint64 jobID       = pJob->_completion._jobID;
         if ( _runningCount < _settings._maxConcurrentPasswordHashes )
             launch( std::move( pJob ) );

@@ -10,6 +10,7 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -74,6 +75,6 @@ namespace sw::editor
 
     private:
         EnumArray<EditorSelectionContext, EditorSelectionSyncEntry> _arrEntry{};
-        uint64                                                      _nextSequence{ 1 };
+        IDAllocator<uint64>                                         _sequenceIDs{}; ///< 칸 번호(0 은 "아직 없다" 라 1 부터)
     };
 } // namespace sw::editor

@@ -294,9 +294,12 @@ namespace sw
             addReserved( list, shaderslot::resname::kVertexAnimation, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kVertexAnimationBuffer ),
                          slotAt( 0, shaderslot::kVertexAnimationBuffer ), slotAt( vk::kTShift, shaderslot::kVertexAnimationBuffer ), slotAt( 0, shaderslot::kVertexAnimationBuffer ) );
             // 패스 전용 버퍼 t11 (네 백엔드 공통): 캔버스 사각형(canvas.hlsl) · 입자(particle.hlsl). 정점 · 픽셀 셰이더가 (루트 상수의 시작 + SV_InstanceID) 번째를 읽는다.
+            // 그림자 패스의 타일 표도 같은 칸이다(binding.hlsli — 인스턴스의 컬링 슬롯으로 원소를 고른다).
             addReserved( list, shaderslot::resname::kCanvasQuads, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
                          slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
             addReserved( list, shaderslot::resname::kParticles, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
+                         slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
+            addReserved( list, shaderslot::resname::kShadowTiles, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
                          slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
             // 입자 순서 목록 t3 (네 백엔드 공통 — 비어 있던 t0..t3 의 칸): 입자 정점 셰이더가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
             addReserved( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kParticleOrderBuffer ),
@@ -346,12 +349,11 @@ namespace sw
                 addReserved( list, string( nameBuilder.view() ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
             // 컴퓨트 RW 텍스처 슬롯 u5..u7: 에뮬 백엔드만. GL 은 이미지 유닛(SSBO 와 다른 이름공간).
-            for ( uint32 slotIndex = 0; slotIndex < shaderslot::kComputeTextureUAVSlotCount; ++slotIndex )
+            for ( const ComputeRWTextureSlot rwSlot : EnumRange<ComputeRWTextureSlot>{} )
             {
-                StringBuilder<constant::buffer::kMax64> nameBuilder;
-                nameBuilder.appendFormat( "%#%#", shaderslot::resname::kRwTextureSlot, slotIndex );
-                addReserved( list, string( nameBuilder.view() ), ShaderBindingKind::RwTexture, slotAt( 0, shaderslot::kComputeTextureUAV0 + slotIndex ), none(), none(),
-                             slotAt( 0, shaderslot::gl::kImageUnit0 + slotIndex ) );
+                const uint32 slotIndex = static_cast<uint32>( rwSlot );
+                addReserved( list, string( shaderslot::emulated::getRWTextureName( rwSlot ) ), ShaderBindingKind::RwTexture, slotAt( 0, shaderslot::kComputeTextureUAV0 + slotIndex ), none(),
+                             none(), slotAt( 0, shaderslot::gl::kImageUnit0 + slotIndex ) );
             }
             // 네이티브 bindless 텍스처 배열: DX12 t0 space1 / Vulkan set 1 binding 0. RW 배열은 DX12 u0 space1 / Vulkan set 1 binding 3. 에뮬에는 없다.
             addReserved( list, shaderslot::resname::kBindlessTextures, ShaderBindingKind::Texture, none(),
@@ -636,6 +638,36 @@ namespace sw
                         textBuilder.appendFormat( "원소 크기 %# 가 %# 의 배수가 아닙니다 — GL std430 의 배열 간격과 DX 의 원소 간격이 달라진다(끝에 채움을 넣을 것)", element._totalSize, structAlign );
                         report( element._name, string( textBuilder.view() ) );
                     }
+                    validateKnownElementSize( element );
+                }
+            }
+
+            /**
+             * @brief 4-1) C++ 원소 형식이 있는 구조 버퍼: 리플렉션 stride 가 binding_slots.hlsli 13 절의 바이트 수와 같은가(C++ 쪽은 static_assert 가 같은 상수를 본다).
+             * @details 실행 중 stride 검사(`BindlessIndexValidator::validateStride`)는 진단을 켠 빌드에서 그 패스가 돌 때만 걸린다. 쿠킹에서 막아 셰이더만 고친 경우도 잡는다.
+             */
+            void validateKnownElementSize( const ShaderBufferInfo& element )
+            {
+                struct ElementSizeRow
+                {
+                    const utf8* _name;
+                    uint32      _bytes;
+                };
+                static constexpr ElementSizeRow kArrRow[] = {
+                    {      shaderslot::resname::kInstances,       shaderslot::kInstanceDataBytes},
+                    {         shaderslot::resname::kLights,          shaderslot::kLightDataBytes},
+                    {        shaderslot::resname::kBatches,          shaderslot::kBatchDataBytes},
+                    {    shaderslot::resname::kCanvasQuads,         shaderslot::kCanvasQuadBytes},
+                    {         shaderslot::resname::kDecals,          shaderslot::kDecalDataBytes},
+                    {shaderslot::resname::kLocalFogVolumes, shaderslot::kLocalFogVolumeDataBytes},
+                };
+                for ( const ElementSizeRow& row : kArrRow )
+                {
+                    if ( ( element._name == row._name ) == false || element._totalSize == row._bytes )
+                        continue;
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "원소 크기 %# 가 C++ 원소 형식의 %# 바이트와 다릅니다(binding_slots.hlsli 13 절 — 셰이더 구조체와 C++ 형식을 함께 고칠 것)", element._totalSize, row._bytes );
+                    report( element._name, string( textBuilder.view() ) );
                 }
             }
 

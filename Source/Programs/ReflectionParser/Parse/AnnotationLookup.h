@@ -137,14 +137,15 @@ namespace sw
          * @brief 애노테이션 토큰을 DTO 에 넣고, 필드 표(PredefinedAnnotationField.xxx)에 없는 토큰이 있으면 알립니다.
          * @details 모르는 토큰을 조용히 버리지 않습니다 — 예: 에디터 색 선택기 요청의 철자는 `Meta = "Color"` 인데 `PROPERTY( …, Color, … )`
          *          로 적으면 버려지고, 멤버 이름에 color 가 들어 있으면 인스펙터의 이름 휴리스틱이 증상을 가립니다.
+         * @param site 애노테이션이 붙은 선언의 위치(`ParsedHeader::makeSourceSite`). 오류 줄 앞에 싣는다.
          * @return 모르는 토큰이 없으면 true
          */
         template <typename TParsed>
-        [[nodiscard]] static bool applyAnnotation( const string_view spelling, TParsed& target, const string_view owner )
+        [[nodiscard]] static bool applyAnnotation( const string_view spelling, TParsed& target, const string_view owner, const string_view site )
         {
             vector<string> listUnknownToken;
             apply( spelling, target, listUnknownToken );
-            reportUnknownTokens( *getAnnotationScope<TParsed>()._pDesc, owner, listUnknownToken );
+            reportUnknownTokens( *getAnnotationScope<TParsed>()._pDesc, owner, site, listUnknownToken );
             return listUnknownToken.empty();
         }
 
@@ -155,7 +156,7 @@ namespace sw
 
     private:
         /** @brief 모르는 토큰을 알립니다. 템플릿 `applyAnnotation` 이 불러 헤더에 남는다. */
-        static void reportUnknownTokens( const ReflectAnnotationDesc& desc, string_view owner, const vector<string>& listUnknownToken );
+        static void reportUnknownTokens( const ReflectAnnotationDesc& desc, string_view owner, string_view site, const vector<string>& listUnknownToken );
     };
 
     // 정의는 AnnotationLookup.cpp 에 있고 이 DTO 들로만 인스턴스화합니다.

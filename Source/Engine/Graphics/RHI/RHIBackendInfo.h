@@ -39,6 +39,11 @@ namespace sw
      */
     struct RHIStaticCapabilities
     {
+        /// @brief D3D11 · D3D12 컴퓨트 TGSM 한도(D3D11_CS_TGSM_REGISTER_COUNT 8192 × 4 바이트)입니다. 하드웨어마다 다르지 않다.
+        static constexpr uint32 kD3DComputeSharedMemoryBytes = 32768;
+        /// @brief GL 4.3 코어의 GL_MAX_COMPUTE_SHARED_MEMORY_SIZE 최솟값입니다. 백엔드는 4.5 이상 컨텍스트만 연다.
+        static constexpr uint32 kGLComputeSharedMemoryBytes = 32768;
+
         static constexpr RHICapabilities makeDirectX11Capabilities()
         {
             RHICapabilities caps{};
@@ -47,10 +52,12 @@ namespace sw
             caps._bCompute        = SW_TRUE;
             // D3D11 은 한 버퍼에 `BUFFER_STRUCTURED` 와 `DRAWINDIRECT_ARGS` 를 같이 줄 수 없지만 `ALLOW_RAW_VIEWS` 와는 준다(learn.microsoft.com "Raw Views of Buffers").
             // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼이고(`IRHIResourceFactory::isValidBufferDesc`) 컬링이 RWByteAddressBuffer 로 쓴다(gpu_cull.hlsl).
-            // 개수 버퍼가 없어 압축한 인자를 상한만큼 하나씩 그린다(`D3D11RHICommandContext::drawIndexedIndirectNative` — 남는 자리는 빈 인자다).
+            // 개수 버퍼가 없어 인자를 상한만큼 하나씩 그린다(`D3D11RHICommandContext::drawIndexedIndirectNative`). 그래서 압축 구간을 만들지 않는다(`_bDrawIndirectCount` 거짓).
             caps._bGPUCulling        = SW_TRUE;
             caps._bGPUMeshMorph      = SW_TRUE; // 구조버퍼 SRV/UAV 만 쓴다. 간접 인자 제약과 무관하다
             caps._bMultiDrawIndirect = SW_TRUE;
+            caps._bDrawIndirectCount = SW_FALSE;
+            caps._bFastIndirectDraw  = SW_TRUE;
             // 디바이스가 있으면 이 값을 믿지 말 것. `D3D11RHIDevice::getCapabilities` 가
             // `D3D11_FEATURE_THREADING` 조회 결과로 이 항목을 덮어 참이 될 수 있다. 여기 FALSE 는
             // "드라이버를 모를 때의 보수적 기본값" 이지 "DX11 은 병렬로 기록하지 않는다" 가 아니다.
@@ -63,6 +70,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤(UAVStartSlot >= 렌더 타깃 수)
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._maxComputeSharedMemoryBytes = kD3DComputeSharedMemoryBytes;
             return caps;
         }
 
@@ -75,6 +83,8 @@ namespace sw
             caps._bGPUCulling                 = SW_TRUE;
             caps._bGPUMeshMorph               = SW_TRUE;
             caps._bMultiDrawIndirect          = SW_TRUE;
+            caps._bDrawIndirectCount          = SW_TRUE; // ExecuteIndirect 의 개수 버퍼(pCountBuffer)는 코어다
+            caps._bFastIndirectDraw           = SW_TRUE;
             caps._bParallelCommandRecording   = SW_TRUE;
             caps._bThreadSafeResourceCreation = SW_TRUE;
             caps._bThreadSafeBufferCreation   = SW_TRUE;
@@ -83,6 +93,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE;
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._maxComputeSharedMemoryBytes = kD3DComputeSharedMemoryBytes;
             return caps;
         }
 
@@ -95,8 +106,11 @@ namespace sw
             caps._bGPUCulling     = SW_TRUE;
             // 주의: 백엔드 하나가 다른 이미지를 내면 쿠킹된 셰이더 산출물이 낡았는지부터 의심할 것
             // (`App.exe --cook-shaders` 로 다시 쿠킹하고 비교한다). Vulkan 의 모프는 DX12, DX11 과 픽셀 수가 같다.
-            caps._bGPUMeshMorph      = SW_TRUE;
+            caps._bGPUMeshMorph = SW_TRUE;
+            // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능 · 드라이버 · 메모리 형식으로 덮는다(타일러 · 지연 할당 · 셰이딩 비율 · 래스터 순서 읽기는 기본 거짓).
             caps._bMultiDrawIndirect = SW_TRUE;
+            caps._bDrawIndirectCount = SW_TRUE;
+            caps._bFastIndirectDraw  = SW_TRUE;
             // 리스트가 자기 VkCommandPool + VkCommandBuffer + 기록 상태를 소유한다.
             // 풀이 리스트마다 따로여야 하는 이유는 VkCommandPool 이 외부 동기화 대상이기
             // 때문이다. DX12 의 커맨드 얼로케이터와 같은 제약이다.
@@ -125,6 +139,8 @@ namespace sw
             caps._bGPUCulling                 = SW_TRUE;
             caps._bGPUMeshMorph               = SW_TRUE;
             caps._bMultiDrawIndirect          = SW_FALSE;
+            caps._bDrawIndirectCount          = SW_FALSE;
+            caps._bFastIndirectDraw           = SW_TRUE; // 간접 그리기가 API 에 있다. 브라우저 밑 GPU 는 알 수 없어 타일러도 거짓으로 둔다
             caps._bParallelCommandRecording   = SW_FALSE;
             caps._bThreadSafeResourceCreation = SW_FALSE;
             caps._bWireframeFill              = SW_FALSE;
@@ -144,6 +160,8 @@ namespace sw
             // 회귀는 RenderPassGPUTest.MorphPoolIdentityMatchesRest 가 잡는다.
             caps._bGPUMeshMorph             = SW_TRUE;
             caps._bMultiDrawIndirect        = SW_TRUE;
+            caps._bDrawIndirectCount        = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 glMultiDrawElementsIndirectCount 를 얻었는지로 덮는다
+            caps._bFastIndirectDraw         = SW_TRUE;
             caps._bParallelCommandRecording = SW_FALSE;
 #if defined( SW_PLATFORM_WINDOWS )
             caps._bRequiresWindowRecreate = SW_TRUE;
@@ -154,6 +172,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // GL 4.3 SSBO 는 단계를 가리지 않는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._maxComputeSharedMemoryBytes = kGLComputeSharedMemoryBytes;
             return caps;
         }
 
@@ -176,6 +195,13 @@ namespace sw
             return ProfilerGraphicsAPI::Vulkan;
         }
     };
+    // 쿠커가 허락한 groupshared(`RHICapabilities::kMinComputeSharedMemoryBytes`)는 어느 백엔드의 PSO 입구도 거절하지 않아야 한다.
+    static_assert( RHIStaticCapabilities::makeDirectX11Capabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeDirectX12Capabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeVulkanCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeWebGPUCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeOpenGLCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes,
+                   "a static capability table allows less groupshared memory than the cook floor" );
 } // namespace sw
 
 namespace sw

@@ -68,7 +68,7 @@ namespace sw
                 continue;
             best             = hit;
             bFound           = true;
-            outHit._other    = static_cast<int32>( targetIndex );
+            outHit._other    = ProjectileTargetID{ static_cast<uint32>( targetIndex ) };
             outHit._position = from + ray._direction * hit;
             outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, _listTarget[targetIndex]._position, ray._direction );
             outHit._kind     = ProjectileHitKind::Target;
@@ -78,7 +78,7 @@ namespace sw
         const float3 end = from + ray._direction * best;
         if ( _blockers.raycast( from, end, _ownerID, blocker ) == false || isTarget( blocker._objectID ) )
             return bFound;
-        outHit._other    = constant::invalid_index::kInt32;
+        outHit._other    = ProjectileTargetID{};
         outHit._position = blocker._point;
         outHit._normal   = blocker._normal;
         outHit._kind     = ProjectileHitKind::Surface;
@@ -154,7 +154,7 @@ namespace sw
         {
             if ( event._kind != ProjectileEvent::Kind::Hit || event._hit._kind != ProjectileHitKind::Target )
                 continue;
-            const GameObject* pVictim = pManager->findGameObjectByID( _listShotTarget[static_cast<size_t>( event._hit._other )]._objectID );
+            const GameObject* pVictim = pManager->findGameObjectByID( _listShotTarget[static_cast<size_t>( event._hit._other._value )]._objectID );
             if ( pVictim == nullptr )
                 continue;
             ++_hitCount;

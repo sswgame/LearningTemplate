@@ -85,13 +85,15 @@ namespace sw
     /** @brief 병사 하나입니다. */
     struct ConquestUnit
     {
+        static constexpr uint32 kNoUnit = 0; ///< 병사 번호 없음. 번호는 1 부터 나간다
+
         const ConquestUnitDef* _pDef{ nullptr };
         float32                _x{ 0.0f };
         float32                _health{ 0.0f };
         Countdown              _attackCooldown{};
         float32                _holdX{ 0.0f }; ///< 대기 명령을 받은 위치이다
         float32                _damageDealt{ 0.0f };
-        int32                  _unitID{ constant::invalid_index::kInt32 };
+        uint32                 _unitID{ kNoUnit };
         int32                  _squadSlot{ constant::invalid_index::kInt32 }; ///< 지휘관 부대 안의 슬롯 번호이다(0 은 바로 뒤). 부대가 아니면 -1
         ConquestTeam           _team{ ConquestTeam::Neutral };
         ConquestOrder          _order{ ConquestOrder::Follow };
@@ -121,8 +123,8 @@ namespace sw
     ENUM()
     enum class ConquestEventKind : uint8
     {
-        UnitTrained = 0, ///< `_id` 는 병종, `_value` 는 병사 번호이다
-        UnitDied,
+        UnitTrained = 0,  ///< `_id` 는 병종, `_unitID` 는 병사 번호이다
+        UnitDied,         ///< `_id` 는 병종, `_unitID` 는 병사 번호이다
         ResourceProduced, ///< `_id` 는 자원, `_value` 는 양이다
         IncomePaid,       ///< `_value` 는 수입을 낸 거점 수이다
         GateBroken,       ///< `_id` 는 거점이다
@@ -141,10 +143,11 @@ namespace sw
     {
         using Kind = ConquestEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `ConquestEventKind` 이다
 
-        Kind          _kind{ Kind::UnitTrained };
-        hashed_string _id{};
-        int32         _value{ 0 };
-        ConquestTeam  _team{ ConquestTeam::Neutral };
+        Kind             _kind{ Kind::UnitTrained };
+        hashed_string    _id{};
+        int32            _value{ 0 }; ///< 양 · 수(병사 번호는 `_unitID`)
+        ConquestTeam     _team{ ConquestTeam::Neutral };
+        optional<uint32> _unitID{}; ///< 병사 번호(`ConquestUnit::_unitID`). 병사와 상관없는 일은 없음
     };
 } // namespace sw
 
@@ -186,9 +189,9 @@ namespace sw
         ConquestResult trainUnit( int32 buildingIndex, const hashed_string& unitID );
         /**
          * @brief 병사를 바로 생성합니다(스크립트와 테스트용). 플레이어 병사는 지휘관 부대에 들어갑니다.
-         * @return 병사 번호이다. 모르는 병종이면 -1 이다.
+         * @return 병사 번호이다. 모르는 병종이면 비어 있다.
          */
-        optional<int32> spawnUnit( const hashed_string& unitID, ConquestTeam team, float32 x, ConquestOrder order );
+        optional<uint32> spawnUnit( const hashed_string& unitID, ConquestTeam team, float32 x, ConquestOrder order );
         /** @brief 자원을 더합니다. 음수이면 오류를 남기고 더하지 않습니다(쓰기는 비용으로만 합니다 — 음수 자원은 세이브가 거절합니다). */
         void addResource( const hashed_string& resource, float32 amount );
 
@@ -212,7 +215,7 @@ namespace sw
         /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
         int32                           computeWaveSize() const;
         const ConquestSite*             findSite( const hashed_string& siteID ) const;
-        const ConquestUnit*             findUnit( int32 unitID ) const;
+        const ConquestUnit*             findUnit( uint32 unitID ) const;
         int32                           getSquadSize() const;
         const vector<ConquestSite>&     getSites() const { return _listSite; }
         const vector<ConquestBuilding>& getBuildings() const { return _listBuilding; }
@@ -255,7 +258,7 @@ namespace sw
         float32                       computeMoraleScale( ConquestTeam team, float32 x ) const;
         void                          applyAttack( ConquestTeam attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
-        void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, ConquestTeam team = ConquestTeam::Neutral );
+        void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, ConquestTeam team = ConquestTeam::Neutral, optional<uint32> unitID = nullopt );
 
     private:
         SW_CODEC_STATE vector<ConquestSite> _listSite;
@@ -273,7 +276,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _waveTimer;
         PROPERTY( RuntimeState )
-        int32 _nextUnitID;
+        uint32 _nextUnitID; ///< 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bVictory;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

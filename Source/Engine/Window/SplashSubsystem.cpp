@@ -20,8 +20,8 @@ namespace sw
         const bool bCookedContent = AssetIO::getContentSource() == ContentSource::Cooked;
         const bool bUnattended    = engine::getSubsystem<CommandLine>().isAutomatedRun();
         if ( bCookedContent == false && bUnattended == false )
-            (void)_splash.initialize( AssetID{ engine::getSubsystem<EngineConfig>()._splashImage.get() }, "SW Engine", "Initializing Engine Subsystems..." ); // 스플래시 없이 기동하는 것도 정상 경로다(SplashWindow::initialize 설명)
-        _splash.setProgress( 0.05f );
+            _pSplash = SplashWindow::open( AssetID{ engine::getSubsystem<EngineConfig>()._splashImage.get() }, "SW Engine", "Initializing Engine Subsystems..." ); // 스플래시 없이 기동하는 것도 정상 경로다(`SplashWindow::open` 설명)
+        _pSplash->setProgress( 0.05f );
         return SubsystemInitResult::Succeeded;
     }
 

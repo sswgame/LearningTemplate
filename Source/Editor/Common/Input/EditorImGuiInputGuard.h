@@ -1,6 +1,6 @@
 /**
  * @file EditorImGuiInputGuard.h
- * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯(아래 절)을 `[[deprecated]]` 로 다시 선언합니다.
+ * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기(아래 절)를 `[[deprecated]]` 로 다시 선언합니다.
  * @details CMake 가 ImGui 의 사용자 헤더 자리(`IMGUI_INCLUDE_IMGUI_USER_H` + `IMGUI_USER_H_FILENAME`)에 이 파일을 두고 사용 중단 경고를 오류로 올린다
  *          (`sw_apply_editor_input_guard`, 끄는 옵션 없음). imgui.h 가 선언을 다 마친 뒤에 붙으므로 이 파일은 imgui.h 를 include 하지 않는다.
  *          에디터 코드가 아래 함수를 부르면 컴파일이 멈춘다. 대신 쓸 곳: 단축키 · 단추 · 몸짓은 에디터 입력 맵(`EditorInputActionSubsystem`, `editor.input.xml`),
@@ -139,6 +139,13 @@ namespace ImGui
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputTextEx( const utf8* label, const utf8* hint, utf8* buf, int buf_size, const ImVec2& size_arg, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool TempInputText( const ImRect& bb, ImGuiID id, const utf8* label, utf8* buf, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool TempInputScalar( const ImRect& bb, ImGuiID id, const utf8* label, ImGuiDataType data_type, void* p_data, const utf8* format, const void* p_clamp_min, const void* p_clamp_max );
+
+    // 표 열기 · 열 설정 — 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈추고, 고정 폭에 DPI 배율을 곱하는 일이 부르는 쪽마다 갈렸다.
+    // 열 목록 하나가 둘을 정하는 `EditorWidgets::beginTable` · `beginHeaderTable` 만 연다.
+    #define SW_EDITOR_TABLE_GUARD_MESSAGE "editor code does not open ImGui tables directly - use EditorWidgets::beginHeaderTable / beginTable with an EditorTableColumn list"
+    [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API bool BeginTable( const utf8* str_id, int columns, ImGuiTableFlags flags, const ImVec2& outer_size, float inner_width );
+    [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API bool BeginTableEx( const utf8* name, ImGuiID id, int columns_count, ImGuiTableFlags flags, const ImVec2& outer_size, float inner_width );
+    [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API void TableSetupColumn( const utf8* label, ImGuiTableColumnFlags flags, float init_width_or_weight, ImGuiID user_id );
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_WIDGET_ADAPTER == 0

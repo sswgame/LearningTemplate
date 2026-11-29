@@ -24,6 +24,7 @@ namespace sw
 {
     class Crafter;
     class Inventory;
+    class ItemCatalog;
     class RecipeCatalog;
     class XMLNode;
 
@@ -46,14 +47,17 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 재료 하나입니다. 효과가 없는 재료(사과, 고기)는 어느 효과와도 섞입니다. 효과가 있으면 앞에 적은 `<Effect>` 여야 합니다. */
+    /**
+     * @brief 요리 재료의 아이템 조각입니다(`<Item id="hydromelon"><AdventureIngredient effect="Chilly" potency="1" duration="150" hearts="2"/></Item>`, 공통 `ItemCatalog`).
+     * @details 효과가 없는 재료(사과, 고기)는 어느 효과와도 섞인다. 효과는 요리 카탈로그의 `<Effect>` 이어야 하고, 다른 파일이라 요리할 때 본다(`UndeclaredEffect`).
+     */
     REFLECT()
-    struct AdventureIngredientDef
+    struct AdventureIngredientFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
+        static constexpr const utf8* kFragmentName = "AdventureIngredient";
+
         PROPERTY()
         hashed_string _effect{};
         PROPERTY( Min = 0.0 )
@@ -115,7 +119,8 @@ namespace sw
         Ok = 0,
         EmptyPot,
         TooManyIngredients,
-        UnknownIngredient,
+        UnknownIngredient,  ///< 아이템이 없거나 `AdventureIngredient` 조각이 없다
+        UndeclaredEffect,   ///< 재료 조각의 효과가 요리 카탈로그의 `<Effect>` 에 없다(데이터 오류)
         MissingIngredients, ///< 인벤토리에 재료가 없다
         NoRoom
     };
@@ -123,8 +128,8 @@ namespace sw
     /**
      * @class AdventureCooking
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureCooking maxIngredients="5" heartScale="2" durationPerIngredient="30" station="CookingPot" generic="simmeredDish"
-     *        dubious="dubiousFood" dubiousHearts="4"><Effect id="Chilly" tier2="4" tier3="7" maxDuration="1800"/>
-     *        <Ingredient id="hydromelon" effect="Chilly" potency="1" duration="150" hearts="2"/></AdventureCooking>`
+     *        dubious="dubiousFood" dubiousHearts="4"><Effect id="Chilly" tier2="4" tier3="7" maxDuration="1800"/></AdventureCooking>`
+     * @details 재료 수치는 공통 `ItemCatalog` 의 조각(`AdventureIngredientFragment`)이다. `<Effect>` 가 하나도 없으면 읽기 실패다.
      */
     class SW_KIT_API AdventureCooking : public XMLCatalog<AdventureCooking>
     {
@@ -140,16 +145,16 @@ namespace sw
 
         AdventureCooking();
 
-        /** @brief 재료 목록(같은 재료를 여러 번 넣을 수 있다)만 보고 요리 결과를 정합니다. 인벤토리는 보지 않으므로 미리 보기에 씁니다. */
-        AdventureCookResult evaluate( const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const;
+        /** @brief 재료 목록(같은 재료를 여러 번 넣을 수 있다)만 보고 요리 결과를 정합니다. 재료 수치는 @p items 의 조각입니다. 인벤토리는 보지 않으므로 미리 보기에 씁니다. */
+        AdventureCookResult evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const;
         /**
          * @brief 인벤토리의 재료로 요리합니다. 재료가 똑같은 레시피(작업대 `_station`)가 있으면 그 결과 아이템을 넣고, 없으면 일반 요리나 수상한 요리를 넣습니다.
          * @param level 레시피 레벨 조건에 넘길 값
+         * @details 재료 수치는 인벤토리가 쥔 아이템 카탈로그에서 읽습니다.
          */
         AdventureCookResult cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes, int32 level,
                                   AdventureDish& outDish ) const;
 
-        const AdventureIngredientDef* findIngredient( const hashed_string& id ) const { return _ingredientCatalog.find( id ); }
         const AdventureCookEffectDef* findEffect( const hashed_string& id ) const { return _effectCatalog.find( id ); }
         const hashed_string&          getStation() const { return _rules._station; }
         int32                         getMaxIngredientCount() const { return _rules._maxIngredientCount; }
@@ -157,10 +162,8 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "AdventureCooking"; ///< 루트 원소(`XMLCatalog`)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadIngredient( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<AdventureIngredientDef> _ingredientCatalog;
         GameCatalog<AdventureCookEffectDef> _effectCatalog;
         AdventureCookingRulesDef            _rules;
     };

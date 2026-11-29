@@ -117,6 +117,24 @@ namespace sw
             return value > T( 0 ) && ( value & ( value - T( 1 ) ) ) == 0;
         }
 
+        /**
+         * @brief @p value 이상인 가장 작은 2의 거듭제곱입니다(0 · 1 이면 1). 링 버퍼 · 버킷 표처럼 마스크로 자르는 크기가 씁니다.
+         * @details 답이 @p T 에 담기지 않으면(최상위 비트보다 크다) 0 입니다. 하한이 있으면 `max( 하한, roundUpToPowerOfTwo( x ) )` 로 쓴다(하한도 2의 거듭제곱일 때).
+         */
+        template <typename T>
+        [[nodiscard]] static SW_INLINE constexpr T roundUpToPowerOfTwo( T value ) noexcept
+        {
+            static_assert( std::is_integral_v<T> && std::is_unsigned_v<T>, "T should be an unsigned integer" );
+            if ( value <= T( 1 ) )
+                return T( 1 );
+            T bits = static_cast<T>( value - T( 1 ) );
+            for ( uint32 shift = 1; shift < sizeof( T ) * 8u; shift <<= 1u )
+            {
+                bits = static_cast<T>( bits | ( bits >> shift ) );
+            }
+            return static_cast<T>( bits + T( 1 ) );
+        }
+
         /** @brief 값의 제곱(x^2)을 계산합니다. */
         template <typename T>
         static SW_INLINE constexpr T square( T x ) noexcept

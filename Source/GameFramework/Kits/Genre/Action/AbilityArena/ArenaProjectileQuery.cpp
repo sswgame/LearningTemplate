@@ -31,7 +31,7 @@ namespace sw
         {
             const ArenaUnitView& view      = pView[viewIndex];
             const bool           bSameTeam = ( view._kind == ArenaUnitKind::Player ) == bFromPlayer;
-            if ( bSameTeam || view._bAlive == SW_FALSE || projectile.hasHit( view._unitID ) )
+            if ( bSameTeam || view._bAlive == SW_FALSE || projectile.hasHit( ProjectileTargetID{ view._unitID } ) )
                 continue;
             const float32 ratio = lengthSquared > 0.0f ? MathUtil::clamp( ( view._position._value - from ).dot( segment ) / lengthSquared, 0.0f, 1.0f ) : 0.0f;
             const float3  point = from + segment * ratio;
@@ -43,7 +43,7 @@ namespace sw
         }
         if ( pHit != nullptr )
         {
-            outHit._other  = pHit->_unitID;
+            outHit._other  = ProjectileTargetID{ pHit->_unitID };
             outHit._normal = ProjectileHit::makeBodyNormal( outHit._position, pHit->_position._value, segment );
             outHit._kind   = ProjectileHitKind::Target;
             return true;
@@ -57,12 +57,12 @@ namespace sw
         return true;
     }
 
-    const ArenaUnitView* ArenaProjectileQuery::findView( int32 unitID ) const
+    const ArenaUnitView* ArenaProjectileQuery::findView( ProjectileTargetID other ) const
     {
         const ArenaUnitView* pView = _listView.data();
         for ( size_t viewIndex = 0; viewIndex < _listView.size(); ++viewIndex )
         {
-            if ( pView[viewIndex]._unitID == unitID )
+            if ( other.isValid() && pView[viewIndex]._unitID == other._value )
                 return &pView[viewIndex];
         }
         return nullptr;

@@ -11,7 +11,7 @@ namespace sw
         const WindowPlatformFactory s_win32WindowFactory{
             []() -> unique_ptr<GenericWindow>
         { return make_unique<Win32Window>(); },
-            []() -> unique_ptr<SplashWindowBase>
+            []() -> unique_ptr<SplashWindow>
         { return make_unique<Win32SplashWindow>(); },
             []()
         { return true; } };

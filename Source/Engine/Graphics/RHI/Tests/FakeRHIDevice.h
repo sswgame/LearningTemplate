@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Config/RHIBackend.h"
+#include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -94,41 +95,42 @@ namespace sw::test
             ++_endCount;
             _bOpen = false;
         }
-        void   setViewport( const RHIViewport& ) override {}
-        void   setScissorRect( const RHIScissorRect& ) override {}
-        void   setPipelineState( RHIPipelineStateHandle ) override {}
-        void   beginRenderPass( const RHIRenderPassBeginInfo& ) override {}
-        void   endRenderPass() override {}
-        void   setVertexBuffer( uint32, RHIBufferHandle, uint32, uint32 ) override {}
-        void   draw( uint32, uint32 ) override {}
-        void   drawInstanced( uint32, uint32, uint32, uint32 ) override {}
-        void   setIndexBuffer( RHIBufferHandle, uint32, uint32 ) override {}
-        void   drawIndexedInstanced( uint32, uint32, uint32, int32, uint32 ) override {}
-        void   setComputePipelineState( RHIPipelineStateHandle ) override {}
-        void   dispatchCompute( uint32, uint32, uint32 ) override {}
-        void   dispatchThreads( uint32, uint32, uint32 ) override {}
-        void   setComputeRootConstants( uint32, const void*, uint32 ) override {}
-        void   setGraphicsRootConstants( uint32, const void*, uint32 ) override {}
-        void   bindComputeUAV( RHIUnorderedAccessIndex, uint32 ) override {}
-        void   bindGraphicsUAV( RHIUnorderedAccessIndex, uint32 ) override {}
-        void   bindShaderResource( RHITextureSRVIndex, uint32 ) override {}
-        uint32 bindSampledTexture( RHITextureSRVIndex srv, uint32 ) override { return static_cast<uint32>( srv ); }
-        uint32 bindRawMaterialTexture( RHITextureSRVIndex srv, uint32 ) override { return static_cast<uint32>( srv ); }
-        void   bindConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void   updateConstantBuffer( RHIBufferHandle, const void*, uint32 ) override {}
-        void   bindStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void   bindComputeConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
-        void   bindComputeShaderResource( RHIBufferSRVIndex, uint32 ) override {}
-        void   prepareTextureForShaderRead( RHITextureHandle ) override {}
-        void   prepareTextureForRenderTarget( RHITextureHandle ) override {}
-        void   prepareTextureForUnorderedAccess( RHITextureHandle ) override {}
-        void   beginTextureAlias( RHITextureHandle ) override {}
-        void   transitionTextures( const RHITextureTransition* pTransition, uint32 count ) override { _listTextureTransition.insert( _listTextureTransition.end(), pTransition, pTransition + count ); }
-        void   blitTexture( RHITextureHandle, RHITextureHandle ) override {}
-        void   drawIndirect( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override {}
-        void   dispatchIndirect( RHIBufferHandle, uint32 ) override {}
-        void   transitionBuffer( RHIBufferHandle buffer, RHIBufferState state ) override { _listBufferTransition.push_back( RHIBufferTransition{ buffer, state } ); }
-        void   transitionBuffers( const RHIBufferTransition*, uint32 count ) override
+        void                setViewport( const RHIViewport& ) override {}
+        void                setScissorRect( const RHIScissorRect& ) override {}
+        void                setPipelineState( RHIPipelineStateHandle ) override {}
+        void                beginRenderPass( const RHIRenderPassBeginInfo& ) override {}
+        void                endRenderPass() override {}
+        void                suspendRenderPass() override {}
+        void                setVertexBuffer( uint32, RHIBufferHandle, uint32, uint32 ) override {}
+        void                draw( uint32, uint32 ) override {}
+        void                drawInstanced( uint32, uint32, uint32, uint32 ) override {}
+        void                setIndexBuffer( RHIBufferHandle, uint32, uint32 ) override {}
+        void                drawIndexedInstanced( uint32, uint32, uint32, int32, uint32 ) override {}
+        void                setComputePipelineState( RHIPipelineStateHandle ) override {}
+        void                dispatchCompute( uint32, uint32, uint32 ) override {}
+        void                dispatchThreads( uint32, uint32, uint32 ) override {}
+        void                setComputeRootConstants( uint32, const void*, uint32 ) override {}
+        void                setGraphicsRootConstants( uint32, const void*, uint32 ) override {}
+        void                bindComputeUAV( RHIUnorderedAccessIndex, uint32 ) override {}
+        void                bindGraphicsUAV( RHIUnorderedAccessIndex, uint32 ) override {}
+        RHIShaderTextureRef bindTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
+        RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
+        RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot, RHIUnorderedAccessIndex uav ) override { return RHIShaderTextureRef{ static_cast<uint32>( uav ) }; }
+        void                bindConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
+        void                updateConstantBuffer( RHIBufferHandle, const void*, uint32 ) override {}
+        void                bindStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}
+        void                bindComputeConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
+        void                bindComputeShaderResource( RHIBufferSRVIndex, uint32 ) override {}
+        void                prepareTextureForShaderRead( RHITextureHandle ) override {}
+        void                prepareTextureForRenderTarget( RHITextureHandle ) override {}
+        void                prepareTextureForUnorderedAccess( RHITextureHandle ) override {}
+        void                beginTextureAlias( RHITextureHandle ) override {}
+        void                transitionTextures( const RHITextureTransition* pTransition, uint32 count ) override { _listTextureTransition.insert( _listTextureTransition.end(), pTransition, pTransition + count ); }
+        void                blitTexture( RHITextureHandle, RHITextureHandle ) override {}
+        void                drawIndirect( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override {}
+        void                dispatchIndirect( RHIBufferHandle, uint32 ) override {}
+        void                transitionBuffer( RHIBufferHandle buffer, RHIBufferState state ) override { _listBufferTransition.push_back( RHIBufferTransition{ buffer, state } ); }
+        void                transitionBuffers( const RHIBufferTransition*, uint32 count ) override
         {
             ++_transitionBatchCount;
             _transitionCount += count;
@@ -152,7 +154,7 @@ namespace sw::test
     /**
      * @brief 병렬 기록을 지원한다고 답하고, 만든 커맨드 리스트 · 제출 순서 · 종료 단계만 적는 디바이스입니다.
      * @details `_maxCreatable` 개를 만든 뒤로는 `createCommandList` 가 nullptr 를 준다 — 디바이스가 죽거나 메모리가 바닥난 것처럼.
-     *          프레임 스트림 · 타임스탬프 · 컨텍스트 스레드 바인딩이 없다(모두 nullptr). 팩토리는 테스트가 꽂을 때만 있다(`_pResourceFactory`).
+     *          프레임 스트림과 컨텍스트 스레드 바인딩이 없다. 타임스탬프 슬롯은 테스트가 `_timestampSlotCount` 를 정할 때만 열린다(기본 0 — 계측 없음). 팩토리는 테스트가 꽂을 때만 있다(`_pResourceFactory`).
      */
     class FakeRHIDevice final : public IRHIDevice
     {
@@ -179,6 +181,10 @@ namespace sw::test
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
         uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
         IRHIResourceFactory*        _pResourceFactory{ nullptr };                                               /**< `getResourceFactory` 가 돌려줄 팩토리 — 자원을 만드는 테스트가 꽂는다(없으면 nullptr) */
+        RHITimestampFrame           _timestampFrame{};                                                          /**< `readTimestamps` 가 돌려줄 프레임 */
+        uint32                      _timestampSlotCount{ 0 };                                                   /**< 계측을 켰을 때 열리는 슬롯 수(0 이면 계측이 없는 디바이스) */
+        uint8                       _bTimestampEnabled{ SW_FALSE };                                             /**< `setTimestampEnabled` 가 마지막으로 받은 값 */
+        uint8                       _bTimestampFrameReady{ SW_TRUE };                                           /**< 거짓이면 GPU 가 아직 끝내지 않은 것처럼 `readTimestamps` 가 false 다 */
         /** @brief 큐 사건 하나입니다 — 'G'(그래픽스 리스트 제출) · 'F'(값 번째 비동기 제출 = 포크) · 'J'(그 값의 조인). */
         struct QueueEvent
         {
@@ -215,9 +221,18 @@ namespace sw::test
         const utf8*          getBackendName() const override { return "Fake"; }
         IRHIResourceFactory* getResourceFactory() override { return _pResourceFactory; }
         bool                 supportsInstancedSceneDraw() const override { return false; }
-        RHIFormat            getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
-        RHIColorSpace        getBackBufferColorSpace() const override { return _colorSpace; }
-        [[nodiscard]] bool   setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override
+        void                 setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled = bEnabled ? SW_TRUE : SW_FALSE; }
+        uint32               getTimestampSlotCount() const override { return _bTimestampEnabled != SW_FALSE ? _timestampSlotCount : 0u; }
+        [[nodiscard]] bool   readTimestamps( RHITimestampFrame& outFrame ) override
+        {
+            if ( _bTimestampFrameReady == SW_FALSE )
+                return false;
+            outFrame = _timestampFrame;
+            return true;
+        }
+        RHIFormat          getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
+        RHIColorSpace      getBackBufferColorSpace() const override { return _colorSpace; }
+        [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override
         {
             _colorSpace = colorSpace;
             return true;

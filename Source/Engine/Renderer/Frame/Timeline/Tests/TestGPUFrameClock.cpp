@@ -3,8 +3,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
@@ -23,38 +23,6 @@ namespace
         frame._listMicro[GPUTimestampSlotLayout::kFrameEnd]   = endMicro;
         return frame;
     }
-
-    /** @brief 슬롯 수와 읽을 프레임을 테스트가 정하는 타임스탬프 능력입니다. */
-    class FakeTimestampProvider final : public IRHITimestampProvider
-    {
-    public:
-        RHITimestampFrame _frame{};
-        uint32            _slotCount{ constant::render::kMaxGPUTimestampSlot };
-        uint8             _bEnabled  : 1;
-        uint8             _bHasFrame : 1;
-
-        FakeTimestampProvider()
-            : _bEnabled{ SW_FALSE }
-            , _bHasFrame{ SW_TRUE }
-        {
-        }
-
-        void   setTimestampEnabled( bool bEnabled ) override { _bEnabled = bEnabled ? SW_TRUE : SW_FALSE; }
-        uint32 getTimestampSlotCount() const override { return _bEnabled != SW_FALSE ? _slotCount : 0u; }
-        bool   readTimestamps( RHITimestampFrame& outFrame ) override
-        {
-            if ( _bHasFrame == SW_FALSE )
-                return false;
-            outFrame = _frame;
-            return true;
-        }
-        bool readGPUClockNanos( int64& outGPUNanos ) override
-        {
-            outGPUNanos = 0;
-            return false;
-        }
-        bool isGPUClockReadCheap() const override { return true; }
-    };
 
     bool isNear( float32 a, float32 b )
     {
@@ -97,12 +65,11 @@ SW_TEST_CASE( GPUFrameClockTest, DeviceWithoutTimestampsIsUnsupported )
     SW_EXPECT_TRUE( clock.readBack( nullptr, false ) == nullptr );
     SW_EXPECT_TRUE( clock.getState() == GPUFrameClockState::Unsupported );
 
-    GPUFrameClock         closedClock;
-    FakeTimestampProvider provider;
-    provider._slotCount = 0; // 드라이버가 쿼리를 주지 않는다
+    GPUFrameClock       closedClock;
+    test::FakeRHIDevice provider; // 슬롯 수 0 — 드라이버가 쿼리를 주지 않는다
     closedClock.setWanted( true );
     SW_EXPECT_TRUE( closedClock.readBack( &provider, false ) == nullptr );
-    SW_EXPECT_TRUE( provider._bEnabled != SW_FALSE );
+    SW_EXPECT_TRUE( provider._bTimestampEnabled != SW_FALSE );
     SW_EXPECT_TRUE( closedClock.getState() == GPUFrameClockState::WarmingUp );
     for ( uint32 frameIndex = 0; frameIndex < GPUFrameClock::kSlotOpenWaitFrames; ++frameIndex )
     {
@@ -115,9 +82,10 @@ SW_TEST_CASE( GPUFrameClockTest, DeviceWithoutTimestampsIsUnsupported )
 /** @brief [GPUFrameClockTest] 읽을 때마다 순번이 하나씩 오르고, 읽지 못한 프레임은 순번을 올리지 않는다. 아무도 원하지 않으면 스위치를 끈다. */
 SW_TEST_CASE( GPUFrameClockTest, SerialAdvancesOncePerReadBack )
 {
-    GPUFrameClock         clock;
-    FakeTimestampProvider provider;
-    provider._frame = makeFrame( 0.0f, 2000.0f );
+    GPUFrameClock       clock;
+    test::FakeRHIDevice provider;
+    provider._timestampSlotCount = constant::render::kMaxGPUTimestampSlot; // 켜면 슬롯이 다 열린다
+    provider._timestampFrame     = makeFrame( 0.0f, 2000.0f );
     clock.setWanted( true );
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) != nullptr );
     SW_EXPECT_TRUE( clock.isWritingFrame() );
@@ -125,18 +93,18 @@ SW_TEST_CASE( GPUFrameClockTest, SerialAdvancesOncePerReadBack )
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) != nullptr );
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 2u );
 
-    provider._bHasFrame = SW_FALSE; // GPU 가 아직 끝내지 않았다
+    provider._bTimestampFrameReady = SW_FALSE; // GPU 가 아직 끝내지 않았다
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) == nullptr );
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 2u );
     SW_EXPECT_TRUE( isNear( clock.getLatest()._gpuMs, 2.0f ) );
 
     // 프로파일러만 기록 중이어도 스위치는 켜져 있다. 둘 다 아니면 끈다.
     clock.setWanted( false );
-    provider._bHasFrame = SW_TRUE;
+    provider._bTimestampFrameReady = SW_TRUE;
     SW_EXPECT_TRUE( clock.readBack( &provider, true ) != nullptr );
-    SW_EXPECT_TRUE( provider._bEnabled != SW_FALSE );
+    SW_EXPECT_TRUE( provider._bTimestampEnabled != SW_FALSE );
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) == nullptr );
-    SW_EXPECT_TRUE( provider._bEnabled == SW_FALSE );
+    SW_EXPECT_TRUE( provider._bTimestampEnabled == SW_FALSE );
     SW_EXPECT_TRUE( clock.getState() == GPUFrameClockState::Off );
     SW_EXPECT_FALSE( clock.isWritingFrame() );
 }

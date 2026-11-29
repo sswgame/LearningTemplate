@@ -62,6 +62,12 @@ namespace
             return _viewResources.applyViewPassSelection( _view, float4x4::Identity, sceneState, _aliasPlan, listExtensionPass )._bTargetsChanged == SW_TRUE;
         }
 
+        /** @brief 이번 프레임에 구운 대기 LUT 패스 수입니다. */
+        uint32 selectSkyLUTBakeCount( const FrameViewResources::ViewPassSceneState& sceneState )
+        {
+            return _viewResources.applyViewPassSelection( _view, float4x4::Identity, sceneState, _aliasPlan, {} )._skyLUTBakedCount;
+        }
+
         bool has( const utf8* pName ) const { return _view._transientPool.contains( hashed_string( pName ) ); }
     };
 } // namespace
@@ -178,6 +184,34 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
     SW_EXPECT_TRUE( fixture.has( "GBufferAlbedo" ) );
 }
 
+/**
+ * @brief [FrameViewResourcesTest] 대기 LUT 는 읽는 값이 바뀐 것만 굽는다 — 같은 값의 다음 프레임은 0 개, 해만 바뀌면 전달률 · 다중 산란을 빼고, 대기 값이 바뀌면 모두 굽는다. 건너뛴 LUT 의 첨부는 남는다.
+ * @details 변이: 비교 키를 빼면 둘째 프레임도 모두 굽고, 해 방향을 전달률 키에 넣으면 해만 바뀐 프레임이 넷을 굽는다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, SkyLUTsBakeOnlyWhenInputsChange )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bSkyAtmosphere                 = SW_TRUE;
+    sceneState._skyLUTInputs._arrAtmosphere[0] = float4{ 0.0058f, 0.0135f, 0.0331f, 1.0f };
+    sceneState._skyLUTInputs._toLight          = float4{ 0.0f, -1.0f, 0.0f, 0.0f };
+    const uint32 firstBaked                    = fixture.selectSkyLUTBakeCount( sceneState );
+    SW_REQUIRE_TRUE( firstBaked >= 3u ); // 전달률 · 다중 산란 · 하늘 보기(공중 원근은 읽는 안개가 돌 때)
+    SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), 0u );
+    SW_EXPECT_TRUE( fixture.has( "SkyTransmittanceLUT" ) && fixture.has( "SkyViewLUT" ) );
+
+    sceneState._skyLUTInputs._toLight = float4{ 0.6f, -0.8f, 0.0f, 0.0f };
+    SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked - 2u );
+    sceneState._skyLUTInputs._arrAtmosphere[2] = float4{ 6360.0f, 100.0f, 0.2f, 0.01f };
+    SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked );
+
+    sceneState._bSkyAtmosphere = SW_FALSE; // 빠진 프레임 뒤에는 첨부가 놓였을 수 있어 다시 굽는다
+    SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), 0u );
+    sceneState._bSkyAtmosphere = SW_TRUE;
+    SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked );
+}
+
 /** @brief [FrameViewResourcesTest] 모듈 확장 패스가 선언한 첨부도 같은 규칙이다 — 쓰는 첨부는 만들고, 읽는 첨부의 쓰는 패스(읽는 쪽이 없어 빠지던 장면 깊이 사본)는 돈다. */
 SW_TEST_CASE( FrameViewResourcesTest, ExtensionDeclarationsKeepAttachments )
 {
@@ -188,7 +222,7 @@ SW_TEST_CASE( FrameViewResourcesTest, ExtensionDeclarationsKeepAttachments )
     SW_EXPECT_FALSE( fixture.has( "SceneDepthCopy" ) );
 
     ExtensionFramePass reader{};
-    reader._params._listRead.push_back( ExtensionPassRead{ string( "SceneDepthCopy" ), RenderPassInputRole::SceneDepthCopy } );
+    reader._params._listRead.push_back( ExtensionPassRead{ string( "SceneDepthCopy" ), EngineTextureRole::SceneDepthCopy } );
     reader._params._listWrite.push_back( string( "DBufferA" ) );
     const vector<ExtensionFramePass> listExtensionPass{ reader };
     SW_EXPECT_TRUE( fixture.select( sceneState, listExtensionPass ) );

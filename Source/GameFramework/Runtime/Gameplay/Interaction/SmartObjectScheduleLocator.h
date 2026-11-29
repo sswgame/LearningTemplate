@@ -9,6 +9,7 @@
  *          기반 폴더의 층 규칙상 상호작용(Gameplay)이 일정(Actor)을 읽는 방향이라 이 어댑터는 일정 쪽이 아니라 여기에 있다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -95,6 +96,6 @@ namespace sw
         GameObjectManager*  _pManager;
         hashed_string       _defaultArea;
         vector<Reservation> _listReservation;
-        uint32              _nextID;
+        IDAllocator<uint32> _reservationIDAllocator;
     };
 } // namespace sw

@@ -25,7 +25,6 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridNameSource.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
@@ -38,6 +37,7 @@
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/PropertyNameSource.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
@@ -274,14 +274,14 @@ namespace sw::editor
         }
 
         /**
-         * @brief 이름 칸을 출처(`Meta = "NameSource=…"`)의 이름 목록에서 고르는 콤보로 그립니다. 고쳤으면 true 입니다.
+         * @brief 이름 칸을 출처(`PROPERTY( NameSource = … )`, `PropertyNameSource`)의 이름 목록에서 고르는 콤보로 그립니다. 고쳤으면 true 입니다.
          * @details 지금 값이 목록에 없으면(지운 프로필 · 오타) 맨 끝 항목으로 남겨 보인다 — 조용히 첫 이름으로 바꾸지 않는다(검증이 오류를 낸다).
          *          모르는 출처면 @p outbUnknownSource 를 세우고 그리지 않는다(부르는 쪽이 글 칸을 그린다).
          */
         bool drawNameChoice( EditorWidgetID id, const hashed_string& source, hashed_string& value, bool& outbUnknownSource )
         {
             vector<hashed_string> listName; // 이 칸이 보일 때만 모은다(프로필 · 채널은 수십 개 이하)
-            outbUnknownSource = PropertyGridNameSource::collectNames( source, listName ) == false;
+            outbUnknownSource = PropertyNameSource::collectNames( source, listName ) == false;
             if ( outbUnknownSource )
                 return false;
             const auto found = std::find( listName.begin(), listName.end(), value );

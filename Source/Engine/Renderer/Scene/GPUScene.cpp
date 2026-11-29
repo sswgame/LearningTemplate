@@ -13,9 +13,11 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
+#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -24,6 +26,10 @@
 
 namespace sw
 {
+    // 셰이더 쪽 stride 는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue, binding_slots.hlsli 13 절).
+    static_assert( sizeof( GPUInstance ) == shaderslot::kInstanceDataBytes, "GPUInstance must match InstanceData (instance_data.hlsli) byte for byte" );
+    static_assert( sizeof( GPUBatchInfo ) == shaderslot::kBatchDataBytes, "GPUBatchInfo 는 batch_data.hlsli BatchData 와 같아야 한다" );
+
     namespace
     {
         struct GPUSceneInternal
@@ -38,6 +44,12 @@ namespace sw
                                                     const vector<GPUMaterialGroup>& listGroup )
             {
                 SW_ASSERT( listBatch.size() == inoutListBinding.size() );
+                const bool bNativeBindless = pDevice->supportsNativeBindlessSampling();
+                // 네이티브 bindless 는 텍스처 번호를 배치 칸에 담지 않으므로 그리기 때 바인더가 보던 생존 검사를 여기서 한다(개발 진단, 배포는 접힌다).
+                static const hashed_string   s_siteName{ "GPUScene.bindMaterials" };
+                static const hashed_string   s_fieldName{ "MaterialTexture" };
+                const BindlessIndexCheckSite indexCheck{ pDevice, s_siteName };
+                const bool                   bCheckIndex = bNativeBindless && BindlessIndexValidator::isEnabled();
                 for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
                 {
                     const GPUMeshBatch& batch       = listBatch[batchIndex];
@@ -50,10 +62,13 @@ namespace sw
                     GPUMeshBatchBinding& gpu = inoutListBinding[batchIndex];
                     if ( binding._data->_elementStride == 0 )
                         gpu._materialCb = binding._proxy->sync( pDevice, binding._data );
-                    // 슬롯 바인딩 백엔드(DX11 · GL)는 배치마다 텍스처 슬롯을 건다. 인스턴스가 덮어쓴 텍스처는 사본이 이미 얹었다.
+                    // 에뮬 백엔드(DX11 · GL · WebGPU)만 배치마다 텍스처 칸을 건다. 인스턴스가 덮어쓴 텍스처는 사본이 이미 얹었다.
+                    gpu._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( binding._data->_arrTextureSRV, bNativeBindless );
+                    if ( bCheckIndex == false )
+                        continue;
                     for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
                     {
-                        gpu._arrMaterialTexSRV[slot] = binding._data->_arrTextureSRV[slot];
+                        (void)indexCheck.validate( binding._data->_arrTextureSRV[slot], s_fieldName, slot ); // 죽은 번호는 검사가 로그로 남긴다
                     }
                 }
             }
@@ -155,7 +170,7 @@ namespace sw
 
         // CPU 스냅샷이 그대로면 인스턴스 버퍼 · 간접 인자 재업로드를 생략한다.
         // 컬링 컴퓨트가 개수를 InterlockedAdd 로 만드는 동안 개수는 매 프레임 0 으로 되돌아가야 하는데, 그 일은 GPU 가 컬링 바로 앞에서 한다
-        // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullView). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
+        // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
         const bool bCPUDirty = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || getIndirectArgsBuffer() == nullptr;
         if ( bCPUDirty == false && _bBatchTablesDirty == SW_FALSE )
@@ -175,7 +190,8 @@ namespace sw
         _bGPUFillsIndirectCounts =
             ( _bGPUIndirectCountsRequested != SW_FALSE && _batchInfo._buffer != nullptr && argsCount > 0 && hasAllVisibleBuffers() ) ? 1u : 0u;
         populateIndirectCommands( argsCount );
-        ensureInstanceSlotStream( pDevice, _snapshot.getVisibleSlotCount() );
+        // 컬링이 도는 프레임은 슬롯마다의 가시 구간을 시작 인스턴스로 건너뛰므로 스트림이 모든 슬롯의 칸만큼이다(`fillSlotArgs`).
+        ensureInstanceSlotStream( pDevice, _bGPUFillsIndirectCounts != SW_FALSE ? _cullLayout.getVisibleCount() : _snapshot.getVisibleSlotCount() );
         uploadIndirectArgs( phase, argsCount );
 
         // 인자 버퍼를 하나라도 못 만들었으면 컴퓨트가 개수를 만들 수 없다. 개수 0 짜리 인자로 그리면
@@ -341,19 +357,17 @@ namespace sw
 
         // 가시 인스턴스 ID 버퍼. 컬링 컴퓨트가 살아남은 인스턴스의 원본 인덱스를 배치 구간에 압축해
         // 넣고(언리얼 FInstanceCullingContext 의 InstanceIDBuffer), 정점 셰이더가 그 순서로 읽는다.
-        // 뷰마다 하나씩이다. 목록은 절두체에 종속이라 메인 카메라로 거른 것을 그림자가 쓰면 안 된다.
+        // 목록은 절두체에 종속이라 슬롯마다 자기 구간이 있다(`GPUCullLayout`).
         constexpr RHIBufferUsage kVisibleUsage =
             RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
         // 가시 목록은 인스턴스 수가 아니라 가시 구간의 합만큼이다(LOD 그룹의 낮은 단계 배치가 구간을 더 가진다).
-        const uint32 visibleSlotCount = _snapshot.getVisibleSlotCount();
         SW_PROFILE_SCOPE( "RT.GPUScene.visibleBuffers" );
-        for ( GPUCullViewResources& view : _listCullView )
-        {
-            // 인스턴스가 0 이면 버퍼를 놓는 것이라 false 가 맞다.
-            const bool bVisibleBuffer = view._visibleInstances.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), visibleSlotCount, kVisibleUsage, true, true, nullptr );
-            if ( bVisibleBuffer == false && visibleSlotCount > 0 )
-                SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateVisibleInstance", "Failed to create the visible instance buffer (%# slots) of a cull view", visibleSlotCount );
-        }
+        _cullLayout._visiblePerSlot = _snapshot.getVisibleSlotCount();
+        // 인스턴스가 0 이면 버퍼를 놓는 것이라 false 가 맞다.
+        const uint32 visibleCount   = _cullLayout.getVisibleCount();
+        const bool   bVisibleBuffer = _cullVisible.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), visibleCount, kVisibleUsage, true, true, nullptr );
+        if ( bVisibleBuffer == false && visibleCount > 0 )
+            SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateVisibleInstance", "Failed to create the visible instance buffer (%# slots over %# cull slots)", visibleCount, _cullLayout._slotCount );
         // 가시 목록 항목은 아래 24비트가 인스턴스 번호(칸)다(다음 3비트는 LOD 단계, 위쪽 5비트는 크로스페이드 코드 — instance_data.hlsli `kVisibleEntryIDMask`).
         // 투명 정렬 배치는 컬링이 차례를 적었다가 정렬이 칸으로 바꾼다 — 차례도 같은 칸에 든다.
         SW_ASSERT( MathUtil::max( slotCount, orderCount ) <= 0x00FFFFFFu );
@@ -418,28 +432,25 @@ namespace sw
     {
         // 전환 상태는 LOD 그룹이 있을 때만 필요하다. 없으면 놓아 칸 수만큼의 메모리를 뷰마다 들고 있지 않는다.
         // 칸마다 하나다(컬링이 칸 번호로 읽는다) — 칸을 다시 쓴 것은 상태에 함께 적은 차례(`GPUInstance::_slotSerial`)로 컬링이 알아채 처음부터 한다.
-        const uint32             stateCount     = _snapshot.hasLODGroups() ? slotCount : 0u;
+        const uint32             perSlot        = _snapshot.hasLODGroups() ? slotCount : 0u;
         constexpr RHIBufferUsage kLODStateUsage = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess;
-        for ( GPUCullViewResources& view : _listCullView )
-        {
-            const uint64 generationBefore = view._lodState._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
-            const bool   bEnsured         = view._lodState.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), stateCount, kLODStateUsage, false, true, nullptr );
-            if ( bEnsured == false && stateCount > 0 )
-                SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateLODState", "Failed to create the LOD state buffer (%# instances) of a cull view - its LOD levels switch without a crossfade", stateCount );
-            // 새 버퍼의 내용은 정해져 있지 않다 — 다음 컬링이 비운다.
-            if ( view._lodState._generation != generationBefore )
-                view._bLODStateUndefined = SW_TRUE;
-        }
+        const bool               bMoved         = perSlot != _cullLayout._lodStatePerSlot; // 슬롯 구간의 시작이 옮겨졌다
+        _cullLayout._lodStatePerSlot            = perSlot;
+        const uint32 stateCount                 = _cullLayout.getLODStateCount();
+        const uint64 generationBefore           = _cullLODState._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
+        const bool   bEnsured                   = _cullLODState.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), stateCount, kLODStateUsage, false, true, nullptr );
+        if ( bEnsured == false && stateCount > 0 )
+            SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateLODState", "Failed to create the LOD state buffer (%# entries) - LOD levels switch without a crossfade", stateCount );
+        // 새 버퍼 · 옮긴 구간의 내용은 정해져 있지 않다. 다음 컬링이 슬롯마다 비운다.
+        if ( bMoved || _cullLODState._generation != generationBefore )
+            _listLODStateUndefined.assign( _listLODStateUndefined.size(), SW_TRUE );
     }
 
     bool GPUScene::takeLODStateReset( uint32 cullViewIndex )
     {
-        if ( cullViewIndex >= _listCullView.size() )
+        if ( cullViewIndex >= _listLODStateUndefined.size() || _listLODStateUndefined[cullViewIndex] == SW_FALSE )
             return false;
-        GPUCullViewResources& view = _listCullView[cullViewIndex];
-        if ( view._bLODStateUndefined == SW_FALSE )
-            return false;
-        view._bLODStateUndefined = SW_FALSE;
+        _listLODStateUndefined[cullViewIndex] = SW_FALSE;
         return true;
     }
 
@@ -549,8 +560,9 @@ namespace sw
         // 배치 표: 컬링 컴퓨트는 "이 배치의 인스턴스는 어디서 시작하나" 를, 정점 셰이더는 모프 · 정점 풀 오프셋을 읽는다.
         _listScratchBatchInfo.resize( argsCount );
         _listMultiPassSortBatch.clear();
-        // 멀티 드로우가 없는 백엔드(WebGPU · DX11)는 배치마다 따로 그려 모을 것이 없다.
-        if ( pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE )
+        // 압축 구간은 묶은 그리기(멀티 드로우)를 개수 버퍼로 줄인다. 개수 버퍼가 없는 백엔드(DX11 · WebGPU · drawIndirectCount 가 없는 Vulkan)는 상한만큼 모두 그려 줄어드는 것이 없다.
+        const RHICapabilities caps = pDevice->getCapabilities();
+        if ( caps._bMultiDrawIndirect != SW_FALSE && caps._bDrawIndirectCount != SW_FALSE )
         {
             collectCompactSegments( vector_reference<const GPUMeshBatch>( _snapshot.getAllBatches() ), vector_reference<const GPUMeshBatchBinding>( std::as_const( _listBatchBinding ) ),
                                     static_cast<uint32>( _snapshot.getOpaqueBatches().size() ), _listCompactSegmentCount );
@@ -657,11 +669,7 @@ namespace sw
         const uint32     blockThreads     = MathUtil::divideAndRoundUp<uint32>( count, kGPUSortMaxElements ) * kThreadsPerBlock;
         outListStage.clear();
         outListStage.push_back( GPUSortStage{ GPUSortStageKind::Block, 0, blockThreads } );
-        uint32 sortLength = kGPUSortMaxElements;
-        while ( sortLength < count )
-        {
-            sortLength <<= 1u;
-        }
+        const uint32 sortLength = MathUtil::max( kGPUSortMaxElements, MathUtil::roundUpToPowerOfTwo( count ) );
         for ( uint32 blockSize = kGPUSortMaxElements << 1u; blockSize <= sortLength; blockSize <<= 1u )
         {
             outListStage.push_back( GPUSortStage{ GPUSortStageKind::Flip, blockSize, sortLength >> 1u } );
@@ -722,39 +730,34 @@ namespace sw
     void GPUScene::uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
-        // 간접 인자도 뷰마다 하나다. 뷰별로 개수가 다르게 나오기 때문이다.
+        // 간접 인자는 슬롯마다 구간이 따로다. 슬롯마다 개수가 다르게 나오기 때문이다.
         constexpr RHIBufferUsage kArgsUsage =
             RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
         SW_ASSERT( _listScratchIndirectCmd.size() >= argsCount );
-        const uint32 elementCount = static_cast<uint32>( _listScratchIndirectCmd.size() );
-        for ( GPUCullViewResources& view : _listCullView )
-        {
-            if ( view._indirectArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount,
-                                                    kArgsUsage, false, true, _listScratchIndirectCmd.data() ) )
-            {
-                (void)view._indirectArgs.upload( phase, _listScratchIndirectCmd.data(), elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
-            }
-        }
+        fillSlotArgs();
+        const uint32 elementCount = _cullLayout.getArgsCount();
+        if ( _cullArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount, kArgsUsage, false, true, _listScratchSlotArgs.data() ) )
+            (void)_cullArgs.upload( phase, _listScratchSlotArgs.data(), elementCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
     }
 
-    bool GPUScene::hasAllVisibleBuffers() const
+    void GPUScene::fillSlotArgs()
     {
-        for ( const GPUCullViewResources& view : _listCullView )
+        const uint32 perSlot      = static_cast<uint32>( _listScratchIndirectCmd.size() );
+        const uint32 batchCount   = MathUtil::min( static_cast<uint32>( _snapshot.getAllBatches().size() ), perSlot );
+        const bool   bSlotOffsets = _bGPUFillsIndirectCounts != SW_FALSE; // CPU 개수 길은 차례 → 칸 목록 하나를 모든 슬롯이 읽는다(`computeStartInstance`)
+        _cullLayout._argsPerSlot  = perSlot;
+        _listScratchSlotArgs.resize( _cullLayout.getArgsCount() );
+        for ( uint32 slot = 0; slot < _cullLayout._slotCount; ++slot )
         {
-            if ( view._visibleInstances._buffer == nullptr )
-                return false;
+            RHIDrawIndexedIndirectCommand* pSlotArgs = _listScratchSlotArgs.data() + _cullLayout.getArgsBase( slot );
+            Memory::copy( pSlotArgs, _listScratchIndirectCmd.data(), perSlot * sizeof( RHIDrawIndexedIndirectCommand ) );
+            if ( bSlotOffsets == false )
+                continue;
+            // 배치 인자만 옮긴다. 압축 구간 · 통계 칸은 0 이고 압축 커널이 옮긴 배치 인자를 베낀다.
+            const uint32 visibleBase = _cullLayout.getVisibleBase( slot );
+            for ( uint32 argIndex = 0; argIndex < batchCount; ++argIndex )
+                pSlotArgs[argIndex]._startInstanceLocation += visibleBase;
         }
-        return true;
-    }
-
-    bool GPUScene::hasAllCullViewBuffers() const
-    {
-        for ( const GPUCullViewResources& view : _listCullView )
-        {
-            if ( view._indirectArgs._buffer == nullptr || view._visibleInstances._buffer == nullptr )
-                return false;
-        }
-        return true;
     }
 
     void GPUScene::uploadCPUIndirectCounts( IRHIDevice* pDevice )
@@ -765,27 +768,21 @@ namespace sw
             return;
         // 컬링 여부가 바뀌었으니 개수와 시작을 populateIndirectCommands 와 같은 규칙으로 다시 정한다 — 예전 길은 GPU 개수(0)를 그대로 올려 이 뷰들이 빈 화면이었다.
         populateIndirectCommands( argsCount );
-        for ( GPUCullViewResources& view : _listCullView )
-        {
-            if ( view._indirectArgs._buffer == nullptr )
-                continue;
-            (void)pDevice->getResourceFactory()->updateBuffer( view._indirectArgs._buffer, _listScratchIndirectCmd.data(), argsCount * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
-        }
+        fillSlotArgs();
+        if ( _cullArgs._buffer == nullptr || _cullArgs._capacityElements < _cullLayout.getArgsCount() )
+            return;
+        (void)pDevice->getResourceFactory()->updateBuffer( _cullArgs._buffer, _listScratchSlotArgs.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
     }
 
     void GPUScene::setCullViewCount( IRHIDevice* pDevice, uint32 count )
     {
-        const size_t wanted = MathUtil::max( count, kCullSlotsPerView );
-        if ( wanted == _listCullView.size() )
+        (void)pDevice; // 버퍼는 슬롯이 함께 쓰는 하나라 슬롯 수가 줄어도 놓지 않는다(다음 업로드가 크기를 맞춘다)
+        const uint32 wanted = MathUtil::max( count, kCullSlotsPerView );
+        if ( wanted == _cullLayout._slotCount )
             return;
-        for ( size_t index = wanted; index < _listCullView.size(); ++index )
-        {
-            _listCullView[index]._visibleInstances.release( pDevice );
-            _listCullView[index]._lodState.release( pDevice );
-            _listCullView[index]._indirectArgs.release( pDevice );
-        }
-        _listCullView.resize( wanted );
-        // 새 칸의 버퍼는 다음 업로드가 만든다 — 스냅샷이 그대로여도 다시 올리게 한다.
+        _cullLayout._slotCount = wanted;
+        _listLODStateUndefined.resize( wanted, SW_TRUE );
+        // 새 슬롯의 구간은 다음 업로드가 만든다. 스냅샷이 그대로여도 다시 올리게 한다.
         _snapshot._bCPUDirty = SW_TRUE;
     }
 
@@ -847,12 +844,10 @@ namespace sw
             gpu._baseVertex   = 0;
             gpu._firstIndex   = 0;
         }
-        for ( GPUCullViewResources& view : _listCullView )
-        {
-            view._visibleInstances.release( pDevice );
-            view._lodState.release( pDevice );
-            view._indirectArgs.release( pDevice );
-        }
+        _cullVisible.release( pDevice );
+        _cullLODState.release( pDevice );
+        _cullArgs.release( pDevice );
+        _listLODStateUndefined.assign( _listLODStateUndefined.size(), SW_TRUE );
         _bBatchTablesDirty           = SW_TRUE;
         _indirectCommandCount        = 0;
         _snapshot._spinInstanceCount = 0;

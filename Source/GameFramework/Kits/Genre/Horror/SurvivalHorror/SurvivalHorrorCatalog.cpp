@@ -2,14 +2,19 @@
 
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -17,31 +22,6 @@ namespace sw
     {
         struct SurvivalHorrorCatalogInternal
         {
-
-            /** @brief `code="3 1 4"` 를 숫자 목록으로 읽습니다. 비었거나 깨진 숫자가 있으면 오류입니다. */
-            [[nodiscard]] static bool readDigits( string_view text, vector<int32>& outListDigit, string_view sourceName, const hashed_string& id )
-            {
-                outListDigit.clear();
-                bool bValid = true;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    int32 digit = 0;
-                    if ( StringUtil::parseInt( token, digit ) )
-                        outListDigit.push_back( digit );
-                    else
-                    {
-                        SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.DialLockBadDigit", "%#: dial lock '%#' has a bad digit '%#'", sourceName, id.c_str(), token );
-                        bValid = false;
-                    }
-                } );
-                if ( outListDigit.empty() )
-                {
-                    SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.DialLockNeedsCode", "%#: dial lock '%#' needs code=\"...\"", sourceName, id.c_str() );
-                    bValid = false;
-                }
-                return bValid;
-            }
-
             /** @brief "a-b,c-d" 를 연결 목록으로 읽습니다. 모양이 틀린 연결은 오류입니다. */
             [[nodiscard]] static bool readLinks( string_view text, vector<SurvivalHorrorClueLink>& outListLink, string_view sourceName, const hashed_string& id )
             {
@@ -69,10 +49,8 @@ namespace sw
     } // namespace
 
     SurvivalHorrorCatalog::SurvivalHorrorCatalog()
-        : _itemCatalog{}
-        , _monsterCatalog{}
-        , _keyLockCatalog{}
-        , _dialLockCatalog{}
+        : _monsterCatalog{}
+        , _lockCatalog{}
         , _sequenceCatalog{}
         , _documentCatalog{}
         , _deductionCatalog{}
@@ -106,11 +84,9 @@ namespace sw
         using Element                          = XMLCatalogElement<SurvivalHorrorCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&SurvivalHorrorCatalog::_rules>( "Rules" ),
-            Element::of<&SurvivalHorrorCatalog::_itemCatalog>( "Item" ),
             Element::of<&SurvivalHorrorCatalog::loadCombine>( "Combine" ),
             Element::of<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ),
-            Element::of<&SurvivalHorrorCatalog::_keyLockCatalog>( "KeyLock" ),
-            Element::of<&SurvivalHorrorCatalog::loadDialLock>( "DialLock" ),
+            Element::of<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ),
             Element::of<&SurvivalHorrorCatalog::loadSequence>( "Sequence" ),
             Element::of<&SurvivalHorrorCatalog::loadDocument>( "Document" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
@@ -133,25 +109,22 @@ namespace sw
         return GameDataXML::addUnique( recipe, context, _recipeCatalog );
     }
 
-    bool SurvivalHorrorCatalog::loadDialLock( const XMLNode& node, ValidationContext& context )
-    {
-        SurvivalHorrorDialLockDef lock;
-        bool                      bValid = XMLFields::readProperties( node, lock, context, { "code" } );
-        bValid                           = SurvivalHorrorCatalogInternal::readDigits( node.getAttributeText( "code" ), lock._listDigit, context.getSourceLabel(), lock._id ) && bValid;
-        return bValid && GameDataXML::addUnique( lock, context, _dialLockCatalog );
-    }
-
     bool SurvivalHorrorCatalog::loadSequence( const XMLNode& node, ValidationContext& context )
     {
         SurvivalHorrorSequenceDef sequence;
-        if ( XMLFields::readProperties( node, sequence, context ) == false )
-            return false;
-        if ( sequence._listStep.empty() )
+        bool                      bValid      = XMLFields::readProperties( node, sequence, context );
+        const XMLNode             circuitNode = node.findChild( "Gimmick" );
+        // 회로 검증(노드 id · 종류 · 배선 · 매개변수)은 회로가 맡는다. 세션이 같은 기본 레지스트리로 짓는다(`SurvivalHorrorSession::initialize`).
+        if ( circuitNode )
+            bValid = sequence._circuit.loadFromXML( circuitNode, context ) && Gimmick::validate( sequence._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
+        // 결과(Solved · Progress · Wrong)를 읽을 `Sequence` 노드가 꼭 하나여야 한다. 둘이면 어느 쪽이 퍼즐인지 정할 수 없다.
+        const int32 orderCount = static_cast<int32>( VectorUtil::countBy<&GimmickNodeDef::_kind>( sequence._circuit.getNodes(), hashed_string( "Sequence" ) ) );
+        if ( orderCount != 1 )
         {
-            context.addError( "SurvivalHorrorCatalog.SequenceNeedsStepsB", "sequence '%#' needs steps=\"a,b,...\"", sequence._id.c_str() );
-            return false;
+            context.addError( "SurvivalHorrorCatalog.SequenceNeedsOneOrderNode", "sequence '%#' needs a <Gimmick> with exactly one Sequence node (it has %#)", sequence._id.c_str(), orderCount );
+            bValid = false;
         }
-        return GameDataXML::addUnique( sequence, context, _sequenceCatalog );
+        return bValid && GameDataXML::addUnique( sequence, context, _sequenceCatalog );
     }
 
     bool SurvivalHorrorCatalog::loadDocument( const XMLNode& node, ValidationContext& context )
@@ -170,24 +143,39 @@ namespace sw
         return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );
     }
 
-    GridInventory::ShapeDelegate SurvivalHorrorCatalog::makeShapeLookup() const
+    bool SurvivalHorrorCatalog::validateItems( const ItemCatalog& items ) const
     {
-        const SurvivalHorrorCatalog* pCatalog = this;
-        return SW_DELEGATE_LAMBDA( GridInventory::ShapeDelegate, [pCatalog]( const hashed_string& itemID, GridItemShape& outShape )
+        bool bValid = true;
+        for ( const LockDef& lock : _lockCatalog.getAll() )
         {
-            const SurvivalHorrorItemDef* pItem = pCatalog->findItem( itemID );
-            if ( pItem == nullptr )
-                return false;
-            outShape._width    = pItem->_width;
-            outShape._height   = pItem->_height;
-            outShape._maxStack = pItem->_maxStack;
-            return true;
-        } );
+            if ( lock.needsKey() == false || items.find( lock._keyItem ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.UnknownKeyItem", "SurvivalHorrorCatalog: lock '%#' needs key '%#' - not in the item catalog", lock._id.c_str(), lock._keyItem.c_str() );
+            bValid = false;
+        }
+        vector<hashed_string> listItemID;
+        for ( const RecipeDef& recipe : _recipeCatalog.getAll() )
+        {
+            for ( const ItemStackList* pStacks : { &recipe._inputs, &recipe._outputs } )
+            {
+                pStacks->getItemIDs( listItemID );
+                for ( const hashed_string& itemID : listItemID )
+                {
+                    if ( items.find( itemID ) != nullptr )
+                        continue;
+                    SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.UnknownCombineItem", "SurvivalHorrorCatalog: combine '%#' uses '%#' - not in the item catalog", recipe._id.c_str(), itemID.c_str() );
+                    bValid = false;
+                }
+            }
+        }
+        return bValid;
     }
 } // namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( SurvivalHorrorItem, SurvivalHorrorItemFragment );
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SurvivalHorrorCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( SurvivalHorrorCatalog, SurvivalHorrorCatalog, SW_KIT_API, SurvivalHorrorCatalog::kAssetType.withLoader( AssetTypeLoader::of<SurvivalHorrorCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

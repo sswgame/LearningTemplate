@@ -48,11 +48,11 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( bool, gv_deferredShading, false, "기본 파이프라인을 디퍼드로 (기본 포워드)" );
         /**
-         * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 팩 설정 · 기본보다 우선합니다).
-         * @details 게임은 데이터로 고른다 — 팩 설정의 `PackEngineSettings::_renderPipeline`(2D 게임은 그림자 맵과 톤맵이 없는
-         *          `engine/pipeline/forward2dpipeline.xml`. 톤맵은 흰색을 0.5 로 누르기 때문이다). 이 스위치는 측정 · 검증용으로 그것을 덮는다.
+         * @brief `-gv_renderPipeline=<파이프라인 XML>` 이면 그 파이프라인으로 그립니다(디퍼드 선택 · 엔진 렌더 설정의 계열보다 우선하고, 팩이 요구한 기능을 보지 않습니다).
+         * @details 평소에는 플랫폼 · 품질 단계의 계열(`RenderConfig::_listRenderPipeline`)에서 팩 요구 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 받는 파일을 고른다.
+         *          이 스위치는 측정 · 검증용으로 그것을 덮는다(2D 시나리오의 `engine/pipeline/forward2dpipeline.xml` — 그림자 맵과 톤맵이 없다).
          */
-        SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (비우면 gv_deferredShading · 팩 설정 · 기본 포워드)" );
+        SW_GLOBAL_VARIABLE( sw::GlobalString, gv_renderPipeline, "", "이 파이프라인 XML 로 그린다 (비우면 gv_deferredShading · 엔진 렌더 설정의 계열)" );
         /**
          * @brief `-gv_viewMode=<이름>` 은 주 출력(게임 창)의 보기 모드입니다. 에디터 씬 뷰 툴바와 같은 값을 가리킨다(`RenderViewMode`).
          * @details 여기 있는 이유는 검증이다 — 뷰 모드가 정말로 픽셀을 바꾸는지 `-gv_screenshot` 으로 확인하려면 에디터를 띄우지 않고 모드를 고를 수 있어야 한다.
@@ -62,22 +62,19 @@ namespace sw
 
         struct FrameRendererSubsystemInternal
         {
-            /** @brief 그릴 파이프라인 경로를 고릅니다(게임 스레드, 파일을 열지 않는다). 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
-            static string choosePipelinePath()
+            /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
+            static RenderPipelineRequest loadChosenPipeline()
             {
-                const EngineDefaultAssets&        engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
-                const DataPath&                   packPipeline        = engine::getSubsystem<PackEngineSettings>()._renderPipeline;
-                const string                      commandLinePath     = gv_renderPipeline.get();
-                FrameRendererUtil::PipelineChoice choice{};
+                const string                  commandLinePath = gv_renderPipeline.get();
+                RenderPipelineRequest::Choice choice{};
                 choice._commandLinePath = commandLinePath;
-                choice._deferredPath    = engineDefaultAssets._defaultDeferredPipeline.get();
-                choice._gamePath        = packPipeline.isSet() ? string_view( packPipeline.get() ) : string_view{};
-                choice._qualityPath     = engine::getSubsystem<EngineConfig>()._render._renderPipeline.get();
-                choice._bDeferred       = gv_deferredShading;
-                return string( FrameRendererUtil::computePipelinePath( choice ) );
+                choice._deferredPath    = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
+                for ( const DataPath& path : engine::getSubsystem<EngineConfig>()._render._listRenderPipeline )
+                    choice._listFamilyPath.push_back( path.get() );
+                choice._listRequiredFeature = engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
+                choice._bDeferred           = gv_deferredShading;
+                return RenderPipelineRequest::choose( choice );
             }
-            /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. */
-            static RenderPipelineRequest loadChosenPipeline() { return RenderPipelineRequest::load( choosePipelinePath() ); }
         };
     } // namespace
 
@@ -168,10 +165,10 @@ namespace sw
     {
         if ( ( configTypeName == EngineConfig::StaticType()->_fullyQualifiedName ) == false )
             return;
-        const string path = FrameRendererSubsystemInternal::choosePipelinePath();
-        if ( path == _chosenPipelinePath )
-            return; // 품질 단계가 바뀌어도 고른 파이프라인이 같다(게임이 골랐거나 단계가 같은 값을 적었다)
-        requestPipelineChange( "render quality", RenderPipelineRequest::load( path ) );
+        RenderPipelineRequest pipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
+        if ( pipeline._path == _chosenPipelinePath )
+            return; // 품질 단계가 바뀌어도 고른 파이프라인이 같다(명령줄이 골랐거나 단계가 같은 계열을 적었다)
+        requestPipelineChange( "render quality", pipeline );
     }
 
     void FrameRendererSubsystem::refreshReloadedPipeline()
@@ -220,7 +217,7 @@ namespace sw
 
     span<const utf8* const> FrameRendererSubsystem::getSubsystemDependencies() const
     {
-        // 렌더 파이프라인은 팩 설정(`<Engine _renderPipeline>`)이 고를 수 있다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
+        // 렌더 파이프라인은 팩 설정이 요구한 기능(`<Engine><_listRequiredRenderFeature>`)을 받는 계열 파일이다. 2D 정렬 레이어 표는 엔진 파일이고 기동에서 Render2DSettings 가 읽는다.
         static constexpr const utf8* kArrDependency[] = { PackEngineSettingsSubsystem::kSubsystemName, Render2DSettingsSubsystem::kSubsystemName, RHISubsystem::kSubsystemName,
                                                           TaskSubsystem::kSubsystemName };
         return kArrDependency;

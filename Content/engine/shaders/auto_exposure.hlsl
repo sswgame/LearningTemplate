@@ -3,12 +3,13 @@
 // EV 는 평균 휘도가 중간 회색(0.18)일 때 0 이다. 목표는 카메라의 범위(최소 · 최대 EV)로 자른 측정값이고, 밝아질 때와 어두워질 때 다가가는 비율이 다르다(언리얼 Speed Up · Down).
 // 비율이 1 이면(처음 · 컷 프레임) 지난 값을 섞지 않는다 — 새 기록에는 값이 없어 NaN 일 수 있으므로 lerp 가 아니라 고르기다.
 // 두 구현이 같은 식(아래 AutoExposure)을 쓴다:
-//   - SW_PASS_AUTO_EXPOSURE_HISTOGRAM(컴퓨트, RenderPassKind::AutoExposureHistogram) — 네이티브 bindless(DX12 · Vulkan)만. 한 그룹 256 스레드가 128² 표본을 그룹 공유 히스토그램에 모으고
-//     한 스레드가 컷 · 적응해 이번 칸에 RW 번호(g_AutoExposureOutput)로 쓴다. 에뮬 백엔드(DX11 · GL · WebGPU)는 컴퓨트가 샘플 텍스처를 못 읽어 쿠커가 컴파일만 하는 빈 진입점이다.
-//   - 풀스크린 1x1(PSMain, RenderPassKind::AutoExposure) — 에뮬 백엔드의 길. 한 픽셀이 32² 표본으로 같은 히스토그램을 지역 배열에 모은다.
-// 원본 · 지난 EV 는 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(C++ 가 shaderslot::emulated::getSlot 의 레지스터에 건다)이다.
+//   - SW_PASS_AUTO_EXPOSURE_HISTOGRAM(컴퓨트, RenderPassKind::AutoExposureHistogram) — 한 그룹 256 스레드가 128² 표본을 그룹 공유 히스토그램에 모으고
+//     한 스레드가 컷 · 적응해 이번 칸에 RW 칸 0 의 번호(g_AutoExposureOutput)로 쓴다.
+//   - 풀스크린 1x1(PSMain, RenderPassKind::AutoExposure) — 컴퓨트가 없는 백엔드의 길. 한 픽셀이 32² 표본으로 같은 히스토그램을 지역 배열에 모은다.
+// 원본 · 지난 EV 는 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(C++ 의 `bindComputeTextureParameter` · `bindTextureParameter` 가 건다)이다.
 // 톤맵(post_grade.hlsli)이 이 칸을 g_AutoExposureIndex 로 읽어 2^-EV 를 곱한다. C++: FrameAutoExposure::recordAutoExposure — 톤맵하는 패스 앞에 같은 리스트로 기록한다.
 #define SW_OWN_ROOT_CONSTANTS 1
+#define SW_RW_SLOT0_GL_FORMAT "rg32f" // 기록 칸은 R32G32 실수다(GL 은 묶은 포맷과 선언이 같아야 한다)
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 #include "temporal_math.hlsli"
@@ -32,15 +33,8 @@ SW_ROOT_CONSTANTS_BEGIN
 };
 SW_ROOT_CONSTANTS_END
 
-static const uint  kHistogramBinCount = 64u;   // C++ FrameAutoExposure::kHistogramBinCount 와 같다
-static const float kMiddleGrey        = 0.18f; // EV 0 의 평균 휘도
-
-// 원본을 읽을 수 있는 변형 — 에뮬 백엔드의 컴퓨트 변형은 엔진 텍스처가 선언되지 않아(binding_texture.hlsli) 쿠커가 컴파일만 하는 빈 진입점이다.
-#if defined( SW_NATIVE_BINDLESS ) || !defined( SW_STAGE_COMPUTE )
-    #define SW_AUTO_EXPOSURE_READS_SOURCE 1
-#endif
-
-#if defined( SW_AUTO_EXPOSURE_READS_SOURCE )
+static const uint  kHistogramBinCount = SW_AUTO_EXPOSURE_HISTOGRAM_BIN_COUNT; // C++ FrameAutoExposure::kHistogramBinCount 도 이 값이다
+static const float kMiddleGrey        = 0.18f;                                // EV 0 의 평균 휘도
 
 struct AutoExposure
 {
@@ -89,51 +83,47 @@ static float2 AutoExposure::computeAdaptedEv( float meanLog )
     return float2( adaptedEv, targetEv );
 }
 
-    // 백분위 컷 평균(칸마다의 식은 temporal_math.hlsli, 고리는 C++ FrameAutoExposure::computeHistogramPercentileMeanLog 와 같은 모양) — 표본을 어두운 순으로 놓고 아래 LOW % 와 위 (100 − HIGH) % 를 버린 나머지의 칸 가운데 평균.
-    // 칸이 컷 경계에 걸리면 걸친 몫만 센다. 남는 몫이 없으면 아래 경계가 든 칸의 가운데다. 히스토그램 그릇(그룹 공유 · 지역 배열)이 달라 매크로로 둔다 — HLSL 은 배열을 참조로 넘기지 못한다.
-    #define SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( arrBin, outMeanLog )                                                                                \
-        {                                                                                                                                             \
-            float total = 0.0f;                                                                                                                       \
-            for ( uint sumBin = 0u; sumBin < kHistogramBinCount; ++sumBin )                                                                           \
-                total += float( arrBin[sumBin] );                                                                                                     \
-            const float lowCount     = TemporalMath::computeHistogramLowCount( total, SW_AUTO_EXPOSURE_LOW_PERCENT );                                 \
-            const float highCount    = TemporalMath::computeHistogramHighCount( total, SW_AUTO_EXPOSURE_LOW_PERCENT, SW_AUTO_EXPOSURE_HIGH_PERCENT ); \
-            float       sumLog       = 0.0f;                                                                                                          \
-            float       sumWeight    = 0.0f;                                                                                                          \
-            float       cumulative   = 0.0f;                                                                                                          \
-            float       lowBinCenter = 0.5f * ( SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN + SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX );                            \
-            bool        bLowBinFound = false;                                                                                                         \
-            for ( uint bin = 0u; bin < kHistogramBinCount; ++bin )                                                                                    \
-            {                                                                                                                                         \
-                const float count  = float( arrBin[bin] );                                                                                            \
-                const float start  = cumulative;                                                                                                      \
-                const float end    = cumulative + count;                                                                                              \
-                const float center = AutoExposure::computeBinCenterLog( bin );                                                                        \
-                const float kept   = TemporalMath::computeHistogramKeptCount( start, end, lowCount, highCount );                                      \
-                sumLog += kept * center;                                                                                                              \
-                sumWeight += kept;                                                                                                                    \
-                const bool bLowBin = bLowBinFound == false && count > 0.0f && end >= lowCount;                                                        \
-                lowBinCenter       = bLowBin ? center : lowBinCenter;                                                                                 \
-                bLowBinFound       = bLowBinFound || bLowBin;                                                                                         \
-                cumulative         = end;                                                                                                             \
-            }                                                                                                                                         \
-            outMeanLog = sumWeight > 0.0f ? sumLog / sumWeight : lowBinCenter;                                                                        \
-        }
-#endif // SW_AUTO_EXPOSURE_READS_SOURCE
+// 백분위 컷 평균(칸마다의 식은 temporal_math.hlsli, 고리는 C++ FrameAutoExposure::computeHistogramPercentileMeanLog 와 같은 모양) — 표본을 어두운 순으로 놓고 아래 LOW % 와 위 (100 − HIGH) % 를 버린 나머지의 칸 가운데 평균.
+// 칸이 컷 경계에 걸리면 걸친 몫만 센다. 남는 몫이 없으면 아래 경계가 든 칸의 가운데다. 히스토그램 그릇(그룹 공유 · 지역 배열)이 달라 매크로로 둔다 — HLSL 은 배열을 참조로 넘기지 못한다.
+#define SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( arrBin, outMeanLog )                                                                                \
+    {                                                                                                                                             \
+        float total = 0.0f;                                                                                                                       \
+        for ( uint sumBin = 0u; sumBin < kHistogramBinCount; ++sumBin )                                                                           \
+            total += float( arrBin[sumBin] );                                                                                                     \
+        const float lowCount     = TemporalMath::computeHistogramLowCount( total, SW_AUTO_EXPOSURE_LOW_PERCENT );                                 \
+        const float highCount    = TemporalMath::computeHistogramHighCount( total, SW_AUTO_EXPOSURE_LOW_PERCENT, SW_AUTO_EXPOSURE_HIGH_PERCENT ); \
+        float       sumLog       = 0.0f;                                                                                                          \
+        float       sumWeight    = 0.0f;                                                                                                          \
+        float       cumulative   = 0.0f;                                                                                                          \
+        float       lowBinCenter = 0.5f * ( SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN + SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX );                            \
+        bool        bLowBinFound = false;                                                                                                         \
+        for ( uint bin = 0u; bin < kHistogramBinCount; ++bin )                                                                                    \
+        {                                                                                                                                         \
+            const float count  = float( arrBin[bin] );                                                                                            \
+            const float start  = cumulative;                                                                                                      \
+            const float end    = cumulative + count;                                                                                              \
+            const float center = AutoExposure::computeBinCenterLog( bin );                                                                        \
+            const float kept   = TemporalMath::computeHistogramKeptCount( start, end, lowCount, highCount );                                      \
+            sumLog += kept * center;                                                                                                              \
+            sumWeight += kept;                                                                                                                    \
+            const bool bLowBin = bLowBinFound == false && count > 0.0f && end >= lowCount;                                                        \
+            lowBinCenter       = bLowBin ? center : lowBinCenter;                                                                                 \
+            bLowBinFound       = bLowBinFound || bLowBin;                                                                                         \
+            cumulative         = end;                                                                                                             \
+        }                                                                                                                                         \
+        outMeanLog = sumWeight > 0.0f ? sumLog / sumWeight : lowBinCenter;                                                                        \
+    }
 
 #if defined( SW_PASS_AUTO_EXPOSURE_HISTOGRAM )
 
 static const uint kHistogramGroupSize  = 256u; // 스레드 수(16 x 16)
 static const uint kHistogramSampleGrid = 128u; // 화면을 128 x 128 칸으로 나눠 칸 가운데 텍셀 하나씩 읽는다(16384 표본 — 스레드마다 64)
 
-    #if defined( SW_NATIVE_BINDLESS )
 groupshared uint s_arrHistogram[kHistogramBinCount];
-    #endif
 
 SW_NUMTHREADS( 16, 16, 1 )
 void CSMain( uint groupIndex : SV_GroupIndex )
 {
-    #if defined( SW_NATIVE_BINDLESS )
     if ( groupIndex < kHistogramBinCount )
         s_arrHistogram[groupIndex] = 0u;
     GroupMemoryBarrierWithGroupSync();
@@ -154,7 +144,6 @@ void CSMain( uint groupIndex : SV_GroupIndex )
     SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( s_arrHistogram, meanLog );
     const float2 ev = AutoExposure::computeAdaptedEv( meanLog );
     Bindless::storeRwTexture2D( SW_ROOT( g_AutoExposureOutput ), uint2( 0, 0 ), float4( ev, 0.0f, 1.0f ) );
-    #endif
 }
 
 #else

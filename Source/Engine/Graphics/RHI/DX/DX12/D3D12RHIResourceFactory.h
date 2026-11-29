@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -94,7 +95,7 @@ namespace sw
          *       `registerBindlessTextureUAV`)가 이것을 같이 씁니다. 용량 검사와 프리리스트 정책이 여러 벌이면 한 곳만
          *       고치고 넘어가기 쉽고, 그 결과는 디스크립터가 어긋나 화면이 조용히 깨지는 것입니다.
          */
-        RHIDescriptorIndex acquireBindlessIndex( UniqueLock<shared_mutex>& lock ); // 잠금 자체를 받는 것이 전제의 증거다 — `requires_capability` 는 capability 형식(뮤텍스)만 받아 std 잠금 객체에는 걸 수 없다
+        RHIDescriptorIndex acquireBindlessIndex( UniqueLock<RHIBindlessMutex>& lock ); // 잠금 자체를 받는 것이 전제의 증거다 — `requires_capability` 는 capability 형식(뮤텍스)만 받아 std 잠금 객체에는 걸 수 없다
 
         /** @brief 힙 인덱스 하나가 가리키는 두 디스크립터입니다. 온라인 힙의 CPU 핸들과 오프라인 힙의 CPU 핸들입니다. */
         struct BindlessHandleSet
@@ -166,7 +167,7 @@ namespace sw
         D3D12RHIDevice* _pDevice;
         /// @brief 트랜지언트 힙(`createTransientHeap`)입니다. 핸들을 놓아도 그 위의 placed 텍스처가 각자 힙을 붙든다(`SetPrivateDataInterface`). 생성 · 파괴는 셋업 스레드다.
         unordered_map<RHITransientHeapHandle, Microsoft::WRL::ComPtr<D3D12MA::Allocation>> _mapTransientHeap;
-        uint64                                                                             _nextTransientHeap{ 1 }; ///< 다음에 낼 힙 핸들의 packed 값
+        IDAllocator<uint64>                                                                _transientHeapAllocator; ///< 힙 핸들의 packed 값
     };
 } // namespace sw
 #endif

@@ -59,29 +59,20 @@ namespace sw
             /** @brief `name` · `!name` · `name == Value` · `name != Value` 꼴인지 봅니다(값은 식별자 · 정수 · `Enum::Value`). */
             static bool isEditConditionWellFormed( const string_view text )
             {
-                const string_view trimmed = StringUtil::trim( text );
-                const size_t      opPos   = trimmed.find( "==" ) != string_view::npos ? trimmed.find( "==" ) : trimmed.find( "!=" );
-                if ( opPos == string_view::npos )
-                {
-                    const string_view name = ( trimmed.empty() == false && trimmed.front() == '!' ) ? StringUtil::trim( trimmed.substr( 1 ) ) : trimmed;
-                    return StringUtil::isIdentifier( name );
-                }
-                const string_view name = StringUtil::trim( trimmed.substr( 0, opPos ) );
+                const ParsedEditCondition condition = ParsedEditCondition::split( text );
+                if ( condition.isComparison() == false )
+                    return StringUtil::isIdentifier( condition._subject );
                 string_view       enumName;
-                const string_view value = TypeSpelling::splitLastScope( StringUtil::trim( trimmed.substr( opPos + 2 ) ), enumName );
+                const string_view value = TypeSpelling::splitLastScope( condition._value, enumName );
                 int64             number{ 0 };
-                return StringUtil::isIdentifier( name ) && ( StringUtil::isIdentifier( value ) || StringUtil::parseInt64( value, number ) );
+                return condition._bNegate == SW_FALSE && StringUtil::isIdentifier( condition._subject ) &&
+                       ( StringUtil::isIdentifier( value ) || StringUtil::parseInt64( value, number ) );
             }
 
             /** @brief 조건식이 보는 이름이 @p type 이 선언한 프로퍼티(C++ 이름)인지 봅니다. */
             static bool hasEditConditionSubject( const ParsedTypeInfo& type, const string_view text )
             {
-                const string_view trimmed = StringUtil::trim( text );
-                const size_t      opPos   = trimmed.find( "==" ) != string_view::npos ? trimmed.find( "==" ) : trimmed.find( "!=" );
-                string_view       name    = opPos == string_view::npos ? trimmed : trimmed.substr( 0, opPos );
-                if ( name.empty() == false && name.front() == '!' )
-                    name = name.substr( 1 );
-                name = StringUtil::trim( name );
+                const string_view name = ParsedEditCondition::split( text )._subject;
                 for ( const ParsedPropertyInfo& prop : type._listProperty )
                 {
                     if ( string_view( prop._memberName ) == name )
@@ -317,6 +308,13 @@ namespace sw
             if ( key == "Units" && ReflectUnit::findUnit( value ) != nullptr )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORWritesMetaUnits", site, "'%#' writes Meta = \"Units=%#\" - a known unit is written PROPERTY( Units = %# ).", owner, value, value );
+                return false;
+            }
+            // 커스텀 메타는 에디터 단위에만 실려 검증이 보지 못한다. 출처는 런타임 메타 키 하나로만 적는다.
+            if ( key == "NameSource" )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORWritesMetaNameSource", site, "'%#' writes Meta = \"NameSource=%#\" - a name source is written PROPERTY( NameSource = %# ).", owner, value,
+                                        value );
                 return false;
             }
         }

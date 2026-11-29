@@ -168,9 +168,9 @@ namespace sw
         /** @brief 이어진 곳으로 옮깁니다(잠긴 문은 막힙니다). */
         ScavengerActionResult movePlayer( int32 player, const hashed_string& areaID );
         /** @brief 그 방의 바닥에서 줍습니다. */
-        ScavengerPickupResult pickUp( int32 player, int32 uid );
+        ScavengerPickupResult pickUp( int32 player, uint32 uid );
         /** @brief 든 것을 지금 방 바닥에 내려놓습니다(우주선 안이면 우주선에 싣습니다). */
-        ScavengerActionResult dropItem( int32 player, int32 uid );
+        ScavengerActionResult dropItem( int32 player, uint32 uid );
         /** @brief 우주선 안에서 든 것을 모두 싣고, 실은 수를 반환합니다. */
         int32 depositToShip( int32 player );
         /** @brief 잠긴 문을 엽니다(열쇠와 자물쇠 따개를 쓸지는 게임이 판단합니다). */

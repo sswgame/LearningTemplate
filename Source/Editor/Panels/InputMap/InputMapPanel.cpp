@@ -46,30 +46,6 @@ namespace sw::editor
             /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
             static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
             static constexpr Color kButtonUpText{ 0.4f, 0.4f, 0.4f, 1.0f };
-            /** @brief 테이블의 열 하나입니다. 폭이 0 이면 남는 폭을 나눠 가집니다(Stretch). */
-            struct TableColumn
-            {
-                const utf8* _pLabel;
-                float32     _width;
-            };
-
-            /** @brief 테이블을 열고 열과 헤더 행을 만듭니다. 열렸으면 true 이며, 이때 호출하는 쪽이 `ImGui::EndTable` 을 호출해야 합니다. */
-            template <size_t kColumnCount>
-            static bool beginColumnTable( const utf8* pTableID, const TableColumn ( &arrColumn )[kColumnCount], ImGuiTableFlags flags )
-            {
-                if ( ImGui::BeginTable( pTableID, static_cast<int32>( kColumnCount ), flags ) == false )
-                    return false;
-                for ( const TableColumn& column : arrColumn )
-                {
-                    if ( column._width > 0.0f )
-                        ImGui::TableSetupColumn( column._pLabel, ImGuiTableColumnFlags_WidthFixed, column._width );
-                    else
-                        ImGui::TableSetupColumn( column._pLabel, ImGuiTableColumnFlags_WidthStretch );
-                }
-                ImGui::TableHeadersRow();
-                return true;
-            }
-
             /** @brief 새 행을 열고 첫 열에 이름을 쓴 뒤 둘째 열로 이동합니다. 액션과 레이어 테이블의 행 머리입니다. */
             static void beginNamedRow( const hashed_string& name )
             {
@@ -156,15 +132,8 @@ namespace sw::editor
             requestOpenDocument( chosenPath );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "MapPathTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) ); // 경로 칸이 고정 폭이라 좁은 패널에서는 단추가 창 밖에 놓이므로 줄을 바꾼다
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-            reloadDocument(); // 읽음 · 못 읽음 표시와 미저장 기준은 문서 기반이 맞춘다
-        EditorSelfTestMarks::record( "inputMap.reload" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 저장 길은 하나다 — 실패는 문서가 알리고 dirty 가 남는다
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "inputMap", SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "inputMap", SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertAllToDefault" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "RevertAllToDefault" ) ) )
             _document.resetAllBindingsToDefault();
@@ -501,13 +470,13 @@ namespace sw::editor
 
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "InputLayers" ) ) )
         {
-            static constexpr InputMapPanelInternal::TableColumn kArrLayerColumn[] = {
-                {  "Layer Name",   0.0f},
-                {      "Active",  60.0f},
-                {    "Priority",  60.0f},
-                {"Stack Status", 110.0f}
+            static constexpr EditorTableColumn kArrLayerColumn[] = {
+                { "Layer Name", ImGuiTableColumnFlags_WidthStretch },
+                { "Active", ImGuiTableColumnFlags_WidthFixed, 60.0f },
+                { "Priority", ImGuiTableColumnFlags_WidthFixed, 60.0f },
+                { "Stack Status", ImGuiTableColumnFlags_WidthFixed, 110.0f },
             };
-            if ( InputMapPanelInternal::beginColumnTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
+            if ( EditorWidgets::beginHeaderTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg, ImVec2{ 0.0f, 0.0f } ) )
             {
                 for ( const hashed_string& layerName : listLayer )
                 {

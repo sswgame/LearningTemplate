@@ -36,7 +36,9 @@ namespace sw
      * @brief 로깅 파사드입니다. 포맷, 리스너, 로그 폴더까지 책임지는 "로거 전체"의 연결 지점입니다.
      * @details 출력 장치 인터페이스가 아닙니다. 한 줄이 실제로 나가는 곳은 `ILogOutput`(`ConsoleLogOutput` ·
      *          `FileLogOutput`)이고, 그것들을 여러 개 들고 있는 것이 기본 백엔드 `AsyncLogBackend` 입니다. 이 인터페이스는 **로거 전체를 감싸거나
-     *          바꿔 끼우는** 곳입니다. 테스트 프레임워크가 로그를 가로채려고 이것을 구현해 기존 백엔드를 감쌉니다(`TestFramework.h`).
+     *          바꿔 끼우는** 곳입니다.
+     *          가상 계약으로 두는 까닭은 층 경계다. 이 포트는 Log(층 5)에, 구현 `AsyncLogBackend` 는 파일 · 프로세스 · 진단을 쓰는 Log/Backend(층 11)에 선다.
+     *          함수 표로 바꾸면 손으로 쓴 vtable 이 될 뿐이고(간접 호출 수 같음) override 검사만 잃는다. 언리얼 `FOutputDevice` · Godot `Logger` 도 가상 클래스다.
      */
     class SW_API ILogBackend
     {

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"
@@ -21,7 +22,6 @@
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
@@ -79,7 +79,7 @@ namespace sw
 {
     /**
      * @struct VulkanCommandListEntry
-     * @brief `VulkanRHICommandList` 가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
+     * @brief 커맨드 리스트(`VulkanRHICommandContext`)가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
      * @details `VkCommandPool` 은 외부 동기화 대상이라 여러 스레드가 동시에 기록하려면 **리스트마다
      *          전용 풀**이 있어야 한다. 다 쓴 쌍은 GPU 펜스를 통과한 뒤에 풀로 돌아간다.
      */
@@ -157,18 +157,13 @@ namespace sw
 
 namespace sw
 {
-    class VulkanRHICommandList;
-
     /**
      * @class VulkanRHIDevice
      * @brief Vulkan 1.2 그래픽스와 컴퓨트 디바이스 구현입니다(Descriptor Indexing, bindless).
-     * @details 선택 능력(타임스탬프)은 상속하지 않는다. 디바이스가 가진 어댑터 멤버가 구현해 이 디바이스로 넘기고,
-     *          `findTimestampProvider` 가 그 멤버를 준다(언리얼 RHI 도 선택 기능을 디바이스의 기반 클래스로 늘리지 않는다).
      */
     class VulkanRHIDevice : public IRHIDevice
     {
         friend class VulkanRHICommandContext;
-        friend class VulkanRHICommandList;
 
     public:
         friend class VulkanRHIResourceFactory;
@@ -224,20 +219,23 @@ namespace sw
         void syncWindowSwapChainFormats();
         /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
         void beginFrameInternal() override;
+#if !defined( SW_SHIPPING )
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+#endif
 
         /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        uint32             getTimestampSlotCount() const;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
-        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos );
-        bool               isGPUClockReadCheap() const { return false; }
+        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        uint32             getTimestampSlotCount() const override;
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
+        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
+        bool               isGPUClockReadCheap() const override { return false; }
         /**
          * @brief 컴퓨트 큐 타임스탬프가 그래픽스 큐와 같은 시계인지입니다. 비동기 컴퓨트 큐가 그래픽스 큐와 같은 큐 가족이라(`createAsyncComputeCommandList`)
          *        `timestampValidBits` · `timestampPeriod` 를 함께 쓰고, 그 가족의 유효 비트는 풀을 만들 때 봤다(`ensureTimestampPool`). 리셋 순서는 `submitAsyncCompute` 주석.
          */
-        bool isComputeQueueTimestampComparable() const;
+        bool isComputeQueueTimestampComparable() const override;
 
         /** @brief 타임스탬프 쿼리 풀입니다. 준비되지 않았으면 VK_NULL_HANDLE 입니다. */
         VkQueryPool getTimestampPool() const
@@ -266,20 +264,27 @@ namespace sw
 
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps        = RHIAvailability::query( RHIBackend::Vulkan );
-            caps._displayOutputSupport  = _swapChain.getDisplayOutputSupport();
-            caps._bMultiDrawIndirect    = _bMultiDrawIndirect;
-            caps._bNativeBindless       = hasTextureSet() ? 1u : 0u;
-            caps._bWireframeFill        = _bFillModeNonSolid;
-            caps._bMaterialTessellation = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
-            caps._bGeometryStage        = _bGeometryShader != 0 ? SW_TRUE : SW_FALSE;
-            caps._bTessellationStages   = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
-            caps._bGPUBreadcrumbs       = _breadcrumbMode != VulkanBreadcrumbMode::None ? SW_TRUE : SW_FALSE;
-            caps._bAsyncCompute         = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
-            caps._bGraphicsShaderWrites = _bFragmentStores;
-            caps._bPlacedTextures       = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
-            caps._deviceFeatures        = _deviceFeatures;
-            caps._bBlitChannelSwizzle   = _bBlitChannelSwizzle;
+            RHICapabilities caps               = RHIAvailability::query( RHIBackend::Vulkan );
+            caps._displayOutputSupport         = _swapChain.getDisplayOutputSupport();
+            caps._bMultiDrawIndirect           = _bMultiDrawIndirect;
+            caps._bDrawIndirectCount           = _bDrawIndirectCount;
+            caps._bFastIndirectDraw            = _bFastIndirectDraw;
+            caps._bTileBasedRenderer           = _bTileBasedRenderer;
+            caps._bLazilyAllocatedMemory       = _bLazilyAllocatedMemory;
+            caps._bFragmentShadingRate         = _bFragmentShadingRate;
+            caps._bRasterOrderAttachmentAccess = _bRasterOrderAttachmentAccess;
+            caps._bNativeBindless              = hasTextureSet() ? 1u : 0u;
+            caps._bWireframeFill               = _bFillModeNonSolid;
+            caps._bMaterialTessellation        = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
+            caps._bGeometryStage               = _bGeometryShader != 0 ? SW_TRUE : SW_FALSE;
+            caps._bTessellationStages          = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
+            caps._bGPUBreadcrumbs              = _breadcrumbMode != VulkanBreadcrumbMode::None ? SW_TRUE : SW_FALSE;
+            caps._bAsyncCompute                = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
+            caps._bGraphicsShaderWrites        = _bFragmentStores;
+            caps._bPlacedTextures              = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
+            caps._deviceFeatures               = _deviceFeatures;
+            caps._bBlitChannelSwizzle          = _bBlitChannelSwizzle;
+            caps._maxComputeSharedMemoryBytes  = _maxComputeSharedMemoryBytes;
 #if defined( SW_PLATFORM_ANDROID )
             caps._bSurfacePreRotation = SW_TRUE; // 휴대 기기 화면만 회전한다 — 데스크톱 서피스의 currentTransform 은 늘 IDENTITY 다
 #endif
@@ -331,25 +336,6 @@ namespace sw
         void reportQueueResult( int32 result, const utf8* pWhere );
 
     private:
-        /** @brief 타임스탬프 계측 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class TimestampProvider final : public IRHITimestampProvider
-        {
-        public:
-            explicit TimestampProvider( VulkanRHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void               setTimestampEnabled( bool bEnabled ) override { _owner.setTimestampEnabled( bEnabled ); }
-            uint32             getTimestampSlotCount() const override { return _owner.getTimestampSlotCount(); }
-            [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override { return _owner.readTimestamps( outFrame ); }
-            [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override { return _owner.readGPUClockNanos( outGPUNanos ); }
-            bool               isGPUClockReadCheap() const override { return _owner.isGPUClockReadCheap(); }
-            bool               isComputeQueueTimestampComparable() const override { return _owner.isComputeQueueTimestampComparable(); }
-
-        private:
-            VulkanRHIDevice& _owner;
-        };
         struct VulkanBufferRecord;
         struct VulkanTextureRecord;
 
@@ -732,9 +718,9 @@ namespace sw
         /** @brief 빌린 쌍을 지금 파괴합니다. 디바이스가 종료되면서 살아 있는 리스트를 분리할 때만 씁니다. */
         void destroyCommandListEntryImmediate( VulkanCommandListEntry& entry );
         /** @brief 살아 있는 리스트를 기록해 둡니다. 디바이스가 먼저 종료되면 종료할 때 연결을 끊어 줍니다. */
-        void registerCommandList( VulkanRHICommandList* pCmdList );
+        void registerCommandList( VulkanRHICommandContext* pCmdList );
         /** @brief 리스트가 소멸할 때 목록에서 뺍니다. */
-        void unregisterCommandList( VulkanRHICommandList* pCmdList );
+        void unregisterCommandList( VulkanRHICommandContext* pCmdList );
         /** @brief 프레임 스트림의 다음 세그먼트 버퍼를 얻어 기록을 시작합니다. */
         VkCommandBuffer beginNextFrameSegment();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
@@ -973,7 +959,7 @@ namespace sw
          *          리스트 소멸자가 종료된 디바이스에 쌍을 반납하려 하고, 쌍의 풀이 누수되어 검증 레이어가 잡는다.
          *          DX12 와 DX11 도 같은 보호를 둔다.
          */
-        RHILiveCommandListSet<VulkanRHICommandList> _liveCommandLists;
+        RHILiveCommandListSet<VulkanRHICommandContext> _liveCommandLists;
         /// @brief 이번 프레임에 큐에 넣을 커맨드 버퍼들입니다. 기록 순서가 곧 실행 순서입니다.
         vector<VkCommandBuffer> _listPendingSubmit;
         /// @brief 프레임 스트림을 리스트 제출 지점마다 잘라 쓰는 추가 세그먼트 버퍼입니다(프레임 슬롯별로 재사용합니다).
@@ -1019,14 +1005,20 @@ namespace sw
         VulkanWsiKind        _wsiKind;     ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
         uint32               _width;
         uint32               _height;
-        uint32               _depthFormat;                     ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
-        uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
-        RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
-        uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
+        uint32               _depthFormat;                      ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
+        uint32               _surfaceLostCount;                 ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
+        uint32               _maxComputeSharedMemoryBytes{ 0 }; ///< 장치 한도 maxComputeSharedMemorySize(`RHICapabilities::_maxComputeSharedMemoryBytes`)
+        RHIDeviceFeatureMask _deviceFeatures{ 0 };              ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
+        uint8                _bBlitChannelSwizzle{ SW_FALSE };  ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
         uint16               _bFrameStarted                       : 1;
         uint16               _bEnableValidationLayers             : 1;
         uint16               _bMultiDrawIndirect                  : 1;
         uint16               _bDrawIndirectCount                  : 1;
+        uint16               _bFastIndirectDraw                   : 1; ///< 간접 그리기가 직접 그리기와 비슷한 값이다(`VulkanPhysicalDeviceProbe::isFastIndirectDraw`)
+        uint16               _bTileBasedRenderer                  : 1; ///< Android 이거나 지연 할당 메모리 형식이 있다(`VulkanPhysicalDeviceProbe::isTileBasedRenderer`)
+        uint16               _bLazilyAllocatedMemory              : 1; ///< 메모리 형식 가운데 LAZILY_ALLOCATED 가 있다
+        uint16               _bFragmentShadingRate                : 1; ///< VK_KHR_fragment_shading_rate 와 pipelineFragmentShadingRate 를 켰다
+        uint16               _bRasterOrderAttachmentAccess        : 1; ///< rasterization_order_attachment_access(EXT · ARM)와 색 첨부 순서 읽기를 켰다
         uint16               _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
         uint16               _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
         uint16               _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)
@@ -1077,7 +1069,7 @@ namespace sw
         /// register/unregister 가 resize 로 재할당하면 기록 스레드가 쓰레기를 읽습니다
         /// (gv_useRenderThread 기본 true 라 렌더 스레드와 게임 스레드 사이에서 이미 성립하는 레이스).
         /// 읽기는 공유 락이라 서로를 막지 않습니다.
-        mutable shared_mutex _bindlessMutex;
+        mutable RHIBindlessMutex _bindlessMutex;
 
         /// @brief UAV 번호 하나의 원본입니다 — 버퍼 UAV 면 `_buffer`, RW 텍스처 배열 원소(set 1 binding 3)면 `_texture`.
         struct UAVEntry
@@ -1110,7 +1102,7 @@ namespace sw
         RHIHandleTable<RHITextureHandle, VulkanTextureRecord> _gpuTextures;
         /// @brief 트랜지언트 힙 핸들 표입니다. 생성 · 파괴는 셋업 스레드다(DX12 와 같다). 종료가 텍스처 표보다 먼저 비워 마지막 참조가 장치가 살아 있을 때 놓이게 한다.
         unordered_map<RHITransientHeapHandle, shared_ptr<VulkanHeapMemory>> _mapTransientHeap;
-        uint64                                                              _nextTransientHeap{ 1 }; ///< 다음에 낼 힙 핸들의 packed 값
+        IDAllocator<uint64>                                                 _transientHeapAllocator; ///< 힙 핸들의 packed 값
         /// @brief PSO 호환 렌더 패스, 합성 프레임버퍼, desc 렌더 패스 캐시입니다. Vulkan 만 가지고 있습니다(스왑체인 RP 는 스왑체인이 든다 — `VulkanRHISwapChain::getRenderPass`).
         VulkanRHIRenderPassCache _renderPassCache;
 
@@ -1161,8 +1153,6 @@ namespace sw
 
         sw::unique_ptr<VulkanRHICommandContext>  _frameStreamContext;
         sw::unique_ptr<VulkanRHIResourceFactory> _resourceImpl;
-        /// @brief `IRHIDevice::_pTimestampProvider` 가 가리키는 능력 객체입니다.
-        TimestampProvider _timestampProvider;
 
         /// @brief 제출 순서에 마지막으로 들어간 패스 이름입니다(디바이스 손실 로그용). `_submittedMarkerMutex` 가 지킵니다.
         fixed_string<constant::buffer::kMax64> _lastSubmittedEventMarker SW_GUARDED_BY( _submittedMarkerMutex );

@@ -1,5 +1,5 @@
 #pragma once
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -86,9 +86,9 @@ namespace sw
         static float32 getSurfaceArea( const AABB& box );
 
     private:
-        vector<BVHNode3D>                _listNode;
-        IndexFreeList                    _freeNode;
-        unordered_map<SlotHandle, int32> _mapHandleToNode;
-        int32                            _rootIndex;
+        vector<BVHNode3D>                    _listNode;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeNode;
+        unordered_map<SlotHandle, int32>     _mapHandleToNode;
+        int32                                _rootIndex;
     };
 } // namespace sw

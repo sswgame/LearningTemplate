@@ -3,33 +3,62 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/EnginePlatformHeaders.h"
+#include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 
 namespace sw
 {
-    struct D3D12RecordingState;
-
     class D3D12RHIDevice;
 
     /**
      * @class D3D12RHICommandContext
-     * @brief 실제 D3D12 API 호출을 내는 구현체입니다. `_pCmdList`/`_pState` 로 "어떤 커맨드 리스트에,
-     *        어떤 기록 상태로" 기록할지를 주입받습니다. 디바이스의 프레임 스트림 리스트와, `D3D12RHICommandList`
-     *        (리스트별 네이티브 커맨드 리스트)가 각자 자신의 (cmdList, state) 쌍으로 이 클래스를 구성해 재사용합니다.
+     * @brief 실제 D3D12 API 호출을 내는 구현체입니다. 디바이스의 프레임 스트림과 커맨드 리스트(`createCommandList`)가 같은 형식입니다.
+     * @details 프레임 스트림은 디바이스의 (리스트, 기록 상태) 쌍에 기록한다. 리스트는 자기 `ID3D12GraphicsCommandList` · 전용 얼로케이터 쌍과 기록 상태를 가진다.
+     *          얼로케이터가 리스트마다 전용인 것은 `RenderGraph::executeParallel` 이 패스마다 리스트를 만들어 동시에 기록하기 때문이다. 여러 리스트가 한 얼로케이터를
+     *          나누면 D3D12 계약 위반(기록 중 Reset, 동시 기록)이라 커맨드 메모리가 서로 덮어써지고 PageFault/DEVICE_HUNG 으로 이어진다. 그래서 디바이스 풀에서 쌍을 빌리고
+     *          다 쓰면 GPU 펜스 통과 후 돌려준다. 리스트가 프레임을 넘어 재사용되면(`FrameRecorder::_frameCmd`) 같은 쌍을 다시 Reset 하지 않고 `beginCommandList` 마다 쌍을 바꾼다.
+     *          언리얼 `FD3D12CommandContext` 처럼 백엔드 기록 형식은 하나다(감싸는 리스트 형식은 넘기기만 했다).
      */
     class D3D12RHICommandContext : public IRHICommandContext
     {
     public:
+        /** @brief 디바이스의 프레임 스트림 (리스트, 기록 상태) 쌍에 기록하는 컨텍스트입니다. */
         D3D12RHICommandContext( D3D12RHIDevice* pDevice, ID3D12GraphicsCommandList* pCmdList, D3D12RecordingState* pState )
             : _pDevice{ pDevice }
             , _pCmdList{ pCmdList }
             , _pState{ pState }
             , _bComputeQueueList{ SW_FALSE }
+            , _listBarrierScratch{}
+            , _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }
+            , _entry{}
+            , _ownState{}
+            , _bCommandList{ SW_FALSE }
+            , _bEntryDirty{ SW_FALSE }
         {
         }
-        ~D3D12RHICommandContext() override = default;
+        /** @brief 디바이스 풀에서 리스트와 전용 얼로케이터 쌍을 빌린 커맨드 리스트입니다(Close 상태). @p type 이 COMPUTE 면 비동기 컴퓨트 큐에 내는 리스트입니다. */
+        D3D12RHICommandContext( D3D12RHIDevice* pDevice, D3D12_COMMAND_LIST_TYPE type );
+        /** @brief 리스트면 빌린 쌍을 GPU 펜스 통과 후 풀로 돌려보냅니다. */
+        ~D3D12RHICommandContext() override;
+        D3D12RHICommandContext( const D3D12RHICommandContext& )            = delete;
+        D3D12RHICommandContext& operator=( const D3D12RHICommandContext& ) = delete;
+
+        // ------------------------------------------------------------------------------
+        // 커맨드 리스트만 뜻이 있는 것. 프레임 스트림에서는 아무것도 하지 않는다(프레임 스트림의 열고 닫기는 디바이스의 beginFrame · endFrame 이 한다)
+        // ------------------------------------------------------------------------------
+        /** @brief 리스트가 네이티브 커맨드 리스트를 빌렸으면 true 입니다. */
+        bool isValid() const { return _entry._list != nullptr; }
+        void beginCommandList() override;
+        void endCommandListNative() override;
+        void writeTimestamp( uint32 slotIndex ) override;
+        /**
+         * @brief 디바이스와의 연결을 끊습니다. 디바이스가 종료될 때 부릅니다(`RHILiveCommandListSet::detachAll`).
+         * @details 리스트는 디바이스보다 오래 살 수 있다. 그러면 소멸자가 파괴된 디바이스에 반납을 시도한다(`releaseOnlineBlocksDeferred`, `recycleCommandListEntryDeferred`).
+         *          여기서는 디바이스를 다시 부르지 않고 자기 것만 놓는다.
+         */
+        void detachFromDevice();
 
         /** @brief 새 네이티브 리스트에 기록을 시작합니다 — 걸린 것이 없다(`D3D12RecordingState` 를 되돌리는 자리와 짝이다). */
         void beginRecording() { resetBindings(); }
@@ -37,10 +66,8 @@ namespace sw
         void ensureRecording();
         /** @brief 이 컨텍스트가 기록 중인 네이티브 커맨드 리스트를 반환합니다. */
         ID3D12GraphicsCommandList* getNativeCommandList() const { return _pCmdList; }
-        /** @brief 기록 대상 네이티브 리스트를 교체합니다(소유자가 얼로케이터 쌍을 바꿀 때). */
+        /** @brief 프레임 스트림의 기록 대상 네이티브 리스트를 교체합니다(디바이스가 프레임 조각을 자를 때). */
         void rebindCommandList( ID3D12GraphicsCommandList* pCmdList ) { _pCmdList = pCmdList; }
-        /** @brief 이 컨텍스트가 비동기 컴퓨트 큐(COMPUTE) 리스트에 기록하는지 정합니다. 그 리스트의 배리어는 컴퓨트가 아는 상태만 쓴다(toQueueState). */
-        void setComputeQueueList( bool bComputeQueue ) { _bComputeQueueList = bComputeQueue ? SW_TRUE : SW_FALSE; }
         /**
          * @brief 명령을 기록할 네이티브 리스트를 반환합니다. 부르는 것 자체가 "이 리스트에 뭔가 적었다" 는 표시입니다.
          * @details 모든 기록 호출이 이 함수를 지납니다(`_pCmdList->` 직접 접근은 널 검사와 루트 상태 바인딩뿐입니다). 프레임 스트림
@@ -137,8 +164,13 @@ namespace sw
         D3D12RHIDevice*                _pDevice;
         ID3D12GraphicsCommandList*     _pCmdList;
         D3D12RecordingState*           _pState;
-        uint8                          _bComputeQueueList;  ///< COMPUTE 리스트에 기록하는가(setComputeQueueList)
+        uint8                          _bComputeQueueList;  ///< COMPUTE 리스트에 기록하는가. 그 리스트의 배리어는 컴퓨트가 아는 상태만 쓴다(toQueueState)
         vector<D3D12_RESOURCE_BARRIER> _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
+        D3D12_COMMAND_LIST_TYPE        _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
+        D3D12CommandListEntry          _entry;              ///< 리스트 전용 커맨드 리스트와 얼로케이터(프레임 스트림은 비어 있다)
+        D3D12RecordingState            _ownState;           ///< 리스트의 기록 상태(`_pState` 가 가리킨다. 프레임 스트림은 디바이스의 것을 쓴다)
+        uint8                          _bCommandList : 1;   ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
+        uint8                          _bEntryDirty  : 1;   ///< 지금 쌍에 이미 기록했다(다음 begin 때 바꾼다)
     };
 } // namespace sw
 #endif

@@ -34,7 +34,6 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
@@ -122,12 +121,12 @@ namespace sw
                 targetSpace = target._space;
             }
             arrColor[colorTargetIndex]._loadOp  = pColorLoad != nullptr ? pColorLoad[colorTargetIndex] : RHIRenderPassLoadOp::Clear;
-            arrColor[colorTargetIndex]._storeOp = target._ops._storeOp;
+            arrColor[colorTargetIndex]._storeOp = resolveStoreOp( context, pColorNames[colorTargetIndex], target._ops._storeOp );
             if ( pTargetClearColor != nullptr )
                 arrColor[colorTargetIndex]._clearColor = pTargetClearColor[colorTargetIndex];
         }
         context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, targetCount )
-                                     .setDepth( depth._texture, depthLoad, depth._ops._storeOp, depth._ops._clearDepth, depth._ops._clearStencil )
+                                     .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
                                      .setExtent( width, height ) );
         applyViewRectViewport( context, width, height, bViewSized, targetSpace );
         applyPassResolutionSpace( context, targetSpace );
@@ -169,7 +168,8 @@ namespace sw
         const uint32                              width  = depth._texture != nullptr ? depth._width : activePool().getWidth();
         const uint32                              height = depth._texture != nullptr ? depth._height : activePool().getHeight();
         context.beginRenderPass(
-            RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, depth._ops._storeOp, depth._ops._clearDepth, depth._ops._clearStencil ).setExtent( width, height ) );
+            RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
+                .setExtent( width, height ) );
         applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
         applyPassResolutionSpace( context, depth._space );
     }
@@ -200,37 +200,24 @@ namespace sw
             // 캐시 층을 지우고 캐시하는 타일마다 정적 배치만 그린다(그림자 컬링 칸 — 모든 그림자 볼륨을 덮는다). 타일은 모든 뷰가 같아 프레임에 한 번이다.
             context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( layer._texture, RHIRenderPassLoadOp::Clear, RHIRenderPassStoreOp::Store, layer._ops._clearDepth, layer._ops._clearStencil )
                                          .setExtent( layer._width, layer._height ) );
-            const PassConstantNames&     names           = passConstantNames();
-            const RHIPipelineStateHandle pso             = _psoManager.getPassPSO( *context._pPassDesc );
-            const uint32                 viewCull        = context._cullViewIndex;
-            const uint32                 pending         = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
-            context._shadowCasterFilter                  = ShadowCasterFilter::StaticOnly;
-            const vector<ShadowTileDraw>& listTile       = _state._frameShadow._listLocalTile;
-            bool                          bAllTilesDrawn = true;
+            const PassConstantNames&      names    = passConstantNames();
+            const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
+            const uint32                  viewCull = context._cullViewIndex;
+            const uint32                  pending  = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
+            const vector<ShadowTileDraw>& listTile = _state._frameShadow._listLocalTile;
+            vector<ShadowTileRef>         listCachedTile;
+            listCachedTile.reserve( listTile.size() );
             for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
             {
-                if ( cache.getAction( tileIndex ) == ShadowCacheTileAction::DrawAll )
-                    continue;
-                if ( acquirePassCb( context ) == false )
-                {
-                    bAllTilesDrawn = false;
-                    continue;
-                }
-                const ShadowTileDraw& tile = listTile[tileIndex];
-                RHIViewport           viewport{};
-                viewport._x      = static_cast<float32>( tile._cell._x );
-                viewport._y      = static_cast<float32>( tile._cell._y );
-                viewport._width  = static_cast<float32>( tile._cell._size );
-                viewport._height = static_cast<float32>( tile._cell._size );
-                context._pCmd->setViewport( viewport );
-                context._passValues.setMatrix( names._lightViewProj, tile._viewProj );
-                context._cullViewIndex = findLocalShadowCullSlot( tileIndex );
-                drawSceneMeshes( context, pso, bTransparentBatch );
+                if ( cache.getAction( tileIndex ) != ShadowCacheTileAction::DrawAll )
+                    listCachedTile.push_back( ShadowTileRef{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex } );
             }
+            context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
+            const bool bAllTilesDrawn   = drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listCachedTile ) );
             context._shadowCasterFilter = ShadowCasterFilter::All;
             context._cullViewIndex      = viewCull;
             context._passValues.setMatrix( names._lightViewProj, _pActiveView->_shadow._lightViewProj );
-            context._pCmd->endRenderPass();
+            context.endRenderPass();
             cache.markRebuilt();
             // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌고, 패스 상수를 받지 못한 타일은 통째로 빠졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
             if ( bAllTilesDrawn == false || _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
@@ -258,6 +245,56 @@ namespace sw
         return true;
     }
 
+    bool FrameRecorder::canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const
+    {
+        // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
+        const GPUScene& scene      = _state._gpuScene;
+        const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.areIndirectCountsGPUFilled() && _pDevice->supportsInstancedSceneDraw() &&
+                                _state._listShadowTileView.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
+        if ( bScenePath == false )
+            return false;
+        // 표를 선언하지 않은 셰이더(웹 — 단계당 저장 버퍼 한도)는 타일을 고르지 못한다. 배치 변형은 모두 같은 binding.hlsli 를 읽어 패스 셰이더와 같다.
+        const ShaderBindingLayout* pLayout = _psoManager.findLayout( pso );
+        if ( pLayout == nullptr || pLayout->find( passConstantNames()._swShadowTiles ) == nullptr )
+            return false;
+        const uint32 viewCount = static_cast<uint32>( _state._listShadowTileView.size() );
+        for ( const ShadowTileRef& tile : listTile )
+        {
+            if ( tile._tileView >= viewCount || scene.isCullSlotReady( tile._cullSlot ) == false )
+                return false;
+        }
+        return true;
+    }
+
+    bool FrameRecorder::drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile )
+    {
+        if ( listTile.empty() )
+            return true;
+        if ( canMergeShadowTiles( pso, listTile ) )
+        {
+            if ( acquirePassCb( context ) == false )
+                return false;
+            context._resourceRegistry.registerBuffer( passConstantNames()._swShadowTiles, _state._shadowTileViews );
+            context._passValues.setUint( passConstantNames()._swShadowTileCount, static_cast<uint32>( _state._listShadowTileView.size() ) );
+            // 가시 목록은 모든 슬롯이 나눠 쓰는 하나다 — 첫 타일의 슬롯으로 건다(`registerInstanceBuffer`). 타일마다의 인자 구간은 묶음이 고른다(`drawBatchGroup`).
+            context._cullViewIndex = listTile[0]._cullSlot;
+            drawGPUBatches( context, pso, bTransparentBatch, nullptr, listTile );
+            return true;
+        }
+        bool bAllTilesDrawn = true;
+        for ( const ShadowTileRef& tile : listTile )
+        {
+            if ( beginShadowTile( context, *tile._pTile ) == false )
+            {
+                bAllTilesDrawn = false;
+                continue;
+            }
+            context._cullViewIndex = tile._cullSlot;
+            drawSceneMeshes( context, pso, bTransparentBatch );
+        }
+        return bAllTilesDrawn;
+    }
+
     void FrameRecorder::drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch )
     {
         // 그림자는 모든 타일을 덮는 상자로 거른 목록을 쓴다(언리얼의 뷰별 인스턴스 컬링에 해당한다). 끝나면 지금 뷰의 슬롯으로 돌아간다.
@@ -274,15 +311,16 @@ namespace sw
         }
         else
         {
-            for ( uint32 cascadeIndex = 0; cascadeIndex < shadow._cascadeCount; ++cascadeIndex )
+            ShadowTileRef arrCascade[shaderslot::kShadowCascadeMax]{};
+            const uint32  cascadeCount = MathUtil::min( shadow._cascadeCount, static_cast<uint32>( shaderslot::kShadowCascadeMax ) );
+            for ( uint32 cascadeIndex = 0; cascadeIndex < cascadeCount; ++cascadeIndex )
             {
-                if ( beginShadowTile( context, shadow._arrCascadeTile[cascadeIndex] ) == false )
-                    continue;
                 // 주 시점의 캐스케이드 타일은 자기 컬링 슬롯의 목록을 그린다(그 캐스케이드 절두체로만 거른 것). 추가 뷰의 캐스케이드는 합친 칸이다.
-                const bool bCascadeSlot = _pActiveView == &_state.getMainView() && cascadeIndex < _state._cascadeCullCount;
-                context._cullViewIndex  = bCascadeSlot ? _state._cascadeCullSlotBase + cascadeIndex : _pActiveView->_shadowCullSlot;
-                drawSceneMeshes( context, pso, bTransparentBatch );
+                const bool bCascadeSlot  = _pActiveView == &_state.getMainView() && cascadeIndex < _state._cascadeCullCount;
+                arrCascade[cascadeIndex] = ShadowTileRef{ &shadow._arrCascadeTile[cascadeIndex], bCascadeSlot ? _state._cascadeCullSlotBase + cascadeIndex : _pActiveView->_shadowCullSlot,
+                                                          _pActiveView->_cascadeTileView + cascadeIndex };
             }
+            (void)drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( arrCascade, cascadeCount ) );
             // 이 패스 컨텍스트는 패스마다 시드의 사본이지만, 기준 행렬로 되돌려 두면 뒤에 무엇이 붙어도 셰이딩과 같은 행렬을 본다.
             context._passValues.setMatrix( passConstantNames()._lightViewProj, shadow._lightViewProj );
         }
@@ -300,21 +338,30 @@ namespace sw
             const TransientAttachmentPool::Attachment layer = _state._shadowCache.getLayer();
             context._resourceRegistry.registerTexture( attachmentNames()._localShadowMap, layer._texture, layer._srv );
         }
+        // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
+        // 복원 상수를 받지 못한 타일은 통째로 뺀다(복원 없이 움직이는 것만 그리면 정적 그림자가 빠진 칸이 된다).
         const RHIPipelineStateHandle restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
+        vector<ShadowTileRef>        listMovableTile;
+        vector<ShadowTileRef>        listAllTile;
+        listAllTile.reserve( listTile.size() );
         for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
         {
+            // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 빛의 슬롯이다(슬롯이 없으면 합친 칸).
+            const ShadowTileRef tile{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex };
+            if ( bCacheLayer == false || _state._shadowCache.getAction( tileIndex ) == ShadowCacheTileAction::DrawAll )
+            {
+                listAllTile.push_back( tile );
+                continue;
+            }
             if ( beginShadowTile( context, listTile[tileIndex] ) == false )
                 continue;
-            // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 빛의 슬롯이다(슬롯이 없으면 합친 칸).
-            context._cullViewIndex = findLocalShadowCullSlot( tileIndex );
-            if ( bCacheLayer && _state._shadowCache.getAction( tileIndex ) != ShadowCacheTileAction::DrawAll )
-            {
-                drawFullscreen( context, restorePSO );
-                context._shadowCasterFilter = ShadowCasterFilter::MovableOnly;
-            }
-            drawSceneMeshes( context, pso, bTransparentBatch );
-            context._shadowCasterFilter = ShadowCasterFilter::All;
+            drawFullscreen( context, restorePSO );
+            listMovableTile.push_back( tile );
         }
+        context._shadowCasterFilter = ShadowCasterFilter::MovableOnly;
+        (void)drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listMovableTile ) );
+        context._shadowCasterFilter = ShadowCasterFilter::All;
+        (void)drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listAllTile ) );
         context._passValues.setMatrix( passConstantNames()._lightViewProj, _pActiveView->_shadow._lightViewProj );
         context._cullViewIndex = viewCull;
     }
@@ -336,7 +383,7 @@ namespace sw
             return;
         context._resourceRegistry.registerTexture( canonicalName, attachment._texture, attachment._srv );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
-        const bool bSourceColorAttachment = canonicalName == attachmentNames()._sourceColor && attachment._width > 0 && attachment._height > 0;
+        const bool bSourceColorAttachment = canonicalName == attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ) && attachment._width > 0 && attachment._height > 0;
         if ( bSourceColorAttachment )
         {
             const float32 width  = static_cast<float32>( attachment._width );
@@ -362,19 +409,13 @@ namespace sw
             return;
 
         // 역할 하나가 칸 하나라 고를 것이 없다 — 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(예전에는 네 칸을 나눠 써 선언 밖에서 거는 쿠키 · 노출이 부딪혔다).
-        // 이 함수는 드로우 루프 안에서 불린다. 이름은 처음 한 번 intern 한다 — 문자열로 찾으면 드로우마다 intern 하게 된다(FNV 해시 + 샤드 뮤텍스).
-        static const auto s_arrName = []
+        // 이 함수는 드로우 루프 안에서 불린다. 이름은 `AttachmentNames` 가 한 번 intern 한 표에서 꺼낸다(드로우마다 intern 하지 않는다).
+        const AttachmentNames& names = attachmentNames();
+        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            array<hashed_string, shaderslot::kEngineTextureCount> arrName{};
-            for ( uint32 ordinal = 0; ordinal < shaderslot::kEngineTextureCount; ++ordinal )
-                arrName[ordinal] = hashed_string( shaderslot::emulated::kEngineTextureNames[ordinal] );
-            return arrName;
-        }();
-        for ( uint32 ordinal = 0; ordinal < shaderslot::kEngineTextureCount; ++ordinal )
-        {
-            const RegisteredTexture* pTex = context._resourceRegistry.findTexture( s_arrName[ordinal] );
+            const RegisteredTexture* pTex = context._resourceRegistry.findTexture( names.getEngineTexture( role ) );
             if ( pTex != nullptr && pTex->_srv != kInvalidDescriptorIndex )
-                context._pCmd->bindShaderResource( pTex->_srv, shaderslot::kEngineTexture0 + ordinal );
+                (void)context._pCmd->bindTextureParameter( role, pTex->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
         }
     }
 
@@ -432,7 +473,7 @@ namespace sw
     {
         const FrameRainOcclusion& rain = _state._rainOcclusion;
         if ( rain.isDrawn() )
-            context._resourceRegistry.registerTexture( attachmentNames()._rainOcclusion, rain.getDepth()._texture, rain.getDepth()._srv );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::RainOcclusion ), rain.getDepth()._texture, rain.getDepth()._srv );
     }
 
     void FrameRecorder::drawRainOcclusion()
@@ -471,7 +512,7 @@ namespace sw
         if ( _state._surfaceDeform._texture.isReady() == false )
             return;
         const Texture2D* pDeform = _state._surfaceDeform._texture.getOperation()->getTexture();
-        context._resourceRegistry.registerTexture( attachmentNames()._surfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
+        context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SurfaceDeform ), pDeform->getHandle(), pDeform->getSRV() );
     }
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
@@ -536,14 +577,15 @@ namespace sw
         // 컬링이 실제로 목록을 만들었을 때만 건다. 안 걸리면 셰이더가 g_SwVisibleInstanceIDsIndex 로 알아채고
         // 배치 시작 + 서수를 쓴다(컬링 없음 경로). 반대로 목록만 걸고 컬링을 안 돌리면 **비어 있는
         // 목록**을 읽어 모두 0 번 인스턴스를 그린다. 그래서 둘은 반드시 같이 켜지고 같이 꺼진다.
-        const GPUCullViewResources& cullView                  = _state._gpuScene.getCullView( context._cullViewIndex );
-        const bool                  bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && cullView._visibleInstances._buffer != nullptr &&
-                                               cullView._visibleInstances._srv != kInvalidDescriptorIndex;
+        // 목록은 모든 슬롯이 나눠 쓰는 하나다. 슬롯의 구간은 간접 인자의 시작 인스턴스가 건너뛴다(`GPUScene::fillSlotArgs`), 칸 수는 모든 슬롯의 합이다.
+        const RHIStructuredBuffer& cullVisible               = _state._gpuScene.getCullVisibleInstances();
+        const bool                 bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && _state._gpuScene.isCullSlotReady( context._cullViewIndex ) &&
+                                               cullVisible._srv != kInvalidDescriptorIndex;
         if ( bVisibleInstanceListReady )
         {
-            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs,
-                                                      cullView._visibleInstances._buffer, cullView._visibleInstances._srv );
-            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getVisibleSlotCount() );
+            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs, cullVisible._buffer, cullVisible._srv );
+            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getCullLayout().getVisibleCount() );
+            context._passValues.setUint( passConstantNames()._swVisiblePerSlot, _state._gpuScene.getCullLayout()._visiblePerSlot );
             return;
         }
         // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록을 같은 자리에 건다(컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다).
@@ -561,11 +603,11 @@ namespace sw
         // 뷰의 후처리 텍스처는 셋업이 이번 프레임에 읽힌 것만 골라 두었다(`applyViewPassConstants`). 걸린 것이 없으면 셰이더는 그 효과를 끈 상수를 받았다.
         const FrameViewTarget& view = *_pActiveView;
         if ( view._pColorGradingLUT != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._colorGradingLUT, view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::ColorGradingLUT ), view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
         if ( view._pColorGradingLUTBlend != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._colorGradingLUTBlend, view._pColorGradingLUTBlend->getHandle(), view._pColorGradingLUTBlend->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::ColorGradingLUTBlend ), view._pColorGradingLUTBlend->getHandle(), view._pColorGradingLUTBlend->getSRV() );
         if ( view._pBloomDirtMask != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._bloomDirtMask, view._pBloomDirtMask->getHandle(), view._pBloomDirtMask->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::BloomDirtMask ), view._pBloomDirtMask->getHandle(), view._pBloomDirtMask->getSRV() );
     }
 
     void FrameRecorder::registerLightBuffer( FramePassContext& context )
@@ -573,7 +615,7 @@ namespace sw
         // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_Light2DCookieAtlasIndex 로 걸렸는지 본다).
         const Texture2D* pCookieAtlas = _state._cookieAtlas.hasCookies() ? _state._cookieAtlas.findAtlas() : nullptr;
         if ( pCookieAtlas != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._light2DCookieAtlas, pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::Light2DCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
         // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
         context._passValues.setUint( passConstantNames()._swLightCount, _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
@@ -637,6 +679,7 @@ namespace sw
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return false;
+        SW_PROFILE_COUNT( "RT.Draw.bindForDraw", 1 ); // 그리기 묶음마다 한 번 — RT.Draw.indirectCalls 와 견주면 묶음 밖 그리기(데칼 · 후처리 · 입자) 몫이 보인다
 
         context._passValues.setMatrix( passConstantNames()._world, context._world );
 
@@ -654,7 +697,8 @@ namespace sw
         // 배치마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리
         // 덮어쓸 수 없다. 그래서 PassCB 는 패스당 하나면 충분하다(PassCB 에 넣으면 드로우마다 버퍼를 새로 잡아야
         // 한다). 언리얼의 드로우별 느슨한 파라미터와 같은 자리다.
-        const uint32 arrDrawRootConstant[] = { context._drawMaterialCount };
+        // 그림자 타일 원소 · 첫 슬롯(binding.hlsli g_SwShadowTileEntry · g_SwShadowTileFirstSlot)은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`).
+        const uint32 arrDrawRootConstant[] = { context._drawMaterialCount, constant::invalid_index::kUint32, 0u };
         context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrDrawRootConstant ) / sizeof( arrDrawRootConstant[0] ) ),
                                                  arrDrawRootConstant );
 
@@ -706,7 +750,7 @@ namespace sw
 
         if ( _state._gpuScene.isUploaded() )
         {
-            drawGPUBatches( context, pso, bTransparentPass, nullptr );
+            drawGPUBatches( context, pso, bTransparentPass, nullptr, {} );
             return;
         }
 
@@ -725,7 +769,7 @@ namespace sw
         const vector<GPUTransparentParticleSlot>& listParticleSlot = findActiveParticleSlots();
         if ( _state._gpuScene.isUploaded() )
         {
-            drawGPUBatches( context, pso, true, &listParticleSlot );
+            drawGPUBatches( context, pso, true, &listParticleSlot, {} );
             return;
         }
         // 메시가 없으면 입자만 이 뷰의 순서로 그린다.
@@ -797,8 +841,8 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass,
-                                        const vector<GPUTransparentParticleSlot>* pParticleSlot )
+    void FrameRecorder::drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlot,
+                                        vector_reference<const ShadowTileRef> listShadowTile )
     {
         SW_PROFILE_SCOPE( "RT.Draw.gpuBatches" );
 
@@ -816,18 +860,19 @@ namespace sw
             registerInstanceBuffer( context );
 
         BatchDrawState state{};
-        state._boundPSO     = pso;
-        state._casterFilter = context._shadowCasterFilter;
-        state._batches      = bTransparentPass ? _state._gpuScene.getTransparentBatches() : _state._gpuScene.getOpaqueBatches();
-        state._bindings     = bTransparentPass ? _state._gpuScene.getTransparentBatchBindings() : _state._gpuScene.getOpaqueBatchBindings();
+        state._listShadowTile = listShadowTile;
+        state._boundPSO       = pso;
+        state._casterFilter   = context._shadowCasterFilter;
+        state._batches        = bTransparentPass ? _state._gpuScene.getTransparentBatches() : _state._gpuScene.getOpaqueBatches();
+        state._bindings       = bTransparentPass ? _state._gpuScene.getTransparentBatchBindings() : _state._gpuScene.getOpaqueBatchBindings();
         SW_ASSERT( state._bindings.size() == state._batches.size() );
         // 시간만 보면 무엇이 비싼지 알 수 없다. 배치가 몇 개로 묶였는지가 해석의 전제다.
-        SW_PROFILE_COUNT( "RT.Draw.gpuBatchCount", state._batches.size() );
+        SW_PROFILE_COUNT( ProfileKey::kDrawGPUBatchCount.c_str(), state._batches.size() );
 
         // 간접 인자 슬롯은 업로드 순서대로 불투명 다음 투명으로 놓인다.
         state._batchOffset = bTransparentPass ? static_cast<uint32>( _state._gpuScene.getOpaqueBatches().size() ) : 0u;
 
-        // 같은 PSO · 정점 버퍼 · 머티리얼(버퍼 · CB · 텍스처 · 원소 수)의 연속 배치는 drawIndexedIndirect 한 번(멀티 드로우)이다. 배치마다
+        // 같은 PSO · 정점 버퍼 · 머티리얼(버퍼 · CB · 에뮬 텍스처 칸 · 원소 수)의 연속 배치는 drawIndexedIndirect 한 번(멀티 드로우)이다. 배치마다
         // 다른 값은 배치 표(g_SwBatches)와 인스턴스 슬롯 스트림(슬롯 1)이 준다. 간접 인자의 startInstance 가 배치 시작이라 입력
         // 어셈블러가 인스턴스마다 자기 전역 자리를 넘기고, 정점은 그 인스턴스의 meshBatchIndex 로 표를 읽는다. 드로우 ID 도 루트
         // 상수 주입도 없다(DX12 커맨드 시그니처에 루트 상수를 넣으면 ExecuteIndirect 가 두 배 느려진다. 실측이다). 멀티 드로우가 없는
@@ -837,7 +882,8 @@ namespace sw
         state._passType        = context._passType;
         state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &RenderPassKindInfo::find( context._passType ).getDefaultMaterialFilter();
 
-        state._argsBuffer = _state._gpuScene.getCullView( context._cullViewIndex )._indirectArgs._buffer;
+        state._argsBuffer = _state._gpuScene.getCullArgs()._buffer;
+        state._argsBase   = _state._gpuScene.getCullLayout().getArgsBase( context._cullViewIndex );
         // 추가 뷰의 투명 패스는 그 뷰의 순서로 배치를 돈다(GPUViewTransparentOrder). 묶기는 그 순서에서 이웃이고 번호도 이어진 것만 — 간접 인자는 번호 순으로 놓여 있다.
         const bool bExtraView     = isRenderingExtraView();
         const bool bUsesViewOrder = bTransparentPass && bExtraView && _pActiveView->_listTransparentBatchOrder.size() == state._batches.size();
@@ -870,7 +916,7 @@ namespace sw
         }
         // 모든 배치보다 가까운 입자(자리 = 배치 수)를 마저 그린다.
         (void)drawParticleRun( context, state._listParticleSlot, state._particleSlotCursor, MathUtil::kMaxUInt32 );
-        SW_PROFILE_COUNT( "RT.Draw.indirectCalls", state._drawCallCount );
+        SW_PROFILE_COUNT( ProfileKey::kDrawIndirectCalls.c_str(), state._drawCallCount );
     }
 
     bool FrameRecorder::isSameDrawGroup( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const
@@ -940,7 +986,9 @@ namespace sw
 
         // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다.
         registerMaterialBuffer( context, headBinding, batchPSO );
-        if ( bindForDraw( context, batchPSO, headBinding._materialCb, headBinding._arrMaterialTexSRV ) == false )
+        // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
+        const RHITextureSRVIndex* pEmulatedTexSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
+        if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTexSRV ) == false )
             return false;
 #if !defined( SW_SHIPPING )
         // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다.
@@ -956,23 +1004,43 @@ namespace sw
                 return false;
         }
 #endif
-        drawGroupArgs( context, inoutState._argsBuffer, argIndex, groupCount );
+        if ( inoutState._listShadowTile.empty() )
+        {
+            drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argIndex, groupCount );
+            return true;
+        }
+        // 묶어 그리는 그림자 타일 — 바인딩은 위에서 한 번이고, 타일마다 칸 뷰포트 · 타일 원소(루트 상수 1 · 2 칸, binding.hlsli g_SwShadowTileEntry) · 그 타일 슬롯의 인자만 바꾼다.
+        const GPUCullLayout& layout = _state._gpuScene.getCullLayout();
+        for ( const ShadowTileRef& tile : inoutState._listShadowTile )
+        {
+            RHIViewport viewport{};
+            viewport._x      = static_cast<float32>( tile._pTile->_cell._x );
+            viewport._y      = static_cast<float32>( tile._pTile->_cell._y );
+            viewport._width  = static_cast<float32>( tile._pTile->_cell._size );
+            viewport._height = static_cast<float32>( tile._pTile->_cell._size );
+            context._pCmd->setViewport( viewport );
+            const uint32 arrTileRootConstant[] = { tile._tileView, tile._cullSlot };
+            context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrTileRootConstant ) / sizeof( arrTileRootConstant[0] ) ), arrTileRootConstant, kShadowTileRootConstantOffset );
+            drawGroupArgs( context, inoutState._argsBuffer, layout.getArgsBase( tile._cullSlot ), argIndex, groupCount );
+        }
+        inoutState._drawCallCount += static_cast<uint32>( inoutState._listShadowTile.size() ) - 1u; // 부르는 쪽이 묶음마다 하나를 센다
         return true;
     }
 
-    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 firstArg, uint32 groupCount ) const
+    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArg, uint32 groupCount ) const
     {
         constexpr uint32 kStride = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
         const GPUScene&  scene   = _state._gpuScene;
         // 묶음이 압축 구간으로 빈틈없이 나뉘면 구간마다 살아남은 인자만 개수 버퍼로 그린다 — 아니면(구간 밖 배치가 섞였거나 패스가 더 잘게 끊었다) 원래 인자를 그대로 그린다.
         if ( scene.hasCompactSegments() == false || GPUScene::isCompactSegmentSpan( scene.getCompactSegmentCounts(), firstArg, groupCount ) == false )
         {
-            context._pCmd->drawIndexedIndirect( argsBuffer, firstArg * kStride, groupCount );
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + firstArg ) * kStride, groupCount );
             return;
         }
         for ( uint32 head = firstArg; head < firstArg + groupCount; head += scene.getCompactSegmentCounts()[head] )
         {
-            context._pCmd->drawIndexedIndirect( argsBuffer, scene.getCompactArgsElement( head ) * kStride, scene.getCompactSegmentCounts()[head], argsBuffer, scene.getCompactCountElement( head ) * kStride );
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + scene.getCompactArgsElement( head ) ) * kStride, scene.getCompactSegmentCounts()[head], argsBuffer,
+                                                ( argsBase + scene.getCompactCountElement( head ) ) * kStride );
         }
     }
 
@@ -1052,7 +1120,7 @@ namespace sw
             viewport._height = static_cast<float32>( cellSize );
             _pCmd->setViewport( viewport );
             context._resourceRegistry.reset();
-            context._resourceRegistry.registerTexture( attachmentNames()._sourceColor, draw._pTexture->getHandle(), draw._pTexture->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pTexture->getHandle(), draw._pTexture->getSRV() );
             if ( acquirePassCb( context ) == false ) // 링 고갈 — 이 쿠키 칸은 그리지 않는다
                 continue;
             drawFullscreen( context, pso );

@@ -183,9 +183,10 @@ namespace sw
                 plan._bResolvedByParent = SW_TRUE;
                 continue;
             }
-            SW_LOG_ERROR_ID( "LayoutSchemaGenerator.ERRORLayoutSchemaRange", "ERROR: %#(%#): layout schema of '%#::%#': range name '%#' is not a field of this type, and no type in this header "
-                                                                             "embeds it with such a field declared before it",
-                             _sourceFilePath, plan._unresolvedLine, type._fullyQualifiedName, plan._unresolvedMember, plan._unresolvedName );
+            SW_PARSER_LOG_ERROR_AT( "LayoutSchemaGenerator.ERRORLayoutSchemaRange", ParsedHeader::makeSourceSite( _sourceFilePath, plan._unresolvedLine ),
+                                    "layout schema of '%#::%#': range name '%#' is not a field of this type, and no type in this header "
+                                    "embeds it with such a field declared before it",
+                                    type._fullyQualifiedName, plan._unresolvedMember, plan._unresolvedName );
             bValid = false;
         }
         return bValid;
@@ -202,8 +203,8 @@ namespace sw
                 continue;
             if ( prop._bTransient == SW_TRUE )
             {
-                SW_LOG_ERROR_ID( "LayoutSchemaGenerator.ERRORReplicatedTransient", "ERROR: %#(%#): replicated schema of '%#::%#': a Replicated field cannot be Transient",
-                                 _sourceFilePath, prop._line, type._fullyQualifiedName, prop._memberName );
+                SW_PARSER_LOG_ERROR_AT( "LayoutSchemaGenerator.ERRORReplicatedTransient", ParsedHeader::makeSourceSite( _sourceFilePath, prop._line ),
+                                        "replicated schema of '%#::%#': a Replicated field cannot be Transient", type._fullyQualifiedName, prop._memberName );
                 return false;
             }
             replicatedType._listProperty.push_back( prop );
@@ -220,14 +221,15 @@ namespace sw
             return false;
         if ( state._reason.empty() == false )
         {
-            SW_LOG_ERROR_ID( "LayoutSchemaGenerator.ERRORReplicatedUnencodable", "ERROR: %#: replicated schema of '%#': Replicated field is not in the layout encoding table - %#",
-                             _sourceFilePath, type._fullyQualifiedName, state._reason );
+            SW_PARSER_LOG_ERROR_AT( "LayoutSchemaGenerator.ERRORReplicatedUnencodable", type._site,
+                                    "replicated schema of '%#': Replicated field is not in the layout encoding table - %#", type._fullyQualifiedName, state._reason );
             return false;
         }
         if ( state._unresolvedName.empty() == false )
         {
-            SW_LOG_ERROR_ID( "LayoutSchemaGenerator.ERRORReplicatedRange", "ERROR: %#(%#): replicated schema of '%#::%#': range name '%#' must be a Replicated field declared before it",
-                             _sourceFilePath, state._unresolvedLine, type._fullyQualifiedName, state._unresolvedMember, state._unresolvedName );
+            SW_PARSER_LOG_ERROR_AT( "LayoutSchemaGenerator.ERRORReplicatedRange", ParsedHeader::makeSourceSite( _sourceFilePath, state._unresolvedLine ),
+                                    "replicated schema of '%#::%#': range name '%#' must be a Replicated field declared before it", type._fullyQualifiedName,
+                                    state._unresolvedMember, state._unresolvedName );
             return false;
         }
         outPlan._replicatedCanonical        = string( canonical.view() );

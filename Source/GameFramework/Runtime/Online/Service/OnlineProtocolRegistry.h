@@ -28,7 +28,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Registry/FactoryRegistration.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
@@ -200,9 +200,14 @@ namespace sw
      * @details 모듈이 로드될 때 등록되고 언로드될 때 제거돼야 빌드의 키트 목록과 같아집니다. 함수 안의 정적 객체로 두면 처음 부를 때에야 등록돼 클라이언트와 서버가 어긋납니다.
      *          메시지 스키마 해시는 타입 등록이 끝난 뒤(`OnlineProtocolRegistry::computeSchemaHash`)에 계산합니다. 정적 초기화 순서는 타입 등록보다 앞설 수 있기 때문입니다.
      */
-    class SW_GF_API OnlineProtocolEntry final : private FactoryRegistration
+    class SW_GF_API OnlineProtocolEntry final
     {
     public:
+        /** @brief 등록 표의 형식입니다. 겹친 이름은 멈춘다: 빠진 항목은 스키마 해시에서 빠져 이 빌드가 다른 서버와 어긋난다. */
+        using EntryList = RegistrationList<const OnlineProtocolEntry, DuplicateNamePolicy::Fatal>;
+
+        static constexpr const utf8* kEntryKind = "Online protocol";
+
         /**
          * @param pName 로그에 쓰는 이름(문자열 리터럴). 빌드 안에서 하나뿐이어야 하며, 없거나 겹치면 해시가 키트 목록과 어긋나므로 모든 구성에서 프로세스를 멈춥니다.
          * 두 번째 인자는 키트의 메서드 표(`OnlineMethodTable` 을 상속한 `XxxMethod`)입니다. 영역과 이름 순서를 여기서 가져옵니다.
@@ -225,6 +230,12 @@ namespace sw
         OnlineProtocolEntry& operator=( const OnlineProtocolEntry& ) = delete;
 
         uint16 getMethodRange() const { return _methodRange; }
+
+        const utf8* getEntryName() const { return _pName; }
+        /** @brief 영역 순(같으면 이름 순)으로 늘어놓아 해시가 모듈 로드 순서와 상관없게 한다. */
+        int32 getEntryOrder() const { return static_cast<int32>( _methodRange ); }
+        /** @brief 등록 표입니다(`NamedEntryRegistry<OnlineProtocolEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
+        static EntryList& getEntries();
 
         /**
          * @brief 메서드 테이블의 해시입니다. 두 열거형의 열거자 이름을 순서대로 섞습니다(`computeNameOrderHash`).
@@ -251,6 +262,7 @@ namespace sw
         static vector<string> collectEnumNames( const hashed_string& enumFqn, int32 count );
 
     private:
+        const utf8*        _pName;
         SchemaHashFunction _pComputeMethodHash;
         SchemaHashFunction _pComputeMessageHash;
         uint16             _methodRange;
@@ -270,11 +282,5 @@ namespace sw
          * @details 영역 순(같으면 이름 순)으로 섞으므로 모듈을 로드한 순서와 상관없이 같은 값입니다. 호스트와 클라이언트가 `initialize` 때 한 번 부릅니다.
          */
         [[nodiscard]] static uint64 computeSchemaHash();
-
-    private:
-        friend class OnlineProtocolEntry;
-
-        static void registerEntry( OnlineProtocolEntry* pEntry );
-        static void unregisterEntry( OnlineProtocolEntry* pEntry );
     };
 } // namespace sw

@@ -1,6 +1,6 @@
 /**
  * @file GhostCatalog.h
- * @brief 유령 사냥(루이지 맨션 장르)의 데이터를 담습니다. 손전등과 청소기 수치, 유령 종류, 저택의 방(유령, 열쇠 보상, 불 플래그), 열쇠 문, 가구, 부(Boo)를 정의합니다.
+ * @brief 유령 사냥(루이지 맨션 장르)의 데이터를 담습니다. 손전등과 청소기 수치, 유령 종류, 저택의 방(유령, 열쇠 보상, 불 플래그), 열쇠 문(기반 `LockDef`), 가구, 부(Boo)를 정의합니다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -17,6 +17,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/LockDef.h"
 
 namespace sw
 {
@@ -122,23 +123,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 열쇠 문입니다. 열리면 `_flag` 가 1 이 되고, 그래프 연결의 `requires` 가 그 값을 봅니다. */
-    REFLECT()
-    struct GhostDoorDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY()
-        hashed_string _key{};
-        PROPERTY( Required )
-        hashed_string _flag{};
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 가구를 뒤지는 방법입니다. */
     enum class GhostSearchMode : uint8
     {
@@ -203,7 +187,7 @@ namespace sw
      * @class GhostCatalog
      * @brief `<GhostHunt><Flashlight range="8" angle="25" strobeRange="10" strobeAngle="40" strobeCharge="1"/>
      *        <Vacuum range="4" stages="10 16 24" alignThreshold="0.7" alignBonus="1.5" surgeFill="2" surgeDamage="40" dragSpeed="2" dragReduction="0.75"/>
-     *        <Ghost id="goob" hp="40" .../><Room id="foyer" ghosts="goob,goob" key="parlorKey" lightFlag="lit.foyer"/><Door id="parlorDoor" key="parlorKey" flag="door.parlor"/>
+     *        <Ghost id="goob" hp="40" .../><Room id="foyer" ghosts="goob,goob" key="parlorKey" lightFlag="lit.foyer"/><Lock id="parlorDoor" key="parlorKey" flag="door.parlor"/>
      *        <Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/><Boo id="booA" room="foyer" furniture="dresser" hp="30" escapeTime="5"/></GhostHunt>`
      *        를 읽습니다.
      */
@@ -226,11 +210,12 @@ namespace sw
 
         const GhostFlashlightDef& getFlashlight() const { return _flashlight; }
         /** @brief 잡은 유령의 동전을 넣는 지갑 통화를 반환합니다(루트의 `currency` 이고 기본은 "Coins" 입니다). */
-        const hashed_string&             getCurrency() const { return _currency; }
-        const GhostVacuumDef&            getVacuum() const { return _vacuum; }
-        const GhostDef*                  findGhost( const hashed_string& id ) const { return _ghostCatalog.find( id ); }
-        const GhostRoomDef*              findRoom( const hashed_string& id ) const { return _roomCatalog.find( id ); }
-        const GhostDoorDef*              findDoor( const hashed_string& id ) const { return _doorCatalog.find( id ); }
+        const hashed_string&  getCurrency() const { return _currency; }
+        const GhostVacuumDef& getVacuum() const { return _vacuum; }
+        const GhostDef*       findGhost( const hashed_string& id ) const { return _ghostCatalog.find( id ); }
+        const GhostRoomDef*   findRoom( const hashed_string& id ) const { return _roomCatalog.find( id ); }
+        /** @brief 문(기반 `LockDef` 의 `<Lock>`)을 찾습니다. 열면 그래프 연결의 `requires` 가 그 플래그를 봅니다. */
+        const LockDef*                   findDoor( const hashed_string& id ) const { return _doorCatalog.find( id ); }
         const GhostFurnitureDef*         findFurniture( const hashed_string& id ) const { return _furnitureCatalog.find( id ); }
         const vector<GhostFurnitureDef>& getFurniture() const { return _furnitureCatalog.getAll(); }
         const vector<HidingGhostDef>&    getBoos() const { return _booCatalog.getAll(); }
@@ -247,7 +232,7 @@ namespace sw
         GhostVacuumDef                 _vacuum;
         GameCatalog<GhostDef>          _ghostCatalog;
         GameCatalog<GhostRoomDef>      _roomCatalog;
-        GameCatalog<GhostDoorDef>      _doorCatalog;
+        GameCatalog<LockDef>           _doorCatalog;
         GameCatalog<GhostFurnitureDef> _furnitureCatalog;
         GameCatalog<HidingGhostDef>    _booCatalog;
         hashed_string                  _currency;

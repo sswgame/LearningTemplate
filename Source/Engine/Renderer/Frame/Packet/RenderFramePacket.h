@@ -144,9 +144,11 @@ namespace sw
         /** @brief 이 패킷이 그리는 씬의 키입니다. 0(`kInvalidSceneKey`)이면 활성 씬(주 패킷), 아니면 미리보기 씬입니다. */
         uint32           _sceneKey;
         RHITextureHandle _outputRenderTarget; ///< 주 출력의 오프스크린 RT(에디터 게임 뷰, 씬 뷰만 보일 때는 씬 뷰). 0 = 백버퍼 경로
-        uint32           _viewportWidth;      ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
-        uint32           _viewportHeight;     ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
-        uint64           _frameIndex;
+        /// @brief 그래프가 끝난 뒤 읽을 주 시점 첨부입니다(장면 캡처의 `readbackTransient`). 그 첨부의 마지막 쓰기를 버리지 않는다(언리얼 RDG `QueueTextureExtraction`). 비면 없다.
+        hashed_string _extractedAttachment;
+        uint32        _viewportWidth;  ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
+        uint32        _viewportHeight; ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
+        uint64        _frameIndex;
         /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`SimulationOnlyFrameCounterSubsystem`). */
         FrameDrawMode _drawMode;
         /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`SimulationOnlyFrameCounterSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
@@ -195,6 +197,7 @@ namespace sw
             , _deltas{}
             , _sceneKey{ 0 }
             , _outputRenderTarget{ 0 }
+            , _extractedAttachment{}
             , _viewportWidth{ 0 }
             , _viewportHeight{ 0 }
             , _frameIndex{ 0 }
@@ -258,6 +261,7 @@ namespace sw
             _deltas.clear();
             _sceneKey             = 0;
             _outputRenderTarget   = nullptr;
+            _extractedAttachment  = hashed_string{};
             _viewportWidth        = 0;
             _viewportHeight       = 0;
             _frameIndex           = 0;

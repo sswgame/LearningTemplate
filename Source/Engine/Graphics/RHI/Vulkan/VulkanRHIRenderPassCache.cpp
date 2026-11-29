@@ -150,12 +150,15 @@ namespace sw
         constexpr VulkanRHIBarrier::Transition kColorToColor = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kColorAttachment, VulkanRHIBarrier::kColorAttachment );
         constexpr VulkanRHIBarrier::Transition kDepthToDepth = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kDepthAttachment, VulkanRHIBarrier::kDepthAttachment );
         VkSubpassDependency                    dependency{};
-        dependency.srcSubpass    = VK_SUBPASS_EXTERNAL;
-        dependency.dstSubpass    = 0;
-        dependency.srcStageMask  = kColorToColor._srcStages;
-        dependency.srcAccessMask = kColorToColor._srcAccess;
-        dependency.dstStageMask  = kColorToColor._dstStages;
-        dependency.dstAccessMask = kColorToColor._dstAccess;
+        dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+        dependency.dstSubpass = 0;
+        // 두 쪽 단계가 모두 프레임버퍼 공간(첨부 출력 · 깊이 테스트)이고 같은 첨부의 같은 픽셀만 기다린다 — 타일러가 타일마다 풀 수 있게 프레임버퍼 지역 의존성으로 건다.
+        // VkSubpassDependency 의 VUID 는 바깥 의존성의 BY_REGION 을 막지 않는다(https://docs.vulkan.org/refpages/latest/refpages/source/VkSubpassDependency.html).
+        dependency.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+        dependency.srcStageMask    = kColorToColor._srcStages;
+        dependency.srcAccessMask   = kColorToColor._srcAccess;
+        dependency.dstStageMask    = kColorToColor._dstStages;
+        dependency.dstAccessMask   = kColorToColor._dstAccess;
         if ( bHasDepth )
         {
             dependency.srcStageMask |= kDepthToDepth._srcStages;

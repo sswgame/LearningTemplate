@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -135,7 +135,7 @@ namespace sw
         /** @brief 페이지 표입니다. 한 번 발행한 페이지는 저장소가 소멸할 때까지 그 위치에 있습니다. */
         atomic<TPage*> _arrPage[kMaxPageCount];
         /** @brief 반환된 칸입니다. 나중에 반환된 것부터 다시 씁니다. */
-        IndexFreeList _freeSlot SW_GUARDED_BY( _mutex );
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot SW_GUARDED_BY( _mutex );
         /** @brief 한 번도 쓰지 않은 칸의 첫 번호입니다. */
         uint32 _nextSlot SW_GUARDED_BY( _mutex );
         /** @brief 지금 쓰이는 칸 수입니다. */

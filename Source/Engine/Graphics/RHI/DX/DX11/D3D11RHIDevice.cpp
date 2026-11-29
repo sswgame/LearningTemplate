@@ -13,7 +13,6 @@
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHICommandContext.h"
-#include "Engine/Graphics/RHI/DX/DX11/D3D11RHICommandList.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -142,12 +141,8 @@ namespace sw
         , _directUploadMaxBytes{ 0 }
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
-        , _contextThreadBinding{ *this }
     {
-        _resourceImpl          = sw::make_unique<D3D11RHIResourceFactory>( this );
-        _pTimestampProvider    = &_timestampProvider;
-        _pContextThreadBinding = &_contextThreadBinding;
+        _resourceImpl = sw::make_unique<D3D11RHIResourceFactory>( this );
     }
 
     D3D11RHIDevice::~D3D11RHIDevice()
@@ -271,32 +266,32 @@ namespace sw
 
     RHIBufferHandle D3D11RHIDevice::bindlessBufferAt( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _bufferRegistry.get( index )._buffer;
     }
 
     RHIBufferSlice D3D11RHIDevice::bindlessBufferSliceAt( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
-        const BufferEntry              entry = _bufferRegistry.get( index );
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        const BufferEntry                  entry = _bufferRegistry.get( index );
         return RHIBufferSlice{ entry._buffer, entry._sliceOffset, entry._sliceSize };
     }
 
     RHITextureHandle D3D11RHIDevice::bindlessTextureAt( RHITextureSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _textureRegistry.get( index );
     }
 
     Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> D3D11RHIDevice::bindlessUAVAt( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _uavRegistry.get( index )._uav;
     }
 
     RHIBufferHandle D3D11RHIDevice::uavSourceBufferAt( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _uavRegistry.get( index )._sourceBuffer;
     }
 
@@ -483,7 +478,7 @@ namespace sw
 
     bool D3D11RHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         if ( space == RHIBindlessIndexSpace::Texture )
             return _textureRegistry.isLive( index );
         return _bufferRegistry.isLive( index );
@@ -727,7 +722,7 @@ namespace sw
         _gpuTextures.clear();
         _gpuBuffers.clear();
         {
-            UniqueLock<shared_mutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
             _bufferRegistry.clear();
             _textureRegistry.clear();
             _uavRegistry.clear();
@@ -818,7 +813,7 @@ namespace sw
         // 바인딩, 그리고 기록이 끝난 커맨드 리스트다. 마지막 것을 빠뜨리면 창 크기 변경이
         // 매번 조용히 실패한다.
         swapChain.releaseBackBufferRTV();
-        _liveCommandLists.forEach( []( D3D11RHICommandList& liveList )
+        _liveCommandLists.forEach( []( D3D11RHICommandContext& liveList )
         { liveList.releaseRecordedState(); } );
         if ( _immediateContext.isValid() )
         {
@@ -1051,6 +1046,16 @@ namespace sw
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
     }
 
+    #if !defined( SW_SHIPPING )
+    void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _textureRegistry.getOccupancy() );
+        out.addReadRegistry( _bufferRegistry.getOccupancy() );
+        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+    }
+    #endif
+
     void D3D11RHIDevice::beginFrameInternal()
     {
         if ( _immediateContext.isValid() == false || _swapChain.isValid() == false )
@@ -1248,7 +1253,7 @@ namespace sw
 
     unique_ptr<IRHICommandList> D3D11RHIDevice::createCommandList()
     {
-        unique_ptr<D3D11RHICommandList> list = make_unique<D3D11RHICommandList>( this );
+        unique_ptr<D3D11RHICommandContext> list = make_unique<D3D11RHICommandContext>( this );
         if ( list->isValid() == false )
         {
             SW_LOG_ERROR_ID( "D3D11.D3D11RHIDeviceCreateCommandListFailedCreate", "D3D11RHIDevice::createCommandList: failed to create the native Deferred Context." );
@@ -1263,12 +1268,12 @@ namespace sw
             _frameStreamContext->onNativeStateCleared();
     }
 
-    void D3D11RHIDevice::registerCommandList( D3D11RHICommandList* pCmdList )
+    void D3D11RHIDevice::registerCommandList( D3D11RHICommandContext* pCmdList )
     {
         _liveCommandLists.add( pCmdList );
     }
 
-    void D3D11RHIDevice::unregisterCommandList( D3D11RHICommandList* pCmdList )
+    void D3D11RHIDevice::unregisterCommandList( D3D11RHICommandContext* pCmdList )
     {
         _liveCommandLists.remove( pCmdList );
     }
@@ -1277,8 +1282,8 @@ namespace sw
     {
         if ( pCmdList == nullptr || _immediateContext.isValid() == false )
             return;
-        D3D11RHICommandList* pNative = static_cast<D3D11RHICommandList*>( pCmdList );
-        ID3D11CommandList*   pList   = pNative->getNativeCommandList();
+        D3D11RHICommandContext* pNative = static_cast<D3D11RHICommandContext*>( pCmdList );
+        ID3D11CommandList*      pList   = pNative->getNativeCommandList();
         if ( pList == nullptr )
             return;
         // DX11 은 스트림을 자를 필요가 없다. 기록 대상(Deferred Context)과 제출 대상(Immediate

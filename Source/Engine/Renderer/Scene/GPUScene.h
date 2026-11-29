@@ -35,23 +35,24 @@ namespace sw
     struct Frustum;
 
     /**
-     * @brief 뷰 하나가 가지는 컬링 산출물(간접 인자와 가시 인스턴스 목록)입니다.
-     * @details 컬링 결과는 절두체에 종속된다. 메인 카메라로 거른 목록을 그림자 패스가 쓰면, 화면
-     *          밖에 있지만 화면 안으로 그림자를 드리우는 물체가 사라진다. 그래서 뷰마다 하나씩 둔다.
-     *          뷰의 입력(행렬, 절두체, 상수 버퍼)은 RenderView 가 가진다.
+     * @brief 컬링 슬롯마다의 구간입니다. 모든 슬롯이 간접 인자 · 가시 목록 · LOD 전환 상태 버퍼를 하나씩 나눠 쓰고, 슬롯 n 의 구간은 n × 슬롯당 원소 수에서 시작한다.
+     * @details 컬링 결과는 절두체에 종속돼 슬롯(주 시점 · 그림자 · 캐스케이드 · 점광 · 비 가림)마다 따로 있어야 한다. 슬롯 모델 백엔드(DX11 · GL · WebGPU)는 UAV 칸을
+     *          슬롯 수만큼 걸 수 없어, 슬롯을 한 버퍼의 구간으로 두어야 디스패치 한 번이 여러 슬롯을 거른다(언리얼 FInstanceCullingManager 가 뷰들의
+     *          인스턴스 ID · 간접 인자를 한 버퍼에 두고 뷰마다 구간을 주는 자리). 그리는 쪽은 간접 인자의 시작 인스턴스로 가시 목록 구간을 건너뛴다(`GPUScene::uploadIndirectArgs`).
      */
-    struct GPUCullViewResources
+    struct GPUCullLayout
     {
-        RHIStructuredBuffer _indirectArgs;
-        RHIStructuredBuffer _visibleInstances;
-        /**
-         * @brief 인스턴스마다의 LOD 전환 상태입니다(`gpu_cull.hlsl` 의 `g_LODState`, 인스턴스 번호로 읽는다). LOD 그룹이 있을 때만 만든다.
-         * @details 뷰마다 하나다 — 뷰마다 보는 거리와 갱신 주기가 달라 전환 진행이 다르다.
-         */
-        RHIStructuredBuffer _lodState;
-        /// @brief `_lodState` 를 새로 만들어 내용이 정해지지 않았으면 1 입니다. 다음 컬링이 비운다(`GPUScene::takeLODStateReset`). 칸이 고정이라 배치를 다시 나눠도 비우지 않는다 —
-        ///        칸을 다른 물체가 받은 것은 상태에 함께 적은 차례(`GPUInstance::_slotSerial`)로 컬링이 알아챈다.
-        uint8 _bLODStateUndefined{ SW_TRUE };
+        uint32 _slotCount{ 0 };
+        uint32 _argsPerSlot{ 0 };     ///< 슬롯당 간접 인자 원소(배치 · 압축 구간 · 통계 칸, `GPUScene::getCullStatsArgIndex` + 1)
+        uint32 _visiblePerSlot{ 0 };  ///< 슬롯당 가시 목록 칸(가시 구간의 합)
+        uint32 _lodStatePerSlot{ 0 }; ///< 슬롯당 LOD 전환 상태 칸(GPUScene 칸 수, LOD 그룹이 없으면 0)
+
+        uint32 getArgsBase( uint32 slot ) const { return slot * _argsPerSlot; }
+        uint32 getVisibleBase( uint32 slot ) const { return slot * _visiblePerSlot; }
+        uint32 getLODStateBase( uint32 slot ) const { return slot * _lodStatePerSlot; }
+        uint32 getArgsCount() const { return _slotCount * _argsPerSlot; }
+        uint32 getVisibleCount() const { return _slotCount * _visiblePerSlot; }
+        uint32 getLODStateCount() const { return _slotCount * _lodStatePerSlot; }
     };
 } // namespace sw
 
@@ -147,8 +148,6 @@ namespace sw
 
 namespace sw
 {
-    static_assert( sizeof( GPUBatchInfo ) == 20 * sizeof( uint32 ), "GPUBatchInfo 는 4바이트 스무 칸(80바이트) — batch_data.hlsli BatchData 와 같아야 한다" );
-
     /// @brief 머티리얼 그룹의 GPU 버퍼입니다. RT 가 소유하며, 셰이더 경로를 키로 스냅샷을 넘어 재사용합니다.
     struct GPUMaterialGroupBuffer
     {
@@ -236,7 +235,11 @@ namespace sw
          */
         bool takeLODStateReset( uint32 cullViewIndex );
         /** @brief 컬링 뷰 @p view 에 LOD 전환 상태 버퍼가 있으면 true 입니다(LOD 그룹이 있고 버퍼를 만들었다). */
-        bool hasLODState( uint32 cullViewIndex ) const { return cullViewIndex < _listCullView.size() && _listCullView[cullViewIndex]._lodState._uav != kInvalidDescriptorIndex; }
+        bool hasLODState( uint32 cullViewIndex ) const
+        {
+            return cullViewIndex < _cullLayout._slotCount && _cullLayout._lodStatePerSlot > 0 && _cullLODState._uav != kInvalidDescriptorIndex &&
+                   _cullLODState._capacityElements >= _cullLayout.getLODStateCount();
+        }
         /** @brief LOD 단계 전환의 크로스페이드 시간(초)입니다. 0 이면 크로스페이드가 없다(`GPUSceneSnapshot::_lodCrossfadeSeconds`). */
         float32 getLODCrossfadeSeconds() const { return _snapshot._lodCrossfadeSeconds; }
         /** @brief 스냅샷에 LOD 그룹이 하나라도 있으면 true 입니다. */
@@ -324,9 +327,21 @@ namespace sw
          *          만들지 못하면 kInvalidDescriptorIndex 이고, 그러면 애니메이션 패스가 통째로 생략된다(그리기는 그대로).
          */
         RHIUnorderedAccessIndex getInstanceUAV() const { return _instances._uav; }
-        /** @brief 컬링 슬롯 @p cullViewIndex 의 산출물(간접 인자와 가시 목록)입니다. 뷰 번호 n 의 시점이 2n, 그림자가 2n + 1 이다(`kCullSlotsPerView` — 주 시점이 뷰 0 번). */
-        const GPUCullViewResources& getCullView( uint32 cullViewIndex ) const { return _listCullView[cullViewIndex]; }
-        uint32                      getCullViewCount() const { return static_cast<uint32>( _listCullView.size() ); }
+        /** @brief 컬링 슬롯들의 구간입니다. 뷰 번호 n 의 시점이 슬롯 2n, 그림자가 2n + 1 이다(`kCullSlotsPerView`, 주 시점이 뷰 0 번). */
+        const GPUCullLayout& getCullLayout() const { return _cullLayout; }
+        uint32               getCullViewCount() const { return _cullLayout._slotCount; }
+        /** @brief 모든 슬롯의 간접 인자입니다(원시 버퍼, 원소 `RHIDrawIndexedIndirectCommand`, 슬롯 구간 `GPUCullLayout::getArgsBase`). */
+        const RHIStructuredBuffer& getCullArgs() const { return _cullArgs; }
+        /** @brief 모든 슬롯의 가시 목록입니다(원소 `uint32`, 슬롯 구간 `GPUCullLayout::getVisibleBase`). */
+        const RHIStructuredBuffer& getCullVisibleInstances() const { return _cullVisible; }
+        /** @brief 모든 슬롯의 LOD 전환 상태입니다(`gpu_cull.hlsl` `g_LODState`, 슬롯 구간 `GPUCullLayout::getLODStateBase`). LOD 그룹이 있을 때만 만든다. */
+        const RHIStructuredBuffer& getCullLODState() const { return _cullLODState; }
+        /** @brief 슬롯 @p cullViewIndex 의 구간이 지금 버퍼 안에 있어 컬링 · 그리기가 쓸 수 있으면 true 입니다. 슬롯 수를 늘린 뒤 다음 업로드 전에는 false 다. */
+        bool isCullSlotReady( uint32 cullViewIndex ) const
+        {
+            return cullViewIndex < _cullLayout._slotCount && _cullArgs._uav != kInvalidDescriptorIndex && _cullVisible._uav != kInvalidDescriptorIndex &&
+                   _cullArgs._capacityElements >= _cullLayout.getArgsCount() && _cullVisible._capacityElements >= _cullLayout.getVisibleCount();
+        }
         /**
          * @brief 컬링 슬롯 수를 맞춥니다(고정 2개 + 추가 뷰 수). 업로드 전에 RT 가 부릅니다. 늘면 다음 업로드가 새 슬롯의 버퍼를 만들고, 줄면 남는 슬롯을 해제합니다.
          * @details 슬롯마다 간접 인자와 가시 목록이 따로 있어야 한다. 컬링은 개수를 0에서 세므로 두 뷰가 한 슬롯을 나눠 쓰면 앞 뷰의 개수 위에 뒤 뷰가 더한다.
@@ -384,10 +399,10 @@ namespace sw
          * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`RenderPassKind::IndirectArgsReset`)이 한다.
          */
         void uploadCPUIndirectCounts( IRHIDevice* pDevice );
-        /** @brief 모든 컬링 뷰가 간접 인자와 가시 목록을 다 갖췄는지 확인합니다. 하나라도 없으면 GPU 개수를 쓰면 안 됩니다. */
-        bool hasAllCullViewBuffers() const;
-        /** @brief 모든 컬링 뷰가 가시 목록 버퍼를 갖췄는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
-        bool hasAllVisibleBuffers() const;
+        /** @brief 모든 컬링 슬롯의 간접 인자와 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다. */
+        bool hasAllCullViewBuffers() const { return _cullArgs._buffer != nullptr && _cullArgs._capacityElements >= _cullLayout.getArgsCount() && hasAllVisibleBuffers(); }
+        /** @brief 모든 컬링 슬롯의 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
+        bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
         /**
          * @brief 마지막 upload 가 실제로 개수를 컴퓨트에 맡겼는지 반환합니다.
          * @details "원한다" 와 "실제로 된다" 는 다르다. 가시 목록이나 배치 구간 버퍼를 만들지 못했으면
@@ -396,7 +411,7 @@ namespace sw
          */
         bool areIndirectCountsGPUFilled() const { return _bGPUFillsIndirectCounts != SW_FALSE; }
         /** @brief 메인 뷰의 간접 인자 버퍼를 반환합니다. 뷰를 가리지 않는 검사(upload 의 재업로드 판정과 반환값)에 씁니다. */
-        RHIBufferHandle getIndirectArgsBuffer() const { return _listCullView[kMainCullSlot]._indirectArgs._buffer; }
+        RHIBufferHandle getIndirectArgsBuffer() const { return _cullArgs._buffer; }
         /** @brief 간접 커맨드 개수를 반환합니다. */
         uint32 getIndirectCommandCount() const { return _indirectCommandCount; }
         /** @brief 인스턴스 버퍼가 GPU 에 올라갔는지 반환합니다. */
@@ -488,8 +503,10 @@ namespace sw
         void resetBatchBindings();
         /** @brief 항등 인스턴스 슬롯 스트림을 가시 칸 수(@p slotCount) 이상으로 확보합니다. */
         void ensureInstanceSlotStream( IRHIDevice* pDevice, uint32 slotCount );
-        /** @brief 뷰마다의 간접 인자 버퍼를 확보해 올립니다. */
+        /** @brief 모든 슬롯의 간접 인자 버퍼를 확보해 올립니다. */
         void uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
+        /** @brief 한 슬롯의 인자(`_listScratchIndirectCmd`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
+        void fillSlotArgs();
         /**
          * @brief 움직임 기록을 한 걸음 나아가게 합니다(CPU 만, 올리기는 `uploadMotionHistory`). 스냅샷마다 한 번 부른다(내용이 그대로여도). 멈춘 물체의 지난 행렬이 이번 것이 되어야 속도가 0 이 된다.
          */
@@ -557,8 +574,15 @@ namespace sw
          *          개수만 줄일 수 있어 뒤쪽 인스턴스가 통째로 사라진다(보이는 것을 고를 수 없기 때문이다).
          *          목록은 절두체에 종속이므로 메인 카메라, 그림자 라이트, 추가 뷰가 각자 가진다(슬롯 0과 1은 항상 있다).
          */
-        vector<GPUCullViewResources> _listCullView = vector<GPUCullViewResources>( static_cast<size_t>( kCullSlotsPerView ) );
-        RHIStructuredBuffer          _batchInfo;
+        GPUCullLayout       _cullLayout{ kCullSlotsPerView };
+        RHIStructuredBuffer _cullArgs;     ///< 모든 슬롯의 간접 인자(`getCullArgs`)
+        RHIStructuredBuffer _cullVisible;  ///< 모든 슬롯의 가시 목록(`getCullVisibleInstances`)
+        RHIStructuredBuffer _cullLODState; ///< 모든 슬롯의 LOD 전환 상태(`getCullLODState`). 뷰마다 보는 거리와 갱신 주기가 달라 전환 진행이 슬롯마다 다르다
+        /// @brief 슬롯마다 LOD 전환 상태 구간의 내용이 정해지지 않았으면 1 입니다(버퍼를 새로 만들었거나 구간이 옮겨졌다). 다음 컬링이 비운다(`takeLODStateReset`).
+        ///        칸을 다른 물체가 받은 것은 상태에 함께 적은 차례(`GPUInstance::_slotSerial`)로 컬링이 알아채므로 배치를 다시 나눠도 비우지 않는다.
+        vector<uint8>                         _listLODStateUndefined = vector<uint8>( static_cast<size_t>( kCullSlotsPerView ), SW_TRUE );
+        vector<RHIDrawIndexedIndirectCommand> _listScratchSlotArgs; ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
+        RHIStructuredBuffer                   _batchInfo;
         /**
          * @brief 씬 메시 정점을 모은 풀입니다(RT 소유) — 정점 형식마다 하나(속성 원소 크기가 다르다). 배치는 자기 형식의 풀 버퍼와 자기 시작 오프셋으로 그립니다.
          * @details 메시 집합이 바뀔 때만 다시 만든다. 풀에 들어가지 못한 메시는 자기 정점 버퍼로 그린다(멀티 드로우로는 묶이지 않는다).

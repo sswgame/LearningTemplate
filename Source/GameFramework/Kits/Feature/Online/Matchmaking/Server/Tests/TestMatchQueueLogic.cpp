@@ -353,6 +353,28 @@ SW_TEST_CASE( MatchQueueLogicTest, JoinAndLeave )
     SW_EXPECT_EQUAL( 0, queue.getQueuedTicketCount( "duel" ) );
 }
 
+/** @brief [MatchQueueLogicTest] 모르는 모드의 줄 서기 · 로비는 거절하고 모드 표에 그 모드를 더하지 않는다(결함: `_mapMode[id]` 가 기본 규칙의 모드를 끼워 넣었다) */
+SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    MatchQueueLogic& queue = world._server._queue;
+
+    SW_EXPECT_TRUE( world._server.join( kAlice, kNowMs, "nope" )._result == MatchmakingResult::UnknownMode );
+    LobbySnapshot lobby;
+    lobby._lobbyID = 9;
+    lobby._modeID  = "nope";
+    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    queue.placeLobby( lobby, UnixMilliseconds{ kNowMs } );
+    const vector<MatchQueueNotification> listResult = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
+    SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );
+
+    SW_EXPECT_FALSE( queue.hasMode( "nope" ) );
+    SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
+    SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok ); // 등록한 모드는 그대로 받는다
+}
+
 /** @brief [MatchQueueLogicTest] 배정: 두 사람이 묶이면 같은 경기 id · 서버 주소를 받고 서로 다른 팀이며, 티켓이 끝나 다시 줄을 설 수 있다 */
 SW_TEST_CASE( MatchQueueLogicTest, FormedMatchIsPlacedOnAServer )
 {

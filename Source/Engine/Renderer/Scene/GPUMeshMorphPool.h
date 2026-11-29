@@ -48,7 +48,7 @@
  * 같은 원본을 쓰는 인스턴스는 한 구간을 나눠 쓰며 `_refCount` 로 센다. 언리얼 GPU Skin Cache 가 스켈레탈 메시마다 버퍼 구간을 나누고, 유니티 GPU skinning 이 메시 단위 버퍼 구간을 두는 것과 같은 선이다.
  */
 #pragma once
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -333,8 +333,8 @@ namespace sw
         RHIStructuredBuffer _deformProgram;
         RHIStructuredBuffer _skinResultOffsets;
         /// @brief 풀에 든 모프 메시(칸 순서)입니다. 레스트 노멀의 w 가 이 번호 + 1 입니다. 나간 메시의 칸은 nullptr 이고 `_freeMorphSlot` 에 있습니다.
-        vector<const Mesh*> _listPoolMorph;
-        IndexFreeList       _freeMorphSlot;
+        vector<const Mesh*>                  _listPoolMorph;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeMorphSlot;
         /// @brief 모프 메시 내용 토큰 → 기록입니다(`_mapSkinSource` 와 같은 모양 — 키가 토큰을 들어 지운 메시의 주소가 새 메시의 키로 다시 쓰이지 않는다).
         unordered_map<IdentityToken, MorphEntry> _mapMorphEntry;
         SpanAllocator                            _morphAllocator;

@@ -12,7 +12,7 @@ namespace sw
     GameFeatureComponentSubsystem::GameFeatureComponentSubsystem()
         : _listRule{}
         , _listReceiver{}
-        , _nextRuleID{ 1 }
+        , _ruleIDAllocator{}
     {
     }
 
@@ -27,7 +27,7 @@ namespace sw
     uint32 GameFeatureComponentSubsystem::addRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) )
     {
         GameFeatureComponentRule rule;
-        rule._ruleID        = _nextRuleID++;
+        rule._ruleID        = _ruleIDAllocator.allocate();
         rule._receiver      = receiver;
         rule._componentType = componentType;
         rule._pConfigure    = pConfigure;

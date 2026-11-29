@@ -23,7 +23,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/FactoryRegistration.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimePoint.h"
 
@@ -498,30 +498,23 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 키트 조립 팩토리입니다. 등록기가 가진 정적 객체이며 이름은 노드에 있습니다(순서는 쓰지 않는다 — 이름 의존이 정한다). */
-    struct OnlineServerKitFactory : FactoryRegistration
+    /**
+     * @brief 키트 조립 팩토리입니다. 등록자가 가진 정적 객체이고 키트 모듈이 로드될 때 오릅니다. 순서는 쓰지 않는다(이름 의존이 정한다).
+     * @details 올리기 · 내리기 · 찾기는 `NamedEntryRegistry<OnlineServerKitFactory>` 가 한다. 만들기 함수가 비면 거절 로그를 남기고 올리지 않는다(`isEntryValid`).
+     */
+    struct OnlineServerKitFactory
     {
         using CreateFunction = unique_ptr<IOnlineServerKit> ( * )();
 
+        const utf8*    _pName{ nullptr };
         CreateFunction _pCreate{ nullptr };
-    };
-} // namespace sw
 
-namespace sw
-{
-    /**
-     * @struct OnlineServerKitRegistry
-     * @brief 키트 조립 팩토리의 레지스트리입니다. GameFramework 에 하나 있고 키트 모듈이 로드될 때 오릅니다.
-     */
-    struct SW_GF_API OnlineServerKitRegistry
-    {
-        /** @brief 팩토리를 올립니다. 만들기 함수가 없거나 같은 이름이 있으면(오류 로그) 올리지 않고 false 입니다. */
-        [[nodiscard]] static bool registerFactory( OnlineServerKitFactory* pFactory );
-        static void               unregisterFactory( OnlineServerKitFactory* pFactory );
-        /** @brief 이름 순으로 @p outListFactory 에 담습니다. 비운 뒤 채웁니다. */
-        static void collectFactories( vector<OnlineServerKitFactory*>& outListFactory );
-        /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        static OnlineServerKitFactory* findFactory( string_view name );
+        static constexpr const utf8* kEntryKind = "Online server kit";
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pCreate != nullptr; }
+        /** @brief 등록 표입니다(이름 순). GameFramework 이미지의 함수 정적이라 키트 이미지의 정적 등록자가 먼저 와도 서 있다. */
+        SW_GF_API static RegistrationList<const OnlineServerKitFactory>& getEntries();
     };
 } // namespace sw
 
@@ -536,8 +529,8 @@ namespace sw
     {
     public:
         explicit OnlineServerKitRegistrar( const utf8* pName, SourceLocation site = SourceLocation::current() )
-            : _factory{ makeFactory( pName ) }
-            , _registrar{ &_factory, &OnlineServerKitRegistry::registerFactory, &OnlineServerKitRegistry::unregisterFactory, site }
+            : _factory{ pName, &OnlineServerKitRegistrar::create }
+            , _registrar{ &_factory, &NamedEntryRegistry<OnlineServerKitFactory>::registerEntry, &NamedEntryRegistry<OnlineServerKitFactory>::unregisterEntry, site }
         {
         }
 
@@ -546,16 +539,9 @@ namespace sw
 
     private:
         static unique_ptr<IOnlineServerKit> create() { return make_unique<TKit>(); }
-        static OnlineServerKitFactory       makeFactory( const utf8* pName )
-        {
-            OnlineServerKitFactory factory;
-            factory._pName   = pName;
-            factory._pCreate = &OnlineServerKitRegistrar::create;
-            return factory;
-        }
 
-        OnlineServerKitFactory                   _factory;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<OnlineServerKitFactory*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        OnlineServerKitFactory                         _factory;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticRegistrar<const OnlineServerKitFactory*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw
 

@@ -43,50 +43,23 @@ namespace sw
         hashed_string _gbufferMaterial{ AttachmentNames::kGBufferMaterial };
         hashed_string _gbufferCustomData{ AttachmentNames::kGBufferCustomData };
 
-        /// 셰이더가 보는 이름입니다(어태치먼트 이름과 다를 수 있습니다. registerPassTexture 의 canonical 인자).
-        /// 값은 RenderPassInputRole 의 이름과 같습니다. 역할로 바인딩하고 셰이더가 `g_<Role>Index` 로 읽습니다.
-        hashed_string _sourceColor{ "SourceColor" };
-        hashed_string _ambientOcclusion{ "AmbientOcclusion" };
-        hashed_string _bloomBright{ "BloomBright" };
-        /// 반투명 앞에 떠 둔 장면 색 사본(SceneColorCopy 패스의 출력) — 반투명 패스가 선언한 입력을 역할로 건다(물의 굴절).
-        hashed_string _sceneColorCopy{ "SceneColorCopy" };
-        /// 반투명 앞에 떠 둔 장면 깊이 사본(SceneDepthCopy 패스의 출력, R32 실수) — 반투명 패스가 선언한 입력을 역할로 건다(물의 화면 공간 두께).
-        hashed_string _sceneDepthCopy{ "SceneDepthCopy" };
-        /// 화면 속도(SceneVelocity, 불투명 지오메트리 패스의 출력). TAA · 모션 블러가 선언한 입력을 역할로 건다(`g_VelocityIndex`).
-        hashed_string _velocity{ "Velocity" };
-        /// 모션 블러 이웃 최대 속도(MotionBlurNeighborMax 출력) — 모션 블러가 `g_VelocityNeighborMaxIndex` 로 읽는다.
-        hashed_string _velocityNeighborMax{ "VelocityNeighborMax" };
-        /// DBuffer 데칼 셋(Decal 패스의 출력) — 베이스 패스(G버퍼 · 포워드 불투명)가 선언한 입력을 역할로 건다(`g_DBufferAIndex` · `g_DBufferBIndex` · `g_DBufferCIndex`).
-        hashed_string _dbufferA{ "DBufferA" };
-        hashed_string _dbufferB{ "DBufferB" };
-        hashed_string _dbufferC{ "DBufferC" };
-        /// 볼륨 구름(VolumetricClouds 패스의 저해상도 출력) — 스카이 패스가 선언한 입력을 역할로 건다(`g_SkyCloudsIndex`).
-        hashed_string _skyClouds{ "SkyClouds" };
-        /// 대기 LUT(전달률 · 하늘 보기 · 공중 원근)와 구름 그림자 맵 — 읽는 패스가 선언한 입력을 역할로 건다(`g_SkyTransmittanceIndex` · `g_SkyViewIndex` · `g_SkyAerialPerspectiveIndex` · `g_CloudShadowIndex`).
-        hashed_string _skyTransmittance{ "SkyTransmittance" };
-        hashed_string _skyView{ "SkyView" };
-        hashed_string _skyAerialPerspective{ "SkyAerialPerspective" };
-        hashed_string _cloudShadow{ "CloudShadow" };
-        /// 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 패스의 출력) — 안개 패스가 선언한 입력을 역할로 건다(`g_FogVolumeIndex`).
-        hashed_string _fogVolume{ "FogVolume" };
-        /// 화면 왜곡 오프셋(SceneDistortion, 왜곡 누적 패스의 출력). 왜곡 적용 패스가 선언한 입력을 역할로 건다(`g_DistortionIndex`).
-        hashed_string _distortion{ "Distortion" };
-        /// 접촉 그림자 마스크(ContactShadow 패스의 출력, 채널 넷) — 조명 · 포워드 불투명 패스가 선언한 입력을 역할로 건다(`g_ContactShadowIndex`).
-        hashed_string _contactShadow{ "ContactShadow" };
-        /// 2D 빛 쿠키 아틀라스(Light2DCookieAtlas) — 파이프라인 첨부가 아니라 렌더러가 소유한 텍스처를 역할 이름으로 건다.
-        hashed_string _light2DCookieAtlas{ "Light2DCookieAtlas" };
-        /// 자동 노출의 이번 프레임 EV(1x1, 뷰의 `_autoExposureHistory`) — 톤맵하는 패스가 `g_AutoExposureIndex` 로 읽는다. 렌더러가 소유한 텍스처다.
-        hashed_string _autoExposure{ "AutoExposure" };
-        /// 컬러 그레이딩 LUT(뷰의 후처리 값 `_colorGradingLUT`, `PathTextureSet`) — 톤맵하는 패스가 `g_ColorGradingLUTIndex` 로 읽는다. 텍스처 캐시가 소유한 텍스처다.
-        hashed_string _colorGradingLUT{ "ColorGradingLUT" };
-        /// 겹친 볼륨이 섞는 둘째 컬러 그레이딩 LUT(뷰의 후처리 값 `_colorGradingLUTBlend`) — 톤맵하는 패스가 `g_ColorGradingLUTBlendIndex` 로 읽는다. 텍스처 캐시가 소유한 텍스처다.
-        hashed_string _colorGradingLUTBlend{ "ColorGradingLUTBlend" };
-        /// 블룸 먼지 마스크(뷰의 후처리 값 `_bloomDirtMask`) — 블룸을 더하는 패스가 `g_BloomDirtMaskIndex` 로 읽는다. 텍스처 캐시가 소유한 텍스처다.
-        hashed_string _bloomDirtMask{ "BloomDirtMask" };
-        /// 표면 변형 층의 높이 텍스처(패킷의 `SurfaceDeformBinding`) — 씬 지오메트리 패스의 정점 셰이더가 `g_SurfaceDeformIndex` 로 읽는다. 텍스처 캐시가 소유한 CPU 텍스처다.
-        hashed_string _surfaceDeform{ "SurfaceDeform" };
-        /// 비 가림 맵의 깊이(`FrameRainOcclusion`) — 표면 셰이더가 `g_RainOcclusionIndex` 로 읽는다. 렌더러가 소유한 텍스처다.
-        hashed_string _rainOcclusion{ "RainOcclusion" };
+        /**
+         * @brief 엔진 텍스처 역할마다 셰이더가 보는 이름입니다(registerPassTexture 의 canonical 인자, 셰이더의 `g_<Role>Index`). 첨부 이름과 다를 수 있다.
+         * @details 이름 표는 `shaderslot::emulated::kEngineTextureNames` 하나다. 역할마다 필드를 두면 표와 어긋날 수 있어 표를 한 번 intern 해 역할로만 꺼낸다.
+         */
+        EnumArray<EngineTextureRole, hashed_string> _arrEngineTexture{ makeEngineTextureNames() };
+
+        /** @brief 역할의 셰이더 이름입니다. */
+        const hashed_string& getEngineTexture( EngineTextureRole role ) const { return _arrEngineTexture[role]; }
+
+    private:
+        static EnumArray<EngineTextureRole, hashed_string> makeEngineTextureNames()
+        {
+            EnumArray<EngineTextureRole, hashed_string> arrName{};
+            for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+                arrName[role] = hashed_string( shaderslot::emulated::kEngineTextureNames[role] );
+            return arrName;
+        }
     };
 
     /**
@@ -220,6 +193,12 @@ namespace sw
         hashed_string _swInstanceCount{ "g_SwInstanceCount" };
         /// @brief 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합)입니다. PassCB g_SwVisibleSlotCount 에 대응하며, 셰이더 InstanceData::resolveID 가 슬롯 범위를 제한합니다.
         hashed_string _swVisibleSlotCount{ "g_SwVisibleSlotCount" };
+        /// @brief 컬링 슬롯 하나의 가시 목록 칸 수(`GPUCullLayout::_visiblePerSlot`)입니다. PassCB g_SwVisiblePerSlot 에 대응하며, 그림자 패스가 인스턴스의 컬링 슬롯으로 타일을 고른다.
+        hashed_string _swVisiblePerSlot{ "g_SwVisiblePerSlot" };
+        /// @brief 그림자 타일 표입니다. binding.hlsli 의 g_SwShadowTiles(t11)와 PassCB g_SwShadowTilesIndex 에 대응합니다(`FrameShadowData::collectLocalTileViews`).
+        hashed_string _swShadowTiles{ "SwShadowTiles" };
+        /// @brief 그 표의 원소 수입니다. PassCB g_SwShadowTileCount 에 대응합니다.
+        hashed_string _swShadowTileCount{ "g_SwShadowTileCount" };
         /// @brief 배치의 머티리얼 데이터 버퍼 원소 수입니다. 셰이더 SW_MATERIAL 이 클램프합니다.
         hashed_string _swMaterialCount{ "g_SwMaterialCount" };
         hashed_string _swInstances{ "SwInstances" };

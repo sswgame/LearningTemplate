@@ -20,7 +20,6 @@
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
-#include "Engine/Reflection/ReflectedValueVisitor.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
@@ -325,28 +324,37 @@ namespace sw
              * @details 같은 실행의 상태(`Live`)면 런타임 id 그대로가 맞다. 파일 id 는 이 실행에서 다른 오브젝트일 수 있으므로 옮기지 못한 것은 로드 오류다.
              *          비우지 않는다 — 값이 조용히 사라지는 폴백이다.
              */
-            template <typename TVisitor>
-            static bool visitAllProperties( const TypeRegistry& registry, TVisitor& visitor, GameObject* pObject, ObjectIDSpace idSpace, const utf8* pLeafKind )
+            template <typename TRemapVisitor>
+            static bool visitAllProperties( const TypeRegistry& registry, TRemapVisitor& remapVisitor, GameObject* pObject, ObjectIDSpace idSpace, const utf8* pLeafKind )
             {
-                // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`). 잎(핸들)까지 내려가는 일은 `ReflectedValueVisitor` 의 몫이라 최상위 칸만 받는다.
-                const ReflectPropertyVisitor propertyVisitor{ registry, ReflectVisitOptions{} };
+                // 칸 차례(기반부터)와 구조체 값 · 컨테이너 안으로 내려가기는 걷기 한 곳(`ReflectPropertyVisitor`)이 정하고, 잎(핸들)을 바꾸는 일은 방문자가 맡는다.
+                const ReflectPropertyVisitor propertyVisitor{ registry, TRemapVisitor::makeVisitOptions() };
                 bool                         bAllVisited = true;
                 for ( Component* pComp : pObject->getComponents() )
                 {
                     const TypeInfo* pTypeInfo = ( pComp != nullptr && pComp->isPendingDestroy() == false ) ? pComp->getTypeInfo() : nullptr;
-                    if ( pTypeInfo == nullptr || visitor.hasLeaf( *pTypeInfo ) == false )
+                    if ( pTypeInfo == nullptr || remapVisitor.hasLeaf( *pTypeInfo ) == false )
                         continue;
+                    const PropertyInfo* pTopProperty = nullptr;
+                    bool                bTopReported = false;
                     (void)propertyVisitor.visitProperties( *pTypeInfo, static_cast<void*>( pComp ), [&]( const ReflectVisitField& field )
                     {
-                        const bool bVisited = visitor.visitProperty( MutableObjectAddress{ field._pObject }, *pTypeInfo, field._property );
-                        if ( bVisited == false && idSpace == ObjectIDSpace::Saved )
+                        if ( field._depth == 0 )
+                        {
+                            pTopProperty = &field._property;
+                            bTopReported = false;
+                        }
+                        const ReflectVisitFlow flow = remapVisitor( field );
+                        // 고칠 수 없는 잎은 그것을 품은 최상위 칸의 이름으로 한 번 알린다.
+                        if ( remapVisitor.takeRemapFailed() && idSpace == ObjectIDSpace::Saved && bTopReported == false )
                         {
                             SW_LOG_ERROR_ID( "Object.PropertyCannotRemap", "Property '%#::%#' of '%#' holds %# a load batch cannot remap (inside a set element or a map key that is a struct or "
                                                                            "container, or a copy failed) - the load fails",
-                                             pTypeInfo->_fullyQualifiedName.c_str(), field._property._name.c_str(), pObject->getName().c_str(), pLeafKind );
-                            bAllVisited = false;
+                                             pTypeInfo->_fullyQualifiedName.c_str(), pTopProperty->_name.c_str(), pObject->getName().c_str(), pLeafKind );
+                            bAllVisited  = false;
+                            bTopReported = true;
                         }
-                        return ReflectVisitFlow::Continue;
+                        return flow;
                     } );
                 }
                 return bAllVisited;
@@ -988,14 +996,14 @@ namespace sw
         const TypeRegistry& registry = context.getTypeRegistry();
         auto                remap    = [this, &entry]( const GameObjectHandle& savedHandle, const PropertyInfo& )
         { return resolveObjectReference( savedHandle, entry._savedIDScope ); };
-        ReflectedValueVisitor<GameObjectHandle, decltype( filter ), decltype( remap )> objectVisitor( registry, ObjectStateSerializerInternal::getObjectHandleTypeName(), filter, remap );
+        ReflectLeafRemapVisitor<GameObjectHandle, decltype( filter ), decltype( remap )> objectVisitor( registry, ObjectStateSerializerInternal::getObjectHandleTypeName(), filter, remap );
 
         // 컴포넌트 핸들은 오브젝트 핸들과 같은 깊이를 같은 방식으로 내려가되, 잎이 든 필드의 대상 타입을 확인한다.
         bool bInvalid       = false;
         auto remapComponent = [this, &entry, &registry, &bInvalid]( const ComponentHandle& savedHandle, const PropertyInfo& leafProperty )
         { return resolveComponentReference( entry, registry, savedHandle, leafProperty, bInvalid ); };
-        ReflectedValueVisitor<ComponentHandle, decltype( filter ), decltype( remapComponent )> componentVisitor( registry, ObjectStateSerializerInternal::getComponentHandleTypeName(), filter,
-                                                                                                                 remapComponent );
+        ReflectLeafRemapVisitor<ComponentHandle, decltype( filter ), decltype( remapComponent )> componentVisitor( registry, ObjectStateSerializerInternal::getComponentHandleTypeName(), filter,
+                                                                                                                   remapComponent );
 
         bool bAllRemapped = ObjectStateSerializerInternal::visitAllProperties( registry, objectVisitor, pObject, _idSpace, "object handles" );
         bAllRemapped      = ObjectStateSerializerInternal::visitAllProperties( registry, componentVisitor, pObject, _idSpace, "component handles" ) && bAllRemapped;

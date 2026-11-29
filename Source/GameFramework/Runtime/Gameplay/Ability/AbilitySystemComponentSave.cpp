@@ -265,7 +265,7 @@ namespace sw
                 const SavedAbilityEffect&        saved      = state._listEffect[savedIndex];
                 const AbilityEffectDef&          def        = *listDef[savedIndex];
                 unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
-                pNewEffect->_handle                         = ActiveEffectHandle{ ++_nextHandleID };
+                pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
                 pNewEffect->_spec._pDef                     = listDef[savedIndex];
                 pNewEffect->_spec._level                    = saved._level;
                 pNewEffect->_spec._context._sourceName      = saved._sourceName;

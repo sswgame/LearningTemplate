@@ -639,6 +639,25 @@ namespace sw
         return listTerm;
     }
 
+    ParsedEditCondition ParsedEditCondition::split( const string_view text )
+    {
+        ParsedEditCondition condition{};
+        const string_view   trimmed = StringUtil::trim( text );
+        const size_t        eqPos   = trimmed.find( "==" );
+        const size_t        opPos   = eqPos != string_view::npos ? eqPos : trimmed.find( "!=" );
+        string_view         subject = trimmed;
+        if ( opPos != string_view::npos )
+        {
+            subject          = StringUtil::trim( trimmed.substr( 0, opPos ) );
+            condition._op    = trimmed.substr( opPos, 2 );
+            condition._value = StringUtil::trim( trimmed.substr( opPos + 2 ) );
+        }
+        const bool bNegate = subject.empty() == false && subject.front() == '!';
+        condition._bNegate = bNegate ? SW_TRUE : SW_FALSE;
+        condition._subject = bNegate ? StringUtil::trim( subject.substr( 1 ) ) : subject;
+        return condition;
+    }
+
     string_view AnnotationLookup::annotationArgumentText( string_view spelling, string_view prefix )
     {
         const size_t pos = spelling.find( prefix );
@@ -754,13 +773,14 @@ namespace sw
     template void AnnotationLookup::apply<ParsedFunctionInfo>( string_view, ParsedFunctionInfo&, vector<string>& );
     template void AnnotationLookup::apply<ParsedEnumeratorInfo>( string_view, ParsedEnumeratorInfo&, vector<string>& );
 
-    void AnnotationLookup::reportUnknownTokens( const ReflectAnnotationDesc& desc, const string_view owner, const vector<string>& listUnknownToken )
+    void AnnotationLookup::reportUnknownTokens( const ReflectAnnotationDesc& desc, const string_view owner, const string_view site, const vector<string>& listUnknownToken )
     {
         for ( const string& token : listUnknownToken )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORUnknownTokenSpellings", "ERROR: %#() on '%#' has an unknown token '%#'. Keys are listed in PredefinedAnnotationField.xxx [%#]; "
-                                                                      "a free-form editor hint is written Meta = \"Key\" or Meta = \"Key=Value\".",
-                             desc._pMacroName, owner, token, desc._pScope );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUnknownTokenSpellings", site,
+                                    "%#() on '%#' has an unknown token '%#'. Keys are listed in PredefinedAnnotationField.xxx [%#]; "
+                                    "a free-form editor hint is written Meta = \"Key\" or Meta = \"Key=Value\".",
+                                    desc._pMacroName, owner, token, desc._pScope );
         }
     }
 } // namespace sw

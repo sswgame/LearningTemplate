@@ -52,7 +52,7 @@ struct Impostor
     static void makeFrameBasis( float3 direction, out float3 outRight, out float3 outUp );
     static void selectFrames( float3 localViewDirection, float framesPerAxis, out uint2 outFrame0, out uint2 outFrame1, out uint2 outFrame2, out float3 outWeight );
     static float2 projectToFrame( float3 eye, float3 worldPoint, float3 center, float3 direction, float3 right, float3 up, float radius );
-    static float4 computeViewEye();
+    static float4 computeViewEye( float4x4 viewProj );
 };
 
 /**
@@ -60,9 +60,9 @@ struct Impostor
  * @details 클립 x · y · w 가 모두 0 인 점이 눈이라 세 열의 4 차원 외적으로 구한다. TAA 지터는 x · y 열에 w 열을 더할 뿐이라 답이 같다.
  *          직교(방향광)는 부호가 정해지지 않아 위쪽(y ≥ 0)으로 둔다. 해가 땅 아래면 그림자가 뜻이 없다.
  */
-static float4 Impostor::computeViewEye()
+static float4 Impostor::computeViewEye( float4x4 viewProj )
 {
-    const float4x4 m          = View::getViewProjection();
+    const float4x4 m          = viewProj;
     const float4   a          = float4( m[0].x, m[1].x, m[2].x, m[3].x );
     const float4   b          = float4( m[0].y, m[1].y, m[2].y, m[3].y );
     const float4   c          = float4( m[0].w, m[1].w, m[2].w, m[3].w );
@@ -167,7 +167,7 @@ static ImpostorCard ImpostorCard::make( VertexContext context )
 
     // 판은 지금 패스의 눈(본 패스는 카메라, 그림자 패스는 빛)을 본다. 카드 꼭짓점(구 상자 모서리)의 x · y 부호가 판의 모서리다.
     // 거리 페이드는 위에서 카메라 거리로 정해 그림자 판도 보이는 판과 같이 줄어든다.
-    const float4 viewEye = Impostor::computeViewEye();
+    const float4 viewEye = Impostor::computeViewEye( context._viewProj );
     card._toEye          = viewEye.w > 0.0f ? normalize( viewEye.xyz - card._center ) : viewEye.xyz;
     float3 right         = float3( 1.0f, 0.0f, 0.0f );
     float3 up            = float3( 0.0f, 1.0f, 0.0f );

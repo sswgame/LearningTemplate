@@ -85,6 +85,12 @@ namespace sw
         return bLoaded;
     }
 
+    bool GimmickDef::loadFromXML( const XMLNode& element, ValidationContext& context )
+    {
+        _sourceName = context.getSourceLabel();
+        return loadRoot( XMLCatalogRoot{ element }, context );
+    }
+
     bool GimmickDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 빈 회로에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘긴다). 적지 않으면 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.

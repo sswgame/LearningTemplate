@@ -30,10 +30,10 @@ namespace sw
 {
     /**
      * @struct RHITimestampFrame
-     * @brief 이미 끝난 한 프레임의 타임스탬프입니다(`IRHITimestampProvider::readTimestamps`).
+     * @brief 이미 끝난 한 프레임의 타임스탬프입니다(`IRHIDevice::readTimestamps`).
      * @details 슬롯 값은 기준점(그 프레임에서 가장 이른 슬롯) 뒤 마이크로초이고, 기준점 자체는 GPU 시계의 나노초입니다. 엔진 테이블(`GPU.<패스>`)은
      *          차이만 쓰고, 외부 프로파일러(Tracy GPU 타임라인)는 기준점으로 절대 시각을 만들어 CPU 시계와 맞춥니다
-     *          (`IRHITimestampProvider::readGPUClockNanos` 와 같은 시계 영역).
+     *          (`IRHIDevice::readGPUClockNanos` 와 같은 시계 영역).
      */
     struct SW_API RHITimestampFrame
     {

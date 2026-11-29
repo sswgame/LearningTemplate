@@ -22,6 +22,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderManager.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Tests/AppleJwsTestSigner.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
@@ -48,27 +49,6 @@ namespace
     struct ReceiptEndpointTestUtil
     {
         static int64 getNowMs() { return WallClock::nowUnixMilliseconds().count(); }
-
-        /** @brief PEM 의 머리 · 꼬리 줄을 뗀 본문(표준 Base64 글)입니다. JWS 의 `x5c` 원소가 이 모양입니다. */
-        static string extractPemBody( string_view pem )
-        {
-            string body;
-            size_t position = 0;
-            while ( position < pem.size() )
-            {
-                const size_t lineEnd = pem.find( '\n', position );
-                const size_t end     = lineEnd == string_view::npos ? pem.size() : lineEnd;
-                string_view  line    = pem.substr( position, end - position );
-                position             = end + 1;
-                if ( line.empty() == false && line.back() == '\r' )
-                    line.remove_suffix( 1 );
-                if ( StringUtil::startsWith( line, "-----" ) == false )
-                    body.append( line );
-            }
-            return body;
-        }
-
-        static string encodeURL( string_view text ) { return Base64Util::encodeURL( reinterpret_cast<const uint8*>( text.data() ), text.size() ); }
     };
 
     /**
@@ -159,8 +139,7 @@ namespace
     struct ReceiptCredentials
     {
         string                                      _appleRootFile{};
-        string                                      _appleLeafKey{};
-        vector<string>                              _listChainPem{};
+        test::AppleJwsTestSigner                    _appleSigner{};
         string                                      _googleAccountJSON{};
         string                                      _appleSigningKey{};
         unique_ptr<test::ScopedEnvironmentVariable> _steamEnv{};
@@ -177,9 +156,8 @@ namespace
             accountJSON.appendFormat( R"({"project_id":"proj","client_email":"a@b","private_key":"%#"})", test::escapeJSONText( googleKey ) );
             _googleAccountJSON = string( accountJSON.view() );
             SW_REQUIRE_TRUE( security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, _appleSigningKey, publicKey ) );
-            SW_REQUIRE_TRUE( security.createTestCertificateChain( 1, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid, _listChainPem, _appleLeafKey ) );
-            SW_REQUIRE_EQUAL( size_t( 3 ), _listChainPem.size() );
-            _appleRootFile = test::writeScratchText( "apple-root.pem", _listChainPem[2] );
+            SW_REQUIRE_TRUE( _appleSigner.make( security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) );
+            _appleRootFile = test::writeScratchText( "apple-root.pem", _appleSigner.getRootPem() );
             _steamEnv      = make_unique<test::ScopedEnvironmentVariable>( kSteamEnv, kSteamKey );
             _googleEnv     = make_unique<test::ScopedEnvironmentVariable>( kGoogleEnv, _googleAccountJSON );
             _appleEnv      = make_unique<test::ScopedEnvironmentVariable>( kAppleEnv, _appleSigningKey );
@@ -188,21 +166,11 @@ namespace
         /** @brief 애플이 주는 것과 같은 서명 거래(JWS)를 실제 키와 사슬로 만듭니다. */
         string makeAppleTransaction() const
         {
-            StringBuilder<constant::buffer::kMax4096> header;
-            header.appendFormat( R"({"alg":"ES256","x5c":["%#","%#","%#"]})", ReceiptEndpointTestUtil::extractPemBody( _listChainPem[0] ), ReceiptEndpointTestUtil::extractPemBody( _listChainPem[1] ),
-                                 ReceiptEndpointTestUtil::extractPemBody( _listChainPem[2] ) );
-            StringBuilder<constant::buffer::kMax256> payloadBuilder;
-            payloadBuilder.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kBundle );
-            string                                    payload{ payloadBuilder.view() };
-            StringBuilder<constant::buffer::kMax8192> signingInputBuilder;
-            signingInputBuilder.appendFormat( "%#.%#", ReceiptEndpointTestUtil::encodeURL( header.view() ), ReceiptEndpointTestUtil::encodeURL( payload ) );
-            const string  signingInput( signingInputBuilder.view() );
-            vector<uint8> signature;
-            SW_EXPECT_TRUE( game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, _appleLeafKey, reinterpret_cast<const uint8*>( signingInput.data() ),
-                                                                                 static_cast<int32>( signingInput.size() ), signature ) );
-            StringBuilder<constant::buffer::kMax8192> compact;
-            compact.appendFormat( "%#.%#", signingInput, Base64Util::encodeURL( signature.data(), signature.size() ) );
-            return string( compact.view() );
+            StringBuilder<constant::buffer::kMax256> payload;
+            payload.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kBundle );
+            const string transaction = _appleSigner.makeJws( game::getSubsystem<INetSecurityProvider>(), payload.view() );
+            SW_EXPECT_FALSE( transaction.empty() );
+            return transaction;
         }
 
         string writeProvidersFile( const string& baseURL ) const

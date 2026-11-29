@@ -209,10 +209,25 @@ namespace sw
         };
     } // namespace
 
-    OpenGLRHICommandContext::OpenGLRHICommandContext( OpenGLRHIDevice* pDevice )
+    OpenGLRHICommandContext::OpenGLRHICommandContext( OpenGLRHIDevice* pDevice, bool bCommandList )
         : _pDevice{ pDevice }
         , _pState{ pDevice != nullptr ? &pDevice->_recordingState : nullptr }
+        , _bCommandList{ bCommandList ? SW_TRUE : SW_FALSE }
     {
+    }
+
+    void OpenGLRHICommandContext::beginCommandList()
+    {
+        if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
+            return;
+        beginRecording();
+        (void)_pDevice->bindGraphicsContext(); // 못 잡으면 디바이스가 시한이 지난 뒤 오류로 남긴다(acquireGraphicsContextBlocking)
+    }
+
+    void OpenGLRHICommandContext::writeTimestamp( uint32 slotIndex )
+    {
+        if ( _bCommandList != SW_FALSE && _pDevice != nullptr )
+            _pDevice->writeTimestampSlot( slotIndex );
     }
 
     void OpenGLRHICommandContext::blitTextureNative( const RHICheckedTextureBlit& blit )

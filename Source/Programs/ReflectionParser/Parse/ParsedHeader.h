@@ -5,17 +5,19 @@
  *          AST 순회 로직은 AstVisitor, 코드 출력은 CodeGenerator 에 있습니다.
  */
 #pragma once
+#include "Core/String/StringBuilder.h"
+
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
 /**
- * @brief 선언 위치(`파일(줄)` — `ParsedTypeInfo::_site` · `ParsedEnumInfo::_site`)를 앞에 싣는 오류 로그입니다. 글은 `ERROR: <위치>: <fmt>` 가 됩니다.
- * @details @p fmt 는 `ERROR: ` 없이 적고, 서식 인자가 하나 이상 있어야 합니다. 위치가 없는 로그(설정 · 파이프라인 전체)는 `SW_LOG_ERROR_ID` 를 그대로 씁니다.
+ * @brief 선언 위치(`파일:줄`, `ParsedHeader::makeSourceSite`)를 앞에 싣는 오류 로그입니다. 글은 clang 진단 꼴 `<파일>:<줄>: error: <fmt>` 라 IDE 가 그 줄로 간다.
+ * @details @p fmt 는 위치 · `error:` 없이 적고, 서식 인자가 하나 이상 있어야 합니다. 위치가 없는 로그(설정 · 파이프라인 전체)는 `SW_LOG_ERROR_ID` 를 그대로 씁니다.
  */
-#define SW_PARSER_LOG_ERROR_AT( id, site, fmt, ... ) SW_LOG_ERROR_ID( id, "ERROR: %#: " fmt, site, __VA_ARGS__ )
-/** @brief `SW_PARSER_LOG_ERROR_AT` 의 정보 판입니다. 글은 `<위치>: <fmt>` 가 됩니다(서식 인자 하나 이상). */
+#define SW_PARSER_LOG_ERROR_AT( id, site, fmt, ... ) SW_LOG_ERROR_ID( id, "%#: error: " fmt, site, __VA_ARGS__ )
+/** @brief `SW_PARSER_LOG_ERROR_AT` 의 정보 판입니다. 글은 `<파일>:<줄>: <fmt>` 다. 정상 빌드에도 나오는 줄이라 빌드 로그 분류가 진단으로 세지 않게 `note:` 를 달지 않는다. */
 #define SW_PARSER_LOG_INFO_AT( id, site, fmt, ... ) SW_LOG_INFO_ID( id, "%#: " fmt, site, __VA_ARGS__ )
 
 namespace sw
@@ -122,6 +124,24 @@ namespace sw
          */
         [[nodiscard]] static vector<ParsedRangeTerm> splitTerms( string_view text );
     };
+
+    /**
+     * @brief `EditCondition` 글(`name` · `!name` · `name == Value` · `name != Value`)을 나눈 조각입니다. 뷰는 원문을 가리킵니다.
+     * @details 나누는 규칙은 `split` 하나다. 꼴 검사(`DeclarationValidator`) · 이름 찾기 · 코드젠(`CodeGenerator`)이 이것을 읽는다(셋이 따로 나누면 한쪽만 받는 철자가 생긴다).
+     */
+    struct ParsedEditCondition
+    {
+        string_view            _subject;      ///< 조건이 보는 프로퍼티 이름. 앞뒤 공백과 앞의 `!` 를 뗐다
+        string_view            _op;           ///< `==` · `!=`. 단독 꼴이면 빈다
+        string_view            _value;        ///< 비교 값(앞뒤 공백을 뗐다). 단독 꼴이면 빈다
+        uint8                  _bNegate  : 1; ///< 이름 앞에 `!` 가 있다. 비교 꼴에서는 꼴 오류다
+        [[maybe_unused]] uint8 _reserved : 7;
+
+        /** @brief 비교 연산자는 `==` 가 있으면 그것, 없으면 `!=` 입니다. */
+        [[nodiscard]] static ParsedEditCondition split( string_view text );
+
+        bool isComparison() const noexcept { return _op.empty() == false; }
+    };
 } // namespace sw
 
 namespace sw
@@ -224,6 +244,7 @@ namespace sw
         string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
         string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
         string                       _validate;      ///< `Validate = fn` — 같은 타입의 `void fn( ValidationContext& )`
+        string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
         string                       _units;         ///< `Units = m` — 단위 표(`ReflectionUnits.h`)에 있어야 한다. 커스텀 메타 `Units` 로 실린다
@@ -314,6 +335,7 @@ namespace sw
             , _catalogKeyTag{}
             , _repNotify{}
             , _validate{}
+            , _nameSource{}
             , _editCondition{}
             , _fileFilter{}
             , _units{}
@@ -505,7 +527,7 @@ namespace sw
         vector<ParsedFunctionInfo>    _listMethod;
         vector<ParsedEventInfo>       _listEvent;
         vector<ParsedInterfaceExport> _listInterfaceExport; ///< `REFLECT_INTERFACE` 줄들(선언 차례)
-        string                        _site;                ///< 선언 위치 `파일(줄)`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
+        string                        _site;                ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
         uint32                        _version;             ///< `REFLECT( Version = N )` — 타입의 저장 판. 적지 않았으면 첫 판(0)
         uint32                        _baseCount;           ///< 기반 클래스 수입니다. 둘 이상이면 `collectBase` 가 생성 오류로 멈추므로 코드젠에는 0 이나 1 만 옵니다
         uint8                         _bAbstract         : 1;
@@ -593,7 +615,7 @@ namespace sw
         string                       _countEnumerator;
         /** @brief 기반 정수 타입의 원본 철자입니다(`uint8` 이 아니라 `unsigned char`). 전방 선언을 코드젠하는 데 씁니다. */
         string _underlyingType;
-        string _site; ///< 선언 위치 `파일(줄)`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
+        string _site; ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
         /** @brief `ENUM( Flags )` 입니다. 레지스트리의 비트플래그 표시와 비트 연산자 트레이트 코드젠을 함께 켭니다. */
         uint8 _bIsBitFlag : 1;
         /** @brief 클래스 · 구조체 안에 선언된 열거형이면 1 입니다. 그러면 밖에서 전방 선언할 수 없습니다. */
@@ -654,5 +676,13 @@ namespace sw
          *          헤더 여럿을 동시에 쓸 수 있어 한 덩어리로 내보낸다.
          */
         void printDump( const string& inputFile, const LayoutSchemaGenerator& layoutSchema ) const;
+
+        /** @brief 로그 위치 `파일:줄` 입니다(`SW_PARSER_LOG_ERROR_AT` 가 싣는다). libclang 없이 만들어 Emit 도 같은 꼴을 쓴다. 커서에서는 `CursorReader::makeSourceSite`. */
+        [[nodiscard]] static string makeSourceSite( const string_view path, const uint32 line )
+        {
+            StringBuilder<constant::buffer::kMax512> site;
+            site.appendFormat( "%#:%#", path, line );
+            return string( site.view() );
+        }
     };
 } // namespace sw

@@ -1,7 +1,7 @@
 /**
  * @file GPUFrameClock.h
  * @brief 프레임 하나의 GPU 시간(첫 명령 ~ 마지막 패스 끝)을 늘 재는 시계입니다. Shipping 에도 들어갑니다.
- * @details 자동 렌더 배율(`RenderScaleAdjuster`)의 입력이고, GPU 타임스탬프 계측 스위치(`IRHITimestampProvider::setTimestampEnabled`)의 주인입니다.
+ * @details 자동 렌더 배율(`RenderScaleAdjuster`)의 입력이고, GPU 타임스탬프 계측 스위치(`IRHIDevice::setTimestampEnabled`)의 주인입니다.
  *          켜는 조건은 "프로파일러 기록 중 또는 자동 배율이 원함" 이고, 읽은 `RHITimestampFrame` 한 벌을 프로파일러(`GPUPassTimeline::reportFrame`)도 받습니다 — 쿼리는 한 벌입니다.
  *          언리얼 `FDynamicResolutionHeuristicProxy` 의 GPU 프레임 시간, 유니티 `FrameTimingManager`(`FrameTiming.gpuFrameTime`)에 해당합니다.
  */
@@ -16,7 +16,7 @@
 namespace sw
 {
     class IRHICommandList;
-    class IRHITimestampProvider;
+    class IRHIDevice;
 
     /** @brief 끝난 프레임 하나의 GPU 시간입니다. 2 ~ 3 프레임 늦고 겹치거나 건너뛸 수 있어, 쓰는 쪽은 순번이 바뀐 표본만 셉니다. */
     struct GPUFrameSample
@@ -29,7 +29,7 @@ namespace sw
     enum class GPUFrameClockState : uint8
     {
         Off,         ///< 아무도 원하지 않아 타임스탬프를 쓰지 않는다
-        Unsupported, ///< 디바이스에 타임스탬프가 없다(제공자 없음, 또는 켠 뒤에도 슬롯이 열리지 않음)
+        Unsupported, ///< 디바이스에 타임스탬프가 없다(디바이스 없음, 또는 켠 뒤에도 슬롯이 열리지 않음)
         WarmingUp,   ///< 켰지만 아직 읽은 표본이 없다
         Ready        ///< 표본을 읽고 있다
     };
@@ -60,11 +60,11 @@ namespace sw
 
         /**
          * @brief 프레임마다 한 번(제출 뒤) 부릅니다. 계측 스위치를 맞추고 끝난 프레임을 읽어 표본을 냅니다.
-         * @param pTimestamps 디바이스의 타임스탬프 능력(`IRHIDevice::findTimestampProvider`). nullptr 이면 시계를 원할 때 `Unsupported` 입니다.
+         * @param pDevice 타임스탬프를 재는 디바이스입니다. nullptr 이면 시계를 원할 때 `Unsupported` 입니다(계측이 없는 디바이스는 슬롯이 열리지 않아 기다린 뒤 `Unsupported`).
          * @param bProfilerRecording 프로파일러가 패스 시간을 기록 중이면 true 입니다(스위치를 켜는 다른 이유).
          * @return 이번에 읽은 프레임(프로파일러가 이어 씁니다), 읽지 못했으면 nullptr 입니다. 다음 `readBack` 까지 유효합니다.
          */
-        const RHITimestampFrame* readBack( IRHITimestampProvider* pTimestamps, bool bProfilerRecording );
+        const RHITimestampFrame* readBack( IRHIDevice* pDevice, bool bProfilerRecording );
         /** @brief 이미 읽은 프레임에서 표본을 냅니다. 시작 · 끝 슬롯이 기록되지 않았으면(음수 · 거꾸로) 표본을 내지 않고 false 입니다. GPU 없이 테스트합니다. */
         bool publishFrame( const RHITimestampFrame& frame );
 

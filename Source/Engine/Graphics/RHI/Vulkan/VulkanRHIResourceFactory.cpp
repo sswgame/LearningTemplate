@@ -339,7 +339,7 @@ namespace sw
 
         // 아직 등록돼 있으면 인덱스를 반납한다 (unregister 를 안 부른 소유자 정리). 디스크립터는 드로우 시점 슬롯 세트에만
         // 있으므로 되돌릴 것이 없다.
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
         _pDevice->_bufferRegistry.releaseBuffer( RHIBindlessReuse::AfterFence, buffer, [this]( RHIDescriptorIndex index )
         { deferFreeBufferIndex( index, false ); } );
         _pDevice->_uavRegistry.releaseBuffer( RHIBindlessReuse::AfterFence, buffer, [this]( RHIDescriptorIndex index )
@@ -380,7 +380,10 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 서술 채우기 · 이미지 생성 · 메모리 · 뷰 · 초기 데이터 업로드의 순서가 곧 의미라 나누지 않는다.
     bool VulkanRHIResourceFactory::populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo )
     {
-        VkImageUsageFlags usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+        // 메모리 없는 첨부는 첨부 용도만 받는다(TRANSIENT_ATTACHMENT 와 함께 쓸 수 있는 용도는 컬러 · 깊이 · 입력 첨부뿐,
+        // https://registry.khronos.org/vulkan/specs/latest/man/html/VkImageCreateInfo.html). 메모리는 지연 할당 종류다(`VulkanMemoryAllocator::createImage`).
+        VkImageUsageFlags usage = desc._bIsMemoryless != SW_FALSE ? VkImageUsageFlags{ VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT }
+                                                                  : VkImageUsageFlags{ VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT };
         if ( desc._bIsRenderTarget )
             usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
         if ( desc._bIsDepthStencil )
@@ -460,7 +463,7 @@ namespace sw
         if ( _pDevice->_memoryAllocator.allocateHeap( requirements, "TransientHeap", pHeap->_memory ) == false )
             return nullptr;
         pHeap->_pOwner = &_pDevice->_memoryAllocator;
-        const RHITransientHeapHandle handle{ _pDevice->_nextTransientHeap++ };
+        const RHITransientHeapHandle handle{ _pDevice->_transientHeapAllocator.allocate() };
         _pDevice->_mapTransientHeap.emplace( handle, std::move( pHeap ) );
         return handle;
     }
@@ -911,7 +914,7 @@ namespace sw
 
         {
             // 이 텍스처의 번호를 모두 놓는다 — SRV 배열 원소와 RW 텍스처 배열 원소(UAV 표) 둘 다. 예전에는 레코드 목록이 SRV 만 들어 텍스처 UAV 번호가 남았다.
-            UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+            UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
             _pDevice->_textureRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
             { scheduleTextureBindlessIndexFree( index ); } );
             _pDevice->_textureUAVRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, [this]( RHIDescriptorIndex index )
@@ -993,9 +996,9 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         // 등록마다 새 번호다(DX11 · DX12 · GL 과 같다). 같은 텍스처의 번호를 나눠 주면 한쪽의 해제(에디터의 ImGui 등록)가 다른 쪽(엔진)이 쓰는 번호를 놓는다.
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
-        VulkanRHIDevice* const   pDevice = _pDevice;
+        const ScopedDeferredLog      deferredLog;
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
+        VulkanRHIDevice* const       pDevice = _pDevice;
         return RHITextureSRVIndex{ _pDevice->_textureRegistry.allocate( texture, [pDevice, sampleView, sampleLayout]( RHIDescriptorIndex index )
         {
             pDevice->writeBindlessTextureSlot( index, sampleView, sampleLayout );
@@ -1010,8 +1013,8 @@ namespace sw
 
         // 버퍼는 인덱스 → 핸들 표에만 올린다. 실제 VkBuffer · 오프셋은 슬롯 세트를 쓰는 순간(flushBindings)에 푼다.
         // 링 상수버퍼의 프레임 오프셋도 그때 더한다.
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
-        const RHIDescriptorIndex index = _pDevice->_bufferRegistry.allocate( buffer );
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
+        const RHIDescriptorIndex     index = _pDevice->_bufferRegistry.allocate( buffer );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         _pDevice->publishBufferReadSlot( index, false, buffer );
@@ -1020,8 +1023,8 @@ namespace sw
 
     RHIBufferSRVIndex VulkanRHIResourceFactory::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
     {
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
-        const RHIDescriptorIndex index = _pDevice->_bufferRegistry.allocate( slice._buffer );
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
+        const RHIDescriptorIndex     index = _pDevice->_bufferRegistry.allocate( slice._buffer );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         // 슬롯 세트를 쓰는 순간(resolveSlot)에 프레임 칸 오프셋 + 구간 오프셋, range = 구간 크기로 푼다.
@@ -1031,7 +1034,7 @@ namespace sw
 
     bool VulkanRHIResourceFactory::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
         // 버퍼가 소유하지 않는 인덱스(텍스처 SRV 인덱스가 잘못 넘어왔거나 이중 해제)를 프리리스트에
         // 넣으면 다음 registerBindlessBufferSRV 가 살아 있는 다른 버퍼의 슬롯을 덮어쓴다. 실제로
         // 트랜지언트 텍스처 인덱스 0 · 1 · 2 가 여기로 와서 패스 CB 슬롯 2 에 인스턴스 버퍼가 들어갔다.
@@ -1049,7 +1052,7 @@ namespace sw
         VulkanRHIDevice* pDevice = _pDevice;
         _pDevice->enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pDevice, index, bUAV]()
         {
-            UniqueLock<shared_mutex> lock{ pDevice->_bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ pDevice->_bindlessMutex };
             if ( bUAV )
                 pDevice->findUAVRegistry( index ).finishRelease( index );
             else
@@ -1064,7 +1067,7 @@ namespace sw
         if ( _pDevice->hasTextureSet() == false || _pDevice->findBindlessSampleView( texture, view, layout ) == false )
             return false;
         // 등록표 값만 바꾸고 세트 쓰기는 링 슬롯마다 그 차례에 한다(`flushBindlessRingSlot`) — 진행 중 커맨드가 쓰는 원소를 덮지 않는다. 늦어도 다음 프레임부터 새 텍스처다.
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
         if ( _pDevice->_textureRegistry.rebind( index, texture ) == false )
             return false;
         _pDevice->_bindlessRingMirror.recordRewrite( index );
@@ -1074,7 +1077,7 @@ namespace sw
     RHITextureSRVIndex VulkanRHIResourceFactory::reserveBindlessTextureIndexNative()
     {
         // 번호 발급기만 건드린다 — 세트 원소는 쓰지 않는다(활성화가 렌더 스레드에서 쓴다). 어느 스레드든.
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
         return RHITextureSRVIndex{ _pDevice->_textureRegistry.reserveIndex() };
     }
 
@@ -1084,7 +1087,7 @@ namespace sw
         uint32      layout{ 0 };
         if ( _pDevice->hasTextureSet() == false || _pDevice->findBindlessSampleView( texture, view, layout ) == false )
             return false;
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
         if ( _pDevice->_textureRegistry.isLive( index ) )
             return false;
         // 새 번호라 등록과 같은 길로 세트에 쓴다(`writeBindlessTextureSlot`, 장치에 맞는 링 쓰기).
@@ -1095,7 +1098,7 @@ namespace sw
     bool VulkanRHIResourceFactory::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
         // 주인 텍스처의 번호 목록은 등록표가 든다 — `release` 가 목록에서도 지우므로 나중의 destroyTexture 가 같은 번호를 두 번 반납하지 않는다.
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
         if ( _pDevice->_textureRegistry.release( index, RHIBindlessReuse::AfterFence ) == false )
             return false;
         scheduleTextureBindlessIndexFree( index );
@@ -1110,7 +1113,7 @@ namespace sw
         VulkanRHIDevice* pDevice = _pDevice;
         _pDevice->enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pDevice, index]()
         {
-            UniqueLock<shared_mutex> lock{ pDevice->_bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ pDevice->_bindlessMutex };
             pDevice->writeBindlessTextureSlot( index, pDevice->_bindlessDummyView, static_cast<uint32>( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) );
             pDevice->_textureRegistry.finishRelease( index );
         } ) );
@@ -1120,8 +1123,8 @@ namespace sw
     {
         if ( _pDevice->resolveAllocatedBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
-        UniqueLock<shared_mutex>  registryLock{ _pDevice->_bindlessMutex };
-        VulkanRHIDevice::UAVEntry entry{};
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
+        VulkanRHIDevice::UAVEntry    entry{};
         entry._buffer                  = buffer;
         const RHIDescriptorIndex index = _pDevice->_uavRegistry.allocate( entry );
         if ( index == kInvalidDescriptorIndex )
@@ -1137,9 +1140,9 @@ namespace sw
             return kInvalidDescriptorIndex;
 
         // 버퍼 UAV 와 같은 번호 공간의 텍스처 구간(RW 텍스처 배열 칸 수 미만)이다. 번호가 곧 RW 텍스처 배열(set 1 binding 3)의 원소다. 읽기 표 칸은 0(버퍼 아님) 그대로다.
-        const ScopedDeferredLog   deferredLog;
-        UniqueLock<shared_mutex>  registryLock{ _pDevice->_bindlessMutex };
-        VulkanRHIDevice::UAVEntry entry{};
+        const ScopedDeferredLog      deferredLog;
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
+        VulkanRHIDevice::UAVEntry    entry{};
         entry._texture                   = texture;
         VulkanRHIDevice* const   pDevice = _pDevice;
         const VkImageView        view    = pResolved->_imageView;
@@ -1153,7 +1156,7 @@ namespace sw
 
     bool VulkanRHIResourceFactory::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
         if ( _pDevice->findUAVRegistry( index ).release( index, RHIBindlessReuse::AfterFence ) == false )
             return false;
         deferFreeBufferIndex( index, true );

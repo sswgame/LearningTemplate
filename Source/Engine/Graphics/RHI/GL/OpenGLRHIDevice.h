@@ -23,9 +23,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHISwapChain.h"
 #include "Engine/Graphics/RHI/GL/OpenGLVertexAttribShadow.h"
-#include "Engine/Graphics/RHI/IRHIContextThreadBinding.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"
@@ -48,7 +46,7 @@ namespace sw
      *          리스트마다 독립된 기록 스트림(커맨드 리스트 / Deferred Context)을 가지고 기록을 나중에
      *          재생하므로 캐시도 리스트마다 있어야 한다. 전역이면 서로의 캐시를 덮어쓴다.
      *          OpenGL 은 커맨드 버퍼가 없는 스레드 종속 상태 머신이고
-     *          `OpenGLRHICommandList` 는 호출을 즉시 GL API 로 흘려보낸다. 실제 상태가 하나뿐이므로
+     *          리스트(`OpenGLRHICommandContext`)는 호출을 즉시 GL API 로 흘려보낸다. 실제 상태가 하나뿐이므로
      *          그것을 비추는 캐시도 하나여야 한다. 리스트마다 두면 캐시가 진짜 GL 상태와 어긋난다.
      *          그래서 GL 은 `_bParallelCommandRecording = 0` 이다.
      */
@@ -85,8 +83,6 @@ namespace sw
     /**
      * @class OpenGLRHIDevice
      * @brief OpenGL 4.6 그래픽스와 컴퓨트 디바이스 구현입니다(SSBO, UBO 바인딩).
-     * @details 선택 능력(타임스탬프 · 컨텍스트 스레드 바인딩)은 상속하지 않는다. 디바이스가 가진 어댑터 멤버가 구현해 이 디바이스로 넘기고,
-     *          `findTimestampProvider` · `findContextThreadBinding` 이 그 멤버를 준다(언리얼 RHI 도 선택 기능을 디바이스의 기반 클래스로 늘리지 않는다).
      */
     class OpenGLRHIDevice : public IRHIDevice
     {
@@ -154,15 +150,18 @@ namespace sw
 
         /** @brief 프레임을 엽니다(컨텍스트 되찾기, 뷰포트, 타임스탬프 수거). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
+#if !defined( SW_SHIPPING )
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+#endif
 
         /** @brief 프레임을 닫고, bPresent 면 플랫폼 컨텍스트로 백버퍼를 내보냅니다(SwapBuffers 등). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        uint32             getTimestampSlotCount() const;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
-        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) const;
-        bool               isGPUClockReadCheap() const { return true; }
+        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        uint32             getTimestampSlotCount() const override;
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
+        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
+        bool               isGPUClockReadCheap() const override { return true; }
         /**
          * @brief 커맨드 리스트가 부르는 기록 지점입니다. GL 은 커맨드 버퍼가 없어 그 자리에서 발행합니다.
          * @details 그래서 락이 없다. GL 호출은 컨텍스트를 가진 한 스레드에서만 나간다.
@@ -192,13 +191,8 @@ namespace sw
         /** @brief VS 가 GPUScene 인스턴스 버퍼를 SSBO(g_SwInstances, t4)로 읽을 수 있어 true 입니다(glBindBufferBase). */
         bool supportsInstancedSceneDraw() const override { return true; }
 
-        /** @brief 정적 능력 테이블에 블릿의 채널 순서 바꾸기를 더합니다(`glBlitFramebuffer` 는 읽기 · 쓰기 버퍼의 정규화 형식이 달라도 옮긴다 — 정수 · 부동소수 섞임만 오류). */
-        RHICapabilities getCapabilities() const override
-        {
-            RHICapabilities caps      = RHIAvailability::query( RHIBackend::OpenGL );
-            caps._bBlitChannelSwizzle = SW_TRUE;
-            return caps;
-        }
+        /** @brief 정적 능력 테이블에 블릿의 채널 순서 바꾸기와, 컨텍스트가 준 개수 버퍼 그리기 함수의 유무를 더합니다. */
+        RHICapabilities getCapabilities() const override;
 
         /** @brief 초기화가 물어 둔 값으로 답합니다(ASTC · ETC2 — `GL_INTERNALFORMAT_SUPPORTED`). 다른 형식은 GL 4.6 의 정적 형식 표에 있으면 참입니다. */
         bool supportsTextureFormat( RHIFormat format ) const override;
@@ -229,11 +223,13 @@ namespace sw
          * @details 렌더 워커와 자원 생성 가드(ScopedOpenGLContext)가 같은 규칙을 쓴다. 한 번만 시도하면 자원 생성 가드가 잡은 짧은 순간에 렌더 스레드가
          *          `[Error]` 를 남기고 그 프레임의 GL 호출을 모두 잃는다.
          */
-        [[nodiscard]] bool bindGraphicsContext();
+        [[nodiscard]] bool bindGraphicsContext() override;
         /** @brief 이 스레드에 이미 우리 컨텍스트가 current 인지 묻습니다. ScopedOpenGLContext 가 남의 바인딩을 해제하지 않게 하는 근거입니다. */
         bool isGraphicsContextCurrent() const;
         /** @brief 그래픽스 컨텍스트 바인딩을 해제합니다. */
-        void unbindGraphicsContext();
+        void unbindGraphicsContext() override;
+        /** @brief GL 컨텍스트는 MakeCurrent 한 스레드 하나에서만 씁니다. */
+        bool requiresExclusiveContextThread() const override { return true; }
 
         /** @brief 커맨드 리스트를 만듭니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
@@ -242,40 +238,6 @@ namespace sw
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
 
     private:
-        /** @brief 타임스탬프 계측 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class TimestampProvider final : public IRHITimestampProvider
-        {
-        public:
-            explicit TimestampProvider( OpenGLRHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void               setTimestampEnabled( bool bEnabled ) override { _owner.setTimestampEnabled( bEnabled ); }
-            uint32             getTimestampSlotCount() const override { return _owner.getTimestampSlotCount(); }
-            [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override { return _owner.readTimestamps( outFrame ); }
-            [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override { return _owner.readGPUClockNanos( outGPUNanos ); }
-            bool               isGPUClockReadCheap() const override { return _owner.isGPUClockReadCheap(); }
-
-        private:
-            OpenGLRHIDevice& _owner;
-        };
-
-        /** @brief 컨텍스트 스레드 바인딩 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class ContextThreadBinding final : public IRHIContextThreadBinding
-        {
-        public:
-            explicit ContextThreadBinding( OpenGLRHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            [[nodiscard]] bool bindGraphicsContext() override { return _owner.bindGraphicsContext(); }
-            void               unbindGraphicsContext() override { _owner.unbindGraphicsContext(); }
-
-        private:
-            OpenGLRHIDevice& _owner;
-        };
         /// @brief 업로드 · 되읽기 링 구간 시작의 정렬입니다. PBO 오프셋은 픽셀 성분(최대 float 4 바이트)과 BC 블록(16 바이트)의 배수면 되지만, CPU 복사가 캐시 줄 경계에서 시작하도록 넉넉히 둔다.
         static constexpr uint64 kTransferRingAlignmentBytes = 256;
 
@@ -577,7 +539,7 @@ namespace sw
 
         /// @brief 세 번호 공간(`RHIBindlessRegistry`)을 지킨다. 등록 · 해제는 배타, 읽기(바인딩 · `isBindlessIndexLive` 진단)는 공유 잠금이다.
         ///        GL 은 번호를 기록 때 이름으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
-        mutable shared_mutex                        _bindlessMutex;
+        mutable RHIBindlessMutex                    _bindlessMutex;
         RHIBindlessRegistry<BindlessResourceRecord> _bufferRegistry;
         RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry;
 
@@ -619,10 +581,6 @@ namespace sw
 
         sw::unique_ptr<OpenGLRHICommandContext>  _frameStreamContext;
         sw::unique_ptr<OpenGLRHIResourceFactory> _resourceImpl;
-        /// @brief `IRHIDevice::_pTimestampProvider` 가 가리키는 능력 객체입니다.
-        TimestampProvider _timestampProvider;
-        /// @brief `IRHIDevice::_pContextThreadBinding` 이 가리키는 능력 객체입니다.
-        ContextThreadBinding _contextThreadBinding;
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];
@@ -660,7 +618,7 @@ namespace sw
             : _pDevice{ pDevice }
             , _bNeedsUnbind{ SW_FALSE }
         {
-            const bool bNeedsContextAcquire = _pDevice != nullptr && _pDevice->requiresExclusiveContextThread() && _pDevice->isGraphicsContextCurrent() == false;
+            const bool bNeedsContextAcquire = _pDevice != nullptr && _pDevice->isGraphicsContextCurrent() == false; // GL 은 늘 배타 컨텍스트 스레드다
             if ( bNeedsContextAcquire )
             {
                 // 기다려서 가져온다. 한 번 시도하고 포기하면 `_bNeedsUnbind` 만 false 가 되고 본문은

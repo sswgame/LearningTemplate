@@ -2,7 +2,8 @@
  * @file IRHICommandList.h
  * @brief GPU 명령을 기록하는 커맨드 리스트 인터페이스입니다.
  * @details 기록 API(뷰포트, PSO, 렌더 패스, 바인딩, 드로우)를 이 한 곳에 모은다.
- *          `IRHICommandContext` 가 이 인터페이스를 상속해 "기록 범위가 없는" 형태로 쓴다.
+ *          백엔드는 `IRHICommandContext` 를 상속한 컨텍스트 하나로 이 인터페이스를 구현한다. 프레임 스트림과 `createCommandList` 의 리스트가 같은 형식이고,
+ *          기록 범위(`beginCommandList` · `closeCommandList`)는 리스트에만 뜻이 있다(언리얼 `FRHICommandList` → `IRHICommandContext` 한 단계).
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
@@ -11,10 +12,13 @@
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
+#include "Engine/Graphics/RHI/RHITextureParameter.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 
 namespace sw
 {
+    enum class ComputeRWTextureSlot : uint8; // 정의는 Engine/Graphics/Shader/Binding/ShaderBindingSlots.h(칸 이름 표와 같은 자리)
+
     /**
      * @class IRHIPassCommandList
      * @brief 패스 몸통이 받는 기록 면입니다 — 그리기 · 바인딩 · 디스패치 · 렌더 패스는 있고 자원 상태 전이 · UAV 배리어 · 버퍼 복사와 기록 범위(열기 · 닫기)는 없다.
@@ -50,7 +54,7 @@ namespace sw
         virtual void setScissorRect( const RHIScissorRect& rect ) = 0;
         /**
          * @brief 이 지점의 GPU 시각을 슬롯에 기록합니다. 지원하지 않는 백엔드에서는 아무 일도 하지 않습니다.
-         * @param slotIndex `IRHITimestampProvider::getTimestampSlotCount()` 미만이어야 합니다.
+         * @param slotIndex `IRHIDevice::getTimestampSlotCount()` 미만이어야 합니다.
          */
         virtual void writeTimestamp( uint32 slotIndex ) { (void)slotIndex; }
 
@@ -62,6 +66,13 @@ namespace sw
         virtual void setPipelineState( RHIPipelineStateHandle pso )             = 0;
         virtual void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo ) = 0;
         virtual void endRenderPass()                                            = 0;
+        /**
+         * @brief 열린 패스를 닫되 네이티브 패스는 열어 둡니다(D3D12 SUSPENDING_PASS · Vulkan VK_RENDERING_SUSPENDING_BIT 자리). 패스 밖에서는 아무 일도 하지 않습니다.
+         * @details 바로 다음 `beginRenderPass` 가 같은 첨부 · 크기 · 저장 동작이고 로드가 Load · DontCare 면 네이티브 패스를 닫았다 열지 않고 이어 그린다. 타일러에서는
+         *          타일 메모리를 메인 메모리로 내보냈다 다시 읽는 왕복이 빠진다(언리얼 RDG 렌더 패스 병합 · 유니티 NativeRenderPass). 사이에 다른 일이 오거나 다음 패스가
+         *          다르면 그 앞에서 알리지 않고 닫는다. 부르는 쪽이 예측을 틀려도 그림은 `endRenderPass` 와 같다. 이어 그린 패스도 그래픽스 바인딩이 비고 뷰포트는 패스 전체다.
+         */
+        virtual void suspendRenderPass() = 0;
         /**
          * @brief 타깃을 패스의 load op 로 지우고 곧바로 닫습니다(드로우 없는 패스 — 언리얼 `ClearRenderTarget` 자리).
          * @details 지우기만 하는 패스를 연 채 두면 뒤의 업로드 · 렌더러 준비가 패스 안에서 일어난다(`RHI.BufferUpdateInsideRenderPass` — 게임 뷰와 미리보기 씬이 그랬다).
@@ -138,21 +149,26 @@ namespace sw
          *          `RHICapabilities::_bGraphicsShaderWrites` 가 거짓인 백엔드는 아무것도 하지 않는다.
          */
         virtual void bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) = 0;
-        virtual void bindShaderResource( RHITextureSRVIndex index, uint32 slot )   = 0;
         /**
-         * @brief 셰이더가 읽을 텍스처 @p srv 를 걸고, 셰이더에 넘길 번호(루트 상수 · 상수 버퍼의 텍스처 번호 칸)를 돌려줍니다. PSO 를 건 뒤 부릅니다.
-         * @details 네이티브 bindless(DX12 · Vulkan · WebGPU)는 걸 것이 없고 @p srv 그대로다. 에뮬(DX11 · GL)은 @p emulatedSlot(t#) 에 걸고 0 을 돌려준다 — 셰이더는
-         *          `SW_PASS_FLAG_NATIVE_BINDLESS` 가 꺼져 있으면 번호 대신 그 칸을 읽는다. 부르는 쪽이 백엔드 능력을 묻고 갈래를 쓰면 한쪽 갈래만 고쳐 다른 백엔드가 검은 화면이 된다.
-         *          언리얼은 텍스처가 셰이더 매개변수라 호출자가 bindless 여부를 모른다 — 그 자리다.
+         * @brief 셰이더가 읽을 텍스처 @p srv 를 입력 자리 @p parameter 에 걸고, 셰이더에 넘길 번호(루트 상수 · 상수 버퍼의 텍스처 번호 칸)를 돌려줍니다. PSO 를 건 뒤 부릅니다.
+         * @details 네이티브 bindless(DX12 · Vulkan · WebGPU)는 걸 것이 없고 @p srv 그대로다. 에뮬(DX11 · GL)은 자리의 칸(`RHITextureParameter::getEmulatedRegister`)에 걸고
+         *          엔진 역할 · 이름 붙은 입력이면 0, 머티리얼 칸이면 서수를 돌려준다(셰이더는 `SW_PASS_FLAG_NATIVE_BINDLESS` 가 꺼져 있으면 번호 대신 칸을 읽는다).
+         *          부르는 쪽이 백엔드 능력을 묻고 갈래를 쓰면 한쪽 갈래만 고쳐 다른 백엔드가 검은 화면이 된다. 언리얼은 텍스처가 셰이더 매개변수라 호출자가 bindless 여부를 모르고, 이 함수가 그 자리다.
+         *          머티리얼 칸의 맨 번호는 감마 공간에서 색을 스스로 고르는 UI(캔버스 · ImGui)만 쓴다. 선형 공간에서 샘플하는 자리(입자 · 층 굽기)는 표시 신호 표지를 얹는
+         *          `Texture2D::bindMaterialTexture`, 기록 전에 값만 정하는 자리는 `Texture2D::getMaterialTextureIndex` 를 쓴다.
          */
-        [[nodiscard]] virtual uint32 bindSampledTexture( RHITextureSRVIndex srv, uint32 emulatedSlot ) = 0;
+        virtual RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) = 0;
         /**
-         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 텍스처 @p srv 를 걸고, 표시 신호 표지 없는 번호를 돌려줍니다. PSO 를 건 뒤 부릅니다.
-         * @details 네이티브 bindless 는 걸 것이 없고 @p srv 그대로다. 에뮬(DX11 · GL)은 머티리얼 칸 t(16 + @p ordinal) 에 걸고 @p ordinal 을 돌려준다. 셰이더는 그 서수로 칸을 고른다.
-         *          `bindSampledTexture`(에뮬이 0 을 받는 엔진 칸 규약)와 반환 규약만 다르다. 감마 공간에서 색을 스스로 고르는 UI(캔버스 · ImGui)만 이 맨 번호를 쓴다.
-         *          선형 공간에서 샘플하는 자리(입자 · 층 굽기)는 표지를 얹는 `Texture2D::bindMaterialTexture`, 기록 전에 값만 정하는 자리는 `Texture2D::getMaterialTextureIndex` 를 쓴다.
+         * @brief `bindTextureParameter` 의 컴퓨트 단계 판입니다. 컴퓨트 PSO 를 건 뒤(`ComputeShaderParameters::apply` 뒤) 부릅니다.
+         * @details 에뮬 백엔드의 컴퓨트도 엔진 칸과 이름 붙은 입력 칸을 선언한다(binding_texture.hlsli 11-2). 머티리얼 칸은 컴퓨트에 없다.
          */
-        [[nodiscard]] virtual uint32 bindRawMaterialTexture( RHITextureSRVIndex srv, uint32 ordinal ) = 0;
+        virtual RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) = 0;
+        /**
+         * @brief 컴퓨트 RW 텍스처 @p uav 를 RW 칸 @p rwSlot(셰이더 형식의 칸 상수)에 걸고, 셰이더에 넘길 번호(`Bindless::storeRwTexture2D` 의 index)를 돌려줍니다.
+         * @details 네이티브 bindless 는 걸 것이 없어 @p uav 를 그대로 돌려준다. 에뮬(DX11 · GL · WebGPU)은 u(`kComputeTextureUAV0` + @p rwSlot)에 걸고 @p rwSlot 을 돌려준다.
+         *          `bindTextureParameter` 와 같은 까닭이다. 부르는 쪽이 능력을 묻고 번호와 칸을 따로 고르면 한쪽만 고쳐질 수 있다. 컴퓨트 PSO 를 건 뒤 부른다.
+         */
+        virtual RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot rwSlot, RHIUnorderedAccessIndex uav ) = 0;
 
         // ------------------------------------------------------------------------------
         // 4-1) 리플렉션 기반 바인딩: 셰이더가 선언한 레지스터로 CB/SRV 버퍼를 바인딩한다.

@@ -77,8 +77,95 @@ namespace sw
                 }
                 return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr );
             }
+
+            /**
+             * @brief 키트가 선언한 모든 조각 이름입니다. 키트 DLL 이 없는 바이너리(에디터 · 서버 · 쿠커 · 다른 게임 모드)도 이 표로 오타와 안 올라온 키트의 조각을 가른다.
+             * @details 등록된 조각이 이 표에 없으면 읽기 오류라, 키트가 이름을 빠뜨리면 그 키트의 테스트가 진다.
+             */
+            static constexpr const utf8* kArrDeclaredFragment[] = {
+                "GridShape",            // GameFramework(ItemGridShape)
+                "AdventureIngredient",  // GF_ActionAdventure
+                "BattleRoyaleArmor",    // GF_BattleRoyale
+                "BattleRoyaleBackpack", // GF_BattleRoyale
+                "SurvivalHorrorItem",   // GF_SurvivalHorror
+                "RestaurantIngredient", // GF_RestaurantSim
+#if !defined( SW_SHIPPING )
+                "TestUnloadedKitFragment", // 단위 테스트가 '선언했지만 키트가 올라오지 않은' 조각을 재현하는 이름(등록하는 곳이 없다)
+#endif
+            };
+
+            static string joinDeclaredNames()
+            {
+                StringBuilder<constant::buffer::kMax512> text;
+                for ( const utf8* pName : kArrDeclaredFragment )
+                {
+                    if ( text.size() > 0 )
+                        text.append( ", " );
+                    text.append( pName );
+                }
+                return string( text.view() );
+            }
+
+            /**
+             * @brief `Stats` · `Requires` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
+             * @details 선언 표에 없는 원소, 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
+             */
+            [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
+            {
+                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires" };
+                bool                         bValid             = true;
+                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+                {
+                    if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kArrBuiltInChild ) )
+                        continue;
+                    const bool              bDeclared = XMLNode::isKnownName( child.getName(), kArrDeclaredFragment );
+                    const ItemFragmentType* pType     = ItemFragmentRegistry::find( child.getName() );
+                    if ( bDeclared == false )
+                    {
+                        if ( pType != nullptr )
+                            context.addError( "ItemCatalog.UndeclaredFragment", "item '%#' uses fragment <%#> that is registered but missing from the declared fragment table (ItemCatalog.cpp kArrDeclaredFragment)",
+                                              outDef._id.c_str(), child.getName() );
+                        else
+                            context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), joinDeclaredNames() );
+                        bValid = false;
+                        continue;
+                    }
+                    if ( pType == nullptr )
+                    {
+                        if ( VectorUtil::containsIf( outDef._listOpaqueFragment, [&]( const ItemOpaqueFragment& opaque )
+                        { return XMLNode::isSameName( opaque._elementName.c_str(), child.getName() ); } ) )
+                        {
+                            context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), child.getName() );
+                            bValid = false;
+                            continue;
+                        }
+                        outDef._listOpaqueFragment.push_back( ItemOpaqueFragment{ string( child.getName() ), child.toString() } );
+                        continue;
+                    }
+                    if ( VectorUtil::containsIf( outDef._listFragment, [&]( const ItemFragmentSlot& slot )
+                    { return slot._pType == pType; } ) )
+                    {
+                        context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), pType->_pElementName );
+                        bValid = false;
+                        continue;
+                    }
+                    shared_ptr<const void> pValue = pType->_pfnRead( child, context );
+                    if ( pValue == nullptr )
+                    {
+                        bValid = false; // 오류는 조각 읽기가 남겼다
+                        continue;
+                    }
+                    outDef._listFragment.push_back( ItemFragmentSlot{ pType, std::move( pValue ) } );
+                }
+                return bValid;
+            }
         };
     } // namespace
+
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ItemFragmentType::getEntries, const ItemFragmentType, "ItemFragmentRegistry", RegistrationOrder::Insertion, true, NameCase::IgnoreCase )
+
+    /** 격자 가방의 칸 수는 장르 키트(생존 공포)만 쓰지만 `GridInventory` 가 이 층에 있어 조각도 여기 둔다. */
+    SW_ITEM_FRAGMENT( GridShape, ItemGridShape );
 
     bool ItemDef::hasTag( const hashed_string& tag ) const
     {
@@ -95,6 +182,22 @@ namespace sw
     {
         const ItemDef* pDef = find( id );
         return pDef != nullptr ? pDef->_maxStack : 1;
+    }
+
+    GridInventory::ShapeDelegate ItemCatalog::makeShapeLookup() const
+    {
+        const ItemCatalog* pCatalog = this;
+        return SW_DELEGATE_LAMBDA( GridInventory::ShapeDelegate, [pCatalog]( const hashed_string& itemID, GridItemShape& outShape )
+        {
+            const ItemDef* pItem = pCatalog->find( itemID );
+            if ( pItem == nullptr )
+                return false;
+            const ItemGridShape* pShape = pItem->findFragment<ItemGridShape>();
+            outShape._width             = pShape != nullptr ? pShape->_width : 1;
+            outShape._height            = pShape != nullptr ? pShape->_height : 1;
+            outShape._maxStack          = pItem->_maxStack;
+            return true;
+        } );
     }
 
     uint32 ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -130,6 +233,7 @@ namespace sw
         {
             return ItemCatalogInternal::readRequires( requiresNode, outCondition, context, pID );
         } ) && bValid;
+        bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
         if ( bValid == false )
         {
             context.addError( "ItemCatalog.ItemInvalidFieldsSkipped", "item '%#' has invalid fields - skipped", pID );

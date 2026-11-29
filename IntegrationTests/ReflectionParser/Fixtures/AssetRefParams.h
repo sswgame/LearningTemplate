@@ -44,7 +44,7 @@ namespace sw::fixture
         vector<DataPath> _listDataPath;
         PROPERTY()
         string _notAPath;
-        PROPERTY( Meta = "NameSource=PhysicsMaterial" )
+        PROPERTY( NameSource = PhysicsMaterial )
         hashed_string _namedBySource;
     };
 } // namespace sw::fixture

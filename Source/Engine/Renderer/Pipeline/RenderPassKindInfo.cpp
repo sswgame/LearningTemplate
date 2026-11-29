@@ -44,7 +44,7 @@ namespace sw
         if ( pTargetDesc == nullptr || RenderPassKindInfo::find( type ).writesVelocity() == false )
             return false;
         return VectorUtil::containsIf( pTargetDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
-        { return static_cast<RenderPassInputRole>( output._role ) == RenderPassInputRole::Velocity; } );
+        { return output._role == EngineTextureRole::Velocity; } );
     }
 
     RenderPassShaderSelection RenderPassKindInfo::selectShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
@@ -185,7 +185,7 @@ namespace sw
         if ( RenderPassKindInfo::find( _type ).usesEngineResource( resource ) == false )
             return false;
         if ( resource == RenderPassEngineResource::ShadowCacheLayer )
-            return _resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+            return _resolvedDepthRole == EngineTextureRole::LocalShadowMap;
         if ( resource == RenderPassEngineResource::PostProcessChainBeforeTonemap )
             return _blendableLocation == PostProcessBlendableLocation::BeforeTonemap;
         if ( resource == RenderPassEngineResource::PostProcessChainAfterTonemap )
@@ -196,6 +196,21 @@ namespace sw
     bool RenderGraphPassDesc::usesUAVInputs() const
     {
         return RenderPassKindInfo::find( _type ).isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Role;
+    }
+
+    RenderPassCapability RenderGraphPassDesc::findRequiredCapabilities() const
+    {
+        // 컴퓨트 구현(`_implementation="Compute"`)은 요구가 아니다 — 에뮬 백엔드는 같은 패스의 픽셀 구현이 돈다.
+        const RenderPassKindInfo& info          = RenderPassKindInfo::find( _type );
+        const bool                bNamedCompute = info.isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Name;
+        uint32                    bits          = 0;
+        if ( info.requiresNativeBindless() || bNamedCompute )
+            bits |= static_cast<uint32>( RenderPassCapability::NativeBindless );
+        if ( _geometryEntryPoint.empty() == false )
+            bits |= static_cast<uint32>( RenderPassCapability::GeometryStage );
+        if ( _hullEntryPoint.empty() == false )
+            bits |= static_cast<uint32>( RenderPassCapability::TessellationStages );
+        return static_cast<RenderPassCapability>( bits );
     }
 
     bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, string_view attachmentName, bool bNativeBindless )

@@ -166,7 +166,7 @@ namespace sw
         PROPERTY( Category = "Fight", DisplayName = "Investigator", Tooltip = "Dice and points the player fights with" )
         SurvivalHorrorInvestigator _investigator;
         PROPERTY( Category = "Fight", DisplayName = "Ammo Item", Tooltip = "Item one shot of which a fight spends (empty: no gun)" )
-        CatalogKey<SurvivalHorrorItemDef> _ammoItem;
+        CatalogKey<ItemDef> _ammoItem;
         PROPERTY( Category = "Fight", DisplayName = "Ammo Strength", Tooltip = "Combat dice one shot adds", Min = 0 )
         int32 _ammoStrength;
         PROPERTY( Category = "Fight", DisplayName = "Damage Per Point", Tooltip = "Health or sanity one lost point of the fight costs", Min = 0.0 )

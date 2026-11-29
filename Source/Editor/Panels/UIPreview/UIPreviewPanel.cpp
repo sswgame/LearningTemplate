@@ -531,19 +531,11 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "uipreview.path" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "DocumentPathTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-            reloadDocument(); // 고친 값을 버리고 디스크 문서로 다시 짓는다 — 읽음 표시와 미저장은 문서 기반이 맞춘다
-        EditorSelfTestMarks::record( "uipreview.reload" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ReloadTip" ) );
-        ImGui::SameLine();
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "uipreview", SW_LOCKEY( "EditorUIPreview", "ReloadTip" ) );
         const bool bCanSave = canSaveDocument() && isDocumentDirty();
         ImGui::BeginDisabled( bCanSave == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 실패는 saveDocument 가 로그로 알린다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "uipreview", SW_LOCKEY( "EdTip", "PreviewWriteBack" ) );
         ImGui::EndDisabled();
-        EditorSelfTestMarks::record( "uipreview.save" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewWriteBack" ) );
         // 도구 줄이 패널보다 길면 오른쪽 콤보(언어)가 패널 밖에 놓여 누를 수 없다 — 들어가지 않으면 줄을 바꾼다.
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 25.0f ) );
         EditorChrome::setNextItemWidthColumns( 25.0f );

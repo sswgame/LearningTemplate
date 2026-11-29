@@ -44,7 +44,6 @@
 		<entry key="EdMeshModifiers.PointPosition" text="위치" sourceHash="c1611c0558728a2a" />
 		<entry key="EdMeshModifiers.PreviewTime" text="미리보기 시간" sourceHash="c6552dd0fb586094" />
 		<entry key="EdMeshModifiers.RecomputeNormals" text="법선 다시 계산" sourceHash="2a5bbf4552aa7855" />
-		<entry key="EdMeshModifiers.Redo" text="다시 하기" sourceHash="7417792bbe720149" />
 		<entry key="EdMeshModifiers.ReferenceNoMatch"
 		       text="이 컴포넌트를 가진 오브젝트가 없습니다:"
 		       sourceHash="4e824d53a2525bd0" />
@@ -60,7 +59,6 @@
 		       text="대상 메시를 스택 결과로 셰이딩해 보입니다. 켜진 모디파이어가 모두 지원하면 컴퓨트 셰이더로, 아니면 CPU 결과를 정점으로 올립니다. 끄면 원래 메시와 와이어 미리보기만 남습니다."
 		       sourceHash="7d5df56f33074e8f" />
 		<entry key="EdMeshModifiers.SpaceReference" text="기준 오브젝트" sourceHash="f99ff83cb627c00d" />
-		<entry key="EdMeshModifiers.Undo" text="되돌리기" sourceHash="8f4be9f086eb530f" />
 		<entry key="EdMeshModifiers.UseSelection" text="선택 사용" sourceHash="18163441a7dc78f2" />
 		<entry key="EdMeshModifiers.UseSelectionForParam" text="선택 사용" sourceHash="18163441a7dc78f2" />
 		<entry key="EdMeshModifiers.WarpExportPath" text="워프 파일(.mfwarp)" sourceHash="ab63f8ba7f42ead5" />

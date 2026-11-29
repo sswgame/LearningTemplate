@@ -154,6 +154,13 @@ namespace sw::editor
         /** @brief 뷰포트 선택 잠금을 걸거나 풉니다. */
         void setObjectLocked( uint64 objectID, bool bLocked );
         void setGizmoLocalSpace( bool bLocal ) { _bGizmoLocalSpace = ( bLocal ) ? SW_TRUE : SW_FALSE; }
+        /** @brief 조작 · 로컬 스페이스를 한 값으로 읽고 씁니다(툴바 위젯이 받고 돌려주는 값). */
+        GizmoToolState getGizmoTool() const { return GizmoToolState{ _gizmoOperation, isGizmoLocalSpace() }; }
+        void           setGizmoTool( const GizmoToolState& tool )
+        {
+            _gizmoOperation = tool._operation;
+            setGizmoLocalSpace( tool._bLocalSpace );
+        }
 
         // ------------------------------------------------------------------------------
         // 4) 창 열기 요청. 메뉴가 넣고 셸이 소비한다(`EditorMenuBar::processOpenPanelRequests`). 요청은 창 제목이 아니라 패널을 가리킨다 —

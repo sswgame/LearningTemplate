@@ -34,9 +34,7 @@ namespace sw::editor
             static constexpr float32 kBarWeight        = 3.0f;   ///< 태그 막대 칸의 폭 몫
             static constexpr float32 kFullWidth        = -1.0f;  ///< ImGui 의 "남은 폭 전부"
             static constexpr int32   kTableIDStride    = 2;      ///< 시트마다 표 id 두 칸(시트 표 · 비교 표)
-            static constexpr int32   kTagBarColumns    = 3;      ///< 태그 막대 표의 칸(이름 · 막대 · 바이트)
             static constexpr size_t  kDiffTailColumns  = 2;      ///< 비교 표 끝의 색 칸(Delta · Status)
-            static constexpr int32   kHeapColumns      = 6;      ///< 힙 표의 칸(힙 · 할당 · 블록 · 예산 · 가장 큰 빈 구간 · 조각화)
             /// 빈 바이트의 절반 넘게 가장 큰 구간 밖에 있으면 경고색이다 — 빈 양만 보고 큰 자원(렌더 타깃)이 들어갈 것이라 믿을 수 없는 지점이다.
             static constexpr float32 kFragmentationWarning = 0.5f;
 
@@ -201,11 +199,14 @@ namespace sw::editor
         if ( _viewState._listTagBar.empty() )
             return;
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
-        if ( ImGui::BeginTable( "##memoryTagBars", MemoryPanelInternal::kTagBarColumns, kFlags ) == false )
+        if ( EditorWidgets::beginTable( "##memoryTagBars",
+                                        {
+                                            {  "Tag", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight},
+                                            {"Share", ImGuiTableColumnFlags_WidthStretch,   MemoryPanelInternal::kBarWeight},
+                                            { "Live", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight}
+        },
+                                        kFlags ) == false )
             return;
-        ImGui::TableSetupColumn( "Tag", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight );
-        ImGui::TableSetupColumn( "Share", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kBarWeight );
-        ImGui::TableSetupColumn( "Live", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight );
         for ( const MemoryTagBar& bar : _viewState._listTagBar )
         {
             ImGui::TableNextRow();
@@ -231,14 +232,18 @@ namespace sw::editor
             return;
         }
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoSavedSettings;
-        if ( ImGui::BeginTable( "##memoryHeaps", MemoryPanelInternal::kHeapColumns, kFlags ) == false )
+        constexpr float32         kValue = MemoryPanelInternal::kValueWeight;
+        if ( EditorWidgets::beginHeaderTable( "##memoryHeaps",
+                                              {
+                                                  {              "Heap", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kNameColumnWeight},
+                                                  {         "Allocated", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                  {          "Reserved", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                  {            "Budget", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                  {"Largest free range", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                  {     "Fragmentation", ImGuiTableColumnFlags_WidthStretch,                                 kValue}
+        },
+                                              kFlags ) == false )
             return;
-        ImGui::TableSetupColumn( "Heap", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kNameColumnWeight );
-        for ( const utf8* pName : { "Allocated", "Reserved", "Budget", "Largest free range", "Fragmentation" } )
-        {
-            ImGui::TableSetupColumn( pName, ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight );
-        }
-        ImGui::TableHeadersRow();
         for ( const MemoryHeapRow& row : _viewState._listHeapRow )
         {
             ImGui::TableNextRow();
@@ -337,21 +342,21 @@ namespace sw::editor
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody |
                                            ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         ImGui::PushID( static_cast<int32>( _viewState._sheet ) * MemoryPanelInternal::kTableIDStride + ( _viewState._bCompareMode != SW_FALSE ? 1 : 0 ) );
-        if ( ImGui::BeginTable( "##memoryTable", static_cast<int32>( listColumn.size() ), kFlags, ImGui::GetContentRegionAvail() ) == false )
-        {
-            ImGui::PopID();
-            return;
-        }
-        ImGui::TableSetupScrollFreeze( 0, 1 );
+        vector<EditorTableColumn> listTableColumn;
+        listTableColumn.reserve( listColumn.size() );
         for ( uint32 column = 0; column < static_cast<uint32>( listColumn.size() ); ++column )
         {
             ImGuiTableColumnFlags flags = listColumn[column]._bNumeric != SW_FALSE ? ImGuiTableColumnFlags_PreferSortDescending : ImGuiTableColumnFlags_None;
             if ( column == _viewState._sortColumn )
                 flags |= ImGuiTableColumnFlags_DefaultSort;
             // 이름 칸(첫 칸)이 가장 넓다 — 경로 · 콜스택 글이 잘리지 않게.
-            ImGui::TableSetupColumn( listColumn[column]._name.c_str(), flags, column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, static_cast<ImGuiID>( column ) );
+            listTableColumn.push_back( EditorTableColumn{ listColumn[column]._name.c_str(), flags, column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, column } );
         }
-        ImGui::TableHeadersRow();
+        if ( EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, ImGui::GetContentRegionAvail() ) == false )
+        {
+            ImGui::PopID();
+            return;
+        }
         if ( ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs(); pSortSpecs != nullptr && pSortSpecs->SpecsDirty && pSortSpecs->SpecsCount > 0 )
         {
             _viewModel.setSort( static_cast<uint32>( pSortSpecs->Specs[0].ColumnUserID ), pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending );

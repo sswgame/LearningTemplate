@@ -78,7 +78,7 @@ namespace sw::editor
         entry._assetPath = string{ assetPath };
         entry._objectID  = objectID;
         entry._context   = context;
-        entry._sequence  = _nextSequence++;
+        entry._sequence  = _sequenceIDs.allocate();
     }
 
     const EditorSelectionSyncEntry& EditorSelectionSyncSubsystem::getEntry( EditorSelectionContext context ) const

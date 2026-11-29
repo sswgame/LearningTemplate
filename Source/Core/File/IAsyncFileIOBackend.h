@@ -104,6 +104,9 @@ namespace sw
     /**
      * @class IAsyncFileIOBackend
      * @brief OS 에 읽기를 거는 쪽의 계약입니다. 큐(`AsyncFileIOQueue`)에서 꺼내(`tryPop` · `waitPop`) 준비하고(`prepare`) 읽은 뒤 알립니다(`finish`).
+     * @details 플랫폼 구현은 이미 컴파일 때 고른다(`createPlatform` 을 플랫폼 폴더 .cpp 하나가 정의). 가상 계약이 남는 까닭은 한 바이너리에 구현 둘이
+     *          함께 링크되어 실행 중에 고르기 때문이다. 리눅스 io_uring 은 커널 설정이나 seccomp(Docker 기본 프로필)에 막히면 `start` 가 실패해
+     *          스레드 풀로 내려가고, 테스트는 한 프로세스에서 플랫폼 것과 스레드 풀(`AsyncIOBackendKind::ThreadPool`)을 함께 돌린다.
      */
     class IAsyncFileIOBackend
     {

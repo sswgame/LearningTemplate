@@ -157,11 +157,6 @@
 				<item>Source/GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdMeshModifiers.Redo" source="Redo">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdMeshModifiers.ReferenceNoMatch" source="No object has component:">
 			<origins>
 				<item>Source/GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp</item>
@@ -214,11 +209,6 @@
 			</origins>
 		</entry>
 		<entry key="EdMeshModifiers.SpaceReference" source="Reference Object">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdMeshModifiers.Undo" source="Undo">
 			<origins>
 				<item>Source/GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp</item>
 			</origins>

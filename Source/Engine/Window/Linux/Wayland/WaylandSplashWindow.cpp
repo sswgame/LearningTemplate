@@ -121,7 +121,7 @@ namespace sw
     } // namespace
 
     WaylandSplashWindow::WaylandSplashWindow()
-        : SplashWindowBase{}
+        : SplashWindow{}
         , _pState{ make_unique<State>() }
         , _splashThread{}
     {
@@ -137,7 +137,7 @@ namespace sw
         _status = StringUtil::isNullOrEmpty( pInitialStatus ) ? "Initializing..." : pInitialStatus;
         _width  = width;
         _height = height;
-        createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::initialize`) — 없으면 글과 진행 막대만 그린다
+        createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
 
         const string                  title = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
         LinuxSplashThread::PaintState initialState;

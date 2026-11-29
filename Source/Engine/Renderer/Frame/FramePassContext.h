@@ -92,6 +92,11 @@ namespace sw
 
         /** @brief 렌더 패스를 엽니다. 패스를 열면 커맨드 리스트가 PSO 와 슬롯을 비우므로(`IRHICommandContext`) 바인딩 캐시도 잊습니다 — 패스 기록은 리스트를 직접 열지 않고 이것을 부른다. */
         void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo );
+        /**
+         * @brief 렌더 패스를 닫습니다. 파이프라인이 이 패스를 다음 오프너와 묶었으면(`RenderGraphPassDesc::_bSuspendRenderPass`) 네이티브 패스를 열어 둔다(`IRHIPassCommandList::suspendRenderPass`).
+         * @details 패스 기록은 리스트를 직접 닫지 않고 이것을 부른다 — 묶음 판정이 패스 종류마다 흩어지지 않는다.
+         */
+        void endRenderPass();
         /** @brief PSO 를 겁니다. 다른 PSO 면 커맨드 리스트가 슬롯을 비우므로 바인딩 캐시도 잊습니다 — 패스 기록은 리스트에 직접 걸지 않고 이것을 부른다. */
         void setPipeline( RHIPipelineStateHandle pso );
 

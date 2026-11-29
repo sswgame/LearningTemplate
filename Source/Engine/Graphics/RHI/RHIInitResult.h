@@ -19,6 +19,7 @@ namespace sw
         Succeeded,         ///< 디바이스가 생성됐습니다
         BackendNotBuilt,   ///< 이 빌드나 플랫폼에 그 백엔드가 없습니다(리눅스의 DX12, DX11, Shipping 이 링크하지 않은 백엔드). 환경 문제입니다
         DriverUnsupported, ///< 드라이버가 백엔드에 필요한 기능을 제공하지 않습니다(GL 의 `GL_ARB_gl_spirv`, WSLg Mesa). 환경 문제입니다
+        DeviceUnsupported, ///< 휴대 기기의 GPU 가 하한(docs/agents/Platform.md 필수 기능 표)에 못 미칩니다. 지원하지 않는 기기이고 환경 문제입니다(Android Vulkan)
         Failed,            ///< 그 밖의 실패입니다. 결함일 수 있습니다
     };
 

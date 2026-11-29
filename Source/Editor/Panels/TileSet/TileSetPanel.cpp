@@ -189,10 +189,12 @@ namespace sw::editor
 
         drawAtlasRows();
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( ImGui::BeginTable( "##TileSetSplit", 2, kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
+        if ( EditorWidgets::beginTable( "##TileSetSplit", {
+                                                              {"##Brushes", ImGuiTableColumnFlags_WidthStretch, 0.45f},
+                                                              {  "##Atlas", ImGuiTableColumnFlags_WidthStretch, 0.55f}
+        },
+                                        kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
         {
-            ImGui::TableSetupColumn( "##Brushes", ImGuiTableColumnFlags_WidthStretch, 0.45f );
-            ImGui::TableSetupColumn( "##Atlas", ImGuiTableColumnFlags_WidthStretch, 0.55f );
             ImGui::TableNextColumn();
             drawBrushList();
             const TileBrush* pBrush = _model.findSelectedBrush();
@@ -215,10 +217,7 @@ namespace sw::editor
             (void)saveDocumentAndClearDirty(); // 위반이 있으면 쓰지 않고 dirty 가 남는다 — 까닭은 상태 줄
         EditorSelfTestMarks::record( "tileSet.save" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "SaveTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-            reloadDocument();
-        EditorSelfTestMarks::record( "tileSet.reload" );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "tileSet", nullptr );
 
         const TileSetContent&                   content = _model.getContent();
         fixed_string<constant::buffer::kMax256> atlas;

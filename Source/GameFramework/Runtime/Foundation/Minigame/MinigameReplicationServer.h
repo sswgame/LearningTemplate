@@ -10,6 +10,7 @@
  *          - 씬이 바뀌면 월드 세대가 바뀌어 목록은 비고 다시 시작한다(`NetWorldMessageTable`).
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -97,7 +98,7 @@ namespace sw
         vector<int32>            _listJoiningConnection;
         NetMessageWriter         _writer;
         INetPeers*               _pPeers;
-        uint32                   _nextEntryID;
+        IDAllocator<uint32>      _entryIDAllocator;
         uint8                    _bChanged; ///< 목록이 마지막으로 보낸 뒤 바뀌었다
     };
 } // namespace sw

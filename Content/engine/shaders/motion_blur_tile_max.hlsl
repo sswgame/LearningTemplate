@@ -5,9 +5,9 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 
-static const int   kMotionBlurTileSize = 16;    // VelocityTileMax 의 _resolutionDivisor 와 같다
-static const float kMaxBlurUV          = 0.05f; // motion_blur.hlsl 과 같다 — 한 프레임 흐림 길이의 상한(화면 폭 비율)
-static const float kSkyDepth           = 1.0f;  // 깊이 클리어 값 — 아무것도 그리지 않은 픽셀
+static const int   kMotionBlurTileSize = 16;                    // VelocityTileMax 의 _resolutionDivisor 와 같다
+static const float kMaxBlurUV          = SW_MOTION_BLUR_MAX_UV; // motion_blur.hlsl 과 같은 값 — 한 프레임 흐림 길이의 상한(화면 폭 비율)
+static const float kSkyDepth           = SW_DEPTH_CLEAR_FAR;    // 깊이 클리어 값 — 아무것도 그리지 않은 픽셀
 
 /** @brief 화면 픽셀 @p texel(풀 좌표)의 화면 속도입니다 — 하늘은 카메라 재투영, 그 밖은 속도 첨부. 상한으로 자른다. */
 float2 loadPixelVelocity( int2 texel )

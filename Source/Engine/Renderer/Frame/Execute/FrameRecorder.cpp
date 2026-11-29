@@ -36,7 +36,6 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
@@ -258,9 +257,7 @@ namespace sw
         }
 #if SW_PROFILE_COMPILED
         // 프레임 그래프 구간은 프로파일러 기록 중일 때만 쓴다. 게이트는 패스 타임스탬프와 같다(`onGraphPassExecute`).
-        const IRHITimestampProvider* pTimestamps   = pDevice->findTimestampProvider();
-        const bool                   bWriteGPUTime = pTimestamps != nullptr && _state._gpuPassTimeline.isRecording() &&
-                                   GPUTimestampSlotLayout::kComputeEnd < pTimestamps->getTimestampSlotCount();
+        const bool bWriteGPUTime = _state._gpuPassTimeline.isRecording() && GPUTimestampSlotLayout::kComputeEnd < pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             _pCmd->writeTimestamp( GPUTimestampSlotLayout::kComputeBegin );
 #endif
@@ -359,7 +356,7 @@ namespace sw
             return;
         for ( const RenderGraphPassDesc& pass : _pipelineResource.getGraphPass() )
         {
-            if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != static_cast<uint8>( RenderPassInputRole::LocalShadowMap ) )
+            if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
                 continue;
             const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._resolvedDepthAttachment );
             if ( atlas._texture != nullptr )
@@ -694,6 +691,26 @@ namespace sw
         return activePool().find( name );
     }
 
+    bool FrameRecorder::isAttachmentExtracted( const hashed_string& name ) const
+    {
+        if ( name == _state._extractedAttachment )
+            return true;
+        if ( _pDebugChecks != nullptr && _pDebugChecks->isNanCheckActive() )
+            return true;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        string                                  visualized;
+        return pInspector != nullptr && pInspector->findVisualizedAttachment( visualized ) && hashed_string::findInterned( visualized ) == name;
+    }
+
+    RHIRenderPassStoreOp FrameRecorder::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
+    {
+        const RenderGraphPassDesc* const pPass = context._pPassDesc;
+        if ( pPass == nullptr || pPass->canDiscardAttachment( name ) == false || isAttachmentExtracted( name ) )
+            return declared;
+        SW_PROFILE_COUNT( "RT.Frame.discardedAttachments", 1 ); // 버리기로 연 첨부 수 — 앞 패스가 저장하기로 연 렌더 패스를 이으면 실제 끝 동작은 저장이다
+        return RHIRenderPassStoreOp::DontCare;
+    }
+
     RHITextureHandle FrameRecorder::findTransient( const hashed_string& name ) const
     {
         return activePool().findTexture( name );
@@ -708,7 +725,7 @@ namespace sw
                 continue;
             for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
             {
-                if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::SourceColor && findTransient( input._attachment ) != nullptr )
+                if ( input._role == EngineTextureRole::SourceColor && findTransient( input._attachment ) != nullptr )
                     return input._attachment;
             }
         }
@@ -722,10 +739,10 @@ namespace sw
         string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
-        const hashed_string    name    = hashed_string::findInterned( attachment );
-        const RHITextureHandle texture = name.empty() ? nullptr : findTransient( name );
-        if ( texture != nullptr )
-            cmd.prepareTextureForShaderRead( texture );
+        const hashed_string                       name   = hashed_string::findInterned( attachment );
+        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
+        if ( target._texture != nullptr && target._bMemoryless == 0 ) // 메모리 없는 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
+            cmd.prepareTextureForShaderRead( target._texture );
     }
 
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
@@ -735,13 +752,20 @@ namespace sw
         string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
-        const hashed_string name = hashed_string::findInterned( attachment );
-        if ( name.empty() || findTransient( name ) == nullptr )
+        const hashed_string                       name   = hashed_string::findInterned( attachment );
+        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
+        if ( target._texture == nullptr )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );
             return;
         }
-        registerPassTexture( context, attachmentNames()._sourceColor, name );
+        if ( target._bMemoryless != 0 )
+        {
+            // 언리얼 VisualizeTexture 도 메모리 없는 텍스처는 보여 주지 못한다 — 타일 메모리에만 있다.
+            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", attachment.c_str() );
+            return;
+        }
+        registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), name );
     }
 
     void FrameRecorder::scanPassOutputsForNan( IRHIDevice* pDevice )
@@ -936,8 +960,10 @@ namespace sw
         for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
         {
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
-            const bool bDepth = FrameRendererUtil::isDepthFormat( attachment._format );
-            if ( bDepth || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
+            // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
+            const bool bDepth      = FrameRendererUtil::isDepthFormat( attachment._format );
+            const bool bMemoryless = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
+            if ( bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
                 continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
             const hashed_string                name( attachment._name.c_str() );
             const RenderGraphResourceLifetime* pLife = graph.findResourceLifetime( name );
@@ -980,7 +1006,7 @@ namespace sw
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
                     const auto inputIt = mapCandidateIndex.find( input._attachment );
-                    if ( static_cast<RenderPassInputRole>( input._role ) != RenderPassInputRole::SourceColor )
+                    if ( input._role != EngineTextureRole::SourceColor )
                         continue;
                     if ( inputIt == mapCandidateIndex.end() )
                     {
@@ -1082,14 +1108,13 @@ namespace sw
             return;
         const RenderGraphPassDesc& passDesc = listFramePass[passIndex];
         // 프레임 패스마다 GPU 시간(`GPU.<프레임 패스>` — gpu.timings · 감시 값 GPU.PassMs)을 고정 칸 쌍에 쓴다. 게이트는 뷰 패스와 같다(계측 스위치 · 칸 수).
-        // 비동기 컴퓨트 큐 리스트(pCmd != _pCmd)는 백엔드가 큐 사이의 리셋 · 해석 순서와 시계를 대조했을 때만 잰다(`IRHITimestampProvider::isComputeQueueTimestampComparable`).
+        // 비동기 컴퓨트 큐 리스트(pCmd != _pCmd)는 백엔드가 큐 사이의 리셋 · 해석 순서와 시계를 대조했을 때만 잰다(`IRHIDevice::isComputeQueueTimestampComparable`).
         uint32 timestampBeginSlot = GPUPassScope::kNoTimestamp;
 #if SW_PROFILE_COMPILED
-        const IRHITimestampProvider* pTimestamps      = _pDevice != nullptr ? _pDevice->findTimestampProvider() : nullptr;
-        const uint32                 frameSlot        = GPUTimestampSlotLayout::findFramePassSlot( passIndex );
-        const bool                   bQueueComparable = pCmd == _pCmd || ( pTimestamps != nullptr && pTimestamps->isComputeQueueTimestampComparable() );
-        const bool                   bWriteGPUTime    = pTimestamps != nullptr && bQueueComparable && _state._gpuPassTimeline.isRecording() && frameSlot != constant::invalid_index::kUint32 &&
-                                   ( frameSlot + 1u ) < pTimestamps->getTimestampSlotCount();
+        const uint32 frameSlot        = GPUTimestampSlotLayout::findFramePassSlot( passIndex );
+        const bool   bQueueComparable = pCmd == _pCmd || ( _pDevice != nullptr && _pDevice->isComputeQueueTimestampComparable() );
+        const bool   bWriteGPUTime    = _pDevice != nullptr && bQueueComparable && _state._gpuPassTimeline.isRecording() && frameSlot != constant::invalid_index::kUint32 &&
+                                   ( frameSlot + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             timestampBeginSlot = frameSlot;
 #endif
@@ -1257,6 +1282,7 @@ namespace sw
         if ( bModulePass )
         {
             executeExtensionPass( passContext, _extensionHost.getPasses()[moduleIndex] );
+            passContext._pCmd->endRenderPass(); // 모듈 패스는 렌더 패스를 열어 두지 않는다 — 앞 패스가 열어 둔 것도 여기까지다
             return;
         }
 
@@ -1277,9 +1303,8 @@ namespace sw
         // (2) Dev 에서도 프로파일러가 켜져 있을 때만 기록한다(`-gv_profileFrames`).
         const uint32 timestampBegin = passIndex * 2u;
         // 패스 슬롯은 패스 번호로 고정이라 주 시점만 기록한다(추가 뷰가 같은 슬롯을 다시 쓰면 주 시점의 시간이 덮인다).
-        const IRHITimestampProvider* pTimestamps   = _pDevice != nullptr ? _pDevice->findTimestampProvider() : nullptr;
-        const bool                   bWriteGPUTime = pTimestamps != nullptr && isRenderingExtraView() == false && _state._gpuPassTimeline.isRecording() &&
-                                   passIndex < GPUTimestampSlotLayout::kTimedPassCapacity && ( timestampBegin + 1u ) < pTimestamps->getTimestampSlotCount();
+        const bool bWriteGPUTime = _pDevice != nullptr && isRenderingExtraView() == false && _state._gpuPassTimeline.isRecording() &&
+                                   passIndex < GPUTimestampSlotLayout::kTimedPassCapacity && ( timestampBegin + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             passContext._pCmd->writeTimestamp( timestampBegin );
 #endif
@@ -1290,6 +1315,9 @@ namespace sw
         if ( bWriteGPUTime )
             passContext._pCmd->writeTimestamp( timestampBegin + 1u );
 #endif
+        // 앞 패스가 열어 둔 렌더 패스를 이 패스가 잇지 않았으면(그리지 않고 끝난 패스) 여기서 닫는다 — 열어 둔 패스는 다음 패스 하나까지만 산다.
+        if ( passDesc._bSuspendRenderPass == SW_FALSE )
+            passContext._pCmd->endRenderPass();
         passContext._pGraphPass = nullptr; // 문맥은 이 함수의 지역 값이다 — 몸통 밖에서 가리키지 않는다
     }
 
@@ -1370,7 +1398,7 @@ namespace sw
         _state._graph.addPlan( _listScratchPassState, mapForward );
     }
 
-    void FrameRecorder::setInputRoleEnabled( RenderPassInputRole role, bool bEnabled )
+    void FrameRecorder::setInputRoleEnabled( EngineTextureRole role, bool bEnabled )
     {
         const uint32 bit = 1u << static_cast<uint32>( role );
         if ( bEnabled )
@@ -1379,73 +1407,18 @@ namespace sw
             _disabledInputRoleMask |= bit;
     }
 
-    const hashed_string& FrameRecorder::inputRoleName( RenderPassInputRole role ) const
+    const hashed_string& FrameRecorder::inputRoleName( EngineTextureRole role ) const
     {
-        const AttachmentNames& names = attachmentNames();
-        switch ( role )
-        {
-            case RenderPassInputRole::SourceColor:
-                return names._sourceColor;
-            case RenderPassInputRole::SceneDepth:
-                return names._sceneDepth;
-            case RenderPassInputRole::GBufferAlbedo:
-                return names._gbufferAlbedo;
-            case RenderPassInputRole::GBufferNormal:
-                return names._gbufferNormal;
-            case RenderPassInputRole::ShadowMap:
-                return names._shadowMap;
-            case RenderPassInputRole::LocalShadowMap:
-                return names._localShadowMap;
-            case RenderPassInputRole::AmbientOcclusion:
-                return names._ambientOcclusion;
-            case RenderPassInputRole::BloomBright:
-                return names._bloomBright;
-            case RenderPassInputRole::GBufferMaterial:
-                return names._gbufferMaterial;
-            case RenderPassInputRole::SceneColorCopy:
-                return names._sceneColorCopy;
-            case RenderPassInputRole::SceneDepthCopy:
-                return names._sceneDepthCopy;
-            case RenderPassInputRole::Velocity:
-                return names._velocity;
-            case RenderPassInputRole::Distortion:
-                return names._distortion;
-            case RenderPassInputRole::ContactShadow:
-                return names._contactShadow;
-            case RenderPassInputRole::GBufferCustomData:
-                return names._gbufferCustomData;
-            case RenderPassInputRole::VelocityNeighborMax:
-                return names._velocityNeighborMax;
-            case RenderPassInputRole::DBufferA:
-                return names._dbufferA;
-            case RenderPassInputRole::DBufferB:
-                return names._dbufferB;
-            case RenderPassInputRole::DBufferC:
-                return names._dbufferC;
-            case RenderPassInputRole::SkyClouds:
-                return names._skyClouds;
-            case RenderPassInputRole::SkyTransmittance:
-                return names._skyTransmittance;
-            case RenderPassInputRole::SkyView:
-                return names._skyView;
-            case RenderPassInputRole::SkyAerialPerspective:
-                return names._skyAerialPerspective;
-            case RenderPassInputRole::CloudShadow:
-                return names._cloudShadow;
-            case RenderPassInputRole::FogVolume:
-                return names._fogVolume;
-            case RenderPassInputRole::Invalid:
-            case RenderPassInputRole::Count:
-                return names._sourceColor;
-        }
+        // Invalid 는 로드 검증이 첨부 역할로 받지 않는다(tryParseAttachmentRole). 닿으면 원본 색 칸으로 둔다.
+        return attachmentNames().getEngineTexture( role < EngineTextureRole::Count ? role : EngineTextureRole::SourceColor );
     }
 
     void FrameRecorder::registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
         {
-            const RenderPassInputRole role = static_cast<RenderPassInputRole>( input._role );
-            if ( ( _disabledInputRoleMask & ( 1u << input._role ) ) != 0 )
+            const EngineTextureRole role = input._role;
+            if ( ( _disabledInputRoleMask & ( 1u << static_cast<uint32>( role ) ) ) != 0 )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
             registerPassTexture( context, inputRoleName( role ), input._attachment );

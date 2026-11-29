@@ -12,6 +12,7 @@
 
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 #include "DevTools/Material/MaterialGraphDef.h"
+#include "DevTools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
@@ -58,6 +59,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief @p path 의 파일을 사본으로 읽습니다(`_base` 를 펼친다). 읽지 못하면 false 이고 사본을 비웁니다. */
         [[nodiscard]] bool load( string_view path );
+        /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽어 이 창이 있는 동안 등록표에 올려 둡니다. 틀린 선언은 오류로 남고 그 종류는 빠진다. */
+        void reloadPackKinds();
         /** @brief 사본을 되돌리기 글로 바꿉니다. */
         void                 restore( string_view xmlText );
         [[nodiscard]] string captureText() const { return _graph.saveToXMLText(); }
@@ -141,6 +144,7 @@ namespace sw::editor
 
     private:
         MaterialGraphDef            _graph;
+        MaterialGraphNodeLibrary    _packKinds; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackKinds`)
         MaterialGraphCompileResult  _result;
         MaterialViewModel           _preview;     ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
         vector<NodePins>            _listNodePin; ///< 노드 번호와 같은 순서의 핀 표

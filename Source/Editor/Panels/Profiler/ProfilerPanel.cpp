@@ -97,15 +97,9 @@ namespace sw::editor
             /** @brief 태그별 메모리 통계 표입니다. */
             static void drawMemoryTagTable( MemoryProfiler& profiler )
             {
-                if ( ImGui::BeginTable( "MemoryStatsTable", 5,
-                                        ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
+                if ( EditorWidgets::beginHeaderTable( "MemoryStatsTable", { { "Tag" }, { "Current Bytes" }, { "Share" }, { "Current Count" }, { "Total Allocated" } },
+                                                      ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
                     return;
-                ImGui::TableSetupColumn( "Tag" );
-                ImGui::TableSetupColumn( "Current Bytes" );
-                ImGui::TableSetupColumn( "Share" );
-                ImGui::TableSetupColumn( "Current Count" );
-                ImGui::TableSetupColumn( "Total Allocated" );
-                ImGui::TableHeadersRow();
 
                 fixed_string<constant::buffer::kMax32> arrBytesBuf;
                 fixed_string<constant::buffer::kMax32> arrTotalBuf;
@@ -165,13 +159,9 @@ namespace sw::editor
                 formatstring( summary.data(), summary.capacity(), "%# B in %# blocks, %# rounds (%# blocks from other threads)", inoutReport._totalBytes, inoutReport._totalBlockCount,
                               inoutReport._roundCount, inoutReport._foreignThreadBlockCount );
                 ImGui::TextUnformatted( summary.c_str() );
-                if ( ImGui::BeginTable( "LeakWindowTable", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
+                if ( EditorWidgets::beginHeaderTable( "LeakWindowTable", { { "Bytes (Blocks)" }, { "Round" }, { "Tag" }, { "First Frame" } },
+                                                      ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
                     return;
-                ImGui::TableSetupColumn( "Bytes (Blocks)" );
-                ImGui::TableSetupColumn( "Round" );
-                ImGui::TableSetupColumn( "Tag" );
-                ImGui::TableSetupColumn( "First Frame" );
-                ImGui::TableHeadersRow();
                 uint32 displayCount = 0;
                 for ( const LeakWindowEntry& entry : inoutReport._listEntry )
                 {
@@ -202,11 +192,8 @@ namespace sw::editor
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "NoDetailedCallStackDataAvailableOrAll" ) );
                     return;
                 }
-                if ( ImGui::BeginTable( "CallStackTable", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
+                if ( EditorWidgets::beginHeaderTable( "CallStackTable", { { "Bytes (Count)" }, { "Call Stack" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
                     return;
-                ImGui::TableSetupColumn( "Bytes (Count)" );
-                ImGui::TableSetupColumn( "Call Stack" );
-                ImGui::TableHeadersRow();
 
                 int32 displayCount{ 0 };
                 for ( const auto& info : listTopStack )
@@ -669,7 +656,7 @@ namespace sw::editor
     void ProfilerPanel::drawFrameGraph()
     {
         // 게임 스레드, 렌더 스레드, GPU 세 줄을 그린다. 같은 축(ms)으로 그려야 어느 쪽이 프레임 시간을 정하는지 보인다.
-        static constexpr const utf8* kArrSeriesName[] = { "GT.Frame", "RT.Frame", "GPU.Frame" };
+        static constexpr const utf8* kArrSeriesName[] = { ProfileKey::kGameFrame.c_str(), ProfileKey::kRenderFrame.c_str(), ProfileKey::kGPUFrame.c_str() };
         float32                      maxMicro{ 1000.0f };
         for ( const utf8* pSeriesName : kArrSeriesName )
         {
@@ -735,25 +722,30 @@ namespace sw::editor
         const utf8* const     pUnit    = bCounter ? "" : " (us)";
         const ImGuiTableFlags flags    = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
                                       ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##profilerScopes", 7, flags, ImGui::GetContentRegionAvail() ) == false )
+        // 열 id 는 정렬 열(`ProfilerSortColumn`)이다 — 정렬 명세가 열 번호 대신 이 id 를 돌려준다.
+        fixed_string<constant::buffer::kMax32> lastHeader;
+        fixed_string<constant::buffer::kMax32> averageHeader;
+        fixed_string<constant::buffer::kMax32> p50Header;
+        fixed_string<constant::buffer::kMax32> p99Header;
+        fixed_string<constant::buffer::kMax32> maxHeader;
+        formatstring( lastHeader.data(), lastHeader.capacity(), "Last%#", pUnit );
+        formatstring( averageHeader.data(), averageHeader.capacity(), "Avg%#", pUnit );
+        formatstring( p50Header.data(), p50Header.capacity(), "p50%#", pUnit );
+        formatstring( p99Header.data(), p99Header.capacity(), "p99%#", pUnit );
+        formatstring( maxHeader.data(), maxHeader.capacity(), "Max%#", pUnit );
+        if ( EditorWidgets::beginHeaderTable( "##profilerScopes",
+                                              {
+                                                  { "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<uint32>( ProfilerSortColumn::Name ) },
+                                                  { lastHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Last ) },
+                                                  { averageHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Average ) },
+                                                  { p50Header.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::P50 ) },
+                                                  { p99Header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
+                                                   static_cast<uint32>( ProfilerSortColumn::P99 ) },
+                                                  { maxHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Max ) },
+                                                  { "Frames", ImGuiTableColumnFlags_NoSort, 0.8f }
+        },
+                                              flags, ImGui::GetContentRegionAvail() ) == false )
             return;
-
-        fixed_string<constant::buffer::kMax32> header;
-        ImGui::TableSetupScrollFreeze( 0, 1 );
-        ImGui::TableSetupColumn( "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<ImGuiID>( ProfilerSortColumn::Name ) );
-        formatstring( header.data(), header.capacity(), "Last%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::Last ) );
-        formatstring( header.data(), header.capacity(), "Avg%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::Average ) );
-        formatstring( header.data(), header.capacity(), "p50%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::P50 ) );
-        formatstring( header.data(), header.capacity(), "p99%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
-                                 static_cast<ImGuiID>( ProfilerSortColumn::P99 ) );
-        formatstring( header.data(), header.capacity(), "Max%#", pUnit );
-        ImGui::TableSetupColumn( header.c_str(), 0, 1.0f, static_cast<ImGuiID>( ProfilerSortColumn::Max ) );
-        ImGui::TableSetupColumn( "Frames", ImGuiTableColumnFlags_NoSort, 0.8f );
-        ImGui::TableHeadersRow();
 
         // 헤더를 누르면 정렬이 바뀐다. 집계 쪽의 정렬을 그대로 쓴다. ImGui 는 열 번호만 넘긴다.
         ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();
@@ -840,12 +832,8 @@ namespace sw::editor
 
                 if ( stats._listRow.empty() )
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorProfiler", "NoComponents" ) );
-                else if ( ImGui::BeginTable( "CompDistributionTable", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
+                else if ( EditorWidgets::beginHeaderTable( "CompDistributionTable", { { "Component Type" }, { "Active Instances" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
                 {
-                    ImGui::TableSetupColumn( "Component Type" );
-                    ImGui::TableSetupColumn( "Active Instances" );
-                    ImGui::TableHeadersRow();
-
                     for ( const ProfilerComponentRow& row : stats._listRow )
                     {
                         ImGui::TableNextRow();
@@ -883,15 +871,9 @@ namespace sw::editor
 
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "TrackedMemoryByKind" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
-            if ( ImGui::BeginTable( "GPUMemoryTable", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
+            if ( EditorWidgets::beginHeaderTable( "GPUMemoryTable", { { "Kind" }, { "Live Bytes" }, { "Share" }, { "Count" }, { "Unknown Size" } },
+                                                  ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
             {
-                ImGui::TableSetupColumn( "Kind" );
-                ImGui::TableSetupColumn( "Live Bytes" );
-                ImGui::TableSetupColumn( "Share" );
-                ImGui::TableSetupColumn( "Count" );
-                ImGui::TableSetupColumn( "Unknown Size" );
-                ImGui::TableHeadersRow();
-
                 // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다. 크기 모름은 바이트 합에 넣지 않고 따로 센다.
                 for ( const ProfilerGPUMemoryRow& row : _gpuMemoryState._listRow )
                 {
@@ -1013,14 +995,16 @@ namespace sw::editor
         }
 
         const ImGuiTableFlags flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##profilerCallTree", 4, flags, ImGui::GetContentRegionAvail() ) == false )
+        if ( EditorWidgets::beginHeaderTable( "##profilerCallTree",
+                                              {
+                                                  {     "Scope", ImGuiTableColumnFlags_WidthStretch, 4.0f},
+                                                  {"Total (ms)",                                  0, 1.0f},
+                                                  { "Self (ms)",                                  0, 1.0f},
+                                                  {     "Calls",                                  0, 0.8f}
+        },
+                                              flags,
+                                              ImGui::GetContentRegionAvail() ) == false )
             return;
-        ImGui::TableSetupScrollFreeze( 0, 1 );
-        ImGui::TableSetupColumn( "Scope", ImGuiTableColumnFlags_WidthStretch, 4.0f );
-        ImGui::TableSetupColumn( "Total (ms)", 0, 1.0f );
-        ImGui::TableSetupColumn( "Self (ms)", 0, 1.0f );
-        ImGui::TableSetupColumn( "Calls", 0, 0.8f );
-        ImGui::TableHeadersRow();
         const vector<ProfilerCallNode>& listNode       = callTree.getNodes();
         const vector<string>&           listThreadName = callTree.getThreadNames();
         uint32                          shownThread    = ProfilerCallNode::kNoParent;

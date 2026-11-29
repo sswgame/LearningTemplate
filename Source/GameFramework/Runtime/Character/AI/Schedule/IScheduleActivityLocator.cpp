@@ -12,7 +12,7 @@ namespace sw
     ScheduleSpotLocator::ScheduleSpotLocator()
         : _pCatalog{ nullptr }
         , _listReservation{}
-        , _nextID{ 1 }
+        , _reservationIDAllocator{}
     {
     }
 
@@ -25,7 +25,7 @@ namespace sw
     void ScheduleSpotLocator::clear()
     {
         _listReservation.clear();
-        _nextID = 1;
+        _reservationIDAllocator.restore( 1 );
     }
 
     bool ScheduleSpotLocator::reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID )
@@ -77,7 +77,7 @@ namespace sw
         Reservation reservation;
         reservation._npc         = request._npc;
         reservation._kind        = request._objectKind;
-        reservation._id          = _nextID++;
+        reservation._id          = _reservationIDAllocator.allocate();
         reservation._spotIndex   = bestIndex;
         reservation._day         = request._day;
         reservation._startMinute = request._startMinute;
@@ -145,7 +145,7 @@ namespace sw
             reservation._startMinute = state._startMinute;
             reservation._endMinute   = state._endMinute;
             _listReservation.push_back( reservation );
-            _nextID = MathUtil::max( _nextID, state._id + 1 );
+            _reservationIDAllocator.restore( MathUtil::max( _reservationIDAllocator.getNextValue(), state._id + 1 ) );
         }
     }
 

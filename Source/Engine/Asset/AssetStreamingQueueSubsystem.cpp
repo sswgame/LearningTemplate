@@ -23,7 +23,7 @@ namespace sw
         , _uniqueActiveDataRequest{}
         , _mapInFlightCallback{}
         , _mapInFlightDataCallback{}
-        , _nextRequestID{ 0 }
+        , _requestIDAllocator{}
         , _mapRequestGeneration{}
         , _mapInFlightIO{}
         , _listDetachedIO{}
@@ -125,7 +125,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             const auto        itResult = _mapAssetResult.find( pathStr );
             bAlreadyLoaded             = ( itResult != _mapAssetResult.end() && itResult->second );
-            request._requestID         = ++_nextRequestID;
+            request._requestID         = _requestIDAllocator.allocate();
         }
         if ( bAlreadyLoaded )
         {
@@ -163,7 +163,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            request._requestID = ++_nextRequestID;
+            request._requestID = _requestIDAllocator.allocate();
 
             // 바이트를 읽는 요청에만 편승한다. 존재 확인 태스크(`requestAsset`)는 파일을 읽지
             // 않으므로, 거기 붙으면 `bSuccess = true` 에 빈 버퍼를 받는다. 그때는 세대를 올려

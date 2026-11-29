@@ -27,6 +27,15 @@ namespace sw::editor
         if ( pRenderer != nullptr )
             outState._sceneViewMode = pRenderer->getSceneViewMode();
         outState._selectedObjectCount = static_cast<uint32>( editor::getMainSceneSelection().getSelectedObjectCount() );
+        outState._gizmoTool           = workspace.getGizmoTool();
+    }
+
+    void EditorViewportOverlayBars::applyGizmoToolRequest()
+    {
+        if ( _requestedGizmoTool.has_value() == false )
+            return;
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( *_requestedGizmoTool );
+        _requestedGizmoTool.reset();
     }
 
     void EditorViewportOverlayBars::applyViewModeRequest()

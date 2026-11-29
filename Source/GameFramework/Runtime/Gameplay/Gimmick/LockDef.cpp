@@ -1,0 +1,47 @@
+#include "pch.h"
+
+#include "GameFramework/Runtime/Gameplay/Gimmick/LockDef.h"
+
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
+
+#include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
+
+namespace sw
+{
+    bool LockDef::isConditionMet( const GameFlags& flags ) const
+    {
+        return flags.evaluate( _condition );
+    }
+
+    bool LockDef::loadFromXML( const XMLNode& node, ValidationContext& context )
+    {
+        bool bValid = XMLFields::readProperties( node, *this, context, { "code" } );
+        bValid      = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition ) && bValid;
+        _listDigit.clear();
+        if ( node.hasAttribute( "code" ) == false )
+            return bValid;
+        StringUtil::forEachToken( node.getAttributeText( "code" ), XMLReadUtil::kListSeparators, [&]( string_view token )
+        {
+            int32 digit = 0;
+            if ( StringUtil::parseInt( token, digit ) )
+                _listDigit.push_back( digit );
+            else
+            {
+                context.addError( "Lock.BadDigit", "lock '%#' has a bad digit '%#' in code", _id.c_str(), token );
+                bValid = false;
+            }
+        } );
+        // code 를 적었는데 비었으면 다이얼이 아닌 잠금으로 읽혀 아무 번호 없이 열린다.
+        if ( _listDigit.empty() )
+        {
+            context.addError( "Lock.EmptyCode", "lock '%#' has code=\"\" - write the digits or drop the attribute", _id.c_str() );
+            bValid = false;
+        }
+        return bValid;
+    }
+} // namespace sw

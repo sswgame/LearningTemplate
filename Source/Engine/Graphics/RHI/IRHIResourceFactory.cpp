@@ -113,6 +113,15 @@ namespace sw
                 if ( bReleased == false )
                     SW_LOG_ERROR_ID( "RHI.BindlessIndexNotOwned", "%#: index %# is not a live index of this table - released twice, or an index of another kind", pCaller, index );
             }
+            /** @brief 컴퓨트 스테이지의 groupshared 바이트가 장치 한도 안이면 true 입니다. 넘으면 PSO 를 만들지 않는다(드라이버마다 링크 실패 · 장치 소실로 갈리는 일을 한 곳에서 거절한다). */
+            static bool validateGroupShared( const RHICompiledShaderStage& stage, const RHICapabilities& capabilities, const utf8* pCaller, string_view shaderPath )
+            {
+                if ( stage._groupSharedBytes <= capabilities._maxComputeSharedMemoryBytes )
+                    return true;
+                SW_LOG_ERROR_ID( "RHI.ComputeGroupSharedOverLimit", "%#: compute shader '%#' uses %# bytes of groupshared memory - the device allows %#", pCaller, shaderPath, stage._groupSharedBytes,
+                                 capabilities._maxComputeSharedMemoryBytes );
+                return false;
+            }
         };
     } // namespace
 
@@ -337,6 +346,17 @@ namespace sw
         if ( bUnsupported )
         {
             SW_LOG_ERROR_ID( "RHI.TextureFormatUnsupported", "%#: this device cannot sample format %# (%#x%#) - the texture is not created", pCaller, static_cast<uint32>( desc._format ), desc._width, desc._height );
+            return false;
+        }
+        // 메모리 없는 텍스처는 첨부로만 쓰고(읽기 · RW 없음) 지연 할당 메모리가 있는 장치에서만 만든다 — 다른 장치는 그 칸을 보지 않아 조용히 보통 텍스처가 되거나 할당이 실패한다.
+        const bool bAttachment        = desc._bIsRenderTarget != SW_FALSE || desc._bIsDepthStencil != SW_FALSE;
+        const bool bMemorylessInvalid = desc._bIsMemoryless != SW_FALSE &&
+                                        ( bAttachment == false || desc._bIsShaderResource != SW_FALSE || desc._bIsUnorderedAccess != SW_FALSE ||
+                                          ( _pUploadDevice != nullptr && _pUploadDevice->getCapabilities()._bLazilyAllocatedMemory == SW_FALSE ) );
+        if ( bMemorylessInvalid )
+        {
+            SW_LOG_ERROR_ID( "RHI.MemorylessTextureInvalid", "%#: a memoryless texture (%#x%#) must be an attachment only (no shader read, no UAV) on a device with lazily allocated memory", pCaller,
+                             desc._width, desc._height );
             return false;
         }
         return true;
@@ -720,6 +740,8 @@ namespace sw
                                               stages._domain._requiredFeatures | stages._compute._requiredFeatures;
         if ( RHIDeviceFeatureTable::validateEnabled( required, _pStartupCapabilities->_deviceFeatures, "createPipelineState", desc._vertexShaderPath.c_str() ) == false )
             return nullptr;
+        if ( RHIResourceFactoryInternal::validateGroupShared( stages._compute, *_pStartupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
+            return nullptr;
         const RHIPipelineStateHandle pso = createPipelineStateNative( desc, stages );
         if ( stages._bHasComputeShader != SW_FALSE )
             recordThreadGroupSize( pso, stages._compute._groupSize );
@@ -740,6 +762,8 @@ namespace sw
         if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, computeStage ) == false )
             return nullptr;
         if ( RHIDeviceFeatureTable::validateEnabled( computeStage._requiredFeatures, _pStartupCapabilities->_deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
+            return nullptr;
+        if ( RHIResourceFactoryInternal::validateGroupShared( computeStage, *_pStartupCapabilities, "createComputePipelineState", shaderPath ) == false )
             return nullptr;
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( computeStage, shaderPath );
         recordThreadGroupSize( pso, computeStage._groupSize );
