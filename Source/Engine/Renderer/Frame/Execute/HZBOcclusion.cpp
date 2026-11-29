@@ -262,9 +262,14 @@ namespace sw
             _readbackSerial = next;
     }
 
-    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, FrameRendererUtil::GPUCullParams& inoutParams )
+    bool HZBOcclusion::usesOcclusion( const FrameViewTarget& view )
     {
-        const bool bOccludes          = view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
+        return view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
+    }
+
+    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, FrameRendererUtil::GPUCullView& inoutParams )
+    {
+        const bool bOccludes          = usesOcclusion( view );
         inoutParams._arrHZBControl[3] = bOccludes ? config._footprintTexels : 0u;
         if ( bOccludes == false )
             return;

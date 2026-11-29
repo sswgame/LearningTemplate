@@ -116,18 +116,14 @@ namespace sw
         static constexpr float32 kMeshMorphFrequency = 6.0f;
 
         /**
-         * @brief 컬링 디스패치 상수(gpu_cull.hlsl `CullParams`, b0)입니다. 상수 버퍼 크기와 올리는 값이 이 정의 하나를 씁니다.
+         * @brief 컬링 뷰 표의 한 행(gpu_cull.hlsl `CullView`)입니다. 디스패치 한 번이 거르는 슬롯마다 하나다.
          * @details HZB 셋은 가림 판정이다(`HZBOcclusion::fillCullParams`) — 피라미드의 깊이를 그린 뷰-투영(행 벡터 규약, 셰이더가 `-Zpr` 로 그대로 읽는다),
          *          제어(지은 깊이 사각형 폭 · 높이 px, 밉 수, 판정 발자국), 값(깊이 치우침). 발자국이 0 이면 셰이더가 나머지를 읽지 않는다(그림자 슬롯 · 피라미드가 없는 프레임 · `gv_occlusionCulling` 끔).
-         *          끝의 단계는 2 단계 가림이다(gpu_cull.hlsl 머리말 — 0 한 단계, 1 앞, 2 뒤).
+         *          단계는 2 단계 가림이다(gpu_cull.hlsl 머리말 — 0 한 단계, 1 앞, 2 뒤). 주 시점만 앞 · 뒤 단계를 쓰는 차이는 커널 분기가 아니라 이 행의 값이다.
          */
-        struct GPUCullParams
+        struct GPUCullView
         {
             float32 _arrPlane[6][4]{};
-            uint32  _instanceCount{ 0 };
-            uint32  _batchCount{ 0 };
-            uint32  _visibleSlotCount{ 0 };  ///< 가시 목록의 칸 수(가시 구간의 합). 셰이더 g_VisibleSlotCount
-            uint32  _instanceSlotCount{ 0 }; ///< 칸 순 인스턴스 버퍼의 원소 수(GPUScene 칸 수). 셰이더 g_InstanceSlotCount — 차례 → 칸 목록이 가리킨 칸의 범위다
             float32 _arrHZBViewProj[16]{};
             uint32  _arrHZBControl[4]{}; ///< xy 지은 깊이 사각형(px), z 밉 수, w 판정 발자국(0 = 판정 끔). 셰이더 g_HZBControl
             float32 _arrHZBParams[4]{};  ///< x 깊이 치우침(NDC). 셰이더 g_HZBParams
@@ -139,8 +135,29 @@ namespace sw
             uint32 _arrLODControl[4]{};
             /// @brief x 컬링 단계(`kCullPhaseSingle` · `kCullPhaseEarly` · `kCullPhaseLate`). 셰이더 g_CullPhase
             uint32 _arrCullPhase[4]{};
-            /// @brief x 1 이면 빠진 수를 센다(렌더 디버거 — 주 시점만), y 센 값을 적는 간접 인자 원소(`GPUScene::getCullStatsArgIndex`). 셰이더 g_CullStats
+            /// @brief x 1 이면 빠진 수를 센다(렌더 디버거 — 주 시점만), y 센 값을 적는 간접 인자 원소(슬롯 안 번호, `GPUScene::getCullStatsArgIndex`). 셰이더 g_CullStats
             uint32 _arrCullStats[4]{};
+            /// @brief 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸. 셰이더 _segment
+            uint32 _arrSegment[4]{};
+        };
+        /**
+         * @brief 디스패치 한 번이 거르는 슬롯 수의 상한입니다. 뷰 표가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB)과 상수 버퍼 하나의 크기로 정했다.
+         *        그림자 캐스케이드 · 점광 타일 · 비 가림이 보통 이 안에 든다. 넘으면 디스패치를 하나 더 낸다(`FramePassRecorder::dispatchCullAndSort`).
+         */
+        static constexpr uint32 kMaxCullViewsPerDispatch = 16;
+        /**
+         * @brief 컬링 디스패치 상수(gpu_cull.hlsl `CullParams`, b0)입니다. 상수 버퍼 크기와 올리는 값이 이 정의 하나를 씁니다.
+         * @details 앞 칸은 슬롯이 모두 같은 값(장면 크기)이고 뒤는 슬롯마다의 뷰 표다. 스레드 그룹의 y 가 표의 행이다(스레드 = 차례 × 슬롯).
+         */
+        struct GPUCullParams
+        {
+            uint32      _instanceCount{ 0 };
+            uint32      _batchCount{ 0 };
+            uint32      _visibleSlotCount{ 0 };  ///< 슬롯당 가시 목록의 칸 수(가시 구간의 합). 셰이더 g_VisibleSlotCount
+            uint32      _instanceSlotCount{ 0 }; ///< 칸 순 인스턴스 버퍼의 원소 수(GPUScene 칸 수). 셰이더 g_InstanceSlotCount — 차례 → 칸 목록이 가리킨 칸의 범위다
+            uint32      _viewCount{ 0 };         ///< 표에 쓴 행 수. 셰이더 g_ViewCount
+            uint32      _arrPad[3]{};
+            GPUCullView _arrView[kMaxCullViewsPerDispatch]{};
         };
         /// @brief 컬링 단계(gpu_cull.hlsl g_CullPhase.x) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
         static constexpr uint32 kCullPhaseSingle = 0;
@@ -181,6 +198,7 @@ namespace sw
             uint32  _batchCount{ 0 };
             uint32  _bUseViewRank{ 0 };        ///< 1이면 t2 의 뷰 순번으로 정렬하고(추가 뷰), 0이면 인스턴스 번호로 정렬한다(주 시점, 그림자).
             uint32  _transparentTailBase{ 0 }; ///< 순번 테이블의 0번이 가리키는 인스턴스 번호
+            uint32  _arrSegment[4]{};          ///< 컬링 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸. 셰이더 g_Segment
         };
 
         static bool isDepthFormat( RHIFormat format ) { return RHIFormatInfo::isDepth( format ); }
