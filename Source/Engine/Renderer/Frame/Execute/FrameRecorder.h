@@ -197,9 +197,19 @@ namespace sw
             hashed_string                                          _passDepth;           ///< 바인딩할 뎁스. 선언이 없거나 이번 프레임에 없으면 빈 이름
             bool                                                   _bTransparentBatch{}; ///< 이 패스가 투명 배치를 그리는지(테이블 플래그)
         };
+        /// @brief 드로우 루트 상수에서 그림자 타일 원소가 시작하는 칸입니다(binding.hlsli 의 g_SwMaterialCount 다음 g_SwShadowTileEntry · g_SwShadowTileFirstSlot).
+        static constexpr uint32 kShadowTileRootConstantOffset = 1u;
+        /** @brief 그림자 패스가 그리는 타일 하나 — 그 타일(칸 · 행렬), 그 타일이 그리는 컬링 슬롯, 그림자 타일 표(`FrameRenderState::_shadowTileViews`)의 원소입니다. */
+        struct ShadowTileRef
+        {
+            const ShadowTileDraw* _pTile{ nullptr };
+            uint32                _cullSlot{ 0 };
+            uint32                _tileView{ 0 };
+        };
         /** @brief `drawGPUBatches` 가 한 패스 동안 들고 가는 값입니다 — 그릴 배치 · 입자 자리, 지금 걸린 PSO · 정점 버퍼, 입자 커서, 그린 호출 수. */
         struct BatchDrawState
         {
+            vector_reference<const ShadowTileRef>              _listShadowTile{}; ///< 비어 있지 않으면 묶음마다 이 타일들을 차례로 그린다(타일 칸 뷰포트 · 루트 상수의 타일 원소 · 그 타일 슬롯의 인자)
             vector_reference<const GPUMeshBatch>               _batches{};
             const GPUMeshBatchPSO*                             _pBatchPSO{ nullptr }; ///< 지금 바퀴(보기 모드)의 변형 조건별 PSO(`FramePSOManager::findBatchPSORow`)
             span<const uint32>                                 _listVariant{};        ///< 배치 번호 → 변형 조건 번호
@@ -387,6 +397,15 @@ namespace sw
         void drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer );
         /** @brief 그림자 타일 하나의 칸을 뷰포트로 잡고 새 상수 슬롯에 그 타일의 행렬을 올립니다. 링이 고갈되면 false 이고 그 타일은 그리지 않는다(앞 타일의 행렬로 그리지 않는다). */
         [[nodiscard]] bool beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile );
+        /**
+         * @brief 그림자 타일 여럿을 그립니다. 묶을 수 있으면(`canMergeShadowTiles`) 타일 표를 걸고 배치 묶음마다 바인딩을 한 번만 한 뒤 타일마다 뷰포트 · 루트 상수 · 간접 인자만 바꿔 부른다.
+         *        묶을 수 없으면 타일마다 새 상수 슬롯에 그 타일의 행렬을 올려 씬을 한 번씩 그린다(`beginShadowTile`). 두 길의 그림은 같다(정점 셰이더가 같은 행렬로 투영한다).
+         * @details 언리얼 VSM · 인스턴스드 스테레오처럼 뷰 번호를 인스턴스에서 고르게 해 타일 수만큼의 바인딩 · 상수 버퍼 갱신을 없앤다. 거르기는 부르는 쪽의 `_shadowCasterFilter` 하나다.
+         * @return 타일을 하나도 빠뜨리지 않았으면 true 입니다(상수 링이 고갈되면 그 타일 · 묶음 전체가 빠진다).
+         */
+        [[nodiscard]] bool drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
+        /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(웹은 읽지 않는다). */
+        bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
         /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 빛이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
         uint32 findLocalShadowCullSlot( uint32 localTileIndex ) const;
         /** @brief 그림자 캐시 층을 그래프 기록 전에 만듭니다(점광 · 스폿 아틀라스와 같은 형식 · 크기). 기록 중에는 자원을 만들 수 없다. */
@@ -468,8 +487,10 @@ namespace sw
          * @brief GPUScene 배치를 간접 드로우로 그립니다.
          * @param pParticleSlot 투명 패스의 입자 자리(`findActiveParticleSlots`). 주면 배치 순서의 그 자리마다 입자를 끼우고 멀티 드로우 묶음을 그 자리에서 끊으며,
          *                      남은 입자는 모든 배치 뒤에 그린다. 투명 큐가 아닌 패스(외곽선 · 그림자 등)는 nullptr 이다.
+         * @param listShadowTile 묶어 그리는 그림자 타일(`drawShadowTiles`). 비었으면 이 패스의 컬링 슬롯(`FramePassContext::_cullViewIndex`) 하나로 그린다.
          */
-        void drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlot );
+        void drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pParticleSlot,
+                             vector_reference<const ShadowTileRef> listShadowTile );
         /** @brief 보기 모드 한 바퀴를 그립니다. 첫 바퀴(@p bDrawsParticles)만 배치 순서의 자기 자리에 입자를 끼웁니다. */
         void drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles );
         /** @brief @p orderIndex 의 배치와 한 멀티 드로우 묶음이 되는 연속 배치 수를 셉니다(묶지 않으면 1, 다음 입자 자리가 묶음 안에 들면 그 자리에서 끊는다). */

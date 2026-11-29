@@ -193,6 +193,12 @@ namespace sw
         hashed_string _swInstanceCount{ "g_SwInstanceCount" };
         /// @brief 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합)입니다. PassCB g_SwVisibleSlotCount 에 대응하며, 셰이더 InstanceData::resolveID 가 슬롯 범위를 제한합니다.
         hashed_string _swVisibleSlotCount{ "g_SwVisibleSlotCount" };
+        /// @brief 컬링 슬롯 하나의 가시 목록 칸 수(`GPUCullLayout::_visiblePerSlot`)입니다. PassCB g_SwVisiblePerSlot 에 대응하며, 그림자 패스가 인스턴스의 컬링 슬롯으로 타일을 고른다.
+        hashed_string _swVisiblePerSlot{ "g_SwVisiblePerSlot" };
+        /// @brief 그림자 타일 표입니다. binding.hlsli 의 g_SwShadowTiles(t11)와 PassCB g_SwShadowTilesIndex 에 대응합니다(`FrameShadowData::collectLocalTileViews`).
+        hashed_string _swShadowTiles{ "SwShadowTiles" };
+        /// @brief 그 표의 원소 수입니다. PassCB g_SwShadowTileCount 에 대응합니다.
+        hashed_string _swShadowTileCount{ "g_SwShadowTileCount" };
         /// @brief 배치의 머티리얼 데이터 버퍼 원소 수입니다. 셰이더 SW_MATERIAL 이 클램프합니다.
         hashed_string _swMaterialCount{ "g_SwMaterialCount" };
         hashed_string _swInstances{ "SwInstances" };

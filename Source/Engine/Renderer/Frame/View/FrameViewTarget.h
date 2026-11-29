@@ -139,6 +139,7 @@ namespace sw
         RenderView _shadowCullInput;
         uint32     _cullSlot{ kMainCullSlot };
         uint32     _shadowCullSlot{ kMainCullSlot + 1u }; ///< 그림자 패스가 쓰는 컬링 슬롯(`kCullSlotsPerView`)
+        uint32     _cascadeTileView{ 0 };                 ///< 그림자 타일 표(`FrameRenderState::_shadowTileViews`)에서 이 뷰의 캐스케이드 0 이 든 원소. 표를 올릴 때 정한다
         uint32     _outputWidth{ 0 };                     ///< 출력 크기(렌더 텍스처, 화면 사각형)
         uint32     _outputHeight{ 0 };
         uint32     _shadowMapResolution{ 0 };                           ///< 풀이 가진 그림자 맵 한 변(0이면 아직 없음). 품질이 바뀌면 풀을 다시 만든다.

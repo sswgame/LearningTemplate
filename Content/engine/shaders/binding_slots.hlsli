@@ -11,7 +11,7 @@
  * 번호 지도 (그래픽스 셰이더, space0 — 절 번호는 이 파일의 1~10 절):
  *   b0 PassCB · b1 MaterialCB(픽스처) · b2 루트 상수 에뮬(DX11/GL) | b0 space2 루트 상수(DX12 · Vulkan 푸시 상수) — 1 절
  *   t0..t3 비어 있음 · t4 인스턴스 · t5 머티리얼 데이터 · t6 가시 인스턴스 ID · t7 모프 정점 · t8 라이트 ·
- *   t9 배치 테이블 · t10 VAT · t11 패스 전용(캔버스 사각형 · 입자) · t12 라이트 그리드 · t13 라이트 프로브 | t14 빈 자리(띠 안) | t15 G버퍼 머티리얼(에뮬) |
+ *   t9 배치 테이블 · t10 VAT · t11 패스 전용(캔버스 사각형 · 입자 · 그림자 타일 표) · t12 라이트 그리드 · t13 라이트 프로브 | t14 빈 자리(띠 안) | t15 G버퍼 머티리얼(에뮬) |
  *   t16..t31 머티리얼 텍스처(에뮬 — DX11 · GL 만, 띠 밖) — 2 절
  *   컴퓨트는 따로: b0 · t0..t3 읽기 버퍼 · u0..u3 쓰기 버퍼(셰이더 소유) · u4 셰이더 메시지 링(그래픽스 단계도 같은 u4) · u5..u7 RW 텍스처(에뮬) — 3 절
  *   s0..s6 정적 샘플러 · s7 그림자 비교(DX12 · Vulkan) | DX11 은 s0..s3 엔진 슬롯 결합 샘플러 + s9..s15 정적 세트 — 4 절
@@ -155,7 +155,8 @@
 
 // 패스 전용 구조버퍼 — 한 그리기가 자기 원소를 (루트 상수의 시작 + SV_InstanceID) 번째로 읽고 SV_VertexID 로 모서리를 만든다(동적 정점 버퍼 없음).
 // 패스마다 거는 것이 다르다: 캔버스 패스는 사각형(StructuredBuffer<CanvasQuad> g_SwCanvasQuads, canvas.hlsl),
-// 투명 패스의 입자 그리기는 입자(StructuredBuffer<GPUParticle> g_SwParticles, particle.hlsl). 두 그리기는 같은 패스에서 겹치지 않는다.
+// 투명 패스의 입자 그리기는 입자(StructuredBuffer<GPUParticle> g_SwParticles, particle.hlsl), 그림자 패스는 타일 표(StructuredBuffer<ShadowTileView> g_SwShadowTiles,
+// binding.hlsli — 인스턴스의 컬링 슬롯으로 원소를 고른다). 셋은 같은 패스에서 겹치지 않는다.
 #define SW_SLOT_PASS_SRV 11
 
 // 입자 순서 목록 (StructuredBuffer<uint> g_SwParticleOrder, particle.hlsl) — 정렬 모드가 있는 방출기가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.

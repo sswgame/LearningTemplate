@@ -523,6 +523,7 @@ namespace sw
             inline constexpr const utf8* kVertexAnimation      = "g_SwVertexAnimation";    ///< t10(그래픽스). 정점 애니메이션(VAT) 테이블
             inline constexpr const utf8* kCanvasQuads          = "g_SwCanvasQuads";        ///< t11(캔버스 패스). 화면 2D 사각형
             inline constexpr const utf8* kParticles            = "g_SwParticles";          ///< t11(투명 패스의 입자 그리기). 방출기 하나의 입자(particle.hlsl)
+            inline constexpr const utf8* kShadowTiles          = "g_SwShadowTiles";        ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
             inline constexpr const utf8* kParticleOrder        = "g_SwParticleOrder";      ///< t3(투명 패스의 입자 그리기). 정렬 모드가 있는 방출기의 입자 번호 순서(particle.hlsl)
             inline constexpr const utf8* kLightGrid            = "g_SwLightGrid";          ///< t12(그래픽스). 뷰마다의 라이트 그리드 단어
             inline constexpr const utf8* kLightProbes          = "g_SwLightProbes";        ///< t13(그래픽스). 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개)

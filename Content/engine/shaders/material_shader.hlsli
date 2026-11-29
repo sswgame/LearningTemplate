@@ -202,6 +202,7 @@ struct VertexContext
     float3       _worldPosition; ///< 뼈대가 만든 월드 위치(월드 위치 오프셋을 더하기 전)
     float3       _worldNormal;
     float4       _clipPosition; ///< 월드 위치 오프셋 · 외곽선이 반영된 최종 클립 위치. **사용자 보간 칸 훅에서만 채워진다**(다른 훅에서는 0). 읽기만 한다 — 위치는 뼈대가 만든다
+    float4x4     _viewProj;     ///< 이 인스턴스를 그리는 뷰-투영(View::getInstanceViewProjection). 타일을 묶어 그리는 그림자 패스는 인스턴스마다 타일이 다르다
 #if defined( SW_MATERIAL_READ_IN_VERTEX )
     MaterialData _material; ///< 머티리얼을 정점에서 읽는 셰이더에만 있다
 #endif

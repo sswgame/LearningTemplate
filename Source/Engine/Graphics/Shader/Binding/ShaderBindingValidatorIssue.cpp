@@ -294,9 +294,12 @@ namespace sw
             addReserved( list, shaderslot::resname::kVertexAnimation, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kVertexAnimationBuffer ),
                          slotAt( 0, shaderslot::kVertexAnimationBuffer ), slotAt( vk::kTShift, shaderslot::kVertexAnimationBuffer ), slotAt( 0, shaderslot::kVertexAnimationBuffer ) );
             // 패스 전용 버퍼 t11 (네 백엔드 공통): 캔버스 사각형(canvas.hlsl) · 입자(particle.hlsl). 정점 · 픽셀 셰이더가 (루트 상수의 시작 + SV_InstanceID) 번째를 읽는다.
+            // 그림자 패스의 타일 표도 같은 칸이다(binding.hlsli — 인스턴스의 컬링 슬롯으로 원소를 고른다).
             addReserved( list, shaderslot::resname::kCanvasQuads, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
                          slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
             addReserved( list, shaderslot::resname::kParticles, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
+                         slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
+            addReserved( list, shaderslot::resname::kShadowTiles, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
                          slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
             // 입자 순서 목록 t3 (네 백엔드 공통 — 비어 있던 t0..t3 의 칸): 입자 정점 셰이더가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
             addReserved( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kParticleOrderBuffer ),

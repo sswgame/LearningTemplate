@@ -60,7 +60,7 @@ float4 VertexContext::computeClipPosition( inout float4 inoutWorldPosition )
     inoutWorldPosition          = applyWorldPositionOffset( inoutWorldPosition );
     const OutlineOffset outline = computeMaterialOutline( this );
     inoutWorldPosition.xyz += outline._worldOffset;
-    float4 clipPosition = Transform::computeClipPosition( inoutWorldPosition, View::getViewProjection() );
+    float4 clipPosition = Transform::computeClipPosition( inoutWorldPosition, _viewProj );
     clipPosition.xy += outline._clipOffset;
     return clipPosition;
 }
@@ -68,7 +68,7 @@ float4 VertexContext::computeClipPosition( inout float4 inoutWorldPosition )
 float4 VertexContext::computeClipPosition( inout float4 inoutWorldPosition )
 {
     inoutWorldPosition = applyWorldPositionOffset( inoutWorldPosition );
-    return Transform::computeClipPosition( inoutWorldPosition, View::getViewProjection() );
+    return Transform::computeClipPosition( inoutWorldPosition, _viewProj );
 }
 #endif
 
@@ -159,6 +159,7 @@ void VertexContext::load( MaterialVertexInput input, uint instanceSlot, uint ver
     // 월드 노멀은 월드 행렬이 아니라 그 3x3 의 여인수 행렬로 옮긴다(binding.hlsli Transform::computeWorldNormal) — 비균등 스케일에서도 조명이 맞는다.
     _worldNormal  = Transform::computeWorldNormal( _localNormal, _instance._world );
     _clipPosition = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    _viewProj     = View::getInstanceViewProjection( instanceSlot );
     readMaterial();
 }
 

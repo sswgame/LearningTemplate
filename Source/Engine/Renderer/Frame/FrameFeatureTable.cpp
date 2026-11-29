@@ -10,6 +10,7 @@
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 
 namespace sw
 {
@@ -31,6 +32,7 @@ namespace sw
             PathTextures,
             PostProcessMaterials,
             ShadowCache,
+            ShadowTileViews,
             DeferredTileLighting,
             TextureLayerBake,
             Canvas,
@@ -87,6 +89,27 @@ namespace sw
         static void releasePathTextures( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._state._pathTextures.release(); }
         static void releasePostProcessMaterials( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._postProcessMaterials.release(); }
         static void releaseShadowCache( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._shadowCache.releaseLayer( pDevice ); }
+        // 그림자 타일 표: 뷰마다의 캐스케이드가 정해진 뒤(뷰 준비) 올린다. 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는다(`FrameRecorder::drawShadowTiles`).
+        static void beginShadowTileViews( FrameRenderer& renderer, const RHIUploadPhase& phase )
+        {
+            FrameRenderState& state = renderer._state;
+            FrameShadowData::collectLocalTileViews( state._frameShadow._listLocalTile, state._listShadowTileView );
+            for ( const unique_ptr<FrameViewTarget>& pView : state._listView )
+                pView->_cascadeTileView = FrameShadowData::appendCascadeTileViews( pView->_shadow, state._listShadowTileView );
+            constexpr RHIBufferUsage kReadUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+            constexpr uint32         kStride    = static_cast<uint32>( sizeof( float4x4 ) );
+            const uint32             count      = static_cast<uint32>( state._listShadowTileView.size() );
+            const bool               bUploaded  = state._shadowTileViews.ensureCapacity( &phase.getDevice(), kStride, count, kReadUsage, true, false, nullptr ) &&
+                                   state._shadowTileViews.upload( phase, state._listShadowTileView.data(), count * kStride ) == RHISubmitResult::Accepted;
+            // 못 올린 프레임은 표 없이 타일마다 따로 그린다(그림은 같다).
+            if ( bUploaded == false )
+                state._listShadowTileView.clear();
+        }
+        static void releaseShadowTileViews( FrameRenderer& renderer, IRHIDevice* pDevice )
+        {
+            renderer._state._shadowTileViews.release( pDevice );
+            renderer._state._listShadowTileView.clear();
+        }
 
         // --- PSO 서술을 든 기능 ---
         static void warmLightCookieAtlas( FrameRenderer& /*renderer*/, vector<RHIPipelineStateDesc>& inoutListDesc )
@@ -137,6 +160,7 @@ namespace sw
             { FrameFeature::PathTextures,         0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releasePathTextures },
             { FrameFeature::PostProcessMaterials, 0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releasePostProcessMaterials },
             { FrameFeature::ShadowCache,          0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseShadowCache },
+            { FrameFeature::ShadowTileViews,      0,                                  nullptr,                    nullptr,              &beginShadowTileViews, nullptr,            &releaseShadowTileViews },
             { FrameFeature::DeferredTileLighting, 0,                                  &createDeferredTileLighting, nullptr,             nullptr,              nullptr,             nullptr },
             { FrameFeature::TextureLayerBake,     0,                                  nullptr,                    &warmTextureLayerBake, nullptr,             nullptr,             nullptr },
             { FrameFeature::Canvas,               0,                                  nullptr,                    nullptr,              nullptr,              &preRenderCanvas,    &releaseCanvas },
