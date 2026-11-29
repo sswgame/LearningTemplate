@@ -17,13 +17,11 @@
 
 namespace sw
 {
+    struct ItemDef;
     struct WesternAnimalDef;
-    struct WesternClothingDef;
     struct WesternCrimeDef;
-    struct WesternFoodDef;
     struct WesternHitZoneDef;
     struct WesternHonorActionDef;
-    struct WesternHuntWeaponDef;
     class GameObject;
     class GameObjectManager;
 
@@ -92,12 +90,12 @@ namespace sw
         CatalogKey<WesternHonorActionDef> _honorAction;
         PROPERTY( Category = "Hunt", DisplayName = "Animal", Tooltip = "Hunt: <Animal id> in the western catalog", EditCondition = "_kind == Hunt", EditConditionHides )
         CatalogKey<WesternAnimalDef> _animal;
-        PROPERTY( Category = "Deed", DisplayName = "Food", Tooltip = "Eat: <Food id> in the western catalog", EditCondition = "_kind == Eat", EditConditionHides )
-        CatalogKey<WesternFoodDef> _food;
-        PROPERTY( Category = "Deed", DisplayName = "Clothing", Tooltip = "Change clothes: <Clothing id> in the western catalog", EditCondition = "_kind == ChangeClothes", EditConditionHides )
-        CatalogKey<WesternClothingDef> _clothing;
-        PROPERTY( Category = "Hunt", DisplayName = "Weapon", Tooltip = "Hunt: <HuntWeapon id> of the killing shot" )
-        CatalogKey<WesternHuntWeaponDef> _weapon;
+        PROPERTY( Category = "Deed", DisplayName = "Food", Tooltip = "Eat: <Item id> with a WesternFood fragment in the item catalog", EditCondition = "_kind == Eat", EditConditionHides )
+        CatalogKey<ItemDef> _food;
+        PROPERTY( Category = "Deed", DisplayName = "Clothing", Tooltip = "Change clothes: <Item id> with a WesternClothing fragment in the item catalog", EditCondition = "_kind == ChangeClothes", EditConditionHides )
+        CatalogKey<ItemDef> _clothing;
+        PROPERTY( Category = "Hunt", DisplayName = "Weapon", Tooltip = "Hunt: <Item id> of the killing shot (its WesternHuntWeapon fragment)" )
+        CatalogKey<ItemDef> _weapon;
         PROPERTY( Category = "Hunt", DisplayName = "Hit Zone", Tooltip = "Hunt: <HitZone id> of the killing shot" )
         CatalogKey<WesternHitZoneDef> _zone;
         PROPERTY( Category = "Hunt", DisplayName = "Hit Count", Min = 1, Tooltip = "Hunt: shots that hit; more than one lowers the pelt" )

@@ -11,6 +11,7 @@
 
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -31,6 +32,7 @@ namespace sw
         , _stamina{}
         , _random{}
         , _pCatalog{ nullptr }
+        , _pItemCatalog{ nullptr }
         , _pDef{ nullptr }
         , _healthCore{ kCoreMax }
         , _staminaCore{ kCoreMax }
@@ -43,10 +45,11 @@ namespace sw
     {
     }
 
-    bool WesternHorse::initialize( const WesternCatalog& catalog, const hashed_string& horseID, uint32 seed )
+    bool WesternHorse::initialize( const WesternCatalog& catalog, const ItemCatalog& items, const hashed_string& horseID, uint32 seed )
     {
-        _pCatalog = &catalog;
-        _pDef     = catalog.findHorse( horseID );
+        _pCatalog     = &catalog;
+        _pItemCatalog = &items;
+        _pDef         = catalog.findHorse( horseID );
         if ( _pDef == nullptr )
             return false;
         RegenGaugeSettings healthSettings;
@@ -135,7 +138,7 @@ namespace sw
 
     bool WesternHorse::feed( const hashed_string& foodID )
     {
-        const WesternFoodDef* pFood = _pCatalog != nullptr ? _pCatalog->findFood( foodID ) : nullptr;
+        const WesternFoodFragment* pFood = _pItemCatalog != nullptr ? _pItemCatalog->findFragment<WesternFoodFragment>( foodID ) : nullptr;
         if ( pFood == nullptr || _pDef == nullptr )
             return false;
         _healthCore  = MathUtil::clamp( _healthCore + pFood->_healthCore, 0.0f, kCoreMax );
@@ -202,14 +205,14 @@ namespace sw
 
     void WesternHorse::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
+        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
             return;
         hashed_string horseID = _pDef != nullptr ? _pDef->_id : hashed_string{};
         io.value( horseID ); // 리플렉션 밖 값 — 품종 포인터는 id 로 싣는다
         if ( io.isOk() == false )
             return;
         // 품종이 다르면 그 품종으로 열어 게이지 설정을 맞춘다(값은 아래에서 덮어쓴다).
-        if ( io.isReading() && ( _pDef == nullptr || _pDef->_id != horseID ) && io.check( _pCatalog != nullptr && initialize( *_pCatalog, horseID, 1 ) ) == false )
+        if ( io.isReading() && ( _pDef == nullptr || _pDef->_id != horseID ) && io.check( initialize( *_pCatalog, *_pItemCatalog, horseID, 1 ) ) == false )
             return;
         io.reflected( *this );
         io.value( _health ); // 리플렉션 밖 값 — 게이지는 제 본문(남은 과열 시간), 난수는 손 코덱이다

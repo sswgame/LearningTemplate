@@ -115,9 +115,10 @@ namespace sw
         const GameObjectManager*        pManager  = pOwner != nullptr ? pOwner->getManager() : nullptr;
         const WesternGameModeComponent* pGameMode = pManager != nullptr ? GameModeComponent::resolve<WesternGameModeComponent>( *pManager, _gameMode ) : nullptr;
         const WesternCatalog*           pCatalog  = pGameMode != nullptr ? pGameMode->findWesternCatalog() : nullptr;
+        const ItemCatalog*              pItems    = pGameMode != nullptr ? pGameMode->findItemCatalog() : nullptr;
         WesternHorseMountComponent*     pMount    = pOwner != nullptr ? pOwner->getComponent<WesternHorseMountComponent>() : nullptr;
         const utf8*                     pName     = pOwner != nullptr ? pOwner->getName().c_str() : "?";
-        if ( pCatalog == nullptr )
+        if ( pCatalog == nullptr || pItems == nullptr ) // 둘은 디렉터가 함께 연다
         {
             SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternCatalog", "[Western] horse '%#' has no western catalog - %#", pName, pGameMode == nullptr ? "Game Mode does not point at a western game mode" : "the game mode did not start" );
             return false;
@@ -127,7 +128,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternHorse", "[Western] horse '%#' has no Western Horse Mount on its object", pName );
             return false;
         }
-        if ( _horse.initialize( *pCatalog, _breed.key(), static_cast<uint32>( _seed ) ) == false )
+        if ( _horse.initialize( *pCatalog, *pItems, _breed.key(), static_cast<uint32>( _seed ) ) == false )
         {
             SW_LOG_ERROR_ID( "WesternHorse.HorseBreedNotWestern", "[Western] horse '%#' breed '%#' is not in the western catalog", pName, _breed.c_str() );
             return false;

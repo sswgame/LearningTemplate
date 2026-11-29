@@ -39,14 +39,18 @@ namespace
     <Action id="help" delta="25"/>
     <Action id="saint" delta="300"/>
   </Honor>
-  <Food id="jerky" healthCore="25" staminaCore="25"/>
-  <Clothing id="duster" warmth="5"/>
   <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
   <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48" loot="venison"/>
-  <HuntWeapon id="rifle" sizes="Medium,Large"/>
   <HitZone id="head" penalty="0"/>
   <PeltGrade scales="0,0.3,0.6,1"/>
 </WesternCatalog>)";
+
+    // 음식 · 옷 · 사냥 무기는 아이템 조각이다. 전리품 meat 는 적지 않아 가방에서 겹치지 않는다(겹침 수 1).
+    constexpr const utf8* kOutlawItemsXML = R"(<ItemCatalog>
+  <Item id="jerky"><WesternFood healthCore="25" staminaCore="25"/></Item>
+  <Item id="duster"><WesternClothing warmth="5"/></Item>
+  <Item id="rifle"><WesternHuntWeapon sizes="Medium,Large"/></Item>
+</ItemCatalog>)";
 
     constexpr const utf8* kOutlawLootXML = R"(<LootCatalog><Table id="venison"><Entry item="meat" min="2"/></Table></LootCatalog>)";
 
@@ -60,7 +64,7 @@ namespace
         WorldClock      _clock{};
         WeatherState    _weather{}; ///< 날씨 줄이 없다 — 기온은 지역 값 그대로다
         LootCatalog     _loot{};
-        ItemCatalog     _items{}; ///< 아이템 정의가 없는 판(겹침 수 1)
+        ItemCatalog     _items{}; ///< 음식 · 옷 · 무기 조각만 있는 판
         Inventory       _bag{};
         WesternOutlaw   _outlaw{};
 
@@ -70,8 +74,9 @@ namespace
             _reputation.initialize( _catalog.getHonorReputation() );
             SW_REQUIRE_TRUE( _clock.initialize( WorldClockSettings{} ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kOutlawItemsXML, "WesternOutlawTestItems" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );
-            SW_REQUIRE_TRUE( _outlaw.initialize( _catalog, &_loot, _wallet, _reputation, _clock, _flags, _weather, &_bag, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
+            SW_REQUIRE_TRUE( _outlaw.initialize( _catalog, _items, &_loot, _wallet, _reputation, _clock, _flags, _weather, &_bag, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
         }
 
         /** @brief 빌려 준 판 상태(시계 · 지갑 · 평판 · 플래그 · 가방)와 무법자를 함께 싣습니다 — 결정성 테스트가 판 전체로 쓴다. */
@@ -282,7 +287,7 @@ SW_TEST_CASE( WesternOutlawTest, RebindingTheCatalogAppliesTheNewNumbers )
     text.replace( text.find( oldBounty ), oldBounty.size(), R"(bounty="40")" );
     WesternCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( text, "WesternOutlawTestReloaded" ) );
-    rig._outlaw.rebindCatalog( reloaded );
+    rig._outlaw.rebindCatalog( reloaded, rig._items );
     Archive reader( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( rig._outlaw.readState( reader ) );
     SW_EXPECT_EQUAL( 25, rig._outlaw.getBounty() );
@@ -346,8 +351,8 @@ SW_TEST_CASE( WesternOutlawTest, LootAnimalsNeedALootCatalogAndABag )
     SW_EXPECT_LOG( "WesternOutlaw.LootWithoutCatalogOrBag" );
     OutlawRig     rig;
     WesternOutlaw outlaw;
-    SW_EXPECT_FALSE( outlaw.initialize( rig._catalog, nullptr, rig._wallet, rig._reputation, rig._clock, rig._flags, rig._weather, &rig._bag, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
-    SW_EXPECT_FALSE( outlaw.initialize( rig._catalog, &rig._loot, rig._wallet, rig._reputation, rig._clock, rig._flags, rig._weather, nullptr, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
+    SW_EXPECT_FALSE( outlaw.initialize( rig._catalog, rig._items, nullptr, rig._wallet, rig._reputation, rig._clock, rig._flags, rig._weather, &rig._bag, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
+    SW_EXPECT_FALSE( outlaw.initialize( rig._catalog, rig._items, &rig._loot, rig._wallet, rig._reputation, rig._clock, rig._flags, rig._weather, nullptr, hashed_string( "frontier" ), 20.0f, AIPerceptionSettings{} ) );
 }
 
 /** @brief [WesternOutlawTest] 쓰러진 목격자는 모으지 않는다 — 시체가 신고하거나 법 쪽의 눈이 되지 않는다 */

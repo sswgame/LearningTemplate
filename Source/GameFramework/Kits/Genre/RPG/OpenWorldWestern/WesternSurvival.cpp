@@ -9,6 +9,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
@@ -32,6 +33,7 @@ namespace sw
         , _arrGauge{}
         , _arrCore{}
         , _pCatalog{ nullptr }
+        , _pItemCatalog{ nullptr }
         , _deadEyeLevel{ 1 }
         , _bDeadEyeActive{ SW_FALSE }
     {
@@ -41,7 +43,7 @@ namespace sw
         }
     }
 
-    bool WesternSurvival::initialize( const WesternCatalog& catalog )
+    bool WesternSurvival::initialize( const WesternCatalog& catalog, const ItemCatalog& items )
     {
         const WesternSurvivalDef& survival = catalog.getSurvival();
         RegenGaugeSettings        healthSettings;
@@ -69,6 +71,7 @@ namespace sw
         if ( bAllAccepted == false )
             return false;
         _pCatalog                                              = &catalog;
+        _pItemCatalog                                          = &items;
         _arrGauge[static_cast<size_t>( WesternCore::Health )]  = health;
         _arrGauge[static_cast<size_t>( WesternCore::Stamina )] = stamina;
         _arrGauge[static_cast<size_t>( WesternCore::DeadEye )] = deadEye;
@@ -123,7 +126,7 @@ namespace sw
 
     bool WesternSurvival::eat( const hashed_string& foodID )
     {
-        const WesternFoodDef* pFood = _pCatalog != nullptr ? _pCatalog->findFood( foodID ) : nullptr;
+        const WesternFoodFragment* pFood = _pItemCatalog != nullptr ? _pItemCatalog->findFragment<WesternFoodFragment>( foodID ) : nullptr;
         if ( pFood == nullptr )
             return false;
         setCore( WesternCore::Health, getCore( WesternCore::Health ) + pFood->_healthCore );
@@ -138,7 +141,7 @@ namespace sw
     {
         for ( const hashed_string& clothingID : listClothing )
         {
-            if ( _pCatalog == nullptr || _pCatalog->findClothing( clothingID ) == nullptr )
+            if ( _pItemCatalog == nullptr || _pItemCatalog->findFragment<WesternClothingFragment>( clothingID ) == nullptr )
                 return false;
         }
         _listClothing = listClothing;
@@ -148,11 +151,11 @@ namespace sw
     float32 WesternSurvival::computeWarmth() const
     {
         float32 warmth = 0.0f;
-        if ( _pCatalog == nullptr )
+        if ( _pItemCatalog == nullptr )
             return warmth;
         for ( const hashed_string& clothingID : _listClothing )
         {
-            const WesternClothingDef* pClothing = _pCatalog->findClothing( clothingID );
+            const WesternClothingFragment* pClothing = _pItemCatalog->findFragment<WesternClothingFragment>( clothingID );
             warmth += pClothing != nullptr ? pClothing->_warmth : 0.0f;
         }
         return warmth;

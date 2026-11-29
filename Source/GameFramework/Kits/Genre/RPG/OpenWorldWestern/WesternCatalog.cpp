@@ -13,6 +13,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <algorithm>
 
@@ -79,10 +80,7 @@ namespace sw
         : _crimeCatalog{}
         , _regionCatalog{}
         , _horseCatalog{}
-        , _foodCatalog{}
-        , _clothingCatalog{}
         , _animalCatalog{}
-        , _huntWeaponCatalog{}
         , _hitZoneCatalog{}
         , _honorActionCatalog{}
         , _listHonorTier{}
@@ -140,13 +138,9 @@ namespace sw
         return WesternCatalogInternal::readGradeScales( node, context, _listGradeScale );
     }
 
-    bool WesternCatalog::loadHuntWeapon( const XMLNode& node, ValidationContext& context )
+    bool WesternHuntWeaponFragment::loadFromXML( const XMLNode& node, ValidationContext& context )
     {
-        WesternHuntWeaponDef weapon;
-        if ( XMLFields::readProperties( node, weapon, context, { "sizes" } ) == false || WesternCatalogInternal::readSizeMask( node, context, weapon._sizeMask ) == false )
-            return false;
-        (void)_huntWeaponCatalog.add( weapon );
-        return true;
+        return XMLFields::readProperties( node, *this, context, { "sizes" } ) && WesternCatalogInternal::readSizeMask( node, context, _sizeMask );
     }
 
     uint32 WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -170,11 +164,8 @@ namespace sw
             Element::of<&WesternCatalog::_crimeCatalog>( "Crime" ),
             Element::of<&WesternCatalog::_regionCatalog>( "Region" ),
             Element::of<&WesternCatalog::_horseCatalog>( "Horse" ),
-            Element::of<&WesternCatalog::_foodCatalog>( "Food" ),
-            Element::of<&WesternCatalog::_clothingCatalog>( "Clothing" ),
             Element::of<&WesternCatalog::_animalCatalog>( "Animal" ),
             Element::of<&WesternCatalog::_hitZoneCatalog>( "HitZone" ),
-            Element::of<&WesternCatalog::loadHuntWeapon>( "HuntWeapon" ),
         };
         const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
@@ -242,6 +233,10 @@ namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( WesternFood, WesternFoodFragment );
+    SW_ITEM_FRAGMENT( WesternClothing, WesternClothingFragment );
+    SW_ITEM_FRAGMENT( WesternHuntWeapon, WesternHuntWeaponFragment );
+
     /** @brief `WesternCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Western, WesternCatalog, SW_KIT_API, WesternCatalog::kAssetType.withLoader( AssetTypeLoader::of<WesternCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
