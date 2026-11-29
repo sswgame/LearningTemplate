@@ -35,20 +35,37 @@ namespace
 /** @brief [AutomationHotReloadStepsTest] 판 표에서 이름으로 판을 읽는다 — 없는 판 · 빈 글 · 빌드 트리를 벗어나는 머리 경로 · JSON 이 아닌 표는 오류다 */
 SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableReadsOnlyWellFormedVariants )
 {
-    const auto parse = []( string_view text )
-    { return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text, "table.json" ); };
-    const expected<ModuleRebuildVariantTable> table = parse( R"({ "_mapVariant": { "next": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 1\n" } } })" );
+    const auto parse = []( string_view variants )
+    {
+        StringBuilder<constant::buffer::kMax1024> text;
+        text.appendFormat( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 0\n" }, "_mapVariant": { %# } })", variants );
+        return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text.view(), "table.json" );
+    };
+    const expected<ModuleRebuildVariantTable> table = parse( R"("next": { "_header": "sw/dev/Probe.h", "_text": "#define STEP 1\n" })" );
     SW_REQUIRE_TRUE( table.has_value() );
     const expected<ModuleRebuildVariant> next = table->find( "next" );
     SW_REQUIRE_TRUE( next.has_value() );
     SW_EXPECT_EQUAL( string( "sw/dev/Probe.h" ), next->_header );
     SW_EXPECT_EQUAL( string( "#define STEP 1\n" ), next->_text );
+    SW_EXPECT_EQUAL( string( "#define STEP 0\n" ), table->_baseline._text );
     SW_EXPECT_FALSE( table->find( "missing" ).has_value() );
 
-    SW_EXPECT_FALSE( parse( R"({ "_mapVariant": { "escape": { "_header": "../Source/Probe.h", "_text": "x" } } })" ).has_value() ); // `..` 로 추적 소스를 덮지 못한다
-    SW_EXPECT_FALSE( parse( R"({ "_mapVariant": { "blank": { "_header": "sw/dev/Probe.h", "_text": "" } } })" ).has_value() );
+    SW_EXPECT_FALSE( parse( R"("escape": { "_header": "../Source/Probe.h", "_text": "x" })" ).has_value() ); // `..` 로 추적 소스를 덮지 못한다
+    SW_EXPECT_FALSE( parse( R"("blank": { "_header": "sw/dev/Probe.h", "_text": "" })" ).has_value() );
+    SW_EXPECT_FALSE( parse( R"("other": { "_header": "sw/dev/Other.h", "_text": "x" })" ).has_value() ); // 기본 글이 없는 머리는 끝에 되돌릴 글이 없다
     SW_EXPECT_LOG( "Serialization.NotRead" );
     SW_EXPECT_FALSE( parse( "[ 1, 2 ]" ).has_value() );
+}
+
+/** @brief [AutomationHotReloadStepsTest] 기본 글(_baseline)이 없거나 비거나 빌드 트리를 벗어나는 표는 읽히지 않는다 — 판 머리를 되돌릴 글을 디스크에서 원본으로 맡기지 않는다 */
+SW_TEST_CASE( AutomationHotReloadStepsTest, VariantTableNeedsABaseline )
+{
+    const auto parse = []( string_view text )
+    { return ConfigSubsystem::parseConfig<ModuleRebuildVariantTable>( text, "table.json" ); };
+    SW_EXPECT_FALSE( parse( R"({ "_mapVariant": { "next": { "_header": "sw/dev/Probe.h", "_text": "x" } } })" ).has_value() );
+    SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "sw/dev/Probe.h", "_text": "" }, "_mapVariant": {} })" ).has_value() );
+    SW_EXPECT_FALSE( parse( R"({ "_baseline": { "_header": "../Probe.h", "_text": "x" }, "_mapVariant": {} })" ).has_value() );
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
 }
 
 /** @brief [AutomationHotReloadStepsTest] 저장소의 판 표(Config/Dev/DevConfig.json:_moduleRebuildVariants)는 시나리오가 쓰는 두 판을 읽힌다 — 데이터가 틀리면 시나리오 전에 여기서 진다 */
@@ -62,6 +79,9 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVar
     SW_REQUIRE_TRUE( broken.has_value() );
     SW_EXPECT_EQUAL( next->_header, broken->_header );                // 같은 판 머리를 덮는다 — 끝의 되돌리기가 한 파일이다
     SW_EXPECT_TRUE( broken->_text.find( "#error" ) != string::npos ); // 컴파일 오류 판
+    // 시나리오 끝에 쓰는 기본 글은 판 100(STEP 0)이다 — playreload 의 첫 `HotReload.TestVersion == 100` 과 맞는다
+    SW_EXPECT_EQUAL( next->_header, table->_baseline._header );
+    SW_EXPECT_TRUE( table->_baseline._text.find( "SW_HOTRELOAD_PROBE_STEP 0" ) != string::npos );
 }
 
 /** @brief [AutomationHotReloadStepsTest] 설정 덮어쓰기 경로는 Config/ 아래 .json 상대 경로만 받는다 */

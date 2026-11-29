@@ -36,6 +36,10 @@
         "_allocationSiteLimit": 64
     },
     "_moduleRebuildVariants": {
+        "_baseline": {
+            "_header": "sw/dev/HotReloadProbeVariant.h",
+            "_text": "#pragma once\n#define SW_HOTRELOAD_PROBE_STEP 0\n"
+        },
         "_mapVariant": {
             "probe-next": {
                 "_header": "sw/dev/HotReloadProbeVariant.h",

@@ -93,6 +93,11 @@ namespace sw
 
     void ModuleRebuildVariantTable::validate( ValidationContext& context ) const
     {
+        if ( _baseline._text.empty() || AutomationHotReloadStepsInternal::isPlainRelativePath( _baseline._header ) == false )
+        {
+            context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under generated/ (%#)", _baseline._header );
+            return;
+        }
         for ( const auto& [name, variant] : _mapVariant )
         {
             if ( variant._text.empty() )
@@ -100,9 +105,10 @@ namespace sw
                 context.addError( "ModuleRebuildVariantTable.Invalid", "a module rebuild variant needs a non-empty _text (%#)", name );
                 return;
             }
-            if ( AutomationHotReloadStepsInternal::isPlainRelativePath( variant._header ) == false )
+            // 되돌리는 글은 기본 글 하나다 — 다른 머리를 덮는 판은 되돌릴 글이 없다.
+            if ( variant._header != _baseline._header )
             {
-                context.addError( "ModuleRebuildVariantTable.Invalid", "a module rebuild variant _header is a relative path under the build tree's generated/ folder (%#)", variant._header );
+                context.addError( "ModuleRebuildVariantTable.Invalid", "a module rebuild variant _header must be the _baseline header (%#: %#)", name, variant._header );
                 return;
             }
         }
