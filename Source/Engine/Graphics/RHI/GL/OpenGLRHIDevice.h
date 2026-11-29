@@ -407,7 +407,7 @@ namespace sw
         /**
          * @brief 4.6 핵심 함수를 문맥이 확장으로 내주면 glad 의 같은 칸에 넣습니다.
          * @details glad 는 문맥 판이 4.6 일 때만 4.6 함수를 채운다. Mesa llvmpipe 처럼 4.5 문맥에 같은 기능을
-         *          확장으로 내주는 드라이버에서는 칸이 비어 기능이 없는 것으로 보인다.
+         *          확장으로 내주는 드라이버에서는 칸이 비어 기능이 없는 것으로 보인다. 확장 목록을 훑는 김에 GL_KHR_shader_subgroup 의 웨이브 능력도 묻는다.
          */
         void loadCore46Extensions();
 
@@ -591,12 +591,13 @@ namespace sw
         atomic<uint8> _bTimestampEnabled;
         /// @brief 쿼리 묶음을 다 만들었다. 컨텍스트를 쥔 스레드가 만들고(release) 다른 스레드의 `getTimestampSlotCount` 가 읽는다(acquire).
         atomic<uint8>          _bTimestampReady;
-        uint8                  _bInitialized   : 1;
-        uint8                  _bNvxMemoryInfo : 1; ///< GL_NVX_gpu_memory_info 가 있다(총량과 남은 양).
-        uint8                  _bAtiMemInfo    : 1; ///< GL_ATI_meminfo 가 있다(남은 양).
-        uint8                  _bTextureASTC   : 1; ///< 드라이버가 ASTC 4x4 를 받는다(`supportsTextureFormat`).
-        uint8                  _bTextureETC2   : 1; ///< 드라이버가 ETC2 · EAC 를 받는다(GL 4.3 코어지만 소프트웨어 디코드뿐인 드라이버도 있어 묻는다).
-        [[maybe_unused]] uint8 _reservedFlags  : 3;
+        uint8                  _bInitialized    : 1;
+        uint8                  _bNvxMemoryInfo  : 1; ///< GL_NVX_gpu_memory_info 가 있다(총량과 남은 양).
+        uint8                  _bAtiMemInfo     : 1; ///< GL_ATI_meminfo 가 있다(남은 양).
+        uint8                  _bTextureASTC    : 1; ///< 드라이버가 ASTC 4x4 를 받는다(`supportsTextureFormat`).
+        uint8                  _bTextureETC2    : 1; ///< 드라이버가 ETC2 · EAC 를 받는다(GL 4.3 코어지만 소프트웨어 디코드뿐인 드라이버도 있어 묻는다).
+        uint8                  _bWaveOperations : 1; ///< GL_KHR_shader_subgroup 이 컴퓨트 단계에 BASIC + BALLOT 을 준다(`RHICapabilities::_bWaveOperations`).
+        [[maybe_unused]] uint8 _reservedFlags   : 2;
     };
 } // namespace sw
 

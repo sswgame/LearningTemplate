@@ -46,11 +46,18 @@ namespace sw
         }
 
         /**
-         * @brief 필수에 못 미친 첫 항목의 이름입니다(건너뛴 이유로 로그에 싣는다). 모두 넘으면 nullptr 입니다.
-         * @details 서브그룹은 gpu_cull.hlsl 이 확인 없이 쓰는 WaveIsFirstLane(BASIC) · WaveReadLaneFirst · WaveActiveCountBits · WavePrefixCountBits(BALLOT)의 몫이다.
-         *          명세는 컴퓨트 큐가 있으면 COMPUTE 단계와 BASIC 만 보장하고 BALLOT 은 보장하지 않는다
-         *          (https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceSubgroupProperties.html).
+         * @brief gpu_cull.hlsl 의 웨이브 갈래가 쓰는 WaveIsFirstLane(BASIC) · WaveReadLaneFirst · WaveActiveCountBits · WavePrefixCountBits(BALLOT)를 컴퓨트에서 쓸 수 있는지입니다.
+         * @details 명세는 컴퓨트 큐가 있으면 COMPUTE 단계와 BASIC 만 보장하고 BALLOT 은 보장하지 않는다
+         *          (https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceSubgroupProperties.html). 없는 장치는 거절하지 않고
+         *          웨이브 없는 변형(`SW_NO_WAVE_OPS`)을 쓴다(`RHICapabilities::_bWaveOperations`).
          */
+        [[nodiscard]] bool hasWaveOperations() const
+        {
+            constexpr uint32 kWaveOperations = kSubgroupBasic | kSubgroupBallot;
+            return ( _subgroupSupportedStages & kShaderStageCompute ) != 0 && ( _subgroupSupportedOperations & kWaveOperations ) == kWaveOperations;
+        }
+
+        /** @brief 필수에 못 미친 첫 항목의 이름입니다(건너뛴 이유로 로그에 싣는다). 모두 넘으면 nullptr 입니다. */
         [[nodiscard]] const utf8* findMissingRequirement() const
         {
             // 쿠커가 모든 셰이더의 그룹을 하한 이하로 막으므로, 하한을 주는 장치는 모든 셰이더를 받는다(셰이더 최댓값을 기동 때 모으지 않는다).
@@ -62,9 +69,6 @@ namespace sw
             // 쿠커가 groupshared 를 이 값 이하로 막으므로(`ShaderCookDriver`) 이 값을 주는 장치는 모든 컴퓨트 셰이더를 받는다. 명세 최솟값이라 어긋난 드라이버만 걸린다.
             if ( _maxComputeSharedMemorySize < RHICapabilities::kMinComputeSharedMemoryBytes )
                 return "maxComputeSharedMemorySize";
-            constexpr uint32 kWaveOperations = kSubgroupBasic | kSubgroupBallot;
-            if ( ( _subgroupSupportedStages & kShaderStageCompute ) == 0 || ( _subgroupSupportedOperations & kWaveOperations ) != kWaveOperations )
-                return "compute subgroup BASIC + BALLOT";
             return nullptr;
         }
 

@@ -28,8 +28,10 @@ namespace sw
     ENUM()
     enum class RenderPipelineFeature : uint8
     {
-        DBufferDecal, ///< DBuffer 데칼(Decal 패스 — 기본 패스보다 먼저 장면 깊이가 있어야 한다)
-        DepthPrepass, ///< 깊이 프리패스(불투명 깊이를 기본 패스 앞에 그린다)
+        DBufferDecal,     ///< DBuffer 데칼(Decal 패스 — 기본 패스보다 먼저 장면 깊이가 있어야 한다)
+        DepthPrepass,     ///< 깊이 프리패스(불투명 깊이를 기본 패스 앞에 그린다)
+        VolumetricClouds, ///< 볼륨 구름(VolumetricClouds 패스, `SkyComponent` 구름이 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
+        VolumetricFog,    ///< 볼륨 안개(VolumetricFog · VolumetricFogIntegrate 패스, `FogComponent` 의 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
     };
 
     /**

@@ -509,7 +509,7 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderGPUCull )
                     .computeParameters( GPUCullShader::kParameters, GPUCullShader::Count )
                     .execution( Execution::EngineCompute )
-                    .flags( Flag::kRequiresGPUCulling | Flag::kGPUMessageTarget ),
+                    .flags( Flag::kRequiresGPUCulling | Flag::kGPUMessageTarget | Flag::kUsesWaveOperations ),
                 // 인스턴스 버퍼 UAV 하나만 쓰므로 컬링 능력(간접 인자 제약)과 무관하다.
                 Row( RenderPassKind::InstanceAnimation )
                     .scope( Scope::Frame )
@@ -769,7 +769,8 @@ namespace sw
                 // 프레임 패스는 표의 셰이더로 돈다(XML 이 셰이더 칸을 비운다 — 검증). 기본 셰이더가 없으면 PSO 도 실행도 없다.
                 if ( row._scope == Scope::Frame && row._pDefaultShader == nullptr )
                     return false;
-                if ( row.hasFlag( Flag::kRequiresGPUCulling ) && row._execution != Execution::EngineCompute )
+                // 웨이브 없는 변형은 엔진 컴퓨트 PSO 만 고른다(`FramePSOManager::createPassPSOs` · 쿠커의 표 단계) — 다른 실행에 붙이면 아무도 변형을 만들지 않는다.
+                if ( row.hasFlag( Flag::kRequiresGPUCulling | Flag::kUsesWaveOperations ) && row._execution != Execution::EngineCompute )
                     return false;
                 // 화면 속도는 깊이와 같은 픽셀의 값이다 — 깊이를 쓰는 불투명 패스(내부 슬롯은 대신 그리는 패스가 깊이를 쓴다)만 쓴다.
                 const bool bDepthOwner = row.hasFlag( Flag::kDepthWrite ) || row._targetSourceType != RenderPassKind::Invalid;

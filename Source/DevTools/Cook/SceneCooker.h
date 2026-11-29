@@ -19,13 +19,25 @@ namespace sw
     struct CookJobDesc;
     struct SceneDocument;
     struct SceneEngineSubsystems;
+    struct ShippedRenderLayer;
 
     class CookStore;
+    class GameObjectManager;
     class TypeRegistry;
+
+    enum class RenderPipelineFeature : uint8;
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`SceneCooker::findMissingRenderFeatures`). */
+    struct SceneRenderFeatureGap
+    {
+        RenderPipelineFeature _feature{};
+        string                _layerName{};    ///< 그 파이프라인을 계열에 둔 설정 층(`ShippedRenderLayer::_sourceName`)
+        string                _pipelinePath{}; ///< 패스가 없는 파이프라인 파일
+    };
+
     /**
      * @class SceneCooker
      * @brief 씬 문서의 엔티티 상태를 리플렉션 바이너리로 쿠킹하는 오프라인 단계입니다.
@@ -68,6 +80,20 @@ namespace sw
          * @return 문서를 지을 수 없거나 형식이 표에 없으면 오류를 남기고 false 이며 문서는 그대로다. 묶을 것이 없으면 true 이고 그대로다.
          */
         [[nodiscard]] static bool packStaticMeshes( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view scenePath );
+
+        /**
+         * @brief @p manager 의 컴포넌트가 렌더 파이프라인에 요구하는 기능(볼륨 구름 · 볼륨 안개)을 @p outList 에 한 번씩 모읍니다. 컴포넌트 형식 → 기능 표는 이 함수 하나다.
+         * @details 적은 값(품질이 바꾸기 전)을 본다. 꺼 둔 오브젝트의 컴포넌트도 센다(실행 중에 켤 수 있다).
+         */
+        static void collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList );
+
+        /**
+         * @brief 설정 층 @p listLayer 마다 그 층이 끄지 않은(`ShippedRenderLayer::isScaledOff`) 씬 기능을 계열 파이프라인이 받는지(`RenderPipelineAsset::supportsFeature`) 보고, 못 받는 자리를 @p outListGap 에 모읍니다.
+         * @details 런타임은 패스가 없는 씬 기능을 평범한 하늘 · 안개로 조용히 바꿔 그린다. 머티리얼 쪽 `RenderPipelineAsset::findMissingMaterialPass` 와 같은 질의의 씬 판이다.
+         *          층이 기능을 끄면(언리얼 장치 프로필의 스케일러빌리티) 그 층의 파이프라인에 패스가 없어도 자리가 아니다.
+         * @return 계열 파이프라인을 읽지 못하면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, vector<SceneRenderFeatureGap>& outListGap );
 
         /**
          * @brief @p sourceRoot 아래의 모든 `*.scene.xml` 을 `<cookedDir>/<상대경로>/<이름>.scene.bin` 으로 쿠킹합니다(이름은 `AssetCookPath`).

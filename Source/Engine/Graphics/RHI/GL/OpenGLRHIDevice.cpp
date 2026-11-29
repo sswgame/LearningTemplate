@@ -71,6 +71,7 @@ namespace sw
         , _bAtiMemInfo{ SW_FALSE }
         , _bTextureASTC{ SW_FALSE }
         , _bTextureETC2{ SW_FALSE }
+        , _bWaveOperations{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
         _resourceImpl = sw::make_unique<OpenGLRHIResourceFactory>( this );
@@ -682,6 +683,19 @@ namespace sw
                 glad_glMultiDrawArraysIndirectCount   = reinterpret_cast<PFNGLMULTIDRAWARRAYSINDIRECTCOUNTPROC>( _platformContext->findProc( "glMultiDrawArraysIndirectCountARB" ) );
                 glad_glMultiDrawElementsIndirectCount = reinterpret_cast<PFNGLMULTIDRAWELEMENTSINDIRECTCOUNTPROC>( _platformContext->findProc( "glMultiDrawElementsIndirectCountARB" ) );
             }
+            else if ( extension == "GL_KHR_shader_subgroup" )
+            {
+                // ARB_gl_spirv 가 받는 SPIR-V 서브그룹 능력은 이 확장의 질의가 정한다(https://registry.khronos.org/OpenGL/extensions/KHR/KHR_shader_subgroup.txt).
+                // glad 헤더가 확장 토큰을 싣지 않아 사양의 값을 적는다.
+                constexpr GLenum kSubgroupSupportedStages   = 0x9533;                  // GL_SUBGROUP_SUPPORTED_STAGES_KHR
+                constexpr GLenum kSubgroupSupportedFeatures = 0x9534;                  // GL_SUBGROUP_SUPPORTED_FEATURES_KHR
+                constexpr GLint  kWaveFeatures              = 0x00000001 | 0x00000008; // SUBGROUP_FEATURE_BASIC_BIT_KHR | SUBGROUP_FEATURE_BALLOT_BIT_KHR
+                GLint            stages{ 0 };
+                GLint            features{ 0 };
+                glGetIntegerv( kSubgroupSupportedStages, &stages );
+                glGetIntegerv( kSubgroupSupportedFeatures, &features );
+                _bWaveOperations = ( stages & GL_COMPUTE_SHADER_BIT ) != 0 && ( features & kWaveFeatures ) == kWaveFeatures ? SW_TRUE : SW_FALSE;
+            }
         }
     }
 
@@ -692,6 +706,7 @@ namespace sw
         caps._bBlitChannelSwizzle = SW_TRUE;
         // 4.6 코어 함수이고, 4.5 컨텍스트는 ARB_indirect_parameters 로 얻는다(`loadCore46Extensions`). 둘 다 없으면 drawCount 를 상한으로 그린다.
         caps._bDrawIndirectCount = glad_glMultiDrawElementsIndirectCount != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr ? SW_TRUE : SW_FALSE;
+        caps._bWaveOperations    = _bWaveOperations;
         return caps;
     }
 
