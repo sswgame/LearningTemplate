@@ -119,7 +119,7 @@ namespace sw
             _pDevice->bindBindlessRootState( _entry._list.Get() );
     }
 
-    void D3D12RHICommandContext::endCommandList()
+    void D3D12RHICommandContext::endCommandListNative()
     {
         if ( _bCommandList == SW_FALSE )
             return;

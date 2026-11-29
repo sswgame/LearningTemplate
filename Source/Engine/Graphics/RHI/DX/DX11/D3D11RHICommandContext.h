@@ -41,7 +41,7 @@ namespace sw
         /** @brief `IRHIDevice::executeCommandList` 가 실제 제출에 쓰는 네이티브 커맨드 리스트입니다(`endCommandList` 가 닫은 것). */
         ID3D11CommandList* getNativeCommandList() const { return _finishedList.Get(); }
         void               beginCommandList() override;
-        void               endCommandList() override;
+        void               endCommandListNative() override;
         /** @brief 리스트의 Deferred Context 에 타임스탬프를 적습니다. 슬롯 번호는 패스 번호로 고정이라 쿼리 하나를 두 컨텍스트가 건드리지 않는다(D3D11 이 금지하는 경우). */
         void writeTimestamp( uint32 slotIndex ) override;
         /**

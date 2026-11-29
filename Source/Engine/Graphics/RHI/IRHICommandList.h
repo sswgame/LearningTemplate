@@ -64,6 +64,13 @@ namespace sw
         virtual void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo ) = 0;
         virtual void endRenderPass()                                            = 0;
         /**
+         * @brief 열린 패스를 닫되 네이티브 패스는 열어 둡니다(D3D12 SUSPENDING_PASS · Vulkan VK_RENDERING_SUSPENDING_BIT 자리). 패스 밖에서는 아무 일도 하지 않습니다.
+         * @details 바로 다음 `beginRenderPass` 가 같은 첨부 · 크기 · 저장 동작이고 로드가 Load · DontCare 면 네이티브 패스를 닫았다 열지 않고 이어 그린다. 타일러에서는
+         *          타일 메모리를 메인 메모리로 내보냈다 다시 읽는 왕복이 빠진다(언리얼 RDG 렌더 패스 병합 · 유니티 NativeRenderPass). 사이에 다른 일이 오거나 다음 패스가
+         *          다르면 그 앞에서 알리지 않고 닫는다. 부르는 쪽이 예측을 틀려도 그림은 `endRenderPass` 와 같다. 이어 그린 패스도 그래픽스 바인딩이 비고 뷰포트는 패스 전체다.
+         */
+        virtual void suspendRenderPass() = 0;
+        /**
          * @brief 타깃을 패스의 load op 로 지우고 곧바로 닫습니다(드로우 없는 패스 — 언리얼 `ClearRenderTarget` 자리).
          * @details 지우기만 하는 패스를 연 채 두면 뒤의 업로드 · 렌더러 준비가 패스 안에서 일어난다(`RHI.BufferUpdateInsideRenderPass` — 게임 뷰와 미리보기 씬이 그랬다).
          *          열고 닫기를 한 호출로 묶어 그 모양을 쓸 수 없게 한다.

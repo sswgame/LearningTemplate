@@ -6,6 +6,7 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
+#include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 
 namespace sw
@@ -34,6 +35,9 @@ namespace sw
      *          - 드로우는 열린 패스 안에서만 나간다. 패스가 없으면 알리고 버린다(`RHI.DrawSkippedNoRenderPass`). 백버퍼가 없던 패스(`RHIRenderPassBeginResult::NoBackBuffer`)만
      *            조용히 버린다.
      *          - 패스를 열면 그래픽스 파이프라인 · 셰이더 슬롯 · 정점 · 인덱스가 비고 뷰포트 · 가위는 패스 전체다(WebGPU · Metal 의 인코더와 같다). 패스 안의 것은 패스를 연 뒤에 건다.
+     *          - `suspendRenderPass` 로 닫은 패스는 네이티브 패스가 열린 채 남는다. 다음 `beginRenderPass` 가 이을 수 있으면(`canResumeRenderPass`) 네이티브 끝 · 시작 없이 잇고,
+     *            그 밖의 일(패스 밖의 일 · 다른 패스 · `endRenderPass` · 리스트 닫기)은 그 앞에서 알리지 않고 닫는다. 표지 · 타임스탬프 · 브레드크럼은 DX12 · Vulkan 이 패스 안에서도
+     *            받으므로 닫지 않는다(WebGPU 만 패스 인코더 경계를 넘지 못해 백엔드가 닫는다).
      *          - 다른 파이프라인을 걸면 그 바인드 포인트의 셰이더 슬롯이 빈다(그래픽스는 정점 슬롯도). 같은 파이프라인을 다시 거는 것은 아무것도 바꾸지 않는다.
      *          바인딩 · 루트 상수 · 뷰포트 규약은 이 기반의 상태(`RHIRecordingBindings`) 하나이고, 백엔드는 드로우 · 디스패치 직전에 바뀐 것만 네이티브로 낸다 — 슬롯을 거는 호출은
      *          가상 호출 하나로 끝난다. 예전에는 다섯 백엔드가 슬롯 표를 따로 들어 PSO 바꿈 · 슬롯 범위 · 루트 상수 넘침 · 뷰포트의 가위가 저마다 달랐다.
@@ -49,7 +53,8 @@ namespace sw
         IRHICommandContext& operator=( const IRHICommandContext& ) = delete;
 
         void beginCommandList() override {}
-        void endCommandList() override {}
+        /** @brief 이어 그리려고 열어 둔 네이티브 패스를 닫은 뒤 기록을 닫습니다(`endCommandListNative`). 열린 네이티브 패스를 안고 닫힌 리스트는 낼 수 없다. */
+        void endCommandList() final;
 
         // ------------------------------------------------------------------------------
         // 바인딩 상태 — 여기서 적고, 백엔드는 드로우 · 디스패치 직전에 낸다
@@ -75,9 +80,21 @@ namespace sw
         // 렌더 패스
         // ------------------------------------------------------------------------------
         void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo ) final;
+        /** @brief 열린 패스를 닫습니다. 열린 패스가 없어도 앞 패스가 이어 그리려고 열어 둔 네이티브 패스(`suspendRenderPass`)는 닫는다. */
         void endRenderPass() final;
-        /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). */
+        void suspendRenderPass() final;
+        /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). 이어 그리려고 열어 둔 패스는 닫힌 것으로 본다. */
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
+        /**
+         * @brief `suspendRenderPass` 가 열어 둔 네이티브 패스를 지금 닫습니다. 없으면 아무 일도 하지 않습니다.
+         * @details 기반을 거치지 않고 이 스트림에 기록하는 쪽(디바이스의 업로드 복사, WebGPU 의 표지 · 타임스탬프)이 그 앞에서 부른다.
+         */
+        void closeSuspendedRenderPass();
+        /**
+         * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인 · 저장 동작이고 @p next 의 로드가 모두 Load · DontCare 다.
+         * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 저장 동작이 다르면 열 때 정한 끝 동작이 뒤 패스의 뜻과 어긋난다.
+         */
+        [[nodiscard]] static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next );
 
         // ------------------------------------------------------------------------------
         // 패스 안의 일 — 열린 패스가 없으면 버린다
@@ -169,6 +186,8 @@ namespace sw
         virtual void beginTextureAliasNative( RHITextureHandle texture ) { (void)texture; }
         /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다. */
         virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write ) = 0;
+        /** @brief 네이티브 기록을 닫습니다. 열어 둔 네이티브 패스는 기반이 이미 닫았다. 리스트가 없는 문맥(프레임 스트림)은 할 일이 없다. */
+        virtual void endCommandListNative() {}
 
         /** @brief 네이티브 기록 스트림을 새로 열었습니다(리스트 시작 · 프레임 스트림의 새 조각) — 걸린 것이 없다. 백엔드가 스트림을 여는 자리에서 부릅니다. */
         void resetBindings();
@@ -182,6 +201,10 @@ namespace sw
         void writeRootConstants( RHIBindPoint point, uint32 count, const void* pData, uint32 firstDword, const utf8* pOperation );
         /** @brief 가위를 패스 안으로 잘라 겁니다. */
         void applyScissorRect( const RHIScissorRect& rect );
+        /** @brief (개발 구성) 패스가 거는 컬러 · 깊이 타깃을 이번 프레임이 쓴다고 적습니다(`recordTextureUse`). */
+        void recordPassTargetUse( const RHIRenderPassInfo& beginInfo );
+        /** @brief 뷰포트 · 가위를 패스 전체로 되돌립니다. 새로 연 패스와 이어 그린 패스가 같은 상태로 시작한다. */
+        void resetPassViewport();
 
         /** @brief 패스 밖의 일 @p pOperation 앞에서 열린 패스를 닫습니다. 열려 있었으면 알린다(`RHIDrawDiagnostics::reportRenderPassInterrupted`) — 닫기는 그대로 한다. */
         void endRenderPassBefore( const utf8* pOperation );
@@ -204,9 +227,11 @@ namespace sw
         RHIRecordingBindings _bindings; ///< 이 스트림에 건 것 — 쓰는 쪽은 기반, 백엔드는 낸 것을 표시한다
 
     private:
+        RHIRenderPassInfo   _openPassInfo{};     ///< 네이티브로 연 패스의 값 — 이어 그릴 수 있는지(`canResumeRenderPass`) 본다
         RHIRenderPassExtent _passExtent{};       ///< 열린 패스의 크기
         RHIThreadGroupSize  _computeGroupSize{}; ///< 걸려 있는 컴퓨트 PSO 의 그룹 크기(`setComputePipelineState`)
         uint8               _bRenderPassOpen         : 1;
         uint8               _bRenderPassNoBackBuffer : 1;
+        uint8               _bRenderPassSuspended    : 1; ///< 논리 패스는 닫혔고 네이티브 패스는 열려 있다(`suspendRenderPass`)
     };
 } // namespace sw

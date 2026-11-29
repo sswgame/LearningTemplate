@@ -78,6 +78,79 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, DepthOnlyPassIgnoresColorHandles )
     SW_EXPECT_EQUAL( 1u, context._beginNativeCount );
 }
 
+/** @brief [RHIRenderPassInterruptTest] 열어 둔 패스(`suspendRenderPass`)는 같은 타깃 · Load 로 다시 열면 네이티브 끝 · 시작 없이 잇는다. 이은 패스도 그린다. 변이: 잇기를 빼면 네이티브 시작이 둘이다. */
+SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassResumesWithoutNativeEndAndBegin )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+
+    context.beginRenderPass( backBufferPass() );
+    context.draw( 3 );
+    context.suspendRenderPass();
+    SW_EXPECT_FALSE( context.isRenderPassOpen() ); // 논리 패스는 닫혔다
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load ) );
+    SW_EXPECT_TRUE( context.isRenderPassOpen() );
+    context.draw( 3 );
+    context.endRenderPass();
+    SW_EXPECT_EQUAL( 1u, context._beginNativeCount );
+    SW_EXPECT_EQUAL( 1u, context._endNativeCount );
+    SW_EXPECT_EQUAL( 2u, context._drawNativeCount );
+}
+
+/**
+ * @brief [RHIRenderPassInterruptTest] 열어 둔 패스는 이을 수 없는 일(패스 밖의 일 · 지우는 패스 · 리스트 닫기 · 다음 패스의 끝) 앞에서 알리지 않고 닫는다.
+ *        케이스 밖의 오류 로그는 테스트를 진다 — 끊김 알림(`RHI.RenderPassInterrupted`)이 나면 진다. 변이: 닫기를 빼면 네이티브 끝 수가 모자란다.
+ */
+SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassClosesSilentlyBeforeOtherCommands )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+
+    context.beginRenderPass( backBufferPass() );
+    context.suspendRenderPass();
+    context.prepareTextureForShaderRead( RHITextureHandle{ 1 } ); // 패스 밖의 일
+    SW_EXPECT_EQUAL( 1u, context._endNativeCount );
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load ) );
+    SW_EXPECT_EQUAL( 2u, context._beginNativeCount ); // 닫힌 뒤라 새로 연다
+
+    context.suspendRenderPass();
+    context.beginRenderPass( backBufferPass() ); // Clear 는 이을 수 없다
+    SW_EXPECT_EQUAL( 2u, context._endNativeCount );
+    SW_EXPECT_EQUAL( 3u, context._beginNativeCount );
+
+    context.suspendRenderPass();
+    context.endRenderPass(); // 이 패스가 잇지 않았다(그리지 않고 끝난 패스)
+    SW_EXPECT_EQUAL( 3u, context._endNativeCount );
+
+    context.beginRenderPass( backBufferPass() );
+    context.suspendRenderPass();
+    (void)context.closeCommandList();
+    SW_EXPECT_EQUAL( 4u, context._endNativeCount );
+    context.endRenderPass(); // 이미 닫았다 — 두 번 닫지 않는다
+    SW_EXPECT_EQUAL( 4u, context._endNativeCount );
+}
+
+/** @brief [RHIRenderPassInterruptTest] 이을 수 있는 패스는 같은 타깃(밉 · 면) · 크기 · 저장 동작에 Load · DontCare 로드뿐이다. 변이: 비교 하나를 빼면 진다. */
+SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndStoreOps )
+{
+    const RHIRenderPassInfo open = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Clear ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Clear ).getInfo();
+    SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass(
+        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo() ) );
+    SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass(
+        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::DontCare ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo() ) );
+    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass( open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).getInfo() ) ); // 깊이가 없다
+    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
+        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 7 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo() ) ); // 다른 컬러
+    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
+        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Clear ).getInfo() ) ); // 깊이를 지운다
+    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
+        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load )
+                  .setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load, RHIRenderPassStoreOp::DontCare )
+                  .getInfo() ) ); // 열 때 정한 깊이 저장 동작과 다르다
+    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
+        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).setExtent( 16, 16 ).getInfo() ) ); // 다른 크기
+}
+
 /** @brief [RHIRenderPassInterruptTest] 전이 · 블릿의 핸들 0 은 알리고 그 일만 버린다 — 묶음의 다른 원소는 원래 차례대로 백엔드에 닿는다. 변이: 0 원소를 넘기거나 묶음째 버리면 진다. */
 SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped )
 {

@@ -100,6 +100,7 @@ namespace sw::test
         void   setPipelineState( RHIPipelineStateHandle ) override {}
         void   beginRenderPass( const RHIRenderPassBeginInfo& ) override {}
         void   endRenderPass() override {}
+        void   suspendRenderPass() override {}
         void   setVertexBuffer( uint32, RHIBufferHandle, uint32, uint32 ) override {}
         void   draw( uint32, uint32 ) override {}
         void   drawInstanced( uint32, uint32, uint32, uint32 ) override {}

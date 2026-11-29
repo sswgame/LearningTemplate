@@ -748,8 +748,14 @@ namespace sw
          * @details 첫 출력이 기록 첨부여야 하고 파이프라인에 하나만 둔다. TAA 는 적어야 한다(검증). 패스 종류를 보지 않으므로 새 시간 누적 패스(Fullscreen)도 이 칸만 적으면 지터를 받는다.
          */
         PROPERTY()
-        uint8                  _bTemporalJitter   : 1;
-        [[maybe_unused]] uint8 _reservedPassFlags : 7;
+        uint8 _bTemporalJitter : 1;
+        /**
+         * @brief 이 패스의 렌더 패스를 닫지 않고 열어 둔다(`IRHIPassCommandList::suspendRenderPass`). 다음에 같은 첨부를 여는 패스가 이어 그린다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
+         * @details 다음 오프너(이 패스의 첨부를 쓰는 다음 패스)가 같은 첨부 집합 · 차례로 열고 그 첨부를 텍스처로 읽지 않을 때만 켠다(`RenderPipelineAsset::resolveRenderPassGroups`). 예측일 뿐이다 —
+         *          사이에 돈 패스 · 전이가 있으면 기록이 그 앞에서 닫으므로 틀려도 그림은 같다(언리얼 RDG 가 컴파일 때 정하는 렌더 패스 병합 자리).
+         */
+        uint8                  _bSuspendRenderPass : 1;
+        [[maybe_unused]] uint8 _reservedPassFlags  : 6;
 
         /**
          * @brief 이름 바인딩 컴퓨트 패스가 쓰는 루트 상수 칸 수입니다(크기 둘 + 출력 + 이름 칸). 로드 검증과 실행이 같은 차례를 이 값 하나로 본다.

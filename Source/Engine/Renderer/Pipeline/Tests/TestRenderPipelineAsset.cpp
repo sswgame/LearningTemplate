@@ -419,6 +419,37 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
     }
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 렌더 패스 묶음은 다음 오프너가 같은 첨부 집합을 텍스처로 읽지 않고 열 때만 켠다(포워드: 외곽선 둘 · 하늘, 강조 · 안개 · 플레어, Present · Canvas).
+ *        변이: 집합 비교 · 읽기 검사 · 읽기만 하는 패스 건너뛰기 중 하나를 빼면 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, RenderPassGroupsFollowTheNextOpener )
+{
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( forward.loadFromXMLFile( AssetID{ string_view( "engine/pipeline/forwardpipeline.xml" ) } ) );
+    const auto isSuspendSet = [&forward]( string_view passName )
+    {
+        for ( const RenderGraphPassDesc& pass : forward.getGraphPass() )
+        {
+            if ( string_view( pass._name ) == passName )
+                return pass._bSuspendRenderPass != SW_FALSE;
+        }
+        SW_EXPECT_TRUE_MSG( false, string( passName ).c_str() ); // 기준 파이프라인의 패스 이름이 바뀌었다
+        return false;
+    };
+    SW_EXPECT_FALSE( isSuspendSet( "ForwardOpaque" ) );   // 속도 컬러가 더 있다 — 다음 오프너(외곽선)와 첨부 집합이 다르다
+    SW_EXPECT_TRUE( isSuspendSet( "MeshOutline" ) );      // 장면 색 · 깊이 입력은 자기가 여는 첨부라 읽기가 아니다
+    SW_EXPECT_TRUE( isSuspendSet( "HighlightOutline" ) ); // 볼륨 구름은 장면 깊이를 읽기만 해 건너뛰고 하늘이 잇는다
+    SW_EXPECT_FALSE( isSuspendSet( "Sky" ) );             // 다음 오프너(왜곡)는 다른 컬러를 연다
+    SW_EXPECT_FALSE( isSuspendSet( "Transparent" ) );     // 다음 오프너(감각 외곽선)는 깊이를 붙이지 않는다
+    SW_EXPECT_TRUE( isSuspendSet( "HighlightSense" ) );
+    SW_EXPECT_TRUE( isSuspendSet( "Fog" ) );        // 안개가 읽는 장면 깊이는 이 묶음의 첨부가 아니다
+    SW_EXPECT_FALSE( isSuspendSet( "LensFlare" ) ); // 장면 색을 다시 여는 패스가 없다
+    SW_EXPECT_TRUE( isSuspendSet( "Present" ) );
+    SW_EXPECT_FALSE( isSuspendSet( "Canvas" ) );
+    SW_EXPECT_FALSE( isSuspendSet( "Shadow" ) ); // 다음 오프너가 없다(그림자 맵은 읽기만 한다)
+}
+
 /** @brief [RenderPipelineAssetTest] 부모를 가리키는 파이프라인은 부모 패스 위에 차이만 얹어 읽힌다(forwardtoon 은 forward 에서 피사계 심도를 지우고 Present 의 블룸 · 외곽선 · 톤맵 define 을 화면 부호화 하나로 바꾼다) */
 SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
 {

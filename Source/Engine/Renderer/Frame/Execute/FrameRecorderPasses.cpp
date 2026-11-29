@@ -239,14 +239,14 @@ namespace sw
                         drawLocalShadowTiles( context, input._bTransparentBatch, bCacheLayer );
                     else if ( bShadows )
                         drawCascadeShadowTiles( context, input._bTransparentBatch );
-                    context._pCmd->endRenderPass();
+                    context.endRenderPass();
                     break;
                 }
                 case RenderPassKind::DepthPrepass:
                 {
                     beginDepthOnlyPass( context, passDepth, getColorLoadFor( passDepth ) );
                     drawSceneMeshes( context, _psoManager.getPassPSO( passDesc ), input._bTransparentBatch );
-                    context._pCmd->endRenderPass();
+                    context.endRenderPass();
                     _bHasExecutedDepthPrepass.store( 1 );
                     break;
                 }
@@ -495,7 +495,7 @@ namespace sw
         if ( beginColorPass( context, targetName, hashed_string{}, passClearColor, getColorLoadFor( targetName ), RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, pso );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeGenericFullscreenPass( const PassExecuteInput& input )
@@ -894,7 +894,7 @@ namespace sw
                                           _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite ) != nullptr;
         const RHIPipelineStateHandle psoForward = bDepthAlreadyWritten ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite ) : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeGBufferPass( const PassExecuteInput& input )
@@ -929,7 +929,7 @@ namespace sw
         if ( beginColorPassMrt( context, arrNames, arrClears, arrLoads, GBufferLayout::kAttachmentCount, passDepth, getColorLoadFor( passDepth ) ) == false )
             return;
         drawSceneMeshes( context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeTransparentPass( const PassExecuteInput& input )
@@ -968,7 +968,7 @@ namespace sw
         // 메시 투명 배치와 입자(방출기 하나 = 후보 하나)를 그 뷰의 한 순서로 섞어 그린다(GPUSceneBuilder::populateParticleBatches · computeViewTransparentOrders).
         SW_ASSERT( input._bTransparentBatch );
         drawTransparentQueue( context, _psoManager.getPassPSO( input._passDesc ) );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeSceneColorCopyPass( const PassExecuteInput& input )
@@ -1006,7 +1006,7 @@ namespace sw
         if ( beginColorPass( context, colorTarget, passDepth, sceneClear, getColorLoadFor( colorTarget ), getColorLoadFor( passDepth ) ) == false )
             return;
         drawSceneMeshes( context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeHighlightPass( const PassExecuteInput& input )
@@ -1031,7 +1031,7 @@ namespace sw
         if ( beginColorPass( context, colorTarget, depthName, sceneClear, getColorLoadFor( colorTarget ), getColorLoadFor( passDepth ) ) == false )
             return;
         drawSceneMeshes( context, pso, false );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeSkyPass( const PassExecuteInput& input )
@@ -1064,7 +1064,7 @@ namespace sw
         if ( beginColorPass( context, colorTarget, input._passDepth, _state._clearColor, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, skyPSO );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeVolumetricCloudsPass( const PassExecuteInput& input )
@@ -1133,7 +1133,7 @@ namespace sw
         if ( beginColorPass( context, target, input._passDepth, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
         drawSceneMeshes( context, pso, input._bTransparentBatch );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeDistortionApplyPass( const PassExecuteInput& input )
@@ -1149,7 +1149,7 @@ namespace sw
         if ( beginColorPass( context, target, hashed_string{}, _state._clearColor, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, pso );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeFogPass( const PassExecuteInput& input )
@@ -1184,7 +1184,7 @@ namespace sw
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
         drawFullscreen( context, pso );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeScreenSpaceReflectionPass( const PassExecuteInput& input )
@@ -1217,7 +1217,7 @@ namespace sw
             context._pCmd->bindStructuredBuffer( view._hzb._srv, shaderslot::kPassBuffer );
             context._pCmd->draw( 3, 0 );
         }
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executePostProcessMaterialPass( const PassExecuteInput& input )
@@ -1262,7 +1262,7 @@ namespace sw
             const bool bChained = draw._pChainSource != nullptr && draw._pChainSource->isValid() && targetTexture != nullptr;
             if ( bChained )
             {
-                context._pCmd->endRenderPass();
+                context.endRenderPass();
                 context._pCmd->blitTexture( targetTexture, draw._pChainSource->_texture );
                 // 사본은 이 패스가 복사 대상으로 선언했다(`ViewGraphResource`, 이어 그리는 머티리얼이 있는 뷰만 등록). 다음 머티리얼이 읽도록 셰이더 읽기로 옮긴다.
                 context._pGraphPass->transition( location == PostProcessBlendableLocation::BeforeTonemap ? ViewGraphResource::postProcessChainBeforeTonemap()
@@ -1280,7 +1280,7 @@ namespace sw
             if ( bindForDraw( context, draw._pso, kInvalidDescriptorIndex, draw._pTextureSRV ) )
                 context._pCmd->draw( 3, 0 );
         }
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeDecalPass( const PassExecuteInput& input )
@@ -1333,7 +1333,7 @@ namespace sw
                 first = end;
             }
         }
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
         setIdentityWorld( context );
     }
 
@@ -1380,7 +1380,7 @@ namespace sw
                 context._pCmd->draw( range._spriteCount * 6u, range._firstSprite * 6u );
             }
         }
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     void FrameRecorder::executeTAAPass( const PassExecuteInput& input )
@@ -1398,7 +1398,7 @@ namespace sw
         {
             // TAA PSO 가 없으면(셋업이 알렸다) 원본을 복사해 TAA 없이 넘기지 않는다 — drawFullscreen 이 그리지 않는다.
             drawFullscreen( context, _psoManager.getPassPSO( input._passDesc ) );
-            context._pCmd->endRenderPass();
+            context.endRenderPass();
         }
         // 기록 복사는 패스 끝의 공통 단계다(`copyOutputHistories`).
     }
@@ -1470,7 +1470,7 @@ namespace sw
             {
                 drawFullscreen( context, psoBlit );
             }
-            context._pCmd->endRenderPass();
+            context.endRenderPass();
             if ( bCaptureToBack )
                 context._pCmd->blitTexture( dstTarget, getScreenTarget() );
         }
@@ -1499,7 +1499,7 @@ namespace sw
             context.beginRenderPass( RHIRenderPassBeginInfo::color( target._texture, RHIRenderPassLoadOp::Load ).setExtent( target._width, target._height ) );
             (void)_state._canvasRenderer.drawList( *context._pCmd, _state._canvasFrame.getMainOutput(), _state._canvasRenderer.getMainQuadBase(), psoCanvas, target._width, target._height,
                                                    _state._canvasFrame._colorVisionMode );
-            context._pCmd->endRenderPass();
+            context.endRenderPass();
         }
         const bool bLastWriter = isLastSwapchainWriter( input._passDesc );
         if ( target._bCaptureToBack == SW_TRUE && bLastWriter )
@@ -1528,7 +1528,7 @@ namespace sw
         // 화면 — 캡처를 옮긴 뒤이거나 처음부터 화면에 그린 프레임이다
         context.beginRenderPass( RHIRenderPassBeginInfo::color( screen, RHIRenderPassLoadOp::Load ).setExtent( target._width, target._height ) );
         (void)_state._canvasRenderer.drawList( *context._pCmd, list, _state._canvasRenderer.getDevOverlayQuadBase(), pso, target._width, target._height );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
     }
 
     bool ExtensionPassContext::drawFullscreen( vector_reference<const ExtensionConstant> constants )
@@ -1587,7 +1587,7 @@ namespace sw
         if ( beginColorPass( context, pass._colorTarget, pass._depthTarget, targetClear, getColorLoadFor( pass._colorTarget ), depthLoad ) == false )
             return false;
         drawFullscreen( context, pass._pso );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
         return true;
     }
 
@@ -1652,7 +1652,7 @@ namespace sw
             }
         }
         setIdentityWorld( context );
-        context._pCmd->endRenderPass();
+        context.endRenderPass();
         return bAllDrawn;
     }
 } // namespace sw
