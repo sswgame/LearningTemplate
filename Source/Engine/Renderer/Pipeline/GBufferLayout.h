@@ -45,7 +45,7 @@ namespace sw
         Count               = SW_SHADING_MODEL_ID_COUNT,
     };
     static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry render layers 0..3)" );
-    static_assert( SW_SHADING_MODEL_ID_BITS + SW_GBUFFER_RENDER_LAYER_COUNT == 8u, "shading model ID bits plus render layer bits fill the 8-bit albedo alpha" );
+    static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
 
     /** @brief G버퍼 채널 하나의 인코딩입니다. 디버그 표시가 이것으로 값을 풉니다. */
     enum class GBufferChannelKind : uint8
@@ -127,11 +127,11 @@ namespace sw
 
         /**
          * @brief 셰이딩 모델 번호(아래 `SW_SHADING_MODEL_ID_BITS` 비트)와 받는 쪽 렌더 레이어 0..3(위 비트)을 8 비트 칸 값으로(셰이더 `SurfaceOutput::encodeShadingModel` 과 같은 식).
-         * @details 디퍼드 조명이 위 비트로 빛의 조명 채널을 거른다. 레이어 4 이상은 칸이 없어 버린다(언리얼 디퍼드 조명 채널도 셋이다).
+         * @details 디퍼드 조명이 위 비트로 빛의 조명 채널을 거른다. 레이어 4 이상은 칸이 없어 버린다. 빛의 채널은 그 안에만 있어(`GPULightExtension::kLightingChannelAllMask`) 버린 비트가 판정을 바꾸지 않는다.
          */
         [[nodiscard]] static constexpr float32 encodeShadingModel( ShadingModelID id, uint32 renderLayerMask )
         {
-            const uint32 layerBits = renderLayerMask & ( ( 1u << SW_GBUFFER_RENDER_LAYER_COUNT ) - 1u );
+            const uint32 layerBits = renderLayerMask & ( ( 1u << SW_LIGHTING_CHANNEL_COUNT ) - 1u );
             return static_cast<float32>( static_cast<uint32>( id ) | ( layerBits << SW_SHADING_MODEL_ID_BITS ) ) / SW_SHADING_MODEL_ID_SCALE;
         }
         /** @brief 칸 값을 번호로(셰이더 `SurfaceOutput::decodeShadingModel` 과 같은 식 — 위 레이어 비트는 버린다). 표 밖 값이면 Count 입니다. */

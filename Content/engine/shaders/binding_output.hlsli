@@ -587,12 +587,12 @@ static uint SurfaceShading::resolveViewMode( uint shadingModel )
 #endif
 
 /**
- * @brief 셰이딩 모델 번호(아래 4 비트)와 렌더 레이어 0..3(위 4 비트)을 8 비트 UNORM 칸 값으로. 읽는 쪽은 decodeShadingModel · decodeRenderLayerMask 다.
- * @details C++ GBufferLayout::encodeShadingModel 과 같은 식이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS).
+ * @brief 셰이딩 모델 번호(아래 4 비트)와 조명 채널(렌더 레이어 0..3, 위 4 비트)을 8 비트 UNORM 칸 값으로. 읽는 쪽은 decodeShadingModel · decodeRenderLayerMask 다.
+ * @details C++ GBufferLayout::encodeShadingModel 과 같은 식이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS · SW_LIGHTING_CHANNEL_COUNT).
  */
 static float SurfaceOutput::encodeShadingModel( uint shadingModel, uint renderLayerMask )
 {
-    const uint layerBits = renderLayerMask & ( ( 1u << SW_GBUFFER_RENDER_LAYER_COUNT ) - 1u );
+    const uint layerBits = renderLayerMask & ( ( 1u << SW_LIGHTING_CHANNEL_COUNT ) - 1u );
     return (float)( shadingModel | ( layerBits << SW_SHADING_MODEL_ID_BITS ) ) / SW_SHADING_MODEL_ID_SCALE;
 }
 

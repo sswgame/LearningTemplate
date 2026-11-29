@@ -113,12 +113,17 @@ namespace sw
          */
         virtual hashed_string getCookieTexturePath() const { return {}; }
         /**
-         * @brief 조명 채널 비트입니다. 그릴 것의 렌더 레이어(`PrimitiveRenderFlags::_renderLayerMask`)와 같은 비트이고 겹치는 레이어의 물체만 비추며 그 물체만 그림자를 드리운다. 3D 빛만 읽는다.
-         * @details 언리얼 Lighting Channels · 유니티 Rendering Layers 와 같은 겹침 판정이다. 디퍼드는 G버퍼 칸이 모자라 레이어 0..3 만 가린다(binding_output.hlsli SurfaceOutput::encodeShadingModel).
+         * @brief 조명 채널 비트입니다. 그릴 것의 조명 채널(`PrimitiveRenderFlags::_lightingChannels`)과 겹치는 물체만 비추고, 그 물체만 그림자를 드리운다. 3D 빛만 읽는다.
+         * @details 언리얼 Lighting Channels · 유니티 HDRP Light Layers 와 같은 겹침 판정이다. 카메라가 그릴 것을 고르는 렌더 레이어(`_renderLayerMask`)와는 다른 칸이다.
+         *          채널은 넷(`GPULightExtension::kLightingChannelAllMask`)뿐이다. 디퍼드 G버퍼가 받는 쪽 비트를 넷만 싣기 때문이고, 빛이 그 밖을 갖지 못해야 포워드 · 디퍼드가 같은 물체를 비춘다.
          */
         uint32 getLightingChannels() const { return _lightingChannels; }
-        /** @brief 조명 채널 비트를 정합니다. `shaderslot::kInstanceLayerCount` 밖의 비트는 버린다. */
-        void setLightingChannels( uint32 channels );
+        /** @brief 조명 채널 비트를 정합니다. 채널 밖의 비트가 있으면 오류를 남기고 바꾸지 않은 채 false 를 돌려준다. */
+        [[nodiscard]] bool setLightingChannels( uint32 channels );
+        /** @brief 읽어 들인 조명 채널을 검사합니다(밖의 비트는 오류를 남기고 떼어 낸다 — 그림자 · 조명이 같은 값을 읽게). */
+        void onPostLoad() override;
+        /** @brief 인스펙터가 조명 채널을 고치면 로드와 같은 검사를 합니다. */
+        void onPropertyChanged( hashed_string propertyName ) override;
         /**
          * @brief 이 빛이 그림자를 드리우도록 켜졌으면 true 입니다. 그림자 칸이 없는 종류(면광원 · 2D 빛)는 false 다.
          * @details 그림자를 받을 수 있는 종류인지는 처리 표(`LightKindTable` 의 LocalShadow)가 정하고, 이 값은 빛마다의 켜기만 답한다.
@@ -161,13 +166,16 @@ namespace sw
         virtual void writeGPULightKindProperties( GPULight& outLight ) const = 0;
 
     private:
+        /** @brief 저장 · 인스펙터 값의 조명 채널 밖 비트를 오류로 알리고 뗀다. */
+        void dropOutOfRangeLightingChannels();
+
         PROPERTY( Category = "Light", DisplayName = "Color", Meta = "Color", Tooltip = "Light color (sRGB)" )
         float3 _color;
         PROPERTY( Category = "Light", DisplayName = "Intensity", Min = 0.0, Tooltip = "Light intensity" )
         float32 _intensity;
         PROPERTY( Category = "Light", DisplayName = "Lens Flare", Tooltip = "Lens flare data (.lensflare.xml) drawn for this 3D light - empty draws none" )
         AssetRef<LensFlareAsset> _lensFlarePath;
-        PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects - a receiver is lit when its bits overlap (channel 0 by default)" )
+        PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects (render layers 0..3) - a receiver is lit when its render layers overlap (channel 0 by default)" )
         uint32 _lightingChannels;
         PROPERTY( Category = "Light", DisplayName = "IES Profile", Tooltip = "IES photometric file (.ies) shaping a point or spot light - empty uses none" )
         AssetRef<IESProfile> _iesProfile;
