@@ -14,6 +14,7 @@
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -75,6 +76,16 @@ namespace sw
         PhysicsRaycast, ///< 물리 씬(3D)에 한 단계의 선분을 쏜다 — CPU 전용(게임 스레드의 물리 씬)
         SceneDepth,     ///< 주 시점의 지난 프레임 깊이와 비교한다 — GPU 전용. 화면 밖 · 가려진 면은 못 본다(`VFXCollisionDef` 설명)
         RainOcclusion,  ///< 위에서 내려다본 비 가림 맵(`RainOcclusionComponent`)과 비교한다 — GPU 전용, 없애기(Kill)만. 맵이 덮는 범위의 지붕 아래면 화면 밖이어도 사라진다
+    };
+
+    /** @brief 입자가 태어나는 모양입니다(언리얼 Niagara Shape Location, 유니티 Shape 모듈, Godot emission shape). 값은 vfx_simulate.hlsli 의 SW_VFX_SPAWN_SHAPE_* 와 같다. */
+    ENUM()
+    enum class VFXSpawnShape : uint8
+    {
+        Box,    ///< 반 크기 `_halfExtents` 의 상자(모두 0 이면 방출기 점)
+        Sphere, ///< 반지름 `_radius` 의 구
+        Cone,   ///< 꼭짓점이 방출기이고 +Y 로 열린 원뿔(반각 `_coneAngle`, 길이 `_radius`)
+        Circle, ///< XZ 평면의 원판(반지름 `_radius`)
     };
 } // namespace sw
 
@@ -205,6 +216,100 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 입자가 태어나는 자리와 바깥쪽 속도입니다(언리얼 Niagara Shape Location + Add Velocity from Point, 유니티 Shape 모듈).
+     * @details 난수 셋으로 방출기 공간의 자리를 고른다. vfx_simulate.hlsl 의 `computeSpawnOffset` 이 같은 식이다.
+     *          `_radiusThickness` 는 유니티 Radius Thickness 와 같은 뜻이다. 1 이면 부피 전체, 0 이면 겉면(원판은 테두리)만이다.
+     */
+    REFLECT()
+    struct SW_API VFXSpawnShapeDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Shape particles are born in" )
+        VFXSpawnShape _type{ VFXSpawnShape::Box };
+        PROPERTY( Units = m, Tooltip = "Box: half size around the emitter (zero = the emitter point)" )
+        float3 _halfExtents{};
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Sphere and Circle: radius. Cone: length from the apex" )
+        float32 _radius{ 0.0f };
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Share of the radius filled from the outside in (1 = the whole volume, 0 = the surface only)" )
+        float32 _radiusThickness{ 1.0f };
+        PROPERTY( Min = 0.0, Max = 3.1415926, Units = rad, Tooltip = "Cone: half angle around +Y" )
+        float32 _coneAngle{ 0.0f };
+        PROPERTY( Units = m / s, Tooltip = "Speed added away from the emitter point (Cone: along the spawn direction)" )
+        float32 _outwardSpeed{ 0.0f };
+
+        /**
+         * @brief 난수 @p u0 ~ @p u2([0, 1))로 방출기 공간의 자리를 고릅니다. @p outDirection 은 바깥쪽 방향(길이 1, 방향이 없으면 0)입니다.
+         * @details 원판은 @p u2 를 쓰지 않지만 부르는 쪽은 늘 난수 셋을 뽑는다. 그래야 뒤 모듈의 수열이 모양과 무관하다.
+         */
+        [[nodiscard]] float3 computeOffset( float32 u0, float32 u1, float32 u2, float3& outDirection ) const;
+        /** @brief 어느 쪽에서도 돕니다(GPU 는 같은 식을 매개변수 행으로 받는다). */
+        VFXSimulationTargetSet getSupportedTargets() const { return VFXSimulationTargetSet::makeAll(); }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 빌보드 입자의 회전과 각속도입니다(언리얼 Niagara Sprite Rotation + Rotation Rate, 유니티 Start Rotation · Rotation over Lifetime).
+     * @details 각은 태어날 때의 각 + 각속도 × 나이다(감쇠 없음). 결과는 `GPUParticle::_rotationLife.x` 이고 particle.hlsl 이 화면 평면에서 돌린다.
+     */
+    REFLECT()
+    struct SW_API VFXRotationDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Units = rad, Tooltip = "Lower bound of the angle at birth" )
+        float32 _angleMin{ 0.0f };
+        PROPERTY( Units = rad, Tooltip = "Upper bound of the angle at birth" )
+        float32 _angleMax{ 0.0f };
+        PROPERTY( Units = rad / s, Tooltip = "Lower bound of the angular velocity" )
+        float32 _angularVelocityMin{ 0.0f };
+        PROPERTY( Units = rad / s, Tooltip = "Upper bound of the angular velocity" )
+        float32 _angularVelocityMax{ 0.0f };
+
+        /** @brief 어느 쪽에서도 돕니다. */
+        VFXSimulationTargetSet getSupportedTargets() const { return VFXSimulationTargetSet::makeAll(); }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 중력 밖의 힘인 항력과 컬 노이즈 난류입니다(언리얼 Niagara Drag · Curl Noise Force, 유니티 Noise 모듈, Godot turbulence).
+     * @details 단계 하나는 속도 += 중력 × dt, 속도 += 난류(자리) × dt, 속도 ×= max( 0, 1 - 항력 × dt ), 자리 += 속도 × dt 순서다(vfx_simulate.hlsl `integrateParticle` 과 같다).
+     *          난류는 값 노이즈 세 채널의 컬이라 발산이 없어 입자가 한곳에 모이지 않는다. 격자 해시는 32 비트 정수 식이라 CPU · GPU 가 같은 값을 낸다.
+     *          주파수는 노이즈를 읽는 자리에만 곱해서 세기가 주파수와 무관한 가속(m/s2)이다.
+     */
+    REFLECT()
+    struct SW_API VFXForceDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Tooltip = "Linear drag: share of the speed lost per second" )
+        float32 _drag{ 0.0f };
+        PROPERTY( Min = 0.0, Units = m / s2, Tooltip = "Curl noise turbulence acceleration (0 = off)" )
+        float32 _turbulenceStrength{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Turbulence noise cells per metre (required above 0 when the strength is set)" )
+        float32 _turbulenceFrequency{ 1.0f };
+
+        /** @brief 시뮬레이션 공간 @p position 의 난류 가속(세기를 곱한 값)입니다. 세기가 0 이면 0 입니다. */
+        [[nodiscard]] float3 computeTurbulence( const float3& position ) const;
+        /** @brief 단계 @p stepSeconds 의 항력 배율입니다(0 ~ 1). */
+        [[nodiscard]] float32 computeDragFactor( float32 stepSeconds ) const { return MathUtil::max( 0.0f, 1.0f - _drag * stepSeconds ); }
+        /** @brief 어느 쪽에서도 돕니다. */
+        VFXSimulationTargetSet getSupportedTargets() const { return VFXSimulationTargetSet::makeAll(); }
+        /**
+         * @brief 격자 칸 · 채널 @p channel 의 값 노이즈 높이입니다([-1, 1)). 정수 해시라 GPU 의 `hashLatticeValue` 와 비트까지 같다.
+         * @details 테스트가 셰이더 식과 견줄 기준 값을 이 함수로 고정한다.
+         */
+        [[nodiscard]] static float32 hashLatticeValue( int32 cellX, int32 cellY, int32 cellZ, uint32 channel );
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 한 번에 터뜨리는 입자 묶음입니다. */
     REFLECT()
     struct SW_API VFXBurstDef
@@ -301,8 +406,8 @@ namespace sw
         float32 _lifetimeMin{ 0.0f };
         PROPERTY( Min = 0.0, Units = s, Tooltip = "Longest particle life (required)" )
         float32 _lifetimeMax{ 0.0f };
-        PROPERTY( Tooltip = "Half size of the box around the emitter the particles are born in (zero = the emitter point)" )
-        float3 _spawnHalfExtents{};
+        PROPERTY( Tooltip = "Where particles are born around the emitter and the outward speed they get" )
+        VFXSpawnShapeDef _shape{};
         PROPERTY( Tooltip = "Space the particles live in: Local follows the emitter, World stays where each particle was born (gravity is along the world axes)" )
         VFXSimulationSpace _space{ VFXSimulationSpace::Local };
         PROPERTY( Tooltip = "Per-axis lower bound of the initial velocity" )
@@ -311,6 +416,10 @@ namespace sw
         float3 _velocityMax{};
         PROPERTY( Tooltip = "Acceleration added to every particle (metres per second squared)" )
         float3 _gravity{};
+        PROPERTY( Tooltip = "Drag and curl noise turbulence" )
+        VFXForceDef _force{};
+        PROPERTY( Tooltip = "Billboard angle at birth and angular velocity" )
+        VFXRotationDef _rotation{};
 
         PROPERTY( Tooltip = "Particle size over life ratio (required)" )
         FloatCurve _sizeOverLife{};

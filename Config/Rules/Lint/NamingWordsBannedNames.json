@@ -4450,6 +4450,8 @@
     "SequenceBuffer": "KeyedRingBuffer<T, NetSequence, N> — 감기는 시퀀스도 KeyedRingBuffer 의 키 정책이다(2026-11-29)",
     "SequenceSlotReset": "RingSlotReset(KeyedRingBuffer.h)(2026-11-29)",
     "IsSequenceBufferElement": "IsKeyedRingElement(KeyedRingBuffer.h)(2026-11-29)",
+    "_spawnHalfExtents": "VFXEmitterDef::_shape._halfExtents — 생성 모양 모듈(VFXSpawnShapeDef)이 상자 · 구 · 원뿔 · 원판을 한 칸 묶음으로 든다(2026-11-29)",
+    "SW_VFX_PARAM_ROW_SPAWN_BOX": "SW_VFX_PARAM_ROW_SPAWN_SHAPE — 행에 모양 번호가 함께 실린다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }
