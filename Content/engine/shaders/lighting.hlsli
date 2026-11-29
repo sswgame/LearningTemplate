@@ -55,11 +55,14 @@ struct LightExtension
     uint   _lightingChannels; // 조명 채널 비트
     int    _profileBase;      // IES 프로필 표의 첫 원소(g_SwLightProbes), SW_LIGHT_NO_PROFILE 이면 없다
     int    _cookieCell;       // 쿠키 아틀라스 칸, SW_LIGHT2D_NO_COOKIE_CELL 이면 없다
-    float3 _cookieAxis;       // 쿠키 +U 축(월드)
+    float3 _cookieAxis;       // 빛의 로컬 +X(월드) — 쿠키 +U · IES 수평각 0°
+    float3 _forwardAxis;      // 빛의 로컬 +Z(월드) — 점광 쿠키의 가운데 · IES 수직각 0°
 
     static LightExtension load( float typeSlot, float linkSlot );
     bool affectsChannels( uint receiverChannels );
     float3 sampleSpotCookie( float3 lightPosition, float3 lightDirection, float cosOuter, float3 worldPosition );
+    float3 samplePointCookie( float3 lightPosition, float3 worldPosition );
+    float3 toLightLocal( float3 direction );
 };
 
 /** @brief 쿠키 아틀라스(패스 역할 `Light2DCookieAtlas`) 읽기 — 2D 빛과 3D 빛이 같은 칸 배치를 읽는다(C++ Light2DCookieAtlas::computeCellRect). */
@@ -99,6 +102,7 @@ static LightExtension LightExtension::load( float typeSlot, float linkSlot )
     extension._profileBase      = SW_LIGHT_NO_PROFILE;
     extension._cookieCell       = SW_LIGHT2D_NO_COOKIE_CELL;
     extension._cookieAxis       = float3( 1.0f, 0.0f, 0.0f );
+    extension._forwardAxis      = float3( 0.0f, 0.0f, 1.0f );
     SW_BRANCH if ( element > 0u )
     {
         SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) )
@@ -108,6 +112,7 @@ static LightExtension LightExtension::load( float typeSlot, float linkSlot )
             extension._profileBase      = (int)floor( raw._positionRadius.y + 0.5f );
             extension._cookieCell       = (int)floor( raw._extra.w + 0.5f );
             extension._cookieAxis       = raw._directionType.xyz;
+            extension._forwardAxis      = raw._colorIntensity.xyz;
         }
     }
     return extension;
@@ -132,6 +137,24 @@ float3 LightExtension::sampleSpotCookie( float3 lightPosition, float3 lightDirec
     const float3 upAxis   = cross( lightDirection, _cookieAxis );
     const float2 local    = float2( dot( delta, _cookieAxis ), dot( delta, upAxis ) ) / ( depth * tanOuter ); // [-1, 1] 이 바깥 원뿔
     return LightCookie::sampleAtlasCell( _cookieCell, float2( local.x * 0.5f + 0.5f, 0.5f - local.y * 0.5f ) );
+}
+
+/** @brief 월드 방향 @p direction 을 빛의 로컬 틀(x = 로컬 +X, y = cross( 로컬 +Z, 로컬 +X ), z = 로컬 +Z)로 옮깁니다. 스폿 쿠키의 +V 축과 같은 틀이다. */
+float3 LightExtension::toLightLocal( float3 direction )
+{
+    return float3( dot( direction, _cookieAxis ), dot( direction, cross( _forwardAxis, _cookieAxis ) ), dot( direction, _forwardAxis ) );
+}
+
+/**
+ * @brief 점광 쿠키 색입니다. 쿠키가 없으면 흰색입니다.
+ * @details 쿠키 텍스처는 빛 로컬 방향의 옥타헤드럴 사상(Octahedral::encode)이다. 텍스처 가운데가 로컬 +Z, +U 가 로컬 +X 쪽이다(위가 v = 0).
+ *          큐브 여섯 칸 대신 칸 하나라 아틀라스 칸을 아끼고 모바일에서 한 번만 읽는다(유니티 HDRP 도 점광 쿠키를 옥타헤드럴로 아틀라스에 담는다. 언리얼 Light Function 은 머티리얼이라 견줄 자리가 없다).
+ */
+float3 LightExtension::samplePointCookie( float3 lightPosition, float3 worldPosition )
+{
+    const float3 local   = toLightLocal( worldPosition - lightPosition );
+    const float2 encoded = Octahedral::encode( normalize( local + float3( 0.0f, 0.0f, 1e-6f ) ) );
+    return LightCookie::sampleAtlasCell( _cookieCell, float2( encoded.x * 0.5f + 0.5f, 0.5f - encoded.y * 0.5f ) );
 }
 
 // 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개). 볼륨 원소(SW_LIGHT_TYPE_PROBE_VOLUME)가 첫 프로브 번호를 싣는다 — 읽는 함수는 LightProbe::load 하나다.
@@ -520,10 +543,52 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
     return bLight3d;
 }
 
+/** @brief IES 광도 표(binding_slots.hlsli 8 절의 SW_LIGHT_PROFILE_* 배치, C++ IESProfile::bakeTable) 읽기입니다. */
+struct LightProfile
+{
+    static float read( uint base, uint horizontal, uint vertical );
+    static float sample( int base, float3 localDirection );
+};
+
+/** @brief 표의 칸 (@p horizontal, @p vertical) 값입니다. float4 하나에 수직 칸 넷이 든다. */
+static float LightProfile::read( uint base, uint horizontal, uint vertical )
+{
+    const float4 packed = LightProbe::loadFromXML( base + horizontal * ( SW_LIGHT_PROFILE_VERTICAL_COUNT / 4u ) + ( vertical >> 2u ) );
+    return packed[vertical & 3u];
+}
+
 /**
- * @brief 점 근사 빛(computeIncidence 가 true 인 빛)이 이 위치에 주는 색 × 세기 × 감쇠 @p attenuation × 빛 필터(스폿 쿠키)입니다.
+ * @brief 빛 로컬 방향 @p localDirection(z = 빛 축, x = 수평각 0°)의 광도 비율(0 ~ 1)입니다. 표가 없으면(@p base < 0) 1 입니다.
+ * @details 수직각은 빛 축에서 잰 각(LM-63 Type C 의 0° = 기구 아래), 수평각은 로컬 +X 에서 로컬 y 쪽으로 돈 각이다. 두 각 모두 쌍선형이고 수평각은 360° 에서 처음으로 감긴다.
+ */
+static float LightProfile::sample( int base, float3 localDirection )
+{
+    float profile = 1.0f;
+    SW_BRANCH if ( base >= 0 )
+    {
+        const float3 direction  = normalize( localDirection + float3( 0.0f, 0.0f, 1e-6f ) );
+        const float  vertical   = acos( clamp( direction.z, -1.0f, 1.0f ) ) / kPi * (float)( SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
+        const float  turn       = atan2( direction.y, direction.x ) / ( 2.0f * kPi );
+        const float  horizontal = ( turn - floor( turn ) ) * (float)SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
+        const uint   v0         = min( (uint)vertical, SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
+        const uint   v1         = min( v0 + 1u, SW_LIGHT_PROFILE_VERTICAL_COUNT - 1u );
+        const uint   h0         = min( (uint)horizontal, SW_LIGHT_PROFILE_HORIZONTAL_COUNT - 1u );
+        const uint   h1         = ( h0 + 1u ) % SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
+        const float  tv         = saturate( vertical - (float)v0 );
+        const float  th         = saturate( horizontal - (float)h0 );
+        const uint   first      = (uint)base;
+        const float  row0       = lerp( LightProfile::read( first, h0, v0 ), LightProfile::read( first, h0, v1 ), tv );
+        const float  row1       = lerp( LightProfile::read( first, h1, v0 ), LightProfile::read( first, h1, v1 ), tv );
+        profile                 = lerp( row0, row1, th );
+    }
+    return profile;
+}
+
+/**
+ * @brief 점 근사 빛(computeIncidence 가 true 인 빛)이 이 위치에 주는 색 × 세기 × 감쇠 @p attenuation × 빛 필터(쿠키 · IES)입니다.
  * @details 조명 식(Lighting::shadeLights · 툰 · 머리카락)은 빛 색을 직접 곱하지 않고 이 함수를 부른다. 쿠키 · IES 같은 빛별 필터가 한 곳에서 모든 식에 걸린다.
- *          확장 원소가 없는 빛(extra.w = 0)은 버퍼를 더 읽지 않는다.
+ *          확장 원소가 없는 빛(extra.w = 0)은 버퍼를 더 읽지 않는다. 필터를 받는 종류는 IES 마스크(점광 · 스폿)이고 3D 쿠키를 받는 종류도 같다.
+ *          IES 는 언리얼의 기본값(IES 밝기를 쓰지 않음)처럼 가장 밝은 방향을 1 로 둔 비율만 곱한다. 빛 세기는 적은 값 그대로다.
  */
 float3 LightData::computeRadiance( float3 worldPosition, float attenuation )
 {
@@ -531,10 +596,17 @@ float3 LightData::computeRadiance( float3 worldPosition, float attenuation )
     float3     radiance  = _colorIntensity.rgb * ( _colorIntensity.a * attenuation );
     SW_BRANCH if ( _extra.w > 0.5f )
     {
-        SW_BRANCH if ( lightType == SW_LIGHT_TYPE_SPOT )
+        SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_LIGHT_PROFILE_MASK, lightType ) )
         {
             LightExtension extension = LightExtension::load( _directionType.w, _extra.w );
-            radiance *= extension.sampleSpotCookie( _positionRadius.xyz, _directionType.xyz, _params.y, worldPosition );
+            SW_BRANCH if ( extension._cookieCell >= 0 )
+            {
+                if ( lightType == SW_LIGHT_TYPE_SPOT )
+                    radiance *= extension.sampleSpotCookie( _positionRadius.xyz, _directionType.xyz, _params.y, worldPosition );
+                else
+                    radiance *= extension.samplePointCookie( _positionRadius.xyz, worldPosition );
+            }
+            radiance *= LightProfile::sample( extension._profileBase, extension.toLightLocal( worldPosition - _positionRadius.xyz ) );
         }
     }
     return radiance;

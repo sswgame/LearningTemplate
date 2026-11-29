@@ -18,6 +18,7 @@ namespace sw
 {
     struct GPULight;
     struct GPULightExtension;
+    struct IESProfile;
     struct LensFlareAsset;
 
     /**
@@ -51,12 +52,17 @@ namespace sw
         static constexpr uint32 getRegistryIndex( LightKind kind ) { return static_cast<uint32>( kind ); }
 
         /**
-         * @brief 셰이더 · 렌더 설정이 받는 선형 빛 색입니다. 적은 색(`_color`, sRGB)을 풀어 돌려준다.
+         * @brief 셰이더 · 렌더 설정이 받는 선형 빛 색입니다. 적은 색(`_color`, sRGB)을 풀고, 색온도를 켰으면 그 색(`Color::fromTemperature`)을 곱해 돌려준다.
          * @details 적은 sRGB 값을 그대로 내는 게터는 두지 않는다. 렌더 쪽이 풀지 않은 값을 받아 장면이 바래는 결함을 이름으로 막는다(유니티 `Light.color` 의 선형 변환 자리).
+         *          색온도는 언리얼 `bUseTemperature` · 유니티 `useColorTemperature` 처럼 적은 색에 곱한다. GPU 원소 · 렌즈 플레어 · 베이크가 모두 이 값을 읽어 칸을 따로 두지 않는다.
          */
         float3 getLinearColor() const;
         /** @brief 빛 색을 sRGB 로 설정합니다(인스펙터에 적는 값과 같은 공간). */
         void setColor( const float3& color );
+        /** @brief 색온도(K)를 정합니다. 1000 ~ 15000 으로 자른다. 켜기는 `setUseTemperature` 다. */
+        void setTemperature( float32 kelvin );
+        /** @brief 색온도를 빛 색에 곱할지 정합니다. */
+        void setUseTemperature( bool bUseTemperature );
 
         /** @brief 지금 빛 세기입니다 — 적은 세기에 배율(`setIntensityScale`)을 곱한 것이라 그리기와 빛을 재는 쪽이 같은 값을 봅니다. */
         float32 getIntensity() const { return _intensity * _intensityScale; }
@@ -87,10 +93,18 @@ namespace sw
          */
         virtual void appendGPUTrailingElements( vector<GPULight>& /*inoutListLight*/ ) const {}
         /**
-         * @brief 이 빛의 확장 원소(조명 채널 · 쿠키 축)를 @p outExtension 에 씁니다. 옵션이 모두 기본값이면 false 이고 원소를 붙이지 않습니다.
-         * @details 확장을 받는 종류(`LightAbility::Extension`, 3D 빛)만 모으는 쪽(`collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채운다.
+         * @brief 이 빛의 확장 원소(조명 채널 · 쿠키 · 빛 축)를 @p outExtension 에 씁니다.
+         * @details 확장을 받는 종류(`LightAbility::Extension`, 3D 빛)만 모으는 쪽(`collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채우고,
+         *          원소를 붙일지는 그 뒤에 `GPULightExtension::isDefault` 로 정한다. 빛 축은 쿠키나 IES 프로필이 있을 때만 계산한다.
          */
-        bool writeGPULightExtension( GPULightExtension& outExtension ) const;
+        void writeGPULightExtension( GPULightExtension& outExtension ) const;
+        /**
+         * @brief IES 광도 파일(`IESProfile`, `*.ies`)의 경로입니다. 비면 프로필이 없습니다. 받는 종류는 처리 표(`LightAbility::LightProfile` — 점광 · 스폿)가 정한다.
+         * @details 언리얼 `ULightComponent::IESTexture` 자리다. 수집이 경로로 읽어 구운 표를 프로브 버퍼에 붙인다(`LightProbeElementBuilder::appendLightProfile`). 수직각 0° 가 빛의 로컬 +Z, 수평각 0° 가 로컬 +X 다.
+         */
+        const string& getIESProfilePath() const { return _iesProfile.path(); }
+        /** @brief IES 프로필 경로를 정합니다. 빈 경로는 프로필을 끈다. */
+        void setIESProfilePath( string_view path );
         /**
          * @brief 빛 텍스처(쿠키)의 텍스처 경로입니다. 비면 쿠키가 없습니다.
          * @details 렌더러가 프레임마다 모아(`collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`Light2DCookieAtlas`)의 칸에 그리고, 칸 번호를 원소의 `_extra.w` 에 적는다.
@@ -143,8 +157,15 @@ namespace sw
         PROPERTY( Category = "Light", DisplayName = "Lens Flare", Tooltip = "Lens flare data (.lensflare.xml) drawn for this 3D light - empty draws none" )
         AssetRef<LensFlareAsset> _lensFlarePath;
         PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects - a receiver is lit when its bits overlap (channel 0 by default)" )
-        uint32               _lightingChannels;
+        uint32 _lightingChannels;
+        PROPERTY( Category = "Light", DisplayName = "IES Profile", Tooltip = "IES photometric file (.ies) shaping a point or spot light - empty uses none" )
+        AssetRef<IESProfile> _iesProfile;
+        PROPERTY( Category = "Light", DisplayName = "Temperature", Min = 1000.0, Max = 15000.0, Tooltip = "Black-body color temperature in kelvin, multiplied into the color when Use Temperature is on" )
+        float32              _temperature;
         SW_TRANSIENT float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
         SW_TRANSIENT uint32  _lightType;      ///< `shaderslot::kLightType*`. 만들 때 파생이 정하고 바뀌지 않습니다
+        PROPERTY( Category = "Light", DisplayName = "Use Temperature", Tooltip = "Multiply the light color by the black-body color of Temperature" )
+        uint8                  _bUseTemperature : 1;
+        [[maybe_unused]] uint8 _reservedLight   : 7;
     };
 } // namespace sw

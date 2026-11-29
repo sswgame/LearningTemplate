@@ -336,9 +336,11 @@
 #define SW_LIGHT_TYPE_COUNT 7
 // 빛이 아니라 3D 빛 하나의 확장 원소(빛별 옵션: 조명 채널 · 쿠키 · IES 프로필). 옵션을 쓴 3D 빛 원소 바로 뒤에 하나 붙고, 그 빛의 extra.w 가 이 원소의 번호다(0 이면 확장 없음).
 // 받는 종류는 처리 마스크 SW_LIGHT_KIND_EXTENSION_MASK(C++ LightKindTable 의 Extension)가 정한다. 옵션이 없는 빛은 원소를 붙이지 않아 조명 고리가 읽는 양이 그대로다.
-// 원소: positionRadius = (조명 채널 비트(2^24 안의 정수 실수), IES 프로필의 첫 원소(프로브 버퍼 t13, 없으면 SW_LIGHT_NO_PROFILE), 0, 0) · colorIntensity = 예약(0) ·
-//       directionType = (쿠키 +U 축 xyz(빛 방향과 직각인 단위 벡터), 이 타입) · params = 예약(0) · extra = (0, 0, 0, 쿠키 아틀라스 칸, 없으면 SW_LIGHT2D_NO_COOKIE_CELL).
+// 원소: positionRadius = (조명 채널 비트(2^24 안의 정수 실수), IES 프로필의 첫 원소(프로브 버퍼 t13, 없으면 SW_LIGHT_NO_PROFILE), 0, 0) ·
+//       colorIntensity = (빛의 로컬 +Z(빛 축) xyz, 0) · directionType = (빛의 로컬 +X xyz(쿠키 +U, IES 수평각 0°. 빛 축과 직각인 단위 벡터), 이 타입) · params = 예약(0) ·
+//       extra = (0, 0, 0, 쿠키 아틀라스 칸, 없으면 SW_LIGHT2D_NO_COOKIE_CELL).
 //       쿠키 칸을 2D 빛과 같은 extra.w 에 두어 쿠키 아틀라스(C++ Light2DCookieAtlas::assignCells)가 원소 종류를 묻지 않고 칸을 적는다. 색온도는 C++ 이 빛 색에 곱해 넣으므로 칸이 없다.
+//       점광 쿠키는 빛 로컬 방향을 옥타헤드럴로 접어(Octahedral::encode) 칸 하나에서 읽는다. 큐브 여섯 칸보다 아틀라스 칸과 모바일 대역폭이 적다(유니티 HDRP 도 점광 쿠키를 옥타헤드럴로 아틀라스에 담는다).
 // 언리얼은 빛마다 묶은 몇 칸(FLightShaderParameters)에 IES · 채널을 싣고, 유니티 URP 는 빛 번호로 읽는 별도 배열(_AdditionalLightsLayerMasks 등)을 둔다.
 // 여기는 원소 크기(80 바이트)를 늘리지 않고 옵션을 쓴 빛만 원소 하나를 더 낸다. 옵션 없는 빛이 대부분이라 대역폭이 늘지 않는다.
 #define SW_LIGHT_TYPE_EXTENSION 11
@@ -351,6 +353,10 @@
 // 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU).
 #define SW_LTC_TABLE_SIZE      64u
 #define SW_LTC_FLOAT4_PER_CELL 2u
+// IES 광도 표(C++ IESProfile::bakeTable). 수직각(0° = 빛 축 ~ 180°, 양 끝 포함) SW_LIGHT_PROFILE_VERTICAL_COUNT 칸 × 수평각(0° ~ 360°, 끝 뺌) SW_LIGHT_PROFILE_HORIZONTAL_COUNT 칸이고
+// 값은 가장 큰 광도로 나눈 0 ~ 1 이다. float4 하나에 수직 칸 넷을 담고 수평 줄 차례로 놓는다. LTC 표처럼 프로브 버퍼(t13)에 붙는다(언리얼은 IES 를 텍스처로 굽는다).
+#define SW_LIGHT_PROFILE_VERTICAL_COUNT   32u
+#define SW_LIGHT_PROFILE_HORIZONTAL_COUNT 16u
 // 빛이 아니라 자유 모양 2D 빛의 변 하나(그 빛 원소 바로 뒤에 extra.z 개가 붙는다). 등록부의 빛 종류가 아니라 COUNT 밖이다.
 #define SW_LIGHT_TYPE_FREEFORM2D_EDGE 12
 // 자유 모양 2D 빛 하나의 변 수 상한 — 셰이더 루프의 끝이다. C++ FreeformLight2DComponent::setPoints 가 넘는 다각형을 받지 않는다.

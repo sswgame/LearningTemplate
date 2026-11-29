@@ -67,11 +67,13 @@ SW_TEST_CASE( LightKindTableTest, ExtensionElementLayoutAndKinds )
     extension._lightingChannels = 0b110u | ( 1u << 30u ); // 실수 칸 밖의 비트는 버린다
     extension._profileBase      = 42;
     extension._cookieAxis       = float3{ 0.0f, 1.0f, 0.0f };
+    extension._forwardAxis      = float3{ 0.0f, 0.0f, -1.0f };
     SW_EXPECT_FALSE( extension.isDefault() );
     const GPULight element = extension.makeElement();
     SW_EXPECT_NEAR( 6.0f, element._positionRadius._x, 0.0f );
     SW_EXPECT_NEAR( 42.0f, element._positionRadius._y, 0.0f );
     SW_EXPECT_NEAR( 1.0f, element._directionType._y, 0.0f );
+    SW_EXPECT_NEAR( -1.0f, element._colorIntensity._z, 0.0f ); // 빛 축은 colorIntensity.xyz(binding_slots.hlsli 8 절)
     SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLightTypeExtension ), element._directionType._w, 0.0f );
     SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLight2DNoCookieCell ), element._extra._w, 0.0f );
 
@@ -99,6 +101,12 @@ SW_TEST_CASE( LightKindTableTest, RectLightIsLitWithItsLTCTableOnly )
     SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypeSpot, LightAbility::AreaLTC ) );
     SW_EXPECT_FALSE( LightKindTable::hasAbility( LightKind::Rect, LightAbility::Punctual ) );
     SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypeRect, LightAbility::LocalShadow ) );
+}
+
+/** @brief [LightKindTableTest] IES 프로필과 3D 쿠키는 점광 · 스폿만 받는다(방향광 · 면광원은 곱할 자리가 없다) */
+SW_TEST_CASE( LightKindTableTest, LightProfileIsPointAndSpotOnly )
+{
+    SW_EXPECT_EQUAL( EnumUtil::bit<uint32>( LightKind::Point ) | EnumUtil::bit<uint32>( LightKind::Spot ), LightKindTable::computeTypeMask( LightAbility::LightProfile ) );
 }
 
 /** @brief [LightKindTableTest] 빛 종류가 아닌 원소(프로브 · 2D 그림자 토막 · 자유 모양의 변)는 GPU 종류 값으로 물어도 어느 처리도 받지 않는다 */

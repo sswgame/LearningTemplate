@@ -29,6 +29,7 @@ namespace sw
         : LightComponent( shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
         , _radius{ kDefaultRadius }
         , _shadowSettings{}
+        , _cookieTexturePath{}
         , _bCastShadow{ SW_FALSE }
         , _reservedPointLight{ 0 }
     {
@@ -47,6 +48,12 @@ namespace sw
         _shadowSettings._sourceSize          = MathUtil::max( settings._sourceSize, 0.0f );
         _shadowSettings._contactShadowLength = MathUtil::max( settings._contactShadowLength, 0.0f );
         onPropertyChanged( hashed_string( "_shadowSettings" ) );
+    }
+
+    void PointLightComponent::setCookieTexturePath( string_view path )
+    {
+        _cookieTexturePath = path;
+        onPropertyChanged( hashed_string( "_cookieTexturePath" ) );
     }
 
     void PointLightComponent::setCastShadow( bool bCastShadow )

@@ -156,3 +156,23 @@ SW_TEST_CASE( ColorTest, NearEqualAndNanPacking )
     SW_EXPECT_FALSE( color.nearEqual( Color( 0.25f, 0.4f, 0.6f, 0.5f ), 0.02f ) );
     SW_EXPECT_EQUAL( 0x00FF00FFu, Color( std::numeric_limits<float32>::quiet_NaN(), 1.0f, 0.0f, 1.0f ).toRGBA() );
 }
+
+/**
+ * @brief [ColorTest] 색온도의 색은 휘도가 1 이다. 6500 K 는 거의 흰색, 2000 K 는 빨강 > 초록 > 파랑, 범위 밖은 끝 값으로 자른다
+ */
+SW_TEST_CASE( ColorTest, TemperatureKeepsLuminanceAndWarmsLowKelvin )
+{
+    const float3 daylight = Color::fromTemperature( 6500.0f );
+    SW_EXPECT_NEAR( 1.0f, daylight._x, 0.1f );
+    SW_EXPECT_NEAR( 1.0f, daylight._y, 0.1f );
+    SW_EXPECT_NEAR( 1.0f, daylight._z, 0.1f );
+    SW_EXPECT_NEAR( 1.0f, Color( daylight._x, daylight._y, daylight._z ).getLuminance(), 2e-3f );
+
+    const float3 warm = Color::fromTemperature( 2000.0f );
+    SW_EXPECT_TRUE( warm._x > warm._y && warm._y > warm._z && warm._z >= 0.0f );
+    SW_EXPECT_NEAR( 1.0f, Color( warm._x, warm._y, warm._z ).getLuminance(), 2e-3f );
+
+    const float3 clamped = Color::fromTemperature( 100000.0f );
+    const float3 limit   = Color::fromTemperature( 15000.0f );
+    SW_EXPECT_NEAR( limit._z, clamped._z, 0.0f );
+}

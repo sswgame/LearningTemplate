@@ -32,7 +32,7 @@ struct LightData
 // 빛 종류마다의 처리 마스크(1 << SW_LIGHT_TYPE_*) — 정본은 C++ 표 LightKindTable(GPULight.h)이고 엔진이 모든 컴파일에 define 으로 넣는다(ShaderCompiler::appendEngineDefines).
 // 종류로 거르는 곳은 종류를 손으로 적지 않고 이 마스크를 읽는다. 손으로 적으면 새 종류(면광원)가 그 자리에서 조용히 빠진다.
 #if !defined( SW_LIGHT_KIND_LIT_MASK ) || !defined( SW_LIGHT_KIND_PUNCTUAL_MASK ) || !defined( SW_LIGHT_KIND_REALTIME_PROBE_MASK ) || !defined( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK ) || \
-    !defined( SW_LIGHT_KIND_CONTACT_SHADOW_MASK ) || !defined( SW_LIGHT_KIND_EXTENSION_MASK )
+    !defined( SW_LIGHT_KIND_CONTACT_SHADOW_MASK ) || !defined( SW_LIGHT_KIND_EXTENSION_MASK ) || !defined( SW_LIGHT_KIND_LIGHT_PROFILE_MASK )
     #error "SW_LIGHT_KIND_*_MASK is not defined - the engine injects it from the C++ light kind table (LightKindTable, GPULight.h)"
 #endif
 

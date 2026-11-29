@@ -213,6 +213,9 @@ namespace sw
         /// @brief 면광원 LTC 표의 한 변 칸 수와 칸 하나의 원소(float4) 수입니다(binding_slots.hlsli 8 절, `LTCTable`).
         inline constexpr uint32 kLTCTableSize     = SW_LTC_TABLE_SIZE;
         inline constexpr uint32 kLTCFloat4PerCell = SW_LTC_FLOAT4_PER_CELL;
+        /// @brief IES 광도 표의 수직각 · 수평각 칸 수입니다(binding_slots.hlsli 8 절, `IESProfile::bakeTable`).
+        inline constexpr uint32 kLightProfileVerticalCount   = SW_LIGHT_PROFILE_VERTICAL_COUNT;
+        inline constexpr uint32 kLightProfileHorizontalCount = SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
         /// @brief 자유 모양 2D 빛의 변 원소 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖입니다.
         inline constexpr uint32 kLightTypeFreeform2DEdge = SW_LIGHT_TYPE_FREEFORM2D_EDGE;
         /// @brief 3D 빛의 확장 원소(조명 채널 · 쿠키 · IES) 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖이고, 배치는 `GPULightExtension`(binding_slots.hlsli 8 절)입니다.
