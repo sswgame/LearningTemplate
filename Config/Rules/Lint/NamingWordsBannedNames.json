@@ -4396,6 +4396,10 @@
     "IndexFreeList": "IDAllocator<uint32, IDPolicy::Reuse> — 단조 id 할당기와 한 형식의 정책 인자로 합쳤다(2026-11-29)",
     "INavMeshTileStore": "INavMesh — 타일 쪽 인터페이스를 INavMesh 하나로 합쳤다(언리얼 ARecastNavMesh 한 창구)(2026-11-29)",
     "SplashWindowBase": "SplashWindow — 겉틀 SplashWindow(전달만 하는 pimpl)을 지우고 기반이 아무것도 안 하는 기본 구현을 든다(언리얼 FGenericPlatformSplash)(2026-11-29)",
+    "bindSampledTexture": "bindTextureParameter( EngineTextureRole::…, srv ) — 텍스처를 거는 호출 셋을 입력 자리 형식 RHITextureParameter 하나로 합쳤다(2026-11-29)",
+    "bindRawMaterialTexture": "bindTextureParameter( RHITextureParameter::materialSlot( ordinal ), srv ) — 텍스처를 거는 호출 셋을 하나로 합쳤다(2026-11-29)",
+    "bindShaderResource": "bindTextureParameter( RHITextureParameter::namedInput( register ), srv ) — 텍스처를 거는 호출 셋을 하나로 합쳤다(2026-11-29)",
+    "tryFindOrdinal": "EngineTextureRole — 엔진 텍스처 칸을 이름 문자열 대신 열거자로 고른다(shaderslot::emulated::getSlot( EngineTextureRole ), 2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

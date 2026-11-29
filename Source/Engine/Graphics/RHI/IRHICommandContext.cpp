@@ -34,13 +34,16 @@ namespace sw
     IRHICommandContext::IRHICommandContext()
         : _bRenderPassOpen{ SW_FALSE }
         , _bRenderPassNoBackBuffer{ SW_FALSE }
+        , _bNativeBindlessKnown{ SW_FALSE }
+        , _bNativeBindless{ SW_FALSE }
     {
     }
 
     void IRHICommandContext::resetBindings()
     {
-        _bindings         = RHIRecordingBindings{};
-        _computeGroupSize = RHIThreadGroupSize{};
+        _bindings             = RHIRecordingBindings{};
+        _computeGroupSize     = RHIThreadGroupSize{};
+        _bNativeBindlessKnown = SW_FALSE;
     }
 
     void IRHICommandContext::markBindingsDirty()
@@ -97,25 +100,18 @@ namespace sw
         bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindStructuredBuffer" );
     }
 
-    void IRHICommandContext::bindShaderResource( RHITextureSRVIndex index, uint32 slot )
+    RHIShaderTextureRef IRHICommandContext::bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv )
     {
-        bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::ShaderResource, RHIShaderSlots::kBufferResourceCount, RHIShaderSlots::kShaderResourceCount, index, slot, "bindShaderResource" );
-    }
-
-    uint32 IRHICommandContext::bindSampledTexture( RHITextureSRVIndex srv, uint32 emulatedSlot )
-    {
-        if ( getContextDevice().supportsNativeBindlessSampling() )
-            return static_cast<uint32>( srv );
-        bindShaderResource( srv, emulatedSlot );
-        return 0u;
-    }
-
-    uint32 IRHICommandContext::bindRawMaterialTexture( RHITextureSRVIndex srv, uint32 ordinal )
-    {
-        const IRHIDevice& device = getContextDevice();
-        if ( device.supportsNativeBindlessSampling() == false )
-            bindShaderResource( srv, shaderslot::kMaterialTexture0 + ordinal );
-        return device.getRawMaterialTextureIndex( srv, ordinal );
+        if ( _bNativeBindlessKnown == SW_FALSE )
+        {
+            _bNativeBindless      = getContextDevice().supportsNativeBindlessSampling() ? SW_TRUE : SW_FALSE;
+            _bNativeBindlessKnown = SW_TRUE;
+        }
+        const bool bNativeBindless = _bNativeBindless != SW_FALSE;
+        if ( bNativeBindless == false )
+            bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::ShaderResource, RHIShaderSlots::kBufferResourceCount, RHIShaderSlots::kShaderResourceCount, srv,
+                      parameter.getEmulatedRegister(), "bindTextureParameter" );
+        return RHIShaderTextureRef{ parameter.getShaderIndex( bNativeBindless, srv ) };
     }
 
     void IRHICommandContext::bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot )

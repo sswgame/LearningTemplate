@@ -229,7 +229,7 @@ namespace sw
         const RHITextureHandle                   target   = current._texture;
         IRHIPassCommandList&                     cmd      = *context._pCmd;
         FrameAutoExposureInternal::RootConstants constants{};
-        // 컴퓨트 판은 네이티브 bindless 에서만 만든다(`findHistogramPSO`) — 번호 그대로다. 그리기 판은 PSO 뒤에 `bindSampledTexture` 가 다시 정한다.
+        // 컴퓨트 판은 네이티브 bindless 에서만 만든다(`findHistogramPSO`) — 번호 그대로다. 그리기 판은 PSO 뒤에 `bindTextureParameter` 가 다시 정한다.
         constants._source       = static_cast<uint32>( source._srv );
         constants._history      = static_cast<uint32>( previous._srv );
         constants._minEv        = view._autoExposureParams._x;
@@ -260,8 +260,8 @@ namespace sw
         context.beginRenderPass( RHIRenderPassBeginInfo::color( target, RHIRenderPassLoadOp::DontCare ).setExtent( 1, 1 ) );
         context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) );
         // 입력 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(auto_exposure.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
-        constants._source  = cmd.bindSampledTexture( source._srv, shaderslot::emulated::getSlot( "SourceColor" ) );
-        constants._history = cmd.bindSampledTexture( previous._srv, shaderslot::emulated::getSlot( "AutoExposure" ) );
+        constants._source  = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
+        constants._history = cmd.bindTextureParameter( EngineTextureRole::AutoExposure, previous._srv );
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();

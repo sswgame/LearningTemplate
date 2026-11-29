@@ -258,7 +258,7 @@ namespace sw
                 for ( uint32 texIndex = 0; texIndex < shaderslot::kMaterialTextureCount; ++texIndex )
                 {
                     if ( pMaterialTexSRV[texIndex] != kInvalidDescriptorIndex )
-                        cmd.bindShaderResource( pMaterialTexSRV[texIndex], shaderslot::kMaterialTexture0 + texIndex );
+                        (void)cmd.bindTextureParameter( RHITextureParameter::materialSlot( texIndex ), pMaterialTexSRV[texIndex] ); // 서수는 이미 머티리얼 데이터에 있다
                 }
             }
 
@@ -280,7 +280,7 @@ namespace sw
                         if ( pTex != nullptr && pTex->_srv != kInvalidDescriptorIndex )
                         {
                             validateIndex( pIndexCheck, bCheckIndex, pTex->_srv, bind._lookupKey );
-                            cmd.bindShaderResource( pTex->_srv, bind._registerIndex );
+                            (void)cmd.bindTextureParameter( RHITextureParameter::namedInput( bind._registerIndex ), pTex->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
                         }
                         continue;
                     }

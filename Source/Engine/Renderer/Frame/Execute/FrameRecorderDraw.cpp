@@ -364,16 +364,16 @@ namespace sw
         // 이 함수는 드로우 루프 안에서 불린다. 이름은 처음 한 번 intern 한다 — 문자열로 찾으면 드로우마다 intern 하게 된다(FNV 해시 + 샤드 뮤텍스).
         static const auto s_arrName = []
         {
-            array<hashed_string, shaderslot::kEngineTextureCount> arrName{};
-            for ( uint32 ordinal = 0; ordinal < shaderslot::kEngineTextureCount; ++ordinal )
-                arrName[ordinal] = hashed_string( shaderslot::emulated::kEngineTextureNames[ordinal] );
+            EnumArray<EngineTextureRole, hashed_string> arrName{};
+            for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+                arrName[role] = hashed_string( shaderslot::emulated::kEngineTextureNames[role] );
             return arrName;
         }();
-        for ( uint32 ordinal = 0; ordinal < shaderslot::kEngineTextureCount; ++ordinal )
+        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            const RegisteredTexture* pTex = context._resourceRegistry.findTexture( s_arrName[ordinal] );
+            const RegisteredTexture* pTex = context._resourceRegistry.findTexture( s_arrName[role] );
             if ( pTex != nullptr && pTex->_srv != kInvalidDescriptorIndex )
-                context._pCmd->bindShaderResource( pTex->_srv, shaderslot::kEngineTexture0 + ordinal );
+                (void)context._pCmd->bindTextureParameter( role, pTex->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
         }
     }
 

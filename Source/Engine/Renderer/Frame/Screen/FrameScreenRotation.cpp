@@ -107,7 +107,7 @@ namespace sw
 
         const RHISurfaceUVMapping                  mapping = rotation.computeLogicalUVMapping();
         FrameScreenRotationInternal::RootConstants constants{};
-        constants._source        = cmd.bindSampledTexture( _target._srv, shaderslot::emulated::getSlot( "SourceColor" ) );
+        constants._source        = cmd.bindTextureParameter( EngineTextureRole::SourceColor, _target._srv );
         constants._logicalWidth  = static_cast<float32>( _target._width );
         constants._logicalHeight = static_cast<float32>( _target._height );
         constants._m00           = mapping._m00;

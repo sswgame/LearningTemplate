@@ -12,6 +12,7 @@
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
+#include "Engine/Graphics/RHI/RHITextureParameter.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 
 namespace sw
@@ -139,21 +140,15 @@ namespace sw
          *          `RHICapabilities::_bGraphicsShaderWrites` 가 거짓인 백엔드는 아무것도 하지 않는다.
          */
         virtual void bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) = 0;
-        virtual void bindShaderResource( RHITextureSRVIndex index, uint32 slot )   = 0;
         /**
-         * @brief 셰이더가 읽을 텍스처 @p srv 를 걸고, 셰이더에 넘길 번호(루트 상수 · 상수 버퍼의 텍스처 번호 칸)를 돌려줍니다. PSO 를 건 뒤 부릅니다.
-         * @details 네이티브 bindless(DX12 · Vulkan · WebGPU)는 걸 것이 없고 @p srv 그대로다. 에뮬(DX11 · GL)은 @p emulatedSlot(t#) 에 걸고 0 을 돌려준다 — 셰이더는
-         *          `SW_PASS_FLAG_NATIVE_BINDLESS` 가 꺼져 있으면 번호 대신 그 칸을 읽는다. 부르는 쪽이 백엔드 능력을 묻고 갈래를 쓰면 한쪽 갈래만 고쳐 다른 백엔드가 검은 화면이 된다.
-         *          언리얼은 텍스처가 셰이더 매개변수라 호출자가 bindless 여부를 모른다 — 그 자리다.
+         * @brief 셰이더가 읽을 텍스처 @p srv 를 입력 자리 @p parameter 에 걸고, 셰이더에 넘길 번호(루트 상수 · 상수 버퍼의 텍스처 번호 칸)를 돌려줍니다. PSO 를 건 뒤 부릅니다.
+         * @details 네이티브 bindless(DX12 · Vulkan · WebGPU)는 걸 것이 없고 @p srv 그대로다. 에뮬(DX11 · GL)은 자리의 칸(`RHITextureParameter::getEmulatedRegister`)에 걸고
+         *          엔진 역할 · 이름 붙은 입력이면 0, 머티리얼 칸이면 서수를 돌려준다(셰이더는 `SW_PASS_FLAG_NATIVE_BINDLESS` 가 꺼져 있으면 번호 대신 칸을 읽는다).
+         *          부르는 쪽이 백엔드 능력을 묻고 갈래를 쓰면 한쪽 갈래만 고쳐 다른 백엔드가 검은 화면이 된다. 언리얼은 텍스처가 셰이더 매개변수라 호출자가 bindless 여부를 모르고, 이 함수가 그 자리다.
+         *          머티리얼 칸의 맨 번호는 감마 공간에서 색을 스스로 고르는 UI(캔버스 · ImGui)만 쓴다. 선형 공간에서 샘플하는 자리(입자 · 층 굽기)는 표시 신호 표지를 얹는
+         *          `Texture2D::bindMaterialTexture`, 기록 전에 값만 정하는 자리는 `Texture2D::getMaterialTextureIndex` 를 쓴다.
          */
-        [[nodiscard]] virtual uint32 bindSampledTexture( RHITextureSRVIndex srv, uint32 emulatedSlot ) = 0;
-        /**
-         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 텍스처 @p srv 를 걸고, 표시 신호 표지 없는 번호를 돌려줍니다. PSO 를 건 뒤 부릅니다.
-         * @details 네이티브 bindless 는 걸 것이 없고 @p srv 그대로다. 에뮬(DX11 · GL)은 머티리얼 칸 t(16 + @p ordinal) 에 걸고 @p ordinal 을 돌려준다. 셰이더는 그 서수로 칸을 고른다.
-         *          `bindSampledTexture`(에뮬이 0 을 받는 엔진 칸 규약)와 반환 규약만 다르다. 감마 공간에서 색을 스스로 고르는 UI(캔버스 · ImGui)만 이 맨 번호를 쓴다.
-         *          선형 공간에서 샘플하는 자리(입자 · 층 굽기)는 표지를 얹는 `Texture2D::bindMaterialTexture`, 기록 전에 값만 정하는 자리는 `Texture2D::getMaterialTextureIndex` 를 쓴다.
-         */
-        [[nodiscard]] virtual uint32 bindRawMaterialTexture( RHITextureSRVIndex srv, uint32 ordinal ) = 0;
+        virtual RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) = 0;
 
         // ------------------------------------------------------------------------------
         // 4-1) 리플렉션 기반 바인딩: 셰이더가 선언한 레지스터로 CB/SRV 버퍼를 바인딩한다.

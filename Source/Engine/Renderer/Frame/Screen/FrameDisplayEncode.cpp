@@ -151,7 +151,7 @@ namespace sw
     {
         cmd.setPipelineState( pso );
         FrameDisplayEncodeInternal::RootConstants constants{};
-        constants._source       = cmd.bindSampledTexture( srv, shaderslot::emulated::getSlot( "SourceColor" ) );
+        constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, srv );
         constants._sourceWidth  = static_cast<float32>( getWidth() );
         constants._sourceHeight = static_cast<float32>( getHeight() );
         constants._scale        = scale;

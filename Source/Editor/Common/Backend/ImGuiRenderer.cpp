@@ -461,7 +461,7 @@ namespace sw::editor
         arrRoot[Internal::kRootOffsetY] = BitUtil::floatToBits( 1.0f - drawData.DisplayPos.y * scaleY );
 
         RHITextureSRVIndex boundSRV{ kInvalidDescriptorIndex };              // 에뮬 백엔드의 t16 — 명령 대부분이 글꼴 아틀라스 하나라 바뀔 때만 다시 건다
-        uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindRawMaterialTexture`)
+        uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindTextureParameter`)
         for ( const ImDrawList* pList : drawData.CmdLists )
         {
             const auto it = _mapListBase.find( pList );
@@ -506,7 +506,7 @@ namespace sw::editor
                 arrRoot[Internal::kRootIndexBase]  = it->second._indexHalf + cmd.IdxOffset;
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.
                 if ( srv != boundSRV )
-                    textureIndex = pCmd->bindRawMaterialTexture( srv, 0 );
+                    textureIndex = pCmd->bindTextureParameter( RHITextureParameter::materialSlot( 0 ), srv );
                 boundSRV                            = srv;
                 arrRoot[Internal::kRootTexture]     = textureIndex;
                 arrRoot[Internal::kRootLinearTexel] = texture._bLinearTexel ? 1u : 0u;
