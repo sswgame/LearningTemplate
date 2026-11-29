@@ -4,6 +4,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
@@ -401,21 +402,24 @@ static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestPhase>() == n
 static_assert( sw::StateIO::findStateValue<int32>() == nullptr );
 
 /**
- * @brief [StateIOReflectedTest] 컴포넌트가 아닌 모든 등록 형식의 상태 칸(`PROPERTY( RuntimeState )`, 안쪽 구조체 칸 포함)을 `reflected` 가 싣는다
+ * @brief [StateIOReflectedTest] 상태 바이트로 오는 모든 등록 형식의 상태 칸(`PROPERTY( RuntimeState )`, 안쪽 구조체 칸 포함)을 `reflected` 가 싣는다
  * @details 코덱 없는 값 형식(Core 템플릿 같은)을 상태 칸에 두면 저장하는 순간 프로세스가 멈춘다. 어느 칸이 실려야 하는지는 런타임 레지스트리
  *          (내장 표 · 열거 · 반사 구조체)가 정해 생성 코드의 static_assert 로 옮길 수 없어서, 여기서 모든 형식을 걸어 걸린 칸을 모두 찍고 진다.
- *          컴포넌트를 건너뛰는 까닭은 `StateIO::collectUnsupportedStateProperties` 설명에 있다. 상태 바이트에도 싣는 디렉터는 GameModeTest.EveryRuntimeStateFieldIsCarried 가 본다.
+ *          상태 바이트로 오는 형식은 컴포넌트가 아닌 형식과 `Component::kStateBytesRoot` 를 켠 컴포넌트다(그 밖의 컴포넌트는 컴파일이 막는다).
+ *          나머지 컴포넌트를 건너뛰는 까닭은 `StateIO::collectUnsupportedStateProperties` 설명에 있다.
  */
 SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
 {
     const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pComponent = registry.findType( sw::hashed_string( "sw::Component" ) );
     SW_REQUIRE_NOT_NULL( pComponent );
+    SW_EXPECT_TRUE( pComponent->_metadata->_bStateBytesRoot == SW_FALSE );                  // 표시는 기반이 켜야 한다 — 컴포넌트의 기본은 오브젝트 상태다
     const sw::hashed_string refusedFixture = sw::typeFqn<sw::StateIOReflectedTestHandle>(); // 멈추는지 보는 픽스처(ObjectHandlesAreRefused)
     sw::vector<sw::string>  listUnsupported;
     registry.forEachType( [&]( const sw::TypeInfo& type )
     {
-        if ( type.isDerivedFrom( pComponent ) == false && type._fullyQualifiedName != refusedFixture )
+        const bool bStateBytes = type.isDerivedFrom( pComponent ) == false || type._metadata->_bStateBytesRoot == SW_TRUE;
+        if ( bStateBytes && type._fullyQualifiedName != refusedFixture )
             sw::StateIO::collectUnsupportedStateProperties( type, listUnsupported );
     } );
     for ( const sw::string& field : listUnsupported )

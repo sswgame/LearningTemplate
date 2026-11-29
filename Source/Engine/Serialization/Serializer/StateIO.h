@@ -26,6 +26,7 @@ namespace sw
     struct RateAccumulator;
     struct TypeInfo;
 
+    class Component;
     class StateIO;
 
     // 리플렉션 칸(`reflected` · `reflectedAs` · `writeReflectedHeader<T>`)을 부르는 TU 만 몸체(TypeFqn.h)를 읽는다 — 상태 칸만 쓰는 TU(470 여)는 이름 파서를 끌지 않는다.
@@ -73,6 +74,19 @@ namespace sw
             else
                 return HasSerializeState<T>::value || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
                        std::is_base_of_v<DeterministicRandom32, T>;
+        }
+
+        /**
+         * @brief @p T 의 칸을 상태 바이트(`reflected` · `reflectedAs`)로 실어도 되는지입니다. 컴포넌트는 `Component::kStateBytesRoot` 를 켠 형식만 된다.
+         * @details `Component` 는 불완전 형식으로 충분하다(`is_base_of` 는 파생 쪽만 완전하면 된다). 컴포넌트 파생인 @p T 가 완전하면 `Component` 도 완전하다.
+         */
+        template <typename T>
+        constexpr bool isStateBytesCarried()
+        {
+            if constexpr ( std::is_base_of_v<Component, T> )
+                return T::kStateBytesRoot;
+            else
+                return true;
         }
     } // namespace StateIOInternal
 
@@ -171,22 +185,27 @@ namespace sw
          *          - 새 판(내리기)이거나 단계가 빠졌으면 거절한다.
          *          칸 형식: 수 · bool · 비트필드 깃발(잇닿은 것을 8 개까지 한 바이트에 묶는다) · 열거(이름이 아닌 값, 열거자 밖은 거절) · `string` · `hashed_string` · float2/3/4 · quaternion · int2 · 반사 구조체(그 구조체의 Transient 가 아닌 칸 전부를
          *          머리 없이 안에 — 구조체 배치는 바깥 타입의 해시에 든다) · 자기 코덱을 낸 값 형식(`findStateValue`) · 이것들의 시퀀스. 그 밖의 형식은 프로세스를 멈춘다(칸을 리플렉션 밖으로 빼고 손 본문에서 `value` 로 싣는다).
-         *          읽은 뒤 `PROPERTY( Min · Max )` 를 지키지 않으면 거절한다. 컴포넌트에는 쓰지 않는다 — 컴포넌트는 기반으로 받아 동적 형식이 따로라 `reflectedAs` 를
-         *          기반의 상태 입구 한 곳(`GameModeComponent::serializeState`)이 부른다.
+         *          읽은 뒤 `PROPERTY( Min · Max )` 를 지키지 않으면 거절한다. 컴포넌트는 `Component::kStateBytesRoot` 를 켠 형식만 받는다(없으면 컴파일이 진다).
+         *          그런 컴포넌트는 기반으로 받아 동적 형식이 따로라 보통 `reflectedAs` 를 쓴다(`GameModeComponent::serializeState`).
          */
         template <typename T>
         void reflected( T& inoutObject )
         {
+            static_assert( StateIOInternal::isStateBytesCarried<T>(),
+                           "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             const TypeInfo& type = requireReflectedType( typeFqn<T>() );
             reflectedObject( type, &inoutObject, findReflectedLayoutHash( type ) );
         }
         /**
          * @brief `reflected` 와 같되 칸 목록을 @p dynamicType(@p inoutObject 의 실제 형식 — 기반 참조로 받은 컴포넌트)에서 읽습니다.
          * @details @p dynamicType 이 @p T 이거나 그 파생이 아니면 프로세스를 멈춘다(다른 객체의 칸 자리로 읽지 않는다). 다중 상속을 쓰지 않아 기반 주소가 객체 주소다.
+         *          컴포넌트 제약은 `reflected` 와 같다. 표시는 물려받으므로 @p T 에 켜져 있으면 @p dynamicType 에도 켜져 있다.
          */
         template <typename T>
         void reflectedAs( const TypeInfo& dynamicType, T& inoutObject )
         {
+            static_assert( StateIOInternal::isStateBytesCarried<T>(),
+                           "a Component carries its RuntimeState fields through the object state (ObjectStateSerializer); set kStateBytesRoot = true on the base that carries them in state bytes" );
             reflectedDerived( dynamicType, typeFqn<T>(), &inoutObject );
         }
         /** @brief 값 형식 하나를 형식을 지운 채 싣는 함수입니다(`PropertyInfo::StateValueFunction` 과 같은 꼴). */
@@ -227,9 +246,9 @@ namespace sw
          * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)을 `형식::칸 (칸 형식)` 으로 @p outListField 에 붙입니다. 멈추지 않습니다.
          * @details 저장하는 순간 멈출 칸을 테스트가 미리 찾는다. 판정은 배치 해시와 같은 걷기이고, 상태 바이트로 오는 형식에만 맞다.
          *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::foldStateHash`)가 접는다.
-         *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 컴포넌트가 상태 바이트로 오는 길은
-         *          `reflectedAs` 하나이고 부르는 곳은 `GameModeComponent::serializeState` 뿐이라, 테스트는 컴포넌트가 아닌 형식
-         *          (`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried`)과 디렉터 파생(`GameModeTest.EveryRuntimeStateFieldIsCarried`)을 본다.
+         *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 상태 바이트로 오는 컴포넌트는
+         *          `Component::kStateBytesRoot` 를 켠 형식뿐이고(컴파일이 막는다) 형식 정보의 `TypeMetadata::_bStateBytesRoot` 로 보인다. 테스트는 컴포넌트가 아닌 형식과
+         *          그 표시가 있는 컴포넌트를 본다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried` · `GameModeTest.EveryRuntimeStateFieldIsCarried`).
          */
         static void collectUnsupportedStateProperties( const TypeInfo& type, vector<string>& outListField );
 #endif

@@ -35,11 +35,13 @@ namespace sw
          * @brief 이 타입(또는 조상)이 틱 함수 · 상태 함수를 가졌는지입니다. 생성 코드가 컴파일 타임 트레이트로 대입한다 — 엔진의 판정과 같은 답이다.
          * @details `onTick` 은 `HasOnTickOverride_v`(주 틱을 켜는 판정과 같다), `onSubTick` 은 `HasOnSubTickOverride_v` 이고 컴포넌트만 켠다.
          *          `serializeState` 는 `generated::HasSerializeState`(상태 해시 · 롤백 대상, W-R4)다. 일괄 틱 등록은 직접 선언 여부를 따로 컴파일에서 본다(`makeDeclaredTickEntry`).
+         *          `_bStateBytesRoot` 는 RuntimeState 칸을 상태 바이트로도 싣는 컴포넌트다(`Component::kStateBytesRoot`, 물려받은 것도 센다). 상태 칸 전수 테스트가 이것으로 컴포넌트를 고른다.
          */
         uint8                  _bOverridesTick           : 1;
         uint8                  _bOverridesSubTick        : 1;
         uint8                  _bOverridesSerializeState : 1;
-        [[maybe_unused]] uint8 _reservedTraits           : 5;
+        uint8                  _bStateBytesRoot          : 1;
+        [[maybe_unused]] uint8 _reservedTraits           : 4;
 
         TypeMetadata() noexcept;
 

@@ -34,6 +34,7 @@ namespace sw
         , _bOverridesTick{ SW_FALSE }
         , _bOverridesSubTick{ SW_FALSE }
         , _bOverridesSerializeState{ SW_FALSE }
+        , _bStateBytesRoot{ SW_FALSE }
         , _reservedTraits{ 0 }
     {
     }

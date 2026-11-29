@@ -83,9 +83,11 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 규칙은 앞 그룹 — 뷰 · 컨트롤러 · 카메라 리그(뒤 그룹)가 같은 프레임에 이 결과를 읽는다.
 
         /** @brief 디렉터의 판 상태는 병렬 틱 중 남이 읽어도 됩니다 — 규칙은 틱 뒤 게임 스레드에서만 돈다(`deferRules`). 틱이 쓰는 것은 자기 시간 누적뿐이다. */
-        static constexpr bool   kTickReadSafe  = true;
-        static constexpr uint32 kRuleSubTick   = 0x52554C45u; ///< 규칙을 도는 서브틱 id(`_tickAfter` 를 걸었을 때만)
-        static constexpr uint32 kStatusSubTick = 0x53544154u; ///< 상태 로그를 남기는 서브틱 id(`startStatusLog` 를 불렀을 때만)
+        static constexpr bool kTickReadSafe = true;
+        /** @brief 디렉터는 RuntimeState 칸을 상태 바이트(`serializeState` 의 `reflectedAs`)로 세이브 · 핫 리로드 · 되돌림에 싣습니다. 파생 디렉터도 물려받습니다. */
+        static constexpr bool   kStateBytesRoot = true;
+        static constexpr uint32 kRuleSubTick    = 0x52554C45u; ///< 규칙을 도는 서브틱 id(`_tickAfter` 를 걸었을 때만)
+        static constexpr uint32 kStatusSubTick  = 0x53544154u; ///< 상태 로그를 남기는 서브틱 id(`startStatusLog` 를 불렀을 때만)
         /** @brief 걸음(`updateGame`)을 감싸는 프로파일러 구간 이름입니다 — 감시 값 `GameMode.StepMs` · `GameMode.StepPeakMs` 의 재료(디렉터는 시간 칸 · 읽기 함수를 들지 않는다). */
         static constexpr const utf8* kStepScopeName = "GT.GameMode.updateGame";
 
