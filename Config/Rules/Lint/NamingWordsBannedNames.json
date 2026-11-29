@@ -4409,6 +4409,7 @@
     "bindRawMaterialTexture": "bindTextureParameter( RHITextureParameter::materialSlot( ordinal ), srv ) — 텍스처를 거는 호출 셋을 하나로 합쳤다(2026-11-29)",
     "bindShaderResource": "bindTextureParameter( RHITextureParameter::namedInput( register ), srv ) — 텍스처를 거는 호출 셋을 하나로 합쳤다(2026-11-29)",
     "tryFindOrdinal": "EngineTextureRole — 엔진 텍스처 칸을 이름 문자열 대신 열거자로 고른다(shaderslot::emulated::getSlot( EngineTextureRole ), 2026-11-29)",
+    "computePipelinePath": "RenderPipelineRequest::choose — 팩은 파일 대신 렌더 기능을 요구하고(_listRequiredRenderFeature) 계열(RenderConfig::_listRenderPipeline)에서 그 기능을 받는 첫 파일을 고른다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

@@ -13,6 +13,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Sky/SkyGradient.h"
@@ -36,6 +37,7 @@
 #include "Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
@@ -115,6 +117,38 @@ namespace sw
         request._path  = string( path );
         request._asset = SharedAssetCache<RenderPipelineAsset>::acquire( path ).snapshot();
         return request;
+    }
+
+    RenderPipelineRequest RenderPipelineRequest::choose( const Choice& choice )
+    {
+        if ( choice._commandLinePath.empty() == false )
+            return load( choice._commandLinePath );
+
+        const bool                bDeferred = choice._bDeferred && choice._deferredPath.empty() == false;
+        const vector<string_view> listPath  = bDeferred ? vector<string_view>{ choice._deferredPath } : choice._listFamilyPath;
+        for ( const string_view path : listPath )
+        {
+            RenderPipelineRequest request = load( path );
+            if ( request._asset == nullptr )
+                return request; // 계열 파일을 읽지 못한 것은 그 오류다 — 다음 변형으로 넘어가면 기본 파일의 고장을 가린다
+            bool bSupportsAll = true;
+            for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
+                bSupportsAll = bSupportsAll && request._asset->supportsFeature( feature );
+            if ( bSupportsAll )
+                return request;
+        }
+
+        StringBuilder<constant::buffer::kMax512> familyBuilder;
+        for ( const string_view path : listPath )
+            familyBuilder.appendFormat( familyBuilder.view().empty() ? "%#" : ", %#", path );
+        StringBuilder<constant::buffer::kMax256> featureBuilder;
+        for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
+            featureBuilder.appendFormat( featureBuilder.view().empty() ? "%#" : ", %#", getEnumName( feature ) );
+        SW_LOG_ERROR_ID( "FrameRenderer.NoPipelineSupportsFeatures", "No render pipeline in the family [%#] provides the features the game requires [%#] - add a variant to _listRenderPipeline or drop the requirement",
+                         familyBuilder.view(), featureBuilder.view() );
+        RenderPipelineRequest failed{};
+        failed._path = listPath.empty() ? string{} : string( listPath.front() );
+        return failed;
     }
 
     bool FrameRenderer::initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
