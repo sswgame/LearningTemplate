@@ -167,7 +167,7 @@ namespace sw
         , _spawnCursor{ 0 }
         , _killCount{ 0 }
         , _profileReload{}
-        , _nextEnemyNetID{ ShooterNetPawnComponent::kEnemyEntityIDBase }
+        , _enemyNetIDAllocator{}
         , _appliedAutoPlay{ -1 }
         , _bSpawnEnemies{ SW_TRUE }
         , _bAmmoPending{ SW_FALSE }
@@ -175,6 +175,7 @@ namespace sw
         , _bReplica{ SW_FALSE }
         , _reserved{ 0 }
     {
+        _enemyNetIDAllocator.restore( ShooterNetPawnComponent::kEnemyEntityIDBase ); // 그 아래 번호는 자리마다의 몸 엔티티 몫이다
     }
 
     ShooterGameModeComponent::~ShooterGameModeComponent() = default;
@@ -794,7 +795,7 @@ namespace sw
         EnemyRecord record;
         record._object         = pObject->getHandle();
         record._spawnID        = request._spawnID;
-        record._netEntityID    = _nextEnemyNetID++;
+        record._netEntityID    = _enemyNetIDAllocator.allocate();
         record._appearanceSeed = seed;
         record._kindIndex      = kindIndex;
         pEnemy->setNetEntityID( record._netEntityID );

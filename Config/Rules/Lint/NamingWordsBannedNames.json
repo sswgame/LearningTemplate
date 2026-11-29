@@ -4393,6 +4393,7 @@
     "SW_EDITOR_CONTEXT_COMMAND": "SW_EDITOR_COMMAND — 명령 등록 매크로를 하나로 합쳤다(인자 순서 그대로, 2026-11-29)",
     "SW_EDITOR_SUBMENU_COMMAND": "SW_EDITOR_COMMAND( name, pID, nullptr, pfnEnabled, edit, pfnSubmenu ) — 명령 등록 매크로를 하나로 합쳤다(2026-11-29)",
     "SW_EDITOR_COMMAND_OUTSIDE_VIEW": "SW_EDITOR_COMMAND 안의 static_assert — 동작이 있는 명령만 View 에서 막는다(2026-11-29)",
+    "IndexFreeList": "IDAllocator<uint32, IDPolicy::Reuse> — 단조 id 할당기와 한 형식의 정책 인자로 합쳤다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

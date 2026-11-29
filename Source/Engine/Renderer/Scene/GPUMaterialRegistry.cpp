@@ -3,7 +3,7 @@
 #include "Engine/Renderer/Scene/GPUMaterialRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 

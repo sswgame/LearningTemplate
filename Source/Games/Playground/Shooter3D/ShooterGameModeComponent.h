@@ -9,6 +9,7 @@
  *          `executeOrDeferPostTick` 한 번으로 틱이 끝난 뒤에 처리한다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -382,9 +383,9 @@ namespace sw
         SW_TRANSIENT uint32           _spawnCursor;     ///< 다음 적의 스폰 위치 순번.
         PROPERTY( RuntimeState )
         uint32       _killCount;
-        SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload;   ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
-        SW_TRANSIENT uint32                              _nextEnemyNetID;  ///< 다음 적의 복제 엔티티 번호
-        SW_TRANSIENT int8                                _appliedAutoPlay; ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
+        SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
+        SW_TRANSIENT IDAllocator<uint32> _enemyNetIDAllocator;           ///< 적의 복제 엔티티 번호(`kEnemyEntityIDBase` 부터)
+        SW_TRANSIENT int8                _appliedAutoPlay;               ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
         PROPERTY( Category = "Match", DisplayName = "Spawn Enemies", Tooltip = "Enemies come (off: players only fight each other)" )
         uint8                  _bSpawnEnemies : 1;
         SW_TRANSIENT uint8     _bAmmoPending  : 1; ///< 탄 보상. 틱이 끝난 뒤 플레이어 탄을 채운다.

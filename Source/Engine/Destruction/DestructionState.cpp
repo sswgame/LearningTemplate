@@ -142,7 +142,7 @@ namespace sw
         , _listLeafLinkStart{}
         , _listLeafLinkIndex{}
         , _listGroup{}
-        , _nextGroupID{ 1 }
+        , _groupIDAllocator{}
         , _eventCount{ 0 }
         , _listScratchStrain{}
     {
@@ -204,8 +204,8 @@ namespace sw
             group._bAnchored = ( group._bAnchored == SW_TRUE || bAnchored != SW_FALSE ) ? SW_TRUE : SW_FALSE;
         }
         _listGroup.push_back( std::move( group ) );
-        _nextGroupID = 2;
-        _eventCount  = 0;
+        _groupIDAllocator.restore( 2 );
+        _eventCount = 0;
     }
 
     vector_reference<const uint32> DestructionState::getLeafLinks( uint32 leaf ) const
@@ -554,7 +554,7 @@ namespace sw
         }
         for ( DestructionGroup& group : listNewGroup )
         {
-            group._id = _nextGroupID++;
+            group._id = _groupIDAllocator.allocate();
             for ( const uint32 node : group._listNode )
             {
                 const FractureNode& data = _pGraph->_listNode[node];
@@ -622,7 +622,7 @@ namespace sw
         writer.writeVarUint( _listLinkBroken.size() );
         writer.writeVarUint( _listLeafAnchored.size() );
         writer.writeVarUint( _eventCount );
-        writer.writeVarUint( _nextGroupID );
+        writer.writeVarUint( _groupIDAllocator.getNextValue() );
         Internal::writeFlagBits( writer, _listNodeBroken );
         Internal::writeFlagBits( writer, _listLinkBroken );
         Internal::writeFlagBits( writer, _listLeafAnchored );
@@ -663,6 +663,8 @@ namespace sw
             return false;
         const uint32 eventCount  = reader.readVarUint32();
         const uint32 nextGroupID = reader.readVarUint32();
+        if ( nextGroupID == 0 ) // 0 은 무효 번호라 다음 값이 될 수 없다
+            return false;
 
         vector<uint8>   listNodeBroken;
         vector<uint8>   listLinkBroken;
@@ -736,8 +738,8 @@ namespace sw
         _listLeafActive = std::move( listLeafActive );
         _listLeafGroup  = std::move( listLeafGroup );
         _listGroup      = std::move( listGroup );
-        _nextGroupID    = nextGroupID;
-        _eventCount     = eventCount;
+        _groupIDAllocator.restore( nextGroupID );
+        _eventCount = eventCount;
         return true;
     }
 

@@ -460,7 +460,7 @@ namespace sw
         if ( _pDevice->_memoryAllocator.allocateHeap( requirements, "TransientHeap", pHeap->_memory ) == false )
             return nullptr;
         pHeap->_pOwner = &_pDevice->_memoryAllocator;
-        const RHITransientHeapHandle handle{ _pDevice->_nextTransientHeap++ };
+        const RHITransientHeapHandle handle{ _pDevice->_transientHeapAllocator.allocate() };
         _pDevice->_mapTransientHeap.emplace( handle, std::move( pHeap ) );
         return handle;
     }

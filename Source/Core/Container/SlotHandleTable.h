@@ -1,8 +1,8 @@
 /**
  * @file SlotHandleTable.h
  * @brief SlotHandle 로 T 슬롯을 보관하는 테이블입니다. 핸들의 기본값은 무효입니다.
- * @details 핸들 표 한 벌: 빈 칸 재사용 정책은 `IndexFreeList`(LIFO), 낡은 핸들 가리기는 슬롯의 세대, 주소 고정은 `PagedArray` 가 맡습니다.
- *          맨 인덱스만 필요하면(셰이더에 넘기는 bindless 번호 · 결정적 저장 바이트에 드는 슬롯 순서) `IndexFreeList` 를 바로 쓰고,
+ * @details 핸들 표 한 벌: 빈 칸 재사용 정책은 `IDAllocator<uint32, IDPolicy::Reuse>`(LIFO), 낡은 핸들 가리기는 슬롯의 세대, 주소 고정은 `PagedArray` 가 맡습니다.
+ *          맨 인덱스만 필요하면(셰이더에 넘기는 bindless 번호 · 결정적 저장 바이트에 드는 슬롯 순서) `IDAllocator<uint32, IDPolicy::Reuse>` 를 바로 쓰고,
  *          다시 쓰면 안 되는 id 는 `IDAllocator` 입니다(언리얼 `TSparseArray` + 세대 핸들 · 유니티 `Entity`(index, version) 와 같은 자리).
  *          잠금 정책(`SlotTableSync`)이 둘입니다: `Internal`(기본 — 표가 뮤텍스를 들고 `get` 은 락 없이 원자값으로 읽는다)과
  *          `External`(부르는 쪽이 제 잠금 · 스레드 하나로 지킨다 — 뮤텍스 · 원자값 없이 같은 규칙). 칸 번호 + 세대를 손으로 짜지 않는다.
@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/vector.h"
@@ -309,13 +309,13 @@ namespace sw
         };
 
     private:
-        PagedArray<Slot>           _listSlot;
-        IndexFreeList _freeSlot    SW_GUARDED_BY( _mutex );
-        vector<HeldSlot> _listHeld SW_GUARDED_BY( _mutex ); ///< 지연 재사용으로 세워 둔 칸(놓은 순서). 즉시 재사용이면 늘 비어 있다
-        const ReuseClock*          _pReuseClock{ nullptr }; ///< 지연 재사용의 시계(즉시 재사용이면 nullptr)
-        mutable mutex              _mutex;
-        uint32 _slotCount          SW_GUARDED_BY( _mutex ){ 0 }; ///< 지금까지 쓴 슬롯 수. 뮤텍스 안에서만 읽고 쓴다
-        uint32 _retiredCount       SW_GUARDED_BY( _mutex ){ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 슬롯 수(`SlotHandle::isLastGeneration`)
+        PagedArray<Slot>                               _listSlot;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot SW_GUARDED_BY( _mutex );
+        vector<HeldSlot> _listHeld                     SW_GUARDED_BY( _mutex ); ///< 지연 재사용으로 세워 둔 칸(놓은 순서). 즉시 재사용이면 늘 비어 있다
+        const ReuseClock*                              _pReuseClock{ nullptr }; ///< 지연 재사용의 시계(즉시 재사용이면 nullptr)
+        mutable mutex                                  _mutex;
+        uint32 _slotCount                              SW_GUARDED_BY( _mutex ){ 0 }; ///< 지금까지 쓴 슬롯 수. 뮤텍스 안에서만 읽고 쓴다
+        uint32 _retiredCount                           SW_GUARDED_BY( _mutex ){ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 슬롯 수(`SlotHandle::isLastGeneration`)
     };
 
     /**
@@ -445,8 +445,8 @@ namespace sw
         }
 
     private:
-        vector<Slot>  _listSlot;          ///< 칸(번호 = 핸들의 index)
-        IndexFreeList _freeSlot;          ///< 놓은 칸 번호(마지막에 놓은 것부터 다시 쓴다)
-        uint32        _retiredCount{ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 칸 수
+        vector<Slot>                         _listSlot;          ///< 칸(번호 = 핸들의 index)
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;          ///< 놓은 칸 번호(마지막에 놓은 것부터 다시 쓴다)
+        uint32                               _retiredCount{ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 칸 수
     };
 } // namespace sw

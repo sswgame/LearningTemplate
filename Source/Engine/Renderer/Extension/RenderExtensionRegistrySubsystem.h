@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -116,7 +117,7 @@ namespace sw
         vector<ExtensionEntry> _listExtension    SW_GUARDED_BY( _mutex );
         vector<ProxyEntry> _listProxy            SW_GUARDED_BY( _mutex );
         vector<PendingUpdate> _listPendingUpdate SW_GUARDED_BY( _mutex );
-        uint32 _nextProxyID                      SW_GUARDED_BY( _mutex ) = 1;
+        IDAllocator<uint32> _proxyIDAllocator    SW_GUARDED_BY( _mutex );
         OnceKeySet                               _failureLogged; ///< 실패를 알린 키(`recordFailureOnce`)
 
         SW_SUBSYSTEM_SLOT( RenderExtensionRegistrySubsystem, Optional );

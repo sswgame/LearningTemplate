@@ -3,7 +3,7 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourceFactory.h"
 
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
@@ -857,7 +857,7 @@ namespace sw
         if ( isHrSuccess( _pDevice->_allocator->AllocateMemory( &allocationDesc, &allocationInfo, heap.GetAddressOf() ), "D3D12MA::Allocator::AllocateMemory (transient heap)" ) == false )
             return nullptr;
         heap->SetName( L"TransientHeap" );
-        const RHITransientHeapHandle handle{ _nextTransientHeap++ };
+        const RHITransientHeapHandle handle{ _transientHeapAllocator.allocate() };
         _mapTransientHeap.emplace( handle, std::move( heap ) );
         return handle;
     }

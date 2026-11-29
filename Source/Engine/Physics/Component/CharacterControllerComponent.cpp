@@ -62,7 +62,7 @@ namespace sw
         , _bManualSimulation{ SW_FALSE }
         , _reserved{ 0 }
         , _suspendCount{ 0 }
-        , _nextSuspensionID{ 1 }
+        , _suspensionIDAllocator{}
         , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
     {
         _commandSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
@@ -179,7 +179,7 @@ namespace sw
     Subscription CharacterControllerComponent::suspend()
     {
         _suspendCount.fetch_add( 1, std::memory_order_relaxed );
-        return _suspensionSubscriptions.issue( _nextSuspensionID++ );
+        return _suspensionSubscriptions.issue( _suspensionIDAllocator.allocate() );
     }
 
     void CharacterControllerComponent::releaseSuspension( uint64 /*suspensionID*/ )

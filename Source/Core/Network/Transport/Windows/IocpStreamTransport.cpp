@@ -6,7 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -411,7 +411,7 @@ namespace sw
 
         mutable mutex                                      _tableMutex;
         vector<unique_ptr<IocpConnection>> _listConnection SW_GUARDED_BY( _tableMutex );
-        IndexFreeList _freeSlot                            SW_GUARDED_BY( _tableMutex );
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot     SW_GUARDED_BY( _tableMutex );
         unique_ptr<IocpAcceptSlot[]>                       _arrAcceptSlot;
         vector<sw::thread>                                 _listThread;
         OnceInit<StreamTransportConfig>                    _settings; ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).

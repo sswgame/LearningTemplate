@@ -15,6 +15,7 @@
  *          네트워크는 변환이 아니라 시드와 사건을 보낸다. 그룹 번호는 1 부터 시작해 늘기만 한다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -189,8 +190,8 @@ namespace sw
         vector<uint8>            _listLinkBroken;
         vector<uint32>           _listLeafLinkStart; ///< 잎마다 `_listLeafLinkIndex` 의 시작 위치다(잎 수 + 1).
         vector<uint32>           _listLeafLinkIndex;
-        vector<DestructionGroup> _listGroup; ///< 번호 오름차순이다.
-        uint32                   _nextGroupID;
+        vector<DestructionGroup> _listGroup;         ///< 번호 오름차순이다.
+        IDAllocator<uint32>      _groupIDAllocator;  ///< 그룹 번호(스냅숏에 다음 값이 실린다)
         uint32                   _eventCount;        ///< 적용한 피해 사건 수다(해시에 포함한다).
         vector<float32>          _listScratchStrain; ///< applyDamage 가 잎별 변형을 담는 버퍼다(재사용한다).
     };

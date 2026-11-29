@@ -1,14 +1,14 @@
 /**
  * @file RHIBindlessRegistry.h
  * @brief bindless 번호 공간 하나의 등록표입니다 — 번호 발급 · 생존 · 해제 대기(GPU 펜스 뒤 재사용) · 이중 해제 거절을 한 곳에서 지킵니다.
- * @details 다섯 백엔드가 같은 표(값 배열 + `IndexFreeList` + 손으로 쓴 해제 대기 상태)를 따로 쓰던 것을 모은다. 백엔드는 값의 뜻(어느 자원인가)과
+ * @details 다섯 백엔드가 같은 표(값 배열 + `IDAllocator<uint32, IDPolicy::Reuse>` + 손으로 쓴 해제 대기 상태)를 따로 쓰던 것을 모은다. 백엔드는 값의 뜻(어느 자원인가)과
  *          디스크립터 쓰기 훅(Vulkan `writeBindlessTextureSlot` · DX12 `CreateShaderResourceView`)만 맡는다.
  *          잠금은 갖지 않는다 — `RHIRetireList` 처럼 쓰는 쪽이 자기 `_bindlessMutex` 아래에서 부른다(그 잠금이 상수 버퍼 크기 표 같은 이웃 상태도 함께 지킨다).
  *          언리얼 `FD3D12BindlessDescriptorAllocator`(번호 할당 + 펜스 뒤 반납)와 Godot `RID_Owner` 의 빈 칸 재사용과 같은 자리다(기억에 의존한 비교).
  *          번호 발급기(`RHIBindlessIndexAllocator`)는 따로 둔다 — DX12 처럼 한 힙 번호 공간을 SRV · UAV 표 둘이 나누면 두 등록표가 발급기 하나를 함께 쓴다.
  */
 #pragma once
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -99,9 +99,9 @@ namespace sw
         void free( uint32 index ) { _freeIndex.push( index ); }
 
     private:
-        IndexFreeList _freeIndex;
-        uint32        _nextIndex;
-        uint32        _capacity;
+        IDAllocator<uint32, IDPolicy::Reuse> _freeIndex;
+        uint32                               _nextIndex;
+        uint32                               _capacity;
     };
 
     /**

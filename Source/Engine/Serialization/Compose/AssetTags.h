@@ -13,6 +13,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -186,12 +187,12 @@ namespace sw
         [[nodiscard]] vector<string> rebuildTags() SW_REQUIRES_LOCK( _mutex );
 
     private:
-        AssetComposition&                      _composition;
-        mutable mutex                          _mutex;
-        AssetTagSet _storedTags                SW_GUARDED_BY( _mutex ); ///< 넣어 둔 태그(`set*` · `exchange`)
-        vector<Contribution> _listContribution SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
-        AssetTagSet _tags                      SW_GUARDED_BY( _mutex ); ///< 켜진 태그 — 위 둘의 합집합
-        uint64 _nextContributionID             SW_GUARDED_BY( _mutex );
+        AssetComposition&                            _composition;
+        mutable mutex                                _mutex;
+        AssetTagSet _storedTags                      SW_GUARDED_BY( _mutex ); ///< 넣어 둔 태그(`set*` · `exchange`)
+        vector<Contribution> _listContribution       SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
+        AssetTagSet _tags                            SW_GUARDED_BY( _mutex ); ///< 켜진 태그 — 위 둘의 합집합
+        IDAllocator<uint64> _contributionIDAllocator SW_GUARDED_BY( _mutex );
 
         SW_SUBSYSTEM_SLOT( AssetTags, Required );
     };

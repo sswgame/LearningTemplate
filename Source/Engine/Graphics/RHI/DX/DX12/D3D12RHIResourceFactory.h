@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -166,7 +167,7 @@ namespace sw
         D3D12RHIDevice* _pDevice;
         /// @brief 트랜지언트 힙(`createTransientHeap`)입니다. 핸들을 놓아도 그 위의 placed 텍스처가 각자 힙을 붙든다(`SetPrivateDataInterface`). 생성 · 파괴는 셋업 스레드다.
         unordered_map<RHITransientHeapHandle, Microsoft::WRL::ComPtr<D3D12MA::Allocation>> _mapTransientHeap;
-        uint64                                                                             _nextTransientHeap{ 1 }; ///< 다음에 낼 힙 핸들의 packed 값
+        IDAllocator<uint64>                                                                _transientHeapAllocator; ///< 힙 핸들의 packed 값
     };
 } // namespace sw
 #endif

@@ -73,7 +73,7 @@ namespace sw
         if ( pProxy == nullptr )
             return ExtensionSceneProxyID{};
         ScopedLock<mutex>           lock{ _mutex };
-        const ExtensionSceneProxyID id{ _nextProxyID++ };
+        const ExtensionSceneProxyID id{ _proxyIDAllocator.allocate() };
         ProxyEntry                  entry;
         entry._id     = id;
         entry._pProxy = std::move( pProxy );

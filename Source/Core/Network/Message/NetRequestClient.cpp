@@ -302,7 +302,7 @@ namespace sw
         , _writer{}
         , _settings{}
         , _pEndpoint{}
-        , _nextSerial{ 1 }
+        , _serialAllocator{}
         , _idempotencyBodyBytes{ 0 }
     {
     }
@@ -429,7 +429,7 @@ namespace sw
         const auto   principalFound = _mapPrincipal.find( handle.packed() );
         const uint64 principalID    = principalFound != _mapPrincipal.end() ? principalFound->second : 0;
         InFlight     inFlight;
-        inFlight._token = NetRequestToken{ handle, header._requestID, _nextSerial++, header._method };
+        inFlight._token = NetRequestToken{ handle, header._requestID, _serialAllocator.allocate(), header._method };
         if ( header._key.isValid() )
         {
             const bool bPrincipal   = principalID != 0;

@@ -3,6 +3,7 @@
  * @brief 애니메이션 유닛입니다. 스켈레톤, 포즈 버퍼, 스킨 팔레트, 스킨드 메시를 가지며, 평가는 자기 onTick 이 아니라 `AnimationSubsystem` 이 합니다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -373,9 +374,9 @@ namespace sw
         SW_TRANSIENT vector<float4x4> _listSkinPalette;
         SW_TRANSIENT vector<TComponentHandle<SkeletalMeshComponent>> _listDependency;
         SW_TRANSIENT vector<AnimationPhaseTask> _listTask;
-        SW_TRANSIENT uint64                     _nextPhaseTaskID;        ///< 다음 단계 작업 등록 번호(1 부터, 구독 열쇠)
-        SubscriptionList<>                      _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `detachAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
-        SW_TRANSIENT vector<optional<uint32>> _listLeaderBone;           ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
+        SW_TRANSIENT IDAllocator<uint64> _phaseTaskIDAllocator;   ///< 단계 작업 등록 번호(구독 열쇠)
+        SubscriptionList<>               _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `detachAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SW_TRANSIENT vector<optional<uint32>> _listLeaderBone;    ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
         SW_TRANSIENT TComponentHandle<SkeletalMeshComponent> _leader;
         const Skeleton*                                      _pLeaderSkeletonForMap; ///< `_listLeaderBone` 을 만든 리더 스켈레톤이다(동일성만 확인한다)
         IdentityToken                                        _skinBindingContentID;  ///< `refreshSkinBinding` 이 마지막으로 본 스킨 메시의 내용 토큰
@@ -394,15 +395,15 @@ namespace sw
         SW_TRANSIENT vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
         SW_TRANSIENT SkeletonMirrorBoneMap   _mirrorBoneMap;       ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`findMirroredBones`)
         SubscriptionList<>                   _boneRequirementSubscriptions;
-        SW_TRANSIENT uint64                  _nextBoneRequirementID;
-        SW_TRANSIENT Pose                    _interpolationFrom;   ///< 마지막 평가 때 표시하던 포즈
-        SW_TRANSIENT Pose                    _interpolationTarget; ///< 마지막으로 평가한 포즈
-        SW_TRANSIENT uint32                  _updatePhase;
-        SW_TRANSIENT uint32                  _framesSinceEvaluation; ///< 마지막 평가 뒤 지난 프레임 수
-        SW_TRANSIENT uint32                  _effectiveDivisor;      ///< 이번 프레임의 주기(하한 PROPERTY 와 LOD 중 큰 쪽)
-        SW_TRANSIENT vector<float32>    _listMorphWeight;            ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
-        AnimationCrowdBucket*           _pCrowdBucket;               ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
-        const AnimationClip*            _pVertexAnimationClip;       ///< VAT 로 그리는 클립이다. 바뀌면 시간 오프셋을 다시 기록한다
+        SW_TRANSIENT IDAllocator<uint64> _boneRequirementIDAllocator;
+        SW_TRANSIENT Pose                _interpolationFrom;   ///< 마지막 평가 때 표시하던 포즈
+        SW_TRANSIENT Pose                _interpolationTarget; ///< 마지막으로 평가한 포즈
+        SW_TRANSIENT uint32              _updatePhase;
+        SW_TRANSIENT uint32              _framesSinceEvaluation; ///< 마지막 평가 뒤 지난 프레임 수
+        SW_TRANSIENT uint32              _effectiveDivisor;      ///< 이번 프레임의 주기(하한 PROPERTY 와 LOD 중 큰 쪽)
+        SW_TRANSIENT vector<float32>    _listMorphWeight;        ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
+        AnimationCrowdBucket*           _pCrowdBucket;           ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
+        const AnimationClip*            _pVertexAnimationClip;   ///< VAT 로 그리는 클립이다. 바뀌면 시간 오프셋을 다시 기록한다
         SW_TRANSIENT AnimationCrowdMode _crowdMode;
         SW_TRANSIENT AnimationSkinSlot  _skinSlot;      ///< 이 유닛의 스킨 결과 칸(`getSkinSlot`)
         SW_TRANSIENT uint32             _drawnSkinSlot; ///< 지난번 알린 그리는 칸 — 바뀌면 인스턴스를 다시 싣게 한다(`refreshDrawnSkinSlot`)
