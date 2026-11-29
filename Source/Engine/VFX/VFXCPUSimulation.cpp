@@ -7,6 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "vfx_module_math.hlsli"
+
 namespace sw
 {
     namespace
@@ -168,11 +170,8 @@ namespace sw
         if ( def._collision._mode == VFXCollisionMode::Kill )
             return false;
         // 튀기: 법선 성분은 뒤집어 반발 계수만큼, 접선 성분은 마찰만큼 줄인다. 위치는 닿은 점에서 살짝 띄운다(남은 이동은 버린다 — 한 단계에 한 번만 튄다).
-        const float32 normalSpeed = particle._velocity.dot( hit._normal );
-        const float3  normalPart  = hit._normal * normalSpeed;
-        const float3  tangentPart = particle._velocity - normalPart;
-        particle._velocity        = tangentPart * ( 1.0f - def._collision._friction ) - normalPart * def._collision._restitution;
-        particle._position        = hit._point + hit._normal * VFXCollisionDef::kSurfaceSkin;
+        particle._velocity = shadermath::VFXModuleMath::computeBounceVelocity( particle._velocity, hit._normal, def._collision._restitution, def._collision._friction );
+        particle._position = hit._point + hit._normal * VFXCollisionDef::kSurfaceSkin;
         return true;
     }
 
@@ -203,7 +202,7 @@ namespace sw
             output._positionSize = float4( particle._position, *def._sizeOverLife.evaluate( lifeRatio ) * _userValues._sizeScale );
             output._color        = float4( *def._colorOverLife._red.evaluate( lifeRatio ) * _userValues._tint._x, *def._colorOverLife._green.evaluate( lifeRatio ) * _userValues._tint._y,
                                            *def._colorOverLife._blue.evaluate( lifeRatio ) * _userValues._tint._z, *def._colorOverLife._alpha.evaluate( lifeRatio ) * _userValues._tint._w );
-            output._rotationLife = float4( particle._angle + particle._angularVelocity * particle._age, lifeRatio, 0.0f, 0.0f );
+            output._rotationLife = float4( shadermath::VFXModuleMath::computeRotationAngle( particle._angle, particle._angularVelocity, particle._age ), lifeRatio, 0.0f, 0.0f );
             output._velocity     = float4( particle._velocity, 0.0f );
             outListParticle.push_back( output );
         }

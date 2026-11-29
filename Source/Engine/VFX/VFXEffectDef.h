@@ -218,7 +218,7 @@ namespace sw
 {
     /**
      * @brief 입자가 태어나는 자리와 바깥쪽 속도입니다(언리얼 Niagara Shape Location + Add Velocity from Point, 유니티 Shape 모듈).
-     * @details 난수 셋으로 방출기 공간의 자리를 고른다. vfx_simulate.hlsl 의 `computeSpawnOffset` 이 같은 식이다.
+     * @details 난수 셋으로 방출기 공간의 자리를 고른다. 식은 CPU · GPU 가 함께 컴파일하는 `VFXModuleMath::computeSpawnOffset`(vfx_module_math.hlsli) 하나다.
      *          `_radiusThickness` 는 유니티 Radius Thickness 와 같은 뜻이다. 1 이면 부피 전체, 0 이면 겉면(원판은 테두리)만이다.
      */
     REFLECT()
@@ -278,8 +278,8 @@ namespace sw
 {
     /**
      * @brief 중력 밖의 힘인 항력과 컬 노이즈 난류입니다(언리얼 Niagara Drag · Curl Noise Force, 유니티 Noise 모듈, Godot turbulence).
-     * @details 단계 하나는 속도 += 중력 × dt, 속도 += 난류(자리) × dt, 속도 ×= max( 0, 1 - 항력 × dt ), 자리 += 속도 × dt 순서다(vfx_simulate.hlsl `integrateParticle` 과 같다).
-     *          난류는 값 노이즈 세 채널의 컬이라 발산이 없어 입자가 한곳에 모이지 않는다. 격자 해시는 32 비트 정수 식이라 CPU · GPU 가 같은 값을 낸다.
+     * @details 단계 하나는 속도 += 중력 × dt, 속도 += 난류(자리) × dt, 속도 ×= 항력 배율, 자리 += 속도 × dt 순서다(vfx_simulate.hlsl `integrateParticle` 과 같다).
+     *          난류 · 항력 식은 CPU · GPU 가 함께 컴파일하는 `VFXModuleMath`(vfx_module_math.hlsli) 하나다. 난류는 값 노이즈 세 채널의 컬이라 발산이 없어 입자가 한곳에 모이지 않는다.
      *          주파수는 노이즈를 읽는 자리에만 곱해서 세기가 주파수와 무관한 가속(m/s2)이다.
      */
     REFLECT()
@@ -297,14 +297,9 @@ namespace sw
         /** @brief 시뮬레이션 공간 @p position 의 난류 가속(세기를 곱한 값)입니다. 세기가 0 이면 0 입니다. */
         [[nodiscard]] float3 computeTurbulence( const float3& position ) const;
         /** @brief 단계 @p stepSeconds 의 항력 배율입니다(0 ~ 1). */
-        [[nodiscard]] float32 computeDragFactor( float32 stepSeconds ) const { return MathUtil::max( 0.0f, 1.0f - _drag * stepSeconds ); }
+        [[nodiscard]] float32 computeDragFactor( float32 stepSeconds ) const;
         /** @brief 어느 쪽에서도 돕니다. */
         VFXSimulationTargetSet getSupportedTargets() const { return VFXSimulationTargetSet::makeAll(); }
-        /**
-         * @brief 격자 칸 · 채널 @p channel 의 값 노이즈 높이입니다([-1, 1)). 정수 해시라 GPU 의 `hashLatticeValue` 와 비트까지 같다.
-         * @details 테스트가 셰이더 식과 견줄 기준 값을 이 함수로 고정한다.
-         */
-        [[nodiscard]] static float32 hashLatticeValue( int32 cellX, int32 cellY, int32 cellZ, uint32 channel );
     };
 } // namespace sw
 

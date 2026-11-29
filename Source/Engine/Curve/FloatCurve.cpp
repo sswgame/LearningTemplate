@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "curve_math.hlsli"
+
 #include <algorithm>
 
 namespace sw
@@ -34,14 +36,8 @@ namespace sw
             curveDef._duration = span;
             return _value + ( next._value - _value ) * curveDef.evaluateWeight( t );
         }
-        // 에르미트 기저: h00 · p0 + h10 · dt · m0 + h01 · p1 + h11 · dt · m1
-        const float32 t2  = t * t;
-        const float32 t3  = t2 * t;
-        const float32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-        const float32 h10 = t3 - 2.0f * t2 + t;
-        const float32 h01 = -2.0f * t3 + 3.0f * t2;
-        const float32 h11 = t3 - t2;
-        return h00 * _value + h10 * span * _leaveTangent + h01 * next._value + h11 * span * next._arriveTangent;
+        // GPU 입자 커브(vfx_simulate.hlsl)와 같은 글을 컴파일한다.
+        return shadermath::CurveMath::evaluateHermite( _value, _leaveTangent, next._value, next._arriveTangent, span, t );
     }
 
     optional<float32> FloatCurve::evaluate( float32 time ) const

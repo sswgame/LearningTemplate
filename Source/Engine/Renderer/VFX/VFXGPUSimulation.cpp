@@ -87,13 +87,26 @@ namespace sw
                 inoutListWord.push_back( w );
             }
 
-            /** @brief 행렬 @p matrix 의 행 넷(행벡터 규약 — _11.._14 가 첫 행)을 붙입니다. */
-            static void appendMatrixRows( vector<uint32>& inoutListWord, const float4x4& matrix )
+            /**
+             * @brief 구간의 행 @p row 에 단어 넷을 씁니다. 행 번호는 vfx_simulate.hlsli 의 SW_VFX_PARAM_ROW_* · SW_VFX_MESH_ROW_* 다.
+             * @details 머리 행을 붙이는 순서가 아니라 셰이더가 읽는 번호로 쓴다. 행을 더하거나 옮겨도 C++ 쪽 순서를 따로 맞출 일이 없다.
+             */
+            static void setRow( vector<uint32>& inoutListWord, size_t sectionFirstWord, uint32 row, uint32 x, uint32 y, uint32 z, uint32 w )
             {
-                appendRow( inoutListWord, BitUtil::floatToBits( matrix._11 ), BitUtil::floatToBits( matrix._12 ), BitUtil::floatToBits( matrix._13 ), BitUtil::floatToBits( matrix._14 ) );
-                appendRow( inoutListWord, BitUtil::floatToBits( matrix._21 ), BitUtil::floatToBits( matrix._22 ), BitUtil::floatToBits( matrix._23 ), BitUtil::floatToBits( matrix._24 ) );
-                appendRow( inoutListWord, BitUtil::floatToBits( matrix._31 ), BitUtil::floatToBits( matrix._32 ), BitUtil::floatToBits( matrix._33 ), BitUtil::floatToBits( matrix._34 ) );
-                appendRow( inoutListWord, BitUtil::floatToBits( matrix._41 ), BitUtil::floatToBits( matrix._42 ), BitUtil::floatToBits( matrix._43 ), BitUtil::floatToBits( matrix._44 ) );
+                uint32* const pRow = inoutListWord.data() + sectionFirstWord + static_cast<size_t>( row ) * kWordsPerRow;
+                pRow[0]            = x;
+                pRow[1]            = y;
+                pRow[2]            = z;
+                pRow[3]            = w;
+            }
+
+            /** @brief 행 @p firstRow 부터 행렬 @p matrix 의 행 넷(행벡터 규약 — _11.._14 가 첫 행)을 씁니다. */
+            static void setMatrixRows( vector<uint32>& inoutListWord, size_t sectionFirstWord, uint32 firstRow, const float4x4& matrix )
+            {
+                setRow( inoutListWord, sectionFirstWord, firstRow, BitUtil::floatToBits( matrix._11 ), BitUtil::floatToBits( matrix._12 ), BitUtil::floatToBits( matrix._13 ), BitUtil::floatToBits( matrix._14 ) );
+                setRow( inoutListWord, sectionFirstWord, firstRow + 1u, BitUtil::floatToBits( matrix._21 ), BitUtil::floatToBits( matrix._22 ), BitUtil::floatToBits( matrix._23 ), BitUtil::floatToBits( matrix._24 ) );
+                setRow( inoutListWord, sectionFirstWord, firstRow + 2u, BitUtil::floatToBits( matrix._31 ), BitUtil::floatToBits( matrix._32 ), BitUtil::floatToBits( matrix._33 ), BitUtil::floatToBits( matrix._34 ) );
+                setRow( inoutListWord, sectionFirstWord, firstRow + 3u, BitUtil::floatToBits( matrix._41 ), BitUtil::floatToBits( matrix._42 ), BitUtil::floatToBits( matrix._43 ), BitUtil::floatToBits( matrix._44 ) );
             }
 
             /** @brief 커브 키 하나의 구간 모양 단어 둘(상수, 직선)입니다. 둘 다 0 이면 에르미트다 — 열거자를 더하면 이 switch 가 빌드를 멈춘다. */
@@ -579,56 +592,52 @@ namespace sw
                              ( bDepthReady ? SW_VFX_FLAG_DEPTH_READY : 0u );
         const uint32 historyIndex = computeshader::rwTextureIndex( VFXSimulationShader::kSceneDepthSlot, _frameInput._bNativeBindless, depth._uav );
 
-        Internal::appendRow( _listParamWord, def._maxParticles, steps, flags, GPUParticle::kVertexCount );
-        Internal::appendRow( _listParamWord, Internal::lowWord( baseSeed ), Internal::highWord( baseSeed ), Internal::lowWord( HashUtil::kGoldenRatio64 ),
-                             Internal::highWord( HashUtil::kGoldenRatio64 ) );
-        Internal::appendRow( _listParamWord, Internal::lowWord( HashUtil::kSplitMixMultiplier0 ), Internal::highWord( HashUtil::kSplitMixMultiplier0 ),
-                             Internal::lowWord( HashUtil::kSplitMixMultiplier1 ), Internal::highWord( HashUtil::kSplitMixMultiplier1 ) );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( def._velocityMin._x ), BitUtil::floatToBits( def._velocityMin._y ), BitUtil::floatToBits( def._velocityMin._z ),
-                             BitUtil::floatToBits( def._lifetimeMin ) );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( def._velocityMax._x ), BitUtil::floatToBits( def._velocityMax._y ), BitUtil::floatToBits( def._velocityMax._z ),
-                             BitUtil::floatToBits( def._lifetimeMax ) );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( def._gravity._x ), BitUtil::floatToBits( def._gravity._y ), BitUtil::floatToBits( def._gravity._z ), BitUtil::floatToBits( stepTime ) );
-        // 커브 행 셋은 키를 붙인 뒤 채운다.
-        Internal::appendRow( _listParamWord, 0u, 0u, 0u, 0u );
-        Internal::appendRow( _listParamWord, 0u, 0u, 0u, 0u );
-        Internal::appendRow( _listParamWord, 0u, 0u, 0u, 0u );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( def._collision._restitution ), BitUtil::floatToBits( def._collision._friction ),
-                             BitUtil::floatToBits( VFXCollisionDef::kSurfaceSkin ),
-                             BitUtil::floatToBits( Internal::usesRainOcclusionDepth( def._collision ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness ) );
-        Internal::appendRow( _listParamWord, depth._width, depth._height, historyIndex, 0u );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( depth._eye._x ), BitUtil::floatToBits( depth._eye._y ), BitUtil::floatToBits( depth._eye._z ), 0u );
-        Internal::appendMatrixRows( _listParamWord, world );
-        Internal::appendMatrixRows( _listParamWord, world.invert() );
-        Internal::appendMatrixRows( _listParamWord, depth._viewProj );
-        Internal::appendMatrixRows( _listParamWord, depth._viewProj.invert() );
-        // 파티클 라이트 — 구간의 첫 라이트 번호(절대) · 슬롯 수 · 반경(방출기 배율을 곱한 월드 반경) · 세기. 슬롯 수 0 이면 셰이더가 쓰지 않는다.
+        // 머리 행(0 ~ 첫 단계 앞)은 셰이더가 읽는 행 번호로 쓴다. 비워 둔 커브 행 셋은 키를 붙인 뒤 채운다.
+        _listParamWord.resize( first + static_cast<size_t>( SW_VFX_PARAM_ROW_FIRST_STEP ) * Internal::kWordsPerRow, 0u );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_HEADER, def._maxParticles, steps, flags, GPUParticle::kVertexCount );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SEED, Internal::lowWord( baseSeed ), Internal::highWord( baseSeed ), Internal::lowWord( HashUtil::kGoldenRatio64 ),
+                          Internal::highWord( HashUtil::kGoldenRatio64 ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_MIXER, Internal::lowWord( HashUtil::kSplitMixMultiplier0 ), Internal::highWord( HashUtil::kSplitMixMultiplier0 ),
+                          Internal::lowWord( HashUtil::kSplitMixMultiplier1 ), Internal::highWord( HashUtil::kSplitMixMultiplier1 ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MIN, BitUtil::floatToBits( def._velocityMin._x ), BitUtil::floatToBits( def._velocityMin._y ),
+                          BitUtil::floatToBits( def._velocityMin._z ), BitUtil::floatToBits( def._lifetimeMin ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MAX, BitUtil::floatToBits( def._velocityMax._x ), BitUtil::floatToBits( def._velocityMax._y ),
+                          BitUtil::floatToBits( def._velocityMax._z ), BitUtil::floatToBits( def._lifetimeMax ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_GRAVITY, BitUtil::floatToBits( def._gravity._x ), BitUtil::floatToBits( def._gravity._y ), BitUtil::floatToBits( def._gravity._z ),
+                          BitUtil::floatToBits( stepTime ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_COLLISION, BitUtil::floatToBits( def._collision._restitution ), BitUtil::floatToBits( def._collision._friction ),
+                          BitUtil::floatToBits( VFXCollisionDef::kSurfaceSkin ),
+                          BitUtil::floatToBits( Internal::usesRainOcclusionDepth( def._collision ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INFO, depth._width, depth._height, historyIndex, 0u );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_EYE, BitUtil::floatToBits( depth._eye._x ), BitUtil::floatToBits( depth._eye._y ), BitUtil::floatToBits( depth._eye._z ), 0u );
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_WORLD, world );
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_INVERSE_WORLD, world.invert() );
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_VIEW_PROJ, depth._viewProj );
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INVERSE_VIEW_PROJ, depth._viewProj.invert() );
+        // 파티클 라이트 — 구간의 첫 라이트 번호(절대) · 슬롯 수 · 반경(방출기 배율을 곱한 월드 반경) · 세기. 슬롯 수 0 이면 셰이더가 쓰지 않는다(행은 0 으로 남는다).
         if ( lightRange._count > 0 )
         {
             const VFXLightDef& light = def._light;
-            Internal::appendRow( _listParamWord, _frameInput._lightBase + lightRange._first, lightRange._count, BitUtil::floatToBits( light._radius * world.getMaximumAxisScale() ),
-                                 BitUtil::floatToBits( light._intensity ) );
-        }
-        else
-        {
-            Internal::appendRow( _listParamWord, 0u, 0u, 0u, 0u );
+            Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_LIGHT, _frameInput._lightBase + lightRange._first, lightRange._count,
+                              BitUtil::floatToBits( light._radius * world.getMaximumAxisScale() ), BitUtil::floatToBits( light._intensity ) );
         }
         // 사용자 값 — 렌더 출력에 곱한다(`VFXCPUSimulation::writeParticles` 와 같은 식).
         const VFXEmitterUserValues& userValues = request._userValues;
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( userValues._tint._x ), BitUtil::floatToBits( userValues._tint._y ), BitUtil::floatToBits( userValues._tint._z ), BitUtil::floatToBits( userValues._tint._w ) );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( userValues._sizeScale ), 0u, 0u, 0u );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_TINT, BitUtil::floatToBits( userValues._tint._x ), BitUtil::floatToBits( userValues._tint._y ),
+                          BitUtil::floatToBits( userValues._tint._z ), BitUtil::floatToBits( userValues._tint._w ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_SIZE, BitUtil::floatToBits( userValues._sizeScale ), 0u, 0u, 0u );
         const VFXSpawnShapeDef& shape = def._shape;
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( shape._halfExtents._x ), BitUtil::floatToBits( shape._halfExtents._y ), BitUtil::floatToBits( shape._halfExtents._z ),
-                             static_cast<uint32>( shape._type ) );
-        Internal::appendMatrixRows( _listParamWord, request._emitterToSimulation ); // 새 입자를 시뮬레이션 공간으로(`VFXCPUSimulation::spawnParticles` 와 같은 식)
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( shape._radius ), BitUtil::floatToBits( shape._radiusThickness ), BitUtil::floatToBits( shape._coneAngle ),
-                             BitUtil::floatToBits( shape._outwardSpeed ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SPAWN_SHAPE, BitUtil::floatToBits( shape._halfExtents._x ), BitUtil::floatToBits( shape._halfExtents._y ),
+                          BitUtil::floatToBits( shape._halfExtents._z ), static_cast<uint32>( shape._type ) );
+        // 새 입자를 시뮬레이션 공간으로(`VFXCPUSimulation::spawnParticles` 와 같은 식).
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION, request._emitterToSimulation );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SPAWN_RADIUS, BitUtil::floatToBits( shape._radius ), BitUtil::floatToBits( shape._radiusThickness ),
+                          BitUtil::floatToBits( shape._coneAngle ), BitUtil::floatToBits( shape._outwardSpeed ) );
         const VFXRotationDef& rotation = def._rotation;
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( rotation._angleMin ), BitUtil::floatToBits( rotation._angleMax ), BitUtil::floatToBits( rotation._angularVelocityMin ),
-                             BitUtil::floatToBits( rotation._angularVelocityMax ) );
-        Internal::appendRow( _listParamWord, BitUtil::floatToBits( def._force._drag ), BitUtil::floatToBits( def._force._turbulenceStrength ), BitUtil::floatToBits( def._force._turbulenceFrequency ), 0u );
-        static_assert( SW_VFX_PARAM_ROW_SPAWN_RADIUS - SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION == SW_VFX_PARAM_ROW_INVERSE_WORLD - SW_VFX_PARAM_ROW_WORLD && SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION == SW_VFX_PARAM_ROW_SPAWN_SHAPE + 1u && SW_VFX_PARAM_ROW_SPAWN_SHAPE == SW_VFX_PARAM_ROW_USER_SIZE + 1u && SW_VFX_PARAM_ROW_USER_SIZE == 30u && SW_VFX_PARAM_ROW_USER_TINT == 29u && SW_VFX_PARAM_ROW_LIGHT == 28u, "the header rows above must match vfx_simulate.hlsli" );
-        static_assert( SW_VFX_PARAM_ROW_ROTATION == SW_VFX_PARAM_ROW_SPAWN_RADIUS + 1u && SW_VFX_PARAM_ROW_FORCE == SW_VFX_PARAM_ROW_ROTATION + 1u && SW_VFX_PARAM_ROW_FIRST_STEP == SW_VFX_PARAM_ROW_FORCE + 1u, "the module rows above must match vfx_simulate.hlsli" );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_ROTATION, BitUtil::floatToBits( rotation._angleMin ), BitUtil::floatToBits( rotation._angleMax ),
+                          BitUtil::floatToBits( rotation._angularVelocityMin ), BitUtil::floatToBits( rotation._angularVelocityMax ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_FORCE, BitUtil::floatToBits( def._force._drag ), BitUtil::floatToBits( def._force._turbulenceStrength ),
+                          BitUtil::floatToBits( def._force._turbulenceFrequency ), 0u );
         static_assert( static_cast<uint32>( VFXSpawnShape::Box ) == SW_VFX_SPAWN_SHAPE_BOX && static_cast<uint32>( VFXSpawnShape::Sphere ) == SW_VFX_SPAWN_SHAPE_SPHERE &&
                            static_cast<uint32>( VFXSpawnShape::Cone ) == SW_VFX_SPAWN_SHAPE_CONE && static_cast<uint32>( VFXSpawnShape::Circle ) == SW_VFX_SPAWN_SHAPE_CIRCLE,
                        "VFXSpawnShape values must match SW_VFX_SPAWN_SHAPE_* in vfx_simulate.hlsli" );
@@ -666,9 +675,10 @@ namespace sw
         const uint32          poolSize = state._clock.getDef()._maxParticles;
         const vector<uint32>& listSlot = *emitter._pListInstanceSlot;
         const uint32          paramRow = static_cast<uint32>( _listParamWord.size() / Internal::kWordsPerRow );
-        Internal::appendRow( _listParamWord, poolSize, 0u, BitUtil::floatToBits( emitter._meshRadius ), BitUtil::floatToBits( emitter._sizeScale ) );
-        Internal::appendMatrixRows( _listParamWord, emitter._world );
-        static_assert( SW_VFX_MESH_ROW_FIRST_SLOT == 5u, "the mesh header rows above must match vfx_simulate.hlsli" );
+        const size_t          first    = _listParamWord.size();
+        _listParamWord.resize( first + static_cast<size_t>( SW_VFX_MESH_ROW_FIRST_SLOT ) * Internal::kWordsPerRow, 0u );
+        Internal::setRow( _listParamWord, first, SW_VFX_MESH_ROW_HEADER, poolSize, 0u, BitUtil::floatToBits( emitter._meshRadius ), BitUtil::floatToBits( emitter._sizeScale ) );
+        Internal::setMatrixRows( _listParamWord, first, SW_VFX_MESH_ROW_WORLD, emitter._world );
         // 입자 인스턴스 칸(0 ~ 풀 - 1, 입자가 수명 내내 쥔다, vfx_simulate.hlsl 의 빈 칸 스택)마다 GPUScene 칸이 있고 행 하나에 넷. 배치 항목 수는 풀 크기와 같다(`VFXComponent::rebuildMeshEmitters`). 모자란 칸은 쓰지 않는다.
         const uint32 slotRowCount = MathUtil::divideAndRoundUp<uint32>( poolSize, Internal::kWordsPerRow );
         for ( uint32 slotRow = 0; slotRow < slotRowCount; ++slotRow )
