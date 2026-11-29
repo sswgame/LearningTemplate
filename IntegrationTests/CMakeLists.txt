@@ -184,8 +184,14 @@ endif()
 # CPU 를 다 쓰는 굽기라 시간 판정이 있는 항목(hostgpu · load)은 이것 뒤에 돈다(`SW_CPU_HEAVY_TEST` → DEPENDS, 아래 · Scenario/) — 다른 nogpu 항목과는 함께 돈다(예전 RUN_SERIAL 은 그것까지 막았다).
 set(SW_CPU_HEAVY_TEST "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
+	# 굽는 형식은 이 호스트가 굽는 것 모두다 — DXBC 는 FXC(d3dcompiler, Windows 전용)만 낸다.
+	# 쉼표로 넘긴다(테스트 명령의 `;` 는 인자를 나눈다).
+	set(shader_rebuild_formats "dx12,vk,gl,wgpu")
+	if(WIN32)
+		string(APPEND shader_rebuild_formats ",dx11")
+	endif()
 	sw_add_test(ShaderCacheSubsystem.RebuildFromEmpty LABEL nogpu TIMEOUT 3600
-		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/DDC"
+		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DFORMATS=${shader_rebuild_formats}" "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/DDC"
 			"-DCOOKED_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/Cooked" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderCacheRebuild.cmake")
 	set(SW_CPU_HEAVY_TEST ShaderCacheSubsystem.RebuildFromEmpty)
