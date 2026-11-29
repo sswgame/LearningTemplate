@@ -29,6 +29,7 @@ namespace sw
         string   _id{}; ///< 줄의 종류 id(`SW_LOG_WARNING_ID`). id 없이 남긴 줄은 빈 글 — 허용 목록으로 가릴 수 없다
         uint32   _frameIndex{ 0 };
         LogLevel _level{ LogLevel::Info };
+        uint8    _bRunnerLine{ SW_FALSE }; ///< 실행기 자신의 줄([Scenario])이다 — ExpectLog 는 세고 로그 게이트 · `containsLine` 은 보지 않는다
     };
 } // namespace sw
 
@@ -38,7 +39,7 @@ namespace sw
      * @class AutomationLogCapture
      * @brief 전역 로그 리스너를 등록해 시나리오 동안의 로그 줄을 프레임 번호와 함께 모읍니다(`AutomationRunner` 의 값 멤버).
      * @details 로그는 아무 스레드에서나 오므로 목록은 잠금으로 보호한다. 줄의 프레임은 받은 순간이 아니라 남긴 순번(`LogMetadata::_sequence`)으로 정한다 — 미룬 줄이 다음 프레임의 줄로 세어지지 않는다.
-     *          실행기 자신의 줄(`[Scenario]`)은 모으지 않는다 — 실패 줄이 단언 문구를 반복해 `ExpectLog` 를 맞추지 않게 하기 위해서다.
+     *          실행기 자신의 줄(`[Scenario]`)도 모아 id 로 센다(`Automation.HeldClockFrame`). 로그 게이트는 그 줄을 보지 않는다(`AutomationLogPolicy::isExemptMessage`).
      *          리스너가 `this` 를 가리키므로 복사 · 이동하지 않는다.
      */
     class SW_DEVTOOLS_API AutomationLogCapture final : public IAutomationLogCounter
