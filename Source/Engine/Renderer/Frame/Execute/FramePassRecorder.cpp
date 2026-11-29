@@ -372,8 +372,16 @@ namespace sw
         // 컴퓨트가 드로우 커맨드를 만드는 경로를 쓰려면 인다이렉트 드로우와 컬링 디스패치가 둘 다 켜져
         // 있고 컬링 PSO 가 실제로 만들어져 있어야 한다. 셋 중 하나라도 없으면 CPU 가 채운 개수로 그린다.
         // 개수를 되돌리는 커널이 없으면 컴퓨트가 센 개수가 프레임마다 쌓인다(N, 2N ...) · 압축 커널이 없으면 모은 인자가 빈 채로 그려진다 — 셋이 다 있어야 GPU 가 개수를 맡는다.
-        return _state._settings._bGPUCulling != SW_FALSE && _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) != nullptr &&
-               _psoManager.getEnginePSO( RenderPassKind::IndirectArgsCompact ) != nullptr;
+        const bool bCullPSOsReady = _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) != nullptr &&
+                                    _psoManager.getEnginePSO( RenderPassKind::IndirectArgsCompact ) != nullptr;
+        return canGenerateCommandsOnGPU( _state._settings._bGPUCulling != SW_FALSE, bCullPSOsReady, _state.getMainView() );
+    }
+
+    bool FramePassRecorder::canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView )
+    {
+        // 주 시점을 컬링할 수 없는 프레임을 GPU 개수 길에 들이면 지난 프레임의 개수 · 가시 구간으로 그린다.
+        // 언리얼 FInstanceCullingContext 는 컬링하지 않는 뷰도 그 프레임의 인자를 새로 만든다(모두 통과). 이 엔진에서 그 자리는 CPU 가 센 개수 길이다.
+        return bGPUCullingSetting && bCullPSOsReady && mainView._cullInput.isReadyForCulling() && mainView._shadowCullInput.isReadyForCulling();
     }
 
     bool FramePassRecorder::shouldAnimateInstances() const
@@ -673,10 +681,8 @@ namespace sw
         // FInstanceCullingContext 를 두는 것과 같은 이유다. 이번 프레임에 그리는 추가 뷰(CCTV, PiP)도 자기 슬롯을 돈다.
         if ( _state._gpuScene.isUploaded() == false || _state._gpuScene.areIndirectCountsGPUFilled() == false )
             return;
-        const bool bCullingUnavailable = _psoManager.getEnginePSO( RenderPassKind::GPUCull ) == nullptr || _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) == nullptr ||
-                                         _state._gpuScene.getInstanceSRV() == kInvalidDescriptorIndex ||
-                                         _state._gpuScene.getBatchInfoSRV() == kInvalidDescriptorIndex ||
-                                         _state._gpuScene.getInstanceOrderBuffer()._srv == kInvalidDescriptorIndex;
+        // 컬링이 읽는 버퍼(인스턴스 · 배치 표 · 차례 목록 · 슬롯 구간)는 GPU 개수 길을 정할 때 이미 보았다(`GPUScene::hasAllCullViewBuffers`).
+        const bool bCullingUnavailable = _psoManager.getEnginePSO( RenderPassKind::GPUCull ) == nullptr || _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) == nullptr;
         if ( bCullingUnavailable )
             return;
 
@@ -694,7 +700,8 @@ namespace sw
                 continue;
             const bool bMainView  = pView.get() == &_state.getMainView();
             const bool bBothReady = isCullViewReady( pView->_cullSlot, pView->_cullInput ) && isCullViewReady( pView->_shadowCullSlot, pView->_shadowCullInput );
-            // 컬링하지 못한 추가 뷰는 그리지 않는다. 가시 목록을 바인딩하는 프레임에 갱신되지 않은 목록을 읽게 된다. 주 시점은 그리되 이 프레임의 GPU 컬링 목록을 쓰지 않는다.
+            // 컬링하지 못한 추가 뷰는 그리지 않는다. 가시 목록을 바인딩하는 프레임에 갱신되지 않은 목록을 읽게 된다.
+            // 주 시점이 준비되지 않은 프레임은 업로드 앞에서 CPU 개수 길로 보냈다(`canGenerateCommandsOnGPU`). 그래도 빠지면 장면 배치를 그리지 않는다(`FrameRecorder::drawGPUBatches`).
             if ( bMainView == false && bBothReady == false )
             {
                 pView->_bRenderThisFrame = SW_FALSE;

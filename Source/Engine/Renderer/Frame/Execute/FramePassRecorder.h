@@ -107,6 +107,12 @@ namespace sw
 
         /** @brief 이번 프레임에 컴퓨트로 드로우 커맨드를 만들 예정인지 반환합니다. 업로드 전에 GPUScene 에 알리는 데 씁니다(컬링 PSO 는 파이프라인이 GPUCull 패스를 선언할 때만 있다). */
         bool usesGPUGeneratedCommands() const;
+        /**
+         * @brief GPU 가 간접 인자의 개수를 맡아도 되는지 정합니다(`usesGPUGeneratedCommands` 의 판정).
+         * @details 설정 · 컬링 PSO 에 더해 주 시점의 시점 · 그림자 컬링 상수 버퍼가 있어야 한다. 하나라도 없으면 그 프레임 컬링이 주 시점을 돌지 못해
+         *          인자에 지난 프레임의 GPU 개수가 남는다. 그런 프레임은 업로드 앞에서 CPU 개수 길로 보낸다.
+         */
+        [[nodiscard]] static bool canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView );
         /** @brief @p mode(`-gv_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`initialize` 가 멈춘다). */
         [[nodiscard]] static bool isMeshMorphDiagValid( MeshMorphDiagMode mode );
         /**
