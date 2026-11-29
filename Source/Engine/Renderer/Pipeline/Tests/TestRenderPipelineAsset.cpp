@@ -2212,7 +2212,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 화면 버퍼 보기 모드는 그 버퍼를 합성하는 패스 · 입력이 있는 파이프라인에서만 고를 수 있다(보기 모드 표의 `_requiredPass` · `_requiredInput`)
+ * @brief [RenderPipelineAssetTest] 화면 버퍼 보기 모드는 그 버퍼를 합성하는 패스 · 입력이 있는 파이프라인에서만 고를 수 있다(보기 모드 표의 `_requiredPass` 와 화면 버퍼의 입력 역할)
  * @details 2D · 툰의 Present 는 톤맵 없이 표시 부호화만 해서 노출 False Color 를 보일 수 없고, 가림 입력이 없어 AO 보기는 흰색뿐이다. 그런 모드는 에디터 콤보가 끈다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, ScreenBufferViewModesNeedTheirPassAndInput )

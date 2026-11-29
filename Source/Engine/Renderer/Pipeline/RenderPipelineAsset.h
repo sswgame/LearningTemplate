@@ -193,7 +193,7 @@ namespace sw
         /** @brief 이 파일이 기능 @p feature 를 일부러 뺐다고 적었는지입니다(`RenderPipelineDesc::_listUnsupportedFeature`). 씬 쿠킹은 층에 켜고 끄는 칸이 없는 기능을 이 선언으로 통과시킨다. */
         [[nodiscard]] bool isDeclaredUnsupported( RenderPipelineFeature feature ) const;
         /**
-         * @brief 이 파이프라인이 보기 모드 @p viewMode 를 그릴 수 있는지입니다. 보기 모드 표의 요구(`RenderViewModeInfo::_requiredPass` · `_requiredInput`)를 만족하는 뷰 패스가 있는지로 답한다.
+         * @brief 이 파이프라인이 보기 모드 @p viewMode 를 그릴 수 있는지입니다. 보기 모드 표의 요구 패스(`RenderViewModeInfo::_requiredPass`)가 화면 버퍼(`_screenBuffer`)의 첨부를 입력으로 거는지로 답한다.
          * @details 장치 능력(와이어프레임 채우기)은 보지 않는다(`FrameRenderer::supportsViewMode` 가 더한다). 에디터 콤보가 이 답으로 항목을 끈다.
          */
         bool supportsViewMode( RenderViewMode viewMode ) const;

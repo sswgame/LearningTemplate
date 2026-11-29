@@ -7,7 +7,6 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -132,10 +131,8 @@ namespace sw
         bool _bOverlay;
         /// 톤맵하는 패스가 출력 대신 보일 화면 버퍼입니다. None 이 아니면 가림 · 자동 노출 패스가 돌아야 해서 `_bShowsBuffer` 는 false 로 둔다.
         RenderViewScreenBuffer _screenBuffer{ RenderViewScreenBuffer::None };
-        /// 파이프라인에 있어야 하는 패스입니다.
+        /// 파이프라인에 있어야 하는 패스입니다. 그 패스가 입력으로 걸어야 하는 첨부 역할은 `_screenBuffer` 에서 렌더러가 정한다(`RenderPipelineAsset::supportsViewMode`) — 이 헤더는 셰이더 칸 헤더를 끌지 않는다.
         RenderViewModePass _requiredPass{ RenderViewModePass::Any };
-        /// `_requiredPass` 가 입력으로 선언해야 하는 첨부 역할입니다(Invalid 면 따지지 않는다). 걸리지 않은 가림 · 속도는 흰색 · 회색으로 나와 Lit 과 구별되지 않는다.
-        EngineTextureRole _requiredInput{ EngineTextureRole::Invalid };
 
         /** @brief 정수가 보기 모드 번호(0 .. Count - 1)인지 봅니다. 번호로 들어온 값(`Count` 표식, 에디터 · 콘솔이 넣은 `gv_viewMode`)은 이것으로 거른 뒤에만 `RenderViewMode` 로 바꿉니다. */
         [[nodiscard]] static bool isValidMode( int32 value );
@@ -155,28 +152,28 @@ namespace sw
 
     /** @brief 보기 모드 테이블입니다. 쿠커, PSO 변형, 툴바, 로그가 모두 이것을 읽습니다. 항목 순서가 열거값입니다. */
     inline constexpr auto kArrRenderViewModeInfo = makeKeyedEnumTable<RenderViewMode, RenderViewModeInfo>( {
-        {               RenderViewMode::Lit,                                                                                                                               { "Lit", nullptr, false, false, false, false }},
-        {             RenderViewMode::Unlit,                                                                                                               { "Unlit", "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
-        {         RenderViewMode::Wireframe,                                                                                                                          { "Wireframe", nullptr, true, false, false, false }},
-        {           RenderViewMode::Normals,                                                                                                            { "Normals", "SW_VIEWMODE_NORMALS=1", false, false, true, false }},
-        {             RenderViewMode::Depth,                                                                                                                { "Depth", "SW_VIEWMODE_DEPTH=1", false, false, true, false }},
-        {          RenderViewMode::Overdraw,                                                                                                           { "Overdraw", "SW_VIEWMODE_OVERDRAW=1", false, true, true, false }},
-        {      RenderViewMode::LightingOnly,                                                                                                 { "LightingOnly", "SW_VIEWMODE_LIGHTINGONLY=1", false, false, false, false }},
-        {         RenderViewMode::Roughness,                                                                                                        { "Roughness", "SW_VIEWMODE_ROUGHNESS=1", false, false, true, false }},
-        {          RenderViewMode::Metallic,                                                                                                          { "Metallic", "SW_VIEWMODE_METALLIC=1", false, false, true, false }},
-        {           RenderViewMode::Mipmaps,                                                                                                            { "Mipmaps", "SW_VIEWMODE_MIPMAPS=1", false, false, true, false }},
-        {   RenderViewMode::LightComplexity,                                                                                            { "LightComplexity", "SW_VIEWMODE_LIGHTCOMPLEXITY=1", false, false, true, false }},
-        {   RenderViewMode::ShadedWireframe,                                                                                                 { "ShadedWireframe", "SW_VIEWMODE_WIREOVERLAY=1", true, false, false, true }},
-        {          RenderViewMode::LODLevel,                                                                                                          { "LODLevel", "SW_VIEWMODE_LODLEVEL=1", false, false, true, false }},
-        {       RenderViewMode::LODFadeCode,                                                                                                        { "LODFadeCode", "SW_VIEWMODE_LODFADE=1", false, false, true, false }},
-        {       RenderViewMode::MarkerSlots,                                                                                                                       { "MarkerSlots", nullptr, false, false, false, false }},
-        {       RenderViewMode::ShadingPath,                                                                                                    { "ShadingPath", "SW_VIEWMODE_SHADINGPATH=1", false, false, true, false }},
-        {    RenderViewMode::ShadowCascades,                                                                                               { "ShadowCascades", "SW_VIEWMODE_SHADOWCASCADE=1", false, false, true, false }},
-        {         RenderViewMode::BaseColor,                                                                                                        { "BaseColor", "SW_VIEWMODE_BASECOLOR=1", false, false, true, false }},
-        {  RenderViewMode::AmbientOcclusion, { "AmbientOcclusion", nullptr, false, false, false, false, RenderViewScreenBuffer::AmbientOcclusion, RenderViewModePass::ScreenBuffer, EngineTextureRole::AmbientOcclusion }},
-        {          RenderViewMode::Velocity,                         { "Velocity", nullptr, false, false, false, false, RenderViewScreenBuffer::Velocity, RenderViewModePass::ScreenBuffer, EngineTextureRole::Velocity }},
-        {RenderViewMode::PreTonemapHDRColor,                                  { "PreTonemapHDRColor", nullptr, false, false, false, false, RenderViewScreenBuffer::PreTonemapHDRColor, RenderViewModePass::ScreenBuffer }},
-        {RenderViewMode::ExposureFalseColor,                                       { "ExposureFalseColor", nullptr, false, false, false, false, RenderViewScreenBuffer::ExposureFalseColor, RenderViewModePass::Tonemap }},
+        {               RenderViewMode::Lit,                                                                                              { "Lit", nullptr, false, false, false, false }},
+        {             RenderViewMode::Unlit,                                                                              { "Unlit", "SW_VIEWMODE_UNLIT=1", false, false, false, false }},
+        {         RenderViewMode::Wireframe,                                                                                         { "Wireframe", nullptr, true, false, false, false }},
+        {           RenderViewMode::Normals,                                                                           { "Normals", "SW_VIEWMODE_NORMALS=1", false, false, true, false }},
+        {             RenderViewMode::Depth,                                                                               { "Depth", "SW_VIEWMODE_DEPTH=1", false, false, true, false }},
+        {          RenderViewMode::Overdraw,                                                                          { "Overdraw", "SW_VIEWMODE_OVERDRAW=1", false, true, true, false }},
+        {      RenderViewMode::LightingOnly,                                                                { "LightingOnly", "SW_VIEWMODE_LIGHTINGONLY=1", false, false, false, false }},
+        {         RenderViewMode::Roughness,                                                                       { "Roughness", "SW_VIEWMODE_ROUGHNESS=1", false, false, true, false }},
+        {          RenderViewMode::Metallic,                                                                         { "Metallic", "SW_VIEWMODE_METALLIC=1", false, false, true, false }},
+        {           RenderViewMode::Mipmaps,                                                                           { "Mipmaps", "SW_VIEWMODE_MIPMAPS=1", false, false, true, false }},
+        {   RenderViewMode::LightComplexity,                                                           { "LightComplexity", "SW_VIEWMODE_LIGHTCOMPLEXITY=1", false, false, true, false }},
+        {   RenderViewMode::ShadedWireframe,                                                                { "ShadedWireframe", "SW_VIEWMODE_WIREOVERLAY=1", true, false, false, true }},
+        {          RenderViewMode::LODLevel,                                                                         { "LODLevel", "SW_VIEWMODE_LODLEVEL=1", false, false, true, false }},
+        {       RenderViewMode::LODFadeCode,                                                                       { "LODFadeCode", "SW_VIEWMODE_LODFADE=1", false, false, true, false }},
+        {       RenderViewMode::MarkerSlots,                                                                                      { "MarkerSlots", nullptr, false, false, false, false }},
+        {       RenderViewMode::ShadingPath,                                                                   { "ShadingPath", "SW_VIEWMODE_SHADINGPATH=1", false, false, true, false }},
+        {    RenderViewMode::ShadowCascades,                                                              { "ShadowCascades", "SW_VIEWMODE_SHADOWCASCADE=1", false, false, true, false }},
+        {         RenderViewMode::BaseColor,                                                                       { "BaseColor", "SW_VIEWMODE_BASECOLOR=1", false, false, true, false }},
+        {  RenderViewMode::AmbientOcclusion,     { "AmbientOcclusion", nullptr, false, false, false, false, RenderViewScreenBuffer::AmbientOcclusion, RenderViewModePass::ScreenBuffer }},
+        {          RenderViewMode::Velocity,                     { "Velocity", nullptr, false, false, false, false, RenderViewScreenBuffer::Velocity, RenderViewModePass::ScreenBuffer }},
+        {RenderViewMode::PreTonemapHDRColor, { "PreTonemapHDRColor", nullptr, false, false, false, false, RenderViewScreenBuffer::PreTonemapHDRColor, RenderViewModePass::ScreenBuffer }},
+        {RenderViewMode::ExposureFalseColor,      { "ExposureFalseColor", nullptr, false, false, false, false, RenderViewScreenBuffer::ExposureFalseColor, RenderViewModePass::Tonemap }},
     } ); // 보기 모드를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
     // 표가 줄 형식 뒤에 있어 정적 함수 몸통은 표 뒤에 둔다.
