@@ -77,7 +77,6 @@
 #include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
-#include "Engine/Physics/Scene/PhysicsNameValidation.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"

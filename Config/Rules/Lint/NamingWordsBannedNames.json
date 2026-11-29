@@ -3220,9 +3220,9 @@
     "InspectorFavorites": "PropertyGridFavorites — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27)",
     "InspectorPropertyDisplay": "PropertyGridDisplay — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27)",
     "InspectorLayoutCache": "PropertyGridLayoutCache — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27)",
-    "InspectorNameSource": "PropertyGridNameSource — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27)",
-    "InspectorNameSourceInternal": "PropertyGridNameSourceInternal — InspectorNameSource → PropertyGridNameSource 를 따른다(2026-11-27)",
-    "InspectorNameSourceTest": "PropertyGridNameSourceTest — InspectorNameSource → PropertyGridNameSource 를 따른다(2026-11-27)",
+    "InspectorNameSource": "PropertyNameSource — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27). 2026-11-29 엔진 등록 줄 PropertyNameSource 로 합쳤다",
+    "InspectorNameSourceInternal": "PropertyNameSourceInternal — InspectorNameSource → PropertyNameSource 를 따른다(2026-11-29)",
+    "InspectorNameSourceTest": "PropertyNameSourceTest — InspectorNameSource → PropertyNameSource 를 따른다(2026-11-29)",
     "InspectorObjectEdit": "PropertyGridObjectEdit — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27)",
     "InspectorDisplayUnit": "PropertyGridDisplayUnit — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27)",
     "InspectorNumericRange": "PropertyGridNumericRange — 속성 그리드 위젯은 PropertyGrid, 패널만 Inspector(EditorUI.md)(2026-11-27)",
@@ -4396,6 +4396,12 @@
     "IndexFreeList": "IDAllocator<uint32, IDPolicy::Reuse> — 단조 id 할당기와 한 형식의 정책 인자로 합쳤다(2026-11-29)",
     "INavMeshTileStore": "INavMesh — 타일 쪽 인터페이스를 INavMesh 하나로 합쳤다(언리얼 ARecastNavMesh 한 창구)(2026-11-29)",
     "SplashWindowBase": "SplashWindow — 겉틀 SplashWindow(전달만 하는 pimpl)을 지우고 기반이 아무것도 안 하는 기본 구현을 든다(언리얼 FGenericPlatformSplash)(2026-11-29)",
+    "PhysicsNameValidation": "PropertyNameSource — 이름 칸 검증 셋을 PROPERTY( NameSource = … ) 메타 하나와 리플렉션 검증 한 곳으로 합쳤다(언리얼 meta=(GetOptions=Fn))(2026-11-29)",
+    "SortingLayerNameValidation": "PropertyNameSource — PhysicsNameValidation 과 같다(출처 SortingLayer)(2026-11-29)",
+    "NavAreaNameValidation": "PropertyNameSource — PhysicsNameValidation 과 같다(출처 NavArea)(2026-11-29)",
+    "PropertyGridNameSource": "PropertyNameSource — 인스펙터 고르기 목록과 검증이 같은 등록 줄을 읽는다(2026-11-29)",
+    "PropertyGridNameSourceTest": "PropertyNameSourceTest — PropertyGridNameSource → PropertyNameSource 를 따른다(2026-11-29)",
+    "PropertyGridNameSourceInternal": "PropertyNameSourceInternal — PropertyGridNameSource → PropertyNameSource 를 따른다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

@@ -100,6 +100,11 @@ namespace sw
         /** @brief `Validate = fn` 에 적은 검증 함수 이름입니다. 결과 메시지와 문서에 씁니다. 호출은 `PropertyInfo::_pValidate` 가 맡습니다. */
         hashed_string _validate;
         /**
+         * @brief `NameSource = …` 에 적은 이름 표의 출처입니다(`PropertyNameSource`). 비면 이름 칸이 아니거나 표가 없다.
+         * @details 검증(`ReflectionValidation`)과 인스펙터 고르기 목록이 함께 읽어서 에디터 메타데이터가 아니라 런타임 메타데이터에 둔다. 에디터 단위는 타입 등록과 따로 붙는다.
+         */
+        hashed_string _nameSource;
+        /**
          * @brief 필드 이름 꼴 허용 범위(`PROPERTY( Min = "-_halfSize", Max = "_halfSize" )`)의 아래 · 위 경계를 인스턴스에서 읽는 함수입니다. 없으면 nullptr 입니다.
          * @details 경계가 실행 시간에 정해지므로 숫자(`_minRange`) 하나로는 담지 못한다. 생성기가 같은 타입의 필드 하나를 가리키는 경계에만 만든다.
          *          이름을 실행 시간에 찾지 않고 컴파일된 멤버 읽기라, 이름이 틀리면 생성된 코드가 컴파일되지 않는다. 숫자 경계(`_bHasMinRange`)와 함께 있지 않다.

@@ -15,7 +15,6 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Visual/2D/SortingLayerNameValidation.h"
 #include "Engine/Visual/2D/SpriteInstanceBatch.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
@@ -104,11 +103,6 @@ namespace sw
         bool isUpscaleRenderTexture() const { return _bUpscaleRenderTexture; }
 
     private:
-        /** @brief `_barSortingLayer` 가 정렬 레이어 표에 있는지 봅니다(`SortingLayerNameValidation`). */
-        /// 형식이 이 .cpp 에만 있어 본문을 `Dev/` 로 옮길 수 없다. 클래스 안 정의(인라인)라 배포는 이 함수를 쓰지 않아 짓지도 않는다(생성 코드의 `SW_DEV_ONLY_FUNCTION`).
-        void validateBarSortingLayer( ValidationContext& context ) const { SortingLayerNameValidation::validate( context, "_barSortingLayer", _barSortingLayer ); }
-
-    private:
         /** @brief 스냅 단위를 레지스트리와 씬의 메시에 알립니다. 값이 그대로면 아무것도 하지 않습니다. 틱 중이면 틱 뒤로 미룹니다. */
         void publishSnapUnit( float32 unit );
         /** @brief 레터박스 띠 넷을 눈 둘레에 놓습니다(자르지 않는 축의 띠는 숨깁니다). */
@@ -118,7 +112,7 @@ namespace sw
         float32 _pixelsPerUnit;
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Reference Resolution", Tooltip = "Resolution the art is authored for (pixels)", Min = 1.0 )
         float2 _referenceResolution;
-        PROPERTY( DefaultName, Category = "Pixel Perfect", DisplayName = "Bar Sorting Layer", Tooltip = "Sorting layer of the letterbox bars (render2d.xml)", Validate = validateBarSortingLayer )
+        PROPERTY( DefaultName, Category = "Pixel Perfect", DisplayName = "Bar Sorting Layer", Tooltip = "Sorting layer of the letterbox bars (render2d.xml)", NameSource = SortingLayer )
         hashed_string _barSortingLayer{ "Overlay" };
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Crop X", Tooltip = "Cover the area outside the reference width with bars (pillarbox)" )
         bool _bCropX;

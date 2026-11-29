@@ -348,12 +348,6 @@ namespace sw
     private:
         /** @brief 막는 접촉 시작(`GameObjectEvents::_collisionBegin`)의 충격량을 피해 사건으로 쌓습니다. 권한이 있을 때만입니다. */
         void handleCollisionBegin( const CollisionInfo& collision );
-        /** @brief `_staticLayer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateStaticLayer( ValidationContext& context ) const;
-        /** @brief `_chunkLayer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateChunkLayer( ValidationContext& context ) const;
-        /** @brief `_debrisLayer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateDebrisLayer( ValidationContext& context ) const;
 
     private:
         Subscription _collisionSubscription; ///< 막는 접촉 시작 구독(`handleCollisionBegin`)
@@ -361,11 +355,11 @@ namespace sw
         AssetRef<DestructionProfile> _profilePath;
         PROPERTY( Category = "Fracture", DisplayName = "Interior Material", Tooltip = "Material of the cut faces; empty uses the outer one" )
         AssetRef<Material> _interiorMaterialPath;
-        PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Static Layer", Tooltip = "Physics layer of pieces still attached to the anchors", Validate = validateStaticLayer )
+        PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Static Layer", Tooltip = "Physics layer of pieces still attached to the anchors", NameSource = CollisionProfile )
         hashed_string _staticLayer{ "Static" };
-        PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Chunk Layer", Tooltip = "Physics layer of falling chunks that keep collision", Validate = validateChunkLayer )
+        PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Chunk Layer", Tooltip = "Physics layer of falling chunks that keep collision", NameSource = CollisionProfile )
         hashed_string _chunkLayer{ "Default" };
-        PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Debris Layer", Tooltip = "Physics layer of small debris", Validate = validateDebrisLayer )
+        PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Debris Layer", Tooltip = "Physics layer of small debris", NameSource = CollisionProfile )
         hashed_string _debrisLayer{ "Debris" };
         PROPERTY( Category = "Fracture", DisplayName = "Anchor Volumes", Tooltip = "Object-space boxes; pieces whose centre is inside are anchored" )
         vector<FractureAnchorVolume> _listAnchorVolume;

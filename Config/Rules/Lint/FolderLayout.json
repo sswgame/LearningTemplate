@@ -35,6 +35,7 @@
         "NavGeometry",
         "SubsystemSlots",
         "Commandlets",
+        "NameSources",
         "SelfTests",
         "Visualizer",
         "Variables",

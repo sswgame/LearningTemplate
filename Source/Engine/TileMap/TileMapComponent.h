@@ -116,12 +116,6 @@ namespace sw
         void setGenerateColliders( bool bGenerate ) { _bGenerateColliders = bGenerate; }
 
     private:
-        /** @brief `_sortingLayer` 가 정렬 레이어 표에 있는지 봅니다(`SortingLayerNameValidation`). */
-        void validateSortingLayer( ValidationContext& context ) const;
-        /** @brief `_colliderMaterial` 이 물리 재질 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateColliderMaterial( ValidationContext& context ) const;
-
-    private:
         /** @brief 청크 배치를 모두 놓고, 칠한 칸이 있는 청크만 다시 만들어 모든 칸을 놓습니다. 바디는 건드리지 않습니다. 관리자가 없으면 false 입니다. */
         bool rebuildChunks();
         /** @brief 청크 하나의 배치를 만듭니다(이미 있으면 그대로). 만들었거나 있으면 true 입니다. */
@@ -159,14 +153,14 @@ namespace sw
         AssetRef<TileMapXMLData> _tileMapPath;
         PROPERTY( Category = "Tile Map", DisplayName = "Material", Tooltip = "Sprite material for the tiles (point filter or lit). Empty uses the engine default tile map material" )
         AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_tileMapMaterial` 이다
-        PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from render2d.xml", Validate = validateSortingLayer )
+        PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from render2d.xml", NameSource = SortingLayer )
         hashed_string _sortingLayer{ "Default" };
         PROPERTY( Category = "Sorting", DisplayName = "Order In Layer", Tooltip = "Draw order inside the sorting layer", Min = -32767.0, Max = 32767.0 )
         int32 _orderInLayer;
         PROPERTY( Category = "Physics", DisplayName = "Collider Layer", Tooltip = "Collision layer of the merged solid rectangles" )
         int32 _colliderLayer;
         /** @brief 단단한 타일 바디의 물리 재질입니다 — 표면 질의(`SurfaceSample`)가 이 이름으로 표면 종류(발소리 · 발자국 · 이동 계수)를 고른다(타일맵의 표면 어댑터). 비면 첫 재질. */
-        PROPERTY( Category = "Physics", DisplayName = "Collider Material", Tooltip = "Physics material of the solid tile bodies; also the surface kind footsteps read. Empty: the first material", Validate = validateColliderMaterial )
+        PROPERTY( Category = "Physics", DisplayName = "Collider Material", Tooltip = "Physics material of the solid tile bodies; also the surface kind footsteps read. Empty: the first material", NameSource = PhysicsMaterial )
         hashed_string _colliderMaterial;
         PROPERTY( Category = "Physics", DisplayName = "Generate Colliders", Tooltip = "Turn solid tiles into merged rectangle bodies" )
         bool _bGenerateColliders;

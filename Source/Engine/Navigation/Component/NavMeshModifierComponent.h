@@ -40,11 +40,7 @@ namespace sw
         void                 setAreaName( const hashed_string& areaName ) { _areaName = areaName; }
 
     private:
-        /** @brief `_areaName` 가 내비 영역 표에 있는지 봅니다(`NavAreaNameValidation`). */
-        void validateAreaName( ValidationContext& context ) const;
-
-    private:
-        PROPERTY( Category = "Modifier", DisplayName = "Area", Tooltip = "Navigation area of this object's geometry (empty = keep)", Validate = validateAreaName )
+        PROPERTY( Category = "Modifier", DisplayName = "Area", Tooltip = "Navigation area of this object's geometry (empty = keep)", NameSource = NavArea )
         hashed_string _areaName;
         PROPERTY( Category = "Modifier", DisplayName = "Ignore From Build", Tooltip = "Leave this object and its children out of the bake" )
         bool _bIgnoreFromBuild;

@@ -1,0 +1,94 @@
+#include "pch.h"
+
+#include "Engine/Reflection/PropertyNameSource.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/string.h"
+#include "Core/Log/LogOnce.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectionValidation.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct PropertyNameSourceInternal
+        {
+            /** @brief 이름 @p name 이 표 @p listName 에 없으면 오류를 적습니다. @p bFix 면 이름을 지우는 고침을 함께 적는다(시퀀스 원소는 칸 하나로 지울 수 없어 없다). */
+            static void validateName( const PropertyInfo& prop, const PropertyNameSource& source, const vector<hashed_string>& listName, const hashed_string& name, const bool bFix,
+                                      ValidationContext& context )
+            {
+                if ( name.empty() || VectorUtil::contains( listName, name ) )
+                    return;
+                StringBuilder<constant::buffer::kMax512> message;
+                message.appendFormat( "%# names '%#', which is not in the %# - %#", prop._name.c_str(), name.c_str(), source._pTableLabel, source._pFallback );
+                if ( bFix == false )
+                {
+                    context.addError( message.view() );
+                    return;
+                }
+                StringBuilder<constant::buffer::kMax256> description;
+                description.appendFormat( "Clear the name - %# as now", source._pFallback );
+                context.addErrorWithFix( message.view(), ValidationPropertyEdit{ prop._name, string(), string( description.view() ) } );
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    SW_DEFINE_REGISTRATION_LIST( PropertyNameSource::getEntries, const PropertyNameSource, "PropertyNameSource", RegistrationOrder::Insertion, true )
+
+    bool PropertyNameSource::collectNames( const hashed_string& source, vector<hashed_string>& outListName )
+    {
+        outListName.clear();
+        const PropertyNameSource* pSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() );
+        if ( pSource == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_FOR_ID( "Reflection.UnknownNameSource", source.view(), "PROPERTY NameSource '%#' is not a registered name source (known: %#)", source.c_str(),
+                                      NamedEntryRegistry<PropertyNameSource>::joinNames() );
+            return false;
+        }
+        pSource->_pCollect( outListName );
+        return true;
+    }
+
+    void PropertyNameSource::validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context )
+    {
+        const hashed_string&      sourceName = prop._metadata->_nameSource;
+        const PropertyNameSource* pSource    = NamedEntryRegistry<PropertyNameSource>::find( sourceName.view() );
+        if ( pSource == nullptr )
+        {
+            context.addError( "Reflection.UnknownNameSource", "%# has NameSource '%#', which is not a registered name source (known: %#)", prop._name.c_str(), sourceName.c_str(),
+                              NamedEntryRegistry<PropertyNameSource>::joinNames() );
+            return;
+        }
+        const bool bSingle   = prop._bIsContainer == SW_FALSE && prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
+        const bool bSequence = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr &&
+                               prop._elementTypeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
+        if ( bSingle == false && bSequence == false )
+        {
+            context.addError( "Reflection.NameSourceFieldType", "%# has NameSource '%#' but is not a hashed_string or vector<hashed_string> field", prop._name.c_str(), sourceName.c_str() );
+            return;
+        }
+
+        vector<hashed_string> listName;
+        pSource->_pCollect( listName );
+        const void* pValue = prop.getRawPtr( pInstance );
+        if ( bSingle )
+        {
+            PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pValue ), true, context );
+            return;
+        }
+        const ISequenceContainerWrapper* pSequence = prop._containerWrapper->asSequence();
+        const size_t                     count     = pSequence->getSize( pValue );
+        for ( size_t index = 0; index < count; ++index )
+        {
+            PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pSequence->getElementConst( pValue, index ) ), false, context );
+        }
+    }
+} // namespace sw

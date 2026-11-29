@@ -319,6 +319,13 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORWritesMetaUnits", site, "'%#' writes Meta = \"Units=%#\" - a known unit is written PROPERTY( Units = %# ).", owner, value, value );
                 return false;
             }
+            // 커스텀 메타는 에디터 단위에만 실려 검증이 보지 못한다. 출처는 런타임 메타 키 하나로만 적는다.
+            if ( key == "NameSource" )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORWritesMetaNameSource", site, "'%#' writes Meta = \"NameSource=%#\" - a name source is written PROPERTY( NameSource = %# ).", owner, value,
+                                        value );
+                return false;
+            }
         }
 
         if ( prop._units.empty() == false )
