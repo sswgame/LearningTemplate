@@ -17,7 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.compile_database import validate_skipped, read_database  # noqa: E402
-from lint.tidy import CACHE_MAX_AGE_DAYS, IncludeClosure, SYSTEM_INCLUDE_PATTERN, cache_path, find_compiler, load_database, make_cache_key, prune_cache, read_cache, select_entries, write_cache  # noqa: E402
+from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache  # noqa: E402
+from lint.tidy import IncludeClosure, SYSTEM_INCLUDE_PATTERN, find_compiler, load_database, make_cache_key, select_entries  # noqa: E402
 
 
 class SelectEntriesTest(unittest.TestCase):
@@ -78,7 +79,7 @@ class CacheKeyTest(unittest.TestCase):
                      "command": f"clang-cl -I{source} -I{generated} /FI{root / 'Forced.h'} -c Core/A.cpp"}
 
             def key() -> str | None:
-                return make_cache_key("base", entry, IncludeClosure(), root, root)
+                return make_cache_key("base", entry, IncludeClosure(), ResultCache(root / "cache", root, root))
 
             first = key()
             self.assertIsNotNone(first)
@@ -113,7 +114,7 @@ class CacheKeyTest(unittest.TestCase):
 
             def key_and_entry(root: Path, spelled: Path) -> tuple[str | None, dict]:
                 entry = load_database(main_root, root, "Preset")[0]
-                return make_cache_key("base", entry, IncludeClosure(), spelled, main_root), entry
+                return make_cache_key("base", entry, IncludeClosure(), ResultCache(main_root / "cache", spelled, main_root)), entry
 
             main_key, _ = key_and_entry(main_root, main_root)
             tree_key, tree_entry = key_and_entry(tree_root, Path(str(tree_root).upper()))
@@ -124,8 +125,8 @@ class CacheKeyTest(unittest.TestCase):
             self.assertNotEqual(key_and_entry(tree_root, tree_root)[0], main_key)   # 워크트리 헤더 내용이 키에 든다
 
             cache_dir = Path(temporary) / "cache"
-            write_cache(cache_dir, "k1", f"{main_root / 'Source/Core/A.cpp'}:1:1: warning: x [c]\n{pch_dir / 'pch.h'}", main_root, main_root)
-            self.assertEqual(read_cache(cache_dir, "k1", tree_root, main_root), f"{tree_root / 'Source/Core/A.cpp'}:1:1: warning: x [c]\n{pch_dir / 'pch.h'}")
+            ResultCache(cache_dir, main_root, main_root).write("k1", f"{main_root / 'Source/Core/A.cpp'}:1:1: warning: x [c]\n{pch_dir / 'pch.h'}")
+            self.assertEqual(ResultCache(cache_dir, tree_root, main_root).read("k1"),f"{tree_root / 'Source/Core/A.cpp'}:1:1: warning: x [c]\n{pch_dir / 'pch.h'}")
 
 
 class CachePruneTest(unittest.TestCase):
@@ -134,17 +135,18 @@ class CachePruneTest(unittest.TestCase):
     def test_prune_remove_only_old_entries(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             cache_dir, tree = Path(temporary) / "cache", Path(temporary)
+            cache = ResultCache(cache_dir, tree, tree)
             now = time.time()
             old = now - (CACHE_MAX_AGE_DAYS + 1) * 86400
             for key in ("aa1", "bb2", "cc3"):
-                write_cache(cache_dir, key, "out", tree, tree)
+                cache.write(key, "out")
             for key in ("aa1", "bb2"):
-                os.utime(cache_path(cache_dir, key), (old, old))
-            self.assertEqual(read_cache(cache_dir, "bb2", tree, tree), "out")   # 적중이 시각을 올린다
-            self.assertEqual(prune_cache(cache_dir, now), 1)
-            self.assertIsNone(read_cache(cache_dir, "aa1", tree, tree))
-            self.assertEqual(read_cache(cache_dir, "bb2", tree, tree), "out")
-            self.assertEqual(read_cache(cache_dir, "cc3", tree, tree), "out")
+                os.utime(cache_dir / key[:2] / f"{key}.txt", (old, old))
+            self.assertEqual(cache.read("bb2"), "out")   # 적중이 시각을 올린다
+            self.assertEqual(cache.prune(now), 1)
+            self.assertIsNone(cache.read("aa1"))
+            self.assertEqual(cache.read("bb2"), "out")
+            self.assertEqual(cache.read("cc3"), "out")
 
     def test_system_include_and_compiler_are_read_from_the_driver_output(self) -> None:
         line = ' "clang.exe" "-cc1" "-triple" "x86_64-pc-windows-msvc19.51.36260" "-internal-isystem" "C:\\VC\\14.51\\include" "-internal-externc-isystem" "/usr/include"'
