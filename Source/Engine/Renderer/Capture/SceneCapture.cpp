@@ -162,7 +162,7 @@ namespace sw
         if ( request._attachmentName.empty() )
         {
             result._format   = constant::render::kOffscreenColorFormat;
-            _job._bSucceeded = RHITransferUtil::readbackTexture2DAndWait( *device.getResourceFactory(), _outputTarget->getHandle(), 0, 0, result._bytes, result._layout );
+            _job._bSucceeded = RHITransferUtil::readbackTexture2DAndWait( device, _outputTarget->getHandle(), 0, 0, result._bytes, result._layout );
         }
         else
         {

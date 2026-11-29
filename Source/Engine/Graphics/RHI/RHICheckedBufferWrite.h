@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    class IRHIResourceFactory;
+    class IRHIDevice;
 
     /// @brief 버퍼 구간 갱신 · 버퍼 복사가 받는 오프셋 · 크기 정렬(바이트)입니다. WebGPU 큐 쓰기 · `copyBufferToBuffer` 규칙을 다섯 백엔드에 같이 둔다
     ///        (https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer "bufferOffset ... multiple of 4", "size ... multiple of 4").
@@ -161,7 +161,7 @@ namespace sw
     {
     public:
         /** @brief @p buffer 가 @p pFactory 에서 @p allowed 종류면 배리어를 만듭니다. 핸들 0 · 놓은 핸들 · 다른 종류는 팩터리가 알리고, 팩터리가 없으면 그냥 빈 배리어입니다. */
-        [[nodiscard]] static RHICheckedUAVBarrier check( const IRHIResourceFactory* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller );
+        [[nodiscard]] static RHICheckedUAVBarrier check( const IRHIDevice* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller );
 
         bool            isEmpty() const { return _buffer == nullptr; }
         RHIBufferHandle getBuffer() const { return _buffer; }

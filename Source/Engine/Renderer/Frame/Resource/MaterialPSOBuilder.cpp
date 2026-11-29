@@ -8,7 +8,6 @@
 #include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 
 namespace sw
 {

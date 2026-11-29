@@ -19,7 +19,6 @@
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -245,7 +244,7 @@ namespace sw::editor
     bool ImGuiRenderer::Impl::initialize( ImGuiRenderer& owner, IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff )
     {
         using Internal = ImGuiRendererInternal;
-        if ( pRHIDevice == nullptr || pRHIDevice->getResourceFactory() == nullptr )
+        if ( pRHIDevice == nullptr )
             return false;
         _pDevice      = pRHIDevice;
         _pDrawHandoff = &drawHandoff;
@@ -373,7 +372,7 @@ namespace sw::editor
                 // 패널 텍스처는 그 텍스처의 파괴가 번호를 놓는다 — 렌더 타깃을 다시 만들면(창 크기 변경) 칸이 놓인 번호를 들고 있다가 그 번호를 걸었다(GL "index N is not a registered
                 // texture"). 매 프레임 살아 있는지 묻고, 파괴됐으면 번호 · 캐시를 버리고 이번 프레임은 그리지 않는다(다음 UI 프레임이 새 텍스처로 칸을 받는다).
                 const bool bForeignGone = slot._bInUse && slot._bOwned == false && slot._srv != kInvalidDescriptorIndex && slot._texture != nullptr &&
-                                          device.getResourceFactory()->isTextureReadyToSample( slot._texture ) == false;
+                                          device.isTextureReadyToSample( slot._texture ) == false;
                 if ( bForeignGone )
                 {
                     _mapForeignSRV.erase( slot._texture );
@@ -388,14 +387,14 @@ namespace sw::editor
                     const auto it = _mapForeignSRV.find( slot._texture );
                     if ( it != _mapForeignSRV.end() )
                         slot._srv = it->second;
-                    else if ( device.getResourceFactory()->isTextureReadyToSample( slot._texture ) )
+                    else if ( device.isTextureReadyToSample( slot._texture ) )
                     {
-                        slot._srv = device.getResourceFactory()->registerBindlessTexture( slot._texture );
+                        slot._srv = device.registerBindlessTexture( slot._texture );
                         if ( slot._srv != kInvalidDescriptorIndex )
                             _mapForeignSRV[slot._texture] = slot._srv;
                     }
                     RHITextureInfo info{};
-                    slot._bLinearTexel = slot._srv != kInvalidDescriptorIndex && device.getResourceFactory()->describeTexture( slot._texture, info ) &&
+                    slot._bLinearTexel = slot._srv != kInvalidDescriptorIndex && device.describeTexture( slot._texture, info ) &&
                                          Texture2D::isSampledLinear( info._format, slot._renderTargetSpace );
                 }
                 _listFrameTexture[slotIndex] = slot._bInUse ? FrameTexture{ slot._srv, slot._bLinearTexel } : FrameTexture{};
@@ -598,7 +597,7 @@ namespace sw::editor
             _listTextureSlot[slotIndex] = TextureSlot{};
             _freeSlot.push( slotIndex );
         }
-        // 패널이 등록한 텍스처 — 번호는 텍스처 주인의 파괴가 놓는다(IRHIResourceFactory::registerBindlessTexture). 여기서 놓으면 파괴와 순서가 엇갈려 다시 발급된 번호를 놓는다.
+        // 패널이 등록한 텍스처 — 번호는 텍스처 주인의 파괴가 놓는다(IRHIDevice::registerBindlessTexture). 여기서 놓으면 파괴와 순서가 엇갈려 다시 발급된 번호를 놓는다.
         if ( slot._bOwned == false )
             return;
         // 이 렌더러가 만든 텍스처(ImGui 동적 텍스처) — 렌더 스레드의 패스 기록 밖에서 부른다. 번호 · 텍스처 해제는 백엔드가 GPU 사용 뒤로 미룬다.
@@ -664,7 +663,7 @@ namespace sw::editor
 
     bool ImGuiRenderer::Impl::applyTextureOp( IRHIDevice& device, TextureOp& op )
     {
-        IRHIResourceFactory* const pFactory = device.getResourceFactory();
+        IRHIDevice* const pFactory = &device;
         if ( pFactory == nullptr )
             return true;
         if ( op._kind == TextureOp::Kind::Destroy )

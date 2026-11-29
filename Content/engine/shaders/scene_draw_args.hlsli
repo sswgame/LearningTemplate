@@ -6,7 +6,7 @@
  * startInstanceLocation 은 배치의 가시 구간 시작(인스턴스 슬롯 스트림의 원소를 그만큼 건너뛴다).
  *
  * 버퍼는 모든 백엔드에서 원시 버퍼(RWByteAddressBuffer)다. D3D11 은 DRAWINDIRECT_ARGS 버퍼에 BUFFER_STRUCTURED 를 줄 수 없고 ALLOW_RAW_VIEWS 는 준다
- * (C++ `IRHIResourceFactory::isValidBufferDesc` 가 간접 인자 버퍼를 원시 꼴로만 받는다). 칸은 원소 번호와 칸 자리로 주소를 구해 읽고 쓴다(`SceneDrawArgs::address`).
+ * (C++ `IRHIDevice::isValidBufferDesc` 가 간접 인자 버퍼를 원시 꼴로만 받는다). 칸은 원소 번호와 칸 자리로 주소를 구해 읽고 쓴다(`SceneDrawArgs::address`).
  */
 
 #ifndef SW_ENGINE_SCENEDRAWARGS_HLSLI

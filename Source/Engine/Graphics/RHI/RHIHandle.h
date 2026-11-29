@@ -88,7 +88,7 @@ namespace sw
      */
     inline constexpr RHITextureHandle kRHIBackBufferTexture{ ~uint64{ 0 } };
 
-    /** @brief 텍스처를 겹쳐 놓는 힙의 64비트 핸들입니다(`IRHIResourceFactory::createTransientHeap`). 0 은 없음이다. */
+    /** @brief 텍스처를 겹쳐 놓는 힙의 64비트 핸들입니다(`IRHIDevice::createTransientHeap`). 0 은 없음이다. */
     using RHITransientHeapHandle = RHIHandle<RHITransientHeapHandleTag>;
 
     /** @brief 파이프라인 상태 객체(PSO)의 64비트 핸들입니다. */

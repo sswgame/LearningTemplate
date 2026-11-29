@@ -31,25 +31,23 @@ namespace
     /** @brief 가짜 디바이스로 뷰 하나의 패스 고르기를 돌립니다(디퍼드 파이프라인, 64x64). */
     struct ViewSelectionFixture
     {
-        test::FakeRHIBufferFactory _factory;
-        test::FakeRHIDevice        _device;
-        IRHIDevice*                _pDevice{ &_device };
-        RenderPipelineAsset        _pipeline;
-        GPUScene                   _gpuScene;
-        RenderFrameSettings        _settings{};
-        FramePSOManager            _psoManager{ _pDevice, _pipeline, _gpuScene, _settings };
-        FrameAutoExposure          _autoExposure{ _pDevice, _pipeline, _psoManager };
-        FrameUpscale               _upscale{ _pDevice, _pipeline, _settings, _psoManager };
-        FrameViewResources         _viewResources{ _pDevice, _pipeline, _settings, _autoExposure, _upscale };
-        RenderGraphAliasPlan       _aliasPlan{};
-        FrameViewTarget            _view;
+        test::FakeRHIDevice  _device;
+        IRHIDevice*          _pDevice{ &_device };
+        RenderPipelineAsset  _pipeline;
+        GPUScene             _gpuScene;
+        RenderFrameSettings  _settings{};
+        FramePSOManager      _psoManager{ _pDevice, _pipeline, _gpuScene, _settings };
+        FrameAutoExposure    _autoExposure{ _pDevice, _pipeline, _psoManager };
+        FrameUpscale         _upscale{ _pDevice, _pipeline, _settings, _psoManager };
+        FrameViewResources   _viewResources{ _pDevice, _pipeline, _settings, _autoExposure, _upscale };
+        RenderGraphAliasPlan _aliasPlan{};
+        FrameViewTarget      _view;
 
         ~ViewSelectionFixture() { _viewResources.releaseViewTransients( _view ); }
 
         [[nodiscard]] bool load()
         {
-            _factory._nextTexture     = 1;
-            _device._pResourceFactory = &_factory;
+            _device._nextTexture = 1;
             if ( _pipeline.loadFromXMLFile( AssetID{ string_view( "engine/pipeline/deferredpipeline.xml" ) } ) == false )
                 return false;
             _view._transientPool.setSize( 64, 64, 64, 64 );

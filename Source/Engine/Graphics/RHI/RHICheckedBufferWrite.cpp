@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 
 namespace sw
 {
@@ -121,7 +121,7 @@ namespace sw
         return copy;
     }
 
-    RHICheckedUAVBarrier RHICheckedUAVBarrier::check( const IRHIResourceFactory* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller )
+    RHICheckedUAVBarrier RHICheckedUAVBarrier::check( const IRHIDevice* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller )
     {
         RHICheckedUAVBarrier barrier;
         if ( pFactory != nullptr && pFactory->requireBufferKind( buffer, allowed, pCaller ) )

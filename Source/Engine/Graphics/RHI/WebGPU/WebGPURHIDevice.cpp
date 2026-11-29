@@ -16,7 +16,6 @@
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h"
-#include "Engine/Graphics/RHI/WebGPU/WebGPURHIResourceFactory.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
@@ -446,7 +445,6 @@ namespace sw
         , _windowSwapChains{}
         , _frameEncoder{ nullptr }
         , _listPendingCommandBuffer{}
-        , _resourceFactory{}
         , _frameStreamContext{}
         , _buffers{ _frameFenceRing }
         , _textures{ _frameFenceRing }
@@ -1019,7 +1017,6 @@ namespace sw
             return false;
         }
         getMemoryTracker().setSizeBasis( RHIMemorySizeBasis::Logical ); // 할당 크기를 물을 API 가 없다
-        _resourceFactory    = make_unique<WebGPURHIResourceFactory>( this );
         _frameStreamContext = make_unique<WebGPURHICommandContext>( this, false );
         _bInitialized       = SW_TRUE;
         markInitPhase( "resources" );
@@ -1086,7 +1083,6 @@ namespace sw
         _defaultBuffer      = nullptr;
         _windowSwapChains.clear();
         _swapChain.destroy();
-        _resourceFactory.reset();
         if ( _queue != nullptr )
             wgpuQueueRelease( _queue );
         if ( _device != nullptr )
@@ -1180,11 +1176,6 @@ namespace sw
     {
         ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return table.get( index );
-    }
-
-    IRHIResourceFactory* WebGPURHIDevice::getResourceFactory()
-    {
-        return _resourceFactory.get();
     }
 
     IRHICommandContext* WebGPURHIDevice::getFrameStreamContext()

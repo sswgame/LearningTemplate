@@ -13,7 +13,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h"
-#include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
@@ -59,7 +58,6 @@ namespace sw
         , _stagingSolo{}
         , _readbackSolo{}
         , _frameStreamContext{ nullptr }
-        , _resourceImpl{ nullptr }
         , _arrRootConstantUbo{}
         , _stagingRingBuffer{ 0 }
         , _readbackRingBuffer{ 0 }
@@ -74,7 +72,6 @@ namespace sw
         , _bWaveOperations{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
-        _resourceImpl = sw::make_unique<OpenGLRHIResourceFactory>( this );
     }
 
     OpenGLRHIDevice::~OpenGLRHIDevice()
@@ -82,10 +79,6 @@ namespace sw
         shutdown();
     }
 
-    IRHIResourceFactory* OpenGLRHIDevice::getResourceFactory()
-    {
-        return _resourceImpl.get();
-    }
     IRHICommandContext* OpenGLRHIDevice::getFrameStreamContext()
     {
         return _frameStreamContext.get();

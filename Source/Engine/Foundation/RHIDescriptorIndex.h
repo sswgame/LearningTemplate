@@ -70,11 +70,11 @@ namespace sw
     struct RHIBufferSRVIndexTag;
     struct RHIUnorderedAccessIndexTag;
 
-    /** @brief 텍스처 SRV 의 번호입니다(`IRHIResourceFactory::registerBindlessTexture`). */
+    /** @brief 텍스처 SRV 의 번호입니다(`IRHIDevice::registerBindlessTexture`). */
     using RHITextureSRVIndex = RHITypedDescriptorIndex<RHITextureSRVIndexTag>;
-    /** @brief 버퍼 SRV · 상수 버퍼의 번호입니다(`IRHIResourceFactory::registerBindlessBufferSRV`). */
+    /** @brief 버퍼 SRV · 상수 버퍼의 번호입니다(`IRHIDevice::registerBindlessBufferSRV`). */
     using RHIBufferSRVIndex = RHITypedDescriptorIndex<RHIBufferSRVIndexTag>;
-    /** @brief 버퍼 · 텍스처 UAV 의 번호입니다(`IRHIResourceFactory::registerBindlessBufferUAV` · `registerBindlessTextureUAV` — 한 공간이다). */
+    /** @brief 버퍼 · 텍스처 UAV 의 번호입니다(`IRHIDevice::registerBindlessBufferUAV` · `registerBindlessTextureUAV` — 한 공간이다). */
     using RHIUnorderedAccessIndex = RHITypedDescriptorIndex<RHIUnorderedAccessIndexTag>;
 
     /** @brief 무효 번호 표지의 형식입니다. 어느 공간의 번호로도 바뀝니다. */

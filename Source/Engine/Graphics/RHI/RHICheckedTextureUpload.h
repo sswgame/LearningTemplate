@@ -3,14 +3,14 @@
  * @brief 공용 입구가 바이트를 본 텍스처 전송(업로드 전체 · 영역, 되읽기)입니다. 백엔드의 전송(`…Native`)은 이 값만 받습니다.
  */
 #pragma once
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
 namespace sw
 {
     /**
      * @class RHICheckedTextureUpload
-     * @brief 면 하나에 밉 0 부터 차례로 올리는, 바이트가 모자라지 않은 업로드입니다(`IRHIResourceFactory::submitTextureUpload`). `check` 만 만듭니다.
+     * @brief 면 하나에 밉 0 부터 차례로 올리는, 바이트가 모자라지 않은 업로드입니다(`IRHIDevice::submitTextureUpload`). `check` 만 만듭니다.
      * @details 밉마다 행 바이트(블록 행)와 크기를 넘침 없이 셈한다(`ByteReader::tryMultiplyCounts`). BC 는 행 하나가 블록 한 줄이고 4 미만 밉도 블록 하나를 차지한다.
      *          백엔드는 이 밉 구간을 그대로 네이티브 배치(DX12 256 B 행 피치 풋프린트 · GL `UNPACK_ALIGNMENT` 1 …)로 옮긴다.
      */
@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @class RHICheckedTextureRegionUpload
-     * @brief 밉 하나 · 면 하나 안의 사각형에 올리는, 바이트가 모자라지 않은 업로드입니다(`IRHIResourceFactory::submitTextureRegionUpload`). `check` 만 만듭니다.
+     * @brief 밉 하나 · 면 하나 안의 사각형에 올리는, 바이트가 모자라지 않은 업로드입니다(`IRHIDevice::submitTextureRegionUpload`). `check` 만 만듭니다.
      * @details 비압축 컬러 형식만 받는다. 압축 블록 경계에 맞지 않는 사각형을 백엔드마다 다르게 자르지 않으려고 압축 형식은 거절한다.
      */
     class SW_API RHICheckedTextureRegionUpload
@@ -81,7 +81,7 @@ namespace sw
 
     /**
      * @class RHICheckedTextureReadback
-     * @brief 밉 하나 · 면 하나를 빈틈없는 행으로 읽는 되읽기입니다(`IRHIResourceFactory::submitTextureReadback`). `check` 만 만듭니다.
+     * @brief 밉 하나 · 면 하나를 빈틈없는 행으로 읽는 되읽기입니다(`IRHIDevice::submitTextureReadback`). `check` 만 만듭니다.
      * @details 배치(`getLayout`)는 결과 바이트의 배치다. 깊이는 깊이 성분만 0..1 float32(`kRHIDepthReadbackFormat`)로 읽고, BC 는 블록 행이다. 백엔드는 이 배치를
      *          네이티브 복사(D3D12 풋프린트 · Vulkan `vkCmdCopyImageToBuffer` · WebGPU 256 B 행 · GL PBO)로 옮기고 밉 · 면 · 형식을 다시 보지 않는다.
      */

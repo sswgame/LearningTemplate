@@ -8,7 +8,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIConstantBuffer.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
@@ -124,8 +123,8 @@ namespace sw
 
     void RHIContractCheck::expectRejections( IRHIDevice& device )
     {
-        using Internal               = RHIContractCheckInternal;
-        IRHIResourceFactory& factory = *device.getResourceFactory();
+        using Internal      = RHIContractCheckInternal;
+        IRHIDevice& factory = device;
 
         RHITextureSlot rejected;
         RHITextureDesc withoutMips = Internal::makeTargetDesc();
@@ -236,11 +235,11 @@ namespace sw
         if ( _step == Step::Recorded && device.getFrameNumber() > _recordedFrame )
         {
             RHITextureMipSpan       layout{};
-            const RHITransferSubmit submit = device.getResourceFactory()->submitTextureReadback( _target._texture, 0, 0, layout );
+            const RHITransferSubmit submit = device.submitTextureReadback( _target._texture, 0, 0, layout );
             if ( submit._result == RHISubmitResult::Busy )
                 return;
             expect( submit.isAccepted(), "the target readback was rejected" );
-            _readback = RHITransferUtil::PendingReadback{ *device.getResourceFactory(), submit._ticket };
+            _readback = RHITransferUtil::PendingReadback{ device, submit._ticket };
             _step     = Step::Reading;
         }
         if ( _step == Step::Reading )

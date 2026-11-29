@@ -3,7 +3,6 @@
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 namespace sw
@@ -16,8 +15,8 @@ namespace sw
         if ( isValid() && bSameViews && _format == desc._format && _width == desc._width && _height == desc._height )
             return RHITextureEnsureResult::Kept;
         release( &device );
-        IRHIResourceFactory& factory = *device.getResourceFactory();
-        _texture                     = factory.createTexture2D( RHIResourceCreateKey{}, desc );
+        IRHIDevice& factory = device;
+        _texture            = factory.createTexture2D( RHIResourceCreateKey{}, desc );
         if ( _texture == nullptr )
             return RHITextureEnsureResult::Failed;
         factory.setTextureDebugName( _texture, pDebugName );
@@ -51,9 +50,9 @@ namespace sw
         if ( pDevice != nullptr )
         {
             if ( _srv != kInvalidDescriptorIndex )
-                pDevice->getResourceFactory()->unregisterBindlessTexture( _srv );
+                pDevice->unregisterBindlessTexture( _srv );
             if ( _uav != kInvalidDescriptorIndex )
-                pDevice->getResourceFactory()->unregisterBindlessUAV( _uav );
+                pDevice->unregisterBindlessUAV( _uav );
             if ( _texture != nullptr )
                 pDevice->releaseHandle( _texture );
         }

@@ -57,7 +57,7 @@ namespace sw
         }
         /** @brief 놓은 텍스처를 기록에서 뺍니다(`IRHIDevice::releaseHandle`). */
         void removeTexture( RHITextureHandle texture ) { _textureUploads.remove( texture ); }
-        /** @brief 버퍼를 내용과 함께 만들었다고 적습니다(`IRHIResourceFactory` 의 생성 입구). */
+        /** @brief 버퍼를 내용과 함께 만들었다고 적습니다(`IRHIDevice` 의 생성 입구). */
         void recordBufferContent( RHIBufferHandle buffer )
         {
             if constexpr ( kEnabled )

@@ -15,7 +15,6 @@
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -782,7 +781,7 @@ namespace sw
         fillSlotArgs();
         if ( _cullArgs._buffer == nullptr || _cullArgs._capacityElements < _cullLayout.getArgsCount() )
             return;
-        (void)pDevice->getResourceFactory()->updateBuffer( _cullArgs._buffer, _listScratchSlotArgs.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+        (void)pDevice->updateBuffer( _cullArgs._buffer, _listScratchSlotArgs.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
     }
 
     void GPUScene::setCullSlots( const vector<GPUCullSlotVisibility>& listSlot )

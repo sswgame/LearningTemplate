@@ -37,7 +37,6 @@ namespace sw
 
     class IOpenGLPlatformContext;
     class OpenGLRHICommandContext;
-    class OpenGLRHIResourceFactory;
 
     /**
      * @struct OpenGLRecordingState
@@ -89,8 +88,6 @@ namespace sw
         friend class OpenGLRHICommandContext;
 
     public:
-        friend class OpenGLRHIResourceFactory;
-
         /**
          * @brief 컨텍스트를 기다리다 포기하는 시간입니다. 교착(놓지 않는 스레드)을 알아보는 시한이지 프레임 예산이 아니다.
          * @details 예전 250 ms 는 "렌더 워커가 프레임 끝마다 놓으니 한 프레임이면 된다" 였는데, Debug 의 무거운 프레임(셰이더 컴파일 · 단계 재설정)은 262 ms 를 쥐었고
@@ -175,7 +172,6 @@ namespace sw
          */
         void writeTimestampSlot( uint32 slotIndex );
 
-        IRHIResourceFactory* getResourceFactory() override;
         /** @brief 프레임 스트림 컨텍스트입니다. 백버퍼 패스와 Present 가 여기에 기록합니다. */
         IRHICommandContext* getFrameStreamContext() override;
 
@@ -502,6 +498,58 @@ namespace sw
         const OpenGLTextureRecord* resolveTexture( RHITextureHandle handle ) const;
 
     private:
+        // ------------------------------------------------------------------------------
+        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
+        // ------------------------------------------------------------------------------
+    public:
+        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
+        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
+        [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle        createConstantBufferNative( uint32 size ) override;
+        /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
+        void                            writeConstantBuffer( const RHICheckedBufferWrite& write );
+        RHIBufferHandle                 createConstantBufferPageNative( uint32 size ) override;
+        [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
+        RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
+        RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
+        RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        [[nodiscard]] bool              readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
+        RHITextureHandle                createTexture2DNative( const RHITextureDesc& desc ) override;
+        void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
+        [[nodiscard]] bool              destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
+        [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
+        [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
+        void                            discardTextureReadback( RHITransferTicket ticket ) override;
+        RHITextureSRVIndex              registerBindlessTextureNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;
+        [[nodiscard]] bool              activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        [[nodiscard]] uint64            findAllocationBytesNative( RHIBufferHandle buffer ) const override;
+        [[nodiscard]] uint64            findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
+        [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
+        [[nodiscard]] bool              unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
+        RHIBufferSRVIndex               registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
+        RHIBufferSRVIndex               registerBindlessBufferSRVNative( const RHIBufferSlice& slice ) override;
+        [[nodiscard]] bool              unregisterBindlessResourceNative( RHIBufferSRVIndex index ) override;
+        RHIUnorderedAccessIndex         registerBindlessBufferUAVNative( RHIBufferHandle buffer ) override;
+        RHIUnorderedAccessIndex         registerBindlessTextureUAVNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool              unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
+
+    private:
+        /** @brief 프로그램을 링크하고, 실패하면 로그와 함께 지웁니다. 그래픽스와 컴퓨트가 같은 경로를 씁니다. */
+        static bool linkProgram( uint32 program, const utf8* pLabel );
+
+    private:
+    private:
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;
         /** @brief 메인 창입니다(표면 nullptr — 컨텍스트를 만든 창). */
@@ -590,8 +638,7 @@ namespace sw
         /// @brief 되읽기 링보다 큰 한 장의 일회성 버퍼입니다. 규칙은 `_stagingSolo` 와 같다.
         OpenGLSoloTransferBuffer _readbackSolo;
 
-        sw::unique_ptr<OpenGLRHICommandContext>  _frameStreamContext;
-        sw::unique_ptr<OpenGLRHIResourceFactory> _resourceImpl;
+        sw::unique_ptr<OpenGLRHICommandContext> _frameStreamContext;
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];

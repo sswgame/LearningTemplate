@@ -23,7 +23,7 @@
  * 히스토리는 R32 실수 RW 텍스처다 — 컴퓨트가 에뮬 백엔드(DX11 · GL)에서 샘플 텍스처를 읽지 못해 UAV 로 읽는다(Bindless::loadRwTexture2D).
  *
  * 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼(RAW UAV)라 인자를 바이트 주소로 쓴다. D3D11 은 DRAWINDIRECT_ARGS 와 BUFFER_STRUCTURED 를 함께 못 걸고 ALLOW_RAW_VIEWS 는 건다
- * (C++ `IRHIResourceFactory::isValidBufferDesc`). 입자 상태와 렌더 입력은 따로 둔 구조 버퍼라 복사 단계가 필요 없다.
+ * (C++ `IRHIDevice::isValidBufferDesc`). 입자 상태와 렌더 입력은 따로 둔 구조 버퍼라 복사 단계가 필요 없다.
  *
  * 파티클 라이트(VFXLightDef, VFXGPULights.md L3): 렌더 입력을 쓸 때 같은 입자로 라이트 버퍼(씬 라이트 목록과 같은 버퍼 — 라이트 그리드 생산자 light_grid.hlsl 이 이어서 읽는다)의
  * GPU 구간에 점광을 쓴다. 방출기가 받은 슬롯 범위(SW_VFX_PARAM_ROW_LIGHT)의 슬롯 i 는 살아 있는 입자 i 의 빛이고(앞의 슬롯 수 개 — CPU 방출기와 같은 규칙), 입자가 모자란 슬롯은

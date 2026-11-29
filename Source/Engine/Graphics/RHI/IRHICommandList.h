@@ -123,7 +123,7 @@ namespace sw
         virtual void dispatchCompute( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) = 0;
         /**
          * @brief 일의 크기(스레드 수)로 디스패치합니다 — 그룹 수는 축마다 올림( 스레드 / 그룹 크기 )이고, 일이 없는 축(0)이 있으면 디스패치하지 않습니다.
-         * @details 그룹 크기는 걸려 있는 컴퓨트 PSO 의 셰이더(`[numthreads]` 리플렉션, `IRHIResourceFactory::getThreadGroupSize`)가 정한다 — 부르는 쪽이 같은 수를 다시 적으면 셰이더만 고쳤을 때
+         * @details 그룹 크기는 걸려 있는 컴퓨트 PSO 의 셰이더(`[numthreads]` 리플렉션, `IRHIDevice::getThreadGroupSize`)가 정한다 — 부르는 쪽이 같은 수를 다시 적으면 셰이더만 고쳤을 때
          *          조용히 덜 · 더 돈다(유니티 `GetKernelThreadGroupSizes` 자리). 컴퓨트 PSO 가 걸려 있지 않으면 assert 뒤 건너뛴다.
          */
         virtual void dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) = 0;
@@ -188,7 +188,7 @@ namespace sw
          *          버저닝하고 WebGPU 는 상수 링의 새 칸을 받지만, DX12, Vulkan, GL 은 버퍼의 이번 프레임 슬롯에 쓴다. 그래서 한 버퍼는 프레임에 한 번만 쓴다
          *          (드로우마다 다른 값이면 슬롯을 나눈다. `PassConstantRing` 참고). 두 번째 쓰기는 다섯 백엔드가 `IRHICommandContext::updateConstantBuffer` 에서
          *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 가 버퍼의 쓰기 칸(`createConstantBuffer` 크기를 백엔드 정렬로 올린 것)을 넘으면
-         *          다섯 백엔드 모두 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`IRHIResourceFactory::findBufferAccessBytes`).
+         *          다섯 백엔드 모두 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`IRHIDevice::findBufferAccessBytes`).
          */
         virtual void updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) = 0;
 
@@ -369,7 +369,7 @@ namespace sw
         virtual void prepareTextureForUnorderedAccess( RHITextureHandle texture ) = 0;
 
         /**
-         * @brief 힙에 겹쳐 놓은 텍스처(`IRHIResourceFactory::createPlacedTexture2D`)를 이제부터 이 텍스처로 쓴다고 알립니다 — 같은 바이트의 앞 텍스처 쓰기가 끝난 뒤에 이 텍스처를 쓴다.
+         * @brief 힙에 겹쳐 놓은 텍스처(`IRHIDevice::createPlacedTexture2D`)를 이제부터 이 텍스처로 쓴다고 알립니다 — 같은 바이트의 앞 텍스처 쓰기가 끝난 뒤에 이 텍스처를 쓴다.
          * @details DX12 는 앨리어싱 배리어(앞 리소스를 특정하지 않는 형태)다. 겹쳐 놓기가 없는 백엔드(능력 `_bPlacedTextures` 거짓)는 그런 텍스처가 없어 할 일이 없다 — 기본 구현이 그것이다.
          *          첫 쓰기 전이(`prepareTextureForRenderTarget`) 앞에 부른다. 핸들 0 은 오류로 알리고 버린다.
          */
@@ -414,7 +414,7 @@ namespace sw
          */
         virtual void transitionBuffers( const RHIBufferTransition* pTransition, uint32 count ) = 0;
         /**
-         * @brief 버퍼 앞쪽 @p sizeBytes 를 읽기 버퍼(`IRHIResourceFactory::createReadbackBuffer`)로 복사합니다. GPU 가 끝낸 뒤 CPU 가 읽는 비동기 되읽기의 기록 쪽입니다.
+         * @brief 버퍼 앞쪽 @p sizeBytes 를 읽기 버퍼(`IRHIDevice::createReadbackBuffer`)로 복사합니다. GPU 가 끝낸 뒤 CPU 가 읽는 비동기 되읽기의 기록 쪽입니다.
          * @param source    복사할 버퍼. 부르기 전에 `transitionBuffer( source, RHIBufferState::CopySource )` 로 옮겨 둔다(DX12 · Vulkan 은 상태가 맞아야 한다).
          * @param readback  `createReadbackBuffer` 가 만든 버퍼. 원본보다 작지 않아야 한다.
          * @details 복사는 이 리스트의 GPU 순서에 들어간다. 끝났는지는 `IRHIDevice::notifyFrameCompletion` 통지(`Completed`)가 알려 주고, 그 통지 안에서 `readReadbackBuffer` 로 읽는다.

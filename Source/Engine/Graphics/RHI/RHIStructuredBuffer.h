@@ -72,12 +72,12 @@ namespace sw
                                            bool bNeedsSRV, bool bNeedsUAV, const void* pInitialData );
 
         /**
-         * @brief `byteOffset` 부터 byteSize 만큼 업로드합니다(`IRHIResourceFactory::updateBufferRange`).
+         * @brief `byteOffset` 부터 byteSize 만큼 업로드합니다(`IRHIDevice::updateBufferRange`).
          * @details 업로드 구간 토큰(`RHIUploadPhase`)을 받는다. 토큰은 그래프 앞의 준비 단계만 만들 수 있어, 패스 몸통에서 부르는 코드는 컴파일되지 않는다.
          * @return 갱신 결과입니다. 버퍼 · 내용이 없으면 할 일이 없어 `Accepted` 다. 지난 내용과 견주어 바뀐 것만 올리는 쪽은 `Accepted` 가 아니면 다음 프레임에 통째로 다시 낸다.
          */
         [[nodiscard]] RHISubmitResult upload( const RHIUploadPhase& phase, const void* pData, uint32 byteSize, uint32 byteOffset = 0 ) const;
-        /** @brief 여러 조각을 한 번의 호출로 업로드합니다(`IRHIResourceFactory::updateBufferRegions`). 조각의 `_srcOffset` 은 @p pBaseSource 기준이고 결과는 `upload` 와 같다. */
+        /** @brief 여러 조각을 한 번의 호출로 업로드합니다(`IRHIDevice::updateBufferRegions`). 조각의 `_srcOffset` 은 @p pBaseSource 기준이고 결과는 `upload` 와 같다. */
         [[nodiscard]] RHISubmitResult uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const;
         /** @brief 조각들의 바이트 합입니다(업로드 바이트 계측). */
         [[nodiscard]] static uint32 sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion );

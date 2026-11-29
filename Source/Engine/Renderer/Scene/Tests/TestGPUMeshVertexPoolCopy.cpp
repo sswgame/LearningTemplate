@@ -1,7 +1,7 @@
 /**
  * @file TestGPUMeshVertexPoolCopy.cpp
  * @brief 정점 풀이 CPU 정점 대신 렌더 프록시 정점 버퍼에서 GPU 복사로 채우는가(감사 R-15 후속 1)입니다 — 복사는 쌓였다가 프레임 업로드 단계가 기록한다.
- * @details 디바이스 · 리스트는 가짜(`RHIFakeDevice.h`)이고 팩토리는 버퍼 핸들만 내는 `test::FakeRHIBufferFactory` 다. 복사 내용이 아니라 원본 · 도착 · 오프셋 · 크기를 본다.
+ * @details 디바이스 · 리스트는 가짜(`RHIFakeDevice.h`)이고 팩토리는 버퍼 핸들만 내는 `test::FakeRHIDevice` 다. 복사 내용이 아니라 원본 · 도착 · 오프셋 · 크기를 본다.
  */
 #include "pch.h"
 
@@ -10,7 +10,7 @@
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
@@ -61,17 +61,15 @@ namespace
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory    = &factory;
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> mesh = makeTriangle();
     SW_REQUIRE_TRUE( mesh->getRenderData().initRHI( &device ) );
     const RHIBufferHandle proxy = mesh->getRenderData().getVertexBuffer();
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 1u, factory._gpuVertexBufferCount ); // 풀 정점 버퍼는 GPU 전용이다
-    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );    // CPU 정점을 올리지 않았다
+    SW_EXPECT_EQUAL( 1u, device._gpuVertexBufferCount ); // 풀 정점 버퍼는 GPU 전용이다
+    SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );    // CPU 정점을 올리지 않았다
     SW_EXPECT_EQUAL( 2u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
 
     test::FakeRHICommandList list{ 0 };
@@ -100,9 +98,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory     = &factory;
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> meshA = makeTriangle();
     const shared_ptr<Mesh> meshB = makeTriangle();
     for ( const shared_ptr<Mesh>& mesh : { meshA, meshB } )
@@ -134,15 +130,13 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, MeshWithoutProxyUploadsCPUVertices )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory    = &factory;
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> mesh = makeTriangle();
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
-    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
     pool.release( &device );
 }
 
@@ -152,18 +146,16 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, MeshWithoutProxyUploadsCPUVertices )
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, BusyUploadIsResubmittedNextUpdate )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory    = &factory;
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> mesh = makeTriangle(); // 프록시가 없다 — CPU 정점을 스테이징으로 올린다
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
-    factory._bufferUpdateResult = RHISubmitResult::Busy;
+    device._bufferUpdateResult = RHISubmitResult::Busy;
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex == GPUMeshVertexPool::kInvalidBase );
     SW_EXPECT_EQUAL( 0u, pool.getVertexCount() );
 
-    factory._bufferUpdateResult = RHISubmitResult::Accepted;
+    device._bufferUpdateResult = RHISubmitResult::Accepted;
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
     SW_EXPECT_EQUAL( 3u, pool.getVertexCount() );
@@ -178,9 +170,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, BusyUploadIsResubmittedNextUpdate )
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, PartlyPlacedMeshesRefillFromTheirProxyOnRepack )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory     = &factory;
+    test::FakeRHIDevice    device;
     constexpr uint32       kWide = 30000u; // 첫 용량은 최소 용량(64 Ki 정점) — 둘은 들고 셋째는 못 든다
     const shared_ptr<Mesh> meshA = makeWideMesh( kWide );
     const shared_ptr<Mesh> meshB = makeWideMesh( kWide );
@@ -222,14 +212,12 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, PartlyPlacedMeshesRefillFromTheirProxyO
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory    = &factory;
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> mesh = makeTriangle();
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
     SW_EXPECT_FALSE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) ); // 같은 내용 — 올릴 것이 없다
 
     const Mesh* const  pAddress = mesh.get();
@@ -239,7 +227,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
     SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
     SW_REQUIRE_TRUE( mesh.get() == pAddress );
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 3u, factory._bufferUpdateCount ); // 새 내용을 다시 올렸다(정점 + 새 자리의 인덱스)
+    SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(정점 + 새 자리의 인덱스)
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != GPUMeshVertexPool::kInvalidBase );
     SW_EXPECT_EQUAL( 3u, pool.getVertexCount() ); // 옛 내용의 구간은 돌려받았다
     pool.release( &device );
@@ -248,9 +236,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
 /** @brief [GPUMeshVertexPoolCopyTest] 정점 상한은 부르는 쪽이 준 설정 값이다 — 상한을 넘는 메시는 들어가지 못하고(자기 버퍼로 그린다) 상한을 올리면 들어간다 */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, LimitComesFromTheCaller )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory           = &factory;
+    test::FakeRHIDevice    device;
     constexpr uint32       kSmallLimit = 64u * 1024u;
     const shared_ptr<Mesh> mesh        = Mesh::create( MeshCPUAccess::Keep );
     vector<uint32>         listIndex;

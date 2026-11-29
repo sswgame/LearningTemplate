@@ -71,7 +71,7 @@ namespace sw
             caps._bNativeBindless = SW_FALSE;
             caps._bCompute        = SW_TRUE;
             // D3D11 은 한 버퍼에 `BUFFER_STRUCTURED` 와 `DRAWINDIRECT_ARGS` 를 같이 줄 수 없지만 `ALLOW_RAW_VIEWS` 와는 준다(learn.microsoft.com "Raw Views of Buffers").
-            // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼이고(`IRHIResourceFactory::isValidBufferDesc`) 컬링이 RWByteAddressBuffer 로 쓴다(gpu_cull.hlsl).
+            // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼이고(`IRHIDevice::isValidBufferDesc`) 컬링이 RWByteAddressBuffer 로 쓴다(gpu_cull.hlsl).
             // 개수 버퍼가 없어 인자를 상한만큼 하나씩 그린다(`D3D11RHICommandContext::drawIndexedIndirectNative`). 그래서 압축 구간을 만들지 않는다(`_bDrawIndirectCount` 거짓).
             caps._bGPUCulling        = SW_TRUE;
             caps._bGPUMeshMorph      = SW_TRUE; // 구조버퍼 SRV/UAV 만 쓴다. 간접 인자 제약과 무관하다

@@ -26,7 +26,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIDiagnosticSwitches.h"
@@ -54,9 +53,8 @@ namespace sw
      * @brief 핸들 하나를 그 종류의 백엔드 파괴 함수로 내립니다.
      * @details 백엔드가 "산 핸들이 아니었다" 고 하면 같은 핸들을 두 번 놓았거나(또는 다른 장치의 핸들) — 검사 구성에서 단언한다. 핸들 표의 세대가 있어 두 번째 해제가
      *          다른 자원을 놓지는 않지만, 그 자리는 소유가 둘로 갈린 결함이다(언리얼 `FRHIResource` 의 참조 수 0 아래 해제 검사와 같은 자리).
-     *          팩터리의 파괴 함수는 보호 구역이라(친구는 장치) 장치 멤버로 둔다.
      */
-    void IRHIDevice::releaseNow( IRHIResourceFactory& factory, RHIHandleKind kind, uint64 packed )
+    void IRHIDevice::releaseNow( RHIHandleKind kind, uint64 packed )
     {
         requireRegistryMutableNow( "releaseHandle" );
         bool bLive = true;
@@ -64,20 +62,20 @@ namespace sw
         {
             case RHIHandleKind::BindlessResource:
             {
-                factory.unregisterBindlessResource( RHIBufferSRVIndex{ packed } );
+                unregisterBindlessResource( RHIBufferSRVIndex{ packed } );
                 return;
             }
             case RHIHandleKind::BindlessTexture:
             {
-                factory.unregisterBindlessTexture( RHITextureSRVIndex{ packed } );
+                unregisterBindlessTexture( RHITextureSRVIndex{ packed } );
                 return;
             }
             case RHIHandleKind::Buffer:
             {
                 _pContractValidator->removeBuffer( RHIBufferHandle{ packed } );
                 RHIReleasedResource released;
-                bLive = factory.destroyBufferNative( RHIBufferHandle{ packed }, released );
-                factory.removeBufferKind( RHIBufferHandle{ packed } );
+                bLive = destroyBufferNative( RHIBufferHandle{ packed }, released );
+                removeBufferKind( RHIBufferHandle{ packed } );
                 if ( bLive )
                     retireResource( released, RHIMemoryKey::makeBuffer( RHIBufferHandle{ packed } ) );
                 break;
@@ -86,8 +84,8 @@ namespace sw
             {
                 _pContractValidator->removeTexture( RHITextureHandle{ packed } );
                 RHIReleasedResource released;
-                bLive = factory.destroyTextureNative( RHITextureHandle{ packed }, released );
-                factory.removeUploadedTexture( RHITextureHandle{ packed } );
+                bLive = destroyTextureNative( RHITextureHandle{ packed }, released );
+                removeUploadedTexture( RHITextureHandle{ packed } );
                 if ( bLive )
                     retireResource( released, RHIMemoryKey::makeTexture( RHITextureHandle{ packed } ) );
                 break;
@@ -95,15 +93,15 @@ namespace sw
             case RHIHandleKind::PipelineState:
             {
                 RHIReleasedResource released;
-                bLive = factory.destroyPipelineStateNative( RHIPipelineStateHandle{ packed }, released );
+                bLive = destroyPipelineStateNative( RHIPipelineStateHandle{ packed }, released );
                 if ( bLive )
                     enqueueGPURelease( released._release );
-                factory.removePipelineShaderInfo( RHIPipelineStateHandle{ packed } );
+                removePipelineShaderInfo( RHIPipelineStateHandle{ packed } );
                 break;
             }
             case RHIHandleKind::TransientHeap:
             {
-                bLive = factory.destroyTransientHeapNative( RHITransientHeapHandle{ packed } );
+                bLive = destroyTransientHeapNative( RHITransientHeapHandle{ packed } );
                 break;
             }
         }
@@ -160,10 +158,9 @@ namespace sw
 {
     RHITextureSRVIndex IRHIDevice::reserveBindlessTexture( RHITextureHandle placeholder )
     {
-        IRHIResourceFactory* const pFactory = getResourceFactory();
-        if ( pFactory == nullptr || placeholder == nullptr )
+        if ( placeholder == nullptr )
             return kInvalidDescriptorIndex;
-        const RHITextureSRVIndex index = pFactory->reserveBindlessTextureIndex();
+        const RHITextureSRVIndex index = reserveBindlessTextureIndex();
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
         ScopedLock<mutex> lock{ _pBindlessReservationQueue->_mutex };
@@ -180,10 +177,9 @@ namespace sw
                 return;
             queue._listScratch.swap( queue._listEntry );
         }
-        IRHIResourceFactory* const pFactory = getResourceFactory();
         for ( const RHIBindlessReservationQueue::Entry& entry : queue._listScratch )
         {
-            if ( pFactory != nullptr && pFactory->activateReservedBindlessTexture( entry._index, entry._placeholder ) )
+            if ( activateReservedBindlessTexture( entry._index, entry._placeholder ) )
                 continue;
             // 자리 텍스처(로드 중 · 누락 체커)는 기동이 올려 둔다 — 못 살리면 결함이다. 번호는 산 칸이 아니라 해제가 놓지 못하므로 그 번호를 쥔 쪽은 빈 번호를 그린다.
             SW_LOG_ERROR_ID( "RHI.ReservedBindlessActivateFailed", "%#: the reserved bindless index %# could not point at texture %#", getBackendName(), entry._index.getValue(), entry._placeholder.getPacked() );
@@ -265,8 +261,7 @@ namespace sw
         beginFrameInternal();
         _pContractValidator->beginFrame( isFrameStarted() );
         // 렌더 스레드 밖에서 낸 버퍼 갱신을 이 프레임의 어떤 기록(텍스처 전송 · 준비 · 그래프 · 포크)보다 먼저 기록한다. 비우는 곳은 여기 하나다.
-        if ( IRHIResourceFactory* const pFactory = getResourceFactory() )
-            pFactory->flushQueuedBufferUploads();
+        flushQueuedBufferUploads();
     }
 
     void IRHIDevice::endFrame( bool vsync, bool bPresent )
@@ -591,12 +586,9 @@ namespace sw
             _pDeferredHandleQueue->_listHandle.push( RHIDeferredHandleQueue::Entry{ packed, kind }, queuedFrameCount + 1 );
             return;
         }
-        IRHIResourceFactory* pFactory = getResourceFactory();
-        if ( pFactory == nullptr )
-            return;
         if ( kind == RHIHandleKind::BindlessTexture )
             activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다 — 살려야 해제가 그 칸을 놓는다
-        releaseNow( *pFactory, kind, packed );
+        releaseNow( kind, packed );
     }
 
     void IRHIDevice::flushDeferredHandleReleases()
@@ -610,13 +602,10 @@ namespace sw
         }
         vector<RHIDeferredHandleQueue::Entry> listHandle;
         listTaken.extractAll( listHandle );
-        IRHIResourceFactory* pFactory = getResourceFactory();
-        if ( pFactory == nullptr )
-            return;                         // 팩터리가 이미 없다 — 백엔드 자원과 함께 갔다
         activateReservedBindlessTextures(); // 예약한 번호를 먼저 살린다 — 해제할 번호가 아직 살지 않았으면 놓지 못한다
         for ( const RHIDeferredHandleQueue::Entry& entry : listHandle )
         {
-            releaseNow( *pFactory, entry._kind, entry._handle );
+            releaseNow( entry._kind, entry._handle );
         }
     }
 
@@ -645,14 +634,11 @@ namespace sw
             ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
             _pDeferredHandleQueue->_listHandle.extractReady( retiredFrameCount, listDue );
         }
-        IRHIResourceFactory* pFactory = getResourceFactory();
-        if ( pFactory == nullptr )
-            return; // 팩터리가 이미 없다 — 백엔드 자원과 함께 갔다
         if ( listDue.empty() == false )
             activateReservedBindlessTextures(); // 예약한 번호를 먼저 살린다 — 해제할 번호가 아직 살지 않았으면 놓지 못한다
         for ( const RHIDeferredHandleQueue::Entry& entry : listDue )
         {
-            releaseNow( *pFactory, entry._kind, entry._handle );
+            releaseNow( entry._kind, entry._handle );
         }
     }
 
@@ -682,6 +668,7 @@ namespace sw
         , _bSoftwareAdapter{ SW_FALSE }
         , _bShutDown{ SW_FALSE }
         , _bGPUBreadcrumbs{ SW_FALSE }
+        , _bResourceFrontBound{ SW_FALSE }
         , _passRecordingThreadID{ std::thread::id{} }
         , _bParallelRecording{ false }
         , _parallelBarrierReportCount{ 0 }
@@ -812,10 +799,8 @@ namespace sw
         _initPhaseTimings.begin();
         if ( initializeInternal( deviceDesc ) == false )
             return false;
-        // 팩토리의 공통 앞단(버퍼 갱신 순서 · PSO)은 장치와 셰이더 형식 · 능력을 기동 때 한 번 받는다 — 백엔드 초기화가 끝나 런타임 능력(네이티브 bindless · 선택 스테이지)이 정해진 뒤다.
-        _startupCapabilities = getCapabilities();
-        if ( IRHIResourceFactory* const pFactory = getResourceFactory() )
-            pFactory->bindDevice( *this, getShaderTargetFormat(), _startupCapabilities );
+        // 자원 공통 입구(버퍼 갱신 순서 · PSO)는 셰이더 형식 · 능력을 기동 때 한 번 받는다 — 백엔드 초기화가 끝나 런타임 능력(네이티브 bindless · 선택 스테이지)이 정해진 뒤다.
+        bindResourceFront( getShaderTargetFormat(), getCapabilities() );
         _initResult          = RHIInitResult::Succeeded;
         _sdrBackBufferFormat = getBackBufferFormat(); // 주 스왑체인은 SDR 로 선다 — UI 포맷의 첫 값
         // 기동 요약(`App.StartupPhasesHostScopeMs`)의 RHI 몫을 단계로 나눈 줄이다. 로그 중앙값을 시나리오 전체에서 모아 비교한다.

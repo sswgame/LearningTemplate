@@ -66,9 +66,7 @@ SW_TEST_CASE( RHIUploadPhaseTest, UploadNeedsAPhaseToken )
  */
 SW_TEST_CASE( RHIUploadPhaseTest, PreparePhaseUploadReachesTheFactory )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
     RHIStructuredBuffer buffer;
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 4, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
 
@@ -83,7 +81,7 @@ SW_TEST_CASE( RHIUploadPhaseTest, PreparePhaseUploadReachesTheFactory )
         SW_EXPECT_TRUE( buffer.upload( phase, arrValue, sizeof( arrValue ) ) == RHISubmitResult::Accepted );
         SW_EXPECT_TRUE( buffer.uploadRegions( phase, arrValue, listRegion ) == RHISubmitResult::Accepted );
     }
-    SW_EXPECT_EQUAL( 2u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
     buffer.release( &device );
 }
 

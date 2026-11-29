@@ -7,7 +7,6 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 
 namespace sw
 {
@@ -73,7 +72,7 @@ namespace sw
             return false;
         written._pDevice = &device;
         device.getContractValidator().recordConstantBufferWrite( written._range._buffer, written._range._offset, device.getDrawDiagnostics() );
-        device.getResourceFactory()->writeConstantBufferSlice( RHIResourceCreateKey{}, written._range, pData, size );
+        device.writeConstantBufferSlice( RHIResourceCreateKey{}, written._range, pData, size );
         inoutSlice = std::move( written ); // 옛 구간은 준 디바이스의 풀로 돌아간다 — 이번 프레임이 이미 기록한 드로우가 읽으므로 칸 · 디스크립터는 나중에 다시 쓴다
         return true;
     }
@@ -142,8 +141,8 @@ namespace sw
 
     bool ConstantBufferPagePool::openSlice( IRHIDevice& device, const ConstantBufferSlot& slot, const bool bNewPage, ConstantBufferPoolSlice& outSlice )
     {
-        IRHIResourceFactory* const pFactory = device.getResourceFactory();
-        RHIBufferHandle            page     = nullptr;
+        IRHIDevice* const pFactory = &device;
+        RHIBufferHandle   page     = nullptr;
         if ( bNewPage )
         {
             // 새 페이지의 칸은 지금 이것 하나라 다른 스레드가 이 번호를 만지지 않는다 — 만들기는 잠금 밖에서 하고 표에만 잠가 넣는다.
@@ -184,9 +183,9 @@ namespace sw
     bool ConstantBufferPagePool::openDedicated( IRHIDevice& device, const uint32 sizeBytes, ConstantBufferPoolSlice& outSlice )
     {
         // 가장 큰 등급보다 큰 머티리얼은 드물다 — 페이지 꼴의 전용 버퍼 하나와 그 전체 구간이다(셰이더 계약은 같다).
-        IRHIResourceFactory* const pFactory = device.getResourceFactory();
-        const uint32               byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
-        const RHIBufferHandle      buffer   = pFactory->createConstantBufferPage( RHIResourceCreateKey{}, byteSize );
+        IRHIDevice* const     pFactory = &device;
+        const uint32          byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
+        const RHIBufferHandle buffer   = pFactory->createConstantBufferPage( RHIResourceCreateKey{}, byteSize );
         if ( buffer == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "ConstantBufferPagePool.CouldNotCreateDedicated", "Could not create a dedicated constant buffer of %# bytes", byteSize );

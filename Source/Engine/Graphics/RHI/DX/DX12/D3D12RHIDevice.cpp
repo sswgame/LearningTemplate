@@ -13,7 +13,6 @@
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h"
-#include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -124,9 +123,7 @@ namespace sw
         , _mapTextureTransferMarks{}
         , _readbackTable{}
         , _frameStreamContext{ nullptr }
-        , _resourceImpl{ nullptr }
     {
-        _resourceImpl = sw::make_unique<D3D12RHIResourceFactory>( this );
     }
 
     D3D12RHIDevice::~D3D12RHIDevice()
@@ -140,7 +137,7 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 리소스 조회 · 디스크립터 힙 · 온라인 블록 (D3D12RHIResourceFactory 와 컨텍스트가 쓴다)
+    // 리소스 조회 · 디스크립터 힙 · 온라인 블록 (D3D12RHIDevice 와 컨텍스트가 쓴다)
     // ------------------------------------------------------------------------------
 
     ID3D12Resource* D3D12RHIDevice::resolveBuffer( RHIBufferHandle handle ) const
@@ -743,10 +740,6 @@ namespace sw
         return listHeap;
     }
 
-    IRHIResourceFactory* D3D12RHIDevice::getResourceFactory()
-    {
-        return _resourceImpl.get();
-    }
     IRHICommandContext* D3D12RHIDevice::getFrameStreamContext()
     {
         return _frameStreamContext.get();
@@ -1338,7 +1331,7 @@ namespace sw
         _openUploadSlotIndex.reset();
         _timestampReadback.Reset();
         _timestampHeap.Reset();
-        _resourceImpl->releaseTransientHeaps();
+        releaseTransientHeaps();
         releaseAllocator();
         Microsoft::WRL::ComPtr<ID3D12InfoQueue1> infoQueue1;
         const bool                               bHasValidationCallback = _validationCallbackCookie != 0 && _device != nullptr && SUCCEEDED( _device.As( &infoQueue1 ) );
@@ -2803,7 +2796,7 @@ namespace sw
         return foundIt != _mapTextureTransferMarks.end() ? foundIt->second._lastSerial.load() : 0;
     }
 
-    bool D3D12RHIDevice::isTextureFirstUploadComplete( RHITextureHandle texture )
+    bool D3D12RHIDevice::isTextureFirstUploadComplete( RHITextureHandle texture ) const
     {
         ScopedLock<mutex> lock{ _textureTransferMutex };
         const auto        foundIt = _mapTextureTransferMarks.find( texture );

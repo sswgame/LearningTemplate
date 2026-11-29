@@ -36,7 +36,7 @@ namespace sw
         bool isValid() const { return _buffer != nullptr; }
         /** @brief 내용을 담은 정점 버퍼로 다시 만듭니다. 못 만들면 비우고 false 입니다(알리는 것은 부르는 쪽). */
         [[nodiscard]] bool createVertex( IRHIDevice& device, const void* pData, uint32 sizeBytes );
-        /** @brief 복사의 도착이 되는 빈 GPU 정점 버퍼로 다시 만듭니다(`IRHIResourceFactory::createGPUVertexBuffer`). */
+        /** @brief 복사의 도착이 되는 빈 GPU 정점 버퍼로 다시 만듭니다(`IRHIDevice::createGPUVertexBuffer`). */
         [[nodiscard]] bool createGPUVertex( IRHIDevice& device, uint32 sizeBytes );
         /** @brief 내용을 담은 인덱스 버퍼로 다시 만듭니다. */
         [[nodiscard]] bool createIndex( IRHIDevice& device, const void* pData, uint32 sizeBytes );

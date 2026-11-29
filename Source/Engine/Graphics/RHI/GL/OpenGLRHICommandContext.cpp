@@ -7,8 +7,7 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
-#include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
@@ -763,7 +762,7 @@ namespace sw
     void OpenGLRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         if ( _pDevice != nullptr )
-            _pDevice->_resourceImpl->writeConstantBuffer( write );
+            _pDevice->writeConstantBuffer( write );
     }
 
     void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

@@ -18,10 +18,8 @@ using namespace sw;
  */
 SW_TEST_CASE( TransientTextureLeasesTest, ViewsShareButOneViewDoesNotAlias )
 {
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture = 1;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture = 1;
     TransientTextureLeases leases;
     RHITextureDesc         desc{};
     desc._width             = 64;
@@ -55,10 +53,8 @@ SW_TEST_CASE( TransientTextureLeasesTest, ViewsShareButOneViewDoesNotAlias )
  */
 SW_TEST_CASE( TransientTextureLeasesTest, LoadAttachmentsAreNotSharedBetweenViews )
 {
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture = 1;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture = 1;
     TransientTextureLeases  leases;
     TransientAttachmentPool viewA;
     TransientAttachmentPool viewB;
@@ -90,10 +86,8 @@ SW_TEST_CASE( TransientTextureLeasesTest, LoadAttachmentsAreNotSharedBetweenView
  */
 SW_TEST_CASE( TransientTextureLeasesTest, MemorylessAttachmentHasNoShaderView )
 {
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture = 1;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture = 1;
     TransientAttachmentPool pool;
     pool.setSize( 64, 32, 64, 32 );
     const hashed_string local( "OutlineMask" );
@@ -104,6 +98,6 @@ SW_TEST_CASE( TransientTextureLeasesTest, MemorylessAttachmentHasNoShaderView )
     SW_EXPECT_TRUE( attachment._srv == kInvalidDescriptorIndex );
     SW_EXPECT_EQUAL( 32u, attachment._width ); // 크기는 보통 첨부와 같은 규칙(나눗수)이다
     pool.release( &device );
-    for ( const utf8* pStep : factory._listReleaseStep )
+    for ( const utf8* pStep : device._listReleaseStep )
         SW_EXPECT_TRUE( string_view( pStep ) != "srv" ); // 놓을 SRV 가 없다
 }

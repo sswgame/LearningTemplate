@@ -10,7 +10,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
@@ -29,7 +29,7 @@ namespace
     };
 
     /** @brief 버퍼 핸들 · 번호를 차례로 내고 사건을 적는 팩토리입니다. 쓰지 않는 가상 함수는 0 · false 다. */
-    class FakePageFactory final : public IRHIResourceFactory
+    class FakePageFactory final : public test::FakeRHIDevice
     {
     public:
         vector<FactoryEvent>   _listEvent;
@@ -154,17 +154,15 @@ namespace
  */
 SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsDone )
 {
-    FakePageFactory     factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory     = &factory;
+    FakePageFactory         device;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
 
     device.beginFrame();
     ConstantBufferPoolSlice slice;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) );
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'P', kPageBytes},
-                                            {'R',          1}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'P', kPageBytes},
+                                           {'R',          1}
     } ) );
     SW_EXPECT_EQUAL( 0u, slice.getRange()._offset );
     SW_EXPECT_EQUAL( 256u, slice.getRange()._size );
@@ -181,16 +179,16 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsD
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() );
     device.endFrame();
 
-    factory._listEvent.clear();
+    device._listEvent.clear();
     passReuseDelay( device );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) ); // 놓은 칸 둘이 돌아왔다
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'U', 1},
-                                            {'U', 2},
-                                            {'R', 4}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'U', 1},
+                                           {'U', 2},
+                                           {'R', 4}
     } ) );
     SW_EXPECT_TRUE( slice.getRange()._offset < 512u );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), factory._listWritten.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), device._listWritten.size() );
     slice.reset();
     other.reset();
     pool.releaseAllPages( device );
@@ -202,9 +200,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsD
  */
 SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilItsFrameCompletes )
 {
-    FakePageFactory     factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory     = &factory;
+    FakePageFactory         device;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
 
     device.beginFrame();
@@ -240,9 +236,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilItsFrameComplete
  */
 SW_TEST_CASE( ConstantBufferPagePoolTest, FailuresReturnTheSlot )
 {
-    FakePageFactory     factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory     = &factory;
+    FakePageFactory         device;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
     // 실패를 일부러 넣는다 — 페이지 만들기 실패 · 구간 등록 실패 · 널 데이터가 오류 한 줄씩 남긴다.
     SW_EXPECT_LOG( "ConstantBufferPagePool.CouldNotCreatePage" );
@@ -251,31 +245,31 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, FailuresReturnTheSlot )
     SW_EXPECT_LOG( "ConstantBufferPagePool.WriteInvalid" );
 
     ConstantBufferPoolSlice slice;
-    factory._bFailPage = true;
+    device._bFailPage = true;
     SW_EXPECT_FALSE( writeZeros( pool, device, 200, slice ) );
     SW_EXPECT_FALSE( slice.isValid() );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
-    SW_EXPECT_TRUE( factory._listEvent.empty() );
+    SW_EXPECT_TRUE( device._listEvent.empty() );
 
-    factory._bFailPage     = false;
-    factory._bFailRegister = true;
+    device._bFailPage     = false;
+    device._bFailRegister = true;
     SW_EXPECT_FALSE( writeZeros( pool, device, 200, slice ) );
     SW_EXPECT_FALSE( slice.isValid() );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'P', kPageBytes},
-                                            {'D',        100}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'P', kPageBytes},
+                                           {'D',        100}
     } ) );
-    SW_EXPECT_TRUE( factory._listWritten.empty() );
+    SW_EXPECT_TRUE( device._listWritten.empty() );
 
-    factory._bFailRegister = false;
+    device._bFailRegister = false;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) ); // 실패 뒤에도 같은 칸 번호를 다시 쓴다
     SW_EXPECT_EQUAL( 0u, slice.getSlot()._pageIndex );
     SW_EXPECT_EQUAL( 0u, slice.getSlot()._offset );
 
     SW_EXPECT_FALSE( pool.write( device, nullptr, 16, slice ) );
     SW_EXPECT_TRUE( slice.isValid() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), factory._listWritten.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), device._listWritten.size() );
     slice.reset();
     pool.releaseAllPages( device );
 }
@@ -285,49 +279,47 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, FailuresReturnTheSlot )
  */
 SW_TEST_CASE( ConstantBufferPagePoolTest, MovesBetweenDedicatedAndClassSlots )
 {
-    FakePageFactory     factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory     = &factory;
+    FakePageFactory         device;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
 
     ConstantBufferPoolSlice slice;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 5000, slice ) );
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'P', 5120},
-                                            {'R',    1}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'P', 5120},
+                                           {'R',    1}
     } ) ); // 256 B 로 올린 크기
     SW_EXPECT_FALSE( slice.getSlot().isValid() );
     SW_EXPECT_EQUAL( 0u, slice.getRange()._offset );
-    SW_EXPECT_EQUAL( 5120u, factory._lastRegistered._size );
+    SW_EXPECT_EQUAL( 5120u, device._lastRegistered._size );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
 
-    factory._listEvent.clear();
+    device._listEvent.clear();
     SW_REQUIRE_TRUE( writeZeros( pool, device, 100, slice ) ); // 등급 칸으로 — 옛 전용 버퍼는 남는다
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'P', kPageBytes},
-                                            {'R',          2}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'P', kPageBytes},
+                                           {'R',          2}
     } ) );
     SW_EXPECT_TRUE( slice.getSlot().isValid() );
 
-    factory._listEvent.clear();
+    device._listEvent.clear();
     passReuseDelay( device );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 9000, slice ) ); // 다시 전용 — 첫 전용 버퍼가 이제 놓인다
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'U',    1},
-                                            {'D',  100},
-                                            {'P', 9216},
-                                            {'R',    3}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'U',    1},
+                                           {'D',  100},
+                                           {'P', 9216},
+                                           {'R',    3}
     } ) );
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() ); // 놓은 등급 칸의 페이지는 아직 읽힌다
 
-    factory._listEvent.clear();
+    device._listEvent.clear();
     passReuseDelay( device );
     SW_REQUIRE_TRUE( writeZeros( pool, device, 9000, slice ) );
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'U',    2},
-                                            {'D',  101},
-                                            {'P', 9216},
-                                            {'R',    4}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'U',    2},
+                                           {'D',  101},
+                                           {'P', 9216},
+                                           {'R',    4}
     } ) );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
     slice.reset();
@@ -339,9 +331,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, MovesBetweenDedicatedAndClassSlots )
  */
 SW_TEST_CASE( ConstantBufferPagePoolTest, ReleaseAllPagesReturnsOpenPages )
 {
-    FakePageFactory     factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory     = &factory;
+    FakePageFactory         device;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
 
     ConstantBufferPoolSlice first;
@@ -351,15 +341,15 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, ReleaseAllPagesReturnsOpenPages )
     SW_EXPECT_EQUAL( 1u, pool.getOpenPageCount() );
     SW_EXPECT_EQUAL( 256u, second.getRange()._offset );
 
-    factory._listEvent.clear();
+    device._listEvent.clear();
     first.reset();
     SW_EXPECT_FALSE( first.isValid() );
     second.detach(); // 디바이스가 사라졌을 때처럼 핸들만 잊는다
-    SW_EXPECT_TRUE( factory._listEvent.empty() );
+    SW_EXPECT_TRUE( device._listEvent.empty() );
     pool.releaseAllPages( device );
-    SW_EXPECT_TRUE( hasEvents( factory, {
-                                            {'U',   1},
-                                            {'D', 100}
+    SW_EXPECT_TRUE( hasEvents( device, {
+                                           {'U',   1},
+                                           {'D', 100}
     } ) );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
 }

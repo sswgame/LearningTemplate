@@ -9,7 +9,6 @@
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -337,7 +336,7 @@ namespace sw
     {
         if ( _listScratchSkinRestRegion.empty() )
             return;
-        IRHIResourceFactory* pFactory = pDevice->getResourceFactory();
+        IRHIDevice* pFactory = pDevice;
         recordUploadResult( pFactory->updateBufferRegions( _skinRest._buffer, _listScratchSkinRest.data(), _listScratchSkinRestRegion.data(),
                                                            static_cast<uint32>( _listScratchSkinRestRegion.size() ) ) );
         recordUploadResult( pFactory->updateBufferRegions( _skinWeight._buffer, _listScratchSkinWeight.data(), _listScratchSkinWeightRegion.data(),
@@ -687,8 +686,8 @@ namespace sw
             _listScratchRegion.push_back( region );
             appendRestVertices( *pMesh, entry._slot );
         }
-        recordUploadResult( pDevice->getResourceFactory()->updateBufferRegions( _rest._buffer, _listScratchRest.data(), _listScratchRegion.data(),
-                                                                                static_cast<uint32>( _listScratchRegion.size() ) ) );
+        recordUploadResult( pDevice->updateBufferRegions( _rest._buffer, _listScratchRest.data(), _listScratchRegion.data(),
+                                                          static_cast<uint32>( _listScratchRegion.size() ) ) );
         return true;
     }
 

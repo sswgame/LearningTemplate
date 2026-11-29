@@ -30,7 +30,6 @@ namespace sw
     class GPUScene;
     class IRHICommandList;
     class IRHIDevice;
-    class IRHIResourceFactory;
     class RenderDebugRegistrySubsystem;
     class RenderTargetRegistrySubsystem;
     struct RenderTargetInfo;
@@ -79,7 +78,7 @@ namespace sw
          * @brief 렌더 스레드 프레임 끝(endFrame 뒤 — 그 프레임이 그린 내용이 들어 있다)입니다. 렌더 타깃 창의 CPU 읽기 요청과 `gpu.inspect` 의 첨부 값 덤프를 처리한다.
          * @details 렌더 타깃 읽기는 기다리지 않는 전송(다음 프레임들이 폴링), 픽셀 덤프는 개발 명령 한 번에 한 번 GPU 를 기다린다.
          */
-        virtual void serviceAfterFrameEnd( IRHIResourceFactory& factory ) = 0;
+        virtual void serviceAfterFrameEnd( IRHIDevice& factory ) = 0;
         /** @brief 진행 중인 렌더 타깃 읽기의 전송 티켓을 버립니다 — 팩토리보다 오래 살지 않게 렌더 스레드를 멈출 때 부른다. */
         virtual void discardRenderTargetRead() = 0;
         /** @brief 장치 자원을 놓습니다(렌더러가 장치 자원을 놓을 때). 여러 번 불러도 된다. */

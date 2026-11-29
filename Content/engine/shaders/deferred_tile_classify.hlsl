@@ -22,7 +22,7 @@ SW_ROOT_CONSTANTS_BEGIN
 SW_ROOT_CONSTANTS_END
 
 /// 종류 하나의 간접 그리기 인자 — C++ RHIDrawIndirectCommand 와 같은 배치(vertexCount · instanceCount · startVertex · startInstance, 16 바이트).
-/// 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼다(C++ `IRHIResourceFactory::isValidBufferDesc`, scene_draw_args.hlsli 머리말).
+/// 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼다(C++ `IRHIDevice::isValidBufferDesc`, scene_draw_args.hlsli 머리말).
 static const uint kDeferredTileArgsStride              = 16u;
 static const uint kDeferredTileArgsInstanceCountOffset = 4u;
 

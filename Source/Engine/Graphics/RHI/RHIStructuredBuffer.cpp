@@ -9,7 +9,6 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 
 namespace sw
@@ -60,7 +59,7 @@ namespace sw
         desc._pInitialData = bExactSize ? pInitialData : nullptr;
 
         // 한 번만 만든다 — UAV 를 뺀 버퍼나 다른 생성 함수로 대신 만들지 않는다. 컴퓨트(UAV)를 못 쓰는 백엔드는 부르는 쪽이 능력(`RHICapabilities::_bCompute`)으로 가린다.
-        _buffer = pDevice->getResourceFactory()->createBuffer( RHIResourceCreateKey{}, desc );
+        _buffer = pDevice->createBuffer( RHIResourceCreateKey{}, desc );
         if ( _buffer == nullptr )
         {
             // 프레임마다 다시 묻는 슬롯(GPUScene)이 있어 한 번만 남긴다 — 어느 슬롯인지는 부르는 쪽이 알린다.
@@ -70,19 +69,19 @@ namespace sw
         }
 
         if ( bNeedsSRV )
-            _srv = pDevice->getResourceFactory()->registerBindlessBufferSRV( _buffer );
+            _srv = pDevice->registerBindlessBufferSRV( _buffer );
         // 구조 버퍼를 만드는 길은 여기 하나다 — 원소 크기를 여기서 적으면 어떤 이름으로 걸어도 셰이더 선언과 견준다(`BindlessIndexValidator::validateStride`).
         if ( _srv != kInvalidDescriptorIndex )
             pDevice->getBindlessIndexReportLog().recordBufferStride( _srv, elementSize );
         if ( bNeedsUAV )
-            _uav = pDevice->getResourceFactory()->registerBindlessBufferUAV( _buffer );
+            _uav = pDevice->registerBindlessBufferUAV( _buffer );
         _capacityElements = capacityCount;
         _elementSize      = elementSize;
         _generation       = RHIStructuredBufferInternal::takeNextGeneration();
         // 키운 버퍼의 첫 내용을 못 올리면 만들기 실패다(내용이 정해지지 않은 버퍼를 돌려주지 않는다). 부르는 쪽은 다음 프레임에 다시 묻는다.
         // 방금 만든 버퍼라 아직 어느 프레임도 읽지 않는다 — 만들 때 넣는 내용과 같은 자리라 업로드 토큰 없이 팩토리로 바로 낸다.
         if ( bExactSize == false && pInitialData != nullptr &&
-             pDevice->getResourceFactory()->updateBufferRange( _buffer, pInitialData, elementSize * elementCount, 0 ) != RHISubmitResult::Accepted )
+             pDevice->updateBufferRange( _buffer, pInitialData, elementSize * elementCount, 0 ) != RHISubmitResult::Accepted )
         {
             release( pDevice );
             return false;
@@ -95,7 +94,7 @@ namespace sw
         const bool bNothingToUpload = _buffer == nullptr || pData == nullptr || byteSize == 0;
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
-        return phase.getDevice().getResourceFactory()->updateBufferRange( _buffer, pData, byteSize, byteOffset );
+        return phase.getDevice().updateBufferRange( _buffer, pData, byteSize, byteOffset );
     }
 
     RHISubmitResult RHIStructuredBuffer::uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const
@@ -103,7 +102,7 @@ namespace sw
         const bool bNothingToUpload = _buffer == nullptr || pBaseSource == nullptr || listRegion.empty();
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
-        return phase.getDevice().getResourceFactory()->updateBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+        return phase.getDevice().updateBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
     }
 
     uint32 RHIStructuredBuffer::sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion )
@@ -181,10 +180,10 @@ namespace sw
         if ( _srv != kInvalidDescriptorIndex )
         {
             pDevice->getBindlessIndexReportLog().removeBufferStride( _srv );
-            pDevice->getResourceFactory()->unregisterBindlessResource( _srv );
+            pDevice->unregisterBindlessResource( _srv );
         }
         if ( _uav != kInvalidDescriptorIndex )
-            pDevice->getResourceFactory()->unregisterBindlessUAV( _uav );
+            pDevice->unregisterBindlessUAV( _uav );
         pDevice->releaseHandle( _buffer );
         *this = RHIStructuredBuffer{};
     }

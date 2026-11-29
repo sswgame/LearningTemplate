@@ -67,7 +67,7 @@ namespace sw
         SW_ASSERT( s_forbidBlockingDepth == 0 );
     }
 
-    bool RHITransferUtil::waitForTransfer( IRHIResourceFactory& factory, RHITransferTicket ticket )
+    bool RHITransferUtil::waitForTransfer( IRHIDevice& factory, RHITransferTicket ticket )
     {
         assertBlockingAllowed();
         if ( ticket.isValid() == false )
@@ -80,7 +80,7 @@ namespace sw
         return result == RHITransferWaitResult::Complete;
     }
 
-    bool RHITransferUtil::uploadTexture2DAndWait( IRHIResourceFactory& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    bool RHITransferUtil::uploadTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
         assertNoHeldReadbackBeforeSubmit();
         RHITransferSubmit submit{};
@@ -89,7 +89,7 @@ namespace sw
         return bCompleted && submit.isAccepted() && waitForTransfer( factory, submit._ticket );
     }
 
-    bool RHITransferUtil::uploadTexture2DRegionAndWait( IRHIResourceFactory& factory, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    bool RHITransferUtil::uploadTexture2DRegionAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
         assertNoHeldReadbackBeforeSubmit();
         RHITransferSubmit submit{};
@@ -98,7 +98,7 @@ namespace sw
         return bCompleted && submit.isAccepted() && waitForTransfer( factory, submit._ticket );
     }
 
-    bool RHITransferUtil::readbackTexture2DAndWait( IRHIResourceFactory& factory, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
+    bool RHITransferUtil::readbackTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
                                                     RHITextureMipSpan& outLayout )
     {
         assertNoHeldReadbackBeforeSubmit();

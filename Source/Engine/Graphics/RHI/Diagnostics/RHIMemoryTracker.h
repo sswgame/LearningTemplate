@@ -110,7 +110,7 @@ namespace sw
         RHIMemoryKind          _kind{ RHIMemoryKind::Texture };
         uint64                 _bytes{ 0 }; ///< `kRHIMemoryUnknownBytes` 면 크기를 모른다
         RHIMemoryResourceShape _shape{};
-        string                 _label{}; ///< 디버그 이름(`IRHIResourceFactory::setTextureDebugName`). 붙이지 않았으면 비어 있다
+        string                 _label{}; ///< 디버그 이름(`IRHIDevice::setTextureDebugName`). 붙이지 않았으면 비어 있다
     };
 } // namespace sw
 

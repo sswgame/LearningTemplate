@@ -76,7 +76,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsMustBeFourByteAligned )
     SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedSize, 1, "test" ).isEmpty() );
     SW_EXPECT_TRUE( RHICheckedBufferRegions::check( RHIBufferHandle{ 1 }, 256, arrData, &unalignedOffset, 1, "test" ).isEmpty() );
 
-    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 256;
     factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
     SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 1 }, arrData, &unalignedOffset, 1 ) == RHISubmitResult::Rejected );
@@ -89,7 +89,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsMustBeFourByteAligned )
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
 {
-    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 128;
     factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
     factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Vertex );
@@ -112,20 +112,18 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
  */
 SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
-    factory._bufferAccessBytes = 128;
-    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device._bufferAccessBytes = 128;
+    device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
     const uint8 arrData[128]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
-    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ) == RHISubmitResult::Accepted );
-    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected ); // 버퍼를 넘는다
-    factory._bufferUpdateResult = RHISubmitResult::Busy;
-    SW_EXPECT_TRUE( factory.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 0 ) == RHISubmitResult::Busy ); // 아무것도 쓰지 않았다
+    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 64 ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 68 ) == RHISubmitResult::Rejected ); // 버퍼를 넘는다
+    device._bufferUpdateResult = RHISubmitResult::Busy;
+    SW_EXPECT_TRUE( device.updateBufferRange( RHIBufferHandle{ 1 }, arrData, 64, 0 ) == RHISubmitResult::Busy ); // 아무것도 쓰지 않았다
     SW_EXPECT_EQUAL( uint64{ 64 }, device.getUploadBytesThisFrame() );
     SW_EXPECT_FALSE( device.isUploadBudgetSpent() ); // `initialize` 를 부르지 않은 가짜 장치는 상한이 없다
 }
@@ -133,7 +131,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
 /** @brief [RHICheckedBufferWriteTest] 되읽기 버퍼보다 큰 읽기는 입구가 거절하고 백엔드에 닿지 않는다(Vulkan 만 알리지 않던 것). 변이: 입구 검사를 빼면 읽기 수가 올라 진다. */
 SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackPastEndIsRejected )
 {
-    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 16;
     factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Readback );
     uint8 arrDestination[32]{};
@@ -170,12 +168,10 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackCopyIsAlignedAndInside )
 SW_TEST_CASE( RHICheckedBufferWriteTest, CommandContextChecksReadbackCopyBeforeBackend )
 {
     SW_EXPECT_LOG( "RHI.CopyBufferToReadbackOutside" );
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory = &factory;
-    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
-    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Readback );
+    device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    device.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Readback );
     context._bufferBytes = 16;
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 14 );
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 20 );

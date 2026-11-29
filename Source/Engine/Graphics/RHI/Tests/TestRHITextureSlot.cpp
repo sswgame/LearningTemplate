@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIConstantBuffer.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
@@ -40,10 +40,8 @@ namespace
  */
 SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
 {
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture = 1;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture = 1;
     RHITextureSlot slot;
     SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Created );
     const RHITextureHandle first = slot._texture;
@@ -51,7 +49,7 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
     SW_EXPECT_TRUE( slot._uav != kInvalidDescriptorIndex );
     SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Kept ); // 같은 모양은 내용을 남긴다
     SW_EXPECT_TRUE( slot._texture == first );
-    SW_EXPECT_TRUE( factory._listReleaseStep.empty() );
+    SW_EXPECT_TRUE( device._listReleaseStep.empty() );
 
     SW_REQUIRE_TRUE( slot.ensure( device, makeDesc( 64 ), "Slot" ) == RHITextureEnsureResult::Created );
     SW_EXPECT_FALSE( slot._texture == first );
@@ -61,11 +59,11 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
     SW_REQUIRE_TRUE( slot.ensure( device, withoutUAV, "Slot" ) == RHITextureEnsureResult::Created );
     SW_EXPECT_TRUE( slot._uav == kInvalidDescriptorIndex );
 
-    factory._listReleaseStep.clear();
+    device._listReleaseStep.clear();
     slot.release( &device );
     SW_EXPECT_FALSE( slot.isValid() );
-    SW_REQUIRE_FALSE( factory._listReleaseStep.empty() );
-    SW_EXPECT_EQUAL( string( "srv" ), string( factory._listReleaseStep[0] ) ); // 뷰가 텍스처보다 먼저
+    SW_REQUIRE_FALSE( device._listReleaseStep.empty() );
+    SW_EXPECT_EQUAL( string( "srv" ), string( device._listReleaseStep[0] ) ); // 뷰가 텍스처보다 먼저
 }
 
 /**
@@ -75,18 +73,15 @@ SW_TEST_CASE( RHITextureSlotTest, RecreatesOnlyWhenTheShapeChanges )
 SW_TEST_CASE( RHITextureSlotTest, PartialViewFailureLeavesNothing )
 {
     SW_EXPECT_LOG( "RHI.BindlessRegisterFailed" );
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture     = 1;
-    factory._bFailTextureUAV = true;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture     = 1;
+    device._bFailTextureUAV = true;
     RHITextureSlot slot;
     SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Failed );
     SW_EXPECT_FALSE( slot.isValid() );
     SW_EXPECT_TRUE( slot._srv == kInvalidDescriptorIndex );
 
-    test::FakeRHIBufferFactory failing; // 텍스처를 만들지 못한다
-    device._pResourceFactory = &failing;
+    device._nextTexture = 0; // 텍스처를 만들지 못한다
     SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 32 ), "Slot" ) == RHITextureEnsureResult::Failed );
     SW_EXPECT_FALSE( slot.isValid() );
 }

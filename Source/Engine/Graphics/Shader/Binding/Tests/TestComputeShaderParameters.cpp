@@ -73,9 +73,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, BindsByReflectedRegister )
     pipeline._pso = RHIPipelineStateHandle{ 40 };
     SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", pipeline._bindings ) );
 
-    test::FakeRHIDevice        device;
-    test::FakeRHIBufferFactory factory;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     RHIComputeBindingLog&       log = device.getComputeBindingLog();
     log.setEnabled( true );
@@ -133,9 +131,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
 /** @brief [ComputeShaderParametersTest] 다른 셰이더 형식의 표로 푼 PSO 에는 걸지 않는다. 변이: 표를 대조하지 않으면 남의 서수로 칸을 고른다. */
 SW_TEST_CASE( ComputeShaderParametersTest, PipelineResolvedForAnotherShaderIsNotApplied )
 {
-    test::FakeRHIDevice        device;
-    test::FakeRHIBufferFactory factory;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     ComputePipeline             pipeline{};
     pipeline._pso = RHIPipelineStateHandle{ 41 }; // 표로 풀지 않은 PSO

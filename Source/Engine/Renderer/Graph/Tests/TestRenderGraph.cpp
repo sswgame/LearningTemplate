@@ -1148,10 +1148,8 @@ SW_TEST_CASE( RenderGraphTest, FirstParallelRunKeepsTheAllocatedBuffers )
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Write" ), { RenderGraphBufferUAV{ buffer } } ) );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Read" ), { RenderGraphBufferSRV{ buffer }, RenderGraphTextureUAV{ hashed_string( "Out" ) } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
-    test::FakeRHIBufferFactory factory;
-    factory._bufferSRV = RHIBufferSRVIndex{ 1 };
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._bufferSRV = RHIBufferSRVIndex{ 1 };
     RenderGraphImportedResourceTable table;
     graph.importResources( table );
     graph.createBuffer( buffer, RenderGraphBufferDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource } );
@@ -1160,7 +1158,7 @@ SW_TEST_CASE( RenderGraphTest, FirstParallelRunKeepsTheAllocatedBuffers )
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( 1u, graph.getBufferSlotCount() );
-    SW_EXPECT_EQUAL( 1u, factory._structuredCreateCount );
+    SW_EXPECT_EQUAL( 1u, device._structuredCreateCount );
     graph.releaseDeviceResources();
 }
 
@@ -1183,10 +1181,8 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
     vector<RenderGraphBarrier> listBarrier;
     collectIssuedBarriers( graph, listBarrier );
 
-    test::FakeRHIBufferFactory factory;
-    factory._bufferSRV = RHIBufferSRVIndex{ 1 };
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._bufferSRV = RHIBufferSRVIndex{ 1 };
     constexpr RenderGraphBufferDesc kDesc{ sizeof( uint32 ), 64, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource };
     RHIBufferHandle                 firstRunA{};
     for ( uint32 run = 0; run < 2; ++run )
@@ -1199,7 +1195,7 @@ SW_TEST_CASE( RenderGraphTest, CreatedBuffersShareOneBufferWhenLevelsDoNotOverla
         }
         graph.allocateBuffers( device, table );
         SW_EXPECT_EQUAL( 2u, graph.getBufferSlotCount() );
-        SW_EXPECT_EQUAL( 2u, factory._structuredCreateCount );
+        SW_EXPECT_EQUAL( 2u, device._structuredCreateCount );
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) == table.findBuffer( bufferC, 0 ) );
         SW_EXPECT_TRUE( table.findBuffer( bufferA, 0 ) != table.findBuffer( bufferB, 0 ) );
         SW_EXPECT_TRUE( table.findEntry( hashed_string( "NoPassDeclaresIt" ), 0 ) == nullptr );
