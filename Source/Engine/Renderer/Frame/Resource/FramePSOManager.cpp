@@ -322,8 +322,7 @@ namespace sw
                 computeJob._entryPoint            = std::move( stage._entryPoint );
                 computeJob._listDefine            = std::move( stage._listDefine );
                 computeJob._pipelinePassName      = hashed_string( pass._name.c_str() );
-                computeJob._passType              = pass._type;
-                computeJob._parameters            = ComputePassShader::kParameters;
+                computeJob._passType              = pass._type; // 매개변수 표는 비어 있다 — 첨부는 RW 칸(`bindComputeRWTexture`)과 루트 상수의 번호로만 읽는다
             }
 
             // 출력 패스(Present · Canvas)의 포맷별 변종도 PSO 등록 단계에서 만든다. 기록 중에는 PSO 를 만들 수 없다(findOutputPSO 주석 참고).

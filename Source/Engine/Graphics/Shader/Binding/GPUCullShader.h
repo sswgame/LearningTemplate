@@ -13,10 +13,8 @@ namespace sw
 {
     namespace computeshader
     {
-        using Kind                                = ComputeShaderParameterKind;
-        inline constexpr const utf8* kRWSlot0Name = "g_SwRWSlot0"; ///< binding_texture.hlsli 의 RW 텍스처 칸(에뮬 백엔드만, u5..u7 — `shaderslot::resname::kRwTextureSlot` + 서수)
-        inline constexpr const utf8* kRWSlot1Name = "g_SwRWSlot1";
-        inline constexpr const utf8* kRWSlot2Name = "g_SwRWSlot2";
+        // RW 텍스처 칸(에뮬 u5..u7 — g_SwRWSlot0..2)은 표에 적지 않는다. `IRHIPassCommandList::bindComputeRWTexture` 가 건다.
+        using Kind = ComputeShaderParameterKind;
     } // namespace computeshader
 
     /** @brief gpu_cull.hlsl — 컬링과 같은 파일의 간접 인자 되돌리기 · 모으기 커널(`GPUCull` · `IndirectArgsReset` · `IndirectArgsCompact`)이 같은 표를 쓴다. */
@@ -151,24 +149,22 @@ namespace sw
         };
     };
 
-    /** @brief hzb_build.hlsl — 깊이 히스토리는 에뮬 백엔드의 RW 칸 0 이다(네이티브는 루트 상수의 번호로 읽는다). */
+    /** @brief hzb_build.hlsl — 깊이 히스토리는 RW 칸 0 이다(`bindComputeRWTexture` 가 건다. 표 밖). */
     struct HZBBuildShader
     {
         enum Parameter : uint8
         {
             HZB,
             TileDepths,
-            DepthHistory,
             Count
         };
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            {         HZB,                   "g_HZBRW", computeshader::Kind::UAV},
-            {  TileDepths,        "g_OcclusionTilesRW", computeshader::Kind::UAV},
-            {DepthHistory, computeshader::kRWSlot0Name, computeshader::Kind::UAV},
+            {       HZB,            "g_HZBRW", computeshader::Kind::UAV},
+            {TileDepths, "g_OcclusionTilesRW", computeshader::Kind::UAV},
         };
     };
 
-    /** @brief vfx_simulate.hlsl — 장면 깊이는 에뮬 백엔드의 RW 칸 0 이다. */
+    /** @brief vfx_simulate.hlsl — 장면 깊이는 RW 칸 0 이다(`bindComputeRWTexture` 가 건다. 표 밖). */
     struct VFXSimulationShader
     {
         enum Parameter : uint8
@@ -178,16 +174,14 @@ namespace sw
             Particles,
             Args,
             Lights,
-            SceneDepth,
             Count
         };
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            {    Params,               "g_VFXParams", computeshader::Kind::Buffer},
-            {     State,              "g_VFXStateRW",    computeshader::Kind::UAV},
-            { Particles,          "g_VFXParticlesRW",    computeshader::Kind::UAV},
-            {      Args,               "g_VFXArgsRW",    computeshader::Kind::UAV},
-            {    Lights,             "g_VFXLightsRW",    computeshader::Kind::UAV},
-            {SceneDepth, computeshader::kRWSlot0Name,    computeshader::Kind::UAV},
+            {   Params,      "g_VFXParams", computeshader::Kind::Buffer},
+            {    State,     "g_VFXStateRW",    computeshader::Kind::UAV},
+            {Particles, "g_VFXParticlesRW",    computeshader::Kind::UAV},
+            {     Args,      "g_VFXArgsRW",    computeshader::Kind::UAV},
+            {   Lights,    "g_VFXLightsRW",    computeshader::Kind::UAV},
         };
     };
 
@@ -313,26 +307,6 @@ namespace sw
         };
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
             { Counts, "g_NanCountRW", computeshader::Kind::UAV },
-        };
-    };
-
-    /**
-     * @brief 파이프라인 XML 의 컴퓨트 패스(compute_pass.hlsli)와 풀스크린 패스의 컴퓨트 구현(post_compute.hlsli) — 첨부는 에뮬 백엔드의 RW 칸 0(출력) · 1 · 2(입력)이다.
-     * @details 네이티브 bindless 에서는 셰이더가 루트 상수의 RW 번호로 읽어 이 칸이 리플렉션에 없다(걸지 않는다).
-     */
-    struct ComputePassShader
-    {
-        enum Parameter : uint8
-        {
-            Output,
-            Input0,
-            Input1,
-            Count
-        };
-        static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            {Output, computeshader::kRWSlot0Name, computeshader::Kind::UAV},
-            {Input0, computeshader::kRWSlot1Name, computeshader::Kind::UAV},
-            {Input1, computeshader::kRWSlot2Name, computeshader::Kind::UAV},
         };
     };
 } // namespace sw

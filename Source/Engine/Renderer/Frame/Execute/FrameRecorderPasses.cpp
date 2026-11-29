@@ -648,9 +648,12 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputeImplementationNotReady", "Pass '%#' compute implementation has no PSO or no RW output - it does not run", passDesc._name );
             return;
         }
+        // 입력은 레벨 콜백이 셰이더 읽기로, 출력은 이 패스의 UAV 선언으로 RW 텍스처 상태로 옮겼다(`bindPassCallbacks`). 칸은 PSO 뒤에 건다.
+        IRHIPassCommandList& cmd = *context._pCmd;
+        cmd.setComputePipelineState( pipeline._pso );
         // 크기는 뷰 사각형이 덮는 텍셀이다(자동 렌더 배율 — 풀은 그대로). 원본 텍셀도 사각형 기준이라 셰이더의 픽셀 → UV · 클램프가 사각형 안에 머문다.
         RootConstants constants{};
-        constants._outputIndex = static_cast<uint32>( output._uav );
+        constants._outputIndex = cmd.bindComputeRWTexture( 0, output._uav );
         constants._width       = _pActiveView->scaleToRect( output, true );
         constants._height      = _pActiveView->scaleToRect( output, false );
         // 입력은 역할로 고른다(로드가 계약을 검사했다). 원본 · 깊이는 SRV 로 읽는다 — 깊이 형식은 RW 로 묶을 수 없다.
@@ -662,13 +665,13 @@ namespace sw
                 continue;
             if ( role == RenderPassInputRole::SourceColor )
             {
-                constants._sourceIndex       = static_cast<uint32>( source._srv );
+                constants._sourceIndex       = cmd.bindComputeTextureParameter( EngineTextureRole::SourceColor, source._srv );
                 constants._arrSourceTexel[0] = 1.0f / static_cast<float32>( MathUtil::max( _pActiveView->scaleToRect( source, true ), 1u ) );
                 constants._arrSourceTexel[1] = 1.0f / static_cast<float32>( MathUtil::max( _pActiveView->scaleToRect( source, false ), 1u ) );
             }
             else if ( role == RenderPassInputRole::SceneDepth )
             {
-                constants._depthIndex = static_cast<uint32>( source._srv );
+                constants._depthIndex = cmd.bindComputeTextureParameter( EngineTextureRole::SceneDepth, source._srv );
             }
         }
         // 패스 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다.
@@ -693,12 +696,8 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputeImplementationNoSource", "Pass '%#' compute implementation has no SourceColor view - it does not run", passDesc._name );
             return;
         }
-        // 입력은 레벨 콜백이 셰이더 읽기로, 출력은 이 패스의 UAV 선언으로 RW 텍스처 상태로 옮겼다(`bindPassCallbacks`). 뒤 패스의 읽기 · UAV 는 레벨 콜백이 옮기거나 기다린다.
-        // 컴퓨트 구현은 네이티브 bindless 에서만 만든다 — 출력도 루트 상수의 RW 번호라 이름으로 거는 칸이 없다(표는 같은 컴퓨트 패스 표다).
-        if ( ComputeShaderParameters<ComputePassShader>{}.apply( *context._pCmd, pipeline ) == false )
-            return;
-        context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
-        context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
+        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.dispatchThreads( constants._width, constants._height, 1 );
         (void)markAttachmentCleared( target );
     }
 
@@ -727,31 +726,27 @@ namespace sw
             executeNamedComputePass( input, pipeline, output );
             return;
         }
-        // 네이티브는 RW 텍스처 배열의 번호로, 에뮬은 RW 슬롯 서수로 고른다(Bindless::storeRwTexture2D). 슬롯 0 이 출력, 그 뒤가 입력이다.
-        const bool    bNative = _pDevice->supportsNativeBindlessSampling();
-        RootConstants constants{};
-        constants._outputIndex = bNative ? static_cast<uint32>( output._uav ) : 0u;
-        constants._width       = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
-        constants._height      = _pActiveView->scaleToRect( output, false );
+        // RW 칸 0 이 출력, 그 뒤가 입력이다(Bindless::storeRwTexture2D · loadRwTexture2D).
         // 출력은 UAV, 입력은 UAV 읽기로 이 패스가 선언했다 — 레벨 콜백이 RW 텍스처 상태로 옮기고, 앞 컴퓨트의 쓰기 뒤면 텍스처 UAV 배리어로 기다린다(`bindPassCallbacks`).
-        // 에뮬은 출력 · 입력이 RW 칸 0 · 1 · 2 다(네이티브는 셰이더가 번호로 읽어 칸이 리플렉션에 없다 — 걸지 않는다).
-        constexpr ComputePassShader::Parameter arrInputParameter[] = { ComputePassShader::Input0, ComputePassShader::Input1 };
-        static_assert( sizeof( arrInputParameter ) / sizeof( arrInputParameter[0] ) == sizeof( constants._arrInputIndex ) / sizeof( constants._arrInputIndex[0] ), "compute pass inputs and RW slots differ" );
-        ComputeShaderParameters<ComputePassShader> parameters;
-        parameters.set( ComputePassShader::Output, output._uav );
+        RootConstants constants{};
+        constants._width  = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
+        constants._height = _pActiveView->scaleToRect( output, false );
+        static_assert( shaderslot::kComputeTextureUAVSlotCount == 1u + sizeof( constants._arrInputIndex ) / sizeof( constants._arrInputIndex[0] ), "compute pass inputs and RW slots differ" );
         for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
         {
-            const TransientAttachmentPool::Attachment source = activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
-            if ( source._uav == kInvalidDescriptorIndex )
+            if ( activePool().find( passDesc._listResolvedInput[inputIndex]._attachment )._uav == kInvalidDescriptorIndex )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassInputNotReady", "Compute pass '%#' input %# has no RW view - it does not run", passDesc._name, inputIndex );
                 return;
             }
-            constants._arrInputIndex[inputIndex] = bNative ? static_cast<uint32>( source._uav ) : inputIndex + 1u;
-            parameters.set( arrInputParameter[inputIndex], source._uav );
         }
-        if ( parameters.apply( *context._pCmd, pipeline ) == false )
-            return;
+        context._pCmd->setComputePipelineState( pipeline._pso );
+        constants._outputIndex = context._pCmd->bindComputeRWTexture( 0, output._uav );
+        for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
+        {
+            const TransientAttachmentPool::Attachment source = activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
+            constants._arrInputIndex[inputIndex]             = context._pCmd->bindComputeRWTexture( inputIndex + 1u, source._uav );
+        }
         context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
         context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
         // 뒤 패스가 샘플하면 레벨 콜백이 셰이더 읽기로 옮긴다. 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다.
@@ -776,11 +771,13 @@ namespace sw
             if ( wordCount < shaderslot::kRootConstantDwords ) // 로드 검증이 칸 수를 봤다(`countNamedRootConstants`)
                 arrWord[wordCount++] = word;
         };
+        IRHIPassCommandList& cmd = *context._pCmd;
+        cmd.setComputePipelineState( pipeline._pso );                    // 칸은 PSO 뒤에 건다
         const uint32 width  = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
         const uint32 height = _pActiveView->scaleToRect( output, false );
         push( width );
         push( height );
-        push( static_cast<uint32>( output._uav ) );
+        push( cmd.bindComputeRWTexture( 0, output._uav ) );
         const RenderGraphPassDesc::ResolvedAttachment& target = input._declaredColor[0];
         if ( target._historyResource.empty() == false )
         {
@@ -804,12 +801,8 @@ namespace sw
             Memory::copy( &bits, &value._value, sizeof( bits ) );
             push( bits );
         }
-        ComputeShaderParameters<ComputePassShader> parameters;
-        parameters.set( ComputePassShader::Output, output._uav );
-        if ( parameters.apply( *context._pCmd, pipeline ) == false )
-            return;
-        context._pCmd->setComputeRootConstants( wordCount, arrWord );
-        context._pCmd->dispatchThreads( width, height, 1 );
+        cmd.setComputeRootConstants( wordCount, arrWord );
+        cmd.dispatchThreads( width, height, 1 );
         (void)markAttachmentCleared( target._attachment ); // 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다
     }
 

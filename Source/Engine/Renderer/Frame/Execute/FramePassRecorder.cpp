@@ -875,7 +875,7 @@ namespace sw
             if ( shouldBuildFrameHZB( view ) == false )
                 return false;
             const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
-            return _occlusion.record( graphContext, viewSlot, *_pDevice, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
+            return _occlusion.record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
                                       view._depthHistoryViewProj, bWriteTiles, view );
         };
         // 주 시점만 가림 타일(16 px 밉)도 쓴다 — 게임 스레드의 가림 질의가 되읽는다(복사는 그래프 뒤 `endFrame`).
@@ -1239,7 +1239,7 @@ namespace sw
         graphContext.transition( ViewGraphResource::depthHistory(), RenderGraphAccess::UnorderedAccessRead );
         // 이번 프레임 사각형만 읽는다(자동 렌더 배율 — 사각형 밖은 옛 깊이다).
         const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
-        return _occlusion.recordInViewPass( graphContext, *_pDevice, _psoManager.getComputePSO( RenderPassKind::HZBBuild ), view.scaleToRect( depth, true ), view.scaleToRect( depth, false ),
+        return _occlusion.recordInViewPass( graphContext, _psoManager.getComputePSO( RenderPassKind::HZBBuild ), view.scaleToRect( depth, true ), view.scaleToRect( depth, false ),
                                             view._cullInput._viewProj, view );
     }
 

@@ -100,18 +100,41 @@ namespace sw
         bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindStructuredBuffer" );
     }
 
-    RHIShaderTextureRef IRHICommandContext::bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv )
+    bool IRHICommandContext::isNativeBindless()
     {
         if ( _bNativeBindlessKnown == SW_FALSE )
         {
             _bNativeBindless      = getContextDevice().supportsNativeBindlessSampling() ? SW_TRUE : SW_FALSE;
             _bNativeBindlessKnown = SW_TRUE;
         }
-        const bool bNativeBindless = _bNativeBindless != SW_FALSE;
+        return _bNativeBindless != SW_FALSE;
+    }
+
+    RHIShaderTextureRef IRHICommandContext::bindTextureAt( RHIBindPoint point, RHITextureParameter parameter, RHITextureSRVIndex srv, const utf8* pOperation )
+    {
+        const bool bNativeBindless = isNativeBindless();
         if ( bNativeBindless == false )
-            bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::ShaderResource, RHIShaderSlots::kBufferResourceCount, RHIShaderSlots::kShaderResourceCount, srv,
-                      parameter.getEmulatedRegister(), "bindTextureParameter" );
+            bindSlot( point, RHIShaderSlotKind::ShaderResource, RHIShaderSlots::kBufferResourceCount, RHIShaderSlots::kShaderResourceCount, srv, parameter.getEmulatedRegister(), pOperation );
         return RHIShaderTextureRef{ parameter.getShaderIndex( bNativeBindless, srv ) };
+    }
+
+    RHIShaderTextureRef IRHICommandContext::bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv )
+    {
+        return bindTextureAt( RHIBindPoint::Graphics, parameter, srv, "bindTextureParameter" );
+    }
+
+    RHIShaderTextureRef IRHICommandContext::bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv )
+    {
+        return bindTextureAt( RHIBindPoint::Compute, parameter, srv, "bindComputeTextureParameter" );
+    }
+
+    RHIShaderTextureRef IRHICommandContext::bindComputeRWTexture( uint32 rwSlot, RHIUnorderedAccessIndex uav )
+    {
+        if ( isNativeBindless() )
+            return RHIShaderTextureRef{ static_cast<uint32>( uav ) };
+        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::UnorderedAccess, shaderslot::kComputeTextureUAV0, RHIShaderSlots::kUnorderedAccessCount, uav,
+                  shaderslot::kComputeTextureUAV0 + rwSlot, "bindComputeRWTexture" );
+        return RHIShaderTextureRef{ rwSlot };
     }
 
     void IRHICommandContext::bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot )

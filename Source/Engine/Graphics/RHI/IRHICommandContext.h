@@ -64,6 +64,8 @@ namespace sw
         void                bindConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
         void                bindStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
+        RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
+        RHIShaderTextureRef bindComputeRWTexture( uint32 rwSlot, RHIUnorderedAccessIndex uav ) final;
         void                bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
         void                bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
         void                bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;
@@ -197,6 +199,11 @@ namespace sw
 
         /** @brief (개발 구성) 컴퓨트 슬롯에 건 버퍼를 지금 PSO 와 함께 `RHIComputeBindingLog` 에 적습니다(버퍼 보기 — 기록이 켜져 있을 때만). */
         void recordComputeBindings();
+
+        /** @brief 장치가 네이티브 bindless 인지입니다. 스트림마다 처음 한 번만 장치에 묻는다. */
+        bool isNativeBindless();
+        /** @brief `bindTextureParameter` · `bindComputeTextureParameter` 의 몸통입니다(단계 @p point 만 다르다). */
+        RHIShaderTextureRef bindTextureAt( RHIBindPoint point, RHITextureParameter parameter, RHITextureSRVIndex srv, const utf8* pOperation );
 
     protected:
         RHIRecordingBindings _bindings; ///< 이 스트림에 건 것 — 쓰는 쪽은 기반, 백엔드는 낸 것을 표시한다
