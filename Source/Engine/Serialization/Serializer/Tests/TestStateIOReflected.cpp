@@ -401,15 +401,23 @@ static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestPhase>() == n
 static_assert( sw::StateIO::findStateValue<int32>() == nullptr );
 
 /**
- * @brief [StateIOReflectedTest] 등록된 모든 형식의 상태 칸(`PROPERTY( RuntimeState )`, 안쪽 구조체 칸 포함)을 `reflected` 가 싣는다
+ * @brief [StateIOReflectedTest] 컴포넌트가 아닌 모든 등록 형식의 상태 칸(`PROPERTY( RuntimeState )`, 안쪽 구조체 칸 포함)을 `reflected` 가 싣는다
  * @details 코덱 없는 값 형식(Core 템플릿 같은)을 상태 칸에 두면 저장하는 순간 프로세스가 멈춘다. 어느 칸이 실려야 하는지는 런타임 레지스트리
  *          (내장 표 · 열거 · 반사 구조체)가 정해 생성 코드의 static_assert 로 옮길 수 없어서, 여기서 모든 형식을 걸어 걸린 칸을 모두 찍고 진다.
+ *          컴포넌트를 건너뛰는 까닭은 `StateIO::collectUnsupportedStateProperties` 설명에 있다. 상태 바이트에도 싣는 디렉터는 GameModeTest.EveryRuntimeStateFieldIsCarried 가 본다.
  */
 SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
 {
-    sw::vector<sw::string> listUnsupported;
-    sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&listUnsupported]( const sw::TypeInfo& type )
-    { sw::StateIO::collectUnsupportedStateProperties( type, listUnsupported ); } );
+    const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeInfo*     pComponent = registry.findType( sw::hashed_string( "sw::Component" ) );
+    SW_REQUIRE_NOT_NULL( pComponent );
+    const sw::hashed_string refusedFixture = sw::typeFqn<sw::StateIOReflectedTestHandle>(); // 멈추는지 보는 픽스처(ObjectHandlesAreRefused)
+    sw::vector<sw::string>  listUnsupported;
+    registry.forEachType( [&]( const sw::TypeInfo& type )
+    {
+        if ( type.isDerivedFrom( pComponent ) == false && type._fullyQualifiedName != refusedFixture )
+            sw::StateIO::collectUnsupportedStateProperties( type, listUnsupported );
+    } );
     for ( const sw::string& field : listUnsupported )
         SW_EXPECT_TRUE_MSG( false, field.c_str() );
     SW_EXPECT_EQUAL( size_t{ 0 }, listUnsupported.size() );

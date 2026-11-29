@@ -225,7 +225,11 @@ namespace sw
 #if !defined( SW_SHIPPING )
         /**
          * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)을 `형식::칸 (칸 형식)` 으로 @p outListField 에 붙입니다. 멈추지 않습니다.
-         * @details 저장하는 순간 멈출 칸을 테스트가 등록된 모든 형식에서 미리 찾는다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried`). 판정은 배치 해시와 같은 걷기다.
+         * @details 저장하는 순간 멈출 칸을 테스트가 미리 찾는다. 판정은 배치 해시와 같은 걷기이고, 상태 바이트로 오는 형식에만 맞다.
+         *          컴포넌트의 PROPERTY 는 오브젝트 상태(`ObjectStateSerializer`, 핸들은 저장 id 로 적고 읽은 뒤 되찾는다)가 싣고 상태 해시(`Component::foldStateHash`)가 접는다.
+         *          그래서 컴포넌트의 핸들 상태 칸이 여기 걸려도 결함이 아니다(언리얼 SaveGame 칸의 오브젝트 참조가 아카이브 재매핑을 타는 자리). 컴포넌트가 상태 바이트로 오는 길은
+         *          `reflectedAs` 하나이고 부르는 곳은 `GameModeComponent::serializeState` 뿐이라, 테스트는 컴포넌트가 아닌 형식
+         *          (`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried`)과 디렉터 파생(`GameModeTest.EveryRuntimeStateFieldIsCarried`)을 본다.
          */
         static void collectUnsupportedStateProperties( const TypeInfo& type, vector<string>& outListField );
 #endif

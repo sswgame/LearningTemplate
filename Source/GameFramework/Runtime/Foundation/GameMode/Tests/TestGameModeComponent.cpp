@@ -7,13 +7,39 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/GameMode/Tests/GameModeTestComponent.h"
 
 using namespace sw;
+
+/**
+ * @brief [GameModeTest] 디렉터 파생 형식의 상태 칸을 모두 `StateIO::reflected` 가 싣는다
+ * @details 디렉터는 컴포넌트인데 상태 칸을 상태 바이트(`reflectedAs`)에도 싣는다. 그래서 오브젝트 상태가 나르는 핸들 칸도 여기서는 저장하는 순간 멈춘다.
+ *          컴포넌트가 아닌 형식은 StateIOReflectedTest.EveryRuntimeStateFieldIsCarried 가 본다.
+ */
+SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
+{
+    const TypeRegistry& registry  = engine::getSubsystem<TypeRegistry>();
+    const TypeInfo*     pGameMode = registry.findType( typeFqn<GameModeComponent>() );
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    vector<string> listUnsupported;
+    registry.forEachType( [&]( const TypeInfo& type )
+    {
+        if ( type.isDerivedFrom( pGameMode ) )
+            StateIO::collectUnsupportedStateProperties( type, listUnsupported );
+    } );
+    for ( const string& field : listUnsupported )
+        SW_EXPECT_TRUE_MSG( false, field.c_str() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listUnsupported.size() );
+}
 
 /** @brief [GameModeTest] 두 번 열면 앞 판의 값이 남지 않는다 — 더하기만 하는 칸도, 조건이 맞을 때만 적는 칸(수 · 비트필드 · 목록)도 */
 SW_TEST_CASE( GameModeTest, ReopenedGameStartsFromTheDefaultState )
