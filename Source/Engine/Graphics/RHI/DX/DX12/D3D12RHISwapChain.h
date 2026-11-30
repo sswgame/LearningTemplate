@@ -129,9 +129,11 @@ namespace sw
         /** @brief 지금 화면에 내는 색 공간입니다. */
         RHIColorSpace getColorSpace() const { return _colorSpace; }
         /** @brief `ResizeBuffers` 에 다시 넘길 서술입니다. */
-        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), _bufferCount, getImageExtent(), _swapChainFlags, _sdrFormat }; }
-        /** @brief 창이 놓인 모니터가 받는 출력입니다(만들 때 · 크기 · 색 공간을 바꿀 때 묻는다 — `queryDXGIDisplayOutputSupport`). */
-        const DXGIDisplayOutputSupport& getDisplayOutputSupport() const { return _displayOutputSupport; }
+        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), _bufferCount, getImageExtent(), _swapChainFlags, _sdrFormat, _bForcedHDROutput }; }
+        /** @brief 창이 놓인 모니터가 받는 출력입니다(만들 때 · 크기 · 색 공간을 바꿀 때 묻는다 — `queryDXGIDisplayOutputSupport`). 개발 강제 HDR 출력이면 HDR 도 받는다. */
+        DXGIDisplayOutputSupport getDisplayOutputSupport() const { return _displayOutputSupport.withForcedHDR( _bForcedHDROutput != SW_FALSE ); }
+        /** @brief 개발 강제 HDR 출력을 켜고 끕니다(`IRHIDevice::setForcedHDROutput`). 다음 색 공간 바꿈부터 듣는다. */
+        void setForcedHDROutput( bool bForced ) { _bForcedHDROutput = bForced ? SW_TRUE : SW_FALSE; }
         /** @brief 창이 놓인 모니터가 받는 출력을 다시 묻습니다(창이 다른 모니터로 옮겨졌을 때). */
         void refreshDisplayOutputSupport() { _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() ); }
         /** @brief 백버퍼 이미지 크기입니다. 개발 강제 회전이면 논리 크기와 너비 · 높이가 맞바뀌고, DXGI 가 창에 맞춰 늘려 보인다. */
@@ -173,6 +175,8 @@ namespace sw
         uint32 _swapChainFlags;
         /// @brief 티어링 허용으로 만들었는지입니다. Present 플래그와 짝입니다.
         uint8 _bAllowTearing : 1;
+        /// @brief 개발 강제 HDR 출력입니다(`setForcedHDROutput`). 배포에서는 늘 꺼져 있다.
+        uint8 _bForcedHDROutput : 1;
 
         /// @brief 현재 백버퍼의 실제 리소스 상태입니다. `transitionTo` 만 이 값을 바꿉니다.
         /// @details `_stateMutex` 로 보호합니다. RenderGraph::executeParallel 이 같은 레벨의 패스

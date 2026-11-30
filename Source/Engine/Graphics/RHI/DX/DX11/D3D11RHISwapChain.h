@@ -79,9 +79,11 @@ namespace sw
         /** @brief 지금 화면에 내는 색 공간입니다. */
         RHIColorSpace getColorSpace() const { return _colorSpace; }
         /** @brief `ResizeBuffers` 에 다시 넘길 서술입니다(버퍼 수 0 = 그대로). */
-        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), 0u, getImageExtent(), _swapChainFlags, _sdrFormat }; }
-        /** @brief 창이 놓인 모니터가 받는 출력입니다(넘겨받을 때 · 크기 · 색 공간을 바꿀 때 묻는다). */
-        const DXGIDisplayOutputSupport& getDisplayOutputSupport() const { return _displayOutputSupport; }
+        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), 0u, getImageExtent(), _swapChainFlags, _sdrFormat, _bForcedHDROutput }; }
+        /** @brief 창이 놓인 모니터가 받는 출력입니다(넘겨받을 때 · 크기 · 색 공간을 바꿀 때 묻는다). 개발 강제 HDR 출력이면 HDR 도 받는다. */
+        DXGIDisplayOutputSupport getDisplayOutputSupport() const { return _displayOutputSupport.withForcedHDR( _bForcedHDROutput != SW_FALSE ); }
+        /** @brief 개발 강제 HDR 출력을 켜고 끕니다(`IRHIDevice::setForcedHDROutput`). 다음 색 공간 바꿈부터 듣는다. */
+        void setForcedHDROutput( bool bForced ) { _bForcedHDROutput = bForced ? SW_TRUE : SW_FALSE; }
         /** @brief 창이 놓인 모니터가 받는 출력을 다시 묻습니다(창이 다른 모니터로 옮겨졌을 때). */
         void refreshDisplayOutputSupport() { _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() ); }
 
@@ -112,6 +114,8 @@ namespace sw
         DXGIDisplayOutputSupport _displayOutputSupport{};
         /// @brief 마지막으로 알린 HDR10 마스터링 값입니다 — `ResizeBuffers` 뒤에 다시 알린다.
         RHIDisplayMetadata _displayMetadata{};
+        /// @brief 개발 강제 HDR 출력입니다(`setForcedHDROutput`). 배포에서는 늘 꺼져 있다.
+        uint8 _bForcedHDROutput{ SW_FALSE };
     };
 } // namespace sw
 #endif

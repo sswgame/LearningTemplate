@@ -78,6 +78,12 @@ namespace sw
      *          받는 백엔드는 백버퍼를 복사 원본으로 쓰는 DX11 · DX12 다. 다른 백엔드는 알리고 그 사진을 쓰지 못함으로 끝낸다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_screenshotBackBuffer, kDefaultFrameSettings._bScreenshotFromBackBuffer != SW_FALSE, "패킷 사진을 스왑체인 이미지에서 뜬다 (true=화면 출력 뒤 실제 방향, 화면 회전 시험용)" );
+    /**
+     * @brief `-gv_forceHDROutput=1`: 모니터가 HDR10 을 받지 않아도 주 스왑체인을 HDR 로 만들어 HDR 인코딩(`FrameDisplayEncode`)을 그대로 그린다. `-gv_displayOutput=HDR10` 과 함께 쓴다.
+     * @details 받는 백엔드는 DX11 · DX12 다(`IRHIDevice::supportsForcedHDROutput`). SDR 모니터에서는 화면이 틀리게 보이므로 판정은 `-gv_screenshotBackBuffer` 사진으로 한다.
+     *          언리얼(`r.HDR.EnableHDROutput`) · 유니티(`HDROutputSettings`)는 모니터가 받지 않으면 켜지 않고, 강제 스위치가 없다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_forceHDROutput, kDefaultFrameSettings._bForcedHDROutput != SW_FALSE, "모니터 HDR 능력을 묻지 않고 HDR 출력을 켠다 (true=SDR 모니터에서도 HDR 인코딩, 무인 시험용)" );
 
     namespace
     {
@@ -97,6 +103,7 @@ namespace sw
                 inoutSettings._bSerializePasses          = gv_serializePasses ? SW_TRUE : SW_FALSE;
                 inoutSettings._forcedSurfaceTransform    = gv_forceScreenRotation;
                 inoutSettings._bScreenshotFromBackBuffer = gv_screenshotBackBuffer ? SW_TRUE : SW_FALSE;
+                inoutSettings._bForcedHDROutput          = gv_forceHDROutput ? SW_TRUE : SW_FALSE;
             }
         };
     } // namespace
