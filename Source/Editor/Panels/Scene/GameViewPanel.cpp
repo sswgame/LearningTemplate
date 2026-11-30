@@ -170,7 +170,7 @@ namespace sw::editor
 
     void GameViewPanel::drawToolbar()
     {
-        if ( EditorChrome::beginToolbar( "##GameViewToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GameViewToolbar" ) )
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
             ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) );
@@ -213,6 +213,5 @@ namespace sw::editor
             EditorSelfTestMarks::record( "gameView.screenshot" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) );
         }
-        EditorChrome::endToolbar();
     }
 } // namespace sw::editor

@@ -102,7 +102,7 @@ namespace sw::editor
         bool hasContext() const { return _pEditor != nullptr; }
         /**
          * @brief beginCanvas() 와 짝입니다. 캔버스를 닫기 전에 보기 요청(맞춤 · 정렬 · 미니맵 이동)을 반영하고, 닫은 뒤 캔버스 위에 보기 막대와 미니맵을 얹습니다.
-         * @details 막대와 미니맵은 캔버스를 연 창의 자식 창이다 — 캔버스는 자기 자식 영역(`EditorSectionKind::Child`)에 두어야 한다(뒤에 오는 항목이 없어야 커서를 되돌리지 않아도 된다).
+         * @details 막대와 미니맵은 캔버스를 연 창의 자식 창이다 — 캔버스는 자기 자식 영역(`EditorChrome::beginSection`)에 두어야 한다(뒤에 오는 항목이 없어야 커서를 되돌리지 않아도 된다).
          */
         void endCanvas();
         /** @brief 캔버스 프레임의 끝을 한 번에 합니다: 보기 맞춤(`applyContentFitIfNeeded`) → 노드 수 기록(`recordDrawnNodeCount`) → `endCanvas`. */

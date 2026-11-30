@@ -330,7 +330,7 @@ namespace sw::editor
         return bChanged;
     }
 
-    bool EditorWidgets::beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent )
+    EditorTreeNodeScope EditorWidgets::beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent )
     {
         constexpr ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed |
                                              ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap |
@@ -378,15 +378,7 @@ namespace sw::editor
                 *pBRemoveRequested = true;
         }
 
-        if ( open == false )
-            ImGui::PopID();
-        return open;
-    }
-
-    void EditorWidgets::endComponentCard()
-    {
-        ImGui::TreePop();
-        ImGui::PopID();
+        return EditorTreeNodeScope{ open, open, true }; // 머리의 id 는 닫힌 카드도 범위 끝까지 든다
     }
 
     void EditorWidgets::drawSectionHeader( const utf8* pTitle, const utf8* pSubtitle )
@@ -1282,8 +1274,10 @@ namespace sw::editor
     EditorTreeNodeScope::EditorTreeNodeScope( EditorTreeNodeScope&& other ) noexcept
         : _bOpen( other._bOpen )
         , _bPushed( other._bPushed )
+        , _bPopID( other._bPopID )
     {
         other._bPushed = SW_FALSE;
+        other._bPopID  = SW_FALSE;
     }
 
     EditorTreeNodeScope& EditorTreeNodeScope::operator=( EditorTreeNodeScope&& other ) noexcept
@@ -1292,9 +1286,13 @@ namespace sw::editor
         {
             if ( _bPushed != 0 )
                 ImGui::TreePop();
+            if ( _bPopID != 0 )
+                ImGui::PopID();
             _bOpen         = other._bOpen;
             _bPushed       = other._bPushed;
+            _bPopID        = other._bPopID;
             other._bPushed = SW_FALSE;
+            other._bPopID  = SW_FALSE;
         }
         return *this;
     }
@@ -1303,6 +1301,8 @@ namespace sw::editor
     {
         if ( _bPushed != 0 )
             ImGui::TreePop();
+        if ( _bPopID != 0 )
+            ImGui::PopID();
     }
 
     EditorTreeNodeScope EditorWidgets::drawTreeNode( const EditorTreeNodeDesc& desc )
@@ -1353,6 +1353,31 @@ namespace sw::editor
         const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
         EditorSelectableInternal::drawReasonOrShortcutTooltip( pDisabledReason, EditorButtonShortcut{} );
         return EditorMenuScope{ bOpen };
+    }
+
+    EditorIDScope::EditorIDScope( int32 id )
+    {
+        ImGui::PushID( id );
+    }
+
+    EditorIDScope::EditorIDScope( const void* pID )
+    {
+        ImGui::PushID( pID );
+    }
+
+    EditorIDScope::EditorIDScope( const utf8* pID )
+    {
+        ImGui::PushID( pID );
+    }
+
+    EditorIDScope::EditorIDScope( const utf8* pBegin, const utf8* pEnd )
+    {
+        ImGui::PushID( pBegin, pEnd );
+    }
+
+    EditorIDScope::~EditorIDScope()
+    {
+        ImGui::PopID();
     }
 
     EditorChildScope::~EditorChildScope()

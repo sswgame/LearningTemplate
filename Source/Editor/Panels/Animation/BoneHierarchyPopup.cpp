@@ -60,17 +60,14 @@ namespace sw::editor
 
     void BoneHierarchyPopup::drawContent()
     {
-        if ( EditorChrome::beginPanel( getPopupTitle(), &_bOpen ) == false )
-        {
-            EditorChrome::endPanel();
+        const EditorChromeScope panel = EditorChrome::beginPanel( getPopupTitle(), &_bOpen );
+        if ( panel.isVisible() == false )
             return;
-        }
 
         _viewModel.gather( _viewState );
         if ( _viewState._content == BoneHierarchyContent::NoSelection )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "BoneNoSelection" ) );
-            EditorChrome::endPanel();
             return;
         }
 
@@ -90,8 +87,6 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 break;
         }
-
-        EditorChrome::endPanel();
     }
 
     void BoneHierarchyPopup::drawTree()

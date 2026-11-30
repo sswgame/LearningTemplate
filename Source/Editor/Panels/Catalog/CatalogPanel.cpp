@@ -108,12 +108,10 @@ namespace sw::editor
 
         EditorSectionDesc listDesc{};
         listDesc._pID       = "##CatalogFileList";
-        listDesc._kind      = EditorSectionKind::Child;
         listDesc._childSize = float2{ CatalogPanelInternal::kFileListWidth, 0.0f };
         listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
-        if ( EditorChrome::beginSection( listDesc ) )
+        if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
             drawFileList();
-        EditorChrome::endSection();
 
         ImGui::SameLine();
         ImGui::BeginGroup();

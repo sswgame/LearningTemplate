@@ -32,24 +32,25 @@ namespace sw::editor
         if ( hasUnsavedDocument() )
             panelFlags |= EditorPanelFlags::UnsavedDocument;
 
-        const bool bVisible = EditorChrome::beginPanel( getPanelTitle(), getOpenFlagAddress(), panelFlags );
-        _windowID           = EditorChrome::getCurrentWindowID(); // 접힌 창도 창은 있다 — 포커스 창과 맞출 id
-        absorbCloseButton();                                      // 접힌 창과 숨은 탭의 X 도 같은 확인을 거친다
-        if ( bVisible )
         {
-            _bWindowFocused     = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
-            _bContentDrawn      = SW_TRUE;
-            _contentLineCount   = ImGui::GetContentRegionAvail().y / ImGui::GetTextLineHeightWithSpacing();
-            _contentColumnCount = ImGui::GetContentRegionAvail().x / ImGui::CalcTextSize( "0" ).x;
-            drawContent();
+            const EditorChromeScope panel = EditorChrome::beginPanel( getPanelTitle(), getOpenFlagAddress(), panelFlags );
+            _windowID                     = EditorChrome::getCurrentWindowID(); // 접힌 창도 창은 있다 — 포커스 창과 맞출 id
+            absorbCloseButton();                                                // 접힌 창과 숨은 탭의 X 도 같은 확인을 거친다
+            if ( panel )
+            {
+                _bWindowFocused     = ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
+                _bContentDrawn      = SW_TRUE;
+                _contentLineCount   = ImGui::GetContentRegionAvail().y / ImGui::GetTextLineHeightWithSpacing();
+                _contentColumnCount = ImGui::GetContentRegionAvail().x / ImGui::CalcTextSize( "0" ).x;
+                drawContent();
+            }
+            else
+            {
+                _bWindowFocused = SW_FALSE;
+                _bContentDrawn  = SW_FALSE;
+                onPanelCollapsed();
+            }
         }
-        else
-        {
-            _bWindowFocused = SW_FALSE;
-            _bContentDrawn  = SW_FALSE;
-            onPanelCollapsed();
-        }
-        EditorChrome::endPanel();
 
         if ( pDocument != nullptr )
             pDocument->flushDocumentInteraction(); // 끌기가 끝난 프레임에 그 구간을 한 단계로 기록한다

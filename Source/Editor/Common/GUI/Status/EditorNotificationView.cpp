@@ -77,7 +77,7 @@ namespace sw::editor
                     {  ImGuiCol_Border, typeColor}
                 };
 
-                if ( EditorChrome::beginOverlay( toastDesc ) )
+                if ( const EditorChromeScope overlay = EditorChrome::beginOverlay( toastDesc ) )
                 {
                     {
                         const EditorStyleScope textColor{
@@ -116,7 +116,6 @@ namespace sw::editor
                         ImGui::ProgressBar( item._progress, ImVec2{ -1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 0.25f ) ).y }, "" );
                     }
                 }
-                EditorChrome::endOverlay();
             }
 
             currentY -= 8.0f;

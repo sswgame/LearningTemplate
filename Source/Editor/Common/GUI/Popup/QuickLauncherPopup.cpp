@@ -311,9 +311,8 @@ namespace sw::editor
         const int32               filteredCount = static_cast<int32>( listFiltered.size() );
         bool                      bClicked      = false;
         editor::EditorSectionDesc resultsDesc{};
-        resultsDesc._pID  = "##qlResults";
-        resultsDesc._kind = editor::EditorSectionKind::Child;
-        if ( EditorChrome::beginSection( resultsDesc ) )
+        resultsDesc._pID = "##qlResults";
+        if ( const EditorChildScope results = EditorChrome::beginSection( resultsDesc ) )
         {
             // 열 위치는 후보 전체의 가장 넓은 종류 표시와 글자 크기에서 정한다 — 걸러 낸 결과로 재면 칠 때마다 이름 열이 좌우로 움직인다
             // (VS Code Quick Open · 언리얼 팔레트도 열을 입력과 무관하게 고정). 고정 x 는 배율 · 글꼴이 바뀌면 겹친다.
@@ -350,7 +349,6 @@ namespace sw::editor
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "QuickOpenNoMatches" ) );
             }
         }
-        EditorChrome::endSection();
         return bClicked;
     }
 
@@ -359,9 +357,8 @@ namespace sw::editor
         bool                      bChosen = false;
         editor::EditorSectionDesc resultsDesc{};
         resultsDesc._pID   = "##PaletteResults";
-        resultsDesc._kind  = editor::EditorSectionKind::Child;
         resultsDesc._flags = editor::EditorSectionFlags::Border;
-        if ( EditorChrome::beginSection( resultsDesc ) )
+        if ( const EditorChildScope results = EditorChrome::beginSection( resultsDesc ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 명령 · 에셋 후보 전부에서 보이는 줄만 그린다
             virtualList.includeItemByIndex( _selectedIndex );                           // 키로 고른 줄은 화면 밖이어도 그린다(Enter 가 그 줄을 실행한다)
@@ -398,7 +395,6 @@ namespace sw::editor
             if ( listFiltered.empty() )
                 EditorWidgets::drawEmptyHint( bIndexOutstanding ? SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) : SW_LOCKEY( "EdCommon", "QuickOpenNoMatches" ) );
         }
-        EditorChrome::endSection();
         return bChosen;
     }
 
@@ -436,37 +432,39 @@ namespace sw::editor
                                                : EditorTextExtent::ofText( QuickLauncherLayoutInternal::kPaletteColumns, QuickLauncherLayoutInternal::kPaletteRows );
         overlayDesc._pFocusOnOpen = &_bJustOpened;
 
-        if ( EditorChrome::beginSearchOverlay( overlayDesc ) == false )
+        bool                            bVisible      = false;
+        bool                            bExecute      = false;
+        int32                           filteredCount = 0;
+        vector<const EditorSearchItem*> listFiltered;
+        if ( const EditorChromeScope overlay = EditorChrome::beginSearchOverlay( overlayDesc ) )
         {
-            EditorChrome::endSearchOverlay();
+            bVisible = true;
+            if ( bQuickOpen )
+                EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "QuickOpenHint" ), -1.0f, true );
+            else
+                EditorWidgets::drawSearchField( "##PaletteSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "CommandPaletteHint" ), -1.0f, false );
+
+            // 에셋 색인이 오기 전에는 Quick Open 의 명령 · 창을 섞지 않는다. 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`).
+            if ( bIndexOutstanding )
+                EditorSearchItem::filter( { &_listItem }, _searchBuffer.view(), listFiltered );
+            else
+                EditorSearchItem::filter( { &_listItem, &_listTailItem }, _searchBuffer.view(), listFiltered );
+
+            filteredCount            = static_cast<int32>( listFiltered.size() );
+            const bool bEnterPressed = EditorWidgets::updateListSelection( _selectedIndex, filteredCount, bQuickOpen == false );
+
+            ImGui::Separator();
+
+            if ( bQuickOpen )
+                bExecute = drawResults( listFiltered, bIndexOutstanding ) || bEnterPressed;
+            else
+                bExecute = drawPaletteResults( listFiltered, bIndexOutstanding, bEnterPressed, EditorChrome::resolveTextExtent( overlayDesc._size )._x );
+        }
+        if ( bVisible == false )
+        {
             close();
             return;
         }
-
-        if ( bQuickOpen )
-            EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "QuickOpenHint" ), -1.0f, true );
-        else
-            EditorWidgets::drawSearchField( "##PaletteSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "CommandPaletteHint" ), -1.0f, false );
-
-        vector<const EditorSearchItem*> listFiltered;
-        // 에셋 색인이 오기 전에는 Quick Open 의 명령 · 창을 섞지 않는다. 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`).
-        if ( bIndexOutstanding )
-            EditorSearchItem::filter( { &_listItem }, _searchBuffer.view(), listFiltered );
-        else
-            EditorSearchItem::filter( { &_listItem, &_listTailItem }, _searchBuffer.view(), listFiltered );
-
-        const int32 filteredCount = static_cast<int32>( listFiltered.size() );
-        const bool  bEnterPressed = EditorWidgets::updateListSelection( _selectedIndex, filteredCount, bQuickOpen == false );
-
-        ImGui::Separator();
-
-        bool bExecute = false;
-        if ( bQuickOpen )
-            bExecute = drawResults( listFiltered, bIndexOutstanding ) || bEnterPressed;
-        else
-            bExecute = drawPaletteResults( listFiltered, bIndexOutstanding, bEnterPressed, EditorChrome::resolveTextExtent( overlayDesc._size )._x );
-
-        EditorChrome::endSearchOverlay();
 
         bExecute                        = resolvePendingExecute( filteredCount, bIndexOutstanding, bExecute );
         const bool bExecuteSelectedItem = bExecute && filteredCount > 0 && 0 <= _selectedIndex && _selectedIndex < filteredCount;

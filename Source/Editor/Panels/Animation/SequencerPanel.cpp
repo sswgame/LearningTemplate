@@ -299,7 +299,7 @@ namespace sw::editor
         ensureDocumentLoaded();
         drawDocumentOpenBar( "sequencer" );
 
-        if ( EditorChrome::beginToolbar( "##SequencerToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##SequencerToolbar" ) )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
                 reloadDocument();
@@ -337,7 +337,6 @@ namespace sw::editor
             else
                 ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         }
-        EditorChrome::endToolbar();
 
         updatePreview( ImGui::GetIO().DeltaTime );
 
@@ -698,10 +697,9 @@ namespace sw::editor
         constexpr float32 kClipFieldRowCount = 4.0f; // 이름 · 바인딩 · 종류의 칸 · 안내(초안이면 만들기 단추)
         // 고른 항목의 편집 필드는 늘 같은 높이의 구역에 그린다 — 고를 때만 필드가 생기면 그만큼 타임라인이 밀려 내려간다.
         EditorSectionDesc clipDesc{};
-        clipDesc._pID       = "##sequence_clip";
-        clipDesc._kind      = EditorSectionKind::Child;
-        clipDesc._childSize = float2{ 0.0f, ImGui::GetFrameHeightWithSpacing() * kClipFieldRowCount };
-        EditorChrome::beginSection( clipDesc );
+        clipDesc._pID               = "##sequence_clip";
+        clipDesc._childSize         = float2{ 0.0f, ImGui::GetFrameHeightWithSpacing() * kClipFieldRowCount };
+        const EditorChildScope clip = EditorChrome::beginSection( clipDesc );
         // 입력 중이 아니면 문서에서 다시 뜬다(되돌리기 · 선택 변경이 칸에 보인다) — 커브 편집기의 사본과 같은 규칙이다.
         if ( ImGui::IsAnyItemActive() == false )
             _document.syncItemEdit();
@@ -745,7 +743,6 @@ namespace sw::editor
                     ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequencer", "RequiredFieldHint" ) );
             }
         }
-        EditorChrome::endSection();
     }
 
     void SequencerPanel::drawItemDraftButtons()

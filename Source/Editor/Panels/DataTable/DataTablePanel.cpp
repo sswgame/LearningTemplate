@@ -272,7 +272,7 @@ namespace sw::editor
 
     void DataTablePanel::drawLocalizationToolbar()
     {
-        if ( EditorChrome::beginToolbar( "##locToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##locToolbar" ) )
         {
             const vector<string>& listProject          = _model.getLocalizationProjects();
             const int32           selectedProjectIndex = _model.getSelectedProjectIndex();
@@ -319,7 +319,6 @@ namespace sw::editor
             EditorSelfTestMarks::record( "dataTable.addKey" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) );
         }
-        EditorChrome::endToolbar();
     }
 
     void DataTablePanel::drawTranslationCell( LocalizationRecord& record, size_t cultureIndex )
@@ -499,10 +498,9 @@ namespace sw::editor
 
         editor::EditorSectionDesc listDesc{};
         listDesc._pID       = "##DataFileList";
-        listDesc._kind      = editor::EditorSectionKind::Child;
         listDesc._childSize = float2{ 200.0f, 0.0f };
         listDesc._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
-        if ( EditorChrome::beginSection( listDesc ) )
+        if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
         {
             const vector<GameDataFileEntry>& listGameDataFile = _model.getGameDataFiles();
             for ( const GameDataFileEntry& entry : listGameDataFile )
@@ -522,7 +520,6 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "SaveBeforeSwitchingTip" ) );
             }
         }
-        EditorChrome::endSection();
         ImGui::EndGroup();
 
         ImGui::SameLine();

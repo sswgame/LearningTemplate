@@ -452,7 +452,7 @@ namespace sw::editor
                 ImGui::SetNextItemOpen( _propertyGrid.getOpenAllRequest() == OpenAllRequest::ExpandAll ); // 보기 옵션의 모두 펼치기 · 접기는 컴포넌트 카드에도 적용한다
             }
 
-            if ( EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, &bActive, &bRemove, card._bAccent == SW_TRUE ) )
+            if ( const EditorTreeNodeScope cardScope = EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, &bActive, &bRemove, card._bAccent == SW_TRUE ) )
             {
                 if ( bScrollTo )
                     ImGui::SetScrollHereY( 0.25f );
@@ -460,7 +460,6 @@ namespace sw::editor
                 drawComponentContextMenu( card._componentID );
 
                 drawComponentSection( card );
-                EditorWidgets::endComponentCard();
             }
             if ( bActive != bWasActive )
                 _viewModel.setComponentActive( _state._objectID, card._componentID, bActive );

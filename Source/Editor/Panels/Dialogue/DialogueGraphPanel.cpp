@@ -227,7 +227,7 @@ namespace sw::editor
 
     void DialogueGraphPanel::drawGraphToolbar()
     {
-        if ( EditorChrome::beginToolbar( "##DialogueToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##DialogueToolbar" ) )
         {
             // 노드 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 · 유니티 그래프는 오른쪽 클릭 검색과 추가 메뉴 하나다 — 캔버스 검색도 같은 목록).
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
@@ -265,23 +265,20 @@ namespace sw::editor
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks2", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._listNode.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._listLink.size() ) ) ).c_str() );
         }
-        EditorChrome::endToolbar();
     }
 
     void DialogueGraphPanel::drawGraphCanvas( float32 canvasWidth )
     {
         editor::EditorSectionDesc canvasDesc{};
-        canvasDesc._pID       = "DialogueCanvasRegion";
-        canvasDesc._kind      = editor::EditorSectionKind::Child;
-        canvasDesc._childSize = float2{ canvasWidth, 0.0f };
-        canvasDesc._flags     = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
-        EditorChrome::beginSection( canvasDesc );
+        canvasDesc._pID               = "DialogueCanvasRegion";
+        canvasDesc._childSize         = float2{ canvasWidth, 0.0f };
+        canvasDesc._flags             = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
+        const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
         if ( beginGraphCanvas( "DialogueGraphCanvas", EditorPaths::kDialogueGraphCanvasFileName, "dialogueGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorDialogueGraph", "ContextCreateFailed" ) );
-            EditorChrome::endSection();
             return;
         }
 
@@ -306,7 +303,6 @@ namespace sw::editor
         cacheNodeLayout();
 
         endGraphCanvas();
-        EditorChrome::endSection();
     }
 
     void DialogueGraphPanel::drawGraphNodes()
@@ -372,10 +368,9 @@ namespace sw::editor
     void DialogueGraphPanel::drawSelectedNodeInspector()
     {
         editor::EditorSectionDesc inspectorDesc{};
-        inspectorDesc._pID   = "DialogueNodeInspector";
-        inspectorDesc._kind  = editor::EditorSectionKind::Child;
-        inspectorDesc._flags = editor::EditorSectionFlags::Border;
-        EditorChrome::beginSection( inspectorDesc );
+        inspectorDesc._pID               = "DialogueNodeInspector";
+        inspectorDesc._flags             = editor::EditorSectionFlags::Border;
+        const EditorChildScope inspector = EditorChrome::beginSection( inspectorDesc );
 
         DialogueNode* pSelectedNode{ nullptr };
         for ( DialogueNode& node : _graph._listNode )
@@ -398,8 +393,6 @@ namespace sw::editor
             ImGui::Separator();
         }
         drawSpeakerList();
-
-        EditorChrome::endSection();
     }
 
     void DialogueGraphPanel::drawSpeakerList()

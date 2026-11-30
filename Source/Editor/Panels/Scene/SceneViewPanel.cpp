@@ -73,7 +73,7 @@ namespace sw::editor
         if ( bFocused )
             EditorViewSurface::recordFocusedView( EditorViewKind::Scene );
 
-        if ( EditorChrome::beginToolbar( "##SceneViewToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##SceneViewToolbar" ) )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##SceneViewScreenshot" ) } ) )
                 EditorViewSurface::captureScreenshot( EditorViewKind::Scene );
@@ -88,7 +88,6 @@ namespace sw::editor
             EditorWidgets::drawToolbarSeparator();
             _viewportClient.drawOverlaysMenu(); // 보기 · 표시 · 도구 · 트랜스폼 바는 씬 뷰 위에 떠 있다(`EditorViewportOverlays`)
         }
-        EditorChrome::endToolbar();
 
         // 크기 규칙은 게임 뷰와 같다(정수 픽셀로 내림) — 같은 도크 영역의 두 탭이 같은 크기의 RT 를 갖는다.
         const ImVec2         available = ImGui::GetContentRegionAvail();

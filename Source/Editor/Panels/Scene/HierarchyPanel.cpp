@@ -209,9 +209,8 @@ namespace sw::editor
         ImGui::Separator();
 
         editor::EditorSectionDesc treeDesc{};
-        treeDesc._pID  = "##HierarchyTree";
-        treeDesc._kind = editor::EditorSectionKind::Child;
-        if ( EditorChrome::beginSection( treeDesc ) )
+        treeDesc._pID = "##HierarchyTree";
+        if ( const EditorChildScope tree = EditorChrome::beginSection( treeDesc ) )
         {
             // gather 는 트리 영역을 연 뒤 한 번 — 이번 프레임에 적용된 스크롤(휠 · 스크롤 막대 · SetScrollY)로 세부를 채울 행을 고른다. 툴바 뒤라 같은 프레임에
             // 검색창에 친 글 · 만들기 단추가 바꾼 구조가 이 프레임 트리에 바로 닿는다. 툴바는 ViewModel 값을 읽지 않는다(명령과 편집 잠금만).
@@ -231,14 +230,13 @@ namespace sw::editor
             drawRows( window._stride );
             drawTreeEmptyArea();
         }
-        EditorChrome::endSection();
     }
 
     void HierarchyPanel::drawToolbar()
     {
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
         // 상단 툴바에는 생성 버튼과 검색창이 있다
-        if ( EditorChrome::beginToolbar( "##HierarchyToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##HierarchyToolbar" ) )
         {
             const bool bEditsAllowed = areSceneEditsAllowed();
             if ( bEditsAllowed == false )
@@ -283,7 +281,6 @@ namespace sw::editor
             EditorWidgets::drawSearchField( "##HierarchyFilter", _filterBuffer, SW_LOCKEY( "EditorScene", "HierarchySearchHint" ), 0.0f, false, "hierarchy.filter" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "HierarchySearch" ) );
         }
-        EditorChrome::endToolbar();
     }
 
     void HierarchyPanel::drawRows( const HierarchyRowMetrics& stride )

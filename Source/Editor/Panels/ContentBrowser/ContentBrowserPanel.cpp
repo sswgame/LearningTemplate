@@ -937,13 +937,12 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawToolbar()
     {
-        if ( EditorChrome::beginToolbar( "##cb_toolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##cb_toolbar" ) )
         {
             drawNavigationControls();
             drawViewControls();
             drawFileControls();
         }
-        EditorChrome::endToolbar();
     }
 
     void ContentBrowserPanel::drawNavigationControls()
@@ -1058,11 +1057,10 @@ namespace sw::editor
     {
         editor::EditorSectionDesc sourcesDesc{};
         sourcesDesc._pID       = "##cb_sources";
-        sourcesDesc._kind      = editor::EditorSectionKind::Child;
         sourcesDesc._childSize = float2{ 220.0f, 0.0f };
         // 오른쪽 Assets 영역과 같은 높이로 맞춰서 아래의 개수 행(drawCountLabel)이 창 안에 남게 한다. 높이가 0(남은 전부)이면 그 행이 창 밖으로 밀려 패널 전체가 스크롤된다.
-        sourcesDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX | editor::EditorSectionFlags::FillRemaining;
-        EditorChrome::beginSection( sourcesDesc );
+        sourcesDesc._flags             = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX | editor::EditorSectionFlags::FillRemaining;
+        const EditorChildScope sources = EditorChrome::beginSection( sourcesDesc );
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdWidget", "Favorites" ) );
         const vector<ContentBrowserFavorite>& listFavorite = ContentBrowserFavorite::getFavorites();
@@ -1093,8 +1091,6 @@ namespace sw::editor
 
         if ( _model.getRoots().empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoContentRoots" ) );
-
-        EditorChrome::endSection();
     }
 
     void ContentBrowserPanel::drawFolderTreeNode( const AbsolutePath& folderPath, string_view label, int32 depth )
@@ -1155,40 +1151,38 @@ namespace sw::editor
 
         editor::EditorSectionDesc assetsDesc{};
         assetsDesc._pID   = "##cb_assets";
-        assetsDesc._kind  = editor::EditorSectionKind::Child;
         assetsDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::FillRemaining;
-        EditorChrome::beginSection( assetsDesc );
-        // OS 파일 놓기를 받는 영역 — 시나리오가 놓을 자리(`contentBrowser.assetView`)도 이것이다.
-        const ImVec2 viewMin = ImGui::GetWindowPos();
-        _assetViewMin        = float2{ viewMin.x, viewMin.y };
-        _assetViewMax        = float2{ viewMin.x + ImGui::GetWindowSize().x, viewMin.y + ImGui::GetWindowSize().y };
-        EditorSelfTestMarks::recordRect( "contentBrowser.assetView", _assetViewMin, _assetViewMax );
-
-        // 펼친 컬렉션이 있으면 폴더 대신 그 에셋 줄을 보인다
-        const ContentBrowserCollection* pActiveCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
-        if ( pActiveCollection != nullptr )
         {
-            drawCollectionView( *pActiveCollection );
-            EditorChrome::endSection();
-            return;
+            const EditorChildScope assets = EditorChrome::beginSection( assetsDesc );
+            // OS 파일 놓기를 받는 영역 — 시나리오가 놓을 자리(`contentBrowser.assetView`)도 이것이다.
+            const ImVec2 viewMin = ImGui::GetWindowPos();
+            _assetViewMin        = float2{ viewMin.x, viewMin.y };
+            _assetViewMax        = float2{ viewMin.x + ImGui::GetWindowSize().x, viewMin.y + ImGui::GetWindowSize().y };
+            EditorSelfTestMarks::recordRect( "contentBrowser.assetView", _assetViewMin, _assetViewMax );
+
+            // 펼친 컬렉션이 있으면 폴더 대신 그 에셋 줄을 보인다
+            const ContentBrowserCollection* pActiveCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
+            if ( pActiveCollection != nullptr )
+            {
+                drawCollectionView( *pActiveCollection );
+                return;
+            }
+            _activeCollectionName.clear(); // 지운 컬렉션을 가리키지 않게
+
+            drawBreadcrumbs();
+            ImGui::Separator();
+
+            // 필터에 걸러져서 0건인 것과 폴더가 정말 비어 있는 것은 다르게 안내한다.
+            const EditorListFilter filter{ _searchBuffer.c_str() };
+            if ( listVisible.empty() && filter.isActive() )
+                EditorWidgets::drawNoSearchResultHint( filter.getText() );
+            else if ( listVisible.empty() && _model.canImport() && _model.isFolderRefreshPending() == false )
+                drawEmptyFolder();
+            else if ( _viewMode == ViewMode::Tiles )
+                drawTilesView( listVisible );
+            else
+                drawListView( listVisible );
         }
-        _activeCollectionName.clear(); // 지운 컬렉션을 가리키지 않게
-
-        drawBreadcrumbs();
-        ImGui::Separator();
-
-        // 필터에 걸러져서 0건인 것과 폴더가 정말 비어 있는 것은 다르게 안내한다.
-        const EditorListFilter filter{ _searchBuffer.c_str() };
-        if ( listVisible.empty() && filter.isActive() )
-            EditorWidgets::drawNoSearchResultHint( filter.getText() );
-        else if ( listVisible.empty() && _model.canImport() && _model.isFolderRefreshPending() == false )
-            drawEmptyFolder();
-        else if ( _viewMode == ViewMode::Tiles )
-            drawTilesView( listVisible );
-        else
-            drawListView( listVisible );
-
-        EditorChrome::endSection();
 
         EditorWidgets::drawCountLabel( static_cast<uint32>( listVisible.size() ), 0, SW_LOCKEY( "EdWidget", "Items" ) );
         if ( ContentBrowserViewModel::isReferenceScanPending() && ContentBrowserViewModel::getReferenceIndex().isReady() == false )

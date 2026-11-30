@@ -328,14 +328,12 @@ namespace sw::editor
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
         const LevelCounts counts = OutputLogPanelInternal::countLevels( _listDrawSnapshot );
 
-        if ( EditorChrome::beginToolbar( "##ConsoleToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##ConsoleToolbar" ) )
         {
             drawToolbarToggles( bNewLogs );
             drawLevelChips( counts );
             drawToolbarCommands();
         }
-
-        EditorChrome::endToolbar();
     }
 
     void OutputLogPanel::drawToolbarToggles( bool& bNewLogs )
@@ -437,62 +435,61 @@ namespace sw::editor
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
         editor::EditorSectionDesc logDesc{};
         logDesc._pID   = "##log_scroll";
-        logDesc._kind  = editor::EditorSectionKind::Child;
         logDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::FillRemaining |
                          editor::EditorSectionFlags::HorizontalScrollbar;
-        EditorChrome::beginSection( logDesc );
-
-        // 0건의 이유를 나눠서 알려 준다. 로그가 아직 없는 것, 검색어가 걸러 낸 것, 레벨을 모두
-        // 끈 것은 서로 다른 상황이고 고치는 방법도 다르다.
-        if ( _listVisible.empty() )
         {
-            const EditorListFilter filter{ _cachedFilter };
-            if ( _listDrawSnapshot.empty() )
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorConsole", "NoLogOutput" ) );
-            else if ( filter.isActive() )
-                EditorWidgets::drawNoSearchResultHint( filter.getText() );
-            else
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorConsole", "AllLevelsHidden" ) );
-        }
+            const EditorChildScope log = EditorChrome::beginSection( logDesc );
 
-        // 로그 줄은 고정폭이다 — 시각 · 태그 열이 줄마다 맞아야 읽힌다(본문 UI 는 그로테스크). 줄 높이도 이 글꼴로 잰다.
-        EditorFontSetup::pushMonoFont();
-        // 맨 아래에 붙어 있을 때만 새 로그를 따라간다 — 값은 지난 프레임 배치 기준이다(스크롤은 다음 Begin 에 적용된다).
-        const float32 lineHeight = ImGui::GetTextLineHeightWithSpacing();
-        const bool    bAtBottom  = OutputLogRows::isScrolledToBottom( ImGui::GetScrollY(), ImGui::GetScrollMaxY(), lineHeight * 0.5f );
-
-        if ( _bRowsChanged == SW_TRUE )
-        {
-            _selection.clampTo( static_cast<uint32>( _listRow.size() ) );
-            _bRowsChanged = SW_FALSE;
-        }
-        if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) == false )
-            _selection.release();
-
-        const bool    bListHovered = ImGui::IsWindowHovered();
-        const float32 rowWidth     = ImGui::GetContentRegionAvail().x;
-
-        EditorVirtualList virtualList( static_cast<int32>( _listRow.size() ) );
-        while ( virtualList.step() )
-        {
-            for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+            // 0건의 이유를 나눠서 알려 준다. 로그가 아직 없는 것, 검색어가 걸러 낸 것, 레벨을 모두
+            // 끈 것은 서로 다른 상황이고 고치는 방법도 다르다.
+            if ( _listVisible.empty() )
             {
-                drawLogRow( rowIndex, rowWidth, lineHeight, bListHovered );
+                const EditorListFilter filter{ _cachedFilter };
+                if ( _listDrawSnapshot.empty() )
+                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorConsole", "NoLogOutput" ) );
+                else if ( filter.isActive() )
+                    EditorWidgets::drawNoSearchResultHint( filter.getText() );
+                else
+                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorConsole", "AllLevelsHidden" ) );
             }
+
+            // 로그 줄은 고정폭이다 — 시각 · 태그 열이 줄마다 맞아야 읽힌다(본문 UI 는 그로테스크). 줄 높이도 이 글꼴로 잰다.
+            EditorFontSetup::pushMonoFont();
+            // 맨 아래에 붙어 있을 때만 새 로그를 따라간다 — 값은 지난 프레임 배치 기준이다(스크롤은 다음 Begin 에 적용된다).
+            const float32 lineHeight = ImGui::GetTextLineHeightWithSpacing();
+            const bool    bAtBottom  = OutputLogRows::isScrolledToBottom( ImGui::GetScrollY(), ImGui::GetScrollMaxY(), lineHeight * 0.5f );
+
+            if ( _bRowsChanged == SW_TRUE )
+            {
+                _selection.clampTo( static_cast<uint32>( _listRow.size() ) );
+                _bRowsChanged = SW_FALSE;
+            }
+            if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) == false )
+                _selection.release();
+
+            const bool    bListHovered = ImGui::IsWindowHovered();
+            const float32 rowWidth     = ImGui::GetContentRegionAvail().x;
+
+            EditorVirtualList virtualList( static_cast<int32>( _listRow.size() ) );
+            while ( virtualList.step() )
+            {
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    drawLogRow( rowIndex, rowWidth, lineHeight, bListHovered );
+                }
+            }
+
+            // Ctrl+C 는 `Editor.Panel.console` 레이어의 액션이다(이 창이 포커스일 때만 켜진다).
+            const bool bCopyShortcutPressed = _selection.hasSelection() && EditorInputGUI::wasActionTriggered( editorinput::kConsoleCopySelection );
+            if ( bCopyShortcutPressed )
+                copySelectedRows();
+
+            const bool bScrollRequested = _bScrollToEnd == SW_TRUE;
+            if ( _bAutoScroll && ( bScrollRequested || ( bNewLogs && bAtBottom ) ) )
+                ImGui::SetScrollHereY( 1.0f );
+            _bScrollToEnd = SW_FALSE;
+            EditorFontSetup::popMonoFont();
         }
-
-        // Ctrl+C 는 `Editor.Panel.console` 레이어의 액션이다(이 창이 포커스일 때만 켜진다).
-        const bool bCopyShortcutPressed = _selection.hasSelection() && EditorInputGUI::wasActionTriggered( editorinput::kConsoleCopySelection );
-        if ( bCopyShortcutPressed )
-            copySelectedRows();
-
-        const bool bScrollRequested = _bScrollToEnd == SW_TRUE;
-        if ( _bAutoScroll && ( bScrollRequested || ( bNewLogs && bAtBottom ) ) )
-            ImGui::SetScrollHereY( 1.0f );
-        _bScrollToEnd = SW_FALSE;
-        EditorFontSetup::popMonoFont();
-
-        EditorChrome::endSection();
 
         EditorWidgets::drawCountLabel( static_cast<uint32>( _listRow.size() ), static_cast<uint32>( _listDrawSnapshot.size() ), SW_LOCKEY( "EdWidget", "Lines" ) );
         ImGui::SameLine();

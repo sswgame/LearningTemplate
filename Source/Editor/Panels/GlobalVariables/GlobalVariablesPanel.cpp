@@ -246,7 +246,7 @@ namespace sw::editor
     void GlobalVariablesPanel::drawVariableToolbar()
     {
         // 1) 상단 툴바. 검색, 모듈 그룹화, 기본값 리셋, 프리셋 메뉴가 있다
-        if ( EditorChrome::beginToolbar( "##GvToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GvToolbar" ) )
         {
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), 200.0f, true, "globalVariables.search" );
 
@@ -274,7 +274,6 @@ namespace sw::editor
 
             drawPresetsPopup();
         }
-        EditorChrome::endToolbar();
 
         ImGui::Separator();
     }

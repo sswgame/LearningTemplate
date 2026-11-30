@@ -202,18 +202,16 @@ namespace sw::editor
     {
         const float32     sideWidth = GimmickGraphPanelInternal::kSidePanelWidth * EditorThemeUtil::getDPIScale();
         EditorSectionDesc canvasDesc{};
-        canvasDesc._pID       = "GimmickCanvasRegion";
-        canvasDesc._kind      = EditorSectionKind::Child;
-        canvasDesc._childSize = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
-        canvasDesc._flags     = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
-        EditorChrome::beginSection( canvasDesc );
+        canvasDesc._pID               = "GimmickCanvasRegion";
+        canvasDesc._childSize         = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
+        canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
+        const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
         // 확장 모듈은 imgui-node-editor 를 자기 사본으로 링크하므로, 캔버스를 연 뒤 이 사본에도 지금 편집기를 건다(`EditorGraphDocumentPanel::beginGraphCanvas` 와 같다).
         if ( _nodeGraph.beginCanvas( GimmickGraphPanelInternal::kCanvasID, GimmickGraphPanelInternal::kCanvasSettingsFile, "gimmickGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );
-            EditorChrome::endSection();
             return;
         }
         ed::SetCurrentEditor( _nodeGraph.getContext() );
@@ -260,7 +258,6 @@ namespace sw::editor
         commitLayoutWhenReleased();
         _nodeGraph.finishCanvas( static_cast<uint32>( _model.getNodes().size() ) );
         ed::SetCurrentEditor( nullptr );
-        EditorChrome::endSection();
     }
 
     void GimmickGraphPanel::drawNode( const GimmickGraphNode& node )
@@ -415,16 +412,14 @@ namespace sw::editor
     void GimmickGraphPanel::drawSidePanel()
     {
         EditorSectionDesc sideDesc{};
-        sideDesc._pID   = "GimmickSidePanel";
-        sideDesc._kind  = EditorSectionKind::Child;
-        sideDesc._flags = EditorSectionFlags::Border;
-        EditorChrome::beginSection( sideDesc );
+        sideDesc._pID               = "GimmickSidePanel";
+        sideDesc._flags             = EditorSectionFlags::Border;
+        const EditorChildScope side = EditorChrome::beginSection( sideDesc );
         drawNodeInspector();
         ImGui::Separator();
         drawWireSection();
         ImGui::Separator();
         drawIssueSection();
-        EditorChrome::endSection();
     }
 
     void GimmickGraphPanel::drawNodeInspector()

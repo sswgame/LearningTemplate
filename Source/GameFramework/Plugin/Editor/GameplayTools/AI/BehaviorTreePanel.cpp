@@ -219,7 +219,7 @@ namespace sw::editor
 
     void BehaviorTreePanel::drawToolbar()
     {
-        if ( EditorChrome::beginToolbar( "##BehaviorTreeToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##BehaviorTreeToolbar" ) )
         {
             drawDocumentOpenBar( "behaviorTree" );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "behaviorTree", nullptr );
@@ -267,18 +267,16 @@ namespace sw::editor
                 ImGui::TextDisabled( "| %s", _statusText.c_str() );
             }
         }
-        EditorChrome::endToolbar();
     }
 
     void BehaviorTreePanel::drawCanvasArea()
     {
         const float32     sideWidth = BehaviorTreePanelInternal::kSidePanelWidth * EditorThemeUtil::getDPIScale();
         EditorSectionDesc canvasDesc{};
-        canvasDesc._pID       = "BehaviorTreeCanvasRegion";
-        canvasDesc._kind      = EditorSectionKind::Child;
-        canvasDesc._childSize = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
-        canvasDesc._flags     = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
-        EditorChrome::beginSection( canvasDesc );
+        canvasDesc._pID               = "BehaviorTreeCanvasRegion";
+        canvasDesc._childSize         = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
+        canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
+        const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
         string                    liveRunnerName;
         const BehaviorTreeRunner* pRunner = BehaviorTreeLiveRunner::findForFocusedSelection( getLoadedAssetPath(), liveRunnerName );
@@ -290,7 +288,6 @@ namespace sw::editor
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );
-            EditorChrome::endSection();
             return;
         }
         ed::SetCurrentEditor( _nodeGraph.getContext() );
@@ -343,7 +340,6 @@ namespace sw::editor
 
         _nodeGraph.finishCanvas( _model.getNodeCount() );
         ed::SetCurrentEditor( nullptr );
-        EditorChrome::endSection();
     }
 
     void BehaviorTreePanel::drawNode( const BehaviorTreeEditNode& node, bool bActive )
@@ -578,18 +574,16 @@ namespace sw::editor
     void BehaviorTreePanel::drawSidePanel()
     {
         EditorSectionDesc sideDesc{};
-        sideDesc._pID   = "BehaviorTreeSide";
-        sideDesc._kind  = EditorSectionKind::Child;
-        sideDesc._flags = EditorSectionFlags::Border;
-        EditorChrome::beginSection( sideDesc );
-        BehaviorTreeEditNode* pNode = _model.find( _selectedID );
+        sideDesc._pID                = "BehaviorTreeSide";
+        sideDesc._flags              = EditorSectionFlags::Border;
+        const EditorChildScope side  = EditorChrome::beginSection( sideDesc );
+        BehaviorTreeEditNode*  pNode = _model.find( _selectedID );
         if ( pNode != nullptr )
             drawInspector( *pNode );
         else
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SelectANodeToEditItRightClick" ) );
         ImGui::Separator();
         drawIssueList();
-        EditorChrome::endSection();
     }
 
     void BehaviorTreePanel::drawInspector( BehaviorTreeEditNode& node )

@@ -105,7 +105,7 @@ namespace sw::editor
 
     void UserSettingsPanel::drawToolbar( UserSettingsSubsystem& userSettings )
     {
-        if ( EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
         {
             const bool bPending = userSettings.hasPendingChanges();
             if ( bPending == false )
@@ -139,7 +139,6 @@ namespace sw::editor
                 EditorWidgets::drawPanelStatus( status.c_str() );
             }
         }
-        EditorChrome::endToolbar();
 
         // 화면 방식 · 해상도 확인 — 게임 메뉴의 "이 화면을 유지할까요? N 초" 대화상자에 해당한다.
         if ( userSettings.isAwaitingConfirm() )
