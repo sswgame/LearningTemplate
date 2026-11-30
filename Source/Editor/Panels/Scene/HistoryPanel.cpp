@@ -9,7 +9,6 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -43,18 +42,21 @@ namespace sw::editor
                 // 막힌 단추는 왜 막혔는지 툴팁에 쓴다.
                 if ( EditorChrome::beginToolbar( "##HistoryToolbar" ) )
                 {
-                    if ( EditorCompactControls::drawIconButton( "##historyUndo", SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ),
-                                                                bCanUndo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" ) ) )
+                    EditorButtonDesc undoButton{ EditorButtonShape::Icon, "##historyUndo", false, SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ) };
+                    undoButton._pDisabledReason = bCanUndo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
+                    if ( EditorWidgets::drawButton( undoButton ) )
                         viewModel.undo();
                     EditorSelfTestMarks::record( "history.undo" );
                     ImGui::SameLine();
-                    if ( EditorCompactControls::drawIconButton( "##historyRedo", SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ),
-                                                                bCanRedo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToRedo" ) ) )
+                    EditorButtonDesc redoButton{ EditorButtonShape::Icon, "##historyRedo", false, SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ) };
+                    redoButton._pDisabledReason = bCanRedo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToRedo" );
+                    if ( EditorWidgets::drawButton( redoButton ) )
                         viewModel.redo();
                     EditorSelfTestMarks::record( "history.redo" );
                     ImGui::SameLine();
-                    if ( EditorCompactControls::drawIconButton( "##historyClear", SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ),
-                                                                cmdCount > 0 ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" ) ) )
+                    EditorButtonDesc clearButton{ EditorButtonShape::Icon, "##historyClear", false, SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ) };
+                    clearButton._pDisabledReason = cmdCount > 0 ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
+                    if ( EditorWidgets::drawButton( clearButton ) )
                         viewModel.clear();
                     EditorSelfTestMarks::record( "history.clear" );
 

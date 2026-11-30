@@ -95,7 +95,7 @@ namespace sw::editor
             const bool  bActive = current == pName;
             // 볼륨이 없으면 비교 · 단면은 그릴 것이 없다 — 단추를 끄고 까닭은 위 문장이 말한다.
             ImGui::BeginDisabled( index > 0 && bVolumeActive == false );
-            if ( EditorWidgets::drawToggleButton( arrLabel[index], bActive ) && bActive == false )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, arrLabel[index], bActive } ) && bActive == false )
                 _viewModel.setDebugView( arrView[index] );
             ImGui::EndDisabled();
             EditorSelfTestMarks::record( arrMark[index] );

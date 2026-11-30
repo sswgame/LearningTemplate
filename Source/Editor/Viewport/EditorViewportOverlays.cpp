@@ -59,7 +59,7 @@ namespace sw::editor
                                              int32 fallbackIndex, bool bVertical, const utf8* pToggleTooltip,
                                              const utf8* pValueTooltip, const utf8* pToggleMark )
             {
-                if ( EditorWidgets::drawIconToggle( pToggleID, pIcon, bEnabled, pToggleTooltip ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
                     bEnabled = ( bEnabled == false );
                 EditorSelfTestMarks::record( pToggleMark );
 
@@ -135,9 +135,8 @@ namespace sw::editor
                 nextItem( bVertical );
                 {
                     const bool b2D = overlayBars._bIs2DMode;
-                    if ( EditorWidgets::drawToggleIconButton( "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_EDITOR_ICON( "Cube" ),
-                                                              SW_LOCKEY( "EdCommon", "View2D" ),
-                                                              SW_LOCKEY( "EdCommon", "View3D" ) ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::StateIcon, "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_LOCKEY( "EdCommon", "View2D" ),
+                                                      SW_EDITOR_ICON( "Cube" ), SW_LOCKEY( "EdCommon", "View3D" ) } ) )
                         overlayBars._bIs2DMode = ( overlayBars._bIs2DMode == false );
                     EditorSelfTestMarks::record( "viewport.dimension" );
                 }
@@ -151,17 +150,16 @@ namespace sw::editor
             static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical )
             {
                 // 씬 뷰 HUD — 게임 HUD 와 같은 섹션(언리얼 뷰포트 stat 에 해당). 켜고 끄기는 뷰마다, 섹션은 오른쪽 클릭 팝업(게임 HUD 와 같은 설정).
-                if ( EditorWidgets::drawIconToggle( "##hud", SW_EDITOR_ICON( "Chart" ), overlayBars._bShowHUD,
-                                                    SW_LOCKEY( "EdCommon", "ViewportHUD" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
                     overlayBars._bShowHUD = ( overlayBars._bShowHUD == false );
                 EditorSelfTestMarks::record( "viewport.hud" );
                 EditorDebugHUDControls::drawSectionPopupOnRightClick( "##sceneHUDSections" );
                 nextItem( bVertical );
-                if ( EditorWidgets::drawIconToggle( "##grid", SW_EDITOR_ICON( "Grid" ), overlayBars._bShowGrid, SW_LOCKEY( "EdCommon", "ViewportGrid" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
                     overlayBars._bShowGrid = ( overlayBars._bShowGrid == false );
                 nextItem( bVertical );
-                if ( EditorWidgets::drawIconToggle( "##cube", SW_EDITOR_ICON( "Axes" ), overlayBars._bShowOrientationCube,
-                                                    SW_LOCKEY( "EdCommon", "ViewportOrientationCube" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##cube", overlayBars._bShowOrientationCube, SW_EDITOR_ICON( "Axes" ),
+                                                  SW_LOCKEY( "EdCommon", "ViewportOrientationCube" ) } ) )
                     overlayBars._bShowOrientationCube = ( overlayBars._bShowOrientationCube == false );
 
                 // 컴포넌트 시각화 토글은 시각화 레지스트리에서 만든다. 시각화를 더해도 여기는 그대로다.
@@ -176,19 +174,18 @@ namespace sw::editor
                     // 등록은 키(`SW_LOCKEYREF`)를 든다 — 지금 언어로 풀어 보이고, 버튼 ID 는 시각화 id 로 고정한다.
                     const utf8* const pLabel = LocalizedText::find( visualizer._pToggleLabel, visualizer._pToggleLabel );
                     formatstring( tooltip.data(), tooltip.capacity(), "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
-                    const bool bPressed = visualizer._pIconName.isEmpty() == false ? EditorWidgets::drawIconToggle( "##visualizer", EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), bOn, tooltip.c_str() )
-                                                                                   : EditorWidgets::drawToggleButton( EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn );
+                    const bool bPressed =
+                        visualizer._pIconName.isEmpty() == false
+                            ? EditorWidgets::drawButton( { EditorButtonShape::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
+                            : EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn, nullptr, tooltip.c_str() } );
                     if ( bPressed )
                         overlayBars._visualizerToggles.setOn( visualizer, bOn == false );
                     EditorSelfTestMarks::recordFormat( "viewport.visualizer.%#", visualizer._pID );
-                    if ( visualizer._pIconName.isEmpty() )
-                        EditorWidgets::drawTooltip( tooltip.c_str() );
                     ImGui::PopID();
                 }
 
                 nextItem( bVertical );
-                if ( EditorWidgets::drawIconToggle( "##surfaceSnap", SW_EDITOR_ICON( "Magnet" ), overlayBars._bSurfaceSnap,
-                                                    SW_LOCKEY( "EdCommon", "SurfaceSnap" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##surfaceSnap", overlayBars._bSurfaceSnap, SW_EDITOR_ICON( "Magnet" ), SW_LOCKEY( "EdCommon", "SurfaceSnap" ) } ) )
                     overlayBars._bSurfaceSnap = ( overlayBars._bSurfaceSnap == false );
             }
 

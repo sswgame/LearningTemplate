@@ -398,16 +398,15 @@ namespace sw::editor
         {
             const GizmoButton&   button          = kArrGizmoButton[index]; // 단추 표는 GizmoOperation 순서다
             const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
-            if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), current._operation == buttonOperation, arrTooltip[index] ) )
+            if ( drawButton( { EditorButtonShape::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
                 changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
             EditorSelfTestMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
 
-        if ( drawToggleIconButton( "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_EDITOR_ICON( "Globe" ),
-                                   SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
-                                   SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) ) )
+        if ( drawButton( { EditorButtonShape::StateIcon, "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
+                           SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) } ) )
             changed = GizmoToolState{ current._operation, current._bLocalSpace == false };
         EditorSelfTestMarks::recordFormat( "%#.space", pMarkScope );
         return changed;
@@ -420,57 +419,65 @@ namespace sw::editor
         ImGui::SameLine();
     }
 
-    bool EditorWidgets::drawToggleButton( const utf8* pLabel, bool bActive )
+    bool EditorWidgets::drawButton( const EditorButtonDesc& desc )
     {
-        const Color& color = bActive ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
-        ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
-        const bool bClicked = ImGui::Button( pLabel );
-        ImGui::PopStyleColor();
-        return bClicked;
-    }
-
-    bool EditorWidgets::drawIconToggle( const utf8* pID, const utf8* pIcon, bool bActive, const utf8* pTooltip )
-    {
-        // 툴바 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바) — 켜진 것만 중립 단계 바탕이 깔린다.
-        const float32 side = ImGui::GetFrameHeight();
-        ImGui::PushStyleColor( ImGuiCol_Button, bActive ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-        ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );
-        ImGui::PushID( pID );
-        const bool bPressed = ImGui::Button( pIcon, ImVec2{ side, side } );
-        ImGui::PopID();
-        ImGui::PopStyleVar();
-        ImGui::PopStyleColor();
-        drawTooltip( pTooltip );
-        return bPressed;
-    }
-
-    bool EditorWidgets::drawToggleIconButton( const utf8* pID, bool bOn, const utf8* pIconOn, const utf8* pIconOff, const utf8* pTooltipOn,
-                                              const utf8* pTooltipOff )
-    {
-        // 아이콘 자체가 상태를 보이므로 상자 없이 그린다.
-        const float32 side = ImGui::GetFrameHeight();
-        ImGui::PushStyleColor( ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-        ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );
-        ImGui::PushID( pID );
-        const bool bPressed = ImGui::Button( bOn ? pIconOn : pIconOff, ImVec2{ side, side } );
-        ImGui::PopID();
-        ImGui::PopStyleVar();
-        ImGui::PopStyleColor();
-        if ( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayShort ) )
-            ImGui::SetTooltip( "%s", bOn ? pTooltipOn : pTooltipOff );
-        return bPressed;
-    }
-
-    bool EditorWidgets::drawRowIconToggle( const utf8* pID, bool bOn, bool bDefaultOn, const utf8* pIconOn, const utf8* pIconOff, const utf8* pTooltipOn,
-                                           const utf8* pTooltipOff )
-    {
-        const bool bDefault = bOn == bDefaultOn;
-        if ( bDefault )
+        const bool bDisabled  = desc._pDisabledReason != nullptr;
+        const bool bStateIcon = desc._shape == EditorButtonShape::StateIcon || desc._shape == EditorButtonShape::RowStateIcon;
+        const bool bMuted     = desc._shape == EditorButtonShape::RowStateIcon && desc._bOn == desc._bDefaultOn;
+        ImGui::BeginDisabled( bDisabled );
+        if ( bMuted )
             EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Base", "TextMuted" ) );
-        const bool bPressed = drawToggleIconButton( pID, bOn, pIconOn, pIconOff, pTooltipOn, pTooltipOff );
-        if ( bDefault )
+
+        bool bPressed = false;
+        switch ( desc._shape )
+        {
+            case EditorButtonShape::Chip:
+            {
+                const Color& color = desc._bOn ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
+                ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
+                bPressed = ImGui::Button( desc._pID );
+                ImGui::PopStyleColor();
+                break;
+            }
+            case EditorButtonShape::Small:
+                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
+                ImGui::PushID( desc._pID );
+                bPressed = ImGui::SmallButton( desc._pIcon );
+                ImGui::PopID();
+                break;
+            case EditorButtonShape::Icon:
+            case EditorButtonShape::StateIcon:
+            case EditorButtonShape::RowStateIcon:
+            {
+                // 툴바 · 행 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바). 상태를 아이콘이 보이지 않는 Icon 만 켜졌을 때 중립 단계 바탕을 깐다.
+                const float32 side        = ImGui::GetFrameHeight();
+                const bool    bActiveFill = desc._shape == EditorButtonShape::Icon && desc._bOn;
+                ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+                ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );
+                ImGui::PushID( desc._pID );
+                bPressed = ImGui::Button( bStateIcon && desc._bOn == false ? desc._pIconOff : desc._pIcon, ImVec2{ side, side } );
+                ImGui::PopID();
+                ImGui::PopStyleVar();
+                ImGui::PopStyleColor();
+                break;
+            }
+        }
+
+        if ( bDisabled == false )
+            drawTooltip( bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip );
+        if ( bMuted )
             EditorThemeUtil::popTextColor();
-        return bPressed;
+        ImGui::EndDisabled();
+        // 막힌 단추는 보통 툴팁이 뜨지 않는다. 막힌 까닭은 막혔을 때 가장 필요한 글이라 따로 띄운다.
+        if ( bDisabled && StringUtil::isNullOrEmpty( desc._pDisabledReason ) == false && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
+        {
+            ImGui::BeginTooltip();
+            ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
+            ImGui::TextUnformatted( desc._pDisabledReason );
+            ImGui::PopTextWrapPos();
+            ImGui::EndTooltip();
+        }
+        return bPressed && bDisabled == false;
     }
 
     void EditorWidgets::drawClampedLabel( string_view text, float32 width, uint32 maxLineCount )
@@ -584,7 +591,7 @@ namespace sw::editor
         {
             ImGui::SameLine();
             // 글자 "X" 대신 닫기 아이콘을 상자 없이(아이콘 토글과 같은 모양) 둔다.
-            if ( drawToggleIconButton( "##clear", true, SW_EDITOR_ICON( "Close" ), SW_EDITOR_ICON( "Close" ), SW_LOCKEY( "EdCommon", "SearchClear" ), SW_LOCKEY( "EdCommon", "SearchClear" ) ) &&
+            if ( drawButton( { EditorButtonShape::StateIcon, "##clear", true, SW_EDITOR_ICON( "Close" ), SW_LOCKEY( "EdCommon", "SearchClear" ) } ) &&
                  pBuffer[0] != '\0' )
             {
                 pBuffer[0] = '\0';

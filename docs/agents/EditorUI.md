@@ -35,7 +35,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 - Every set has the same keys (checked on load; unit test `EditorThemeKeys`). A new key goes into all five files in one commit.
 - A defect seen in many panels is fixed once — in a token, `EditorThemeUtil`, or a shared widget (`EditorWidgets` · `EditorChrome`). A per-panel `PushStyleColor` or size literal is the wrong fix.
 - Use the shared shapes:
-  - toolbar: `EditorCommandGUI::drawToolbarButton` (dialog: `drawCommandButton`) — tooltip and shortcut come from the command; groups `drawToolbarSeparator`; toggles `drawToggleButton` · `drawIconToggle`;
+  - toolbar: `EditorCommandGUI::drawToolbarButton` (dialog: `drawCommandButton`) — tooltip and shortcut come from the command; groups `drawToolbarSeparator`; other buttons and toggles `EditorWidgets::drawButton( EditorButtonDesc )` (the shape is `EditorButtonShape`; a view-options popup is an `Icon` button with the `Filter` icon);
   - search row `drawFilterBar` (bare field `drawSearchField`);
   - empty state `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`;
   - short labels with long text in a tooltip (`drawPropertyRowLabel` · `drawInlineLabel` · `drawTooltip` · `drawHelpMarker`); rare settings under `beginAdvancedSection`;

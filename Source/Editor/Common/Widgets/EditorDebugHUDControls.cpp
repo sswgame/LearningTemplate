@@ -36,8 +36,8 @@ namespace sw::editor
         DebugHUDSubsystem* pHUD   = findEditorDebugHUDControlsTarget();
         const bool         bShown = pHUD != nullptr && pHUD->isShown();
         ImGui::BeginDisabled( pHUD == nullptr );
-        if ( EditorWidgets::drawIconToggle( "##debugHUD", SW_EDITOR_ICON( "Chart" ), bShown,
-                                            "Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing" ) &&
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##debugHUD", bShown, SW_EDITOR_ICON( "Chart" ),
+                                          "Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing" } ) &&
              pHUD != nullptr )
             pHUD->setShown( bShown == false );
         ImGui::EndDisabled();
