@@ -13,7 +13,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Asset/AssetImportDigestUtil.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
@@ -24,6 +23,7 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
@@ -70,6 +70,16 @@ namespace sw::editor
                         return false;
                 }
                 return true;
+            }
+
+            /** @brief 결과 @p importedPath 가 든 콘텐츠 루트입니다 — 저장소 참조 @p reference 의 도메인(`common` · `game/x`)을 디스크 경로에서 찾는다. 못 찾으면 빈 값입니다. */
+            static AbsolutePath findContentRoot( const AbsolutePath& importedPath, const string& reference )
+            {
+                const string                             domain = reference.substr( 0, reference.find( makeMarker() ) );
+                StringBuilder<constant::buffer::kMax256> rootBuilder;
+                rootBuilder.appendFormat( "/%#/%#/", domain, ImportedAssetStore::kModelFolderName );
+                const size_t rootEnd = importedPath.str().find( rootBuilder.view() );
+                return rootEnd == string::npos ? AbsolutePath{} : FileUtil::toDiskPath( string_view( importedPath.str() ).substr( 0, rootEnd ) );
             }
         };
     } // namespace
@@ -156,36 +166,23 @@ namespace sw::editor
         return Material::kAssetType.findSuffix( path ) != nullptr || AnimationSet::kAssetType.findSuffix( path ) != nullptr || PrefabAsset::findFileFormat( path ) == PrefabFileFormat::XML;
     }
 
-    uint64 ImportedAssetStore::mixReferencedFiles( const AbsolutePath& importedPath, string_view text, uint64 hash )
+    bool ImportedAssetStore::hasReferencedOutputs( const AbsolutePath& importedPath, string_view text )
     {
-        Hasher hasher;
-        hasher.add( hash );
         vector<string> listReference;
         collectReferences( text, listReference );
-        VectorUtil::sort( listReference );
-        const string& normalized = importedPath.str();
-        const string  marker     = ImportedAssetStoreInternal::makeMarker();
         for ( const string& reference : listReference )
         {
-            // 에셋 경로의 도메인(`common` · `game/x`)을 디스크 경로에서 찾아 콘텐츠 루트를 얻는다.
-            const string                             domain = reference.substr( 0, reference.find( marker ) );
-            StringBuilder<constant::buffer::kMax256> rootBuilder;
-            rootBuilder.appendFormat( "/%#/%#/", domain, kModelFolderName );
-            const size_t rootEnd  = normalized.find( rootBuilder.view() );
-            uint64       fileHash = 0;
-            if ( rootEnd != string::npos )
-            {
-                const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
-                const AbsolutePath shared      = contentRoot.join( reference );
-                fileHash                       = AssetImportDigestUtil::computeFileHash( shared );
-                string sharedText;
-                if ( fileHash != 0 && isReferrer( reference ) && FileUtil::readTextFile( shared, sharedText ).has_value() &&
-                     ImportedAssetStoreInternal::hasExtractedImages( contentRoot, sharedText ) == false )
-                    return 0;
-            }
-            hasher.add( fileHash );
+            const AbsolutePath contentRoot = ImportedAssetStoreInternal::findContentRoot( importedPath, reference );
+            if ( contentRoot.empty() )
+                continue; // 풀지 못한 참조는 결과 목록에도 없다(`collectReferencedFiles`)
+            const AbsolutePath shared = contentRoot.join( reference );
+            string             sharedText;
+            if ( FileUtil::isRegularFile( shared ) == false )
+                return false;
+            if ( isReferrer( reference ) && FileUtil::readTextFile( shared, sharedText ).has_value() && ImportedAssetStoreInternal::hasExtractedImages( contentRoot, sharedText ) == false )
+                return false;
         }
-        return hasher.finish();
+        return true;
     }
 
     void ImportedAssetStore::collectReferencedFiles( const AbsolutePath& importedPath, string_view text, vector<AbsolutePath>& outListPath )
@@ -193,20 +190,25 @@ namespace sw::editor
         vector<string> listReference;
         collectReferences( text, listReference );
         VectorUtil::sort( listReference );
-        const string& normalized = importedPath.str();
-        const string  marker     = ImportedAssetStoreInternal::makeMarker();
         for ( const string& reference : listReference )
         {
-            const string                             domain = reference.substr( 0, reference.find( marker ) );
-            StringBuilder<constant::buffer::kMax256> rootBuilder;
-            rootBuilder.appendFormat( "/%#/%#/", domain, kModelFolderName );
-            const size_t rootEnd = normalized.find( rootBuilder.view() );
-            if ( rootEnd != string::npos )
-            {
-                const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
+            const AbsolutePath contentRoot = ImportedAssetStoreInternal::findContentRoot( importedPath, reference );
+            if ( contentRoot.empty() == false )
                 outListPath.push_back( contentRoot.join( reference ) );
-            }
         }
+    }
+
+    bool ImportedAssetStore::collectDomainFolders( const AbsolutePath& contentRoot, vector<AbsolutePath>& inoutListDomainFolder )
+    {
+        vector<string> listDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
+        const bool     bListed = AssetPaths::collectGamePackDomains( contentRoot, listDomain );
+        for ( const string& domain : listDomain )
+        {
+            const AbsolutePath folder = contentRoot.join( domain );
+            if ( FileUtil::isDirectory( folder.join( kModelFolderName ).join( kStoreFolderName ) ) )
+                VectorUtil::addUnique( inoutListDomainFolder, folder );
+        }
+        return bListed;
     }
 
     uint32 ImportedAssetStore::removeUnreferenced( const vector<AbsolutePath>& listDomainFolder, vector<string>& inoutListProblem )

@@ -1057,7 +1057,28 @@ namespace sw::editor
         if ( FileUtil::isRegularFile( importedPath ) && FileUtil::readFile( importedPath, head, 0, kHeadByteCount ).has_value() &&
              AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found )
             return 0;
-        return AssetImportDigestUtil::computeFileHash( importedPath );
+        const uint64 primaryHash = AssetImportDigestUtil::computeFileHash( importedPath );
+        if ( primaryHash == 0 || hasAllOutputs( importedPath ) == false )
+            return 0;
+        vector<AbsolutePath> listFile;
+        collectImportedFiles( importedPath, listFile );
+        VectorUtil::sort( listFile );
+        const string folder = importedPath.getParent().str();
+        Hasher       hasher{ primaryHash };
+        bool         bMixed = false;
+        for ( const AbsolutePath& file : listFile )
+        {
+            if ( file == importedPath )
+                continue;
+            // 이름도 섞어 같은 바이트의 파일이 사라지거나 이름이 바뀌어도 어긋나게 한다. 결과 폴더 밖(공유 저장소)은 내용 키인 파일 이름만 섞는다(클론 자리가 달라도 같은 값).
+            if ( StringUtil::startsWith( file.str(), folder ) )
+                hasher.add( string_view( file.str() ).substr( folder.size() ), TextCase::Exact );
+            else
+                hasher.add( PathText::getFileNamePart( file.str() ), TextCase::Exact );
+            hasher.add( AssetImportDigestUtil::computeFileHash( file ) );
+            bMixed = true;
+        }
+        return bMixed ? hasher.finish() : primaryHash; // 결과가 파일 하나면 바이트 해시 그대로라 그 종류의 스탬프가 이 식 때문에 어긋나지 않는다
     }
 
     void IRawAssetImporter::collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const

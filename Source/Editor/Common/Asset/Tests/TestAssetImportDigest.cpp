@@ -237,6 +237,59 @@ SW_TEST_CASE( AssetImportDigestTest, StaleSourceIsServedFromCache )
 }
 
 /**
+ * @brief [AssetImportDigestTest] 결과 목록의 어느 파일(옆 폴더의 `side.txt`)을 지워도 다음 대조가 어긋남을 보고 되살린다. 결과 해시는 임포터가 덮어쓰지 않는 목록 하나에서 나온다
+ * @details 음성 대조: 결과 해시가 결과 파일 하나만 보던 때 `side.txt` 를 지워도 스탬프가 맞아 다시 임포트하지 않았다(아틀라스 · 립싱크 · 높이장이 저마다 해시를 덮어써야 했다).
+ */
+SW_TEST_CASE( AssetImportDigestTest, MissingListedOutputIsStale )
+{
+    const DerivedDataCache  cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDCMissingSide" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath      root  = makeCheckout( "ImportMissingSide" );
+    const FakeThingImporter importer;
+    SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::ImportStale, nullptr, cache ).isClean() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( root.join( "pack/things/a/side.txt" ) ).has_value() );
+
+    SW_EXPECT_FALSE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::CheckOnly, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::ImportStale, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( FileUtil::exists( root.join( "pack/things/a/side.txt" ) ) );
+    SW_EXPECT_EQUAL( 1u, importer.getImportCount() ); // DDC 에서 되살렸다
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::CheckOnly, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [AssetImportDigestTest] 목록 밖 산출물(`hasAllOutputs` — 모델이 꺼낸 이미지 원본의 자리)이 없으면 결과가 없는 것이라, DDC 로 되살린 뒤에도 실제로 임포트해 채운다
+ */
+SW_TEST_CASE( AssetImportDigestTest, MissingUnlistedOutputImportsAgain )
+{
+    /** @brief 결과 곁에 목록에 넣지 않는 `<y>.unlisted` 를 함께 쓰는 임포터입니다. */
+    class UnlistedOutputImporter final : public FakeThingImporter
+    {
+    public:
+        bool hasAllOutputs( const AbsolutePath& importedPath ) const override { return FileUtil::isRegularFile( importedPath.removeExtension().appendSuffix( ".unlisted" ) ); }
+        bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
+        {
+            return FakeThingImporter::importSource( sourcePath, importedPath, assetPath ) && writeText( importedPath.removeExtension().appendSuffix( ".unlisted" ), "unlisted" );
+        }
+    };
+    const DerivedDataCache       cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDCUnlisted" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath           root  = makeCheckout( "ImportMissingUnlisted" );
+    const UnlistedOutputImporter importer;
+    SW_REQUIRE_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::ImportStale, nullptr, cache ).isClean() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( root.join( "pack/things/a.unlisted" ) ).has_value() );
+
+    SW_EXPECT_FALSE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::CheckOnly, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::ImportStale, nullptr, cache ).isClean() );
+    SW_EXPECT_EQUAL( 2u, importer.getImportCount() ); // DDC 항목에는 목록 밖 파일이 없다 — 풀고도 결과가 서지 않아 임포터를 불렀다
+    SW_EXPECT_TRUE( FileUtil::exists( root.join( "pack/things/a.unlisted" ) ) );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, AssetImportMode::CheckOnly, nullptr, cache ).isClean() );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
  * @brief [AssetImportDigestTest] 정체성 머리가 붙은 결과(머리를 벗기기 전 판)가 DDC · 디스크에 남아도 다음 임포트가 머리 없이 쓴다
  * @details 음성 대조: DDC 풀기가 바이트를 그대로 쓰던 때 `testline.visemes.xml` 이 수정 뒤 임포트에서도 머리째 풀려 쿡의 색인 검사가 멈췄다.
  *          설정 글에 새 GUID 를 섞어 이 실행만의 DDC 키를 쓴다(앞 실행 · 다른 테스트의 항목을 받지 않는다).

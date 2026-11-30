@@ -209,9 +209,9 @@ SW_TEST_CASE( ImportedAssetStoreTest, SlotRoundTripsAndInstanceValuesDoNotMix )
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 글에서 저장소 경로를 찾고, 가리키는 파일이 사라지거나 바뀌면 결과 해시가 달라진다(스탬프가 잡는다)
+ * @brief [ImportedAssetStoreTest] 글에서 저장소 경로를 찾아 디스크 경로로 풀고(결과 목록), 가리키는 파일이 사라지면 결과가 다 서지 않은 것이다(결과 해시 0)
  */
-SW_TEST_CASE( ImportedAssetStoreTest, ReferencesAreFoundAndMixedIntoTheHash )
+SW_TEST_CASE( ImportedAssetStoreTest, ReferencesResolveAndMissingOnesMeanNoResult )
 {
     const AbsolutePath root = test::makeScratchPath( "ImportedAssetStoreRefs" );
     vector<string>     listReference;
@@ -226,10 +226,14 @@ SW_TEST_CASE( ImportedAssetStoreTest, ReferencesAreFoundAndMixedIntoTheHash )
     const string       content = "bytes";
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( one, content.data(), content.size() ) );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( two, content.data(), content.size() ) );
-    const uint64 before = ImportedAssetStore::mixReferencedFiles( mesh, text, 1 );
-    SW_EXPECT_EQUAL( before, ImportedAssetStore::mixReferencedFiles( mesh, text, 1 ) );
+    vector<AbsolutePath> listShared;
+    ImportedAssetStore::collectReferencedFiles( mesh, text, listShared );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listShared.size() );
+    SW_EXPECT_TRUE( StringUtil::endsWith( listShared[0].str(), "/common/models/_shared/clips/aaaa.animclip" ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( listShared[1].str(), "/common/models/_shared/clips/bbbb.animclip" ) );
+    SW_EXPECT_TRUE( ImportedAssetStore::hasReferencedOutputs( mesh, text ) );
     SW_REQUIRE_TRUE( FileUtil::removeFile( two ).has_value() );
-    SW_EXPECT_TRUE( before != ImportedAssetStore::mixReferencedFiles( mesh, text, 1 ) );
+    SW_EXPECT_FALSE( ImportedAssetStore::hasReferencedOutputs( mesh, text ) );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 
@@ -251,9 +255,9 @@ SW_TEST_CASE( ImportedAssetStoreTest, MissingExtractedImageMeansNoResult )
     const string bytes = "png";
     SW_REQUIRE_TRUE( FileUtil::writeFile( image, bytes ).has_value() );
 
-    SW_EXPECT_TRUE( ImportedAssetStore::mixReferencedFiles( mesh, slotText, 1 ) != 0 );
+    SW_EXPECT_TRUE( ImportedAssetStore::hasReferencedOutputs( mesh, slotText ) );
     SW_REQUIRE_TRUE( FileUtil::removeFile( image ).has_value() );
-    SW_EXPECT_EQUAL( uint64{ 0 }, ImportedAssetStore::mixReferencedFiles( mesh, slotText, 1 ) );
+    SW_EXPECT_FALSE( ImportedAssetStore::hasReferencedOutputs( mesh, slotText ) );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 
@@ -276,6 +280,34 @@ SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )
     SW_EXPECT_TRUE( listProblem.empty() );
     SW_EXPECT_TRUE( FileUtil::exists( kept ) );
     SW_EXPECT_FALSE( FileUtil::exists( stale ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [ImportedAssetStoreTest] 모델 원본이 하나도 없는 도메인의 저장소도 도메인 나열에 들어 전체 임포트가 거둔다. 범위 임포트처럼 도메인 하나만 넘기면 다른 도메인은 그대로다
+ * @details 음성 대조: 원본에서 도메인을 찾던 때 `game/gone` 처럼 모델 원본을 모두 지운 팩의 `_shared` 는 끝까지 남았다.
+ */
+SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
+{
+    const AbsolutePath root    = test::makeScratchPath( "ImportedAssetStoreDomains" );
+    const AbsolutePath common  = root.join( "common/models/_shared/clips/aaaa.animclip" );
+    const AbsolutePath gone    = root.join( "game/gone/models/_shared/clips/bbbb.animclip" );
+    const string       content = "bytes";
+    SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( common, content.data(), content.size() ) );
+    SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( gone, content.data(), content.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/kept/maps/a.txt" ), "no store" ).has_value() );
+
+    vector<string> listProblem;
+    SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ root.join( "game/gone" ) }, listProblem ) ); // 범위 임포트 — 그 도메인만
+    SW_EXPECT_TRUE( FileUtil::exists( common ) );
+    SW_EXPECT_FALSE( FileUtil::exists( gone ) );
+
+    vector<AbsolutePath> listDomain;
+    SW_REQUIRE_TRUE( ImportedAssetStore::collectDomainFolders( root, listDomain ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDomain.size() ); // 저장소가 있는 도메인만(`game/kept` 는 없다)
+    SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( listDomain, listProblem ) );
+    SW_EXPECT_FALSE( FileUtil::exists( common ) );
+    SW_EXPECT_TRUE( listProblem.empty() );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 

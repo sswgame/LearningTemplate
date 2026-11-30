@@ -457,25 +457,6 @@ namespace sw::editor
                     outListPath.insert( outListPath.end(), listSide.begin(), listSide.end() );
                 }
 
-                uint64 computeImportedHash( const AbsolutePath& importedPath ) const override
-                {
-                    const uint64 meshHash = AssetImportDigestUtil::computeFileHash( importedPath );
-                    if ( meshHash == 0 )
-                        return 0;
-                    Hasher hasher{ meshHash };
-                    // 옆 폴더의 이름도 섞는다 — 맵 DDS 가 사라지거나 이름이 바뀌어도 어긋난다.
-                    const string         sideFolder = importedPath.removeExtension().str();
-                    vector<AbsolutePath> listSide;
-                    collectSideFiles( importedPath, listSide );
-                    for ( const AbsolutePath& file : listSide )
-                    {
-                        const string relative = file.str().size() > sideFolder.size() ? string( file.str().substr( sideFolder.size() ) ) : string( file.str() );
-                        hasher.add( relative, TextCase::Exact );
-                        hasher.add( AssetImportDigestUtil::computeFileHash( file ) );
-                    }
-                    return hasher.finish();
-                }
-
                 bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
                 {
                     string         defText;

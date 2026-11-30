@@ -266,9 +266,9 @@ namespace sw::editor
          * @param outInput 해시에 섞은 입력을 더합니다(입력 기록) — 곁 파일(부가 데이터 · 외부 버퍼 · 텍스처 원본 폴더 밖 이미지)은 경로, 몸 메시(`_bodySurface`)는 GUID 참조다.
          */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const ModelImportRule& rule, const ModelImportHashInput& input, AssetImportInputList& outInput );
-        /** @brief 임포트 결과 전체(`.mesh` 와 옆 폴더의 파일들)의 해시를 계산합니다. `.mesh` 가 없으면 0 입니다. */
-        static uint64 computeImportedHash( const AbsolutePath& importedMeshPath );
-        /** @brief `computeImportedHash` 가 섞는 결과 파일(`.mesh` · `.fracture` · 옆 폴더 파일 · 그것이 가리키는 공유 파일)을 모읍니다(DDC 덩어리). `.mesh` 가 없으면 아무것도 더하지 않습니다. */
+        /** @brief 옆 폴더의 결과 글이 가리키는 공유 파일과 꺼낸 이미지 원본이 모두 있으면 true 입니다(`IRawAssetImporter::hasAllOutputs`, `ImportedAssetStore::hasReferencedOutputs`). */
+        [[nodiscard]] static bool hasAllOutputs( const AbsolutePath& importedMeshPath );
+        /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더 파일 · 그것이 가리키는 공유 파일 가운데 있는 것)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
         static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
     };
 } // namespace sw::editor
