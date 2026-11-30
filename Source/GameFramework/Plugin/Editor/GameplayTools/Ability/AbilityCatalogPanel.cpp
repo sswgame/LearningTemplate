@@ -156,9 +156,10 @@ namespace sw::editor
 
             static void drawErrorText( const string& text )
             {
-                ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
+                const EditorStyleScope textColor{
+                    { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+                };
                 ImGui::TextWrapped( "%s", text.c_str() );
-                ImGui::PopStyleColor();
             }
         };
     } // namespace
@@ -365,12 +366,13 @@ namespace sw::editor
                     }
                     ImGui::PushID( entryIndex );
                     // 문제가 있는 항목은 빨간 글 하나다(까닭은 오른쪽 상세의 문장).
-                    if ( bIssue )
-                        ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
-                    if ( EditorWidgets::drawSelectable( { entry._id.empty() ? "(no id)" : entry._id.c_str(), _selectedEntry == entryIndex } ) )
-                        _selectedEntry = entryIndex;
-                    if ( bIssue )
-                        ImGui::PopStyleColor();
+                    {
+                        EditorStyleScope textColor;
+                        if ( bIssue )
+                            textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
+                        if ( EditorWidgets::drawSelectable( { entry._id.empty() ? "(no id)" : entry._id.c_str(), _selectedEntry == entryIndex } ) )
+                            _selectedEntry = entryIndex;
+                    }
                     Internal::recordIndexedMark( "abilityCatalog.entry", entryIndex );
                     ImGui::PopID();
                 }
@@ -435,16 +437,18 @@ namespace sw::editor
         const AbilityCatalogReference& ref = _model.getReferences()[static_cast<size_t>( reference )];
         ImGui::PushID( reference );
         EditorWidgets::drawPropertyRowLabel( ref._label.c_str(), ref._bInherited == SW_TRUE ? SW_LOCKEY( "EdAbilityCatalog", "InheritedTip" ) : nullptr );
-        string     picked;
-        const bool bUnresolved = ref._target.has_value() == false && ref._bRequired == SW_TRUE;
-        if ( bUnresolved )
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
+        string                                   picked;
+        const bool                               bUnresolved = ref._target.has_value() == false && ref._bRequired == SW_TRUE;
         StringBuilder<constant::buffer::kMax256> comboIDBuilder;
         comboIDBuilder.appendFormat( "abilityCatalog.ref.%#", reference );
         const string comboID{ comboIDBuilder.view() };
-        const bool   bPicked = drawIDCombo( comboID.c_str(), ref._targetKind, ref._targetID, picked );
-        if ( bUnresolved )
-            ImGui::PopStyleColor();
+        bool         bPicked = false;
+        {
+            EditorStyleScope textColor;
+            if ( bUnresolved )
+                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
+            bPicked = drawIDCombo( comboID.c_str(), ref._targetKind, ref._targetID, picked );
+        }
         EditorSelfTestMarks::record( comboID.c_str() );
         if ( bPicked )
             reportEdit( _model.setReference( reference, picked ) );

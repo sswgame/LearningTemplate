@@ -162,14 +162,15 @@ namespace sw::editor
             if ( bCompiling )
             {
                 // 컴파일 중은 진짜 상태라 신호색을 쓴다(토큰). 호버는 누르면 취소라 오류색이다.
-                const float32 elapsed = pCompiler->getElapsedTimeSec();
-                ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ) );
-                ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
+                const float32          elapsed = pCompiler->getElapsedTimeSec();
+                const EditorStyleScope colors{
+                    {       ImGuiCol_Button, SW_THEME_COLOR( "Signal", "Warning" )},
+                    {ImGuiCol_ButtonHovered, SW_THEME_COLOR( "Signal",   "Error" )}
+                };
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label.data(), label.capacity(), "%# Compiling (%#s)", SW_EDITOR_ICON( "Spinner" ), Fmt( static_cast<float64>( elapsed ), Format().precision( 1 ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
                     pCompiler->cancel();
-                ImGui::PopStyleColor( 2 );
             }
             else
             {
@@ -187,9 +188,12 @@ namespace sw::editor
             }
             else if ( state == BuildState::Success )
             {
-                EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Success" ) );
-                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "BuiltS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Success" ) ).addDecimal( "lastDurationSec", static_cast<float64>( pCompiler->getLastDurationSec() ), 1 ) ).c_str() );
-                EditorThemeUtil::popTextColor();
+                {
+                    const EditorStyleScope textColor{
+                        { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Success" ) }
+                    };
+                    ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "BuiltS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Success" ) ).addDecimal( "lastDurationSec", static_cast<float64>( pCompiler->getLastDurationSec() ), 1 ) ).c_str() );
+                }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildSucceeded" ) );
             }
             else if ( state == BuildState::Failed )

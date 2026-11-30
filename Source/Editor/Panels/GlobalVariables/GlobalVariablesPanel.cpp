@@ -428,14 +428,13 @@ namespace sw::editor
         if ( bShowPin )
         {
             const bool bPinned = _model.isPinned( info._name );
-            if ( bPinned )
-                ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( GlobalVariablesPanelInternal::kPinnedText ) );
-
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, bPinned ? "*" : "-" } ) )
-                _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
-
-            if ( bPinned )
-                ImGui::PopStyleColor();
+            {
+                EditorStyleScope textColor;
+                if ( bPinned )
+                    textColor.push( EditorStyleColor{ ImGuiCol_Text, GlobalVariablesPanelInternal::kPinnedText } );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, bPinned ? "*" : "-" } ) )
+                    _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
+            }
 
             EditorWidgets::drawTooltip( bPinned ? SW_LOCKEY( "EditorSettings", "UnpinVariable" ) : SW_LOCKEY( "EditorSettings", "PinVariable" ) );
         }

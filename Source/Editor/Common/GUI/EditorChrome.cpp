@@ -10,6 +10,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -92,11 +93,13 @@ namespace sw::editor
              */
             struct State
             {
-                EditorSectionKind _arrSectionStack[kMaxSectionDepth]{};
-                int32             _sectionDepth{ 0 };
-                int32             _floatingBarDisabledDepth{ 0 };
-                int32             _arrOverlayStyleVars[kMaxOverlayDepth]{};
-                int32             _overlayDepth{ 0 };
+                EditorSectionKind        _arrSectionStack[kMaxSectionDepth]{};
+                int32                    _sectionDepth{ 0 };
+                int32                    _floatingBarDisabledDepth{ 0 };
+                EditorStyleScope::Pushed _arrOverlayStyle[kMaxOverlayDepth]{};
+                int32                    _overlayDepth{ 0 };
+                EditorStyleScope::Pushed _toolbarStyle{}; ///< 도구줄 섹션이 넣는 값(늘 같은 목록이라 하나다)
+                EditorStyleScope::Pushed _searchOverlayStyle{};
 
                 /**
                  * @brief 깊이 상한을 넘겨 담지 못한 begin 의 수입니다. 두 스택이 각자 하나씩 듭니다.
@@ -138,14 +141,15 @@ namespace sw::editor
         if ( EditorDockLayout::isOpeningAllPanels() )
             setNextWindowExtent( EditorTextExtent::ofText( 120.0f, 32.0f ), EditorSizeCond::FirstUse );
 
-        const bool bNoPadding = ( flags & EditorPanelFlags::NoPadding ) != EditorPanelFlags::None;
-        if ( bNoPadding )
-            ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2{ 0.0f, 0.0f } );
-
-        // 창 이름은 "보이는 이름###제목" — 탭은 지금 언어로 보이고 ID(도킹 · 포커스 · 테스트가 찾는 이름)는 제목으로 고정이다.
-        const bool bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
-        if ( bNoPadding )
-            ImGui::PopStyleVar();
+        bool bVisible = false;
+        {
+            // 여백 0 은 창 하나에만 건다 — `Begin` 바로 뒤에 범위가 끝난다
+            EditorStyleScope noPadding;
+            if ( ( flags & EditorPanelFlags::NoPadding ) != EditorPanelFlags::None )
+                noPadding.push( EditorStyleVar{ ImGuiStyleVar_WindowPadding, 0.0f, 0.0f } );
+            // 창 이름은 "보이는 이름###제목" — 탭은 지금 언어로 보이고 ID(도킹 · 포커스 · 테스트가 찾는 이름)는 제목으로 고정이다.
+            bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
+        }
         EditorChromeInternal::recordCloseButton( pTitle, pOpen );
         return bVisible;
     }
@@ -323,8 +327,9 @@ namespace sw::editor
             return ImGui::BeginChild( pID, childSize, childFlags, windowFlags );
         }
 
-        ImGui::PushStyleVar( ImGuiStyleVar_FrameRounding, 3.0f );
-        ImGui::PushStyleVar( ImGuiStyleVar_ItemSpacing, ImVec2{ 4.0f, 2.0f } );
+        EditorChromeInternal::getState()._toolbarStyle = EditorStyleScope::pushDetached( {
+        },
+                                                                                         { { ImGuiStyleVar_FrameRounding, 3.0f }, { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } } );
         ImGui::BeginGroup();
         return true;
     }
@@ -350,7 +355,7 @@ namespace sw::editor
         }
 
         ImGui::EndGroup();
-        ImGui::PopStyleVar( 2 );
+        EditorStyleScope::popDetached( EditorChromeInternal::getState()._toolbarStyle );
     }
 
     bool EditorChrome::beginFloatingBar( const EditorFloatingBarDesc& desc )
@@ -419,28 +424,19 @@ namespace sw::editor
         if ( desc._bgAlpha >= 0.0f )
             ImGui::SetNextWindowBgAlpha( desc._bgAlpha );
 
-        int32 styleVarCount = 0;
-        if ( desc._rounding > 0.0f )
-        {
-            ImGui::PushStyleVar( ImGuiStyleVar_WindowRounding, desc._rounding );
-            ++styleVarCount;
-        }
-        if ( desc._borderSize > 0.0f )
-        {
-            ImGui::PushStyleVar( ImGuiStyleVar_WindowBorderSize, desc._borderSize );
-            ++styleVarCount;
-        }
+        // 둥글기 · 테두리는 쓰지 않을 때(0) 기본값을 그대로 둔다
+        const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
+        },
+                                                                                { { ImGuiStyleVar_WindowRounding, desc._rounding > 0.0f ? desc._rounding : ImGui::GetStyle().WindowRounding }, { ImGuiStyleVar_WindowBorderSize, desc._borderSize > 0.0f ? desc._borderSize : ImGui::GetStyle().WindowBorderSize } } );
         if ( EditorChromeInternal::getState()._overlayDepth < EditorChromeInternal::kMaxOverlayDepth )
         {
-            EditorChromeInternal::getState()._arrOverlayStyleVars[EditorChromeInternal::getState()._overlayDepth] = styleVarCount;
+            EditorChromeInternal::getState()._arrOverlayStyle[EditorChromeInternal::getState()._overlayDepth] = pushed;
             ++EditorChromeInternal::getState()._overlayDepth;
         }
         else
         {
-            // 담지 못한 것은 여기서 바로 되돌린다. 아래 `Begin` 뒤의 짝인 end 는 이 개수를 알 길이 없고, 틀린 개수로
-            // `PopStyleVar` 를 부르면 스타일 스택이 무너진다.
-            if ( styleVarCount > 0 )
-                ImGui::PopStyleVar( styleVarCount );
+            // 담지 못한 것은 여기서 바로 되돌린다. 아래 `Begin` 뒤의 짝인 end 는 이 개수를 알 길이 없다.
+            EditorStyleScope::popDetached( pushed );
             ++EditorChromeInternal::getState()._overlayOverflow;
         }
 
@@ -451,7 +447,6 @@ namespace sw::editor
     {
         ImGui::End();
 
-        int32 styleVarCount = 0;
         if ( EditorChromeInternal::getState()._overlayOverflow > 0 )
         {
             // 담지 못한 begin 의 짝이다. 그쪽에서 이미 되돌렸으므로 여기서는 아무것도 꺼내지 않는다.
@@ -460,10 +455,8 @@ namespace sw::editor
         else if ( EditorChromeInternal::getState()._overlayDepth > 0 )
         {
             --EditorChromeInternal::getState()._overlayDepth;
-            styleVarCount = EditorChromeInternal::getState()._arrOverlayStyleVars[EditorChromeInternal::getState()._overlayDepth];
+            EditorStyleScope::popDetached( EditorChromeInternal::getState()._arrOverlayStyle[EditorChromeInternal::getState()._overlayDepth] );
         }
-        if ( styleVarCount > 0 )
-            ImGui::PopStyleVar( styleVarCount );
     }
 
     bool EditorChrome::beginToolbar( const utf8* pID )
@@ -501,8 +494,11 @@ namespace sw::editor
         overlayDesc._flags      = EditorOverlayFlags::NoTitleBar | EditorOverlayFlags::NoResize |
                              EditorOverlayFlags::NoMove | EditorOverlayFlags::NoSavedSettings;
 
-        ImGui::PushStyleColor( ImGuiCol_WindowBg, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "OverlayBg" ).scaleAlpha( desc._bgAlpha ) ) );
-        ImGui::PushStyleColor( ImGuiCol_Border, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ).scaleAlpha( desc._borderAlpha ) ) );
+        EditorChromeInternal::getState()._searchOverlayStyle = EditorStyleScope::pushDetached(
+            {
+                {ImGuiCol_WindowBg, SW_THEME_COLOR( "Base",  "OverlayBg" ).scaleAlpha( desc._bgAlpha )},
+                {  ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ).scaleAlpha( desc._borderAlpha )}
+        } );
 
         const bool bVisible = beginOverlay( overlayDesc );
         if ( bVisible == false )
@@ -522,6 +518,6 @@ namespace sw::editor
     void EditorChrome::endSearchOverlay()
     {
         endOverlay();
-        ImGui::PopStyleColor( 2 );
+        EditorStyleScope::popDetached( EditorChromeInternal::getState()._searchOverlayStyle );
     }
 } // namespace sw::editor

@@ -32,12 +32,14 @@ namespace sw::editor
                 if ( SceneObjectReferencePickerState::gatherPreview( model, row._rowID, _choices ) == false )
                     return false;
                 const bool bWarn = _choices._bWarn == SW_TRUE;
-                if ( bWarn )
-                    EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Warning" ) );
-                // 씬 오브젝트 목록은 길다(기본 높이는 8 줄이라 이름 순으로 뒤에 있는 오브젝트가 스크롤 아래로 가려져 눌 수 없다) — 큰 높이로 연다.
-                const bool bOpen = EditorWidgets::beginCombo( "##sceneObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge );
-                if ( bWarn )
-                    EditorThemeUtil::popTextColor();
+                bool       bOpen = false;
+                {
+                    EditorStyleScope textColor;
+                    if ( bWarn )
+                        textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) } );
+                    // 씬 오브젝트 목록은 길다(기본 높이는 8 줄이라 이름 순으로 뒤에 있는 오브젝트가 스크롤 아래로 가려져 눌 수 없다) — 큰 높이로 연다.
+                    bOpen = EditorWidgets::beginCombo( "##sceneObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge );
+                }
                 acceptObjectDrop( row, model );
                 if ( bOpen == false )
                     return true;

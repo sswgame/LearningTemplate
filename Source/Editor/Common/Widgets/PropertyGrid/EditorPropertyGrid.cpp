@@ -731,16 +731,18 @@ namespace sw::editor
     {
         const bool bStruct   = row._kind == PropertyRowKind::Struct;
         const bool bExpanded = row._bExpanded != SW_FALSE;
-        if ( bStruct )
-            ImGui::PushStyleColor( ImGuiCol_Header, EditorColorUtil::toImVec4( EditorPropertyGridInternal::kNestedHeader ) );
-        EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
-        desc._setOpen             = bExpanded;
-        EditorTreeNodeScope node  = EditorWidgets::drawTreeNode( desc );
-        const bool          bOpen = node.isOpen();
-        if ( bOpen )
-            inoutListOpenNode.push_back( std::move( node ) ); // 자식 행을 다 그린 뒤 `closeRowScope` 가 뺀다
-        if ( bStruct )
-            ImGui::PopStyleColor();
+        bool       bOpen     = false;
+        {
+            EditorStyleScope headerColor;
+            if ( bStruct )
+                headerColor.push( EditorStyleColor{ ImGuiCol_Header, EditorPropertyGridInternal::kNestedHeader } );
+            EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
+            desc._setOpen            = bExpanded;
+            EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+            bOpen                    = node.isOpen();
+            if ( bOpen )
+                inoutListOpenNode.push_back( std::move( node ) ); // 자식 행을 다 그린 뒤 `closeRowScope` 가 뺀다
+        }
         // 펼침은 모델이 든다 — 펼친 다음 gather 가 자식 행을 낸다.
         if ( bOpen != bExpanded )
             _model.setRowExpanded( row._rowID, bOpen );

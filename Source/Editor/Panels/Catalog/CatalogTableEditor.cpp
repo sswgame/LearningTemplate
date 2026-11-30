@@ -294,15 +294,17 @@ namespace sw::editor
         const ImGuiID cellID   = ImGui::GetID( "##cell" );
         const bool    bEditing = _editID == cellID;
         string        display  = bEditing ? _editText : string( shown );
-        if ( bAbsent && bEditing == false )
-            ImGui::PushStyleColor( ImGuiCol_FrameBg, ImVec4{ 0.0f, 0.0f, 0.0f, 0.12f } ); // 속성이 없는 칸은 어둡게 — 비어 있는 값과 다르다
-        if ( bDim && bEditing == false )
-            ImGui::PushStyleColor( ImGuiCol_Text, ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled ) ); // 물려받은 값은 흐리게 — 이 행이 적은 값이 아니다
-        const bool bChanged = EditorWidgets::drawTextField( "##cell", display, width );
-        if ( bDim && bEditing == false )
-            ImGui::PopStyleColor();
-        if ( bAbsent && bEditing == false )
-            ImGui::PopStyleColor();
+        bool          bChanged = false;
+        {
+            EditorStyleScope cellStyle;
+            if ( bAbsent && bEditing == false )
+                cellStyle.push( EditorStyleColor{
+                    ImGuiCol_FrameBg, Color{ 0.0f, 0.0f, 0.0f, 0.12f }
+                } ); // 속성이 없는 칸은 어둡게 — 비어 있는 값과 다르다
+            if ( bDim && bEditing == false )
+                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 물려받은 값은 흐리게 — 이 행이 적은 값이 아니다
+            bChanged = EditorWidgets::drawTextField( "##cell", display, width );
+        }
         if ( bMarkFirst )
             EditorSelfTestMarks::record( "catalog.children.cell" );
         if ( bChanged )

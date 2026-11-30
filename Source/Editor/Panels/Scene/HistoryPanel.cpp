@@ -126,8 +126,9 @@ namespace sw::editor
                             // 명령 이름은 ImGui 라벨로 쓰지 않는다 — "##" 가 포함된 이름은 그 뒤가 숨겨진다. 라벨 없는 줄 위에 글을 따로 그린다.
                             const utf8* pCmdLabel = state._listLabel[cmdIndex].c_str(); // 이름이 없는 명령은 ViewModel 이 "Command" 로 채운다
 
+                            EditorStyleScope textColor;
                             if ( bIsUndone )
-                                ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( HistoryPanelInternal::getUndoneText() ) );
+                                textColor.push( EditorStyleColor{ ImGuiCol_Text, HistoryPanelInternal::getUndoneText() } );
 
                             ImGui::PushID( static_cast<int32>( stepNum ) );
                             if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
@@ -136,9 +137,6 @@ namespace sw::editor
                             ImGui::SameLine( 0.0f, 0.0f );
                             ImGui::TextUnformatted( pCmdLabel );
                             ImGui::PopID();
-
-                            if ( bIsUndone )
-                                ImGui::PopStyleColor();
                         }
                     }
 

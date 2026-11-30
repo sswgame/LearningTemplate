@@ -41,9 +41,13 @@ namespace sw::editor
                                                                                          : SW_THEME_COLOR( "Base", "TextMuted" );
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label.data(), label.capacity(), "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
-                ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( color ) );
-                const bool bOpen = EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } );
-                ImGui::PopStyleColor();
+                bool bOpen = false;
+                {
+                    const EditorStyleScope textColor{
+                        { ImGuiCol_Text, color }
+                    };
+                    bOpen = EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } );
+                }
                 EditorSelfTestMarks::record( "statusBar.mapCheck" );
                 if ( bOpen )
                     MapCheckViewModel::requestOpenWindow( MapCheckPanel::kPanelID );

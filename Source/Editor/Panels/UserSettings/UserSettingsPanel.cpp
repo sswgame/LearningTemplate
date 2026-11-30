@@ -72,7 +72,8 @@ namespace sw::editor
 
         const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
         // 범주는 데이터(스키마)라 늘 수 있다 — 폭을 넘긴 탭도 목록 단추로 고를 수 있게 한다(언리얼 탭 넘침 목록과 같다).
-        if ( ImGui::BeginTabBar( "##UserSettingsTabs", ImGuiTabBarFlags_TabListPopupButton ) == false )
+        const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##UserSettingsTabs", ImGuiTabBarFlags_TabListPopupButton );
+        if ( tabBar.isOpen() == false )
             return;
         vector<const UserSettingDef*> listDef;
         for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( listCategory.size() ); ++categoryIndex )
@@ -81,9 +82,9 @@ namespace sw::editor
             // 이름은 게임 옵션 메뉴와 같은 데이터(스키마의 `text` 현지화 키)다 — 예전에는 id(`display`)를 그대로 보였다. id 는 탭 ID 로 남는다.
             fixed_string<constant::buffer::kMax256> tabLabel;
             formatstring( tabLabel.data(), tabLabel.capacity(), "%####%#", getCategoryLabel( category ), category._id.c_str() );
-            const bool bTabOpen = ImGui::BeginTabItem( tabLabel.c_str() );
+            const EditorTabScope tab = EditorWidgets::beginTabItem( tabLabel.c_str() );
             EditorSelfTestMarks::recordFormat( "userSettings.tab.%#", category._id.c_str() );
-            if ( bTabOpen == false )
+            if ( tab.isOpen() == false )
                 continue;
             _selectedCategory = categoryIndex;
             userSettings.collectSettings( category._id, listDef );
@@ -99,9 +100,7 @@ namespace sw::editor
                 }
                 ImGui::EndTable();
             }
-            ImGui::EndTabItem();
         }
-        ImGui::EndTabBar();
     }
 
     void UserSettingsPanel::drawToolbar( UserSettingsSubsystem& userSettings )

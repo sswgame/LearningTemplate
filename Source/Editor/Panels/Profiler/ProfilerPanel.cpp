@@ -252,58 +252,49 @@ namespace sw::editor
     {
         _capture.update( ProfilerViewModel::getFrameProfiler() );
 
-        if ( ImGui::BeginTabBar( "ProfilerTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "ProfilerTabs" ) )
         {
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "CPUScopes" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "CPUScopes" ) ) )
             {
                 drawScopeTab( ProfilerScopeKind::CPU );
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "GPUPasses" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GPUPasses" ) ) )
             {
                 drawScopeTab( ProfilerScopeKind::GPU );
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Counters" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Counters" ) ) )
             {
                 drawScopeTab( ProfilerScopeKind::Counter );
-                ImGui::EndTabItem();
             }
 #if !defined( SW_SHIPPING )
             const ImGuiTabItemFlags timelineFlags = _timeline.consumeTimelineTabRequest() ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
 #else
             constexpr ImGuiTabItemFlags timelineFlags = ImGuiTabItemFlags_None;
 #endif
-            const bool bTimelineTab = ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Timeline" ), nullptr, timelineFlags );
-            EditorSelfTestMarks::record( "profiler.timeline.tab" );
-            if ( bTimelineTab )
             {
-                drawTimelineTab();
-                ImGui::EndTabItem();
+                const EditorTabScope timelineTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Timeline" ), timelineFlags );
+                EditorSelfTestMarks::record( "profiler.timeline.tab" );
+                if ( timelineTab )
+                    drawTimelineTab();
             }
-            const bool bCallTreeTab = ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "CallTree" ) );
-            EditorSelfTestMarks::record( "profiler.callTree.tab" );
-            if ( bCallTreeTab )
             {
-                drawCallTreeTab();
-                ImGui::EndTabItem();
+                const EditorTabScope callTreeTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "CallTree" ) );
+                EditorSelfTestMarks::record( "profiler.callTree.tab" );
+                if ( callTreeTab )
+                    drawCallTreeTab();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "PerformanceScene" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "PerformanceScene" ) ) )
             {
                 drawPerformanceTab();
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Memory" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Memory" ) ) )
             {
                 drawMemoryTab();
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "GPUMemory" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GPUMemory" ) ) )
             {
                 drawGPUMemoryTab();
-                ImGui::EndTabItem();
             }
-            ImGui::EndTabBar();
         }
     }
 

@@ -4,6 +4,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerInspectorViewModel.h"
@@ -162,12 +163,13 @@ namespace sw::editor
                     const bool bNamed    = row._bNamed != SW_FALSE;
                     const bool bSelected = bNamed && row._name == _viewState._selectedName;
                     ImGui::PushID( static_cast<int32>( row._objectID ) );
-                    if ( row._bActive == SW_FALSE )
-                        ImGui::PushStyleColor( ImGuiCol_Text, ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled ) );
-                    if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
-                        pickedName = row._name;
-                    if ( row._bActive == SW_FALSE )
-                        ImGui::PopStyleColor();
+                    {
+                        EditorStyleScope textColor;
+                        if ( row._bActive == SW_FALSE )
+                            textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+                        if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
+                            pickedName = row._name;
+                    }
                     ImGui::PopID();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( row._parentName.c_str() );

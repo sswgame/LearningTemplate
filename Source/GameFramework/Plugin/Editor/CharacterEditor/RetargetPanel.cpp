@@ -724,14 +724,17 @@ namespace sw::editor
     {
         if ( _inspectionError.empty() == false )
         {
-            EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Warning" ) );
-            if ( _inspection._listProblem.empty() )
-                ImGui::TextWrapped( "%s", _inspectionError.c_str() );
-            for ( const string& problem : _inspection._listProblem )
             {
-                ImGui::TextWrapped( "%s", problem.c_str() );
+                const EditorStyleScope textColor{
+                    { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
+                };
+                if ( _inspection._listProblem.empty() )
+                    ImGui::TextWrapped( "%s", _inspectionError.c_str() );
+                for ( const string& problem : _inspection._listProblem )
+                {
+                    ImGui::TextWrapped( "%s", problem.c_str() );
+                }
             }
-            EditorThemeUtil::popTextColor();
             return;
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "BindsOfTargetBones", TextArgumentList().addInteger( "mappedTargetBoneCount", static_cast<int64>( _inspection._mappedTargetBoneCount ) ).addInteger( "targetBoneCount", static_cast<int64>( _inspection._targetBoneCount ) ).addDecimal( "heightRatio", static_cast<float64>( _inspection._heightRatio ), 3 ) ).c_str() );
@@ -741,11 +744,12 @@ namespace sw::editor
             ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "SourceMTargetM", TextArgumentList().addText( "name", chain._name.c_str() ).addDecimal( "sourceLength", static_cast<float64>( chain._sourceLength ), 3 ).addDecimal( "targetLength", static_cast<float64>( chain._targetLength ), 3 ).addDecimal( "ratio", static_cast<float64>( ratio ), 2 ) ).c_str() );
         }
         EditorSelfTestMarks::record( "retarget.check" );
-        EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Warning" ) );
+        const EditorStyleScope textColor{
+            { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
+        };
         for ( const string& warning : _inspection._listWarning )
         {
             ImGui::TextWrapped( "%s", warning.c_str() );
         }
-        EditorThemeUtil::popTextColor();
     }
 } // namespace sw::editor

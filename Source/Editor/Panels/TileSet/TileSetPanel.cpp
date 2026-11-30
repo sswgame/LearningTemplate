@@ -277,12 +277,13 @@ namespace sw::editor
                               brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
                 ImGui::PushID( brushIndex );
                 // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
-                if ( bIssue )
-                    ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
-                if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedBrush() == brushIndex } ) )
-                    _model.selectBrush( brushIndex );
-                if ( bIssue )
-                    ImGui::PopStyleColor();
+                {
+                    EditorStyleScope textColor;
+                    if ( bIssue )
+                        textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
+                    if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedBrush() == brushIndex } ) )
+                        _model.selectBrush( brushIndex );
+                }
                 EditorSelfTestMarks::recordFormat( "tileSet.brush.%#", brushIndex );
                 ImGui::PopID();
             }
@@ -503,9 +504,10 @@ namespace sw::editor
         _model.collectIssueMessages( std::move( brushIndex ), std::move( ruleIndex ), listMessage );
         for ( const string& message : listMessage )
         {
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
+            const EditorStyleScope textColor{
+                { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+            };
             ImGui::TextWrapped( "%s", message.c_str() );
-            ImGui::PopStyleColor();
         }
     }
 } // namespace sw::editor

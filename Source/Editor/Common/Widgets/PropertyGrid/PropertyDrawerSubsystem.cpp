@@ -654,11 +654,13 @@ namespace sw::editor
                                     const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& inoutListChoice, ComponentHandle& outPicked )
             {
                 const bool bColored = state == PropertyGridHandleState::Missing || state == PropertyGridHandleState::WrongType;
-                if ( bColored )
-                    EditorThemeUtil::pushTextColor( state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" ) );
-                const bool bOpen = EditorWidgets::beginCombo( pLabel, preview.c_str() );
-                if ( bColored )
-                    EditorThemeUtil::popTextColor();
+                bool       bOpen    = false;
+                {
+                    EditorStyleScope textColor;
+                    if ( bColored )
+                        textColor.push( EditorStyleColor{ ImGuiCol_Text, state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" ) } );
+                    bOpen = EditorWidgets::beginCombo( pLabel, preview.c_str() );
+                }
                 if ( bOpen == false )
                     return false;
                 // 열린 프레임에만 모은다. 닫혀 있을 때 비용은 0 이다.

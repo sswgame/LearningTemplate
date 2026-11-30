@@ -132,15 +132,30 @@ namespace sw::editor
                 const ImGuiContext& imguiContext = *ImGui::GetCurrentContext();
                 const int32         colorDepth   = imguiContext.ColorStack.Size;
 
-                EditorThemeUtil::pushAccentButton();
-                (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Button ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentButton does not use the accent colour" );
-                EditorThemeUtil::popAccentButton();
-                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentButton/popAccentButton do not balance" );
+                {
+                    const EditorStyleScope accentButton = EditorThemeUtil::pushAccentButton();
+                    (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Button ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentButton does not use the accent colour" );
+                }
+                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentButton scope does not balance" );
 
-                EditorThemeUtil::pushAccentHeader();
-                (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Header ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentHeader does not use the accent colour" );
-                EditorThemeUtil::popAccentHeader();
-                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentHeader/popAccentHeader do not balance" );
+                {
+                    const EditorStyleScope accentHeader = EditorThemeUtil::pushAccentHeader();
+                    (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Header ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentHeader does not use the accent colour" );
+                }
+                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentHeader scope does not balance" );
+
+                {
+                    // 조건부로 넣은 값 · 범위 없이 넣은 값도 넣은 개수만큼 되돌린다
+                    EditorStyleScope mixed;
+                    mixed.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Accent" ) } );
+                    mixed.push( EditorStyleVar{ ImGuiStyleVar_ItemSpacing, 1.0f, 1.0f } );
+                    const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
+                                                                                                { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
+                    },
+                                                                                            { { ImGuiStyleVar_FrameRounding, 2.0f } } );
+                    EditorStyleScope::popDetached( pushed );
+                }
+                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "EditorStyleScope push / pushDetached do not balance" );
 
                 EditorThemeUtil::textAccent( "accent" );
                 (void)context.expect( ImGui::GetItemRectSize().x > 0.0f, "textAccent drew nothing" );

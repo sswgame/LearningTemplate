@@ -108,11 +108,13 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> label;
                 formatstring( label.data(), label.capacity(), "%# (%#)", pName, static_cast<uint64>( count ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
-                if ( pSignalColor != nullptr )
-                    EditorThemeUtil::pushTextColor( *pSignalColor );
-                const bool bClicked = EditorWidgets::drawButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
-                if ( pSignalColor != nullptr )
-                    EditorThemeUtil::popTextColor();
+                bool bClicked = false;
+                {
+                    EditorStyleScope textColor;
+                    if ( pSignalColor != nullptr )
+                        textColor.push( EditorStyleColor{ ImGuiCol_Text, *pSignalColor } );
+                    bClicked = EditorWidgets::drawButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
+                }
                 if ( bClicked )
                     inoutEnabled = ( inoutEnabled == false );
                 if ( pMark != nullptr )
@@ -523,9 +525,12 @@ namespace sw::editor
         const string      timeOfDay( dateEnd == string_view::npos ? timestamp : timestamp.substr( dateEnd + 1 ) );
         ImGui::TextDisabled( "%s", timeOfDay.c_str() );
         ImGui::SameLine( 0.0f, 0.0f );
-        EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Base", "TextMuted" ) ); // 태그는 줄마다 되풀이되는 열이라 강조색을 쓰지 않는다
-        ImGui::Text( " %s:", entry._tag.c_str() );
-        EditorThemeUtil::popTextColor();
+        {
+            const EditorStyleScope textColor{
+                { ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) }
+            };
+            ImGui::Text( " %s:", entry._tag.c_str() );
+        }
         if ( entry._level != LogLevel::Info )
         {
             ImGui::SameLine( 0.0f, 0.0f );

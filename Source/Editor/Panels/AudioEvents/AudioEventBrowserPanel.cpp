@@ -131,9 +131,10 @@ namespace sw::editor
                     formatstring( overlay.data(), overlay.capacity(), "%# / -", count );
                 else
                     formatstring( overlay.data(), overlay.capacity(), "%# / %#", count, limit );
-                ImGui::PushStyleColor( ImGuiCol_PlotHistogram, EditorColorUtil::toImVec4( bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) ) );
+                const EditorStyleScope colors{
+                    { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
+                };
                 ImGui::ProgressBar( usage, ImVec2{ -1.0f, 0.0f }, overlay.c_str() );
-                ImGui::PopStyleColor();
             }
 
             /** @brief 열린 오디오 이벤트 창입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
@@ -509,24 +510,20 @@ namespace sw::editor
         }
         ImGui::SameLine();
         const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", ImVec2{ 0.0f, 0.0f } );
-        if ( ImGui::BeginTabBar( "##AudioEventTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
         {
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
             {
                 drawEventDetail();
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
             {
                 drawPlayingInstances();
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
             {
                 drawVoiceProfiler( stats );
-                ImGui::EndTabItem();
             }
-            ImGui::EndTabBar();
         }
     }
 

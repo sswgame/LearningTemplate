@@ -162,24 +162,20 @@ namespace sw::editor
         // 자체 테스트가 도는 동안은 이 창이 입력을 받지 않는다 — 테스트가 패널을 열고 닫고 누르므로 여기서 누르면 테스트 결과를 해친다.
         const bool bSelfTestRunning = EditorSelfTestRunner::isRunning();
         ImGui::BeginDisabled( bSelfTestRunning );
-        if ( ImGui::BeginTabBar( "TestRunnerTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
         {
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
             {
                 drawSelfTestTab();
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
             {
                 drawScenarioTab();
-                ImGui::EndTabItem();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
             {
                 drawUnitTestTab();
-                ImGui::EndTabItem();
             }
-            ImGui::EndTabBar();
         }
         ImGui::EndDisabled();
     }

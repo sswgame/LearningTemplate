@@ -218,17 +218,23 @@ namespace sw::editor
         pDrawList->AddRect( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ) );
 
         const ImVec2 toggleSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) );
-        ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) ) );
-        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
-            _model.setBusMuted( busIndex, status._bMuted == false );
-        ImGui::PopStyleColor();
+        {
+            const EditorStyleScope colors{
+                { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
+            };
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
+                _model.setBusMuted( busIndex, status._bMuted == false );
+        }
         EditorSelfTestMarks::recordFormat( "audiomixer.mute.%#", name );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "Mute" ) );
         ImGui::SameLine();
-        ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) ) );
-        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
-            _model.setBusSolo( busIndex, status._bSolo == false );
-        ImGui::PopStyleColor();
+        {
+            const EditorStyleScope colors{
+                { ImGuiCol_Button, status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
+            };
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
+                _model.setBusSolo( busIndex, status._bSolo == false );
+        }
         EditorSelfTestMarks::recordFormat( "audiomixer.solo.%#", name );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SoloOnlyThisBusItsAncestorsAnd" ) );
         ImGui::EndGroup();
