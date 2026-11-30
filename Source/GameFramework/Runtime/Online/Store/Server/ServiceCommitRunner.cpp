@@ -13,10 +13,9 @@ namespace sw
         return ServiceCommitRunner::commitOnce( _readSet, transaction, pOutInfo );
     }
 
-    ServiceStoreResult ServiceCommitAttempt::listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                          vector<ServiceRecord>& outListRecord )
+    ServiceStoreResult ServiceCommitAttempt::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
-        return ServiceRecordReader::readPage( _readSet, table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord )._result;
+        return ServiceRecordReader::readPage( _readSet, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
     }
 
     ServiceStoreResult ServiceCommitRunner::commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo )
@@ -30,7 +29,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, table, prefix, "", kPageSize, false, listRecord )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, table, prefix, "", kPageSize, SortOrder::Ascending, listRecord )._result;
             if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
                 return listed;
             ServiceTransaction transaction;

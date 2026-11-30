@@ -353,7 +353,7 @@ namespace sw
             {
                 string prefix = ServiceKeyUtil::makeHex64( accountID );
                 prefix.push_back( '/' );
-                return ServiceRecordReader::readPage( connection, getAccountExternalTable(), prefix, "", kMaxLinkCount, false, outListLink )._result;
+                return ServiceRecordReader::readPage( connection, getAccountExternalTable(), prefix, "", kMaxLinkCount, SortOrder::Ascending, outListLink )._result;
             }
 
             static AccountIdentity makeIdentity( uint64 accountID, const ProfileRecord& profile )
@@ -1122,7 +1122,7 @@ namespace sw
         if ( maxCount <= 0 )
             return 0;
         vector<ServiceRecord> listDue;
-        if ( ServiceRecordReader::readPage( _connection, Internal::getDeletionTable(), "", "", maxCount, false, listDue )._result != ServiceStoreResult::Ok )
+        if ( ServiceRecordReader::readPage( _connection, Internal::getDeletionTable(), "", "", maxCount, SortOrder::Ascending, listDue )._result != ServiceStoreResult::Ok )
             return 0;
         int32 purgedCount = 0;
         for ( const ServiceRecord& due : listDue )
@@ -1155,7 +1155,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         vector<ServiceRecord> listQueued;
-        if ( ServiceRecordReader::readPage( _connection, Internal::getAfterDeleteTable(), "", "", maxCount, false, listQueued )._result != ServiceStoreResult::Ok )
+        if ( ServiceRecordReader::readPage( _connection, Internal::getAfterDeleteTable(), "", "", maxCount, SortOrder::Ascending, listQueued )._result != ServiceStoreResult::Ok )
             return;
         for ( const ServiceRecord& queued : listQueued )
         {
@@ -1266,7 +1266,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listResult = ServiceRecordReader::readPage( connection, Internal::getRevokeTable(), "", "", maxCount, false, listRecord )._result;
+        const ServiceStoreResult listResult = ServiceRecordReader::readPage( connection, Internal::getRevokeTable(), "", "", maxCount, SortOrder::Ascending, listRecord )._result;
         if ( listResult != ServiceStoreResult::Ok )
             return listResult;
         for ( ServiceRecord& record : listRecord )

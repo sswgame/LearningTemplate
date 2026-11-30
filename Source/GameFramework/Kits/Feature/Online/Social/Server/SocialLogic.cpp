@@ -351,7 +351,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> prefixBuilder;
                 prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
                 const string prefix( prefixBuilder.view() );
-                read._result = ServiceRecordReader::readPage( connection, SocialLogicInternal::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, false, listRecord )._result;
+                read._result = ServiceRecordReader::readPage( connection, SocialLogicInternal::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, SortOrder::Ascending, listRecord )._result;
                 if ( read._result != ServiceStoreResult::Ok )
                     return read;
                 for ( const ServiceRecord& record : listRecord )
@@ -428,7 +428,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listLink;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getLinkTable(), prefix, "", kPage, false, listLink )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getLinkTable(), prefix, "", kPage, SortOrder::Ascending, listLink )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listLink.empty() )
@@ -452,7 +452,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listBlocker;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getBlockedByTable(), prefix, "", kPage, false, listBlocker )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getBlockedByTable(), prefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listBlocker.empty() )

@@ -42,8 +42,7 @@ namespace sw
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override;
         // 목록 읽기는 기반의 보호 입구(`ServiceRecordReader`)로만 온다 — 공개로 겹쳐 쓰면 저장 함수가 이 포장에서 한 쪽 읽기를 직접 부를 수 있다(감사 O-18).
         // 읽은 쪽(인자 · 결과 지문)을 기억해 다음 커밋에 범위 조건(`requireRange`)으로 건다
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                      vector<ServiceRecord>& outListRecord ) override;
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
     private:
         /** @brief 읽은 레코드 하나의 표 · 키 · 버전입니다. */
@@ -62,7 +61,7 @@ namespace sw
             string        _cursorKey{};
             uint64        _digest{ 0 };
             int32         _maxCount{ 0 };
-            uint8         _bDescending{ SW_FALSE };
+            SortOrder     _order{ SortOrder::Ascending };
         };
 
         IServiceStoreConnection& _inner;

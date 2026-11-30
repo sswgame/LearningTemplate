@@ -123,7 +123,7 @@ SW_TEST_CASE( EconomyPurchaseTest, UnreadablePurchaseCountRefusesPurchase )
     SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 1 ) == EconomyResult::Ok );
     grant( fixture.database, "cur.gem_paid", 1000 );
     vector<ServiceRecord> listCount;
-    SW_REQUIRE_TRUE( fixture.database.listRecords( EconomyStoreLogic::getPurchaseCountTable(), "", "", 1, false, listCount ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( fixture.database.listRecords( EconomyStoreLogic::getPurchaseCountTable(), { "", "", 1 }, listCount ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listCount.size() );
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getPurchaseCountTable(), listCount[0]._key, vector<uint8>{ uint8( 0xFF ) } ); // 끝나지 않은 가변 정수

@@ -39,8 +39,7 @@ namespace sw
         MemoryServiceDatabase();
 
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                      vector<ServiceRecord>& outListRecord ) override;
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override;
 
         /** @brief 해당 종류의 호출을 @p skipCount 번 흘려보낸 뒤 한 번 @p fault 를 일으킵니다(테스트). None 이면 설정해 둔 것을 해제합니다. */
@@ -65,7 +64,7 @@ namespace sw
         bool         consumeFault( ServiceStoreFault fault ) SW_REQUIRES_LOCK( _mutex );
         const Entry* findEntry( const hashed_string& table, string_view key ) const;
         /** @brief 잠금 안에서 부르는 목록 읽기입니다(`listRecords` 와 커밋의 범위 조건 재검증이 함께 쓴다). */
-        void               listLocked( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending, vector<ServiceRecord>& outListRecord ) const;
+        void               listLocked( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) const;
         ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitInfo& outInfo ) const;
 
     private:
@@ -91,8 +90,7 @@ namespace sw
         explicit MemoryServiceSnapshot( const MemoryServiceDatabase& source );
 
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                      vector<ServiceRecord>& outListRecord ) override;
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
         /** @brief 스냅샷은 읽기 전용이다 — 늘 `Invalid` 이고 아무것도 쓰지 않는다. */
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override;
 

@@ -133,7 +133,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord> listRecord;
-            read._result = ServiceRecordReader::readPage( connection, getTable(), string_view{}, cursor, RemoteConfigInternal::kListPageSize, false, listRecord )._result;
+            read._result = ServiceRecordReader::readPage( connection, getTable(), string_view{}, cursor, RemoteConfigInternal::kListPageSize, SortOrder::Ascending, listRecord )._result;
             if ( read._result != ServiceStoreResult::Ok )
                 return read;
             for ( const ServiceRecord& record : listRecord )

@@ -335,9 +335,9 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
     rig.addDevice( "token-c", kNowMs, 8 );
     SW_REQUIRE_TRUE( PushNotificationDispatcher::eraseAccount( rig._database, 7, 0 ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10, false, listRecord ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listRecord.empty() );
-    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10, false, listRecord ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
 }
 
@@ -350,7 +350,7 @@ SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
     rig.notify(); // kAccount 앞 알림
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
     vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10, false, listRecord ) ==
+    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, listRecord ) ==
                      ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
 

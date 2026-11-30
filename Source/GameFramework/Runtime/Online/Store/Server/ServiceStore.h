@@ -81,6 +81,22 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 목록 읽기의 키 순서입니다. */
+    enum class SortOrder : uint8
+    {
+        Ascending = 0,
+        Descending ///< 큰 키부터("마지막 N 개")
+    };
+
+    /** @brief 목록 읽기 하나의 질의 값입니다(`IServiceStoreConnection::listRecords`). 문자열은 보기라 부르는 동안만 유효하다. */
+    struct ServiceListQuery
+    {
+        string_view _keyPrefix{};
+        string_view _cursorKey{};   ///< 비어 있지 않으면 이 키 다음부터(오름차순) 또는 이전부터(내림차순) 읽는다. 이 키 자체는 뺀다
+        int32       _maxCount{ 0 }; ///< 1 이상
+        SortOrder   _order{ SortOrder::Ascending };
+    };
+
     /** @brief 트랜잭션의 쓰기 하나입니다. 조건일 수도 있습니다. */
     struct ServiceWrite
     {
@@ -95,10 +111,10 @@ namespace sw
         /** @brief 범위 조건(`Kind::RequireRange`)의 목록 읽기 인자와 그때 본 결과의 지문입니다. */
         struct Range
         {
-            string _cursorKey{};
-            uint64 _digest{ 0 }; ///< `ServiceTransaction::computeRangeDigest` — 읽은 레코드의 키 · 버전 순서열
-            int32  _maxCount{ 0 };
-            uint8  _bDescending{ SW_FALSE };
+            string    _cursorKey{};
+            uint64    _digest{ 0 }; ///< `ServiceTransaction::computeRangeDigest` — 읽은 레코드의 키 · 버전 순서열
+            int32     _maxCount{ 0 };
+            SortOrder _order{ SortOrder::Ascending };
         };
 
         string        _key{};
@@ -152,7 +168,7 @@ namespace sw
          * @brief 목록 읽기 하나(인자 그대로)가 커밋 때도 지문 @p digest 의 결과(키 · 버전 순서열)를 내야 한다는 조건입니다. 그사이 범위에 레코드가 들거나 빠지거나 바뀌면 Conflict 다.
          * @details 저장소는 같은 트랜잭션 안에서 범위를 다시 읽어 견준다(이 트랜잭션의 쓰기 전에). 버전 조건 상한(`kMaxConditionCount`)에 든다.
          */
-        void requireRange( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending, uint64 digest );
+        void requireRange( const hashed_string& table, const ServiceListQuery& query, uint64 digest );
         /** @brief 이 트랜잭션을 커밋하지 못하게 합니다(`Invalid`). 넣으려던 값이 규칙을 어겨 일부만 쓰면 안 될 때 — 빈 키 같은 가짜 쓰기로 대신하지 않는다. */
         void markMalformed() { _bMalformed = SW_TRUE; }
         /** @brief 쓰기 하나를 그대로 덧붙입니다(조건을 고친 사본을 다시 짤 때 — 읽기 집합 연결 · 운영 쓰기). */
@@ -311,12 +327,9 @@ namespace sw
 
         /**
          * @brief @p keyPrefix 로 시작하는 키를 키 순서로 @p outListRecord 뒤에 붙입니다. 키, 바이트, 버전을 담습니다.
-         * @param cursorKey 비어 있지 않으면 이 키 다음부터(오름차순) 또는 이전부터(내림차순) 읽는다. 이 키 자체는 뺀다.
-         * @param maxCount 1 이상
-         * @param bDescending true 면 큰 키부터("마지막 N 개")
+         * @param query 접두어 · 커서 · 개수 · 순서
          */
-        [[nodiscard]] virtual ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                              vector<ServiceRecord>& outListRecord ) = 0;
+        [[nodiscard]] virtual ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) = 0;
     };
 } // namespace sw
 

@@ -483,7 +483,7 @@ SW_TEST_CASE( SocialLogicTest, AccountDeletionErasesLinks )
     for ( const utf8* pTable : { "social_link", "social_count", "social_blocked_by" } )
     {
         vector<ServiceRecord> listRecord;
-        SW_REQUIRE_TRUE( world._database.listRecords( hashed_string( pTable ), "", "", 100, false, listRecord ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( world._database.listRecords( hashed_string( pTable ), { "", "", 100 }, listRecord ) == ServiceStoreResult::Ok );
         for ( const ServiceRecord& record : listRecord )
         {
             SW_EXPECT_TRUE( record._key.find( aliceHex ) == string::npos );

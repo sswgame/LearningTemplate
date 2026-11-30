@@ -45,7 +45,7 @@ namespace sw
         {
             ServiceStoreRead<vector<LiveEventDef>> read;
             vector<ServiceRecord>                  listRecord;
-            const ServiceRecordRead                listed = ServiceRecordReader::readAll( connection, LiveOpsLogicInternal::getEventTable(), "", LiveOpsLimit::kMaxEventCount, LiveOpsLimit::kMaxEventCount, false, listRecord );
+            const ServiceRecordRead                listed = ServiceRecordReader::readAll( connection, LiveOpsLogicInternal::getEventTable(), "", LiveOpsLimit::kMaxEventCount, LiveOpsLimit::kMaxEventCount, SortOrder::Ascending, listRecord );
             read._result                                  = listed._result;
             if ( read._result != ServiceStoreResult::Ok )
                 return read;

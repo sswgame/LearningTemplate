@@ -151,7 +151,7 @@ namespace sw
     {
         outNextCursor.clear();
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), subjectPrefix, cursor, maxCount, true, listRecord )._result;
+        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), subjectPrefix, cursor, maxCount, SortOrder::Descending, listRecord )._result;
         if ( result != ServiceStoreResult::Ok )
             return result;
         for ( const ServiceRecord& record : listRecord )

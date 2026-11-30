@@ -46,8 +46,7 @@ namespace sw
         {
         }
 
-        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                      vector<ServiceRecord>& outListRecord ) override;
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
     private:
         ServiceReadSetConnection _readSet;

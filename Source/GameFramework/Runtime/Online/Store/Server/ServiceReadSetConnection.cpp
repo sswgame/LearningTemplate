@@ -35,26 +35,25 @@ namespace sw
         return read;
     }
 
-    ServiceStoreResult ServiceReadSetConnection::listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                              vector<ServiceRecord>& outListRecord )
+    ServiceStoreResult ServiceReadSetConnection::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
         // 안쪽 연결의 보호 멤버는 기반 참조로 부를 수 없다 — 같은 입구로 넘긴다
         const size_t             first = outListRecord.size();
-        const ServiceStoreResult read  = ServiceRecordReader::readPage( _inner, table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord )._result;
+        const ServiceStoreResult read  = ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
         if ( read != ServiceStoreResult::Ok )
             return read; // 읽지 못한 것은 판단에 쓰이지 않는다
-        const uint64 digest     = ServiceTransaction::computeRangeDigest( outListRecord, first );
-        const uint8  descending = bDescending ? SW_TRUE : SW_FALSE;
+        const uint64 digest = ServiceTransaction::computeRangeDigest( outListRecord, first );
         for ( RangeEntry& entry : _listRangeRead )
         {
-            const bool bSame = entry._table == table && entry._keyPrefix == keyPrefix && entry._cursorKey == cursorKey && entry._maxCount == maxCount && entry._bDescending == descending;
+            const bool bSame = entry._table == table && entry._keyPrefix == query._keyPrefix && entry._cursorKey == query._cursorKey && entry._maxCount == query._maxCount &&
+                               entry._order == query._order;
             if ( bSame )
             {
                 entry._digest = digest;
                 return read;
             }
         }
-        _listRangeRead.push_back( RangeEntry{ table, string( keyPrefix ), string( cursorKey ), digest, maxCount, descending } );
+        _listRangeRead.push_back( RangeEntry{ table, string( query._keyPrefix ), string( query._cursorKey ), digest, query._maxCount, query._order } );
         return read;
     }
 
@@ -100,10 +99,10 @@ namespace sw
             {
                 bConditioned = bConditioned || ( write._kind == ServiceWrite::Kind::RequireRange && write._table == entry._table && write._key == entry._keyPrefix &&
                                                  write._range._cursorKey == entry._cursorKey && write._range._maxCount == entry._maxCount &&
-                                                 write._range._bDescending == entry._bDescending );
+                                                 write._range._order == entry._order );
             }
             if ( bConditioned == false )
-                conditioned.requireRange( entry._table, entry._keyPrefix, entry._cursorKey, entry._maxCount, entry._bDescending == SW_TRUE, entry._digest );
+                conditioned.requireRange( entry._table, ServiceListQuery{ entry._keyPrefix, entry._cursorKey, entry._maxCount, entry._order }, entry._digest );
         }
         _listRead.clear();
         _listRangeRead.clear();

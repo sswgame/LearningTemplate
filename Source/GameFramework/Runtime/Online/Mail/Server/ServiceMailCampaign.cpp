@@ -134,7 +134,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getCampaignTable(), "", cursor, ServiceMailCampaignInternal::kPageSize, false, listRecord )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getCampaignTable(), "", cursor, ServiceMailCampaignInternal::kPageSize, SortOrder::Ascending, listRecord )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             for ( const ServiceRecord& record : listRecord )

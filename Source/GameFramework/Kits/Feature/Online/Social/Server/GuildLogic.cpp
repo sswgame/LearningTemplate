@@ -722,7 +722,7 @@ namespace sw
                 while ( true ) // 맡긴 사람 기록을 끝까지 쪽으로 넘긴다 — 뒤를 못 보고 해산하면 그 몫이 주인 없이 남는다
                 {
                     vector<ServiceRecord>   listDepositorRecord;
-                    const ServiceRecordPage page = ServiceRecordReader::readPage( connection, Internal::getDepositorTable(), prefix, cursor, GuildLimit::kMaxMember, false, listDepositorRecord );
+                    const ServiceRecordPage page = ServiceRecordReader::readPage( connection, Internal::getDepositorTable(), prefix, cursor, GuildLimit::kMaxMember, SortOrder::Ascending, listDepositorRecord );
                     if ( page.isOk() == false )
                         return ServiceStoreResult::Unavailable;
                     for ( const ServiceRecord& record : listDepositorRecord )
@@ -768,7 +768,7 @@ namespace sw
                 while ( true )
                 {
                     vector<ServiceRecord> listGrantRecord;
-                    if ( ServiceRecordReader::readPage( connection, Internal::getGrantTable(), prefix, cursor, Internal::kGrantPageSize, false, listGrantRecord )._result != ServiceStoreResult::Ok )
+                    if ( ServiceRecordReader::readPage( connection, Internal::getGrantTable(), prefix, cursor, Internal::kGrantPageSize, SortOrder::Ascending, listGrantRecord )._result != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
                     for ( const ServiceRecord& record : listGrantRecord )
                     {
@@ -875,7 +875,7 @@ namespace sw
                 while ( static_cast<int32>( _serviceResult._listStorage.size() ) < maxCount )
                 {
                     vector<ServiceRecord>   listDepositorRecord;
-                    const ServiceRecordPage page = ServiceRecordReader::readPage( connection, Internal::getDepositorTable(), prefix, recordKey, maxCount, false, listDepositorRecord );
+                    const ServiceRecordPage page = ServiceRecordReader::readPage( connection, Internal::getDepositorTable(), prefix, recordKey, maxCount, SortOrder::Ascending, listDepositorRecord );
                     if ( page.isOk() == false )
                         return ServiceStoreResult::Unavailable;
                     for ( const ServiceRecord& record : listDepositorRecord )
@@ -1198,7 +1198,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> prefixBuilder;
                     prefixBuilder.appendFormat( "%#/", Internal::makePairKey( guildID, _request._accountID ) );
                     const string prefix( prefixBuilder.view() );
-                    if ( ServiceRecordReader::readPage( connection, Internal::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, false, listGrantRecord )._result != ServiceStoreResult::Ok )
+                    if ( ServiceRecordReader::readPage( connection, Internal::getGrantTable(), prefix, "", GuildLimit::kMaxStorageGrant, SortOrder::Ascending, listGrantRecord )._result != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
                     if ( listGrantRecord.size() >= static_cast<size_t>( _policy._maxStorageGrant ) )
                         return fail( SocialResult::StorageLimit ); // 쓰지 않는 허용을 거둔 뒤에 준다
@@ -1230,7 +1230,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> prefixBuilder;
                 prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( _serviceResult._guildID ) );
                 const string prefix( prefixBuilder.view() );
-                if ( ServiceRecordReader::readPage( connection, GuildLogicInternal::getMemberTable(), prefix, "", GuildLimit::kMaxMember, false, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, GuildLogicInternal::getMemberTable(), prefix, "", GuildLimit::kMaxMember, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
                     return; // 알림만 빠지며 클라이언트가 다시 조회한다
                 for ( const ServiceRecord& record : listRecord )
                 {
@@ -1348,7 +1348,7 @@ namespace sw
                 while ( true )
                 {
                     vector<ServiceRecord> listGrant;
-                    if ( ServiceRecordReader::readPage( connection, Internal::getGrantTable(), prefix, cursor, Internal::kGrantPageSize, false, listGrant )._result != ServiceStoreResult::Ok )
+                    if ( ServiceRecordReader::readPage( connection, Internal::getGrantTable(), prefix, cursor, Internal::kGrantPageSize, SortOrder::Ascending, listGrant )._result != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
                     ServiceTransaction transaction;
                     for ( const ServiceRecord& record : listGrant )
@@ -1477,7 +1477,7 @@ namespace sw
                 if ( bMaster )
                 {
                     vector<ServiceRecord> listMemberRecord;
-                    if ( ServiceRecordReader::readPage( connection, Internal::getMemberTable(), guildPrefix, "", GuildLimit::kMaxMember, false, listMemberRecord )._result != ServiceStoreResult::Ok )
+                    if ( ServiceRecordReader::readPage( connection, Internal::getMemberTable(), guildPrefix, "", GuildLimit::kMaxMember, SortOrder::Ascending, listMemberRecord )._result != ServiceStoreResult::Ok )
                         return ServiceStoreResult::Unavailable;
                     AccountID   successorID = kInvalidAccountID;
                     GuildMember successor;
@@ -1507,7 +1507,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord> listInvite;
-            if ( const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getInviteTable(), prefix, "", kPage, false, listInvite )._result; listed != ServiceStoreResult::Ok )
+            if ( const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getInviteTable(), prefix, "", kPage, SortOrder::Ascending, listInvite )._result; listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listInvite.empty() )
                 break;
@@ -1526,7 +1526,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord> listReverse;
-            if ( const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getAccountApplicationTable(), prefix, "", kPage, false, listReverse )._result;
+            if ( const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getAccountApplicationTable(), prefix, "", kPage, SortOrder::Ascending, listReverse )._result;
                  listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listReverse.empty() )

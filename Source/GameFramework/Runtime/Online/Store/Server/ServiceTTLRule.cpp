@@ -47,7 +47,7 @@ namespace sw
         {
             const int32              pageSize = MathUtil::min( kPageSize, maxScanCount - outReport._scannedCount );
             vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, inoutRule._table, inoutRule._keyPrefix, inoutRule._cursor, pageSize, false, listRecord )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, inoutRule._table, inoutRule._keyPrefix, inoutRule._cursor, pageSize, SortOrder::Ascending, listRecord )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listRecord.empty() )
@@ -152,7 +152,7 @@ namespace sw
             // 한 트랜잭션에 진행 줄 하나가 함께 들어가므로 쓰기 상한보다 하나 적게 읽는다
             const int32              pageSize = MathUtil::min( ServiceTransaction::kMaxWriteCount - 1, maxScanCount - scannedCount );
             vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, rule._table, rule._keyPrefix, progress._cursor, pageSize, false, listRecord )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, rule._table, rule._keyPrefix, progress._cursor, pageSize, SortOrder::Ascending, listRecord )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             ServiceTransaction transaction;
@@ -221,7 +221,7 @@ namespace sw
         {
             const int32              pageSize = MathUtil::min( kPageSize, maxScanCount - outReport._scannedCount );
             vector<ServiceRecord>    listEntry;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, rule._ttlIndexTable, "", cursor, pageSize, false, listEntry )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, rule._ttlIndexTable, "", cursor, pageSize, SortOrder::Ascending, listEntry )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listEntry.empty() )
@@ -274,7 +274,7 @@ namespace sw
         {
             // 접두어 묶음: 한 트랜잭션에 색인 줄 하나가 함께 들어가므로 쓰기 상한보다 하나 적게 읽는다
             constexpr int32          kGroupPageSize = ServiceTransaction::kMaxWriteCount - 1;
-            const ServiceStoreResult listed         = ServiceRecordReader::readPage( connection, rule._table, target, "", kGroupPageSize, false, listTarget )._result;
+            const ServiceStoreResult listed         = ServiceRecordReader::readPage( connection, rule._table, target, "", kGroupPageSize, SortOrder::Ascending, listTarget )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             const bool bFullPage    = static_cast<int32>( listTarget.size() ) == kGroupPageSize;

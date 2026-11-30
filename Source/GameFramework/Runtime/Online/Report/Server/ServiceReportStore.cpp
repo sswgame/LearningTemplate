@@ -116,7 +116,7 @@ namespace sw
         outNextCursor.clear();
         const string_view        prefix = bOpen ? ServiceReportInternal::kOpenPrefix : ServiceReportInternal::kClosedPrefix;
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), prefix, cursor, maxCount, true, listRecord )._result;
+        const ServiceStoreResult result = ServiceRecordReader::readPage( connection, getTable(), prefix, cursor, maxCount, SortOrder::Descending, listRecord )._result;
         if ( result != ServiceStoreResult::Ok )
             return result;
         for ( const ServiceRecord& record : listRecord )

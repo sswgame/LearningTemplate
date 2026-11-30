@@ -62,7 +62,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Ledger::getJournalTable(), "", cursor, LedgerAuditInternal::kPageSize, false, listRecord )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Ledger::getJournalTable(), "", cursor, LedgerAuditInternal::kPageSize, SortOrder::Ascending, listRecord )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             for ( const ServiceRecord& record : listRecord )
@@ -93,7 +93,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Ledger::getBalanceTable(), "", cursor, LedgerAuditInternal::kPageSize, false, listRecord )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Ledger::getBalanceTable(), "", cursor, LedgerAuditInternal::kPageSize, SortOrder::Ascending, listRecord )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             for ( const ServiceRecord& record : listRecord )

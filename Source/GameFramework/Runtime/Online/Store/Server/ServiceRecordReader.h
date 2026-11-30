@@ -44,11 +44,11 @@ namespace sw
     {
         /** @brief @p keyPrefix 의 키를 @p cursorKey 다음부터 @p maxCount 개까지 @p outListRecord 뒤에 붙입니다(`IServiceStoreConnection::listRecords` 와 같은 뜻). */
         static ServiceRecordPage readPage( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount,
-                                           bool bDescending, vector<ServiceRecord>& outListRecord )
+                                           SortOrder order, vector<ServiceRecord>& outListRecord )
         {
             ServiceRecordPage page;
             const size_t      sizeBefore = outListRecord.size();
-            page._result                 = connection.listRecords( table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord );
+            page._result                 = connection.listRecords( table, ServiceListQuery{ keyPrefix, cursorKey, maxCount, order }, outListRecord );
             const size_t readCount       = outListRecord.size() - sizeBefore;
             if ( page.isOk() && maxCount > 0 && readCount == static_cast<size_t>( maxCount ) )
                 page._nextCursor = outListRecord.back()._key;
@@ -68,7 +68,7 @@ namespace sw
             for ( ;; )
             {
                 vector<ServiceRecord>   listRecord;
-                const ServiceRecordPage page = readPage( connection, table, keyPrefix, cursorKey, pageSize, false, listRecord );
+                const ServiceRecordPage page = readPage( connection, table, keyPrefix, cursorKey, pageSize, SortOrder::Ascending, listRecord );
                 if ( page.isOk() == false )
                     return page._result;
                 for ( const ServiceRecord& record : listRecord )
@@ -86,7 +86,7 @@ namespace sw
          * @brief @p keyPrefix 의 키를 처음부터 @p pageSize 씩 넘기며 @p maxTotal 개까지 @p outListRecord 뒤에 붙입니다. 더 남았으면 `_bTruncated` 입니다.
          * @details 실패하면 그때까지 붙인 것은 남고 결과가 실패다 — 부른 쪽이 반쯤 읽은 목록을 쓰지 않는다.
          */
-        static ServiceRecordRead readAll( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, int32 pageSize, int32 maxTotal, bool bDescending,
+        static ServiceRecordRead readAll( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, int32 pageSize, int32 maxTotal, SortOrder order,
                                           vector<ServiceRecord>& outListRecord )
         {
             ServiceRecordRead read;
@@ -97,7 +97,7 @@ namespace sw
             {
                 const int32             remaining = maxTotal - totalCount;
                 const int32             request   = remaining < pageSize ? remaining : pageSize;
-                const ServiceRecordPage page      = readPage( connection, table, keyPrefix, cursorKey, request + ( remaining <= pageSize ? 1 : 0 ), bDescending, outListRecord );
+                const ServiceRecordPage page      = readPage( connection, table, keyPrefix, cursorKey, request + ( remaining <= pageSize ? 1 : 0 ), order, outListRecord );
                 read._result                      = page._result;
                 if ( page.isOk() == false )
                     return read;
