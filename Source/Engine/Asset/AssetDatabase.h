@@ -185,6 +185,12 @@ namespace sw
         /** @brief 위와 같고, 에셋 id 는 @p absPath 에서 찾습니다(`AssetPaths::toAssetID` — 콘텐츠 밖이거나 서비스가 없으면 머리 없이 쓴다). 디스크 경로만 아는 문서 저장이 쓴다. */
         [[nodiscard]] bool writeHeaderText( const AbsolutePath& absPath, string_view text ) const;
         /**
+         * @brief 임포트 산출물 바이트 @p bytes 를 @p absPath 에 씁니다. 맨 앞의 정체성 머리(`<?asset guid?>`)는 벗긴다. 실패하면 false 입니다(오류는 부르는 쪽이 자기 이름으로 남긴다).
+         * @details 산출물의 정체성은 원본 `.meta` 의 산출물 표 줄이라 머리가 있으면 한 에셋 id 에 GUID 가 둘이 된다. 새로 굽기 · DDC 풀기 · 결과 글 쓰기가 모두 이 입구를 지나,
+         *          머리가 붙은 채 남은 옛 판의 바이트(DDC 항목)도 풀 때 벗겨진다.
+         */
+        [[nodiscard]] static bool writeImportOutput( const AbsolutePath& absPath, string_view bytes );
+        /**
          * @brief 에셋 @p targetAbs 의 내용을 @p newContentAbs 의 바이트로 바꾸고 정체성(GUID)은 그대로 둡니다 — 지우고 다시 만들면 새 GUID 가 되어 가리키던 참조가 끊긴다.
          * @details 우리 형식 글은 새 글에 옛 머리를 다시 쓰고, 원본은 바이트만 바꾼다(곁의 `.meta` 는 그대로). 쓰기가 지면 옛 바이트로 되돌린다.
          * @return 대상에 정체성이 없거나(머리 · `.meta` 없음 — `asset-ids --fix` 먼저) 읽기 · 쓰기가 지면 오류를 남기고 false 입니다(디스크는 시작 상태).

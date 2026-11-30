@@ -102,5 +102,7 @@ namespace sw
          *          private 이다(밖에서 옮겨 쓰면 새 파일의 GUID 주기 · `AssetRegistry` 기록을 건너뛴다).
          */
         static string carryOver( string_view previousText, string_view newText );
+        /** @brief @p xmlText 에서 맨 앞 머리와 `write` 가 붙인 줄 끝을 뺀 글입니다. 머리가 없으면 그대로입니다. 산출물 쓰기(`AssetIdentityRules::writeImportOutput`)만 쓴다. */
+        static string remove( string_view xmlText );
     };
 } // namespace sw

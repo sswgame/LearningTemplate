@@ -195,6 +195,21 @@ namespace sw
         return write( newText, *previous._guid );
     }
 
+    string AssetGUIDHeader::remove( string_view xmlText )
+    {
+        const AssetGUIDInternal::HeadSpan span = AssetGUIDInternal::findHead( xmlText );
+        if ( span._headerBegin == string_view::npos )
+            return string( xmlText );
+        size_t end = span._headerEnd;
+        if ( end < xmlText.size() && xmlText[end] == '\r' )
+            ++end;
+        if ( end < xmlText.size() && xmlText[end] == '\n' )
+            ++end;
+        string out( xmlText.substr( 0, span._headerBegin ) );
+        out.append( xmlText.substr( end ) );
+        return out;
+    }
+
     bool AssetGUIDHeader::isSameAfterCarryOver( string_view previousText, string_view newText )
     {
         return string_view{ carryOver( previousText, newText ) } == previousText;
