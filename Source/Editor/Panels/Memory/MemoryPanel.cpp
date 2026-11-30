@@ -130,10 +130,9 @@ namespace sw::editor
         {
             for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
             {
-                ImGui::PushID( index );
+                const EditorIDScope idScope( index );
                 if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._currentIndex } ) )
                     _viewModel.selectSnapshot( index );
-                ImGui::PopID();
             }
             ImGui::EndCombo();
         }
@@ -151,10 +150,9 @@ namespace sw::editor
             {
                 if ( index == _viewState._currentIndex )
                     continue;
-                ImGui::PushID( index );
+                const EditorIDScope idScope( index );
                 if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._compareIndex } ) )
                     _viewModel.setCompareIndex( index );
-                ImGui::PopID();
             }
             ImGui::EndCombo();
         }
@@ -305,10 +303,9 @@ namespace sw::editor
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listFilterOption.size() ); ++index )
                 {
-                    ImGui::PushID( static_cast<int32>( index ) );
+                    const EditorIDScope idScope( static_cast<int32>( index ) );
                     if ( EditorWidgets::drawSelectable( { _viewState._listFilterOption[index].c_str(), index == _viewState._filterIndex } ) )
                         _viewModel.setFilterIndex( index );
-                    ImGui::PopID();
                 }
                 ImGui::EndCombo();
             }
@@ -341,7 +338,7 @@ namespace sw::editor
         // 줄무늬 · 머리 띠 없이 칸 정렬로 읽는다. 시트 · 비교마다 칸이 달라 표 id 를 가른다(정렬 상태가 섞이지 않게).
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody |
                                            ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        ImGui::PushID( static_cast<int32>( _viewState._sheet ) * MemoryPanelInternal::kTableIDStride + ( _viewState._bCompareMode != SW_FALSE ? 1 : 0 ) );
+        const EditorIDScope       idScope( static_cast<int32>( _viewState._sheet ) * MemoryPanelInternal::kTableIDStride + ( _viewState._bCompareMode != SW_FALSE ? 1 : 0 ) );
         vector<EditorTableColumn> listTableColumn;
         listTableColumn.reserve( listColumn.size() );
         for ( uint32 column = 0; column < static_cast<uint32>( listColumn.size() ); ++column )
@@ -354,7 +351,6 @@ namespace sw::editor
         }
         if ( EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, ImGui::GetContentRegionAvail() ) == false )
         {
-            ImGui::PopID();
             return;
         }
         if ( ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs(); pSortSpecs != nullptr && pSortSpecs->SpecsDirty && pSortSpecs->SpecsCount > 0 )
@@ -371,7 +367,7 @@ namespace sw::editor
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
                 const MemoryTableRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                ImGui::PushID( rowIndex );
+                const EditorIDScope   idScope2( rowIndex );
                 ImGui::TableNextRow();
                 for ( size_t column = 0; column < columnCount && column < row._listCell.size(); ++column )
                 {
@@ -393,13 +389,11 @@ namespace sw::editor
                     else
                         ImGui::TextUnformatted( row._listCell[column].c_str() );
                 }
-                ImGui::PopID();
             }
         }
         if ( _viewState._listRow.empty() == false )
             EditorSelfTestMarks::record( "memory.table" );
         ImGui::EndTable();
-        ImGui::PopID();
     }
 
     void MemoryPanel::revealSelectedAsset()

@@ -111,7 +111,7 @@ namespace sw::editor
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
         {
             const RecoveredSceneRow& row = listRow[rowIndex];
-            ImGui::PushID( static_cast<int32>( rowIndex ) );
+            const EditorIDScope      idScope( static_cast<int32>( rowIndex ) );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             ImGui::TextUnformatted( row._sceneID.c_str() );
@@ -140,7 +140,6 @@ namespace sw::editor
                 discardIndex = rowIndex;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.discard.%#", rowIndex );
-            ImGui::PopID();
         }
         ImGui::EndTable();
         if ( restoreIndex != MathUtil::kMaxUInt32 )
@@ -173,7 +172,7 @@ namespace sw::editor
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
         {
             const RecoveredDocumentRow& row = listRow[rowIndex];
-            ImGui::PushID( static_cast<int32>( rowIndex ) );
+            const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             ImGui::TextUnformatted( row._documentPath.c_str() );
@@ -197,7 +196,6 @@ namespace sw::editor
                 discardIndex = rowIndex;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardDocumentTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.discardDocument.%#", rowIndex );
-            ImGui::PopID();
         }
         ImGui::EndTable();
         if ( restoreIndex != MathUtil::kMaxUInt32 )

@@ -523,7 +523,7 @@ namespace sw::editor
         EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
         desc._bLeaf     = listChild.empty();
         desc._bSelected = bone == _document.getSelectedBone();
-        ImGui::PushID( static_cast<int32>( boneIndex ) );
+        const EditorIDScope idScope( static_cast<int32>( boneIndex ) );
         {
             const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
             if ( EditorInputGUI::wasItemClicked() )
@@ -538,7 +538,6 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::PopID();
     }
 
     void CharacterEditorPanel::drawBoneDetail()
@@ -626,8 +625,8 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "BodySlotVisibility" ) );
         for ( const BodyCustomizationViewState::SlotRow& row : state._listSlot )
         {
-            bool bHidden = row._bHidden == SW_TRUE;
-            ImGui::PushID( row._slot.c_str() );
+            bool                bHidden = row._bHidden == SW_TRUE;
+            const EditorIDScope idScope( row._slot.c_str() );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##hidden", &bHidden } ) )
                 (void)BodyCustomizationViewModel::setSlotHidden( appearance, row._slot, bHidden );
             if ( row._item.empty() == false )
@@ -636,7 +635,6 @@ namespace sw::editor
             ImGui::TextUnformatted( row._slot.c_str() );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", row._item.empty() ? "-" : row._item.c_str() );
-            ImGui::PopID();
         }
         EditorSelfTestMarks::record( "charactereditor.body.slots" );
         ImGui::Separator();
@@ -684,7 +682,7 @@ namespace sw::editor
             return;
         for ( const BodyCustomizationViewState::ChannelRow& row : state._listChannel )
         {
-            ImGui::PushID( row._channel.c_str() );
+            const EditorIDScope idScope( row._channel.c_str() );
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( row._channel.c_str() );
@@ -724,7 +722,6 @@ namespace sw::editor
                     shapes.endContinuousEdit();
             }
             ImGui::EndDisabled();
-            ImGui::PopID();
         }
         ImGui::EndTable();
         EditorSelfTestMarks::record( "charactereditor.body.channels" );
@@ -775,7 +772,7 @@ namespace sw::editor
         for ( uint32 index = 0; index < static_cast<uint32>( state._listSection.size() ); ++index )
         {
             const BodyCustomizationViewState::SectionRow& row = state._listSection[index];
-            ImGui::PushID( static_cast<int32>( index ) );
+            const EditorIDScope                           idScope( static_cast<int32>( index ) );
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             // 강조는 데이터 선택이다 — 강조색은 고른 줄 · 드라이브가 고른 구간에만(앱 화면 규칙).
@@ -801,7 +798,6 @@ namespace sw::editor
             ImGui::EndDisabled();
             ImGui::TableNextColumn();
             ImGui::Text( "%u", row._dyeCount );
-            ImGui::PopID();
         }
         ImGui::EndTable();
     }
@@ -818,7 +814,7 @@ namespace sw::editor
         for ( const BodyCustomizationViewState::JiggleRow& row : state._listJiggle )
         {
             const RigJiggleGroupParams& params = row._params;
-            ImGui::PushID( params._group.c_str() );
+            const EditorIDScope         idScope( params._group.c_str() );
             ImGui::TextUnformatted( params._group.c_str() );
             struct JiggleField
             {
@@ -837,16 +833,17 @@ namespace sw::editor
             {
                 const PropertyGridNumericRange range = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
                 float32                        value = field._value;
-                ImGui::PushID( field._pAttribute );
-                EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 이름은 데이터 칸 이름이다(파일과 같은 철자)
-                const bool bChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &value, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
-                ImGui::PopID();
+                bool                           bChanged{};
+                {
+                    const EditorIDScope idScope2( field._pAttribute );
+                    EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 이름은 데이터 칸 이름이다(파일과 같은 철자)
+                    bChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &value, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
+                }
                 if ( bChanged )
                     (void)BodyCustomizationViewModel::setJiggleValue( profiles, state._bodyProfile, params._group, field._pAttribute, value, true );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     profiles.endContinuousEdit();
             }
-            ImGui::PopID();
         }
         EditorSelfTestMarks::record( "charactereditor.body.jiggle" );
         ImGui::Separator();
@@ -865,7 +862,7 @@ namespace sw::editor
         for ( const BodyCustomizationViewState::WrinkleRow& row : state._listWrinkle )
         {
             const WrinkleRegionDef& region = row._region;
-            ImGui::PushID( region._region.c_str() );
+            const EditorIDScope     idScope( region._region.c_str() );
             ImGui::TextUnformatted( region._region.c_str() );
             ImGui::SameLine();
             int32 mask = static_cast<int32>( region._mask );
@@ -875,16 +872,17 @@ namespace sw::editor
             for ( const WrinkleSourceDef& source : region._listSource )
             {
                 float32 weight = source._weight;
-                ImGui::PushID( source._expression.c_str() );
-                EditorWidgets::drawPropertyRowLabel( source._expression.c_str() ); // 표정 이름은 데이터 이름이다
-                const bool bWeightChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &weight, static_cast<float32>( weightRange._clampMin ), static_cast<float32>( weightRange._clampMax ) );
-                ImGui::PopID();
+                bool    bWeightChanged{};
+                {
+                    const EditorIDScope idScope2( source._expression.c_str() );
+                    EditorWidgets::drawPropertyRowLabel( source._expression.c_str() ); // 표정 이름은 데이터 이름이다
+                    bWeightChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &weight, static_cast<float32>( weightRange._clampMin ), static_cast<float32>( weightRange._clampMax ) );
+                }
                 if ( bWeightChanged )
                     (void)BodyCustomizationViewModel::setWrinkleWeight( profiles, state._bodyProfile, region._region, source._expression, weight, true );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     profiles.endContinuousEdit();
             }
-            ImGui::PopID();
         }
         ImGui::Separator();
 
@@ -892,17 +890,16 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "FluidPaths" ) );
         for ( const BodyCustomizationViewState::FluidRow& row : state._listFluid )
         {
-            ImGui::PushID( row._name.c_str() );
+            const EditorIDScope idScope( row._name.c_str() );
             ImGui::TextUnformatted( row._name.c_str() );
             vector<float2> listPoint = row._listPathPoint;
             bool           bChanged  = false;
             for ( size_t point = 0; point < listPoint.size(); ++point )
             {
-                ImGui::PushID( static_cast<int32>( point ) );
+                const EditorIDScope idScope2( static_cast<int32>( point ) );
                 bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), &listPoint[point]._x, Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     profiles.endContinuousEdit();
-                ImGui::PopID();
             }
             if ( bChanged )
                 (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, true );
@@ -935,16 +932,17 @@ namespace sw::editor
             {
                 const PropertyGridNumericRange range = Internal::getDataRange<BodyFluidDef>( field._pProperty );
                 float32                        value = field._value;
-                ImGui::PushID( field._pAttribute );
-                EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 데이터 칸 이름
-                const bool bValueChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, field._speed, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
-                ImGui::PopID();
+                bool                           bValueChanged{};
+                {
+                    const EditorIDScope idScope2( field._pAttribute );
+                    EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 데이터 칸 이름
+                    bValueChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, field._speed, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
+                }
                 if ( bValueChanged )
                     (void)BodyCustomizationViewModel::setFluidValue( profiles, state._bodyProfile, row._name, field._pAttribute, value, true );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     profiles.endContinuousEdit();
             }
-            ImGui::PopID();
         }
         EditorSelfTestMarks::record( "charactereditor.body.fluids" );
         ImGui::EndDisabled();
@@ -1027,8 +1025,8 @@ namespace sw::editor
             const uint32                                index = static_cast<uint32>( reverse - 1 );
             const BodyCustomizationViewState::LayerRow& row   = state._listLayer[index];
             SkinLayerValue                              value = row._value;
-            ImGui::PushID( static_cast<int32>( index ) );
-            bool bVisible = value._bHidden == SW_FALSE;
+            const EditorIDScope                         idScope( static_cast<int32>( index ) );
+            bool                                        bVisible = value._bHidden == SW_FALSE;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##visible", &bVisible } ) )
             {
                 value._bHidden = bVisible ? SW_FALSE : SW_TRUE;
@@ -1057,13 +1055,14 @@ namespace sw::editor
             for ( size_t swatch = 0; swatch < row._listSwatch.size(); ++swatch )
             {
                 const float4& color = row._listSwatch[swatch];
-                ImGui::PushID( static_cast<int32>( swatch ) );
-                if ( ImGui::ColorButton( "##swatch", ImVec4( color._x, color._y, color._z, color._w ) ) )
                 {
-                    value._color = color;
-                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, false );
+                    const EditorIDScope idScope2( static_cast<int32>( swatch ) );
+                    if ( ImGui::ColorButton( "##swatch", ImVec4( color._x, color._y, color._z, color._w ) ) )
+                    {
+                        value._color = color;
+                        (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, false );
+                    }
                 }
-                ImGui::PopID();
                 ImGui::SameLine();
             }
             ImGui::NewLine();
@@ -1105,7 +1104,6 @@ namespace sw::editor
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     appearance.endContinuousEdit();
             }
-            ImGui::PopID();
         }
     }
 
@@ -1138,10 +1136,12 @@ namespace sw::editor
         {
             bool bActive = action._bActive == SW_TRUE;
             ImGui::SameLine();
-            ImGui::PushID( action._tag.c_str() );
-            EditorWidgets::drawInlineLabel( action._tag.c_str() ); // 태그 이름은 데이터 이름이다
-            const bool bToggled = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##tag", &bActive } );
-            ImGui::PopID();
+            bool bToggled{};
+            {
+                const EditorIDScope idScope( action._tag.c_str() );
+                EditorWidgets::drawInlineLabel( action._tag.c_str() ); // 태그 이름은 데이터 이름이다
+                bToggled = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##tag", &bActive } );
+            }
             if ( bToggled )
                 postBodyPreview( { PreviewAction::ActionTag, action._tag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             bAnyActive = bAnyActive || bActive;
@@ -1240,12 +1240,11 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax128> text;
             for ( const AppearanceSlotRequest& request : selection._listSlot )
             {
-                ImGui::PushID( request._slot.c_str() );
+                const EditorIDScope idScope( request._slot.c_str() );
                 text = request._itemID.c_str();
                 EditorWidgets::drawPropertyRowLabel( request._slot.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
                 if ( EditorWidgets::inputText( SW_WIDGET_ID( "##item" ), text.data(), text.capacity() + 1, ImGuiInputTextFlags_EnterReturnsTrue ) )
                     (void)appearance.setSlotItem( request._slot, CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
-                ImGui::PopID();
             }
             EditorWidgets::inputText( SW_WIDGET_ID( "##NewSlot" ), _newName.data(), _newName.max_size() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "AddSlot" ) ) );
@@ -1272,8 +1271,8 @@ namespace sw::editor
         for ( const AppearanceSlotDef& def : database.getSlotCatalog().getSlots() )
         {
             AppearanceEditModel::collectSlotItems( database, def._name, listItem );
-            hashed_string picked;
-            ImGui::PushID( def._name.c_str() );
+            hashed_string       picked;
+            const EditorIDScope idScope( def._name.c_str() );
             if ( CharacterEditorPanelInternal::drawNameCombo( def._name.c_str(), appearance.findSlotItem( def._name ), listItem, picked ) )
                 (void)appearance.setSlotItem( def._name, picked );
             if ( bFirstSlot )
@@ -1281,7 +1280,6 @@ namespace sw::editor
                 EditorSelfTestMarks::record( "charactereditor.slot.first" );
                 bFirstSlot = false;
             }
-            ImGui::PopID();
         }
     }
 
@@ -1291,14 +1289,13 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "CustomizationValues" ) );
         for ( const CustomizationValue& value : selection._customization.getValues() )
         {
-            float32 number = value._number._x;
-            ImGui::PushID( value._parameter.c_str() );
+            float32             number = value._number._x;
+            const EditorIDScope idScope( value._parameter.c_str() );
             EditorWidgets::drawPropertyRowLabel( value._parameter.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &number, CharacterEditorPanelInternal::kDragSpeed ) )
                 (void)appearance.setNumber( value._parameter, number, true ); // 같은 값이면 false 이고 그대로 둔다
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 appearance.endContinuousEdit();
-            ImGui::PopID();
         }
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SlidersColoursAndChoicesOfTheSchemaAre" ) );
     }
@@ -1331,7 +1328,7 @@ namespace sw::editor
                 ImGui::SeparatorText( category.empty() ? "General" : category.c_str() );
             }
             const CustomizationValue* pValue = normalized.findValue( param._name );
-            ImGui::PushID( param._name.c_str() );
+            const EditorIDScope       idScope( param._name.c_str() );
             switch ( param._kind )
             {
                 case CustomizationKind::Slider:
@@ -1381,7 +1378,6 @@ namespace sw::editor
                     break;
                 }
             }
-            ImGui::PopID();
         }
         _bCustomizationActive = bAnyActive;
     }

@@ -139,7 +139,7 @@ namespace sw::editor
             _bRequested = SW_TRUE;
         }
 
-        if ( EditorChrome::beginToolbar( "##scc_toolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##scc_toolbar" ) )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 (void)sourceControl.requestStatus();
@@ -150,7 +150,6 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", text.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSourceControlSubsystem", "ScopeTooltip" ) );
         }
-        EditorChrome::endToolbar();
 
         if ( sourceControl.getProvider().canTrackChanges() == false )
         {
@@ -188,7 +187,7 @@ namespace sw::editor
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listChange.size() ); ++rowIndex )
             {
                 const SourceControlChange& change = listChange[rowIndex];
-                ImGui::PushID( static_cast<int32>( rowIndex ) );
+                const EditorIDScope        idScope( static_cast<int32>( rowIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._kind ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
@@ -204,7 +203,6 @@ namespace sw::editor
                     ImGui::Text( "%s  <-  %s", change._path.c_str(), change._originalPath.c_str() );
                 ImGui::TableSetColumnIndex( 2 );
                 ImGui::TextDisabled( "%s", change._bStaged ? "yes" : "-" );
-                ImGui::PopID();
             }
             ImGui::EndTable();
         }
@@ -245,9 +243,8 @@ namespace sw::editor
         // 상세: diff 는 +/- 줄을 상태 색으로(글자 머리는 그대로 남는다), 이력은 보통 줄. 코드라 고정폭이다
         editor::EditorSectionDesc detailDesc{};
         detailDesc._pID   = "##scc_detail";
-        detailDesc._kind  = editor::EditorSectionKind::Child;
         detailDesc._flags = editor::EditorSectionFlags::FillRemaining;
-        if ( EditorChrome::beginSection( detailDesc ) )
+        if ( const EditorChildScope detail = EditorChrome::beginSection( detailDesc ) )
         {
             if ( sourceControl.getDetailPath() != pSelected->_path || sourceControl.getDetailLines().empty() )
             {
@@ -272,7 +269,6 @@ namespace sw::editor
                 EditorFontSetup::popMonoFont();
             }
         }
-        EditorChrome::endSection();
     }
 
     void SourceControlChangesPanel::drawRevertConfirm()

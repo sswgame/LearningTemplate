@@ -122,10 +122,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdAbilityDebug", "NoComponentsInScene" ) );
         for ( const AbilityDebugCandidate& candidate : _listCandidate )
         {
-            ImGui::PushID( static_cast<int32>( candidate._objectID ) );
-            if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._bCurrent != SW_FALSE } ) )
-                _viewModel.pickTarget( candidate._handle );
-            ImGui::PopID();
+            {
+                const EditorIDScope idScope( static_cast<int32>( candidate._objectID ) );
+                if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._bCurrent != SW_FALSE } ) )
+                    _viewModel.pickTarget( candidate._handle );
+            }
             EditorSelfTestMarks::recordFormat( "abilityDebug.candidate.%#", candidate._name ); // 시나리오가 대상을 고른다(펼칠 때만 그려진다)
         }
         ImGui::EndCombo();

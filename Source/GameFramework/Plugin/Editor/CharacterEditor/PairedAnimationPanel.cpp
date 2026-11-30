@@ -244,7 +244,7 @@ namespace sw::editor
             const utf8*                      pStage  = preview._stage == PairedAnimationPreviewStage::Waiting ? "waiting"
                                                      : preview._stage == PairedAnimationPreviewStage::Playing ? "playing"
                                                                                                               : "exited";
-            ImGui::PushID( static_cast<int32>( roleIndex ) );
+            const EditorIDScope              idScope( static_cast<int32>( roleIndex ) );
             ImGui::SeparatorText( role._name.c_str() );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipSeconds ), 3 ).addText( "clipLength", _previewDriver.editSlots()[roleIndex]._clipSeconds > 0.0f ? "known" : "unknown" ) ).c_str() );
 
@@ -305,7 +305,6 @@ namespace sw::editor
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     _model.endContinuousEdit();
             }
-            ImGui::PopID();
         }
     }
 
@@ -316,7 +315,7 @@ namespace sw::editor
         for ( uint32 notifyIndex = 0; notifyIndex < static_cast<uint32>( content._listNotify.size() ); ++notifyIndex )
         {
             const PairedAnimationNotifyDef& notify = content._listNotify[notifyIndex];
-            ImGui::PushID( static_cast<int32>( notifyIndex ) );
+            const EditorIDScope             idScope( static_cast<int32>( notifyIndex ) );
             ImGui::Text( "%s", notify._name.c_str() );
             ImGui::SameLine();
             float32 time = notify._time;
@@ -340,7 +339,6 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = notifyIndex;
-            ImGui::PopID();
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
             reportEdit( _model.removeNotify( removeIndex ) );

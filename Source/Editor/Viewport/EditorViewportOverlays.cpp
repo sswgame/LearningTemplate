@@ -169,7 +169,7 @@ namespace sw::editor
                     const bool                          bOn        = overlayBars._visualizerToggles.isOn( visualizer );
 
                     nextItem( bVertical );
-                    ImGui::PushID( visualizer._pID );
+                    const EditorIDScope                     idScope( visualizer._pID );
                     fixed_string<constant::buffer::kMax256> tooltip;
                     // 등록은 키(`SW_LOCKEYREF`)를 든다 — 지금 언어로 풀어 보이고, 버튼 ID 는 시각화 id 로 고정한다.
                     const utf8* const pLabel = LocalizedText::find( visualizer._pToggleLabel, visualizer._pToggleLabel );
@@ -181,7 +181,6 @@ namespace sw::editor
                     if ( bPressed )
                         overlayBars._visualizerToggles.setOn( visualizer, bOn == false );
                     EditorSelfTestMarks::recordFormat( "viewport.visualizer.%#", visualizer._pID );
-                    ImGui::PopID();
                 }
 
                 nextItem( bVertical );

@@ -105,7 +105,7 @@ namespace sw::editor
 
     void UserSettingsPanel::drawToolbar( UserSettingsSubsystem& userSettings )
     {
-        if ( EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
         {
             const bool bPending = userSettings.hasPendingChanges();
             if ( bPending == false )
@@ -139,7 +139,6 @@ namespace sw::editor
                 EditorWidgets::drawPanelStatus( status.c_str() );
             }
         }
-        EditorChrome::endToolbar();
 
         // 화면 방식 · 해상도 확인 — 게임 메뉴의 "이 화면을 유지할까요? N 초" 대화상자에 해당한다.
         if ( userSettings.isAwaitingConfirm() )
@@ -175,8 +174,8 @@ namespace sw::editor
             EditorWidgets::drawTooltip( def._descriptionKey.c_str() );
 
         ImGui::TableNextColumn();
-        ImGui::PushID( def._id.c_str() );
-        const bool bEnabled = userSettings.isSettingEnabled( def._id );
+        const EditorIDScope idScope( def._id.c_str() );
+        const bool          bEnabled = userSettings.isSettingEnabled( def._id );
         if ( bEnabled == false )
             ImGui::BeginDisabled();
 
@@ -230,10 +229,9 @@ namespace sw::editor
                 {
                     for ( const UserSettingOption& option : listOption )
                     {
-                        ImGui::PushID( option._value.c_str() );
+                        const EditorIDScope idScope2( option._value.c_str() );
                         if ( EditorWidgets::drawSelectable( { UserSettingsPanelInternal::resolveText( option._textKey, option._value ), option._value == value } ) )
                             (void)userSettings.setPendingValue( def._id, option._value );
-                        ImGui::PopID();
                     }
                     ImGui::EndCombo();
                 }
@@ -262,6 +260,5 @@ namespace sw::editor
         EditorSelfTestMarks::recordFormat( "userSettings.value.%#", def._id.c_str() ); // 값 칸(종류별 위젯)의 자리
         if ( bEnabled == false )
             ImGui::EndDisabled();
-        ImGui::PopID();
     }
 } // namespace sw::editor

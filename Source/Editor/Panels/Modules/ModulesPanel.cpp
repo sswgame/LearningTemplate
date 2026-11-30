@@ -95,8 +95,8 @@ namespace sw::editor
                     if ( manifest._kind != kind || filter.matchesAny( { manifest._name, manifest._description } ) == false || _model.isStateVisible( manifest._name ) == false )
                         continue;
                     ++shownCount;
-                    const bool bActive = resolution.isActive( manifest._name );
-                    ImGui::PushID( manifest._name.c_str() );
+                    const bool          bActive = resolution.isActive( manifest._name );
+                    const EditorIDScope idScope( manifest._name.c_str() );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     bool       bOn     = bActive;
@@ -119,7 +119,6 @@ namespace sw::editor
                     // 켜진 행은 상태 칸을 비운다 — 앞 칸의 체크가 이미 말한다. 꺼진 까닭만 적는다(언리얼 Plugins 창도 켜짐을 체크 하나로만 보인다).
                     if ( bActive == false )
                         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ModuleOff", TextArgumentList().addText( "reason", _model.findInactiveReason( manifest._name ) ) ).c_str() );
-                    ImGui::PopID();
                 }
                 ImGui::EndTable();
             }

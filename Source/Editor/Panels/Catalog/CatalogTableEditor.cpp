@@ -123,7 +123,7 @@ namespace sw::editor
 
     void CatalogTableEditor::drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton )
     {
-        ImGui::PushID( group._name.c_str() );
+        const EditorIDScope idScope( group._name.c_str() );
         document.collectVisibleRows( group, _rowFilter.c_str(), _listVisibleRow );
         StringBuilder<constant::buffer::kMax64> subtitle;
         if ( _listVisibleRow.size() == group._listRow.size() )
@@ -171,13 +171,12 @@ namespace sw::editor
         }
         if ( bFirstGroup )
             EditorSelfTestMarks::record( "catalog.addrow.first" );
-        ImGui::PopID();
     }
 
     void CatalogTableEditor::drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell,
                                       bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton )
     {
-        ImGui::PushID( elementIndex );
+        const EditorIDScope idScope( elementIndex );
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex( 0 );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "Duplicate" ) } ) )
@@ -251,16 +250,15 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "EditNestedElementsInTheRawTextView" ) );
             ImGui::EndTooltip();
         }
-        ImGui::PopID();
     }
 
     void CatalogTableEditor::drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, float32 width )
     {
-        ImGui::PushID( column.c_str() );
-        const string*     pValue     = document.findCellValue( elementIndex, column );
-        const utf8*       pInherited = pValue == nullptr ? document.findInheritedValue( elementIndex, column ) : nullptr;
-        const string_view shown      = pValue != nullptr ? string_view( *pValue ) : ( pInherited != nullptr ? string_view( pInherited ) : string_view{} );
-        string            committed;
+        const EditorIDScope idScope( column.c_str() );
+        const string*       pValue     = document.findCellValue( elementIndex, column );
+        const utf8*         pInherited = pValue == nullptr ? document.findInheritedValue( elementIndex, column ) : nullptr;
+        const string_view   shown      = pValue != nullptr ? string_view( *pValue ) : ( pInherited != nullptr ? string_view( pInherited ) : string_view{} );
+        string              committed;
         // 휠클릭 = 상속값으로(EditorUI R10) — `_base` 를 적은 행이 적은 칸만(`CatalogDocument::canRevertToInherited`). 칸을 지우면 `_base` 의 값(없으면 스키마 기본)이 보인다(데이터 상속 규칙). 되돌리기는 행 메뉴의 Unset 과 같은 한 단계다.
         const bool bCanRevert = document.canRevertToInherited( elementIndex, column );
         EditorWidgets::beginResetToDefaultGroup();
@@ -286,7 +284,6 @@ namespace sw::editor
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
             }
         }
-        ImGui::PopID();
     }
 
     bool CatalogTableEditor::drawValueField( string_view shown, bool bAbsent, bool bDim, float32 width, bool bMarkFirst, string& outCommitted )
@@ -409,8 +406,8 @@ namespace sw::editor
 
     void CatalogTableEditor::drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove )
     {
-        ImGui::PushID( section._title.c_str() );
-        const utf8* pState = nullptr;
+        const EditorIDScope idScope( section._title.c_str() );
+        const utf8*         pState = nullptr;
         if ( section._bCleared )
             pState = SW_LOCKEY( "EditorCatalog", "ChildCleared" );
         else if ( section._bOverridden && section._bHasParent )
@@ -442,12 +439,11 @@ namespace sw::editor
                 ImGui::EndTable();
             }
         }
-        ImGui::PopID();
     }
 
     void CatalogTableEditor::drawChildNode( const CatalogChildSection& section, const CatalogChildNode& node, int32 nodePosition, bool& inoutbFirstCell, bool& inoutbFirstRemove )
     {
-        ImGui::PushID( nodePosition );
+        const EditorIDScope idScope( nodePosition );
         ImGui::TableNextRow();
         const bool bActions = section._kind != CatalogChildSectionKind::Field;
         const bool bLocked  = node._bRemoved || ( section._kind == CatalogChildSectionKind::Whole && section._bOverridden == false );
@@ -493,8 +489,8 @@ namespace sw::editor
         {
             const CatalogChildCell& cell = node._listCell[cellIndex];
             ImGui::TableSetColumnIndex( firstColumn + static_cast<int32>( cellIndex ) );
-            ImGui::PushID( cell._column.c_str() );
-            const bool bReadOnly = bLocked || ( cell._bKey && node._bInherited );
+            const EditorIDScope idScope2( cell._column.c_str() );
+            const bool          bReadOnly = bLocked || ( cell._bKey && node._bInherited );
             if ( bReadOnly )
             {
                 // 물려받은 원소의 열쇠와 뺀 원소는 고칠 수 없다 - 글로만 보인다.
@@ -522,9 +518,7 @@ namespace sw::editor
                     }
                 }
             }
-            ImGui::PopID();
         }
-        ImGui::PopID();
     }
 
     bool CatalogTableEditor::applyPending( CatalogDocument& inoutDocument )
@@ -574,7 +568,7 @@ namespace sw::editor
 
     void CatalogTableEditor::drawCurveBlock( const CatalogDocument& document, const CatalogCurve& curve )
     {
-        ImGui::PushID( curve._elementIndex );
+        const EditorIDScope idScope( curve._elementIndex );
         ImGui::TextUnformatted( curve._label.c_str() );
         // 미리보기를 누르면 위 그래프가 이 곡선을 연다 — 키는 그래프에서 끌어 고친다(아래 칸은 숫자로 고치는 길).
         const FloatCurve preview = CatalogCurve::makeFloatCurve( curve );
@@ -596,7 +590,7 @@ namespace sw::editor
         }
         for ( const CatalogCurveKey& key : curve._listKey )
         {
-            ImGui::PushID( key._elementIndex );
+            const EditorIDScope idScope2( key._elementIndex );
             // 폭을 칸마다 넘긴다 — 남은 폭 전부를 쓰면 첫 칸이 줄을 다 차지해 값 · 보간 칸이 창 밖으로 밀렸다.
             const float32 fieldWidth = CatalogTableEditorInternal::kCurveKeyFieldWidth * EditorThemeUtil::getDPIScale();
             drawCell( document, key._elementIndex, "_time", false, fieldWidth );
@@ -612,13 +606,11 @@ namespace sw::editor
                 ImGui::SameLine();
                 ImGui::TextDisabled( "(time or value is not a number)" );
             }
-            ImGui::PopID();
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "AddKey" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::AddCurveKey, curve._elementIndex, string(), string() };
         EditorSelfTestMarks::record( "catalog.curves.addkey" );
         ImGui::Separator();
-        ImGui::PopID();
     }
 
     void CatalogTableEditor::drawCurveGraph()

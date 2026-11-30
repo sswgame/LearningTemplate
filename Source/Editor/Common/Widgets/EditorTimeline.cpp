@@ -325,45 +325,46 @@ namespace sw::editor
     {
         using Internal = EditorTimelineInternal;
         EditorTimelineResult result;
-        ImGui::PushID( _pID );
-        const ImVec2          origin    = ImGui::GetCursorScreenPos();
-        const Internal::Strip strip     = Internal::layoutStrip( *this, origin.x );
-        const float32         height    = ImGui::GetFrameHeight();
-        const float32         bottom    = origin.y + height;
-        ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
-
-        if ( _labelWidth > 0.0f && _pTimeLabelFormat != nullptr )
         {
-            utf8 arrText[Internal::kTextCapacity]{};
-            ImFormatString( arrText, sizeof( arrText ), _pTimeLabelFormat, _time );
-            const ImVec4 clip( origin.x, origin.y, strip._left, bottom );
-            pDrawList->AddText( nullptr, 0.0f, ImVec2( origin.x + ImGui::GetStyle().FramePadding.x, Internal::computeTextTop( origin.y, height ) ), ImGui::GetColorU32( ImGuiCol_Text ), arrText,
-                                nullptr, 0.0f, &clip );
-        }
+            const EditorIDScope   idScope( _pID );
+            const ImVec2          origin    = ImGui::GetCursorScreenPos();
+            const Internal::Strip strip     = Internal::layoutStrip( *this, origin.x );
+            const float32         height    = ImGui::GetFrameHeight();
+            const float32         bottom    = origin.y + height;
+            ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
 
-        ImGui::SetCursorScreenPos( ImVec2( strip._left, origin.y ) );
-        if ( state._bTypingTime != SW_FALSE )
-        {
-            Internal::drawTimeInput( state, *this, strip._width, result );
-        }
-        else
-        {
-            (void)ImGui::InvisibleButton( "##ruler", ImVec2( strip._width, height ) );
-            Internal::handleRulerPointer( state, *this, strip, result );
-            if ( _pTooltip != nullptr )
-                EditorWidgets::drawTooltip( _pTooltip );
-            Internal::readWheel( *this, strip, result );
+            if ( _labelWidth > 0.0f && _pTimeLabelFormat != nullptr )
+            {
+                utf8 arrText[Internal::kTextCapacity]{};
+                ImFormatString( arrText, sizeof( arrText ), _pTimeLabelFormat, _time );
+                const ImVec4 clip( origin.x, origin.y, strip._left, bottom );
+                pDrawList->AddText( nullptr, 0.0f, ImVec2( origin.x + ImGui::GetStyle().FramePadding.x, Internal::computeTextTop( origin.y, height ) ), ImGui::GetColorU32( ImGuiCol_Text ), arrText,
+                                    nullptr, 0.0f, &clip );
+            }
 
-            pDrawList->AddRectFilled( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
-            pDrawList->PushClipRect( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), true );
-            Internal::drawSelectionBand( state, *this, strip, origin.y, bottom );
-            Internal::drawTicks( *pDrawList, *this, strip, origin.y, bottom );
-            Internal::drawCurrentTimeLine( *pDrawList, *this, strip, origin.y, bottom );
-            pDrawList->PopClipRect();
+            ImGui::SetCursorScreenPos( ImVec2( strip._left, origin.y ) );
+            if ( state._bTypingTime != SW_FALSE )
+            {
+                Internal::drawTimeInput( state, *this, strip._width, result );
+            }
+            else
+            {
+                (void)ImGui::InvisibleButton( "##ruler", ImVec2( strip._width, height ) );
+                Internal::handleRulerPointer( state, *this, strip, result );
+                if ( _pTooltip != nullptr )
+                    EditorWidgets::drawTooltip( _pTooltip );
+                Internal::readWheel( *this, strip, result );
+
+                pDrawList->AddRectFilled( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
+                pDrawList->PushClipRect( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), true );
+                Internal::drawSelectionBand( state, *this, strip, origin.y, bottom );
+                Internal::drawTicks( *pDrawList, *this, strip, origin.y, bottom );
+                Internal::drawCurrentTimeLine( *pDrawList, *this, strip, origin.y, bottom );
+                pDrawList->PopClipRect();
+            }
+            if ( _pMark != nullptr ) // 입력 칸을 연 동안에도 같은 자리에 찍는다
+                EditorSelfTestMarks::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
         }
-        if ( _pMark != nullptr ) // 입력 칸을 연 동안에도 같은 자리에 찍는다
-            EditorSelfTestMarks::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
-        ImGui::PopID();
         return result;
     }
 
@@ -373,92 +374,92 @@ namespace sw::editor
         EditorTimelineResult          result;
         vector<EditorTimelineKey>     listKey;
         vector<EditorTimelineSection> listSection;
-        ImGui::PushID( _pID );
-        const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
-        const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
-        const float32         radius      = Internal::kKeyRadius * EditorThemeUtil::getDPIScale();
-        const float64         span        = Internal::computeSpan( *this );
-        ImDrawList*           pDrawList   = ImGui::GetWindowDrawList();
-        float32               groupBottom = groupOrigin.y;
-        const int32           rowCount    = source.getRowCount();
-        for ( int32 row = 0; row < rowCount; ++row )
         {
-            ImGui::PushID( row );
-            const ImVec2  rowOrigin = ImGui::GetCursorScreenPos();
-            const float32 height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
-            const float32 top       = rowOrigin.y;
-            const float32 bottom    = top + height;
-            if ( _labelWidth > 0.0f )
-                source.drawRowLabel( row, _labelWidth - ImGui::GetStyle().ItemSpacing.x );
-            ImGui::SetCursorScreenPos( ImVec2( strip._left, top ) );
-            listKey.clear();
-            listSection.clear();
-            source.collectRow( row, listKey, listSection );
-            (void)ImGui::InvisibleButton( "##row", ImVec2( strip._width, height ) );
-            const uint32 itemID = ImGui::GetItemID();
-            source.recordRowMark( row );
-            const utf8* pTooltip = source.findRowTooltip( row );
-            if ( pTooltip != nullptr )
-                EditorWidgets::drawTooltip( pTooltip );
-            Internal::readWheel( *this, strip, result );
-
-            const EditorPointerState pointer = EditorInputGUI::readPointer();
-            if ( ImGui::IsItemActivated() )
+            const EditorIDScope   idScope( _pID );
+            const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
+            const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
+            const float32         radius      = Internal::kKeyRadius * EditorThemeUtil::getDPIScale();
+            const float64         span        = Internal::computeSpan( *this );
+            ImDrawList*           pDrawList   = ImGui::GetWindowDrawList();
+            float32               groupBottom = groupOrigin.y;
+            const int32           rowCount    = source.getRowCount();
+            for ( int32 row = 0; row < rowCount; ++row )
             {
-                EditorTimelinePress press;
-                press._time         = Internal::snapTime( *this, Internal::findTimeAtX( *this, strip, pointer._position._x ) );
-                press._keyIndex     = Internal::findKeyUnderPointer( listKey, *this, strip, radius, pointer._position._x );
-                press._sectionIndex = Internal::findSectionAt( listSection, press._time );
-                press._bAdditive    = pointer.hasModifier( ModifierKey::Ctrl ) ? SW_TRUE : SW_FALSE;
-                if ( press._keyIndex >= 0 )
-                    press._keyTime = listKey[static_cast<size_t>( press._keyIndex )]._time;
-                source.onRowPressed( row, press );
-                if ( press._keyIndex >= 0 )
-                {
-                    state._dragItemID = itemID;
-                    state._dragDelta  = 0.0;
-                }
-                else
-                {
-                    result._time         = press._time;
-                    result._bTimeChanged = SW_TRUE;
-                }
-            }
-            if ( state._dragItemID == itemID )
-            {
-                if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
-                    state._dragDelta = Internal::snapDelta( *this, static_cast<float64>( pointer._arrDragDelta[static_cast<size_t>( EditorMouseButton::Left )]._x / strip._width ) * span );
-                if ( ImGui::IsItemDeactivated() )
-                {
-                    // 놓을 때 한 번 옮긴다(되돌리기 한 단계)
-                    if ( state._dragDelta != 0.0 )
-                        source.onKeysMoved( state._dragDelta );
-                    state._dragItemID = 0;
-                    state._dragDelta  = 0.0;
-                }
-            }
+                const EditorIDScope idScope2( row );
+                const ImVec2        rowOrigin = ImGui::GetCursorScreenPos();
+                const float32       height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
+                const float32       top       = rowOrigin.y;
+                const float32       bottom    = top + height;
+                if ( _labelWidth > 0.0f )
+                    source.drawRowLabel( row, _labelWidth - ImGui::GetStyle().ItemSpacing.x );
+                ImGui::SetCursorScreenPos( ImVec2( strip._left, top ) );
+                listKey.clear();
+                listSection.clear();
+                source.collectRow( row, listKey, listSection );
+                (void)ImGui::InvisibleButton( "##row", ImVec2( strip._width, height ) );
+                const uint32 itemID = ImGui::GetItemID();
+                source.recordRowMark( row );
+                const utf8* pTooltip = source.findRowTooltip( row );
+                if ( pTooltip != nullptr )
+                    EditorWidgets::drawTooltip( pTooltip );
+                Internal::readWheel( *this, strip, result );
 
-            pDrawList->AddRectFilled( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
-            pDrawList->PushClipRect( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), true );
-            Internal::drawSelectionBand( state, *this, strip, top, bottom );
-            Internal::drawSections( *pDrawList, listSection, *this, strip, top, bottom );
-            source.drawRowGraph( row, EditorTimelineRowArea{ strip._left, top, strip._left + strip._width, bottom, _viewBegin, _viewEnd } );
-            // 고른 키는 모든 행에서 함께 움직인다. 어느 행에서 끌든 고른 키를 놓을 자리에 그린다
-            Internal::drawKeys( *pDrawList, listKey, *this, strip, top + height * 0.5f, radius, state.isDraggingKeys() ? state._dragDelta : 0.0 );
-            const utf8* pEmptyHint = listKey.empty() && listSection.empty() ? source.findRowEmptyHint( row ) : nullptr;
-            if ( pEmptyHint != nullptr )
-                pDrawList->AddText( ImVec2( strip._left + ImGui::GetStyle().FramePadding.x, Internal::computeTextTop( top, height ) ), ImGui::GetColorU32( ImGuiCol_TextDisabled ), pEmptyHint );
-            pDrawList->PopClipRect();
-            groupBottom = bottom;
-            ImGui::PopID();
+                const EditorPointerState pointer = EditorInputGUI::readPointer();
+                if ( ImGui::IsItemActivated() )
+                {
+                    EditorTimelinePress press;
+                    press._time         = Internal::snapTime( *this, Internal::findTimeAtX( *this, strip, pointer._position._x ) );
+                    press._keyIndex     = Internal::findKeyUnderPointer( listKey, *this, strip, radius, pointer._position._x );
+                    press._sectionIndex = Internal::findSectionAt( listSection, press._time );
+                    press._bAdditive    = pointer.hasModifier( ModifierKey::Ctrl ) ? SW_TRUE : SW_FALSE;
+                    if ( press._keyIndex >= 0 )
+                        press._keyTime = listKey[static_cast<size_t>( press._keyIndex )]._time;
+                    source.onRowPressed( row, press );
+                    if ( press._keyIndex >= 0 )
+                    {
+                        state._dragItemID = itemID;
+                        state._dragDelta  = 0.0;
+                    }
+                    else
+                    {
+                        result._time         = press._time;
+                        result._bTimeChanged = SW_TRUE;
+                    }
+                }
+                if ( state._dragItemID == itemID )
+                {
+                    if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
+                        state._dragDelta = Internal::snapDelta( *this, static_cast<float64>( pointer._arrDragDelta[static_cast<size_t>( EditorMouseButton::Left )]._x / strip._width ) * span );
+                    if ( ImGui::IsItemDeactivated() )
+                    {
+                        // 놓을 때 한 번 옮긴다(되돌리기 한 단계)
+                        if ( state._dragDelta != 0.0 )
+                            source.onKeysMoved( state._dragDelta );
+                        state._dragItemID = 0;
+                        state._dragDelta  = 0.0;
+                    }
+                }
+
+                pDrawList->AddRectFilled( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
+                pDrawList->PushClipRect( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), true );
+                Internal::drawSelectionBand( state, *this, strip, top, bottom );
+                Internal::drawSections( *pDrawList, listSection, *this, strip, top, bottom );
+                source.drawRowGraph( row, EditorTimelineRowArea{ strip._left, top, strip._left + strip._width, bottom, _viewBegin, _viewEnd } );
+                // 고른 키는 모든 행에서 함께 움직인다. 어느 행에서 끌든 고른 키를 놓을 자리에 그린다
+                Internal::drawKeys( *pDrawList, listKey, *this, strip, top + height * 0.5f, radius, state.isDraggingKeys() ? state._dragDelta : 0.0 );
+                const utf8* pEmptyHint = listKey.empty() && listSection.empty() ? source.findRowEmptyHint( row ) : nullptr;
+                if ( pEmptyHint != nullptr )
+                    pDrawList->AddText( ImVec2( strip._left + ImGui::GetStyle().FramePadding.x, Internal::computeTextTop( top, height ) ), ImGui::GetColorU32( ImGuiCol_TextDisabled ), pEmptyHint );
+                pDrawList->PopClipRect();
+                groupBottom = bottom;
+            }
+            if ( rowCount > 0 )
+            {
+                pDrawList->PushClipRect( ImVec2( strip._left, groupOrigin.y ), ImVec2( strip._left + strip._width, groupBottom ), true );
+                Internal::drawCurrentTimeLine( *pDrawList, *this, strip, groupOrigin.y, groupBottom );
+                pDrawList->PopClipRect();
+            }
         }
-        if ( rowCount > 0 )
-        {
-            pDrawList->PushClipRect( ImVec2( strip._left, groupOrigin.y ), ImVec2( strip._left + strip._width, groupBottom ), true );
-            Internal::drawCurrentTimeLine( *pDrawList, *this, strip, groupOrigin.y, groupBottom );
-            pDrawList->PopClipRect();
-        }
-        ImGui::PopID();
         return result;
     }
 } // namespace sw::editor

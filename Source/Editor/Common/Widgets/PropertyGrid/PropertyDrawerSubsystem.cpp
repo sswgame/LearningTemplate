@@ -132,72 +132,73 @@ namespace sw::editor
                 const float32    kButtonWidth = ImGui::GetFrameHeight();
                 AssetFieldAction action       = AssetFieldAction::None;
 
-                ImGui::PushID( _pLabel );
-                const float32     itemWidth      = ImGui::CalcItemWidth();
-                const float32     buttonsWidth   = ( kButtonWidth + ImGui::GetStyle().ItemSpacing.x ) * 3.0f;
-                constexpr float32 kMinFieldWidth = 10.0f; ///< 단추 셋을 빼고도 입력란에 남아야 하는 최소 폭
-                ImGui::SetNextItemWidth( ( itemWidth > buttonsWidth + kMinFieldWidth ) ? itemWidth - buttonsWidth : itemWidth );
-
-                drawInput( "##assetInput" );
-                const ImGuiLastItemData inputItem = ImGui::GetCurrentContext()->LastItemData;
-
-                // 받는 종류(모델의 `canAcceptAssetPath`)가 아니면 놓을 자리를 열지 않는다 — 강조하지 않고 끄는 쪽이 금지 표시를 한다(R11).
-                string     draggedPath;
-                const bool bRefused = EditorWidgets::peekAssetDrag( draggedPath ) && model.canAcceptAssetPath( row._rowID, draggedPath ) == false;
-                if ( bRefused == false && EditorWidgets::acceptAssetDrop( outDroppedPath ) )
-                    action = AssetFieldAction::Dropped;
-
-                // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`collectAssetEntries`), 여기서는 검색으로 거른다.
-                EditorChrome::sameLineIfFits( kButtonWidth );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), kButtonWidth ) ) )
+                ImGuiLastItemData inputItem{};
                 {
-                    _assetPicker._search.clear();
-                    model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
-                    EditorInputGUI::openPopup( "AssetPicker" );
-                }
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "PickAsset" ) );
-                EditorSelfTestMarks::recordFormat( "inspector.assetPicker.%#", row._propName.c_str() );
-                if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AssetPicker" ) )
-                {
-                    AssetPickerState& picker = _assetPicker;
-                    if ( ImGui::IsWindowAppearing() )
-                        ImGui::SetKeyboardFocusHere();
-                    EditorChrome::setNextItemWidthColumns( 43.0f );
-                    const bool             bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
-                    const EditorListFilter filter{ picker._search.c_str() };
-                    uint32                 shownCount{ 0 };
-                    const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 43.0f, 14.0f ) ) );
-                    for ( const EditorAssetIndexEntry& entry : picker._listEntry )
+                    const EditorIDScope idScope( _pLabel );
+                    const float32       itemWidth      = ImGui::CalcItemWidth();
+                    const float32       buttonsWidth   = ( kButtonWidth + ImGui::GetStyle().ItemSpacing.x ) * 3.0f;
+                    constexpr float32   kMinFieldWidth = 10.0f; ///< 단추 셋을 빼고도 입력란에 남아야 하는 최소 폭
+                    ImGui::SetNextItemWidth( ( itemWidth > buttonsWidth + kMinFieldWidth ) ? itemWidth - buttonsWidth : itemWidth );
+
+                    drawInput( "##assetInput" );
+                    inputItem = ImGui::GetCurrentContext()->LastItemData;
+
+                    // 받는 종류(모델의 `canAcceptAssetPath`)가 아니면 놓을 자리를 열지 않는다 — 강조하지 않고 끄는 쪽이 금지 표시를 한다(R11).
+                    string     draggedPath;
+                    const bool bRefused = EditorWidgets::peekAssetDrag( draggedPath ) && model.canAcceptAssetPath( row._rowID, draggedPath ) == false;
+                    if ( bRefused == false && EditorWidgets::acceptAssetDrop( outDroppedPath ) )
+                        action = AssetFieldAction::Dropped;
+
+                    // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`collectAssetEntries`), 여기서는 검색으로 거른다.
+                    EditorChrome::sameLineIfFits( kButtonWidth );
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), kButtonWidth ) ) )
                     {
-                        if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) == false )
-                            continue;
-                        const bool bFirst = shownCount == 0;
-                        ++shownCount;
-                        if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) || ( bFirst && bEnter ) )
-                        {
-                            outDroppedPath = entry._path;
-                            action         = AssetFieldAction::Dropped;
-                            ImGui::CloseCurrentPopup();
-                        }
+                        _assetPicker._search.clear();
+                        model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
+                        EditorInputGUI::openPopup( "AssetPicker" );
                     }
-                    if ( shownCount == 0 )
-                        ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "NoMatchingAssets" ) );
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "PickAsset" ) );
+                    EditorSelfTestMarks::recordFormat( "inspector.assetPicker.%#", row._propName.c_str() );
+                    if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AssetPicker" ) )
+                    {
+                        AssetPickerState& picker = _assetPicker;
+                        if ( ImGui::IsWindowAppearing() )
+                            ImGui::SetKeyboardFocusHere();
+                        EditorChrome::setNextItemWidthColumns( 43.0f );
+                        const bool             bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
+                        const EditorListFilter filter{ picker._search.c_str() };
+                        uint32                 shownCount{ 0 };
+                        const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 43.0f, 14.0f ) ) );
+                        for ( const EditorAssetIndexEntry& entry : picker._listEntry )
+                        {
+                            if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) == false )
+                                continue;
+                            const bool bFirst = shownCount == 0;
+                            ++shownCount;
+                            if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) || ( bFirst && bEnter ) )
+                            {
+                                outDroppedPath = entry._path;
+                                action         = AssetFieldAction::Dropped;
+                                ImGui::CloseCurrentPopup();
+                            }
+                        }
+                        if ( shownCount == 0 )
+                            ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "NoMatchingAssets" ) );
+                    }
+
+                    // 콘텐츠 브라우저에서 보기. 언리얼의 Browse to Asset 에 해당한다
+                    EditorChrome::sameLineIfFits( kButtonWidth );
+                    ImGui::BeginDisabled( currentPath.empty() );
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), kButtonWidth ) ) )
+                        revealInContentBrowser( currentPath );
+                    ImGui::EndDisabled();
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
+
+                    EditorChrome::sameLineIfFits( kButtonWidth );
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", kButtonWidth ) ) )
+                        action = AssetFieldAction::Cleared;
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
                 }
-
-                // 콘텐츠 브라우저에서 보기. 언리얼의 Browse to Asset 에 해당한다
-                EditorChrome::sameLineIfFits( kButtonWidth );
-                ImGui::BeginDisabled( currentPath.empty() );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), kButtonWidth ) ) )
-                    revealInContentBrowser( currentPath );
-                ImGui::EndDisabled();
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
-
-                EditorChrome::sameLineIfFits( kButtonWidth );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", kButtonWidth ) ) )
-                    action = AssetFieldAction::Cleared;
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
-
-                ImGui::PopID();
                 // 이 묶음의 "마지막 항목" 은 입력란이다(BeginMenu 가 메뉴 머리로 되돌리는 것과 같다). 지우기 단추로 두면 뒤의 값 표시(`inspector.property.*`) · 툴팁 이 모두 단추를 봤다.
                 ImGui::GetCurrentContext()->LastItemData = inputItem;
                 return action;
@@ -314,16 +315,16 @@ namespace sw::editor
         bool drawMatrixWidget( EditorWidgetID id, T& value )
         {
             bool bChanged = false;
-            ImGui::PushID( id.c_str() );
-            ImGui::BeginGroup();
-            for ( int32 rowIndex = 0; rowIndex < 4; ++rowIndex )
             {
-                ImGui::PushID( rowIndex );
-                bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, 0.01f );
-                ImGui::PopID();
+                const EditorIDScope idScope( id.c_str() );
+                ImGui::BeginGroup();
+                for ( int32 rowIndex = 0; rowIndex < 4; ++rowIndex )
+                {
+                    const EditorIDScope idScope2( rowIndex );
+                    bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, 0.01f );
+                }
+                ImGui::EndGroup();
             }
-            ImGui::EndGroup();
-            ImGui::PopID();
             return bChanged;
         }
 

@@ -585,8 +585,8 @@ namespace sw::editor
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const string assetID = collection.getAssetID( static_cast<size_t>( rowIndex ) ); // GUID 를 지금 자리로 푼다 — 옮긴 에셋도 이어진다
-                ImGui::PushID( rowIndex );
+                const string        assetID = collection.getAssetID( static_cast<size_t>( rowIndex ) ); // GUID 를 지금 자리로 푼다 — 옮긴 에셋도 이어진다
+                const EditorIDScope idScope( rowIndex );
                 // 옮기거나 지운 에셋은 회색과 이유 글로 남긴다 — 줄을 말없이 지우지 않는다
                 const bool bExists = EditorPaths::getAssetPaths().findLooseFile( assetID ).has_value();
                 if ( bExists )
@@ -605,7 +605,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                     removeID = assetID;
                 EditorSelfTestMarks::recordFormat( "contentBrowser.collection.remove.%#", assetID );
-                ImGui::PopID();
             }
         }
         if ( removeID.empty() == false && _collections.removeFromCollection( collection.getName(), collection.isShared(), removeID ) )
@@ -863,7 +862,7 @@ namespace sw::editor
                 {
                     const EditorAssetReference& reference = listReferenceResult[rowIndex];
                     const string&               shownPath = bDependencies ? reference._targetPath : reference._referrerPath;
-                    ImGui::PushID( static_cast<int32>( rowIndex ) );
+                    const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
@@ -872,7 +871,6 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
                     ImGui::TableSetColumnIndex( 1 );
                     ImGui::Text( "%u", reference._line );
-                    ImGui::PopID();
                 }
                 ImGui::EndTable();
             }
@@ -937,13 +935,12 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawToolbar()
     {
-        if ( EditorChrome::beginToolbar( "##cb_toolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##cb_toolbar" ) )
         {
             drawNavigationControls();
             drawViewControls();
             drawFileControls();
         }
-        EditorChrome::endToolbar();
     }
 
     void ContentBrowserPanel::drawNavigationControls()
@@ -1058,11 +1055,10 @@ namespace sw::editor
     {
         editor::EditorSectionDesc sourcesDesc{};
         sourcesDesc._pID       = "##cb_sources";
-        sourcesDesc._kind      = editor::EditorSectionKind::Child;
         sourcesDesc._childSize = float2{ 220.0f, 0.0f };
         // 오른쪽 Assets 영역과 같은 높이로 맞춰서 아래의 개수 행(drawCountLabel)이 창 안에 남게 한다. 높이가 0(남은 전부)이면 그 행이 창 밖으로 밀려 패널 전체가 스크롤된다.
-        sourcesDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX | editor::EditorSectionFlags::FillRemaining;
-        EditorChrome::beginSection( sourcesDesc );
+        sourcesDesc._flags             = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX | editor::EditorSectionFlags::FillRemaining;
+        const EditorChildScope sources = EditorChrome::beginSection( sourcesDesc );
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdWidget", "Favorites" ) );
         const vector<ContentBrowserFavorite>& listFavorite = ContentBrowserFavorite::getFavorites();
@@ -1072,14 +1068,13 @@ namespace sw::editor
             const AbsolutePath            favoritePath = favorite.findFolder();
             const bool                    bSelected    = PathText::isSameDiskPath( favoritePath.str(), _model.getSelectedFolderPath().str() );
 
-            ImGui::PushID( static_cast<int32>( favoriteIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( favoriteIndex ) );
             if ( EditorWidgets::drawSelectable( { favorite._label.c_str(), bSelected } ) )
             {
                 vector<ContentBrowserBreadcrumb> listBreadcrumb;
                 ContentBrowserBreadcrumb::makeFavoriteTrail( favorite._label, favoritePath, listBreadcrumb );
                 _model.selectFolder( favoritePath, listBreadcrumb );
             }
-            ImGui::PopID();
         }
 
         ImGui::Separator();
@@ -1093,8 +1088,6 @@ namespace sw::editor
 
         if ( _model.getRoots().empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoContentRoots" ) );
-
-        EditorChrome::endSection();
     }
 
     void ContentBrowserPanel::drawFolderTreeNode( const AbsolutePath& folderPath, string_view label, int32 depth )
@@ -1108,7 +1101,7 @@ namespace sw::editor
         const vector<AbsolutePath>& listChild    = _model.getOrScanChildFolders( absPath );
         const bool                  hasChildDirs = listChild.empty() == false;
 
-        ImGui::PushID( absPath.c_str() );
+        const EditorIDScope idScope( absPath.c_str() );
         {
             const utf8*                             pFolderIcon = EditorThemeUtil::getFolderIcon( bDefaultOpen );
             fixed_string<constant::buffer::kMax256> labelWithIcon;
@@ -1142,7 +1135,6 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::PopID();
     }
 
     void ContentBrowserPanel::drawAssetView()
@@ -1155,40 +1147,38 @@ namespace sw::editor
 
         editor::EditorSectionDesc assetsDesc{};
         assetsDesc._pID   = "##cb_assets";
-        assetsDesc._kind  = editor::EditorSectionKind::Child;
         assetsDesc._flags = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::FillRemaining;
-        EditorChrome::beginSection( assetsDesc );
-        // OS 파일 놓기를 받는 영역 — 시나리오가 놓을 자리(`contentBrowser.assetView`)도 이것이다.
-        const ImVec2 viewMin = ImGui::GetWindowPos();
-        _assetViewMin        = float2{ viewMin.x, viewMin.y };
-        _assetViewMax        = float2{ viewMin.x + ImGui::GetWindowSize().x, viewMin.y + ImGui::GetWindowSize().y };
-        EditorSelfTestMarks::recordRect( "contentBrowser.assetView", _assetViewMin, _assetViewMax );
-
-        // 펼친 컬렉션이 있으면 폴더 대신 그 에셋 줄을 보인다
-        const ContentBrowserCollection* pActiveCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
-        if ( pActiveCollection != nullptr )
         {
-            drawCollectionView( *pActiveCollection );
-            EditorChrome::endSection();
-            return;
+            const EditorChildScope assets = EditorChrome::beginSection( assetsDesc );
+            // OS 파일 놓기를 받는 영역 — 시나리오가 놓을 자리(`contentBrowser.assetView`)도 이것이다.
+            const ImVec2 viewMin = ImGui::GetWindowPos();
+            _assetViewMin        = float2{ viewMin.x, viewMin.y };
+            _assetViewMax        = float2{ viewMin.x + ImGui::GetWindowSize().x, viewMin.y + ImGui::GetWindowSize().y };
+            EditorSelfTestMarks::recordRect( "contentBrowser.assetView", _assetViewMin, _assetViewMax );
+
+            // 펼친 컬렉션이 있으면 폴더 대신 그 에셋 줄을 보인다
+            const ContentBrowserCollection* pActiveCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
+            if ( pActiveCollection != nullptr )
+            {
+                drawCollectionView( *pActiveCollection );
+                return;
+            }
+            _activeCollectionName.clear(); // 지운 컬렉션을 가리키지 않게
+
+            drawBreadcrumbs();
+            ImGui::Separator();
+
+            // 필터에 걸러져서 0건인 것과 폴더가 정말 비어 있는 것은 다르게 안내한다.
+            const EditorListFilter filter{ _searchBuffer.c_str() };
+            if ( listVisible.empty() && filter.isActive() )
+                EditorWidgets::drawNoSearchResultHint( filter.getText() );
+            else if ( listVisible.empty() && _model.canImport() && _model.isFolderRefreshPending() == false )
+                drawEmptyFolder();
+            else if ( _viewMode == ViewMode::Tiles )
+                drawTilesView( listVisible );
+            else
+                drawListView( listVisible );
         }
-        _activeCollectionName.clear(); // 지운 컬렉션을 가리키지 않게
-
-        drawBreadcrumbs();
-        ImGui::Separator();
-
-        // 필터에 걸러져서 0건인 것과 폴더가 정말 비어 있는 것은 다르게 안내한다.
-        const EditorListFilter filter{ _searchBuffer.c_str() };
-        if ( listVisible.empty() && filter.isActive() )
-            EditorWidgets::drawNoSearchResultHint( filter.getText() );
-        else if ( listVisible.empty() && _model.canImport() && _model.isFolderRefreshPending() == false )
-            drawEmptyFolder();
-        else if ( _viewMode == ViewMode::Tiles )
-            drawTilesView( listVisible );
-        else
-            drawListView( listVisible );
-
-        EditorChrome::endSection();
 
         EditorWidgets::drawCountLabel( static_cast<uint32>( listVisible.size() ), 0, SW_LOCKEY( "EdWidget", "Items" ) );
         if ( ContentBrowserViewModel::isReferenceScanPending() && ContentBrowserViewModel::getReferenceIndex().isReady() == false )
@@ -1289,8 +1279,8 @@ namespace sw::editor
                 ImGui::SameLine();
             }
 
-            ImGui::PushID( static_cast<int32>( breadcrumbIndex ) );
-            const bool bIsLast = ( breadcrumbIndex + 1 == listBreadcrumb.size() );
+            const EditorIDScope idScope( static_cast<int32>( breadcrumbIndex ) );
+            const bool          bIsLast = ( breadcrumbIndex + 1 == listBreadcrumb.size() );
             if ( bIsLast )
             {
                 const Color accentColor = SW_THEME_COLOR( "Base", "Accent" );
@@ -1306,7 +1296,6 @@ namespace sw::editor
             {
                 clickedIndex = breadcrumbIndex;
             }
-            ImGui::PopID();
         }
 
         if ( clickedIndex < listBreadcrumb.size() )
@@ -1340,8 +1329,8 @@ namespace sw::editor
                     if ( index >= itemCount )
                         break;
 
-                    const AssetEntry& entry = *listVisible[static_cast<size_t>( index )];
-                    ImGui::PushID( entry._absolutePath.c_str() );
+                    const AssetEntry&   entry = *listVisible[static_cast<size_t>( index )];
+                    const EditorIDScope idScope( entry._absolutePath.c_str() );
 
                     if ( column > 0 )
                         ImGui::SameLine();
@@ -1390,7 +1379,6 @@ namespace sw::editor
                             EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
                         ImGui::EndGroup();
                     }
-                    ImGui::PopID();
                 }
             }
         }
@@ -1415,8 +1403,8 @@ namespace sw::editor
             {
                 for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
                 {
-                    const AssetEntry& entry = *listVisible[static_cast<size_t>( itemIndex )];
-                    ImGui::PushID( entry._absolutePath.c_str() );
+                    const AssetEntry&   entry = *listVisible[static_cast<size_t>( itemIndex )];
+                    const EditorIDScope idScope( entry._absolutePath.c_str() );
                     ImGui::TableNextRow();
 
                     const bool selected = _model.isSelected( entry, false );
@@ -1462,8 +1450,6 @@ namespace sw::editor
 
                     ImGui::TableSetColumnIndex( 2 );
                     ImGui::TextUnformatted( entry._relativePath.c_str() );
-
-                    ImGui::PopID();
                 }
             }
 

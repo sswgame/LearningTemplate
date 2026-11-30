@@ -364,7 +364,7 @@ namespace sw::editor
                     {
                         bIssue = bIssue || issue._entry == entryIndex;
                     }
-                    ImGui::PushID( entryIndex );
+                    const EditorIDScope idScope( entryIndex );
                     // 문제가 있는 항목은 빨간 글 하나다(까닭은 오른쪽 상세의 문장).
                     {
                         EditorStyleScope textColor;
@@ -374,7 +374,6 @@ namespace sw::editor
                             _selectedEntry = entryIndex;
                     }
                     Internal::recordIndexedMark( "abilityCatalog.entry", entryIndex );
-                    ImGui::PopID();
                 }
             }
         }
@@ -435,7 +434,7 @@ namespace sw::editor
     void AbilityCatalogPanel::drawReferenceRow( int32 reference )
     {
         const AbilityCatalogReference& ref = _model.getReferences()[static_cast<size_t>( reference )];
-        ImGui::PushID( reference );
+        const EditorIDScope            idScope( reference );
         EditorWidgets::drawPropertyRowLabel( ref._label.c_str(), ref._bInherited == SW_TRUE ? SW_LOCKEY( "EdAbilityCatalog", "InheritedTip" ) : nullptr );
         string                                   picked;
         const bool                               bUnresolved = ref._target.has_value() == false && ref._bRequired == SW_TRUE;
@@ -460,7 +459,6 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
                 _selectedEntry = *target;
         }
-        ImGui::PopID();
     }
 
     void AbilityCatalogPanel::drawAddReferenceRows( int32 entry )
@@ -533,16 +531,15 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdAbilityCatalog", "UsedByNothing" ) );
         for ( const int32 reference : _listScratchReference )
         {
-            const AbilityCatalogReference& ref  = _model.getReferences()[static_cast<size_t>( reference )];
-            const AbilityCatalogEntry&     user = _model.getEntries()[static_cast<size_t>( ref._from )];
-            ImGui::PushID( 10000 + reference );
+            const AbilityCatalogReference&           ref  = _model.getReferences()[static_cast<size_t>( reference )];
+            const AbilityCatalogEntry&               user = _model.getEntries()[static_cast<size_t>( ref._from )];
+            const EditorIDScope                      idScope( 10000 + reference );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  (%#)", user._id, ref._label );
             const string label{ labelBuilder.view() };
             if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 _selectedEntry = ref._from;
             Internal::recordIndexedMark( "abilityCatalog.usedBy", reference );
-            ImGui::PopID();
         }
 
         ImGui::Separator();

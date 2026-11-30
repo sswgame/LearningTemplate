@@ -309,7 +309,7 @@ namespace sw::editor
             }
             if ( page._bDirty )
                 label += " *";
-            ImGui::PushID( static_cast<int32>( index ) );
+            const EditorIDScope idScope( static_cast<int32>( index ) );
             if ( page._bTypeFound == false )
                 ImGui::BeginDisabled();
             if ( EditorWidgets::drawSelectable( { label.c_str(), _pSelected == &page } ) )
@@ -318,7 +318,6 @@ namespace sw::editor
                 ImGui::EndDisabled();
             EditorSelfTestMarks::recordFormat( "projectsettings.page.%#", page._entry._page );
             EditorWidgets::drawTooltip( page._entry._relativePath.c_str() );
-            ImGui::PopID();
         }
     }
 

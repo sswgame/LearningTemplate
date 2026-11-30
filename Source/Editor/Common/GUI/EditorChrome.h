@@ -67,12 +67,6 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 2) Section Flags & Descs
     // ------------------------------------------------------------------------------
-    enum class EditorSectionKind : uint8
-    {
-        Toolbar = 0, ///< 가로 컨트롤 줄(BeginGroup)
-        Child        ///< 스크롤 가능한 Child 영역
-    };
-
     ENUM( Flags )
     enum class EditorSectionFlags : uint8
     {
@@ -85,11 +79,10 @@ namespace sw::editor
         FillRemaining       = BitUtil::bit( 5 ) ///< Child 높이를 아래쪽 한 줄만 남기고 채운다
     };
 
-    /** @brief 섹션을 여는 설정입니다. */
+    /** @brief 섹션(스크롤 가능한 자식 영역)을 여는 설정입니다. */
     struct EditorSectionDesc
     {
         const utf8*        _pID{ "##Section" };
-        EditorSectionKind  _kind{ EditorSectionKind::Toolbar };
         float2             _childSize{ 0.0f, 0.0f };
         EditorSectionFlags _flags{ EditorSectionFlags::None };
     };
@@ -182,15 +175,59 @@ namespace sw::editor
 namespace sw::editor
 {
     // ------------------------------------------------------------------------------
-    // 6) EditorChrome 클래스
+    // 6) EditorChromeScope · EditorChrome 클래스
     // ------------------------------------------------------------------------------
+    class EditorChildScope; // Common/Widgets/EditorWidgets.h
+
+    /**
+     * @class EditorChromeScope
+     * @brief `EditorChrome` 이 연 창(패널 · 플로팅 바 · 오버레이)이나 도구줄 묶음의 범위입니다. 범위 끝에서 그 구간을 닫고, 열 때 넣은 스타일을 되돌립니다.
+     * @details ImGui 는 `Begin` · `BeginGroup` 의 반환값과 상관없이 짝을 부르게 한다. 짝과 스타일 개수를 범위가 들어 begin · end 를 맞출 스택이 없다.
+     *          쓰는 꼴: `if ( const EditorChromeScope panel = EditorChrome::beginPanel( pTitle, &bOpen ) )`. 보임은 이름 붙은 변수로만 읽는다.
+     */
+    class SW_EDITOR_API EditorChromeScope
+    {
+    public:
+        EditorChromeScope( EditorChromeScope&& other ) noexcept;
+        EditorChromeScope( const EditorChromeScope& )            = delete;
+        EditorChromeScope& operator=( EditorChromeScope&& )      = delete;
+        EditorChromeScope& operator=( const EditorChromeScope& ) = delete;
+        ~EditorChromeScope();
+
+        [[nodiscard]] bool isVisible() const& { return _bVisible != 0; }
+        bool               isVisible() const&& = delete;
+        explicit           operator bool() const& { return _bVisible != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend class EditorChrome;
+        enum class Kind : uint8
+        {
+            None = 0, ///< 아무것도 열지 않았다(제목 없는 패널 · 뷰포트 없는 검색 오버레이)
+            Window,   ///< `End`
+            Group     ///< `EndGroup`
+        };
+
+        EditorChromeScope( Kind kind, bool bVisible )
+            : _kind( kind )
+            , _bVisible( bVisible ? SW_TRUE : SW_FALSE )
+            , _bDisabled( SW_FALSE )
+        {
+        }
+
+    private:
+        Kind  _kind;
+        uint8 _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `EditorStyleScope::pushDetached` 개수
+        uint8 _styleVarCount   = 0;
+        uint8 _bVisible  : 1;
+        uint8 _bDisabled : 1; ///< 막힌 플로팅 바(`BeginDisabled`)
+    };
+
     class SW_EDITOR_API EditorChrome
     {
     public:
-        /** @brief 도킹 패널을 엽니다. false 이면 접혔거나 탭이 가려진 상태입니다. 반환값과 관계없이 endPanel() 을 호출해야 합니다. */
-        static bool beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags = EditorPanelFlags::None );
-        /** @brief beginPanel()과 짝을 이룹니다. */
-        static void endPanel();
+        /** @brief 도킹 패널을 엽니다. 거짓이면 접혔거나 탭이 가려진 상태입니다. */
+        [[nodiscard]] static EditorChromeScope beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags = EditorPanelFlags::None );
         /** @brief 지금 그리는 창(`beginPanel` 과 `endPanel` 사이)의 ImGui 창 id 입니다. */
         static uint32 getCurrentWindowID();
         /** @brief 키보드 포커스가 있는 창의 뿌리 창 id 입니다(패널 안 자식 창이면 그 패널 창). 포커스 창이 없으면 0 이고, 메뉴 · 팝업이 포커스면 그 창이라 어느 패널과도 맞지 않는다. */
@@ -241,29 +278,19 @@ namespace sw::editor
         /** @brief 메인 뷰포트의 위치와 크기를 얻습니다. */
         [[nodiscard]] static bool tryGetMainViewportRect( float2& outPos, float2& outSize );
 
-        /** @brief 섹션을 엽니다. 반환값과 관계없이 endSection() 을 호출해야 합니다. */
-        static bool beginSection( const EditorSectionDesc& desc );
-        /** @brief beginSection()과 짝을 이룹니다. */
-        static void endSection();
+        /** @brief 섹션(스크롤 가능한 자식 영역)을 엽니다. 범위 끝에서 닫힙니다(`EditorWidgets::beginChild` 와 같은 범위). */
+        [[nodiscard]] static EditorChildScope beginSection( const EditorSectionDesc& desc );
 
-        /** @brief 가로 툴바 섹션을 엽니다. 반환값과 관계없이 endToolbar() 를 호출해야 합니다. */
-        static bool beginToolbar( const utf8* pID );
-        /** @brief beginToolbar()와 짝을 이룹니다. */
-        static void endToolbar();
+        /** @brief 가로 툴바 묶음을 엽니다. 늘 보입니다. */
+        [[nodiscard]] static EditorChromeScope beginToolbar( const utf8* pID );
 
-        /** @brief 플로팅 바를 엽니다. 반환값과 관계없이 endFloatingBar() 를 호출해야 합니다. */
-        static bool beginFloatingBar( const EditorFloatingBarDesc& desc );
-        /** @brief beginFloatingBar()와 짝을 이룹니다. */
-        static void endFloatingBar();
+        /** @brief 플로팅 바를 엽니다. */
+        [[nodiscard]] static EditorChromeScope beginFloatingBar( const EditorFloatingBarDesc& desc );
 
-        /** @brief 오버레이를 엽니다. 반환값과 관계없이 endOverlay() 를 호출해야 합니다. */
-        static bool beginOverlay( const EditorOverlayDesc& desc );
-        /** @brief beginOverlay()와 짝을 이룹니다. */
-        static void endOverlay();
+        /** @brief 오버레이를 엽니다. */
+        [[nodiscard]] static EditorChromeScope beginOverlay( const EditorOverlayDesc& desc );
 
-        /** @brief 뷰포트 중앙 검색 오버레이를 엽니다. 반환값과 관계없이 endSearchOverlay() 를 호출해야 합니다. */
-        static bool beginSearchOverlay( const EditorSearchOverlayDesc& desc );
-        /** @brief beginSearchOverlay()와 짝을 이룹니다. */
-        static void endSearchOverlay();
+        /** @brief 뷰포트 중앙 검색 오버레이를 엽니다. */
+        [[nodiscard]] static EditorChromeScope beginSearchOverlay( const EditorSearchOverlayDesc& desc );
     };
 } // namespace sw::editor

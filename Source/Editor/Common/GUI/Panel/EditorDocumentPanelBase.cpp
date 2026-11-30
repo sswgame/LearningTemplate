@@ -152,10 +152,9 @@ namespace sw::editor
     void EditorDocumentPanelBase::drawCloseConfirm()
     {
         constexpr const utf8* kPopupID = "##UnsavedPanelClose";
-        ImGui::PushID( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
+        const EditorIDScope   idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
         if ( ImGui::IsPopupOpen( kPopupID ) == false )
             EditorInputGUI::openPopup( kPopupID );
         applyCloseChoice( EditorWidgets::drawUnsavedChangesModal( kPopupID, "This document has unsaved changes. Close anyway?" ) );
-        ImGui::PopID();
     }
 } // namespace sw::editor

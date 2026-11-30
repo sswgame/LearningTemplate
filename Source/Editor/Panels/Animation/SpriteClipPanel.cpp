@@ -230,9 +230,10 @@ namespace sw::editor
     {
         // 이름표는 왼쪽 열이다 — ImGui 기본(오른쪽 이름표)은 같은 창의 다른 칸과 줄이 맞지 않았다. 입력을 마칠 때 한 번 기록하므로 칸마다 되돌리기 하나다(묶음 키를 쓰면 다른 프레임의 편집까지 하나로 합쳐졌다).
         EditorWidgets::drawPropertyRowLabel( pLabel );
-        ImGui::PushID( pLabel );
-        EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), pValue, speed );
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( pLabel );
+            EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), pValue, speed );
+        }
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
@@ -269,13 +270,12 @@ namespace sw::editor
         const int32 frameCount = static_cast<int32>( _model.getFrames().size() );
         for ( int32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
-            ImGui::PushID( frameIndex );
+            const EditorIDScope                    idScope( frameIndex );
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "Frame %#", frameIndex );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedFrame() == frameIndex } ) )
                 _model.selectFrame( frameIndex );
             EditorSelfTestMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다
-            ImGui::PopID();
         }
 
         SpriteClipFrame* pFrame = _model.editSelectedFrame();
@@ -354,12 +354,11 @@ namespace sw::editor
         const int32 keyCount = static_cast<int32>( _model.getKeys().size() );
         for ( int32 keyIndex = 0; keyIndex < keyCount; ++keyIndex )
         {
-            ImGui::PushID( 1000 + keyIndex );
+            const EditorIDScope                    idScope( 1000 + keyIndex );
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "Key %#", keyIndex );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedKey() == keyIndex } ) )
                 _model.selectKey( keyIndex );
-            ImGui::PopID();
         }
 
         SpriteClipKey* pKey = _model.editSelectedKey();
@@ -556,10 +555,9 @@ namespace sw::editor
         const int32                        animationCount = static_cast<int32>( listAnimation.size() );
         for ( int32 animationIndex = 0; animationIndex < animationCount; ++animationIndex )
         {
-            ImGui::PushID( 2000 + animationIndex );
+            const EditorIDScope idScope( 2000 + animationIndex );
             if ( EditorWidgets::drawSelectable( { listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
                 _model.selectAnimation( animationIndex );
-            ImGui::PopID();
         }
 
         SpriteClipAnimation* pAnimation = _model.editSelectedAnimation();

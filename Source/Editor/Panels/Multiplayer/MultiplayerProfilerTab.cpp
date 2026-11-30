@@ -91,10 +91,9 @@ namespace sw::editor
             formatstring( overlay.data(), overlay.capacity(), "%# %# (peak %#)", Fmt( graph._latest, Format().precision( 1 ) ), getEnumeratorEditorMetadata( channel )._unit.c_str(),
                           Fmt( graph._peak, Format().precision( 1 ) ) );
             ImGui::TextUnformatted( LocalizedText::findEnum( channel ) );
-            ImGui::PushID( static_cast<int32>( channel ) );
+            const EditorIDScope idScope( static_cast<int32>( channel ) );
             ImGui::PlotLines( "##Graph", graph._listValue.data(), static_cast<int32>( graph._listValue.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
                               ImVec2( -1.0f, height ) );
-            ImGui::PopID();
         }
     }
 

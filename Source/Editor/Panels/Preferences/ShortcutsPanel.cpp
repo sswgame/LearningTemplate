@@ -122,7 +122,7 @@ namespace sw::editor
 
     void ShortcutsPanel::drawShortcutRow( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings, const EditorCommandDesc& desc, const string& shortcutLabel )
     {
-        ImGui::PushID( desc._id.c_str() );
+        const EditorIDScope idScope( desc._id.c_str() );
         ImGui::TableNextRow();
         if ( _capture.isConflictRow( desc._inputAction ) )
             ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( ShortcutsPanelInternal::kConflictRowBg ) ) );
@@ -147,7 +147,6 @@ namespace sw::editor
                 _capture.resetShortcut( bindings, desc._inputAction );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetShortcut" ) );
         }
-        ImGui::PopID();
     }
 
     void ShortcutsPanel::shutdown()

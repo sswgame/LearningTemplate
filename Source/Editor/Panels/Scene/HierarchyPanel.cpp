@@ -209,9 +209,8 @@ namespace sw::editor
         ImGui::Separator();
 
         editor::EditorSectionDesc treeDesc{};
-        treeDesc._pID  = "##HierarchyTree";
-        treeDesc._kind = editor::EditorSectionKind::Child;
-        if ( EditorChrome::beginSection( treeDesc ) )
+        treeDesc._pID = "##HierarchyTree";
+        if ( const EditorChildScope tree = EditorChrome::beginSection( treeDesc ) )
         {
             // gather 는 트리 영역을 연 뒤 한 번 — 이번 프레임에 적용된 스크롤(휠 · 스크롤 막대 · SetScrollY)로 세부를 채울 행을 고른다. 툴바 뒤라 같은 프레임에
             // 검색창에 친 글 · 만들기 단추가 바꾼 구조가 이 프레임 트리에 바로 닿는다. 툴바는 ViewModel 값을 읽지 않는다(명령과 편집 잠금만).
@@ -231,14 +230,13 @@ namespace sw::editor
             drawRows( window._stride );
             drawTreeEmptyArea();
         }
-        EditorChrome::endSection();
     }
 
     void HierarchyPanel::drawToolbar()
     {
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
         // 상단 툴바에는 생성 버튼과 검색창이 있다
-        if ( EditorChrome::beginToolbar( "##HierarchyToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##HierarchyToolbar" ) )
         {
             const bool bEditsAllowed = areSceneEditsAllowed();
             if ( bEditsAllowed == false )
@@ -283,7 +281,6 @@ namespace sw::editor
             EditorWidgets::drawSearchField( "##HierarchyFilter", _filterBuffer, SW_LOCKEY( "EditorScene", "HierarchySearchHint" ), 0.0f, false, "hierarchy.filter" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "HierarchySearch" ) );
         }
-        EditorChrome::endToolbar();
     }
 
     void HierarchyPanel::drawRows( const HierarchyRowMetrics& stride )
@@ -379,23 +376,24 @@ namespace sw::editor
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
 
         // 토글은 행 id 아래 둔다(행마다 같은 "##visible" 이름이다). 트리 노드는 그 밖이다 — 열리면 깊이를 넣어 자식 행이 그 아래 놓이므로 행 id 를 먼저 닫는다.
-        ImGui::PushID( static_cast<int32>( entry._id ) );
-        // 1) 눈 아이콘은 에디터에서만 숨긴다. 저장, 되돌리기, 게임 동작에 남지 않는다(언리얼과 유니티). 활성 비트는 인스펙터의 Active 체크박스다.
-        const bool bVisible = entry._bHiddenInEditor == 0;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
-                                          SW_EDITOR_ICON( "EyeSlash" ), SW_LOCKEY( "EditorScene", "HiddenInEditor" ), true } ) )
-            viewModel.setHiddenInEditor( entry._id, bVisible );
-        EditorSelfTestMarks::record( "hierarchy.activeToggle" );
-        EditorSelfTestMarks::recordFormat( "hierarchy.toggle.%#", entry._name.c_str() );
-        ImGui::SameLine();
-        // 2) 자물쇠 아이콘은 뷰포트에서 선택하지 못하게 한다. Hierarchy 에서는 선택할 수 있다. 저장하지 않는다.
-        const bool bLocked = entry._bLocked != 0;
-        if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
-                                          SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorScene", "PickableInViewport" ), false } ) )
-            viewModel.setObjectLocked( entry._id, bLocked == false );
-        EditorSelfTestMarks::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
-        ImGui::SameLine();
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( static_cast<int32>( entry._id ) );
+            // 1) 눈 아이콘은 에디터에서만 숨긴다. 저장, 되돌리기, 게임 동작에 남지 않는다(언리얼과 유니티). 활성 비트는 인스펙터의 Active 체크박스다.
+            const bool bVisible = entry._bHiddenInEditor == 0;
+            if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
+                                              SW_EDITOR_ICON( "EyeSlash" ), SW_LOCKEY( "EditorScene", "HiddenInEditor" ), true } ) )
+                viewModel.setHiddenInEditor( entry._id, bVisible );
+            EditorSelfTestMarks::record( "hierarchy.activeToggle" );
+            EditorSelfTestMarks::recordFormat( "hierarchy.toggle.%#", entry._name.c_str() );
+            ImGui::SameLine();
+            // 2) 자물쇠 아이콘은 뷰포트에서 선택하지 못하게 한다. Hierarchy 에서는 선택할 수 있다. 저장하지 않는다.
+            const bool bLocked = entry._bLocked != 0;
+            if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
+                                              SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorScene", "PickableInViewport" ), false } ) )
+                viewModel.setObjectLocked( entry._id, bLocked == false );
+            EditorSelfTestMarks::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
+            ImGui::SameLine();
+        }
 
         // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 글자색은 노드 줄에만 건다 — 범위를 람다 안에서 닫는다.
         EditorTreeNodeScope node = [&entry]
@@ -415,38 +413,39 @@ namespace sw::editor
         EditorSelfTestMarks::recordFormat( "hierarchy.row.%#", entry._name.c_str() );
 
         // 행 뒤의 것(클릭 · 이름 칸 · 맥락 메뉴 · 끌기)은 방금 그린 트리 노드를 본다. 열린 노드가 넣은 깊이 위에 행 id 를 얹고 바로 닫는다.
-        ImGui::PushID( static_cast<int32>( entry._id ) );
-        // 고르기는 뗄 때다(R12) — 누를 때 고르면 이 행을 인스펙터 칸으로 끄는 동안 인스펙터가 이 오브젝트로 넘어가 놓을 칸이 사라진다.
-        if ( EditorInputGUI::wasItemClickedWithoutDrag() )
         {
-            const uint8 modifierMask = EditorInputGUI::getModifierMask();
-            viewModel.clickRow( entry._id, ( modifierMask & ModifierKey::Ctrl ) != 0, ( modifierMask & ModifierKey::Shift ) != 0 );
+            const EditorIDScope idScope( static_cast<int32>( entry._id ) );
+            // 고르기는 뗄 때다(R12) — 누를 때 고르면 이 행을 인스펙터 칸으로 끄는 동안 인스펙터가 이 오브젝트로 넘어가 놓을 칸이 사라진다.
+            if ( EditorInputGUI::wasItemClickedWithoutDrag() )
+            {
+                const uint8 modifierMask = EditorInputGUI::getModifierMask();
+                viewModel.clickRow( entry._id, ( modifierMask & ModifierKey::Ctrl ) != 0, ( modifierMask & ModifierKey::Shift ) != 0 );
+            }
+            drawInlineRename( entry );
+            HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._listSelectedObjectID );
+            HierarchyPanelInternal::drawRowDragDrop( entry );
         }
-        drawInlineRename( entry );
-        HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._listSelectedObjectID );
-        HierarchyPanelInternal::drawRowDragDrop( entry );
-        ImGui::PopID();
         return EditorTreeNodeScope( std::move( node ) );
     }
 
     EditorTreeNodeScope HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry ) const
     {
         EditorTreeNodeScope node = HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanFullWidth );
-        ImGui::PushID( static_cast<int32>( entry._id ) );
-        if ( EditorInputGUI::wasItemClicked() )
-            HierarchyViewModel::get().selectComponent( entry._objectID, entry._id );
-        HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( static_cast<int32>( entry._id ) );
+            if ( EditorInputGUI::wasItemClicked() )
+                HierarchyViewModel::get().selectComponent( entry._objectID, entry._id );
+            HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
+        }
         return EditorTreeNodeScope( std::move( node ) );
     }
 
     void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry ) const
     {
-        ImGui::PushID( static_cast<int32>( entry._id ) );
+        const EditorIDScope idScope( static_cast<int32>( entry._id ) );
         if ( EditorWidgets::drawSelectable( { entry._label.c_str(), entry._bSelected != 0 } ) )
             HierarchyViewModel::get().selectComponent( entry._objectID, entry._id );
         HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
-        ImGui::PopID();
     }
 
     void HierarchyPanel::drawInlineRename( const HierarchyRowEntry& entry )

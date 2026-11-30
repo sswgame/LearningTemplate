@@ -287,15 +287,17 @@ namespace sw::editor
 
     private:
         friend class EditorWidgets;
-        EditorTreeNodeScope( bool bOpen, bool bPushed )
+        EditorTreeNodeScope( bool bOpen, bool bPushed, bool bPopID = false )
             : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
             , _bPushed( bPushed ? SW_TRUE : SW_FALSE )
+            , _bPopID( bPopID ? SW_TRUE : SW_FALSE )
         {
         }
 
     private:
         uint8 _bOpen   : 1;
         uint8 _bPushed : 1;
+        uint8 _bPopID  : 1; ///< 노드 앞에 넣은 id(컴포넌트 카드)를 `TreePop` 뒤에 뺀다
     };
 
     /**
@@ -326,6 +328,29 @@ namespace sw::editor
         uint8 _bOpen : 1;
     };
 
+    /**
+     * @class EditorIDScope
+     * @brief ImGui id 스택에 값 하나를 범위 동안 넣습니다. 에디터의 `PushID` · `PopID` 입구입니다.
+     * @details 손으로 짝을 맞추면 이른 `return` · `continue` 길에서 `PopID` 가 빠져 id 스택이 틀어졌다. 받는 값은 `ImGui::PushID` 와 같아 id 값이 바뀌지 않는다.
+     *          쓰는 꼴: `const EditorIDScope id( index );`. 반복문에서는 본문 안에 둔다. 여는 함수와 닫는 함수가 다른 구간은 범위를 `vector` 에 쌓는다(옮길 수 있다).
+     */
+    class SW_EDITOR_API EditorIDScope
+    {
+    public:
+        explicit EditorIDScope( int32 id );
+        explicit EditorIDScope( const void* pID );
+        explicit EditorIDScope( const utf8* pID );
+        EditorIDScope( const utf8* pBegin, const utf8* pEnd );
+        EditorIDScope( EditorIDScope&& other ) noexcept;
+        EditorIDScope( const EditorIDScope& )            = delete;
+        EditorIDScope& operator=( const EditorIDScope& ) = delete;
+        EditorIDScope& operator=( EditorIDScope&& )      = delete;
+        ~EditorIDScope();
+
+    private:
+        uint8 _bPushed : 1;
+    };
+
     class EditorChildScope;
     class EditorPopupScope; // Common/Input/EditorInputGUI.h
 
@@ -347,14 +372,10 @@ namespace sw::editor
                                      float32 speed = 0.1f );
 
         /**
-         * @brief 컴포넌트용 접이식 카드 UI 를 그립니다(패널 형태).
+         * @brief 컴포넌트용 접이식 카드 UI 를 그립니다(패널 형태). 범위가 열린 카드의 `TreePop` 과 카드 id 를 닫습니다.
+         * @details 쓰는 꼴: `if ( const EditorTreeNodeScope card = EditorWidgets::beginComponentCard( … ) )`.
          */
-        static bool beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent = false );
-
-        /**
-         * @brief beginComponentCard() 가 true 를 반환했으면, 내용을 그린 뒤 불러 카드를 닫습니다.
-         */
-        static void endComponentCard();
+        [[nodiscard]] static EditorTreeNodeScope beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent = false );
 
         /**
          * @brief 섹션 상단에 굵은 제목과 선택적인 부제목, 구분선을 그립니다.
@@ -858,7 +879,7 @@ namespace sw::editor
             uint8 _varCount   = 0;
         };
         /**
-         * @brief begin · end 함수 둘로 나뉜 구간(`EditorChrome::beginSection` · `endSection`)용입니다. 범위 없이 넣고, 넣은 개수를 돌려줍니다.
+         * @brief 열고 닫는 곳이 다른 구간(`EditorChromeScope` 가 드는 오버레이 · 도구줄 스타일)용입니다. 범위 없이 넣고, 넣은 개수를 돌려줍니다.
          * @details 개수는 손으로 세지 않고 돌려받은 값을 짝 함수까지 들고 가 `popDetached` 에 넘긴다. 한 함수 안에서 끝나는 구간은 범위를 쓴다.
          */
         [[nodiscard]] static Pushed pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar = {} );

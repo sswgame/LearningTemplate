@@ -47,9 +47,11 @@ namespace sw::editor
                     arrBuffer[index] = value[index];
                 }
                 EditorWidgets::drawPropertyRowLabel( pLabel ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
-                ImGui::PushID( pLabel );
-                const bool bEdited = EditorWidgets::inputText( SW_WIDGET_ID( "##text" ), arrBuffer, constant::file::kMaxPathSize );
-                ImGui::PopID();
+                bool bEdited{};
+                {
+                    const EditorIDScope idScope( pLabel );
+                    bEdited = EditorWidgets::inputText( SW_WIDGET_ID( "##text" ), arrBuffer, constant::file::kMaxPathSize );
+                }
                 if ( bEdited == false )
                     return false;
                 outValue = string( arrBuffer );
@@ -134,14 +136,13 @@ namespace sw::editor
                         ImGui::TextDisabled( "%s %s", SW_LOCKEY( "EdMeshModifiers", "ReferenceNoMatch" ), def._pRequiredComponentHint );
                     for ( size_t nameIndex = 0; nameIndex < listName.size(); ++nameIndex )
                     {
-                        const string& name = listName[nameIndex];
-                        ImGui::PushID( static_cast<int32>( nameIndex ) );
+                        const string&       name = listName[nameIndex];
+                        const EditorIDScope idScope( static_cast<int32>( nameIndex ) );
                         if ( EditorWidgets::drawSelectable( { name.c_str(), string_view( current ) == string_view( name ) } ) )
                         {
                             outPicked = name;
                             bPicked   = true;
                         }
-                        ImGui::PopID();
                     }
                     ImGui::EndCombo();
                 }
@@ -359,9 +360,9 @@ namespace sw::editor
         const float32 buttonWidth = pOutEnterIndex != nullptr ? 115.0f : 90.0f;
         for ( int32 index = 0; index < stack.getModifierCount(); ++index )
         {
-            MeshModifier* pModifier = stack.findModifier( index );
-            ImGui::PushID( index );
-            bool bEnabled = pModifier->isEnabled();
+            MeshModifier*       pModifier = stack.findModifier( index );
+            const EditorIDScope idScope( index );
+            bool                bEnabled = pModifier->isEnabled();
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##Enabled", &bEnabled } ) )
             {
                 session.applyEdit( [&]
@@ -388,7 +389,6 @@ namespace sw::editor
                 MeshModifiersPanelInternal::recordMark( "meshmodifiers.enter", static_cast<size_t>( index ) );
                 MeshModifiersPanelInternal::drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "EnterNestedStack" ) );
             }
-            ImGui::PopID();
         }
 
         // 목록을 다 그린 뒤 바꾼다(그리는 도중에 지우면 포인터가 무효가 된다)
@@ -425,42 +425,41 @@ namespace sw::editor
         // 보여 줄 스택은 모델이 정한다(다른 묶음 · 무효 경로면 처음으로). 들어가기 · 나오기는 이 스택을 다 그린 뒤 적용한다.
         MeshModifierStack& shown = _model.resolveNestedStack( root );
 
-        ImGui::PushID( "##NestedStack" );
-        ImGui::PushID( static_cast<int32>( _model.getNestedDepth() ) );
-        if ( _model.canLeaveNested() )
         {
-            const bool bUp = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "NestedUp" ) } );
-            EditorSelfTestMarks::record( "meshmodifiers.nested.up" );
-            if ( bUp )
-                _model.requestLeaveNested();
-            ImGui::SameLine();
+            const EditorIDScope idScope( "##NestedStack" );
+            const EditorIDScope idScope2( static_cast<int32>( _model.getNestedDepth() ) );
+            if ( _model.canLeaveNested() )
+            {
+                const bool bUp = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "NestedUp" ) } );
+                EditorSelfTestMarks::record( "meshmodifiers.nested.up" );
+                if ( bUp )
+                    _model.requestLeaveNested();
+                ImGui::SameLine();
+            }
+            ImGui::TextDisabled( "%s %u", SW_LOCKEY( "EdMeshModifiers", "NestedDepth" ), _model.getNestedDepth() );
+            const optional<int32> added = drawAddMenu( session, shown, "meshmodifiers.nested" );
+            if ( added.has_value() )
+                _model.setNestedSelectedIndex( *added );
+            int32 enterIndex = -1;
+            _model.setNestedSelectedIndex( drawStackRows( session, shown, _model.getNestedSelectedIndex(), "meshmodifiers.nested.row", &enterIndex ) );
+            if ( enterIndex >= 0 )
+                _model.requestEnterNested( enterIndex );
+            if ( shown.getModifierCount() == 0 )
+                ImGui::TextDisabled( "%s", SW_LOCKEY( "EdMeshModifiers", "NestedEmpty" ) );
+            drawWarpExport( shown );
+            MeshModifier* pSelected = _model.hasNestedRequest() ? nullptr : shown.findModifier( _model.getNestedSelectedIndex() );
+            if ( pSelected != nullptr )
+            {
+                // 하위 모디파이어의 기즈모 · 매개변수 - 묶음의 기즈모 공간 기준이다. 편집은 바깥 스택 문서(extra.stack)째 되돌리기에 들어간다
+                ImGui::SeparatorText( pSelected->getName().c_str() );
+                const EditorIDScope idScope3( pSelected );
+                drawGizmo( session, *pSelected );
+                drawParams( session, *pSelected );
+                LatticeModifier* pLattice = LatticeModifier::findFrom( *pSelected );
+                if ( pLattice != nullptr )
+                    drawLatticePoints( session, *pLattice );
+            }
         }
-        ImGui::TextDisabled( "%s %u", SW_LOCKEY( "EdMeshModifiers", "NestedDepth" ), _model.getNestedDepth() );
-        const optional<int32> added = drawAddMenu( session, shown, "meshmodifiers.nested" );
-        if ( added.has_value() )
-            _model.setNestedSelectedIndex( *added );
-        int32 enterIndex = -1;
-        _model.setNestedSelectedIndex( drawStackRows( session, shown, _model.getNestedSelectedIndex(), "meshmodifiers.nested.row", &enterIndex ) );
-        if ( enterIndex >= 0 )
-            _model.requestEnterNested( enterIndex );
-        if ( shown.getModifierCount() == 0 )
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdMeshModifiers", "NestedEmpty" ) );
-        drawWarpExport( shown );
-        MeshModifier* pSelected = _model.hasNestedRequest() ? nullptr : shown.findModifier( _model.getNestedSelectedIndex() );
-        if ( pSelected != nullptr )
-        {
-            // 하위 모디파이어의 기즈모 · 매개변수 - 묶음의 기즈모 공간 기준이다. 편집은 바깥 스택 문서(extra.stack)째 되돌리기에 들어간다
-            ImGui::SeparatorText( pSelected->getName().c_str() );
-            ImGui::PushID( pSelected );
-            drawGizmo( session, *pSelected );
-            drawParams( session, *pSelected );
-            LatticeModifier* pLattice = LatticeModifier::findFrom( *pSelected );
-            if ( pLattice != nullptr )
-                drawLatticePoints( session, *pLattice );
-            ImGui::PopID();
-        }
-        ImGui::PopID();
-        ImGui::PopID();
         _model.applyNestedRequest();
     }
 
@@ -534,8 +533,8 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdMeshModifiers", "HintSelectModifier" ) );
             return;
         }
-        ImGui::PushID( pModifier );
-        string name = pModifier->getName();
+        const EditorIDScope idScope( pModifier );
+        string              name = pModifier->getName();
         if ( MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "Name" ), name, name ) )
         {
             recordEdit( session );
@@ -557,7 +556,6 @@ namespace sw::editor
         DeformableModifier* pDeformable = DeformableModifier::findFrom( *pModifier );
         if ( pDeformable != nullptr )
             drawNestedStack( session, *pDeformable );
-        ImGui::PopID();
     }
 
     void MeshModifiersPanel::drawGizmo( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
@@ -642,7 +640,7 @@ namespace sw::editor
     void MeshModifiersPanel::drawParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
-        ImGui::PushID( static_cast<int32>( paramIndex ) );
+        const EditorIDScope         idScope( static_cast<int32>( paramIndex ) );
         switch ( def._kind )
         {
             case MeshModifierParamKind::Float:
@@ -762,7 +760,6 @@ namespace sw::editor
             }
         }
         MeshModifiersPanelInternal::recordMark( "meshmodifiers.param", string_view( def._pName ) ); // 스칼라 · 벡터 칸은 입력칸 자신이다
-        ImGui::PopID();
     }
 
     void MeshModifiersPanel::drawCurveParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )
@@ -838,12 +835,11 @@ namespace sw::editor
         MeshModifierListAction action{};
         for ( size_t item = 0; item < value._listCurve.size(); ++item )
         {
-            ImGui::PushID( static_cast<int32>( item ) );
+            const EditorIDScope idScope( static_cast<int32>( item ) );
             ImGui::Text( "#%d", static_cast<int32>( item ) );
             ImGui::SameLine();
             MeshModifiersPanelInternal::drawItemButtons( item, action );
             drawCurveField( session, modifier, paramIndex, static_cast<int32>( item ), value._listCurve[item] );
-            ImGui::PopID();
         }
         bool bAddItem = false;
         if ( value._listCurve.size() < limit )
@@ -965,23 +961,23 @@ namespace sw::editor
             for ( size_t row = 0; row < rowCount; ++row )
             {
                 ImGui::TableNextRow();
-                ImGui::PushID( static_cast<int32>( row ) );
+                const EditorIDScope idScope( static_cast<int32>( row ) );
                 ImGui::TableNextColumn();
                 ImGui::Text( "%d", static_cast<int32>( row ) );
                 size_t element = row * stride;
                 for ( uint32 column = 0; column < columnCount; ++column )
                 {
                     ImGui::TableNextColumn();
-                    ImGui::PushID( static_cast<int32>( column ) );
-                    ImGui::SetNextItemWidth( -1.0f );
-                    bChanged |= drawNumberCell( session, def, bHasColumns, column, &listNumber[element] );
-                    ImGui::PopID();
+                    {
+                        const EditorIDScope idScope2( static_cast<int32>( column ) );
+                        ImGui::SetNextItemWidth( -1.0f );
+                        bChanged |= drawNumberCell( session, def, bHasColumns, column, &listNumber[element] );
+                    }
                     element += bHasColumns ? MeshModifierParamEdit::getColumnWidth( def._pColumn[column] ) : 1;
                 }
 
                 ImGui::TableNextColumn();
                 Internal::drawNumberRowButtons( row, rowAction );
-                ImGui::PopID();
             }
             ImGui::EndTable();
         }
@@ -1038,7 +1034,7 @@ namespace sw::editor
         MeshModifierListAction action{};
         for ( size_t item = 0; item < value._listText.size(); ++item )
         {
-            ImGui::PushID( static_cast<int32>( item ) );
+            const EditorIDScope idScope( static_cast<int32>( item ) );
             ImGui::Text( "#%d", static_cast<int32>( item ) );
             ImGui::SameLine();
             MeshModifiersPanelInternal::drawItemButtons( item, action );
@@ -1051,7 +1047,6 @@ namespace sw::editor
                 value._listText[item] = picked;
                 bChange               = true;
             }
-            ImGui::PopID();
         }
         bool bAddItem = false;
         if ( value._listText.size() < limit )

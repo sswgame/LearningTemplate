@@ -733,10 +733,11 @@ namespace sw::editor
         {
             ImGui::SameLine();
             ImGui::BeginDisabled( _model.canMoveSelected( screen.getTree(), button._delta ) == false );
-            ImGui::PushID( button._pMark );
-            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
-                _model.moveSelected( screen.getTree(), button._delta );
-            ImGui::PopID();
+            {
+                const EditorIDScope idScope( button._pMark );
+                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
+                    _model.moveSelected( screen.getTree(), button._delta );
+            }
             ImGui::EndDisabled();
             EditorSelfTestMarks::recordFormat( "uipreview.%#", button._pMark );
             EditorWidgets::drawTooltip( button._pTip );
@@ -801,7 +802,7 @@ namespace sw::editor
             const float2 center = UIPreviewLogic::getSlotHandleCenter( row._handle, box );
             const ImVec2 corner{ origin._x + center._x - half, origin._y + center._y - half };
             ImGui::SetCursorScreenPos( corner );
-            ImGui::PushID( row._pMark );
+            const EditorIDScope idScope( row._pMark );
             ImGui::InvisibleButton( "##handle", ImVec2{ half * 2.0f, half * 2.0f } );
             EditorSelfTestMarks::recordFormat( "uipreview.handle.%#", row._pMark );
             ImGui::GetWindowDrawList()->AddRectFilled( corner, ImVec2{ corner.x + half * 2.0f, corner.y + half * 2.0f }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
@@ -823,7 +824,6 @@ namespace sw::editor
                 _bSlotDragging = SW_FALSE;
                 (void)_model.commitSlotEdit( _slotDragOrdinal, _slotDragBaseline, UIPreviewLogic::formatWidgetProperty( *pWidget, *pSlotProp ) ); // 같으면 남기지 않는다
             }
-            ImGui::PopID();
         }
     }
 
@@ -841,16 +841,18 @@ namespace sw::editor
         const ImVec2      center{ origin._x + ( box._left + box._right ) * 0.5f, origin._y + ( box._top + box._bottom ) * 0.5f };
         const ImU32       color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) );
         ImGui::SetCursorScreenPos( ImVec2{ center.x - half, center.y - half } );
-        ImGui::PushID( "layouthandle" );
-        ImGui::InvisibleButton( "##reorder", ImVec2{ half * 2.0f, half * 2.0f } );
-        EditorSelfTestMarks::record( "uipreview.handle.reorder" );
-        ImGui::GetWindowDrawList()->AddCircleFilled( center, half, color );
-        if ( ImGui::IsItemActivated() )
-            _bLayoutDragging = SW_TRUE;
-        if ( ImGui::IsItemActive() && _bLayoutDragging )
-            ImGui::GetWindowDrawList()->AddLine( center, ImGui::GetMousePos(), color, 2.0f ); // 놓일 위치 — 놓을 때까지 트리는 그대로다
-        const bool bDropped = ImGui::IsItemDeactivated() && _bLayoutDragging;
-        ImGui::PopID();
+        bool bDropped{};
+        {
+            const EditorIDScope idScope( "layouthandle" );
+            ImGui::InvisibleButton( "##reorder", ImVec2{ half * 2.0f, half * 2.0f } );
+            EditorSelfTestMarks::record( "uipreview.handle.reorder" );
+            ImGui::GetWindowDrawList()->AddCircleFilled( center, half, color );
+            if ( ImGui::IsItemActivated() )
+                _bLayoutDragging = SW_TRUE;
+            if ( ImGui::IsItemActive() && _bLayoutDragging )
+                ImGui::GetWindowDrawList()->AddLine( center, ImGui::GetMousePos(), color, 2.0f ); // 놓일 위치 — 놓을 때까지 트리는 그대로다
+            bDropped = ImGui::IsItemDeactivated() && _bLayoutDragging;
+        }
         if ( bDropped == false )
             return;
         _bLayoutDragging   = SW_FALSE;
@@ -894,9 +896,11 @@ namespace sw::editor
             _slot                   = _widget.getLayoutSlot();
             // 이름표는 행 앞 열에 — 칸에 보이는 이름표를 주면 오른쪽에 붙는다. 칸 id 는 표시 이름(pMark)마다 따로다.
             EditorWidgets::drawPropertyRowLabel( pLabel );
-            ImGui::PushID( pMark );
-            const bool bChanged = draw( _slot, SW_WIDGET_ID( "##value" ) );
-            ImGui::PopID();
+            bool bChanged{};
+            {
+                const EditorIDScope idScope( pMark );
+                bChanged = draw( _slot, SW_WIDGET_ID( "##value" ) );
+            }
             if ( bChanged )
                 _widget.setLayoutSlot( _slot );
             EditorSelfTestMarks::recordFormat( "uipreview.slot.%#", pMark );
@@ -1064,7 +1068,7 @@ namespace sw::editor
         for ( const uint32 ordinal : _listTreeRow )
         {
             const UIPreviewWidgetRow& row = listRow[ordinal];
-            ImGui::PushID( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
+            const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
             ImGui::Indent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
             if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                 _model.select( row._widget, ordinal );
@@ -1077,7 +1081,6 @@ namespace sw::editor
             }
             acceptPaletteDrop( screen, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
             ImGui::Unindent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
-            ImGui::PopID();
         }
     }
 

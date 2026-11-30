@@ -246,7 +246,7 @@ namespace sw::editor
     void GlobalVariablesPanel::drawVariableToolbar()
     {
         // 1) 상단 툴바. 검색, 모듈 그룹화, 기본값 리셋, 프리셋 메뉴가 있다
-        if ( EditorChrome::beginToolbar( "##GvToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GvToolbar" ) )
         {
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), 200.0f, true, "globalVariables.search" );
 
@@ -274,7 +274,6 @@ namespace sw::editor
 
             drawPresetsPopup();
         }
-        EditorChrome::endToolbar();
 
         ImGui::Separator();
     }
@@ -334,9 +333,8 @@ namespace sw::editor
                         {
                             fixed_string<constant::buffer::kMax256> pinnedID;
                             formatstring( pinnedID.data(), pinnedID.capacity(), "Pinned_%#", pInfo->_name );
-                            ImGui::PushID( pinnedID.c_str() );
+                            const EditorIDScope idScope( pinnedID.c_str() );
                             drawVariableRow( *pInfo, true );
-                            ImGui::PopID();
                         }
                     }
                     ImGui::EndTable();
@@ -387,9 +385,8 @@ namespace sw::editor
                             for ( int32 rowOffset = virtualList.getBegin(); rowOffset < virtualList.getEnd(); ++rowOffset )
                             {
                                 GlobalVariableInfo& info = *listFiltered[varIndex + static_cast<size_t>( rowOffset )];
-                                ImGui::PushID( info._name.c_str() );
+                                const EditorIDScope idScope( info._name.c_str() );
                                 drawVariableRow( info, true );
-                                ImGui::PopID();
                             }
                         }
                         ImGui::EndTable();
@@ -409,9 +406,8 @@ namespace sw::editor
                     for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
                         GlobalVariableInfo& info = *listFiltered[static_cast<size_t>( rowIndex )];
-                        ImGui::PushID( info._name.c_str() );
+                        const EditorIDScope idScope( info._name.c_str() );
                         drawVariableRow( info, true );
-                        ImGui::PopID();
                     }
                 }
                 ImGui::EndTable();

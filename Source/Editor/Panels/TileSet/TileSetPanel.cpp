@@ -275,7 +275,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax128> label;
                 formatstring( label.data(), label.capacity(), "%#  (%#)", brush._name.c_str(),
                               brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
-                ImGui::PushID( brushIndex );
+                const EditorIDScope idScope( brushIndex );
                 // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
                 {
                     EditorStyleScope textColor;
@@ -285,7 +285,6 @@ namespace sw::editor
                         _model.selectBrush( brushIndex );
                 }
                 EditorSelfTestMarks::recordFormat( "tileSet.brush.%#", brushIndex );
-                ImGui::PopID();
             }
         }
     }
@@ -338,14 +337,15 @@ namespace sw::editor
             for ( int32 ruleIndex = 0; ruleIndex < static_cast<int32>( brush._listRule.size() ); ++ruleIndex )
             {
                 const TileRule& rule = brush._listRule[static_cast<size_t>( ruleIndex )];
-                ImGui::PushID( 1000 + ruleIndex );
-                fixed_string<constant::buffer::kMax64> label;
-                formatstring( label.data(), label.capacity(), "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
-                              rule._visual._listFrameCell.empty() ? -1 : rule._visual._listFrameCell.front() );
-                if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
-                    _model.selectRule( ruleIndex );
-                EditorSelfTestMarks::recordFormat( "tileSet.rule.%#", ruleIndex );
-                ImGui::PopID();
+                {
+                    const EditorIDScope                    idScope( 1000 + ruleIndex );
+                    fixed_string<constant::buffer::kMax64> label;
+                    formatstring( label.data(), label.capacity(), "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
+                                  rule._visual._listFrameCell.empty() ? -1 : rule._visual._listFrameCell.front() );
+                    if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
+                        _model.selectRule( ruleIndex );
+                    EditorSelfTestMarks::recordFormat( "tileSet.rule.%#", ruleIndex );
+                }
                 drawIssues( _model.getSelectedBrush(), ruleIndex );
             }
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "AddRule" ) } ) )
@@ -393,12 +393,11 @@ namespace sw::editor
                 drawCellImage( visual._listFrameCell.empty() ? -1 : visual._listFrameCell.front(), buttonSide );
                 continue;
             }
-            ImGui::PushID( 2000 + neighbor );
-            const utf8 arrLabel[2] = { TileRule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
+            const EditorIDScope idScope( 2000 + neighbor );
+            const utf8          arrLabel[2] = { TileRule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
             if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( arrLabel, buttonSide, buttonSide ) ) )
                 (void)_model.cycleNeighbor( neighbor ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorSelfTestMarks::recordFormat( "tileSet.neighbor.%#", neighbor );
-            ImGui::PopID();
         }
     }
 

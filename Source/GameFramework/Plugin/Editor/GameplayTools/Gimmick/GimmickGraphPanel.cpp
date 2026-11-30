@@ -202,18 +202,16 @@ namespace sw::editor
     {
         const float32     sideWidth = GimmickGraphPanelInternal::kSidePanelWidth * EditorThemeUtil::getDPIScale();
         EditorSectionDesc canvasDesc{};
-        canvasDesc._pID       = "GimmickCanvasRegion";
-        canvasDesc._kind      = EditorSectionKind::Child;
-        canvasDesc._childSize = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
-        canvasDesc._flags     = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
-        EditorChrome::beginSection( canvasDesc );
+        canvasDesc._pID               = "GimmickCanvasRegion";
+        canvasDesc._childSize         = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
+        canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
+        const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
         // 확장 모듈은 imgui-node-editor 를 자기 사본으로 링크하므로, 캔버스를 연 뒤 이 사본에도 지금 편집기를 건다(`EditorGraphDocumentPanel::beginGraphCanvas` 와 같다).
         if ( _nodeGraph.beginCanvas( GimmickGraphPanelInternal::kCanvasID, GimmickGraphPanelInternal::kCanvasSettingsFile, "gimmickGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );
-            EditorChrome::endSection();
             return;
         }
         ed::SetCurrentEditor( _nodeGraph.getContext() );
@@ -260,7 +258,6 @@ namespace sw::editor
         commitLayoutWhenReleased();
         _nodeGraph.finishCanvas( static_cast<uint32>( _model.getNodes().size() ) );
         ed::SetCurrentEditor( nullptr );
-        EditorChrome::endSection();
     }
 
     void GimmickGraphPanel::drawNode( const GimmickGraphNode& node )
@@ -387,44 +384,44 @@ namespace sw::editor
 
     bool GimmickGraphPanel::drawCommittedText( const utf8* pID, const string& current, string& outText, const utf8* /*pHint*/ )
     {
-        ImGui::PushID( pID );
-        const ImGuiID fieldID  = ImGui::GetID( "##field" );
-        const bool    bEditing = _editID == fieldID;
-        string        display  = bEditing ? _editText : current;
-        const bool    bChanged = EditorWidgets::drawTextField( "##field", display, -1.0f );
-        if ( bChanged )
+        bool bCommitted{};
         {
-            _editID   = fieldID;
-            _editText = display;
+            const EditorIDScope idScope( pID );
+            const ImGuiID       fieldID  = ImGui::GetID( "##field" );
+            const bool          bEditing = _editID == fieldID;
+            string              display  = bEditing ? _editText : current;
+            const bool          bChanged = EditorWidgets::drawTextField( "##field", display, -1.0f );
+            if ( bChanged )
+            {
+                _editID   = fieldID;
+                _editText = display;
+            }
+            bCommitted = false;
+            if ( ImGui::IsItemDeactivatedAfterEdit() )
+            {
+                outText    = _editText;
+                bCommitted = _editText != current;
+                _editID    = 0;
+            }
+            else if ( ImGui::IsItemDeactivated() && bEditing )
+            {
+                _editID = 0;
+            }
         }
-        bool bCommitted = false;
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-        {
-            outText    = _editText;
-            bCommitted = _editText != current;
-            _editID    = 0;
-        }
-        else if ( ImGui::IsItemDeactivated() && bEditing )
-        {
-            _editID = 0;
-        }
-        ImGui::PopID();
         return bCommitted;
     }
 
     void GimmickGraphPanel::drawSidePanel()
     {
         EditorSectionDesc sideDesc{};
-        sideDesc._pID   = "GimmickSidePanel";
-        sideDesc._kind  = EditorSectionKind::Child;
-        sideDesc._flags = EditorSectionFlags::Border;
-        EditorChrome::beginSection( sideDesc );
+        sideDesc._pID               = "GimmickSidePanel";
+        sideDesc._flags             = EditorSectionFlags::Border;
+        const EditorChildScope side = EditorChrome::beginSection( sideDesc );
         drawNodeInspector();
         ImGui::Separator();
         drawWireSection();
         ImGui::Separator();
         drawIssueSection();
-        EditorChrome::endSection();
     }
 
     void GimmickGraphPanel::drawNodeInspector()
@@ -569,22 +566,20 @@ namespace sw::editor
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
             // 모델이 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-            const uint32 fromIndex = _model.findNodeIndex( wire._fromNode ).value();
-            const uint32 toIndex   = _model.findNodeIndex( wire._toNode ).value();
-            ImGui::PushID( wire._graphID );
+            const uint32        fromIndex = _model.findNodeIndex( wire._fromNode ).value();
+            const uint32        toIndex   = _model.findNodeIndex( wire._toNode ).value();
+            const EditorIDScope idScope( static_cast<int32>( wire._graphID ) );
             ImGui::Text( "%s.%s -> %s.%s", _model.getNodes()[fromIndex]._id.c_str(), wire._fromPort.c_str(), _model.getNodes()[toIndex]._id.c_str(), wire._toPort.c_str() );
             bool bInvert = wire._bInvert;
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdPlugin", "Invert" ) ) );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "Invert" ), &bInvert } ) )
             {
-                ImGui::PopID();
                 editSetInvert( wire._graphID, bInvert );
                 return;
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeWireID = wire._graphID;
-            ImGui::PopID();
         }
         if ( removeWireID != 0 )
         {

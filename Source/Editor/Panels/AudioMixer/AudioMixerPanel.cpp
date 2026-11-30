@@ -260,9 +260,10 @@ namespace sw::editor
         const uint32           busCount   = static_cast<uint32>( _model.getBusStatuses().size() );
         for ( uint32 busIndex = 0; busIndex < busCount; ++busIndex )
         {
-            ImGui::PushID( static_cast<int32>( busIndex ) );
-            drawBusStrip( busIndex );
-            ImGui::PopID();
+            {
+                const EditorIDScope idScope( static_cast<int32>( busIndex ) );
+                drawBusStrip( busIndex );
+            }
             ImGui::SameLine( 0.0f, 18.0f * EditorThemeUtil::getDPIScale() );
         }
     }

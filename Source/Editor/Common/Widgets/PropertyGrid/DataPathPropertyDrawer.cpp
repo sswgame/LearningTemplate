@@ -33,13 +33,15 @@ namespace sw::editor
         public:
             bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
             {
-                ImGui::PushID( row._propName.c_str() );
-                if ( ImGui::GetActiveID() != ImGui::GetID( "##path" ) )
-                    _buffer = row._valueText.c_str();
-                ImGui::SetNextItemWidth( -1.0f );
-                const EditorWidgets::HintFieldResult result =
-                    EditorWidgets::drawAssetPathField( "##path", _buffer, SW_LOCKEY( "EdCommon", "DataPathHint" ), nullptr, nullptr );
-                ImGui::PopID();
+                EditorWidgets::HintFieldResult result{};
+                {
+                    const EditorIDScope idScope( row._propName.c_str() );
+                    if ( ImGui::GetActiveID() != ImGui::GetID( "##path" ) )
+                        _buffer = row._valueText.c_str();
+                    ImGui::SetNextItemWidth( -1.0f );
+                    result =
+                        EditorWidgets::drawAssetPathField( "##path", _buffer, SW_LOCKEY( "EdCommon", "DataPathHint" ), nullptr, nullptr );
+                }
                 if ( result._bDeactivatedAfterEdit && ( string_view( row._valueText ) != string_view( _buffer.c_str() ) ) )
                     model.setPropertyText( row._rowID, _buffer.c_str(), "Edit Path" );
                 return true;

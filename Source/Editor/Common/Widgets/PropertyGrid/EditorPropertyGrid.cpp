@@ -144,6 +144,7 @@ namespace sw::editor
         , _model{}
         , _viewState{}
         , _listOpenScope{}
+        , _listRowIDScope{}
         , _pendingEditText{}
         , _pendingEdit{ PendingRowEdit::None }
         , _pendingEditRowID{ 0 }
@@ -163,6 +164,8 @@ namespace sw::editor
         , _skippedRowCount{ 0 }
     {
     }
+
+    EditorPropertyGrid::~EditorPropertyGrid() = default;
 
     void EditorPropertyGrid::drawSearchBarWithOptions( const utf8* pFieldTooltip )
     {
@@ -227,10 +230,9 @@ namespace sw::editor
         if ( _model.hasFavorites() == false )
             return;
         // 본문 그리드와 같은 카테고리 · 프로퍼티 id 를 쓰므로 id 공간을 나눈다.
-        ImGui::PushID( "##favorites" );
+        const EditorIDScope idScope( "##favorites" );
         _bFavoritesOnly = SW_TRUE;
         drawProperties( target, nullptr, {} );
-        ImGui::PopID();
     }
 
     void EditorPropertyGrid::drawMethodsAndEvents( const EditorPropertyGridTarget& target, PropertyGridMemberList list )
@@ -605,10 +607,11 @@ namespace sw::editor
     void EditorPropertyGrid::openRowScope( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode )
     {
         // id 는 예전 재귀 그리기와 같다 — 깊이 0 · 구조체 필드는 프로퍼티 이름, 원소 · 맵 항목은 자리(위젯 id 가 되돌리기 키다).
+        // 닫기(`closeRowScope`)가 다른 함수라 범위를 쌓아 둔다.
         if ( row._child == PropertyRowChild::None || row._child == PropertyRowChild::Field )
-            ImGui::PushID( row._propName.c_str() );
+            _listRowIDScope.emplace_back( row._propName.c_str() );
         else
-            ImGui::PushID( static_cast<int32>( row._ordinal ) );
+            _listRowIDScope.emplace_back( static_cast<int32>( row._ordinal ) );
 
         if ( row._kind == PropertyRowKind::KeyedElement )
         {
@@ -696,7 +699,7 @@ namespace sw::editor
         // 시나리오가 누를 수 있게 값 입력란에 이름을 남긴다(`inspector.property.<타입>.<프로퍼티>`) — 펴진 노드는 예전처럼 마지막으로 그린 자식 위젯이다.
         if ( row._depth == 0 )
             EditorPropertyGridInternal::recordMark( "inspector.property", row._markName );
-        ImGui::PopID();
+        _listRowIDScope.pop_back();
     }
 
     bool EditorPropertyGrid::drawRowWidget( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode )
@@ -983,21 +986,22 @@ namespace sw::editor
         if ( method._metadata->getEditor()._bCallInEditor != SW_FALSE && paramCount == 0 )
         {
             // 강조색을 쓰지 않는다 — 앱 화면 규칙상 강조는 데이터 · 선택에만 둔다(전에는 패널 전용 파란 단추였다).
-            ImGui::PushID( method._hashName.c_str() );
-            drawMethodFavoriteToggle( pTypeInfo, method );
-            fixed_string<constant::buffer::kMax128> buttonLabel;
-            formatstring( buttonLabel.data(), buttonLabel.capacity(), "Run %#", pLabelName );
-            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), -FLT_MIN ) ) )
             {
-                _model.invokeMethod( method, {} );
+                const EditorIDScope idScope( method._hashName.c_str() );
+                drawMethodFavoriteToggle( pTypeInfo, method );
+                fixed_string<constant::buffer::kMax128> buttonLabel;
+                formatstring( buttonLabel.data(), buttonLabel.capacity(), "Run %#", pLabelName );
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), -FLT_MIN ) ) )
+                {
+                    _model.invokeMethod( method, {} );
+                }
+                EditorSelfTestMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
+                EditorWidgets::drawTooltip( bNetRole ? SW_LOCKEY( "EditorInspector", "NetRoleMethodRunsLocally" ) : method._metadata->getEditor()._tooltip.c_str() );
             }
-            EditorSelfTestMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
-            EditorWidgets::drawTooltip( bNetRole ? SW_LOCKEY( "EditorInspector", "NetRoleMethodRunsLocally" ) : method._metadata->getEditor()._tooltip.c_str() );
-            ImGui::PopID();
             return;
         }
 
-        ImGui::PushID( method._hashName.c_str() );
+        const EditorIDScope idScope( method._hashName.c_str() );
         drawMethodFavoriteToggle( pTypeInfo, method );
         ImGui::Text( "%s (%s)", pLabelName,
                      method._returnTypeName.empty() ? "?" : method._returnTypeName.c_str() );
@@ -1042,15 +1046,13 @@ namespace sw::editor
             if ( bInvoke )
                 _model.invokeMethod( method, PropertyGridBuiltinValue::makeMethodArgs( listSlot ) );
         }
-
-        ImGui::PopID();
     }
 
     void EditorPropertyGrid::drawMethodArgInputs( const FunctionInfo& method, vector<PropertyGridMethodArgSlot>& inoutListSlot )
     {
         for ( uint32 paramIndex = 0; paramIndex < static_cast<uint32>( inoutListSlot.size() ); ++paramIndex )
         {
-            ImGui::PushID( static_cast<int32>( paramIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( paramIndex ) );
             // 선언에 인자 이름이 있으면 그것을 쓰고, 없으면 순번을 쓴다.
             const FunctionParameterInfo&           parameter = method._listParameter[paramIndex];
             fixed_string<constant::buffer::kMax64> label;
@@ -1068,7 +1070,6 @@ namespace sw::editor
                 const string argMark{ argMarkBuilder.view() };
                 EditorSelfTestMarks::recordInputFrame( argMark.c_str() );
             }
-            ImGui::PopID();
         }
     }
 
@@ -1085,8 +1086,8 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Events" ) );
         pTypeInfo->forEachEventWithBase( [this]( const EventInfo& event )
         {
-            ImGui::PushID( event._name.c_str() );
-            const string signature = PropertyGridLayout::formatParameterList( event._listParameter );
+            const EditorIDScope idScope( event._name.c_str() );
+            const string        signature = PropertyGridLayout::formatParameterList( event._listParameter );
             ImGui::BulletText( "%s(%s)", event._name.c_str(), signature.c_str() );
             EditorWidgets::drawTooltip( event._metadata->getEditor()._tooltip.c_str() );
             ImGui::SameLine();
@@ -1097,7 +1098,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
                     _model.broadcastEvent( event );
             }
-            ImGui::PopID();
         } );
     }
 } // namespace sw::editor

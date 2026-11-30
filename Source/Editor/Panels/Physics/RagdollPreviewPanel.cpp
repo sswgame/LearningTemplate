@@ -445,12 +445,13 @@ namespace sw::editor
                 const RagdollPreviewBodyRow& row = listBodyRow[rowIndex];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
-                ImGui::PushID( static_cast<int>( rowIndex ) );
-                const bool bSelected = _model.getSelectedBody() == static_cast<int32>( rowIndex );
-                if ( EditorWidgets::drawSelectable( { row._bone.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) )
-                    _model.toggleSelectedBody( static_cast<int32>( rowIndex ) );
-                EditorSelfTestMarks::recordFormat( "ragdoll.body.%#", rowIndex );
-                ImGui::PopID();
+                {
+                    const EditorIDScope idScope( static_cast<int>( rowIndex ) );
+                    const bool          bSelected = _model.getSelectedBody() == static_cast<int32>( rowIndex );
+                    if ( EditorWidgets::drawSelectable( { row._bone.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) )
+                        _model.toggleSelectedBody( static_cast<int32>( rowIndex ) );
+                    EditorSelfTestMarks::recordFormat( "ragdoll.body.%#", rowIndex );
+                }
                 ImGui::TableSetColumnIndex( 1 );
                 ImGui::TextUnformatted( row._shapes.c_str() );
                 ImGui::TableSetColumnIndex( 2 );

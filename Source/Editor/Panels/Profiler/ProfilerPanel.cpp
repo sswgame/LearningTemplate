@@ -966,10 +966,9 @@ namespace sw::editor
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax16> label;
             formatstring( label.data(), label.capacity(), "%#", frameChoice );
-            ImGui::PushID( "callTreeFrames" );
+            const EditorIDScope idScope( "callTreeFrames" );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
                 _timeline.setFrameCount( frameChoice );
-            ImGui::PopID();
         }
         bool bFrozen = _timeline.isCallTreeFrozen();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Freeze##callTree" ) );
@@ -1024,7 +1023,7 @@ namespace sw::editor
         const utf8* pName = pProfiler->findScopeName( node._slot );
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
-        ImGui::PushID( static_cast<int32>( nodeIndex ) );
+        const EditorIDScope idScope( static_cast<int32>( nodeIndex ) );
         {
             const bool          bLeaf     = node._firstChild == ProfilerCallNode::kNoParent;
             EditorTreeNodeFlags treeFlags = EditorTreeNodeFlags::SpanFullWidth;
@@ -1049,6 +1048,5 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::PopID();
     }
 } // namespace sw::editor

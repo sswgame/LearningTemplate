@@ -152,8 +152,8 @@ namespace sw::editor
             for ( uint32 index = 0; index < static_cast<uint32>( state._listEvent.size() ); ++index )
             {
                 const FrameDebugDrawEvent& event = state._listEvent[index];
-                ImGui::PushID( static_cast<int32>( index ) );
-                const bool bStop = state._stopEvent.has_value() && *state._stopEvent == index;
+                const EditorIDScope        idScope( static_cast<int32>( index ) );
+                const bool                 bStop = state._stopEvent.has_value() && *state._stopEvent == index;
                 if ( event._bSkipped != SW_FALSE )
                     ImGui::BeginDisabled();
                 if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
@@ -166,7 +166,6 @@ namespace sw::editor
                 ImGui::TextDisabled( "#%u  %u idx  x%u", event._drawIndex, event._indexCount, event._groupCount );
                 if ( event._bSkipped != SW_FALSE )
                     ImGui::EndDisabled();
-                ImGui::PopID();
             }
         }
         ImGui::SameLine();
@@ -327,13 +326,12 @@ namespace sw::editor
             for ( uint32 index = 0; index < static_cast<uint32>( state._listBuffer.size() ); ++index )
             {
                 const RenderBufferEntry& entry = state._listBuffer[index];
-                ImGui::PushID( static_cast<int32>( index ) );
+                const EditorIDScope      idScope( static_cast<int32>( index ) );
                 if ( EditorWidgets::drawSelectable( { entry._name.c_str(), state._selectedBuffer == optional<uint32>{ index } } ) )
                     _viewModel.selectBuffer( index );
                 EditorSelfTestMarks::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
                 ImGui::SameLine();
                 ImGui::TextDisabled( "[%u]  %u x %u B", entry._slot, entry._elementCount, entry._elementSize );
-                ImGui::PopID();
             }
         }
         ImGui::SameLine();

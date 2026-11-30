@@ -202,7 +202,7 @@ namespace sw::editor
         for ( uint32 index = 0; index < static_cast<uint32>( _state._listComponent.size() ); ++index )
         {
             const InspectorComponentCard& card = _state._listComponent[index];
-            ImGui::PushID( card._typeName.c_str() );
+            const EditorIDScope           idScope( card._typeName.c_str() );
             if ( _propertyGrid.getOpenAllRequest() != OpenAllRequest::None )
                 ImGui::SetNextItemOpen( _propertyGrid.getOpenAllRequest() == OpenAllRequest::ExpandAll );
             if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, card._typeDisplayName.c_str(), EditorTreeNodeFlags::DefaultOpen } ) )
@@ -216,7 +216,6 @@ namespace sw::editor
                 _propertyGrid.drawListedMethods( target );
                 _viewModel.setCurrentMultiComponent( InspectorViewModel::kNoMultiComponent );
             }
-            ImGui::PopID();
         }
         if ( _state._unsharedCount > 0 )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ComponentSAreNot", TextArgumentList().addInteger( "componentCount", static_cast<int64>( _state._unsharedCount ) ) ).c_str() );
@@ -231,9 +230,8 @@ namespace sw::editor
         for ( const EditorPropertyGridTarget& target : _state._listFavorite )
         {
             // 같은 타입의 컴포넌트가 둘이면 id 가 겹치므로 컴포넌트 id 로 나눈다(오브젝트 자신은 0).
-            ImGui::PushID( static_cast<int32>( target._componentID ) );
+            const EditorIDScope idScope( static_cast<int32>( target._componentID ) );
             _propertyGrid.drawFavoriteProperties( target );
-            ImGui::PopID();
         }
         ImGui::Spacing();
     }
@@ -266,7 +264,7 @@ namespace sw::editor
         {
             for ( const InspectorImportRow& row : importOptions.getRows() )
             {
-                ImGui::PushID( row._key.c_str() );
+                const EditorIDScope idScope( row._key.c_str() );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::AlignTextToFramePadding();
@@ -308,7 +306,6 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "RevertImportOverrideTooltip" ) );
                     EditorSelfTestMarks::recordFormat( "inspector.import.revert.%#", row._key.c_str() );
                 }
-                ImGui::PopID();
             }
             ImGui::EndTable();
         }
@@ -342,7 +339,7 @@ namespace sw::editor
         {
             if ( card._typeName.empty() )
                 continue;
-            ImGui::PushID( static_cast<int32>( card._componentID ) );
+            const EditorIDScope       idScope( static_cast<int32>( card._componentID ) );
             const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, card._typeDisplayName.c_str(), EditorTreeNodeFlags::DefaultOpen } );
             const bool                bOpen      = openHeader.isOpen();
             drawComponentContextMenu( card._componentID ); // 메인 카드와 같은 컴포넌트 메뉴 — 고른 명령은 다음 프레임 첫머리에 돈다
@@ -351,7 +348,6 @@ namespace sw::editor
                 const EditorPropertyGridTarget target = EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::FocusedPreview, _state._objectID, card._componentID );
                 _propertyGrid.drawProperties( target, nullptr, {} );
             }
-            ImGui::PopID();
         }
 
         ImGui::Spacing();
@@ -381,11 +377,10 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "DataLayers" ) );
             for ( const InspectorDataLayerRow& layer : _state._listDataLayer )
             {
-                ImGui::PushID( layer._name.c_str() );
-                bool bOnLayer = layer._bOn == SW_TRUE;
+                const EditorIDScope idScope( layer._name.c_str() );
+                bool                bOnLayer = layer._bOn == SW_TRUE;
                 if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, layer._name.c_str(), &bOnLayer } ) )
                     _viewModel.setDataLayer( _state._objectID, layer._name, bOnLayer );
-                ImGui::PopID();
             }
         }
         ImGui::Separator();
@@ -452,7 +447,7 @@ namespace sw::editor
                 ImGui::SetNextItemOpen( _propertyGrid.getOpenAllRequest() == OpenAllRequest::ExpandAll ); // 보기 옵션의 모두 펼치기 · 접기는 컴포넌트 카드에도 적용한다
             }
 
-            if ( EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, &bActive, &bRemove, card._bAccent == SW_TRUE ) )
+            if ( const EditorTreeNodeScope cardScope = EditorWidgets::beginComponentCard( cardTitle.c_str(), card._componentID, &bActive, &bRemove, card._bAccent == SW_TRUE ) )
             {
                 if ( bScrollTo )
                     ImGui::SetScrollHereY( 0.25f );
@@ -460,7 +455,6 @@ namespace sw::editor
                 drawComponentContextMenu( card._componentID );
 
                 drawComponentSection( card );
-                EditorWidgets::endComponentCard();
             }
             if ( bActive != bWasActive )
                 _viewModel.setComponentActive( _state._objectID, card._componentID, bActive );

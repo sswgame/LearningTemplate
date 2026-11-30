@@ -196,9 +196,9 @@ namespace sw::editor
         }
         for ( const hashed_string& actionName : _listVisibleAction )
         {
-            const bool bConflict = InputMapConflict::isInvolved( _document.getConflicts(), actionName );
-            const bool bDown     = inputMap.isActionDown( actionName );
-            ImGui::PushID( actionName.c_str() );
+            const bool          bConflict = InputMapConflict::isInvolved( _document.getConflicts(), actionName );
+            const bool          bDown     = inputMap.isActionDown( actionName );
+            const EditorIDScope idScope( actionName.c_str() );
             {
                 EditorStyleScope textColor;
                 if ( bConflict )
@@ -216,7 +216,6 @@ namespace sw::editor
                 EditorThemeUtil::textSuccess( glyphText.c_str() );
             else
                 ImGui::TextDisabled( "%s", glyphText.c_str() );
-            ImGui::PopID();
         }
     }
 
@@ -255,10 +254,9 @@ namespace sw::editor
             const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
             if ( pBinding == nullptr )
                 continue;
-            ImGui::PushID( static_cast<int32>( bindIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( bindIndex ) );
             if ( drawBindingRow( action, bindIndex, *pBinding ) )
                 removeIndex = static_cast<int32>( bindIndex );
-            ImGui::PopID();
         }
         if ( bindingCount == 0 )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "NoBindings" ) );
@@ -403,8 +401,8 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Conflicts" ) );
         for ( size_t index = 0; index < _listActionConflictView.size(); ++index )
         {
-            const InputMapConflictView& view = _listActionConflictView[index];
-            ImGui::PushID( static_cast<int32>( index ) );
+            const InputMapConflictView&             view = _listActionConflictView[index];
+            const EditorIDScope                     idScope( static_cast<int32>( index ) );
             fixed_string<constant::buffer::kMax256> conflictText;
             formatstring( conflictText.data(), conflictText.capacity(), "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
                           view._otherAction.c_str(), view._layer.c_str() );
@@ -417,7 +415,6 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "UnbindOther" ) } ) )
                 (void)_document.removeBinding( view._otherAction, view._otherBindIndex ); // 한 프레임에 눌리는 단추는 하나다. 번호가 당겨진 충돌 표는 다음 프레임에 다시 모은다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "UnbindOtherTip" ) );
-            ImGui::PopID();
         }
     }
 
@@ -477,14 +474,16 @@ namespace sw::editor
                 for ( const hashed_string& layerName : listLayer )
                 {
                     InputMapPanelInternal::beginNamedRow( layerName );
-                    ImGui::PushID( layerName.c_str() );
-                    bool bEnabled = inputMap.isLayerEnabled( layerName );
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##Enabled", &bEnabled } ) )
+                    bool bEnabled{};
                     {
-                        _document.setLayerEnabled( sw::hashed_string( layerName.view() ), bEnabled );
+                        const EditorIDScope idScope( layerName.c_str() );
+                        bEnabled = inputMap.isLayerEnabled( layerName );
+                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##Enabled", &bEnabled } ) )
+                        {
+                            _document.setLayerEnabled( sw::hashed_string( layerName.view() ), bEnabled );
+                        }
+                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "LayerEnabledTip" ) );
                     }
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "LayerEnabledTip" ) );
-                    ImGui::PopID();
 
                     ImGui::TableNextColumn();
                     ImGui::Text( "%d", inputMap.getLayerPriority( layerName ) );

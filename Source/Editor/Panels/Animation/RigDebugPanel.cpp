@@ -88,7 +88,7 @@ namespace sw::editor
         for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _viewState._listNode.size() ); ++nodeIndex )
         {
             const RigDebugNodeRow& node = _viewState._listNode[nodeIndex];
-            ImGui::PushID( static_cast<int32>( nodeIndex ) );
+            const EditorIDScope    idScope( static_cast<int32>( nodeIndex ) );
             ImGui::TableNextRow();
 
             ImGui::TableNextColumn();
@@ -126,7 +126,6 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##on", &bEnabled } ) )
                 _viewModel.setNodeEnabled( nodeIndex, bEnabled );
             RigDebugPanelInternal::recordNodeMark( nodeIndex, "on" );
-            ImGui::PopID();
         }
         ImGui::EndTable();
     }
@@ -140,7 +139,7 @@ namespace sw::editor
             for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
             {
                 const RigDebugTargetRow& target = _viewState._listTarget[targetIndex];
-                ImGui::PushID( static_cast<int32>( targetIndex ) );
+                const EditorIDScope      idScope( static_cast<int32>( targetIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted( target._name.c_str() );
@@ -155,7 +154,6 @@ namespace sw::editor
                 ImGui::EndDisabled();
                 if ( target._bOwnUnit == SW_FALSE )
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TargetsOnOtherUnitsOrObjectsAre" ) );
-                ImGui::PopID();
             }
             ImGui::EndTable();
         }

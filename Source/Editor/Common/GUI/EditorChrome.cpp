@@ -11,7 +11,6 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include <imgui.h>
@@ -23,8 +22,6 @@ namespace sw::editor
     {
         struct EditorChromeInternal
         {
-            static constexpr int32   kMaxSectionDepth       = 8;
-            static constexpr int32   kMaxOverlayDepth       = 8;
             static constexpr float32 kMaxPanelViewportRatio = 0.9f; ///< 처음 여는 떠 있는 창이 주 뷰포트 작업 영역에서 차지할 수 있는 최대 비율
 
             static ImGuiWindowFlags toImGuiPanelFlags( EditorPanelFlags flags )
@@ -85,34 +82,6 @@ namespace sw::editor
                 formatstring( closeMark.data(), closeMark.capacity(), "panel.close.%#", pTitle );
                 EditorSelfTestMarks::recordRect( closeMark.c_str(), float2{ left, top }, float2{ left + size, top + size } );
             }
-
-            /**
-             * @brief begin/end 짝 맞추기 스택들입니다(UI 스레드 하나만 쓴다). ImGui 의 자식 창 · 스타일 스택과 짝이라 그 UI 를 그리는 에디터 범위의 상태 저장소가 소유한다.
-             * @details 전에는 스레드 지역 정적(`thread_local`)이었다. 스레드가 소유자였던 셈인데, 짝을 맞출 대상(ImGui 컨텍스트)은 스레드마다 있지 않고 에디터가 소유한다.
-             *          에디터가 중간에 사라지거나 새로 뜨면 깊이가 남아 다음 에디터의 짝이 어긋났다. 이제 에디터 범위와 함께 사라진다.
-             */
-            struct State
-            {
-                EditorSectionKind        _arrSectionStack[kMaxSectionDepth]{};
-                int32                    _sectionDepth{ 0 };
-                int32                    _floatingBarDisabledDepth{ 0 };
-                EditorStyleScope::Pushed _arrOverlayStyle[kMaxOverlayDepth]{};
-                int32                    _overlayDepth{ 0 };
-                EditorStyleScope::Pushed _toolbarStyle{}; ///< 도구줄 섹션이 넣는 값(늘 같은 목록이라 하나다)
-                EditorStyleScope::Pushed _searchOverlayStyle{};
-
-                /**
-                 * @brief 깊이 상한을 넘겨 담지 못한 begin 의 수입니다. 두 스택이 각자 하나씩 듭니다.
-                 * @details 상한을 넘은 begin 은 스택에 담기지 않는데, 그 짝인 end 는 그것을 모르고 한 칸을 꺼냅니다. 그 순간부터
-                 *          모든 짝이 한 칸씩 어긋납니다. 섹션 쪽은 엉뚱한 `kind` 로 닫히고(그룹을 자식으로 닫습니다), 오버레이 쪽은
-                 *          틀린 개수로 `PopStyleVar` 를 불러 그 프레임의 스타일 스택이 통째로 무너집니다. 담지 못한 수를 세어 두면
-                 *          end 가 그만큼을 먼저 흘려보내 짝이 맞습니다.
-                 */
-                int32 _sectionOverflow{ 0 };
-                int32 _overlayOverflow{ 0 };
-            };
-
-            static State& getState() { return getEditorState<State>(); }
         };
     } // namespace
 } // namespace sw::editor
@@ -130,10 +99,40 @@ namespace sw::editor
     {
     }
 
-    bool EditorChrome::beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags )
+    EditorChromeScope::EditorChromeScope( EditorChromeScope&& other ) noexcept
+        : _kind( other._kind )
+        , _styleColorCount( other._styleColorCount )
+        , _styleVarCount( other._styleVarCount )
+        , _bVisible( other._bVisible )
+        , _bDisabled( other._bDisabled )
+    {
+        // 옮겨 간 쪽만 닫는다
+        other._kind            = Kind::None;
+        other._styleColorCount = 0;
+        other._styleVarCount   = 0;
+        other._bDisabled       = SW_FALSE;
+    }
+
+    EditorChromeScope::~EditorChromeScope()
+    {
+        if ( _kind == Kind::Group )
+            ImGui::EndGroup();
+        if ( _kind == Kind::Window )
+        {
+            if ( _bDisabled != 0 )
+                ImGui::EndDisabled();
+            ImGui::End();
+        }
+        EditorStyleScope::Pushed pushed{};
+        pushed._colorCount = _styleColorCount;
+        pushed._varCount   = _styleVarCount;
+        EditorStyleScope::popDetached( pushed );
+    }
+
+    EditorChromeScope EditorChrome::beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags )
     {
         if ( pTitle == nullptr )
-            return false;
+            return EditorChromeScope{ EditorChromeScope::Kind::None, false };
 
         // 진단 스위치가 켜지면 저장된 레이아웃 없이 전부 떠 있는 창이 된다. ImGui 기본 크기는
         // 내용에 비해 작아 내부 Child 가 한 줄 높이로 눌리고, 그러면 덤프가 "내용 없음" 으로 읽는다.
@@ -151,12 +150,7 @@ namespace sw::editor
             bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
         }
         EditorChromeInternal::recordCloseButton( pTitle, pOpen );
-        return bVisible;
-    }
-
-    void EditorChrome::endPanel()
-    {
-        ImGui::End();
+        return EditorChromeScope{ EditorChromeScope::Kind::Window, bVisible };
     }
 
     uint32 EditorChrome::getCurrentWindowID()
@@ -289,76 +283,43 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorChrome::beginSection( const EditorSectionDesc& desc )
+    EditorChildScope EditorChrome::beginSection( const EditorSectionDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 섹션이 같은 창으로 겹친다
-        const utf8* pID = desc._pID;
-        if ( EditorChromeInternal::getState()._sectionDepth < EditorChromeInternal::kMaxSectionDepth )
-        {
-            EditorChromeInternal::getState()._arrSectionStack[EditorChromeInternal::getState()._sectionDepth] = desc._kind;
-            ++EditorChromeInternal::getState()._sectionDepth;
-        }
-        else
-        {
-            // 담지 못했다. 짝인 end 가 이것을 알아야 한 칸씩 어긋나지 않는다.
-            ++EditorChromeInternal::getState()._sectionOverflow;
-        }
+        ImVec2 childSize{ desc._childSize._x, desc._childSize._y };
+        if ( ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None )
+            childSize.y = -ImGui::GetFrameHeightWithSpacing();
 
-        if ( desc._kind == EditorSectionKind::Child )
-        {
-            ImVec2 childSize{ desc._childSize._x, desc._childSize._y };
-            if ( ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None )
-                childSize.y = -ImGui::GetFrameHeightWithSpacing();
+        ImGuiChildFlags childFlags = 0;
+        if ( ( desc._flags & EditorSectionFlags::Border ) != EditorSectionFlags::None )
+            childFlags |= ImGuiChildFlags_Borders;
+        if ( ( desc._flags & EditorSectionFlags::ResizeX ) != EditorSectionFlags::None )
+            childFlags |= ImGuiChildFlags_ResizeX;
 
-            ImGuiChildFlags childFlags = 0;
-            if ( ( desc._flags & EditorSectionFlags::Border ) != EditorSectionFlags::None )
-                childFlags |= ImGuiChildFlags_Borders;
-            if ( ( desc._flags & EditorSectionFlags::ResizeX ) != EditorSectionFlags::None )
-                childFlags |= ImGuiChildFlags_ResizeX;
+        ImGuiWindowFlags windowFlags = 0;
+        if ( ( desc._flags & EditorSectionFlags::HorizontalScrollbar ) != EditorSectionFlags::None )
+            windowFlags |= ImGuiWindowFlags_HorizontalScrollbar;
+        if ( ( desc._flags & EditorSectionFlags::NoScrollbar ) != EditorSectionFlags::None )
+            windowFlags |= ImGuiWindowFlags_NoScrollbar;
+        if ( ( desc._flags & EditorSectionFlags::NoScrollWithMouse ) != EditorSectionFlags::None )
+            windowFlags |= ImGuiWindowFlags_NoScrollWithMouse;
 
-            ImGuiWindowFlags windowFlags = 0;
-            if ( ( desc._flags & EditorSectionFlags::HorizontalScrollbar ) != EditorSectionFlags::None )
-                windowFlags |= ImGuiWindowFlags_HorizontalScrollbar;
-            if ( ( desc._flags & EditorSectionFlags::NoScrollbar ) != EditorSectionFlags::None )
-                windowFlags |= ImGuiWindowFlags_NoScrollbar;
-            if ( ( desc._flags & EditorSectionFlags::NoScrollWithMouse ) != EditorSectionFlags::None )
-                windowFlags |= ImGuiWindowFlags_NoScrollWithMouse;
-
-            return ImGui::BeginChild( pID, childSize, childFlags, windowFlags );
-        }
-
-        EditorChromeInternal::getState()._toolbarStyle = EditorStyleScope::pushDetached( {
-        },
-                                                                                         { { ImGuiStyleVar_FrameRounding, 3.0f }, { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } } );
-        ImGui::BeginGroup();
-        return true;
+        return EditorWidgets::beginChild( desc._pID, childSize, childFlags, windowFlags );
     }
 
-    void EditorChrome::endSection()
+    EditorChromeScope EditorChrome::beginToolbar( const utf8* pID )
     {
-        EditorSectionKind kind = EditorSectionKind::Toolbar;
-        if ( EditorChromeInternal::getState()._sectionOverflow > 0 )
-        {
-            // 담지 못한 begin 의 짝이다. 스택에서 꺼내면 남의 칸을 꺼내게 된다.
-            --EditorChromeInternal::getState()._sectionOverflow;
-        }
-        else if ( EditorChromeInternal::getState()._sectionDepth > 0 )
-        {
-            --EditorChromeInternal::getState()._sectionDepth;
-            kind = EditorChromeInternal::getState()._arrSectionStack[EditorChromeInternal::getState()._sectionDepth];
-        }
-
-        if ( kind == EditorSectionKind::Child )
-        {
-            ImGui::EndChild();
-            return;
-        }
-
-        ImGui::EndGroup();
-        EditorStyleScope::popDetached( EditorChromeInternal::getState()._toolbarStyle );
+        SW_ASSERT( pID != nullptr );
+        const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
+        },
+                                                                                { { ImGuiStyleVar_FrameRounding, 3.0f }, { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } } );
+        ImGui::BeginGroup();
+        EditorChromeScope scope{ EditorChromeScope::Kind::Group, true };
+        scope._styleVarCount = pushed._varCount;
+        return scope;
     }
 
-    bool EditorChrome::beginFloatingBar( const EditorFloatingBarDesc& desc )
+    EditorChromeScope EditorChrome::beginFloatingBar( const EditorFloatingBarDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 바가 같은 창으로 겹친다
         const utf8* pID = desc._pID;
@@ -390,26 +351,16 @@ namespace sw::editor
         if ( desc._bEnabled == false && bPassThrough )
             flags |= ImGuiWindowFlags_NoInputs;
 
-        const bool bVisible = ImGui::Begin( pID, nullptr, flags );
-        if ( bVisible && desc._bEnabled == false )
+        EditorChromeScope scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, nullptr, flags ) };
+        if ( scope._bVisible != 0 && desc._bEnabled == false )
         {
             ImGui::BeginDisabled();
-            ++EditorChromeInternal::getState()._floatingBarDisabledDepth;
+            scope._bDisabled = SW_TRUE;
         }
-        return bVisible;
+        return scope;
     }
 
-    void EditorChrome::endFloatingBar()
-    {
-        if ( EditorChromeInternal::getState()._floatingBarDisabledDepth > 0 )
-        {
-            ImGui::EndDisabled();
-            --EditorChromeInternal::getState()._floatingBarDisabledDepth;
-        }
-        ImGui::End();
-    }
-
-    bool EditorChrome::beginOverlay( const EditorOverlayDesc& desc )
+    EditorChromeScope EditorChrome::beginOverlay( const EditorOverlayDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 오버레이가 같은 창으로 겹친다
         const utf8* pID = desc._pID;
@@ -428,51 +379,12 @@ namespace sw::editor
         const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
         },
                                                                                 { { ImGuiStyleVar_WindowRounding, desc._rounding > 0.0f ? desc._rounding : ImGui::GetStyle().WindowRounding }, { ImGuiStyleVar_WindowBorderSize, desc._borderSize > 0.0f ? desc._borderSize : ImGui::GetStyle().WindowBorderSize } } );
-        if ( EditorChromeInternal::getState()._overlayDepth < EditorChromeInternal::kMaxOverlayDepth )
-        {
-            EditorChromeInternal::getState()._arrOverlayStyle[EditorChromeInternal::getState()._overlayDepth] = pushed;
-            ++EditorChromeInternal::getState()._overlayDepth;
-        }
-        else
-        {
-            // 담지 못한 것은 여기서 바로 되돌린다. 아래 `Begin` 뒤의 짝인 end 는 이 개수를 알 길이 없다.
-            EditorStyleScope::popDetached( pushed );
-            ++EditorChromeInternal::getState()._overlayOverflow;
-        }
-
-        return ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) );
+        EditorChromeScope              scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
+        scope._styleVarCount = pushed._varCount;
+        return scope;
     }
 
-    void EditorChrome::endOverlay()
-    {
-        ImGui::End();
-
-        if ( EditorChromeInternal::getState()._overlayOverflow > 0 )
-        {
-            // 담지 못한 begin 의 짝이다. 그쪽에서 이미 되돌렸으므로 여기서는 아무것도 꺼내지 않는다.
-            --EditorChromeInternal::getState()._overlayOverflow;
-        }
-        else if ( EditorChromeInternal::getState()._overlayDepth > 0 )
-        {
-            --EditorChromeInternal::getState()._overlayDepth;
-            EditorStyleScope::popDetached( EditorChromeInternal::getState()._arrOverlayStyle[EditorChromeInternal::getState()._overlayDepth] );
-        }
-    }
-
-    bool EditorChrome::beginToolbar( const utf8* pID )
-    {
-        EditorSectionDesc desc{};
-        desc._pID  = pID; // null 이면 beginSection 이 멈춘다
-        desc._kind = EditorSectionKind::Toolbar;
-        return beginSection( desc );
-    }
-
-    void EditorChrome::endToolbar()
-    {
-        endSection();
-    }
-
-    bool EditorChrome::beginSearchOverlay( const EditorSearchOverlayDesc& desc )
+    EditorChromeScope EditorChrome::beginSearchOverlay( const EditorSearchOverlayDesc& desc )
     {
         float2 viewportPos{};
         float2 viewportSize{};
@@ -480,7 +392,7 @@ namespace sw::editor
         const bool bHasViewport = tryGetMainViewportRect( viewportPos, viewportSize );
         SW_ASSERT( bHasViewport );
         if ( bHasViewport == false )
-            return false;
+            return EditorChromeScope{ EditorChromeScope::Kind::None, false };
 
         EditorOverlayDesc overlayDesc{};
         overlayDesc._pID        = desc._pID; // null 이면 beginOverlay 가 멈춘다
@@ -494,15 +406,16 @@ namespace sw::editor
         overlayDesc._flags      = EditorOverlayFlags::NoTitleBar | EditorOverlayFlags::NoResize |
                              EditorOverlayFlags::NoMove | EditorOverlayFlags::NoSavedSettings;
 
-        EditorChromeInternal::getState()._searchOverlayStyle = EditorStyleScope::pushDetached(
+        const EditorStyleScope::Pushed colors = EditorStyleScope::pushDetached(
             {
                 {ImGuiCol_WindowBg, SW_THEME_COLOR( "Base",  "OverlayBg" ).scaleAlpha( desc._bgAlpha )},
                 {  ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ).scaleAlpha( desc._borderAlpha )}
         } );
 
-        const bool bVisible = beginOverlay( overlayDesc );
-        if ( bVisible == false )
-            return false;
+        EditorChromeScope scope = beginOverlay( overlayDesc );
+        scope._styleColorCount  = colors._colorCount; // 색은 바깥 창 값이 아니라 이 오버레이 창 것이라 창과 함께 되돌린다
+        if ( scope._bVisible == 0 )
+            return scope;
 
         if ( EditorInputGUI::wasCancelPressed() && desc._pOpen != nullptr )
             *desc._pOpen = false;
@@ -512,12 +425,6 @@ namespace sw::editor
             ImGui::SetKeyboardFocusHere();
             *desc._pFocusOnOpen = false;
         }
-        return true;
-    }
-
-    void EditorChrome::endSearchOverlay()
-    {
-        endOverlay();
-        EditorStyleScope::popDetached( EditorChromeInternal::getState()._searchOverlayStyle );
+        return scope;
     }
 } // namespace sw::editor

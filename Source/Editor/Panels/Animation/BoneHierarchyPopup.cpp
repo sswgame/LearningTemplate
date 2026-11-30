@@ -60,17 +60,14 @@ namespace sw::editor
 
     void BoneHierarchyPopup::drawContent()
     {
-        if ( EditorChrome::beginPanel( getPopupTitle(), &_bOpen ) == false )
-        {
-            EditorChrome::endPanel();
+        const EditorChromeScope panel = EditorChrome::beginPanel( getPopupTitle(), &_bOpen );
+        if ( panel.isVisible() == false )
             return;
-        }
 
         _viewModel.gather( _viewState );
         if ( _viewState._content == BoneHierarchyContent::NoSelection )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "BoneNoSelection" ) );
-            EditorChrome::endPanel();
             return;
         }
 
@@ -90,8 +87,6 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 break;
         }
-
-        EditorChrome::endPanel();
     }
 
     void BoneHierarchyPopup::drawTree()
@@ -110,19 +105,23 @@ namespace sw::editor
             }
 
             // 펼침은 ImGui 가 오브젝트 id 아래의 노드 id 로 기억한다.
-            ImGui::PushID( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
+            const void* const pRowID = reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) );
             if ( row._bComponent != SW_FALSE )
             {
-                EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##row" };
+                const EditorIDScope idScope( pRowID );
+                EditorTreeNodeDesc  desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##row" };
                 desc._bLeaf = true;
                 (void)EditorWidgets::drawTreeNode( desc );
-                ImGui::PopID();
                 continue;
             }
             EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen, "##row" };
-            desc._bLeaf              = row._bHasChildren == SW_FALSE;
-            EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
-            ImGui::PopID();
+            desc._bLeaf = row._bHasChildren == SW_FALSE;
+            // id 범위는 노드를 그린 직후에 끝난다(전부터 이 차례다) — 자식 줄의 id 가 바뀌지 않게 그대로 둔다.
+            EditorTreeNodeScope node = [&desc, pRowID]()
+            {
+                const EditorIDScope idScope( pRowID );
+                return EditorWidgets::drawTreeNode( desc );
+            }();
             if ( node.isOpen() )
                 listOpenNode.push_back( std::move( node ) ); // 잎도 쌓는다(깊이를 넣지 않아 빼도 닫을 것이 없다) — 형제 줄이 같은 깊이로 맞는다
             else
