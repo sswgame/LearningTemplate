@@ -44,11 +44,13 @@ namespace sw::editor
 
     string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view optionsText )
     {
-        // 칸마다 길이를 앞에 둔다. 이어 붙이기만 하면 바이트 "ab" + 설정 "c" 와 "a" + "bc" 가 같은 키가 된다.
+        // 설정 없는 키는 바이트만의 FNV-1a 64 값이어야 한다. 커밋한 내용 주소 원본(`textures_raw/_shared/<규칙>/<키>.png`)의 파일 이름이고,
+        // 그 `.meta` GUID 도 이 경로에서 나온다(`writeSourceIfAbsent`). 식을 바꾸면 같은 이미지가 새 이름 · 새 GUID 로 다시 뽑혀 커밋한 파일이 고아가 된다.
+        // 설정 글은 길이를 앞에 두고 잇는다(바이트 "ab" + 설정 "c" 와 "a" + "bc" 가 갈린다).
         Hasher hasher;
-        hasher.add( static_cast<uint64>( byteCount ) );
         hasher.add( static_cast<const uint8*>( pBytes ), byteCount );
-        hasher.add( optionsText, TextCase::Exact );
+        if ( optionsText.empty() == false )
+            hasher.add( optionsText, TextCase::Exact );
         return HexUtil::encodeUint64( hasher.finish() );
     }
 

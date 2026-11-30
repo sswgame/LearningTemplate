@@ -73,6 +73,19 @@ SW_TEST_CASE( ImportedAssetStoreTest, KeyMixesBytesAndSettings )
     SW_EXPECT_TRUE( same != ImportedAssetStore::makeKey( bytes.data(), bytes.size(), "codec=raw" ) );
     const string other = "clip bytez";
     SW_EXPECT_TRUE( same != ImportedAssetStore::makeKey( other.data(), other.size(), "codec=acl" ) );
+    const string ab = "ab";
+    const string a  = "a";
+    SW_EXPECT_TRUE( ImportedAssetStore::makeKey( ab.data(), ab.size(), "c" ) != ImportedAssetStore::makeKey( a.data(), a.size(), "bc" ) );
+}
+
+/**
+ * @brief [ImportedAssetStoreTest] 설정 없는 키는 바이트의 FNV-1a 64 값 그대로다. 커밋한 내용 주소 원본의 파일 이름이라 해시 식을 고쳐도 움직이면 안 된다
+ * @details 음성 대조: 길이를 앞에 섞던 8b0cd317b3 의 식이면 이 값이 바뀌어 VRM 이미지 21 장이 새 이름으로 다시 뽑혔다.
+ */
+SW_TEST_CASE( ImportedAssetStoreTest, KeyWithoutSettingsIsTheCommittedContentName )
+{
+    const string bytes = "embedded png";
+    SW_EXPECT_EQUAL( string( "6f4606d1812e98a4" ), ImportedAssetStore::makeKey( bytes.data(), bytes.size(), string_view{} ) );
 }
 
 /**
