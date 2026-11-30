@@ -228,6 +228,30 @@ SW_TEST_CASE( ImportedAssetStoreTest, ReferencesAreFoundAndMixedIntoTheHash )
 }
 
 /**
+ * @brief [ImportedAssetStoreTest] 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`textures_raw/_shared/…`)이 없으면 결과 해시가 0(결과 없음)이라 모델을 다시 임포트한다.
+ *        손으로 둔 텍스처는 이 임포트의 결과가 아니라 보지 않는다
+ * @details 음성 대조: 0 을 내지 않으면 해시 식이 잠깐 바뀐 판이 꺼낸 이미지를 손으로 치운 뒤에도 VRM 스탬프가 맞아, 남은 공유 머티리얼이 없는 DDS 를 가리켜 쿠킹이 졌다(2026-11-30).
+ */
+SW_TEST_CASE( ImportedAssetStoreTest, MissingExtractedImageMeansNoResult )
+{
+    const AbsolutePath root     = test::makeScratchPath( "ImportedAssetStoreImages" );
+    const AbsolutePath shared   = root.join( "game/x/models/_shared/materials/aaaa.material" );
+    const AbsolutePath image    = root.join( "game/x/textures_raw/_shared/rule/1111.png" );
+    const AbsolutePath mesh     = root.join( "game/x/models/unit.mesh" );
+    const string       slotText = R"(<MaterialDef name="body" _base="game/x/models/_shared/materials/aaaa.material"/>)";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, R"(<MaterialDef><_properties><item assetPath="game/x/textures/_shared/rule/1111.dds" name="_baseColorMap"/>)"
+                                                  R"(<item assetPath="game/x/textures/hand.dds" name="_matcapMap"/></_properties></MaterialDef>)" )
+                         .has_value() );
+    const string bytes = "png";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( image, bytes ).has_value() );
+
+    SW_EXPECT_TRUE( ImportedAssetStore::mixReferencedFiles( mesh, slotText, 1 ) != 0 );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( image ).has_value() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, ImportedAssetStore::mixReferencedFiles( mesh, slotText, 1 ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
  * @brief [ImportedAssetStoreTest] 전체 임포트 뒤 가리키는 결과가 없는 공유 파일만 지운다
  */
 SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )

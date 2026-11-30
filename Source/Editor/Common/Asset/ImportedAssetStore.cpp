@@ -17,6 +17,8 @@
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Common/Asset/Texture/TextureImportConfig.h"
+#include "Editor/Common/Asset/Texture/TextureImporter.h"
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Asset/AssetDatabase.h"
@@ -38,6 +40,36 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax64> markerBuilder;
                 markerBuilder.appendFormat( "/%#/%#/", ImportedAssetStore::kModelFolderName, ImportedAssetStore::kStoreFolderName );
                 return string( markerBuilder.view() );
+            }
+
+            /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `textures_raw/_shared/…`)의 원본이 하나라도 없으면 false 입니다. */
+            static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
+            {
+                const AssetIdentityRules&               rules = AssetIdentityRules::getProjectRules();
+                StringBuilder<constant::buffer::kMax32> endingBuilder;
+                endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
+                const string_view           ending = endingBuilder.view();
+                vector<AssetImportedSource> listSource;
+                for ( size_t at = text.find( ending ); at != string_view::npos; at = text.find( ending, at + ending.size() ) )
+                {
+                    const size_t begin = text.rfind( '"', at );
+                    if ( begin == string_view::npos )
+                        continue;
+                    listSource.clear();
+                    rules.collectImportedSources( text.substr( begin + 1, at + ending.size() - 1 - ( begin + 1 ) ), listSource );
+                    bool bExtracted = false;
+                    bool bFound     = false;
+                    for ( const AssetImportedSource& source : listSource )
+                    {
+                        if ( TextureImportConfig::findSharedRuleName( source._sourceID ).empty() )
+                            continue; // 손으로 둔 텍스처는 이 임포트의 결과가 아니다
+                        bExtracted = true;
+                        bFound     = bFound || FileUtil::isRegularFile( contentRoot.join( source._sourceID ) );
+                    }
+                    if ( bExtracted && bFound == false )
+                        return false;
+                }
+                return true;
             }
         };
     } // namespace
@@ -144,7 +176,12 @@ namespace sw::editor
             if ( rootEnd != string::npos )
             {
                 const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
-                fileHash                       = AssetImportDigestUtil::computeFileHash( contentRoot.join( reference ) );
+                const AbsolutePath shared      = contentRoot.join( reference );
+                fileHash                       = AssetImportDigestUtil::computeFileHash( shared );
+                string sharedText;
+                if ( fileHash != 0 && isReferrer( reference ) && FileUtil::readTextFile( shared, sharedText ).has_value() &&
+                     ImportedAssetStoreInternal::hasExtractedImages( contentRoot, sharedText ) == false )
+                    return 0;
             }
             hasher.add( fileHash );
         }
