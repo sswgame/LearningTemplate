@@ -1,7 +1,8 @@
 /**
  * @file MetroidvaniaTrinketLoadout.h
  * @brief 부적(문양) 장착을 다룹니다. 가진 부적, 슬롯(노치) 비용, 넘겨 끼기(빈 슬롯이 하나라도 있으면 한 번 가능하며 대신 받는 피해 배율이 붙음), 낀 부적 능력치의 합을 관리합니다.
- * @details 할로우 나이트의 부적, 블라스퍼머스의 묵주 구슬, 더 라스트 페이스의 문양이 같은 규칙이다. 능력치는 기반 `StatBlock` 이라 이름은 게임이 정한다.
+ * @details 할로우 나이트의 부적, 블라스퍼머스의 묵주 구슬, 더 라스트 페이스의 문양이 같은 규칙이다. 부적은 `MetroidvaniaTrinket` 조각이 붙은 공통 아이템이고,
+ *          능력치는 그 아이템의 기반 `StatBlock` 이라 이름은 게임이 정한다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -16,7 +17,10 @@
 
 namespace sw
 {
+    struct MetroidvaniaTrinketFragment;
+
     class Archive;
+    class ItemCatalog;
     class MetroidvaniaCatalog;
     class StatBlock;
 
@@ -45,8 +49,11 @@ namespace sw
 
         MetroidvaniaTrinketLoadout();
 
-        /** @brief 카탈로그 규칙의 처음 슬롯 수로 시작합니다(가진 것과 낀 것은 비웁니다). */
-        void initialize( const MetroidvaniaCatalog& catalog );
+        /**
+         * @brief 카탈로그 규칙의 처음 슬롯 수로 시작합니다(가진 것과 낀 것은 비웁니다). 두 카탈로그는 빌려 쓴다.
+         * @return 줍는 것(`<Pickup charm>`)이 가리키는 부적이 모두 @p items 에 `MetroidvaniaTrinket` 조각과 함께 있으면 true 입니다. 아니면 오류를 남기고 false 다(판을 열지 않는다).
+         */
+        [[nodiscard]] bool initialize( const MetroidvaniaCatalog& catalog, const ItemCatalog& items );
 
         /** @brief 부적을 얻습니다. 새로 얻었으면 true 를 반환합니다. */
         bool grantCharm( const hashed_string& charmID );
@@ -75,7 +82,12 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        /** @brief 부적 조각입니다. 열지 않았거나 그 아이템에 조각이 없으면 nullptr 입니다. */
+        const MetroidvaniaTrinketFragment* findTrinket( const hashed_string& charmID ) const;
+
+    private:
         const MetroidvaniaCatalog* _pCatalog;
+        const ItemCatalog*         _pItemCatalog;
         PROPERTY( RuntimeState )
         vector<hashed_string> _listOwned;
         PROPERTY( RuntimeState )

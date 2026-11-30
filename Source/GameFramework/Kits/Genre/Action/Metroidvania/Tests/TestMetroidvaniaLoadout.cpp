@@ -9,10 +9,11 @@
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaTrinketLoadout.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 // MetroidvaniaCatalogTest — 카탈로그: 규칙을 기반 설정으로 옮기기, 패리 창 필수, 원소별 거절.
 // MetroidvaniaAbilitySetTest — 능력 잠금: 잠긴 기본 설정, 값 더하기, 입력 거르기, 플래그 복원, 왕복. 결함: 음수 값을 더하는 중에 잘라 결과가 얻은 순서에 달렸고, 복원한 몸이 세이브 전과 달라졌다.
-// MetroidvaniaTrinketLoadoutTest — 부적: 슬롯 비용, 넘겨 끼기 조건과 배율, 능력치 합, 왕복(결함은 없었다). 키트 GF_Metroidvania(nogpu).
+// MetroidvaniaTrinketLoadoutTest — 부적(아이템 조각): 슬롯 비용, 넘겨 끼기 조건과 배율, 능력치 합, 왕복, 조각 없는 부적을 주는 줍는 것 거절. 키트 GF_Metroidvania(nogpu).
 
 namespace
 {
@@ -25,11 +26,17 @@ namespace
   <Ability id="wall" name="Wall" flag="ability.wall"><Motor wallJump="1"/></Ability>
   <Ability id="jump" name="Jump" flag="ability.jump"><Motor extraJumpCount="1"/></Ability>
   <Ability id="curse" name="Curse" flag="ability.curse"><Motor extraJumpCount="-1" runSpeed="-1"/></Ability>
-  <Charm id="light" name="Light" cost="1"><Stats damage="0.5"/></Charm>
-  <Charm id="mid" name="Mid" cost="2"><Stats damage="1" speed="2"/></Charm>
-  <Charm id="heavy" name="Heavy" cost="3"/>
-  <Charm id="free" name="Free" cost="0"/>
+  <Pickup id="lightPickup" area="a" charm="light"/>
 </Metroidvania>)";
+
+    /** @brief 부적은 공통 아이템 카탈로그의 `MetroidvaniaTrinket` 조각이다. `plain` 은 조각이 없는 아이템이다. */
+    constexpr const utf8* kTrinketItemsXML = R"(<ItemCatalog>
+  <Item id="light" name="Light"><Stats damage="0.5"/><MetroidvaniaTrinket cost="1"/></Item>
+  <Item id="mid" name="Mid"><Stats damage="1" speed="2"/><MetroidvaniaTrinket cost="2"/></Item>
+  <Item id="heavy" name="Heavy"><MetroidvaniaTrinket cost="3"/></Item>
+  <Item id="free" name="Free"><MetroidvaniaTrinket cost="0"/></Item>
+  <Item id="plain" name="Plain"/>
+</ItemCatalog>)";
 
     const sw::hashed_string kDash{ "dash" };
     const sw::hashed_string kWall{ "wall" };
@@ -134,7 +141,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
 }
 
 /**
- * @brief [MetroidvaniaCatalogTest] 없는 능력이나 부적을 주는 줍는 것은 로드 실패다(필수 참조 — `engine/settings/datacatalogreferences.xml`). 예전에는 그 줍는 것만 빠진 채 로드가 성공했다
+ * @brief [MetroidvaniaCatalogTest] 없는 능력을 주는 줍는 것은 로드 실패다(필수 참조 — `engine/settings/datacatalogreferences.xml`). 부적은 아이템 카탈로그의 id 라 판을 열 때 본다
  */
 SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 {
@@ -144,16 +151,14 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
   <Parry><Window grade="Perfect"/></Parry>
   <Ability id="fine" name="f" flag="g"/>
   <Pickup id="badAbility" area="a" ability="ghost"/>
-  <Pickup id="badCharm" area="a" charm="ghost"/>
 </Metroidvania>)",
                                                    "broken" ) );
     sw::MetroidvaniaCatalog clean;
     SW_EXPECT_TRUE( clean.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Parry><Window grade="Perfect"/></Parry>
   <Ability id="fine" name="f" flag="g"/>
-  <Charm id="later" name="c"/>
   <Pickup id="goodAbility" area="a" ability="fine"/>
-  <Pickup id="goodCharm" area="a" charm="later"/>
+  <Pickup id="otherFileCharm" area="a" charm="later"/>
 </Metroidvania>)",
                                                 "clean" ) );
 }
@@ -352,14 +357,18 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, EquipReportsWhyItFails )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
     SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaTrinketResult::UnknownCharm ); // 카탈로그 없음
     SW_EXPECT_FALSE( loadout.grantCharm( kLight ) );
     SW_EXPECT_NEAR( 1.0f, loadout.computeDamageTakenScale(), kLoadoutTolerance );
-    loadout.initialize( catalog );
+    SW_REQUIRE_TRUE( loadout.initialize( catalog, items ) );
     SW_EXPECT_EQUAL( 3, loadout.getNotchCount() );
 
     SW_EXPECT_TRUE( loadout.equip( sw::hashed_string( "ghost" ) ) == sw::MetroidvaniaTrinketResult::UnknownCharm );
+    SW_EXPECT_TRUE( loadout.equip( sw::hashed_string( "plain" ) ) == sw::MetroidvaniaTrinketResult::UnknownCharm ); // 조각 없는 아이템
+    SW_EXPECT_FALSE( loadout.grantCharm( sw::hashed_string( "plain" ) ) );
     SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaTrinketResult::NotOwned );
     SW_EXPECT_FALSE( loadout.grantCharm( sw::hashed_string( "ghost" ) ) );
     SW_EXPECT_TRUE( loadout.grantCharm( kLight ) );
@@ -387,8 +396,10 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, OvercharmNeedsAFreeNotch )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
-    loadout.initialize( catalog );
+    SW_REQUIRE_TRUE( loadout.initialize( catalog, items ) );
     for ( const sw::hashed_string& charm : { kLight, kMid, kHeavy, kFree } )
     {
         SW_REQUIRE_TRUE( loadout.grantCharm( charm ) );
@@ -421,8 +432,10 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout loadout;
-    loadout.initialize( catalog );
+    SW_REQUIRE_TRUE( loadout.initialize( catalog, items ) );
     SW_REQUIRE_TRUE( loadout.grantCharm( kLight ) );
     SW_REQUIRE_TRUE( loadout.grantCharm( kMid ) );
     SW_REQUIRE_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaTrinketResult::Equipped );
@@ -430,7 +443,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StatsMergeFromEquippedCharms )
 
     const sw::hashed_string damage{ "damage" };
     sw::StatBlock           stats;
-    stats.merge( catalog.findCharm( kLight )->_stats ); // 앞서 있던 값 0.5
+    stats.merge( items.find( kLight )->_stats ); // 앞서 있던 값 0.5
     loadout.mergeStats( stats );
     SW_EXPECT_NEAR( 2.0f, stats.getValue( damage ), kLoadoutTolerance );
     SW_EXPECT_NEAR( 2.0f, stats.getValue( sw::hashed_string( "speed" ) ), kLoadoutTolerance );
@@ -449,8 +462,10 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
 {
     sw::MetroidvaniaCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
     sw::MetroidvaniaTrinketLoadout original;
-    original.initialize( catalog );
+    SW_REQUIRE_TRUE( original.initialize( catalog, items ) );
     SW_REQUIRE_TRUE( original.grantCharm( kLight ) );
     SW_REQUIRE_TRUE( original.grantCharm( kMid ) );
     SW_REQUIRE_TRUE( original.equip( kMid ) == sw::MetroidvaniaTrinketResult::Equipped );
@@ -464,7 +479,7 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
     SW_EXPECT_FALSE( noCatalog.readState( forNoCatalog ) );
 
     sw::MetroidvaniaTrinketLoadout restored;
-    restored.initialize( catalog );
+    SW_REQUIRE_TRUE( restored.initialize( catalog, items ) );
     SW_REQUIRE_TRUE( restored.grantCharm( kHeavy ) );
     const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listOwned, const sw::vector<sw::hashed_string>& listEquipped, int32 notchCount )
     {
@@ -476,13 +491,14 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
         SW_EXPECT_EQUAL( 3, restored.getNotchCount() );
     };
     expectRejected( { sw::hashed_string( "ghost" ) }, {}, 3 );
+    expectRejected( { sw::hashed_string( "plain" ) }, {}, 3 ); // 조각 없는 아이템
     expectRejected( { kLight, kLight }, {}, 3 );
     expectRejected( { kLight }, { kMid }, 3 );
     expectRejected( { kLight }, { kLight, kLight }, 3 );
     expectRejected( { kLight }, {}, -1 );
     // 대조: 같은 도우미로 짠 맞는 판은 읽힌다.
     sw::MetroidvaniaTrinketLoadout control;
-    control.initialize( catalog );
+    SW_REQUIRE_TRUE( control.initialize( catalog, items ) );
     sw::Archive controlBytes;
     MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( controlBytes, { kLight, kMid }, { kMid }, 3 );
     sw::Archive controlReading( controlBytes.getData(), controlBytes.getSize() );
@@ -497,4 +513,28 @@ SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, StateRoundTripAndRejection )
     SW_REQUIRE_EQUAL( size_t( 2 ), restored.getEquipped().size() );
     SW_EXPECT_EQUAL( kMid, restored.getEquipped()[0] );
     SW_EXPECT_EQUAL( 3, restored.computeUsedNotches() );
+}
+
+/**
+ * @brief [MetroidvaniaTrinketLoadoutTest] 줍는 것이 주는 부적이 아이템 카탈로그에 없거나 `MetroidvaniaTrinket` 조각이 없으면 판을 열지 않는다(주워도 끼지 못하는 부적)
+ */
+SW_TEST_CASE( MetroidvaniaTrinketLoadoutTest, PickupCharmMustBeATrinketItem )
+{
+    SW_EXPECT_LOG( "MetroidvaniaTrinketLoadout.PickupCharmNotTrinket" );
+    sw::MetroidvaniaCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+  <Parry><Window grade="Perfect"/></Parry>
+  <Pickup id="good" area="a" charm="light"/>
+  <Pickup id="bare" area="a" charm="plain"/>
+  <Pickup id="missing" area="a" charm="ghost"/>
+</Metroidvania>)",
+                                                   "badCharms" ) );
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kTrinketItemsXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    sw::MetroidvaniaTrinketLoadout loadout;
+    SW_EXPECT_FALSE( loadout.initialize( catalog, items ) );
+
+    sw::MetroidvaniaCatalog clean;
+    SW_REQUIRE_TRUE( clean.loadFromDetachedText( kLoadoutXML, "MetroidvaniaTrinketLoadoutTest" ) );
+    SW_EXPECT_TRUE( loadout.initialize( clean, items ) );
 }

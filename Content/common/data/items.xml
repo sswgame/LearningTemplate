@@ -74,4 +74,6 @@
   <Item id="spring" name="Spring" category="PartyItem"><PartyItem effect="SuperBounce"/></Item>
   <Item id="anvil" name="Anvil" category="PartyItem"><Stats duration="6" knockbackTaken="0.5" knockbackDealt="1.5"/><PartyItem effect="Heavy"/></Item>
   <Item id="bubble" name="Bubble" category="PartyItem"><PartyItem effect="Shield"/></Item>
+  <!-- 메트로배니아 미니게임(game/playground data/metroidvania.xml 의 <Pickup charm>)의 부적. 슬롯 비용은 <MetroidvaniaTrinket> 조각, 끼고 있는 동안 더하는 값은 <Stats> 다. 외형이 없다. -->
+  <Item id="edge" name="Keen Edge" category="Trinket"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>
 </ItemCatalog>

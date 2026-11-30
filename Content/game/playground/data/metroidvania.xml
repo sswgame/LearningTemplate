@@ -2,7 +2,7 @@
 <?asset guid="c830a74ff6714a32a3696db5c2f5b1b8"?>
 <!--
   메트로배니아 미니게임(minigames/metroidvania)의 규칙 — 게임 기능 Metroidvania 가 미니게임 범위에 건다. 방 그래프는 metroidvania/data/caverns.areas.xml(디렉터의 _areaDataPath).
-  능력 wings(2단 점프)를 주워야 알현실 문턱(4 m)을 넘는다. 체력 · 스태미나는 플레이어와 적이 같은 규칙을 쓰고, 보스는 받는 피해를 씬이 줄인다(_bossDamageTakenScale).
+  능력 wings(2단 점프)를 주워야 알현실 문턱(4 m)을 넘는다. 부적 edge 는 common/data/items.xml 의 아이템(<MetroidvaniaTrinket> 조각)이다. 체력 · 스태미나는 플레이어와 적이 같은 규칙을 쓰고, 보스는 받는 피해를 씬이 줄인다(_bossDamageTakenScale).
 -->
 <Metroidvania currency="geo">
 	<BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
@@ -11,7 +11,6 @@
 	<Stamina max="100" regenRate="30" regenDelay="0.6"/>
 	<Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry>
 	<Ability id="wings" name="Moth Wings" flag="ability_wings"><Motor extraJumpCount="1"/></Ability>
-	<Charm id="edge" name="Keen Edge" cost="2"><Stats damage="5"/></Charm>
 	<Map region="caverns" price="5"/>
 	<Site id="bench" area="hall" rest="true"/>
 	<Site id="lift_hall" area="hall" fastTravel="true"/>

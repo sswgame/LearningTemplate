@@ -95,6 +95,7 @@ namespace sw
                 "WesternHuntWeapon",    // GF_OpenWorldWestern
                 "KartItem",             // GF_KartRacing
                 "PartyItem",            // GF_PartyArena
+                "MetroidvaniaTrinket",  // GF_Metroidvania
 #if !defined( SW_SHIPPING )
                 "TestUnloadedKitFragment", // 단위 테스트가 '선언했지만 키트가 올라오지 않은' 조각을 재현하는 이름(등록하는 곳이 없다)
 #endif

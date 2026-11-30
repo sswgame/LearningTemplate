@@ -1,7 +1,7 @@
 /**
  * @file MetroidvaniaCatalog.h
- * @brief 메트로배니아와 2D 소울라이크의 데이터입니다. 능력(몸 설정 바꾸기), 부적(슬롯 비용과 능력치), 지역 지도(가격), 세이브와 빠른 이동 지점, 줍는 것,
- *        적(통화, 전리품, 보스 플래그), 규칙(회복 물약, 스태미나, 체력, 패리 창, 반격 배율)을 담습니다.
+ * @brief 메트로배니아와 2D 소울라이크의 데이터입니다. 능력(몸 설정 바꾸기), 지역 지도(가격), 세이브와 빠른 이동 지점, 줍는 것,
+ *        적(통화, 전리품, 보스 플래그), 규칙(회복 물약, 스태미나, 체력, 패리 창, 반격 배율)을 담습니다. 부적은 공통 `ItemCatalog` 아이템의 조각(`MetroidvaniaTrinketFragment`)이다.
  * @details 할로우 나이트, 블라스퍼머스 2, 더 라스트 페이스, 어스블레이드, 게슈탈트가 같은 테이블을 쓴다. 방, 연결, 잠금은 기반 `AreaGraph` 의 XML 이 가지고,
  *          여기에서는 그 위에 얹는 장르 규칙만 읽는다. 정의 구조체는 리플렉션 스키마다 — 기본값은 초기값, 범위는 `PROPERTY( Min · Max )`, 필수는 `Required` 이고
  *          `XMLFields::readProperties` 가 읽는다.
@@ -16,6 +16,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
@@ -29,6 +30,7 @@
 namespace sw
 {
     class XMLNode;
+    struct ItemDef;
 
     /**
      * @brief 능력 하나입니다(대시, 2단 점프, 벽 점프, 갈고리 등).
@@ -52,17 +54,17 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 부적(문양) 하나입니다. 낄 때 슬롯을 `_cost` 만큼 씁니다. */
+    /**
+     * @brief 부적(문양)의 아이템 조각입니다(`<Item id="edge" name="Keen Edge"><Stats damage="5"/><MetroidvaniaTrinket cost="2"/></Item>`, 공통 `ItemCatalog`).
+     * @details 이름과 끼고 있는 동안 더하는 능력치는 아이템의 `_name` · `_stats` 를 쓰고, 조각에는 낄 때 쓰는 슬롯 수만 둔다(언리얼 Lyra 아이템 조각 자리).
+     */
     REFLECT()
-    struct MetroidvaniaTrinketDef
+    struct MetroidvaniaTrinketFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required )
-        string    _name{};
-        StatBlock _stats{}; ///< 끼고 있는 동안 더하는 능력치(이름은 게임이 정한다)
+        static constexpr const utf8* kFragmentName = "MetroidvaniaTrinket";
+
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
     };
@@ -117,7 +119,7 @@ namespace sw
         PROPERTY()
         hashed_string _ability{}; ///< 주우면 얻는 능력(비어 있으면 없음, 있으면 앞에 적은 `<Ability>` 여야 한다)
         PROPERTY()
-        hashed_string _charm{}; ///< 주우면 얻는 부적(비어 있으면 없음, 있으면 앞에 적은 `<Charm>` 이어야 한다)
+        CatalogKey<ItemDef> _charm{}; ///< 주우면 얻는 부적 아이템(비어 있으면 없음). `MetroidvaniaTrinket` 조각이 붙어야 하고, 다른 파일이라 판을 열 때 `MetroidvaniaTrinketLoadout::initialize` 가 본다
     };
 } // namespace sw
 
@@ -246,8 +248,8 @@ namespace sw
      * @class MetroidvaniaCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<Metroidvania currency="geo"><Rules flaskCharges="2" .../><Health max="100" poise="30"/><Stamina max="100" regenRate="40"/>
      *        <Parry><Window grade="Perfect" early="0.06" late="0.02"/></Parry><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
-     *        <Charm id="strength" name="Strength" cost="3"><Stats damage="0.5"/></Charm><Map region="crossroads" price="30"/><Site id="bench1" area="dirtmouth" rest="true"/>
-     *        <Pickup id="mask1" area="hall"/><Enemy id="husk" currency="5" loot="husk"/><Enemy id="hornet" boss="true" flag="boss.hornet" currency="300"/></Metroidvania>`
+     *        <Map region="crossroads" price="30"/><Site id="bench1" area="dirtmouth" rest="true"/>
+     *        <Pickup id="mask1" area="hall"/><Pickup id="strength" area="hall" charm="strength"/><Enemy id="husk" currency="5" loot="husk"/><Enemy id="hornet" boss="true" flag="boss.hornet" currency="300"/></Metroidvania>`
      * @details 규칙(루트 · Rules · Health · Stamina · Parry · BaseMotor)에 오류가 있거나 패리 창 · 기본 몸 규칙(`<BaseMotor runSpeed="7" .../>`, 모든 칸 필수)이 없으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
      */
     class SW_KIT_API MetroidvaniaCatalog : public XMLCatalog<MetroidvaniaCatalog>
@@ -268,7 +270,6 @@ namespace sw
         MetroidvaniaCatalog();
 
         const MetroidvaniaAbilityDef*   findAbility( const hashed_string& id ) const { return _abilityCatalog.find( id ); }
-        const MetroidvaniaTrinketDef*   findCharm( const hashed_string& id ) const { return _charmCatalog.find( id ); }
         const MetroidvaniaRegionMapDef* findRegionMap( const hashed_string& region ) const { return _mapCatalog.find( region ); }
         const MetroidvaniaSiteDef*      findSite( const hashed_string& id ) const { return _siteCatalog.find( id ); }
         const MetroidvaniaPickupDef*    findPickup( const hashed_string& id ) const { return _pickupCatalog.find( id ); }
@@ -276,7 +277,6 @@ namespace sw
 
         const vector<MetroidvaniaEnemyDef>&     getEnemies() const { return _enemyCatalog.getAll(); }
         const vector<MetroidvaniaAbilityDef>&   getAbilities() const { return _abilityCatalog.getAll(); }
-        const vector<MetroidvaniaTrinketDef>&   getCharms() const { return _charmCatalog.getAll(); }
         const vector<MetroidvaniaRegionMapDef>& getRegionMaps() const { return _mapCatalog.getAll(); }
         const vector<MetroidvaniaSiteDef>&      getSites() const { return _siteCatalog.getAll(); }
         const vector<MetroidvaniaPickupDef>&    getPickups() const { return _pickupCatalog.getAll(); }
@@ -290,13 +290,11 @@ namespace sw
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadRules( const XMLNode& root, ValidationContext& context );
         [[nodiscard]] bool           loadAbility( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadCharm( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPickup( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MetroidvaniaAbilityDef>   _abilityCatalog;
-        GameCatalog<MetroidvaniaTrinketDef>   _charmCatalog;
         GameCatalog<MetroidvaniaRegionMapDef> _mapCatalog;
         GameCatalog<MetroidvaniaSiteDef>      _siteCatalog;
         GameCatalog<MetroidvaniaPickupDef>    _pickupCatalog;
