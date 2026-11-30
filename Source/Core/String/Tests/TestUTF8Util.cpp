@@ -27,7 +27,7 @@ namespace
                 ++replaceable;
         }
         vector<uint16> listUnit;
-        StringUtil::utf8ToUcs2( bytes, listUnit );
+        StringUtil::utf8ToUTF16Units( bytes, listUnit, UTF16Plane::BasicPlaneOnly );
         size_t replacementCount = 0;
         for ( const uint16 unit : listUnit )
         {
@@ -174,9 +174,9 @@ SW_TEST_CASE( UTF8UtilTest, DecodeReportsValidityAndSingleCharacters )
 SW_TEST_CASE( UTF8UtilTest, Ucs2ReplacesWhatItCannotHold )
 {
     vector<uint16> listUnit;
-    StringUtil::utf8ToUcs2( "a가😀\x80"
-                            "b",
-                            listUnit ); // 끊은 리터럴: `\x80b` 로 붙으면 `b` 까지 16진 이스케이프가 된다
+    StringUtil::utf8ToUTF16Units( "a가😀\x80"
+                                  "b",
+                                  listUnit, UTF16Plane::BasicPlaneOnly ); // 끊은 리터럴: `\x80b` 로 붙으면 `b` 까지 16진 이스케이프가 된다
     SW_REQUIRE_EQUAL( listUnit.size(), size_t{ 5 } );
     SW_EXPECT_EQUAL( listUnit[0], uint16{ 'a' } );
     SW_EXPECT_EQUAL( listUnit[1], uint16{ 0xAC00 } );
@@ -190,7 +190,7 @@ SW_TEST_CASE( UTF8UtilTest, UTF16UnitsRoundTripWithSurrogatePairs )
     // JNI 글 변환(`AndroidJNIString`)의 정본 — 한글(기본 평면) · 이모지 U+1F600(평면 밖, 서로게이트 쌍) · 빈 글.
     const string   text = "a\xED\x95\x9C\xF0\x9F\x98\x80";
     vector<uint16> listUnit;
-    StringUtil::utf8ToUTF16Units( text, listUnit );
+    StringUtil::utf8ToUTF16Units( text, listUnit, UTF16Plane::SurrogatePair );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listUnit.size() );
     SW_REQUIRE_EQUAL( uint16{ 0x0061 }, listUnit[0] );
     SW_REQUIRE_EQUAL( uint16{ 0xD55C }, listUnit[1] );
@@ -200,7 +200,7 @@ SW_TEST_CASE( UTF8UtilTest, UTF16UnitsRoundTripWithSurrogatePairs )
     StringUtil::utf16UnitsToUTF8( listUnit.data(), listUnit.size(), back );
     SW_REQUIRE_TRUE( back == text );
 
-    StringUtil::utf8ToUTF16Units( string_view{}, listUnit );
+    StringUtil::utf8ToUTF16Units( string_view{}, listUnit, UTF16Plane::SurrogatePair );
     SW_REQUIRE_TRUE( listUnit.empty() );
     back = "stale";
     StringUtil::utf16UnitsToUTF8( nullptr, 0, back );
@@ -227,10 +227,10 @@ SW_TEST_CASE( UTF8UtilTest, UTF16UnitsReplaceLoneSurrogatesAndBadBytes )
 
     // 반대 방향: 잘못된 UTF-8 · 수정 UTF-8 의 서로게이트 3 바이트(CESU-8)는 U+FFFD 한 단위다.
     vector<uint16> listUnit;
-    StringUtil::utf8ToUTF16Units( "\xFF", listUnit );
+    StringUtil::utf8ToUTF16Units( "\xFF", listUnit, UTF16Plane::SurrogatePair );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listUnit.size() );
     SW_REQUIRE_EQUAL( uint16{ 0xFFFD }, listUnit[0] );
-    StringUtil::utf8ToUTF16Units( "\xED\xA0\xBD", listUnit );
+    StringUtil::utf8ToUTF16Units( "\xED\xA0\xBD", listUnit, UTF16Plane::SurrogatePair );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listUnit.size() );
     SW_REQUIRE_EQUAL( uint16{ 0xFFFD }, listUnit[0] );
 }

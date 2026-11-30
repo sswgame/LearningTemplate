@@ -328,7 +328,7 @@ namespace sw
         ScopedLock<mutex> lock{ _watchMutex };
         for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
         {
-            if ( PathText::isPathAtOrUnderRoot( directoryPath.str(), it->second.str() ) == false )
+            if ( PathText::isPathUnderRoot( directoryPath.str(), it->second.str(), RootInclusion::IncludeRoot ) == false )
             {
                 ++it;
                 continue;

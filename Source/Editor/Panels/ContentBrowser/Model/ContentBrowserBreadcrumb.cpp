@@ -35,7 +35,7 @@ namespace sw::editor
         outListBreadcrumb.clear();
         const AbsolutePath root       = ContentBrowserLogicInternal::makeFolderPath( rootAbs );
         const AbsolutePath folder     = ContentBrowserLogicInternal::makeFolderPath( folderAbs );
-        const bool         bUnderRoot = root.empty() == false && PathText::isPathAtOrUnderRoot( root.str(), folder.str() );
+        const bool         bUnderRoot = root.empty() == false && PathText::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot );
         if ( bUnderRoot == false )
         {
             outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ PathText::getFileNamePart( folder.str() ), folder } );

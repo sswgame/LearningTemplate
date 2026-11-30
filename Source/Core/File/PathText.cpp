@@ -234,30 +234,23 @@ namespace sw
 
     bool PathText::tryMakePathUnderRoot( string_view root, string_view path, string& outRelative )
     {
-        if ( hasParentComponent( root ) || hasParentComponent( path ) )
-            return false; // 글 비교라 `root/../x` 를 안으로 본다 — 풀지 않고 거절한다(감사 C-18)
-        const string rootText   = trimTrailingSlashes( normalizeSeparators( root ) );
-        const string pathText   = normalizeSeparators( path );
-        const bool   bUnderRoot = rootText.empty() == false && pathText.size() > rootText.size() + 1 && pathText[rootText.size()] == '/' &&
-                                StringUtil::startsWith( pathText, rootText, PathRules::kPathsAreCaseInsensitive ? TextCase::IgnoreCase : TextCase::Exact );
-        if ( bUnderRoot == false )
+        if ( isPathUnderRoot( root, path, RootInclusion::ExcludeRoot ) == false )
             return false;
-        outRelative = pathText.substr( rootText.size() + 1 );
+        // 비교용 글은 구분자 · 대소문자만 접어 원래 글과 길이가 같다. 아래 부분은 원래 철자로 돌려준다.
+        const size_t rootLength = PathRules::trimTrailingSlashes( root ).size();
+        outRelative             = normalizeSeparators( path.substr( rootLength + 1 ) );
         return true;
     }
 
-    bool PathText::isPathUnderRoot( string_view root, string_view path )
-    {
-        string relative;
-        return tryMakePathUnderRoot( root, path, relative );
-    }
-
-    bool PathText::isPathAtOrUnderRoot( string_view root, string_view path )
+    bool PathText::isPathUnderRoot( string_view root, string_view path, RootInclusion inclusion )
     {
         if ( hasParentComponent( root ) || hasParentComponent( path ) )
-            return false; // `tryMakePathUnderRoot` 와 같다
+            return false; // 글 비교라 `root/../x` 를 안으로 본다. 풀지 않고 거절한다(감사 C-18)
         const ComparableDiskPath rootText = makeComparableDiskPath( root );
-        return rootText.empty() == false && makeComparableDiskPath( path ).isAtOrUnderComponent( rootText );
+        if ( rootText.empty() )
+            return false;
+        const ComparableDiskPath pathText = makeComparableDiskPath( path );
+        return pathText.isAtOrUnderComponent( rootText ) && ( inclusion == RootInclusion::IncludeRoot || pathText != rootText );
     }
 
     ComparableDiskPath PathText::makeComparableDiskPath( string_view path )

@@ -570,7 +570,7 @@ namespace sw
             return false;
         }
         // 콘텐츠 루트 안의 쿠킹 폴더는 원본 트리를 둘로 보이게 한다(쿠킹본이 원본 훑기에 섞인다).
-        if ( root.empty() == false && PathText::isPathAtOrUnderRoot( root.str(), folder.str() ) )
+        if ( root.empty() == false && PathText::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot ) )
         {
             SW_LOG_ERROR_ID( "AssetPaths.CookedFolderInsideContentRoot", "Cannot open a cook session - the cooked folder '%#' is inside the content root", folder.str() );
             return false;
@@ -794,7 +794,7 @@ namespace sw
         if ( root.empty() || FileUtil::makeRelativePath( root, absolutePath, underRoot ) == false )
             return {};
         // 콘텐츠 트리 안의 `scratch/` 는 작업 도메인의 옛 자리에 남은 찌꺼기다 — 그 id 는 실행 뿌리의 사본을 가리키므로 돌려주지 않는다(디스크 경로라 OS 규칙으로 견준다).
-        if ( PathText::isPathAtOrUnderRoot( root.join( kScratchDomain ).str(), absolutePath.str() ) )
+        if ( PathText::isPathUnderRoot( root.join( kScratchDomain ).str(), absolutePath.str(), RootInclusion::IncludeRoot ) )
             return {};
         return normalizeAssetID( underRoot );
     }
@@ -878,7 +878,7 @@ namespace sw
             return false;
         }
         const AbsolutePath& root = AssetPathsInternal::getTable( *_pState )._contentRootFolderPath;
-        if ( root.empty() == false && PathText::isPathAtOrUnderRoot( root.str(), folder.str() ) )
+        if ( root.empty() == false && PathText::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot ) )
         {
             SW_LOG_ERROR_ID( "AssetPaths.MountInsideContentRoot", "Cannot mount disk domain '%#' - '%#' is inside the content root (packs-only builds would read loose assets)", domainName, diskFolder.str() );
             return false;

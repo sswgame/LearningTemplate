@@ -2,7 +2,7 @@
  * @file PathKey.h
  * @brief 비교용으로 접은 경로 글의 형식 `FoldedPath<TFold>` 와 그 별칭 둘입니다. 에셋 id · 맵 키(`PathKey`, 늘 소문자)와 디스크 경로(`ComparableDiskPath`, 이 OS 의 대소문자 규칙)이고 `PathText` 만 만듭니다.
  * @details 접은 글로 디스크 경로의 포함 · 같음을 보면 리눅스에서 대소문자만 다른 바깥 폴더가 안으로 보인다(자동화 쓰기 문이 `Content/SCRATCH` 를
- *          사본으로 보고 열어 줬다). 그래서 이 형식은 어떤 글로도 암시적으로 바뀌지 않는다. 디스크 판정(`PathText::isPathAtOrUnderRoot` 등, `string_view` 를 받는다)에도,
+ *          사본으로 보고 열어 줬다). 그래서 이 형식은 어떤 글로도 암시적으로 바뀌지 않는다. 디스크 판정(`PathText::isPathUnderRoot` 등, `string_view` 를 받는다)에도,
  *          `string x = normalizePath( … )` 같은 지역 변수에도 그대로 들어가지 않는다. 키 · id 로 꺼낼 때는 `str()` · `view()` 를 눈에 보이게 적는다
  *          (rvalue 의 `str()` 은 옮기므로 복사가 늘지 않는다). 디스크 경로끼리는 `PathText::makeComparableDiskPath`(OS 규칙)를 쓴다.
  *          언리얼은 패키지 이름을 대소문자 무시 `FName` 으로, 디스크 경로는 `FString` 으로 갈라 둔다. 여기서는 같은 가름을 접기 태그로 둔다.
@@ -58,7 +58,7 @@ namespace sw
         /**
          * @brief 이 경로가 @p root 자체이거나 그 아래인지 봅니다(경로 구간 경계 기준: `games` 와 `gamesfoo` 는 다르다). 둘 다 같은 규칙으로 접은 형식이다.
          * @note 디스크 경로는 접은 글을 `string` 으로 받지 않는다. 범용 `toLower` 글 · `PathKey` 는 리눅스에서 대소문자를 잃어 바깥 폴더를 안으로 본다(컴파일 오류로 막는다).
-         *       형식을 만들어 두지 않은 한 번의 판정은 `PathText::isPathAtOrUnderRoot` 를 쓴다.
+         *       형식을 만들어 두지 않은 한 번의 판정은 `PathText::isPathUnderRoot` 를 쓴다.
          */
         [[nodiscard]] bool isAtOrUnderComponent( const FoldedPath& root ) const noexcept { return isAtOrUnderText( root._text ); }
         /** @brief 이 에셋 id 가 id 구간 @p component(늘 소문자 상수, `AssetPaths::kScratchDomain` 등) 자체이거나 `component/` 로 시작하는지 봅니다. `PathKey` 에만 있다. */

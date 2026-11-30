@@ -824,7 +824,7 @@ namespace sw::editor
         if ( FileUtil::isDirectory( source ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "not a folder", source.str() } );
         // 폴더를 자기 안으로 옮기면 끝없이 깊어진다
-        if ( PathText::isPathAtOrUnderRoot( source.str(), destination.str() ) )
+        if ( PathText::isPathUnderRoot( source.str(), destination.str(), RootInclusion::IncludeRoot ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a folder cannot move into itself", PathText::getFileNamePart( source.str() ) } );
         if ( FileUtil::exists( destination ) )
             return unexpected( Error{ ErrorKind::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );

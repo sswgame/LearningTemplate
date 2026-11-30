@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "utf8ToUcs2": "StringUtil::utf8ToUTF16Units( text, out, UTF16Plane::BasicPlaneOnly ) — 평면 처리만 다른 변환은 입구 하나에 모드 인자다(2026-12-01)",
+    "isPathAtOrUnderRoot": "PathText::isPathUnderRoot( root, path, RootInclusion::IncludeRoot ) — 루트 포함 판정은 입구 하나에 모드 인자다(2026-12-01)",
     "hashText": "Hash::compute( text, TextCase::Exact ) — 해시 입구 한 번뿐인 래퍼를 지웠다(2026-11-30)",
     "formatHash": "HexUtil::encodeUint64 — 해시 글(16 자리 소문자)은 하나로 쓴다(2026-11-30)",
     "makeHashText": "HexUtil::encodeUint64 — 해시 글(16 자리 소문자)은 하나로 쓴다(2026-11-30)",

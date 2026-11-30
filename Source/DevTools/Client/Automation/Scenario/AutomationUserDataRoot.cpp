@@ -122,7 +122,7 @@ namespace sw
         if ( Internal::hasParentSegment( root ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
-        if ( PathText::isPathUnderRoot( baseFolder, root ) == false )
+        if ( PathText::isPathUnderRoot( baseFolder, root, RootInclusion::ExcludeRoot ) == false )
             return unexpected( Error{ ErrorKind::Unsupported, "an automated run keeps user data under Saved/Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
@@ -144,7 +144,7 @@ namespace sw
     {
         for ( const string& folder : listPersonFolder )
         {
-            if ( PathText::isPathAtOrUnderRoot( folder, path ) )
+            if ( PathText::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot ) )
             {
                 StringBuilder<constant::buffer::kMax1024> detail;
                 detail.appendFormat( "%#=%#", name, path );

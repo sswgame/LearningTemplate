@@ -134,18 +134,18 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     sw::fixed_string<sw::constant::buffer::kMax256> path;
 
     sw::formatstring( path.data(), path.capacity(), "%#/a.txt", root );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view() ) );
+    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
     sw::formatstring( path.data(), path.capacity(), "%#\\sub\\a.txt", root );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( rootWithSlash.view(), path.view() ) );
-    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, root ) );
-    SW_EXPECT_TRUE( sw::PathText::isPathAtOrUnderRoot( root, rootWithSlash.view() ) );
+    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( rootWithSlash.view(), path.view(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, root, sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, rootWithSlash.view(), sw::RootInclusion::IncludeRoot ) );
     sw::formatstring( path.data(), path.capacity(), "%#2/a.txt", root );
-    SW_EXPECT_FALSE( sw::PathText::isPathAtOrUnderRoot( root, path.view() ) );
+    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
 
     sw::formatstring( path.data(), path.capacity(), "%#/SCRATCH", sw::PathText::getDirectoryPart( root ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isSameDiskPath( root, path.view() ) );
-    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view() ) );
-    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathAtOrUnderRoot( root, otherCased.view() ) );
+    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::isPathUnderRoot( root, otherCased.view(), sw::RootInclusion::IncludeRoot ) );
     SW_EXPECT_EQUAL( bCaseFolds, sw::PathText::makeComparableDiskPath( otherCased.view() ).isAtOrUnderComponent( sw::PathText::makeComparableDiskPath( root ) ) );
 
     // 에셋 id 는 늘 소문자로 접은 키라 대소문자와 무관하게 구간을 가른다. 구간 경계 — `scratchpad` 는 `scratch` 아래가 아니다
@@ -160,13 +160,13 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
 
     // `..` 구간은 글로 안에 있어 보여도 밖이다(감사 C-18). 이름에 점이 든 구간은 그대로 안이다
     sw::formatstring( path.data(), path.capacity(), "%#/../outside.txt", root );
-    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view() ) );
+    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
     sw::formatstring( path.data(), path.capacity(), "%#\\sub\\..\\..\\x", root );
-    SW_EXPECT_FALSE( sw::PathText::isPathAtOrUnderRoot( root, path.view() ) );
+    SW_EXPECT_FALSE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::IncludeRoot ) );
     sw::formatstring( path.data(), path.capacity(), "%#/a/../../b", root );
     SW_EXPECT_FALSE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
     sw::formatstring( path.data(), path.capacity(), "%#/..hidden/a..b.txt", root );
-    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view() ) );
+    SW_EXPECT_TRUE( sw::PathText::isPathUnderRoot( root, path.view(), sw::RootInclusion::ExcludeRoot ) );
 }
 
 /**
@@ -669,7 +669,7 @@ SW_TEST_CASE( FileTest, DirectoryVisitorReportsEntriesAndStops )
     bool   bAllUnderRoot = true;
     SW_EXPECT_TRUE( sw::FileUtil::forEachDirectoryEntry( root, sw::ScanDepth::Recursive, [&]( const sw::DirectoryEntry& entry )
     {
-        bAllUnderRoot = bAllUnderRoot && sw::PathText::isPathAtOrUnderRoot( root.str(), entry._path ) && entry._path.find( '\\' ) == sw::string_view::npos;
+        bAllUnderRoot = bAllUnderRoot && sw::PathText::isPathUnderRoot( root.str(), entry._path, sw::RootInclusion::IncludeRoot ) && entry._path.find( '\\' ) == sw::string_view::npos;
         if ( entry._bDirectory )
             ++directoryCount;
         else

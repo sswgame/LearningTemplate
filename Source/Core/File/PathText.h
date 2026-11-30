@@ -13,6 +13,13 @@
 
 namespace sw
 {
+    /** @brief 루트 포함 판정(`PathText::isPathUnderRoot`)이 루트 자신도 안으로 볼지입니다. */
+    enum class RootInclusion : uint8
+    {
+        ExcludeRoot, ///< 루트 아래만 안이다
+        IncludeRoot, ///< 루트 자신도 안이다
+    };
+
     /** @brief 경로 글 함수 묶음입니다. 모두 순수 함수라 어느 스레드에서나 부른다. */
     struct SW_API PathText
     {
@@ -47,17 +54,16 @@ namespace sw
          */
         [[nodiscard]] static bool tryMakePathUnderRoot( string_view root, string_view path, string& outRelative );
         /**
-         * @brief @p path 에 `..` 구간이 있으면 true 입니다. 포함 판정(`tryMakePathUnderRoot` · `isPathUnderRoot` · `isPathAtOrUnderRoot`)은 이런 경로를 밖으로 본다 —
+         * @brief @p path 에 `..` 구간이 있으면 true 입니다. 포함 판정(`tryMakePathUnderRoot` · `isPathUnderRoot`)은 이런 경로를 밖으로 본다 —
          *        글 접두 비교라 `root/../x` 를 안으로 봤다(감사 C-18, 언리얼은 `FPaths::CollapseRelativeDirectories` 뒤 비교). 풀지 않고 거절한다(심볼릭 링크를 지나면 글로 푼 결과가 틀린다).
          */
         [[nodiscard]] static bool hasParentComponent( string_view path );
         /**
-         * @brief @p path 가 @p root 아래(구간 경계 기준, 루트 자신은 아님)인지를 이 OS 의 대소문자 규칙(Windows 무시 · POSIX 구별)으로 봅니다. 글 연산입니다(`..` 를 풀지 않는다).
-         * @details 비교 · 맵 키용 `normalizePath` 는 POSIX 에서도 소문자로 접어 대소문자만 다른 바깥 폴더를 안으로 본다 — 포함 판정은 이것을 쓴다.
+         * @brief @p path 가 @p root 아래(구간 경계 기준)인지를 이 OS 의 대소문자 규칙(Windows 무시 · POSIX 구별)으로 봅니다. 루트 자신을 넣을지는 @p inclusion 이 정한다. 글 연산이라 `..` 를 풀지 않는다.
+         * @details 비교 규칙은 `makeComparableDiskPath` 하나다. 맵 키용 `normalizePath` 는 POSIX 에서도 소문자로 접어 대소문자만 다른 바깥 폴더를 안으로 보므로 포함 판정에 쓰지 않는다.
+         *          루트를 넣는 판과 빼는 판이 이름 둘로 갈리자 비교 규칙도 갈렸다(글 접두 / 구간). 언리얼 `FPaths::IsUnderDirectory` 처럼 입구 하나에 둔다.
          */
-        [[nodiscard]] static bool isPathUnderRoot( string_view root, string_view path );
-        /** @brief `isPathUnderRoot` 에 루트 자신도 넣은 판입니다. */
-        [[nodiscard]] static bool isPathAtOrUnderRoot( string_view root, string_view path );
+        [[nodiscard]] static bool isPathUnderRoot( string_view root, string_view path, RootInclusion inclusion );
         /**
          * @brief 디스크 경로를 이 OS 의 비교용 글로 만듭니다 — 구분자 `/`, 끝 구분자 없음, 대소문자는 Windows 만 소문자로 접는다.
          * @details 같은 형식끼리 `isAtOrUnderComponent` · `==` 로 견주면 포함 · 같음 판정이 OS 규칙을 따른다(감시 접두사처럼 미리 만들어 두는 자리). `normalizePath` 는
@@ -68,7 +74,7 @@ namespace sw
         static bool isAbsolutePath( string_view path );
         /**
          * @brief 비교 · 맵 키용으로 경로를 접습니다(`\` 를 `/` 로 바꾸고 소문자로).
-         * @details 결과는 `PathKey` 라 어떤 글로도 암시적으로 바뀌지 않는다 — 디스크 판정(`isPathAtOrUnderRoot` · `isSameDiskPath` …)에 그대로 넘어가지 않는다(리눅스에서 대소문자를 잃는다).
+         * @details 결과는 `PathKey` 라 어떤 글로도 암시적으로 바뀌지 않는다 — 디스크 판정(`isPathUnderRoot` · `isSameDiskPath` …)에 그대로 넘어가지 않는다(리눅스에서 대소문자를 잃는다).
          *          키 · id 로 꺼낼 때는 `str()` · `view()` 를 적는다. Linux 의 파일 I/O 에는 쓰지 않는다(파일을 열 때는 normalizeSeparators 나 실제 파일 시스템 경로).
          */
         [[nodiscard]] static PathKey normalizePath( string_view path );

@@ -85,7 +85,7 @@ namespace sw::editor
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( path, absolutePath, outReply ) == false )
                     return false;
                 const string automationFolder = makeAutomationOutputFolderPath().str();
-                if ( PathText::isPathAtOrUnderRoot( automationFolder, absolutePath.str() ) == false )
+                if ( PathText::isPathUnderRoot( automationFolder, absolutePath.str(), RootInclusion::IncludeRoot ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath.str() );
@@ -93,7 +93,7 @@ namespace sw::editor
                     return false;
                 }
                 const string& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath().str();
-                if ( contentRoot.empty() == false && PathText::isPathAtOrUnderRoot( contentRoot, absolutePath.str() ) )
+                if ( contentRoot.empty() == false && PathText::isPathUnderRoot( contentRoot, absolutePath.str(), RootInclusion::IncludeRoot ) )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "temp assets must not be in the content tree: '%#'", absolutePath.str() );

@@ -90,8 +90,8 @@ namespace sw
                     path              = clang_getCString( fileName ) != nullptr ? AbsolutePath::tryMake( clang_getCString( fileName ) ) : nullopt;
                     clang_disposeString( fileName );
                 }
-                const bool bSkipPath = path.has_value() == false || PathText::isPathUnderRoot( collector._outputDirPrefix, path->str() ) ||
-                                       ( collector._outputDirRealPrefix.empty() == false && PathText::isPathUnderRoot( collector._outputDirRealPrefix, path->str() ) );
+                const bool bSkipPath = path.has_value() == false || PathText::isPathUnderRoot( collector._outputDirPrefix, path->str(), RootInclusion::ExcludeRoot ) ||
+                                       ( collector._outputDirRealPrefix.empty() == false && PathText::isPathUnderRoot( collector._outputDirRealPrefix, path->str(), RootInclusion::ExcludeRoot ) );
                 if ( bSkipPath )
                     return;
                 const uint64 writeTime = GeneratedFileUtil::getWriteTime( *path );

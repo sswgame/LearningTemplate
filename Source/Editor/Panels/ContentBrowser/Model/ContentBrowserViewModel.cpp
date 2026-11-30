@@ -392,7 +392,7 @@ namespace sw::editor
     {
         for ( const ContentBrowserRoot& root : _listRoot )
         {
-            if ( PathText::isPathAtOrUnderRoot( root._absolutePath.str(), folderAbs.str() ) )
+            if ( PathText::isPathUnderRoot( root._absolutePath.str(), folderAbs.str(), RootInclusion::IncludeRoot ) )
             {
                 ContentBrowserBreadcrumb::makeFolderTrail( root._displayName, root._absolutePath, folderAbs, outListBreadcrumb );
                 return;

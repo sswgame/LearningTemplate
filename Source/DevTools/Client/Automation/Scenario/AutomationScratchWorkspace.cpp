@@ -104,24 +104,24 @@ namespace sw
                 wrapped.appendFormat( "/%#/", PathText::normalizeSeparators( path ) );
                 if ( wrapped.view().find( "/../" ) != string_view::npos )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
-                // 포함 판정은 OS 대소문자 규칙이다(`isPathAtOrUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
+                // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
                 const AbsolutePath projectRoot = ProcessRoots::get()._project;
 
                 // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다.
                 for ( const string_view folder : kTrackedFolders )
                 {
-                    if ( PathText::isPathAtOrUnderRoot( projectRoot.join( folder ).str(), path ) == false )
+                    if ( PathText::isPathUnderRoot( projectRoot.join( folder ).str(), path, RootInclusion::IncludeRoot ) == false )
                         continue;
                     const bool bAllowed = std::any_of( std::begin( kAllowedConfigWrites ), std::end( kAllowedConfigWrites ), [&]( string_view allowed )
                     {
-                        return PathText::isPathAtOrUnderRoot( projectRoot.join( allowed ).str(), path );
+                        return PathText::isPathUnderRoot( projectRoot.join( allowed ).str(), path, RootInclusion::IncludeRoot );
                     } );
                     if ( bAllowed )
                         return {};
                     return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Saved/", folder } );
                 }
 
-                if ( PathText::isPathUnderRoot( rootPath.str(), path ) == false )
+                if ( PathText::isPathUnderRoot( rootPath.str(), path, RootInclusion::ExcludeRoot ) == false )
                     return {};
                 const string target = PathText::makeComparableDiskPath( path ).str(); // 폴더 이름 판정용 글(OS 규칙으로 접었다)
                 // 골든 기록 실행(`-scenario-update-golden` · `-scenario-record-missing-golden`)만 시나리오 옆 `golden/`(자동화 폴더 아래 어느 깊이든 — `engine/automation/editor/golden/`)에 쓴다.

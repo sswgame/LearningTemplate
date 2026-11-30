@@ -58,6 +58,13 @@ namespace sw
         bool        _bQuoteEscape{ false }; ///< 따옴표 안의 `\` 는 다음 글자를 그대로 둔다(`\"` 가 따옴표를 닫지 않는다)
         string_view _bracketPairs{};        ///< 여는 · 닫는 글자를 쌍으로 이어 적은 글(`"<>()"`). 열린 괄호 안의 구분자에서는 가르지 않는다(종류를 가리지 않고 깊이 하나로 센다)
     };
+
+    /** @brief `StringUtil::utf8ToUTF16Units` 가 기본 다국어 평면 밖 글자를 어떻게 담을지입니다. */
+    enum class UTF16Plane : uint8
+    {
+        SurrogatePair,  ///< 서로게이트 쌍 두 단위(UTF-16)
+        BasicPlaneOnly, ///< U+FFFD 한 단위(UCS-2)
+    };
 } // namespace sw
 
 namespace sw
@@ -166,15 +173,11 @@ namespace sw
         /** @brief @p text 가 올바른 글자 정확히 하나(그 밖의 바이트 없음)이면 그 코드 포인트를 @p outCodepoint 에 담고 true 입니다. 빈 글 · 두 글자 이상 · 잘못된 UTF-8 은 false 입니다. */
         [[nodiscard]] static bool tryDecodeSingleCodepoint( string_view text, uint32& outCodepoint );
         /**
-         * @brief UTF-8 글을 UCS-2(16 비트 코드 단위, 기본 다국어 평면)로 바꿉니다. 평면 밖(이모지 등)과 잘못된 바이트는 U+FFFD 한 글자가 됩니다.
-         * @details UCS-2 글꼴만 받는 경로(X11 코어 글꼴의 `XDrawString16`)용이다. 서로게이트 쌍으로 늘리는 `utf8ToUTF16` 와 다르다.
+         * @brief UTF-8 글을 16 비트 코드 단위로 바꿉니다. 평면 밖 글자(이모지 등)는 @p plane 이 정한다. 잘못된 바이트는 U+FFFD 입니다.
+         * @details `wchar_t` 너비와 상관없이 16 비트다. JNI `NewString`(Java 글은 UTF-16)은 `SurrogatePair` 로 받는다(`NewStringUTF` 는 수정 UTF-8 이라 4 바이트 글자를 잘못 읽는다).
+         *          UCS-2 만 받는 경로(X11 코어 글꼴의 `XDrawString16`)는 `BasicPlaneOnly` 다. 평면 처리만 다른 두 입구를 하나로 접었다(Godot `String::utf16` 처럼 변환은 하나다).
          */
-        static void utf8ToUcs2( string_view text, vector<uint16>& outListUnit );
-        /**
-         * @brief UTF-8 글을 UTF-16 코드 단위(16 비트, 평면 밖은 서로게이트 쌍)로 바꿉니다. 잘못된 바이트는 U+FFFD 입니다.
-         * @details `wchar_t` 너비와 상관없이 16 비트다 — JNI `NewString`(Java 글은 UTF-16)이 받는다. `NewStringUTF` 는 수정 UTF-8 이라 4 바이트 글자를 잘못 읽으므로 쓰지 않는다.
-         */
-        static void utf8ToUTF16Units( string_view text, vector<uint16>& outListUnit );
+        static void utf8ToUTF16Units( string_view text, vector<uint16>& outListUnit, UTF16Plane plane );
         /**
          * @brief UTF-16 코드 단위 @p count 개를 UTF-8 로 @p outText 에 담습니다. 서로게이트 쌍은 한 글자, 짝 없는 서로게이트는 U+FFFD 입니다.
          * @details JNI `GetStringChars`(Java 글)가 낸 단위를 받는다. `GetStringUTFChars` 는 수정 UTF-8 이라 평면 밖 글자를 3 바이트 두 개(CESU-8)로 깨뜨리므로 쓰지 않는다.
