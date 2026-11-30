@@ -13,18 +13,12 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Foundation/TextDirection.h"
 #include "Engine/Text/FontFaceMetrics.h"
 
 namespace sw
 {
     class IFontRasterizer;
-
-    /** @brief 글의 쓰기 방향입니다. */
-    enum class TextDirection : uint8
-    {
-        LeftToRight,
-        RightToLeft
-    };
 } // namespace sw
 
 namespace sw

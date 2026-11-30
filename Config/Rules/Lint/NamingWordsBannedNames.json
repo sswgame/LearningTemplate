@@ -4761,6 +4761,10 @@
     "TextIssueSeverity": "LogLevel — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
     "DebugHUDCorner": "UICorner — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
     "ViewportOverlayPosition": "UICorner — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
+    "UIFlowDirection": "optional<TextDirection>(Widget::getFlowDirection, 비면 부모를 따름) — 글 방향 열거는 Engine/Foundation/TextDirection.h 하나(언리얼 ETextFlowDirection)(2026-12-01)",
+    "UICursorShape": "optional<CursorShape>(Widget::getCursorShape, 비면 부모를 따름) — 커서 열거는 창과 위젯이 함께 쓰는 CursorShape 하나(언리얼 EMouseCursor)(2026-12-01)",
+    "isCultureRightToLeft": "UILayoutPass::getCultureDirection — 문화권 방향은 TextDirection 으로 돌려준다(2026-12-01)",
+    "resolveRightToLeft": "Widget::getFlowDirection().value_or( 부모 방향 ) — 흐름 방향 풀기는 optional<TextDirection> 하나(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

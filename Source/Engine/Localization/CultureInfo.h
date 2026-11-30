@@ -14,6 +14,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Foundation/TextDirection.h"
 #include "Engine/Localization/PluralRuleSet.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -185,8 +186,8 @@ namespace sw
         map<string, string> _ordinalRules;
         PROPERTY()
         PseudoLocaleMode _pseudoMode;
-        PROPERTY()
-        uint8 _bRightToLeft : 1;
+        PROPERTY( Tooltip = "Writing direction of the culture; the UI root lays out in it" )
+        TextDirection _textDirection;
 
         vector<string>                         _listDigit;      ///< 숫자 체계의 글자 0 ~ 9(10 개, UTF-8 한 글자씩) — 표가 `_numberingSystem` 으로 걸어 준다
         PluralRuleSet                          _pluralRuleSet;  ///< `_pluralRules` 를 컴파일한 것(`plural`)

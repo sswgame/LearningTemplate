@@ -323,8 +323,8 @@ SW_TEST_CASE( UIPreviewLogicTest, GridCellFollowsMirroredLayout )
     SW_EXPECT_EQUAL( 1u, row );
     SW_EXPECT_EQUAL( 1u, column );
 
-    UILayoutContext context = UITestUtil::makeContext( float2{ 100.0f, 100.0f } );
-    context._bRightToLeft   = true;
+    UILayoutContext context   = UITestUtil::makeContext( float2{ 100.0f, 100.0f } );
+    context._cultureDirection = TextDirection::RightToLeft;
     (void)UILayoutPass::update( tree, context );
     SW_REQUIRE_TRUE( UIPreviewLogic::findGridCell( grid, float2{ 90.0f, 5.0f }, row, column ) );
     SW_EXPECT_EQUAL( 0u, row );

@@ -196,7 +196,7 @@ namespace sw
         if ( pStyle != nullptr && pStyle->has( UIStyleField::FontSize ) )
             style._fontSize = pStyle->_value._fontSize;
         style._fontSize           = UIScaleSettings::computeScaledFontSize( style._fontSize, textScale );
-        style._paragraphDirection = isRightToLeft() ? TextDirection::RightToLeft : TextDirection::LeftToRight;
+        style._paragraphDirection = getResolvedFlowDirection();
         return style;
     }
 

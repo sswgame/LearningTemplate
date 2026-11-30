@@ -903,7 +903,7 @@ SW_TEST_CASE( CultureInfoTest, FormatsMatchTheHandParserForEveryShippedCulture )
             text.appendFormat( "%# ", sw::CultureInfo::getPluralKeyword( pCulture->selectOrdinal( sw::PluralOperands::makeInteger( count ) ) ) );
         }
         const sw::string_view font = pCulture->_listFont.empty() ? sw::string_view( "-" ) : sw::string_view( pCulture->_listFont.front() );
-        text.appendFormat( "\n  fonts   %# rtl=%#\n", font, pCulture->_bRightToLeft == SW_TRUE ? "1" : "0" );
+        text.appendFormat( "\n  fonts   %# rtl=%#\n", font, pCulture->_textDirection == sw::TextDirection::RightToLeft ? "1" : "0" );
     }
     SW_EXPECT_SNAPSHOT( "formats", text.view() );
 }

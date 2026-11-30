@@ -298,7 +298,7 @@ namespace sw
         , _pluralRules{}
         , _ordinalRules{}
         , _pseudoMode{ PseudoLocaleMode::None }
-        , _bRightToLeft{ SW_FALSE }
+        , _textDirection{ TextDirection::LeftToRight }
         , _listDigit{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
         , _pluralRuleSet{}
         , _ordinalRuleSet{}

@@ -17,7 +17,7 @@
 		<currency code="RUB" symbol="₽" digits="2" />
 		<currency code="SAR" symbol="SAR" digits="2" />
 	</currencies>
-	<CultureInfo _code="ar" _nativeName="العربية" _numberingSystem="arab" _decimalSeparator="٫" _groupSeparator="٬" _percentPattern="#٪؜" _currencyCode="SAR" _currencyPattern="¤ #" _bRightToLeft="true">
+	<CultureInfo _code="ar" _nativeName="العربية" _numberingSystem="arab" _decimalSeparator="٫" _groupSeparator="٬" _percentPattern="#٪؜" _currencyCode="SAR" _currencyPattern="¤ #" _textDirection="RightToLeft">
 		<_pluralRules>
 			<entry key="zero">n = 0 @integer 0 @decimal 0.0, 0.00, 0.000, 0.0000</entry>
 			<entry key="one">n = 1 @integer 1 @decimal 1.0, 1.00, 1.000, 1.0000</entry>
@@ -110,7 +110,7 @@
 			<item>Arial</item>
 		</_listFont>
 	</CultureInfo>
-	<CultureInfo _code="en" _nativeName="English" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="USD" _currencyPattern="¤#" _bRightToLeft="false">
+	<CultureInfo _code="en" _nativeName="English" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="USD" _currencyPattern="¤#" _textDirection="LeftToRight">
 		<_pluralRules>
 			<entry key="one">i = 1 and v = 0 @integer 1</entry>
 			<entry key="other">@integer 0, 2~16, 100, 1000, 10000, 100000, 1000000, … @decimal 0.0~1.5, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …</entry>
@@ -217,7 +217,7 @@
 			<item>Arial</item>
 		</_listFont>
 	</CultureInfo>
-	<CultureInfo _code="fa" _nativeName="فارسی" _numberingSystem="arabext" _decimalSeparator="٫" _groupSeparator="٬" _percentPattern="#٪" _currencyCode="IRR" _currencyPattern="# ¤" _bRightToLeft="true">
+	<CultureInfo _code="fa" _nativeName="فارسی" _numberingSystem="arabext" _decimalSeparator="٫" _groupSeparator="٬" _percentPattern="#٪" _currencyCode="IRR" _currencyPattern="# ¤" _textDirection="RightToLeft">
 		<_pluralRules>
 			<entry key="one">i = 0 or n = 1 @integer 0, 1 @decimal 0.0~1.0, 0.00~0.04</entry>
 			<entry key="other">@integer 2~17, 100, 1000, 10000, 100000, 1000000, … @decimal 1.1~2.6, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, …</entry>
@@ -311,7 +311,7 @@
 			<item>Arial</item>
 		</_listFont>
 	</CultureInfo>
-	<CultureInfo _code="he" _nativeName="עברית" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="ILS" _currencyPattern="# ¤" _bRightToLeft="true">
+	<CultureInfo _code="he" _nativeName="עברית" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="ILS" _currencyPattern="# ¤" _textDirection="RightToLeft">
 		<_pluralRules>
 			<entry key="one">i = 1 and v = 0 or i = 0 and v != 0 @integer 1 @decimal 0.0~0.9, 0.00~0.05</entry>
 			<entry key="two">i = 2 and v = 0 @integer 2</entry>
@@ -495,7 +495,7 @@
 	</CultureInfo>
 	<CultureInfo _code="qps_ploc" _base="en" _nativeName="[Ƥşḗŭḓǿ Ȧƈƈḗƞŧḗḓ]" _pseudoMode="Accented">
 	</CultureInfo>
-	<CultureInfo _code="qps_plocm" _base="en" _nativeName="[Ƥşḗŭḓǿ Ḿīřřǿřḗḓ]" _pseudoMode="Mirrored" _bRightToLeft="true">
+	<CultureInfo _code="qps_plocm" _base="en" _nativeName="[Ƥşḗŭḓǿ Ḿīřřǿřḗḓ]" _pseudoMode="Mirrored" _textDirection="RightToLeft">
 	</CultureInfo>
 	<CultureInfo _code="ru" _nativeName="Русский" _numberingSystem="latn" _decimalSeparator="," _groupSeparator=" " _percentPattern="# %" _currencyCode="RUB" _currencyPattern="# ¤">
 		<_pluralRules>

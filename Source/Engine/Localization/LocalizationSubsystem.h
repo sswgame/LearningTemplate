@@ -223,8 +223,8 @@ namespace sw
         size_t getLanguageCount() const;
         /** @brief 지금의 조회 사슬입니다(앞이 먼저). */
         vector<string> getLookupChain() const;
-        /** @brief 지금 문화권이 오른쪽→왼쪽인지입니다(UI 배치를 뒤집는다). */
-        bool isRightToLeft() const;
+        /** @brief 지금 문화권의 쓰기 방향입니다(오른쪽에서 왼쪽이면 UI 배치를 뒤집는다). */
+        TextDirection getTextDirection() const;
         /** @brief 그 문화권(빈 값이면 지금 문화권)의 폰트 대체 목록입니다. 적힌 것이 없으면 폴백 문화권의 것입니다. */
         vector<string> getFontFallback( string_view languageCode = {} ) const;
         /** @brief 문화권 하나의 번역 상태 수입니다. */

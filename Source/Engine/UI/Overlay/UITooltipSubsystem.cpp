@@ -2,7 +2,6 @@
 
 #include "Engine/UI/Overlay/UITooltipSubsystem.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -76,30 +75,17 @@ namespace sw
         return float2{ x, y };
     }
 
-    UICursorShape UITooltipSubsystem::resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path )
+    CursorShape UITooltipSubsystem::resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path )
     {
         for ( auto it = path._listWidget.rbegin(); it != path._listWidget.rend(); ++it )
         {
             const Widget* pWidget = tree.findWidgetByID( *it );
-            if ( pWidget != nullptr && pWidget->getCursorShape() != UICursorShape::Inherit )
-                return pWidget->getCursorShape();
+            if ( pWidget == nullptr )
+                continue;
+            if ( const optional<CursorShape> shape = pWidget->getCursorShape(); shape.has_value() )
+                return *shape;
         }
-        return UICursorShape::Arrow; // 루트까지 모두 부모를 따르면 화살표다(규칙 — CSS `cursor: auto`)
-    }
-
-    CursorShape UITooltipSubsystem::toCursorShape( UICursorShape shape )
-    {
-        SW_ASSERT( shape != UICursorShape::Inherit && "resolve the cursor shape before handing it to the window" );
-        static constexpr auto kArrCursorShape = makeKeyedEnumTable<UICursorShape, CursorShape>( {
-            {         UICursorShape::Inherit,            CursorShape::Arrow},
-            {           UICursorShape::Arrow,            CursorShape::Arrow},
-            {            UICursorShape::Hand,             CursorShape::Hand},
-            {        UICursorShape::TextBeam,         CursorShape::TextBeam},
-            {UICursorShape::ResizeHorizontal, CursorShape::ResizeHorizontal},
-            {  UICursorShape::ResizeVertical,   CursorShape::ResizeVertical},
-            {      UICursorShape::NotAllowed,       CursorShape::NotAllowed},
-        } );
-        return kArrCursorShape[shape];
+        return CursorShape::Arrow; // 루트까지 모두 부모를 따르면 화살표다(규칙 — CSS `cursor: auto`)
     }
 
     const Widget* UITooltipSubsystem::findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path )
@@ -127,8 +113,7 @@ namespace sw
         InputSubsystem* pInputManager = input.getInputManager();
         if ( pInputManager != nullptr )
         {
-            const UICursorShape shape = pHoverTree != nullptr ? resolveCursorShape( *pHoverTree, pointer.getHoverPath() ) : UICursorShape::Arrow;
-            pInputManager->setCursorShape( toCursorShape( shape ) );
+            pInputManager->setCursorShape( pHoverTree != nullptr ? resolveCursorShape( *pHoverTree, pointer.getHoverPath() ) : CursorShape::Arrow );
         }
 
         // 툴팁: 같은 주인 위에 머문 시간을 센다. 주인이 바뀌면 처음부터, 포인터 입력이 아니면 닫는다.

@@ -7,6 +7,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Foundation/TextDirection.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
@@ -32,16 +33,16 @@ namespace sw
      */
     struct UILayoutContext
     {
-        TextLayoutEngine*            _pTextLayout{ nullptr };   ///< 텍스트 측정 엔진입니다(없으면 텍스트 위젯의 크기가 0).
-        float4                       _safeInsets{};             ///< 뷰포트 안전 영역입니다(왼쪽, 위, 오른쪽, 아래, UI 단위).
-        float2                       _viewportSize{};           ///< 뷰포트 크기입니다(UI 단위). 트리 루트가 놓이는 사각형입니다.
-        float32                      _uiScale{ 1.0f };          ///< UI 단위에서 물리 픽셀로의 배율입니다. 픽셀 맞춤에 씁니다.
-        float32                      _textScale{ 1.0f };        ///< 글자 크기 배율입니다(gv_uiTextScale). 텍스트 측정에만 곱합니다.
-        bool                         _bRightToLeft{ SW_FALSE }; ///< 문화권이 오른쪽에서 왼쪽인지 나타냅니다(`UILayoutPass::isCultureRightToLeft`). 루트의 Inherit 이 이 값을 따릅니다.
-        const LocalizationSubsystem* _pLocalization{ nullptr }; ///< 텍스트 위젯이 키를 해석하는 문화권입니다(없으면 텍스트 그대로).
-        uint32                       _textRevision{ 0 };        ///< 그 문화권의 텍스트 버전입니다(`getTextRevision`). 텍스트 위젯의 해석 캐시 키입니다.
-        uint32                       _glyphRevision{ 0 };       ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
-        const UIActionGlyphSource*   _pActionGlyphs{ nullptr }; ///< `[action=이름]` 태그의 글리프 출처입니다(없으면 태그를 해석하지 않습니다).
+        TextLayoutEngine*            _pTextLayout{ nullptr };                         ///< 텍스트 측정 엔진입니다(없으면 텍스트 위젯의 크기가 0).
+        float4                       _safeInsets{};                                   ///< 뷰포트 안전 영역입니다(왼쪽, 위, 오른쪽, 아래, UI 단위).
+        float2                       _viewportSize{};                                 ///< 뷰포트 크기입니다(UI 단위). 트리 루트가 놓이는 사각형입니다.
+        float32                      _uiScale{ 1.0f };                                ///< UI 단위에서 물리 픽셀로의 배율입니다. 픽셀 맞춤에 씁니다.
+        float32                      _textScale{ 1.0f };                              ///< 글자 크기 배율입니다(gv_uiTextScale). 텍스트 측정에만 곱합니다.
+        TextDirection                _cultureDirection{ TextDirection::LeftToRight }; ///< 문화권의 쓰기 방향입니다(`UILayoutPass::getCultureDirection`). 흐름 방향을 정하지 않은 루트가 이 값을 따릅니다.
+        const LocalizationSubsystem* _pLocalization{ nullptr };                       ///< 텍스트 위젯이 키를 해석하는 문화권입니다(없으면 텍스트 그대로).
+        uint32                       _textRevision{ 0 };                              ///< 그 문화권의 텍스트 버전입니다(`getTextRevision`). 텍스트 위젯의 해석 캐시 키입니다.
+        uint32                       _glyphRevision{ 0 };                             ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
+        const UIActionGlyphSource*   _pActionGlyphs{ nullptr };                       ///< `[action=이름]` 태그의 글리프 출처입니다(없으면 태그를 해석하지 않습니다).
     };
 } // namespace sw
 
@@ -74,13 +75,8 @@ namespace sw
          */
         static void arrange( Widget& widget, const UILayoutContext& context, const WidgetGeometry& parentGeometry, const float2& slotPosition,
                              const float2& slotSize );
-        /** @brief 흐름 방향 @p flowDirection 을 부모의 방향(@p bParentRightToLeft, 루트면 문화권)에 맞춰 해석합니다. */
-        [[nodiscard]] static bool resolveRightToLeft( UIFlowDirection flowDirection, bool bParentRightToLeft )
-        {
-            return flowDirection == UIFlowDirection::Inherit ? bParentRightToLeft : flowDirection == UIFlowDirection::RightToLeft;
-        }
-        /** @brief 문화권이 오른쪽에서 왼쪽인지 반환합니다(`UILayoutContext::_bRightToLeft` 를 채웁니다). @p pLocalization 이 nullptr 이면 바인딩된 엔진 서비스를 쓰고, 그것도 없으면 false 입니다. */
-        static bool isCultureRightToLeft( const LocalizationSubsystem* pLocalization = nullptr );
+        /** @brief 문화권의 쓰기 방향입니다(`UILayoutContext::_cultureDirection` 을 채웁니다). @p pLocalization 이 nullptr 이면 바인딩된 엔진 서비스를 쓰고, 그것도 없으면 왼쪽에서 오른쪽입니다. */
+        static TextDirection getCultureDirection( const LocalizationSubsystem* pLocalization = nullptr );
         /** @brief 트리의 모든 위젯을 레이아웃 더티로 표시합니다(배율, 글자 배율, 글꼴이 바뀐 경우). */
         static void invalidateAllLayout( WidgetTree& tree );
 

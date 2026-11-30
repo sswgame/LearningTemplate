@@ -1081,10 +1081,10 @@ namespace sw
         return _listLookupCulture;
     }
 
-    bool LocalizationSubsystem::isRightToLeft() const
+    TextDirection LocalizationSubsystem::getTextDirection() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _currentCulture._bRightToLeft;
+        return _currentCulture._textDirection;
     }
 
     vector<string> LocalizationSubsystem::getFontFallback( string_view languageCode ) const

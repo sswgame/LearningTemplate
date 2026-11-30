@@ -358,7 +358,7 @@ namespace sw
         UIViewport computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const;
         /**
          * @brief 지금 뷰포트(`update` 가 받은 것), gv_uiTextScale, 텍스트 측정, 문화권 방향으로 레이아웃 컨텍스트를 만듭니다(`UILayoutPass::update` 에 넘깁니다).
-         * @details 루트의 흐름 방향은 문화권이 오른쪽에서 왼쪽인지(`UILayoutPass::isCultureRightToLeft`)로 정한다. 문화권이 바뀌면 다음 순회에서 트리를 다시 배치한다.
+         * @details 흐름 방향을 정하지 않은 루트는 문화권의 쓰기 방향(`UILayoutPass::getCultureDirection`)을 따른다. 문화권이 바뀌면 다음 순회에서 트리를 다시 배치한다.
          */
         UILayoutContext makeLayoutContext() const;
         /** @brief 지금 글리프 캐시, 텍스트 레이아웃, 배율, 프레임 번호로 그리기 컨텍스트를 만듭니다(그리기 순회에 넘깁니다). */

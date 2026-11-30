@@ -112,20 +112,25 @@ SW_TEST_CASE( UILayoutPanelsTest, SlotPaddingAndAlignmentApply )
 SW_TEST_CASE( UILayoutPanelsTest, RightToLeftMirrorsTheBox )
 {
     WidgetTree      tree;
-    BoxPanel&       box     = UITestUtil::setRoot<BoxPanel>( tree );
-    UITestLeaf&     first   = UITestUtil::addLeaf( box, float2{ 10.0f, 10.0f } );
-    UITestLeaf&     second  = UITestUtil::addLeaf( box, float2{ 20.0f, 10.0f } );
-    UILayoutContext context = UITestUtil::makeContext( float2{ 100.0f, 10.0f } );
-    context._bRightToLeft   = true;
+    BoxPanel&       box       = UITestUtil::setRoot<BoxPanel>( tree );
+    UITestLeaf&     first     = UITestUtil::addLeaf( box, float2{ 10.0f, 10.0f } );
+    UITestLeaf&     second    = UITestUtil::addLeaf( box, float2{ 20.0f, 10.0f } );
+    UILayoutContext context   = UITestUtil::makeContext( float2{ 100.0f, 10.0f } );
+    context._cultureDirection = TextDirection::RightToLeft;
     (void)UILayoutPass::update( tree, context );
     SW_EXPECT_TRUE( box.isRightToLeft() );
     UITestUtil::expectRect( first, 90.0f, 0.0f, 10.0f, 10.0f );
     UITestUtil::expectRect( second, 70.0f, 0.0f, 20.0f, 10.0f );
 
     // 왼쪽에서 오른쪽을 고정한 패널은 문화권을 따르지 않는다.
-    box.setFlowDirection( UIFlowDirection::LeftToRight );
+    box.setFlowDirection( TextDirection::LeftToRight );
     (void)UILayoutPass::update( tree, context );
     UITestUtil::expectRect( first, 0.0f, 0.0f, 10.0f, 10.0f );
+
+    // 고정을 풀면 다시 문화권을 따른다.
+    box.setFlowDirection( nullopt );
+    (void)UILayoutPass::update( tree, context );
+    UITestUtil::expectRect( first, 90.0f, 0.0f, 10.0f, 10.0f );
 }
 
 SW_TEST_CASE( UILayoutPanelsTest, EdgesSnapToPhysicalPixels )
@@ -362,11 +367,11 @@ SW_TEST_CASE( UILayoutPanelsTest, SafeZoneKeepsChildrenInsideTheSafeArea )
 SW_TEST_CASE( UILayoutPanelsTest, SafeZoneDoesNotMirrorInRightToLeft )
 {
     WidgetTree      tree;
-    SafeZonePanel&  zone    = UITestUtil::setRoot<SafeZonePanel>( tree );
-    UITestLeaf&     leaf    = UITestUtil::addLeaf( zone, float2{ 1.0f, 1.0f } );
-    UILayoutContext context = UITestUtil::makeContext( float2{ 100.0f, 100.0f } );
-    context._safeInsets     = float4{ 10.0f, 0.0f, 0.0f, 0.0f };
-    context._bRightToLeft   = true;
+    SafeZonePanel&  zone      = UITestUtil::setRoot<SafeZonePanel>( tree );
+    UITestLeaf&     leaf      = UITestUtil::addLeaf( zone, float2{ 1.0f, 1.0f } );
+    UILayoutContext context   = UITestUtil::makeContext( float2{ 100.0f, 100.0f } );
+    context._safeInsets       = float4{ 10.0f, 0.0f, 0.0f, 0.0f };
+    context._cultureDirection = TextDirection::RightToLeft;
     (void)UILayoutPass::update( tree, context );
     UITestUtil::expectRect( leaf, 10.0f, 0.0f, 90.0f, 100.0f );
 }
