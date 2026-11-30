@@ -23,6 +23,9 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @brief 테스트마다 새로 만드는 창 스택의 한도입니다. */
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 };
+
     struct ProjectSettingsDocumentTestUtil
     {
         static constexpr const utf8* kOverrideText = "{\n    \"_maxFixedStepPerFrame\": 2\n}\n";
@@ -74,7 +77,8 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         const AbsolutePath copyPath = root.join( PathText::getFileNamePart( sourcePath.str() ) );
         SW_REQUIRE_TRUE( FileUtil::writeFile( copyPath, text ).has_value() );
 
-        ProjectSettingsDocument document;
+        CommandStack            stack{ kTestLimit };
+        ProjectSettingsDocument document{ stack };
         SW_REQUIRE_TRUE( document.open( *GameConfig::StaticType(), copyPath ) == ReadResult::Read );
         SW_EXPECT_FALSE( document.isUnsaved() );
         GameConfig* const pConfig    = static_cast<GameConfig*>( document.getInstance() );
@@ -82,13 +86,14 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         const size_t      fieldCount = pConfig->_cookRules._listEntryIDField.size();
         // 데이터 경로 칸은 읽기만 값을 넣는다(DataPath) — 되돌리기 글로 고친 값을 넣는다.
         SW_REQUIRE_TRUE( document.applyText( StringUtil::replace( document.captureText(), packRoot.get(), "game/savedpack" ) ) );
+        document.notifyEdited( "Edit _packRoot", EditInteraction::Commit );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, static_cast<GameConfig*>( document.getInstance() )->_packRoot.get() );
         SW_EXPECT_TRUE( document.isUnsaved() );
         AssetWriter writer;
         SW_REQUIRE_TRUE( document.saveDocument( writer ) );
         SW_EXPECT_FALSE( document.isUnsaved() );
 
-        ProjectSettingsDocument reopened;
+        ProjectSettingsDocument reopened{ stack };
         SW_REQUIRE_TRUE( reopened.open( *GameConfig::StaticType(), copyPath ) == ReadResult::Read );
         GameConfig* const pSaved = static_cast<GameConfig*>( reopened.getInstance() );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, pSaved->_packRoot.get() );
@@ -98,25 +103,36 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
 }
 
 /**
- * @brief [ProjectSettingsDocumentTest] 되돌리기 단계의 글을 적용하면 값이 그대로 돌아오고 저장한 글 기준의 미저장 판정도 따라온다
+ * @brief [ProjectSettingsDocumentTest] 끌기 한 구간은 되돌리기 한 단계이고, 되돌리면 값과 미저장이 함께 돌아오며, 같은 창 스택의 다른 페이지 편집은 이 문서의 미저장이 아니다
  */
-SW_TEST_CASE( ProjectSettingsDocumentTest, UndoTextRestoresTheEditedInstance )
+SW_TEST_CASE( ProjectSettingsDocumentTest, UndoRestoresTheEditedInstanceAndItsSavePoint )
 {
     const ProjectSettingsDocumentTestUtil::OverriddenProject project = ProjectSettingsDocumentTestUtil::makeProject( "ProjectSettingsUndoText" );
-    ProjectSettingsDocument                                  document;
+    CommandStack                                             stack{ kTestLimit };
+    ProjectSettingsDocument                                  document{ stack };
+    ProjectSettingsDocument                                  otherPage{ stack };
     SW_REQUIRE_TRUE( document.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( otherPage.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
     const string before = document.captureText();
     SW_EXPECT_FALSE( before.empty() );
 
-    static_cast<EngineConfig*>( document.getInstance() )->_maxFixedStepPerFrame += 1;
+    EngineConfig* const pConfig = static_cast<EngineConfig*>( document.getInstance() );
+    pConfig->_maxFixedStepPerFrame += 1;
+    document.notifyEdited( "Edit _maxFixedStepPerFrame", EditInteraction::Continuous );
+    pConfig->_maxFixedStepPerFrame += 1;
+    document.notifyEdited( "Edit _maxFixedStepPerFrame", EditInteraction::Continuous );
+    document.flushEdit( EditInteraction::Commit );
     const string after = document.captureText();
     SW_EXPECT_TRUE( before != after );
     SW_EXPECT_TRUE( document.isUnsaved() );
+    SW_EXPECT_FALSE( otherPage.isUnsaved() );
 
-    SW_REQUIRE_TRUE( document.applyText( before ) );
+    SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_EQUAL( before, document.captureText() );
     SW_EXPECT_FALSE( document.isUnsaved() );
-    SW_REQUIRE_TRUE( document.applyText( after ) );
+    SW_EXPECT_FALSE( stack.canUndo() ); // 끌기 두 번이 한 단계였다
+    SW_REQUIRE_TRUE( stack.redo() );
+    SW_EXPECT_EQUAL( after, document.captureText() );
     SW_EXPECT_TRUE( document.isUnsaved() );
 }
 
@@ -132,7 +148,8 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
     const uint32                  editedDepth = baseBefore._dataInheritanceMaxDepth + 1;
     SW_REQUIRE_TRUE( baseStep != 2u ); // 덮어쓰기와 같으면 샜는지 가릴 수 없다
 
-    ProjectSettingsDocument document;
+    CommandStack            stack{ kTestLimit };
+    ProjectSettingsDocument document{ stack };
     SW_REQUIRE_TRUE( document.open( *EngineConfig::StaticType(), project._basePath ) == ReadResult::Read );
     EngineConfig* const pConfig = static_cast<EngineConfig*>( document.getInstance() );
     SW_REQUIRE_TRUE( pConfig != nullptr );
@@ -143,6 +160,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
     SW_EXPECT_EQUAL( EngineConfig{}._dataInheritanceMaxDepth, pDefault->_dataInheritanceMaxDepth ); // 기본값은 파일 값이 아니라 타입의 초기값
 
     pConfig->_dataInheritanceMaxDepth = editedDepth;
+    document.notifyEdited( "Edit _dataInheritanceMaxDepth", EditInteraction::Commit );
     SW_EXPECT_EQUAL( EngineConfig{}._dataInheritanceMaxDepth, pDefault->_dataInheritanceMaxDepth ); // 편집이 기본값에 닿지 않는다
     SW_EXPECT_TRUE( document.isUnsaved() );
     AssetWriter writer;

@@ -24,7 +24,7 @@ namespace sw::editor
      * @brief 연 문서 경로가 없는 문서 패널입니다. 파일 머리말 참고. 필요할 때 여는 도구라 닫힌 채 시작합니다.
      * @details 자동 저장 사본은 지금 저장하면 쓸 파일(`collectFilesToSave`)마다 하나다 — 사본 글은 파생이 만들고(`tryMakeFileText`), 복원은 파생이 자기 파일인지 보고(`isEditingFile`) 적용한다(`applyFileText`).
      *          상태 글 되돌리기(`EditorStateTextHistory`)는 이 기반이 하나 들고 그리기 뒤에 구간을 닫는다. 에셋 문서의 글 구간을 `EditorDocumentPanel` 이 드는 자리와 같다.
-     *          언리얼도 설정 객체를 `FScopedTransaction` 으로 창 하나의 되돌리기에 올린다. 패널 View 는 기록 형식을 include 하지 못해(View 가드) 아래 `*State*` 함수로 부른다.
+     *          언리얼도 설정 객체를 `FScopedTransaction` 으로 창 하나의 되돌리기에 올린다.
      */
     class SW_EDITOR_API EditorStateDocumentPanel : public EditorDocumentPanelBase
     {
@@ -46,12 +46,6 @@ namespace sw::editor
 
         /** @brief 상태 글 되돌리기 기록입니다(단계는 문서 스택에 오른다). 처음 부를 때 만든다 — 문서를 세션이 드는 패널(`getEditorDocument` 재정의)도 그 스택을 쓴다. 모델에 넘긴다. */
         EditorStateTextHistory& getStateHistory();
-        /** @brief 기록 대상을 바꿉니다(`EditorStateTextHistory::selectSource`). 둘 다 비우면 대상이 없다. */
-        void selectStateSource( const Delegate<string()>& capture, const Delegate<void( string_view )>& restore );
-        /** @brief 지금 대상을 고쳤습니다(`EditorStateTextHistory::notifyEdited`). 놓은 구간은 그리기 뒤에 이 기반이 한 단계로 올린다(`flushDocumentInteraction`). */
-        void notifyStateEdited( string_view label, EditInteraction interaction );
-        /** @brief 이 기록이 올린 단계를 모두 빼고 대상을 놓습니다(`EditorStateTextHistory::clear`). */
-        void clearStateHistory();
 
         /** @brief 지금 저장하면 파일 @p absolutePath(`collectFilesToSave` 가 낸 것)에 쓸 글입니다. */
         [[nodiscard]] virtual expected<string> tryMakeFileText( const DiskPath& absolutePath ) const = 0;

@@ -206,15 +206,28 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    ProjectSettingsDocument::ProjectSettingsDocument()
+    ProjectSettingsDocument::ProjectSettingsDocument( CommandStack& stack )
         : _pType{ nullptr }
         , _current{}
         , _default{}
         , _path{}
         , _elementName{}
-        , _savedText{}
+        , _state{ stack }
+        , _baseline{}
+        , _onUndoApplied{}
         , _readResult{ ReadResult::Missing }
+        , _bHoldingEdit{ SW_FALSE }
     {
+        _state.bind( SW_DELEGATE_LAMBDA( EditorDocumentState<string>::CaptureDelegate, [this]()
+        { return captureText(); } ),
+                     SW_DELEGATE_LAMBDA( EditorDocumentState<string>::ApplyDelegate, [this]( const string& text )
+        {
+            _bHoldingEdit = SW_FALSE;
+            if ( applyText( text ) )
+                _baseline = text;
+            if ( _onUndoApplied.isBound() )
+                _onUndoApplied();
+        } ) );
     }
 
     ProjectSettingsDocument::~ProjectSettingsDocument()
@@ -248,7 +261,37 @@ namespace sw::editor
         _readResult = ReadResult::Missing;
         _path       = {};
         _elementName.clear();
-        _savedText.clear();
+        resetEditState();
+    }
+
+    void ProjectSettingsDocument::resetEditState()
+    {
+        _state.reset( makeDifferenceText() );
+        _baseline     = captureText();
+        _bHoldingEdit = SW_FALSE;
+    }
+
+    void ProjectSettingsDocument::finishEdit()
+    {
+        _bHoldingEdit = SW_FALSE;
+        _baseline     = captureText();
+    }
+
+    void ProjectSettingsDocument::notifyEdited( string_view label, EditInteraction interaction )
+    {
+        if ( _current.isValid() == false )
+            return;
+        if ( _bHoldingEdit == false )
+            (void)_state.record( _baseline, {}, label ); // 새 단계다(합치기 키 없이 — 구간은 이 문서가 쥔다)
+        _bHoldingEdit = interaction == EditInteraction::Continuous ? SW_TRUE : SW_FALSE;
+        if ( _bHoldingEdit == SW_FALSE )
+            finishEdit();
+    }
+
+    void ProjectSettingsDocument::flushEdit( EditInteraction interaction )
+    {
+        if ( _bHoldingEdit && interaction != EditInteraction::Continuous )
+            finishEdit();
     }
 
     ReadResult ProjectSettingsDocument::readInto( void* pInstance, string_view fileText ) const
@@ -273,9 +316,9 @@ namespace sw::editor
             return ReadResult::Invalid;
         if ( FileUtil::isRegularFile( _path ) == false )
         {
-            resetToDefault();
+            replaceWithDefault();
             _readResult = ReadResult::Missing;
-            _savedText  = makeDifferenceText();
+            resetEditState();
             return _readResult;
         }
         string fileText;
@@ -296,14 +339,14 @@ namespace sw::editor
         {
             // 요소 모드에서 요소가 없으면 기본값으로 시작한다 — 저장하면 그 요소를 넣는다.
             if ( result == ReadResult::Missing )
-                resetToDefault();
+                replaceWithDefault();
             _readResult = result;
-            _savedText  = makeDifferenceText();
+            resetEditState();
             return _readResult;
         }
         _current    = std::move( fresh );
         _readResult = ReadResult::Read;
-        _savedText  = makeDifferenceText();
+        resetEditState();
         return _readResult;
     }
 
@@ -323,6 +366,15 @@ namespace sw::editor
             (void)revert(); // 읽지 못하면 revert 가 상태를 Invalid 로 남기고 저장을 막는다
             return;
         }
+        (void)_state.record( _baseline, {}, "Reset to Default" );
+        replaceWithDefault();
+        finishEdit();
+    }
+
+    void ProjectSettingsDocument::replaceWithDefault()
+    {
+        if ( _pType == nullptr || _current.isValid() == false )
+            return;
         ReflectedInstance fresh = ReflectedInstance::create( *_pType );
         if ( fresh.isValid() == false )
             return;
@@ -383,6 +435,12 @@ namespace sw::editor
             return false;
         }
         _current = std::move( fresh );
+        // 갈아 끼운 값의 되돌리기 단계는 남지 않는다. 저장 기준은 디스크 글 그대로라 그와 다른 사본이면 다음 저장까지 미저장이다(표 문서 `restoreText` 와 같다).
+        _state.reset( string{ _state.getSaved() } );
+        _baseline     = captureText();
+        _bHoldingEdit = SW_FALSE;
+        if ( makeDifferenceText() != _state.getSaved() )
+            _state.markUnsaved();
         return true;
     }
 
@@ -459,11 +517,6 @@ namespace sw::editor
         return ProjectSettingsDocumentInternal::countKept( document.getRoot(), string(), unordered_set<string>{} );
     }
 
-    bool ProjectSettingsDocument::isUnsaved() const
-    {
-        return _current.isValid() && makeDifferenceText() != _savedText;
-    }
-
     AssetWriteResult ProjectSettingsDocument::saveElement( AssetWriter& writer, const string& elementText ) const
     {
         // 요소는 남의 파일(팩 gamesettings.xml) 안에 산다 — 파일을 만들지 않는다.
@@ -524,7 +577,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ProjectSettings.ProjectSettingsCouldNot2", "Project settings could not be saved to %#", _path.c_str() );
             return false;
         }
-        _savedText  = text;
+        _state.markSaved( text );
         _readResult = ReadResult::Read;
         SW_LOG_INFO_ID( "ProjectSettings.ProjectSettingsSavedKey", "Project settings saved: %# key(s) -> %#", countNonDefaultKeys(), _path.c_str() );
         return true;
