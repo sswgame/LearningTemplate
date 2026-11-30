@@ -65,25 +65,20 @@ namespace sw
         /**
          * @brief 출처 묶음 @p listOrigin 가운데 에셋이 모두 @p setReachedAsset 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
          * @details 거짓이면 팩에 싣지 않는 변형이다. 굽기(`ShaderCookDriver` — 닿은 에셋을 받았을 때)와 팩(`PackCooker::isRequestedByReachedOrigin`)이 이 판정 하나를 본다.
-         *          묶음은 요청의 `OriginAssets` 이거나 팩이 바이너리마다 모은 글 목록이다.
+         *          팩의 바이너리 표(`PackCookParams::_mapRequestedShaderBinary`)도 요청의 묶음을 복사하지 않고 같이 든다.
          */
-        template <typename TOriginGroup>
-        [[nodiscard]] static bool isAnyOriginReached( const vector<TOriginGroup>& listOrigin, const unordered_set<string>& setReachedAsset )
+        [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& listOrigin, const unordered_set<string>& setReachedAsset )
         {
-            for ( const TOriginGroup& group : listOrigin )
+            for ( const OriginAssets& pGroup : listOrigin )
             {
                 bool bAllReached = true;
-                for ( const string& originAsset : getAssets( group ) )
+                for ( const string& originAsset : *pGroup )
                     bAllReached = bAllReached && ContainerUtil::contains( setReachedAsset, originAsset );
                 if ( bAllReached )
                     return true;
             }
             return false;
         }
-
-        /** @brief 묶음 @p group 의 에셋 id 목록입니다. 두 꼴의 묶음을 `isAnyOriginReached` 한 몸통이 읽게 한다. */
-        static const vector<string>& getAssets( const vector<string>& group ) { return group; }
-        static const vector<string>& getAssets( const OriginAssets& group ) { return *group; }
     };
 } // namespace sw
 

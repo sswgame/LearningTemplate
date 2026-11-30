@@ -113,7 +113,7 @@ namespace sw
          * @return 요청을 모으지 못했거나 굽기가 깨끗하지 않거나 판정 문제(@p outListProblem 에 적힌다)가 있으면 false 입니다.
          */
         [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat targetFormat, const unordered_set<string>& setReachedAsset,
-                                                      unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin, vector<string>& outListProblem );
+                                                      unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin, vector<string>& outListProblem );
 
         /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game/<팩>`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
         static void collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain );

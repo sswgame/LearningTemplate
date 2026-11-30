@@ -15,6 +15,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
 #include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -85,10 +86,16 @@ SW_TEST_CASE( PackCookerTest, RecordIDSeparatesStagingFolders )
  */
 SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
 {
-    const unordered_map<string, vector<vector<string>>> mapRequested = {
-        {  "engine/shaders/bin/dx12/gtao_ps.dxil",                                { { "engine/pipeline/deferredpipeline_gi.xml" } }},
-        {   "engine/shaders/bin/dx12/lit_ps.dxil", { { "engine/pipeline/forward.xml", "game/playground/materials/rock.material" } }},
-        {"engine/shaders/bin/dx12/sprite_ps.dxil",                                                                           { {} }}
+    // 바이너리 표는 요청의 묶음을 같이 든다(`ShaderCookRequest::OriginAssets`). 같은 묶음을 두 바이너리가 들어도 판정은 바이너리마다 따로다.
+    const auto makeGroup = []( vector<string> listAsset )
+    { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
+    const ShaderCookRequest::OriginAssets                                pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/playground/materials/rock.material" } );
+    const ShaderCookRequest::OriginAssets                                pEmptyGroup  = makeGroup( {} );
+    const unordered_map<string, vector<ShaderCookRequest::OriginAssets>> mapRequested = {
+        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { makeGroup( { "engine/pipeline/deferredpipeline_gi.xml" } ) }},
+        {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                  { pLitGroup }},
+        {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                  { pLitGroup }},
+        {"engine/shaders/bin/dx12/sprite_ps.dxil",                                                { pEmptyGroup }}
     };
     const unordered_set<string> setIncluded = { "engine/pipeline/forward.xml" };
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, setIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
@@ -105,6 +112,9 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/sprite_ps.dxil" ) ); // 표 요청은 늘 싣는다
     SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/unknown_ps.dxil" ) );
     SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_ps.dxil" ) );
+    // 같은 묶음을 든 다른 바이너리(lit_vs)도 같은 판정이다.
+    SW_EXPECT_TRUE( PackCooker::isStrippedShaderVariant( mapRequested, setIncluded, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
+    SW_EXPECT_FALSE( PackCooker::isStrippedShaderVariant( mapRequested, setBoth, "engine/shaders/bin/dx12/lit_vs.dxil" ) );
 }
 
 /**

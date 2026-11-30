@@ -34,7 +34,7 @@ namespace sw
             }
 
             bool cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat format, const unordered_set<string>& setReachedAsset,
-                                     unordered_map<string, vector<vector<string>>>& outMapRequestedBinary ) override
+                                     unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapRequestedBinary ) override
             {
                 vector<string> listProblem;
                 const bool     bClean = ShaderCookDriver::cookShadersForPack( cookedDir, format, setReachedAsset, outMapRequestedBinary, listProblem );

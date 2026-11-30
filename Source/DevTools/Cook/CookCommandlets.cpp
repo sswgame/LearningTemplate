@@ -179,7 +179,7 @@ namespace sw
              *          쿠킹 요청이 만드는 바이너리와 그 출처도 같은 까닭으로 여기서 모아 @p outMapRequestedBinary 로 돌려준다(팩 단계는 받기만 한다).
              */
             [[nodiscard]] static bool cookShadersForPack( const CommandLine& commandLine, const unordered_set<string>& setReachedAsset, const AbsolutePath& cookedDir,
-                                                          unordered_map<string, vector<vector<string>>>& outMapRequestedBinary )
+                                                          unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapRequestedBinary )
             {
                 // 셰이더 쿠커는 렌더러에 있다 — 렌더러를 짓지 않는 구성(전용 서버)의 팩에는 셰이더 바이너리가 없어 할 일이 없다.
                 IShaderCookService* const pService = IShaderCookService::find();
