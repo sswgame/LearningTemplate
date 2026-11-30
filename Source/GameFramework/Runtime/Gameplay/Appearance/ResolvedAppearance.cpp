@@ -5,13 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
+#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
@@ -102,33 +102,16 @@ namespace sw
                 static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "APRE" );
             };
 
-            /** @brief FNV-1a 64 로 값을 누적합니다. 이름은 내용 해시(대소문자 무시)이므로 프로세스나 기계가 달라도 같은 값이 나옵니다. */
+            /** @brief 해석 결과의 해시입니다. 접는 규칙(이름은 소문자 글자, 실수는 -0 · NaN 정규화)은 상태 해시(`StateHashBuilder`) 하나를 따른다. 프로세스나 기계가 달라도 같은 값이다. */
             struct HashBuilder
             {
-                uint64 _value{ HashUtil::kFNVOffset64 };
+                StateHashBuilder _builder;
 
-                void addUint64( uint64 value )
-                {
-                    for ( uint32 byteIndex = 0; byteIndex < 8; ++byteIndex )
-                    {
-                        _value = HashUtil::fnvStep64( _value, ( value >> ( byteIndex * 8 ) ) & 0xffu );
-                    }
-                }
-                void addName( const hashed_string& name ) { addUint64( name.empty() ? 0ull : static_cast<uint64>( name.getHash() ) ); }
-                void addInt( int32 value ) { addUint64( static_cast<uint64>( static_cast<uint32>( value ) ) ); }
-                void addFloat( float32 value )
-                {
-                    const float32 canonical = value == 0.0f ? 0.0f : value; // -0 과 +0 을 같은 값으로 취급한다
-                    uint32        bits      = 0;
-                    Memory::copy( &bits, &canonical, sizeof( bits ) );
-                    addUint64( bits );
-                }
-                void addFloat3( const float3& value )
-                {
-                    addFloat( value._x );
-                    addFloat( value._y );
-                    addFloat( value._z );
-                }
+                void addUint64( uint64 value ) { _builder.addValue( value ); }
+                void addName( const hashed_string& name ) { _builder.addName( name ); }
+                void addInt( int32 value ) { _builder.addValue( value ); }
+                void addFloat( float32 value ) { _builder.addFloat( value ); }
+                void addFloat3( const float3& value ) { _builder.addFloat3( value ); }
                 void addFloat4( const float4& value )
                 {
                     addFloat( value._x );
@@ -1204,7 +1187,7 @@ namespace sw
         {
             builder.addName( region );
         }
-        return builder._value;
+        return builder._builder.getHash();
     }
 
     uint64 ResolvedAppearance::computeHash( const ResolvedAppearance& resolved )
@@ -1290,6 +1273,6 @@ namespace sw
             builder.addFloat3( detached._impulse );
             builder.addInt( detached._bFromDamageStage );
         }
-        return builder._value;
+        return builder._builder.getHash();
     }
 } // namespace sw

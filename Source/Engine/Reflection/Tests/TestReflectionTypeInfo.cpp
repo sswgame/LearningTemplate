@@ -2,6 +2,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
@@ -1835,9 +1836,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringTheSameTypeIsSilent )
 }
 
 /**
- * @brief [ReflectionTypeRegistryTest] 짧은 이름이 겹치는 두 타입 · 두 enum 을 등록하면 경고가 두 FQN 을 모두 말한다
- * @details 씬 · 프리팹 · `addComponentByName` 은 짧은 이름으로 찾는다. `a::Foo` 뒤에 `b::Foo` 가 오르면 그 이름은 조용히 `b::Foo` 가 되고, 옛 씬은
- *          다른 컴포넌트를 만든다. 동작(나중 것이 이긴다)은 그대로 두고 알린다.
+ * @brief [ReflectionTypeRegistryTest] 짧은 이름이 겹치는 두 타입 · 두 enum 을 리로드 밖에서 등록하면 나중 것을 거절하고 두 FQN 을 모두 알린다
+ * @details 씬 · 프리팹 · `addComponentByName` 은 짧은 이름으로 찾는다. `a::Foo` 뒤에 `b::Foo` 가 올라 그 이름을 가져가면 옛 씬이 다른 컴포넌트를 만든다.
+ *          먼저 것을 두는 것은 `RegistrationList::add` 의 같은 이름 거절과 같은 규칙이다. 교체 이미지를 올리는 동안은 나중 것이 이긴다(아래 리로드 테스트).
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
 {
@@ -1852,7 +1853,32 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
     registry.registerClass( factory.makeType( "swtest::right" ) );
     registry.registerEnum( factory.makeEnum( "swtest::right" ) );
 
-    // 동작은 그대로 — 나중 것이 이긴다.
+    sw::fixed_string<sw::constant::buffer::kMax128> twinName;
+    sw::formatstring( twinName.data(), twinName.capacity(), "TwinType%#", factory._suffix );
+    const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
+    SW_REQUIRE_NOT_NULL( pByShortName );
+    sw::formatstring( twinName.data(), twinName.capacity(), "swtest::left::TwinType%#", factory._suffix );
+    SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
+    sw::formatstring( twinName.data(), twinName.capacity(), "swtest::right::TwinType%#", factory._suffix );
+    SW_EXPECT_NOT_NULL( registry.findType( sw::hashed_string( twinName.c_str() ) ) ); // 거절된 쪽도 FQN 으로는 찾힌다
+}
+
+#if SW_WITH_DYNAMIC_MODULES // 교체 이미지는 모듈을 갈아 끼우는 구성에만 있다
+/**
+ * @brief [ReflectionTypeRegistryTest] 교체 이미지를 올리는 동안(`RegistrationReloadScope`)에는 짧은 이름이 겹치면 나중 것이 이긴다
+ * @details 네임스페이스를 옮긴 새 판은 옛 FQN 타입이 아직 살아 있을 때 오른다. 먼저 것을 두면 옛 이미지가 내려간 뒤 짧은 이름이 아무것도 가리키지 않는다.
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionDuringReloadTakesTheNewType )
+{
+    const sw::test::ScopedTestModule scopedModule( "TestShortNameCollision" );
+    const TwinNameFactory            factory  = makeTwinNameFactory();
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    registry.registerClass( factory.makeType( "swtest::left" ) );
+    {
+        sw::RegistrationReloadScope reloadScope;
+        SW_EXPECT_LOG( "Reflection.TypeShortNameCollision" );
+        registry.registerClass( factory.makeType( "swtest::right" ) );
+    }
     sw::fixed_string<sw::constant::buffer::kMax128> twinName;
     sw::formatstring( twinName.data(), twinName.capacity(), "TwinType%#", factory._suffix );
     const sw::TypeInfo* pByShortName = registry.findType( sw::hashed_string( twinName.c_str() ) );
@@ -1860,6 +1886,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
     sw::formatstring( twinName.data(), twinName.capacity(), "swtest::right::TwinType%#", factory._suffix );
     SW_EXPECT_TRUE( pByShortName->_fullyQualifiedName == sw::hashed_string( twinName.c_str() ) );
 }
+#endif
 
 namespace
 {

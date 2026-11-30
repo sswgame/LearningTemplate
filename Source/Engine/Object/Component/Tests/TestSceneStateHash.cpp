@@ -80,7 +80,7 @@ SW_TEST_CASE( SceneStateHashTest, EveryValueFoldNormalizesSignedZeroAndNan )
 
     // 보통 실수는 비트를 바꾸지 않는다 — 바이트로 접던 옛 해시와 같은 값이라 -0 · NaN 이 없는 기록은 그대로 맞는다
     const float32 value = 1.5f;
-    SW_EXPECT_EQUAL( foldOne( value ), HashUtil::appendBytes64( HashUtil::kFNVOffset64, &value, sizeof( value ) ) );
+    SW_EXPECT_EQUAL( foldOne( value ), HashUtil::appendBytes64( HashUtil::kFNVOffset64, reinterpret_cast<const uint8*>( &value ), sizeof( value ) ) );
     SW_EXPECT_EQUAL( HashUtil::appendValue64( HashUtil::kFNVOffset64, -0.0f ), HashUtil::appendValue64( HashUtil::kFNVOffset64, 0.0f ) );
 }
 
@@ -92,7 +92,7 @@ static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), Stat
 static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const void*, size_t> == false, "형식을 지운 주소도 못 들어간다" );
 
 /**
- * @brief [SceneStateHashTest] 이름은 이름 해시로 접혀 철자의 대소문자와 무관하고, 다른 이름과는 갈린다
+ * @brief [SceneStateHashTest] 이름은 소문자로 맞춘 글자로 접혀 철자의 대소문자와 무관하고, 다른 이름과는 갈린다
  */
 SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
 {
@@ -105,8 +105,12 @@ SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
     SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
     StateHashBuilder fromText;
-    fromText.addValue( hashed_string::computeHash( "STATEHASHHERO" ) ); // intern 하지 않은 글에서도 같은 값이다(`SceneObjectHash::compute`)
+    fromText.addNameText( "STATEHASHHERO" ); // intern 하지 않은 글에서도 같은 값이다(`SceneObjectHash::compute`)
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.getHash() );
+    StateHashBuilder lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
+    lowerBytes.addValue( static_cast<uint32>( 13 ) );
+    lowerBytes.addBytes( reinterpret_cast<const uint8*>( "statehashhero" ), 13 );
+    SW_EXPECT_EQUAL( foldName( "StateHashHero" ), lowerBytes.getHash() );
 }
 
 /**

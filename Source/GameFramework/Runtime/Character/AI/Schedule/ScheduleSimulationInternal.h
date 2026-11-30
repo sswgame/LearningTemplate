@@ -30,8 +30,8 @@ namespace sw
         static constexpr uint32 kGoldenRatio32 = 0x9e3779b1u; ///< 2^32 / 황금비 — 키 섞기의 곱수(저장 · 네트워크 값이라 바꾸지 않는다)
         static constexpr uint32 kMixOffset     = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
 
-        /** @brief 이름의 글자 바이트를 @p hash 에 이어 섞습니다. */
-        [[nodiscard]] static uint64 appendName( const uint64 hash, const hashed_string& name ) { return HashUtil::appendBytes64( hash, name.c_str(), name.size() ); }
+        /** @brief 이름의 정본 글자(ASCII 소문자로 맞춘 철자) 바이트를 @p hash 에 이어 섞습니다. 대소문자만 다른 같은 이름은 같은 키다(`StateHashBuilder::addName` 과 같은 규칙). */
+        [[nodiscard]] static uint64 appendName( const uint64 hash, const hashed_string& name ) { return HashUtil::computeStringHash64( name.view(), true, hash ); }
 
         /** @brief 위치의 x, y, z 를 @p hash 에 이어 섞습니다. */
         [[nodiscard]] static uint64 appendPosition( uint64 hash, const float3& position )
