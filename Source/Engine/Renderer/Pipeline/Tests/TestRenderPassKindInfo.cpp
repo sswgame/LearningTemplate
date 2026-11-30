@@ -1,11 +1,104 @@
-// RenderPassKindInfo — 패스 표의 PSO 기본 블렌드(끔 · 곧은 알파 · 미리 곱한 알파)가 그 패스가 그리는 방식과 맞는다(nogpu).
+// RenderPassKindInfo — 패스 표의 PSO 기본 블렌드 · 입력 계약 · 셰이더 define 이 그 패스가 그리는 방식과 셰이더 철자에 맞는다(nogpu).
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Content/AssetIO.h"
+#include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
 using namespace sw;
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 셰이더 전처리 줄에서 define 이름을 찾는 도우미입니다. 이름이 C++ 문자열과 HLSL 두 곳에 있고 "정의되지 않음" 도 합법이라 철자가 어긋나도 컴파일된다. */
+        struct ShaderDefineSpellingTestInternal
+        {
+            /** @brief "SW_PASS_X=1" 의 이름 부분입니다. */
+            static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
+
+            static bool isIdentifierChar( char c ) { return ( c >= 'A' && c <= 'Z' ) || ( c >= 'a' && c <= 'z' ) || ( c >= '0' && c <= '9' ) || c == '_'; }
+
+            /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
+            static bool containsToken( string_view text, string_view name )
+            {
+                for ( size_t at = text.find( name ); at != string_view::npos; at = text.find( name, at + 1 ) )
+                {
+                    const size_t end = at + name.size();
+                    if ( ( at == 0 || isIdentifierChar( text[at - 1] ) == false ) && ( end == text.size() || isIdentifierChar( text[end] ) == false ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /**
+             * @brief @p assetPath 와 그 파일이 include 하는 같은 폴더 셰이더의 전처리 줄(`#` 줄과 `\` 로 이은 줄)을 @p inoutPreprocessorText 에 모읍니다. 주석 속 이름은 세지 않는다.
+             * @details 패스 define 은 include 한 헤더(binding.hlsli · material_shader_main.hlsli)에서 갈리기도 한다. 경로가 든 include(`Core/...h`)는 C++ 공유 헤더라 따라가지 않는다.
+             */
+            static bool collectPreprocessorText( const string& assetPath, vector<string>& inoutVisited, string& inoutPreprocessorText )
+            {
+                for ( const string& visited : inoutVisited )
+                {
+                    if ( visited == assetPath )
+                        return true;
+                }
+                inoutVisited.push_back( assetPath );
+                string text;
+                if ( AssetIO::readTextAsset( AssetID{ assetPath }, text ) == false )
+                    return false;
+                const string_view folder     = string_view( assetPath ).substr( 0, assetPath.rfind( '/' ) + 1 );
+                bool              bReadAll   = true;
+                bool              bContinued = false;
+                size_t            begin      = 0;
+                while ( begin < text.size() )
+                {
+                    const size_t newline = text.find( '\n', begin );
+                    const size_t end     = newline == string::npos ? text.size() : newline;
+                    string_view  line( text.data() + begin, end - begin );
+                    begin = end + 1;
+                    while ( line.empty() == false && ( line.back() == '\r' || line.back() == ' ' || line.back() == '\t' ) )
+                        line.remove_suffix( 1 );
+                    const size_t      first   = line.find_first_not_of( " \t" );
+                    const string_view trimmed = first == string_view::npos ? string_view{} : line.substr( first );
+                    if ( bContinued || ( trimmed.empty() == false && trimmed.front() == '#' ) )
+                    {
+                        inoutPreprocessorText.append( line.data(), line.size() );
+                        inoutPreprocessorText.push_back( '\n' );
+                        const size_t quote = trimmed.find( '"' );
+                        if ( trimmed.find( "include" ) != string_view::npos && quote != string_view::npos )
+                        {
+                            const string_view name    = trimmed.substr( quote + 1, trimmed.find( '"', quote + 1 ) - quote - 1 );
+                            const bool        bShader = name.find( '/' ) == string_view::npos && name.find( ".hlsl" ) != string_view::npos; // .hlsl · .hlsli
+                            if ( bShader )
+                            {
+                                string includePath( folder.data(), folder.size() );
+                                includePath.append( name.data(), name.size() );
+                                bReadAll = collectPreprocessorText( includePath, inoutVisited, inoutPreprocessorText ) && bReadAll;
+                            }
+                        }
+                    }
+                    bContinued = line.empty() == false && line.back() == '\\';
+                }
+                return bReadAll;
+            }
+
+            /** @brief @p assetPath 를 뿌리로 모은 전처리 줄에 @p define 의 이름이 있는지 봅니다. 없으면 무엇이 어긋났는지 남긴다. */
+            static void expectDefineUsed( const string& assetPath, string_view define, string_view owner )
+            {
+                vector<string> listVisited;
+                string         preprocessorText;
+                SW_REQUIRE_TRUE( collectPreprocessorText( assetPath, listVisited, preprocessorText ) );
+                const string_view                       name = getDefineName( define );
+                fixed_string<constant::buffer::kMax512> message;
+                formatstring( message.data(), message.capacity(), "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
+                SW_EXPECT_TRUE_MSG( containsToken( preprocessorText, name ), message );
+            }
+        };
+    } // namespace
+} // namespace sw
 
 /**
  * @brief [RenderPassKindInfoTest] 위에 섞는 패스는 블렌드가 켜져 있고(UI · 안개 · 반사 · HDR UI 합성은 미리 곱한 알파), 덮어쓰는 출력 패스는 블렌드가 없다.
@@ -70,4 +163,38 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
     SW_EXPECT_FALSE( prepass.usesMaterialShaderForDepth( &plain ) );
     SW_EXPECT_FALSE( prepass.hasMaterialDepthPixelStage( &deform ) );
     SW_EXPECT_TRUE( prepass.hasMaterialDepthPixelStage( &deformDither ) );
+}
+
+/**
+ * @brief [RenderPassKindInfoTest] 패스 표의 define 은 그 패스 기본 셰이더(와 include)의 `#if` 가 읽고, 보기 모드 define 은 binding_output.hlsli(와 include)의 `#if` 가 읽는다
+ * @details 셰이더에 없는 이름도 오류 없이 컴파일된다. 패스 define 이 빠지면 같은 파일의 `#else` 커널(Present 가지 · EASU · 단일 정렬)이 구워지고, 보기 모드는 그림만 그대로다.
+ *          변이: kPassBloomUpsampleDefine 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEWMODE_LODFADECODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShaders )
+{
+    using Internal                                = ShaderDefineSpellingTestInternal;
+    const unique_ptr<EngineDefaultAssets> pAssets = EngineDefaultAssets::load();
+    SW_REQUIRE_NOT_NULL( pAssets.get() );
+    uint32 passDefineCount = 0;
+    for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+    {
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) );
+        if ( info.getPassDefine() == nullptr )
+            continue;
+        SW_REQUIRE_TRUE( info.getDefaultShader() != nullptr ); // 표 검사가 이미 막지만 아래 역참조의 전제다
+        ++passDefineCount;
+        Internal::expectDefineUsed( ( pAssets.get()->*info.getDefaultShader() ).get(), info.getPassDefine(), "pass kind" );
+    }
+    SW_EXPECT_TRUE( passDefineCount > 20u ); // 표를 못 읽어 하나도 안 본 채 지나가지 않게
+
+    uint32 viewModeDefineCount = 0;
+    for ( uint32 index = 0; index < static_cast<uint32>( RenderViewMode::Count ); ++index )
+    {
+        const RenderViewModeInfo& info = RenderViewModeInfo::find( static_cast<RenderViewMode>( index ) );
+        if ( info._pShaderDefine == nullptr )
+            continue;
+        ++viewModeDefineCount;
+        Internal::expectDefineUsed( "engine/shaders/binding_output.hlsli", info._pShaderDefine, info._pName );
+    }
+    SW_EXPECT_TRUE( viewModeDefineCount > 10u );
 }
