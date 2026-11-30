@@ -131,7 +131,7 @@ namespace sw
             const hashed_string& object = _listObject[static_cast<size_t>( index )];
             const int2           cell   = _topology.toCell( index );
             if ( object.empty() == false )
-                (void)binding.claimRect( cell._x, cell._y, cell._x, cell._y, isBlockingObject( object ) );
+                (void)binding.claimRect( cell._x, cell._y, cell._x, cell._y, isBlockingObject( object ) ? LandClaim::Blocking : LandClaim::Walkable );
         }
         _land = binding;
         return true;
@@ -146,7 +146,7 @@ namespace sw
             return true;
         if ( object.empty() )
             _land.releaseRect( x, y, x, y );
-        else if ( _land.claimRect( x, y, x, y, isBlockingObject( object ) ) == false )
+        else if ( _land.claimRect( x, y, x, y, isBlockingObject( object ) ? LandClaim::Blocking : LandClaim::Walkable ) == false )
             return false;
         tileObject = object;
         refreshHabitats();

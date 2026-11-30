@@ -292,10 +292,10 @@ namespace sw::editor
         _currentNodeID = 0;
     }
 
-    void EditorNodeGraph::beginPin( uint32 pinID, bool bInput )
+    void EditorNodeGraph::beginPin( uint32 pinID, EditorPinKind kind )
     {
         _listFramePin.push_back( FramePin{ pinID, _currentNodeID } );
-        ed::BeginPin( EditorNodeGraphID::toPinID( pinID ), bInput ? ed::PinKind::Input : ed::PinKind::Output );
+        ed::BeginPin( EditorNodeGraphID::toPinID( pinID ), kind == EditorPinKind::Input ? ed::PinKind::Input : ed::PinKind::Output );
     }
 
     void EditorNodeGraph::endPin()

@@ -333,7 +333,7 @@ namespace sw::editor
             EditorInputGUI::openPopup( kPopupName );
             _bOpenChildPopup = SW_FALSE;
         }
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 100.0f, 30.0f ), false );
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 100.0f, 30.0f ), EditorSizeCond::Appearing );
         bool bOpen = true;
         if ( ImGui::BeginPopupModal( kPopupName, &bOpen ) == false )
             return;
@@ -650,7 +650,7 @@ namespace sw::editor
             EditorInputGUI::openPopup( kPopupName );
             _bOpenCurvePopup = SW_FALSE;
         }
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 40.0f ), false ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 40.0f ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
         bool bOpen = true;
         if ( ImGui::BeginPopupModal( kPopupName, &bOpen ) == false )
             return;

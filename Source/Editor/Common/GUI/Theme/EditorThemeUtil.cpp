@@ -439,7 +439,7 @@ namespace sw::editor
         if ( pOpen != nullptr && *pOpen == false )
             return;
 
-        EditorChrome::setNextWindowExtentFirstUse( EditorTextExtent::ofText( 61.0f, 20.0f ) );
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 61.0f, 20.0f ), EditorSizeCond::FirstUse );
         if ( ImGui::Begin( makeIconLabel( SW_EDITOR_ICON( "Palette" ), SW_LOCKEY( "EdButton", "ThemeLookAndFeel" ), "Theme & Look and Feel" ), pOpen, ImGuiWindowFlags_NoCollapse ) )
         {
             EditorThemeConfig editorConfig = EditorThemeInternal::activeTheme();

@@ -365,9 +365,10 @@ namespace sw::editor
         return bAdded ? AtlasPickResult::AddedFrame : AtlasPickResult::EditedFrame;
     }
 
-    float32 SpriteClipViewModel::snapToAtlasPixel( float32 value, bool bHorizontal ) const
+    float32 SpriteClipViewModel::snapToAtlasPixel( float32 value, CoordinateAxis axis ) const
     {
-        const float32 pixels = bHorizontal ? _clip._atlasPixelSize._x : _clip._atlasPixelSize._y;
+        SW_ASSERT( axis != CoordinateAxis::Z ); // 아틀라스는 2D 다
+        const float32 pixels = axis == CoordinateAxis::X ? _clip._atlasPixelSize._x : _clip._atlasPixelSize._y;
         if ( pixels <= 0.0f )
             return MathUtil::saturate( value );
         return MathUtil::saturate( MathUtil::round( value * pixels ) / pixels );
@@ -386,10 +387,10 @@ namespace sw::editor
 
     SpriteClipViewModel::AtlasPickResult SpriteClipViewModel::applySetFrameRegion( const float2& uvFrom, const float2& uvTo, bool bAddFrame )
     {
-        const float32 left   = snapToAtlasPixel( MathUtil::min( uvFrom._x, uvTo._x ), true );
-        const float32 right  = snapToAtlasPixel( MathUtil::max( uvFrom._x, uvTo._x ), true );
-        const float32 top    = snapToAtlasPixel( MathUtil::min( uvFrom._y, uvTo._y ), false );
-        const float32 bottom = snapToAtlasPixel( MathUtil::max( uvFrom._y, uvTo._y ), false );
+        const float32 left   = snapToAtlasPixel( MathUtil::min( uvFrom._x, uvTo._x ), CoordinateAxis::X );
+        const float32 right  = snapToAtlasPixel( MathUtil::max( uvFrom._x, uvTo._x ), CoordinateAxis::X );
+        const float32 top    = snapToAtlasPixel( MathUtil::min( uvFrom._y, uvTo._y ), CoordinateAxis::Y );
+        const float32 bottom = snapToAtlasPixel( MathUtil::max( uvFrom._y, uvTo._y ), CoordinateAxis::Y );
         if ( right - left <= 0.0f || bottom - top <= 0.0f )
             return AtlasPickResult::None;
         const bool bAdded = bAddFrame || SpriteClipViewModelInternal::isValidIndex( _clip._listFrame, _selectedFrame ) == false;
@@ -404,9 +405,9 @@ namespace sw::editor
         float4 bounds{};
         if ( findSelectedFrameBounds( bounds ) == false )
             return false;
-        const bool    bHorizontal = edge == SpriteFrameEdge::Left || edge == SpriteFrameEdge::Right;
-        const float32 snapped     = snapToAtlasPixel( position, bHorizontal );
-        float4        moved       = bounds;
+        const CoordinateAxis axis    = edge == SpriteFrameEdge::Left || edge == SpriteFrameEdge::Right ? CoordinateAxis::X : CoordinateAxis::Y;
+        const float32        snapped = snapToAtlasPixel( position, axis );
+        float4               moved   = bounds;
         switch ( edge )
         {
             case SpriteFrameEdge::Left:
@@ -436,7 +437,7 @@ namespace sw::editor
         const float32 oldEdge = edge == SpriteFrameEdge::Left ? bounds._x : edge == SpriteFrameEdge::Top ? bounds._y
                                                                       : edge == SpriteFrameEdge::Right   ? bounds._z
                                                                                                          : bounds._w;
-        const bool    bSame   = snapToAtlasPixel( oldEdge, bHorizontal ) == snapped;
+        const bool    bSame   = snapToAtlasPixel( oldEdge, axis ) == snapped;
         if ( bCollapsed || bSame )
             return false;
         float4&       uv        = _clip._listFrame[static_cast<size_t>( _selectedFrame )]._uvRect;

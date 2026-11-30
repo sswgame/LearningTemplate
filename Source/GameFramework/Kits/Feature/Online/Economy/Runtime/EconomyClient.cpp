@@ -15,12 +15,12 @@ namespace sw
 
     void EconomyClient::onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body )
     {
-        applyBalances( body._listBalance, false );
+        applyBalances( body._listBalance, EconomyBalanceUpdate::Changed );
     }
 
-    void EconomyClient::applyBalances( const vector<LedgerBalance>& listBalance, bool bSnapshot )
+    void EconomyClient::applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update )
     {
-        if ( bSnapshot )
+        if ( update == EconomyBalanceUpdate::Snapshot )
         {
             _listBalance = listBalance;
         }
@@ -61,28 +61,28 @@ namespace sw
     void EconomyClient::onCallSucceeded( EconomyMethod::GetWallet, const OnlineNoBody& request, const EconomyWalletReply& reply )
     {
         (void)request;
-        applyBalances( reply._listBalance, true ); // 지갑 응답은 전체 스냅샷이다
+        applyBalances( reply._listBalance, EconomyBalanceUpdate::Snapshot ); // 지갑 응답은 전체 스냅샷이다
     }
 
     void EconomyClient::onCallSucceeded( EconomyMethod::Purchase, const EconomyPurchaseRequest& request, const EconomyPurchaseReply& reply )
     {
         (void)request;
         if ( reply._listBalance.empty() == false )
-            applyBalances( reply._listBalance, false );
+            applyBalances( reply._listBalance, EconomyBalanceUpdate::Changed );
     }
 
     void EconomyClient::onCallSucceeded( EconomyMethod::RedeemReceipt, const EconomyRedeemRequest& request, const EconomyRedeemReply& reply )
     {
         (void)request;
         if ( reply._listBalance.empty() == false )
-            applyBalances( reply._listBalance, false );
+            applyBalances( reply._listBalance, EconomyBalanceUpdate::Changed );
     }
 
     void EconomyClient::onCallSucceeded( EconomyMethod::WithdrawPurchase, const EconomyWithdrawRequest& request, const EconomyWithdrawReply& reply )
     {
         (void)request;
         if ( reply._listBalance.empty() == false )
-            applyBalances( reply._listBalance, false );
+            applyBalances( reply._listBalance, EconomyBalanceUpdate::Changed );
     }
 } // namespace sw
 

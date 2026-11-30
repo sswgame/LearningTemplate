@@ -14,6 +14,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
+#include "Engine/Foundation/CoordinateAxis.h"
 
 namespace sw::editor
 {
@@ -160,8 +161,8 @@ namespace sw::editor
          * @details 좌우가 뒤집힌 프레임(폭 음수)은 뒤집힘을 지킨 채 같은 그림 영역의 가장자리를 옮긴다. 바뀌지 않았으면 false 입니다.
          */
         bool moveSelectedFrameEdge( SpriteFrameEdge edge, float32 position );
-        /** @brief uv @p value 를 아틀라스 픽셀 경계로 맞춥니다(@p bHorizontal 이면 가로 크기). 크기를 모르면 그대로입니다. */
-        float32 snapToAtlasPixel( float32 value, bool bHorizontal ) const;
+        /** @brief uv @p value 를 @p axis(X 는 가로, Y 는 세로) 쪽 아틀라스 픽셀 경계로 맞춥니다. 크기를 모르면 그대로입니다. Z 는 받지 않습니다. */
+        float32 snapToAtlasPixel( float32 value, CoordinateAxis axis ) const;
         /** @brief 고른 프레임의 그림 영역(뒤집힘을 푼 왼 · 위 · 오른 · 아래 uv)입니다. 고른 것이 없으면 false 입니다. */
         [[nodiscard]] bool findSelectedFrameBounds( float4& outBounds ) const;
 

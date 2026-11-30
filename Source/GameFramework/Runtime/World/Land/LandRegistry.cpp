@@ -43,7 +43,7 @@ namespace sw
         return static_cast<uint16>( _listOwnerName.size() );
     }
 
-    bool LandRegistry::claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, bool bBlocking )
+    bool LandRegistry::claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandClaim claim )
     {
         const bool bValid = owner != kNoOwner && owner <= _listOwnerName.size() && minX <= maxX && minY <= maxY && _topology.isInside( minX, minY ) &&
                             _topology.isInside( maxX, maxY );
@@ -63,7 +63,7 @@ namespace sw
             {
                 Cell& cell      = _listCell[static_cast<size_t>( _topology.toIndex( x, y ) )];
                 cell._owner     = owner;
-                cell._bBlocking = bBlocking ? SW_TRUE : SW_FALSE;
+                cell._bBlocking = claim == LandClaim::Blocking ? SW_TRUE : SW_FALSE;
             }
         }
         ++_revision;
@@ -94,12 +94,12 @@ namespace sw
             ++_revision;
     }
 
-    bool LandRegistry::claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, bool bBlocking )
+    bool LandRegistry::claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, LandClaim claim )
     {
         int2 minCell;
         int2 maxCell;
         computeWorldRect( center, size, minCell, maxCell );
-        return claimRect( owner, minCell._x, minCell._y, maxCell._x, maxCell._y, bBlocking );
+        return claimRect( owner, minCell._x, minCell._y, maxCell._x, maxCell._y, claim );
     }
 
     void LandRegistry::releaseWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size )

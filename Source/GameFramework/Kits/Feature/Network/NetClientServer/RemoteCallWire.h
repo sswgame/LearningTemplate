@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"
+#include "Core/Network/NetConnectionState.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -201,9 +202,9 @@ namespace sw
         }
 
         /** @brief 받는 쪽이 이 역할의 함수를 받는지 봅니다 — 서버는 `Server`, 클라이언트는 `Client` · `Multicast` 다. */
-        static bool isRoleReceivedBy( FunctionNetRole role, bool bServer )
+        static bool isRoleReceivedBy( FunctionNetRole role, NetPeerRole receiver )
         {
-            if ( bServer )
+            if ( receiver == NetPeerRole::Server )
                 return role == FunctionNetRole::Server;
             return role == FunctionNetRole::Client || role == FunctionNetRole::Multicast;
         }

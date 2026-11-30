@@ -352,7 +352,7 @@ namespace sw::editor
         _nodeGraph.beginNode( node._id );
         if ( node._parent != BehaviorTreeEditModel::kNoNode )
         {
-            _nodeGraph.beginPin( Internal::makeInputPin( node._id ), true );
+            _nodeGraph.beginPin( Internal::makeInputPin( node._id ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             ImGui::SameLine();
@@ -378,7 +378,7 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "running" );
         if ( BehaviorTreeNames::isLeaf( node._type ) == false )
         {
-            _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), false );
+            _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinKind::Output );
             ImGui::TextUnformatted( "children" );
             ImGui::SameLine();
             _nodeGraph.drawPinIcon( 0, node._listChild.empty() == false );

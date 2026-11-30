@@ -21,6 +21,13 @@ namespace sw
 {
     class Archive;
 
+    /** @brief 차지한 셀을 다른 키트의 길찾기가 지나갈 수 있는지입니다. */
+    enum class LandClaim : uint8
+    {
+        Walkable = 0, ///< 밭 · 집 바닥처럼 남도 걸어 지나간다
+        Blocking      ///< 건물 · 놀이기구처럼 남의 길찾기가 피한다
+    };
+
     /**
      * @class LandRegistry
      * @brief 월드 XZ 평면의 셀 테이블입니다. 원점과 셀 크기를 가지며 `NavGrid` 와 같은 구조이고, 주인 0 은 빈 땅입니다.
@@ -29,7 +36,7 @@ namespace sw
      *          둘 이상의 격자 키트를 한 맵에 겹칠 때 남의 셀에 놓지 못하게 한다.
      *          - 주인 번호는 등록 순서이지만 상태 바이트에는 이름으로 싣는다. 다른 실행에서 등록 순서가 달라도 맞게 하려는 것이다.
      *          - 얻기는 사각 전체가 비었거나 내 것일 때만 된다. 반쯤 얻는 일은 없다.
-     *          - 막힌 셀(`bBlocking`)은 다른 키트의 길찾기가 피한다. `getRevision` 이 바뀌면 다시 읽어야 한다.
+     *          - 막힌 셀(`LandClaim::Blocking`)은 다른 키트의 길찾기가 피한다. `getRevision` 이 바뀌면 다시 읽어야 한다.
      */
     class SW_GF_API LandRegistry
     {
@@ -45,11 +52,11 @@ namespace sw
         uint16 registerOwner( const hashed_string& ownerName );
 
         /** @brief 사각(양 끝 포함)을 모두 차지합니다. 밖이거나 다른 주인의 셀이 하나라도 있으면 아무것도 바꾸지 않고 false 입니다. 내 셀은 막힘만 새로 씁니다. */
-        [[nodiscard]] bool claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, bool bBlocking );
+        [[nodiscard]] bool claimRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY, LandClaim claim );
         /** @brief 내 셀만 반납합니다. 다른 주인의 셀과 빈 셀은 그대로 두고, 밖은 잘라 냅니다. */
         void releaseRect( uint16 owner, int32 minX, int32 minY, int32 maxX, int32 maxY );
         /** @brief 월드 사각(가운데와 크기, XZ)을 덮는 셀을 차지합니다. 셀 격자가 없는 키트(공원 놀이기구)가 씁니다. */
-        [[nodiscard]] bool claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, bool bBlocking );
+        [[nodiscard]] bool claimWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size, LandClaim claim );
         /** @brief 월드 사각(가운데와 크기, XZ)을 덮는 내 셀을 반납합니다. */
         void releaseWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size );
 
@@ -119,9 +126,9 @@ namespace sw
         }
         bool isBound() const { return _pLand != nullptr && _owner != LandRegistry::kNoOwner; }
         /** @brief 키트 셀 사각(양 끝 포함)을 차지합니다. 바인딩하지 않았으면 true 입니다. */
-        [[nodiscard]] bool claimRect( int32 minX, int32 minY, int32 maxX, int32 maxY, bool bBlocking ) const
+        [[nodiscard]] bool claimRect( int32 minX, int32 minY, int32 maxX, int32 maxY, LandClaim claim ) const
         {
-            return isBound() == false || _pLand->claimRect( _owner, _origin._x + minX, _origin._y + minY, _origin._x + maxX, _origin._y + maxY, bBlocking );
+            return isBound() == false || _pLand->claimRect( _owner, _origin._x + minX, _origin._y + minY, _origin._x + maxX, _origin._y + maxY, claim );
         }
         void releaseRect( int32 minX, int32 minY, int32 maxX, int32 maxY ) const
         {

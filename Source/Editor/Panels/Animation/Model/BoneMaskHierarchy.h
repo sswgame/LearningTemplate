@@ -32,6 +32,13 @@ namespace sw::editor
         Bone      ENUMERATOR( DisplayName = "Set on this bone only." ),                              ///< 이 본의 "bones" 항목이다(이 본 하나만, 퍼뜨린 뒤에 덮는다)
     };
 
+    /** @brief 칠하기가 닿는 범위입니다. */
+    enum class BoneMaskPaintScope : uint8
+    {
+        Bone = 0, ///< 이 본 하나("bones" 항목)
+        Subtree,  ///< 이 본과 자손("roots" 항목)
+    };
+
     /** @brief 계층 보기의 줄 하나, 곧 스켈레톤 본 하나입니다. 줄 순서는 스켈레톤 본 순서(부모가 앞)입니다. */
     struct BoneMaskBoneRow
     {
@@ -54,11 +61,11 @@ namespace sw::editor
          */
         static void build( const Skeleton& skeleton, const AnimationBoneMaskDef& mask, vector<BoneMaskBoneRow>& outListRow, vector<hashed_string>& outListMissingBone );
         /**
-         * @brief @p bone 에 가중치를 칠합니다(0 이상 1 이하로 묶는다). @p bSubtree 면 자손까지 퍼지는 "roots" 항목을 두고 이 본의 "bones" 항목은 지웁니다(덮어 가리므로).
+         * @brief @p bone 에 가중치를 칠합니다(0 이상 1 이하로 묶는다). @p scope 가 `Subtree` 면 자손까지 퍼지는 "roots" 항목을 두고 이 본의 "bones" 항목은 지웁니다(덮어 가리므로).
          *        아니면 이 본 하나의 "bones" 항목을 둡니다. 같은 본 · 같은 종류의 항목이 있으면 값만 바꿉니다.
          * @return 마스크가 바뀌었으면 true 입니다(같은 값이면 false — 되돌리기 단계를 쌓지 않는다).
          */
-        [[nodiscard]] static bool paintWeight( AnimationBoneMaskDef& inoutMask, const hashed_string& bone, float32 weight, bool bSubtree );
+        [[nodiscard]] static bool paintWeight( AnimationBoneMaskDef& inoutMask, const hashed_string& bone, float32 weight, BoneMaskPaintScope scope );
         /**
          * @brief @p bone 의 항목을 모두 지워 조상의 값을 물려받게 합니다.
          * @return 항목이 없었거나, 지우면 항목이 하나도 남지 않으면(로드 오류가 된다) 바꾸지 않고 false 입니다.

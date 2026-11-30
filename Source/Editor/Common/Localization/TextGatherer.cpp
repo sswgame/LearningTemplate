@@ -380,7 +380,7 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax256> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "%# arguments must be string literals - the text is not gathered", macroName );
-                        _pGatherer->addIssue( makeLocation( callLine ), issueText, true );
+                        _pGatherer->addIssue( makeLocation( callLine ), issueText, TextIssueSeverity::Error );
                         return;
                     }
                     const bool bLast = argumentIndex + 1 == literalCount;
@@ -389,7 +389,7 @@ namespace sw
                         fixed_string<constant::buffer::kMax256> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "%#%#", macroName,
                                       bKeyOnly ? " needs ( \"Namespace\", \"Key\" )" : " needs ( \"Namespace\", \"Key\", \"Source\" )" );
-                        _pGatherer->addIssue( makeLocation( callLine ), issueText, true );
+                        _pGatherer->addIssue( makeLocation( callLine ), issueText, TextIssueSeverity::Error );
                         return;
                     }
                     if ( bLast == false )
@@ -399,7 +399,7 @@ namespace sw
                 {
                     fixed_string<constant::buffer::kMax256> issueText;
                     formatstring( issueText.data(), issueText.capacity(), "%# has an empty key", macroName );
-                    _pGatherer->addIssue( makeLocation( callLine ), issueText, true );
+                    _pGatherer->addIssue( makeLocation( callLine ), issueText, TextIssueSeverity::Error );
                     return;
                 }
                 if ( bKeyOnly )
@@ -411,7 +411,7 @@ namespace sw
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
                     formatstring( issueText.data(), issueText.capacity(), "source text is not a valid message pattern: %#", valid.error().detail() );
-                    _pGatherer->addIssue( makeLocation( callLine ), issueText, true );
+                    _pGatherer->addIssue( makeLocation( callLine ), issueText, TextIssueSeverity::Error );
                 }
                 _pGatherer->addKeyedText( SourceTextEntry::makeFullKey( arrArgument[0], arrArgument[1] ), arrArgument[2], {}, _originName );
             }
@@ -608,7 +608,7 @@ namespace sw
                 {
                     fixed_string<constant::buffer::kMax256> issueText;
                     formatstring( issueText.data(), issueText.capacity(), "enum '%#' has ENUMERATOR( DisplayName ) but no ENUM() - the runtime has no name to build the key from", enumName );
-                    _pGatherer->addIssue( makeLocation( line ), issueText, true );
+                    _pGatherer->addIssue( makeLocation( line ), issueText, TextIssueSeverity::Error );
                     return;
                 }
                 for ( const GatheredEnumerator& enumerator : listEnumerator )
@@ -621,14 +621,14 @@ namespace sw
                         fixed_string<constant::buffer::kMax512> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "enumerator '%#::%#' has no DisplayName while others in the enum do - add one (key %#) or mark it Hidden", enumName,
                                       enumerator._name, key );
-                        _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, true );
+                        _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, TextIssueSeverity::Error );
                         continue;
                     }
                     if ( const expected<void> valid = TextFormatter::validatePattern( enumerator._displayName ); valid.has_value() == false )
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "DisplayName of '%#' is not a valid message pattern: %#", key, valid.error().detail() );
-                        _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, true );
+                        _pGatherer->addIssue( makeLocation( enumerator._line ), issueText, TextIssueSeverity::Error );
                     }
                     _pGatherer->addKeyedText( key, enumerator._displayName, {}, _originName );
                     if ( enumerator._tooltip.empty() == false )
@@ -729,7 +729,7 @@ namespace sw
                 {
                     fixed_string<constant::buffer::kMax512> issueText;
                     formatstring( issueText.data(), issueText.capacity(), "possible hardcoded user-facing text in %#: '%#' - mark the property Meta = \"Localizable\" (or \"NotLocalizable\")", context, value );
-                    gatherer.addIssue( originName, issueText, false );
+                    gatherer.addIssue( originName, issueText, TextIssueSeverity::Warning );
                 }
             }
 
@@ -748,7 +748,7 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax512> issueText;
                         formatstring( issueText.data(), issueText.capacity(), "action '%#' cannot be read for text gathering: %# (%#)", callText, read.error().message(), read.error().detail() );
-                        gatherer.addIssue( originName, issueText, false );
+                        gatherer.addIssue( originName, issueText, TextIssueSeverity::Warning );
                         continue;
                     }
                     params.getType()->forEachProperty( [&]( const PropertyInfo& param )
@@ -827,7 +827,7 @@ namespace sw
     bool TextGatherReport::hasErrors() const
     {
         return VectorUtil::containsIf( _listIssue, [&]( const TextGatherIssue& issue )
-        { return issue._bError; } );
+        { return issue._severity == TextIssueSeverity::Error; } );
     }
 
     TextGatherer::TextGatherer()
@@ -851,7 +851,7 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax512> issueText;
             formatstring( issueText.data(), issueText.capacity(), "XML cannot be parsed: %#", document.getLastError() );
-            addIssue( originName, issueText, true );
+            addIssue( originName, issueText, TextIssueSeverity::Error );
             return;
         }
         const XMLNode root = document.getRoot();
@@ -889,7 +889,7 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax1024> issueText;
             formatstring( issueText.data(), issueText.capacity(), "key '%#' has two different source texts ('%#' and '%#') - the first one is kept", key, text._source, source );
-            addIssue( origin, issueText, true );
+            addIssue( origin, issueText, TextIssueSeverity::Error );
             return;
         }
         text._source = string( source );
@@ -916,7 +916,7 @@ namespace sw
         {
             fixed_string<constant::buffer::kMax512> issueText;
             formatstring( issueText.data(), issueText.capacity(), "text '%#' is not a valid message pattern: %#", textOrKey, valid.error().detail() );
-            addIssue( origin, issueText, true );
+            addIssue( origin, issueText, TextIssueSeverity::Error );
         }
     }
 
@@ -926,12 +926,12 @@ namespace sw
         (void)getOrAddText( key, GatheredTextKind::KeyReference, origin, bAdded );
     }
 
-    void TextGatherer::addIssue( string_view location, string_view message, bool bError )
+    void TextGatherer::addIssue( string_view location, string_view message, TextIssueSeverity severity )
     {
         TextGatherIssue& issue = _listIssue.emplace_back();
         issue._location        = string( location );
         issue._message         = string( message );
-        issue._bError          = bError;
+        issue._severity        = severity;
     }
 
     TextGatherReport TextGatherer::mergeInto( SourceStringTable& inoutGatherTable, const vector<const SourceStringTable*>& listOtherTable ) const
@@ -954,7 +954,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> issueBuilder;
                         issueBuilder.appendFormat( "key '%#' is defined by another string table with a different source - the table wins", text._key );
-                        report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), string( issueBuilder.view() ), false } );
+                        report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), string( issueBuilder.view() ), TextIssueSeverity::Warning } );
                     }
                 }
                 continue;
@@ -966,7 +966,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> issueBuilder;
                 issueBuilder.appendFormat( "key '%#' is referenced but no string table defines it", text._key );
-                report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), string( issueBuilder.view() ), true } );
+                report._listIssue.push_back( { text._listOrigin.empty() ? string{} : text._listOrigin.front(), string( issueBuilder.view() ), TextIssueSeverity::Error } );
                 continue;
             }
             uniqueSeen.insert( text._key );

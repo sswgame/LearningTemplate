@@ -47,12 +47,12 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, ReportOrdersAndFilters )
     SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
     SW_EXPECT_TRUE( listEntry[0]._source == HotReloadKind::Shader );
 
-    const string all = tracker.formatReport( false );
+    const string all = tracker.formatReport( HotReloadReportFilter::All );
     SW_EXPECT_TRUE( all.find( "2 path(s), 1 stale" ) != string::npos );
     SW_EXPECT_TRUE( all.find( "Asset OK    game/a.material" ) != string::npos );
     SW_EXPECT_TRUE( all.find( "Shader STALE engine/shaders/a.hlsl" ) != string::npos );
     SW_EXPECT_TRUE( all.find( "applied=never - error X3000" ) != string::npos );
-    const string staleOnly = tracker.formatReport( true );
+    const string staleOnly = tracker.formatReport( HotReloadReportFilter::StaleOnly );
     SW_EXPECT_TRUE( staleOnly.find( "game/a.material" ) == string::npos );
 }
 

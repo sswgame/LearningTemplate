@@ -55,7 +55,7 @@ namespace sw
     uint32 RemoteCallClient::callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& listArg )
     {
         const FunctionInfo*               pFunction       = RemoteCallWire::findFunction( type, functionName );
-        const bool                        bServerFunction = pFunction != nullptr && RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, true );
+        const bool                        bServerFunction = pFunction != nullptr && RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server );
         const uint32                      sequence        = _sequenceAllocator.getNextValue();
         NetChannelKind                    channel         = NetChannelKind::ReliableOrdered;
         const bool                        bWritable       = _pPeers != nullptr && bServerFunction;
@@ -94,7 +94,7 @@ namespace sw
         if ( pTarget == nullptr && bEarlierWorld == false && context._channel == NetChannelKind::ReliableOrdered )
             return NetHandleResult::NotReady;
         const FunctionInfo* pFunction = pTarget != nullptr ? _targets.findFunctionByID( *pTarget->_pType, call._functionID )._pFunction : nullptr;
-        if ( pFunction == nullptr || RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, false ) == false )
+        if ( pFunction == nullptr || RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Client ) == false )
         {
             // 클라이언트는 서버를 끊지 않는다 — 대상이 이미 사라졌을 수 있다(서버가 먼저 보냈다). 로그만 남긴다.
             SW_LOG_WARNING_ID( "RemoteCall.ClientCallDropped", "Remote call (function id %#) for target %# was dropped - no such target or Client function here", call._functionID, call._targetID );

@@ -264,7 +264,7 @@ namespace sw
     bool RemoteCallServer::sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listArg )
     {
         const FunctionInfo*               pFunction       = pTarget != nullptr ? RemoteCallWire::findFunction( *pTarget->_pType, functionName ) : nullptr;
-        const bool                        bClientFunction = pFunction != nullptr && RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, false );
+        const bool                        bClientFunction = pFunction != nullptr && RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Client );
         NetChannelKind                    channel         = NetChannelKind::ReliableOrdered;
         const bool                        bWritable       = _pPeers != nullptr && bClientFunction;
         const RemoteCallWire::WriteResult written =
@@ -329,7 +329,7 @@ namespace sw
             sendRejected( context._connectionID, call._sequence, RemoteCallError::UnknownFunction );
             return NetHandleResult::Handled;
         }
-        if ( RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, true ) == false )
+        if ( RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server ) == false )
         {
             disconnectViolator( context._connectionID, call._functionID, "the function is not a Server function" );
             return NetHandleResult::Handled;

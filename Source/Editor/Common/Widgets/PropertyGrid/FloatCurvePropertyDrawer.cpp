@@ -51,7 +51,7 @@ namespace sw::editor
                 const ImGuiID popupID = ImGui::GetID( "CurveEditor" );
                 // 창 가운데에 연다 — 인스펙터는 오른쪽 끝이라 누른 위치에 열면 편집기가 창 밖으로 나간다.
                 ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2{ 0.5f, 0.5f } );
-                EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 85.0f, 19.0f ), false );
+                EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 85.0f, 19.0f ), EditorSizeCond::Appearing );
                 if ( ImGui::BeginPopupEx( popupID, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar ) == false )
                     return true;
                 if ( popupID != _openPopupID )

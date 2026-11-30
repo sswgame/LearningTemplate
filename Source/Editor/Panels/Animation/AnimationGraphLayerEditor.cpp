@@ -548,12 +548,12 @@ namespace sw::editor
         Internal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##paintWeight" ), &_paintWeight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
         EditorSelfTestMarks::record( "animationGraph.mask.paintWeight" );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, true ) )
+        if ( ImGui::Button( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Subtree ) )
             pInoutEdit = "Paint Bone Mask";
         EditorSelfTestMarks::record( "animationGraph.mask.paintSubtree" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtreeTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, false ) )
+        if ( ImGui::Button( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
             pInoutEdit = "Paint Bone Mask";
         EditorSelfTestMarks::record( "animationGraph.mask.paintBone" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintBoneTip" ) );

@@ -152,8 +152,8 @@ namespace sw::editor
                 if ( findSelectedBounds( pPanel, bounds ) == false )
                     return false;
                 const SpriteClipViewModel& model   = pPanel->getModel();
-                const bool                 bOnGrid = model.snapToAtlasPixel( bounds._x, true ) == bounds._x && model.snapToAtlasPixel( bounds._z, true ) == bounds._z &&
-                                     model.snapToAtlasPixel( bounds._y, false ) == bounds._y && model.snapToAtlasPixel( bounds._w, false ) == bounds._w;
+                const bool                 bOnGrid = model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
+                                     model.snapToAtlasPixel( bounds._y, CoordinateAxis::Y ) == bounds._y && model.snapToAtlasPixel( bounds._w, CoordinateAxis::Y ) == bounds._w;
                 outValue = bOnGrid ? 1.0 : 0.0;
                 return true;
             }

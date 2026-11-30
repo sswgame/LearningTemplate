@@ -104,13 +104,13 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintSubtreeReplacesTheBoneEntry )
 {
     AnimationBoneMaskDef mask{};
     mask._listEntry.push_back( Util::makeEntry( "arm", 0.2f, false ) );
-    SW_EXPECT_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.8f, true ) );
+    SW_EXPECT_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.8f, BoneMaskPaintScope::Subtree ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._listEntry.size() ) );
     SW_EXPECT_TRUE( mask._listEntry[0]._bPropagate == SW_TRUE );
     SW_EXPECT_EQUAL( 0.8f, mask._listEntry[0]._weight );
-    SW_EXPECT_FALSE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.8f, true ) );
+    SW_EXPECT_FALSE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.8f, BoneMaskPaintScope::Subtree ) );
     // 범위 밖 값은 묶는다(읽기가 거절하는 값을 저장하지 않는다).
-    SW_EXPECT_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "hand" ), 3.0f, false ) );
+    SW_EXPECT_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "hand" ), 3.0f, BoneMaskPaintScope::Bone ) );
     SW_EXPECT_EQUAL( 1.0f, mask._listEntry[1]._weight );
 }
 
@@ -134,8 +134,8 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
     const Skeleton       skeleton = Util::makeSkeleton();
     AnimationBoneMaskDef mask{};
     mask._listEntry.push_back( Util::makeEntry( "spine", 1.0f, true ) );
-    SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "head" ), 0.0f, true ) );
-    SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.5f, false ) );
+    SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "head" ), 0.0f, BoneMaskPaintScope::Subtree ) );
+    SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.5f, BoneMaskPaintScope::Bone ) );
 
     XMLDocument   doc;
     const XMLNode root = doc.appendRoot( "AnimationBoneMaskDef" );

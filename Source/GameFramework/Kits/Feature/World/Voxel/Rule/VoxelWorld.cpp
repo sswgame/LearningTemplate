@@ -92,7 +92,7 @@ namespace sw
     {
         LandBinding binding;
         binding.bind( land, origin, hashed_string( "Voxel" ) );
-        if ( binding.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, true ) == false )
+        if ( binding.claimRect( 0, 0, getSizeX() - 1, getSizeZ() - 1, LandClaim::Blocking ) == false )
             return false;
         _land = binding;
         return true;

@@ -63,8 +63,9 @@ namespace sw::editor
         }
     }
 
-    bool BoneMaskHierarchy::paintWeight( AnimationBoneMaskDef& inoutMask, const hashed_string& bone, float32 weight, bool bSubtree )
+    bool BoneMaskHierarchy::paintWeight( AnimationBoneMaskDef& inoutMask, const hashed_string& bone, float32 weight, BoneMaskPaintScope scope )
     {
+        const bool    bSubtree   = scope == BoneMaskPaintScope::Subtree;
         const float32 clamped    = MathUtil::saturate( weight );
         const uint8   bPropagate = bSubtree ? SW_TRUE : SW_FALSE;
         bool          bChanged   = false;

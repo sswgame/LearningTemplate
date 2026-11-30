@@ -33,7 +33,7 @@ namespace sw
     {
         LandBinding binding;
         binding.bind( land, origin, hashed_string( "Farming" ) );
-        if ( _topology.getCellCount() > 0 && binding.claimRect( 0, 0, _topology._width - 1, _topology._height - 1, false ) == false )
+        if ( _topology.getCellCount() > 0 && binding.claimRect( 0, 0, _topology._width - 1, _topology._height - 1, LandClaim::Walkable ) == false )
             return false;
         _land = binding;
         return true;

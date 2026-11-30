@@ -788,7 +788,7 @@ namespace sw::editor
         }
         MeshModifiersPanelInternal::drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "CurveEditHint" ) );
 
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 17.0f ), false );
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 17.0f ), EditorSizeCond::Appearing );
         if ( ImGui::BeginPopup( "##CurveEditor", ImGuiWindowFlags_NoScrollbar ) == false )
             return;
         if ( _model.isCurvePopupFor( modifier, paramIndex, itemIndex ) )

@@ -20,6 +20,13 @@ namespace sw
 {
     class Wallet;
 
+    /** @brief 받은 잔액 목록이 캐시의 무엇을 바꾸는지입니다. */
+    enum class EconomyBalanceUpdate : uint8
+    {
+        Changed = 0, ///< 바뀐 통화만 담았다(구매 · 지급 응답, 잔액 변경 알림). 담긴 통화만 덮는다
+        Snapshot     ///< 지갑 전체다(지갑 응답). 캐시를 통째로 바꾼다
+    };
+
     /**
      * @class EconomyClient
      * @brief 경제 클라이언트입니다.
@@ -29,8 +36,8 @@ namespace sw
     public:
         EconomyClient();
 
-        /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. @p bSnapshot 이 true 이면 캐시를 통째로 바꿉니다. */
-        void applyBalances( const vector<LedgerBalance>& listBalance, bool bSnapshot );
+        /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. */
+        void applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update );
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
 

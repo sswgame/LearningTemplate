@@ -208,12 +208,12 @@ namespace sw::editor
         ImGui::TextDisabled( "%s%s", typeInfo._pName, node._name == graph._output ? "  [OUT]" : "" );
         if ( typeInfo._bSource == false )
         {
-            _nodeGraph.beginPin( AudioGraphViewModel::makeInputPinID( nodeIndex ), true );
+            _nodeGraph.beginPin( AudioGraphViewModel::makeInputPinID( nodeIndex ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, node._listInput.empty() == false );
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
-        _nodeGraph.beginPin( AudioGraphViewModel::makeOutputPinID( nodeIndex ), false );
+        _nodeGraph.beginPin( AudioGraphViewModel::makeOutputPinID( nodeIndex ), EditorPinKind::Output );
         _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, true );
         _nodeGraph.endPin();
         _nodeGraph.endNode();

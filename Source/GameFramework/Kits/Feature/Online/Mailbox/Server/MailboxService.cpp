@@ -266,7 +266,7 @@ namespace sw
     }
 
     template <typename TMethod>
-    void MailboxService::submitCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request, bool bWithCampaigns )
+    void MailboxService::submitCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request )
     {
         if ( _store.hasStore() == false )
         {
@@ -280,8 +280,11 @@ namespace sw
         input._claimedRetentionMs   = _settings._claimedRetentionMs;
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;
-        if ( bWithCampaigns )
-            input._listCampaign = _listCampaign;
+        if constexpr ( std::is_same_v<TMethod, MailboxMethod::List> )
+        {
+            if ( request._cursor.empty() ) // 캠페인은 첫 페이지 앞에 끼운다
+                input._listCampaign = _listCampaign;
+        }
         _store.submit( [request, input = std::move( input )]( IServiceStoreConnection& connection )
         {
             ServiceStoreCallResult<MailboxServiceResult, typename TMethod::Reply> done;
@@ -299,27 +302,27 @@ namespace sw
 
     void MailboxService::handleCall( OnlineServerCall<MailboxMethod::List> call, const OnlineCallContext& context, const MailboxListRequest& request )
     {
-        submitCall( call, context, request, request._cursor.empty() ); // 캠페인은 첫 페이지 앞에 끼운다
+        submitCall( call, context, request );
     }
 
     void MailboxService::handleCall( OnlineServerCall<MailboxMethod::MarkRead> call, const OnlineCallContext& context, const MailboxMailRequest& request )
     {
-        submitCall( call, context, request, false );
+        submitCall( call, context, request );
     }
 
     void MailboxService::handleCall( OnlineServerCall<MailboxMethod::Claim> call, const OnlineCallContext& context, const MailboxMailRequest& request )
     {
-        submitCall( call, context, request, false );
+        submitCall( call, context, request );
     }
 
     void MailboxService::handleCall( OnlineServerCall<MailboxMethod::ClaimAll> call, const OnlineCallContext& context, const OnlineNoBody& request )
     {
-        submitCall( call, context, request, false );
+        submitCall( call, context, request );
     }
 
     void MailboxService::handleCall( OnlineServerCall<MailboxMethod::Delete> call, const OnlineCallContext& context, const MailboxMailRequest& request )
     {
-        submitCall( call, context, request, false );
+        submitCall( call, context, request );
     }
 
     void MailboxService::completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion )

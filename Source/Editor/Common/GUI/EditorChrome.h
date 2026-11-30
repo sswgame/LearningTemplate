@@ -36,6 +36,14 @@ namespace sw::editor
         {
         }
     };
+
+    /** @brief 다음 창 크기를 언제 정하는지입니다(ImGui `ImGuiCond` 의 자리). */
+    enum class EditorSizeCond : uint8
+    {
+        Always = 0, ///< 매 프레임
+        Appearing,  ///< 창이 나타날 때마다(`ImGuiCond_Appearing`)
+        FirstUse    ///< 저장된 크기가 없을 때 한 번(`ImGuiCond_FirstUseEver`)
+    };
 } // namespace sw::editor
 
 struct ImVec2;
@@ -189,13 +197,8 @@ namespace sw::editor
         static uint32 findFocusedRootWindowID();
         /** @brief 다음 패널의 FirstUseEver 크기와 위치를 정합니다. 크기는 `resolveTextExtent` 로 정하고, 위치는 주 뷰포트 가운데입니다. 칸 또는 줄이 0 이하이면 아무것도 하지 않습니다. */
         static void setNextPanelSize( const EditorTextExtent& extent );
-        /**
-         * @brief 다음 창의 크기를 정합니다(`ImGui::SetNextWindowSize` 를 직접 부르지 않는 입구). 크기는 `resolveTextExtent` 로 정합니다.
-         * @param bAlways true 면 매번, false 면 처음 나타날 때(`ImGuiCond_Appearing`)만 정합니다.
-         */
-        static void setNextWindowExtent( const EditorTextExtent& extent, bool bAlways );
-        /** @brief 처음 사용할 때(`ImGuiCond_FirstUseEver`)만 다음 창의 크기를 정합니다. */
-        static void setNextWindowExtentFirstUse( const EditorTextExtent& extent );
+        /** @brief 다음 창의 크기를 @p cond 때에 정합니다(`ImGui::SetNextWindowSize` 를 직접 부르지 않는 입구). 크기는 `resolveTextExtent` 로 정합니다. */
+        static void setNextWindowExtent( const EditorTextExtent& extent, EditorSizeCond cond );
         /**
          * @brief 글자 칸 · 줄 수를 픽셀로 바꿉니다. 칸 수 × 숫자 "0" 의 폭, 줄 수 × 글자 줄 높이이고 각 축을 주 뷰포트 작업 영역의 90 % 로 자릅니다.
          * @details 작은 창에서도 닫기 단추가 화면 안에 남게 하는 상한이다. 0 이하인 축은 0 을 돌려 정하지 않는다.

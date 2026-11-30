@@ -595,11 +595,11 @@ namespace sw::editor
             case DialogueNodeOutput::Branch:
             {
                 ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
-                _nodeGraph.beginPin( DialogueGraphPanelInternal::pinBranchTrue( node._id ), false );
+                _nodeGraph.beginPin( DialogueGraphPanelInternal::pinBranchTrue( node._id ), EditorPinKind::Output );
                 ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kTrueBranchText ), "True ->" );
                 _nodeGraph.endPin();
                 ImGui::SameLine();
-                _nodeGraph.beginPin( DialogueGraphPanelInternal::pinBranchFalse( node._id ), false );
+                _nodeGraph.beginPin( DialogueGraphPanelInternal::pinBranchFalse( node._id ), EditorPinKind::Output );
                 ImGui::TextColored( EditorColorUtil::toImVec4( DialogueGraphPanelInternal::kFalseBranchText ), "False ->" );
                 _nodeGraph.endPin();
                 return;
@@ -614,7 +614,7 @@ namespace sw::editor
                 }
                 for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
                 {
-                    _nodeGraph.beginPin( DialogueGraphPanelInternal::pinChoice( node._id, static_cast<int32>( choiceIndex ) ), false );
+                    _nodeGraph.beginPin( DialogueGraphPanelInternal::pinChoice( node._id, static_cast<int32>( choiceIndex ) ), EditorPinKind::Output );
                     ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._listChoice[choiceIndex].c_str() );
                     _nodeGraph.endPin();
                 }
@@ -805,7 +805,7 @@ namespace sw::editor
     void DialogueGraphPanel::drawInputPin( uint32 nodeID )
     {
         const uint32 pinID = DialogueGraphPanelInternal::pinIn( nodeID );
-        _nodeGraph.beginPin( pinID, true );
+        _nodeGraph.beginPin( pinID, EditorPinKind::Input );
         _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
         ImGui::SameLine();
         ImGui::TextUnformatted( "In" );
@@ -814,7 +814,7 @@ namespace sw::editor
 
     void DialogueGraphPanel::drawOutputPin( uint32 pinID, const utf8* pLabel )
     {
-        _nodeGraph.beginPin( pinID, false );
+        _nodeGraph.beginPin( pinID, EditorPinKind::Output );
         ImGui::TextUnformatted( pLabel );
         ImGui::SameLine();
         _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );

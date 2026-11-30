@@ -136,7 +136,7 @@ namespace sw::editor
         // 내용에 비해 작아 내부 Child 가 한 줄 높이로 눌리고, 그러면 덤프가 "내용 없음" 으로 읽는다.
         // 측정하는 것이 목적이므로 첫 사용에 넉넉한 크기를 준다(사용자가 줄이면 그대로 따른다).
         if ( EditorDockLayout::isOpeningAllPanels() )
-            setNextWindowExtentFirstUse( EditorTextExtent::ofText( 120.0f, 32.0f ) );
+            setNextWindowExtent( EditorTextExtent::ofText( 120.0f, 32.0f ), EditorSizeCond::FirstUse );
 
         const bool bNoPadding = ( flags & EditorPanelFlags::NoPadding ) != EditorPanelFlags::None;
         if ( bNoPadding )
@@ -226,10 +226,29 @@ namespace sw::editor
         return limit - ( ImGui::GetItemRectMax().x + style.ItemSpacing.x );
     }
 
-    void EditorChrome::setNextWindowExtent( const EditorTextExtent& extent, bool bAlways )
+    void EditorChrome::setNextWindowExtent( const EditorTextExtent& extent, EditorSizeCond cond )
     {
+        ImGuiCond imguiCond = ImGuiCond_Always;
+        switch ( cond )
+        {
+            case EditorSizeCond::Always:
+            {
+                imguiCond = ImGuiCond_Always;
+                break;
+            }
+            case EditorSizeCond::Appearing:
+            {
+                imguiCond = ImGuiCond_Appearing;
+                break;
+            }
+            case EditorSizeCond::FirstUse:
+            {
+                imguiCond = ImGuiCond_FirstUseEver;
+                break;
+            }
+        }
         const float2 size = resolveTextExtent( extent );
-        ImGui::SetNextWindowSize( ImVec2{ size._x, size._y }, bAlways ? ImGuiCond_Always : ImGuiCond_Appearing );
+        ImGui::SetNextWindowSize( ImVec2{ size._x, size._y }, imguiCond );
     }
 
     ImVec2 EditorChrome::measureTextExtent( const EditorTextExtent& extent )
@@ -237,12 +256,6 @@ namespace sw::editor
         const float32 width  = extent._columns != 0.0f ? extent._columns * ImGui::CalcTextSize( "0" ).x : 0.0f;
         const float32 height = extent._lines != 0.0f ? extent._lines * ImGui::GetTextLineHeightWithSpacing() : 0.0f;
         return ImVec2{ width, height };
-    }
-
-    void EditorChrome::setNextWindowExtentFirstUse( const EditorTextExtent& extent )
-    {
-        const float2 size = resolveTextExtent( extent );
-        ImGui::SetNextWindowSize( ImVec2{ size._x, size._y }, ImGuiCond_FirstUseEver );
     }
 
     void EditorChrome::setNextPanelSize( const EditorTextExtent& extent )

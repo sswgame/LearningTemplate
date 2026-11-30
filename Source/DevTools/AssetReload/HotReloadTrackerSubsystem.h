@@ -74,6 +74,13 @@ namespace sw
         float64 _commitMs{ 0.0 };  ///< 옛 라이브러리 언로드 · 교체 · 리로드 직후 콜백(인스턴스 다시 세우기 · 상태 되찾기)
     };
 
+    /** @brief `HotReloadTrackerSubsystem::formatReport` 가 줄로 적을 경로입니다. 맨 위 요약 줄은 늘 모든 경로를 셉니다. */
+    enum class HotReloadReportFilter : uint8
+    {
+        All = 0,
+        StaleOnly ///< 낡은 경로만(`reload.status stale`)
+    };
+
     /**
      * @class HotReloadTrackerSubsystem
      * @brief 리로드 결과 집계입니다(개발 도구 서브시스템). 적기는 어느 스레드에서도 되고(잠금 하나), 읽기는 복사본을 돌려준다.
@@ -129,10 +136,10 @@ namespace sw
         [[nodiscard]] ModuleReloadPhases getLastModulePhases() const;
 
         /**
-         * @brief 사람이 읽는 표를 씁니다(`reload.status`). @p bStaleOnly 면 낡은 경로만입니다.
+         * @brief 사람이 읽는 표를 씁니다(`reload.status`). 줄은 @p filter 에 맞는 경로만 씁니다.
          * @details 한 줄: `<source> <OK|STALE> <path> attempts=N failures=M applied=#seq [reason]`. 맨 위에 경로 수와 낡은 수를 적는다.
          */
-        [[nodiscard]] string formatReport( bool bStaleOnly ) const;
+        [[nodiscard]] string formatReport( HotReloadReportFilter filter ) const;
 
         /** @brief 리로드 길 이름(`Config` · `Asset` · `Shader` · `Module`)입니다. */
         static const utf8* getSourceName( HotReloadKind source );
