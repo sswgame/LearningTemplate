@@ -503,9 +503,9 @@ namespace sw::editor
             viewModel.selectAllRows();
             return;
         }
-        const bool bUp   = EditorInputGUI::wasActionTriggered( HierarchyPanelInternal::kActionSelectPrevious );
-        const bool bDown = EditorInputGUI::wasActionTriggered( HierarchyPanelInternal::kActionSelectNext );
-        if ( bUp || bDown )
-            viewModel.selectStep( bUp );
+        if ( EditorInputGUI::wasActionTriggered( HierarchyPanelInternal::kActionSelectPrevious ) )
+            viewModel.selectStep( StepDirection::Previous );
+        else if ( EditorInputGUI::wasActionTriggered( HierarchyPanelInternal::kActionSelectNext ) )
+            viewModel.selectStep( StepDirection::Next );
     }
 } // namespace sw::editor

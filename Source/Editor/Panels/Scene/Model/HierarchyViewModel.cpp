@@ -420,7 +420,7 @@ namespace sw::editor
         editor::getMainSceneSelection().selectObjects( listRow, SelectionMode::Replace ); // 한 번 대입이다 — 행마다 고르면 제곱이다
     }
 
-    void HierarchyViewModel::selectStep( bool bUp )
+    void HierarchyViewModel::selectStep( StepDirection direction )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
         if ( pManager == nullptr )
@@ -436,7 +436,7 @@ namespace sw::editor
             if ( listRow[rowIndex] == primaryID )
                 current = rowIndex;
         }
-        const size_t next  = current >= listRow.size() ? 0 : ( bUp ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
+        const size_t next  = current >= listRow.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
         GameObject*  pNext = pManager->findGameObjectByID( listRow[next] );
         if ( pNext == nullptr )
             return;
@@ -479,7 +479,7 @@ namespace sw::editor
             if ( zone == HierarchyDropZone::Onto )
                 (void)EditorSceneCommands::reparent( transaction, pDragged, pTarget ); // 순환 · 편집 잠금이면 아무것도 바꾸지 않는다
             else
-                (void)EditorSiblingOrder::moveBeside( *pManager, pDragged, pTarget, zone == HierarchyDropZone::After, HierarchyCommands::findEditorCameraObject() ); // 실패는 아무것도 바꾸지 않는다
+                (void)EditorSiblingOrder::moveBeside( *pManager, pDragged, pTarget, zone == HierarchyDropZone::After ? StepDirection::Next : StepDirection::Previous, HierarchyCommands::findEditorCameraObject() ); // 실패는 아무것도 바꾸지 않는다
         } );
     }
 
@@ -573,12 +573,12 @@ namespace sw::editor
         return _rowModel.findObjectRowIndex( pObject->getObjectID() );
     }
 
-    void HierarchyCommands::moveSelectionStep( bool bDown )
+    void HierarchyCommands::moveSelectionStep( StepDirection direction )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
         GameObject*        pObject  = editor::getMainSceneSelection().getPrimaryObject();
         if ( pManager != nullptr && pObject != nullptr )
-            (void)EditorSiblingOrder::moveStep( *pManager, pObject, bDown, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
+            (void)EditorSiblingOrder::moveStep( *pManager, pObject, direction, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
     }
 
     void HierarchyCommands::createFolder()
@@ -633,8 +633,8 @@ namespace sw::editor
     {
         struct HierarchyCommandsInternal
         {
-            static void runMoveUp( EditorTransaction& /*transaction*/ ) { HierarchyCommands::moveSelectionStep( false ); }
-            static void runMoveDown( EditorTransaction& /*transaction*/ ) { HierarchyCommands::moveSelectionStep( true ); }
+            static void runMoveUp( EditorTransaction& /*transaction*/ ) { HierarchyCommands::moveSelectionStep( StepDirection::Previous ); }
+            static void runMoveDown( EditorTransaction& /*transaction*/ ) { HierarchyCommands::moveSelectionStep( StepDirection::Next ); }
             static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyCommands::createFolder(); }
         };
     } // namespace

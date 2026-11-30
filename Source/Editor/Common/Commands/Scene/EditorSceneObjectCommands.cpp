@@ -70,16 +70,16 @@ namespace sw::editor
                     (void)EditorSiblingOrder::createFolder( *pManager, EditorSceneObjectCommands::findTargetObject( target ) ); // 위와 같다
             }
 
-            static void runMoveStep( const EditorCommandTarget& target, bool bDown )
+            static void runMoveStep( const EditorCommandTarget& target, StepDirection direction )
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 GameObject*        pObject  = EditorSceneObjectCommands::findTargetObject( target );
                 if ( pManager != nullptr && pObject != nullptr )
-                    (void)EditorSiblingOrder::moveStep( *pManager, pObject, bDown, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
+                    (void)EditorSiblingOrder::moveStep( *pManager, pObject, direction, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
             }
 
-            static void runMoveUp( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveStep( target, false ); }
-            static void runMoveDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveStep( target, true ); }
+            static void runMoveUp( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveStep( target, StepDirection::Previous ); }
+            static void runMoveDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveStep( target, StepDirection::Next ); }
 
             static void runDuplicate( const EditorCommandTarget& target, EditorTransaction& transaction )
             {

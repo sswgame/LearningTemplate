@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/StepDirection.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
@@ -152,8 +153,8 @@ namespace sw::editor
         void selectComponent( uint64 objectID, uint64 componentID );
         /** @brief 보이는 오브젝트 행을 모두 고릅니다. 접힌 자식은 빠집니다(유니티와 같다). */
         void selectAllRows();
-        /** @brief 주 선택을 행 순서에서 한 칸 위나 아래로 옮깁니다. 행이 없으면 아무것도 하지 않습니다. */
-        void selectStep( bool bUp );
+        /** @brief 주 선택을 행 순서에서 @p direction 쪽(Previous 면 위, Next 면 아래)으로 한 칸 옮깁니다. 행이 없으면 아무것도 하지 않습니다. */
+        void selectStep( StepDirection direction );
 
         // ------------------------------------------------------------------------------
         // 문서를 고치는 명령 — 씬 명령(`EditorSceneCommands` · `EditorSiblingOrder` · `EditorAssetCommands`)이 되돌리기 한 단계와 씬 dirty 를 남긴다
@@ -219,7 +220,7 @@ namespace sw::editor
     struct HierarchyCommands
     {
         /** @brief 단일 선택(주 선택)된 오브젝트를 형제 사이에서 한 단계 옮깁니다(`scene.moveSiblingUp` · `Down`). 끝이면 아무것도 하지 않습니다. */
-        static void moveSelectionStep( bool bDown );
+        static void moveSelectionStep( StepDirection direction );
         /** @brief 주 선택이 폴더면 그 안에, 아니면 루트에 정리용 폴더를 만듭니다(언리얼 아웃라이너의 새 폴더). */
         static void createFolder();
         /** @brief 맥락 메뉴의 대상과 같은 선택을 만듭니다(R2 — 선택 밖 행에서 열면 그 행만 고른다). */

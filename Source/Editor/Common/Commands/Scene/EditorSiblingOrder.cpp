@@ -104,7 +104,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorSiblingOrder::moveBeside( GameObjectManager& manager, GameObject* pDragged, GameObject* pTarget, bool bAfter, const GameObject* pSkip )
+    bool EditorSiblingOrder::moveBeside( GameObjectManager& manager, GameObject* pDragged, GameObject* pTarget, StepDirection side, const GameObject* pSkip )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         using Internal = EditorSiblingOrderInternal;
@@ -139,7 +139,7 @@ namespace sw::editor
         {
             if ( listSibling[position] == pTarget )
             {
-                insertPosition = bAfter ? position + 1 : position;
+                insertPosition = side == StepDirection::Next ? position + 1 : position;
                 break;
             }
         }
@@ -151,10 +151,11 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorSiblingOrder::moveStep( GameObjectManager& manager, GameObject* pObject, bool bDown, const GameObject* pSkip )
+    bool EditorSiblingOrder::moveStep( GameObjectManager& manager, GameObject* pObject, StepDirection direction, const GameObject* pSkip )
     {
         if ( pObject == nullptr )
             return false;
+        const bool          bNext = direction == StepDirection::Next;
         vector<GameObject*> listSibling;
         EditorSiblingOrderInternal::collectSiblings( manager, pObject->getParent(), listSibling );
         if ( pSkip != nullptr )
@@ -163,10 +164,10 @@ namespace sw::editor
         {
             if ( listSibling[position] != pObject )
                 continue;
-            if ( bDown ? position + 1 >= listSibling.size() : position == 0 )
+            if ( bNext ? position + 1 >= listSibling.size() : position == 0 )
                 return false;
-            GameObject* pNeighbor = listSibling[bDown ? position + 1 : position - 1];
-            return moveBeside( manager, pObject, pNeighbor, bDown, pSkip );
+            GameObject* pNeighbor = listSibling[bNext ? position + 1 : position - 1];
+            return moveBeside( manager, pObject, pNeighbor, direction, pSkip );
         }
         return false;
     }
