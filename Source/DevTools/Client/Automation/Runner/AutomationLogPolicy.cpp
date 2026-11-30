@@ -56,31 +56,28 @@ namespace sw
         { return string_view( expected ) == id; } );
     }
 
-    AutomationLogResult AutomationLogPolicy::classify( LogLevel level, string_view id, string_view message ) const
+    LogCheckResult AutomationLogPolicy::classify( LogLevel level, string_view id, string_view message ) const
     {
-        if ( isCheckedLevel( level ) == false || isExemptMessage( message ) )
-            return AutomationLogResult::NotChecked;
+        if ( LogCheck::isCheckedLevel( level ) == false || isExemptMessage( message ) )
+            return LogCheckResult::NotChecked;
         ScopedLock<mutex> lock{ _mutex };
-        // 선언은 id 로만 한다(문장은 다른 줄까지 가리거나 문구를 고치면 낡는다).
-        if ( isDeclaredIDLocked( id ) )
-            return AutomationLogResult::Declared;
-        if ( id.empty() )
-            return AutomationLogResult::MissingID;
-        return VectorUtil::contains( _listAllowedID, string( id ) ) ? AutomationLogResult::Allowed : AutomationLogResult::NotAllowed;
+        const bool        bDeclared = isDeclaredIDLocked( id );
+        const bool        bAllowed  = id.empty() == false && VectorUtil::contains( _listAllowedID, string( id ) );
+        return LogCheck::classify( level, id, bDeclared, bAllowed );
     }
 
     void AutomationLogPolicy::evaluate( LogLevel level, string_view id, string_view message, AutomationLogCheckResult& inoutResult ) const
     {
-        const AutomationLogResult result = classify( level, id, message );
-        if ( result == AutomationLogResult::Allowed )
+        const LogCheckResult result = classify( level, id, message );
+        if ( result == LogCheckResult::Allowed )
         {
             const string idText{ id };
             VectorUtil::addUnique( inoutResult._listAllowedID, idText );
             return;
         }
-        if ( result != AutomationLogResult::MissingID && result != AutomationLogResult::NotAllowed )
+        if ( LogCheck::isFailure( result ) == false )
             return;
-        const bool bMissingID = result == AutomationLogResult::MissingID;
+        const bool bMissingID = result == LogCheckResult::MissingID;
         if ( bMissingID )
             ++inoutResult._missingIDCount;
         else

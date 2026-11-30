@@ -26,10 +26,14 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/TestFramework/LogCheck.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
+
+#include "sw/config/ProcessExitCodes.gen.h"
 
 #include <algorithm>
 #include <cmath>
@@ -204,11 +208,20 @@ namespace sw::test
                 addFailure( string( textBuilder.view() ), kind );
             }
 
-            /** @brief 실행의 마지막 표준 출력 줄 `TEST_RESULT=<결과> run=… failed=… skipped=…` 입니다(`WINDOWS_OK=` 와 같은 꼴 — 출력을 잘라 본 쪽도 결과를 읽는다). */
+            /** @brief 실행의 마지막 표준 출력 줄 `TEST_RESULT=<결과> run=… failed=… skipped=…` 입니다(`TestResultLine`). */
+            static void formatResultLine( utf8 ( &arrBuffer )[constant::buffer::kMax256], const utf8* pResult, uint32 ranCount, uint32 failedCount, uint32 skippedCount ) noexcept
+            {
+                TestResultLine::format( arrBuffer, constant::buffer::kMax256, TestResultKind::Test, pResult, {
+                                                                                                                 {    "run",     ranCount},
+                                                                                                                 { "failed",  failedCount},
+                                                                                                                 {"skipped", skippedCount}
+                } );
+            }
+
             static void writeResultLine( const utf8* pResult, uint32 ranCount, uint32 failedCount, uint32 skippedCount )
             {
                 utf8 arrBuffer[constant::buffer::kMax256];
-                formatstring( arrBuffer, constant::buffer::kMax256, "TEST_RESULT=%# run=%# failed=%# skipped=%#", pResult, ranCount, failedCount, skippedCount );
+                formatResultLine( arrBuffer, pResult, ranCount, failedCount, skippedCount );
                 writeLine( arrBuffer );
             }
 
@@ -240,12 +253,11 @@ namespace sw::test
 
             /**
              * @brief 케이스 동안 남은 로그를 봅니다. 선언한 id 는 수준과 상관없이 세고(설계가 정보 로그로 정한 사실도 기대할 수 있게),
-             *        선언하지 않은 Warning · Error 는 실패로 적는다.
+             *        선언하지 않은 Warning · Error 는 실패로 적는다. 판정은 시나리오와 같은 `LogCheck` 다(케이스에는 `<AllowLog>` 같은 허용이 없다).
              */
             static void onLogWritten( const LogEntry& entry )
             {
-                const bool bProblem = entry._level == LogLevel::Warning || entry._level == LogLevel::Error;
-                if ( bProblem == false && entry._pID == nullptr )
+                if ( LogCheck::isCheckedLevel( entry._level ) == false && entry._pID == nullptr )
                     return;
                 CaseState& state = getState();
                 string     failure;
@@ -278,7 +290,8 @@ namespace sw::test
                     if ( entry._pID != nullptr && VectorUtil::containsIf( state._listUndeclaredLogID, [&]( const string& id )
                     { return id == entry._pID; } ) == false )
                         state._listUndeclaredLogID.push_back( string( entry._pID ) );
-                    if ( bProblem == false )
+                    const string_view id = entry._pID != nullptr ? string_view{ entry._pID } : string_view{};
+                    if ( LogCheck::isFailure( LogCheck::classify( entry._level, id, false, false ) ) == false )
                         return;
                     StringBuilder<constant::buffer::kMax1024> failureBuilder;
                     failureBuilder.appendFormat( "%#(%#): error: unexpected %# log", entry._file, entry._line, entry._level == LogLevel::Error ? "Error" : "Warning" );
@@ -329,12 +342,13 @@ namespace sw::test
                     const utf8* pName = watchdog._pCaseName.load( std::memory_order_acquire );
                     std::fprintf( stdout, "\n[ TIMEOUT  ] %s did not finish within %lld ms - the run stops here (a stuck case cannot be resumed; raise ._timeoutSeconds if it is just slow)\n",
                                   pName != nullptr ? pName : "(unknown)", static_cast<long long>( watchdog._timeoutMilliseconds.load() ) );
-                    // 끝 줄 — 멈춘 케이스도 돈 것으로 센다(`writeResultLine` 과 같은 꼴).
-                    std::fprintf( stdout, "TEST_RESULT=TIMEOUT run=%u failed=%u skipped=%u\n", static_cast<unsigned>( watchdog._ranCount.load() + 1 ),
-                                  static_cast<unsigned>( watchdog._failedCount.load() + 1 ), static_cast<unsigned>( watchdog._skippedCount.load() ) );
+                    // 끝 줄 — 멈춘 케이스도 돈 것으로 센다.
+                    utf8 arrResultLine[constant::buffer::kMax256];
+                    formatResultLine( arrResultLine, "TIMEOUT", watchdog._ranCount.load() + 1, watchdog._failedCount.load() + 1, watchdog._skippedCount.load() );
+                    std::fprintf( stdout, "%s\n", arrResultLine );
                     std::fflush( stdout );
                     Logger::flushGlobalForCrash();
-                    Process::exitImmediately( kTestTimeoutExitCode );
+                    Process::exitImmediately( static_cast<int32>( ProcessExitCode::TimedOut ) );
                 }
             }
 
@@ -733,9 +747,10 @@ namespace sw::test
             textBuilder.append( "not waited for" );
         textBuilder.appendFormat( ") - child output:\n%#", child.getOutputTail( 20 ) );
         // 자식이 끝 줄(`TEST_RESULT=`)까지 갔으면 판정으로 진 것이고, 못 갔으면 죽은 것이다.
-        const TestFailureKind kind = child._bTimedOut                                     ? TestFailureKind::Timeout
-                                   : child._output.find( "TEST_RESULT=" ) != string::npos ? TestFailureKind::Assertion
-                                                                                          : TestFailureKind::Crash;
+        const bool            bReachedResultLine = TestResultLine::findLast( child._output ).empty() == false;
+        const TestFailureKind kind               = child._bTimedOut   ? TestFailureKind::Timeout
+                                                 : bReachedResultLine ? TestFailureKind::Assertion
+                                                                      : TestFailureKind::Crash;
         reportFailureOfKind( testCase._pFile, testCase._line, string( textBuilder.view() ), kind );
     }
 

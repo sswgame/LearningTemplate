@@ -762,8 +762,8 @@ namespace sw
                 line.appendFormat( "Missing localized text for key '%#'", key );
                 const bool bAlreadySeen = _logCapture.containsLine( line.view() ); // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
                 // 시나리오 앞에 남은 같은 사건(`LocalizationSubsystem` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 판정한다
-                const AutomationLogResult result = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey", line.view() );
-                if ( bAlreadySeen || result == AutomationLogResult::Declared || result == AutomationLogResult::Allowed )
+                const LogCheckResult result = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey", line.view() );
+                if ( bAlreadySeen || result == LogCheckResult::Declared || result == LogCheckResult::Allowed )
                     continue;
                 ++evaluation._notAllowedCount;
                 StringBuilder<constant::buffer::kMax256> unhandled;

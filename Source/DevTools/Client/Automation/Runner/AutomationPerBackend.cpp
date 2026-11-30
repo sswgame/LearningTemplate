@@ -11,6 +11,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/TestFramework/TestResultLine.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
@@ -501,15 +502,20 @@ namespace sw
 
     string AutomationPerBackend::makeResultLine( int32 exitCode, uint32 stageCount, uint32 failedCount, uint32 notRunCount )
     {
-        using Internal                                 = AutomationPerBackendInternal;
-        const utf8* const                        pName = exitCode == 0                                                      ? "PASSED"
-                                                       : Internal::isSkip( exitCode )                                       ? "SKIPPED"
-                                                       : exitCode == getAutomationExitStatus( AutomationResult::TimedOut )  ? "TIMEOUT"
-                                                       : exitCode == getAutomationExitStatus( AutomationResult::LoadError ) ? "LOAD_ERROR"
-                                                                                                                            : "FAILED";
-        StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "SCENARIO_RESULT=%# stages=%# failed=%# notRun=%#", pName, stageCount, failedCount, notRunCount );
-        return string( textBuilder.view() );
+        using Internal          = AutomationPerBackendInternal;
+        const utf8* const pName = exitCode == 0                                                      ? "PASSED"
+                                : Internal::isSkip( exitCode )                                       ? "SKIPPED"
+                                : exitCode == getAutomationExitStatus( AutomationResult::TimedOut )  ? "TIMEOUT"
+                                : exitCode == getAutomationExitStatus( AutomationResult::LoadError ) ? "LOAD_ERROR"
+                                                                                                     : "FAILED";
+
+        utf8 arrBuffer[constant::buffer::kMax256];
+        test::TestResultLine::format( arrBuffer, constant::buffer::kMax256, test::TestResultKind::Scenario, pName, {
+                                                                                                                       {"stages",  stageCount},
+                                                                                                                       {"failed", failedCount},
+                                                                                                                       {"notRun", notRunCount}
+        } );
+        return string( arrBuffer );
     }
 
     AbsolutePath AutomationPerBackend::insertBackendSuffix( const AbsolutePath& path, string_view backend )

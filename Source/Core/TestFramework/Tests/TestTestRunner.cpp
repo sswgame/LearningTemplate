@@ -4,6 +4,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestRunner.h"
 
 using namespace sw;
@@ -220,7 +221,5 @@ SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureKind, .
     SW_EXPECT_TRUE_MSG( StringUtil::contains( report, "\"failureKind\": \"UndeclaredLog\"" ), report );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( report, "\"UndeclaredLog\": 1" ), report );
     // 끝 줄 — 실행기가 마지막으로 찍는 줄이다.
-    const size_t resultAt = child._output.rfind( "TEST_RESULT=" );
-    SW_REQUIRE_TRUE_MSG( resultAt != string::npos, child.getOutputTail() );
-    SW_EXPECT_TRUE_MSG( StringUtil::startsWith( string_view( child._output ).substr( resultAt ), "TEST_RESULT=FAILED run=1 failed=1 skipped=0" ), child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( test::TestResultLine::findLast( child._output ) == "TEST_RESULT=FAILED run=1 failed=1 skipped=0", child.getOutputTail() );
 }

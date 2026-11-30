@@ -158,7 +158,7 @@ namespace sw::editor
          * @details 테스트 밖에서 불리는 콜백(함수 포인터라 상태를 못 받는 것)이 `findTestState<T>()` 로 그 테스트의 프로브 상태를 찾는 길이다.
          */
         static EditorSelfTestContext* findRunningContext();
-        /** @brief @p id 가 패턴 @p pattern 에 맞는지 검사합니다. `*` 는 임의의 문자열이고, 쉼표로 여러 패턴을 연결합니다. 빈 패턴은 아무것도 맞지 않습니다. */
+        /** @brief @p id 가 패턴 @p pattern 에 맞는지 검사합니다. `*` 는 임의의 문자열, `?` 는 한 글자이고(대소문자 무시, `StringUtil::matchesWildcard`), 쉼표로 여러 패턴을 연결합니다. 빈 패턴은 아무것도 맞지 않습니다. */
         static bool matchesPattern( string_view id, string_view pattern );
     };
 } // namespace sw::editor
