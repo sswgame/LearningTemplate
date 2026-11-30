@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetReadOrigin.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
@@ -110,6 +111,6 @@ namespace sw
 
     bool InputMapBundle::validatePack( string_view packRoot )
     {
-        return validateSettings( AssetID{ PathText::joinPath( packRoot, constant::path::kGameSettingsFile ) } );
+        return validateSettings( AssetID{ AssetPaths::makeAssetID( packRoot, constant::path::kGameSettingsFile ) } );
     }
 } // namespace sw
