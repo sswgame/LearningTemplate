@@ -254,11 +254,11 @@ namespace sw
              * @brief 받은 바이트가 없던 recv 의 결과를 반영합니다(잠금 안). 다시 읽어야 하면(EINTR) true 다.
              * @details 0 은 상대의 FIN 이다(`markRemoteFinishedLocked`). EAGAIN 이면 다음 에지를 기다린다. 그 밖의 오류는 끊는다.
              */
-            bool finishReadLocked( ssize_t received, int32 error, int64 closeLingerNanoseconds, FlushResult& outFlush )
+            bool finishReadLocked( ssize_t received, int32 error, Duration closeLinger, FlushResult& outFlush )
             {
                 if ( received == 0 )
                 {
-                    markRemoteFinishedLocked( closeLingerNanoseconds );
+                    markRemoteFinishedLocked( closeLinger );
                     outFlush = flushLocked();
                     return false;
                 }
@@ -314,12 +314,12 @@ namespace sw
             }
 
             /** @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫습니다(잠금 안, 주기 점검). 멈추는 중이면 살아 있는 연결을 닫는다(shutdown 이 테이블을 훑은 뒤에 받은 연결이다). */
-            void closeIfExpiredLocked( int64 now, int64 idleNanoseconds, bool bStopping )
+            void closeIfExpiredLocked( MonotonicNanoseconds now, Duration idleTimeout, bool bStopping )
             {
                 const bool bLive = getPhaseLocked() != StreamConnectionPhase::Free && isClosedLocked() == false;
                 if ( bStopping && bLive )
                     closeFdLocked( StreamCloseReason::Shutdown, true );
-                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleNanoseconds ); reason.has_value() )
+                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout ); reason.has_value() )
                     closeFdLocked( *reason, true );
             }
 
@@ -349,9 +349,9 @@ namespace sw
             }
 
             /** @brief 닫기를 요청합니다(잠금 안). 루프에 맡길 일이 생겼으면 true 다 — 끊기는 루프가, 우아한 종료는 큐를 비운 뒤 상대의 FIN 을 읽어 끝낸다. */
-            bool requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, int64 closeLingerNanoseconds )
+            bool requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger )
             {
-                const CloseRequest request = StreamConnectionState::requestCloseLocked( handle, mode, closeLingerNanoseconds );
+                const CloseRequest request = StreamConnectionState::requestCloseLocked( handle, mode, closeLinger );
                 if ( request == CloseRequest::Abort )
                     _bAbortRequested = SW_TRUE;
                 else if ( request == CloseRequest::Graceful )
@@ -395,9 +395,9 @@ namespace sw
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;
         vector<unique_ptr<EpollLoop>>        _listLoop;
         int32                                _loopCount{ 0 };
-        OnceInit<StreamTransportConfig>      _settings;                        ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
-        OnceInit<IStreamHandler*>            _pHandler;                        ///< 위와 같다.
-        int64                                _manualNextSweepNanoseconds{ 0 }; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
+        OnceInit<StreamTransportConfig>      _settings;          ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
+        OnceInit<IStreamHandler*>            _pHandler;          ///< 위와 같다.
+        MonotonicNanoseconds                 _manualNextSweep{}; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
         int32                                _listenFd{ -1 };
         atomic<uint32>                       _nextLoop{ 0 };
         atomic<int32>                        _openCount{ 0 };
@@ -540,7 +540,7 @@ namespace sw
                 bool                         bRetry = false;
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
-                    bRetry = connection.finishReadLocked( received, error, Duration::fromSeconds( _settings->_closeLingerSeconds ).toNanoseconds(), flush );
+                    bRetry = connection.finishReadLocked( received, error, Duration::fromSeconds( _settings->_closeLingerSeconds ), flush );
                 }
                 (void)addFlushStats( flush );
                 if ( bRetry == false )
@@ -671,7 +671,7 @@ namespace sw
             }
         }
 
-        void sweepLoop( int32 loopIndex, int64 now )
+        void sweepLoop( int32 loopIndex, MonotonicNanoseconds now )
         {
             // 리슨 소켓은 루프 0 에 있다. 자원 한도로 멈춘 받기를 여기서 다시 한다(에지 트리거라 새 연결이 오기 전에는 알림이 없다).
             if ( loopIndex == 0 && _listenFd >= 0 && _bAcceptRetryDue.exchange( false, std::memory_order_acq_rel ) )
@@ -685,20 +685,20 @@ namespace sw
                         listIndex.push_back( index );
                 }
             }
-            const int64 idleNanoseconds = Duration::fromSeconds( _settings->_idleTimeoutSeconds ).toNanoseconds();
-            const bool  bStopping       = _stop.isStopRequested();
+            const Duration idleTimeout = Duration::fromSeconds( _settings->_idleTimeoutSeconds );
+            const bool     bStopping   = _stop.isStopRequested();
             for ( const uint32 index : listIndex )
             {
                 EpollConnection& connection = getConnection( index );
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
-                    connection.closeIfExpiredLocked( now, idleNanoseconds, bStopping );
+                    connection.closeIfExpiredLocked( now, idleTimeout, bStopping );
                 }
                 retireIfClosed( connection, index );
             }
         }
 
-        int32 runOnce( int32 loopIndex, int32 timeoutMilli, int64& inoutNextSweep )
+        int32 runOnce( int32 loopIndex, int32 timeoutMilli, MonotonicNanoseconds& inoutNextSweep )
         {
             EpollLoop&  loop = getLoop( loopIndex );
             epoll_event arrEvent[Internal::kEventBatch];
@@ -729,10 +729,10 @@ namespace sw
                 handleCommand( index, loopIndex );
             }
             handled += static_cast<int32>( loop._listJobIndex.size() );
-            const int64 now = MonotonicClock::now().count();
+            const MonotonicNanoseconds now = MonotonicClock::now();
             if ( now >= inoutNextSweep )
             {
-                inoutNextSweep = now + StreamConnectionState::kSweepIntervalNanoseconds;
+                inoutNextSweep = now + StreamConnectionState::kSweepInterval;
                 sweepLoop( loopIndex, now );
             }
             return handled;
@@ -741,7 +741,7 @@ namespace sw
         void runThread( int32 loopIndex )
         {
             ThreadName::setCurrentThreadName( "StreamIO" );
-            int64 nextSweep = 0;
+            MonotonicNanoseconds nextSweep{};
             while ( _stop.isStopRequested() == false || _openCount.load( std::memory_order_acquire ) > 0 )
             {
                 (void)runOnce( loopIndex, Internal::kLoopWaitMilli, nextSweep );
@@ -843,7 +843,7 @@ namespace sw
             const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
             while ( state._openCount.load() > 0 && deadline.isExpired() == false )
             {
-                (void)state.runOnce( 0, 10, state._manualNextSweepNanoseconds );
+                (void)state.runOnce( 0, 10, state._manualNextSweep );
             }
         }
         {
@@ -994,7 +994,7 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ pConnection->getMutex() };
-            if ( pConnection->requestCloseLocked( handle, mode, Duration::fromSeconds( _state->_settings->_closeLingerSeconds ).toNanoseconds() ) == false )
+            if ( pConnection->requestCloseLocked( handle, mode, Duration::fromSeconds( _state->_settings->_closeLingerSeconds ) ) == false )
                 return;
         }
         _state->scheduleCommand( pConnection->getLoopIndex(), handle.index() );
@@ -1018,7 +1018,7 @@ namespace sw
     {
         if ( _state->_bInitialized == SW_FALSE || _state->_bThreaded == SW_TRUE )
             return 0;
-        return _state->runOnce( 0, timeoutMilli, _state->_manualNextSweepNanoseconds );
+        return _state->runOnce( 0, timeoutMilli, _state->_manualNextSweep );
     }
 
     NetAddress EpollStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const

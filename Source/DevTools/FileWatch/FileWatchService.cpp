@@ -262,8 +262,7 @@ namespace sw
              * @brief 한 루트에 조용해지기를 기다리며 쌓아 둘 사건의 상한입니다. 넘으면 사건을 버리고 다음 묶음이 디스크 전체와 견준다(스냅숏 차이가 정본이라 잃는 것이 없다).
              * @details 워커가 큰 트리를 훑는 몇 초 동안 쓰기가 이어지면 목록이 끝없이 자란다.
              */
-            static constexpr size_t kMaxPendingEventCount      = 16384;
-            static constexpr int64  kNanosecondsPerMillisecond = constant::time::kNanosecondsPerMillisecond;
+            static constexpr size_t kMaxPendingEventCount = 16384;
 
             /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
             static AutomationReadiness readPendingChanges()
@@ -411,7 +410,7 @@ namespace sw
         return id;
     }
 
-    void FileWatchService::update( int64 nowNanoseconds )
+    void FileWatchService::update( MonotonicNanoseconds now )
     {
         // 콜백이 감시를 걸고 뺄 수 있어(루트가 생기고 사라진다) 모두 꺼낸 뒤 나눠 준다.
         vector<pair<uint64, vector<FileChangeEvent>>> listBatch;
@@ -423,7 +422,7 @@ namespace sw
                 root._bBuildPending = false;
                 startScan( root, true );
             }
-            collectEvents( root, nowNanoseconds );
+            collectEvents( root, now );
             if ( root._bScanRunning )
             {
                 if ( root._pScan->_bDone.load( std::memory_order_acquire ) == false )
@@ -433,7 +432,7 @@ namespace sw
                     listBatch.emplace_back( root._id, std::move( root._pScan->_listOutput ) );
                 root._pScan->_listOutput.clear();
             }
-            if ( isReadyToScan( root, nowNanoseconds ) )
+            if ( isReadyToScan( root, now ) )
                 startScan( root, false );
         }
         if ( listBatch.empty() )
@@ -453,7 +452,7 @@ namespace sw
             engine::getSubsystem<TaskSubsystem>().waitStage( _scanStage, "FileWatchService::waitForScan" );
     }
 
-    void FileWatchService::collectEvents( Root& root, int64 nowNanoseconds )
+    void FileWatchService::collectEvents( Root& root, MonotonicNanoseconds now )
     {
         if ( root._pWatcher == nullptr )
             return;
@@ -469,8 +468,8 @@ namespace sw
         if ( listEvent.empty() )
             return;
         if ( root._listPending.empty() && root._bRescanPending == false )
-            root._firstPendingNanoseconds = nowNanoseconds;
-        root._lastEventNanoseconds = nowNanoseconds;
+            root._firstPending = now;
+        root._lastEvent = now;
         for ( FileChangeEvent& changeEvent : listEvent )
         {
             // 파일 이름이 빈 Modified 는 감시자의 리스캔 신호다(큐 상한 · OS 버퍼 넘침으로 개별 알림을 잃었다). OS 는 잃은 알림을 돌려주지 않으므로 스냅숏과 디스크를 견준다.
@@ -486,13 +485,13 @@ namespace sw
         }
     }
 
-    bool FileWatchService::isReadyToScan( const Root& root, int64 nowNanoseconds ) const
+    bool FileWatchService::isReadyToScan( const Root& root, MonotonicNanoseconds now ) const
     {
         if ( root._bScanRunning || ( root._listPending.empty() && root._bRescanPending == false ) )
             return false;
-        const int64 quietNanoseconds   = static_cast<int64>( _policy->_quietMilliseconds ) * FileWatchServiceInternal::kNanosecondsPerMillisecond;
-        const int64 maxHoldNanoseconds = static_cast<int64>( _policy->_maxHoldMilliseconds ) * FileWatchServiceInternal::kNanosecondsPerMillisecond;
-        return nowNanoseconds - root._lastEventNanoseconds >= quietNanoseconds || nowNanoseconds - root._firstPendingNanoseconds >= maxHoldNanoseconds;
+        const Duration quiet   = Duration::fromMilliseconds( _policy->_quietMilliseconds );
+        const Duration maxHold = Duration::fromMilliseconds( _policy->_maxHoldMilliseconds );
+        return now - root._lastEvent >= quiet || now - root._firstPending >= maxHold;
     }
 
     void FileWatchService::startScan( Root& root, bool bBuildOnly )

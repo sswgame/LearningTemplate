@@ -504,18 +504,18 @@ SW_TEST_CASE( AssetDigestComparerTest, ServerReadingLaterStillCompares )
     const XTestTagScope scope{ XTestUtil::makeTags( { "quality.low" } ) };
     const AssetID       id{ "testproject/data/compare-later.xml" };
     AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
-    SW_REQUIRE_TRUE( comparer.addPeerLine( 7, AssetDigestEntry{ id.str(), 12345u }, 0 ) ); // 서버는 아직 이 에셋을 읽지 않았다
+    SW_REQUIRE_TRUE( comparer.addPeerLine( 7, AssetDigestEntry{ id.str(), 12345u }, MonotonicNanoseconds{ 0 } ) ); // 서버는 아직 이 에셋을 읽지 않았다
 
     vector<AssetDigestMismatch> listMismatch;
-    comparer.update( 1, 100, listMismatch );
+    comparer.update( MonotonicNanoseconds{ 1 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );
 
     string flatText;
     bool   bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
-    comparer.update( 10, 100, listMismatch );
+    comparer.update( MonotonicNanoseconds{ 10 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() ); // 유예 안이다
-    comparer.update( 110, 100, listMismatch );
+    comparer.update( MonotonicNanoseconds{ 110 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listMismatch.size() );
     SW_EXPECT_EQUAL( 7, listMismatch[0]._peer );
     SW_EXPECT_EQUAL( id.str(), listMismatch[0]._assetID );
@@ -533,22 +533,22 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     const uint64 lowHash = Hash::compute( string_view{ flatText }, TextCase::Exact );
 
     AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
-    SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), lowHash }, 0 ) );
-    SW_REQUIRE_TRUE( comparer.addPeerLine( 2, AssetDigestEntry{ id.str(), lowHash }, 0 ) );
+    SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), lowHash }, MonotonicNanoseconds{ 0 } ) );
+    SW_REQUIRE_TRUE( comparer.addPeerLine( 2, AssetDigestEntry{ id.str(), lowHash }, MonotonicNanoseconds{ 0 } ) );
     vector<AssetDigestMismatch> listMismatch;
-    comparer.update( 1, 100, listMismatch );
+    comparer.update( MonotonicNanoseconds{ 1 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );
 
     // 서버의 태그가 먼저 바뀌었다 — 두 연결 모두 잠깐 어긋난다.
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
-    comparer.update( 10, 100, listMismatch );
+    comparer.update( MonotonicNanoseconds{ 10 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );
 
     // 연결 1 은 유예 안에 따라왔고, 연결 2 는 닫혔다.
-    SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), Hash::compute( string_view{ flatText }, TextCase::Exact ) }, 20 ) );
+    SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), Hash::compute( string_view{ flatText }, TextCase::Exact ) }, MonotonicNanoseconds{ 20 } ) );
     comparer.removePeer( 2 );
-    comparer.update( 1000, 100, listMismatch );
+    comparer.update( MonotonicNanoseconds{ 1000 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );
 }
 
@@ -560,11 +560,11 @@ SW_TEST_CASE( AssetDigestComparerTest, LinesPerPeerAreBounded )
     {
         StringBuilder<constant::buffer::kMax64> floodID;
         floodID.appendFormat( "testproject/flood/%#", index );
-        SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ string( floodID.view() ), 1u }, 0 ) );
+        SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ string( floodID.view() ), 1u }, MonotonicNanoseconds{ 0 } ) );
     }
-    SW_EXPECT_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/0", 2u }, 0 ) );
-    SW_EXPECT_FALSE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/over", 1u }, 0 ) );
-    SW_EXPECT_TRUE( comparer.addPeerLine( 2, AssetDigestEntry{ "testproject/flood/over", 1u }, 0 ) );
+    SW_EXPECT_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/0", 2u }, MonotonicNanoseconds{ 0 } ) );
+    SW_EXPECT_FALSE( comparer.addPeerLine( 1, AssetDigestEntry{ "testproject/flood/over", 1u }, MonotonicNanoseconds{ 0 } ) );
+    SW_EXPECT_TRUE( comparer.addPeerLine( 2, AssetDigestEntry{ "testproject/flood/over", 1u }, MonotonicNanoseconds{ 0 } ) );
 }
 
 /** @brief [AssetConditionTest] 바꿔 끼운 태그(미리보기 문맥)로 합치면 그 축의 변형을 고르고, 엔진 태그는 그대로이며 다시 읽기 · 접속 대조 기록에 남지 않는다 */

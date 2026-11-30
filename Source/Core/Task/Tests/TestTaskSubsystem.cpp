@@ -105,10 +105,10 @@ namespace
     int64 gFakeClockNanos     = 0;
     int64 gFakeClockStepNanos = 1;
 
-    int64 readFakeClock() noexcept
+    sw::MonotonicNanoseconds readFakeClock() noexcept
     {
         gFakeClockNanos += gFakeClockStepNanos;
-        return gFakeClockNanos;
+        return sw::MonotonicNanoseconds{ gFakeClockNanos };
     }
 
     /** @brief 프로파일 훅으로 열린 구간 종류의 표지입니다(비트 = `TaskProfileZoneKind`) — 훅은 함수 포인터라 캡처가 없어 파일 정적 칸으로 받는다. */

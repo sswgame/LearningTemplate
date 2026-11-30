@@ -11,6 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -30,12 +31,12 @@ namespace sw
         static string makeRelativePath( string_view prefix, uint32 vendorID, uint32 deviceID, uint64 driverVersion );
 
         /**
-         * @brief 주기 저장을 할 때인지 봅니다. 지난 저장(@p lastSaveNanoseconds) 뒤로 주기(@p intervalNanoseconds)가 지났고, 캐시 크기가 지난 저장 때와 다르면 true 입니다.
+         * @brief 주기 저장을 할 때인지 봅니다. 지난 저장(@p lastSave) 뒤로 주기(@p interval)가 지났고, 캐시 크기가 지난 저장 때와 다르면 true 입니다.
          * @details 크기만 묻는 것은 싸다. 새 파이프라인이 없으면 크기가 같아 디스크를 건드리지 않는다 — 쓰는 길은 바이트를 비교한다.
          */
-        static constexpr bool isPeriodicSaveDue( int64 nowNanoseconds, int64 lastSaveNanoseconds, int64 intervalNanoseconds, uint64 cacheBytes, uint64 lastSavedBytes )
+        static constexpr bool isPeriodicSaveDue( MonotonicNanoseconds now, MonotonicNanoseconds lastSave, Duration interval, uint64 cacheBytes, uint64 lastSavedBytes )
         {
-            return intervalNanoseconds > 0 && nowNanoseconds - lastSaveNanoseconds >= intervalNanoseconds && cacheBytes != lastSavedBytes;
+            return interval > Duration::zero() && now - lastSave >= interval && cacheBytes != lastSavedBytes;
         }
 
         RHIPipelineCacheFile();
@@ -67,9 +68,9 @@ namespace sw
     private:
         AbsolutePath                      _path;
         RHIPipelineCacheSerializeDelegate _serialize;
-        int64                             _saveIntervalNanoseconds;
-        int64                             _lastSaveNanoseconds; ///< 지난 저장(또는 읽기) 시각
-        uint64                            _lastSavedBytes;      ///< 지난 저장(또는 읽기) 때의 캐시 크기
-        TaskStageHandle                   _saveStage;           ///< 주기 저장 태스크(닫기 전에 기다린다)
+        Duration                          _saveInterval;
+        MonotonicNanoseconds              _lastSave;       ///< 지난 저장(또는 읽기) 시각
+        uint64                            _lastSavedBytes; ///< 지난 저장(또는 읽기) 때의 캐시 크기
+        TaskStageHandle                   _saveStage;      ///< 주기 저장 태스크(닫기 전에 기다린다)
     };
 } // namespace sw

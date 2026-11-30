@@ -17,7 +17,11 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64 kNanosecondsPerMillisecond = constant::time::kNanosecondsPerMillisecond;
+    /** @brief 기준점에서 @p milliseconds 지난 시각입니다. */
+    constexpr MonotonicNanoseconds atMilliseconds( int64 milliseconds )
+    {
+        return MonotonicNanoseconds{} + Duration::fromMilliseconds( milliseconds );
+    }
 
     /** @brief OS 를 쓰지 않는 감시자입니다. 테스트가 변경을 직접 넣는다. */
     class FakeWatcher final : public FileWatcher
@@ -154,7 +158,7 @@ namespace
     {
         vector<FakeWatcher*> _listOpen;
         FileWatchService     _service;
-        int64                _nowNanoseconds{ 0 };
+        MonotonicNanoseconds _now{};
 
         explicit ServiceFixture( uint32 quietMilliseconds = 0, uint32 maxHoldMilliseconds = 1 )
             : _listOpen{}
@@ -169,11 +173,11 @@ namespace
         {
             for ( uint32 round = 0; round < 3; ++round )
             {
-                _service.update( _nowNanoseconds );
+                _service.update( _now );
                 _service.waitForScan();
-                _nowNanoseconds += kNanosecondsPerMillisecond;
+                _now += Duration::fromMilliseconds( 1 );
             }
-            _service.update( _nowNanoseconds );
+            _service.update( _now );
         }
     };
 } // namespace
@@ -269,7 +273,7 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "new" ).has_value() );
 
     fixture._listOpen[0]->pushOverflow();
-    fixture._service.update( fixture._nowNanoseconds );
+    fixture._service.update( fixture._now );
     SW_EXPECT_TRUE_MSG( receiver._uniqueSetFile.size() == kFileCount, "the update that started the rescan already dispatched - the tree walk ran inside the frame" );
     fixture.runUntilIdle();
 
@@ -310,41 +314,40 @@ SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
  */
 SW_TEST_CASE( FileWatchServiceTest, BatchesUntilQuiet )
 {
-    constexpr int64    kMs = kNanosecondsPerMillisecond;
     ServiceFixture     fixture{ 100, 1000 };
     Receiver           receiver;
     const Subscription watch   = fixture._service.watch( makeFolder( "Settle" ), ScanDepth::Recursive, {}, receiver.makeDelegate() );
     FakeWatcher&       watcher = *fixture._listOpen[0];
-    fixture._service.update( 0 ); // 첫 스냅숏 짓기를 낸다
+    fixture._service.update( atMilliseconds( 0 ) ); // 첫 스냅숏 짓기를 낸다
     fixture._service.waitForScan();
 
     watcher.push( FileWatcherAction::Modified, "a.txt" );
-    fixture._service.update( 10 * kMs );
+    fixture._service.update( atMilliseconds( 10 ) );
     watcher.push( FileWatcherAction::Modified, "b.txt" );
-    fixture._service.update( 60 * kMs );
-    fixture._service.update( 159 * kMs ); // 마지막 사건 뒤 99 ms — 아직 쓰는 중으로 본다
+    fixture._service.update( atMilliseconds( 60 ) );
+    fixture._service.update( atMilliseconds( 159 ) ); // 마지막 사건 뒤 99 ms — 아직 쓰는 중으로 본다
     fixture._service.waitForScan();
-    fixture._service.update( 159 * kMs );
+    fixture._service.update( atMilliseconds( 159 ) );
     SW_EXPECT_TRUE_MSG( receiver._listName.empty(), "changes were dispatched before the root was quiet for the quiet time" );
-    fixture._service.update( 160 * kMs );
+    fixture._service.update( atMilliseconds( 160 ) );
     fixture._service.waitForScan();
-    fixture._service.update( 161 * kMs );
+    fixture._service.update( atMilliseconds( 161 ) );
     SW_EXPECT_TRUE( receiver._listName == ( vector<string>{ "a.txt", "b.txt" } ) );
     SW_EXPECT_EQUAL( 1u, receiver._batchCount ); // 둘이 한 묶음으로 한 번 불렸다
 
     // 50 ms 마다 쓰기가 이어져도 첫 사건 뒤 1000 ms 에 넘긴다.
     receiver._listName.clear();
-    int64 nowNanoseconds = 200 * kMs;
-    for ( uint32 number = 0; nowNanoseconds < 1200 * kMs; ++number, nowNanoseconds += 50 * kMs )
+    int64 nowMilliseconds = 200;
+    for ( uint32 number = 0; nowMilliseconds < 1200; ++number, nowMilliseconds += 50 )
     {
         watcher.push( FileWatcherAction::Modified, makeFileName( number ) );
-        fixture._service.update( nowNanoseconds );
+        fixture._service.update( atMilliseconds( nowMilliseconds ) );
         fixture._service.waitForScan();
     }
     SW_EXPECT_TRUE_MSG( receiver._listName.empty(), "changes were dispatched before the max hold while writes kept coming" );
     watcher.push( FileWatcherAction::Modified, "last.txt" );
-    fixture._service.update( 1200 * kMs );
+    fixture._service.update( atMilliseconds( 1200 ) );
     fixture._service.waitForScan();
-    fixture._service.update( 1201 * kMs );
+    fixture._service.update( atMilliseconds( 1201 ) );
     SW_EXPECT_EQUAL( size_t( 21 ), receiver._listName.size() );
 }

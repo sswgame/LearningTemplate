@@ -42,13 +42,13 @@ namespace sw
         /** @brief 한 번의 보내기 제출이 모으는 바이트 상한입니다. */
         static constexpr int32 kMaxSendBytes = 256 * 1024;
         /** @brief 시한 점검(`findExpiredCloseLocked`) 주기입니다. */
-        static constexpr int64 kSweepIntervalNanoseconds = 100 * constant::time::kNanosecondsPerMillisecond;
+        static constexpr Duration kSweepInterval = Duration::fromMilliseconds( 100 );
 
         StreamConnectionState()
             : _sendQueue{}
             , _remote{}
-            , _lastReceiveNanoseconds{ 0 }
-            , _deadlineNanoseconds{ 0 }
+            , _lastReceive{}
+            , _deadline{}
             , _generation{ 1 }
             , _closeReason{ StreamCloseReason::None }
             , _phase{ StreamConnectionPhase::Free }
@@ -78,7 +78,7 @@ namespace sw
         bool isReceivePausedLocked() const { return _bReceivePaused == SW_TRUE; }
 
         /** @brief 받은 바이트가 왔음을 적습니다(받기 쉼 시한의 기준). */
-        void markReceivedLocked() { _lastReceiveNanoseconds = MonotonicClock::now().count(); }
+        void markReceivedLocked() { _lastReceive = MonotonicClock::now(); }
 
         /** @brief 연결이 열렸음을 적습니다. 연결 중이 아니었으면 false 입니다(그 사이 닫혔다). */
         bool markConnectedLocked()
@@ -94,11 +94,11 @@ namespace sw
          * @brief 상대의 FIN(0 바이트 받기)을 반영합니다. 이쪽이 닫는 중이 아니었으면 이쪽도 우아하게 닫는다(반쯤 열린 연결은 두지 않는다).
          * @details 뒤이어 플랫폼이 보내기를 비워야 한다 — 큐가 비었으면 FIN 을 보내고 닫는다(`takeSendFlushedStepLocked`).
          */
-        void markRemoteFinishedLocked( int64 closeLingerNanoseconds )
+        void markRemoteFinishedLocked( Duration closeLinger )
         {
             _bRemoteFinished = SW_TRUE;
             if ( _phase == StreamConnectionPhase::Open )
-                beginGracefulCloseLocked( StreamCloseReason::RemoteClose, closeLingerNanoseconds );
+                beginGracefulCloseLocked( StreamCloseReason::RemoteClose, closeLinger );
         }
 
         /** @brief 보내기 큐가 빈 뒤의 우아한 종료 단계입니다. */
@@ -127,25 +127,25 @@ namespace sw
         /**
          * @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다. 끊기(abortive)로 닫는다.
          */
-        optional<StreamCloseReason> findExpiredCloseLocked( int64 now, int64 idleNanoseconds ) const
+        optional<StreamCloseReason> findExpiredCloseLocked( MonotonicNanoseconds now, Duration idleTimeout ) const
         {
             switch ( _phase )
             {
                 case StreamConnectionPhase::Open:
                 {
-                    if ( idleNanoseconds > 0 && now - _lastReceiveNanoseconds > idleNanoseconds )
+                    if ( idleTimeout > Duration::zero() && now - _lastReceive > idleTimeout )
                         return StreamCloseReason::IdleTimeout;
                     break;
                 }
                 case StreamConnectionPhase::Connecting:
                 {
-                    if ( now > _deadlineNanoseconds )
+                    if ( now > _deadline )
                         return StreamCloseReason::ConnectFailed;
                     break;
                 }
                 case StreamConnectionPhase::Closing:
                 {
-                    if ( now > _deadlineNanoseconds )
+                    if ( now > _deadline )
                         return _closeReason;
                     break;
                 }
@@ -173,7 +173,7 @@ namespace sw
             Graceful, ///< 우아한 종료로 들어갔다 — 받기 쉼을 풀었으니 플랫폼은 상대 FIN 을 읽고 큐를 비운다
         };
         /** @brief 닫기를 요청합니다. 끊기 · 연결 중이면 Abort, 열려 있으면 우아한 종료로 바꾸고 Graceful 입니다. */
-        CloseRequest requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, int64 closeLingerNanoseconds )
+        CloseRequest requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger )
         {
             if ( isLiveLocked( handle ) == false || _phase == StreamConnectionPhase::Closed )
                 return CloseRequest::Ignore;
@@ -181,7 +181,7 @@ namespace sw
                 return CloseRequest::Abort;
             if ( _phase != StreamConnectionPhase::Open )
                 return CloseRequest::Ignore;
-            beginGracefulCloseLocked( StreamCloseReason::LocalClose, closeLingerNanoseconds );
+            beginGracefulCloseLocked( StreamCloseReason::LocalClose, closeLinger );
             _bReceivePaused = SW_FALSE; // 상대의 FIN 을 받아야 끝난다.
             return CloseRequest::Graceful;
         }
@@ -221,15 +221,15 @@ namespace sw
         {
             _sendQueue.clear();
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
-            _remote                 = remote;
-            _lastReceiveNanoseconds = MonotonicClock::now().count();
-            _deadlineNanoseconds    = _lastReceiveNanoseconds + Duration::fromSeconds( settings._connectTimeoutSeconds ).toNanoseconds();
-            _closeReason            = StreamCloseReason::None;
-            _phase                  = phase;
-            _bAccepted              = bAccepted ? SW_TRUE : SW_FALSE;
-            _bReceivePaused         = SW_FALSE;
-            _bShutdownSent          = SW_FALSE;
-            _bRemoteFinished        = SW_FALSE;
+            _remote          = remote;
+            _lastReceive     = MonotonicClock::now();
+            _deadline        = _lastReceive + Duration::fromSeconds( settings._connectTimeoutSeconds );
+            _closeReason     = StreamCloseReason::None;
+            _phase           = phase;
+            _bAccepted       = bAccepted ? SW_TRUE : SW_FALSE;
+            _bReceivePaused  = SW_FALSE;
+            _bShutdownSent   = SW_FALSE;
+            _bRemoteFinished = SW_FALSE;
         }
 
         /** @brief 소켓을 닫았음을 적습니다. 처음 정한 닫기 사유를 지키고 큐를 버린다. 플랫폼은 소켓을 닫은 직후 부른다. */
@@ -244,11 +244,11 @@ namespace sw
         StreamCloseReason getCloseReasonLocked() const { return _closeReason; }
 
     private:
-        void beginGracefulCloseLocked( StreamCloseReason reason, int64 closeLingerNanoseconds )
+        void beginGracefulCloseLocked( StreamCloseReason reason, Duration closeLinger )
         {
-            _phase               = StreamConnectionPhase::Closing;
-            _closeReason         = reason;
-            _deadlineNanoseconds = MonotonicClock::now().count() + closeLingerNanoseconds;
+            _phase       = StreamConnectionPhase::Closing;
+            _closeReason = reason;
+            _deadline    = MonotonicClock::now() + closeLinger;
         }
 
     protected:
@@ -256,8 +256,8 @@ namespace sw
         NetAddress      _remote;
 
     private:
-        int64                 _lastReceiveNanoseconds;
-        int64                 _deadlineNanoseconds; ///< 연결 시한과 우아한 종료 상한
+        MonotonicNanoseconds  _lastReceive;
+        MonotonicNanoseconds  _deadline; ///< 연결 시한과 우아한 종료 상한
         uint32                _generation;
         StreamCloseReason     _closeReason;
         StreamConnectionPhase _phase;

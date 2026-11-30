@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -77,10 +78,10 @@ namespace sw
         /** @brief 입력에서 상태를 정합니다. 실행 인자가 고른 상태(FullSpeed · 자동화 · 서버)가 창 · 에디터 상태보다 앞선다. */
         [[nodiscard]] static FramePacingState resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames );
         /**
-         * @brief 배경 상한이 허락하는 다음 프레임 시작 시각(나노초)입니다.
-         * @return @p frameRateLimit 이 0 이하면(상한 없음) @p frameStartNanoseconds 그대로입니다.
+         * @brief 배경 상한이 허락하는 다음 프레임 시작 시각입니다.
+         * @return @p frameRateLimit 이 0 이하면(상한 없음) @p frameStart 그대로입니다.
          */
-        [[nodiscard]] static int64 computeBackgroundDeadlineNanoseconds( int64 frameStartNanoseconds, int32 frameRateLimit );
+        [[nodiscard]] static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit );
 
         /** @brief 프레임 맨 앞에서 부릅니다. 배경 상한이 재는 시작 시각입니다. */
         void markFrameStart();
@@ -93,9 +94,9 @@ namespace sw
         FramePacingState getState() const { return _state; }
 
     private:
-        int64            _frameStartNanoseconds{ 0 };
-        int32            _frameRateLimit{ 0 };    ///< 이번 프레임의 초당 프레임 상한(0 이면 전속)
-        uint32           _editorQuietFrames{ 0 }; ///< 에디터가 조용했던 프레임이 몇 번 이어졌는지(`kEditorIdleStabilityFrames` 에서 멈춘다)
-        FramePacingState _state{ FramePacingState::Foreground };
+        MonotonicNanoseconds _frameStart{};
+        int32                _frameRateLimit{ 0 };    ///< 이번 프레임의 초당 프레임 상한(0 이면 전속)
+        uint32               _editorQuietFrames{ 0 }; ///< 에디터가 조용했던 프레임이 몇 번 이어졌는지(`kEditorIdleStabilityFrames` 에서 멈춘다)
+        FramePacingState     _state{ FramePacingState::Foreground };
     };
 } // namespace sw

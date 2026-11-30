@@ -202,15 +202,15 @@ namespace sw
             void operator()( ParallelGroupLaunch& ) const {}
         };
 
-        /** @brief `ParallelSchedule::byCost` 가 직렬로 앞 항목을 도는 동안 경과가 이만큼 되면 비용을 믿고 고른다(ns). 항목 하나의 잡음(캐시 미스)을 거를 만큼 길게 잡았다. */
-        constexpr int64 kCostProbeNanos = 3000;
+        /** @brief `ParallelSchedule::byCost` 가 직렬로 앞 항목을 도는 동안 경과가 이만큼 되면 비용을 믿고 고른다. 항목 하나의 잡음(캐시 미스)을 거를 만큼 길게 잡았다. */
+        constexpr Duration kCostProbe = Duration::fromNanoseconds( 3000 );
         /**
-         * @brief 남은 일의 예상 직렬 시간이 이보다 짧으면 나누지 않는다(ns). 디스패치 최소 비용(잠든 풀 ~34 us, 깨어 있으면 ~7 us)을 넘는 일만 병렬이 이긴다.
+         * @brief 남은 일의 예상 직렬 시간이 이보다 짧으면 나누지 않는다. 디스패치 최소 비용(잠든 풀 ~34 us, 깨어 있으면 ~7 us)을 넘는 일만 병렬이 이긴다.
          *        무버 틱(항목당 ~25 ns)에서 직렬이 병렬보다 빠른 구간은 약 1000 개까지였다(`GameObjectBenchTest.SmallGroupTickKnee`).
          */
-        constexpr int64 kSerialBudgetNanos = 16000;
+        constexpr Duration kSerialBudget = Duration::fromNanoseconds( 16000 );
         /**
-         * @brief 이 수 이상이면 비용을 재지 않고 바로 나눈다. 가장 가벼운 항목(~10 ns)이라도 이만큼이면 직렬이 `kSerialBudgetNanos` 를 넘는다.
+         * @brief 이 수 이상이면 비용을 재지 않고 바로 나눈다. 가장 가벼운 항목(~10 ns)이라도 이만큼이면 직렬이 `kSerialBudget` 을 넘는다.
          *        큰 씬에서는 직렬로 측정하는 약 3 us 가 병렬 시작을 늦추기만 한다(무버 8000 의 틱 90 us 대 98 us).
          */
         constexpr uint32 kParallelThresholdCount = 4096;
@@ -750,8 +750,7 @@ namespace sw
             return;
         }
         if ( schedule._split == ParallelSchedule::Split::ByCost )
-            pTasks->runByCost( count, body, schedule._pClock != nullptr ? schedule._pClock : +[]() noexcept
-            { return MonotonicClock::now().count(); } );
+            pTasks->runByCost( count, body, schedule._pClock != nullptr ? schedule._pClock : &MonotonicClock::now );
         else
             pTasks->runBelowThreshold( count, schedule._serialThreshold, body );
     }
@@ -789,9 +788,9 @@ namespace sw
 
         uint32 done = 0;
         {
-            const ParallelTaskScope bodyScope{ t_threadState._runningPriority };
-            const int64             startNanos = pClock();
-            uint32                  chunk      = 1;
+            const ParallelTaskScope    bodyScope{ t_threadState._runningPriority };
+            const MonotonicNanoseconds start = pClock();
+            uint32                     chunk = 1;
             while ( true )
             {
                 const uint32 end = MathUtil::min( count, done + chunk );
@@ -799,11 +798,11 @@ namespace sw
                 done = end;
                 if ( done == count )
                     return;
-                const int64 elapsed = pClock() - startNanos;
-                if ( elapsed >= kCostProbeNanos )
+                const Duration elapsed = pClock() - start;
+                if ( elapsed >= kCostProbe )
                 {
-                    const int64 estimateRest = elapsed * static_cast<int64>( count - done ) / static_cast<int64>( done );
-                    if ( estimateRest < kSerialBudgetNanos )
+                    const Duration estimateRest = elapsed * static_cast<int64>( count - done ) / static_cast<int64>( done );
+                    if ( estimateRest < kSerialBudget )
                     {
                         body( done, count );
                         return;

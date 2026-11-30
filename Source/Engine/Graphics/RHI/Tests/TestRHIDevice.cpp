@@ -451,11 +451,12 @@ SW_TEST_CASE( RHIPipelineCacheFileTest, FileIsPerDeviceAndDriver )
  */
 SW_TEST_CASE( RHIPipelineCacheFileTest, PeriodicSaveNeedsIntervalAndGrowth )
 {
-    constexpr int64 kInterval = 1000;
-    SW_EXPECT_TRUE( RHIPipelineCacheFile::isPeriodicSaveDue( 1000, 0, kInterval, 200u, 100u ) );
-    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( 999, 0, kInterval, 200u, 100u ) );  // 주기 전
-    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( 5000, 0, kInterval, 100u, 100u ) ); // 새 파이프라인 없음
-    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( 5000, 0, 0, 200u, 100u ) );         // 주기 없음(설정 누락은 초기화가 막는다)
+    constexpr Duration             kInterval = Duration::fromNanoseconds( 1000 );
+    constexpr MonotonicNanoseconds kZero{};
+    SW_EXPECT_TRUE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 1000 }, kZero, kInterval, 200u, 100u ) );
+    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 999 }, kZero, kInterval, 200u, 100u ) );         // 주기 전
+    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, kInterval, 100u, 100u ) );        // 새 파이프라인 없음
+    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, Duration::zero(), 200u, 100u ) ); // 주기 없음(설정 누락은 초기화가 막는다)
 }
 
 /** @brief [RHIAvailabilityTest] 다른 백엔드: 지금 것이 아니고 이 플랫폼에서 되는 것이다. Windows 는 DX12 ↔ DX11, Linux 는 Vulkan ↔ OpenGL 이다 */

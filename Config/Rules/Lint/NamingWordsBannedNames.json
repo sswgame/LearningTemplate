@@ -67,6 +67,8 @@
     "sleepForMicroseconds": "ThreadUtil::sleep( Duration::fromMicroseconds( n ) ) — 잠드는 길이는 Duration 으로 받는다(2026-12-01)",
     "sleepForSeconds": "ThreadUtil::sleep( Duration::fromSeconds( s ) ) — 잠드는 길이는 Duration 으로 받는다(2026-12-01)",
     "sleepUntilNanoseconds": "MonotonicClock::sleepUntil( MonotonicNanoseconds ) · SystemMonotonicClock::sleep( Duration ) — 마감은 시각 형식으로 받는다(2026-12-01)",
+    "computeBackgroundDeadlineNanoseconds": "FramePacer::computeBackgroundDeadline — 프레임 마감은 MonotonicNanoseconds 로 주고받는다(2026-12-01)",
+    "kSweepIntervalNanoseconds": "StreamConnectionState::kSweepInterval — 점검 주기는 Duration 이다(2026-12-01)",
     "pickWeightedIndexInt": "GameRandom::pickWeightedIndex — 가중치 형식(정수 · 실수)이 계산을 고르는 고르기 하나다(2026-12-01)",
     "pickModel": "GameRandom::pickWeightedIndex — 흩뿌리기 모델도 공통 가중치 고르기를 쓴다(2026-12-01)",
     "FileWatchDepth": "ScanDepth(Core/File/FileUtil.h) — 감시 깊이와 폴더 훑기 깊이는 같은 열거 하나다(FileWatcher::startWatching 도 받는다, 2026-12-01)",

@@ -32,10 +32,10 @@ namespace
     class PacingRecordWindow final : public FakeWindow
     {
     public:
-        uint32 _frameWaitCount{ 0 };
-        uint32 _messageWaitCount{ 0 };
-        int64  _frameStartNanoseconds{ 0 };
-        int64  _deadlineNanoseconds{ 0 };
+        uint32               _frameWaitCount{ 0 };
+        uint32               _messageWaitCount{ 0 };
+        MonotonicNanoseconds _frameStart{};
+        MonotonicNanoseconds _deadline{};
 
         PacingRecordWindow()
             : FakeWindow{ NativeSurfaceKind::WebCanvas }
@@ -43,11 +43,11 @@ namespace
         }
 
         void waitForMessages( uint32 /*timeoutMilliseconds*/ ) override { ++_messageWaitCount; }
-        void waitForNextFrame( int64 frameStartNanoseconds, int64 deadlineNanoseconds ) override
+        void waitForNextFrame( MonotonicNanoseconds frameStart, MonotonicNanoseconds deadline ) override
         {
             ++_frameWaitCount;
-            _frameStartNanoseconds = frameStartNanoseconds;
-            _deadlineNanoseconds   = deadlineNanoseconds;
+            _frameStart = frameStart;
+            _deadline   = deadline;
         }
     };
 } // namespace
@@ -108,22 +108,22 @@ SW_TEST_CASE( FramePacerTest, RealTimeScenarioKeepsItsFrameRate )
     pacer.beginFrame( inputs );
     SW_EXPECT_TRUE( pacer.getState() == FramePacingState::Automation );
     pacer.endFrame( window );
-    SW_EXPECT_EQUAL( window._frameStartNanoseconds + constant::time::kNanosecondsPerSecond / 60, window._deadlineNanoseconds );
+    SW_EXPECT_TRUE( window._frameStart + Duration::fromSeconds( 1 ) / 60 == window._deadline );
 
     policy.setRealTimeFrameRate( 0 );
     run.setPolicy( policy );
     pacer.beginFrame( inputs );
     pacer.endFrame( window );
-    SW_EXPECT_EQUAL( window._frameStartNanoseconds, window._deadlineNanoseconds );
+    SW_EXPECT_TRUE( window._frameStart == window._deadline );
     run.setPolicy( previous );
 }
 
 SW_TEST_CASE( FramePacerTest, BackgroundDeadlineFollowsFrameRateLimit )
 {
-    constexpr int64 kStart = 5 * constant::time::kNanosecondsPerSecond;
-    SW_EXPECT_EQUAL( kStart + constant::time::kNanosecondsPerSecond / 30, FramePacer::computeBackgroundDeadlineNanoseconds( kStart, 30 ) );
-    SW_EXPECT_EQUAL( kStart, FramePacer::computeBackgroundDeadlineNanoseconds( kStart, 0 ) );
-    SW_EXPECT_EQUAL( kStart, FramePacer::computeBackgroundDeadlineNanoseconds( kStart, -1 ) );
+    constexpr MonotonicNanoseconds kStart{ 5 * constant::time::kNanosecondsPerSecond };
+    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 1 ) / 30 == FramePacer::computeBackgroundDeadline( kStart, 30 ) );
+    SW_EXPECT_TRUE( kStart == FramePacer::computeBackgroundDeadline( kStart, 0 ) );
+    SW_EXPECT_TRUE( kStart == FramePacer::computeBackgroundDeadline( kStart, -1 ) );
 }
 
 /**
@@ -140,13 +140,13 @@ SW_TEST_CASE( FramePacerTest, FrameWaitGoesThroughTheWindow )
     SW_REQUIRE_TRUE( pacer.getState() == FramePacingState::Background );
     pacer.endFrame( window );
     SW_EXPECT_EQUAL( 1u, window._frameWaitCount );
-    SW_EXPECT_TRUE( window._deadlineNanoseconds >= window._frameStartNanoseconds ); // 상한(gv_backgroundFrameRate)이 0 이면 같다
+    SW_EXPECT_TRUE( window._deadline >= window._frameStart ); // 상한(gv_backgroundFrameRate)이 0 이면 같다
 
     pacer.markFrameStart();
     pacer.beginFrame( makeInputs( false, false, false, true ) );
     pacer.endFrame( window );
     SW_EXPECT_EQUAL( 2u, window._frameWaitCount );
-    SW_EXPECT_EQUAL( window._frameStartNanoseconds, window._deadlineNanoseconds );
+    SW_EXPECT_TRUE( window._frameStart == window._deadline );
 
     pacer.beginFrame( makeInputs( false, false, true, false ) );
     pacer.endFrame( window );
