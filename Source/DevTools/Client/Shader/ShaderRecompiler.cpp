@@ -89,6 +89,12 @@ namespace sw
         _listPendingReload = std::move( listDesc );
     }
 
+    vector<ShaderReloadFailure> ShaderRecompiler::copyLastFailures() const
+    {
+        ScopedSharedLock<shared_mutex> lock{ _mutex };
+        return _listLastFailure;
+    }
+
     void ShaderRecompiler::update()
     {
         if ( _bInitialized.load( std::memory_order_acquire ) == false )
@@ -125,6 +131,7 @@ namespace sw
             listLiveDesc.back()._enginePolicy = shaderCache.findEnginePolicy();
         }
         const vector<ShaderCompileResult> listResult = ShaderCompiler::compileBatch( listLiveDesc, ShaderRecordScope::Request );
+        vector<ShaderReloadFailure>       listFailure;
         for ( size_t index = 0; index < listToCompile.size(); ++index )
         {
             const ShaderCompileDesc&   desc      = listToCompile[index];
@@ -132,6 +139,13 @@ namespace sw
             if ( newResult._bSuccess == false )
             {
                 ++failed;
+                bool bPathListed = false;
+                for ( const ShaderReloadFailure& failure : listFailure )
+                {
+                    bPathListed = bPathListed || failure._path == desc._source.str();
+                }
+                if ( bPathListed == false )
+                    listFailure.push_back( ShaderReloadFailure{ desc._source.str(), newResult._errorMessage } );
                 listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ReloadBatchResultKind::Failed } );
                 SW_LOG_ERROR_ID( "ShaderRecompiler.ShaderReloadFailedEntry", "Shader reload failed for %# (Entry: %#):\n%#",
                                  desc._source.c_str(), desc._entryPoint.c_str(), newResult._errorMessage.c_str() );
@@ -175,7 +189,11 @@ namespace sw
             pTracker->recordBatch( HotReloadKind::Shader, listReloadResult );
             pTracker->recordElapsed( HotReloadKind::Shader, ( MonotonicClock::nowSeconds() - startSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
         }
-        _completedPassCount.fetch_add( 1, std::memory_order_release );
+        {
+            UniqueLock<shared_mutex> lock{ _mutex };
+            _listLastFailure = std::move( listFailure );
+        }
+        _completedPassCount.fetch_add( 1, std::memory_order_release ); // 실패 목록을 바꾼 뒤다 — 수가 바뀐 것을 본 쪽이 이 묶음의 목록을 읽는다
         SW_LOG_INFO_ID( "ShaderRecompiler.ShaderReloadCheckedUpdated", "Shader reload: %# checked, %# updated, %# failed.",
                         static_cast<uint32>( listToCompile.size() ), changed, failed );
     }

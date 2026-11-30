@@ -47,7 +47,14 @@ namespace sw::editor
          * @details 단추를 누르려면 토스트가 입력을 받아야 하므로 이 토스트만 마우스를 받는다(나머지는 입력을 통과시킨다).
          */
         void pushRevealable( string_view title, string_view message, NotificationKind type, string_view revealPath, float32 durationSec = 4.0f );
-        /** @brief 시간을 @p deltaTime 초 진행하고 표시 시간이 끝난 알림을 지웁니다. */
+        /**
+         * @brief 시간으로 닫지 않는 알림을 열쇠 @p key 로 쌓습니다. 같은 열쇠가 떠 있으면 그 글만 바꾼다. 메인 스레드에서만 부릅니다.
+         * @param bReloadShaders 켜면 "Compile" 단추가 셰이더 재컴파일 묶음을 다시 돌린다
+         */
+        void pushPersistent( string_view key, string_view title, string_view message, NotificationKind type, bool bReloadShaders );
+        /** @brief 열쇠 @p key 의 알림을 닫습니다. 없으면 아무것도 하지 않습니다. */
+        void dismiss( string_view key );
+        /** @brief 시간을 @p deltaTime 초 진행하고 표시 시간이 끝난 알림을 지웁니다(열쇠가 있는 알림은 남는다). */
         void update( float32 deltaTime );
         void clear() { _listNotification.clear(); }
 

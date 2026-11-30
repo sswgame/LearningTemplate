@@ -2,14 +2,52 @@
 
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/String/StringBuilder.h"
+
+#include "DevTools/Client/Shader/ShaderHotReloadSubsystem.h"
+#include "DevTools/Client/Shader/ShaderRecompiler.h"
+
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorReflectionProbeBakeSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 namespace sw::editor
 {
+    namespace
+    {
+        struct EditorStatusViewModelInternal
+        {
+            /** @brief 셰이더 재컴파일 알림이 본 묶음 수와 지금 띄운 파일입니다. 에디터 범위의 상태 저장소가 소유한다. */
+            struct ShaderReloadNotificationState
+            {
+                uint32         _seenPassCount{ 0 };
+                vector<string> _listShownPath;
+            };
+
+            /** @brief 토스트에 싣는 컴파일러 글의 상한입니다(글자). 전체 글은 로그에 있다(`ShaderRecompiler.ShaderReloadFailedEntry`). */
+            static constexpr size_t kMaxToastErrorLength = 480;
+
+            static ShaderRecompiler* findShaderRecompiler()
+            {
+                const ShaderHotReloadSubsystem* const pShaderHotReload = findSubsystem<ShaderHotReloadSubsystem>();
+                return pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
+            }
+
+            /** @brief 셰이더 파일 @p path 의 알림 열쇠입니다. */
+            static string makeShaderKey( string_view path )
+            {
+                StringBuilder<constant::buffer::kMax256> key;
+                key.appendFormat( "shader:%#", path );
+                return string( key.view() );
+            }
+        };
+    } // namespace
+
     bool EditorStatusViewModel::gatherAssetImport( EditorAssetImportStatus& outStatus )
     {
         // 상태줄은 에디터 범위가 활성일 때만 그려지고 AssetHotReloadSubsystem 는 그 범위의 서브시스템이다 — 없으면 버그.
@@ -59,5 +97,50 @@ namespace sw::editor
     void EditorStatusViewModel::showInFileExplorer( string_view absolutePath )
     {
         (void)EditorAssetFileCommands::showInFileExplorer( absolutePath ); // 실패는 명령이 알린다
+    }
+
+    void EditorStatusViewModel::reloadShaders()
+    {
+        if ( ShaderRecompiler* const pRecompiler = EditorStatusViewModelInternal::findShaderRecompiler() )
+            pRecompiler->triggerReloadAll(); // 다음 프레임 끝에 묶음이 돈다(Ctrl+F8 과 같은 길)
+    }
+
+    void EditorStatusViewModel::dismissNotification( string_view key )
+    {
+        getSubsystem<EditorNotificationSubsystem>().dismiss( key );
+    }
+
+    void EditorStatusViewModel::syncShaderReloadNotifications()
+    {
+        using Internal                            = EditorStatusViewModelInternal;
+        const ShaderRecompiler* const pRecompiler = Internal::findShaderRecompiler();
+        if ( pRecompiler == nullptr || getSubsystem<CommandLine>().isAutomatedRun() )
+            return;
+        Internal::ShaderReloadNotificationState& state     = getEditorState<Internal::ShaderReloadNotificationState>();
+        const uint32                             passCount = pRecompiler->getCompletedPassCount();
+        if ( passCount == state._seenPassCount )
+            return;
+        state._seenPassCount = passCount;
+
+        // 묶음은 이 실행에서 컴파일한 셰이더를 모두 돈다. 이번 실패 목록에 없는 파일은 고쳐졌으니 그 알림을 닫는다.
+        const vector<ShaderReloadFailure> listFailure   = pRecompiler->copyLastFailures();
+        EditorNotificationSubsystem&      notifications = getSubsystem<EditorNotificationSubsystem>();
+        for ( const string& shownPath : state._listShownPath )
+        {
+            bool bStillFailing = false;
+            for ( const ShaderReloadFailure& failure : listFailure )
+            {
+                bStillFailing = bStillFailing || failure._path == shownPath;
+            }
+            if ( bStillFailing == false )
+                notifications.dismiss( Internal::makeShaderKey( shownPath ) );
+        }
+        state._listShownPath.clear();
+        for ( const ShaderReloadFailure& failure : listFailure )
+        {
+            const string_view message = string_view{ failure._errorMessage }.substr( 0, Internal::kMaxToastErrorLength );
+            notifications.pushPersistent( Internal::makeShaderKey( failure._path ), failure._path, message, NotificationKind::Error, true );
+            state._listShownPath.push_back( failure._path );
+        }
     }
 } // namespace sw::editor

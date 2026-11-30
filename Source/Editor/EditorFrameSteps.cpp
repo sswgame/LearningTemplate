@@ -9,6 +9,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/GUI/Status/EditorNotificationView.h"
+#include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
@@ -161,6 +162,7 @@ namespace sw::editor
                 // 패널이 처음 나타나며 가져간 포커스보다 나중에 실행해야 한다
                 editor::getSubsystem<EditorDockLayout>().updateDefaultTabSelection(); // 필수 - 아래 패널 관리자와 같은 컨텍스트 서브시스템이다
                 editor::getSubsystem<EditorPopupSubsystem>().drawOpenPopups();
+                EditorStatusViewModel::syncShaderReloadNotifications(); // 셰이더 재컴파일 실패 알림을 띄우고 고친 파일의 것은 닫는다
                 EditorNotificationSubsystem& notificationManager = editor::getSubsystem<EditorNotificationSubsystem>();
                 notificationManager.update( ImGui::GetIO().DeltaTime );
                 EditorNotificationView::draw( notificationManager.getNotifications() );

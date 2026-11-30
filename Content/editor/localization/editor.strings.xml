@@ -452,6 +452,7 @@
 		<entry key="EdButton.Compile" source="Compile">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+				<item>Source/Editor/Common/GUI/Status/EditorNotificationView.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.Compiling" source="Compiling...">
@@ -3365,6 +3366,7 @@
 		</entry>
 		<entry key="EdText.Close" source="Close">
 			<origins>
+				<item>Source/Editor/Common/GUI/Status/EditorNotificationView.cpp</item>
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
