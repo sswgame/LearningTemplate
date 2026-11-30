@@ -229,11 +229,11 @@ SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
     SW_REQUIRE_EQUAL( size_t{ 1 }, pDismemberment->getPieces().size() );
     SW_EXPECT_TRUE( manager.resolveGameObject( pDismemberment->getPieces()[0] )->isTransient() );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::saveToBinaryBuffer( pBody, bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBody, bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
 
     GameObject*       pRestored = manager.createGameObject( hashed_string( "Restored" ) );
     ObjectLoadContext context{ SerializePurpose::Snapshot };
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromBinaryBuffer( pRestored, bytes.data(), bytes.size(), context ) != 0 );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, bytes.data(), bytes.size(), context ) != 0 );
     SkeletalMeshComponent*                pRestoredUnit = pRestored->getComponent<SkeletalMeshComponent>();
     const SkeletalDismembermentComponent* pRestoredCut  = pRestored->getComponent<SkeletalDismembermentComponent>();
     SW_REQUIRE_TRUE( pRestoredUnit != nullptr && pRestoredCut != nullptr );

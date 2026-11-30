@@ -67,12 +67,12 @@ SW_TEST_CASE( SceneRenderFeatureTest, PrefabNestedDecalIsAFeature )
     SW_REQUIRE_NOT_NULL( pDecal );
     SW_REQUIRE_NOT_NULL( pDecal->addComponent<DecalComponent>() );
     const ObjectSaveOptions options{ SerializePurpose::Authoring };
-    const expected<string>  rootState  = ObjectStateSerializer::saveToXMLString( pRoot, options );
-    const expected<string>  decalState = ObjectStateSerializer::saveToXMLString( pDecal, options );
+    const expected<string>  rootState  = ObjectStateSerializer::save( pRoot, SerializeFormat::XML, options );
+    const expected<string>  decalState = ObjectStateSerializer::save( pDecal, SerializeFormat::XML, options );
     SW_REQUIRE_TRUE( rootState.has_value() && decalState.has_value() );
 
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.setNameAndState( "Gun", *rootState, PrefabStateFormat::XML ) );
+    SW_REQUIRE_TRUE( asset.setNameAndState( "Gun", *rootState, SerializeFormat::XML ) );
     vector<RenderPipelineFeature> listFeature;
     SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
     SW_EXPECT_TRUE( listFeature.empty() );

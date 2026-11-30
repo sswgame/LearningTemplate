@@ -342,42 +342,38 @@ namespace sw
         // 1) 문자열: PROPERTY 기반 GameObject XML 이며, 부모는 SceneComponent 의 `_pParent` 에서 구한다.
         // ------------------------------------------------------------------------------
         /**
-         * @brief GameObject 상태를 XML 문자열로 직렬화합니다.
+         * @brief GameObject 상태를 글 형식 @p format(XML · JSON)으로 직렬화합니다. 두 형식은 같은 PROPERTY 그래프를 쓰고, 실패는 그 까닭입니다. `Binary` 는 오류입니다(버퍼 오버로드를 쓴다).
          * @details 루트는 TypeInfo 이름 `GameObject` 이다. 스칼라는 속성으로, `_listComponent` 는
          *          `<_listComponent>` 아래 런타임 타입 노드로 쓴다. 로컬 TRS 와 Attach 는 SceneComponent PROPERTY 다.
          *          GameObject 의 부모는 `getParent()` 가 SceneComponent 의 `_pParent` 에서 구하므로
          *          별도 `_parentGO` 필드나 속성을 쓰지 않는다.
          */
-        [[nodiscard]] static expected<string> saveToXMLString( const GameObject* pGameObject, const ObjectSaveOptions& options );
-        /** @brief GameObject 상태를 JSON 으로 직렬화합니다. XMLSerializer 와 같은 PROPERTY 그래프를 씁니다. 실패는 XML 과 같이 그 까닭입니다. */
-        [[nodiscard]] static expected<string> saveToJSONString( const GameObject* pGameObject, const ObjectSaveOptions& options );
-
-        /** @brief GameObject 상태를 바이너리 버퍼로 빠르게 직렬화합니다(핫 리로드와 프리팹용). */
-        [[nodiscard]] static bool saveToBinaryBuffer( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options );
+        [[nodiscard]] static expected<string> save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveOptions& options );
+        /** @brief GameObject 상태를 바이너리로 @p outBuffer 뒤에 덧붙입니다(핫 리로드 · 스냅샷 · 세이브 · 쿠킹). */
+        [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options );
 
         /**
-         * @brief 에셋(씬 · 프리팹 파일)의 XML 문자열에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)이 있으면 읽지 않습니다.
+         * @brief 에셋(씬 · 프리팹 파일)의 글 @p text(형식 @p format, XML · JSON)에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)이 있으면 읽지 않습니다.
          * @param context 원래 id 를 복원할지(`_pIdentity`), 여러 오브젝트를 함께 읽는 배치인지(`_pBatch`) 정합니다. 기본값은 새 id 의 단독 로드입니다.
          * @details 적용하기 전에 기존 컴포넌트를 비운다. 배치 없이 읽으면 부착은 이 오브젝트 하나짜리 배치로 바로 연결한다(다른 오브젝트는
          *          매니저의 런타임 id 로 찾는다). 여러 오브젝트를 읽을 때는 배치를 주고 모두 읽은 뒤 `ObjectStateBatch::finish` 를 부른다.
-         *          그래야 자식이 부모보다 먼저 읽혀도 부모를 찾는다. 메모리에 떠 둔 상태를 되돌릴 때는 `restoreFromXMLString` 을 쓴다.
+         *          그래야 자식이 부모보다 먼저 읽혀도 부모를 찾는다. 메모리에 떠 둔 상태를 되돌릴 때는 `restore` 를 쓴다.
          */
-        [[nodiscard]] static bool loadFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context );
-        [[nodiscard]] static bool loadFromJSONString( GameObject* pGameObject, string_view jsonString, const ObjectLoadContext& context );
+        [[nodiscard]] static bool load( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context );
         /**
-         * @brief 이 프로세스가 떠 둔 XML 상태(되돌리기 스냅샷, 프리팹 인스턴스 갱신, 내렸다 올리는 셀)를 다시 읽습니다. 필수 칸은 보지 않고, 나머지는 `loadFromXMLString` 과 같습니다.
+         * @brief 이 프로세스가 떠 둔 글 상태(되돌리기 스냅샷, 프리팹 인스턴스 갱신, 내렸다 올리는 셀)를 다시 읽습니다. 필수 칸은 보지 않고, 나머지는 글 `load` 와 같습니다.
          * @details 떠 둔 상태는 편집 · 실행 중인 상태다. 막 더한 컴포넌트의 필수 칸은 비어 있을 수 있고, 그 상태로 돌아가지 못하면 되돌리기가 빠진다
          *          (언리얼 트랜잭션도 저장 검증 없이 속성 상태를 되돌린다). 빈 필수 칸은 에디터 검증(`ObjectValidation`)과 플레이 시작 검사가 따로 알린다.
-         *          바이너리 읽기(`loadFromBinaryBuffer`)는 처음부터 필수 칸을 보지 않는다. 쿠킹 바이너리는 쿠커가, 나머지는 메모리 상태다.
+         *          바이너리 읽기(버퍼 `load`)는 처음부터 필수 칸을 보지 않는다. 쿠킹 바이너리는 쿠커가, 나머지는 메모리 상태다.
          */
-        [[nodiscard]] static bool restoreFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context );
+        [[nodiscard]] static bool restore( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context );
 
         /**
          * @brief 바이너리 버퍼에서 GameObject 상태를 복원하고 읽은 바이트 수를 반환합니다(실패하면 0).
-         * @param context `loadFromXMLString` 과 같습니다.
+         * @param context 글 `load` 와 같습니다.
          * @details 버퍼는 본문 크기(uint32)와 본문으로 이루어진다. 부모는 상태의 부착 필드가 id 로 가리킨다.
          */
-        [[nodiscard]] static size_t loadFromBinaryBuffer( GameObject* pGameObject, const uint8* pData, size_t size, const ObjectLoadContext& context );
+        [[nodiscard]] static size_t load( GameObject* pGameObject, const uint8* pData, size_t size, const ObjectLoadContext& context );
 
         // ------------------------------------------------------------------------------
         // 2) 런타임 ID: 같은 오브젝트를 복원할 때 핸들이 이어지게 한다(`ObjectIdentity`)
@@ -406,9 +402,12 @@ namespace sw
          */
         template <typename TSerializer>
         [[nodiscard]] static expected<string> saveToText( const GameObject* pGameObject, const ObjectSaveOptions& options );
-        /** @brief 리플렉션 문자열 포맷 하나에서 복원합니다. 세 글 읽기(`loadFromXMLString` · `loadFromJSONString` · `restoreFromXMLString`)의 본체이고, @p bRequireComplete 는 필수 칸을 볼지입니다. */
+        /** @brief 리플렉션 문자열 포맷 하나에서 복원합니다. 글 읽기(`load` · `restore`)의 본체이고, @p bRequireComplete 는 필수 칸을 볼지입니다. */
         template <typename TSerializer, bool bRequireComplete>
         [[nodiscard]] static bool loadFromDetachedText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context );
+        /** @brief @p format 으로 직렬화기를 골라 `loadFromDetachedText` 를 부릅니다. `Binary` 는 오류 로그와 false 입니다. */
+        template <bool bRequireComplete>
+        [[nodiscard]] static bool loadFromText( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context );
         /**
          * @brief 오브젝트의 상태를 제자리에서 다시 읽습니다. 로더 세 개(XML, JSON, 바이너리)는 포맷 읽기만 `deserializeState( version, context )` 로 넘깁니다.
          * @details 자식 연결을 기록하고 컴포넌트를 비운 뒤, 컴포넌트 ID 를 복원하는 범위 안에서 읽는다. 읽으면 배치에 기록하고(배치가 없으면 한 개짜리

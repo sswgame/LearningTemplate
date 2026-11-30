@@ -163,7 +163,7 @@ namespace sw::editor
     bool ImportedAssetStore::isReferrer( string_view path )
     {
         // 다른 임포트 결과를 이름으로 가리키는 저작 파일 — 머티리얼 · 애니메이션 셋 · 프리팹 원본(XML). 접미사는 각 종류의 표가 정한다
-        return Material::kAssetType.findSuffix( path ) != nullptr || AnimationSet::kAssetType.findSuffix( path ) != nullptr || PrefabAsset::findFileFormat( path ) == PrefabFileFormat::XML;
+        return Material::kAssetType.findSuffix( path ) != nullptr || AnimationSet::kAssetType.findSuffix( path ) != nullptr || PrefabAsset::findFileFormat( path ) == SerializeFormat::XML;
     }
 
     bool ImportedAssetStore::hasReferencedOutputs( const AbsolutePath& importedPath, string_view text )

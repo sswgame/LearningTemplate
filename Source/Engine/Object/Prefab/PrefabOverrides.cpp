@@ -125,7 +125,7 @@ namespace sw
              * @brief 형식 기본값의 저장 글입니다 — @p scratch 에 새로 만든 오브젝트(@p componentType 이 있으면 그 컴포넌트를 붙인 것)를 저장과 같은 직렬화기로 쓴 글입니다(언리얼 CDO 자리).
              * @details 빈 필수 칸 경고는 남기지 않는다(`_bSkipValidation` — 견본은 형식의 초기값이다). 만들지 못하는 타입이면 오류입니다.
              */
-            static expected<string> saveDefaultText( GameObjectManager& scratch, hashed_string componentType, PrefabStateFormat format )
+            static expected<string> saveDefaultText( GameObjectManager& scratch, hashed_string componentType, SerializeFormat format )
             {
                 GameObject* pObject = scratch.createGameObject( hashed_string( kBaseName ) );
                 if ( pObject == nullptr )
@@ -135,7 +135,7 @@ namespace sw
                 ObjectSaveOptions options{ SerializePurpose::Authoring };
                 options._bOmitExternalParent = SW_TRUE;
                 options._bSkipValidation     = SW_TRUE;
-                return format == PrefabStateFormat::JSON ? ObjectStateSerializer::saveToJSONString( pObject, options ) : ObjectStateSerializer::saveToXMLString( pObject, options );
+                return ObjectStateSerializer::save( pObject, format, options );
             }
 
             /** @brief 기본값과 같아도 저장이 남기는 칸(필수 칸)입니다. 타입을 모르면 비어 있습니다. */
@@ -627,7 +627,7 @@ namespace sw
 
         GameObjectManager      scratch;
         XMLDocument            defaultDoc;
-        const expected<string> defaultState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, PrefabStateFormat::XML );
+        const expected<string> defaultState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, SerializeFormat::XML );
         if ( defaultState.has_value() == false || defaultDoc.parse( *defaultState ) == false || defaultDoc.getRoot().isValid() == false )
             return false;
 
@@ -660,7 +660,7 @@ namespace sw
                 continue;
             const hashed_string    typeName( component.getName() );
             XMLDocument            holderDoc;
-            const expected<string> holderState    = PrefabOverridesInternal::saveDefaultText( scratch, typeName, PrefabStateFormat::XML );
+            const expected<string> holderState    = PrefabOverridesInternal::saveDefaultText( scratch, typeName, SerializeFormat::XML );
             const XMLNode          defaultElement = holderState.has_value() && holderDoc.parse( *holderState )
                                                       ? PrefabOverridesInternal::findChildElement( PrefabOverridesInternal::findChildElement( holderDoc.getRoot(), PrefabOverridesInternal::kComponentList ), component.getName() )
                                                       : XMLNode{};
@@ -704,7 +704,7 @@ namespace sw
 
         GameObjectManager      scratch;
         JSONDocument           defaultDoc;
-        const expected<string> defaultState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, PrefabStateFormat::JSON );
+        const expected<string> defaultState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string{}, SerializeFormat::JSON );
         if ( defaultState.has_value() == false || defaultDoc.parse( *defaultState ) == false )
             return false;
 
@@ -732,7 +732,7 @@ namespace sw
             JSONValue            defaultBody{};
             if ( body.isObject() )
             {
-                const expected<string> holderState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string( listType[0].c_str() ), PrefabStateFormat::JSON );
+                const expected<string> holderState = PrefabOverridesInternal::saveDefaultText( scratch, hashed_string( listType[0].c_str() ), SerializeFormat::JSON );
                 if ( holderState.has_value() && holderDoc.parse( *holderState ) )
                     defaultBody = PrefabOverridesInternal::findComponentBody( holderDoc.getRoot(), listType[0] );
             }

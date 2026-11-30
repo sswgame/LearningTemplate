@@ -56,7 +56,7 @@ namespace sw
             {
                 ObjectSaveOptions options{ SerializePurpose::Authoring };
                 options._bOmitExternalParent = SW_TRUE;
-                return ObjectStateSerializer::saveToXMLString( pObject, options );
+                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
             }
         };
     } // namespace
@@ -180,7 +180,7 @@ namespace sw
             const uint64 partIndex = listObject[index]._key;
             if ( partIndex == 0 )
             {
-                if ( inoutAsset.setNameAndState( inoutAsset.getName(), *state, PrefabStateFormat::XML ) == false )
+                if ( inoutAsset.setNameAndState( inoutAsset.getName(), *state, SerializeFormat::XML ) == false )
                     return false;
                 continue;
             }

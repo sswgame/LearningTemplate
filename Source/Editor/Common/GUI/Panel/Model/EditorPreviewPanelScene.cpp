@@ -163,7 +163,7 @@ namespace sw::editor
                 continue;
             ScenePlaySnapshot::ObjectSnapshot entry;
             entry._identity = ObjectStateSerializer::captureIdentity( pObject );
-            if ( ObjectStateSerializer::saveToBinaryBuffer( pObject, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
+            if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
                 continue; // 이유는 직렬화가 남겼다
             if ( _pModuleState == nullptr )
                 _pModuleState = make_unique<ScenePlaySnapshot>();
@@ -189,7 +189,7 @@ namespace sw::editor
             ObjectLoadContext context{ SerializePurpose::Snapshot };
             context._pIdentity = &held._identity;
             context._pBatch    = &batch;
-            if ( ObjectStateSerializer::loadFromBinaryBuffer( pObject, held._bytes.data(), held._bytes.size(), context ) == 0 )
+            if ( ObjectStateSerializer::load( pObject, held._bytes.data(), held._bytes.size(), context ) == 0 )
                 SW_LOG_WARNING_ID( "EditorPreviewPanel.ModuleStateNotRestored", "%#: '%#' could not be restored after the module reload - reload the document", getPanelTitle(), pObject->getName().c_str() );
         }
         // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.

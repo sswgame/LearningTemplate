@@ -1137,7 +1137,7 @@ namespace sw
             for ( CarriedObject& carried : listCarried )
             {
                 carried._identity = ObjectStateSerializer::captureIdentity( carried._pSource );
-                if ( ObjectStateSerializer::saveToBinaryBuffer( carried._pSource, carried._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
+                if ( ObjectStateSerializer::save( carried._pSource, carried._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
                     carried._bytes.clear(); // 아래 로드가 실패로 알린다
                 ComponentStateCodec::captureObject( *carried._pSource, carried._componentStateBytes );
             }
@@ -1151,7 +1151,7 @@ namespace sw
                 context._pIdentity = &carried._identity;
                 context._pBatch    = &batch;
                 if ( carried._pTarget == nullptr ||
-                     ObjectStateSerializer::loadFromBinaryBuffer( carried._pTarget, carried._bytes.data(), carried._bytes.size(), context ) == 0 )
+                     ObjectStateSerializer::load( carried._pTarget, carried._bytes.data(), carried._bytes.size(), context ) == 0 )
                     SW_LOG_WARNING_ID( "SceneSubsystem.PersistentObjectCouldNot", "Persistent object '%#' could not be carried into '%#'", carried._pSource->getName().c_str(), pTo->getName() );
             }
             // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.

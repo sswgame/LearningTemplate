@@ -158,10 +158,10 @@ namespace sw
             }
 
             /** @brief 형식을 모르는 본문(쿠킹한 바이너리 · 직접 준 텍스트)의 형식입니다. 읽을 때 한 번만 부릅니다. */
-            static PrefabStateFormat detectStateFormat( string_view stateData )
+            static SerializeFormat detectStateFormat( string_view stateData )
             {
                 const string_view trimmed = StringUtil::trim( stateData );
-                return ( trimmed.empty() == false && trimmed.front() == '{' ) ? PrefabStateFormat::JSON : PrefabStateFormat::XML;
+                return ( trimmed.empty() == false && trimmed.front() == '{' ) ? SerializeFormat::JSON : SerializeFormat::XML;
             }
 
             /**
@@ -302,12 +302,12 @@ namespace sw
              * @brief 저장할 본문(@p format 의 글)입니다 — 형식 기본값과 같은 칸을 뺀 글이고, 빼고 읽은 값이 뺀 전과 같을 때만 그것을 씁니다.
              * @details 대조는 데이터를 지키는 자리다. 칸의 초기값이 다른 칸에 달려 있으면(접근자 칸) 뺀 글이 다르게 읽힐 수 있다 — 그때는 모든 칸을 쓰고 경고한다.
              */
-            static string makeBodyWithoutDefaults( const PrefabAsset& asset, const string& fullBody, PrefabStateFormat format )
+            static string makeBodyWithoutDefaults( const PrefabAsset& asset, const string& fullBody, SerializeFormat format )
             {
                 if ( fullBody.empty() )
                     return fullBody;
                 string     trimmedBody;
-                const bool bTrimmed = format == PrefabStateFormat::JSON ? PrefabOverrides::omitDefaultValuesFromJSON( fullBody, trimmedBody ) : PrefabOverrides::omitDefaultValues( fullBody, trimmedBody );
+                const bool bTrimmed = format == SerializeFormat::JSON ? PrefabOverrides::omitDefaultValuesFromJSON( fullBody, trimmedBody ) : PrefabOverrides::omitDefaultValues( fullBody, trimmedBody );
                 if ( bTrimmed == false )
                     return fullBody;
                 PrefabAsset trimmedAsset;
@@ -465,7 +465,7 @@ namespace sw
                     options._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리(부모 노드 · attach)가 적는다
                     // 부품 아래 부품(원본이 스폰하는 것)을 고친 것은 노드의 `<Part>` 로 싣는다 — 노드로 담지 않으므로 싣지 않으면 Apply 가 버린다.
                     vector<PrefabPartOverride> listDeepPart;
-                    const expected<string>     partState = ObjectStateSerializer::saveToXMLString( pPart, options );
+                    const expected<string>     partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, options );
                     const expected<void>       overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseState, node._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
                     const bool                 bOverridesMade =
                         overrides.has_value() && pPrefabs->collectPartOverrides( *pPart, *pSource, nullptr, listDeepPart ) && PrefabOverrides::appendPartOverrides( node._overrideXML, listDeepPart );
@@ -501,7 +501,7 @@ namespace sw
                 GameObject*       pTemp = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
                 ObjectSaveOptions options{ SerializePurpose::Authoring };
                 options._bOmitExternalParent = SW_TRUE;
-                const bool bBaked            = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::saveToBinaryBuffer( pTemp, outTemplate, options );
+                const bool bBaked            = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, options );
                 scratch.clear();
                 return bBaked && outTemplate.empty() == false;
             }
@@ -509,7 +509,7 @@ namespace sw
             /** @brief 원형 @p spawnTemplate 를 @p pTarget 에 읽습니다. */
             [[nodiscard]] static bool loadSpawnTemplate( GameObject* pTarget, const vector<uint8>& spawnTemplate )
             {
-                return pTarget != nullptr && ObjectStateSerializer::loadFromBinaryBuffer( pTarget, spawnTemplate.data(), spawnTemplate.size(), makeSpawnLoadContext() ) != 0;
+                return pTarget != nullptr && ObjectStateSerializer::load( pTarget, spawnTemplate.data(), spawnTemplate.size(), makeSpawnLoadContext() ) != 0;
             }
         };
 
@@ -537,52 +537,60 @@ namespace sw
         , _variantOverrideXML{}
         , _listNestedInstance{}
         , _listVariantPart{}
-        , _stateFormat{ PrefabStateFormat::XML }
+        , _stateFormat{ SerializeFormat::XML }
         , _bValid{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
 
-    bool PrefabAsset::loadFromXMLFile( const AssetID& assetID )
+    bool PrefabAsset::load( const AssetID& assetID, const SerializeFormat format )
     {
-        AssetLoadScope  loadScope( "Prefab", assetID.view() );
-        XMLDocument     doc;
-        AssetReadOrigin origin;
-        const bool      bRead = doc.loadAsset( assetID, &origin );
-        return readXMLSource( doc, bRead, origin, loadScope );
+        switch ( format )
+        {
+            case SerializeFormat::XML:
+            {
+                AssetLoadScope  loadScope( "Prefab", assetID.view() );
+                XMLDocument     doc;
+                AssetReadOrigin origin;
+                const bool      bRead = doc.loadAsset( assetID, &origin );
+                return readXMLSource( doc, bRead, origin, loadScope );
+            }
+            case SerializeFormat::JSON:
+            {
+                JSONDocument    doc;
+                AssetReadOrigin origin;
+                const bool      bRead = doc.loadAsset( assetID, &origin );
+                return readJSONSource( doc, bRead, origin );
+            }
+            case SerializeFormat::Binary:
+                return readCookedBinary( assetID );
+        }
+        return false;
     }
 
-    bool PrefabAsset::loadFromJSONFile( const AssetID& assetID )
-    {
-        JSONDocument    doc;
-        AssetReadOrigin origin;
-        const bool      bRead = doc.loadAsset( assetID, &origin );
-        return readJSONSource( doc, bRead, origin );
-    }
-
-    optional<PrefabFileFormat> PrefabAsset::findFileFormat( string_view path )
+    optional<SerializeFormat> PrefabAsset::findFileFormat( string_view path )
     {
         const AssetSuffix* pSuffix = kAssetType.findSuffix( path );
-        return pSuffix != nullptr ? optional<PrefabFileFormat>{ pSuffix->getFormat<PrefabFileFormat>() } : nullopt;
+        return pSuffix != nullptr ? optional<SerializeFormat>{ pSuffix->getFormat<SerializeFormat>() } : nullopt;
     }
 
     bool PrefabAsset::loadFromSourceFile( const AssetID& assetID )
     {
-        return findFileFormat( assetID.view() ) == PrefabFileFormat::JSON ? loadFromJSONFile( assetID ) : loadFromXMLFile( assetID );
+        return load( assetID, findFileFormat( assetID.view() ) == SerializeFormat::JSON ? SerializeFormat::JSON : SerializeFormat::XML );
     }
 
     bool PrefabAsset::loadFromDiskFile( const AbsolutePath& diskPath )
     {
         // 형식은 접미사 칸 하나로 정한다 — `saveToFile` · 쿠커와 같은 규칙.
         // 디스크 파일은 부르는 쪽이 이름(`loadFromDiskFile`)으로 고른 것이다 — 에셋 id 읽기가 실패한 뒤 넘어오는 길이 아니다.
-        const optional<PrefabFileFormat> format = findFileFormat( diskPath.str() );
-        if ( format == PrefabFileFormat::JSON )
+        const optional<SerializeFormat> format = findFileFormat( diskPath.str() );
+        if ( format == SerializeFormat::JSON )
         {
             JSONDocument doc;
             const bool   bRead = doc.loadFromFile( diskPath );
             return readJSONSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ) );
         }
-        if ( format == PrefabFileFormat::XML )
+        if ( format == SerializeFormat::XML )
         {
             AssetLoadScope loadScope( "Prefab", diskPath.str() );
             XMLDocument    doc;
@@ -655,7 +663,7 @@ namespace sw
                 return false;
         }
 
-        _stateFormat = PrefabStateFormat::XML;
+        _stateFormat = SerializeFormat::XML;
         _bValid      = SW_TRUE;
         loadScope.setBytes( _stateData.size() );
         loadScope.setSucceeded();
@@ -695,7 +703,7 @@ namespace sw
             const string overrides = root.get( PrefabAssetInternal::kVariantOverrides ).asString();
             if ( resolveVariant( basePath, overrides, std::move( listNode ), sourceName ) == false )
                 return false;
-            _stateFormat = PrefabStateFormat::XML;
+            _stateFormat = SerializeFormat::XML;
             _bValid      = SW_TRUE;
             return true;
         }
@@ -722,7 +730,7 @@ namespace sw
         if ( _name.empty() )
             _name = PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) );
 
-        _stateFormat = PrefabStateFormat::JSON;
+        _stateFormat = SerializeFormat::JSON;
         _bValid      = SW_TRUE;
         return true;
     }
@@ -760,9 +768,9 @@ namespace sw
             return false;
         }
         string convertedBase;
-        if ( base.getStateFormat() != PrefabStateFormat::XML && base.makeBaseState( convertedBase ) == false )
+        if ( base.getStateFormat() != SerializeFormat::XML && base.makeBaseState( convertedBase ) == false )
             return false;
-        const string_view baseState = base.getStateFormat() == PrefabStateFormat::XML ? string_view( base.getStateData() ) : string_view( convertedBase );
+        const string_view baseState = base.getStateFormat() == SerializeFormat::XML ? string_view( base.getStateData() ) : string_view( convertedBase );
 
         vector<PrefabPartOverride> listOwnPart;
         if ( PrefabOverrides::validateOverrideTargets( baseState, overrideXML, sourceName ) == false || PrefabOverrides::collectPartOverrides( overrideXML, listOwnPart ) == false )
@@ -824,7 +832,7 @@ namespace sw
         return PrefabOverrides::appendPartOverrides( outOverrideXML, listPart );
     }
 
-    bool PrefabAsset::setNameAndState( const string_view name, const string_view stateText, const PrefabStateFormat format )
+    bool PrefabAsset::setNameAndState( const string_view name, const string_view stateText, const SerializeFormat format )
     {
         _name        = string{ name };
         _stateData   = string{ stateText };
@@ -845,7 +853,7 @@ namespace sw
         return DataInheritance::resolveBaseText( doc.getRoot().get( DataInheritance::kBaseAttribute ).asString() );
     }
 
-    bool PrefabAsset::loadFromBinaryFile( const AssetID& assetID )
+    bool PrefabAsset::readCookedBinary( const AssetID& assetID )
     {
         const string_view assetRelativePath = assetID.view();
         _bValid                             = SW_FALSE;
@@ -900,7 +908,7 @@ namespace sw
         return true;
     }
 
-    bool PrefabAsset::saveToXMLFile( const AbsolutePath& absPath ) const
+    bool PrefabAsset::writeXMLSource( const AbsolutePath& absPath ) const
     {
         if ( hasResolvedNestedInstances() )
         {
@@ -937,7 +945,7 @@ namespace sw
             {
                 completeRoot.appendAttribute( attribute.getName(), attribute.getValue() );
             }
-            const string fullBody = ( _stateFormat == PrefabStateFormat::XML ) ? _stateData : convertState( PrefabStateFormat::XML );
+            const string fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
             XMLDocument  fullBodyDoc;
             if ( fullBody.empty() == false && fullBodyDoc.parse( fullBody ) && fullBodyDoc.getRoot().isValid() )
                 (void)completeRoot.appendClone( fullBodyDoc.getRoot() );
@@ -954,8 +962,8 @@ namespace sw
             return true;
         }
 
-        const string fullBody = ( _stateFormat == PrefabStateFormat::XML ) ? _stateData : convertState( PrefabStateFormat::XML );
-        const string xmlBody  = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, PrefabStateFormat::XML );
+        const string fullBody = ( _stateFormat == SerializeFormat::XML ) ? _stateData : convertState( SerializeFormat::XML );
+        const string xmlBody  = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, SerializeFormat::XML );
         if ( xmlBody.empty() == false )
         {
             XMLDocument bodyDoc;
@@ -1010,7 +1018,7 @@ namespace sw
         return true;
     }
 
-    bool PrefabAsset::saveToJSONFile( const AbsolutePath& absPath ) const
+    bool PrefabAsset::writeJSONSource( const AbsolutePath& absPath ) const
     {
         if ( hasResolvedNestedInstances() )
         {
@@ -1049,8 +1057,8 @@ namespace sw
             return true;
         }
 
-        const string fullBody = ( _stateFormat == PrefabStateFormat::JSON ) ? _stateData : convertState( PrefabStateFormat::JSON );
-        string       jsonStr  = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, PrefabStateFormat::JSON );
+        const string fullBody = ( _stateFormat == SerializeFormat::JSON ) ? _stateData : convertState( SerializeFormat::JSON );
+        string       jsonStr  = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, SerializeFormat::JSON );
         if ( jsonStr.empty() )
         {
             // 상태를 읽지 못했다(타입이 빠진 본문 등). 로더가 읽을 수 없는 파일을 쓰지 않는다 — XML 로는 그대로 저장할 수 있다.
@@ -1091,16 +1099,28 @@ namespace sw
     {
         // 형식은 경로가 정한다 — 쿠커(`PrefabCooker::cookAll`)와 로더(`loadPrefab`)가 읽는 규칙과 같다. 늘 XML 로 쓰면 `.prefab.json` 에 XML 이
         // 들어가 그 프리팹이 다시는 읽히지 않는다. 프리팹이 아닌 경로(씬 · 머티리얼)는 덮지 않는다.
-        const optional<PrefabFileFormat> format = findFileFormat( absPath.str() );
-        if ( format == PrefabFileFormat::JSON )
-            return saveToJSONFile( absPath );
-        if ( format == PrefabFileFormat::XML )
-            return saveToXMLFile( absPath );
+        const optional<SerializeFormat> format = findFileFormat( absPath.str() );
+        if ( format == SerializeFormat::JSON || format == SerializeFormat::XML )
+            return save( absPath, *format );
         SW_LOG_ERROR_ID( "PrefabAsset.NotPrefabSourcePath", "'%#' is not a prefab source path (.prefab.xml / .prefab.json) - nothing was written", absPath.str() );
         return false;
     }
 
-    bool PrefabAsset::saveToBinaryFile( const AbsolutePath& absPath ) const
+    bool PrefabAsset::save( const AbsolutePath& absPath, const SerializeFormat format ) const
+    {
+        switch ( format )
+        {
+            case SerializeFormat::XML:
+                return writeXMLSource( absPath );
+            case SerializeFormat::JSON:
+                return writeJSONSource( absPath );
+            case SerializeFormat::Binary:
+                return writeCookedBinary( absPath );
+        }
+        return false;
+    }
+
+    bool PrefabAsset::writeCookedBinary( const AbsolutePath& absPath ) const
     {
         Archive arch;
         PrefabAssetInternal::kBinFormat.write( arch );
@@ -1136,11 +1156,11 @@ namespace sw
         ObjectSaveOptions options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE;
         _name                        = pGameObject->getName().c_str();
-        expected<string> state       = ObjectStateSerializer::saveToXMLString( pGameObject, options );
+        expected<string> state       = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, options );
         if ( state.has_value() == false )
             SW_LOG_ERROR_ID( "PrefabAsset.StateNotCaptured", "Prefab '%#' could not capture its object state: %# (%#)", _name, state.error().message(), state.error().detail() );
         _stateData   = state.has_value() ? std::move( *state ) : string{};
-        _stateFormat = PrefabStateFormat::XML;
+        _stateFormat = SerializeFormat::XML;
         _bValid      = state.has_value() ? SW_TRUE : SW_FALSE;
 
         PrefabCache* pPrefabs = pNestedPrefabs;
@@ -1167,7 +1187,7 @@ namespace sw
 
         ObjectSaveOptions options{ SerializePurpose::Authoring };
         options._bOmitExternalParent = SW_TRUE;
-        expected<string> state       = ObjectStateSerializer::saveToXMLString( pBase, options );
+        expected<string> state       = ObjectStateSerializer::save( pBase, SerializeFormat::XML, options );
         if ( state.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabOverrides.BaseStateNotSaved", "Prefab base state could not be saved: %# (%#)", state.error().message(), state.error().detail() );
@@ -1185,8 +1205,7 @@ namespace sw
         // 프리팹 본문에 남은 다른 오브젝트로의 부착은 읽지 않는다(위 `setFromGameObject`). 오브젝트 안의 부착은 그대로 잇는다.
         ObjectLoadContext context = PrefabAssetInternal::makeSpawnLoadContext();
         context._pIdentity        = pIdentity;
-        return ( _stateFormat == PrefabStateFormat::JSON ) ? ObjectStateSerializer::loadFromJSONString( pTarget, _stateData, context )
-                                                           : ObjectStateSerializer::loadFromXMLString( pTarget, _stateData, context );
+        return ObjectStateSerializer::load( pTarget, _stateData, _stateFormat, context );
     }
 
     bool PrefabAsset::applySpawnTemplateTo( GameObject* pTarget ) const
@@ -1233,7 +1252,7 @@ namespace sw
             if ( node.isResolved() == false )
                 continue;
             const auto readNodeState = [&]( GameObject* pTemp )
-            { return ObjectStateSerializer::loadFromXMLString( pTemp, node._resolvedStateXML, PrefabAssetInternal::makeSpawnLoadContext() ); };
+            { return ObjectStateSerializer::load( pTemp, node._resolvedStateXML, SerializeFormat::XML, PrefabAssetInternal::makeSpawnLoadContext() ); };
             if ( PrefabAssetInternal::bakeSpawnTemplate( scratch, node._name, readNodeState, _listNestedSpawnTemplate[index] ) == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.NestedSpawnTemplateNotBuilt", "Nested instance '%#' of prefab '%#' could not be read into a spawn template - the prefab is not loaded", node._name, _name );
@@ -1243,7 +1262,7 @@ namespace sw
         return true;
     }
 
-    string PrefabAsset::convertState( PrefabStateFormat targetFormat ) const
+    string PrefabAsset::convertState( SerializeFormat targetFormat ) const
     {
         // 컴포넌트는 매니저가 이름으로 만든다(역직렬화 팩토리). 쓰고 버리는 매니저 안에서 읽고 다른 형식으로 쓴다 — 씬 쿠커와 같은 방법이다.
         GameObjectManager scratch;
@@ -1251,7 +1270,7 @@ namespace sw
         if ( applyStateTo( pTemp ) == false )
             return {};
         const ObjectSaveOptions options{ SerializePurpose::Authoring };
-        expected<string>        text = ( targetFormat == PrefabStateFormat::JSON ) ? ObjectStateSerializer::saveToJSONString( pTemp, options ) : ObjectStateSerializer::saveToXMLString( pTemp, options );
+        expected<string>        text = ObjectStateSerializer::save( pTemp, targetFormat, options );
         if ( text.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.StateNotConverted", "Prefab '%#' state could not be written in the other format: %# (%#)", _name, text.error().message(), text.error().detail() );
@@ -1278,7 +1297,7 @@ namespace sw
         PrefabAssetInternal::collectPrefabRefsFromXMLText( _variantOverrideXML, listFound ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
 
         const string trimmed{ StringUtil::trim( _stateData ) };
-        if ( trimmed.empty() == false && _stateFormat == PrefabStateFormat::JSON )
+        if ( trimmed.empty() == false && _stateFormat == SerializeFormat::JSON )
         {
             JSONDocument doc;
             if ( doc.parse( trimmed ) )

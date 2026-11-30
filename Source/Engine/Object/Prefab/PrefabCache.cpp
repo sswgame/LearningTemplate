@@ -330,7 +330,7 @@ namespace sw
 
             if ( AssetIO::usesSource() == false )
             {
-                if ( asset->loadFromBinaryFile( AssetID{ binPath } ) == false )
+                if ( asset->load( AssetID{ binPath }, SerializeFormat::Binary ) == false )
                 {
                     SW_LOG_ERROR_ID( "PrefabAsset.CookedContentRequiresCooked", "Cooked content requires the cooked prefab: %#", binPath );
                     return nullptr;
@@ -504,7 +504,7 @@ namespace sw
         // XML 본문은 그대로 원형으로 쓴다(스폰마다 임시 매니저를 만들지 않는다). 오버라이드의 덮어쓴 칸은 이름으로 얹히므로 원형에 없는 칸은 더해진다.
         string      convertedBase;
         string_view baseState = pSource->getStateData();
-        if ( pSource->getStateFormat() != PrefabStateFormat::XML )
+        if ( pSource->getStateFormat() != SerializeFormat::XML )
         {
             if ( pSource->makeBaseState( convertedBase ) == false )
             {
@@ -614,7 +614,7 @@ namespace sw
                 context._pBatch       = &partBatch;
                 context._savedIDScope = savedIDScope;
             }
-            bool bStateRead = bUseTemplate ? asset.applyNestedSpawnTemplateTo( pPart, index ) : ObjectStateSerializer::loadFromXMLString( pPart, state, context );
+            bool bStateRead = bUseTemplate ? asset.applyNestedSpawnTemplateTo( pPart, index ) : ObjectStateSerializer::load( pPart, state, SerializeFormat::XML, context );
             if ( bLinkOutside && bStateRead )
                 bStateRead = partBatch.finish();
             else
@@ -680,7 +680,7 @@ namespace sw
             string partPath;
             if ( scratchRegistry.makePartPath( scratchPartID, pScratchRoot->getObjectID(), partPath ) == false )
                 continue;
-            expected<string> baseState = ObjectStateSerializer::saveToXMLString( scratch.findGameObjectByID( scratchPartID ), options );
+            expected<string> baseState = ObjectStateSerializer::save( scratch.findGameObjectByID( scratchPartID ), SerializeFormat::XML, options );
             if ( baseState.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "PrefabAsset.NestedPartBaseNotSaved", "Nested part '%#' base state could not be saved: %# (%#)", partPath.c_str(), baseState.error().message(), baseState.error().detail() );
@@ -705,7 +705,7 @@ namespace sw
             partOptions._bOmitExternalParent = pSavedIDMap == nullptr ? SW_TRUE : SW_FALSE;
             if ( pPart->getParent() != nullptr )
                 partOptions._omitAttachToObjectID = pPart->getParent()->getObjectID(); // 부모는 노드의 자리가 정한다
-            const expected<string> partState = ObjectStateSerializer::saveToXMLString( pPart, partOptions );
+            const expected<string> partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, partOptions );
             if ( const expected<void> overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseIt->second, part._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
                  overrides.has_value() == false )
             {

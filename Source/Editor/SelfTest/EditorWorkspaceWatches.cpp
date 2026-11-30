@@ -372,7 +372,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> keyBuilder;
             keyBuilder.appendFormat( "%#|%#", pObject->getName().c_str(), pParent != nullptr ? pParent->getName().c_str() : "" );
             string                 key( keyBuilder.view() );
-            const expected<string> state = ObjectStateSerializer::saveToXMLString( pObject, options );
+            const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
             if ( state.has_value() == false )
             {
                 // 저장하지 못한 오브젝트는 0 으로 접는다 — 해시가 같아 보이지 않게 오류를 남긴다.

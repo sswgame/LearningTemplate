@@ -644,7 +644,7 @@ namespace sw
         if ( context._bRestorePreviousOnFailure && pGameObject->getComponents().empty() == false )
         {
             previousIdentity = captureIdentity( pGameObject );
-            if ( saveToBinaryBuffer( pGameObject, previousBytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
+            if ( save( pGameObject, previousBytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
                 previousBytes.clear();
         }
         pGameObject->clearComponents();
@@ -684,7 +684,7 @@ namespace sw
             ObjectLoadContext restoreContext{ SerializePurpose::Snapshot };
             restoreContext._pIdentity                 = &previousIdentity;
             restoreContext._bRestorePreviousOnFailure = SW_FALSE;
-            if ( loadFromBinaryBuffer( pGameObject, previousBytes.data(), previousBytes.size(), restoreContext ) == 0 )
+            if ( load( pGameObject, previousBytes.data(), previousBytes.size(), restoreContext ) == 0 )
                 SW_LOG_ERROR_ID( "ObjectStateSerializer.StateCouldNotRestored", "State of '%#' could not be restored either - the object is left empty", oldName.c_str() );
         }
         ObjectStateSerializerInternal::restoreChildLinks( pGameObject, listChildLink );
@@ -702,7 +702,7 @@ namespace sw
             return false;
 
         // 필수 칸은 합친 상태 글(프리팹 기반 + override · 변형)에서 읽기 전에 본다 — 빠지거나 빈 이름이면 오브젝트를 건드리지 않고 실패다.
-        // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 떠 둔 상태의 복원(`restoreFromXMLString`)은 보지 않는다.
+        // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 떠 둔 상태의 복원(`restore`)은 보지 않는다.
         if ( bRequireComplete && ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
             return false;
 
@@ -712,17 +712,37 @@ namespace sw
         } );
     }
 
-    expected<string> ObjectStateSerializer::saveToXMLString( const GameObject* pGameObject, const ObjectSaveOptions& options )
+    template <bool bRequireComplete>
+    bool ObjectStateSerializer::loadFromText( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context )
     {
-        return saveToText<XMLSerializer>( pGameObject, options );
+        switch ( format )
+        {
+            case SerializeFormat::XML:
+                return loadFromDetachedText<XMLSerializer, bRequireComplete>( pGameObject, text, context );
+            case SerializeFormat::JSON:
+                return loadFromDetachedText<JSONSerializer, bRequireComplete>( pGameObject, text, context );
+            case SerializeFormat::Binary:
+                break;
+        }
+        SW_LOG_ERROR_ID( "ObjectStateSerializer.BinaryStateAsText", "Binary state is not text - read it with the byte buffer load" );
+        return false;
     }
 
-    expected<string> ObjectStateSerializer::saveToJSONString( const GameObject* pGameObject, const ObjectSaveOptions& options )
+    expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveOptions& options )
     {
-        return saveToText<JSONSerializer>( pGameObject, options );
+        switch ( format )
+        {
+            case SerializeFormat::XML:
+                return saveToText<XMLSerializer>( pGameObject, options );
+            case SerializeFormat::JSON:
+                return saveToText<JSONSerializer>( pGameObject, options );
+            case SerializeFormat::Binary:
+                break;
+        }
+        return unexpected( Error{ ErrorKind::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
     }
 
-    bool ObjectStateSerializer::saveToBinaryBuffer( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options )
+    bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options )
     {
         if ( pGameObject == nullptr )
             return false;
@@ -749,7 +769,7 @@ namespace sw
         return true;
     }
 
-    size_t ObjectStateSerializer::loadFromBinaryBuffer( GameObject* pGameObject, const uint8* pData, size_t size, const ObjectLoadContext& context )
+    size_t ObjectStateSerializer::load( GameObject* pGameObject, const uint8* pData, size_t size, const ObjectLoadContext& context )
     {
         const bool bInvalidLoadArguments = pGameObject == nullptr || pData == nullptr || size == 0;
         if ( bInvalidLoadArguments )
@@ -772,19 +792,14 @@ namespace sw
         return bLoaded ? reader.getOffset() : 0;
     }
 
-    bool ObjectStateSerializer::loadFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context )
+    bool ObjectStateSerializer::load( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context )
     {
-        return loadFromDetachedText<XMLSerializer, true>( pGameObject, xmlString, context );
+        return loadFromText<true>( pGameObject, text, format, context );
     }
 
-    bool ObjectStateSerializer::loadFromJSONString( GameObject* pGameObject, string_view jsonString, const ObjectLoadContext& context )
+    bool ObjectStateSerializer::restore( GameObject* pGameObject, string_view text, SerializeFormat format, const ObjectLoadContext& context )
     {
-        return loadFromDetachedText<JSONSerializer, true>( pGameObject, jsonString, context );
-    }
-
-    bool ObjectStateSerializer::restoreFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context )
-    {
-        return loadFromDetachedText<XMLSerializer, false>( pGameObject, xmlString, context );
+        return loadFromText<false>( pGameObject, text, format, context );
     }
 
     ObjectIdentity ObjectStateSerializer::captureIdentity( const GameObject* pGameObject )

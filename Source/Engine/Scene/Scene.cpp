@@ -248,24 +248,28 @@ namespace sw
                 {
                     // 쿠킹된 상태의 참조는 이미 평평한 파일 id 다(`SceneObjectNode::_idScope`). 런타임 하위 레벨만 자기 범위로 한 번 더 옮긴다.
                     context._savedIDScope = entity._cookedStateIDScope;
-                    if ( ObjectStateSerializer::loadFromBinaryBuffer( pGo, entity._embeddedStateBytes.data(), entity._embeddedStateBytes.size(), context ) != 0 )
+                    if ( ObjectStateSerializer::load( pGo, entity._embeddedStateBytes.data(), entity._embeddedStateBytes.size(), context ) != 0 )
                         return true;
                     SW_LOG_ERROR_ID( "Scene.EmbeddedBinaryStateApply", "Embedded binary state apply failed for '%#' - the load fails", entity._name );
                     return false;
                 }
                 context._savedIDScope = entity._idScope;
                 // 스트리밍이 떠 둔 엔티티(스냅숏)는 실행 중인 상태라 복원 길로 읽어 필수 칸을 다시 보지 않는다. 파일의 엔티티(저작)는 에셋 읽기다.
-                const auto readXML = entity._statePurpose == SerializePurpose::Snapshot ? &ObjectStateSerializer::restoreFromXMLString : &ObjectStateSerializer::loadFromXMLString;
+                const auto readXML = [&]( string_view state )
+                {
+                    return entity._statePurpose == SerializePurpose::Snapshot ? ObjectStateSerializer::restore( pGo, state, SerializeFormat::XML, context )
+                                                                              : ObjectStateSerializer::load( pGo, state, SerializeFormat::XML, context );
+                };
                 if ( prefabInstanceState.empty() == false )
                 {
                     // 원형은 다른 오브젝트로의 부착과 핸들을 싣지 않는다(`PrefabAsset::makeBaseState`). 다른 엔티티에 붙은 인스턴스의 부착은
                     // 덮어쓴 값이라 파일 id 로 들어 있고, 배치가 모두 읽은 뒤 연결한다. 덮어쓰기를 얹은 인스턴스 멤버의 글 상태도 여기다.
-                    if ( readXML( pGo, prefabInstanceState, context ) == false )
+                    if ( readXML( prefabInstanceState ) == false )
                         SW_LOG_WARNING_ID( "Scene.PrefabInstanceStateApply", "Prefab instance state apply failed for '%#' (%#)", entity._name, entity._prefab );
                 }
                 else if ( entity._embeddedXML.empty() == false )
                 {
-                    if ( readXML( pGo, entity._embeddedXML, context ) == false )
+                    if ( readXML( entity._embeddedXML ) == false )
                         SW_LOG_WARNING_ID( "Scene.EmbeddedStateApplyFailed", "Embedded state apply failed for '%#'", entity._name );
                 }
                 else
@@ -372,7 +376,7 @@ namespace sw
                 if ( outNode._prefab.empty() && detachedIt != inputs._mapDetachedPartPrefab.end() )
                     outNode._prefab = detachedIt->second;
 
-                const expected<string> savedState = ObjectStateSerializer::saveToXMLString( pGo, saveOptions );
+                const expected<string> savedState = ObjectStateSerializer::save( pGo, SerializeFormat::XML, saveOptions );
                 if ( savedState.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "Scene.EntityStateNotSaved", "Scene entity '%#' could not be saved and is left out: %# (%#)", outNode._name, savedState.error().message(), savedState.error().detail() );
@@ -1160,8 +1164,8 @@ namespace sw
                 innerOptions._omitAttachToObjectID = innerAnchorIt->second;
 
             string                 overrideXML;
-            const expected<string> memberState = ObjectStateSerializer::saveToXMLString( pMember, options );
-            const expected<string> innerState  = ObjectStateSerializer::saveToXMLString( pInnerObject, innerOptions );
+            const expected<string> memberState = ObjectStateSerializer::save( pMember, SerializeFormat::XML, options );
+            const expected<string> innerState  = ObjectStateSerializer::save( pInnerObject, SerializeFormat::XML, innerOptions );
             const expected<void>   overrides   = memberState.has_value() == false ? expected<void>{ unexpected( memberState.error() ) }
                                                : innerState.has_value() == false  ? expected<void>{ unexpected( innerState.error() ) }
                                                                                   : PrefabOverrides::computeOverrides( *memberState, *innerState, overrideXML );

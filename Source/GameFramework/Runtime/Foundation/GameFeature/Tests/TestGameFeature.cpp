@@ -291,8 +291,8 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
 
     // 세이브에 들지 않고, 제자리에서 다시 읽으면 받는 쪽이 다시 붙인다 — 들면 저작한 것처럼 남아 기능을 꺼도 떨어지지 않는다.
     vector<uint8> savedBytes;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::saveToBinaryBuffer( pBefore, savedBytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromBinaryBuffer( pBefore, savedBytes.data(), savedBytes.size(), ObjectLoadContext{ SerializePurpose::Snapshot } ) != 0 );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBefore, savedBytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pBefore, savedBytes.data(), savedBytes.size(), ObjectLoadContext{ SerializePurpose::Snapshot } ) != 0 );
     manager.update( 1.0f / 60.0f );
     SW_REQUIRE_NOT_NULL( pBefore->getComponent<TagComponent>() );
     SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );

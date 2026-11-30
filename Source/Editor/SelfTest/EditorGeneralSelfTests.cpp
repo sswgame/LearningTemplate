@@ -512,7 +512,7 @@ namespace sw::editor
                             return EditorSelfTestStep::Done;
                         pCamera->setRole( CameraRole::Custom );
                         pCamera->setOrthographic( true );
-                        const expected<string> before = ObjectStateSerializer::saveToXMLString( pObj, ObjectSaveOptions{ SerializePurpose::Snapshot } );
+                        const expected<string> before = ObjectStateSerializer::save( pObj, SerializeFormat::XML, ObjectSaveOptions{ SerializePurpose::Snapshot } );
                         if ( context.expect( before.has_value(), "the probe object could not be saved" ) == false )
                             return EditorSelfTestStep::Done;
                         probe._objectID  = pObj->getObjectID();
@@ -529,7 +529,7 @@ namespace sw::editor
                         const CameraComponent* pCamera = pObj->getComponent<CameraComponent>();
                         (void)context.expect( pCamera != nullptr && pCamera->getRole() == CameraRole::Custom, "the inspector changed the camera role" );
                         (void)context.expect( pCamera != nullptr && pCamera->isOrthographic(), "the inspector cleared the bool next to the enum" );
-                        const expected<string> after = ObjectStateSerializer::saveToXMLString( pObj, ObjectSaveOptions{ SerializePurpose::Snapshot } );
+                        const expected<string> after = ObjectStateSerializer::save( pObj, SerializeFormat::XML, ObjectSaveOptions{ SerializePurpose::Snapshot } );
                         (void)context.expect( after.has_value() && *after == probe._xmlBefore, "drawing the inspector changed the object" );
                     }
                     const ImGuiWindow* pInspector = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( InspectorPanel::kPanelTitle ).c_str() );

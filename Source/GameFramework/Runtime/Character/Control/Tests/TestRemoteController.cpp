@@ -134,12 +134,12 @@ SW_TEST_CASE( RemoteControllerTest, DataCannotPlaceIt )
     SW_EXPECT_TRUE( std::find( listPlaceable.begin(), listPlaceable.end(), pType->_name ) == listPlaceable.end() );
 
     RemoteControllerTestRig rig; // 코드의 정본 길(`spawnForConnection`)로 선 조종자를 글로 적어 씬 데이터처럼 읽힌다
-    const expected<string>  saved = ObjectStateSerializer::saveToXMLString( rig._pRemote->getOwner(), ObjectSaveOptions{ SerializePurpose::Authoring } );
+    const expected<string>  saved = ObjectStateSerializer::save( rig._pRemote->getOwner(), SerializeFormat::XML, ObjectSaveOptions{ SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( saved.has_value() );
     SW_REQUIRE_TRUE( saved->find( pType->_name.c_str() ) != string::npos );
     GameObjectManager placed;
     GameObject*       pPlaced = placed.createGameObject( hashed_string( "Placed" ) );
     SW_REQUIRE_NOT_NULL( pPlaced );
-    SW_EXPECT_TRUE( ObjectStateSerializer::loadFromXMLString( pPlaced, *saved, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_TRUE( ObjectStateSerializer::load( pPlaced, *saved, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     SW_EXPECT_NULL( pPlaced->getComponent<RemoteControllerComponent>() );
 }

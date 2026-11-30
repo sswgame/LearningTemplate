@@ -108,7 +108,7 @@ namespace sw::editor
                 if ( bNoNewBase )
                     return false;
                 // 덮어쓴 것은 옛 원형과 비교해 뽑는다. 새 원형과 비교하면 프리팹에서 바뀐 칸이 모두 "인스턴스가 덮어쓴 값" 으로 보여 퍼지지 않는다.
-                const expected<string> instanceState = ObjectStateSerializer::saveToXMLString( pInstance, ObjectSaveOptions{ SerializePurpose::Authoring } );
+                const expected<string> instanceState = ObjectStateSerializer::save( pInstance, SerializeFormat::XML, ObjectSaveOptions{ SerializePurpose::Authoring } );
                 string                 overrideXML;
                 string                 newInstanceState;
                 const expected<void>   overrides = instanceState.has_value() ? PrefabOverrides::computeOverrides( *instanceState, oldBaseStateXML, overrideXML ) : expected<void>{ unexpected( instanceState.error() ) };
@@ -124,7 +124,7 @@ namespace sw::editor
                 ObjectLoadContext    context{ SerializePurpose::Authoring };
                 context._pIdentity = &identity;
                 // 인스턴스가 편집 중에 더한 컴포넌트(override)의 필수 칸은 비어 있을 수 있다 — 갱신은 떠 둔 상태의 복원 길이다.
-                return ObjectStateSerializer::restoreFromXMLString( pInstance, newInstanceState, context );
+                return ObjectStateSerializer::restore( pInstance, newInstanceState, SerializeFormat::XML, context );
             }
         };
     } // namespace

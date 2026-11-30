@@ -66,12 +66,13 @@ namespace
         {
             (void)TagID::request( "Test.Grabbable" );
             GameObject* pHolder = manager.createGameObject( hashed_string( "Holder" ) );
-            const bool  bLoaded = ObjectStateSerializer::loadFromXMLString( pHolder,
-                                                                            R"(<GameObject _schemaVersion="0" _name="Holder" _bActive="true"><_listComponent><SceneComponent _localPosition="0,0,0" />)"
-                                                                             R"(<PawnComponent _autoPossess="None"><_listButton><item>Carry</item></_listButton></PawnComponent>)"
-                                                                             R"(<GrabberComponent _grabButton="Carry" _reach="2" _throwSpeed="4"><_grabbableTags><_listTag><item>Test.Grabbable</item></_listTag></_grabbableTags></GrabberComponent>)"
-                                                                             R"(</_listComponent></GameObject>)",
-                                                                            ObjectLoadContext{ SerializePurpose::Authoring } );
+            const bool  bLoaded = ObjectStateSerializer::load( pHolder,
+                                                               R"(<GameObject _schemaVersion="0" _name="Holder" _bActive="true"><_listComponent><SceneComponent _localPosition="0,0,0" />)"
+                                                                R"(<PawnComponent _autoPossess="None"><_listButton><item>Carry</item></_listButton></PawnComponent>)"
+                                                                R"(<GrabberComponent _grabButton="Carry" _reach="2" _throwSpeed="4"><_grabbableTags><_listTag><item>Test.Grabbable</item></_listTag></_grabbableTags></GrabberComponent>)"
+                                                                R"(</_listComponent></GameObject>)",
+                                                               SerializeFormat::XML,
+                                                               ObjectLoadContext{ SerializePurpose::Authoring } );
             return bLoaded ? pHolder->getComponent<GrabberComponent>() : nullptr;
         }
 
