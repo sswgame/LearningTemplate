@@ -256,10 +256,15 @@ namespace sw
             SW_LOG_ERROR_ID( "Render.SurfaceRestoreFailed", "The native surface came back but the RHI could not rebuild its swap chain - the screen stays black" );
     }
 
-    DisplayOutputDesc EngineRenderDriver::applyDisplayOutput( const DisplayOutputDesc& requested, const bool bForcedHDROutput )
+    DisplayOutputDesc EngineRenderDriver::applyDisplayOutput( const DisplayOutputDesc& gameRequest, const bool bForcedHDROutput )
     {
         if ( _pRHI == nullptr || _pRHI->hasDevice() == false )
-            return requested;
+            return gameRequest;
+        // HDR 백버퍼에 내는 길(UI RT 합성 · 인코딩 PSO)은 렌더러에 있다. 렌더러가 서지 않은 동안(파이프라인 바꾸기 실패) HDR 로 두면 에디터 UI 의 SDR 형식 PSO 가
+        // HDR 백버퍼에 그린다. 그래서 SDR 로 내리고, 렌더러가 다시 서면 요청이 달라져 HDR 로 돌아간다.
+        DisplayOutputDesc requested = gameRequest;
+        if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false )
+            requested._kind = DisplayOutputKind::SDR;
         const GenericWindow* const pMainWindow       = MainWindowSubsystem::findMainWindow();
         const uint32               monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
         const bool                 bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
