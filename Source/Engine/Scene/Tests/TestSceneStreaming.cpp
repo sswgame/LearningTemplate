@@ -178,7 +178,7 @@ namespace
         bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
         bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
-        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
+        bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override { return _inner.readFile( path, range, outBytes ); }
         bool            readTextFile( const DiskPath& path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {

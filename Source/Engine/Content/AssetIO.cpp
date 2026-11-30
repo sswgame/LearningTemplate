@@ -191,19 +191,8 @@ namespace sw
         }
         const bool bRead = readAssetCommon(
             id.view(), nullptr,
-            [&outBytes, range, bWhole]( const DiskPath& absPath )
-        {
-            if ( bWhole )
-                return IContentFileSource::getCurrent().readFile( absPath, outBytes );
-            const AsyncFileHandle file = IContentFileSource::getCurrent().open( absPath );
-            if ( file.isValid() == false || range._offset > file.getSize() )
-                return false;
-            const uint64 size = range._size == ByteRange::kToEnd ? file.getSize() - range._offset : range._size;
-            if ( size > file.getSize() - range._offset )
-                return false;
-            outBytes.resize( static_cast<size_t>( size ) );
-            return size == 0 || file.readAt( range._offset, outBytes.data(), static_cast<size_t>( size ) );
-        },
+            [&outBytes, range]( const DiskPath& absPath )
+        { return IContentFileSource::getCurrent().readFile( absPath, range, outBytes ); },
             [&outBytes, range]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.readFile( key, range, outBytes ); } );
         if ( bRead == false )

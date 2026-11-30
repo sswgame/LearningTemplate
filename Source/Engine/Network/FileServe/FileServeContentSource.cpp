@@ -217,10 +217,10 @@ namespace sw
         return true;
     }
 
-    bool FileServeContentSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
+    bool FileServeContentSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path.str(), mirrorPath ) && _disk.readFile( mirrorPath, outBytes );
+        return ensureMirrored( path.str(), mirrorPath ) && _disk.readFile( mirrorPath, range, outBytes );
     }
 
     bool FileServeContentSource::readTextFile( const DiskPath& path, string& outText ) const

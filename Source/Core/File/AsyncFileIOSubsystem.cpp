@@ -390,13 +390,7 @@ namespace sw
         }
 
         // 구간은 정확해야 한다. 끝을 넘는 구간을 짧게 읽어 주면 부르는 쪽이 크기를 다시 측정해야 하고, 팩처럼 크기를 믿는 쪽이 틀린다.
-        // 뺄셈으로 측정한다 — `offset + size` 는 넘칠 수 있다.
-        const uint64 fileSize = request._pFile->_size;
-        if ( request._offset > fileSize )
-            return AsyncIOStatus::OutOfRange;
-        if ( request._size == ByteRange::kToEnd )
-            request._size = fileSize - request._offset;
-        else if ( request._size > fileSize - request._offset )
+        if ( ByteRange{ request._offset, request._size }.resolveSize( request._pFile->_size, request._size ) == false )
             return AsyncIOStatus::OutOfRange;
 
         // 버퍼는 요청한 쪽의 용도로 센다 — IO 스레드의 태그가 아니다.

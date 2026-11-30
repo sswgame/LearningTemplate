@@ -75,7 +75,7 @@ namespace sw
         [[nodiscard]] static bool readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes );
 
         /**
-         * @brief 에셋의 @p range 를 동기로 읽습니다(전체는 `ByteRange::whole()`). 찾는 순서는 `readTextAsset` 와 같습니다(낱개 파일은 위치 지정 읽기 `AsyncFileHandle::readAt`, 팩은 `PackReader::readFile`).
+         * @brief 에셋의 @p range 를 동기로 읽습니다(전체는 `ByteRange::whole()`). 찾는 순서는 `readTextAsset` 와 같습니다(낱개 파일은 `IContentFileSource::readFile`, 팩은 `PackReader::readFile`. 둘 다 같은 `ByteRange` 를 받는다).
          * @details 구간만 읽는 쪽은 쿠킹본의 머리만 읽는 로더(씬 셀 색인 · 내비메시 타일 색인)다. 구간은 입력 해시를 만들 수 없어 쿠킹 작업 안이면 실패한다(쿠커는 전체를 읽는다).
          * @param id 에셋 id
          * @param range 읽을 구간

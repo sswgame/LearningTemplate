@@ -147,7 +147,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsFilesInsideTheBundle )
     SW_EXPECT_FALSE( file.readAt( 8, arrByte, 3 ) ); // 구간 끝을 넘으면 묶음 파일에 바이트가 있어도 실패한다
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), bytes ) );
+    SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == toBytes( "0123456789" ) );
     string text;
     SW_REQUIRE_TRUE( source.readTextFile( makeRootedPath( "app/Packs/game.pack" ), text ) );

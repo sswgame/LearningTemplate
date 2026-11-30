@@ -1054,7 +1054,9 @@ namespace sw::editor
         // 머리는 맨 앞(XML 선언 뒤) 한 줄이라 앞쪽만 읽는다.
         constexpr uint64 kHeadByteCount = 256;
         vector<uint8>    head;
-        if ( FileUtil::isRegularFile( importedPath ) && FileUtil::readFile( importedPath, head, 0, kHeadByteCount ).has_value() &&
+        FileStat         importedStat{};
+        if ( FileUtil::getFileStat( importedPath, importedStat ) &&
+             FileUtil::readFile( importedPath, head, ByteRange{ 0, MathUtil::min( kHeadByteCount, importedStat._sizeBytes ) } ).has_value() &&
              AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found )
             return 0;
         const uint64 primaryHash = AssetImportDigestUtil::computeFileHash( importedPath );

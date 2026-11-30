@@ -1726,27 +1726,13 @@ namespace sw
 
     expected<uint64> TextureLoadOperation::readHeadAndTail()
     {
-        // 워커에서 기다린다 — 전체 읽기(`readImage`)도 이 자리에서 동기로 읽는다. 완료 콜백까지 끝난 뒤 `wait` 가 돌아온다.
-        const auto readRange = [this]( uint64 offset, uint64 size, vector<uint8>& outBytes ) -> bool
-        {
-            bool                  bSucceeded = false;
-            const AsyncReadHandle handle     = AssetIO::readBinaryAssetAsync( AssetID{ _readPath }, ByteRange{ offset, size }, Priority::Normal,
-                                                                              SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSucceeded, &outBytes]( bool bSuccess, vector<uint8>& bytes )
-                {
-                bSucceeded = bSuccess;
-                if ( bSuccess )
-                    outBytes.swap( bytes );
-            } ) );
-            if ( handle.isValid() == false )
-                return false;
-            handle.wait();
-            return bSucceeded && outBytes.size() == size;
-        };
-        const optional<uint64> fileSize = AssetIO::findAssetSize( AssetID{ _readPath } );
+        // 워커에서 동기로 읽는다. 전체 읽기(`readImage`)도 이 자리에서 동기로 읽는다.
+        const AssetID          readID{ _readPath };
+        const optional<uint64> fileSize = AssetIO::findAssetSize( readID );
         if ( fileSize.has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "the DDS could not be found", _readPath } );
         vector<uint8> header;
-        if ( readRange( 0, MathUtil::min( uint64( TextureMipLayout::kMaxHeaderBytes ), *fileSize ), header ) == false )
+        if ( AssetIO::readBinaryAsset( readID, ByteRange{ 0, MathUtil::min( uint64( TextureMipLayout::kMaxHeaderBytes ), *fileSize ) }, header ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the DDS header could not be read", _readPath } );
         expected<TextureMipLayout> layout = TextureMipLayout::parse( header.data(), header.size(), *fileSize );
         if ( layout.has_value() == false )
@@ -1757,7 +1743,7 @@ namespace sw
         uint64 tailOffset{ 0 };
         uint64 tailSize{ 0 };
         layout->getRange( _tailFirstMip, static_cast<uint32>( layout->_listMip.size() ) - _tailFirstMip, tailOffset, tailSize );
-        if ( readRange( tailOffset, tailSize, _tailBytes ) == false )
+        if ( AssetIO::readBinaryAsset( readID, ByteRange{ tailOffset, tailSize }, _tailBytes ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the DDS tail mips could not be read", _readPath } );
         _mipLayout = std::move( *layout );
         return header.size() + _tailBytes.size();
