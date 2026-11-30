@@ -7,6 +7,8 @@
     "nowMicroseconds": "MonotonicClock::now() — 지금 시각은 MonotonicNanoseconds 로 받고 차이는 Duration 이다(2026-12-01)",
     "findMicroseconds": "MonotonicClock::now() · Duration::toMicroseconds — 단위를 이름에만 적은 정수 시각을 두지 않는다(2026-12-01)",
     "lapSeconds":"Stopwatch::lap — 랩 길이는 Duration 이다(2026-12-01)",
+    "setNowMs": "setNow — 넣는 시각은 UnixMilliseconds 다(AccountConnectAuthenticator · MaintenanceConnectAdmission · FakeAdminProvider, 2026-12-01)",
+    "computeWaitMs": "TokenBucket::computeWait — 기다릴 길이는 Duration 이다(2026-12-01)",
     "getBusyNanoseconds": "BusyTimeAccumulator::getBusy — 바빴던 길이는 Duration 이다(2026-12-01)",
     "getBusySecondsSince": "BusyTimeAccumulator::getBusy 두 값의 차이 — 표시 뒤의 길이는 Duration 끼리 뺀다(2026-12-01)",
     "applySetAtlasPath": "TileSetEditModel::setAtlasPath — 값만 바꾸는 본체와 알리는 공개 함수를 DocumentEditRecorder::edit 위의 함수 하나로 합쳤다(2026-12-01)",

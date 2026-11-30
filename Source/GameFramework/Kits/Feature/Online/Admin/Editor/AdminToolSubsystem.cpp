@@ -17,7 +17,7 @@
 namespace sw::editor
 {
     AdminToolSubsystem::AdminToolSubsystem()
-        : _fake{ WallClock::nowUnixMilliseconds().count() }
+        : _fake{ WallClock::nowUnixMilliseconds() }
         , _live{}
         , _pActive{ &_fake }
         , _connection{}
@@ -100,7 +100,7 @@ namespace sw::editor
     void AdminToolSubsystem::resetToFreshEditor()
     {
         disconnectLive(); // 날아가던 요청의 답(Cancelled)이 여기서 온다 — 결과 칸은 그 뒤에 비운다
-        _fake            = FakeAdminProvider{ WallClock::nowUnixMilliseconds().count() };
+        _fake            = FakeAdminProvider{ WallClock::nowUnixMilliseconds() };
         _lookup          = AdminReply{};
         _lookupAudit     = AdminReply{};
         _reports         = AdminReply{};
@@ -266,7 +266,7 @@ namespace sw::editor
     void AdminToolSubsystem::send( const AdminSendDesc& desc )
     {
         ++_pendingCount;
-        _fake.setNowMs( WallClock::nowUnixMilliseconds().count() ); // 메모리 제공자는 시계를 읽지 않는다 — 도구의 뿌리인 세션이 명령마다 넣는다
+        _fake.setNow( WallClock::nowUnixMilliseconds() ); // 메모리 제공자는 시계를 읽지 않는다 — 도구의 뿌리인 세션이 명령마다 넣는다
         AdminClient::ReplyDelegate onReplyDelegate = desc._route == ReplyRoute::Refresh
                                                        ? SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onRefreshReply, this )
                                                        : SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onReply, this );

@@ -73,7 +73,7 @@ namespace sw
         void setServerKind( string_view kind ) { _kind = string( kind ); }
         /** @brief 다시 읽은 점검 창 전체 @p listWindow 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
         void replaceWindows( const vector<MaintenanceWindow>& listWindow );
-        void setNowMs( UnixMilliseconds nowMs ) { _nowMs.store( nowMs.count(), std::memory_order_relaxed ); }
+        void setNow( UnixMilliseconds now ) { _nowCount.store( now.count(), std::memory_order_relaxed ); }
 
         bool isAccepted( AccountID accountID ) const override;
         /** @brief 점검 표를 한 번이라도 읽었으면 true 입니다. */
@@ -83,7 +83,7 @@ namespace sw
         mutable mutex                         _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
         vector<MaintenanceWindow> _listWindow SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
         string                                _kind;                   ///< 서비스 스레드만 쓴다
-        atomic<int64>                         _nowMs;
+        atomic<int64>                         _nowCount;               ///< 지금 시각(`UnixMilliseconds` 의 count). 원자 칸이라 정수로 들고 넣고 꺼낼 때 한 번 바꾼다
         uint8 _bLoaded                        SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
     };
 } // namespace sw

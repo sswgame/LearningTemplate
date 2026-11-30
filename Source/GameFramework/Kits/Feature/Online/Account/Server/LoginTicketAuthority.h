@@ -59,7 +59,7 @@ namespace sw
 
         [[nodiscard]] bool issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, int64 expiresAtMs, NetGameTicket& outTicket ) const;
         /** @brief 태그, 서버, 시한을 확인합니다. 틀리면 false 를 반환하고 @p outClaim 은 그대로 둡니다. */
-        [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, int64 nowMs, NetGameTicketClaim& outClaim ) const;
+        [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, NetGameTicketClaim& outClaim ) const;
 
         bool isInitialized() const { return _pCrypto != nullptr; }
 

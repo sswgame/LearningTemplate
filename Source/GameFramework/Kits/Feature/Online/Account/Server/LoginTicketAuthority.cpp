@@ -85,7 +85,7 @@ namespace sw
         return true;
     }
 
-    bool LoginTicketAuthority::verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, int64 nowMs, NetGameTicketClaim& outClaim ) const
+    bool LoginTicketAuthority::verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, NetGameTicketClaim& outClaim ) const
     {
         const bool bInvalidTicketInput = _pCrypto == nullptr || pToken == nullptr || tokenSize != NetGameTicket::kTokenSize;
         if ( bInvalidTicketInput )
@@ -101,7 +101,7 @@ namespace sw
         const uint64 sessionID   = body.readUint64();
         const int64  expiresAtMs = body.readInt64();
         const uint64 serverHash  = body.readUint64();
-        if ( nowMs >= expiresAtMs )
+        if ( now >= UnixMilliseconds{ expiresAtMs } )
             return false;
         if ( serverHash != LoginTicketAuthorityInternal::computeServerHash( serverID ) )
             return false;

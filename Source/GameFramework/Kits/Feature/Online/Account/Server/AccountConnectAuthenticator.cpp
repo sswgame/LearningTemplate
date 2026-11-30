@@ -13,14 +13,14 @@ namespace sw
         : _serverID{ serverID }
         , _pAuthority{ pAuthority }
         , _listAdmission( listAdmission.begin(), listAdmission.end() )
-        , _nowMs{ 0 }
+        , _nowCount{ 0 }
     {
     }
 
     bool AccountConnectAuthenticator::findSessionSecret( const uint8* pToken, int32 tokenSize, NetSessionSecret& outSecret, uint64& outPrincipalID )
     {
         NetGameTicketClaim claim;
-        if ( _pAuthority == nullptr || _pAuthority->verifyTicket( pToken, tokenSize, _serverID, _nowMs.load( std::memory_order_relaxed ), claim ) == false )
+        if ( _pAuthority == nullptr || _pAuthority->verifyTicket( pToken, tokenSize, _serverID, UnixMilliseconds{ _nowCount.load( std::memory_order_relaxed ) }, claim ) == false )
             return false;
         for ( const IConnectAdmission* pAdmission : _listAdmission )
         {

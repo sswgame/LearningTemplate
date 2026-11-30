@@ -9,7 +9,9 @@
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/Runtime/Online/RateLimit/TokenBucket.h"
 
@@ -22,31 +24,31 @@ namespace sw
     class TokenBucketMap
     {
     public:
-        void initialize( int32 capacity, int64 refillIntervalMs, size_t maxTrackedKeyCount )
+        void initialize( int32 capacity, Duration refillInterval, size_t maxTrackedKeyCount )
         {
             _mapKeyToBucket.clear();
             _capacity           = capacity;
-            _refillIntervalMs   = refillIntervalMs;
+            _refillInterval     = refillInterval;
             _maxTrackedKeyCount = maxTrackedKeyCount;
             _sweepThreshold     = maxTrackedKeyCount;
             _sweepCount.reset();
         }
 
-        /** @brief @p key 의 버킷에서 하나를 씁니다. 없으면 false 와 기다릴 시간입니다. */
-        [[nodiscard]] bool tryConsume( uint64 key, int64 nowMs, int64& outRetryAfterMs )
+        /** @brief @p key 의 버킷에서 하나를 씁니다. 없으면 false 와 기다릴 시간입니다(응답 와이어가 밀리초 정수라 여기서 한 번 센다). */
+        [[nodiscard]] bool tryConsume( uint64 key, UnixMilliseconds now, int64& outRetryAfterMs )
         {
             auto bucketIt = _mapKeyToBucket.find( key );
             if ( bucketIt == _mapKeyToBucket.end() )
             {
                 if ( _mapKeyToBucket.size() >= _sweepThreshold )
-                    eraseFullBuckets( nowMs );
-                TokenBucket bucket;
-                bucket.initialize( _capacity, _refillIntervalMs, nowMs );
+                    eraseFullBuckets( now );
+                Bucket bucket;
+                bucket.initialize( _capacity, _refillInterval, now );
                 bucketIt = _mapKeyToBucket.emplace( key, bucket ).first;
             }
-            if ( bucketIt->second.tryConsume( nowMs ) )
+            if ( bucketIt->second.tryConsume( now ) )
                 return true;
-            outRetryAfterMs = bucketIt->second.computeWaitMs( nowMs );
+            outRetryAfterMs = bucketIt->second.computeWait( now ).toMilliseconds();
             return false;
         }
 
@@ -55,12 +57,15 @@ namespace sw
         const DevCounter& getSweepCount() const { return _sweepCount; }
 
     private:
-        void eraseFullBuckets( int64 nowMs )
+        /** @brief 온라인 서비스는 모두 서버 루프의 유닉스 시각으로 잰다. */
+        using Bucket = TokenBucket<UnixMilliseconds>;
+
+        void eraseFullBuckets( UnixMilliseconds now )
         {
             _sweepCount.add();
             for ( auto it = _mapKeyToBucket.begin(); it != _mapKeyToBucket.end(); )
             {
-                if ( it->second.isFull( nowMs ) )
+                if ( it->second.isFull( now ) )
                     it = _mapKeyToBucket.erase( it );
                 else
                     ++it;
@@ -70,11 +75,11 @@ namespace sw
         }
 
     private:
-        unordered_map<uint64, TokenBucket> _mapKeyToBucket{};
-        size_t                             _maxTrackedKeyCount{ 4096 };
-        size_t                             _sweepThreshold{ 4096 }; ///< 새 키가 이 수에 닿으면 청소한다. 청소마다 다시 정한다
-        DevCounter                         _sweepCount;
-        int64                              _refillIntervalMs{ 1000 };
-        int32                              _capacity{ 1 };
+        unordered_map<uint64, Bucket> _mapKeyToBucket{};
+        size_t                        _maxTrackedKeyCount{ 4096 };
+        size_t                        _sweepThreshold{ 4096 }; ///< 새 키가 이 수에 닿으면 청소한다. 청소마다 다시 정한다
+        DevCounter                    _sweepCount;
+        Duration                      _refillInterval{ Duration::fromSeconds( 1 ) };
+        int32                         _capacity{ 1 };
     };
 } // namespace sw

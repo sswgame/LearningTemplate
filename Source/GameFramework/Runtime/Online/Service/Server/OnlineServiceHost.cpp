@@ -259,8 +259,8 @@ namespace sw
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
         _pServerBus        = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport ) : nullptr;
         _schemaHash        = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
-        _accountBucket.initialize( settings._requestBurstPerAccount, settings._requestRefillMsPerAccount, OnlineServiceHostInternal::kMaxTrackedBucketCount );
-        _remoteBucket.initialize( settings._requestBurstPerRemote, settings._requestRefillMsPerRemote, OnlineServiceHostInternal::kMaxTrackedBucketCount );
+        _accountBucket.initialize( settings._requestBurstPerAccount, Duration::fromMilliseconds( settings._requestRefillMsPerAccount ), OnlineServiceHostInternal::kMaxTrackedBucketCount );
+        _remoteBucket.initialize( settings._requestBurstPerRemote, Duration::fromMilliseconds( settings._requestRefillMsPerRemote ), OnlineServiceHostInternal::kMaxTrackedBucketCount );
         if ( _endpoint.initialize( _listenerTransport.get(), settings._endpointSettings ) == false )
         {
             releaseTransportSide();
@@ -647,8 +647,8 @@ namespace sw
         }
         // 도배 제한 — 로그인했으면 계정마다, 아니면 주소마다.
         int64      retryAfterMs = 0;
-        const bool bAllowed     = connection._accountID != kInvalidAccountID ? _accountBucket.tryConsume( connection._accountID, _nowMs.count(), retryAfterMs )
-                                                                             : _remoteBucket.tryConsume( connection._remoteKey, _nowMs.count(), retryAfterMs );
+        const bool bAllowed     = connection._accountID != kInvalidAccountID ? _accountBucket.tryConsume( connection._accountID, _nowMs, retryAfterMs )
+                                                                             : _remoteBucket.tryConsume( connection._remoteKey, _nowMs, retryAfterMs );
         if ( bAllowed == false )
         {
             BitWriter detail;

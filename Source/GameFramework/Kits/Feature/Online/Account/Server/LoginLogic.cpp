@@ -350,7 +350,7 @@ namespace sw
         _settings = settings;
         _revocationScanJob.setPeriod( settings._revocationScanMs );
         _ticketAuthority.initialize( &crypto, arrTicketMasterKey );
-        _mapClientToAttemptBucket.initialize( settings._attemptBurst, settings._attemptRefillMs, kMaxTrackedClientCount );
+        _mapClientToAttemptBucket.initialize( settings._attemptBurst, Duration::fromMilliseconds( settings._attemptRefillMs ), kMaxTrackedClientCount );
         return {};
     }
 
@@ -1132,7 +1132,7 @@ namespace sw
 
     bool LoginLogic::consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs )
     {
-        return _mapClientToAttemptBucket.tryConsume( clientKey, nowMs.count(), outRetryAfterMs );
+        return _mapClientToAttemptBucket.tryConsume( clientKey, nowMs, outRetryAfterMs );
     }
 
     optional<LoginLogic::PasswordHashAdmission> LoginLogic::consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, int64& outRetryAfterMs )
