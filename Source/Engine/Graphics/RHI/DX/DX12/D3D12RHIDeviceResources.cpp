@@ -71,7 +71,42 @@ namespace sw
         _mapTransientHeap.clear();
     }
 
-    RHIBufferHandle D3D12RHIDevice::createConstantBufferNative( uint32 size )
+    RHIBufferHandle D3D12RHIDevice::createBufferNative( const RHIBufferDesc& desc )
+    {
+        // 정적 정점 · 인덱스는 default 힙 + 스테이징 복사로 올린 뒤 이 상태에 둔다. 업로드 힙(시스템 메모리)에서 그리면 디스크리트 GPU 가 그릴 때마다 PCIe 로 읽는다
+        // (언리얼 · 유니티의 정적 버퍼도 default 힙 + 복사).
+        constexpr D3D12_RESOURCE_STATES kVertexRead =
+            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+        switch ( desc._kind )
+        {
+            case RHIBufferKind::Constant:
+            case RHIBufferKind::ConstantPage: // 업로드 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다. 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
+                return createConstantBufferResource( desc._sizeBytes );
+            case RHIBufferKind::Structured:
+            {
+                const RHIBufferHandle buffer = uploadInitialContent( createStructuredBufferResource( desc._elementSize, desc._elementCount ), desc );
+                // 원시 버퍼(간접 인자)는 SRV · UAV 를 RAW 뷰로 만든다. D3D11 은 간접 인자 버퍼에 구조 뷰를 줄 수 없어(ALLOW_RAW_VIEWS 만 된다) 셰이더가 ByteAddressBuffer 로 읽고 쓴다.
+                // 백엔드마다 꼴이 같아야 셰이더가 한 벌이다.
+                if ( buffer != nullptr && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
+                {
+                    UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+                    _mapStructuredStride[buffer] = D3D12RHIDevice::kRawViewStride;
+                }
+                return buffer;
+            }
+            case RHIBufferKind::Vertex:
+                return createDefaultBufferWithData( desc._pInitialData, desc._sizeBytes, kVertexRead );
+            case RHIBufferKind::GPUVertex:
+                return createGPUVertexBufferResource( desc._sizeBytes );
+            case RHIBufferKind::Index:
+                return createDefaultBufferWithData( desc._pInitialData, desc._sizeBytes, D3D12_RESOURCE_STATE_INDEX_BUFFER );
+            case RHIBufferKind::Readback:
+                return createReadbackBufferResource( desc._elementSize, desc._elementCount );
+        }
+        return nullptr;
+    }
+
+    RHIBufferHandle D3D12RHIDevice::createConstantBufferResource( uint32 size )
     {
         const UINT                             alignedSize = MathUtil::align( size, constant::render::kConstantBufferAlignment );
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
@@ -112,12 +147,6 @@ namespace sw
         return pRecord->_pConstantMapped != nullptr ? pRecord->_constantAlignedSize : pRecord->_resource->GetDesc().Width;
     }
 
-    RHIBufferHandle D3D12RHIDevice::createConstantBufferPageNative( uint32 size )
-    {
-        // 업로드 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다 — 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
-        return createConstantBufferNative( size );
-    }
-
     void D3D12RHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
         // 버퍼 갱신과 같은 길이되 이번 프레임 칸의 구간 오프셋에 쓴다(나머지 칸은 미러가 같은 오프셋에 채운다).
@@ -130,7 +159,7 @@ namespace sw
         { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
 
-    RHIBufferHandle D3D12RHIDevice::createStructuredBufferNative( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D12RHIDevice::createStructuredBufferResource( uint32 elementSize, uint32 elementCount )
     {
         const uint32              totalBytes   = elementSize * elementCount; // 32비트에 담긴다(앞단이 봤다)
         const D3D12_RESOURCE_DESC resourceDesc = D3D12RHIResourcePreset::bufferDesc( totalBytes, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS );
@@ -149,18 +178,6 @@ namespace sw
             _mapStructuredStride[handle] = elementSize;
         }
         return handle;
-    }
-
-    RHIBufferHandle D3D12RHIDevice::createBufferNative( const RHIBufferDesc& desc )
-    {
-        // 원시 버퍼(간접 인자)는 SRV · UAV 를 RAW 뷰로 만든다. D3D11 은 간접 인자 버퍼에 구조 뷰를 줄 수 없어(ALLOW_RAW_VIEWS 만 된다) 셰이더가 ByteAddressBuffer 로 읽고 쓴다 — 백엔드마다 꼴이 같아야 셰이더가 한 벌이다.
-        const RHIBufferHandle buffer = IRHIDevice::createBufferNative( desc );
-        if ( buffer != nullptr && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
-        {
-            UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
-            _mapStructuredStride[buffer] = D3D12RHIDevice::kRawViewStride;
-        }
-        return buffer;
     }
 
     bool D3D12RHIDevice::beginUploadPeriod( uint32 slotIndex )
@@ -706,18 +723,10 @@ namespace sw
         } );
     }
 
-    RHIBufferHandle D3D12RHIDevice::createVertexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        // 정적 정점은 default 힙에 둔다 — 업로드 힙(시스템 메모리)에서 그리면 디스크리트 GPU 가 그릴 때마다 PCIe 로 읽는다(언리얼 · 유니티의 정적 버퍼도 default 힙 + 복사).
-        // 내용은 스테이징 복사로 올린다(`recordBufferCopies` — 이번 프레임 리스트보다 먼저 실행된다).
-        constexpr D3D12_RESOURCE_STATES kVertexRead =
-            D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-        return createDefaultBufferWithData( pData, sizeBytes, kVertexRead );
-    }
-
     RHIBufferHandle D3D12RHIDevice::createDefaultBufferWithData( const void* pData, uint32 sizeBytes, D3D12_RESOURCE_STATES readState )
     {
-        const RHIBufferHandle handle = createGPUVertexBufferNative( sizeBytes );
+        // 내용은 스테이징 복사로 올린다(`recordBufferCopies` — 이번 프레임 리스트보다 먼저 실행된다).
+        const RHIBufferHandle handle = createGPUVertexBufferResource( sizeBytes );
         if ( handle == nullptr )
             return nullptr;
         if ( D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( handle ) )
@@ -731,7 +740,7 @@ namespace sw
         return handle;
     }
 
-    RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferNative( uint32 sizeBytes )
+    RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferResource( uint32 sizeBytes )
     {
         // default 힙 — 복사의 도착이 된다(`createBuffer(Vertex)` · `createBuffer(Index)` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
@@ -744,12 +753,6 @@ namespace sw
             pRecord->_uploadReadState = D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
         }
         return handle;
-    }
-
-    RHIBufferHandle D3D12RHIDevice::createIndexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        // 정적 인덱스도 default 힙 + 스테이징 복사다(`createBuffer(Vertex)` 와 같은 까닭).
-        return createDefaultBufferWithData( pData, sizeBytes, D3D12_RESOURCE_STATE_INDEX_BUFFER );
     }
 
     bool D3D12RHIDevice::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -783,7 +786,7 @@ namespace sw
         return true;
     }
 
-    RHIBufferHandle D3D12RHIDevice::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D12RHIDevice::createReadbackBufferResource( uint32 elementSize, uint32 elementCount )
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> readback;
         if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( elementSize * elementCount ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )

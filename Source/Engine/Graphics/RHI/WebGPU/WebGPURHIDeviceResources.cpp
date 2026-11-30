@@ -301,16 +301,30 @@ namespace sw
         return _buffers.insert( std::move( record ) );
     }
 
-    RHIBufferHandle WebGPURHIDevice::createConstantBufferNative( uint32 size )
+    RHIBufferHandle WebGPURHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
-        const uint64 aligned = MathUtil::align( static_cast<uint64>( size ), WebGPURHIDeviceResourcesInternal::kUniformSizeAlignment );
-        return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
-    }
-
-    RHIBufferHandle WebGPURHIDevice::createConstantBufferPageNative( uint32 size )
-    {
-        // 균일 버퍼 하나를 구간이 나눠 쓴다(감사 R-4). 구간은 새로 받았을 때 한 번만 쓴다(`writeConstantBufferSlice`).
-        return createConstantBufferNative( size );
+        switch ( desc._kind )
+        {
+            case RHIBufferKind::Constant:
+            case RHIBufferKind::ConstantPage: // 균일 버퍼 하나를 구간이 나눠 쓴다(감사 R-4). 구간은 새로 받았을 때 한 번만 쓴다(`writeConstantBufferSlice`).
+            {
+                const uint64 aligned = MathUtil::align( static_cast<uint64>( desc._sizeBytes ), WebGPURHIDeviceResourcesInternal::kUniformSizeAlignment );
+                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, nullptr, "SW Constant Buffer" );
+            }
+            case RHIBufferKind::Structured:
+                return uploadInitialContent(
+                    createBufferOfKind( static_cast<uint64>( desc._elementSize ) * desc._elementCount, desc._elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" ), desc );
+            case RHIBufferKind::Vertex:
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, desc._pInitialData, "SW Vertex Buffer" );
+            case RHIBufferKind::GPUVertex:
+                // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
+            case RHIBufferKind::Index:
+                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, desc._pInitialData, "SW Index Buffer" );
+            case RHIBufferKind::Readback:
+                return createBufferOfKind( static_cast<uint64>( desc._elementSize ) * desc._elementCount, desc._elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
+        }
+        return nullptr;
     }
 
     uint64 WebGPURHIDevice::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
@@ -344,11 +358,6 @@ namespace sw
         }
     }
 
-    RHIBufferHandle WebGPURHIDevice::createStructuredBufferNative( uint32 elementSize, uint32 elementCount )
-    {
-        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Structured, nullptr, "SW Structured Buffer" );
-    }
-
     RHISubmitResult WebGPURHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         // 버퍼 종류는 입구가 봤다. 어느 종류든 큐 쓰기다.
@@ -364,22 +373,6 @@ namespace sw
                 wgpuQueueWriteBuffer( _queue, pRecord->_buffer, region._dstOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
         }
         return RHISubmitResult::Accepted;
-    }
-
-    RHIBufferHandle WebGPURHIDevice::createVertexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::Vertex, pData, "SW Vertex Buffer" );
-    }
-
-    RHIBufferHandle WebGPURHIDevice::createGPUVertexBufferNative( uint32 sizeBytes )
-    {
-        // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
-        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::GPUVertex, nullptr, "SW GPU Vertex Buffer" );
-    }
-
-    RHIBufferHandle WebGPURHIDevice::createIndexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        return createBufferOfKind( sizeBytes, 0, RHIBufferKind::Index, pData, "SW Index Buffer" );
     }
 
     bool WebGPURHIDevice::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -401,11 +394,6 @@ namespace sw
             wgpuBufferRelease( native );
         } );
         return true;
-    }
-
-    RHIBufferHandle WebGPURHIDevice::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
-    {
-        return createBufferOfKind( static_cast<uint64>( elementSize ) * elementCount, elementSize, RHIBufferKind::Readback, nullptr, "SW Readback Buffer" );
     }
 
     bool WebGPURHIDevice::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )

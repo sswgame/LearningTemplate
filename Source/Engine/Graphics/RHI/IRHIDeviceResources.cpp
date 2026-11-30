@@ -98,6 +98,14 @@ namespace sw
                 Memory::copy( padded.data(), pData, sizeBytes );
                 return createNative( static_cast<const void*>( padded.data() ), alignedBytes );
             }
+            /** @brief @p desc 의 내용 · 크기만 정렬한 값으로 바꾼 사본입니다(백엔드 생성에 넘긴다). */
+            static RHIBufferDesc withContent( const RHIBufferDesc& desc, const void* pContent, uint32 contentBytes )
+            {
+                RHIBufferDesc content = desc;
+                content._pInitialData = pContent;
+                content._sizeBytes    = contentBytes;
+                return content;
+            }
             /** @brief 검사한 자원의 등록이 무효 번호면 알리고, 번호를 그대로 돌려줍니다. */
             template <typename IndexType>
             static IndexType validateIndex( IndexType index, const utf8* pCaller, uint64 handle )
@@ -188,10 +196,9 @@ namespace sw
         return true;
     }
 
-    RHIBufferHandle IRHIDevice::createBufferNative( const RHIBufferDesc& desc )
+    RHIBufferHandle IRHIDevice::uploadInitialContent( RHIBufferHandle buffer, const RHIBufferDesc& desc )
     {
-        const RHIBufferHandle buffer = createStructuredBufferNative( desc._elementSize, desc._elementCount );
-        recordBufferKind( buffer, RHIBufferKind::Structured ); // 첫 내용 갱신이 종류를 본다 — 입구의 trackCreated 보다 먼저다
+        recordBufferKind( buffer, RHIBufferKind::Structured );
         if ( buffer == nullptr || desc._pInitialData == nullptr )
             return buffer;
         // shortcut: 첫 내용을 못 올린 버퍼도 핸들을 돌려준다(내용은 다음 갱신까지 정해지지 않는다). 만들기 실패로 돌리려면 trackCreated 전에 놓는 길이 백엔드마다 필요하다.
@@ -224,7 +231,7 @@ namespace sw
 
     RHIBufferHandle IRHIDevice::createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc )
     {
-        // 입구는 하나이고 종류마다 검사 · 백엔드 생성이 갈린다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리). 백엔드 쪽 차이는 `create*Native` 가 맡는다.
+        // 입구는 하나이고 종류마다 검사가 갈린다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리). 백엔드 생성도 가상 하나(`createBufferNative`)다.
         using Internal         = IRHIDeviceResourcesInternal;
         const uint32 sizeBytes = desc._sizeBytes;
         switch ( desc._kind )
@@ -234,10 +241,10 @@ namespace sw
                 // 페이지(`ConstantPage`)는 구간만 묶으니 한도는 구간 등록이 본다. 이 버퍼는 통째로 묶는다.
                 const bool bValid = Internal::isValidBytes( sizeBytes, "createBuffer(Constant)" ) &&
                                     Internal::isWithinLimit( sizeBytes, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createBuffer(Constant)" );
-                return bValid ? trackCreated( createConstantBufferNative( sizeBytes ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+                return bValid ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferKind::ConstantPage:
-                return Internal::isValidBytes( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createConstantBufferPageNative( sizeBytes ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+                return Internal::isValidBytes( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
             case RHIBufferKind::Structured:
             {
                 const bool bValid = isValidBufferDesc( desc, "createBuffer" ) &&
@@ -248,8 +255,8 @@ namespace sw
             {
                 if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)" ) == false )
                     return RHIBufferHandle{ 0 };
-                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)", [this]( const void* pContent, uint32 contentBytes )
-                { return createVertexBufferNative( pContent, contentBytes ); } );
+                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)", [this, &desc]( const void* pContent, uint32 contentBytes )
+                { return createBufferNative( Internal::withContent( desc, pContent, contentBytes ) ); } );
                 return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), desc._pInitialData );
             }
             case RHIBufferKind::GPUVertex:
@@ -257,20 +264,19 @@ namespace sw
                 if ( Internal::isValidBytes( sizeBytes, "createBuffer(GPUVertex)" ) == false )
                     return RHIBufferHandle{ 0 };
                 const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createBuffer(GPUVertex)" );
-                return alignedBytes != 0 ? trackCreated( createGPUVertexBufferNative( alignedBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
+                return alignedBytes != 0 ? trackCreated( createBufferNative( Internal::withContent( desc, nullptr, alignedBytes ) ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferKind::Index:
             {
                 if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Index)" ) == false )
                     return RHIBufferHandle{ 0 };
-                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Index)", [this]( const void* pContent, uint32 contentBytes )
-                { return createIndexBufferNative( pContent, contentBytes ); } );
+                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Index)", [this, &desc]( const void* pContent, uint32 contentBytes )
+                { return createBufferNative( Internal::withContent( desc, pContent, contentBytes ) ); } );
                 return recordContent( trackCreated( buffer, RHIBufferKind::Index ), desc._pInitialData );
             }
             case RHIBufferKind::Readback:
-                return Internal::isValidElements( desc._elementSize, desc._elementCount, "createBuffer(Readback)" )
-                         ? trackCreated( createReadbackBufferNative( desc._elementSize, desc._elementCount ), RHIBufferKind::Readback )
-                         : RHIBufferHandle{ 0 };
+                return Internal::isValidElements( desc._elementSize, desc._elementCount, "createBuffer(Readback)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Readback )
+                                                                                                                    : RHIBufferHandle{ 0 };
         }
         SW_LOG_ERROR_ID( "RHI.BufferDescUnknownKind", "createBuffer: unknown buffer kind %#", static_cast<uint32>( desc._kind ) );
         return RHIBufferHandle{ 0 };

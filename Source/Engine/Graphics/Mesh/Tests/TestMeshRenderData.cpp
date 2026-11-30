@@ -15,7 +15,10 @@ namespace
     class IndexFailingDevice final : public sw::test::FakeRHIDevice
     {
     public:
-        sw::RHIBufferHandle createIndexBufferNative( const void*, uint32 ) override { return nullptr; }
+        sw::RHIBufferHandle createBufferNative( const sw::RHIBufferDesc& desc ) override
+        {
+            return desc._kind == sw::RHIBufferKind::Index ? sw::RHIBufferHandle{ 0 } : sw::test::FakeRHIDevice::createBufferNative( desc );
+        }
     };
 } // namespace
 

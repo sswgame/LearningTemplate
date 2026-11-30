@@ -4598,6 +4598,13 @@
     "createGPUVertexBuffer": "IRHIDevice::createBuffer(RHIBufferDesc{ _kind = GPUVertex }) — 버퍼 생성 입구는 하나(2026-12-01)",
     "createIndexBuffer": "IRHIDevice::createBuffer(RHIBufferDesc{ _kind = Index }) — 버퍼 생성 입구는 하나(2026-12-01)",
     "createReadbackBuffer": "IRHIDevice::createBuffer(RHIBufferDesc{ _kind = Readback }) — 버퍼 생성 입구는 하나(2026-12-01)",
+    "createConstantBufferNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = Constant }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
+    "createConstantBufferPageNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = ConstantPage }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
+    "createStructuredBufferNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = Structured }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
+    "createVertexBufferNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = Vertex }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
+    "createGPUVertexBufferNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = GPUVertex }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
+    "createIndexBufferNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = Index }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
+    "createReadbackBufferNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = Readback }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }
