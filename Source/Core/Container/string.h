@@ -12,7 +12,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Memory/Memory.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
@@ -1121,7 +1122,7 @@ namespace sw
      * @struct RuntimeStringHash
      * @brief 프로세스 안에서만 쓰는 바이트 해시입니다. 해시 컨테이너의 `std::hash<sw::string>` · `std::hash<sw::wstring>` · `std::hash<fixed_string>` 이 씁니다.
      * @details 파일이나 네트워크에 남기지 마십시오. 이 구현이 바뀌면 값도 달라집니다. 밖에 남는 해시(쿠킹 산출물 · intern
-     *          이름)의 기준은 `HashUtil::computeStringHash64`(FNV-1a)이고, 그쪽은 바꾸지 않습니다.
+     *          이름)의 기준은 `Hash::compute`(FNV-1a)이고, 그쪽은 바꾸지 않습니다.
      *          `std::hash<std::string_view>` 로 넘기지 않습니다. MSVC STL 의 그 구현은 바이트마다 앞 결과를 기다리는 곱셈이
      *          하나씩 있는 FNV-1a 라서, 35자짜리 경로 키 하나에 곱셈 35번이 줄지어 이어집니다.
      *          여기서는 8바이트씩 읽어 섞으므로 기다리는 곱셈이 8분의 1 입니다. 마지막에 splitmix64 의 마무리 단계로 비트를 고르게
@@ -1133,14 +1134,14 @@ namespace sw
         static uint64 compute( const void* pData, size_t byteCount ) noexcept
         {
             const uint8* pByte = static_cast<const uint8*>( pData );
-            uint64       hash  = HashUtil::kGoldenRatio64 ^ ( static_cast<uint64>( byteCount ) * 0xC2B2AE3D27D4EB4Full );
+            uint64       hash  = RandomMix::kGoldenRatio64 ^ ( static_cast<uint64>( byteCount ) * 0xC2B2AE3D27D4EB4Full );
             while ( byteCount >= 8 )
             {
                 uint64 word = 0;
                 // 정렬되지 않은 8바이트 읽기. 크기가 상수라 load 한 번으로 접힌다(`Memory::copy` 는 함수 호출이다).
                 std::memcpy( &word, pByte, 8 );
-                hash ^= word * HashUtil::kSplitMixMultiplier0;
-                hash = ( ( hash << 27 ) | ( hash >> 37 ) ) * HashUtil::kSplitMixMultiplier1;
+                hash ^= word * RandomMix::kSplitMixMultiplier0;
+                hash = ( ( hash << 27 ) | ( hash >> 37 ) ) * RandomMix::kSplitMixMultiplier1;
                 pByte += 8;
                 byteCount -= 8;
             }
@@ -1151,13 +1152,13 @@ namespace sw
                 {
                     word |= static_cast<uint64>( pByte[byteIndex] ) << ( byteIndex * 8 );
                 }
-                hash ^= word * HashUtil::kSplitMixMultiplier0;
-                hash = ( ( hash << 27 ) | ( hash >> 37 ) ) * HashUtil::kSplitMixMultiplier1;
+                hash ^= word * RandomMix::kSplitMixMultiplier0;
+                hash = ( ( hash << 27 ) | ( hash >> 37 ) ) * RandomMix::kSplitMixMultiplier1;
             }
             hash ^= hash >> 30;
-            hash *= HashUtil::kSplitMixMultiplier0;
+            hash *= RandomMix::kSplitMixMultiplier0;
             hash ^= hash >> 27;
-            hash *= HashUtil::kSplitMixMultiplier1;
+            hash *= RandomMix::kSplitMixMultiplier1;
             hash ^= hash >> 31;
             return hash;
         }

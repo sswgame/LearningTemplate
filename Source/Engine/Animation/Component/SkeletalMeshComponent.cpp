@@ -6,7 +6,7 @@
 #include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -51,12 +51,12 @@ namespace sw
             /** @brief 로컬 포즈와 모프 가중치의 바이트 지문입니다 — `ReadsOnly` 를 선언한 작업이 단계 뒤에도 이 값을 그대로 두었는지 `runTasks` 가 본다. */
             static uint64 computePoseDigest( const Pose& pose, const vector<float32>& listMorphWeight )
             {
-                uint64 hash = HashUtil::kFNVOffset64;
-                hash        = HashUtil::appendBytes64( hash, pose.getTranslations().data(), pose.getTranslations().size() * sizeof( float3 ) );
-                hash        = HashUtil::appendBytes64( hash, pose.getRotations().data(), pose.getRotations().size() * sizeof( quaternion ) );
-                hash        = HashUtil::appendBytes64( hash, pose.getScales().data(), pose.getScales().size() * sizeof( float3 ) );
+                uint64 hash = Hash::kSeed64;
+                hash        = Hash::compute( pose.getTranslations().data(), pose.getTranslations().size() * sizeof( float3 ), hash );
+                hash        = Hash::compute( pose.getRotations().data(), pose.getRotations().size() * sizeof( quaternion ), hash );
+                hash        = Hash::compute( pose.getScales().data(), pose.getScales().size() * sizeof( float3 ), hash );
                 // 쓰기를 잡는 지문이라 -0 · NaN 비트가 바뀐 것도 쓰기다. 정규화하지 않고 바이트째 접는다
-                return HashUtil::appendBytes64( hash, reinterpret_cast<const uint8*>( listMorphWeight.data() ), listMorphWeight.size() * sizeof( float32 ) );
+                return Hash::compute( reinterpret_cast<const uint8*>( listMorphWeight.data() ), listMorphWeight.size() * sizeof( float32 ), hash );
             }
 
             /** @brief 본 @p boneIndex 의 이름입니다(로그용). 스켈레톤 밖이면 빈 글입니다. */

@@ -3,7 +3,7 @@
 #include "Engine/Navigation/NavMeshSettings.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -129,24 +129,24 @@ namespace sw
 
     uint64 NavMeshSettings::computeAgentTypeHash( const NavAgentTypeDef& agentType )
     {
-        uint64 hash = HashUtil::computeStringHash64( agentType._name.c_str(), agentType._name.size(), true );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._radius );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._height );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._maxClimb );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._maxSlope.radians() );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._cellSize );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._cellHeight );
-        hash        = HashUtil::appendValue64<uint32>( hash, agentType._tileSize );
-        hash        = HashUtil::appendValue64<uint32>( hash, agentType._minRegionSize );
-        hash        = HashUtil::appendValue64<uint32>( hash, agentType._mergeRegionSize );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._maxEdgeLength );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._maxEdgeError );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._detailSampleDistance );
-        hash        = HashUtil::appendValue64<float32>( hash, agentType._detailSampleMaxError );
+        Hasher hasher( Hash::compute( agentType._name.c_str(), agentType._name.size(), TextCase::IgnoreCase ) );
+        hasher.add<float32>( agentType._radius );
+        hasher.add<float32>( agentType._height );
+        hasher.add<float32>( agentType._maxClimb );
+        hasher.add<float32>( agentType._maxSlope.radians() );
+        hasher.add<float32>( agentType._cellSize );
+        hasher.add<float32>( agentType._cellHeight );
+        hasher.add<uint32>( agentType._tileSize );
+        hasher.add<uint32>( agentType._minRegionSize );
+        hasher.add<uint32>( agentType._mergeRegionSize );
+        hasher.add<float32>( agentType._maxEdgeLength );
+        hasher.add<float32>( agentType._maxEdgeError );
+        hasher.add<float32>( agentType._detailSampleDistance );
+        hasher.add<float32>( agentType._detailSampleMaxError );
         // 장애물 방식이 바뀌면 쿠킹본의 바이트 종류(타일 · 높이 층)가 바뀐다 — 낡은 쿠킹본으로 읽지 않는다. 기본(다시 베이크)은 섞지 않아 있던 쿠킹본이 그대로 맞는다.
         if ( agentType._obstacleMode != NavObstacleMode::RebakeTiles )
-            hash = HashUtil::appendValue64<uint32>( hash, static_cast<uint32>( agentType._obstacleMode ) );
-        return hash;
+            hasher.add<uint32>( static_cast<uint32>( agentType._obstacleMode ) );
+        return hasher.finish();
     }
 
     /** @brief 내비메시 설정 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */

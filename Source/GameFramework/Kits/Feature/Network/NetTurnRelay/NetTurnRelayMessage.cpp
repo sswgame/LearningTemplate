@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
@@ -27,7 +27,7 @@ namespace sw
             static SipHashKey makeTokenKey( uint64 tokenSeed )
             {
                 if ( tokenSeed != 0 )
-                    return SipHashKey{ HashUtil::mix64( tokenSeed ), HashUtil::mix64( ~tokenSeed ) };
+                    return SipHashKey{ RandomMix::mix64( tokenSeed ), RandomMix::mix64( ~tokenSeed ) };
                 return SipHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() };
             }
 

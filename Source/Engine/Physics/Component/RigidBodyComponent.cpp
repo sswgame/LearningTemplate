@@ -2,11 +2,11 @@
 
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
@@ -270,11 +270,11 @@ namespace sw
         _pPosePage->_arrAngularVelocity[getPoseIndex()] = angular;
     }
 
-    void RigidBodyComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
+    void RigidBodyComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
-        inoutBuilder.addFloat3( getLinearVelocity() );
-        inoutBuilder.addFloat3( getAngularVelocity() );
+        inoutBuilder.add( getLinearVelocity() );
+        inoutBuilder.add( getAngularVelocity() );
     }
 
     bool RigidBodyComponent::computeStreamingBounds( AABB& outBox ) const

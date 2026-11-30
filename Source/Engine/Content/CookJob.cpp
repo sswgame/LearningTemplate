@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -232,7 +232,7 @@ namespace sw
         }
         // 빈 목록도 "폴더가 있다" 이므로 0(폴더 없음)과 다르다.
         canonical.append( "listing" );
-        return HashUtil::computeStringHash64( canonical.c_str(), canonical.size(), false );
+        return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 
     optional<CookInput> CookJob::makeDiskInput( const DiskPath& diskPath, uint64 contentHash )
@@ -265,7 +265,7 @@ namespace sw
     uint64 CookJob::computeKey( const CookJobDesc& desc, const vector<CookInput>& listInput )
     {
         const string canonical = makeKeyDescription( desc, listInput );
-        return HashUtil::computeStringHash64( canonical.c_str(), canonical.size(), false );
+        return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 
     string CookJob::makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& listInput )

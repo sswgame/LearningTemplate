@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 
 namespace sw
 {
@@ -189,12 +189,12 @@ namespace sw
         {
             size_t operator()( const NetAddress& address ) const noexcept
             {
-                uint64 hash = HashUtil::fnvStep64( HashUtil::kFNVOffset64, static_cast<uint64>( address._family ) );
+                uint64 hash = static_cast<uint64>( address._family );
                 for ( int32 index = 0; index < kByteCount; ++index )
                 {
-                    hash = HashUtil::fnvStep64( hash, address._arrByte[index] );
+                    hash = LocalHash::combine( hash, address._arrByte[index] );
                 }
-                return static_cast<size_t>( HashUtil::fnvStep64( hash, address._port ) );
+                return static_cast<size_t>( LocalHash::combine( hash, address._port ) );
             }
         };
     };

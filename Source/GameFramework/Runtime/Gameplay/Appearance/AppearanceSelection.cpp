@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/Base64Util.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -804,7 +804,7 @@ namespace sw
         writer.writeBits( kShareCodeVersion, AppearanceSelectionInternal::kVersionBits );
         AppearanceSelection::writeSelection( writer, selection, database );
         vector<uint8> bytes = writer.releaseBytes();
-        const uint32  crc   = HashUtil::computeCRC32( bytes.data(), bytes.size() );
+        const uint32  crc   = Hash::compute<HashAlgorithm::CRC32>( bytes.data(), bytes.size() );
         for ( uint32 byteIndex = 0; byteIndex < AppearanceSelectionInternal::kChecksumBytes; ++byteIndex )
         {
             bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
@@ -824,7 +824,7 @@ namespace sw
         {
             storedCRC |= static_cast<uint32>( bytes[payloadSize + byteIndex] ) << ( byteIndex * 8 );
         }
-        if ( HashUtil::computeCRC32( bytes.data(), payloadSize ) != storedCRC )
+        if ( Hash::compute<HashAlgorithm::CRC32>( bytes.data(), payloadSize ) != storedCRC )
             return unexpected( Error{ ErrorKind::InvalidArgument, "checksum mismatch" } );
         BitReader    reader( bytes.data(), static_cast<int32>( payloadSize ) );
         const uint32 version = reader.readBits( Internal::kVersionBits );

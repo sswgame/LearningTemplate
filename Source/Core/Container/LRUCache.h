@@ -16,7 +16,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 
 namespace sw
 {

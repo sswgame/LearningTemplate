@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 namespace sw
 {
@@ -22,7 +22,7 @@ namespace sw
     struct DeterministicRandom32
     {
         /** @brief 씨앗을 주지 않은 수열의 시작 상태입니다. */
-        static constexpr uint32 kDefaultSeed = HashUtil::kGoldenRatio32;
+        static constexpr uint32 kDefaultSeed = RandomMix::kGoldenRatio32;
 
         DeterministicRandom32() = default;
 
@@ -35,7 +35,7 @@ namespace sw
          */
         [[nodiscard]] static constexpr uint32 deriveSeed( uint32 seed, uint32 salt )
         {
-            const uint32 mixed = HashUtil::mix32( seed ^ salt );
+            const uint32 mixed = RandomMix::mix32( seed ^ salt );
             return mixed != 0 ? mixed : kDefaultSeed;
         }
 
@@ -105,7 +105,7 @@ namespace sw
     struct DeterministicRandom64
     {
         /** @brief 씨앗을 주지 않은 수열의 시작 상태입니다. */
-        static constexpr uint64 kDefaultSeed = HashUtil::kGoldenRatio64;
+        static constexpr uint64 kDefaultSeed = RandomMix::kGoldenRatio64;
 
         DeterministicRandom64() = default;
 
@@ -121,7 +121,7 @@ namespace sw
         [[nodiscard]] uint64 getState() const { return _state; }
 
         /** @brief 다음 64 비트 값입니다. */
-        uint64 nextUint64() { return HashUtil::splitMix64Next( _state ); }
+        uint64 nextUint64() { return RandomMix::splitMix64Next( _state ); }
 
         /** @brief [0, 1) 의 실수입니다. 위 24 비트를 씁니다(float32 가 정확히 담는다). */
         float32 nextFloat() { return DeterministicRandom32::toUnit24( static_cast<uint32>( nextUint64() >> 32 ) ); }

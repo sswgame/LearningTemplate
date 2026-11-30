@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/VFX/GPUParticle.h"
@@ -47,7 +48,7 @@ namespace sw
      *          방출기마다 한 번 경고합니다. 프레임 시간(`update`)은 고정 간격으로 나눠 단계를 여러 번 돕니다. 생성 일정(버스트 · 생성률 · 반복)은
      *          `VFXEmitterClock` 이 정한다 — GPU 시뮬레이션(vfx_simulate.hlsl)이 같은 시계로 같은 일정을 얻는다.
      *
-     *          난수는 방출기 씨앗과 입자 번호로만 정해집니다(`HashUtil::mix64` · `splitMix64Next`). 풀 안의 자리나 프레임 시간과 무관해서,
+     *          난수는 방출기 씨앗과 입자 번호로만 정해집니다(`RandomMix::mix64` · `splitMix64Next`). 풀 안의 자리나 프레임 시간과 무관해서,
      *          같은 씨앗 · 같은 단계 수면 입자가 같습니다(GPU 시뮬레이션이 같은 해시로 같은 초기값을 냅니다 — `VFXGPUSimulation` 이 해시 상수를 올린다).
      *          입자 번호는 만든 순서이고, 한 입자는 수명 → 속도 x → y → z → 생성 모양 셋 → 각 → 각속도 순으로 난수를 하나씩 씁니다.
      *          좌표는 시뮬레이션 공간입니다. 적분은 중력 · 난류 · 항력 뒤에 자리를 옮긴다(`VFXForceDef`).

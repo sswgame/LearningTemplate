@@ -7,7 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -1801,10 +1801,10 @@ namespace sw
         _fitTablesReload.markSeen();
         _fitPartReload.markSeen();
         // 같은 차림이면 이미 베이크한 것을 나눈다 — 키는 메시에 들어가는 해석(메시 해시) · 부품 · 원본 내용 · 데이터 판이다.
-        job._bakeKey = HashUtil::combine( job._resolved._meshHash, _fitTablesReload.getSeenCount() + _fitPartReload.getSeenCount() );
+        job._bakeKey = LocalHash::combine( job._resolved._meshHash, _fitTablesReload.getSeenCount() + _fitPartReload.getSeenCount() );
         for ( const MeshAssemblyLoad& load : _listMeshAssemblyLoad )
         {
-            job._bakeKey = HashUtil::combine( HashUtil::combine( job._bakeKey, load._partIndex ), load._sourceContentID.getKey() ); // 키는 토큰 주소 — 캐시 항목이 토큰을 들어 겹치지 않는다
+            job._bakeKey = LocalHash::combine( LocalHash::combine( job._bakeKey, load._partIndex ), load._sourceContentID.getKey() ); // 키는 토큰 주소 — 캐시 항목이 토큰을 들어 겹치지 않는다
         }
         job._tables    = _fitTablesLoad.isValid() ? _fitTablesLoad.get() : nullptr;
         job._bindBones = _bodyBindBones;
@@ -1823,7 +1823,7 @@ namespace sw
             if ( bMember )
                 job._listMergeLoad.push_back( static_cast<uint32>( index ) );
         }
-        job._mergedKey = HashUtil::combine( job._bakeKey, Internal::kMergedMeshKeySalt );
+        job._mergedKey = LocalHash::combine( job._bakeKey, Internal::kMergedMeshKeySalt );
         vector<shared_ptr<Mesh>> listCached;
         if ( job._listMergeLoad.empty() == false && AppearanceBakedMeshCache::tryGet( job._mergedKey, listCached ) && listCached.size() == 1 )
             job._merged = listCached[0];

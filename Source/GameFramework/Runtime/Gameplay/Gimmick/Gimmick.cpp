@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/NameHashIndex.h"
@@ -12,7 +13,6 @@
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -745,9 +745,9 @@ namespace sw
             SW_LOG_ERROR_ID( "Gimmick.GimmickStateValue", "Logic circuit circuit state has a value outside its declared range at step %#", _stepIndex );
             SW_ASSERT( bWritten );
         }
-        StateHashBuilder builder;
-        builder.addBytes( writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
-        return builder.getHash();
+        Hasher builder;
+        builder.add( writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
+        return builder.finish();
     }
 
     bool GimmickFlagBinding::apply( const Gimmick& circuit, GameFlags& flags ) const

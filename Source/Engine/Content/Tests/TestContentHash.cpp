@@ -55,6 +55,16 @@ SW_TEST_CASE( ContentHashTest, KnownInputsKeepTheirHash )
     SW_EXPECT_EQUAL( ContentHash::computeBytes( makeBytes( "\xED\x95\x9C\xEA\xB8\x80 content\r\n" ) ), static_cast<uint64>( 0x761b05afe4890423ull ) );
 }
 
+/** @brief [ContentHashTest] 내용 해시는 같은 바이트의 `Hash::compute` 와 같고, 조각으로 이어 센 값도 같다(쿠킹 기록 · 팩 스트림이 디스크에 남긴 값이 그대로다). */
+SW_TEST_CASE( ContentHashTest, MatchesHashCompute )
+{
+    const vector<uint8> bytes = makeBytes( "line one\nline two\n" );
+    SW_EXPECT_EQUAL( ContentHash::computeBytes( bytes ), Hash::compute( bytes.data(), bytes.size() ) );
+    const uint64 firstPart = ContentHash::appendBytes( ContentHash::kInitialState, bytes.data(), 5 );
+    SW_EXPECT_EQUAL( ContentHash::appendBytes( firstPart, bytes.data() + 5, bytes.size() - 5 ), Hash::compute( bytes.data(), bytes.size() ) );
+    SW_EXPECT_EQUAL( ContentHash::kInitialState, Hash::kSeed64 );
+}
+
 /** @brief [ContentHashTest] 0x0D 의 자리만 다른 두 바이너리는 다른 해시다 — 예전에는 CR 을 건너뛰어 같은 해시였다(바뀐 입력을 쿠킹이 놓쳤다). */
 SW_TEST_CASE( ContentHashTest, BinaryWithMovedCRHashesDifferently )
 {

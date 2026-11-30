@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "GameFramework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
@@ -24,7 +24,7 @@ namespace sw
             const BattleRoyaleLootSpotDef* pDef = catalog.findLootSpot( spot._kind );
             if ( pDef == nullptr )
                 continue;
-            GameRandom random{ HashUtil::hashCoord( static_cast<int32>( spotIndex ), 0x4252, seed ) };
+            GameRandom random{ RandomMix::hashCoord( static_cast<int32>( spotIndex ), 0x4252, seed ) };
             if ( random.nextChance( pDef->_chance ) == false )
                 continue;
             const int32 rollCount = random.nextInt( pDef->_minRolls, pDef->_maxRolls );

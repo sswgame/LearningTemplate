@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
@@ -73,10 +73,10 @@ namespace sw
             return float2{ -position._x * signZ, -position._y };
         }
 
-        /** @brief 타일 좌표 (@p tileX, @p tileY) 와 씨앗 @p seed 의 32 비트 해시입니다(`HashUtil::mix32` 두 번, 씨앗에 소금을 더한다). */
+        /** @brief 타일 좌표 (@p tileX, @p tileY) 와 씨앗 @p seed 의 32 비트 해시입니다(`RandomMix::mix32` 두 번, 씨앗에 소금을 더한다). */
         static constexpr uint32 hashTile( int32 tileX, int32 tileY, uint32 seed )
         {
-            return HashUtil::mix32( ( static_cast<uint32>( tileX ) * kTileHashX ) ^ HashUtil::mix32( ( static_cast<uint32>( tileY ) * kTileHashY ) ^ ( seed + kTileHashSalt ) ) );
+            return RandomMix::mix32( ( static_cast<uint32>( tileX ) * kTileHashX ) ^ RandomMix::mix32( ( static_cast<uint32>( tileY ) * kTileHashY ) ^ ( seed + kTileHashSalt ) ) );
         }
 
         /**
@@ -86,8 +86,8 @@ namespace sw
         static TileVariation computeTileVariation( int32 tileX, int32 tileY, uint32 seed )
         {
             const uint32  hash0 = hashTile( tileX, tileY, seed );
-            const uint32  hash1 = HashUtil::mix32( hash0 ^ kTileHashX );
-            const uint32  hash2 = HashUtil::mix32( hash1 ^ kTileHashY );
+            const uint32  hash1 = RandomMix::mix32( hash0 ^ kTileHashX );
+            const uint32  hash2 = RandomMix::mix32( hash1 ^ kTileHashY );
             TileVariation result{};
             result._offset     = float2{ static_cast<float32>( hash0 >> 8 ) * kHashToUnit, static_cast<float32>( hash1 >> 8 ) * kHashToUnit };
             result._rotation   = hash2 & 3u;

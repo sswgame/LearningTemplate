@@ -4,12 +4,12 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "GameFramework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
@@ -767,9 +767,9 @@ namespace sw
                 const uint32  npcKey      = ScheduleHash::computeNameKey( def._id );
                 for ( int32 hopStart = startMinute; hopStart < endMinute; hopStart += stepMinutes )
                 {
-                    const uint32    hash   = HashUtil::hashCoord( day, hopStart, _settings._seed ^ npcKey );
-                    const float32   angle  = HashUtil::toUnitFloat( hash ) * ( 2.0f * MathUtil::kPi );
-                    const float32   length = radius * ::sqrtf( HashUtil::toUnitFloat( HashUtil::mix32( hash ) ) );
+                    const uint32    hash   = RandomMix::hashCoord( day, hopStart, _settings._seed ^ npcKey );
+                    const float32   angle  = RandomMix::toUnitFloat( hash ) * ( 2.0f * MathUtil::kPi );
+                    const float32   length = radius * ::sqrtf( RandomMix::toUnitFloat( RandomMix::mix32( hash ) ) );
                     ScheduleSegment hop    = segment;
                     hop._startMinute       = hopStart;
                     hop._endMinute         = MathUtil::min( endMinute, hopStart + stepMinutes );
@@ -1425,26 +1425,26 @@ namespace sw
         fillNetSummary( listSummary );
         vector<uint8> bytes;
         encodeNetSummary( _minute, listSummary, bytes );
-        StateHashBuilder builder;
-        builder.addBytes( bytes.data(), bytes.size() );
+        Hasher builder;
+        builder.add( bytes.data(), bytes.size() );
         for ( const NPCRuntime& npc : _listNPC )
         {
-            builder.addValue( npc._originMinute );
-            builder.addFloat3( npc._origin._position );
+            builder.add( npc._originMinute );
+            builder.add( npc._origin._position );
             for ( const ScheduleSegment& segment : npc._listSegment )
             {
-                builder.addValue( ScheduleHash::computeSegmentKey( segment ) );
+                builder.add( ScheduleHash::computeSegmentKey( segment ) );
             }
             for ( const Interruption& interruption : npc._listInterruption )
             {
-                builder.addName( interruption._id );
-                builder.addValue( interruption._expireMinute );
+                builder.add( interruption._id );
+                builder.add( interruption._expireMinute );
             }
         }
         for ( const int32 appointmentIndex : _listBrokenAppointment )
         {
-            builder.addValue( appointmentIndex );
+            builder.add( appointmentIndex );
         }
-        return builder.getHash();
+        return builder.finish();
     }
 } // namespace sw

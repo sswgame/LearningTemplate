@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -166,13 +166,13 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
 
     // 색인 구역: FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더(쓰는 쪽과 같은 배치).
     PackFileEntryOnDisk fileEntry{};
-    fileEntry._pathHash = HashUtil::computeStringHash64( entryPath );
+    fileEntry._pathHash = Hash::compute( entryPath, TextCase::IgnoreCase );
     fileEntry.setPlacement( payloadOffset, PackEntryStorage::Blocks );
     fileEntry._compressedSize   = payloadSize;
     fileEntry._uncompressedSize = payloadSize;
     fileEntry._firstBlock       = 0;
     fileEntry._stringPoolOffset = 1; // 풀 맨 앞은 빈 마운트 도메인(NUL 하나)
-    const PackBlockEntryOnDisk block{ payloadSize, HashUtil::computeCRC32( pPayload, payloadSize ) };
+    const PackBlockEntryOnDisk block{ payloadSize, Hash::compute<HashAlgorithm::CRC32>( pPayload, payloadSize ) };
     PackDigest                 blockDigest;
     test::FakeNetSecurityProvider::computeFakeDigest( pPayload, static_cast<int32>( payloadSize ), blockDigest._arrByte );
     string pool( 1, '\0' );

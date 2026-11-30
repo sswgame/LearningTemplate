@@ -2,7 +2,7 @@
 
 #include "Engine/Visual/2D/SpriteRenderUtil.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCache.h"
@@ -35,7 +35,7 @@ namespace sw
             {
                 size_t operator()( const TextureInstanceKey& key ) const noexcept
                 {
-                    return std::hash<const void*>{}( key._pParent ) ^ ( static_cast<size_t>( key._texture.getHash() ) * HashUtil::kGoldenRatio64 ) ^
+                    return std::hash<const void*>{}( key._pParent ) ^ ( static_cast<size_t>( key._texture.getHash() ) * RandomMix::kGoldenRatio64 ) ^
                            ( static_cast<size_t>( key._normalMap.getHash() ) * 0xC2B2AE3D27D4EB4Full );
                 }
             };

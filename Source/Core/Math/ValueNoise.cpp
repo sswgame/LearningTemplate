@@ -2,7 +2,7 @@
 
 #include "Core/Math/ValueNoise.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
@@ -72,7 +72,7 @@ namespace sw
 
     float32 ValueNoise::hashLattice( int32 x, int32 z, uint32 seed )
     {
-        return HashUtil::toUnitFloat( HashUtil::hashCoord( x, z, seed ) );
+        return RandomMix::toUnitFloat( RandomMix::hashCoord( x, z, seed ) );
     }
 
     float32 ValueNoise::sampleValue( float32 x, float32 z, uint32 seed )
@@ -114,8 +114,8 @@ namespace sw
         const float32 cell   = MathUtil::floor( safeX );
         const float32 ratio  = safeX - cell;
         const int32   index  = static_cast<int32>( cell );
-        const float32 valueA = HashUtil::toUnitFloatExclusive( HashUtil::mix32( seed * HashUtil::kGoldenRatio32 + static_cast<uint32>( index ) ) );
-        const float32 valueB = HashUtil::toUnitFloatExclusive( HashUtil::mix32( seed * HashUtil::kGoldenRatio32 + static_cast<uint32>( index + 1 ) ) );
+        const float32 valueA = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed * RandomMix::kGoldenRatio32 + static_cast<uint32>( index ) ) );
+        const float32 valueB = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed * RandomMix::kGoldenRatio32 + static_cast<uint32>( index + 1 ) ) );
         const float32 weight = MathUtil::smoothstep( 0.0f, 1.0f, ratio );
         return ( valueA + ( valueB - valueA ) * weight ) * 2.0f - 1.0f;
     }

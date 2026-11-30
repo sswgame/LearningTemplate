@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainSettings.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
@@ -62,7 +62,7 @@ namespace sw
             {
                 if ( x < kTreeMargin || z < kTreeMargin || x >= sizeX - kTreeMargin || z >= sizeZ - kTreeMargin )
                     return nullopt;
-                const uint32  treeHash = HashUtil::hashCoord( x, z, settings._seed ^ kTreeSalt );
+                const uint32  treeHash = RandomMix::hashCoord( x, z, settings._seed ^ kTreeSalt );
                 const float32 roll     = static_cast<float32>( treeHash & 0xffffu ) / 65535.0f;
                 if ( roll >= settings._treeChance )
                     return nullopt;
@@ -157,7 +157,7 @@ namespace sw
                         {
                             if ( chunk.get( x, y, z ) != blocks._stone )
                                 continue;
-                            const float32 roll      = HashUtil::toUnitFloat( HashUtil::hashCoord( x, y, z, settings._seed ^ kOreSalt ) );
+                            const float32 roll      = RandomMix::toUnitFloat( RandomMix::hashCoord( x, y, z, settings._seed ^ kOreSalt ) );
                             float32       threshold = 0.0f;
                             for ( size_t layerIndex = 0; layerIndex < listOreBlock.size(); ++layerIndex )
                             {
@@ -241,7 +241,7 @@ namespace sw
                 {
                     if ( VoxelTerrainInternal::isTreeRoot( x, z, settings, world.getSizeX(), world.getSizeZ() ) == false )
                         continue;
-                    const uint32 treeHash    = HashUtil::hashCoord( x, z, settings._seed ^ VoxelTerrainInternal::kTreeSalt );
+                    const uint32 treeHash    = RandomMix::hashCoord( x, z, settings._seed ^ VoxelTerrainInternal::kTreeSalt );
                     const int32  trunkHeight = 4 + static_cast<int32>( ( treeHash >> 16 ) % 3u );
                     VoxelTerrainInternal::placeTree( chunk, x, computeSurfaceHeight( x, z, settings ), z, trunkHeight, blocks );
                     if ( chunk.contains( x, 0, z ) )

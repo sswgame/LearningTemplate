@@ -28,7 +28,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
@@ -197,10 +197,7 @@ namespace sw
         {
             if ( text.empty() )
                 return static_cast<hash_type>( 0 );
-            if constexpr ( std::is_same_v<hash_type, uint32> )
-                return HashUtil::computeStringHash32( text.data(), text.size() );
-            else
-                return HashUtil::computeStringHash64( text.data(), text.size() );
+            return Hash::compute<std::is_same_v<hash_type, uint32> ? HashAlgorithm::FNV1a32 : HashAlgorithm::FNV1a64>( text.data(), text.size(), TextCase::IgnoreCase );
         }
 
         /**

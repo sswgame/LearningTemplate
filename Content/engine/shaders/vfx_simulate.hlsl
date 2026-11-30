@@ -118,7 +118,7 @@ float3 transformVector( uint firstRow, float3 direction )
 }
 
 // ------------------------------------------------------------------------------
-// 64 비트 정수 흉내(uint2, x = 아래 32 비트) — C++ HashUtil::combine · mix64 · splitMix64Next 와 같은 식.
+// 64 비트 정수 흉내(uint2, x = 아래 32 비트) — C++ LocalHash::combine · mix64 · splitMix64Next 와 같은 식.
 // ------------------------------------------------------------------------------
 uint2 addUint64( uint2 left, uint2 right )
 {
@@ -175,7 +175,7 @@ float nextUnitFloat( inout uint2 inoutState, uint2 goldenRatio )
     return (float)( mixed.y >> 8u ) / 16777216.0f;
 }
 
-/** @brief HashUtil::combine( seed, value ) — seed ^ ( value + 황금비 + ( seed << 6 ) + ( seed >> 2 ) ). */
+/** @brief LocalHash::combine( seed, value ) — seed ^ ( value + 황금비 + ( seed << 6 ) + ( seed >> 2 ) ). */
 uint2 combineUint64( uint2 seed, uint2 value, uint2 goldenRatio )
 {
     const uint2 shiftedLeft  = uint2( seed.x << 6u, ( seed.y << 6u ) | ( seed.x >> 26u ) );

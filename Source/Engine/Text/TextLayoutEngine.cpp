@@ -2,7 +2,8 @@
 
 #include "Engine/Text/TextLayoutEngine.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -117,23 +118,23 @@ namespace sw
 
             static uint64 hashFloat( uint64 seed, float32 value )
             {
-                return HashUtil::combine( seed, BitUtil::floatToBits( value ) );
+                return LocalHash::combine( seed, BitUtil::floatToBits( value ) );
             }
 
             static uint64 hashStyle( const TextLayoutStyle& style )
             {
-                uint64 hash = HashUtil::computeStringHash64( style._font._family.data(), style._font._family.size(), true, 0 );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( style._font._weight ) );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( style._font._slant ) );
+                uint64 hash = Hash::compute( style._font._family.data(), style._font._family.size(), TextCase::IgnoreCase, 0 );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( style._font._weight ) );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( style._font._slant ) );
                 hash        = hashFloat( hash, style._fontSize );
                 hash        = hashFloat( hash, style._lineHeight );
                 hash        = hashFloat( hash, style._letterSpacing );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( style._alignment ) );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( style._wordBreak ) );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( style._overflow ) );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( style._maxLines ) );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( style._paragraphDirection ) );
-                return HashUtil::combine( hash, style._bWrap ? 1u : 0u );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( style._alignment ) );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( style._wordBreak ) );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( style._overflow ) );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( style._maxLines ) );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( style._paragraphDirection ) );
+                return LocalHash::combine( hash, style._bWrap ? 1u : 0u );
             }
 
             /** @brief 줄 하나의 글리프 범위([첫, 끝))와 줄임표를 붙일지 나타냅니다. */
@@ -716,16 +717,16 @@ namespace sw
         context        = Internal::hashFloat( context, maxWidth );
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
-            context = HashUtil::combine( context, chain._arrFace[index].getValue() );
+            context = LocalHash::combine( context, chain._arrFace[index].getValue() );
         }
         if ( pListSpan != nullptr )
         {
             for ( const RichTextSpan& span : *pListSpan )
             {
-                context = HashUtil::combine( context, ( static_cast<uint64>( span._firstByte ) << 32 ) | span._byteCount );
-                context = HashUtil::combine( context, span._colorRGBA );
+                context = LocalHash::combine( context, ( static_cast<uint64>( span._firstByte ) << 32 ) | span._byteCount );
+                context = LocalHash::combine( context, span._colorRGBA );
                 context = Internal::hashFloat( context, span._sizeScale );
-                context = HashUtil::combine( context, ( static_cast<uint64>( span._bBold ) << 1 ) | span._bItalic );
+                context = LocalHash::combine( context, ( static_cast<uint64>( span._bBold ) << 1 ) | span._bItalic );
             }
         }
         const TextMeasureKey key{ text, context };

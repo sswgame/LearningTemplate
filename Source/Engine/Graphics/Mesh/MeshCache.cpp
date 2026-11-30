@@ -72,7 +72,7 @@ namespace sw
             /** @brief 읽지 못한 경로를 처음 한 번만 경고합니다. */
             static void warnLoadFailureOnce( string_view path )
             {
-                if ( getState()._warned.tryClaim( HashUtil::computeStringHash64( MeshLoadPolicy::makeKey( path ), false ) ) )
+                if ( getState()._warned.tryClaim( Hash::compute( MeshLoadPolicy::makeKey( path ), TextCase::Exact ) ) )
                     SW_LOG_WARNING_ID( "MeshCache.MeshAssetCouldNot", "Mesh asset '%#' could not be loaded - nothing is drawn for it", path );
             }
 

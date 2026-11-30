@@ -8,7 +8,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -83,7 +83,7 @@ namespace sw
                 const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
                 if ( bRead == false )
                     return string{};
-                return BugReport::formatHash( HashUtil::appendBytes64( HashUtil::kFNVOffset64, bytes.data(), bytes.size() ) );
+                return BugReport::formatHash( Hash::compute( bytes.data(), bytes.size(), Hash::kSeed64 ) );
             }
 
             /** @brief 호스트 설정 폴더의 해시입니다. 못 읽으면 빈 값. */
@@ -358,16 +358,16 @@ namespace sw
         if ( FileUtil::collectFiles( directory, {}, listFile, true ) == false )
             return false;
         VectorUtil::sort( listFile );
-        uint64        hash = HashUtil::kFNVOffset64;
+        uint64        hash = Hash::kSeed64;
         vector<uint8> bytes;
         for ( const AbsolutePath& filePath : listFile )
         {
             // 상대 경로를 같이 접는다 — 같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다.
             const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), directory.str().size() ) );
-            hash                       = HashUtil::appendBytes64( hash, relative.data(), relative.size() );
+            hash                       = Hash::compute( relative.data(), relative.size(), hash );
             if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
                 return false;
-            hash = HashUtil::appendBytes64( hash, bytes.data(), bytes.size() );
+            hash = Hash::compute( bytes.data(), bytes.size(), hash );
         }
         outHash = hash;
         return true;

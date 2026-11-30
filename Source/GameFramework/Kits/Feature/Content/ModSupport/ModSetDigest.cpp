@@ -3,7 +3,8 @@
 #include "GameFramework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -29,12 +30,12 @@ namespace sw
         digest._listEntry = std::move( listEntry );
         if ( digest._listEntry.empty() )
             return digest;
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = Hash::kSeed64;
         for ( const ModDigestEntry& entry : digest._listEntry )
         {
-            hash = HashUtil::combine( hash, HashUtil::computeStringHash64( entry._id, false ) );
-            hash = HashUtil::combine( hash, entry._version.toOrderKey() );
-            hash = HashUtil::combine( hash, entry._contentHash );
+            hash = LocalHash::combine( hash, Hash::compute( entry._id, TextCase::Exact ) );
+            hash = LocalHash::combine( hash, entry._version.toOrderKey() );
+            hash = LocalHash::combine( hash, entry._contentHash );
         }
         digest._configHash = hash != 0 ? hash : 1; // 0 은 빈 구성의 값이다
         return digest;

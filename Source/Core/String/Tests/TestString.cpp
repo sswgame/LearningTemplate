@@ -5,7 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -591,8 +592,8 @@ SW_TEST_CASE( StringTest, StringUtilUTF8Validation )
 SW_TEST_CASE( StringTest, StringUtilCRCAndTransform )
 {
     // CRC32 체크섬 계산 검증
-    const uint32 crc1 = sw::HashUtil::computeCRC32( "123456789", 9 );
-    const uint32 crc2 = sw::HashUtil::computeCRC32( "123456789", 9 );
+    const uint32 crc1 = sw::Hash::compute<sw::HashAlgorithm::CRC32>( "123456789", 9 );
+    const uint32 crc2 = sw::Hash::compute<sw::HashAlgorithm::CRC32>( "123456789", 9 );
     SW_EXPECT_EQUAL( 0xCBF43926u, crc1 ); // 표준 IEEE 802.3 CRC32("123456789") = 0xCBF43926
     SW_EXPECT_EQUAL( crc1, crc2 );
 
@@ -1164,7 +1165,7 @@ SW_TEST_CASE( StringTest, StristrStopsAtTerminator )
  *
  *          `compare` 가 한글처럼 비-ASCII 가 섞인 문자열을 ASCII 보다 작다고 답한다.
  *          `strcmp` 규약(부호 없는 바이트 비교)의 반대이고, 대소문자 구분 경로는 `uint8` 로
- *          비교하므로 두 모드가 서로 다른 순서를 낸다. 문자열 해시 쪽은 `TestHashUtil.cpp` 가 든다.
+ *          비교하므로 두 모드가 서로 다른 순서를 낸다. 문자열 해시 쪽은 `TestHash.cpp` 가 든다.
  */
 SW_TEST_CASE( StringTest, NonASCIIBytesAreUnsigned )
 {

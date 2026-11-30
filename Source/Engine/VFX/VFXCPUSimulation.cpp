@@ -3,7 +3,8 @@
 #include "Engine/VFX/VFXCPUSimulation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -22,13 +23,13 @@ namespace sw
             /** @brief 방출기 씨앗과 입자 번호로 정해지는 수열의 시작 상태입니다. 풀 안의 자리와 무관합니다. */
             [[nodiscard]] static uint64 makeParticleState( uint64 emitterSeed, uint64 particleIndex )
             {
-                return HashUtil::combine( HashUtil::mix64( emitterSeed ), particleIndex );
+                return LocalHash::combine( RandomMix::mix64( emitterSeed ), particleIndex );
             }
 
             /** @brief 수열의 다음 값을 [0, 1) 의 float 으로 돌려줍니다. */
             [[nodiscard]] static float32 nextUnitFloat( uint64& inoutState )
             {
-                const uint64 bits = HashUtil::splitMix64Next( inoutState ) >> ( 64 - kFloatRandomBits );
+                const uint64 bits = RandomMix::splitMix64Next( inoutState ) >> ( 64 - kFloatRandomBits );
                 return static_cast<float32>( bits ) / static_cast<float32>( 1u << kFloatRandomBits );
             }
         };

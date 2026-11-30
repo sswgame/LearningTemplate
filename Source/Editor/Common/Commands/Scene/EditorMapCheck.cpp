@@ -3,7 +3,7 @@
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -63,7 +63,7 @@ namespace sw::editor
 
     uint64 EditorMapCheck::makeSourceID( string_view registrationID )
     {
-        return HashUtil::computeStringHash64( registrationID, false ) | EditorMapCheckInternal::kCheckSourceBit;
+        return Hash::compute( registrationID, TextCase::Exact ) | EditorMapCheckInternal::kCheckSourceBit;
     }
 
     bool EditorMapCheck::isCheckSource( uint64 sourceID )

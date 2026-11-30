@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
@@ -72,7 +72,7 @@ namespace sw
 
             static uint64 mixSeed( uint64 value )
             {
-                return HashUtil::mix64( value + HashUtil::kGoldenRatio64 );
+                return RandomMix::mix64( value + RandomMix::kGoldenRatio64 );
             }
 
             static string makeOwnerKey( uint64 serverID, uint64 tradeID )

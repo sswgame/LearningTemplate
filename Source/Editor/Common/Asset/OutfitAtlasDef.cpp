@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -414,7 +414,7 @@ namespace sw::editor
                     OutfitAtlasDef def;
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return 0;
-                    uint64 hash = HashUtil::kFNVOffset64;
+                    uint64 hash = Hash::kSeed64;
                     for ( const OutfitAtlasPartDef& part : def._listPart )
                     {
                         vector<uint8> bytes;
@@ -423,7 +423,7 @@ namespace sw::editor
                             SW_LOG_ERROR_ID( "OutfitAtlasBaker.PartMeshUnreadable", "Outfit atlas '%#': part mesh '%#' could not be read - the import stamp cannot be computed", assetPath, part._mesh.c_str() );
                             return 0;
                         }
-                        hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false, hash );
+                        hash = Hash::compute( bytes.data(), bytes.size(), hash );
                         outInput.addAsset( part._mesh.path() ); // 에셋 입력 — 부품 메시를 다시 임포트하면 감시 임포트가 이 정의를 다시 대조한다
                     }
                     for ( const OutfitAtlasMapDef& map : def._listMap )
@@ -433,7 +433,7 @@ namespace sw::editor
                         if ( findMapRule( _textureConfig, map, rule ) == false )
                             return 0;
                         const string ruleText = TextureImporter::makeRuleText( rule );
-                        hash                  = HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, hash );
+                        hash                  = Hash::compute( ruleText.c_str(), ruleText.size(), TextCase::Exact, hash );
                         for ( const OutfitAtlasSourceDef& source : map._listSource )
                         {
                             const optional<DiskPath>     textureFile = source._texture.isSet() ? _assetPaths.toDiskPath( source._texture.get() ) : nullopt;
@@ -441,7 +441,7 @@ namespace sw::editor
                             if ( inputFile.has_value() == false )
                                 return 0; // 경로 풀기가 까닭을 남겼다
                             const uint64 fileHash = AssetImportDigestUtil::computeFileHash( *inputFile );
-                            hash                  = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
+                            hash                  = Hash::compute( &fileHash, sizeof( fileHash ), hash );
                             outInput._listFile.push_back( *inputFile );
                         }
                     }
@@ -470,9 +470,9 @@ namespace sw::editor
                     for ( const AbsolutePath& file : listSide )
                     {
                         const string relative = file.str().size() > sideFolder.size() ? string( file.str().substr( sideFolder.size() ) ) : string( file.str() );
-                        hash                  = HashUtil::computeStringHash64( relative.c_str(), relative.size(), false, hash );
+                        hash                  = Hash::compute( relative.c_str(), relative.size(), TextCase::Exact, hash );
                         const uint64 fileHash = AssetImportDigestUtil::computeFileHash( file );
-                        hash                  = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
+                        hash                  = Hash::compute( &fileHash, sizeof( fileHash ), hash );
                     }
                     return hash;
                 }

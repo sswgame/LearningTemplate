@@ -18,7 +18,7 @@
 #include "Core/Foundation/SourceLocation.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
@@ -168,7 +168,7 @@ namespace sw
         struct RegistrationNameHash
         {
             using is_transparent = void;
-            size_t operator()( string_view name ) const noexcept { return static_cast<size_t>( HashUtil::computeStringHash64( name.data(), name.size(), true ) ); }
+            size_t operator()( string_view name ) const noexcept { return static_cast<size_t>( Hash::compute( name, TextCase::IgnoreCase ) ); }
             size_t operator()( const string& name ) const noexcept { return operator()( string_view{ name } ); }
             size_t operator()( const RegistrationNameQuery& query ) const noexcept { return operator()( query._name ); }
         };

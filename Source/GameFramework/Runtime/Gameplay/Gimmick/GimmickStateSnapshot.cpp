@@ -4,10 +4,10 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/NameHashIndex.h"
 
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -97,9 +97,9 @@ namespace sw
         BitWriter                   writer;
         [[maybe_unused]] const bool bWritten = LayoutSerializer::write( *this, writer );
         SW_ASSERT( bWritten ); // 항목 수는 kMaxEntryCount, 회로 상태는 populate · registerKind 가 상한 안으로 막았다
-        StateHashBuilder builder;
-        builder.addBytes( writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
-        return builder.getHash();
+        Hasher builder;
+        builder.add( writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
+        return builder.finish();
     }
 
     const GimmickStateEntry* GimmickStateSnapshot::findEntry( uint64 ownerKey ) const

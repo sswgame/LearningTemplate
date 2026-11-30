@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -127,14 +127,14 @@ namespace sw
     {
         // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`combine`). 칸마다 섞어 구조체의 패딩 바이트가 키에 들지 않게 한다.
         const auto appendHandle = []( uint64 hash, const void* pHandle )
-        { return HashUtil::combine( hash, static_cast<uint64>( reinterpret_cast<uintptr_t>( pHandle ) ) ); };
+        { return LocalHash::combine( hash, static_cast<uint64>( reinterpret_cast<uintptr_t>( pHandle ) ) ); };
         uint64 hash = appendHandle( 0, layout );
         for ( const WGPUBindGroupEntry& entry : listEntry )
         {
-            hash = HashUtil::combine( hash, entry.binding );
+            hash = LocalHash::combine( hash, entry.binding );
             hash = appendHandle( hash, entry.buffer );
-            hash = HashUtil::combine( hash, entry.offset );
-            hash = HashUtil::combine( hash, entry.size );
+            hash = LocalHash::combine( hash, entry.offset );
+            hash = LocalHash::combine( hash, entry.size );
             hash = appendHandle( hash, entry.sampler );
             hash = appendHandle( hash, entry.textureView );
         }

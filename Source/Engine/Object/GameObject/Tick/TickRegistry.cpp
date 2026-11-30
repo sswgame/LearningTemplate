@@ -7,7 +7,7 @@
 #include "Engine/Object/GameObject/Tick/TickRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -142,7 +142,7 @@ namespace sw
 
                 static uint64 hash( uint64 componentID, uint32 subTickID )
                 {
-                    return HashUtil::mix64( componentID ^ ( ( static_cast<uint64>( subTickID ) + 1 ) * HashUtil::kGoldenRatio64 ) );
+                    return RandomMix::mix64( componentID ^ ( ( static_cast<uint64>( subTickID ) + 1 ) * RandomMix::kGoldenRatio64 ) );
                 }
 
                 void build( const vector<StageCandidate>& listCandidate )

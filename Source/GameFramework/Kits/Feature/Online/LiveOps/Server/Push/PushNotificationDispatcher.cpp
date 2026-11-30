@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
@@ -39,7 +39,7 @@ namespace sw
             static string makeOwnerKey( string_view providerID, string_view token )
             {
                 StringBuilder<constant::buffer::kMax128> key;
-                key.appendFormat( "%#.%#", providerID, ServiceKeyUtil::makeHex64( HashUtil::computeStringHash64( token.data(), token.size(), false ) ) );
+                key.appendFormat( "%#.%#", providerID, ServiceKeyUtil::makeHex64( Hash::compute( token.data(), token.size(), TextCase::Exact ) ) );
                 return string( key.view() );
             }
 
@@ -320,7 +320,7 @@ namespace sw
     {
         // 토큰은 키 규칙 밖의 글자를 가질 수 있다. 그래서 키에는 해시만 쓰고 토큰은 값에 둔다
         StringBuilder<constant::buffer::kMax128> key;
-        key.appendFormat( "%#%#.%#", makeAccountPrefix( accountID ), providerID, ServiceKeyUtil::makeHex64( HashUtil::computeStringHash64( token.data(), token.size(), false ) ) );
+        key.appendFormat( "%#%#.%#", makeAccountPrefix( accountID ), providerID, ServiceKeyUtil::makeHex64( Hash::compute( token.data(), token.size(), TextCase::Exact ) ) );
         return string( key.view() );
     }
 

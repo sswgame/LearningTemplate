@@ -2,10 +2,10 @@
 
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
@@ -230,11 +230,11 @@ namespace sw
         _pPosePage->_arrAngularVelocity[getPoseIndex()] = angular;
     }
 
-    void RigidBody2DComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
+    void RigidBody2DComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
-        inoutBuilder.addFloat2( getLinearVelocity() );
-        inoutBuilder.addFloat( getAngularVelocity() );
+        inoutBuilder.add( getLinearVelocity() );
+        inoutBuilder.add( getAngularVelocity() );
     }
 
     void RigidBody2DComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsScene2D& scene, const float2& position, float32 angle, const float3& scale )

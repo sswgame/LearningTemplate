@@ -2,7 +2,8 @@
 
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 
-#include "Engine/Foundation/StateHashBuilder.h"
+#include "Core/Hash/Hash.h"
+
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -128,12 +129,12 @@ namespace sw
         }
     }
 
-    void NavMeshAgentComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
+    void NavMeshAgentComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         Component::foldStateHash( inoutBuilder );
-        inoutBuilder.addFloat3( _agentPosition );
-        inoutBuilder.addFloat3( _velocity );
-        inoutBuilder.addUint8( static_cast<uint8>( _moveStatus ) );
+        inoutBuilder.add( _agentPosition );
+        inoutBuilder.add( _velocity );
+        inoutBuilder.add( static_cast<uint8>( _moveStatus ) );
     }
 
     void NavMeshAgentComponent::serializeState( StateIO& io )

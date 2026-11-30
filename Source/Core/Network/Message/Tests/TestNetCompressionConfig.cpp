@@ -4,7 +4,7 @@
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Message/NetCompressionConfig.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
@@ -110,7 +110,7 @@ SW_TEST_CASE( NetCompressionTest, EnvelopeRoundTripsAndKeepsRawWhenNotSmaller )
 
     // 줄지 않는 바이트 — 봉투를 쓰지 않는다(부르는 쪽이 원문을 보낸다).
     vector<uint8> noiseBytes( 200 );
-    uint32        seed = sw::HashUtil::kGoldenRatio32;
+    uint32        seed = sw::RandomMix::kGoldenRatio32;
     for ( uint8& value : noiseBytes )
     {
         seed  = seed * 1664525u + 1013904223u;

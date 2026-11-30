@@ -180,7 +180,7 @@ namespace sw
 
     bool RenderExtensionRegistrySubsystem::recordFailureOnce( string_view key )
     {
-        return _failureLogged.tryClaim( HashUtil::computeStringHash64( key, false ) );
+        return _failureLogged.tryClaim( Hash::compute( key, TextCase::Exact ) );
     }
 
     RenderExtensionRegistration::RenderExtensionRegistration( RenderExtensionRegistrySubsystem& registry, IRenderExtension& extension )

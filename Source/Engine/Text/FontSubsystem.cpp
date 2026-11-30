@@ -388,7 +388,7 @@ namespace sw
 
     bool FontSubsystem::markWarnedOnce( const string& key )
     {
-        return _warnedOnce.tryClaim( HashUtil::computeStringHash64( key, false ) ); // 이름 표에 넣지 않는다(경고 키는 이름이 아니다)
+        return _warnedOnce.tryClaim( Hash::compute( key, TextCase::Exact ) ); // 이름 표에 넣지 않는다(경고 키는 이름이 아니다)
     }
 
 } // namespace sw

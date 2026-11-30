@@ -3,7 +3,8 @@
 #include "DevTools/Cook/CookReflectionDigest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -45,7 +46,7 @@ namespace sw
                     const bool          bContainer = prop._bIsContainer == SW_TRUE;
                     if ( prop._metadata->isAuthored() == false || ( bContainer && ValueSerializer::isOwnedPointerElementType( prop._elementTypeName ) ) )
                         return ReflectVisitFlow::SkipChildren;
-                    const uint64 path = HashUtil::combine( HashUtil::combine( field._depth, field._owner._fullyQualifiedName.getHash() ), prop.getNameHash() );
+                    const uint64 path = LocalHash::combine( LocalHash::combine( field._depth, field._owner._fullyQualifiedName.getHash() ), prop.getNameHash() );
                     // 처리기가 없는 구조체 값은 안쪽 칸이 값이다. 구조체 원소의 시퀀스는 개수를 접고 안쪽 칸으로 내려간다.
                     const bool                       bStructValue = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context ) != nullptr;
                     const ISequenceContainerWrapper* pSequence    = bContainer && prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
@@ -58,7 +59,7 @@ namespace sw
                     }
                     bytes.clear();
                     if ( PropertySerializer::canCarryProperty( prop, context ) && PropertySerializer::writePropertyBinary( prop, ObjectAddress{ field._pObject }, bytes, context ) )
-                        outListValue.push_back( DefaultValue{ path, HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false ) } );
+                        outListValue.push_back( DefaultValue{ path, Hash::compute( bytes.data(), bytes.size() ) } );
                     return ReflectVisitFlow::SkipChildren;
                 } );
             }
@@ -75,7 +76,7 @@ namespace sw
                 {
                     const bool bSame = listFirst[index]._path == listSecond[index]._path && listFirst[index]._value == listSecond[index]._value;
                     if ( bSame )
-                        hash = HashUtil::combine( HashUtil::combine( hash, listFirst[index]._path ), listFirst[index]._value );
+                        hash = LocalHash::combine( LocalHash::combine( hash, listFirst[index]._path ), listFirst[index]._value );
                 }
                 return hash;
             }
@@ -180,6 +181,6 @@ namespace sw
         {
             canonical.append( text ).append( "\n" );
         }
-        return HashUtil::computeStringHash64( canonical.c_str(), canonical.size(), false );
+        return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 } // namespace sw

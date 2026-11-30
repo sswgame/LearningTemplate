@@ -11,7 +11,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
@@ -243,7 +243,7 @@ namespace sw
         size_t operator()( const GPUMaterialElementKey& key ) const
         {
             size_t hash = reinterpret_cast<size_t>( key._pMaterial ) * 1315423911u;
-            hash ^= reinterpret_cast<size_t>( key._pInstance ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= reinterpret_cast<size_t>( key._pInstance ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
             return hash;
         }
     };

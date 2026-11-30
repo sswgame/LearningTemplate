@@ -3,7 +3,8 @@
 #include "Engine/Content/AssetGUID.h"
 
 #include "Core/Foundation/CharUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -94,26 +95,26 @@ namespace sw
     AssetGUID AssetGUID::fromName( string_view name )
     {
         // 두 반쪽은 씨앗이 다른 FNV-1a 64 를 섞은 값이다 — 같은 이름이면 같고, 다른 이름이 128 비트 모두 겹칠 일은 없다(색인이 겹친 GUID 를 결함으로 잡는다).
-        return fromNameHash( HashUtil::computeStringHash64( name.data(), name.size(), true, HashUtil::kFNVOffset64 ),
-                             HashUtil::computeStringHash64( name.data(), name.size(), true, HashUtil::kFNVOffset64 ^ HashUtil::kGoldenRatio64 ) );
+        return fromNameHash( Hash::compute( name.data(), name.size(), TextCase::IgnoreCase ),
+                             Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, Hash::kSeed64 ^ RandomMix::kGoldenRatio64 ) );
     }
 
     AssetGUID AssetGUID::fromName( const AssetGUID& nameSpace, string_view name )
     {
         // 이름공간 글 표기 뒤에 이름을 이어 섞는다 — 이은 글 하나의 해시와 같은 값이다(글을 잇지 않는다).
         const string space = nameSpace.toString();
-        const uint64 high  = HashUtil::computeStringHash64( space.data(), space.size(), true, HashUtil::kFNVOffset64 );
-        const uint64 low   = HashUtil::computeStringHash64( space.data(), space.size(), true, HashUtil::kFNVOffset64 ^ HashUtil::kGoldenRatio64 );
-        return fromNameHash( HashUtil::computeStringHash64( name.data(), name.size(), true, high ), HashUtil::computeStringHash64( name.data(), name.size(), true, low ) );
+        const uint64 high  = Hash::compute( space.data(), space.size(), TextCase::IgnoreCase );
+        const uint64 low   = Hash::compute( space.data(), space.size(), TextCase::IgnoreCase, Hash::kSeed64 ^ RandomMix::kGoldenRatio64 );
+        return fromNameHash( Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, high ), Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, low ) );
     }
 
     AssetGUID AssetGUID::fromNameHash( uint64 highHash, uint64 lowHash )
     {
-        const GUID guid{ HashUtil::mix64( highHash ), HashUtil::mix64( lowHash ) };
+        const GUID guid{ RandomMix::mix64( highHash ), RandomMix::mix64( lowHash ) };
         return guid.isValid() ? AssetGUID{
                                     guid
         }
-                              : AssetGUID{ GUID{ 0, HashUtil::kGoldenRatio64 } };
+                              : AssetGUID{ GUID{ 0, RandomMix::kGoldenRatio64 } };
     }
 
     optional<AssetGUID> AssetGUID::tryParse( string_view text )

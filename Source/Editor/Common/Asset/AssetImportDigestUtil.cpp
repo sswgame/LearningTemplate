@@ -12,7 +12,7 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -412,7 +412,7 @@ namespace sw::editor
             [[nodiscard]] static bool serveFromCache( const IRawAssetImporter& importer, const DerivedDataCache& derivedDataCache, const SourceFile& file, const string& keyDescription )
             {
                 vector<uint8> payload;
-                const uint64  key = HashUtil::computeStringHash64( keyDescription.c_str(), keyDescription.size(), false );
+                const uint64  key = Hash::compute( keyDescription.c_str(), keyDescription.size(), TextCase::Exact );
                 if ( derivedDataCache.find( key, keyDescription, payload ) == false )
                     return false;
                 if ( unpackImportedFiles( importer, file, payload ) == false )
@@ -432,7 +432,7 @@ namespace sw::editor
                     SW_LOG_INFO_ID( "AssetImportDigest.CacheEntrySkipped", "Import: '%#' is not stored in the DDC - its results could not be read or lie outside its folder", file._assetPath );
                     return;
                 }
-                const uint64 key = HashUtil::computeStringHash64( keyDescription.c_str(), keyDescription.size(), false );
+                const uint64 key = Hash::compute( keyDescription.c_str(), keyDescription.size(), TextCase::Exact );
                 if ( derivedDataCache.store( key, keyDescription, payload ) == false )
                     SW_LOG_WARNING_ID( "AssetImportDigest.CacheStoreFailed", "Import: could not store '%#' in the DDC", file._assetPath );
             }

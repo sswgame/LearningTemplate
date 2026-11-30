@@ -3,7 +3,7 @@
 #include "Engine/Navigation/NavMeshGeometry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -18,16 +18,13 @@ namespace sw
             /** @brief 색인 셀 수의 상한입니다. 넘으면 셀을 키웁니다. */
             static constexpr int64 kMaxIndexCellCount = 1 << 20;
 
-            /** @brief 점 @p count 개를 성분마다 섞습니다. -0 · NaN 은 `appendValue64` 가 맞추고, 보통 실수는 바이트째 섞던 값과 같다. */
-            static uint64 appendPoints( uint64 hash, const float3* pPoint, const size_t count )
+            /** @brief 점 @p count 개를 성분마다 섞습니다(-0 · NaN 정규화는 `Hasher::addValue` 가 맞춘다). */
+            static void addPoints( Hasher& hasher, const float3* pPoint, const size_t count )
             {
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    hash = HashUtil::appendValue64( hash, pPoint[index]._x );
-                    hash = HashUtil::appendValue64( hash, pPoint[index]._y );
-                    hash = HashUtil::appendValue64( hash, pPoint[index]._z );
+                    hasher.add( pPoint[index] );
                 }
-                return hash;
             }
 
             /** @brief 삼각형 하나가 덮는 색인 셀 범위입니다(양 끝 포함). */
@@ -408,7 +405,7 @@ namespace sw
     {
         const auto overlapsRegionXZ = [&region]( const float3& boxMin, const float3& boxMax )
         { return boxMin._x <= region._max._x && boxMax._x >= region._min._x && boxMin._z <= region._max._z && boxMax._z >= region._min._z; };
-        uint64         hash = HashUtil::kFNVOffset64;
+        uint64         hash = Hash::kSeed64;
         vector<uint32> listTriangle;
         collectTriangles( float2{ region._min._x, region._min._z }, float2{ region._max._x, region._max._z }, listTriangle );
         for ( const uint32 triangleIndex : listTriangle )
@@ -420,65 +417,65 @@ namespace sw
             const float3  boxMax{ MathUtil::max( point0._x, MathUtil::max( point1._x, point2._x ) ), 0.0f, MathUtil::max( point0._z, MathUtil::max( point1._z, point2._z ) ) };
             if ( overlapsRegionXZ( boxMin, boxMax ) == false )
                 continue;
-            uint64 triangleHash = HashUtil::kFNVOffset64;
-            triangleHash        = NavMeshGeometryInternal::appendPoints( triangleHash, &point0, 1 );
-            triangleHash        = NavMeshGeometryInternal::appendPoints( triangleHash, &point1, 1 );
-            triangleHash        = NavMeshGeometryInternal::appendPoints( triangleHash, &point2, 1 );
-            triangleHash        = HashUtil::appendValue64( triangleHash, _listTriangleArea[triangleIndex] );
-            hash += triangleHash; // 더하기라 순서와 상관없다
+            Hasher hasher;
+            NavMeshGeometryInternal::addPoints( hasher, &point0, 1 );
+            NavMeshGeometryInternal::addPoints( hasher, &point1, 1 );
+            NavMeshGeometryInternal::addPoints( hasher, &point2, 1 );
+            hasher.add( _listTriangleArea[triangleIndex] );
+            hash += hasher.finish(); // 더하기라 순서와 상관없다
         }
         for ( const NavConvexVolume& volume : _listVolume )
         {
             const AABB bounds = volume.computeBounds();
             if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
                 continue;
-            uint64 volumeHash = HashUtil::kFNVOffset64;
-            volumeHash        = NavMeshGeometryInternal::appendPoints( volumeHash, volume._listPoint.data(), volume._listPoint.size() );
-            volumeHash        = HashUtil::appendValue64( volumeHash, volume._minY );
-            volumeHash        = HashUtil::appendValue64( volumeHash, volume._maxY );
-            volumeHash        = HashUtil::appendValue64( volumeHash, volume._area );
-            hash += volumeHash;
+            Hasher hasher;
+            NavMeshGeometryInternal::addPoints( hasher, volume._listPoint.data(), volume._listPoint.size() );
+            hasher.add( volume._minY );
+            hasher.add( volume._maxY );
+            hasher.add( volume._area );
+            hash += hasher.finish();
         }
         for ( const NavOffMeshLink& link : _listLink )
         {
             const AABB bounds = link.computeBounds();
             if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
                 continue;
-            uint64 linkHash = HashUtil::kFNVOffset64;
-            linkHash        = NavMeshGeometryInternal::appendPoints( linkHash, &link._start, 1 );
-            linkHash        = NavMeshGeometryInternal::appendPoints( linkHash, &link._end, 1 );
-            linkHash        = HashUtil::appendValue64( linkHash, link._radius );
-            linkHash        = HashUtil::appendValue64( linkHash, link._userID );
-            linkHash        = HashUtil::appendValue64( linkHash, link._area );
-            linkHash        = HashUtil::appendValue64( linkHash, link._bBidirectional );
-            hash += linkHash;
+            Hasher hasher;
+            NavMeshGeometryInternal::addPoints( hasher, &link._start, 1 );
+            NavMeshGeometryInternal::addPoints( hasher, &link._end, 1 );
+            hasher.add( link._radius );
+            hasher.add( link._userID );
+            hasher.add( link._area );
+            hasher.add( link._bBidirectional );
+            hash += hasher.finish();
         }
-        return hash != 0 ? hash : HashUtil::kFNVOffset64;
+        return hash != 0 ? hash : Hash::kSeed64;
     }
 
     uint64 NavMeshGeometry::computeHash() const
     {
-        uint64 hash = HashUtil::kFNVOffset64;
-        hash        = NavMeshGeometryInternal::appendPoints( hash, _listVertex.data(), _listVertex.size() );
-        hash        = HashUtil::appendBytes64( hash, _listIndex.data(), _listIndex.size() * sizeof( uint32 ) );
-        hash        = HashUtil::appendBytes64( hash, _listTriangleArea.data(), _listTriangleArea.size() );
+        Hasher hasher;
+        NavMeshGeometryInternal::addPoints( hasher, _listVertex.data(), _listVertex.size() );
+        hasher.add( reinterpret_cast<const uint8*>( _listIndex.data() ), _listIndex.size() * sizeof( uint32 ) );
+        hasher.add( reinterpret_cast<const uint8*>( _listTriangleArea.data() ), _listTriangleArea.size() );
         for ( const NavConvexVolume& volume : _listVolume )
         {
-            hash = NavMeshGeometryInternal::appendPoints( hash, volume._listPoint.data(), volume._listPoint.size() );
-            hash = HashUtil::appendValue64( hash, volume._minY );
-            hash = HashUtil::appendValue64( hash, volume._maxY );
-            hash = HashUtil::appendValue64( hash, volume._area );
+            NavMeshGeometryInternal::addPoints( hasher, volume._listPoint.data(), volume._listPoint.size() );
+            hasher.add( volume._minY );
+            hasher.add( volume._maxY );
+            hasher.add( volume._area );
         }
         // 링크는 필드마다 섞는다(구조체의 채움 바이트는 값이 정해지지 않는다).
         for ( const NavOffMeshLink& link : _listLink )
         {
-            hash = NavMeshGeometryInternal::appendPoints( hash, &link._start, 1 );
-            hash = NavMeshGeometryInternal::appendPoints( hash, &link._end, 1 );
-            hash = HashUtil::appendValue64( hash, link._radius );
-            hash = HashUtil::appendValue64( hash, link._userID );
-            hash = HashUtil::appendValue64( hash, link._area );
-            hash = HashUtil::appendValue64( hash, link._bBidirectional );
+            NavMeshGeometryInternal::addPoints( hasher, &link._start, 1 );
+            NavMeshGeometryInternal::addPoints( hasher, &link._end, 1 );
+            hasher.add( link._radius );
+            hasher.add( link._userID );
+            hasher.add( link._area );
+            hasher.add( link._bBidirectional );
         }
-        return hash;
+        return hasher.finish();
     }
 } // namespace sw

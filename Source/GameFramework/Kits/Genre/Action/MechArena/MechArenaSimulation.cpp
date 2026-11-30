@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/Serialization/BitWriter.h"
@@ -29,7 +29,7 @@ namespace sw
         /** @brief 무기 칸마다의 씨앗입니다 — 판은 결정적이라 판의 씨앗(`MechArenaSettings::_seed`)에서 나온다. 판의 씨앗은 여는 쪽이 정한다(`WorldSeed::makeForWorld`). */
         uint32 mixMechArenaSeed( uint32 seed, int32 pilot, int32 slot )
         {
-            return GameRandom::deriveSeed( seed, HashUtil::mix32( static_cast<uint32>( pilot ) * 0x9E3779B1u + static_cast<uint32>( slot ) ) );
+            return GameRandom::deriveSeed( seed, RandomMix::mix32( static_cast<uint32>( pilot ) * 0x9E3779B1u + static_cast<uint32>( slot ) ) );
         }
 
         /** @brief 기체 정의에서 기반 `HealthStateMachine` 설정을 만듭니다(범위는 `HealthStateMachine::initialize` 가 본다). */

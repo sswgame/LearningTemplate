@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Config/NetSendThrottleSettings.h"
@@ -19,8 +19,8 @@ namespace sw
         /** @brief 시드 하나에서 엔드포인트마다 다른 시드를 만듭니다(splitmix64 한 단계). */
         uint64 mixNetSimSeed( uint64 seed, uint64 salt )
         {
-            uint64 value = seed + HashUtil::kGoldenRatio64 * ( salt + 1u );
-            return HashUtil::mix64( value );
+            uint64 value = seed + RandomMix::kGoldenRatio64 * ( salt + 1u );
+            return RandomMix::mix64( value );
         }
     } // namespace
 } // namespace sw

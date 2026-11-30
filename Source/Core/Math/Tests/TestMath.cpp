@@ -1,7 +1,7 @@
 // Math — float2/3/4 · double3 · float4x4 · quaternion 연산, TRS · 역행렬 · 분해, 투영의 폭 0 보호, 방향 변환, MathUtil 상수 · 함수, xorshift32 · splitmix64 · 결정적 난수 수열, 운영체제 난수.
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -761,9 +761,9 @@ SW_TEST_CASE( MathTest, XorShift32SequenceMatchesTheRecordedValues )
 SW_TEST_CASE( MathTest, SplitMix64NextMatchesTheRecordedValues )
 {
     uint64 state = 0;
-    SW_EXPECT_EQUAL( 0xE220A8397B1DCDAFull, sw::HashUtil::splitMix64Next( state ) );
-    SW_EXPECT_EQUAL( 0x6E789E6AA1B965F4ull, sw::HashUtil::splitMix64Next( state ) );
-    SW_EXPECT_EQUAL( 0x06C45D188009454Full, sw::HashUtil::splitMix64Next( state ) );
+    SW_EXPECT_EQUAL( 0xE220A8397B1DCDAFull, sw::RandomMix::splitMix64Next( state ) );
+    SW_EXPECT_EQUAL( 0x6E789E6AA1B965F4ull, sw::RandomMix::splitMix64Next( state ) );
+    SW_EXPECT_EQUAL( 0x06C45D188009454Full, sw::RandomMix::splitMix64Next( state ) );
 }
 
 /**
@@ -825,7 +825,7 @@ SW_TEST_CASE( MathTest, DeterministicRandomKeepsTheRecordedSequences )
     {
         state32                = sw::DeterministicRandom32::step( state32 );
         bSame                  = bSame && random32.nextUint() == state32;
-        bSame                  = bSame && random64.nextUint64() == sw::HashUtil::splitMix64Next( state64 );
+        bSame                  = bSame && random64.nextUint64() == sw::RandomMix::splitMix64Next( state64 );
         const float32 unit32   = random32.nextFloat();
         const float32 unit64   = random64.nextFloat();
         const int32   number32 = random32.nextInt( -2, 2 );

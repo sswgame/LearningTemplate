@@ -214,7 +214,7 @@ namespace sw
         /** @brief 최근 스텝 기록(오래된 것부터)을 @p outListRecord 에 채웁니다(먼저 비운다). 기록이 꺼져 있었으면 비어 있다. 게임 스레드에서 물리 스텝 밖에 부른다. */
         void collectStepHistory( vector<StepRecord>& outListRecord ) const;
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
-        void foldStateHash( StateHashBuilder& inoutBuilder ) const override;
+        void foldStateHash( Hasher& inoutBuilder ) const override;
 
         /**
          * @brief 월드 배율(마지막 물리 프레임에 읽은 값)을 굽은 충돌 캡슐입니다 — 백엔드 캐릭터가 이 크기로 지어진다. 반지름은 XZ 중 큰 축, 높이는 Y 다.

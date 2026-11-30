@@ -138,7 +138,7 @@ namespace sw
         /** @brief 소켓 부착이 물리로 뗄 때 쓰는 얼굴입니다(`SocketBindingComponent` 가 같은 오브젝트의 강체를 찾아 건다). */
         ISocketPhysicsBody& getSocketPhysicsBody() { return _socketPhysics; }
         /** @brief 상태 해시에 트랜스폼과 선속도 · 각속도를 접습니다. */
-        void foldStateHash( StateHashBuilder& inoutBuilder ) const override;
+        void foldStateHash( Hasher& inoutBuilder ) const override;
         /** @brief 움직이는 동적 바디의 선속도 · 각속도입니다(언리얼 `FRepMovement` 자리 — 자세는 트랜스폼이 싣는다). 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 셰이프를 덮는 월드 상자입니다 — 메시 없이 충돌만 있는 바닥 · 벽도 자기 크기만큼 스트리밍된다. 메시 에셋에서 점을 채우는 셰이프(`_meshPath`)는 잴 점이 없어 뺀다(그 메시를 그리는 컴포넌트가 낸다). */

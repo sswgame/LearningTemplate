@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Encoding/Base64Util.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 

@@ -2,13 +2,13 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIConstantBufferWriteLog.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 
 namespace sw
 {
     uint64 RHIConstantBufferWriteLog::Key::computeHash() const
     {
-        return HashUtil::combine( _buffer.getPacked(), _offset );
+        return LocalHash::combine( _buffer.getPacked(), _offset );
     }
 
     void RHIConstantBufferWriteLog::beginFrame()

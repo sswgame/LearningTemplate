@@ -5,7 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -62,16 +63,16 @@ namespace sw::editor
                 Memory::copy( &arrBit[0], &point._x, 4 );
                 Memory::copy( &arrBit[1], &point._y, 4 );
                 Memory::copy( &arrBit[2], &point._z, 4 );
-                uint64 hash = HashUtil::kFNVOffset64;
+                uint64 hash = Hash::kSeed64;
                 for ( const uint32 bits : arrBit )
                 {
-                    hash = HashUtil::fnvStep64( hash, bits );
+                    hash = Hash::compute( bits, hash );
                     hash ^= hash >> 29;
                 }
                 return hash;
             }
 
-            static uint64 makeEdgeKey( uint64 from, uint64 to ) { return from * HashUtil::kGoldenRatio64 ^ ( to + 0x632BE59BD9B4E019ull + ( from << 6 ) + ( from >> 2 ) ); }
+            static uint64 makeEdgeKey( uint64 from, uint64 to ) { return from * RandomMix::kGoldenRatio64 ^ ( to + 0x632BE59BD9B4E019ull + ( from << 6 ) + ( from >> 2 ) ); }
 
             /**
              * @brief 허용 오차(`PositionWelder::kDefaultTolerance`) 안의 위치를 처음 본 위치로 맞춥니다.

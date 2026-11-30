@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 namespace sw
 {
@@ -49,7 +49,7 @@ namespace sw
         void mixCallSeed( uint32 callIndex )
         {
             if ( callIndex != 0 )
-                _seed = HashUtil::mix32( _seed ^ HashUtil::mix32( callIndex * 0x9e3779b1u ) );
+                _seed = RandomMix::mix32( _seed ^ RandomMix::mix32( callIndex * 0x9e3779b1u ) );
         }
 
     private:

@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -11,7 +12,6 @@
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -240,11 +240,11 @@ namespace sw
         requestRebuild();
     }
 
-    void CharacterControllerComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
+    void CharacterControllerComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
-        inoutBuilder.addFloat3( getVelocity() );
-        inoutBuilder.addUint8( isGrounded() ? 1 : 0 );
+        inoutBuilder.add( getVelocity() );
+        inoutBuilder.add( static_cast<uint8>( isGrounded() ? 1 : 0 ) );
     }
 
     void CharacterControllerComponent::onRegister( GameObjectManager& manager )

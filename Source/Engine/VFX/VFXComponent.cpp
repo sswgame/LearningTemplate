@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -507,7 +507,7 @@ namespace sw
         {
             // 방출기 정의는 효과의 별칭 포인터다(사본 없음) — 렌더 스레드가 쥔 동안 효과가 산다.
             shared_ptr<const VFXEmitterDef> pDef( _pEffect, &effect._listEmitter[emitterIndex] );
-            const uint64                    seed = HashUtil::combine( _seed, emitterIndex );
+            const uint64                    seed = LocalHash::combine( _seed, emitterIndex );
             if ( VFXComponentInternal::selectSimulationTarget( *pDef ) == ProcessorKind::CPU )
                 _listSimulation.emplace_back( std::in_place_type<VFXCPUSimulation>, std::move( pDef ), seed, spawnScale );
             else

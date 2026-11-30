@@ -23,7 +23,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/PhysicsBodyDesc.h"
@@ -322,7 +322,7 @@ namespace sw
             size_t operator()( const PairKey& key ) const noexcept
             {
                 size_t hash = std::hash<uint64>{}( key._first );
-                hash        = HashUtil::combine( hash, std::hash<uint64>{}( key._second ) );
+                hash        = LocalHash::combine( hash, std::hash<uint64>{}( key._second ) );
                 return hash;
             }
         };

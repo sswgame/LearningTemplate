@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -46,7 +46,7 @@ namespace sw
                 uint64 hash = 0;
                 for ( const string& text : listText )
                 {
-                    hash = HashUtil::combine( hash, HashUtil::makeHash( text ) );
+                    hash = LocalHash::combine( hash, LocalHash::make( text ) );
                 }
                 return hash;
             }
@@ -94,7 +94,7 @@ namespace sw
                 }
                 case GlobalVariableType::Float:
                 {
-                    value = HashUtil::makeHash( pInfo->getValueAsFloat() );
+                    value = LocalHash::make( pInfo->getValueAsFloat() );
                     break;
                 }
                 case GlobalVariableType::String:
@@ -102,11 +102,11 @@ namespace sw
                 case GlobalVariableType::Secret:
                 case GlobalVariableType::Count:
                 {
-                    value = HashUtil::makeHash( pInfo->getValueAsString() ); // 비밀 값은 가린 글이라 바뀜을 보지 않는다
+                    value = LocalHash::make( pInfo->getValueAsString() ); // 비밀 값은 가린 글이라 바뀜을 보지 않는다
                     break;
                 }
             }
-            hash = HashUtil::combine( hash, value );
+            hash = LocalHash::combine( hash, value );
         }
         return hash;
     }

@@ -3,7 +3,7 @@
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -168,7 +168,7 @@ namespace sw::editor
         {
             text.append( string_view{ XMLSerializer::serialize( &comment, *GraphCommentBox::StaticType() ) } );
         }
-        return HashUtil::computeStringHash64( text.c_str(), text.size(), false );
+        return Hash::compute( text.c_str(), text.size(), TextCase::Exact );
     }
 
     optional<uint32> GimmickGraphEditModel::findNodeIndex( uint32 graphID ) const

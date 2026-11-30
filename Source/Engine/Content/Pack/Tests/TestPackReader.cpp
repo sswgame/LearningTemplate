@@ -3,7 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Pack/PackReader.h"
@@ -43,11 +43,11 @@ namespace
         void finalize()
         {
             VectorUtil::sort( _listAdded, []( const std::pair<string, string>& left, const std::pair<string, string>& right )
-            { return HashUtil::computeStringHash64( left.first ) < HashUtil::computeStringHash64( right.first ); } );
+            { return Hash::compute( left.first, TextCase::IgnoreCase ) < Hash::compute( right.first, TextCase::IgnoreCase ); } );
             for ( const std::pair<string, string>& added : _listAdded )
             {
                 PackFileEntryOnDisk entry;
-                entry._pathHash = HashUtil::computeStringHash64( added.first );
+                entry._pathHash = Hash::compute( added.first, TextCase::IgnoreCase );
                 entry.setPlacement( _listData.size(), PackEntryStorage::Blocks );
                 entry._compressedSize   = static_cast<uint32>( added.second.size() );
                 entry._uncompressedSize = static_cast<uint32>( added.second.size() );
@@ -56,7 +56,7 @@ namespace
                 for ( size_t offset = 0; offset < added.second.size(); offset += kPackMinBlockSize )
                 {
                     const size_t size = added.second.size() - offset < kPackMinBlockSize ? added.second.size() - offset : kPackMinBlockSize;
-                    _listBlock.push_back( { static_cast<uint32>( offset + size ), HashUtil::computeCRC32( added.second.data() + offset, size ) } );
+                    _listBlock.push_back( { static_cast<uint32>( offset + size ), Hash::compute<HashAlgorithm::CRC32>( added.second.data() + offset, size ) } );
                 }
                 _listEntry.push_back( entry );
                 _pool.append( added.first );
@@ -452,7 +452,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath ) );
-    const uint64  pathHash = HashUtil::computeStringHash64( string_view( "textures/mips.dds" ) );
+    const uint64  pathHash = Hash::compute( string_view( "textures/mips.dds" ), TextCase::IgnoreCase );
     vector<uint8> whole;
     SW_REQUIRE_TRUE( reader.readFile( pathHash, whole ) );
     SW_REQUIRE_TRUE( whole == content );
@@ -480,7 +480,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     vector<uint8> outside;
     SW_EXPECT_FALSE( reader.readRange( pathHash, size - 1, 2, outside ) );
     SW_EXPECT_FALSE( reader.readRange( pathHash, uint64{ size } + 1, 0, outside ) );
-    SW_EXPECT_FALSE( reader.readRange( HashUtil::computeStringHash64( string_view( "nope.dds" ) ), 0, 1, outside ) );
+    SW_EXPECT_FALSE( reader.readRange( Hash::compute( string_view( "nope.dds" ), TextCase::IgnoreCase ), 0, 1, outside ) );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -501,7 +501,7 @@ SW_TEST_CASE( PackReaderTest, CorruptBlockIsRefused )
     const PackTestFile file;
     PackReader         reader;
     SW_REQUIRE_TRUE( file.open( image, reader ) );
-    const uint64  pathHash = HashUtil::computeStringHash64( string_view( "big.bin" ) );
+    const uint64  pathHash = Hash::compute( string_view( "big.bin" ), TextCase::IgnoreCase );
     vector<uint8> bytes;
     SW_EXPECT_FALSE( reader.readFile( pathHash, bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
@@ -546,7 +546,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     SW_REQUIRE_TRUE( reader.getFileEntry( compressedPath, entry ) );
     SW_EXPECT_TRUE( entry._storage == PackEntryStorage::Blocks && entry._compressedSize < entry._uncompressedSize );
 
-    const uint64  storedHash = HashUtil::computeStringHash64( storedPath );
+    const uint64  storedHash = Hash::compute( storedPath, TextCase::IgnoreCase );
     vector<uint8> whole;
     SW_REQUIRE_TRUE( reader.readFile( storedHash, whole ) );
     SW_REQUIRE_TRUE( whole == stored );
@@ -595,7 +595,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
 
     vector<uint8>   range;
     bool            bSucceeded = false;
-    AsyncReadHandle read       = reader.readRangeAsync( io, HashUtil::computeStringHash64( string_view( "maps/deep/cave.xml" ) ), 1, 4, AsyncIOPriority::Normal,
+    AsyncReadHandle read       = reader.readRangeAsync( io, Hash::compute( string_view( "maps/deep/cave.xml" ), TextCase::IgnoreCase ), 1, 4, AsyncIOPriority::Normal,
                                                         SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&range, &bSucceeded]( bool bSuccess, vector<uint8>& bytes )
           {
         bSucceeded = bSuccess;
@@ -606,6 +606,6 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     SW_EXPECT_TRUE( bSucceeded );
     SW_EXPECT_TRUE( string( range.begin(), range.end() ) == "Cave" );
 
-    SW_EXPECT_FALSE( reader.readRangeAsync( io, HashUtil::computeStringHash64( string_view( "top.txt" ) ), 3, 3, AsyncIOPriority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
+    SW_EXPECT_FALSE( reader.readRangeAsync( io, Hash::compute( string_view( "top.txt" ), TextCase::IgnoreCase ), 3, 3, AsyncIOPriority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
     io.shutdown();
 }

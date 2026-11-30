@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/World/Land/PropScatterComponent.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -210,7 +210,7 @@ namespace sw
         , _inwardJitter{ 1.0f }
         , _scaleMin{ 1.0f }
         , _scaleMax{ 1.0f }
-        , _seed{ HashUtil::kGoldenRatio32 }
+        , _seed{ RandomMix::kGoldenRatio32 }
         , _mode{ PropScatterMode::Edge }
         , _rule{}
         , _listSpawned{}

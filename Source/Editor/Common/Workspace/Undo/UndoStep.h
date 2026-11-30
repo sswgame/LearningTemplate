@@ -19,7 +19,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -269,7 +269,7 @@ namespace sw::editor
         /** @brief 이 함수의 이름 해시입니다(이 틀의 시그니처 — 함수의 정규 이름이 들어 있다). */
         static uint64 getHash()
         {
-            static const uint64 s_hash = HashUtil::computeStringHash64( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, false );
+            static const uint64 s_hash = Hash::compute( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, TextCase::Exact );
             return s_hash;
         }
 
@@ -310,7 +310,7 @@ namespace sw::editor
         /** @brief 이 함수의 이름 해시입니다(이 틀의 시그니처 — 함수의 정규 이름이 들어 있다). */
         static uint64 getHash()
         {
-            static const uint64 s_hash = HashUtil::computeStringHash64( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, false );
+            static const uint64 s_hash = Hash::compute( SW_FUNCTION_SIGNATURE, sizeof( SW_FUNCTION_SIGNATURE ) - 1, TextCase::Exact );
             return s_hash;
         }
 

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
@@ -11,7 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Destruction/Fracture/FractureComponent.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -245,13 +245,13 @@ namespace sw
         }
         VectorUtil::sort( listEntryHash, []( const DestructionHashRecord& left, const DestructionHashRecord& right )
         { return left._netID < right._netID; } );
-        StateHashBuilder builder;
+        Hasher builder;
         for ( const DestructionHashRecord& record : listEntryHash )
         {
-            builder.addValue( record._netID );
-            builder.addValue( record._hash );
+            builder.add( record._netID );
+            builder.add( record._hash );
         }
-        return builder.getHash();
+        return builder.finish();
     }
 
     bool DestructionNetSession::sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const

@@ -4,14 +4,14 @@
 
 #include "Core/Concurrency/mutex.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
 {
     const utf8* LocalizedTextArena::store( string_view text )
     {
-        const uint64      contentHash = HashUtil::computeStringHash64( text );
+        const uint64      contentHash = Hash::compute( text, TextCase::IgnoreCase );
         ScopedLock<mutex> lock{ _mutex };
         const auto        it = _mapByContent.find( contentHash );
         if ( it != _mapByContent.end() && string_view{ it->second } == text )
@@ -42,7 +42,7 @@ namespace sw
 {
     uint64 LocalizationKeyIndex::computeHash( string_view key )
     {
-        return HashUtil::computeStringHash64( key );
+        return Hash::compute( key, TextCase::IgnoreCase );
     }
 
     LocalizationKeyIndex::LocalizationKeyIndex( KeyHashFunction pKeyHash )

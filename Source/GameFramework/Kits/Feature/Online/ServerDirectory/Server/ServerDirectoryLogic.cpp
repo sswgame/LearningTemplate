@@ -3,7 +3,8 @@
 #include "GameFramework/Kits/Feature/Online/ServerDirectory/Server/ServerDirectoryLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/StringUtil.h"
@@ -78,7 +79,7 @@ namespace sw
                 return announcement._announcementID != 0 && bTextOk && bWindowOk;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return HashUtil::combine( hash, HashUtil::computeStringHash64( text.data(), text.size(), false ) ); }
+            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, Hash::compute( text.data(), text.size(), TextCase::Exact ) ); }
 
             /** @brief 공지 정렬 기준입니다. 우선순위 내림차순, 같으면 시작 시각 내림차순, 그래도 같으면 id 오름차순이며 결과가 결정적입니다. */
             struct AnnouncementOrder
@@ -325,26 +326,26 @@ namespace sw
     uint64 ServerDirectoryLogic::computeVisibleHash( UnixMilliseconds nowMs ) const
     {
         using Internal = ServerDirectoryLogicInternal;
-        uint64 hash    = HashUtil::kFNVOffset64;
+        uint64 hash    = Hash::kSeed64;
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
             if ( window.isActive( nowMs.count() ) == false )
                 continue;
             hash = Internal::combineText( hash, window._scope );
             hash = Internal::combineText( hash, window._messageKey );
-            hash = HashUtil::combine( hash, static_cast<uint64>( window._startMs ) );
-            hash = HashUtil::combine( hash, static_cast<uint64>( window._endMs ) );
+            hash = LocalHash::combine( hash, static_cast<uint64>( window._startMs ) );
+            hash = LocalHash::combine( hash, static_cast<uint64>( window._endMs ) );
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
             if ( announcement.isActive( nowMs.count() ) == false )
                 continue;
-            hash = HashUtil::combine( hash, announcement._announcementID );
+            hash = LocalHash::combine( hash, announcement._announcementID );
             hash = Internal::combineText( hash, announcement._text );
-            hash = HashUtil::combine( hash, static_cast<uint64>( static_cast<int64>( announcement._priority ) ) );
-            hash = HashUtil::combine( hash, static_cast<uint64>( announcement._startMs ) );
-            hash = HashUtil::combine( hash, static_cast<uint64>( announcement._endMs ) );
-            hash = HashUtil::combine( hash, announcement._bLiteralText );
+            hash = LocalHash::combine( hash, static_cast<uint64>( static_cast<int64>( announcement._priority ) ) );
+            hash = LocalHash::combine( hash, static_cast<uint64>( announcement._startMs ) );
+            hash = LocalHash::combine( hash, static_cast<uint64>( announcement._endMs ) );
+            hash = LocalHash::combine( hash, announcement._bLiteralText );
         }
         return hash;
     }

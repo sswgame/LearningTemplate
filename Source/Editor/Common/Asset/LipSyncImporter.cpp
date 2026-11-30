@@ -2,7 +2,8 @@
 
 #include "Editor/Common/Asset/LipSyncImporter.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -63,7 +64,7 @@ namespace sw::editor
                 if ( sourceHash == 0 )
                     return 0;
                 outInput.addAsset( _tablePath ); // 표를 고치면 모든 트랙을 다시 굽는다
-                return HashUtil::combine( HashUtil::combine( sourceHash, _tableHash ), static_cast<uint64>( LipSyncImporterInternal::kAnalyzerVersion ) );
+                return LocalHash::combine( LocalHash::combine( sourceHash, _tableHash ), static_cast<uint64>( LipSyncImporterInternal::kAnalyzerVersion ) );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
@@ -107,7 +108,7 @@ namespace sw::editor
             problemBuilder.appendFormat( "Lip sync settings '%#' could not be read - no viseme track is imported", tablePath );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        const uint64                     tableHash = HashUtil::computeStringHash64( tableText.c_str(), tableText.size(), false, 0 );
+        const uint64                     tableHash = Hash::compute( tableText.c_str(), tableText.size(), TextCase::Exact, 0 );
         const LipSyncRawImporter         importer{ *pTable, tablePath, tableHash, *pDecoder };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )

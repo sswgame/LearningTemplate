@@ -106,7 +106,7 @@ namespace sw
         /** @brief 바디가 잠들었는지입니다. */
         bool isSleeping() const;
         /** @brief 상태 해시에 트랜스폼과 선속도 · 각속도를 접습니다. */
-        void foldStateHash( StateHashBuilder& inoutBuilder ) const override;
+        void foldStateHash( Hasher& inoutBuilder ) const override;
         /** @brief 움직이는 동적 바디의 선속도 · 각속도입니다(언리얼 `FRepMovement` 자리 — 자세는 트랜스폼이 싣는다). 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
 

@@ -8,7 +8,8 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -619,11 +620,11 @@ namespace sw
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot ) // 층 파일은 다르게 담는다(`readSourceFile`)
                 {
                     for ( const string& root : listRoot )
-                        hash = HashUtil::combine( hash, HashUtil::computeStringHash64( root.c_str(), root.size(), false ) );
+                        hash = LocalHash::combine( hash, Hash::compute( root.c_str(), root.size(), TextCase::Exact ) );
                 }
                 for ( const string& assetID : listID )
                 {
-                    hash = HashUtil::combine( hash, HashUtil::computeStringHash64( assetID.c_str(), assetID.size(), false ) );
+                    hash = LocalHash::combine( hash, Hash::compute( assetID.c_str(), assetID.size(), TextCase::Exact ) );
                 }
                 return hash;
             }
@@ -747,7 +748,7 @@ namespace sw
                 utf8 arrFormat[constant::buffer::kMax32];
                 formatstring( arrFormat, constant::buffer::kMax32, "\nformat=%#", kPackFormat._version );
                 canonical.append( arrFormat );
-                return HashUtil::computeStringHash64( canonical.c_str(), canonical.size(), false );
+                return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
             }
 
             /**
@@ -1090,11 +1091,11 @@ namespace sw
             /** @brief 팩 몫 작업의 설정 해시입니다 — 도메인의 고르기 해시에 청크 · 번호 · 담을 경로 해시를 섞는다(경계가 옮겨지면 다시 굽는다). */
             static uint64 computePartHash( uint64 selectionHash, const PackPart& part )
             {
-                uint64 hash = HashUtil::computeStringHash64( part._chunk.c_str(), part._chunk.size(), false, selectionHash );
-                hash        = HashUtil::appendValue64( hash, part._number );
+                uint64 hash = Hash::compute( part._chunk.c_str(), part._chunk.size(), TextCase::Exact, selectionHash );
+                hash        = Hash::compute( part._number, hash );
                 for ( const uint64 pathHash : part._listPathHash )
                 {
-                    hash = HashUtil::appendValue64( hash, pathHash );
+                    hash = Hash::compute( pathHash, hash );
                 }
                 return hash;
             }
@@ -1488,7 +1489,7 @@ namespace sw
         // 기록 자리는 프리셋(Debug · Release · Shipping)이 함께 쓰고 팩의 입력(스테이징)은 프리셋마다 다르다 — 스테이징 경로의 해시로 기록을 가른다(헤더 주석).
         const string                            normalizedCookedDir = PathText::normalizePath( cookedDir ).str();
         StringBuilder<constant::buffer::kMax32> stagingKey;
-        stagingKey.appendFormat( "%016llx", static_cast<unsigned long long>( HashUtil::computeStringHash64( normalizedCookedDir.c_str(), normalizedCookedDir.size(), false ) ) );
+        stagingKey.appendFormat( "%016llx", static_cast<unsigned long long>( Hash::compute( normalizedCookedDir.c_str(), normalizedCookedDir.size(), TextCase::Exact ) ) );
         return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey.view() ), packName );
     }
 

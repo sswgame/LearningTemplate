@@ -15,7 +15,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
@@ -154,10 +154,10 @@ namespace sw
         size_t operator()( const AnimationCrowdBucketKey& key ) const
         {
             size_t hash = reinterpret_cast<size_t>( key._pSkeleton ) * 1315423911u;
-            hash ^= static_cast<size_t>( key._skinDataID.getKey() ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= reinterpret_cast<size_t>( key._pClip ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= static_cast<size_t>( ( key._variation * 2u + key._bAnchorRootMotion ) * 2u + static_cast<uint32>( key._skinningMethod ) ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= reinterpret_cast<size_t>( key._pNextClip ) + static_cast<size_t>( key._blendStartFrame ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= static_cast<size_t>( key._skinDataID.getKey() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= reinterpret_cast<size_t>( key._pClip ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= static_cast<size_t>( ( key._variation * 2u + key._bAnchorRootMotion ) * 2u + static_cast<uint32>( key._skinningMethod ) ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= reinterpret_cast<size_t>( key._pNextClip ) + static_cast<size_t>( key._blendStartFrame ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
             return hash;
         }
     };

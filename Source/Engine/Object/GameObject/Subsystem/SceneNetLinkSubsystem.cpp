@@ -2,7 +2,7 @@
 
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"
@@ -71,7 +71,7 @@ namespace sw
 
     uint64 SceneNetLinkSubsystem::computeSceneID( string_view scenePath )
     {
-        return scenePath.empty() ? 0u : HashUtil::computeStringHash64( scenePath.data(), scenePath.size() );
+        return scenePath.empty() ? 0u : Hash::compute( scenePath.data(), scenePath.size(), TextCase::IgnoreCase );
     }
 
     uint32 SceneNetLinkSubsystem::getServerTick() const

@@ -2,10 +2,10 @@
 
 #include "Engine/Physics/Component/CharacterController2DComponent.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -104,11 +104,11 @@ namespace sw
         requestRebuild();
     }
 
-    void CharacterController2DComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
+    void CharacterController2DComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
-        inoutBuilder.addFloat2( getVelocity() );
-        inoutBuilder.addUint8( isGrounded() ? 1 : 0 );
+        inoutBuilder.add( getVelocity() );
+        inoutBuilder.add( static_cast<uint8>( isGrounded() ? 1 : 0 ) );
     }
 
     void CharacterController2DComponent::resetMotion()

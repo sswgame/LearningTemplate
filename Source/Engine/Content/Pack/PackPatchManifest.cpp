@@ -6,7 +6,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
@@ -212,7 +212,7 @@ namespace sw
 
     uint64 PackContentEntry::computeHash( const vector<uint8>& bytes )
     {
-        return HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false );
+        return Hash::compute( bytes.data(), bytes.size() );
     }
 
     bool PackBuildRecord::parse( string_view xmlText, string_view sourceName, PackBuildRecord& outRecord )

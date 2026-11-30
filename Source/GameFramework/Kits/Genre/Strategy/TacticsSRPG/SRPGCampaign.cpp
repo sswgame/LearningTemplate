@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -183,7 +183,7 @@ namespace sw
 
     uint32 SRPGCampaign::getMissionSeed() const
     {
-        return GameRandom::deriveSeed( _seed, HashUtil::mix32( static_cast<uint32>( _runMap.getCurrent() + 1 ) * 0x9e3779b1u ) );
+        return GameRandom::deriveSeed( _seed, RandomMix::mix32( static_cast<uint32>( _runMap.getCurrent() + 1 ) * 0x9e3779b1u ) );
     }
 
     void SRPGCampaign::serializeState( StateIO& io )

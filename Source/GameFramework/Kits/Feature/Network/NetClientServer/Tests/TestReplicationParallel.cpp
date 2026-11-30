@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/PagedArray.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Serialization/BitWriter.h"
@@ -26,9 +26,9 @@ namespace
         {
             for ( const uint8 byte : buffer )
             {
-                hash = HashUtil::fnvStep64( hash, byte );
+                hash = Hash::compute( byte, hash );
             }
-            return HashUtil::fnvStep64( hash, 0xFFu );
+            return Hash::compute( static_cast<uint8>( 0xFFu ), hash );
         }
 
         /** @brief 연결마다 다른 관련 · 우선도 — 나눠 돌 때 섞이면 드러나게. 상태를 바꾸지 않는다(여러 스레드가 동시에 부른다). */
@@ -83,7 +83,7 @@ namespace
                 SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientConfig{} ) );
             }
 
-            vector<uint64> listHash( kClientCount, HashUtil::kFNVOffset64 );
+            vector<uint64> listHash( kClientCount, Hash::kSeed64 );
             vector<uint8>  buffer;
             for ( uint32 tick = 0; tick < 60; ++tick )
             {

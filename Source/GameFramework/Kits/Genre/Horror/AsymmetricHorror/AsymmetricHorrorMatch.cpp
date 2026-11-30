@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorMatch.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -46,7 +46,7 @@ namespace sw
             {
                 return float3{ window._x * 2.0f - from._x, 0.0f, window._z * 2.0f - from._z };
             }
-            static constexpr uint32 kGeneratorSeedMix = HashUtil::kGoldenRatio32;
+            static constexpr uint32 kGeneratorSeedMix = RandomMix::kGoldenRatio32;
         };
     } // namespace
 

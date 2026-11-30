@@ -1,7 +1,7 @@
 /**
  * @file CharUtil.h
  * @brief 글자 하나의 ASCII 판정 · 대소문자 변환과 16진수 글자 ↔ 값 변환입니다. 할당 · 로그가 없어 크래시 경로와 낮은 층도 씁니다.
- * @details `HashUtil` 의 문자열 해시와 `StringUtil::toLowerChar` 가 같은 대소문자 정의를 쓴다. `string` 을 돌려주는 16진 편의는 `HexUtil`(층 4)에 있다.
+ * @details `Hash::compute` 의 대소문자 무시와 `StringUtil::toLowerChar` 가 같은 대소문자 정의를 쓴다. `string` 을 돌려주는 16진 편의는 `HexUtil`(층 4)에 있다.
  *          언리얼 `TChar`, Godot `char_utils.h` 자리다.
  */
 #pragma once

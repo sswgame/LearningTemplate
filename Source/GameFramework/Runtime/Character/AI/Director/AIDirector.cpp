@@ -3,11 +3,11 @@
 #include "GameFramework/Runtime/Character/AI/Director/AIDirector.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -341,8 +341,8 @@ namespace sw
 
     uint32 AIDirector::computeChanceKey( int32 poolIndex, int32 encounterIndex ) const
     {
-        const uint32 poolKey = HashUtil::mix32( _seed ^ static_cast<uint32>( poolIndex ) * 0x9e3779b1u );
-        return HashUtil::mix32( poolKey ^ static_cast<uint32>( encounterIndex ) * 0x85ebca77u ^ _pickSerial * 0xc2b2ae35u );
+        const uint32 poolKey = RandomMix::mix32( _seed ^ static_cast<uint32>( poolIndex ) * 0x9e3779b1u );
+        return RandomMix::mix32( poolKey ^ static_cast<uint32>( encounterIndex ) * 0x85ebca77u ^ _pickSerial * 0xc2b2ae35u );
     }
 
     uint32 AIDirector::computeBlockMask( int32 poolIndex, int32 encounterIndex ) const
@@ -442,30 +442,30 @@ namespace sw
 
     uint64 AIDirector::computeStateHash() const
     {
-        StateHashBuilder builder;
-        builder.addValue( _time );
-        builder.addValue( _phaseTime );
-        builder.addValue( _intensity );
-        builder.addValue( _phaseIndex );
-        builder.addValue( _cycle );
-        builder.addValue( _pickSerial );
-        builder.addValue( _random.getState() );
-        builder.addValue( _spawnDirector.getBudget() );
-        builder.addValue( _spawnDirector.getTotalAliveCount() );
-        builder.addName( _spawnDirector.getPendingEntry() );
+        Hasher builder;
+        builder.add( _time );
+        builder.add( _phaseTime );
+        builder.add( _intensity );
+        builder.add( _phaseIndex );
+        builder.add( _cycle );
+        builder.add( _pickSerial );
+        builder.add( _random.getState() );
+        builder.add( _spawnDirector.getBudget() );
+        builder.add( _spawnDirector.getTotalAliveCount() );
+        builder.add( _spawnDirector.getPendingEntry() );
         for ( const PoolState& state : _listPoolState )
         {
-            builder.addValue( state._timer );
-            builder.addValue( state._budget );
-            builder.addValue( state._lastPickTime );
-            builder.addValue( state._pendingIndex );
+            builder.add( state._timer );
+            builder.add( state._budget );
+            builder.add( state._lastPickTime );
+            builder.add( state._pendingIndex );
             for ( const EncounterState& encounter : state._listEncounter )
             {
-                builder.addValue( encounter._lastTime );
-                builder.addValue( encounter._count );
+                builder.add( encounter._lastTime );
+                builder.add( encounter._count );
             }
         }
-        return builder.getHash();
+        return builder.finish();
     }
 
     void AIDirector::serializeState( StateIO& io )

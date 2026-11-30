@@ -2,7 +2,7 @@
 // 바꾼 바이트 · 길이 · 다른 키 · 받아들이기 정책 밖 계정은 거절한다. 암호는 결정적인 가짜(FNV)로 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountConnectAuthenticator.h"
@@ -41,18 +41,18 @@ namespace
     private:
         static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
         {
-            uint64 hash = HashUtil::kFNVOffset64;
+            uint64 hash = Hash::kSeed64;
             for ( int32 a = 0; a < aSize; ++a )
             {
-                hash = HashUtil::fnvStep64( hash, pA[a] );
+                hash = Hash::compute( pA[a], hash );
             }
             for ( int32 b = 0; b < bSize; ++b )
             {
-                hash = HashUtil::fnvStep64( hash, pB[b] );
+                hash = Hash::compute( pB[b], hash );
             }
             for ( int32 index = 0; index < outSize; ++index )
             {
-                hash        = HashUtil::fnvStep64( hash, static_cast<uint8>( index ) );
+                hash        = Hash::compute( static_cast<uint8>( index ), hash );
                 pOut[index] = static_cast<uint8>( hash >> 24 );
             }
             return true;

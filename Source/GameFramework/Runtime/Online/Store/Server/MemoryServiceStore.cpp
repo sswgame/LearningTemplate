@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -23,7 +23,7 @@ namespace sw
 
             static uint64 mixHash( uint64 hash, const void* pData, size_t size )
             {
-                return HashUtil::computeStringHash64( static_cast<const utf8*>( pData ), size, false, hash );
+                return Hash::compute( static_cast<const utf8*>( pData ), size, hash );
             }
 
             /** @brief 종료하는 중인 앞의 연결 — 모든 호출이 Unavailable 입니다. */
@@ -228,7 +228,7 @@ namespace sw
                 listTable.push_back( table );
         }
         VectorUtil::sort( listTable, HashedStringLexicalLess{} );
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = Hash::kSeed64;
         for ( const hashed_string& table : listTable )
         {
             hash = MemoryServiceStoreInternal::mixHash( hash, table.c_str(), table.size() );

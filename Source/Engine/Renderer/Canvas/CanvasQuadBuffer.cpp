@@ -2,7 +2,7 @@
 
 #include "Engine/Renderer/Canvas/CanvasQuadBuffer.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
@@ -51,14 +51,14 @@ namespace sw
         uint64 signature            = frame._contentRevision;
         bool   bKnown               = frame._contentRevision != 0 && ( bHasDevOverlay == false || frame._devOverlayRevision != 0 );
         if ( bHasDevOverlay )
-            signature = HashUtil::mix64( signature ^ ( frame._devOverlayRevision * HashUtil::kGoldenRatio64 ) );
+            signature = RandomMix::mix64( signature ^ ( frame._devOverlayRevision * RandomMix::kGoldenRatio64 ) );
         _listTargetQuadBase.clear();
         for ( const CanvasTargetDrawList& target : frame._listTarget )
         {
             _listTargetQuadBase.push_back( quadCount );
             quadCount += static_cast<uint32>( target._list._listQuad.size() );
             bKnown    = bKnown && target._contentRevision != 0;
-            signature = HashUtil::mix64( signature ^ ( target._contentRevision * HashUtil::kGoldenRatio64 ) ^ target._targetPath.getHash() );
+            signature = RandomMix::mix64( signature ^ ( target._contentRevision * RandomMix::kGoldenRatio64 ) ^ target._targetPath.getHash() );
         }
         if ( quadCount == 0 )
             return;

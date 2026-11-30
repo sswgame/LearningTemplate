@@ -27,7 +27,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -94,7 +94,7 @@ namespace sw
         static uint64 computeSchemaHash()
         {
             uint64 hash = 0;
-            ( ( hash = HashUtil::combine( hash, LayoutSerializer::getSchemaHash<TMessage>() ) ), ... );
+            ( ( hash = LocalHash::combine( hash, LayoutSerializer::getSchemaHash<TMessage>() ) ), ... );
             return hash;
         }
     };
@@ -163,9 +163,9 @@ namespace sw
                            "the protocol table needs one descriptor per enumerator" );
             static_assert( isInEnumeratorOrder(), "the protocol table lists its descriptors in enumerator order" );
             uint64 hash = 0;
-            ( ( hash = HashUtil::combine( HashUtil::combine( HashUtil::combine( hash, computeBodyHash<typename TMethod::Request>() ), computeBodyHash<typename TMethod::Reply>() ), TMethod::kFlagBits ) ), ... );
-            ( ( hash = HashUtil::combine( hash, computeBodyHash<typename TPush::Body>() ) ), ... );
-            ( ( hash = HashUtil::combine( hash, computeBodyHash<TErrorBody>() ) ), ... );
+            ( ( hash = LocalHash::combine( LocalHash::combine( LocalHash::combine( hash, computeBodyHash<typename TMethod::Request>() ), computeBodyHash<typename TMethod::Reply>() ), TMethod::kFlagBits ) ), ... );
+            ( ( hash = LocalHash::combine( hash, computeBodyHash<typename TPush::Body>() ) ), ... );
+            ( ( hash = LocalHash::combine( hash, computeBodyHash<TErrorBody>() ) ), ... );
             return hash;
         }
 

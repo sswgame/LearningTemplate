@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
@@ -219,12 +219,12 @@ namespace sw
         return _pTransformPage->_arrLocalScale[getPageIndex()];
     }
 
-    void SceneComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
+    void SceneComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         Component::foldStateHash( inoutBuilder ); // 상태 칸(리플렉션) 뒤에 칸이 아닌 트랜스폼 페이지 값을 더한다
-        inoutBuilder.addFloat3( getWorldPosition() );
-        inoutBuilder.addFloat3( getLocalRotation() );
-        inoutBuilder.addFloat3( getLocalScale() );
+        inoutBuilder.add( getWorldPosition() );
+        inoutBuilder.add( getLocalRotation() );
+        inoutBuilder.add( getLocalScale() );
     }
 
     float3 SceneComponent::getWorldPosition() const

@@ -15,7 +15,7 @@
  */
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -62,7 +62,7 @@ namespace sw::editor
             static uint64 computeLayoutHash()
             {
                 const ImGuiContext* pContext = ImGui::GetCurrentContext();
-                uint64              hash     = HashUtil::kFNVOffset64;
+                uint64              hash     = Hash::kSeed64;
                 if ( pContext == nullptr )
                     return hash;
                 for ( const ImGuiWindow* pWindow : pContext->Windows )
@@ -70,18 +70,10 @@ namespace sw::editor
                     const bool bDrawn = pWindow != nullptr && pWindow->WasActive && pWindow->Hidden == false && pWindow->Collapsed == false;
                     if ( bDrawn == false )
                         continue;
-                    const float  arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
-                                                pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
-                    const uint8* pBytes     = reinterpret_cast<const uint8*>( &pWindow->ID );
-                    for ( size_t index = 0; index < sizeof( pWindow->ID ); ++index )
-                    {
-                        hash = HashUtil::fnvStep64( hash, pBytes[index] );
-                    }
-                    pBytes = reinterpret_cast<const uint8*>( arrValue );
-                    for ( size_t index = 0; index < sizeof( arrValue ); ++index )
-                    {
-                        hash = HashUtil::fnvStep64( hash, pBytes[index] );
-                    }
+                    const float arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
+                                               pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
+                    hash                   = Hash::compute( &pWindow->ID, sizeof( pWindow->ID ), hash );
+                    hash                   = Hash::compute( static_cast<const void*>( arrValue ), sizeof( arrValue ), hash );
                 }
                 return hash;
             }

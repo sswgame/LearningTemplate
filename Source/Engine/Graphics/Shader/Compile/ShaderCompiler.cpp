@@ -6,7 +6,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -132,11 +132,11 @@ namespace sw
                 action._jobDesc._cookerName   = "Shader";
                 action._jobDesc._codeDigest   = ShaderCompiler::getToolchainDigest(); // 도구 지문 — DXC 나 옵션을 바꾸면 옛 바이트를 돌려주면 안 된다
                 action._jobDesc._target       = string( ShaderCooker::getSubfolderForFormat( desc._targetFormat ) );
-                action._jobDesc._settingsHash = HashUtil::computeStringHash64( string_view{ text }, false );
+                action._jobDesc._settingsHash = Hash::compute( string_view{ text }, TextCase::Exact );
 
                 text.append( "target=" ).append( action._jobDesc._target ).append( "\ntoolchain=" ).append( to_string( action._jobDesc._codeDigest ) );
                 text.append( "\nsourceHash=" ).append( to_string( sourceHash ) );
-                action._actionKey = HashUtil::computeStringHash64( string_view{ text }, false );
+                action._actionKey = Hash::compute( string_view{ text }, TextCase::Exact );
                 return action;
             }
 
@@ -198,8 +198,8 @@ namespace sw
                 sourceKey._description.append( "Shader preprocessed text\ntarget=" ).append( setup._action._jobDesc._target ).append( "\nprofile=" ).append( setup._call._profile );
                 sourceKey._description.append( "\nentry=" ).append( setup._call._desc._entryPoint ).append( "\ntoolchain=" ).append( to_string( setup._action._jobDesc._codeDigest ) );
                 sourceKey._description.append( "\nfxc=" ).append( to_string( setup._action._fxcHash ) ).append( "\nlength=" ).append( to_string( reachable.size() ) );
-                sourceKey._description.append( "\ntext=" ).append( to_string( HashUtil::computeStringHash64( reachable, false ) ) );
-                sourceKey._key = HashUtil::computeStringHash64( sourceKey._description, false );
+                sourceKey._description.append( "\ntext=" ).append( to_string( Hash::compute( reachable, TextCase::Exact ) ) );
+                sourceKey._key = Hash::compute( sourceKey._description, TextCase::Exact );
                 return sourceKey;
             }
 
@@ -215,7 +215,7 @@ namespace sw
             [[nodiscard]] static bool findBytecode( const DerivedDataCache& cache, uint64 bytecodeHash, vector<uint8>& outBytecode )
             {
                 const string description = makeBytecodeDescription( bytecodeHash );
-                const uint64 key         = HashUtil::computeStringHash64( description, false );
+                const uint64 key         = Hash::compute( description, TextCase::Exact );
                 const bool   bFound      = cache.find( key, description, outBytecode ) && outBytecode.empty() == false && ContentHash::computeBytes( outBytecode ) == bytecodeHash;
                 if ( bFound == false )
                     outBytecode.clear();
@@ -237,7 +237,7 @@ namespace sw
             [[nodiscard]] static bool storeBytecode( const DerivedDataCache& cache, const SourceKey& sourceKey, const vector<uint8>& bytecode, uint64 bytecodeHash )
             {
                 const string description = makeBytecodeDescription( bytecodeHash );
-                if ( cache.store( HashUtil::computeStringHash64( description, false ), description, bytecode ) == false )
+                if ( cache.store( Hash::compute( description, TextCase::Exact ), description, bytecode ) == false )
                     return false;
                 vector<uint8> bytes;
                 ByteWriter    writer{ bytes };
@@ -488,7 +488,7 @@ namespace sw
                 ShaderSourceRecord _record;
                 vector<uint8>      _listFresh; ///< 입력 목록마다 1 이면 지금도 맞다
 
-                uint64 getKey() const { return HashUtil::computeStringHash64( _description, false ); }
+                uint64 getKey() const { return Hash::compute( _description, TextCase::Exact ); }
                 /** @brief 동작의 결과입니다. 없거나 입력이 낡았으면 nullptr 입니다. */
                 const ShaderSourceRecord::Entry* findFresh( uint64 actionKey ) const
                 {
@@ -927,7 +927,7 @@ namespace sw
             const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( "ShaderCompiler" ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
             // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
             const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
-            return policy.has_value() ? HashUtil::computeStringHash64( to_string( policy->computeHash() ), false, digest ) : digest;
+            return policy.has_value() ? Hash::compute( to_string( policy->computeHash() ), TextCase::Exact, digest ) : digest;
         }();
         return s_toolchainDigest;
     }
@@ -955,10 +955,10 @@ namespace sw
 
     uint64 ShaderWarningPolicy::computeHash() const
     {
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = Hash::kSeed64;
         for ( const ShaderAllowedWarning& allowed : _listAllowed )
         {
-            hash = HashUtil::computeStringHash64( allowed._pattern, false, hash );
+            hash = Hash::compute( allowed._pattern, TextCase::Exact, hash );
         }
         return hash;
     }
@@ -977,9 +977,9 @@ namespace sw
 
     uint64 ShaderCompiler::makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion )
     {
-        uint64 hash = HashUtil::computeStringHash64( to_string( compilerCodeDigest ), false );
-        hash        = HashUtil::computeStringHash64( to_string( vulkanTargetVersion ), false, hash );
-        return HashUtil::computeStringHash64( string( compilerVersion ), false, hash );
+        uint64 hash = Hash::compute( to_string( compilerCodeDigest ), TextCase::Exact );
+        hash        = Hash::compute( to_string( vulkanTargetVersion ), TextCase::Exact, hash );
+        return Hash::compute( string( compilerVersion ), TextCase::Exact, hash );
     }
 
     vector<optional<uint64>> ShaderCompiler::findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& listDesc )

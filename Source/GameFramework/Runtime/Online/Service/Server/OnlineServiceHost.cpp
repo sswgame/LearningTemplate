@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Registry/RegistrationList.h"
@@ -38,7 +39,7 @@ namespace sw
                 {
                     prefix = ( prefix << 8 ) | remote._arrByte[index];
                 }
-                return HashUtil::mix64( prefix ) | ( uint64{ 1 } << 63 );
+                return RandomMix::mix64( prefix ) | ( uint64{ 1 } << 63 );
             }
 
             /** @brief 노출이 @p exposure 인 서비스가 이 연결의 요청을 받는지입니다. GM 서비스는 GM 리슨의 연결만 받는다(GM 리슨이 없으면 기동이 멈춘다). */

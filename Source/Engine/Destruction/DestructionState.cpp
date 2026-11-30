@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
@@ -15,7 +16,6 @@
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Destruction/UnionFind.h"
 #include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -584,33 +584,33 @@ namespace sw
 
     uint64 DestructionState::computeStateHash() const
     {
-        StateHashBuilder builder;
+        Hasher builder;
         for ( size_t node = 0; node < _listNodeStrain.size(); ++node )
         {
-            builder.addValue( _listNodeStrain[node] );
-            builder.addValue( _listNodeBroken[node] );
+            builder.add( _listNodeStrain[node] );
+            builder.add( _listNodeBroken[node] );
         }
         for ( size_t link = 0; link < _listLinkStrain.size(); ++link )
         {
-            builder.addValue( _listLinkStrain[link] );
-            builder.addValue( _listLinkBroken[link] );
+            builder.add( _listLinkStrain[link] );
+            builder.add( _listLinkBroken[link] );
         }
         for ( const uint8 bAnchored : _listLeafAnchored )
         {
-            builder.addValue( bAnchored );
+            builder.add( bAnchored );
         }
-        builder.addValue( _eventCount );
+        builder.add( _eventCount );
         for ( const DestructionGroup& group : _listGroup )
         {
-            builder.addValue( group._id );
-            builder.addValue( group._bAnchored );
-            builder.addValue( static_cast<uint32>( group._listNode.size() ) ); // 이웃 묶음의 마디와 경계가 섞이지 않게
+            builder.add( group._id );
+            builder.add( group._bAnchored );
+            builder.add( static_cast<uint32>( group._listNode.size() ) ); // 이웃 묶음의 마디와 경계가 섞이지 않게
             for ( const uint32 node : group._listNode )
             {
-                builder.addValue( node );
+                builder.add( node );
             }
         }
-        return builder.getHash();
+        return builder.finish();
     }
 
     void DestructionState::writeSnapshot( vector<uint8>& outBytes ) const
