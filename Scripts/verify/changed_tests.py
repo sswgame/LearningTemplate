@@ -632,6 +632,19 @@ def decide_changed(list_row: Sequence[ChangedRow], list_recorded: Sequence[str],
     return "CHANGED_FAILED" if list_recorded or any(row.kind for row in list_row) else f"CHANGED_OK={sha}"
 
 
+def select_determinism_stages(item: CtestItem, scenario: str, name: str, build_dir: Path) -> tuple[list[str], int, str]:
+    """결정성 판정에 넘길 (단계 경로들, 대상 번호, 출력에 적을 말). 나눠 주는 체인(`-scenario-backend-split`)은 ctest 목록의 이웃이 그 백엔드에서 앞서 돈 단계가 아니다.
+    그래서 백엔드 체인 로그(`Testing/Logs/<항목>.<백엔드>.log`)의 순서를 쓰고, 로그에서 대상을 못 찾으면 대상 하나만 넘긴다(`choose_split_chain_stages`)."""
+    from verify.scenario_reports import choose_split_chain_stages, read_backend_chain_order, read_scenario_name
+    list_path = (read_value(item.command, "scenario") or "").split(",")
+    if not any("scenario-backend-split" in part for part in item.command):
+        return list_path, list_path.index(scenario), ""
+    backend_log = build_dir / "Testing" / "Logs" / f"{item.name}.{DETERMINISM_BACKEND}.log"
+    backend_order = read_backend_chain_order(backend_log.read_text(encoding="utf-8", errors="replace")) if backend_log.is_file() else []
+    list_path, note = choose_split_chain_stages(backend_order, list_path, name, True)
+    return list_path, next(index for index, path in enumerate(list_path) if read_scenario_name(path) == name), note
+
+
 def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: dict[str, list[ChangedFile]], content_root: Path, build_dir: Path,
                                  find_branch: Callable[[str], str], map_quarantine: dict[str, QuarantineEntry]) -> list[ChangedRow]:
     """새 시나리오마다 혼자 · 앞 단계 하나 · 두 번 이어 돌려 사진을 바이트로 견준 줄(사진을 찍지 않는 시나리오는 통과 줄).
@@ -647,12 +660,12 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
         has_photo = "<Screenshot" in (content_root / scenario).read_text(encoding="utf-8") or "<ExpectImage" in (content_root / scenario).read_text(encoding="utf-8")
         if not is_new or item is None or not has_photo or item.name in map_quarantine:
             continue
-        list_path = (read_value(item.command, "scenario") or "").split(",")
         name = read_scenario_name(scenario)
+        list_path, target_index, note = select_determinism_stages(item, scenario, name, build_dir)
         working = Path(item.working_directory) if item.working_directory else build_dir
         runner = make_runner(item.command, name, DETERMINISM_BACKEND, build_dir, working)
-        print(f"[Changed] run {scenario}: determinism ({DETERMINISM_BACKEND})", flush=True)
-        verdict = find_determinism_problems(list_path, list_path.index(scenario), name, working / "Saved" / "Automation", runner)
+        print(f"[Changed] run {scenario}: determinism ({DETERMINISM_BACKEND}){f' — {note}' if note else ''}", flush=True)
+        verdict = find_determinism_problems(list_path, target_index, name, working / "Saved" / "Automation", runner)
         list_row.append(ChangedRow(f"{scenario} (결정성)", describe_change(list_changed), "Determinism" if verdict.problems else "",
                                    "; ".join(verdict.problems) or verdict.note, find_branch(list_changed[0].path)))
     return list_row

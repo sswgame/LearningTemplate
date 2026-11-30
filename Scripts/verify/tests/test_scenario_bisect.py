@@ -106,6 +106,23 @@ class RetryFailedStagesTest(unittest.TestCase):
             self.assertEqual(len(list_run), want_runs, (change, list_run))
 
 
+class SelectDeterminismStagesTest(unittest.TestCase):
+    def test_split_chain_uses_backend_log_order_or_target_alone(self) -> None:
+        """나눠 주는 체인은 ctest 목록의 이웃을 앞 단계로 쓰지 않는다. 백엔드 로그에 있으면 그 순서, 없으면 대상 하나만."""
+        from verify.changed_tests import DETERMINISM_BACKEND, CtestItem, select_determinism_stages
+        with tempfile.TemporaryDirectory() as temp, mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: 'g.' + path.split('.')[0]):
+            build_dir = Path(temp)
+            plain = CtestItem('Scenario.c', ('App.exe', '-scenario=a.scenario.xml,new.scenario.xml,b.scenario.xml'), '')
+            assert select_determinism_stages(plain, 'new.scenario.xml', 'g.new', build_dir) == (['a.scenario.xml', 'new.scenario.xml', 'b.scenario.xml'], 1, '')
+            split = CtestItem('Scenario.c', ('App.exe', '-scenario=a.scenario.xml,new.scenario.xml,b.scenario.xml', '-scenario-backend-split'), '')
+            paths, index, note = select_determinism_stages(split, 'new.scenario.xml', 'g.new', build_dir)
+            assert (paths, index) == (['new.scenario.xml'], 0) and '짐작하지 않는다' in note, (paths, index, note)
+            log = build_dir / 'Testing' / 'Logs' / f'Scenario.c.{DETERMINISM_BACKEND}.log'
+            log.parent.mkdir(parents=True)
+            log.write_text('x loaded from b.scenario.xml\ny loaded from new.scenario.xml\n', encoding='utf-8')
+            assert select_determinism_stages(split, 'new.scenario.xml', 'g.new', build_dir) == (['b.scenario.xml', 'new.scenario.xml'], 1, '')
+
+
 class ScenarioRunsTest(unittest.TestCase):
     def test_bisect_reports_and_golden_margins(self) -> None:
         coverage, key_count, unknown = count_golden_coverage(['a/golden/s.n.dx12.ppm', 'a/golden/s.n.vk.ppm', 'a/golden/s.n.vk.linux.ppm', 'a/golden/s.m.dx12.ppm', 'a/golden/s.m.old.ppm'],
