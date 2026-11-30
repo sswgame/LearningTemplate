@@ -8,6 +8,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/RenderDebugger/Model/RenderDebuggerViewModel.h"
 
 namespace sw::editor
@@ -73,6 +74,6 @@ namespace sw::editor
         EditorNodeGraph            _nodeGraph;
         uint32                     _placedLayoutSerial;  ///< 노드를 마지막으로 놓은 배치 번호(`RenderDebuggerState::_layoutSerial`) — 바뀌면 다시 놓는다
         uint32                     _drawnGraphNodeCount; ///< 지난 프레임에 그린 노드 수
-        uint32                     _selectedEvent;       ///< 자세히 보는 기록 번호
+        ListSelection              _selectedEvent;       ///< 자세히 보는 기록 번호
     };
 } // namespace sw::editor
