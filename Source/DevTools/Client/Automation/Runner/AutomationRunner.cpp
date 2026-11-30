@@ -381,16 +381,6 @@ namespace sw
         return true;
     }
 
-    void AutomationRunner::storeText( string_view name, string text )
-    {
-        _storedText.set( name, std::move( text ) );
-    }
-
-    const string* AutomationRunner::findStoredText( string_view name ) const
-    {
-        return _storedText.find( name );
-    }
-
     void AutomationRunner::restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText )
     {
         for ( const std::pair<AbsolutePath, string>& entry : _listFileRestore )

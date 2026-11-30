@@ -35,10 +35,10 @@
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load harvestvalley/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
-	<RecordStateHash key="restored"/>
+	<Store watch="Scene.StateHash" as="restored"/>
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load harvestvalley/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="2" timeoutWallSeconds="10"/>
-	<ExpectStateHash key="restored"/>
+	<Expect watch="Scene.StateHash" sameAs="restored"/>
 	<Pass/>
 </Scenario>

@@ -49,6 +49,47 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct AutomationEvaluatorInternal
+        {
+            /** @brief 줄 차이 글에 싣는 줄의 상한입니다. 넘는 줄은 수로만 센다. */
+            static constexpr uint32 kMaxShownLines = 8;
+
+            static bool isMultiLine( string_view text ) { return text.find( '\n' ) != string_view::npos; }
+
+            /**
+             * @brief 여러 줄 글 둘(`Scene.StateHash` 의 `해시 이름` 줄)에서 한쪽에만 있는 줄을 적습니다. 글 전체를 실패 줄에 싣지 않고 달라진 오브젝트만 남긴다.
+             * @details 실패 · 확인 글을 지을 때만 부르고 줄 수가 오브젝트 수라 줄마다 다른 쪽을 훑는다(정렬 · 해시 표를 들이지 않는다).
+             */
+            static string describeLineDifference( string_view stored, string_view value )
+            {
+                const vector<string_view>                 listStored = StringUtil::split( stored, "\r\n", StringUtil::kSplitDropEmpty );
+                const vector<string_view>                 listValue  = StringUtil::split( value, "\r\n", StringUtil::kSplitDropEmpty );
+                StringBuilder<constant::buffer::kMax1024> lines;
+                uint32                                    differing    = 0;
+                const auto                                appendOnlyIn = [&]( const vector<string_view>& listFrom, const vector<string_view>& listOther, const utf8* pSide )
+                {
+                    for ( const string_view line : listFrom )
+                    {
+                        if ( std::find( listOther.begin(), listOther.end(), line ) != listOther.end() )
+                            continue;
+                        if ( differing < kMaxShownLines )
+                            lines.appendFormat( "%#%# '%#'", differing == 0 ? "" : ", ", pSide, line );
+                        ++differing;
+                    }
+                };
+                appendOnlyIn( listStored, listValue, "stored only" );
+                appendOnlyIn( listValue, listStored, "now only" );
+                StringBuilder<constant::buffer::kMax1024> text;
+                text.appendFormat( "%# of %# stored line(s) differ", differing, static_cast<uint64>( listStored.size() ) );
+                if ( differing > 0 )
+                    text.appendFormat( ": %#", lines.view() );
+                return string( text.view() );
+            }
+        };
+    } // namespace
+
     AutomationEvaluator::AutomationEvaluator( shared_ptr<AutomationLogPolicy> pLogPolicy )
         : _logCapture{}
         , _pLogPolicy{ std::move( pLogPolicy ) }
@@ -174,9 +215,13 @@ namespace sw
                 }
                 bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
             }
-            bOk        = pSameAs != nullptr ? bSame : bSame == false;
-            outMatched = bOk;
-            text.appendFormat( "%#%#%# ('%#'), got %#", subject, pSameAs != nullptr ? " same as " : " differs from ", name, *pStored, valueText );
+            bOk               = pSameAs != nullptr ? bSame : bSame == false;
+            outMatched        = bOk;
+            const utf8* pRule = pSameAs != nullptr ? " same as " : " differs from ";
+            if ( AutomationEvaluatorInternal::isMultiLine( valueText ) || AutomationEvaluatorInternal::isMultiLine( *pStored ) )
+                text.appendFormat( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
+            else
+                text.appendFormat( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
             outMessage = string( text.view() );
             return true;
         }
@@ -412,7 +457,15 @@ namespace sw
         }
         const string name = step.readValidatedProperties<AutomationStoreParams>()._as;
         string       text = AutomationStepArgsUtil::makeValueText( value );
-        SW_LOG_INFO_ID( "Automation.FrameStore", "[Scenario] frame %# store %# = %# (%#)", context.getFrameIndex(), name.c_str(), text.c_str(), message.c_str() );
+        // 여러 줄 글(오브젝트별 해시)은 로그에 통째로 싣지 않고 바이트 수만 적는다.
+        if ( AutomationEvaluatorInternal::isMultiLine( text ) )
+        {
+            SW_LOG_INFO_ID( "Automation.FrameStore", "[Scenario] frame %# store %# = <%# bytes of lines> (%#)", context.getFrameIndex(), name.c_str(), static_cast<uint64>( text.size() ), message.c_str() );
+        }
+        else
+        {
+            SW_LOG_INFO_ID( "Automation.FrameStore", "[Scenario] frame %# store %# = %# (%#)", context.getFrameIndex(), name.c_str(), text.c_str(), message.c_str() );
+        }
         _stored.set( name, std::move( text ) );
     }
 

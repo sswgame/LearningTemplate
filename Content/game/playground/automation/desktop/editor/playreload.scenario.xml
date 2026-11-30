@@ -27,7 +27,7 @@
 	<Expect watch="HotReload.TestVersion" equals="100"/>
 	<Expect watch="HotReload.TestKept" equals="42"/>
 	<Expect watch="Demo.Gold" target="Director" equals="75"/>
-	<RecordStateHash key="playing"/>
+	<Store watch="Scene.StateHash" as="playing"/>
 
 	<!-- ② PIE 중 에디터 모듈 리로드 — 플레이는 이어지고 게임 상태는 그대로다 -->
 	<DevCommand line="module.reload EditorModule"/>
@@ -36,7 +36,7 @@
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Module.BindingsOk" equals="1"/>
 	<Expect watch="Editor.PlayState" is="Playing"/>
-	<ExpectStateHash key="playing"/>
+	<Expect watch="Scene.StateHash" sameAs="playing"/>
 
 	<!-- 프리팹 창에 게임 모듈의 컴포넌트와 덮어쓸 머티리얼을 든 프리팹을 연다 — ① 은 그 미리보기의 상태를 맡겼다 되돌리고, ③ 은 그 미리보기에도 알린다 -->
 	<Variable name="gv_editorWatchPanel" value="prefab_window"/>
@@ -57,7 +57,7 @@
 	<Expect watch="HotReload.TestVersion" equals="101"/>
 	<Expect watch="HotReload.TestKept" equals="42"/>
 	<Expect watch="Demo.Gold" target="Director" equals="75"/>
-	<ExpectStateHash key="playing"/>
+	<Expect watch="Scene.StateHash" sameAs="playing"/>
 	<ExpectLog id="EditorPreviewPanel.ModuleStateRestored" contains="restored 1 object(s)" atLeast="1"/>
 	<ExpectLog id="EditorPreviewPanel.ModuleStateNotRestored" count="0"/>
 	<Expect watch="Reload.Count.Module" differsFrom="moduleBefore"/>
@@ -111,7 +111,7 @@
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="Editor.PlayState" is="Playing"/>
 	<Expect watch="HotReload.TestVersion" equals="101"/>
-	<ExpectStateHash key="playing"/>
+	<Expect watch="Scene.StateHash" sameAs="playing"/>
 	<ExpectLog id="ModuleCompiler.CompilationFailedExitCode" contains="SWGame" count="1"/>
 	<ExpectLog id="ModuleCompiler.CompilerError" atLeast="1"/>
 
@@ -149,7 +149,7 @@
 	<Expect watch="Module.GraphBroken" equals="0"/>
 	<Expect watch="HotReload.TestVersion" equals="100"/>
 	<Expect watch="HotReload.TestKept" equals="42"/>
-	<ExpectStateHash key="playing"/>
+	<Expect watch="Scene.StateHash" sameAs="playing"/>
 	<Expect watch="Reload.StaleCount" equals="0"/>
 
 	<ExpectLog id="ModuleCompiler.CompilationSucceededTarget" contains="SWGame" count="2"/> <!-- probe-next 와 바로 위 되돌린 다시 짓기 — 그 자리에서 세므로 둘 다 끝난 뒤에 둔다 -->

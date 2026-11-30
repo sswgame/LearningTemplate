@@ -145,16 +145,6 @@ namespace sw
         uint32 _timeoutFrames{ 600 };
     };
 
-    /** @brief `RecordStateHash` · `ExpectStateHash` 의 인자입니다 — 같은 `key` 로 앞에서 잰 활성 씬 상태 해시를 뒤에서 견준다. */
-    REFLECT()
-    struct SW_API AutomationStateHashStepParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _key{}; ///< 기억할 이름(한 시나리오 안에서)
-    };
-
     /**
      * @brief `PlaySequence` · `WaitSequence` · `SkipSequence` 의 인자입니다.
      * @details 재생 칸(`PlaySequence` 만 본다)은 컴포넌트의 공개 설정을 그대로 거는 것이다 — 비우면 씬에 적힌 값으로 튼다. 열거 값은 이름이다(시퀀서 층이 이 층 위라 형식을 쓰지 않는다).
