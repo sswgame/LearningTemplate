@@ -48,23 +48,20 @@ namespace sw::test
             return true;
         }
 
-        static void mix( uint64& inoutHash, const uint8* pData, int32 size )
-        {
-            inoutHash = Hash::compute( pData, static_cast<size_t>( size ), inoutHash );
-        }
+        static void mix( Hasher& inoutHasher, const uint8* pData, int32 size ) { inoutHasher.add( pData, static_cast<size_t>( size ) ); }
 
     private:
         void computeTag( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOutTag ) const
         {
-            uint64 hash = Hash::kSeed64;
-            mix( hash, _arrKey, static_cast<int32>( sizeof( _arrKey ) ) );
-            mix( hash, pNonce, NetSecurityConstant::kAEADNonceSize );
-            mix( hash, pAad, aadSize );
-            mix( hash, pCipher, cipherSize );
+            Hasher hasher;
+            mix( hasher, _arrKey, static_cast<int32>( sizeof( _arrKey ) ) );
+            mix( hasher, pNonce, NetSecurityConstant::kAEADNonceSize );
+            mix( hasher, pAad, aadSize );
+            mix( hasher, pCipher, cipherSize );
             for ( int32 index = 0; index < NetSecurityConstant::kAEADTagSize; ++index )
             {
-                hash           = Hash::compute( static_cast<uint32>( index ), hash );
-                pOutTag[index] = static_cast<uint8>( hash >> 56 );
+                hasher.add( static_cast<uint32>( index ) );
+                pOutTag[index] = static_cast<uint8>( hasher.finish() >> 56 );
             }
         }
 
@@ -145,14 +142,14 @@ namespace sw::test
         static void deriveFakeKey( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize, uint8* pOut,
                                    int32 outSize )
         {
-            uint64 hash = Hash::kSeed64;
-            FakeAEAD::mix( hash, pSecret, secretSize );
-            FakeAEAD::mix( hash, pSalt, saltSize );
-            FakeAEAD::mix( hash, pInfo, infoSize );
+            Hasher hasher;
+            FakeAEAD::mix( hasher, pSecret, secretSize );
+            FakeAEAD::mix( hasher, pSalt, saltSize );
+            FakeAEAD::mix( hasher, pInfo, infoSize );
             for ( int32 index = 0; index < outSize; ++index )
             {
-                hash        = Hash::compute( static_cast<uint32>( index ), hash );
-                pOut[index] = static_cast<uint8>( hash >> 56 );
+                hasher.add( static_cast<uint32>( index ) );
+                pOut[index] = static_cast<uint8>( hasher.finish() >> 56 );
             }
         }
         bool computePasswordHash( const uint8* pPassword, int32 passwordSize, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
@@ -203,12 +200,12 @@ namespace sw::test
         /** @brief 가짜 SHA-256(`_bHashOk` 일 때 `computeSHA256` 이 쓰는 값) — 입력을 FNV-1a 로 섞어 32 바이트로 편다. 테스트가 기대값을 같은 식으로 만든다. */
         static void computeFakeDigest( const uint8* pData, int32 dataSize, uint8* pOutDigest )
         {
-            uint64 hash = Hash::kSeed64;
-            hash        = Hash::compute( pData, static_cast<size_t>( dataSize ), hash );
+            Hasher hasher;
+            hasher.add( pData, static_cast<size_t>( dataSize ) );
             for ( int32 index = 0; index < NetSecurityConstant::kSHA256Size; ++index )
             {
-                hash              = Hash::compute( static_cast<uint32>( index ), hash );
-                pOutDigest[index] = static_cast<uint8>( hash >> 56 );
+                hasher.add( static_cast<uint32>( index ) );
+                pOutDigest[index] = static_cast<uint8>( hasher.finish() >> 56 );
             }
         }
         bool verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize ) override

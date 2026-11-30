@@ -65,13 +65,12 @@ namespace sw
 
     uint64 OnlineProtocolRegistry::computeSchemaHash()
     {
-        uint64 hash = Hash::compute( OnlineProtocolConstant::kBaseVersion );
+        Hasher hasher;
+        hasher.add( OnlineProtocolConstant::kBaseVersion );
         for ( const OnlineProtocolEntry* pEntry : OnlineProtocolEntry::getEntries().getItems() )
         {
-            hash = Hash::compute( pEntry->_methodRange, hash );
-            hash = Hash::compute( pEntry->_pComputeMethodHash(), hash );
-            hash = Hash::compute( pEntry->_pComputeMessageHash(), hash );
+            hasher.add( pEntry->_methodRange ).add( pEntry->_pComputeMethodHash() ).add( pEntry->_pComputeMessageHash() );
         }
-        return hash;
+        return hasher.finish();
     }
 } // namespace sw

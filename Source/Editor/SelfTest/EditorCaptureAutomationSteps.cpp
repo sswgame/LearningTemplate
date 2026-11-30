@@ -62,9 +62,9 @@ namespace sw::editor
             static uint64 computeLayoutHash()
             {
                 const ImGuiContext* pContext = ImGui::GetCurrentContext();
-                uint64              hash     = Hash::kSeed64;
+                Hasher              hasher;
                 if ( pContext == nullptr )
-                    return hash;
+                    return hasher.finish();
                 for ( const ImGuiWindow* pWindow : pContext->Windows )
                 {
                     const bool bDrawn = pWindow != nullptr && pWindow->WasActive && pWindow->Hidden == false && pWindow->Collapsed == false;
@@ -72,10 +72,13 @@ namespace sw::editor
                         continue;
                     const float arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
                                                pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
-                    hash                   = Hash::compute( &pWindow->ID, sizeof( pWindow->ID ), hash );
-                    hash                   = Hash::compute( static_cast<const void*>( arrValue ), sizeof( arrValue ), hash );
+                    hasher.add( pWindow->ID );
+                    for ( const float value : arrValue )
+                    {
+                        hasher.add( value );
+                    }
                 }
-                return hash;
+                return hasher.finish();
             }
 
             /**

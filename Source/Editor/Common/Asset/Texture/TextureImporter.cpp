@@ -873,7 +873,7 @@ namespace sw::editor
         for ( const TextureFormatFamily& family : listCookFamily )
         {
             // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
-            hash = Hash::compute( family._suffix.c_str(), family._suffix.size(), TextCase::Exact, mixVariantHash( hash, family ) );
+            hash = Hasher{}.add( mixVariantHash( hash, family ) ).add( family._suffix, TextCase::Exact ).finish();
         }
         return hash;
     }
@@ -881,12 +881,13 @@ namespace sw::editor
     uint64 TextureImporter::mixVariantHash( const uint64 sourceHash, const TextureFormatFamily& family )
     {
         // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
-        uint64 hash = Hash::compute( TextureImporterInternal::kVariantEncoderVersion, sourceHash );
+        Hasher hasher;
+        hasher.add( sourceHash ).add( TextureImporterInternal::kVariantEncoderVersion );
         for ( const RHIFormat format : { family._color, family._normal, family._mask, family._hdr } )
         {
-            hash = Hash::compute( static_cast<uint64>( format ), hash );
+            hasher.add( static_cast<uint64>( format ) );
         }
-        return hash;
+        return hasher.finish();
     }
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode )
@@ -1078,7 +1079,8 @@ namespace sw::editor
 
         StringBuilder<constant::buffer::kMax1024> ruleText;
         ruleText.append( makeRuleText( rule ) );
-        uint64 inputHash = contentHash;
+        Hasher inputHasher;
+        inputHasher.add( contentHash );
         for ( size_t channel = 0; channel < rule._listChannelSource.size(); ++channel )
         {
             const string& name = rule._listChannelSource[channel];
@@ -1091,7 +1093,7 @@ namespace sw::editor
             const uint64 channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );
             if ( channelHash == 0 )
                 return 0; // 읽지 못한 입력은 원본을 읽지 못한 것과 같다(어긋남으로 잡히고 임포트가 같은 오류로 멈춘다)
-            inputHash = Hash::compute( channelHash, inputHash );
+            inputHasher.add( channelHash );
         }
         bool               bMalformed = false;
         const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourcePath, rule._listNormalRoughnessSuffix, bMalformed );
@@ -1102,10 +1104,10 @@ namespace sw::editor
             if ( normalHash == 0 )
                 return 0;
             ruleText.appendFormat( ";normalRoughness=%#;roughnessChannel=%#", PathText::getFileNamePart( normalPath.str() ), static_cast<uint32>( rule._normalRoughnessChannel ) );
-            inputHash = Hash::compute( normalHash, inputHash );
+            inputHasher.add( normalHash );
         }
 
-        return Hash::compute( ruleText.c_str(), ruleText.size(), TextCase::Exact, inputHash );
+        return inputHasher.add( ruleText.view(), TextCase::Exact ).finish();
     }
 
     string TextureImporter::makeRuleText( const TextureImportRule& rule )

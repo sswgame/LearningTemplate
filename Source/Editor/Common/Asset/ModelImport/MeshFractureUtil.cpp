@@ -63,13 +63,12 @@ namespace sw::editor
                 Memory::copy( &arrBit[0], &point._x, 4 );
                 Memory::copy( &arrBit[1], &point._y, 4 );
                 Memory::copy( &arrBit[2], &point._z, 4 );
-                uint64 hash = Hash::kSeed64;
+                Hasher hasher;
                 for ( const uint32 bits : arrBit )
                 {
-                    hash = Hash::compute( bits, hash );
-                    hash ^= hash >> 29;
+                    hasher.add( bits );
                 }
-                return hash;
+                return hasher.finish();
             }
 
             static uint64 makeEdgeKey( uint64 from, uint64 to ) { return from * RandomMix::kGoldenRatio64 ^ ( to + 0x632BE59BD9B4E019ull + ( from << 6 ) + ( from >> 2 ) ); }

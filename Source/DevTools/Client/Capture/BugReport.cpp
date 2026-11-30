@@ -84,7 +84,7 @@ namespace sw
                 const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
                 if ( bRead == false )
                     return string{};
-                return HexUtil::encodeUint64( Hash::compute( bytes.data(), bytes.size(), Hash::kSeed64 ) );
+                return HexUtil::encodeUint64( Hash::compute( bytes.data(), bytes.size() ) );
             }
 
             /** @brief 호스트 설정 폴더의 해시입니다. 못 읽으면 빈 값. */

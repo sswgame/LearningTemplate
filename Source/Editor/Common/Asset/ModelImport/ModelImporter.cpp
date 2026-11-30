@@ -969,7 +969,7 @@ namespace sw::editor
                     return false;
                 }
                 const string                             body = skeleton.toXML();
-                const uint64                             hash = Hash::compute( body.data(), body.size(), Hash::kSeed64 );
+                const uint64                             hash = Hash::compute( body.data(), body.size() );
                 StringBuilder<constant::buffer::kMax256> sharedPathBuilder;
                 sharedPathBuilder.appendFormat( "%#%#/skeleton_%#%#", string_view( normalized ).substr( 0, folderEnd + marker.size() ), ModelImportUtil::kSharedSkeletonFolder, hash, Skeleton::kExtension );
                 outSharedPath = FileUtil::toDiskPath( sharedPathBuilder.view() ); // 폴더 이름 조각 앞까지의 글에 이었다

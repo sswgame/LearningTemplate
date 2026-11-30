@@ -58,14 +58,12 @@ namespace sw
         vector<Entry> listSorted = _listEntry;
         VectorUtil::sort( listSorted, []( const Entry& left, const Entry& right )
         { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
-        uint64 hash = Hash::kSeed64;
+        Hasher hasher;
         for ( const Entry& entry : listSorted )
         {
-            const uint8 arrHead[] = { static_cast<uint8>( entry._role ), entry._kind };
-            hash                  = Hash::compute( arrHead, sizeof( arrHead ), hash );
-            // 모든 대상 플랫폼(x64 · ARM64 · wasm)이 리틀 엔디언이라 바이트 그대로 접는다.
-            hash = Hash::compute( &entry._schemaHash, sizeof( entry._schemaHash ), hash );
+            hasher.add( static_cast<uint8>( entry._role ) ).add( entry._kind ).add( entry._schemaHash );
         }
+        const uint64 hash = hasher.finish();
         return hash != 0 ? hash : kNonEmptySchemaHash; // 0 은 "등록 없음" 이다
     }
 
@@ -79,18 +77,17 @@ namespace sw
         // 등록 순서가 아니라 종류 순이다 — 두 빌드가 같은 메시지를 다른 순서로 등록해도 같은 버전이 된다.
         VectorUtil::sort( _listEntry, []( const Entry& left, const Entry& right )
         { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
-        uint32 version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( baseSettings._wireVersion ) );
+        Hasher hasher;
+        hasher.add( static_cast<uint32>( baseSettings._wireVersion ) );
         for ( const Entry& entry : _listEntry )
         {
             // 복제 타입만 역할을 더 섞는다 — 메시지만 든 채널의 버전은 예전과 같다.
             if ( entry._role == EntryRole::Replicated )
-                version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._role ), version );
-            version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._kind ), version );
-            version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._schemaHash ), version );
-            version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._schemaHash >> 32 ), version );
+                hasher.add( static_cast<uint32>( entry._role ) );
+            hasher.add( static_cast<uint32>( entry._kind ) ).add( entry._schemaHash );
         }
         outSettings              = baseSettings;
-        outSettings._wireVersion = version;
+        outSettings._wireVersion = static_cast<uint32>( hasher.finish() );
         _bSealed                 = SW_TRUE;
         return true;
     }

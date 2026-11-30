@@ -354,13 +354,7 @@ namespace sw
 
     int32 RemoteConfig::computeRolloutBucket( string_view flag, uint64 accountID )
     {
-        uint8 arrAccountByte[8];
-        for ( int32 byteIndex = 0; byteIndex < 8; ++byteIndex )
-        {
-            arrAccountByte[byteIndex] = static_cast<uint8>( accountID >> ( byteIndex * 8 ) );
-        }
-        uint64 hash = Hash::compute( flag.data(), flag.size(), TextCase::Exact );
-        hash        = Hash::compute( reinterpret_cast<const utf8*>( arrAccountByte ), sizeof( arrAccountByte ), hash );
+        const uint64 hash = Hasher{}.add( flag, TextCase::Exact ).add( accountID ).finish();
         return static_cast<int32>( RandomMix::mix64( hash ) % static_cast<uint64>( RemoteConfigValue::kFullRolloutPoints ) );
     }
 

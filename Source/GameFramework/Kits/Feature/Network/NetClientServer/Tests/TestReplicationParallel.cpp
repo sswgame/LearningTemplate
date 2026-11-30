@@ -24,11 +24,7 @@ namespace
 
         static uint64 mixBytes( uint64 hash, const vector<uint8>& buffer )
         {
-            for ( const uint8 byte : buffer )
-            {
-                hash = Hash::compute( byte, hash );
-            }
-            return Hash::compute( static_cast<uint8>( 0xFFu ), hash );
+            return Hasher{ hash }.add( buffer.data(), buffer.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
         }
 
         /** @brief 연결마다 다른 관련 · 우선도 — 나눠 돌 때 섞이면 드러나게. 상태를 바꾸지 않는다(여러 스레드가 동시에 부른다). */

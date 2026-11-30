@@ -24,15 +24,15 @@ namespace sw
     {
         static constexpr uint32 kCore = 0;
 
-        /** @brief 계층별 버전을 값 하나로 섞습니다. FNV-1a 이므로 순서도 결과에 반영됩니다. */
+        /** @brief 계층별 버전을 `Hasher` 로 접은 값의 아래 32 비트입니다. 순서도 결과에 반영됩니다. */
         static constexpr uint32 combine( std::initializer_list<uint32> listVersion )
         {
-            uint32 hash = Hash::kSeed32;
+            Hasher hasher;
             for ( const uint32 version : listVersion )
             {
-                hash = Hash::compute<HashAlgorithm::FNV1a32>( version, hash );
+                hasher.add( version );
             }
-            return hash;
+            return static_cast<uint32>( hasher.finish() );
         }
     };
 

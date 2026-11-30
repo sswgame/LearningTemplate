@@ -1100,63 +1100,67 @@ namespace sw
         {
             static constexpr uint32 kNameLength = 17; ///< 16 진 16 자리와 끝 0
 
-            static uint64 appendShader( uint64 hash, const D3D12_SHADER_BYTECODE& code )
+            static void appendShader( Hasher& inoutHasher, const D3D12_SHADER_BYTECODE& code )
             {
-                hash = Hash::compute( static_cast<uint64>( code.BytecodeLength ), hash );
-                return code.BytecodeLength > 0 ? Hash::compute( code.pShaderBytecode, code.BytecodeLength, hash ) : hash;
+                inoutHasher.add( static_cast<uint64>( code.BytecodeLength ) ).add( static_cast<const uint8*>( code.pShaderBytecode ), code.BytecodeLength );
             }
 
-            static uint64 appendStencil( uint64 hash, const D3D12_DEPTH_STENCILOP_DESC& face )
+            static void appendStencil( Hasher& inoutHasher, const D3D12_DEPTH_STENCILOP_DESC& face )
             {
-                const uint32 arrWord[] = { static_cast<uint32>( face.StencilFailOp ), static_cast<uint32>( face.StencilDepthFailOp ), static_cast<uint32>( face.StencilPassOp ), static_cast<uint32>( face.StencilFunc ) };
-                return Hash::compute( &arrWord, sizeof( arrWord ), hash );
+                for ( const uint32 word : { static_cast<uint32>( face.StencilFailOp ), static_cast<uint32>( face.StencilDepthFailOp ), static_cast<uint32>( face.StencilPassOp ), static_cast<uint32>( face.StencilFunc ) } )
+                {
+                    inoutHasher.add( word );
+                }
             }
 
             /** @brief 그래픽스 파이프라인의 이름 해시입니다 — 포인터가 가리키는 내용과 값을 넣고 포인터는 넣지 않는다. 해시가 겹쳐도 라이브러리가 서술을 견줘 거절하므로(E_INVALIDARG) 다른 파이프라인이 나오지 않는다. */
             static uint64 computeHash( const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc, uint64 rootSignatureHash )
             {
-                uint64 hash = rootSignatureHash;
+                Hasher hasher;
+                hasher.add( rootSignatureHash );
                 for ( const D3D12_SHADER_BYTECODE* pCode : { &desc.VS, &desc.PS, &desc.DS, &desc.HS, &desc.GS } )
                 {
-                    hash = appendShader( hash, *pCode );
+                    appendShader( hasher, *pCode );
                 }
                 // 원소 수와 시맨틱 이름 길이를 넣어 이웃 원소와 경계가 섞이지 않게 한다("TEXCOORD" + "1…" 과 "TEXCOORD1" + "…" 이 갈린다).
-                Hasher layoutHasher{ hash };
-                layoutHasher.add( static_cast<uint32>( desc.InputLayout.NumElements ) );
+                hasher.add( static_cast<uint32>( desc.InputLayout.NumElements ) );
                 for ( UINT elementIndex = 0; elementIndex < desc.InputLayout.NumElements; ++elementIndex )
                 {
                     const D3D12_INPUT_ELEMENT_DESC& element = desc.InputLayout.pInputElementDescs[elementIndex];
-                    layoutHasher.add( string_view( element.SemanticName ), TextCase::Exact );
+                    hasher.add( string_view( element.SemanticName ), TextCase::Exact );
                     for ( const uint32 word : { element.SemanticIndex, static_cast<uint32>( element.Format ), element.InputSlot, element.AlignedByteOffset,
                                                 static_cast<uint32>( element.InputSlotClass ), element.InstanceDataStepRate } )
                     {
-                        layoutHasher.add( word );
+                        hasher.add( word );
                     }
                 }
-                hash = layoutHasher.finish();
                 // 블렌드 · 깊이 서술은 채움 바이트가 있어 칸마다 넣는다(채움이 다르면 같은 파이프라인이 다른 이름이 된다).
-                hash = Hash::compute( &desc.BlendState.AlphaToCoverageEnable, sizeof( desc.BlendState.AlphaToCoverageEnable ), hash );
-                hash = Hash::compute( &desc.BlendState.IndependentBlendEnable, sizeof( desc.BlendState.IndependentBlendEnable ), hash );
+                hasher.add( desc.BlendState.AlphaToCoverageEnable ).add( desc.BlendState.IndependentBlendEnable );
                 for ( const D3D12_RENDER_TARGET_BLEND_DESC& target : desc.BlendState.RenderTarget )
                 {
-                    const uint32 arrWord[] = { static_cast<uint32>( target.BlendEnable ), static_cast<uint32>( target.LogicOpEnable ), static_cast<uint32>( target.SrcBlend ), static_cast<uint32>( target.DestBlend ),
-                                               static_cast<uint32>( target.BlendOp ), static_cast<uint32>( target.SrcBlendAlpha ), static_cast<uint32>( target.DestBlendAlpha ), static_cast<uint32>( target.BlendOpAlpha ),
-                                               static_cast<uint32>( target.LogicOp ), static_cast<uint32>( target.RenderTargetWriteMask ) };
-                    hash                   = Hash::compute( &arrWord, sizeof( arrWord ), hash );
+                    for ( const uint32 word : { static_cast<uint32>( target.BlendEnable ), static_cast<uint32>( target.LogicOpEnable ), static_cast<uint32>( target.SrcBlend ), static_cast<uint32>( target.DestBlend ),
+                                                static_cast<uint32>( target.BlendOp ), static_cast<uint32>( target.SrcBlendAlpha ), static_cast<uint32>( target.DestBlendAlpha ), static_cast<uint32>( target.BlendOpAlpha ),
+                                                static_cast<uint32>( target.LogicOp ), static_cast<uint32>( target.RenderTargetWriteMask ) } )
+                    {
+                        hasher.add( word );
+                    }
                 }
-                const D3D12_DEPTH_STENCIL_DESC& depth          = desc.DepthStencilState;
-                const uint32                    arrDepthWord[] = { static_cast<uint32>( depth.DepthEnable ), static_cast<uint32>( depth.DepthWriteMask ), static_cast<uint32>( depth.DepthFunc ), static_cast<uint32>( depth.StencilEnable ),
-                                                                   static_cast<uint32>( depth.StencilReadMask ), static_cast<uint32>( depth.StencilWriteMask ) };
-                hash                                           = Hash::compute( &arrDepthWord, sizeof( arrDepthWord ), hash );
-                hash                                           = appendStencil( hash, depth.FrontFace );
-                hash                                           = appendStencil( hash, depth.BackFace );
-                hash                                           = Hash::compute( &desc.RasterizerState, sizeof( desc.RasterizerState ), hash );
-                hash                                           = Hash::compute( &desc.SampleMask, sizeof( desc.SampleMask ), hash );
-                hash                                           = Hash::compute( &desc.PrimitiveTopologyType, sizeof( desc.PrimitiveTopologyType ), hash );
-                hash                                           = Hash::compute( &desc.NumRenderTargets, sizeof( desc.NumRenderTargets ), hash );
-                hash                                           = Hash::compute( &desc.RTVFormats, sizeof( desc.RTVFormats ), hash );
-                hash                                           = Hash::compute( &desc.DSVFormat, sizeof( desc.DSVFormat ), hash );
-                return Hash::compute( &desc.SampleDesc, sizeof( desc.SampleDesc ), hash );
+                const D3D12_DEPTH_STENCIL_DESC& depth = desc.DepthStencilState;
+                for ( const uint32 word : { static_cast<uint32>( depth.DepthEnable ), static_cast<uint32>( depth.DepthWriteMask ), static_cast<uint32>( depth.DepthFunc ), static_cast<uint32>( depth.StencilEnable ),
+                                            static_cast<uint32>( depth.StencilReadMask ), static_cast<uint32>( depth.StencilWriteMask ) } )
+                {
+                    hasher.add( word );
+                }
+                appendStencil( hasher, depth.FrontFace );
+                appendStencil( hasher, depth.BackFace );
+                // 래스터 서술은 4 바이트 칸만이라 채움이 없다.
+                hasher.add( reinterpret_cast<const uint8*>( &desc.RasterizerState ), sizeof( desc.RasterizerState ) );
+                hasher.add( desc.SampleMask ).add( desc.PrimitiveTopologyType ).add( desc.NumRenderTargets );
+                for ( const DXGI_FORMAT format : desc.RTVFormats )
+                {
+                    hasher.add( format );
+                }
+                return hasher.add( desc.DSVFormat ).add( desc.SampleDesc.Count ).add( desc.SampleDesc.Quality ).finish();
             }
 
             static void makeName( uint64 hash, utf16 ( &outName )[kNameLength] )
@@ -1241,8 +1245,11 @@ namespace sw
     {
         if ( _pipelineLibrary == nullptr )
             return _device->CreateComputePipelineState( &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) );
-        utf16 arrName[D3D12PipelineLibraryInternal::kNameLength]{};
-        D3D12PipelineLibraryInternal::makeName( D3D12PipelineLibraryInternal::appendShader( _rootSignatureHash, desc.CS ), arrName );
+        utf16  arrName[D3D12PipelineLibraryInternal::kNameLength]{};
+        Hasher computeHasher;
+        computeHasher.add( _rootSignatureHash );
+        D3D12PipelineLibraryInternal::appendShader( computeHasher, desc.CS );
+        D3D12PipelineLibraryInternal::makeName( computeHasher.finish(), arrName );
         {
             ScopedLock<mutex> lock{ _pipelineLibraryMutex };
             if ( SUCCEEDED( _pipelineLibrary->LoadComputePipeline( arrName, &desc, IID_PPV_ARGS( outPSO.GetAddressOf() ) ) ) )

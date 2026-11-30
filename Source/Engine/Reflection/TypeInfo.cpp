@@ -69,7 +69,7 @@ namespace sw
                 const auto isIdentifierChar = []( const utf8 ch )
                 { return ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' ) || StringUtil::isDigitChar( ch ) || ch == '_'; };
                 const string_view text = typeName.view();
-                uint32            hash = 0;
+                Hasher            hasher;
                 size_t            from = 0;
                 while ( from < text.size() )
                 {
@@ -82,24 +82,22 @@ namespace sw
                         ++to;
                     const bool bSkipped = bQualifier || text[from] == ':' || text[from] == ' ';
                     if ( bSkipped == false )
-                        hash = Hash::compute<HashAlgorithm::FNV1a32>( text.data() + from, to - from, TextCase::Exact, hash );
+                        hasher.add( text.substr( from, to - from ), TextCase::Exact );
                     from = to;
                 }
-                return hash;
+                return hasher.finish();
             }
 
             /** @brief 칸 하나의 배치 해시입니다 — 이름과 형식이고, 컨테이너면 원소 · 키 형식과 안쪽 단계까지입니다(`getSchemaLayoutHash`). */
             static uint64 computePropertyLayoutHash( const PropertyInfo& prop )
             {
-                uint64 hash = Hash::compute( computeTypeNameHash( prop._typeName ), Hash::compute( prop.getNameHash() ) );
-                hash        = Hash::compute( computeTypeNameHash( prop._elementTypeName ), hash );
-                hash        = Hash::compute( computeTypeNameHash( prop._keyTypeName ), hash );
+                Hasher hasher;
+                hasher.add( prop.getNameHash() ).add( computeTypeNameHash( prop._typeName ) ).add( computeTypeNameHash( prop._elementTypeName ) ).add( computeTypeNameHash( prop._keyTypeName ) );
                 for ( const NestedContainerInfo* pLevel = prop._nestedContainer; pLevel != nullptr; pLevel = pLevel->_elementNested )
                 {
-                    hash = Hash::compute( computeTypeNameHash( pLevel->_elementTypeName ), hash );
-                    hash = Hash::compute( computeTypeNameHash( pLevel->_keyTypeName ), hash );
+                    hasher.add( computeTypeNameHash( pLevel->_elementTypeName ) ).add( computeTypeNameHash( pLevel->_keyTypeName ) );
                 }
-                return hash;
+                return hasher.finish();
             }
         };
     } // namespace
@@ -473,7 +471,7 @@ namespace sw
         for ( const PropertyInfo& prop : getPropertiesWithBase() )
         {
             if ( prop._metadata->isAuthored() )
-                layoutHash = Hash::compute( TypeInfoInternal::computePropertyLayoutHash( prop ), layoutHash );
+                layoutHash = Hasher{}.add( layoutHash ).add( TypeInfoInternal::computePropertyLayoutHash( prop ) ).finish();
             if ( prop._metadata->_bSaveGame == SW_TRUE )
                 bSaveGame = true;
             if ( prop._metadata->_bRequired == SW_TRUE )

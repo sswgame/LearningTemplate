@@ -31,7 +31,7 @@ namespace sw
                 return s_table;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return Hash::compute( Hash::compute( text.data(), text.size(), TextCase::Exact ), hash ); }
+            static void addText( Hasher& inoutHasher, const string_view text ) { inoutHasher.add( text, TextCase::Exact ); }
         };
     } // namespace
 } // namespace sw
@@ -199,24 +199,25 @@ namespace sw
     uint64 LiveOpsLogic::computeOpenHash( UnixMilliseconds nowMs ) const
     {
         using Internal = LiveOpsLogicInternal;
-        uint64 hash    = Hash::kSeed64;
+        Hasher hasher;
         if ( isKillSwitchOff() )
-            return hash;
+            return hasher.finish();
         if ( _dependencies._pRemoteConfig != nullptr )
-            hash = Hash::compute( _dependencies._pRemoteConfig->getSnapshotHash(), hash ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
+            hasher.add( _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
         for ( const LiveEventDef& definition : _listEvent )
         {
             int64 windowEndMs = 0;
             if ( LiveEventRules::isWindowOpen( definition, nowMs.count(), windowEndMs ) == false )
                 continue;
-            hash = Internal::combineText( hash, definition._eventID );
-            hash = Hash::compute( static_cast<uint64>( windowEndMs ), hash ); // 반복 회차가 바뀌어도 해시가 바뀐다
+            Internal::addText( hasher, definition._eventID );
+            hasher.add( static_cast<uint64>( windowEndMs ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
             for ( const LiveEventParameter& parameter : definition._listParameter )
             {
-                hash = Internal::combineText( Internal::combineText( hash, parameter._key ), parameter._value );
+                Internal::addText( hasher, parameter._key );
+                Internal::addText( hasher, parameter._value );
             }
         }
-        return hash;
+        return hasher.finish();
     }
 
     bool LiveOpsLogic::isKillSwitchOff() const

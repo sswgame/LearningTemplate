@@ -45,8 +45,7 @@ namespace
         {
             const AbsolutePath extraPath = sourcePath.removeExtension().appendSuffix( ".extra" );
             outInput._listFile.push_back( extraPath );
-            const uint64 hash = Hash::compute( Hash::compute( _options.c_str(), _options.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( sourcePath ) );
-            return Hash::compute( AssetImportDigestUtil::computeFileHash( extraPath ), hash );
+            return Hasher{}.add( AssetImportDigestUtil::computeFileHash( sourcePath ) ).add( _options, TextCase::Exact ).add( AssetImportDigestUtil::computeFileHash( extraPath ) ).finish();
         }
         uint64 findCodeDigest() const override { return 1; }
         void   collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override

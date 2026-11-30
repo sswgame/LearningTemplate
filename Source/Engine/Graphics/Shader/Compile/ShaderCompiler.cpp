@@ -949,7 +949,7 @@ namespace sw
             const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( "ShaderCompiler" ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
             // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
             const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
-            return policy.has_value() ? Hash::compute( to_string( policy->computeHash() ), TextCase::Exact, digest ) : digest;
+            return policy.has_value() ? Hasher{}.add( digest ).add( policy->computeHash() ).finish() : digest;
         }();
         return s_toolchainDigest;
     }

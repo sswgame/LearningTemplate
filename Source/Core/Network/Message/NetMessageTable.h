@@ -203,19 +203,20 @@ namespace sw
         }
 
         /**
-         * @brief 영역과 메시지마다 (번호, 방향, 채널, 본문 판)을 FNV-1a 로 섞은 와이어 버전입니다. 게임은 쓰는 표의 값과 자기 값을 `NetWireVersion::combine` 으로 묶는다.
+         * @brief 영역과 메시지마다 (번호, 방향, 채널, 본문 판)을 `Hasher` 로 접은 와이어 버전(아래 32 비트)입니다. 게임은 쓰는 표의 값과 자기 값을 `NetWireVersion::combine` 으로 묶는다.
          * @details 본문 형식이 있는 메시지의 판은 실행 중 코덱의 스키마 해시라(`NetMessageBodyDesc::getBodyRevision`) 상수식이 아니다. 라우터가 등록 · 판 알림 때 부른다.
          */
         static uint32 computeWireVersion()
         {
             static_assert( hasUniqueOffsets(), "two messages of a table share a kind" );
-            uint32 hash = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( RangeBase ) );
-            ( ( hash = Hash::compute<HashAlgorithm::FNV1a32>(
-                    TMessage::getBodyRevision(),
-                    Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( TMessage::kChannel ),
-                                                           Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( TMessage::kDirection ), Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( TMessage::kOffset ), hash ) ) ) ) ),
+            Hasher hasher;
+            hasher.add( static_cast<uint32>( RangeBase ) );
+            ( hasher.add( static_cast<uint32>( TMessage::kOffset ) )
+                  .add( static_cast<uint32>( TMessage::kDirection ) )
+                  .add( static_cast<uint32>( TMessage::kChannel ) )
+                  .add( TMessage::getBodyRevision() ),
               ... );
-            return hash;
+            return static_cast<uint32>( hasher.finish() );
         }
 
     private:
@@ -252,7 +253,7 @@ namespace sw
         static constexpr bool kWorldScoped = true;
 
         /** @brief 세대 바이트가 있는 선 형식이라 같은 메시지의 보통 표와 판이 다르다. */
-        static uint32 computeWireVersion() { return Hash::compute<HashAlgorithm::FNV1a32>( uint8{ 1 }, NetMessageTable<RangeBase, TMessage...>::computeWireVersion() ); }
+        static uint32 computeWireVersion() { return static_cast<uint32>( Hasher{}.add( NetMessageTable<RangeBase, TMessage...>::computeWireVersion() ).add( uint8{ 1 } ).finish() ); }
     };
 
     /**

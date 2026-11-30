@@ -98,7 +98,7 @@ namespace sw
             uint64 id = Hash::compute( occurrenceText.data(), occurrenceText.size(), TextCase::Exact );
             while ( id == 0 || ContainerUtil::contains( setTaken, id ) )
             {
-                id = Hash::compute( occurrenceText.data(), occurrenceText.size(), TextCase::Exact, id ); // 결정적으로 다시 섞는다 — 같은 목록은 같은 답
+                id = Hasher{}.add( id ).add( occurrenceText, TextCase::Exact ).finish(); // 결정적으로 다시 섞는다 — 같은 목록은 같은 답
             }
             setTaken.insert( id );
             slot._resolved = id;

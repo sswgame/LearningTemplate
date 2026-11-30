@@ -40,15 +40,13 @@ namespace
 
         static uint32 mixHash( uint32 hash, const vector<vector<uint8>>& listInput )
         {
+            Hasher hasher;
+            hasher.add( hash );
             for ( const vector<uint8>& input : listInput )
             {
-                for ( const uint8 byte : input )
-                {
-                    hash = Hash::compute<HashAlgorithm::FNV1a32>( byte, hash );
-                }
-                hash = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint8>( 0xFFu ), hash );
+                hasher.add( input.data(), input.size() ).add( static_cast<uint8>( 0xFFu ) );
             }
-            return hash;
+            return static_cast<uint32>( hasher.finish() );
         }
 
         /** @brief 두 사람이 좌우로 움직이는 결정적 게임 — 상태는 두 자리입니다. */

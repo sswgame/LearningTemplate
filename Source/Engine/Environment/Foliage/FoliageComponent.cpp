@@ -234,12 +234,12 @@ namespace sw
             static uint64 computeCellHash( const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex )
             {
                 static_assert( sizeof( PlacementInstance ) == sizeof( float32 ) * 9 + sizeof( uint32 ) * 2, "PlacementInstance has padding - hash the fields instead of the bytes" );
-                uint64 hash = Hash::kSeed64;
+                Hasher hasher;
                 for ( const uint32 instanceIndex : listIndex )
                 {
-                    hash = Hash::compute( &listInstance[instanceIndex], sizeof( PlacementInstance ), hash );
+                    hasher.add( reinterpret_cast<const uint8*>( &listInstance[instanceIndex] ), sizeof( PlacementInstance ) );
                 }
-                return hash;
+                return hasher.finish();
             }
         };
     } // namespace

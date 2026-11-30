@@ -31,8 +31,8 @@ namespace sw
         static constexpr uint32 kGoldenRatio32 = 0x9e3779b1u; ///< 2^32 / 황금비 — 키 섞기의 곱수(저장 · 네트워크 값이라 바꾸지 않는다)
         static constexpr uint32 kMixOffset     = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
 
-        /** @brief 이름의 정본 글자(ASCII 소문자로 맞춘 철자) 바이트를 @p hash 에 이어 섞습니다. 대소문자만 다른 같은 이름은 같은 키다(`Hasher::addName` 과 같은 규칙). */
-        [[nodiscard]] static uint64 appendName( const uint64 hash, const hashed_string& name ) { return Hash::compute( name.view(), TextCase::IgnoreCase, hash ); }
+        /** @brief 이름 하나의 64 비트 키입니다(`Hasher::add( name )` — 길이와 ASCII 소문자로 맞춘 철자). 대소문자만 다른 같은 이름은 같은 키다. */
+        [[nodiscard]] static uint64 computeNameHash( const hashed_string& name ) { return Hasher{}.add( name ).finish(); }
 
         /** @brief 위치의 x, y, z 를 @p hash 에 이어 섞습니다. */
         [[nodiscard]] static uint64 appendPosition( const uint64 hash, const float3& position )
@@ -43,7 +43,7 @@ namespace sw
         }
 
         /** @brief 이름 하나의 32 비트 키입니다(64 비트 해시의 아래 32 비트). */
-        [[nodiscard]] static uint32 computeNameKey( const hashed_string& name ) { return static_cast<uint32>( appendName( Hash::kSeed64, name ) ); }
+        [[nodiscard]] static uint32 computeNameKey( const hashed_string& name ) { return static_cast<uint32>( computeNameHash( name ) ); }
 
         /** @brief 두 32 비트 키를 섞습니다(순서가 있다). */
         [[nodiscard]] static uint32 mixKey( const uint32 lhs, const uint32 rhs ) { return RandomMix::mix32( lhs * kGoldenRatio32 ^ RandomMix::mix32( rhs + kMixOffset ) ); }

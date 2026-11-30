@@ -44,19 +44,19 @@ namespace
     private:
         static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
         {
-            uint64 hash = Hash::kSeed64;
+            Hasher hasher;
             for ( int32 index = 0; index < outSize; ++index )
             {
                 for ( int32 a = 0; a < aSize; ++a )
                 {
-                    hash = Hash::compute( pA[a], hash );
+                    hasher.add( pA[a] );
                 }
                 for ( int32 b = 0; b < bSize; ++b )
                 {
-                    hash = Hash::compute( pB[b], hash );
+                    hasher.add( pB[b] );
                 }
-                hash        = Hash::compute( static_cast<uint8>( index ), hash );
-                pOut[index] = static_cast<uint8>( hash >> 24 );
+                hasher.add( static_cast<uint8>( index ) );
+                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
             }
             return true;
         }
@@ -81,19 +81,19 @@ namespace
             if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
-            uint64 hash = Hash::kSeed64;
+            Hasher hasher;
             for ( const utf8 character : password )
             {
-                hash = Hash::compute( static_cast<uint8>( character ), hash );
+                hasher.add( static_cast<uint8>( character ) );
             }
             for ( int32 index = 0; index < saltSize; ++index )
             {
-                hash = Hash::compute( pSalt[index], hash );
+                hasher.add( pSalt[index] );
             }
             for ( int32 index = 0; index < outSize; ++index )
             {
-                hash        = Hash::compute( static_cast<uint8>( index ), hash );
-                pOut[index] = static_cast<uint8>( hash >> 24 );
+                hasher.add( static_cast<uint8>( index ) );
+                pOut[index] = static_cast<uint8>( hasher.finish() >> 24 );
             }
             return true;
         }

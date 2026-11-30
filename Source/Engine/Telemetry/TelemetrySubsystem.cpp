@@ -541,9 +541,9 @@ namespace sw
     {
         if ( def._sampleRate >= 1.0f )
             return true;
-        uint64 hash = Hash::compute( _context->_sessionID, TextCase::IgnoreCase );
-        hash        = Hash::compute( def._id.c_str(), def._id.size(), TextCase::IgnoreCase, hash );
-        hash        = Hash::compute( &occurrence, sizeof( occurrence ), hash );
+        Hasher hasher;
+        hasher.add( _context->_sessionID, TextCase::IgnoreCase ).add( string_view( def._id.c_str(), def._id.size() ), TextCase::IgnoreCase ).add( occurrence );
+        const uint64 hash = hasher.finish();
         return TelemetrySubsystemInternal::isSampled( def._sampleRate, TelemetrySubsystemInternal::toUnit( hash ) );
     }
 

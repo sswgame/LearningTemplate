@@ -122,7 +122,7 @@ namespace sw
 
             static uint64 hashStyle( const TextLayoutStyle& style )
             {
-                uint64 hash = Hash::compute( style._font._family.data(), style._font._family.size(), TextCase::IgnoreCase, 0 );
+                uint64 hash = Hash::compute( style._font._family.data(), style._font._family.size(), TextCase::IgnoreCase );
                 hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._font._weight ) );
                 hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._font._slant ) );
                 hash        = hashFloat( hash, style._fontSize );

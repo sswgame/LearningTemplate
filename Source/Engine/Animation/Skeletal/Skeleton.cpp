@@ -105,8 +105,10 @@ namespace sw
         _listBone.push_back( bone );
         _listParentIndex.push_back( parentIndex );
         const string_view nameText = name.c_str();
-        const uint64      nameHash = Hash::compute( nameText.data(), nameText.size(), _listHierarchyHash.empty() ? Hash::kSeed64 : _listHierarchyHash.back() );
-        _listHierarchyHash.push_back( Hash::compute( &parentIndex, sizeof( parentIndex ), nameHash ) );
+        // 앞 본까지의 지문에 이어 접는다. 이름은 길이 없이 바이트로 접는다 — 값이 임포트한 메시(`MeshSkinBinding::_layoutHash`)에 남아 있어 바꾸면 다시 임포트해야 한다.
+        Hasher hasher{ _listHierarchyHash.empty() ? Hash::kSeed64 : _listHierarchyHash.back() };
+        hasher.add( reinterpret_cast<const uint8*>( nameText.data() ), nameText.size() ).add( parentIndex );
+        _listHierarchyHash.push_back( hasher.finish() );
         return boneCount;
     }
 

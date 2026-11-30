@@ -119,16 +119,16 @@ namespace sw
     uint64 ServiceTransaction::computeRangeDigest( const vector<ServiceRecord>& listRecord, size_t first )
     {
         const uint64 count = first < listRecord.size() ? static_cast<uint64>( listRecord.size() - first ) : 0;
-        uint64       hash  = Hash::compute( &count, sizeof( count ), Hash::kSeed64 );
+        Hasher       hasher;
+        hasher.add( count );
         for ( size_t index = first; index < listRecord.size(); ++index )
         {
             const ServiceRecord& record = listRecord[index];
-            const uint64         size   = static_cast<uint64>( record._key.size() ); // 길이를 넣어 키 경계가 섞이지 않게 한다
-            hash                        = Hash::compute( &size, sizeof( size ), hash );
-            hash                        = Hash::compute( record._key.data(), record._key.size(), hash );
-            hash                        = Hash::compute( &record._version, sizeof( record._version ), hash );
+            // 키는 길이를 앞에 두어 경계가 섞이지 않는다. 길이 칸은 8 바이트 그대로라 지난 값과 같다.
+            hasher.add( static_cast<uint64>( record._key.size() ) ).add( reinterpret_cast<const uint8*>( record._key.data() ), record._key.size() );
+            hasher.add( reinterpret_cast<const uint8*>( &record._version ), sizeof( record._version ) );
         }
-        return hash;
+        return hasher.finish();
     }
 
     bool ServiceTransaction::isValidKey( string_view key )

@@ -72,16 +72,16 @@ namespace sw
 
     uint64 ChatTextNormalizer::computeTextHash( string_view text ) const
     {
-        uint64 hash   = Hash::kSeed64;
+        Hasher hasher;
         size_t offset = 0;
         while ( offset < text.size() )
         {
             const uint32 codepoint = normalize( StringUtil::decodeUTF8( text, offset ) );
             if ( codepoint == 0 )
                 continue;
-            hash = Hash::compute( codepoint, hash );
+            hasher.add( codepoint );
         }
-        return hash;
+        return hasher.finish();
     }
 } // namespace sw
 

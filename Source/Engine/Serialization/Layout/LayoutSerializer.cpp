@@ -25,17 +25,8 @@ namespace sw
             /** @brief 의존 확인이 따라 내려가는 깊이 상한입니다. 서로를 담는 타입이 끝없이 돌지 않게 합니다. */
             static constexpr int32 kMaxDependencyDepth = 32;
 
-            /** @brief 정수를 낮은 바이트부터 섞습니다. 호스트 바이트 순서와 무관합니다. */
-            static uint64 appendHashInteger( uint64 hash, uint64 value ) noexcept
-            {
-                for ( int32 index = 0; index < 8; ++index )
-                {
-                    const uint8 byte = static_cast<uint8>( value & 0xFFu );
-                    hash             = Hash::compute( &byte, 1, hash );
-                    value >>= 8;
-                }
-                return hash;
-            }
+            /** @brief 스키마 해시 @p hash 에 정수를 낮은 바이트부터 이어 접습니다. 호스트 바이트 순서와 무관합니다. */
+            static uint64 appendHashInteger( const uint64 hash, const uint64 value ) noexcept { return Hasher{ hash }.add( value ).finish(); }
 
             /**
              * @brief 의존 스키마가 모두 적격인지 따라 내려가 봅니다. 아니면 그 이유(대상은 `필드 (타입): 깊은 쪽 까닭` 경로)입니다.
@@ -840,14 +831,14 @@ namespace sw
 
     uint64 LayoutSerializer::computeSchemaHash( const uint32 version, const string_view canonical, const std::initializer_list<uint64> listNestedHash )
     {
-        uint64 hash = Hash::kSeed64;
-        hash        = LayoutSerializerInternal::appendHashInteger( hash, version );
-        hash        = Hash::compute( canonical.data(), canonical.size(), hash );
+        // 값이 세이브 · 마이그레이션 표(기록된 해시)에 남아 글은 길이 없이 바이트로 접는다. 가변 칸은 글 하나이고 뒤는 고정 8 바이트다.
+        Hasher hasher;
+        hasher.add( static_cast<uint64>( version ) ).add( reinterpret_cast<const uint8*>( canonical.data() ), canonical.size() );
         for ( const uint64 nestedHash : listNestedHash )
         {
-            hash = LayoutSerializerInternal::appendHashInteger( hash, nestedHash );
+            hasher.add( nestedHash );
         }
-        return hash;
+        return hasher.finish();
     }
 
     uint64 LayoutSerializer::getSchemaHash( const LayoutSchema& schema )
