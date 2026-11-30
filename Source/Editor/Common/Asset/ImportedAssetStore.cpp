@@ -124,6 +124,8 @@ namespace sw::editor
 
     uint64 ImportedAssetStore::mixReferencedFiles( const AbsolutePath& importedPath, string_view text, uint64 hash )
     {
+        Hasher hasher;
+        hasher.add( hash );
         vector<string> listReference;
         collectReferences( text, listReference );
         VectorUtil::sort( listReference );
@@ -142,9 +144,9 @@ namespace sw::editor
                 const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
                 fileHash                       = AssetImportDigestUtil::computeFileHash( contentRoot.join( reference ) );
             }
-            hash = Hash::compute( &fileHash, sizeof( fileHash ), hash );
+            hasher.add( fileHash );
         }
-        return hash;
+        return hasher.finish();
     }
 
     void ImportedAssetStore::collectReferencedFiles( const AbsolutePath& importedPath, string_view text, vector<AbsolutePath>& outListPath )

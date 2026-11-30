@@ -616,17 +616,14 @@ namespace sw
                     }
                 }
                 VectorUtil::sort( listID );
-                uint64 hash = settingsHash;
+                Hasher hasher;
+                hasher.add( settingsHash );
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot ) // 층 파일은 다르게 담는다(`readSourceFile`)
                 {
-                    for ( const string& root : listRoot )
-                        hash = Hash::compute( Hash::compute( root.c_str(), root.size(), TextCase::Exact ), hash );
+                    hasher.addEach( listRoot, TextCase::Exact );
                 }
-                for ( const string& assetID : listID )
-                {
-                    hash = Hash::compute( Hash::compute( assetID.c_str(), assetID.size(), TextCase::Exact ), hash );
-                }
-                return hash;
+                hasher.addEach( listID, TextCase::Exact );
+                return hasher.finish();
             }
 
             /** @brief 쿠킹 표의 셰이더 바이너리 폴더(백엔드마다 하나)입니다. 담을 폴더가 아닌 것은 팩에서 뺀다. */
@@ -1091,13 +1088,13 @@ namespace sw
             /** @brief 팩 몫 작업의 설정 해시입니다 — 도메인의 고르기 해시에 청크 · 번호 · 담을 경로 해시를 섞는다(경계가 옮겨지면 다시 굽는다). */
             static uint64 computePartHash( uint64 selectionHash, const PackPart& part )
             {
-                uint64 hash = Hash::compute( part._chunk.c_str(), part._chunk.size(), TextCase::Exact, selectionHash );
-                hash        = Hash::compute( part._number, hash );
+                Hasher hasher;
+                hasher.add( selectionHash ).add( part._chunk, TextCase::Exact ).add( part._number );
                 for ( const uint64 pathHash : part._listPathHash )
                 {
-                    hash = Hash::compute( pathHash, hash );
+                    hasher.add( pathHash );
                 }
-                return hash;
+                return hasher.finish();
             }
 
             /** @brief 팩 폴더의 쿠커 장부 파일 이름입니다 — 쿠커가 쓴 팩 파일 이름을 한 줄씩 적는다(팩이 아니라 싣지 않는다). 형제 팩 정리는 이 장부에 있는 것만 지운다. */

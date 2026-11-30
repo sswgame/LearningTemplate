@@ -29,13 +29,12 @@ namespace sw
         digest._listEntry = std::move( listEntry );
         if ( digest._listEntry.empty() )
             return digest;
-        uint64 hash = Hash::kSeed64;
+        Hasher hasher;
         for ( const ModDigestEntry& entry : digest._listEntry )
         {
-            hash = Hash::compute( Hash::compute( entry._id, TextCase::Exact ), hash );
-            hash = Hash::compute( entry._version.toOrderKey(), hash );
-            hash = Hash::compute( entry._contentHash, hash );
+            hasher.add( entry._id, TextCase::Exact ).add( entry._version.toOrderKey() ).add( entry._contentHash );
         }
+        const uint64 hash  = hasher.finish();
         digest._configHash = hash != 0 ? hash : 1; // 0 은 빈 구성의 값이다
         return digest;
     }

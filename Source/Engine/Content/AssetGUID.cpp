@@ -17,6 +17,24 @@ namespace sw
             static constexpr string_view kEndPI       = "?>";
             static constexpr string_view kGUIDKey     = "guid=\"";
             static constexpr string_view kOpening     = "<?asset";
+            /** @brief 이름 기반 GUID 아래 반쪽의 첫 상태입니다(파이썬 `asset_guid.py` 와 같은 값). */
+            static constexpr uint64 kLowHalfState = Hash::kSeed64 ^ RandomMix::kGoldenRatio64;
+
+            /**
+             * @brief 이름의 ASCII 소문자 바이트를 FNV-1a 64 상태 @p state 에 길이 없이 잇습니다.
+             * @details 이름공간 글 뒤에 이름을 이으면 이은 글 하나의 해시와 같다. 이름공간 글은 길이가 고정(GUID 32 자)이라 경계가 섞이지 않고, 값은 파이썬 도구 ·
+             *          `.meta` 의 산출물 표와 같아야 해서 길이를 넣지 않는다.
+             */
+            static uint64 foldName( const uint64 state, const string_view name )
+            {
+                Hasher hasher{ state };
+                for ( const auto ch : name )
+                {
+                    const uint8 lower = static_cast<uint8>( CharUtil::toLower( ch ) );
+                    hasher.add( &lower, 1 );
+                }
+                return hasher.finish();
+            }
 
             /** @brief 글 맨 앞의 머리 자리입니다. `_insertAt` 은 머리를 넣을 곳(선언 뒤), 머리가 있으면 `[_headerBegin, _headerEnd)` 가 그 처리 지시입니다. */
             struct HeadSpan
@@ -94,18 +112,18 @@ namespace sw
 
     AssetGUID AssetGUID::fromName( string_view name )
     {
-        // 두 반쪽은 씨앗이 다른 FNV-1a 64 를 섞은 값이다 — 같은 이름이면 같고, 다른 이름이 128 비트 모두 겹칠 일은 없다(색인이 겹친 GUID 를 결함으로 잡는다).
-        return fromNameHash( Hash::compute( name.data(), name.size(), TextCase::IgnoreCase ),
-                             Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, Hash::kSeed64 ^ RandomMix::kGoldenRatio64 ) );
+        // 두 반쪽은 첫 상태가 다른 FNV-1a 64 를 섞은 값이다. 같은 이름이면 같고, 다른 이름이 128 비트 모두 겹칠 일은 없다(색인이 겹친 GUID 를 결함으로 잡는다).
+        using Internal = AssetGUIDInternal;
+        return fromNameHash( Internal::foldName( Hash::kSeed64, name ), Internal::foldName( Internal::kLowHalfState, name ) );
     }
 
     AssetGUID AssetGUID::fromName( const AssetGUID& nameSpace, string_view name )
     {
         // 이름공간 글 표기 뒤에 이름을 이어 섞는다 — 이은 글 하나의 해시와 같은 값이다(글을 잇지 않는다).
+        using Internal     = AssetGUIDInternal;
         const string space = nameSpace.toString();
-        const uint64 high  = Hash::compute( space.data(), space.size(), TextCase::IgnoreCase );
-        const uint64 low   = Hash::compute( space.data(), space.size(), TextCase::IgnoreCase, Hash::kSeed64 ^ RandomMix::kGoldenRatio64 );
-        return fromNameHash( Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, high ), Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, low ) );
+        return fromNameHash( Internal::foldName( Internal::foldName( Hash::kSeed64, space ), name ),
+                             Internal::foldName( Internal::foldName( Internal::kLowHalfState, space ), name ) );
     }
 
     AssetGUID AssetGUID::fromNameHash( uint64 highHash, uint64 lowHash )

@@ -291,7 +291,7 @@ namespace sw
         {
             const size_t blockCount = ( entry._bytes.size() + _desc._blockSize - 1 ) / _desc._blockSize;
             uint64       storedSize = 0;
-            uint64       storedHash = Hash::kSeed64;
+            Hasher       storedHasher;
             for ( size_t index = slotIndex; index < slotIndex + blockCount; ++index )
             {
                 const BlockSlot& slot = listSlot[index];
@@ -299,10 +299,11 @@ namespace sw
                 if ( slot._pCodec != nullptr && slot._listPayload.empty() )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "pack codec failed to compress a block", entry._relativePath } );
                 storedSize += slot.getStoredSize();
-                storedHash = Hash::compute( reinterpret_cast<const uint8*>( &slot._storedHash ), sizeof( slot._storedHash ), storedHash );
+                storedHasher.add( slot._storedHash );
             }
             if ( storedSize > MathUtil::kMaxUInt32 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "compressed pack entry does not fit the 32-bit entry fields", entry._relativePath } );
+            const uint64 storedHash = storedHasher.finish();
 
             // 슬롯 배치는 앞 빌드의 자리에 들어가면 그 자리를 덮고, 아니면 끝(섹터 정렬)에 붙인다.
             uint64     dataOffset = _payloadEnd;

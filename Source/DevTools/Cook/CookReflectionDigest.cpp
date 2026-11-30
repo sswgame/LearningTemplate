@@ -45,7 +45,7 @@ namespace sw
                     const bool          bContainer = prop._bIsContainer == SW_TRUE;
                     if ( prop._metadata->isAuthored() == false || ( bContainer && ValueSerializer::isOwnedPointerElementType( prop._elementTypeName ) ) )
                         return ReflectVisitFlow::SkipChildren;
-                    const uint64 path = Hash::compute( prop.getNameHash(), Hash::compute( field._owner._fullyQualifiedName.getHash(), field._depth ) );
+                    const uint64 path = Hasher{}.add( field._depth ).add( field._owner._fullyQualifiedName.getHash() ).add( prop.getNameHash() ).finish();
                     // 처리기가 없는 구조체 값은 안쪽 칸이 값이다. 구조체 원소의 시퀀스는 개수를 접고 안쪽 칸으로 내려간다.
                     const bool                       bStructValue = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context ) != nullptr;
                     const ISequenceContainerWrapper* pSequence    = bContainer && prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
@@ -69,15 +69,18 @@ namespace sw
              */
             static uint64 foldCommonValues( const vector<DefaultValue>& listFirst, const vector<DefaultValue>& listSecond )
             {
-                uint64       hash        = 0;
+                Hasher       hasher;
+                bool         bFolded     = false;
                 const size_t commonCount = MathUtil::min( listFirst.size(), listSecond.size() );
                 for ( size_t index = 0; index < commonCount; ++index )
                 {
                     const bool bSame = listFirst[index]._path == listSecond[index]._path && listFirst[index]._value == listSecond[index]._value;
-                    if ( bSame )
-                        hash = Hash::compute( listFirst[index]._value, Hash::compute( listFirst[index]._path, hash ) );
+                    if ( bSame == false )
+                        continue;
+                    hasher.add( listFirst[index]._path ).add( listFirst[index]._value );
+                    bFolded = true;
                 }
-                return hash;
+                return bFolded ? hasher.finish() : 0;
             }
 
             /**

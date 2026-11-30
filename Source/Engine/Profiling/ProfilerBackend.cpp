@@ -113,7 +113,7 @@ namespace sw
                 };
                 thread_local SiteCacheEntry t_arrSiteCache[kTaskSiteCacheSize]{};
 
-                const uint64    key   = Hash::compute( pName, StringUtil::strlen( pName ), TextCase::Exact, static_cast<uint64>( kind ) + 1 ) | 1;
+                const uint64    key   = Hasher{}.add( static_cast<uint64>( kind ) ).add( string_view( pName, StringUtil::strlen( pName ) ), TextCase::Exact ).finish() | 1;
                 SiteCacheEntry& entry = t_arrSiteCache[key % kTaskSiteCacheSize];
                 if ( entry._key == key )
                     return entry._pSite;

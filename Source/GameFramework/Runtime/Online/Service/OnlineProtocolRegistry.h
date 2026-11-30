@@ -93,9 +93,9 @@ namespace sw
         /** @brief 목록 순서대로 타입마다의 스키마 해시를 섞습니다. 코덱이 없는 타입이 있으면 이유와 함께 멈춥니다. */
         static uint64 computeSchemaHash()
         {
-            uint64 hash = Hash::kSeed64;
-            ( ( hash = Hash::compute( LayoutSerializer::getSchemaHash<TMessage>(), hash ) ), ... );
-            return hash;
+            Hasher hasher;
+            ( hasher.add( LayoutSerializer::getSchemaHash<TMessage>() ), ... );
+            return hasher.finish();
         }
     };
 } // namespace sw
@@ -162,11 +162,11 @@ namespace sw
             static_assert( sizeof...( TMethod ) == static_cast<size_t>( TMethodTable::kCount ) && sizeof...( TPush ) == static_cast<size_t>( TMethodTable::kPushCount ),
                            "the protocol table needs one descriptor per enumerator" );
             static_assert( isInEnumeratorOrder(), "the protocol table lists its descriptors in enumerator order" );
-            uint64 hash = Hash::kSeed64;
-            ( ( hash = Hash::compute( TMethod::kFlagBits, Hash::compute( computeBodyHash<typename TMethod::Reply>(), Hash::compute( computeBodyHash<typename TMethod::Request>(), hash ) ) ) ), ... );
-            ( ( hash = Hash::compute( computeBodyHash<typename TPush::Body>(), hash ) ), ... );
-            ( ( hash = Hash::compute( computeBodyHash<TErrorBody>(), hash ) ), ... );
-            return hash;
+            Hasher hasher;
+            ( hasher.add( computeBodyHash<typename TMethod::Request>() ).add( computeBodyHash<typename TMethod::Reply>() ).add( TMethod::kFlagBits ), ... );
+            ( hasher.add( computeBodyHash<typename TPush::Body>() ), ... );
+            ( hasher.add( computeBodyHash<TErrorBody>() ), ... );
+            return hasher.finish();
         }
 
     private:

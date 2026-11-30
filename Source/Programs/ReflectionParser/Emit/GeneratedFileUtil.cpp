@@ -135,13 +135,6 @@ namespace sw
                 fileName += extension;
                 return outputDir.join( fileName );
             }
-
-            /** @brief @p hash 에 글 하나를 섞습니다. 길이도 섞어 `"ab","c"` 와 `"a","bc"` 가 갈리게 한다. */
-            [[nodiscard]] static uint64 combineText( uint64 hash, string_view text )
-            {
-                hash = Hash::compute( static_cast<uint64>( text.size() ), hash );
-                return Hash::compute( Hash::compute( text, TextCase::Exact ), hash );
-            }
         };
     } // namespace
 } // namespace sw
@@ -254,32 +247,14 @@ namespace sw
 
     uint64 IncrementalCheck::makeArgsHash( const ParserOptions& options, const string_view libclangVersion )
     {
-        using Internal = GeneratedFilesInternal;
-        uint64 hash    = 0;
-        hash           = Internal::combineText( hash, options._moduleName );
-        hash           = Hash::compute( options._bModuleLocal ? 1u : 0u, hash );
-        hash           = Internal::combineText( hash, options._builtinsPath.str() );
-        hash           = Internal::combineText( hash, options._configPath.str() );
-        hash           = Internal::combineText( hash, options._emitTemplatesDir.str() );
+        Hasher hasher;
+        hasher.add( options._moduleName, TextCase::Exact ).add( options._bModuleLocal );
+        hasher.add( options._builtinsPath.str(), TextCase::Exact ).add( options._configPath.str(), TextCase::Exact ).add( options._emitTemplatesDir.str(), TextCase::Exact );
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
-        hash = Internal::combineText( hash, libclangVersion );
+        hasher.add( libclangVersion, TextCase::Exact );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
-        hash = Hash::compute( static_cast<uint64>( options._listIncludePath.size() ), hash );
-        for ( const string& includePath : options._listIncludePath )
-        {
-            hash = Internal::combineText( hash, includePath );
-        }
-        hash = Hash::compute( static_cast<uint64>( options._listTargetOption.size() ), hash );
-        for ( const string& targetOption : options._listTargetOption )
-        {
-            hash = Internal::combineText( hash, targetOption );
-        }
-        hash = Hash::compute( static_cast<uint64>( options._listTargetArg.size() ), hash );
-        for ( const string& targetArg : options._listTargetArg )
-        {
-            hash = Internal::combineText( hash, targetArg );
-        }
-        return hash;
+        hasher.addEach( options._listIncludePath, TextCase::Exact ).addEach( options._listTargetOption, TextCase::Exact ).addEach( options._listTargetArg, TextCase::Exact );
+        return hasher.finish();
     }
 
     IncrementalCheck::IncrementalCheck( const ParserOptions& options, const ParserConfig& config, const string_view libclangVersion )

@@ -50,11 +50,7 @@ namespace
 
         static uint64 mixBytes( uint64 hash, const vector<uint8>& buffer )
         {
-            for ( const uint8 byte : buffer )
-            {
-                hash = Hash::compute( byte, hash );
-            }
-            return Hash::compute( static_cast<uint8>( 0xFFu ), hash );
+            return Hasher{ hash }.add( buffer.data(), buffer.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
         }
 
         /** @brief 엔티티 @p entityID 의 틱 @p tick 자리입니다 — 줄 위를 오가며 관찰자 반경을 드나든다. */

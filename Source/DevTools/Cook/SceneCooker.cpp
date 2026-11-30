@@ -637,9 +637,11 @@ namespace sw
     {
         if ( _listGap.empty() )
             return settingsHash; // 자리가 없으면(늘 그래야 한다) 키가 대조 전과 같다
+        Hasher hasher;
+        hasher.add( settingsHash );
         for ( const SceneRenderFeatureGap& gap : _listGap )
-            settingsHash = Hash::compute( static_cast<uint64>( gap._feature ) + 1u, settingsHash );
-        return Hash::compute( shouldCheck( assetID ) ? uint64{ 1 } : uint64{ 2 }, settingsHash );
+            hasher.add( static_cast<uint64>( gap._feature ) + 1u );
+        return hasher.add( shouldCheck( assetID ) ? uint64{ 1 } : uint64{ 2 } ).finish();
     }
 
     bool ShippedRenderFeatureCheck::validate( string_view sourcePath, const vector<RenderPipelineFeature>& listFeature ) const

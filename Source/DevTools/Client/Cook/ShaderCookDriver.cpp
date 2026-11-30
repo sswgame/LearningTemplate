@@ -173,7 +173,7 @@ namespace sw
                 /** @brief 바이트코드의 리플렉션과 계약 위반 수입니다. 처음 본 바이트면 뽑습니다(두 워커가 함께 뽑아도 먼저 넣은 것을 둘 다 쓴다). 여러 워커가 부른다. */
                 Entry read( const ShaderCompileResult& compileResult, ShaderTargetFormat format, string_view binaryPath )
                 {
-                    const uint64 key = Hash::compute( reinterpret_cast<const uint8*>( &format ), sizeof( format ), compileResult._record._outputHash );
+                    const uint64 key = Hash::compute<HashAlgorithm::Local>( compileResult._record._outputHash, format );
                     {
                         ScopedLock<mutex> lock{ _mutex };
                         const auto        iter = _mapEntry.find( key );

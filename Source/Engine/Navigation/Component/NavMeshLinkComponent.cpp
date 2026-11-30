@@ -107,12 +107,12 @@ namespace sw
     uint32 NavMeshLinkComponent::computeLinkID( const float3& start, const float3& end, const hashed_string& linkType )
     {
         using Internal = NavMeshLinkComponentInternal;
-        uint64 hash    = Hash::kSeed64;
+        Hasher hasher;
         for ( const float32 value : { start._x, start._y, start._z, end._x, end._y, end._z } )
         {
-            hash = Hash::compute( Internal::quantize( value ), hash );
+            hasher.add( Internal::quantize( value ) );
         }
-        hash              = Hash::compute( static_cast<uint64>( linkType.getHash() ), hash );
+        const uint64 hash = hasher.add( static_cast<uint64>( linkType.getHash() ) ).finish();
         const uint32 fold = static_cast<uint32>( hash ^ ( hash >> 32 ) );
         // 0 은 번호 없는 링크다.
         return fold != 0 ? fold : 1u;

@@ -78,7 +78,7 @@ namespace sw
                 return announcement._announcementID != 0 && bTextOk && bWindowOk;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return Hash::compute( Hash::compute( text.data(), text.size(), TextCase::Exact ), hash ); }
+            static void addText( Hasher& inoutHasher, const string_view text ) { inoutHasher.add( text, TextCase::Exact ); }
 
             /** @brief 공지 정렬 기준입니다. 우선순위 내림차순, 같으면 시작 시각 내림차순, 그래도 같으면 id 오름차순이며 결과가 결정적입니다. */
             struct AnnouncementOrder
@@ -325,28 +325,28 @@ namespace sw
     uint64 ServerDirectoryLogic::computeVisibleHash( UnixMilliseconds nowMs ) const
     {
         using Internal = ServerDirectoryLogicInternal;
-        uint64 hash    = Hash::kSeed64;
+        Hasher hasher;
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
             if ( window.isActive( nowMs.count() ) == false )
                 continue;
-            hash = Internal::combineText( hash, window._scope );
-            hash = Internal::combineText( hash, window._messageKey );
-            hash = Hash::compute( static_cast<uint64>( window._startMs ), hash );
-            hash = Hash::compute( static_cast<uint64>( window._endMs ), hash );
+            Internal::addText( hasher, window._scope );
+            Internal::addText( hasher, window._messageKey );
+            hasher.add( static_cast<uint64>( window._startMs ) );
+            hasher.add( static_cast<uint64>( window._endMs ) );
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
             if ( announcement.isActive( nowMs.count() ) == false )
                 continue;
-            hash = Hash::compute( announcement._announcementID, hash );
-            hash = Internal::combineText( hash, announcement._text );
-            hash = Hash::compute( static_cast<uint64>( static_cast<int64>( announcement._priority ) ), hash );
-            hash = Hash::compute( static_cast<uint64>( announcement._startMs ), hash );
-            hash = Hash::compute( static_cast<uint64>( announcement._endMs ), hash );
-            hash = Hash::compute( static_cast<uint8>( announcement._bLiteralText ), hash );
+            hasher.add( announcement._announcementID );
+            Internal::addText( hasher, announcement._text );
+            hasher.add( static_cast<uint64>( static_cast<int64>( announcement._priority ) ) );
+            hasher.add( static_cast<uint64>( announcement._startMs ) );
+            hasher.add( static_cast<uint64>( announcement._endMs ) );
+            hasher.add( static_cast<uint8>( announcement._bLiteralText ) );
         }
-        return hash;
+        return hasher.finish();
     }
 
     void ServerDirectoryLogic::markStatusIfChanged( UnixMilliseconds nowMs )

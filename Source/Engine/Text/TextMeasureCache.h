@@ -45,7 +45,7 @@ namespace sw
          * @param contextHash 글 밖에서 결과를 정하는 입력(스타일 · 너비 · 면 연쇄 · 리치 구간)을 섞은 해시입니다.
          */
         TextMeasureKey( string_view text, uint64 contextHash )
-            : _hash{ Hash::compute( text, TextCase::Exact, contextHash ) }
+            : _hash{ Hasher{}.add( contextHash ).add( text, TextCase::Exact ).finish() }
             , _text{ text }
             , _contextHash{ contextHash }
         {

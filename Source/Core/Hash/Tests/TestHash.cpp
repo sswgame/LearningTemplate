@@ -61,14 +61,51 @@ SW_TEST_CASE( HashLocalTest, CombinesInOrder )
 }
 
 /**
- * @brief [HashTest] 영속 다이제스트(모드 구성 · 프로토콜 · 임포트 · 쿠킹 키)가 칸을 잇는 꼴 `Hash::compute( 값, 앞 결과 )` 는 FNV-1a 64 의 알려진 값이다
+ * @brief [HashTest] 영속 다이제스트(모드 구성 · 프로토콜 · 임포트 · 쿠킹 키)가 칸을 잇는 빌더 `Hasher` 는 FNV-1a 64 의 알려진 값이다
  * @details 값이 디스크 · 와이어에 남으므로 바뀌면 안 된다. 기대값은 FNV-1a 64 를 따로 계산한 값이다(uint64 42 의 8 바이트, 이어 uint32 7 의 4 바이트).
+ *          정수 `add` 는 상수식이라 컴파일 때 버전(`NetWireVersion::combine`)도 같은 값을 낸다.
  */
 SW_TEST_CASE( HashTest, PersistentChainMatchesFNVKnownValue )
 {
     const uint64 first = Hash::compute( uint64{ 42 } );
     SW_EXPECT_EQUAL( uint64{ 0xFF3ADD6B3789DAEFull }, first );
-    SW_EXPECT_EQUAL( uint64{ 0xE0BFACD7F3DF5D68ull }, Hash::compute( uint32{ 7 }, first ) );
+    SW_EXPECT_EQUAL( first, Hasher{}.add( uint64{ 42 } ).finish() );
+    constexpr uint64 kCompileTimeChain = Hasher{}.add( uint64{ 42 } ).add( uint32{ 7 } ).finish();
+    static_assert( kCompileTimeChain == 0xE0BFACD7F3DF5D68ull, "정수 add 는 상수식에서 FNV-1a 64 와 같은 값이다" );
+    SW_EXPECT_EQUAL( uint64{ 0xE0BFACD7F3DF5D68ull }, Hasher{}.add( uint64{ 42 } ).add( uint32{ 7 } ).finish() );
+}
+
+namespace
+{
+    template <typename Void, typename... TArgs>
+    struct CanComputeInternal : std::false_type
+    {
+    };
+    template <typename... TArgs>
+    struct CanComputeInternal<std::void_t<decltype( Hash::compute( std::declval<TArgs>()... ) )>, TArgs...> : std::true_type
+    {
+    };
+    /** @brief `Hash::compute( TArgs… )` 가 컴파일되는지입니다. */
+    template <typename... TArgs>
+    constexpr bool kCanCompute = CanComputeInternal<void, TArgs...>::value;
+
+    // 한 번에 세는 입구만 열려 있고, 앞 결과를 씨앗으로 넘기는 꼴은 컴파일되지 않는다(여러 칸은 Hasher 로만 잇는다).
+    static_assert( kCanCompute<uint32> && kCanCompute<uint32, uint64> == false, "정수 해시에 씨앗을 넘길 수 없다" );
+    static_assert( kCanCompute<const uint8*, size_t> && kCanCompute<const uint8*, size_t, uint64> == false, "바이트열 해시에 씨앗을 넘길 수 없다" );
+    static_assert( kCanCompute<const char*, size_t, TextCase> && kCanCompute<const char*, size_t, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
+    static_assert( kCanCompute<std::string_view, TextCase> && kCanCompute<std::string_view, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
+} // namespace
+
+/**
+ * @brief [HashTest] 칸 경계가 섞이지 않는다. 글을 이어 접으면 {"AB","C"} 와 {"A","BC"} 가 갈린다
+ */
+SW_TEST_CASE( HashTest, HasherKeepsFieldBoundaries )
+{
+    const uint64 split  = Hasher{}.add( std::string_view( "AB" ), TextCase::Exact ).add( std::string_view( "C" ), TextCase::Exact ).finish();
+    const uint64 moved  = Hasher{}.add( std::string_view( "A" ), TextCase::Exact ).add( std::string_view( "BC" ), TextCase::Exact ).finish();
+    const uint64 joined = Hash::compute( std::string_view( "ABC" ), TextCase::Exact );
+    SW_EXPECT_NOT_EQUAL( split, moved );
+    SW_EXPECT_NOT_EQUAL( split, joined );
 }
 
 /**
@@ -143,9 +180,8 @@ SW_TEST_CASE( HashTest, TextMatchesFNVKnownValues )
     SW_EXPECT_EQUAL( ( Hash::kSeed64 ^ uint64{ 'a' } ) * uint64{ 1099511628211ull }, Hash::compute( "a", 1, TextCase::Exact ) );
     SW_EXPECT_EQUAL( ( Hash::kSeed32 ^ uint32{ 'a' } ) * uint32{ 16777619u }, Hash::compute<HashAlgorithm::FNV1a32>( "a", 1, TextCase::Exact ) );
 
-    // string_view 오버로드와 이어 세기(seed)는 포인터 + 길이 판과 같다.
+    // string_view 오버로드는 포인터 + 길이 판과 같다.
     SW_EXPECT_EQUAL( Hash::compute( "foobar", 6, TextCase::Exact ), Hash::compute( std::string_view( "foobar" ), TextCase::Exact ) );
-    SW_EXPECT_EQUAL( Hash::compute( "foobar", 6, TextCase::Exact ), Hash::compute( "bar", 3, TextCase::Exact, Hash::compute( "foo", 3, TextCase::Exact ) ) );
     SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::FNV1a32>( "foobar", 6, TextCase::Exact ), Hash::compute<HashAlgorithm::FNV1a32>( std::string_view( "foobar" ), TextCase::Exact ) );
 
     // 대소문자 무시는 ASCII 소문자로 맞춘 철자와 같다.
@@ -180,7 +216,7 @@ SW_TEST_CASE( HashTest, HasherMatchesOneShotChain )
 {
     Hasher text;
     text.add( std::string_view( "Hero" ), TextCase::IgnoreCase );
-    SW_EXPECT_EQUAL( Hash::compute( "hero", 4, TextCase::Exact, Hash::compute( uint32{ 4 } ) ), text.finish() );
+    SW_EXPECT_EQUAL( Hasher{}.add( uint32{ 4 } ).add( reinterpret_cast<const uint8*>( "hero" ), 4 ).finish(), text.finish() );
 
     Hasher bytes;
     bytes.add( reinterpret_cast<const uint8*>( "abc" ), 3 );
