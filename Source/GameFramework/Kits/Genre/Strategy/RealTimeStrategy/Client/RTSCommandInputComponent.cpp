@@ -145,7 +145,7 @@ namespace sw
             (void)director.submitTimeInput( GameSpeedCommand::Slower );
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.getMatch().logStatus();
-        if ( director.isLocalPlayerHuman() && director.getMatch().isOver() == false )
+        if ( director.isLocalPlayerHuman() && director.isMatchEnded() == false )
             updateHumanCommands( inputMap.getManager(), director, inputMap.getDevices(), inputMap );
     }
 
@@ -503,7 +503,6 @@ namespace sw
                 case RTSEvent::Kind::ResourceDepleted:
                 case RTSEvent::Kind::ResourcesDeposited:
                 case RTSEvent::Kind::PlayerDefeated:
-                case RTSEvent::Kind::GameOver:
                 {
                     break;
                 }

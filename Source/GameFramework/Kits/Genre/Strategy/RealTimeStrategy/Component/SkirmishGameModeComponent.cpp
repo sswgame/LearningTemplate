@@ -147,11 +147,12 @@ namespace sw
 
     void SkirmishGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다. 시간이 멈춘 걸음도 비워 클라이언트가 같은 알림을 두 번 받지 않는다
-        if ( deltaTime <= 0.0f )
-            return;
+        _listStepEvent.clear(); // pollEvents 는 뒤에 붙인다
+        RTSGameModeComponent::updateGame( frameTime );
+    }
 
+    void SkirmishGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
         // 자동 플레이는 판을 열 때 한 번 읽는다(누가 사람인지 판에 박힌다) — 판이 열린 뒤 바뀌면 조용히 무시하지 않고 알린다(시나리오는 <Launch> 로 켠다).
         if ( _bAutoPlayChangeReported == SW_FALSE && isAutoPlayOn() == _match.hasHumanPlayer() )
         {
@@ -160,6 +161,12 @@ namespace sw
         }
         stepMatch( frameTime );
         _match.pollEvents( _listStepEvent );
+        const optional<int32> winningTeam = _match.getWorld().getWinningTeam();
+        if ( winningTeam.has_value() == false )
+            return;
+        // 결과는 이 화면의 플레이어 쪽에서 본다 — 2 인 대전은 두 프로세스가 같은 걸음에서 서로 반대 결과로 끝낸다.
+        const RTSPlayer* const pLocal = _match.getWorld().findPlayer( getLocalPlayer() );
+        endMatch( pLocal != nullptr && pLocal->_team == *winningTeam ? MatchResult::Win : MatchResult::Lose );
     }
 
     optional<uint8> SkirmishGameModeComponent::openPlayers( bool bAutoPlay )
@@ -175,7 +182,7 @@ namespace sw
 
     int32 SkirmishGameModeComponent::submitCommand( RTSCommand&& command )
     {
-        return isStarted() ? _match.getWorld().applyCommand( getLocalPlayer(), command ) : 0;
+        return isMatchInProgress() ? _match.getWorld().applyCommand( getLocalPlayer(), command ) : 0;
     }
 
     bool SkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )

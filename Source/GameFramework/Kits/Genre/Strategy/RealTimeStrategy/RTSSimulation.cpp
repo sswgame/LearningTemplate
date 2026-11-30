@@ -1819,10 +1819,7 @@ namespace sw
             }
         }
         if ( teamCount > 1 && aliveCount == 1 )
-        {
             _winningTeam = aliveTeam;
-            pushEvent( RTSEvent::Kind::GameOver, aliveTeam, RTSUnitID{}, hashed_string{} );
-        }
     }
 
     // ------------------------------------------------------------------------------
