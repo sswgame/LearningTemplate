@@ -312,9 +312,8 @@ namespace sw::editor
             target._pInstance = &_edit.editLibrary();
             target._pType     = AudioEventLibrary::StaticType();
             target._onEdited  = onEdited;
-            ImGui::PushID( "##AudioLibraryGrid" );
+            const EditorIDScope idScope( "##AudioLibraryGrid" );
             _libraryGrid.drawProperties( target, nullptr, { hashed_string( "_listEvent" ) } );
-            ImGui::PopID();
         }
         EditorSelfTestMarks::record( "audioevents.librarySettings" );
     }

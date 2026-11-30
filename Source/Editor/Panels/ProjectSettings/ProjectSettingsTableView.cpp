@@ -96,18 +96,16 @@ namespace sw::editor
     void ProjectSettingsTableView::drawNode( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex )
     {
         const ProjectSettingsJSONNode& value = document.getNode( node );
-        ImGui::PushID( static_cast<int32>( node ) );
+        const EditorIDScope            idScope( static_cast<int32>( node ) );
         if ( value._type != JSONType::Array && value._type != JSONType::Object )
         {
             EditorWidgets::drawPropertyRowLabel( label.c_str(), path.c_str() );
             drawRemoveButton( document, parentNode, childIndex, path );
             drawLeaf( document, node, path );
-            ImGui::PopID();
             return;
         }
 
         drawBranch( document, node, label, path, parentNode, childIndex );
-        ImGui::PopID();
     }
 
     void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex )

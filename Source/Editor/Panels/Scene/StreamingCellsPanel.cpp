@@ -120,7 +120,7 @@ namespace sw::editor
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listViolation.size() ); ++rowIndex )
         {
             const StreamingCellViolationRow& violation = _viewState._listViolation[rowIndex];
-            ImGui::PushID( static_cast<int32>( rowIndex ) );
+            const EditorIDScope              idScope( static_cast<int32>( rowIndex ) );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             if ( EditorWidgets::drawSelectable( { violation._fromName.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
@@ -128,7 +128,6 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "ViolationTip" ) );
             ImGui::TableSetColumnIndex( 1 );
             ImGui::TextUnformatted( violation._toName.c_str() );
-            ImGui::PopID();
         }
         ImGui::EndTable();
     }
@@ -156,7 +155,7 @@ namespace sw::editor
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listCell.size() ); ++rowIndex )
         {
             const StreamingCellRow& cell = _viewState._listCell[rowIndex];
-            ImGui::PushID( static_cast<int32>( rowIndex ) );
+            const EditorIDScope     idScope( static_cast<int32>( rowIndex ) );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             fixed_string<constant::buffer::kMax64> label;
@@ -171,7 +170,6 @@ namespace sw::editor
                                    : cell._state == StreamingCellPreviewState::Keep ? SW_THEME_COLOR( "Signal", "Warning" )
                                                                                     : SW_THEME_COLOR( "Base", "TextMuted" );
             ImGui::TextColored( EditorColorUtil::toImVec4( stateColor ), "%s", LocalizedText::findEnum( cell._state ) );
-            ImGui::PopID();
         }
         ImGui::EndTable();
     }

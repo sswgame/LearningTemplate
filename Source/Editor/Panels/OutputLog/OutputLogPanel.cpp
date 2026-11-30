@@ -502,8 +502,8 @@ namespace sw::editor
         const OutputLogRow&   row   = _listRow[static_cast<size_t>( rowIndex )];
         const OutputLogEntry& entry = *row._pEntry;
         // 테스트가 선언한 줄(`OutputLogEntry::_bExpected`)은 신호색 대신 흐린 색으로 — 진짜 오류와 눈으로 갈린다.
-        const Color& levelColor = entry._bExpected ? SW_THEME_COLOR( "Base", "TextMuted" ) : OutputLogPanelInternal::colorForLevel( entry._level );
-        ImGui::PushID( rowIndex );
+        const Color&        levelColor = entry._bExpected ? SW_THEME_COLOR( "Base", "TextMuted" ) : OutputLogPanelInternal::colorForLevel( entry._level );
+        const EditorIDScope idScope( rowIndex );
 
         const ImVec2 rowMin = ImGui::GetCursorScreenPos();
         const ImVec2 rowMax{ rowMin.x + rowWidth, rowMin.y + lineHeight };
@@ -565,7 +565,6 @@ namespace sw::editor
         }
 
         drawLogRowContextMenu( entry );
-        ImGui::PopID();
     }
 
     void OutputLogPanel::drawLogRowContextMenu( const LogEntry& entry )

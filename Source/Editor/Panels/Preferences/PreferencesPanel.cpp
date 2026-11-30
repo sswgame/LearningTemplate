@@ -49,12 +49,11 @@ namespace sw::editor
                 const string_view group = slash == string_view::npos ? string_view{} : path.substr( 0, slash );
                 if ( group.empty() == false && group != previousGroup )
                     ImGui::SeparatorText( string( group ).c_str() );
-                previousGroup     = group;
-                const string leaf = string( slash == string_view::npos ? path : path.substr( slash + 1 ) );
-                ImGui::PushID( pRegistration->_pLabel );
+                previousGroup            = group;
+                const string        leaf = string( slash == string_view::npos ? path : path.substr( slash + 1 ) );
+                const EditorIDScope idScope( pRegistration->_pLabel );
                 if ( EditorWidgets::drawSelectable( { leaf.c_str(), _model.getSelected() == pRegistration } ) )
                     _model.selectSection( *pRegistration );
-                ImGui::PopID();
             }
         }
         const EditorPreferencesRegistration* pSelected = _model.getSelected();

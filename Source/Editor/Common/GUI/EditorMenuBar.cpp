@@ -121,14 +121,13 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoSavedLayouts" ) );
         for ( const string& name : listName )
         {
-            ImGui::PushID( name.c_str() );
+            const EditorIDScope idScope( name.c_str() );
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
             ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) && EditorMenuBarViewModel::removeLayout( name ) == false )
                 SW_LOG_WARNING_ID( "Editor.CouldNotDeleteLayout", "Could not delete layout '%#'", name.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DeleteLayout" ) );
-            ImGui::PopID();
         }
     }
 

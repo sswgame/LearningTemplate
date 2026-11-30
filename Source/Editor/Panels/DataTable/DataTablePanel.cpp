@@ -246,8 +246,8 @@ namespace sw::editor
         const uint32          totalCount  = static_cast<uint32>( _model.getSheet()._listRecord.size() );
         for ( size_t cultureIndex = 0; cultureIndex < listCulture.size(); ++cultureIndex )
         {
-            const LocalizationCultureProgress progress = _model.countCultureProgress( cultureIndex );
-            ImGui::PushID( static_cast<int32>( cultureIndex ) );
+            const LocalizationCultureProgress        progress = _model.countCultureProgress( cultureIndex );
+            const EditorIDScope                      idScope( static_cast<int32>( cultureIndex ) );
             StringBuilder<constant::buffer::kMax256> overlay;
             overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._currentCount, totalCount );
             const string  overlayText{ overlay.view() };
@@ -266,7 +266,6 @@ namespace sw::editor
                 (void)_model.startLocalizationTool( Tool::ImportPo, cultureIndex );
             ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ImportPoTip" ) );
-            ImGui::PopID();
         }
     }
 
@@ -446,44 +445,43 @@ namespace sw::editor
         bool                bDeleteRequested = false;
         LocalizationRecord& record           = _model.editSheet()._listRecord[recordIndex];
 
-        ImGui::PushID( static_cast<int32>( recordIndex ) );
-        ImGui::TableNextRow();
-
-        ImGui::TableSetColumnIndex( 0 );
-        ImGui::TextUnformatted( record._key.c_str() );
-        if ( ImGui::IsItemHovered() && ( record._context.empty() == false || record._comment.empty() == false ) )
         {
-            const string tooltip = SW_LOCKEYFORMAT( "EditorDataTable", "KeyTip",
-                                                    TextArgumentList()
-                                                        .addText( "context", record._context )
-                                                        .addText( "comment", record._comment )
-                                                        .addInteger( "maxLength", static_cast<int64>( record._maxLength ) ) );
-            ImGui::SetTooltip( "%s", tooltip.c_str() );
+            const EditorIDScope idScope( static_cast<int32>( recordIndex ) );
+            ImGui::TableNextRow();
+
+            ImGui::TableSetColumnIndex( 0 );
+            ImGui::TextUnformatted( record._key.c_str() );
+            if ( ImGui::IsItemHovered() && ( record._context.empty() == false || record._comment.empty() == false ) )
+            {
+                const string tooltip = SW_LOCKEYFORMAT( "EditorDataTable", "KeyTip",
+                                                        TextArgumentList()
+                                                            .addText( "context", record._context )
+                                                            .addText( "comment", record._comment )
+                                                            .addInteger( "maxLength", static_cast<int64>( record._maxLength ) ) );
+                ImGui::SetTooltip( "%s", tooltip.c_str() );
+            }
+
+            ImGui::TableSetColumnIndex( 1 );
+            const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, -1.0f );
+            if ( ImGui::IsItemActivated() )
+                _model.beginRecordEdit( record );
+            EditorSelfTestMarks::recordFormat( "dataTable.source.%#", record._key.c_str() );
+            if ( bSourceChanged )
+                _model.markSourceEdited( record );
+
+            for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
+            {
+                ImGui::TableSetColumnIndex( static_cast<int32>( 2 + cultureIndex ) );
+                const EditorIDScope idScope2( static_cast<int32>( cultureIndex ) );
+                drawTranslationCell( record, cultureIndex );
+            }
+
+            ImGui::TableSetColumnIndex( static_cast<int32>( 2 + cultureCount ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Del" ) } ) )
+                bDeleteRequested = true;
+            EditorSelfTestMarks::recordFormat( "dataTable.delete.%#", record._key.c_str() ); // 시나리오가 더한 키를 지운다
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "DeleteKeyTip" ) );
         }
-
-        ImGui::TableSetColumnIndex( 1 );
-        const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, -1.0f );
-        if ( ImGui::IsItemActivated() )
-            _model.beginRecordEdit( record );
-        EditorSelfTestMarks::recordFormat( "dataTable.source.%#", record._key.c_str() );
-        if ( bSourceChanged )
-            _model.markSourceEdited( record );
-
-        for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
-        {
-            ImGui::TableSetColumnIndex( static_cast<int32>( 2 + cultureIndex ) );
-            ImGui::PushID( static_cast<int32>( cultureIndex ) );
-            drawTranslationCell( record, cultureIndex );
-            ImGui::PopID();
-        }
-
-        ImGui::TableSetColumnIndex( static_cast<int32>( 2 + cultureCount ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Del" ) } ) )
-            bDeleteRequested = true;
-        EditorSelfTestMarks::recordFormat( "dataTable.delete.%#", record._key.c_str() ); // 시나리오가 더한 키를 지운다
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "DeleteKeyTip" ) );
-
-        ImGui::PopID();
         return bDeleteRequested;
     }
 

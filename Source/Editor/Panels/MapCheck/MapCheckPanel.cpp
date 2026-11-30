@@ -194,7 +194,7 @@ namespace sw::editor
             {
                 const MapCheckRow&     row   = _viewState._listRow[rowIndex];
                 const ValidationIssue& issue = row._issue;
-                ImGui::PushID( static_cast<int32>( rowIndex ) );
+                const EditorIDScope    idScope( static_cast<int32>( rowIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 const bool  bError = issue._severity == LogLevel::Error;
@@ -234,7 +234,6 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( issue._fix._description.c_str() );
                     EditorSelfTestMarks::recordFormat( "mapCheck.fix.%#", rowIndex );
                 }
-                ImGui::PopID();
             }
         }
         ImGui::EndTable();

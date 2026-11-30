@@ -416,7 +416,7 @@ namespace sw::editor
             MaterialProperty        edited = src;
             MaterialProperty* const pProp  = &edited;
             ++shownCount;
-            ImGui::PushID( static_cast<int32>( propIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( propIndex ) );
             // 값 칸 휠클릭 = 기본값으로(R10) — 되돌리기 단추와 같은 조건 · 같은 모델 연산이다.
             const bool bModified = MaterialPanelInternal::isModified( *pProp );
             EditorWidgets::beginResetToDefaultGroup();
@@ -437,7 +437,6 @@ namespace sw::editor
             }
             if ( bChanged && _model.setProperty( edited ) )
                 applyLivePreview();
-            ImGui::PopID();
         }
         if ( shownCount == 0 && filter.isActive() )
             EditorWidgets::drawNoSearchResultHint( filter.getText() );

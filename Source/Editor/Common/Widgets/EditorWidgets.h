@@ -332,7 +332,7 @@ namespace sw::editor
      * @class EditorIDScope
      * @brief ImGui id 스택에 값 하나를 범위 동안 넣습니다. 에디터의 `PushID` · `PopID` 입구입니다.
      * @details 손으로 짝을 맞추면 이른 `return` · `continue` 길에서 `PopID` 가 빠져 id 스택이 틀어졌다. 받는 값은 `ImGui::PushID` 와 같아 id 값이 바뀌지 않는다.
-     *          쓰는 꼴: `const EditorIDScope id( index );`. 반복문에서는 본문 안에 둔다.
+     *          쓰는 꼴: `const EditorIDScope id( index );`. 반복문에서는 본문 안에 둔다. 여는 함수와 닫는 함수가 다른 구간은 범위를 `vector` 에 쌓는다(옮길 수 있다).
      */
     class SW_EDITOR_API EditorIDScope
     {
@@ -341,9 +341,14 @@ namespace sw::editor
         explicit EditorIDScope( const void* pID );
         explicit EditorIDScope( const utf8* pID );
         EditorIDScope( const utf8* pBegin, const utf8* pEnd );
+        EditorIDScope( EditorIDScope&& other ) noexcept;
         EditorIDScope( const EditorIDScope& )            = delete;
         EditorIDScope& operator=( const EditorIDScope& ) = delete;
+        EditorIDScope& operator=( EditorIDScope&& )      = delete;
         ~EditorIDScope();
+
+    private:
+        uint8 _bPushed : 1;
     };
 
     class EditorChildScope;

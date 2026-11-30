@@ -585,8 +585,8 @@ namespace sw::editor
         {
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                const string assetID = collection.getAssetID( static_cast<size_t>( rowIndex ) ); // GUID 를 지금 자리로 푼다 — 옮긴 에셋도 이어진다
-                ImGui::PushID( rowIndex );
+                const string        assetID = collection.getAssetID( static_cast<size_t>( rowIndex ) ); // GUID 를 지금 자리로 푼다 — 옮긴 에셋도 이어진다
+                const EditorIDScope idScope( rowIndex );
                 // 옮기거나 지운 에셋은 회색과 이유 글로 남긴다 — 줄을 말없이 지우지 않는다
                 const bool bExists = EditorPaths::getAssetPaths().findLooseFile( assetID ).has_value();
                 if ( bExists )
@@ -605,7 +605,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                     removeID = assetID;
                 EditorSelfTestMarks::recordFormat( "contentBrowser.collection.remove.%#", assetID );
-                ImGui::PopID();
             }
         }
         if ( removeID.empty() == false && _collections.removeFromCollection( collection.getName(), collection.isShared(), removeID ) )
@@ -863,7 +862,7 @@ namespace sw::editor
                 {
                     const EditorAssetReference& reference = listReferenceResult[rowIndex];
                     const string&               shownPath = bDependencies ? reference._targetPath : reference._referrerPath;
-                    ImGui::PushID( static_cast<int32>( rowIndex ) );
+                    const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
                     EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
@@ -872,7 +871,6 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
                     ImGui::TableSetColumnIndex( 1 );
                     ImGui::Text( "%u", reference._line );
-                    ImGui::PopID();
                 }
                 ImGui::EndTable();
             }
@@ -1070,14 +1068,13 @@ namespace sw::editor
             const AbsolutePath            favoritePath = favorite.findFolder();
             const bool                    bSelected    = PathText::isSameDiskPath( favoritePath.str(), _model.getSelectedFolderPath().str() );
 
-            ImGui::PushID( static_cast<int32>( favoriteIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( favoriteIndex ) );
             if ( EditorWidgets::drawSelectable( { favorite._label.c_str(), bSelected } ) )
             {
                 vector<ContentBrowserBreadcrumb> listBreadcrumb;
                 ContentBrowserBreadcrumb::makeFavoriteTrail( favorite._label, favoritePath, listBreadcrumb );
                 _model.selectFolder( favoritePath, listBreadcrumb );
             }
-            ImGui::PopID();
         }
 
         ImGui::Separator();
@@ -1104,7 +1101,7 @@ namespace sw::editor
         const vector<AbsolutePath>& listChild    = _model.getOrScanChildFolders( absPath );
         const bool                  hasChildDirs = listChild.empty() == false;
 
-        ImGui::PushID( absPath.c_str() );
+        const EditorIDScope idScope( absPath.c_str() );
         {
             const utf8*                             pFolderIcon = EditorThemeUtil::getFolderIcon( bDefaultOpen );
             fixed_string<constant::buffer::kMax256> labelWithIcon;
@@ -1138,7 +1135,6 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::PopID();
     }
 
     void ContentBrowserPanel::drawAssetView()
@@ -1283,8 +1279,8 @@ namespace sw::editor
                 ImGui::SameLine();
             }
 
-            ImGui::PushID( static_cast<int32>( breadcrumbIndex ) );
-            const bool bIsLast = ( breadcrumbIndex + 1 == listBreadcrumb.size() );
+            const EditorIDScope idScope( static_cast<int32>( breadcrumbIndex ) );
+            const bool          bIsLast = ( breadcrumbIndex + 1 == listBreadcrumb.size() );
             if ( bIsLast )
             {
                 const Color accentColor = SW_THEME_COLOR( "Base", "Accent" );
@@ -1300,7 +1296,6 @@ namespace sw::editor
             {
                 clickedIndex = breadcrumbIndex;
             }
-            ImGui::PopID();
         }
 
         if ( clickedIndex < listBreadcrumb.size() )
@@ -1334,8 +1329,8 @@ namespace sw::editor
                     if ( index >= itemCount )
                         break;
 
-                    const AssetEntry& entry = *listVisible[static_cast<size_t>( index )];
-                    ImGui::PushID( entry._absolutePath.c_str() );
+                    const AssetEntry&   entry = *listVisible[static_cast<size_t>( index )];
+                    const EditorIDScope idScope( entry._absolutePath.c_str() );
 
                     if ( column > 0 )
                         ImGui::SameLine();
@@ -1384,7 +1379,6 @@ namespace sw::editor
                             EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
                         ImGui::EndGroup();
                     }
-                    ImGui::PopID();
                 }
             }
         }
@@ -1409,8 +1403,8 @@ namespace sw::editor
             {
                 for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
                 {
-                    const AssetEntry& entry = *listVisible[static_cast<size_t>( itemIndex )];
-                    ImGui::PushID( entry._absolutePath.c_str() );
+                    const AssetEntry&   entry = *listVisible[static_cast<size_t>( itemIndex )];
+                    const EditorIDScope idScope( entry._absolutePath.c_str() );
                     ImGui::TableNextRow();
 
                     const bool selected = _model.isSelected( entry, false );
@@ -1456,8 +1450,6 @@ namespace sw::editor
 
                     ImGui::TableSetColumnIndex( 2 );
                     ImGui::TextUnformatted( entry._relativePath.c_str() );
-
-                    ImGui::PopID();
                 }
             }
 

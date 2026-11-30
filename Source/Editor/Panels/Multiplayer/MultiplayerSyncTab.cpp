@@ -89,7 +89,7 @@ namespace sw::editor
             return;
         for ( const MultiplayerSyncClientRow& client : _viewState._listClient )
         {
-            ImGui::PushID( client._processIndex );
+            const EditorIDScope idScope( client._processIndex );
             if ( client._processIndex > 1 )
                 ImGui::SameLine();
             const bool bWaiting = client._arrWaiting[sourceIndex] != SW_FALSE;
@@ -98,14 +98,13 @@ namespace sw::editor
                 _viewModel.requestClientHistory( sourceIndex, client._processIndex );
             ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncClient" ) );
-            ImGui::PopID();
         }
     }
 
     void MultiplayerSyncTab::drawSource( int32 sourceIndex )
     {
         const MultiplayerSyncSourceRow& source = _viewState._arrSource[sourceIndex];
-        ImGui::PushID( sourceIndex );
+        const EditorIDScope             idScope( sourceIndex );
         ImGui::SeparatorText( MultiplayerSyncTabInternal::kArrSourceName[sourceIndex] );
         if ( source._sampleCount == 0 )
             ImGui::TextDisabled( "empty" );
@@ -142,7 +141,6 @@ namespace sw::editor
             _viewModel.clearSource( sourceIndex );
         ImGui::EndDisabled();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) );
-        ImGui::PopID();
     }
 
     void MultiplayerSyncTab::drawReplay()

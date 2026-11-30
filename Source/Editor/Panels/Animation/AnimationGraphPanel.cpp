@@ -693,9 +693,8 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeInputs" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeInputsTip" ) );
         for ( size_t inputIndex = 0; inputIndex < edited._listInput.size(); ++inputIndex )
         {
-            ImGui::PushID( static_cast<int32>( inputIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( inputIndex ) );
             bEdited = drawNameField( "##poseInput", edited._listInput[inputIndex] ) || bEdited;
-            ImGui::PopID();
         }
         EditorSelfTestMarks::record( "animationGraph.pose.input" );
 
@@ -732,7 +731,7 @@ namespace sw::editor
             for ( size_t sectionIndex = 0; sectionIndex < edited._listSection.size(); ++sectionIndex )
             {
                 AnimationMontageSection& section = edited._listSection[sectionIndex];
-                ImGui::PushID( static_cast<int32>( sectionIndex ) );
+                const EditorIDScope      idScope( static_cast<int32>( sectionIndex ) );
                 ImGui::SeparatorText( section._name.view().empty() ? "?" : section._name.c_str() );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionName" ) );
                 bEdited = drawNameField( "##sectionName", section._name ) || bEdited;
@@ -751,7 +750,6 @@ namespace sw::editor
                 EditorSelfTestMarks::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
                 if ( edited._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                     removeIndex = sectionIndex;
-                ImGui::PopID();
             }
             if ( removeIndex < edited._listSection.size() )
             {
@@ -805,14 +803,13 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax128> label;
             formatstring( label.data(), label.capacity(), "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
                           link._condition != AnimationConditionKind::None ? "  [if]" : "" );
-            ImGui::PushID( static_cast<int32>( link._id ) );
+            const EditorIDScope idScope( static_cast<int32>( link._id ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
             {
                 _selectedLinkID = link._id;
                 _selectedNodeID = 0;
             }
             EditorSelfTestMarks::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
-            ImGui::PopID();
         }
     }
 

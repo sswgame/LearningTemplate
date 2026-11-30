@@ -351,12 +351,12 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor )
     {
-        ImGui::PushID( pName );
-        const string text = _model.readValue( nodeIndex, pName, defaultText );
-        float32      arrValue[4]{};
-        bool         bRead    = false;
-        bool         bChanged = false;
-        uint32       count    = 0;
+        const EditorIDScope idScope( pName );
+        const string        text = _model.readValue( nodeIndex, pName, defaultText );
+        float32             arrValue[4]{};
+        bool                bRead    = false;
+        bool                bChanged = false;
+        uint32              count    = 0;
         switch ( type )
         {
             case MaterialGraphValueKind::Float:
@@ -442,7 +442,6 @@ namespace sw::editor
             if ( EditorWidgets::drawTextField( pName, edited ) )
                 _model.setValue( nodeIndex, pName, edited );
         }
-        ImGui::PopID();
     }
 
     void MaterialGraphPanel::drawInspector()

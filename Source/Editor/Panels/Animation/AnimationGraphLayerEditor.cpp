@@ -106,10 +106,11 @@ namespace sw::editor
         if ( _selectedLayer < 0 || _selectedLayer >= static_cast<int32>( listLayer.size() ) )
             return pEdit;
         AnimationGraphLayerDef& layer = listLayer[static_cast<size_t>( _selectedLayer )];
-        ImGui::PushID( "layerDetail" );
-        drawLayerIdentityRows( inoutGraph, layer, pEdit );
-        drawLayerBlendRows( layer, pEdit );
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( "layerDetail" );
+            drawLayerIdentityRows( inoutGraph, layer, pEdit );
+            drawLayerBlendRows( layer, pEdit );
+        }
         return pEdit;
     }
 
@@ -126,11 +127,10 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax128> label;
             formatstring( label.data(), label.capacity(), "%#  (%#, %#)", layer._name.c_str(), layer._slotName.empty() ? layer._clipName.c_str() : layer._slotName.c_str(),
                           layer._maskName.empty() ? "all bones" : layer._maskName.c_str() );
-            ImGui::PushID( static_cast<int32>( index ) );
+            const EditorIDScope idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedLayer == static_cast<int32>( index ) } ) )
                 _selectedLayer = static_cast<int32>( index );
             EditorSelfTestMarks::recordFormat( "animationGraph.layer.%#", static_cast<uint64>( index ) );
-            ImGui::PopID();
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddLayer" ) } ) )
@@ -288,11 +288,12 @@ namespace sw::editor
         if ( _selectedMask < 0 || _selectedMask >= static_cast<int32>( listMask.size() ) )
             return pEdit;
         AnimationBoneMaskDef& mask = listMask[static_cast<size_t>( _selectedMask )];
-        ImGui::PushID( "maskDetail" );
-        drawMaskSourceRows( inoutGraph, mask, pEdit );
-        drawMaskEntries( mask, pEdit );
-        drawMaskHierarchy( mask, pEdit );
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( "maskDetail" );
+            drawMaskSourceRows( inoutGraph, mask, pEdit );
+            drawMaskEntries( mask, pEdit );
+            drawMaskHierarchy( mask, pEdit );
+        }
         return pEdit;
     }
 
@@ -309,11 +310,10 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax128> label;
             formatstring( label.data(), label.capacity(), "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._listEntry.size() ),
                           mask._filePath.empty() ? "" : ", preset" );
-            ImGui::PushID( static_cast<int32>( index ) );
+            const EditorIDScope idScope( static_cast<int32>( index ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMask == static_cast<int32>( index ) } ) )
                 _selectedMask = static_cast<int32>( index );
             EditorSelfTestMarks::recordFormat( "animationGraph.mask.%#", static_cast<uint64>( index ) );
-            ImGui::PopID();
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddMask" ) } ) )
@@ -398,7 +398,7 @@ namespace sw::editor
             for ( size_t entryIndex = 0; entryIndex < inoutMask._listEntry.size(); ++entryIndex )
             {
                 AnimationBoneMaskEntry& entry = inoutMask._listEntry[entryIndex];
-                ImGui::PushID( static_cast<int32>( entryIndex ) );
+                const EditorIDScope     idScope( static_cast<int32>( entryIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 if ( drawCommittedText( "##bone", entry._bone.c_str(), committed ) )
@@ -432,7 +432,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
                     removeIndex = entryIndex;
                 ImGui::EndDisabled();
-                ImGui::PopID();
             }
             ImGui::EndTable();
         }
@@ -462,13 +461,13 @@ namespace sw::editor
     void AnimationGraphLayerEditor::drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex )
     {
         using Internal = AnimationGraphLayerEditorInternal;
-        ImGui::PushID( static_cast<int32>( rowIndex ) );
-        const float32 indent    = ImGui::GetStyle().IndentSpacing * static_cast<float32>( row._depth );
-        const float32 barWidth  = EditorChrome::measureColumns( Internal::kWeightBarColumns );
-        const ImVec2  start     = ImGui::GetCursorScreenPos();
-        const float32 height    = ImGui::GetTextLineHeight();
-        const float32 barTop    = start.y + height * 0.2f;
-        const float32 barBottom = start.y + height * 0.8f;
+        const EditorIDScope idScope( static_cast<int32>( rowIndex ) );
+        const float32       indent    = ImGui::GetStyle().IndentSpacing * static_cast<float32>( row._depth );
+        const float32       barWidth  = EditorChrome::measureColumns( Internal::kWeightBarColumns );
+        const ImVec2        start     = ImGui::GetCursorScreenPos();
+        const float32       height    = ImGui::GetTextLineHeight();
+        const float32       barTop    = start.y + height * 0.2f;
+        const float32       barBottom = start.y + height * 0.8f;
         // 가중치 막대는 데이터라 강조색이다(바탕 칸 위에 값만큼). 이름은 이 본의 항목이면 본문 색, 물려받았거나 닿지 않으면 흐린 색이다.
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         pDrawList->AddRectFilled( ImVec2( start.x, barTop ), ImVec2( start.x + barWidth, barBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
@@ -488,7 +487,6 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( LocalizedText::findEnum( row._source ) );
         EditorSelfTestMarks::recordFormat( "animationGraph.mask.bone.%#", static_cast<uint64>( rowIndex ) );
-        ImGui::PopID();
     }
 
     void AnimationGraphLayerEditor::drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )

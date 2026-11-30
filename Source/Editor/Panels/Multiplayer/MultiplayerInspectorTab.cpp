@@ -162,15 +162,16 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     const bool bNamed    = row._bNamed != SW_FALSE;
                     const bool bSelected = bNamed && row._name == _viewState._selectedName;
-                    ImGui::PushID( static_cast<int32>( row._objectID ) );
                     {
-                        EditorStyleScope textColor;
-                        if ( row._bActive == SW_FALSE )
-                            textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
-                        if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
-                            pickedName = row._name;
+                        const EditorIDScope idScope( static_cast<int32>( row._objectID ) );
+                        {
+                            EditorStyleScope textColor;
+                            if ( row._bActive == SW_FALSE )
+                                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+                            if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
+                                pickedName = row._name;
+                        }
                     }
-                    ImGui::PopID();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( row._parentName.c_str() );
                     ImGui::TableNextColumn();

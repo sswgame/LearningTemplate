@@ -311,8 +311,8 @@ namespace sw::editor
         for ( size_t rowIndex = 0; rowIndex < listRow.size(); ++rowIndex )
         {
             const VFXPreviewEmitterRow& row = listRow[rowIndex];
-            ImGui::PushID( static_cast<int32>( rowIndex ) );
-            const bool bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
+            const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
+            const bool                  bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
                 _model.toggleSolo( static_cast<int32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
             EditorSelfTestMarks::recordFormat( "vfx.solo.%#", rowIndex );
@@ -330,7 +330,6 @@ namespace sw::editor
             EditorSelfTestMarks::recordFormat( "vfx.emitter.%#", rowIndex );
             if ( bPicked )
                 _model.selectEmitter( static_cast<uint32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
-            ImGui::PopID();
         }
 
         // 캐릭터 타깃: 애니메이션이 도는 몸에 효과를 붙여 원을 돌린다(트레일 · 잔상 · 손 효과 — 언리얼 Niagara 미리보기의 Preview Mesh). 멈춤 · 한 프레임은 뷰포트 위 재생 막대.

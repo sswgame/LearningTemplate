@@ -129,13 +129,12 @@ namespace sw::editor
                             if ( bIsUndone )
                                 textColor.push( EditorStyleColor{ ImGuiCol_Text, HistoryPanelInternal::getUndoneText() } );
 
-                            ImGui::PushID( static_cast<int32>( stepNum ) );
+                            const EditorIDScope idScope( static_cast<int32>( stepNum ) );
                             if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
                                 viewModel.jumpTo( stepNum );
                             EditorSelfTestMarks::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
                             ImGui::SameLine( 0.0f, 0.0f );
                             ImGui::TextUnformatted( pCmdLabel );
-                            ImGui::PopID();
                         }
                     }
 

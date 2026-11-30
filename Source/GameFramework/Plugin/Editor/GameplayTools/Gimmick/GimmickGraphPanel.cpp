@@ -384,28 +384,30 @@ namespace sw::editor
 
     bool GimmickGraphPanel::drawCommittedText( const utf8* pID, const string& current, string& outText, const utf8* /*pHint*/ )
     {
-        ImGui::PushID( pID );
-        const ImGuiID fieldID  = ImGui::GetID( "##field" );
-        const bool    bEditing = _editID == fieldID;
-        string        display  = bEditing ? _editText : current;
-        const bool    bChanged = EditorWidgets::drawTextField( "##field", display, -1.0f );
-        if ( bChanged )
+        bool bCommitted{};
         {
-            _editID   = fieldID;
-            _editText = display;
+            const EditorIDScope idScope( pID );
+            const ImGuiID       fieldID  = ImGui::GetID( "##field" );
+            const bool          bEditing = _editID == fieldID;
+            string              display  = bEditing ? _editText : current;
+            const bool          bChanged = EditorWidgets::drawTextField( "##field", display, -1.0f );
+            if ( bChanged )
+            {
+                _editID   = fieldID;
+                _editText = display;
+            }
+            bCommitted = false;
+            if ( ImGui::IsItemDeactivatedAfterEdit() )
+            {
+                outText    = _editText;
+                bCommitted = _editText != current;
+                _editID    = 0;
+            }
+            else if ( ImGui::IsItemDeactivated() && bEditing )
+            {
+                _editID = 0;
+            }
         }
-        bool bCommitted = false;
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-        {
-            outText    = _editText;
-            bCommitted = _editText != current;
-            _editID    = 0;
-        }
-        else if ( ImGui::IsItemDeactivated() && bEditing )
-        {
-            _editID = 0;
-        }
-        ImGui::PopID();
         return bCommitted;
     }
 
@@ -564,22 +566,20 @@ namespace sw::editor
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
             // 모델이 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-            const uint32 fromIndex = _model.findNodeIndex( wire._fromNode ).value();
-            const uint32 toIndex   = _model.findNodeIndex( wire._toNode ).value();
-            ImGui::PushID( wire._graphID );
+            const uint32        fromIndex = _model.findNodeIndex( wire._fromNode ).value();
+            const uint32        toIndex   = _model.findNodeIndex( wire._toNode ).value();
+            const EditorIDScope idScope( static_cast<int32>( wire._graphID ) );
             ImGui::Text( "%s.%s -> %s.%s", _model.getNodes()[fromIndex]._id.c_str(), wire._fromPort.c_str(), _model.getNodes()[toIndex]._id.c_str(), wire._toPort.c_str() );
             bool bInvert = wire._bInvert;
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdPlugin", "Invert" ) ) );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "Invert" ), &bInvert } ) )
             {
-                ImGui::PopID();
                 editSetInvert( wire._graphID, bInvert );
                 return;
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeWireID = wire._graphID;
-            ImGui::PopID();
         }
         if ( removeWireID != 0 )
         {

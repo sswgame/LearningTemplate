@@ -327,7 +327,7 @@ namespace sw::editor
                 {
                     const bool bSelected = ( itemIndex == _selectedIndex );
 
-                    ImGui::PushID( itemIndex );
+                    const EditorIDScope idScope( itemIndex );
                     if ( Internal::drawRow( *listFiltered[static_cast<size_t>( itemIndex )], bSelected, layout ) )
                     {
                         _selectedIndex = itemIndex;
@@ -336,8 +336,6 @@ namespace sw::editor
 
                     if ( bSelected )
                         ImGui::SetScrollHereY( 0.5f );
-
-                    ImGui::PopID();
                 }
             }
 
@@ -369,7 +367,7 @@ namespace sw::editor
                     const EditorSearchItem& item      = *listFiltered[static_cast<size_t>( itemIndex )];
                     const bool              bSelected = ( _selectedIndex == itemIndex );
 
-                    ImGui::PushID( itemIndex );
+                    const EditorIDScope idScope( itemIndex );
 
                     fixed_string<constant::buffer::kMax256> labelBuf;
                     formatstring( labelBuf.data(), labelBuf.capacity(), "[%#] %#", item._category.c_str(), item._title.c_str() );
@@ -378,7 +376,6 @@ namespace sw::editor
                     {
                         _selectedIndex = itemIndex;
                         bChosen        = true;
-                        ImGui::PopID();
                         break; // 바깥 `while` 도 `bChosen` 을 보고 멈춘다
                     }
 
@@ -388,8 +385,6 @@ namespace sw::editor
                         ImGui::SetCursorPosX( overlayWidth - QuickLauncherLayoutInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x );
                         ImGui::TextDisabled( "%s", item._detail.c_str() );
                     }
-
-                    ImGui::PopID();
                 }
             }
             if ( listFiltered.empty() )

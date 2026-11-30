@@ -402,8 +402,8 @@ namespace sw::editor
         for ( size_t speakerIndex = 0; speakerIndex < _graph._listSpeaker.size(); ++speakerIndex )
         {
             const DialogueSpeaker& speaker = _graph._listSpeaker[speakerIndex];
-            ImGui::PushID( static_cast<int32>( speaker._id ) );
-            string speakerName = speaker._name;
+            const EditorIDScope    idScope( static_cast<int32>( speaker._id ) );
+            string                 speakerName = speaker._name;
             if ( EditorWidgets::drawTextField( "##SpeakerName", speakerName ) )
                 (void)DialogueGraphEditModel::renameSpeaker( _graph, getGraphEditSession(), speaker._id, speakerName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerNameTip" ) );
@@ -411,11 +411,9 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "X" } ) )
             {
                 DialogueGraphEditModel::removeSpeaker( _graph, getGraphEditSession(), speaker._id );
-                ImGui::PopID();
                 break;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) );
-            ImGui::PopID();
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
         {
@@ -723,12 +721,11 @@ namespace sw::editor
                 }
                 for ( const DialogueSpeaker& speaker : _graph._listSpeaker )
                 {
-                    ImGui::PushID( static_cast<int32>( speaker._id ) );
+                    const EditorIDScope idScope( static_cast<int32>( speaker._id ) );
                     if ( EditorWidgets::drawSelectable( { speaker._name.c_str(), node._speaker == speaker._id } ) && node._speaker != speaker._id )
                     {
                         DialogueGraphEditModel::setNodeSpeaker( node, getGraphEditSession(), speaker._id );
                     }
-                    ImGui::PopID();
                 }
                 ImGui::EndCombo();
             }
@@ -772,19 +769,17 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Choices", TextArgumentList().addInteger( "choiceCount", static_cast<int64>( node._listChoice.size() ) ) ).c_str() );
         for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
         {
-            ImGui::PushID( static_cast<int32>( choiceIndex ) );
-            string choiceText = node._listChoice[choiceIndex];
+            const EditorIDScope idScope( static_cast<int32>( choiceIndex ) );
+            string              choiceText = node._listChoice[choiceIndex];
             if ( EditorWidgets::drawTextField( "##Choice", choiceText ) )
                 (void)DialogueGraphEditModel::setChoiceText( node, getGraphEditSession(), choiceIndex, choiceText );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "X" ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "X" } ) )
             {
                 DialogueGraphEditModel::removeChoice( _graph, getGraphEditSession(), node, choiceIndex );
-                ImGui::PopID();
                 break;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) );
-            ImGui::PopID();
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "+ Add Choice Option" } ) )

@@ -473,14 +473,13 @@ namespace sw::editor
         bool              bChanged    = false;
         for ( uint32 index = 0; index < 4; ++index )
         {
-            ImGui::PushID( static_cast<int32>( index ) );
+            const EditorIDScope idScope( static_cast<int32>( index ) );
             EditorWidgets::drawInlineLabel( arrLabel[index] ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
             EditorChrome::setNextItemWidthColumns( 21.0f );
             EditorWidgets::inputText( SW_WIDGET_ID( "##bone" ), _arrPairName[index].data(), _arrPairName[index].max_size() );
             bChanged = ImGui::IsItemDeactivatedAfterEdit() || bChanged;
             if ( index % 2 == 0 )
                 ImGui::SameLine();
-            ImGui::PopID();
         }
         if ( bChanged == false )
             return;
@@ -544,9 +543,9 @@ namespace sw::editor
         bool                  bChanged    = false;
         for ( uint32 chainIndex = 0; chainIndex < static_cast<uint32>( listChain.size() ) && chainIndex < _listChainText.size(); ++chainIndex )
         {
-            RetargetChain& chain = listChain[chainIndex];
-            ChainText&     text  = _listChainText[chainIndex];
-            ImGui::PushID( static_cast<int32>( chainIndex ) );
+            RetargetChain&      chain = listChain[chainIndex];
+            ChainText&          text  = _listChainText[chainIndex];
+            const EditorIDScope idScope( static_cast<int32>( chainIndex ) );
             ImGui::SeparatorText( chain._name.c_str() );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
             (void)EditorWidgets::drawTextField( "##ChainName", text._name, -1.0f );
@@ -578,7 +577,6 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
-            ImGui::PopID();
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
@@ -626,8 +624,8 @@ namespace sw::editor
         const float32            fieldWidth  = 220.0f * EditorThemeUtil::getDPIScale();
         for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( listPose.size() ); ++poseIndex )
         {
-            RetargetPoseBone& poseBone = listPose[poseIndex];
-            ImGui::PushID( static_cast<int32>( poseIndex ) );
+            RetargetPoseBone&   poseBone = listPose[poseIndex];
+            const EditorIDScope idScope( static_cast<int32>( poseIndex ) );
             ImGui::Text( "%s", poseBone._bone.c_str() );
             ImGui::SameLine( 200.0f * EditorThemeUtil::getDPIScale() );
             const float3 degrees      = poseBone._rotation.degrees();
@@ -644,7 +642,6 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = poseIndex;
-            ImGui::PopID();
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
@@ -682,12 +679,11 @@ namespace sw::editor
         uint32                   removeIndex = constant::invalid_index::kUint32;
         for ( uint32 pairIndex = 0; pairIndex < static_cast<uint32>( listPair.size() ); ++pairIndex )
         {
-            ImGui::PushID( static_cast<int32>( pairIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( pairIndex ) );
             ImGui::Text( "%s -> %s", listPair[pairIndex]._source.c_str(), listPair[pairIndex]._target.c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = pairIndex;
-            ImGui::PopID();
         }
         bool bChanged = false;
         if ( removeIndex != constant::invalid_index::kUint32 )

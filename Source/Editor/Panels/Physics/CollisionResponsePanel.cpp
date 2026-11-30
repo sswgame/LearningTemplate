@@ -154,19 +154,23 @@ namespace sw::editor
             for ( uint32 channelIndex = 0; channelIndex < physicsSettings._listChannel.size(); ++channelIndex )
             {
                 ImGui::TableNextColumn();
-                ImGui::PushID( static_cast<int32>( profileIndex * static_cast<uint32>( Internal::kMaxTableColumn ) + channelIndex ) );
-                const bool bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
-                bool       bClicked = false;
+                bool bClicked{};
+                bool bReset{};
+                bool bHovered{};
                 {
-                    EditorStyleScope textColor;
-                    if ( bDefault )
-                        textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
-                    bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
+                    const EditorIDScope idScope( static_cast<int32>( profileIndex * static_cast<uint32>( Internal::kMaxTableColumn ) + channelIndex ) );
+                    const bool          bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
+                    bClicked                     = false;
+                    {
+                        EditorStyleScope textColor;
+                        if ( bDefault )
+                            textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
+                        bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
+                    }
+                    bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
+                    bHovered = ImGui::IsItemHovered();
+                    EditorSelfTestMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
                 }
-                const bool bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
-                const bool bHovered = ImGui::IsItemHovered();
-                EditorSelfTestMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
-                ImGui::PopID();
                 if ( bClicked )
                     (void)_model.cycleResponse( profileIndex, channelIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다
                 else if ( bReset )

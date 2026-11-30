@@ -72,7 +72,7 @@ namespace sw::editor
             return;
         for ( const DataLayerRow& row : _viewState._listRow )
         {
-            ImGui::PushID( row._name.c_str() );
+            const EditorIDScope idScope( row._name.c_str() );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             ImGui::TextUnformatted( row._name.c_str() );
@@ -89,7 +89,6 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "InitialTip" ) );
             ImGui::TableSetColumnIndex( 3 );
             ImGui::Text( "%u", row._objectCount );
-            ImGui::PopID();
         }
         ImGui::EndTable();
     }

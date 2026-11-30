@@ -174,8 +174,8 @@ namespace sw::editor
             EditorWidgets::drawTooltip( def._descriptionKey.c_str() );
 
         ImGui::TableNextColumn();
-        ImGui::PushID( def._id.c_str() );
-        const bool bEnabled = userSettings.isSettingEnabled( def._id );
+        const EditorIDScope idScope( def._id.c_str() );
+        const bool          bEnabled = userSettings.isSettingEnabled( def._id );
         if ( bEnabled == false )
             ImGui::BeginDisabled();
 
@@ -229,10 +229,9 @@ namespace sw::editor
                 {
                     for ( const UserSettingOption& option : listOption )
                     {
-                        ImGui::PushID( option._value.c_str() );
+                        const EditorIDScope idScope2( option._value.c_str() );
                         if ( EditorWidgets::drawSelectable( { UserSettingsPanelInternal::resolveText( option._textKey, option._value ), option._value == value } ) )
                             (void)userSettings.setPendingValue( def._id, option._value );
-                        ImGui::PopID();
                     }
                     ImGui::EndCombo();
                 }
@@ -261,6 +260,5 @@ namespace sw::editor
         EditorSelfTestMarks::recordFormat( "userSettings.value.%#", def._id.c_str() ); // 값 칸(종류별 위젯)의 자리
         if ( bEnabled == false )
             ImGui::EndDisabled();
-        ImGui::PopID();
     }
 } // namespace sw::editor

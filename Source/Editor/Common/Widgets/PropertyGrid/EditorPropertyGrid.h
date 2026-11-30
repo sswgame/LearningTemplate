@@ -28,6 +28,7 @@ namespace sw
 namespace sw::editor
 {
     class EditorTreeNodeScope;
+    class EditorIDScope;
 
     /** @brief `EditorPropertyGrid::drawMethodsAndEvents` 가 그릴 멤버입니다. */
     enum class PropertyGridMemberList : uint8
@@ -51,6 +52,7 @@ namespace sw::editor
         static constexpr string_view kActionPasteValue = editorinput::kPropertyPasteValue;
 
         EditorPropertyGrid();
+        ~EditorPropertyGrid(); ///< .cpp 에 둔다 — 멤버 `vector<EditorIDScope>` 의 형식은 거기서만 온전하다
         EditorPropertyGrid( const EditorPropertyGrid& )            = delete;
         EditorPropertyGrid& operator=( const EditorPropertyGrid& ) = delete;
 
@@ -220,6 +222,7 @@ namespace sw::editor
         PropertyGridViewModel                                          _model;                  ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
         PropertyGridViewState                                          _viewState;              ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
         vector<OpenRowScope>                                           _listOpenScope;          ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
+        vector<EditorIDScope>                                          _listRowIDScope;         ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)
         string                                                         _pendingEditText;        ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)
         PendingRowEdit                                                 _pendingEdit;            ///< 미룬 편집
         uint32                                                         _pendingEditRowID;       ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)

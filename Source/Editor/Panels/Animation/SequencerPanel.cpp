@@ -434,7 +434,7 @@ namespace sw::editor
         for ( size_t bindingIndex = 0; bindingIndex < _document._asset._listBinding.size(); ++bindingIndex )
         {
             const SequenceBinding& binding = _document._asset._listBinding[bindingIndex];
-            ImGui::PushID( static_cast<int32>( binding._id ) );
+            const EditorIDScope    idScope( static_cast<int32>( binding._id ) );
             if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document._selectedBinding, EditorSelectableFlags::None, labelWidth } ) )
                 _document._selectedBinding = binding._id;
             EditorSelfTestMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
@@ -450,7 +450,6 @@ namespace sw::editor
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequencer", "UnboundBinding" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingUsesFormat", TextArgumentList().addInteger( "count", static_cast<int64>( _document._asset.countBindingUses( binding._id ) ) ) ).c_str() );
-            ImGui::PopID();
         }
         if ( _document._asset._listBinding.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequencer", "NoBindingsHint" ) );
@@ -572,16 +571,17 @@ namespace sw::editor
             const SequenceTrackItem& cut      = _document._asset._listItem[static_cast<size_t>( cutIndex )];
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::PushID( cutIndex );
-            // 줄을 누르면 그 컷을 고르고 첫 프레임으로 간다(쇼트 목록에서 쇼트로 가기).
-            if ( EditorWidgets::drawSelectable( { findBindingName( cut._binding ), cutIndex == _document._selectedItem, EditorSelectableFlags::SpanAllColumns } ) )
             {
-                _document._selectedItem = cutIndex;
-                _currentFrame           = cut._start;
-                previewCurrentFrame();
+                const EditorIDScope idScope( cutIndex );
+                // 줄을 누르면 그 컷을 고르고 첫 프레임으로 간다(쇼트 목록에서 쇼트로 가기).
+                if ( EditorWidgets::drawSelectable( { findBindingName( cut._binding ), cutIndex == _document._selectedItem, EditorSelectableFlags::SpanAllColumns } ) )
+                {
+                    _document._selectedItem = cutIndex;
+                    _currentFrame           = cut._start;
+                    previewCurrentFrame();
+                }
+                EditorSelfTestMarks::recordFormat( "sequencer.shot.%#", shotIndex );
             }
-            EditorSelfTestMarks::recordFormat( "sequencer.shot.%#", shotIndex );
-            ImGui::PopID();
             // 숫자는 오른쪽 맞춤(표는 규칙과 정렬).
             const int32 arrValue[] = { cut._start, cut._end, cut._end - cut._start + 1 };
             for ( const int32 value : arrValue )
@@ -677,13 +677,12 @@ namespace sw::editor
             }
             for ( const SequenceBinding& binding : _document._asset._listBinding )
             {
-                ImGui::PushID( static_cast<int32>( binding._id ) );
+                const EditorIDScope idScope( static_cast<int32>( binding._id ) );
                 if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == edit._binding } ) )
                 {
                     edit._binding = binding._id;
                     bEdited       = true;
                 }
-                ImGui::PopID();
             }
             ImGui::EndCombo();
         }
@@ -861,10 +860,11 @@ namespace sw::editor
     void SequencerPanel::drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, bool bPreviewOnEdit )
     {
         // 이름표는 왼쪽 열(인스펙터와 같은 `drawPropertyRowLabel`), 칸은 남은 폭 — ImGui 기본(오른쪽 이름표)은 칸이 창 폭을 따라 늘고 이름표가 줄 끝으로 밀렸다.
-        ImGui::PushID( pLabel );
-        EditorWidgets::drawPropertyRowLabel( pLabel );
-        EditorWidgets::drawTextField( "##value", inoutText, -1.0f );
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( pLabel );
+            EditorWidgets::drawPropertyRowLabel( pLabel );
+            EditorWidgets::drawTextField( "##value", inoutText, -1.0f );
+        }
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
         if ( ImGui::IsItemDeactivatedAfterEdit() == false )
@@ -954,9 +954,9 @@ namespace sw::editor
         const uint32 channelCount = static_cast<uint32>( track._listChannel.size() );
         for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
         {
-            ImGui::PushID( static_cast<int32>( channelIndex ) );
-            const bool bKeyed    = track.findChannelKey( channelIndex, frame ).has_value();
-            const bool bRotation = SequenceEditModel::isRotationChannel( track, channelIndex );
+            const EditorIDScope idScope( static_cast<int32>( channelIndex ) );
+            const bool          bKeyed    = track.findChannelKey( channelIndex, frame ).has_value();
+            const bool          bRotation = SequenceEditModel::isRotationChannel( track, channelIndex );
             // 키가 없는 채널은 대상의 지금 값을 보인다.
             const float32 currentValue = channelIndex < kSequenceMaxChannelCount ? pArrCurrent[channelIndex] : 0.0f;
             float32       value        = SequenceEditModel::computeChannelDisplayValue( track, channelIndex, frame, currentValue );
@@ -985,7 +985,6 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "OpenCurveTip" ) );
             EditorSelfTestMarks::recordFormat( "sequencer.curve.%#", channelIndex );
-            ImGui::PopID();
         }
     }
 

@@ -91,11 +91,12 @@ namespace sw::editor
                 ImGui::SeparatorText( scene._title.c_str() );
                 for ( const SceneObjectReferenceChoice& choice : scene._listChoice )
                 {
-                    ImGui::PushID( static_cast<int32>( choice._objectID ) );
-                    const bool bCurrent = choice._valueText == currentText;
-                    if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bCurrent } ) && bCurrent == false )
-                        pPickedText = &choice._valueText;
-                    ImGui::PopID();
+                    {
+                        const EditorIDScope idScope( static_cast<int32>( choice._objectID ) );
+                        const bool          bCurrent = choice._valueText == currentText;
+                        if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bCurrent } ) && bCurrent == false )
+                            pPickedText = &choice._valueText;
+                    }
                     EditorSelfTestMarks::recordFormat( "inspector.sceneref.choice.%#", choice._label );
                 }
                 return pPickedText;

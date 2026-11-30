@@ -56,21 +56,22 @@ namespace sw::editor
     {
         bool bChanged = false;
         outReleased   = false;
-        ImGui::PushID( pID );
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "LatencyMs" ) );
-        bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Latencyms" ), &inoutEmulationOptions._latencyMilliseconds, 0.0f, EditorNetEmulationOptions::kMaxLatencyMilliseconds, "%.0f" );
-        outReleased |= ImGui::IsItemDeactivatedAfterEdit();
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "JitterMs" ) );
-        bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Jitterms" ), &inoutEmulationOptions._jitterMilliseconds, 0.0f, EditorNetEmulationOptions::kMaxJitterMilliseconds, "%.0f" );
-        outReleased |= ImGui::IsItemDeactivatedAfterEdit();
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Loss" ) );
-        bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Loss" ), &inoutEmulationOptions._lossPercent, 0.0f, 100.0f, "%.1f" );
-        outReleased |= ImGui::IsItemDeactivatedAfterEdit();
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "BandwidthKBS" ) );
-        bChanged |= EditorWidgets::sliderInt( SW_WIDGET_ID( "##BandwidthKBs" ), &inoutEmulationOptions._bandwidthKilobytesPerSecond, 0, EditorNetEmulationOptions::kMaxBandwidthKilobytesPerSecond, "%d" );
-        outReleased |= ImGui::IsItemDeactivatedAfterEdit();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsBandwidth" ) );
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( pID );
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "LatencyMs" ) );
+            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Latencyms" ), &inoutEmulationOptions._latencyMilliseconds, 0.0f, EditorNetEmulationOptions::kMaxLatencyMilliseconds, "%.0f" );
+            outReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "JitterMs" ) );
+            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Jitterms" ), &inoutEmulationOptions._jitterMilliseconds, 0.0f, EditorNetEmulationOptions::kMaxJitterMilliseconds, "%.0f" );
+            outReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Loss" ) );
+            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Loss" ), &inoutEmulationOptions._lossPercent, 0.0f, 100.0f, "%.1f" );
+            outReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "BandwidthKBS" ) );
+            bChanged |= EditorWidgets::sliderInt( SW_WIDGET_ID( "##BandwidthKBs" ), &inoutEmulationOptions._bandwidthKilobytesPerSecond, 0, EditorNetEmulationOptions::kMaxBandwidthKilobytesPerSecond, "%d" );
+            outReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsBandwidth" ) );
+        }
         return bChanged;
     }
 

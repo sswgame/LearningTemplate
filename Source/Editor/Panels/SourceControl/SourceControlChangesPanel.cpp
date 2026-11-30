@@ -187,7 +187,7 @@ namespace sw::editor
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listChange.size() ); ++rowIndex )
             {
                 const SourceControlChange& change = listChange[rowIndex];
-                ImGui::PushID( static_cast<int32>( rowIndex ) );
+                const EditorIDScope        idScope( static_cast<int32>( rowIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._kind ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
@@ -203,7 +203,6 @@ namespace sw::editor
                     ImGui::Text( "%s  <-  %s", change._path.c_str(), change._originalPath.c_str() );
                 ImGui::TableSetColumnIndex( 2 );
                 ImGui::TextDisabled( "%s", change._bStaged ? "yes" : "-" );
-                ImGui::PopID();
             }
             ImGui::EndTable();
         }

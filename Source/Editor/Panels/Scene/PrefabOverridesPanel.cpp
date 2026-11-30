@@ -135,7 +135,7 @@ namespace sw::editor
         {
             for ( size_t prefabIndex = 0; prefabIndex < listNestedPrefab.size(); ++prefabIndex )
             {
-                ImGui::PushID( static_cast<int32>( prefabIndex ) );
+                const EditorIDScope idScope( static_cast<int32>( prefabIndex ) );
                 ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "Nested", TextArgumentList().addText( "prefabIndex", listNestedPrefab[prefabIndex].c_str() ) ).c_str() );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Edit" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Edit" ) } ) )
@@ -149,7 +149,6 @@ namespace sw::editor
                         (void)PrefabEditorPanel::openWindow( listNestedPrefab[prefabIndex] ); // 창이 없거나 플레이 중이면 열리지 않는다 — 버튼이 아무 일도 하지 않을 뿐이다
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "EditNestedPrefab" ) );
-                ImGui::PopID();
             }
         }
 
@@ -213,10 +212,12 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( item._bModified )
                 {
-                    ImGui::PushID( static_cast<int32>( overrideIndex ) );
-                    const bool bRevert = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Revert" ) } );
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertOverride" ) );
-                    ImGui::PopID();
+                    bool bRevert{};
+                    {
+                        const EditorIDScope idScope( static_cast<int32>( overrideIndex ) );
+                        bRevert = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Revert" ) } );
+                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertOverride" ) );
+                    }
                     if ( bRevert )
                     {
                         _model.revertOverride( overrideIndex ); // 목록을 다시 훑어 item 이 무효가 된다 — 이 프레임의 표는 여기서 끝낸다

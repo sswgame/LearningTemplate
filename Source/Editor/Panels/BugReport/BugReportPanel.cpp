@@ -112,7 +112,7 @@ namespace sw::editor
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
         {
             const BugReportRow& row = listRow[rowIndex];
-            ImGui::PushID( static_cast<int32>( rowIndex ) );
+            const EditorIDScope idScope( static_cast<int32>( rowIndex ) );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             ImGui::TextUnformatted( row._name.c_str() );
@@ -120,7 +120,6 @@ namespace sw::editor
             ImGui::TextUnformatted( row._note.c_str() );
             ImGui::TableSetColumnIndex( 2 );
             drawRowActions( row );
-            ImGui::PopID();
         }
         ImGui::EndTable();
     }

@@ -1356,28 +1356,39 @@ namespace sw::editor
     }
 
     EditorIDScope::EditorIDScope( int32 id )
+        : _bPushed( SW_TRUE )
     {
         ImGui::PushID( id );
     }
 
     EditorIDScope::EditorIDScope( const void* pID )
+        : _bPushed( SW_TRUE )
     {
         ImGui::PushID( pID );
     }
 
     EditorIDScope::EditorIDScope( const utf8* pID )
+        : _bPushed( SW_TRUE )
     {
         ImGui::PushID( pID );
     }
 
     EditorIDScope::EditorIDScope( const utf8* pBegin, const utf8* pEnd )
+        : _bPushed( SW_TRUE )
     {
         ImGui::PushID( pBegin, pEnd );
     }
 
+    EditorIDScope::EditorIDScope( EditorIDScope&& other ) noexcept
+        : _bPushed( other._bPushed )
+    {
+        other._bPushed = SW_FALSE;
+    }
+
     EditorIDScope::~EditorIDScope()
     {
-        ImGui::PopID();
+        if ( _bPushed != 0 )
+            ImGui::PopID();
     }
 
     EditorChildScope::~EditorChildScope()

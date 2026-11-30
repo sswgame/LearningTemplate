@@ -151,9 +151,8 @@ namespace sw::editor
             EditorCommandSubsystem::formatMenuLabel( *pDesc, label ); // 아이콘 + 이름표(메뉴와 같은 글)
             button._shape = EditorButtonShape::Text;
             button._pID   = label.c_str();
-            ImGui::PushID( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
+            const EditorIDScope idScope( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
             bPressed = EditorWidgets::drawButton( button );
-            ImGui::PopID();
         }
 
         EditorSelfTestMarks::recordFormat( "toolbar.%#", pDesc->_id.c_str() );

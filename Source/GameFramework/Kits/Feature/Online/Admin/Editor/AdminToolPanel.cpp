@@ -329,7 +329,7 @@ namespace sw::editor
         ServiceReportStatus resolveStatus = ServiceReportStatus::Resolved;
         for ( const ServiceReport& report : session.getReports() )
         {
-            ImGui::PushID( report._reportKey.c_str() );
+            const EditorIDScope idScope( report._reportKey.c_str() );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
             ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._createdMs ).c_str() );
@@ -354,7 +354,6 @@ namespace sw::editor
                 resolveStatus = ServiceReportStatus::Dismissed;
             }
             ImGui::EndDisabled();
-            ImGui::PopID();
         }
         ImGui::EndTable();
         if ( resolveKey.empty() == false )
@@ -416,12 +415,11 @@ namespace sw::editor
         EditorSelfTestMarks::record( "admin.liveevent.list" );
         for ( const AdminLiveEventView& view : session.getLiveEvents() )
         {
-            ImGui::PushID( view._definitionJSON.c_str() );
+            const EditorIDScope idScope( view._definitionJSON.c_str() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Edit" ) } ) )
                 _eventJSONText = view._definitionJSON; // 고쳐서 다시 올린다(같은 id 는 덮어쓴다)
             ImGui::SameLine();
             ImGui::TextUnformatted( view._definitionJSON.c_str() );
-            ImGui::PopID();
         }
         EditorWidgets::drawTextFieldMultiline( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventJson" ), "Event JSON" ), _eventJSONText, 6 );
         ImGui::BeginDisabled( _memoText.empty() || _eventJSONText.empty() );

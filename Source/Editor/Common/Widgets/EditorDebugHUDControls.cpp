@@ -55,15 +55,14 @@ namespace sw::editor
         }
         for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
-            bool bShown = DebugHUDSubsystem::isSectionShown( *pSection );
-            ImGui::PushID( pSection->_pName );
+            bool                bShown = DebugHUDSubsystem::isSectionShown( *pSection );
+            const EditorIDScope idScope( pSection->_pName );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pSection->_pTitle, &bShown } ) && pHUD->setSectionShown( pSection->_pName, bShown ) == false )
                 SW_LOG_WARNING_ID( "EditorDebugHUD.DebugHUDSectionNot", "Debug HUD section '%#' is not registered any more", pSection->_pName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDSection" ) );
             EditorSelfTestMarks::recordFormat( "debugHUD.section.%#", pSection->_pName );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", pSection->_pName );
-            ImGui::PopID();
         }
     }
 

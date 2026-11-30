@@ -82,13 +82,12 @@ namespace sw::editor
                 const float32 revertWidth  = ImGui::CalcTextSize( pRevertLabel ).x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x;
                 for ( const ZoneParamDef& param : merged._listParam )
                 {
-                    const bool bOwn        = pOverride != nullptr && pOverride->findParam( param._name ) != nullptr;
-                    const bool bRevertable = bOwn && bInPreset;
-                    ImGui::PushID( param._name.c_str() );
+                    const bool          bOwn        = pOverride != nullptr && pOverride->findParam( param._name ) != nullptr;
+                    const bool          bRevertable = bOwn && bInPreset;
+                    const EditorIDScope idScope( param._name.c_str() );
                     if ( bEditable == false )
                     {
                         ImGui::TextDisabled( "    %s = %s", param._name.c_str(), param._value.c_str() );
-                        ImGui::PopID();
                         continue;
                     }
                     ImGui::TextUnformatted( bOwn ? "*" : " " ); // 이 자리가 적은 값 — 글 표시(강조색 없음, 앱 화면 규칙)
@@ -111,7 +110,6 @@ namespace sw::editor
                         }
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevertParam" ) );
                     }
-                    ImGui::PopID();
                 }
                 if ( merged._condition.empty() == false )
                 {
@@ -152,7 +150,7 @@ namespace sw::editor
                 {
                     const ZoneModuleDef*   pOverride = ZoneModuleOriginClassifier::findOverride( listOverride, name );
                     const ZoneModuleOrigin origin    = ZoneModuleOriginClassifier::classify( pOverride, bInPreset );
-                    ImGui::PushID( name.c_str() );
+                    const EditorIDScope    idScope( name.c_str() );
                     {
                         // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
                         const EditorTreeNodeFlags               flags = pOverride != nullptr ? EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::DefaultOpen : EditorTreeNodeFlags::SpanAvailWidth;
@@ -171,7 +169,6 @@ namespace sw::editor
                         if ( node.isOpen() && pMerged != nullptr )
                             Util::drawParams( *pMerged, pOverride, bInPreset, paramEdit, bParamEdited );
                     }
-                    ImGui::PopID();
                 };
                 for ( const ZoneModuleDef& presetModule : pPreset->_listModule )
                     drawRow( presetModule._name, merged.findModule( presetModule._name ), true );

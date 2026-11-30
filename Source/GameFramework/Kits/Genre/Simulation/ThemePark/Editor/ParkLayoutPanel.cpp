@@ -168,12 +168,13 @@ namespace sw::editor
                 const ParkRidePreview& ride = listRide[rideIndex];
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
-                ImGui::PushID( static_cast<int32>( rideIndex ) );
-                if ( EditorWidgets::drawSelectable( { ride._name.c_str(), rideIndex == model.getSelectedRide(), EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } ) )
-                    model.selectRide( rideIndex );
-                if ( EditorInputGUI::wasItemDoubleClicked() )
-                    (void)SceneViewModel::requestFocus( ride.computeFocusCenter(), ride.computeFocusRadius() ); // 씬 뷰가 닫혀 있으면 할 일이 없다
-                ImGui::PopID();
+                {
+                    const EditorIDScope idScope( static_cast<int32>( rideIndex ) );
+                    if ( EditorWidgets::drawSelectable( { ride._name.c_str(), rideIndex == model.getSelectedRide(), EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } ) )
+                        model.selectRide( rideIndex );
+                    if ( EditorInputGUI::wasItemDoubleClicked() )
+                        (void)SceneViewModel::requestFocus( ride.computeFocusCenter(), ride.computeFocusRadius() ); // 씬 뷰가 닫혀 있으면 할 일이 없다
+                }
                 fixed_string<constant::buffer::kMax64> mark;
                 formatstring( mark.data(), mark.capacity(), "themepark.layout.ride.%#", rideIndex );
                 EditorSelfTestMarks::record( mark.c_str() ); // 시나리오가 줄을 두 번 눌러 카메라를 옮긴다 — 번호는 파일 순서라 정렬해도 그대로다

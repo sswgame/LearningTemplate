@@ -367,9 +367,10 @@ namespace sw::editor
         graphTarget._pInstance = &_model.editGraph();
         graphTarget._pType     = AudioGraphDef::StaticType();
         graphTarget._onEdited  = onEdited;
-        ImGui::PushID( "##AudioGraphSettings" );
-        _graphGrid.drawProperties( graphTarget, nullptr, { hashed_string( "_listNode" ) } );
-        ImGui::PopID();
+        {
+            const EditorIDScope idScope( "##AudioGraphSettings" );
+            _graphGrid.drawProperties( graphTarget, nullptr, { hashed_string( "_listNode" ) } );
+        }
 
         if ( AudioGraphNodeDef* pNode = _model.editSelectedNode(); pNode != nullptr )
         {
@@ -382,9 +383,10 @@ namespace sw::editor
             nodeTarget._pInstance = pNode;
             nodeTarget._pType     = AudioGraphNodeDef::StaticType();
             nodeTarget._onEdited  = onEdited;
-            ImGui::PushID( "##AudioGraphNode" );
-            _nodeGrid.drawProperties( nodeTarget, nullptr, { hashed_string( "_editorPosition" ) } );
-            ImGui::PopID();
+            {
+                const EditorIDScope idScope( "##AudioGraphNode" );
+                _nodeGrid.drawProperties( nodeTarget, nullptr, { hashed_string( "_editorPosition" ) } );
+            }
             _model.followSelectedRename( previousName );
         }
         else

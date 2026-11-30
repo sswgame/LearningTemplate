@@ -469,8 +469,8 @@ namespace sw::editor
             {
                 if ( index > 0 )
                     ImGui::SameLine();
-                ImGui::PushID( index );
-                const Color swatch = findColor( kArrSwatchKey[index] );
+                const EditorIDScope idScope( index );
+                const Color         swatch = findColor( kArrSwatchKey[index] );
                 if ( ImGui::ColorButton( "##swatch", EditorThemeInternal::toImVec4( swatch ), ImGuiColorEditFlags_NoAlpha, ImVec2( swatchSize, swatchSize ) ) )
                 {
                     setAccentColor( swatch );
@@ -479,7 +479,6 @@ namespace sw::editor
                 if ( index == 2 )
                     EditorSelfTestMarks::record( "theme.swatch.violet" ); // 에디터 자체 테스트(input.themeSwatch)가 누른다
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ThemeAccentSwatch" ) );
-                ImGui::PopID();
             }
 
             ImGui::Separator();

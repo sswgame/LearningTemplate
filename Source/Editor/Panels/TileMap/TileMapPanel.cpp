@@ -585,7 +585,7 @@ namespace sw::editor
         for ( int32 edgeIndex = 0; edgeIndex < TileMapViewModel::kEdgeCount; ++edgeIndex )
         {
             TileMapViewModel::EdgeWarpPreset& preset = _document.editEdgePreset( edgeIndex );
-            ImGui::PushID( edgeIndex );
+            const EditorIDScope               idScope( edgeIndex );
             // 한 줄: 가장자리 이름 · 대상 맵(남은 폭) · 칸 X · 칸 Y(단추 없는 숫자 칸) · 적용 — -/+ 단추가 붙은 숫자 칸 둘이 좁은 칸에서 몇 픽셀로 눌렸다.
             const ImGuiStyle& style       = ImGui::GetStyle();
             const float32     numberWidth = EditorChrome::measureColumns( 4.0f );
@@ -608,7 +608,6 @@ namespace sw::editor
 
                 _document.paintEdgeWarp( edgeIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplyEdgeTip" ) );
-            ImGui::PopID();
         }
 
         ImGui::Separator();
@@ -651,8 +650,8 @@ namespace sw::editor
         int32&        selectedBrushID = _document.editBrushIndex();
         for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
         {
-            const TileBrush& brush = listBrush[static_cast<size_t>( brushIndex )];
-            ImGui::PushID( brushIndex );
+            const TileBrush&    brush = listBrush[static_cast<size_t>( brushIndex )];
+            const EditorIDScope idScope( brushIndex );
             if ( pAtlasTexture != nullptr && brush._defaultVisual._listFrameCell.empty() == false )
             {
                 const float4 uvRect = tileSet.computeCellUVRect( brush._defaultVisual._listFrameCell.front() );
@@ -664,7 +663,6 @@ namespace sw::editor
             formatstring( label.data(), label.capacity(), "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
                 selectedBrushID = brushIndex;
-            ImGui::PopID();
         }
     }
 
