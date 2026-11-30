@@ -10,6 +10,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
@@ -46,7 +47,7 @@ namespace sw::editor
         void populateScene( Scene& scene );
 
         const CameraPresetCatalog& getCatalog() const { return *_pCatalog; }
-        int32                      getSelectedIndex() const { return _selectedIndex; }
+        int32                      getSelectedIndex() const { return _selectedIndex.get(); }
         /** @brief 고른 프리셋입니다. 고르지 않았으면 nullptr 입니다. */
         const CameraPresetDef* findSelectedPreset() const;
         /** @brief 프리셋 @p presetIndex 를 고르고 다음 `takeViewportPose` 가 카메라를 놓게 합니다. */
@@ -68,7 +69,7 @@ namespace sw::editor
 
     private:
         SharedAssetRef<CameraPresetCatalog> _pCatalog; ///< 공유 캐시의 한 벌(읽기 전에는 빈 표)
-        int32                               _selectedIndex;
+        ListSelection                       _selectedIndex;
         float32                             _targetYawDegrees;   ///< Follow · FirstPerson · ThirdPerson 이 따르는 대상 요(도)
         uint8                               _bViewportDirty : 1; ///< 다음 `takeViewportPose` 가 뷰포트 카메라를 프리셋 자리에 놓는다
         string                              _status;
