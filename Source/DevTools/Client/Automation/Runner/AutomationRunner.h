@@ -68,28 +68,31 @@ namespace sw
         [[maybe_unused]] uint8          _reserved       : 7;
         uint32                          _assetStableFrameCount; ///< `<Screenshot>` 앞에서 에셋 일이 0 인 채로 지난 프레임 수입니다
         /// `<Screenshot stability="Render">` 의 렌더 정착(에셋 일 + 정착 조건)이 선 때의 `_holdFrameCount`(서지 않았으면 `kNotStable`) — 그다음 프레임부터 화면 덮개 · 뒤 프레임을 센다
-        uint32                           _stableHoldFrame;
-        AutomationStallClock             _stabilityStallClock;      ///< 렌더 정착 조건의 진척이 그대로인 그린 프레임 수(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames` 와 견준다)
-        uint64                           _stabilityPresentedFrames; ///< 정지 시한을 마지막으로 센 때의 그린 프레임 수(`RenderPresentCounter`) — 그리지 않은 프레임은 세지 않는다
-        unique_ptr<IAutomationStepState> _pHeldStepState;           ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
-        const AutomationStep*            _pHeldStateStep;           ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
-        uint32                           _holdFrameCount;           ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
-        float64                          _holdStartSeconds;         ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시계 초(`readNowSecondsWithoutCompile`, `<WaitUntil timeoutWallSeconds>` 의 시한 기준)
-        AutomationWallStallClock         _wallStallClock;           ///< `<WaitUntil timeoutWallSeconds>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 와 견준다)
-        uint32                           _clockHoldFrameCount;      ///< 시계 잡기 조건이 이어서 붙잡은 프레임
-        uint32                           _seenFrameCount;           ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
-        float64                          _waitReportedSeconds;      ///< 지금 대기를 마지막으로 로그에 찍은 단조 시계 초(아직 찍지 않았으면 0 — `reportOngoingWait`)
+        uint32               _stableHoldFrame;
+        AutomationStallClock _stabilityStallClock;      ///< 렌더 정착 조건의 진척이 그대로인 그린 프레임 수(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallFrames` 와 견준다)
+        uint64               _stabilityPresentedFrames; ///< 정지 시한을 마지막으로 센 때의 그린 프레임 수(`RenderPresentCounter`) — 그리지 않은 프레임은 세지 않는다
+        /// 렌더 정착 대기가 뷰 기록을 새로 시작했으면, 새 기록의 첫 프레임까지 그렸을 때의 그린 프레임 수(`RenderPresentCounter`)입니다. 이 대기에서 아직 새로 시작하지 않았으면 비어 있다
+        optional<uint64>                 _historyRestartPresentedFrames;
+        unique_ptr<IAutomationStepState> _pHeldStepState;      ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
+        const AutomationStep*            _pHeldStateStep;      ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
+        uint32                           _holdFrameCount;      ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
+        float64                          _holdStartSeconds;    ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시계 초(`readNowSecondsWithoutCompile`, `<WaitUntil timeoutWallSeconds>` 의 시한 기준)
+        AutomationWallStallClock         _wallStallClock;      ///< `<WaitUntil timeoutWallSeconds>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 와 견준다)
+        uint32                           _clockHoldFrameCount; ///< 시계 잡기 조건이 이어서 붙잡은 프레임
+        uint32                           _seenFrameCount;      ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
+        float64                          _waitReportedSeconds; ///< 지금 대기를 마지막으로 로그에 찍은 단조 시계 초(아직 찍지 않았으면 0 — `reportOngoingWait`)
         /** @brief `_stableHoldFrame` 의 "아직 서지 않았다" 입니다. */
         static constexpr uint32 kNotStable = 0xFFFFFFFFu;
 
         AutomationStepTimeline();
 
-        /** @brief 사진 정착의 단계 상태(`_assetStableFrameCount` · `_stableHoldFrame` · 정지 시계)를 지웁니다 — 사진 단계가 놓이거나 포기했다. */
+        /** @brief 사진 정착의 단계 상태(`_assetStableFrameCount` · `_stableHoldFrame` · 정지 시계 · 뷰 기록 새로 시작)를 지웁니다 — 사진 단계가 놓이거나 포기했다. */
         void clearScreenshotStability()
         {
             _assetStableFrameCount = 0;
             _stableHoldFrame       = kNotStable;
             _stabilityStallClock.reset();
+            _historyRestartPresentedFrames.reset();
         }
         /** @brief 스크린샷을 대기열에 더합니다(`<Screenshot>`). 렌더 패킷이 한 장씩 꺼내 간다. */
         void requestScreenshot( PacketScreenshotRequest request );

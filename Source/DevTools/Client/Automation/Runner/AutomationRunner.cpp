@@ -83,6 +83,7 @@ namespace sw
         , _stableHoldFrame{ kNotStable }
         , _stabilityStallClock{}
         , _stabilityPresentedFrames{ 0 }
+        , _historyRestartPresentedFrames{}
         , _pHeldStepState{}
         , _pHeldStateStep{ nullptr }
         , _holdFrameCount{ 0 }
