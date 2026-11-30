@@ -41,7 +41,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
   - short labels with long text in a tooltip (`drawPropertyRowLabel` · `drawInlineLabel` · `drawTooltip` · `drawHelpMarker`); rare settings under `beginAdvancedSection`;
   - status `drawPanelStatus`, counts `drawCountLabel`, clamped names `drawClampedLabel`, widths `EditorChrome::setNextItemWidthColumns`;
   - labels go left: `drawTextField` · `drawTextFieldMultiline` · `beginCombo`; never `ImGui::BeginCombo` with a visible label.
-- Type-enforced: editor code cannot call ImGui input widgets (`EditorImGuiInputGuard.h`); `EditorWidgets::inputInt` · `dragFloat` · `combo` … take an `EditorWidgetID` (`SW_WIDGET_ID( "##…" )`, checked at compile time, or `EditorWidgetID::fromString`).
+- Type-enforced: editor code cannot call ImGui input widgets or buttons (`Button` · `SmallButton` · `ImageButton`; `EditorImGuiInputGuard.h`, only `EditorWidgets.cpp` is exempt), so buttons go through `drawButton`; `EditorWidgets::inputInt` · `dragFloat` · `combo` … take an `EditorWidgetID` (`SW_WIDGET_ID( "##…" )`, checked at compile time, or `EditorWidgetID::fromString`).
 
 ## App-screen rules for the editor
 
