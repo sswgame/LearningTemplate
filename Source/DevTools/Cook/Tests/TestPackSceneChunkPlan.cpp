@@ -248,7 +248,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
 
     PackChunkManifest    merged;
     vector<AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( root, "", listFile, false ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( root, "", listFile, ScanDepth::TopOnly ) );
     uint32 manifestCount = 0;
     for ( const AbsolutePath& path : listFile )
     {

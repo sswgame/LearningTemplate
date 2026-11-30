@@ -32,16 +32,16 @@ namespace
         {
             StringBuilder<constant::buffer::kMax128> fileName;
             fileName.appendFormat( "crash_%#.txt", sessionID );
-            (void)FileUtil::writeTextFile( _crashFolder.join( fileName.view() ), "reason : boom\nBuildID : b1\n" );
+            (void)FileUtil::writeFile( _crashFolder.join( fileName.view() ), "reason : boom\nBuildID : b1\n" );
             fileName.clear();
             fileName.appendFormat( "crash_%#.dmp", sessionID );
-            (void)FileUtil::writeTextFile( _crashFolder.join( fileName.view() ), "dump" );
+            (void)FileUtil::writeFile( _crashFolder.join( fileName.view() ), "dump" );
             fileName.clear();
             fileName.appendFormat( "crash_%#.breadcrumbs.txt", sessionID );
-            (void)FileUtil::writeTextFile( _crashFolder.join( fileName.view() ), "one\ntwo\n" );
+            (void)FileUtil::writeFile( _crashFolder.join( fileName.view() ), "one\ntwo\n" );
             fileName.clear();
             fileName.appendFormat( "App_%#.txt", sessionID );
-            (void)FileUtil::writeTextFile( _crashFolder.join( fileName.view() ), "session log" );
+            (void)FileUtil::writeFile( _crashFolder.join( fileName.view() ), "session log" );
         }
 
         [[nodiscard]] AbsolutePath makeBundleFile( string_view sessionID, string_view fileName ) const

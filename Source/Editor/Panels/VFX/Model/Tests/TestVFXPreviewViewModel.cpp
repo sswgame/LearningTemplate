@@ -17,19 +17,19 @@ using namespace sw::editor;
 SW_TEST_CASE( VFXPreviewViewModelTest, ContentHashDetectsASave )
 {
     const AbsolutePath path = test::makeScratchPath( "fire.vfx.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<VFXEffectDef />" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<VFXEffectDef />" ).has_value() );
     uint64 hash = 0;
     SW_EXPECT_TRUE( VFXPreviewViewModel::updateContentHash( path, hash ) );
     SW_EXPECT_FALSE( VFXPreviewViewModel::updateContentHash( path, hash ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<VFXEffectDef _note=\"saved by the catalog editor\" />" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<VFXEffectDef _note=\"saved by the catalog editor\" />" ).has_value() );
     SW_EXPECT_TRUE( VFXPreviewViewModel::updateContentHash( path, hash ) );
     SW_EXPECT_FALSE( VFXPreviewViewModel::updateContentHash( path, hash ) );
 
     // 같은 크기 — 같은 틱이면 (크기, 쓰기 시각) 도장이 같다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<VFXEffectDef _note=\"saved by the catalog editoR\" />" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<VFXEffectDef _note=\"saved by the catalog editoR\" />" ).has_value() );
     SW_EXPECT_TRUE( VFXPreviewViewModel::updateContentHash( path, hash ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<VFXEffectDef _note=\"saved by the catalog editoR\" />" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<VFXEffectDef _note=\"saved by the catalog editoR\" />" ).has_value() );
     SW_EXPECT_FALSE( VFXPreviewViewModel::updateContentHash( path, hash ) );
 
     // 없는 파일의 해시는 0(못 읽음)이다 — 스트림 해시(ContentHash::computeFileStream)는 크기를 조용히 물어 로그 없이 NotFound 값을 돌려준다.

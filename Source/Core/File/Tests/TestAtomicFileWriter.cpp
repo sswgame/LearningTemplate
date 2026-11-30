@@ -13,7 +13,7 @@ namespace
     size_t countFiles( const sw::AbsolutePath& directory )
     {
         sw::vector<sw::AbsolutePath> listFile;
-        (void)sw::FileUtil::collectFiles( directory, "", listFile, false ); // 비었으면 빈 목록
+        (void)sw::FileUtil::collectFiles( directory, "", listFile, sw::ScanDepth::TopOnly ); // 비었으면 빈 목록
         return listFile.size();
     }
 } // namespace
@@ -22,7 +22,7 @@ namespace
 SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
 {
     const sw::AbsolutePath path = sw::test::makeScratchPath( "stream.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "old" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "old" ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( path ).has_value() );
     const uint8 arrHeader[4]{ 0, 0, 0, 0 };
@@ -46,7 +46,7 @@ SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
 SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
 {
     const sw::AbsolutePath path = sw::test::makeScratchPath( "keep.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "original" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "original" ).has_value() );
     {
         sw::AtomicFileWriter writer;
         SW_REQUIRE_TRUE( writer.open( path ).has_value() );

@@ -33,7 +33,7 @@ namespace sw
                     return true;
                 }
                 const AbsolutePath path = context.resolveOutputPath( step.readValidatedProperties<AutomationFileStepParams>()._file );
-                if ( FileUtil::writeTextFile( path, AutomationFrameStats::toJSON( summary, path.str() ) ).has_value() == false )
+                if ( FileUtil::writeFile( path, AutomationFrameStats::toJSON( summary, path.str() ) ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> text;
                     text.appendFormat( "could not write the frame stats to %#", path.str() );

@@ -49,7 +49,7 @@ namespace
         [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain )
         {
             (void)domain.makeDiskFolder( "glade" ); // 폴더만 만든다
-            if ( FileUtil::writeTextFile( domain.makeDiskPath( "glade/types.elementchart.xml" ), kCollectorChartXML ).has_value() == false )
+            if ( FileUtil::writeFile( domain.makeDiskPath( "glade/types.elementchart.xml" ), kCollectorChartXML ).has_value() == false )
                 return false;
             if ( _catalog.loadFromDetachedText( kCollectorGameModeXML, "MonsterCollectorGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const MonsterCollectorCatalog>( &_catalog ) == false )
                 return false;

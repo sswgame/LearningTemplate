@@ -107,7 +107,7 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     const test::ScopedScratchDomain domain;
     const string                    id           = test::ScopedScratchDomain::makeID( "reload.quest.xml" ).str();
     const auto                      writeCatalog = [&domain]( string_view xml )
-    { return FileUtil::writeTextFile( domain.makeDiskPath( "reload.quest.xml" ), xml ).has_value(); };
+    { return FileUtil::writeFile( domain.makeDiskPath( "reload.quest.xml" ), xml ).has_value(); };
     SW_REQUIRE_TRUE( writeCatalog( kQuestXML ) );
     const SharedAssetRef<QuestCatalog> catalog = SharedAssetCache<QuestCatalog>::acquire( id );
     SW_REQUIRE_TRUE( catalog != nullptr );

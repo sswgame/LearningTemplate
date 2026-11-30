@@ -130,7 +130,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
     const AbsolutePath shared = root.join( "shared.txt" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
     constexpr string_view kConflicted = "collection\tKit\ta.mesh\n<<<<<<< HEAD\ncollection\tKit\tb.mesh\n";
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, kConflicted ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, kConflicted ).has_value() );
 
     ContentBrowserCollectionStore collections;
     SW_EXPECT_LOG( "ContentBrowserCollectionStore.NotRead" );
@@ -142,7 +142,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
     string text;
     SW_EXPECT_TRUE( FileUtil::readTextFile( shared, text ).has_value() && text == kConflicted );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\ta.mesh\n\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, "collection\tKit\ta.mesh\n\n" ).has_value() );
     collections.loadFiles( local, shared );
     SW_EXPECT_TRUE( collections.saveFile( shared, true ) );
 
@@ -158,11 +158,11 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OutsideChangesAreMergedOrRefuse
     const AbsolutePath local  = root.join( "local.txt" );
     const AbsolutePath shared = root.join( "shared.txt" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\t\ncollection\tKit\ta.mesh\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, "collection\tKit\t\ncollection\tKit\ta.mesh\n" ).has_value() );
 
     ContentBrowserCollectionStore collections;
     collections.loadFiles( local, shared );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tTheirs\t\ncollection\tTheirs\tt.mesh\n" ).has_value() ); // 다른 사람의 커밋
+    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tTheirs\t\ncollection\tTheirs\tt.mesh\n" ).has_value() ); // 다른 사람의 커밋
     SW_EXPECT_TRUE( collections.addToCollection( "Kit", true, "c.mesh" ) );
     SW_EXPECT_TRUE( collections.saveFile( shared, true ) );
     string text;
@@ -172,7 +172,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OutsideChangesAreMergedOrRefuse
     SW_EXPECT_TRUE( collections.findCollection( "Theirs", true ) != nullptr ); // 메모리도 밖의 판을 받아들였다
 
     constexpr string_view kTheirKit = "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tKit\td.mesh\n";
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( shared, kTheirKit ).has_value() ); // 같은 컬렉션을 밖에서도 고쳤다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( shared, kTheirKit ).has_value() ); // 같은 컬렉션을 밖에서도 고쳤다
     SW_EXPECT_TRUE( collections.addToCollection( "Kit", true, "e.mesh" ) );
     SW_EXPECT_LOG( "ContentBrowserCollectionStore.ChangedOnDisk" );
     SW_EXPECT_FALSE( collections.saveFile( shared, true ) );

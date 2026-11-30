@@ -38,7 +38,7 @@ namespace
         /** @brief 부모 파일을 쓰고 @p pChildBody 를 그 자식으로 읽습니다. */
         static bool parseChild( sw::AnimationGraphAsset& outGraph, const sw::test::ScopedScratchDomain& domain, const utf8* pChildBody )
         {
-            SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( domain.makeDiskPath( "base.animgraph.xml" ), sw::string{ kBaseGraph } ).has_value() );
+            SW_EXPECT_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "base.animgraph.xml" ), sw::string{ kBaseGraph } ).has_value() );
             const sw::string                                 baseID = sw::test::ScopedScratchDomain::makeID( "base.animgraph.xml" ).str();
             sw::StringBuilder<sw::constant::buffer::kMax256> xml;
             xml.appendFormat( "<AnimationGraphAsset _base=\"%#\">%#</AnimationGraphAsset>", baseID, pChildBody );

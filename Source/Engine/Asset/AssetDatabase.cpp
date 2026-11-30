@@ -387,7 +387,7 @@ namespace sw
 
     bool AssetMeta::saveBeside( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride )
     {
-        if ( FileUtil::writeTextFile( makePath( sourcePath ), makeText( sourcePath.str(), guid, listOverride ) ).has_value() )
+        if ( FileUtil::writeFile( makePath( sourcePath ), makeText( sourcePath.str(), guid, listOverride ) ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "AssetMeta.WriteFailed", "Could not write the asset identity beside '%#'", sourcePath.str() );
         return false;
@@ -405,7 +405,7 @@ namespace sw
             {
                 const AbsolutePath diskPath = absPath;
                 string             text;
-                if ( FileUtil::readTextFile( diskPath, text ).has_value() && FileUtil::writeTextFile( diskPath, AssetGUIDHeader::write( text, guid ) ).has_value() )
+                if ( FileUtil::readTextFile( diskPath, text ).has_value() && FileUtil::writeFile( diskPath, AssetGUIDHeader::write( text, guid ) ).has_value() )
                 {
                     AssetRegistry::record( guid, assetID ); // 실행 중 색인도 안다 — 이 에셋을 가리키는 참조가 다음 기동 전에도 GUID 로 쓰인다
                     return true;
@@ -461,7 +461,7 @@ namespace sw
         }
         if ( read == ReadResult::Read && existingLF == desired )
             return true;
-        if ( FileUtil::writeTextFile( absPath, desired ).has_value() == false )
+        if ( FileUtil::writeFile( absPath, desired ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetIdentity.WriteFailed", "Could not write '%#'", absPath.str() );
             return false;
@@ -498,8 +498,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetIdentity.ReplaceNoIdentity", "'%#' has no asset GUID to keep - run py -3 -m Scripts asset-ids --fix first, nothing was replaced", targetID );
                 return false;
             }
-            // 쓰기는 임시 파일을 바꿔 끼운다(`writeTextFile`) — 지면 옛 글이 그대로다.
-            if ( FileUtil::writeTextFile( targetAbs, AssetGUIDHeader::write( newText, *header._guid ) ).has_value() )
+            // 쓰기는 임시 파일을 바꿔 끼운다(`writeFile`) — 지면 옛 글이 그대로다.
+            if ( FileUtil::writeFile( targetAbs, AssetGUIDHeader::write( newText, *header._guid ) ).has_value() )
                 return true;
             SW_LOG_ERROR_ID( "AssetIdentity.ReplaceWriteFailed", "Could not write '%#' - nothing was replaced", targetID );
             return false;
@@ -714,7 +714,7 @@ namespace sw
                 listScanned.push_back( Internal::ScannedFile{ std::move( assetID ), entry._fileStat } );
             return true;
         };
-        if ( FileUtil::isDirectory( rootPath ) == false || FileUtil::forEachDirectoryEntry( rootPath, true, collectEntry ) == false )
+        if ( FileUtil::isDirectory( rootPath ) == false || FileUtil::forEachDirectoryEntry( rootPath, ScanDepth::Recursive, collectEntry ) == false )
         {
             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, root.str(), {} } );
             return AssetDatabase{};

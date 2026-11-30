@@ -98,7 +98,7 @@ namespace sw
                 if ( folder.has_value() == false || FileUtil::isDirectory( *folder ) == false )
                     return;
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, false ) == false )
+                if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, ScanDepth::TopOnly ) == false )
                     return;
                 const string currentName = PathText::getFileNamePart( currentShaderPath );
                 for ( AbsolutePath& filePath : listFile )

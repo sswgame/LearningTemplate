@@ -243,7 +243,7 @@ namespace sw
             {
                 const string       file = step.readValidatedProperties<AutomationFileStepParams>()._file;
                 const AbsolutePath path = runner.resolveOutputPath( file );
-                if ( FileUtil::writeTextFile( path, engine::getSubsystem<UISubsystem>().makeLayoutDump() ).has_value() == false )
+                if ( FileUtil::writeFile( path, engine::getSubsystem<UISubsystem>().makeLayoutDump() ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> message;
                     formatstring( message.data(), message.capacity(), "could not write %#", path.str() );

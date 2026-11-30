@@ -30,7 +30,7 @@ namespace sw
         /** @brief @p path 에 @p pText 를 쓰고 쓰기 시각을 한 시간 전으로 돌립니다(바깥 도구가 오래전에 쓴 파일 — 시간 창 밖이라 캐시된다). */
         void writeHourOldFile( const AbsolutePath& path, const utf8* pText )
         {
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, pText ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( path, pText ).has_value() );
             const int64 hourAgo = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
             SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, hourAgo ).has_value() );
         }
@@ -102,9 +102,10 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
 {
     const AbsolutePath path      = test::makeScratchPath( "fresh.txt" );
     const AbsolutePath cachePath = makeCachePath();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "aaaa" ).has_value() );
-    int64 writeTicks = 0;
-    SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( path, writeTicks ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "aaaa" ).has_value() );
+    FileStat writtenStat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( path, writtenStat ) );
+    const int64 writeTicks = static_cast<int64>( writtenStat._writeTime );
     {
         ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() );
@@ -113,7 +114,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
         SW_REQUIRE_TRUE( first.save().has_value() );
     }
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "bbbb" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "bbbb" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, writeTicks ).has_value() );
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
@@ -125,14 +126,15 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
 SW_TEST_CASE( ContentHashCacheTest, ExternalRewriteInTheOwnWriteTickIsSeen )
 {
     const AbsolutePath path = test::makeScratchPath( "ownrace.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "aaaa" ).has_value() );
-    int64 writeTicks = 0;
-    SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( path, writeTicks ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "aaaa" ).has_value() );
+    FileStat writtenStat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( path, writtenStat ) );
+    const int64               writeTicks = static_cast<int64>( writtenStat._writeTime );
     ContentHashCacheSubsystem cache;
     cache.recordOwnWrite( path );
     SW_EXPECT_EQUAL( cache.computeFile( path ), ContentHash::computeBytes( makeBytes( "aaaa" ) ) );
     // 바깥 도구가 같은 틱에 같은 크기로 다시 썼다 — 도장이 같고 이 캐시에는 알림이 없다.
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "bbbb" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "bbbb" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, writeTicks ).has_value() );
     SW_EXPECT_EQUAL( cache.computeFile( path ), ContentHash::computeBytes( makeBytes( "bbbb" ) ) );
 }
@@ -174,12 +176,12 @@ SW_TEST_CASE( ContentHashTest, OwnRewriteOfTheSameSizeIsSeenAtOnce )
     const AbsolutePath path = test::makeScratchPath( "rewrite.txt" );
     for ( const utf8* pText : { "aaaa", "bbbb", "cccc", "aaaa" } )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, pText ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, pText ).has_value() );
         const uint64 expected = ContentHash::computeBytes( makeBytes( pText ) );
         SW_EXPECT_EQUAL( ContentHash::computeFile( path ), expected );
         SW_EXPECT_EQUAL( ContentHash::computeFile( path ), expected ); // 두 번째는 캐시에서 — 같은 값이어야 한다
     }
     SW_REQUIRE_TRUE( FileUtil::removeFile( path ).has_value() );
-    // 지운 파일은 못 읽음(0)이다. 스트림 해시는 크기를 조용히 묻고(tryGetFileSize) 없음을 값(NotFound)으로 돌려주므로 로그는 없다 — 판단은 부른 쪽 몫이다.
+    // 지운 파일은 못 읽음(0)이다. 스트림 해시는 크기를 조용히 묻고(getFileStat) 없음을 값(NotFound)으로 돌려주므로 로그는 없다 — 판단은 부른 쪽 몫이다.
     SW_EXPECT_EQUAL( ContentHash::computeFile( path ), uint64( 0 ) );
 }

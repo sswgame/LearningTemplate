@@ -51,7 +51,7 @@ namespace sw::editor
         outListEntry.clear();
         const DiskPath   configFolder = projectRoot.join( kTableFolder );
         vector<DiskPath> listPath;
-        if ( FileUtil::collectFiles( configFolder, ".json", listPath, true ) == false )
+        if ( FileUtil::collectFiles( configFolder, ".json", listPath, ScanDepth::Recursive ) == false )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.TableFolderUnreadable", "Project settings: %# could not be listed - the table pages are missing", configFolder.str() );
             return false;

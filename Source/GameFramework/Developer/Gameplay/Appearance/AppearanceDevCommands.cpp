@@ -63,7 +63,7 @@ namespace sw
                     outReply = "no AppearanceDatabase game service";
                     return false;
                 }
-                if ( FileUtil::writeTextFile( path, AppearanceSelection::encode( selection, *pDatabase ) ).has_value() == false )
+                if ( FileUtil::writeFile( path, AppearanceSelection::encode( selection, *pDatabase ) ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not write %#", path.str() );

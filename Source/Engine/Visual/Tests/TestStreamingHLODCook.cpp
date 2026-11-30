@@ -60,7 +60,7 @@ namespace
             settings._cellSize                     = 10;
             settings._loadingRadius                = 10;
             settings._extraAttributes              = mergeAttribute.view();
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlod.scene.xml" ), test::makeMinimalSceneXML( "HLODCook", scene.view(), settings ) ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlod.scene.xml" ), test::makeMinimalSceneXML( "HLODCook", scene.view(), settings ) ).has_value() );
         }
 
         static const SceneDocument::StreamingCell* findCell( const SceneDocument& doc, int32 x )
@@ -239,7 +239,7 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
     settings._addToWorldBudgetMicroseconds = 2000;
     settings._cellSize                     = 10;
     settings._loadingRadius                = 10;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::makeMinimalSceneXML( "HLODInstanced", text.view(), settings ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::makeMinimalSceneXML( "HLODInstanced", text.view(), settings ) ).has_value() );
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodinstanced.scene.xml" ) );
@@ -284,7 +284,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
         settings._cellSize                     = 10;
         settings._loadingRadius                = 10;
         settings._extraAttributes              = mergeAttribute.view();
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::makeMinimalSceneXML( "HLODFlags", text.view(), settings ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::makeMinimalSceneXML( "HLODFlags", text.view(), settings ) ).has_value() );
         SceneDocument doc{};
         SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodflags.scene.xml" ) ) );
         SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodflags.scene.xml" ) );

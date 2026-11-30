@@ -62,7 +62,7 @@ namespace
         static bool loadTable( SurfaceKindTable& outTable )
         {
             const AbsolutePath path = test::makeScratchPath( "reaction.surfacekinds.xml" );
-            return FileUtil::writeTextFile( path, kTableXML ).has_value() && outTable.loadFromDiskFile( path );
+            return FileUtil::writeFile( path, kTableXML ).has_value() && outTable.loadFromDiskFile( path );
         }
     };
 } // namespace

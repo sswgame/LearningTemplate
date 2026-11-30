@@ -829,7 +829,7 @@ namespace sw::editor
         if ( FileUtil::exists( destination ) )
             return unexpected( Error{ ErrorKind::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( source, "", listFile, true ) == false )
+        if ( FileUtil::collectFiles( source, "", listFile, ScanDepth::Recursive ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the folder", source.str() } );
         vector<EditorAssetMove> listMove;
         for ( const AbsolutePath& fileAbs : listFile )

@@ -46,7 +46,7 @@ namespace sw
                 if ( layer._evictionPolicy.has_value() == false || FileUtil::isDirectory( root ) == false )
                     return 0;
                 vector<AbsolutePath> listForeign;
-                (void)FileUtil::forEachDirectoryEntry( root, false, [&listForeign]( const DirectoryEntry& entry )
+                (void)FileUtil::forEachDirectoryEntry( root, ScanDepth::TopOnly, [&listForeign]( const DirectoryEntry& entry )
                 {
                     const string name    = PathText::getFileNamePart( entry._path );
                     bool         bBucket = false;
@@ -152,8 +152,8 @@ namespace sw
             {
                 constexpr int64 kTouchIntervalTicks = constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
                 const int64     now                 = FileUtil::getCurrentFileWriteTime();
-                int64           writeTicks          = 0;
-                if ( layer._evictionPolicy.has_value() && FileUtil::getFileWriteTime( path, writeTicks ) && now - writeTicks > kTouchIntervalTicks )
+                FileStat        entryStat{};
+                if ( layer._evictionPolicy.has_value() && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrDirectory ) && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
                     (void)FileUtil::setFileWriteTime( path, now ); // 실패는 setFileWriteTime 이 알린다 — 히트를 무르지 않는다(다음 정리에 일찍 지워질 뿐)
             }
 
@@ -237,7 +237,7 @@ namespace sw
             text.append( input._source );
         }
         text.append( "\n" );
-        return FileUtil::writeTextFile( absPath, text ).has_value();
+        return FileUtil::writeFile( absPath, text ).has_value();
     }
 
     bool CookRecord::read( const AbsolutePath& absPath, CookRecord& outRecord )
@@ -434,7 +434,7 @@ namespace sw
                 continue;
             vector<Entry> listEntry;
             uint64        totalBytes = 0;
-            const bool    bScanned   = FileUtil::forEachDirectoryEntry( layer._rootPath, true, [&]( const DirectoryEntry& entry )
+            const bool    bScanned   = FileUtil::forEachDirectoryEntry( layer._rootPath, ScanDepth::Recursive, [&]( const DirectoryEntry& entry )
                  {
                 FileStat fileStat;
                 if ( entry._bDirectory == false && FileUtil::getFileStat( entry.makePath(), fileStat ) )

@@ -205,7 +205,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
 {
     const sw::AbsolutePath       directory = sw::ProcessRoots::get()._project.join( "Config/Server/Online" );
     sw::vector<sw::AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( directory, ".json", listFile, false ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( directory, ".json", listFile, sw::ScanDepth::TopOnly ) );
     int32 pairCount = 0;
     for ( const sw::AbsolutePath& filePath : listFile )
     {

@@ -904,7 +904,7 @@ namespace sw::editor
                 if ( FileUtil::isDirectory( rawPath ) == false )
                     return uniqueFootprint;
                 vector<AbsolutePath> listSource;
-                (void)EditorContentScan::collectFiles( rawPath, "", listSource, true ); // 도중에 멈춘 목록은 훑기가 알린다
+                (void)EditorContentScan::collectFiles( rawPath, "", listSource, ScanDepth::Recursive ); // 도중에 멈춘 목록은 훑기가 알린다
                 for ( const AbsolutePath& source : listSource )
                 {
                     if ( ModelImportUtil::isSourceModel( source.str() ) )
@@ -973,11 +973,11 @@ namespace sw::editor
                 sharedPathBuilder.appendFormat( "%#%#/skeleton_%#%#", string_view( normalized ).substr( 0, folderEnd + marker.size() ), ModelImportUtil::kSharedSkeletonFolder, hash, Skeleton::kExtension );
                 outSharedPath = FileUtil::toDiskPath( sharedPathBuilder.view() ); // 폴더 이름 조각 앞까지의 글에 이었다
 
-                // 잠그지 않는다: 이름이 내용 지문이라 워커 둘이 같은 파일을 써도 같은 글이고, `writeTextFile` 은 저마다의 임시 파일에 쓴 뒤 바꿔 끼운다.
+                // 잠그지 않는다: 이름이 내용 지문이라 워커 둘이 같은 파일을 써도 같은 글이고, `writeFile` 은 저마다의 임시 파일에 쓴 뒤 바꿔 끼운다.
                 string existing;
                 if ( FileUtil::exists( outSharedPath ) && FileUtil::readTextFile( outSharedPath, existing ).has_value() && existing == body )
                     return true;
-                if ( FileUtil::writeTextFile( outSharedPath, body ).has_value() == false )
+                if ( FileUtil::writeFile( outSharedPath, body ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", outSharedPath.c_str() );
                     return false;
@@ -1292,7 +1292,7 @@ namespace sw::editor
         // 손으로 쓴 셋(가져오기 산출물 `models/` 밖)의 `<clip … retarget="…"/>` 줄이 대상이다. 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
         vector<AbsolutePath> listSetFile;
         // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 굽지 않는다(EditorContentScan 이 뺀다)
-        if ( EditorContentScan::collectFiles( contentRoot, AnimationSet::kExtension, listSetFile, true ) == false )
+        if ( EditorContentScan::collectFiles( contentRoot, AnimationSet::kExtension, listSetFile, ScanDepth::Recursive ) == false )
         {
             inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );
             return;
@@ -1363,7 +1363,7 @@ namespace sw::editor
         const AbsolutePath sideFolder = makeImportedSideFolder( importedMeshPath );
         if ( FileUtil::isDirectory( sideFolder ) == false )
             return;
-        (void)FileUtil::collectFiles( sideFolder, "", outListPath, true ); // 폴더는 위에서 확인했다 — 도중에 멈춘 목록은 collectFiles 가 알리고 해시가 달라져 다음 대조가 다시 임포트한다
+        (void)FileUtil::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ); // 폴더는 위에서 확인했다 — 도중에 멈춘 목록은 collectFiles 가 알리고 해시가 달라져 다음 대조가 다시 임포트한다
         const unordered_set<string> uniqueNested = ModelImporterInternal::collectNestedFootprints( importedMeshPath );
         if ( uniqueNested.empty() == false )
         {

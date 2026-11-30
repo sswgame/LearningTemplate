@@ -23,7 +23,7 @@ SW_TEST_CASE( CollectFilesToCookTest, LeavesInactiveGamePacksOutForEveryCooker )
         {
             string name{ "a" };
             name.append( suffix.data(), suffix.size() );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( pack ).join( name ), "<x/>" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( pack ).join( name ), "<x/>" ).has_value() );
         }
     }
 
@@ -51,7 +51,7 @@ SW_TEST_CASE( CollectFilesToCookTest, AssetIDMatchesPackCookerID )
     // 쿠커 훑기와 팩 쿠커(`CookJob::collectFiles` 목록 + 도메인)는 목록을 다르게 얻는다. 같은 파일이면 id 는 같아야 쿠킹본과 팩 항목이 서로를 찾는다.
     const AbsolutePath root = test::makeScratchPath( "Content" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/active/maps" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "game/active/maps/a.scene.xml" ), "<x/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/active/maps/a.scene.xml" ), "<x/>" ).has_value() );
 
     vector<CookSourceFile> listSource;
     SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, "game/active", { ".scene.xml" }, listSource ) );

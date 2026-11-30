@@ -67,7 +67,7 @@ namespace sw::editor
         for ( const DiskPath& path : listSavePath )
             ledger.appendFormat( "%#\n", path.str() );
         const AbsolutePath ledgerPath = Internal::getLedgerPath();
-        if ( FileUtil::writeTextFile( ledgerPath, ledger.view() ).has_value() == false )
+        if ( FileUtil::writeFile( ledgerPath, ledger.view() ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the lock ledger", ledgerPath.str() } );
         for ( const DiskPath& savePath : listSavePath )
         {
@@ -111,7 +111,7 @@ namespace sw::editor
     void EditorSaveFileLock::releaseStaleLocks()
     {
         vector<AbsolutePath> listLedgerPath;
-        (void)FileUtil::collectFiles( EditorSaveFileLockInternal::getLedgerFolder(), "", listLedgerPath, false ); // 폴더가 없으면 남은 장부도 없다
+        (void)FileUtil::collectFiles( EditorSaveFileLockInternal::getLedgerFolder(), "", listLedgerPath, ScanDepth::TopOnly ); // 폴더가 없으면 남은 장부도 없다
         for ( const AbsolutePath& ledgerPath : listLedgerPath )
         {
             int32      processID = 0;

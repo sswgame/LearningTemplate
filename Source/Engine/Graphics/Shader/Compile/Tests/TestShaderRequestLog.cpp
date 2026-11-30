@@ -125,9 +125,9 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ) );
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ) ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );
 
     const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder );
     SW_REQUIRE_TRUE( merged.has_value() );
@@ -165,8 +165,9 @@ SW_TEST_CASE( ShaderRequestLogTest, SourceChangedOnlyWhenSourceIsNewerThanEveryR
     const ShaderCompileDesc            desc  = makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", ShaderTargetFormat::DXIL_D3D12 );
     const expected<ShaderCompileInput> input = resolver->resolve( desc._source );
     SW_REQUIRE_TRUE( input.has_value() );
-    int64 sourceTicks = 0;
-    SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( input->_source, sourceTicks ) );
+    FileStat sourceStat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( input->_source, sourceStat ) );
+    const int64 sourceTicks = static_cast<int64>( sourceStat._writeTime );
 
     ShaderRequestLog inMemory;
     (void)inMemory.add( desc );
@@ -175,7 +176,7 @@ SW_TEST_CASE( ShaderRequestLogTest, SourceChangedOnlyWhenSourceIsNewerThanEveryR
     const AbsolutePath folder = sw::test::makeScratchPath( "ShaderRequestsStale" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
     const AbsolutePath older = folder.join( "Scenario.older.dx12.shaderrequests" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( older, inMemory.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( older, inMemory.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( older, sourceTicks - FileUtil::kFileTimeTicksPerSecond ).has_value() );
     const expected<ShaderRequestLog> olderOnly = ShaderRequestLog::readFolder( folder );
     SW_REQUIRE_TRUE( olderOnly.has_value() );
@@ -183,7 +184,7 @@ SW_TEST_CASE( ShaderRequestLogTest, SourceChangedOnlyWhenSourceIsNewerThanEveryR
     SW_EXPECT_FALSE( olderOnly->wasSourceChangedSinceRecord( makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), *resolver ) ); // 기록에 없는 요청
 
     const AbsolutePath newer = folder.join( "Scenario.newer.dx12.shaderrequests" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newer, inMemory.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( newer, inMemory.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( newer, sourceTicks + FileUtil::kFileTimeTicksPerSecond ).has_value() );
     const expected<ShaderRequestLog> withNewer = ShaderRequestLog::readFolder( folder );
     SW_REQUIRE_TRUE( withNewer.has_value() );

@@ -68,12 +68,12 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
     SW_EXPECT_LOG( "InputRemapSerializer.UserBindingsInvalidAttribute" );
     const sw::AbsolutePath brokenBinds   = sw::test::makeScratchPath( "brokenbinds.xml" );
     const sw::AbsolutePath brokenElement = sw::test::makeScratchPath( "brokenelement.xml" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( brokenBinds, "<UserBindings><action name=\"Jump\">"
-                                                               "<bind source=\"Key\" code=\"NoSuchKey\" layer=\"Gameplay\"/>"
-                                                               "<bind source=\"Key\" code=\"Space\" colour=\"red\"/>"
-                                                               "</action></UserBindings>" )
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenBinds, "<UserBindings><action name=\"Jump\">"
+                                                           "<bind source=\"Key\" code=\"NoSuchKey\" layer=\"Gameplay\"/>"
+                                                           "<bind source=\"Key\" code=\"Space\" colour=\"red\"/>"
+                                                           "</action></UserBindings>" )
                          .has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( brokenElement, "<UserBindings><action name=\"Jump\"><wiggle/></action></UserBindings>" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenElement, "<UserBindings><action name=\"Jump\"><wiggle/></action></UserBindings>" ).has_value() );
     sw::InputMap map;
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, brokenBinds ) );
     SW_EXPECT_FALSE( sw::InputRemapSerializer::load( map, brokenElement ) ); // 모르는 원소가 있는 액션은 통째로 읽지 않는다

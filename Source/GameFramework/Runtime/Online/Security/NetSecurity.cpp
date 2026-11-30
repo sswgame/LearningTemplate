@@ -42,7 +42,7 @@ namespace sw
                 string     privateKeyPem;
                 const bool bMade = provider.createSelfSignedCertificate( "localhost", kDevCertificateValidDays, certificatePem, privateKeyPem );
                 certificatePem += privateKeyPem; // 한 번의 원자적 쓰기 — 늘 한 쌍
-                const bool bCreated = bMade && FileUtil::writeTextFile( outCertificateFile, certificatePem ).has_value();
+                const bool bCreated = bMade && FileUtil::writeFile( outCertificateFile, certificatePem ).has_value();
                 if ( bCreated == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "cannot create the development certificate", folder.str() } );
                 SW_LOG_INFO_ID( "NetSecurity.CreatedDevelopmentTLSCertificate", "Created a development TLS certificate: %#", outCertificateFile.c_str() );

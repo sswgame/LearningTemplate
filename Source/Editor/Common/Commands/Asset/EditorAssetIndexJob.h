@@ -16,6 +16,11 @@
 #include "Editor/Common/Commands/Asset/LocalizationSheet.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
+namespace sw
+{
+    enum class ScanDepth : uint8; // Core/File/FileUtil.h — 값으로만 넘겨 헤더를 끌어오지 않는다
+} // namespace sw
+
 namespace sw::editor
 {
     /**
@@ -56,7 +61,7 @@ namespace sw::editor
     struct EditorFolderListingInput
     {
         AbsolutePath _folder;
-        bool         _bRecursive{ SW_FALSE }; ///< 하위 폴더의 파일까지 모은다(검색 중)
+        ScanDepth    _depth{}; ///< 파일을 모을 깊이(검색 중에는 `ScanDepth::Recursive`, 처음 값은 `TopOnly`)
     };
 } // namespace sw::editor
 
@@ -69,8 +74,8 @@ namespace sw::editor
     class EditorFolderListingJob final : public EditorBackgroundJob<EditorFolderListingInput, vector<EditorFolderListingEntry>>
     {
     public:
-        /** @brief 워커에 폴더 목록 스캔을 요청합니다. @p bRecursive 이면 하위 폴더의 파일까지 모읍니다. */
-        void request( const AbsolutePath& folderAbs, bool bRecursive = false );
+        /** @brief 워커에 폴더 목록 스캔을 요청합니다. @p depth 가 `ScanDepth::Recursive` 면 하위 폴더의 파일까지 모읍니다. */
+        void request( const AbsolutePath& folderAbs, ScanDepth depth );
 
     private:
         static void runJob( const TaskArgs& args );

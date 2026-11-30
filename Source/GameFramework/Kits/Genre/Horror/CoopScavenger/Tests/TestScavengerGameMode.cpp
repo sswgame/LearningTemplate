@@ -57,9 +57,9 @@ namespace
         [[nodiscard]] bool setUp()
         {
             (void)_domain.makeDiskFolder( "scavenger/data" ); // 폴더만 만든다
-            return FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ).has_value() &&
-                   FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ).has_value() &&
-                   FileUtil::writeTextFile( _domain.makeDiskPath( "scavenger/data/moon.weather.xml" ), kScavengerGameModeWeather ).has_value() &&
+            return FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ).has_value() &&
+                   FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ).has_value() &&
+                   FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/moon.weather.xml" ), kScavengerGameModeWeather ).has_value() &&
                    _items.loadFromDetachedText( kScavengerGameModeItems, "ScavengerGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<ItemCatalog>( &_items ) &&
                    _catalog.loadFromDetachedText( kScavengerGameModeXML, "ScavengerGameModeTest" ) && _scope.bind<ScavengerCatalog>( &_catalog );
         }

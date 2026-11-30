@@ -278,7 +278,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
 
     const sw::optional<sw::DetachedProcessID> detached = sw::Process::launchDetached( command, options );
     SW_REQUIRE_TRUE( detached.has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( releasePath, "go" ).has_value() ); // 돌아온 뒤에만 닿는 줄 — 기다렸다면 자식은 이미 timeout 을 썼다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( releasePath, "go" ).has_value() ); // 돌아온 뒤에만 닿는 줄 — 기다렸다면 자식은 이미 timeout 을 썼다
 
     // 명령이 끝에 남기는 표식 — 다 쓸 때까지 기다린다(케이스 폴더는 케이스가 끝나면 지워지므로 쓰는 중이면 안 된다).
     sw::string text;

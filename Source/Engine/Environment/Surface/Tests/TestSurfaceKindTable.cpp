@@ -145,7 +145,7 @@ namespace
 SW_TEST_CASE_EACH( SurfaceKindTest, BrokenTableIsRejectedAtLoad, kArrBrokenSurfaceKindTable )
 {
     const AbsolutePath path = test::makeScratchPath( "broken.surfacekinds.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, param._pXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     SurfaceKindTable table;
     SW_EXPECT_FALSE_MSG( table.loadFromDiskFile( path ), param._pXML );

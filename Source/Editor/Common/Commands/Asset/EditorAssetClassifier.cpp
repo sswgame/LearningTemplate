@@ -42,7 +42,7 @@ namespace sw::editor
         vector<AbsolutePath> listAllFile;
         // 검색용 색인이다 — 도중에 멈춘 목록은 collectFiles 가 경로와 함께 알리고, 모은 데까지 검색된다(다음 색인이 다시 훑는다).
         // 종료 신호가 오르면 목록이 비거나 짧다 — 부른 잡이 신호를 다시 읽고 버린다. 옛 작업 도메인 자리의 찌꺼기는 빠진다(EditorContentScan)
-        (void)EditorContentScan::collectFiles( contentFolder, "", listAllFile, true, stopToken );
+        (void)EditorContentScan::collectFiles( contentFolder, "", listAllFile, ScanDepth::Recursive, stopToken );
 
         outList.reserve( listAllFile.size() );
         for ( const AbsolutePath& file : listAllFile )
@@ -135,7 +135,7 @@ namespace sw::editor
         const AbsolutePath   contentRootPath = assetPaths.getRootFolderPath();
         // 콘텐츠 루트가 없거나 그새 사라졌으면 모든 종류가 0 개다.
         if ( contentRootPath.empty() == false )
-            (void)EditorContentScan::collectFiles( contentRootPath, "", listAllFile, true, stopToken ); // 표시용 개수 — 도중에 멈춘 것은 collectFiles 가 알리고 모은 데까지 센다
+            (void)EditorContentScan::collectFiles( contentRootPath, "", listAllFile, ScanDepth::Recursive, stopToken ); // 표시용 개수 — 도중에 멈춘 것은 collectFiles 가 알리고 모은 데까지 센다
         countFiles( listAllFile, outCounts );
     }
 } // namespace sw::editor

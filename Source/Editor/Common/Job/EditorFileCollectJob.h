@@ -13,14 +13,19 @@
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
+namespace sw
+{
+    enum class ScanDepth : uint8; // Core/File/FileUtil.h — 값으로만 넘겨 헤더를 끌어오지 않는다
+} // namespace sw
+
 namespace sw::editor
 {
-    /** @brief 폴더, 확장자, 재귀 여부로 파일을 모으는 잡의 입력입니다. */
+    /** @brief 폴더, 확장자, 훑는 깊이로 파일을 모으는 잡의 입력입니다. */
     struct EditorFileCollectInput
     {
-        DiskPath _folder;
-        string   _extension;
-        bool     _bRecursive{ SW_FALSE };
+        DiskPath  _folder;
+        string    _extension;
+        ScanDepth _depth{}; ///< 처음 값은 `ScanDepth::TopOnly`
     };
 } // namespace sw::editor
 
@@ -34,7 +39,7 @@ namespace sw::editor
     {
     public:
         /** @brief 워커에 폴더 스캔을 요청합니다. 이미 대기 중이면 세대를 올립니다. */
-        void request( const DiskPath& folder, string_view extension, bool recursive );
+        void request( const DiskPath& folder, string_view extension, ScanDepth depth );
 
     private:
         static void runJob( const TaskArgs& args );

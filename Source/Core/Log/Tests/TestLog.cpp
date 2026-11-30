@@ -934,7 +934,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
     {
         // 길을 파일이 막은 폴더를 여는 장치 — 열다가 `FileUtil` 이 오류 로그를 남긴다. 장치를 락 안에서 열면 그 로그가 `initialize` 를 멈춘다.
         const sw::AbsolutePath blocker = sw::test::makeScratchPath( "blocker" );
-        SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( blocker, "a file, not a folder" ).has_value() );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( blocker, "a file, not a folder" ).has_value() );
 
         sw::unique_ptr<BlockedFolderLogOutput> output   = sw::make_unique<BlockedFolderLogOutput>( blocker.join( "Logs" ) );
         BlockedFolderLogOutput*                pBlocked = output.get();

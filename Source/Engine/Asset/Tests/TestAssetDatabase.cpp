@@ -237,11 +237,11 @@ SW_TEST_CASE( AssetDatabaseTest, OutputOnDiskReadsTheIdentityOfItsSource )
     const AssetGUID          meshGUID   = AssetGUID::create();
     const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "common/models_raw/rock.glb.meta" );
     const AbsolutePath       mesh       = sw::test::makeScratchPath( "common/models/rock.mesh" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( sourceMeta, AssetMeta::makeText( "common/models_raw/rock.glb", source, {
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, AssetMeta::makeText( "common/models_raw/rock.glb", source, {
     },
-                                                                               { { ".mesh", meshGUID.toString() } } ) )
+                                                                           { { ".mesh", meshGUID.toString() } } ) )
                          .has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( mesh, "mesh" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( mesh, "mesh" ).has_value() );
     const optional<AssetGUID> guid = rules.readIdentity( mesh, "common/models/rock.mesh" );
     SW_REQUIRE_TRUE( guid.has_value() );
     SW_EXPECT_TRUE( *guid == meshGUID );
@@ -282,8 +282,8 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     const AbsolutePath       newTextAbs = sw::test::makeScratchPath( "incoming.xml" );
     const AbsolutePath       newBytes   = sw::test::makeScratchPath( "incoming.ogg" );
     const AssetGUID          original   = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( prefabAbs, AssetDatabaseTestUtil::makeHeaderText( original ) ).has_value() ); // 베낀 글 — 원본의 머리를 든다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( soundAbs, "ogg" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( prefabAbs, AssetDatabaseTestUtil::makeHeaderText( original ) ).has_value() ); // 베낀 글 — 원본의 머리를 든다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( soundAbs, "ogg" ).has_value() );
 
     // 복사본은 새 에셋이다 — 머리는 새 GUID, 원본에는 새 .meta
     SW_REQUIRE_TRUE( rules.assignNewIdentity( prefabAbs, "a/copy.prefab.xml" ) );
@@ -300,8 +300,8 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     SW_REQUIRE_TRUE( soundGUID.has_value() );
 
     // 내용 바꾸기는 GUID 를 지킨다 — 새 글에 머리가 없어도, 원본은 .meta 를 건드리지 않는다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( newBytes, "new ogg" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( newBytes, "new ogg" ).has_value() );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( prefabAbs, "a/copy.prefab.xml", newTextAbs ) );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( soundAbs, "a/copy.ogg", newBytes ) );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
@@ -346,7 +346,7 @@ SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextGivesNewFileIdentityAndKeepsIt )
 
     // 줄 끝만 다른 같은 내용(체크아웃이 CRLF 로 바꾼 파일)은 쓰지 않는다
     const string_view secondTextCRLF = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<MaterialDef formatVersion=\"0\" name=\"B\"/>\r\n";
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( materialAbs, AssetGUIDHeader::write( secondTextCRLF, *first._guid ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( materialAbs, AssetGUIDHeader::write( secondTextCRLF, *first._guid ) ).has_value() );
     SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", secondText, &bWritten ) );
     SW_EXPECT_FALSE( bWritten );
 }
@@ -483,7 +483,7 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
     const int64              stable     = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
     const auto               write      = []( const AbsolutePath& path, const AssetGUID& guid, int64 ticks )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, AssetDatabaseTestUtil::makeHeaderText( guid ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, AssetDatabaseTestUtil::makeHeaderText( guid ) ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, ticks ).has_value() );
     };
     const auto scan = [&rules, &root, &cachePath]()

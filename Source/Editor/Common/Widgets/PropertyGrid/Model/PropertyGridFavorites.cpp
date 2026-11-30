@@ -152,7 +152,7 @@ namespace sw::editor
     {
         if ( filePath.empty() )
             return false;
-        if ( FileUtil::writeTextFile( filePath, toText() ).has_value() == false )
+        if ( FileUtil::writeFile( filePath, toText() ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "PropertyGridFavorites.CouldNotSave", "Inspector favorites could not be saved to %#", string( filePath.str() ).c_str() );
             return false;

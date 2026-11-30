@@ -35,7 +35,7 @@ namespace sw
         }; // (출처 글, 합친 JSON)
         const AbsolutePath   platformRoot = projectRoot.join( config::kDirRuntimePlatformConfig );
         vector<AbsolutePath> listPlatformFolder;
-        if ( FileUtil::isDirectory( platformRoot ) && FileUtil::collectFolders( platformRoot, listPlatformFolder, false ) == false )
+        if ( FileUtil::isDirectory( platformRoot ) && FileUtil::collectFolders( platformRoot, listPlatformFolder, ScanDepth::TopOnly ) == false )
             return false;
         for ( const AbsolutePath& folder : listPlatformFolder )
         {

@@ -334,7 +334,7 @@ namespace sw::editor
 
     void ContentBrowserViewModel::refreshCurrentFolder()
     {
-        _folderJob.request( _selectedFolderAbs, _bListingRecursive );
+        _folderJob.request( _selectedFolderAbs, _bListingRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly );
         _bFolderDirty = SW_FALSE;
     }
 

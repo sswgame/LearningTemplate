@@ -19,7 +19,7 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
 {
     const AbsolutePath folder   = test::makeScratchPath( "Source" );
     const AbsolutePath filePath = folder.join( "a.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() && FileUtil::writeTextFile( filePath, "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() && FileUtil::writeFile( filePath, "one" ).has_value() );
 
     CookJob              job( CookJobDesc{ ._cookerName = "Fake", ._codeDigest = 1, ._target = "Test", ._settingsHash = 0 } );
     vector<uint8>        bytes;
@@ -68,7 +68,7 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
     const test::ScopedScratchDomain domain;
     const AssetID                   missingID = test::ScopedScratchDomain::makeID( "layer.xml" );
     const AssetID                   presentID = test::ScopedScratchDomain::makeID( "base.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.xml" ), "<A/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.xml" ), "<A/>" ).has_value() );
 
     const CookJob job{ CookJobDesc{} };
     SW_EXPECT_FALSE( AssetIO::hasAsset( missingID ) );
@@ -79,6 +79,6 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
     SW_EXPECT_EQUAL( uint64{ 0 }, input._contentHash );
     SW_EXPECT_EQUAL( uint64{ 0 }, input.computeCurrentHash() );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "layer.xml" ), "<A/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "layer.xml" ), "<A/>" ).has_value() );
     SW_EXPECT_TRUE( input.computeCurrentHash() != 0 ); // 생겼다 — 기록은 낡았다
 }

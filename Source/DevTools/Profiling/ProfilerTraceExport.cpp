@@ -805,7 +805,7 @@ namespace sw
     {
         vector<AbsolutePath> listFile;
         const AbsolutePath   folder = ProcessRoots::get()._saved.join( "Traces" );
-        if ( FileUtil::collectFiles( folder, ".json", listFile, false ) == false )
+        if ( FileUtil::collectFiles( folder, ".json", listFile, ScanDepth::TopOnly ) == false )
             return {};
         AbsolutePath latest;
         int64        latestTimestamp = -1;
@@ -851,7 +851,7 @@ namespace sw
             }
             if ( beginNanos <= endNanos )
                 NetFlowLog::collect( beginNanos, endNanos, metaWithFlow._listFlow );
-            if ( FileUtil::writeTextFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
+            if ( FileUtil::writeFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "cannot write %#", path.str() );
@@ -1124,7 +1124,7 @@ namespace sw
         }
         const AbsolutePath                        path( outputPath );
         StringBuilder<constant::buffer::kMax1024> reply;
-        if ( FileUtil::writeTextFile( path, json ).has_value() == false )
+        if ( FileUtil::writeFile( path, json ).has_value() == false )
         {
             reply.appendFormat( "cannot write %#", path.str() );
             outReply = string( reply.view() );

@@ -145,7 +145,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         }
         SW_EXPECT_EQUAL( 3u, rowCount );
     };
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( layerPath, kLayerText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, kLayerText ).has_value() );
     const XMLBinaryTestLayers layers( root );
     expectRows();
     SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ).has_value() );

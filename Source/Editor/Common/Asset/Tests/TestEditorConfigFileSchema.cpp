@@ -152,7 +152,7 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
     for ( const utf8* pFolder : kArrFolder )
     {
         sw::vector<sw::AbsolutePath> listFilePath;
-        SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( projectRoot.join( pFolder ), "", listFilePath, true ) );
+        SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( projectRoot.join( pFolder ), "", listFilePath, sw::ScanDepth::Recursive ) );
         for ( const sw::AbsolutePath& filePath : listFilePath )
         {
             const EditorConfigFileSchemaInternal::ConfigKind* pKind = nullptr;

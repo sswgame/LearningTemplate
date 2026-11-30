@@ -104,7 +104,7 @@ SW_TEST_CASE( FileTest, RemovingAJunctionKeepsTheTarget )
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( target.join( "keep.txt" ), "keep" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target.join( "keep.txt" ), "keep" ).has_value() );
     SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( link, target ) );
     TestFileWindowsInternal::expectRemovingLinkKeepsTarget( root, link, target );
 
@@ -127,7 +127,7 @@ SW_TEST_CASE( FileTest, RemovingADirectorySymlinkKeepsTheTarget )
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( target.join( "keep.txt" ), "keep" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target.join( "keep.txt" ), "keep" ).has_value() );
     if ( TestFileWindowsInternal::makeSymlink( link, target, true ) == false )
         SW_TEST_SKIP( "creating a symbolic link needs Developer Mode or SeCreateSymbolicLinkPrivilege" );
     TestFileWindowsInternal::expectRemovingLinkKeepsTarget( root, link, target );
@@ -166,7 +166,7 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     sw::StringBuilder<sw::constant::buffer::kMax1024> filePathBuilder;
     filePathBuilder.appendFormat( "%#/long.txt", dir );
     const sw::AbsolutePath filePath( sw::FileUtil::toDiskPath( filePathBuilder.view() ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "long path" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, "long path" ).has_value() );
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "long path" ), text );

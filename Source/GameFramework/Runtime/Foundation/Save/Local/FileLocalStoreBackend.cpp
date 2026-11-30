@@ -23,7 +23,7 @@ namespace sw
     {
         (void)FileUtil::ensureDirectoryExists( _rootDirectory ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
         vector<AbsolutePath> listTempPath;
-        (void)FileUtil::forEachDirectoryEntry( _rootDirectory, true, [&listTempPath]( const DirectoryEntry& entry )
+        (void)FileUtil::forEachDirectoryEntry( _rootDirectory, ScanDepth::Recursive, [&listTempPath]( const DirectoryEntry& entry )
         {
             // 쓴 프로세스가 살아 있는 임시 파일은 다른 인스턴스가 쓰는 중이다 — 지우지 않는다
             if ( entry._bDirectory == false && entry._path.find( kLocalSlotTempMarker ) != string_view::npos && FileUtil::isAbandonedWriteTemp( FileUtil::toDiskPath( entry._path ) ) )
@@ -51,7 +51,7 @@ namespace sw
         // 지금 파일을 한 세대 남긴다(언리얼 SaveGame 백업 슬롯 자리). 못 남기면 쓰지 않는다 — 다음 쓰기가 덮어 둘 다 잃는 일을 막는다.
         if ( FileUtil::isRegularFile( path ) && FileUtil::copyFile( path, path.appendSuffix( kPreviousGenerationSuffix ) ).has_value() == false )
             return LocalStoreResult::IOError;
-        return FileUtil::writeFileDurable( path, envelopeBytes.data(), envelopeBytes.size() ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
+        return FileUtil::writeFile( path, envelopeBytes.data(), envelopeBytes.size(), FileWriteOptions{ FileSyncMode::Durable } ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }
 
     LocalStoreResult FileLocalStoreBackend::readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
@@ -80,7 +80,7 @@ namespace sw
         const size_t           rootSize     = _rootDirectory.str().size() + 1;
         const string           extension    = kSlotExtension;
         vector<LocalSlotInfo>& listSlotInfo = outListSlotInfo;
-        const bool             bListed      = FileUtil::forEachDirectoryEntry( _rootDirectory, true, [&]( const DirectoryEntry& entry )
+        const bool             bListed      = FileUtil::forEachDirectoryEntry( _rootDirectory, ScanDepth::Recursive, [&]( const DirectoryEntry& entry )
                          {
             const bool bSlotFile = entry._bDirectory == false && entry._path.size() > rootSize + extension.size() &&
                                    entry._path.substr( entry._path.size() - extension.size() ) == extension;
@@ -91,12 +91,12 @@ namespace sw
                 return true;
             LocalSlotInfo& slotInfo = listSlotInfo.emplace_back();
             slotInfo._slot          = string( slot );
-            uint64 byteCount        = 0;
-            if ( FileUtil::tryGetFileSize( entry.makePath(), byteCount ) )
-                slotInfo._byteCount = static_cast<int64>( byteCount );
-            int64 ticks = 0;
-            if ( FileUtil::getFileWriteTime( entry.makePath(), ticks ) )
-                slotInfo._writtenAtMs = ticks / ( FileUtil::kFileTimeTicksPerSecond / constant::time::kMillisecondsPerSecond );
+            FileStat slotStat{};
+            if ( FileUtil::getFileStat( entry.makePath(), slotStat ) )
+            {
+                slotInfo._byteCount   = static_cast<int64>( slotStat._sizeBytes );
+                slotInfo._writtenAtMs = static_cast<int64>( slotStat._writeTime ) / ( FileUtil::kFileTimeTicksPerSecond / constant::time::kMillisecondsPerSecond );
+            }
             return true;
         } );
         if ( bListed == false )

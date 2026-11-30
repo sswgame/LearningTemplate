@@ -29,8 +29,8 @@ namespace sw
 
         /**
          * @brief 쓰기 게이트를 겁니다. 시나리오가 `scratch/` 밖의 추적 파일을 바꾸는 것을 막는 데 쓴다. 거절된 쓰기는 이유를 오류로 남기고 그 입구의 결과가 `AccessDenied` 입니다(원본은 그대로).
-         * @details `FileUtil` 의 바꾸는 입구(`writeFile` · `writeTextFile` · `copyFile` 의 대상 · `removeFile` · `tryRemoveFile` · `removeDirectory` · `renamePath` ·
-         *          `appendTextFile` · `moveToRecycleBin`)가 모두 `requireWriteAllowed` 하나를 지나고, 거절은 그 입구의 결과에도 `AccessDenied` 로 나간다. 폴더를 만드는 `ensureDirectoryExists` 는 이미 있는 폴더에도 흔히 부르므로
+         * @details `FileUtil` 의 바꾸는 입구(`writeFile` · `copyFile` 의 대상 · `removeFile` · `tryRemoveFile` · `removeDirectory` · `renamePath` ·
+         *          `moveToRecycleBin`)가 모두 `requireWriteAllowed` 하나를 지나고, 거절은 그 입구의 결과에도 `AccessDenied` 로 나간다. 폴더를 만드는 `ensureDirectoryExists` 는 이미 있는 폴더에도 흔히 부르므로
          *          새 이름 규칙만 보고, 속성 · 시각만 바꾸는 `setWritable` · `setFileWriteTime` 은 내용이 그대로라 보지 않는다.
          */
         [[nodiscard]] static RuleSubscription bindWriteFilter( RuleSignature* filter );

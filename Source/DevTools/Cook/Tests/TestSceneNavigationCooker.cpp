@@ -28,7 +28,7 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
                                                               "<_listExcludeTag /></NavMeshSurfaceComponent></_listComponent></GameObject>";
     StringBuilder<constant::buffer::kMax1024> prefab;
     prefab.appendFormat( "<Prefab formatVersion=\"0\" name=\"Surface\">%#</Prefab>", surfaceObject );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "surface.prefab.xml" ), prefab.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "surface.prefab.xml" ), prefab.view() ).has_value() );
 
     StringBuilder<constant::buffer::kMax4096> scene;
     scene.appendFormat( "<entities>"
@@ -41,7 +41,7 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
                         test::ScopedScratchDomain::makeID( "surface.prefab.xml" ).str() );
     const string sceneXML = test::makeMinimalSceneXML( "NavPrefab", scene.view() );
     SW_REQUIRE_TRUE( sceneXML.find( "NavMeshSurfaceComponent" ) == string::npos ); // 씬 글에는 표면 이름이 없다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "navprefab.scene.xml" ), sceneXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "navprefab.scene.xml" ), sceneXML ).has_value() );
 
     // 콘텐츠 루트를 도메인 폴더의 부모로 두면 씬의 상대 경로(`testproject/navprefab.scene.xml`)가 붙인 도메인의 id 다.
     const AbsolutePath cookedDir = test::makeScratchPath( "Cooked" );

@@ -220,7 +220,7 @@ SW_TEST_CASE( FileTest, CreateParentDirectoryMakesNestedFolders )
     sw::fixed_string<sw::constant::buffer::kMax1024> leafFolder;
     sw::formatstring( leafFolder.data(), leafFolder.capacity(), "%#/a/b/c", root.str() );
     SW_EXPECT_TRUE( sw::FileUtil::isDirectory( sw::FileUtil::toDiskPath( leafFolder.view() ) ) );
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( sw::FileUtil::toDiskPath( filePath.view() ), "leaf" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( sw::FileUtil::toDiskPath( filePath.view() ), "leaf" ).has_value() );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( root ).has_value() );
 }
@@ -229,10 +229,10 @@ SW_TEST_CASE( FileTest, CreateParentDirectoryMakesNestedFolders )
 SW_TEST_CASE( FileTest, WritesMakeTheirParentFolder )
 {
     const sw::AbsolutePath root = sw::test::makeScratchPath( "SwWriteParentTest" );
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( root.join( "text/a/leaf.txt" ), "x" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "text/a/leaf.txt" ), "x" ).has_value() );
     const uint8 byte = 1;
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "bytes/a/leaf.bin" ), &byte, 1 ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::appendTextFile( root.join( "append/a/leaf.txt" ), "x" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( root.join( "append/a/leaf.txt" ), "x", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( root.join( "stream/a/leaf.bin" ) ).has_value() );
     SW_EXPECT_TRUE( writer.append( &byte, 1 ).has_value() );
@@ -251,7 +251,7 @@ SW_TEST_CASE( FileTest, DirectoryThatCannotBeCreatedSaysSo )
     const sw::AbsolutePath root    = sw::test::makeScratchPath( "SwBlockedDirTest" );
     const sw::AbsolutePath blocker = root.join( "blocker" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( blocker, "a file, not a folder" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( blocker, "a file, not a folder" ).has_value() );
 
     SW_EXPECT_LOG( "File.CreateDirectoryFailed" ); // 어느 폴더를 만들지 못했는지 남긴다
     SW_EXPECT_FALSE( sw::FileUtil::ensureDirectoryExists( blocker.join( "child" ) ).has_value() );
@@ -312,13 +312,13 @@ SW_TEST_CASE( FileTest, CollectPreservesPathCase )
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, reinterpret_cast<const uint8*>( content.data() ), content.size() ).has_value() );
 
     sw::vector<sw::AbsolutePath> listFolder;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, false ) );
+    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::TopOnly ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFolder.size() ) );
     if ( listFolder.empty() == false )
         SW_EXPECT_EQUAL( subDir.str(), listFolder[0].str() );
 
     sw::vector<sw::AbsolutePath> listFile;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".bin", listFile, true ) );
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".bin", listFile, sw::ScanDepth::Recursive ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFile.size() ) );
     if ( listFile.empty() == false )
     {
@@ -393,46 +393,46 @@ SW_TEST_CASE( FileTest, DirectoryWalkCollectsFilesAndFolders )
     const sw::AbsolutePath topFile    = rootDir.join( "top.txt" );
     const sw::AbsolutePath nestedFile = subDir.join( "deep.txt" );
     const sw::AbsolutePath otherFile  = rootDir.join( "skip.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( topFile, "a" ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( nestedFile, "b" ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( otherFile, "c" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( topFile, "a" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( nestedFile, "b" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( otherFile, "c" ).has_value() );
 
     BLOCK( "비재귀 파일 — 바로 아래만, 확장자 필터가 걸린다" )
     {
         sw::vector<sw::AbsolutePath> listFile;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, false ) );
+        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, sw::ScanDepth::TopOnly ) );
         SW_EXPECT_EQUAL( size_t( 1 ), listFile.size() );
     }
 
     BLOCK( "재귀 파일 — 하위까지 본다" )
     {
         sw::vector<sw::AbsolutePath> listFile;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, true ) );
+        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, sw::ScanDepth::Recursive ) );
         SW_EXPECT_EQUAL( size_t( 2 ), listFile.size() );
     }
 
     BLOCK( "필터가 비면 전부" )
     {
         sw::vector<sw::AbsolutePath> listFile;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, "", listFile, true ) );
+        SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, "", listFile, sw::ScanDepth::Recursive ) );
         SW_EXPECT_EQUAL( size_t( 3 ), listFile.size() );
     }
 
     BLOCK( "폴더 — 비재귀와 재귀" )
     {
         sw::vector<sw::AbsolutePath> listFolder;
-        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, false ) );
+        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::TopOnly ) );
         SW_EXPECT_EQUAL( size_t( 1 ), listFolder.size() );
 
         listFolder.clear();
-        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, true ) );
+        SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::Recursive ) );
         SW_EXPECT_EQUAL( size_t( 1 ), listFolder.size() );
     }
 
     BLOCK( "없는 디렉터리는 false — 던지지 않는다" )
     {
         sw::vector<sw::AbsolutePath> listFile;
-        SW_EXPECT_FALSE( sw::FileUtil::collectFiles( rootDir.join( "nope" ), "", listFile, true ) );
+        SW_EXPECT_FALSE( sw::FileUtil::collectFiles( rootDir.join( "nope" ), "", listFile, sw::ScanDepth::Recursive ) );
         SW_EXPECT_TRUE( listFile.empty() );
     }
 }
@@ -448,18 +448,18 @@ SW_TEST_CASE( FileTest, CollectedPathsAreSortedOnEveryPlatform )
     {
         const sw::AbsolutePath folder = rootDir.join( pFolder );
         SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( folder ).has_value() );
-        SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( folder.join( "same.txt" ), "a" ).has_value() );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( folder.join( "same.txt" ), "a" ).has_value() );
     }
 
     const sw::AbsolutePath       keptPath = rootDir.join( "keep-first" );
     sw::vector<sw::AbsolutePath> listFile{ keptPath }; // 부른 쪽이 넣어 둔 항목은 건드리지 않는다
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, true ) );
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( rootDir, ".txt", listFile, sw::ScanDepth::Recursive ) );
     SW_REQUIRE_EQUAL( size_t( 6 ), listFile.size() );
     SW_EXPECT_TRUE( listFile[0] == keptPath );
     SW_EXPECT_TRUE( std::is_sorted( listFile.begin() + 1, listFile.end() ) );
 
     sw::vector<sw::AbsolutePath> listFolder;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, true ) );
+    SW_EXPECT_TRUE( sw::FileUtil::collectFolders( rootDir, listFolder, sw::ScanDepth::Recursive ) );
     SW_EXPECT_EQUAL( size_t( 5 ), listFolder.size() );
     SW_EXPECT_TRUE( std::is_sorted( listFolder.begin(), listFolder.end() ) );
 }
@@ -474,23 +474,23 @@ SW_TEST_CASE( FileTest, WriteReplacesAtomicallyAndLeavesNoTemporaryFile )
     SW_EXPECT_TRUE( sw::FileUtil::ensureDirectoryExists( dir ).has_value() );
     const sw::AbsolutePath filePath = dir.join( "scene.xml" );
 
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( filePath, "first" ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( filePath, "second-longer" ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( filePath, "3" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "first" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "second-longer" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "3" ).has_value() );
 
     sw::string text;
     SW_EXPECT_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "3" ), text );
 
     sw::vector<sw::AbsolutePath> listFile;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", listFile, false ) );
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", listFile, sw::ScanDepth::TopOnly ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFile.size() ) );
 
     // 빈 글자도 빈 파일로 쓴다.
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( filePath, "" ).has_value() );
-    uint64 emptySize = 1;
-    SW_EXPECT_TRUE( sw::FileUtil::tryGetFileSize( filePath, emptySize ) );
-    SW_EXPECT_EQUAL( uint64{ 0 }, emptySize );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "" ).has_value() );
+    sw::FileStat emptyStat{ 1, 0 };
+    SW_EXPECT_TRUE( sw::FileUtil::getFileStat( filePath, emptyStat ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, emptyStat._sizeBytes );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( dir ).has_value() );
 }
@@ -506,18 +506,18 @@ SW_TEST_CASE( FileTest, FailedWriteReportsFalseAndKeepsOriginal )
     const sw::AbsolutePath blockedPath = dir.join( "blocked" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( blockedPath.join( "child" ) ).has_value() );
 
-    SW_EXPECT_FALSE( sw::FileUtil::writeTextFile( blockedPath, "must-not-land" ).has_value() );
+    SW_EXPECT_FALSE( sw::FileUtil::writeFile( blockedPath, "must-not-land" ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::isDirectory( blockedPath.join( "child" ) ) );
 
     // 폴더 안에 임시 파일을 남기지 않는다.
     sw::vector<sw::AbsolutePath> listFile;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", listFile, false ) );
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "", listFile, sw::ScanDepth::TopOnly ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listFile.size() ) );
 
     // 길을 파일이 막아 부모 폴더를 만들 수 없으면 false 다.
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( dir.join( "blocker" ), "a file" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( dir.join( "blocker" ), "a file" ).has_value() );
     SW_EXPECT_LOG( "File.CreateDirectoryFailed" );
-    SW_EXPECT_FALSE( sw::FileUtil::writeTextFile( dir.join( "blocker/leaf.txt" ), "x" ).has_value() );
+    SW_EXPECT_FALSE( sw::FileUtil::writeFile( dir.join( "blocker/leaf.txt" ), "x" ).has_value() );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( dir ).has_value() );
 }
@@ -534,7 +534,7 @@ SW_TEST_CASE( FileTest, NonASCIIPathRoundTrips )
     SW_REQUIRE_TRUE( sw::FileUtil::isDirectory( dir ) );
 
     const sw::AbsolutePath filePath = dir.join( "세이브_1.txt" );
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( filePath, "저장됨" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "저장됨" ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::exists( filePath ) );
 
     sw::string text;
@@ -542,7 +542,7 @@ SW_TEST_CASE( FileTest, NonASCIIPathRoundTrips )
     SW_EXPECT_EQUAL( sw::string( "저장됨" ), text );
 
     sw::vector<sw::AbsolutePath> listFile;
-    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "txt", listFile, false ) );
+    SW_EXPECT_TRUE( sw::FileUtil::collectFiles( dir, "txt", listFile, sw::ScanDepth::TopOnly ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listFile.size() ) );
     SW_EXPECT_TRUE( sw::PathText::getFileNamePart( listFile[0].str() ) == "세이브_1.txt" );
 
@@ -558,7 +558,7 @@ SW_TEST_CASE( FileTest, ReadRangeRespectsOffsetAndRejectsPastEnd )
     const sw::AbsolutePath dir = sw::test::makeScratchPath( "SwReadRangeTest" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( dir ).has_value() );
     const sw::AbsolutePath filePath = dir.join( "range.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "0123456789" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, "0123456789" ).has_value() );
 
     sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::FileUtil::readFile( filePath, bytes, 3ull, 4ull ).has_value() );
@@ -580,7 +580,7 @@ SW_TEST_CASE( FileTest, ReadOnlyFileIsReported )
 {
     const sw::AbsolutePath root     = sw::test::makeScratchPath( "SwReadOnlyTest" );
     const sw::AbsolutePath filePath = root.join( "locked.txt" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "locked" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, "locked" ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::isReadOnlyFile( filePath ) );
 
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( filePath, false ).has_value() );
@@ -601,17 +601,17 @@ SW_TEST_CASE( FileTest, WriteRefusesAReadOnlyFile )
 {
     SW_EXPECT_LOG( "File.WriteReadOnly" );
     const sw::AbsolutePath filePath = sw::test::makeScratchPath( "locked.txt" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "kept" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, "kept" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( filePath, false ).has_value() );
 
-    SW_EXPECT_FALSE( sw::FileUtil::writeTextFile( filePath, "overwritten" ).has_value() );
+    SW_EXPECT_FALSE( sw::FileUtil::writeFile( filePath, "overwritten" ).has_value() );
     SW_EXPECT_TRUE( sw::FileUtil::isReadOnlyFile( filePath ) );
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
     SW_EXPECT_EQUAL( text, sw::string( "kept" ) );
 
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( filePath, true ).has_value() ); // 케이스 폴더 정리가 Windows 에서 읽기 전용 파일을 지우지 못한다
-    SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( filePath, "overwritten" ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( filePath, "overwritten" ).has_value() );
 }
 
 /**
@@ -624,8 +624,8 @@ SW_TEST_CASE( FileTest, CheckedInReadOnlyFileIsNotRemovedOrMoved )
     const sw::AbsolutePath controlled = sw::test::makeScratchPath( "controlled" );
     const sw::AbsolutePath locked     = controlled.join( "deep/locked.txt" );
     const sw::AbsolutePath loose      = sw::test::makeScratchPath( "loose_copy.txt" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( locked, "kept" ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( loose, "copy" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( locked, "kept" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( loose, "copy" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( locked, false ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( loose, false ).has_value() );
 
@@ -660,14 +660,14 @@ SW_TEST_CASE( FileTest, DirectoryVisitorReportsEntriesAndStops )
 {
     const sw::AbsolutePath root = sw::test::makeScratchPath( "SwVisitorTest" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( root.join( "a.txt" ), "a" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( root.join( "a.txt" ), "a" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root.join( "sub" ) ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( root.join( "sub/b.txt" ), "b" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( root.join( "sub/b.txt" ), "b" ).has_value() );
 
     uint32 fileCount{ 0 };
     uint32 directoryCount{ 0 };
     bool   bAllUnderRoot = true;
-    SW_EXPECT_TRUE( sw::FileUtil::forEachDirectoryEntry( root, true, [&]( const sw::DirectoryEntry& entry )
+    SW_EXPECT_TRUE( sw::FileUtil::forEachDirectoryEntry( root, sw::ScanDepth::Recursive, [&]( const sw::DirectoryEntry& entry )
     {
         bAllUnderRoot = bAllUnderRoot && sw::PathText::isPathAtOrUnderRoot( root.str(), entry._path ) && entry._path.find( '\\' ) == sw::string_view::npos;
         if ( entry._bDirectory )
@@ -681,13 +681,13 @@ SW_TEST_CASE( FileTest, DirectoryVisitorReportsEntriesAndStops )
     SW_EXPECT_TRUE( bAllUnderRoot );
 
     uint32 visitedBeforeStop{ 0 };
-    SW_EXPECT_TRUE( sw::FileUtil::forEachDirectoryEntry( root, true, [&visitedBeforeStop]( const sw::DirectoryEntry& )
+    SW_EXPECT_TRUE( sw::FileUtil::forEachDirectoryEntry( root, sw::ScanDepth::Recursive, [&visitedBeforeStop]( const sw::DirectoryEntry& )
     {
         ++visitedBeforeStop;
         return false;
     } ) );
     SW_EXPECT_EQUAL( 1u, visitedBeforeStop );
-    SW_EXPECT_FALSE( sw::FileUtil::forEachDirectoryEntry( root.join( "missing" ), true, []( const sw::DirectoryEntry& )
+    SW_EXPECT_FALSE( sw::FileUtil::forEachDirectoryEntry( root.join( "missing" ), sw::ScanDepth::Recursive, []( const sw::DirectoryEntry& )
     { return true; } ) );
 }
 
@@ -701,7 +701,7 @@ SW_TEST_CASE( FileTest, RegularFileExcludesDirectories )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
     const sw::AbsolutePath filePath = root.join( "plain.txt" );
     const sw::AbsolutePath dirPath  = root.join( "folder.txt" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( filePath, "plain" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, "plain" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( dirPath ).has_value() );
 
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( filePath ) );
@@ -721,7 +721,7 @@ SW_TEST_CASE( FileTest, FindPathIgnoringCaseReturnsTheDiskSpelling )
     const sw::AbsolutePath root = sw::test::makeScratchPath( "SwIgnoreCaseRoot" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root.join( "MixedDir/Sub" ) ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( root.join( "MixedDir/Sub/File.TXT" ), "x" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( root.join( "MixedDir/Sub/File.TXT" ), "x" ).has_value() );
 
     const sw::AbsolutePath found = sw::FileUtil::findPathIgnoringCase( root, "mixeddir/sub/file.txt" );
     SW_EXPECT_EQUAL( root.join( "MixedDir/Sub/File.TXT" ).str(), found.str() );
@@ -739,7 +739,7 @@ SW_TEST_CASE( FileTest, MakePathIgnoringCaseKeepsExistingSpellingAndAppendsTheRe
     const sw::AbsolutePath root = sw::test::makeScratchPath( "SwMakePathCaseRoot" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root.join( "MixedDir/Sub" ) ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( root.join( "MixedDir/Sub/File.TXT" ), "x" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( root.join( "MixedDir/Sub/File.TXT" ), "x" ).has_value() );
     const sw::string base = sw::PathText::normalizeSeparators( root.str() );
 
     // 있는 파일: 디스크 표기로 풀려 같은 파일을 가리킨다(둘째 쓰기가 옆 파일을 만들지 않는다).
@@ -761,13 +761,15 @@ SW_TEST_CASE( FileTest, AppendTextFileAddsToTheEnd )
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
     const sw::AbsolutePath path = root.join( "Spool.txt" );
 
-    SW_REQUIRE_TRUE( sw::FileUtil::appendTextFile( path, "a\n" ).has_value() ); // 없는 파일은 만든다
-    SW_REQUIRE_TRUE( sw::FileUtil::appendTextFile( path, "b\n" ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::appendTextFile( path, "" ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "a\n", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() ); // 없는 파일은 만든다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "b\n", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, "", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ).has_value() ); // 빈 글은 아무것도 더하지 않고 성공이다
+    const uint8 bytes[] = { 'c', '\n' };                                                                                       // 바이트 판도 같은 덧붙이기다
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, bytes, sizeof( bytes ), sw::FileWriteOptions{ sw::FileWritePlacement::Append, sw::FileSyncMode::Durable } ).has_value() );
 
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, text ).has_value() );
-    SW_EXPECT_EQUAL( sw::string( "a\nb\n" ), text );
+    SW_EXPECT_EQUAL( sw::string( "a\nb\nc\n" ), text );
 }
 
 /**
@@ -780,7 +782,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
     const sw::AbsolutePath root = sw::test::makeScratchPath( "SwWriteFilterRoot" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( root ).has_value() );
     const sw::AbsolutePath path = root.join( "Guarded.txt" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "keep" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "keep" ).has_value() );
 
     // 게이트 거절은 입구 결과의 종류로도 갈린다(OS 실패 `ExternalFailure` 와 다르다)
     const auto isDenied = []( const sw::expected<void>& result )
@@ -792,8 +794,8 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
     {
         SW_EXPECT_LOG( "File.WriteRefused" ); // 게이트가 거절한 쓰기는 오류로 남는다
         sw::FileWritePolicy::RuleSubscription filter = sw::FileWritePolicy::bindWriteFilter( &refuseEveryWrite );
-        bWritten                                     = isDenied( sw::FileUtil::writeTextFile( path, "changed" ) );
-        bAppended                                    = isDenied( sw::FileUtil::appendTextFile( path, "more" ) );
+        bWritten                                     = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
+        bAppended                                    = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteOptions{ sw::FileWritePlacement::Append } ) );
         bTrashed                                     = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
         bRemoved                                     = isDenied( sw::FileUtil::removeFile( path ) );
         filter.reset();
@@ -820,7 +822,7 @@ SW_TEST_CASE( FileTest, LinuxTrashFollowsFreedesktop )
     SW_EXPECT_TRUE( sw::PlatformFileUtil::hasRecycleBin() );
 
     const sw::AbsolutePath path = root.join( "my file.txt" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "first" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "first" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::moveToRecycleBin( { path } ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::exists( path ) );
     sw::string text;
@@ -832,7 +834,7 @@ SW_TEST_CASE( FileTest, LinuxTrashFollowsFreedesktop )
     SW_EXPECT_TRUE( info.find( "my%20file.txt" ) != sw::string::npos );
     SW_EXPECT_TRUE( info.find( "DeletionDate=" ) != sw::string::npos );
 
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "second" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "second" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::moveToRecycleBin( { path } ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( root.join( "data/Trash/files/my file.txt.1" ), text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "second" ), text );
@@ -871,7 +873,7 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
     sw::fixed_string<sw::constant::buffer::kMax64> name;
     sw::formatstring( name.data(), name.capacity(), "sw_volume_trash_%#.txt", static_cast<uint64>( ::getpid() ) );
     const sw::AbsolutePath path = sw::FileUtil::toDiskPath( "/dev/shm" ).join( name.view() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "volume" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "volume" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::moveToRecycleBin( { path } ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::exists( path ) );
 
@@ -926,7 +928,7 @@ SW_TEST_CASE( FileTest, TryWriteFileReportsTheResult )
 SW_TEST_CASE( FileTest, OpenFileSizeRewindsToTheStart )
 {
     const sw::AbsolutePath path = sw::test::makeScratchPath( "SwOpenFileSizeTest" ).join( "five.bin" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( path, "12345" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "12345" ).has_value() );
 
     FILE* pFile = sw::PlatformFileUtil::openFile( path, "rb" );
     SW_REQUIRE_NOT_NULL( pFile );
@@ -1012,7 +1014,7 @@ SW_TEST_CASE( FileTest, SecondCheckoutRuleBindAssertsAndTokenReleasesRule )
 {
     const sw::FileWritePolicy::CheckoutRuleSuspension hostRule = sw::FileWritePolicy::suspendCheckoutRule();
     const sw::AbsolutePath                            locked   = sw::test::makeScratchPath( "rule/locked.txt" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( locked, "kept" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( locked, "kept" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( locked, false ).has_value() );
 
     sw::test::ScopedAssertCapture capture;

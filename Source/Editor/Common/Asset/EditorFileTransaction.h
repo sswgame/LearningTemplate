@@ -20,7 +20,7 @@ namespace sw::editor
      *          디스크 상태만 보고 판정해 몇 번 다시 해도 같다. 끝 기록은 저널 파일을 지우는 것이다(그 순간이 커밋). 그 뒤 백업을 지운다.
      *          언리얼 · 유니티의 에셋 이동은 파일마다 이름 바꾸기이고 중단을 되돌리지 않는다(유니티는 다음 기동의 재임포트가 .meta 를 맞춘다). 이 엔진은 참조 글까지
      *          고치는 여러 파일 연산이라 데이터베이스의 되돌리기 기록 방식을 쓴다. 저널을 남긴 프로세스가 살아 있으면 되돌리지 않는다(다른 에디터 · 도구가 쓰는 중이다).
-     *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::appendTextFileDurable`),
+     *          전원이 나가도 맞게 둘을 지킨다(쓰기 앞 기록의 규칙): 단계의 줄은 그 단계가 디스크를 바꾸기 전에 저장 장치까지 내리고(`FileUtil::writeFile` 의 `FileWritePlacement::Append` · `FileSyncMode::Durable`),
      *          백업은 원본을 바꾸기 전에 내린다. 저널을 지우기(커밋 · 되돌리기 끝) 전에는 단계가 바꾼 파일과 폴더 항목을 모두 내린다(`FileUtil::flushToStorage`).
      */
     class SW_EDITOR_API EditorFileTransaction final

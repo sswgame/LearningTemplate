@@ -188,7 +188,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
     const sw::AbsolutePath configRoot = projectRoot.join( "Config" );
 
     sw::vector<sw::AbsolutePath> listFilePath;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( configRoot, "", listFilePath, true ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( configRoot, "", listFilePath, sw::ScanDepth::Recursive ) );
 
     uint32 loadedCount{ 0 };
     for ( const sw::AbsolutePath& filePath : listFilePath )

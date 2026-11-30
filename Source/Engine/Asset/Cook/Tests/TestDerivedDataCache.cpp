@@ -131,9 +131,9 @@ SW_TEST_CASE( DerivedDataCacheTest, ExistingSameEntryIsKept )
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, oldTicks ).has_value() );
 
     SW_REQUIRE_TRUE( cache.store( kKey, "job-a", kPayload ) );
-    int64 ticks = 0;
-    SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( path, ticks ) );
-    SW_EXPECT_EQUAL( oldTicks, ticks );
+    FileStat entryStat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( path, entryStat ) );
+    SW_EXPECT_EQUAL( oldTicks, static_cast<int64>( entryStat._writeTime ) );
 
     const vector<uint8> changed{ 9, 9, 9 };
     SW_REQUIRE_TRUE( cache.store( kKey, "job-a", changed ) );
@@ -163,8 +163,9 @@ SW_TEST_CASE( DerivedDataCacheTest, EvictsUnusedThenOldestOverLimit )
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyExpired ), now - 10 * kDayTicks ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyOld ), now - 3 * kDayTicks ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( writer.makePath( 0, keyHit ), now - 4 * kDayTicks ).has_value() );
-    uint64 entryBytes = 0;
-    SW_REQUIRE_TRUE( FileUtil::tryGetFileSize( writer.makePath( 0, keyNew ), entryBytes ) );
+    FileStat newStat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( writer.makePath( 0, keyNew ), newStat ) );
+    const uint64 entryBytes = newStat._sizeBytes;
 
     // 상한은 항목 둘 — 나이로 하나(10 일), 상한으로 하나(남은 셋 중 가장 오래 안 쓴 3 일)가 지워진다. 4 일 전 항목은 찾기 히트로 지금 시각이 됐다.
     const DerivedDataCache cache = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{

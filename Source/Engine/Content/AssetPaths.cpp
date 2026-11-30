@@ -1063,7 +1063,7 @@ namespace sw
         if ( FileUtil::isDirectory( gameRoot ) == false )
             return true;
         vector<AbsolutePath> listPackFolder;
-        if ( FileUtil::collectFolders( gameRoot, listPackFolder, false ) == false )
+        if ( FileUtil::collectFolders( gameRoot, listPackFolder, ScanDepth::TopOnly ) == false )
         {
             SW_LOG_ERROR_ID( "AssetPaths.GamePackFoldersUnder", "Game pack folders under '%#' could not all be listed - the packs left out are not seen", gameRoot.str() );
             return false;
@@ -1078,7 +1078,7 @@ namespace sw
 
     bool AssetPaths::collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile )
     {
-        if ( FileUtil::collectFiles( contentRoot, extension, outListFile, true ) == false )
+        if ( FileUtil::collectFiles( contentRoot, extension, outListFile, ScanDepth::Recursive ) == false )
             return false;
         StringBuilder<constant::buffer::kMax512> scratchPrefixBuilder;
         scratchPrefixBuilder.appendFormat( "%#/%#/", PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) ), kScratchDomain );

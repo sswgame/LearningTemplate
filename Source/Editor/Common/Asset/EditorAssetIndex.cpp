@@ -524,7 +524,7 @@ namespace sw::editor
             {
                 // 폴더가 생겼다(옮겨 왔다) — 그 아래 파일을 하나씩 넣는다. `.meta` 는 전체 훑기와 같은 규칙으로 빠진다(EditorContentScan).
                 vector<AbsolutePath> listFile;
-                (void)EditorContentScan::collectFiles( absPath, "", listFile, true );
+                (void)EditorContentScan::collectFiles( absPath, "", listFile, ScanDepth::Recursive );
                 for ( const AbsolutePath& filePath : listFile )
                 {
                     const string fileDisplayPath = EditorAssetIndexInternal::makeDisplayPath( contentRoot.str(), filePath.str() );

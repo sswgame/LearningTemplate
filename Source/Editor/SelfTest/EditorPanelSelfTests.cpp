@@ -66,7 +66,7 @@ namespace sw::editor
                         return false;
                     if ( FileUtil::ensureDirectoryExists( _folderAbs ).has_value() == false )
                         return false;
-                    return FileUtil::writeTextFile( _folderAbs.join( pFileName ), "editor self test" ).has_value();
+                    return FileUtil::writeFile( _folderAbs.join( pFileName ), "editor self test" ).has_value();
                 }
                 /** @brief 테스트 폴더를 지우고 상태를 비웁니다. */
                 void removeProbeFolder( EditorSelfTestContext& context )
@@ -149,7 +149,7 @@ namespace sw::editor
                                 return EditorSelfTestStep::Continue;
                             }
                             // 에디터 밖(탐색기, git)의 변경을 흉내 낸다. 패널을 건드리지 않고 파일만 쓴다.
-                            (void)context.expect( FileUtil::writeTextFile( probe._folderAbs.join( kAddedFileName ), "editor self test" ).has_value(),
+                            (void)context.expect( FileUtil::writeFile( probe._folderAbs.join( kAddedFileName ), "editor self test" ).has_value(),
                                                   "could not write the added file" );
                             probe.enterPhase( kPhaseWaitAdded, stepIndex );
                             return EditorSelfTestStep::Continue;

@@ -28,9 +28,9 @@ namespace
         /** @brief 옮길 파일 · 고칠 참조 파일 · 지울 파일 셋을 만듭니다. */
         static void writeFixture( const AbsolutePath& root )
         {
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "a.txt" ), "A" ).has_value() );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "r.txt" ), "R" ).has_value() );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "old.txt" ), "O" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "a.txt" ), "A" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "r.txt" ), "R" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "old.txt" ), "O" ).has_value() );
         }
 
         /** @brief 셋이 시작 전 그대로인지 봅니다. */
@@ -49,10 +49,10 @@ namespace
             SW_REQUIRE_TRUE( transaction.begin() );
             SW_REQUIRE_TRUE( transaction.move( root.join( "a.txt" ), root.join( "sub/b.txt" ) ) );
             SW_REQUIRE_TRUE( transaction.prepareOverwrite( root.join( "r.txt" ) ) );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "r.txt" ), "R2" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "r.txt" ), "R2" ).has_value() );
             SW_REQUIRE_TRUE( transaction.remove( root.join( "old.txt" ) ) );
             SW_REQUIRE_TRUE( transaction.prepareOverwrite( root.join( "new.txt" ) ) );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "new.txt" ), "N" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "new.txt" ), "N" ).has_value() );
         }
     };
 } // namespace
@@ -104,7 +104,7 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedJournalIsRecoveredOnRestart 
         Internal::runSteps( transaction, root );
         journalPath = transaction.getJournalPath();
     } // 프로세스가 죽은 자리 — 커밋도 되돌리기도 없다
-    SW_REQUIRE_TRUE( FileUtil::appendTextFile( journalPath, "D\tC:/half-written" ).has_value() ); // 줄바꿈 전에 끊긴 다음 단계(시작하지 않았다)
+    SW_REQUIRE_TRUE( FileUtil::writeFile( journalPath, "D\tC:/half-written", FileWriteOptions{ FileWritePlacement::Append } ).has_value() ); // 줄바꿈 전에 끊긴 다음 단계(시작하지 않았다)
 
     SW_EXPECT_LOG( "EditorFileTransaction.Recovered" );
     SW_REQUIRE_TRUE( EditorFileTransaction::recoverJournal( journalPath ) );
@@ -120,9 +120,9 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
 {
     using Internal          = EditorFileTransactionTestInternal;
     const AbsolutePath side = test::makeScratchPath( "models/hero" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "hero.anim" ), "previous" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "sword.mesh" ), "other source" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "sword/steel.material" ), "other source" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "hero.anim" ), "previous" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword.mesh" ), "other source" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword/steel.material" ), "other source" ).has_value() );
     const string swordFootprint = StringUtil::toLower( PathText::normalizeSeparators( side.join( "sword" ).str() ).c_str() );
     AbsolutePath journalPath;
     {
@@ -131,8 +131,8 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
         SW_REQUIRE_TRUE( transaction.begin() );
         SW_REQUIRE_TRUE( transaction.setAside( side.join( "hero.anim" ) ) );
         SW_REQUIRE_TRUE( transaction.recordFill( side, { swordFootprint } ) );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "hero.anim" ), "half" ).has_value() );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( side.join( "parts/cape.mesh" ), "new name" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "hero.anim" ), "half" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "parts/cape.mesh" ), "new name" ).has_value() );
         journalPath = transaction.getJournalPath();
     } // 프로세스가 죽은 자리
 
@@ -151,14 +151,14 @@ SW_TEST_CASE( EditorFileTransactionTest, MoveStoppedAfterCopyKeepsTheSource )
     const AbsolutePath source      = test::makeScratchPath( "a.txt" );
     const AbsolutePath copy        = test::makeScratchPath( "b.txt" );
     const AbsolutePath journalPath = test::makeScratchPath( "1.journal" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( source, "A" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( source, "A" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( source, copy ).has_value() );
     string journal{ "SWFJ1\ttest\nM\t" };
     journal.append( source.str() );
     journal.append( "\t" );
     journal.append( copy.str() );
     journal.append( "\t\n" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( journalPath, journal ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( journalPath, journal ).has_value() );
 
     SW_EXPECT_LOG( "EditorFileTransaction.Recovered" );
     SW_REQUIRE_TRUE( EditorFileTransaction::recoverJournal( journalPath ) );

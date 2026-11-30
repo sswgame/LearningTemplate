@@ -38,12 +38,12 @@ namespace sw::editor
         if ( _documentPath.empty() )
             return false;
         const AbsolutePath textPath = Internal::makePath( sessionFolder, _documentPath, Internal::kTextSuffix );
-        if ( FileUtil::writeTextFile( textPath, _text ).has_value() == false )
+        if ( FileUtil::writeFile( textPath, _text ).has_value() == false )
             return false;
         StringBuilder<constant::buffer::kMax512> metaBuilder;
         metaBuilder.appendFormat( "document=%#\npanel=%#\nproject=%#\nsourceHash=%#\nsaved=%#\n", AssetRegistry::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash,
                                   FileUtil::getCurrentFileWriteTime() );
-        if ( FileUtil::writeTextFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), metaBuilder.view() ).has_value() == false )
+        if ( FileUtil::writeFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), metaBuilder.view() ).has_value() == false )
         {
             (void)FileUtil::tryRemoveFile( textPath ); // 메타 없는 사본은 어디 것인지 모른다
             return false;
@@ -72,7 +72,7 @@ namespace sw::editor
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             vector<AbsolutePath> listFile;
-            if ( FileUtil::collectFiles( Internal::makeFolder( sessionFolder ), "", listFile, false ) == false )
+            if ( FileUtil::collectFiles( Internal::makeFolder( sessionFolder ), "", listFile, ScanDepth::TopOnly ) == false )
                 continue; // 문서 사본이 없는 세션이다
             for ( const AbsolutePath& file : listFile )
             {

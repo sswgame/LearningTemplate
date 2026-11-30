@@ -289,7 +289,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     const string                    otherEntity = "<entity id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
                                                   "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>";
     const AbsolutePath              scenePath   = domain.makeDiskPath( "road.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "RoadCook", { Util::makeRoadEntity( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadEntity( "4", "RoadB", 20.0f, 4.0f ), otherEntity } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "RoadCook", { Util::makeRoadEntity( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadEntity( "4", "RoadB", 20.0f, 4.0f ), otherEntity } ) ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
@@ -374,7 +374,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_TRUE( headAt != string::npos );
     road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
     const AbsolutePath scenePath = domain.makeDiskPath( "flatten.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "Flatten", { terrain.view(), road } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "Flatten", { terrain.view(), road } ) ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kTerrainCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
@@ -469,7 +469,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "inner.scene.xml" ), Util::makeScene( "Inner", { Util::makeRoadEntity( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), Util::makeScene( "Inner", { Util::makeRoadEntity( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> anchorAttribute;
     anchorAttribute.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( "inner.scene.xml" ).str() );
     StringBuilder<constant::buffer::kMax1024> leftAnchor;
@@ -479,7 +479,7 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     rightAnchor.appendFormat( "<entity id=\"2\" name=\"Right\" %#><GameObject _schemaVersion=\"0\" _name=\"Right\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" /></_listComponent></GameObject></entity>",
                               anchorAttribute.view() );
     const AbsolutePath scenePath = domain.makeDiskPath( "outer.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
 
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
@@ -519,13 +519,13 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
     const test::ScopedScratchDomain           domain;
     StringBuilder<constant::buffer::kMax4096> piece;
     piece.appendFormat( "<Prefab formatVersion=\"0\" name=\"Piece\">%#</Prefab>", Util::makeRoadObject( "Piece", 25.0f, 5.0f ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "piece.prefab.xml" ), piece.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "piece.prefab.xml" ), piece.view() ).has_value() );
     StringBuilder<constant::buffer::kMax1024> track;
     track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_listComponent>"
                         "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_listComponent></GameObject>"
                         "<PrefabInstance name=\"Piece\" prefab=\"%#\" localID=\"#0000000000000001\" /></Prefab>",
                         test::ScopedScratchDomain::makeID( "piece.prefab.xml" ).str() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
 
     PrefabAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDiskFile( domain.makeDiskPath( "track.prefab.xml" ) ) );
@@ -583,7 +583,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
                           "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
                           "_chunkCells=\"32\" /></_listComponent></GameObject></Prefab>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "ground.prefab.xml" ), terrain.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "ground.prefab.xml" ), terrain.view() ).has_value() );
     string            road     = Util::makeRoadObject( "Road", 40.0f, 6.0f );
     const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
     const size_t      headAt   = road.find( roadHead.data(), 0, roadHead.size() );
@@ -591,13 +591,13 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
     road.insert( headAt + roadHead.size(), " _bFlattenTerrain=\"true\" _terrainFalloff=\"2\"" );
     StringBuilder<constant::buffer::kMax2048> roadPrefab;
     roadPrefab.appendFormat( "<Prefab formatVersion=\"0\" name=\"Road\">%#</Prefab>", road );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "road.prefab.xml" ), roadPrefab.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "road.prefab.xml" ), roadPrefab.view() ).has_value() );
     StringBuilder<constant::buffer::kMax1024> track;
     track.appendFormat( "<Prefab formatVersion=\"0\" name=\"Track\"><GameObject _schemaVersion=\"0\" _name=\"Track\" _bActive=\"true\"><_listComponent>"
                         "<SceneComponent _componentName=\"Root\" _localID=\"1\" _bActive=\"true\" /></_listComponent></GameObject>"
                         "<PrefabInstance name=\"Ground\" prefab=\"%#\" localID=\"#0000000000000001\" /><PrefabInstance name=\"Road\" prefab=\"%#\" localID=\"#0000000000000002\" /></Prefab>",
                         test::ScopedScratchDomain::makeID( "ground.prefab.xml" ).str(), test::ScopedScratchDomain::makeID( "road.prefab.xml" ).str() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kTerrainCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );

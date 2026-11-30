@@ -65,7 +65,7 @@ namespace sw
             {
                 const PathKey lowerComponent = PathText::normalizePath( component );
                 outName.clear();
-                (void)FileUtil::forEachDirectoryEntry( directory, false, [&outName, &lowerComponent]( const DirectoryEntry& entry )
+                (void)FileUtil::forEachDirectoryEntry( directory, ScanDepth::TopOnly, [&outName, &lowerComponent]( const DirectoryEntry& entry )
                 {
                     const size_t      nameStart = entry._path.rfind( '/' );
                     const string_view name      = nameStart == string_view::npos ? entry._path : entry._path.substr( nameStart + 1 );
@@ -197,7 +197,7 @@ namespace sw
                 return FileWriteResult::ReplaceFailed;
             }
 
-            /** @brief `writeFile` · `writeFileDurable` 의 본체입니다 — 크기를 확인하고 원자적으로 씁니다. */
+            /** @brief 바이트 `writeFile` 의 바꿔 끼우기 본체입니다. 크기를 확인하고 원자적으로 씁니다. */
             [[nodiscard]] static FileWriteResult writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileSyncMode durability,
                                                              const FileCreateAccess access = FileCreateAccess::Default )
             {
@@ -213,6 +213,34 @@ namespace sw
                     }
                 }
                 return FileUtilInternal::writeAtomically( fileName, pData, static_cast<size_t>( size ), durability, access );
+            }
+
+            /**
+             * @brief `writeFile` 의 덧붙이기 본체입니다. 쓰기 · 닫기 결과를 확인합니다.
+             * @details `Durable` 은 돌아오기 전에 내용을, 새로 만든 파일이면 폴더 항목도 내린다. 되돌리기 기록(쓰기 앞 기록)처럼 다음 디스크 변경보다 먼저 남아야 하는 줄의 자리다.
+             *          순서는 POSIX `fsync(2)`(파일 뒤 폴더 — 파일의 fsync 는 폴더 항목을 내리지 않는다), Windows `_commit`(`FlushFileBuffers`)이다. 끊긴 마지막 줄은 읽는 쪽이 버린다.
+             */
+            [[nodiscard]] static expected<void> appendBytes( const AbsolutePath& fileName, const void* pData, const size_t size, const FileSyncMode durability )
+            {
+                if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName ); allowed.has_value() == false )
+                    return allowed;
+                requireDiskIOAllowed( fileName.str() );
+                if ( FileUtil::ensureParentDirectoryExists( fileName ).has_value() == false )
+                    return failIO( "writeFile", fileName.str() );
+                const bool bDurable = durability == FileSyncMode::Durable;
+                const bool bCreated = bDurable && FileUtil::exists( fileName ) == false;
+                FILE*      pFile    = PlatformFileUtil::openFile( fileName, "ab" );
+                if ( pFile == nullptr )
+                    return failIO( "writeFile", fileName.str() );
+                const size_t written  = size == 0 ? 0 : std::fwrite( pData, 1, size, pFile );
+                const bool   bFlushed = bDurable == false || ( std::fflush( pFile ) == 0 && PlatformFileUtil::flushToStorage( pFile ) ); // 버퍼를 비운 뒤 저장 장치까지 내린다
+                const bool   bClosed  = std::fclose( pFile ) == 0;
+                PlatformFileUtil::recordFileWritten( fileName ); // 끊긴 덧붙이기도 내용을 바꿨다
+                if ( written != size || bFlushed == false || bClosed == false )
+                    return failIO( "writeFile", fileName.str() );
+                bumpCreationEpoch();
+                // 새 파일이면 그 이름이 든 폴더 항목도 내린다. 파일의 fsync 는 폴더 항목을 내리지 않는다(POSIX fsync(2)).
+                return toIOResult( bCreated == false || PlatformFileUtil::flushDirectoryToStorage( fileName.getParent() ), "writeFile", fileName.str() );
             }
 
             /**
@@ -463,11 +491,13 @@ namespace sw
         return toDiskPath( executablePath );
     }
 
-    bool FileUtil::getFileStat( const DiskPath& fileName, FileStat& outStat )
+    bool FileUtil::getFileStat( const DiskPath& fileName, FileStat& outStat, const FileStatTarget target )
     {
-        // 크기와 시각을 한 번의 조회로 얻는다(`getFileSize` · `getFileWriteTime` 두 번이 아니라). 폴더는 false 다.
+        // 있는지 따로 묻지 않고 한 번 묻는다. 묻고 나서 읽는 사이에 지워지면(파일 감시 · 핫 리로드) 어긋난다.
         PlatformFileSystem::FileStatus status;
-        if ( PlatformFileSystem::queryStatus( fileName.str(), status ) == false || status._kind != PlatformFileSystem::FileKind::File )
+        if ( PlatformFileSystem::queryStatus( fileName.str(), status ) == false )
+            return false;
+        if ( target == FileStatTarget::FileOnly && status._kind != PlatformFileSystem::FileKind::File )
             return false;
         outStat._sizeBytes = status._size;
         outStat._writeTime = static_cast<uint64>( status._writeTicks );
@@ -490,9 +520,22 @@ namespace sw
         FileUtilInternal::bumpRemovalEpoch();
     }
 
-    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
+    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteOptions options )
     {
-        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Fast ), "writeFile", fileName.str() );
+        if ( options.getPlacement() == FileWritePlacement::Append )
+        {
+            if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) || ( pData == nullptr && size != 0 ) )
+                return FileUtilInternal::failIO( "writeFile", fileName.str() );
+            return FileUtilInternal::appendBytes( fileName, pData, static_cast<size_t>( size ), options.getSync() );
+        }
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, options.getSync(), options.getAccess() ), "writeFile", fileName.str() );
+    }
+
+    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const string_view text, const FileWriteOptions options )
+    {
+        if ( options.getPlacement() == FileWritePlacement::Append )
+            return FileUtilInternal::appendBytes( fileName, text.data(), text.size(), options.getSync() );
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), options.getSync(), options.getAccess() ), "writeFile", fileName.str() );
     }
 
     FileWriteResult FileUtil::tryWriteFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
@@ -500,17 +543,6 @@ namespace sw
         if ( size == 0 || pData == nullptr || size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) )
             return FileWriteResult::WriteFailed;
         return FileUtilInternal::writeAtomicallyQuiet( fileName, pData, static_cast<size_t>( size ), FileSyncMode::Fast );
-    }
-
-    expected<void> FileUtil::writeFileDurable( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
-    {
-        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Durable ), "writeFileDurable", fileName.str() );
-    }
-
-    expected<void> FileUtil::writeOwnerOnlyFileDurable( const AbsolutePath& fileName, const uint8* pData, const uint64 size )
-    {
-        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, FileSyncMode::Durable, FileCreateAccess::OwnerOnly ), "writeOwnerOnlyFileDurable",
-                                                fileName.str() );
     }
 
     expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const uint64 offset, const uint64 maxReadCount )
@@ -573,57 +605,6 @@ namespace sw
         const bool bWritten = PlatformFileUtil::writeNativeFile( handle, pData, size );
         PlatformFileUtil::closeNativeFile( handle );
         return bWritten;
-    }
-
-    expected<void> FileUtil::writeTextFile( const AbsolutePath& fileName, string_view text )
-    {
-        return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), FileSyncMode::Fast ), "writeTextFile", fileName.str() );
-    }
-
-    expected<void> FileUtil::writeTextFileDurable( const AbsolutePath& fileName, string_view text )
-    {
-        return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, text.data(), text.size(), FileSyncMode::Durable ), "writeTextFileDurable", fileName.str() );
-    }
-
-    expected<void> FileUtil::appendTextFile( const AbsolutePath& fileName, string_view text )
-    {
-        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName ); allowed.has_value() == false )
-            return allowed;
-        FileUtilInternal::requireDiskIOAllowed( fileName.str() );
-        if ( ensureParentDirectoryExists( fileName ).has_value() == false )
-            return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
-        FILE* pFile = PlatformFileUtil::openFile( fileName, "ab" );
-        if ( pFile == nullptr )
-            return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
-        const size_t written = text.empty() ? 0 : std::fwrite( text.data(), 1, text.size(), pFile );
-        const bool   bClosed = std::fclose( pFile ) == 0;
-        PlatformFileUtil::recordFileWritten( fileName ); // 끊긴 덧붙이기도 내용을 바꿨다
-        if ( written != text.size() || bClosed == false )
-            return FileUtilInternal::failIO( "appendTextFile", fileName.str() );
-        FileUtilInternal::bumpCreationEpoch();
-        return {};
-    }
-
-    expected<void> FileUtil::appendTextFileDurable( const AbsolutePath& fileName, string_view text )
-    {
-        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName ); allowed.has_value() == false )
-            return allowed;
-        FileUtilInternal::requireDiskIOAllowed( fileName.str() );
-        if ( ensureParentDirectoryExists( fileName ).has_value() == false )
-            return FileUtilInternal::failIO( "appendTextFileDurable", fileName.str() );
-        const bool bCreated = exists( fileName ) == false;
-        FILE*      pFile    = PlatformFileUtil::openFile( fileName, "ab" );
-        if ( pFile == nullptr )
-            return FileUtilInternal::failIO( "appendTextFileDurable", fileName.str() );
-        const size_t written  = text.empty() ? 0 : std::fwrite( text.data(), 1, text.size(), pFile );
-        const bool   bFlushed = std::fflush( pFile ) == 0 && PlatformFileUtil::flushToStorage( pFile ); // 버퍼를 비운 뒤 저장 장치까지 내린다
-        const bool   bClosed  = std::fclose( pFile ) == 0;
-        PlatformFileUtil::recordFileWritten( fileName ); // 끊긴 덧붙이기도 내용을 바꿨다
-        if ( written != text.size() || bFlushed == false || bClosed == false )
-            return FileUtilInternal::failIO( "appendTextFileDurable", fileName.str() );
-        FileUtilInternal::bumpCreationEpoch();
-        // 새 파일이면 그 이름이 든 폴더 항목도 내린다. 파일의 fsync 는 폴더 항목을 내리지 않는다(POSIX fsync(2)).
-        return FileUtilInternal::toIOResult( bCreated == false || PlatformFileUtil::flushDirectoryToStorage( fileName.getParent() ), "appendTextFileDurable", fileName.str() );
     }
 
     expected<void> FileUtil::flushToStorage( const AbsolutePath& path )
@@ -705,7 +686,7 @@ namespace sw
     }
 
     template <typename PathType>
-    bool FileUtil::collectFilesInto( const DiskPath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<PathType>& outListFilePath, const bool bRecursive,
+    bool FileUtil::collectFilesInto( const DiskPath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<PathType>& outListFilePath, const ScanDepth depth,
                                      const StopToken& stopToken )
     {
         if ( isDirectory( directory ) == false )
@@ -720,7 +701,7 @@ namespace sw
             }
             return filterCount == 0;
         };
-        const bool bWalked  = forEachDirectoryEntry( directory, bRecursive, [&outListFilePath, &isWanted, stopToken]( const DirectoryEntry& entry )
+        const bool bWalked  = forEachDirectoryEntry( directory, depth, [&outListFilePath, &isWanted, stopToken]( const DirectoryEntry& entry )
          {
             if ( stopToken.isStopRequested() )
                 return false;
@@ -736,12 +717,12 @@ namespace sw
     }
 
     template <typename PathType>
-    bool FileUtil::collectFoldersInto( const DiskPath& directory, vector<PathType>& outListFolder, const bool bRecursive )
+    bool FileUtil::collectFoldersInto( const DiskPath& directory, vector<PathType>& outListFolder, const ScanDepth depth )
     {
         if ( isDirectory( directory ) == false )
             return false;
 
-        const bool bWalked = forEachDirectoryEntry( directory, bRecursive, [&outListFolder]( const DirectoryEntry& entry )
+        const bool bWalked = forEachDirectoryEntry( directory, depth, [&outListFolder]( const DirectoryEntry& entry )
         {
             if ( entry._bDirectory )
                 outListFolder.push_back( PathType{ string( entry._path ) } );
@@ -752,36 +733,36 @@ namespace sw
         return bWalked;
     }
 
-    bool FileUtil::collectFiles( const AbsolutePath& directory, string_view filterExtension, vector<AbsolutePath>& outListFilePath, const bool bRecursive, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const AbsolutePath& directory, string_view filterExtension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( directory, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, bRecursive, stopToken );
+        return collectFilesInto( directory, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const DiskPath& directory, string_view filterExtension, vector<DiskPath>& outListFilePath, const bool bRecursive, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const DiskPath& directory, string_view filterExtension, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( directory, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, bRecursive, stopToken );
+        return collectFilesInto( directory, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const AbsolutePath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<AbsolutePath>& outListFilePath, const bool bRecursive,
+    bool FileUtil::collectFiles( const AbsolutePath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<AbsolutePath>& outListFilePath, const ScanDepth depth,
                                  const StopToken& stopToken )
     {
-        return collectFilesInto( directory, pFilterExtension, filterCount, outListFilePath, bRecursive, stopToken );
+        return collectFilesInto( directory, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const DiskPath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<DiskPath>& outListFilePath, const bool bRecursive,
+    bool FileUtil::collectFiles( const DiskPath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<DiskPath>& outListFilePath, const ScanDepth depth,
                                  const StopToken& stopToken )
     {
-        return collectFilesInto( directory, pFilterExtension, filterCount, outListFilePath, bRecursive, stopToken );
+        return collectFilesInto( directory, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFolders( const AbsolutePath& directory, vector<AbsolutePath>& outListFolder, const bool bRecursive )
+    bool FileUtil::collectFolders( const AbsolutePath& directory, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
     {
-        return collectFoldersInto( directory, outListFolder, bRecursive );
+        return collectFoldersInto( directory, outListFolder, depth );
     }
 
-    bool FileUtil::collectFolders( const DiskPath& directory, vector<DiskPath>& outListFolder, const bool bRecursive )
+    bool FileUtil::collectFolders( const DiskPath& directory, vector<DiskPath>& outListFolder, const ScanDepth depth )
     {
-        return collectFoldersInto( directory, outListFolder, bRecursive );
+        return collectFoldersInto( directory, outListFolder, depth );
     }
 
 } // namespace sw
@@ -969,31 +950,6 @@ namespace sw
         return {};
     }
 
-    bool FileUtil::tryGetFileTimestamp( const DiskPath& fileName, uint64& outSeconds )
-    {
-        // 있는지 따로 묻지 않는다 - 묻고 나서 읽는 사이에 지워지면(파일 감시 · 핫 리로드) 어긋난다. 한 번 묻는다.
-        PlatformFileSystem::FileStatus status;
-        if ( PlatformFileSystem::queryStatus( fileName.str(), status ) == false )
-            return false;
-        outSeconds = static_cast<uint64>( status._writeTicks / kFileTimeTicksPerSecond );
-        return true;
-    }
-
-    uint64 FileUtil::getCurrentFileTimestamp()
-    {
-        return static_cast<uint64>( getCurrentFileWriteTime() / kFileTimeTicksPerSecond );
-    }
-
-    bool FileUtil::getFileWriteTime( const DiskPath& path, int64& outTicks )
-    {
-        outTicks = 0;
-        PlatformFileSystem::FileStatus status;
-        if ( PlatformFileSystem::queryStatus( path.str(), status ) == false )
-            return false;
-        outTicks = status._writeTicks;
-        return true;
-    }
-
     expected<void> FileUtil::setFileWriteTime( const AbsolutePath& path, const int64 ticks )
     {
         if ( PlatformFileSystem::setWriteTicks( path.str(), ticks ) == false )
@@ -1008,16 +964,6 @@ namespace sw
     int64 FileUtil::getCurrentFileWriteTime()
     {
         return PlatformFileSystem::getNowTicks();
-    }
-
-    bool FileUtil::tryGetFileSize( const DiskPath& fileName, uint64& outSize )
-    {
-        // 크기만 알면 되므로 파일을 열지 않는다.
-        PlatformFileSystem::FileStatus status;
-        if ( PlatformFileSystem::queryStatus( fileName.str(), status ) == false || status._kind != PlatformFileSystem::FileKind::File )
-            return false;
-        outSize = status._size;
-        return true;
     }
 
     expected<void> FileUtil::copyFile( const DiskPath& source, const AbsolutePath& destination )
@@ -1156,14 +1102,14 @@ namespace sw
         return toDiskPath( PathText::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }
 
-    bool FileUtil::forEachDirectoryEntry( const DiskPath& directory, const bool bRecursive, const DirectoryEntryVisitFn visit, void* pContext )
+    bool FileUtil::forEachDirectoryEntry( const DiskPath& directory, const ScanDepth depth, const DirectoryEntryVisitFn visit, void* pContext )
     {
         if ( visit == nullptr || directory.empty() )
             return false;
 
         FileUtilInternal::WalkContext walk;
         walk._directory  = PathText::trimTrailingSlashes( directory.str() );
-        walk._bRecursive = bRecursive;
+        walk._bRecursive = depth == ScanDepth::Recursive;
         walk._visit      = visit;
         walk._pContext   = pContext;
         return FileUtilInternal::walkSorted( walk );

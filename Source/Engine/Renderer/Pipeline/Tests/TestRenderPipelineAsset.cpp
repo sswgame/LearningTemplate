@@ -1263,7 +1263,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
         RenderPipelineAsset cooked;
         RenderPipelineAsset merged;
         const AbsolutePath  flatPath = test::makeScratchPath( "flat.xml" );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( flatPath, flatText ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( flatPath, flatText ).has_value() );
         SW_REQUIRE_TRUE( cooked.loadFromDiskFile( flatPath ) );
         SW_REQUIRE_TRUE( merged.loadFromXMLFile( AssetID{ pID } ) );
         SW_EXPECT_EQUAL( XMLSerializer::serialize( &merged.getDesc(), typeInfo ), XMLSerializer::serialize( &cooked.getDesc(), typeInfo ) );

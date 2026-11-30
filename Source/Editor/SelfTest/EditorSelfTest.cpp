@@ -168,7 +168,7 @@ namespace sw::editor
                 const AbsolutePath reportPath = gv_editorSelfTestReport.getPath();
                 if ( reportPath.empty() == false )
                 {
-                    if ( FileUtil::writeTextFile( reportPath, _report ).has_value() == false )
+                    if ( FileUtil::writeFile( reportPath, _report ).has_value() == false )
                         SW_LOG_ERROR_ID( "EditorSelfTest.CouldNotWriteEditor", "Could not write the editor self test report to %#", reportPath.c_str() );
                 }
 

@@ -56,7 +56,7 @@ namespace sw
     bool ModPackBuilder::buildFromFolder( const AbsolutePath& contentFolder, const AbsolutePath& packPath, const ModSupportSettings& settings, const PackStorageSettings& storage )
     {
         vector<AbsolutePath> listFilePath;
-        if ( FileUtil::collectFiles( contentFolder, {}, listFilePath, true ) == false )
+        if ( FileUtil::collectFiles( contentFolder, {}, listFilePath, ScanDepth::Recursive ) == false )
         {
             SW_LOG_ERROR_ID( "ModPackBuilder.CannotList", "Mod source folder '%#' could not be listed", contentFolder.str() );
             return false;
@@ -86,8 +86,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "ModPackBuilder.BadPath", "Mod source file '%#' is not an asset id in normal form (lowercase, '/', no '..')", relativePath );
                 return false;
             }
-            uint64 size = 0;
-            if ( FileUtil::tryGetFileSize( filePath, size ) == false || size > settings._maxEntryBytes )
+            FileStat entryStat{};
+            if ( FileUtil::getFileStat( filePath, entryStat ) == false || entryStat._sizeBytes > settings._maxEntryBytes )
             {
                 SW_LOG_ERROR_ID( "ModPackBuilder.FileTooLarge", "Mod source file '%#' is unreadable or larger than %# bytes", relativePath, settings._maxEntryBytes );
                 return false;

@@ -281,7 +281,7 @@ namespace sw::editor
         outList.clear();
 
         vector<DiskPath> listFile;
-        const bool       bListed = FileUtil::collectFiles( dataFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, false );
+        const bool       bListed = FileUtil::collectFiles( dataFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::TopOnly );
 
         for ( const DiskPath& file : listFile )
         {

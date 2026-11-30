@@ -56,7 +56,7 @@ namespace sw
         [[nodiscard]] string makeText() const;
         /**
          * @brief 파일 글 @p text 를 읽어 더합니다(중복은 하나로). 머리 줄이 다르거나 줄 모양이 틀리면 그 줄이 대상인 오류이고 아무것도 더하지 않습니다.
-         * @param recordTicks 그 글을 적은 시각(기록 파일의 마지막 쓰기 시각, `FileUtil::getFileWriteTime` 눈금). 모르면 0 이다. 같은 줄이 여럿이면 가장 늦은 시각을 든다.
+         * @param recordTicks 그 글을 적은 시각(기록 파일의 마지막 쓰기 시각, `FileStat::_writeTime` 눈금). 모르면 0 이다. 같은 줄이 여럿이면 가장 늦은 시각을 든다.
          */
         [[nodiscard]] expected<void> mergeText( string_view text, int64 recordTicks );
         /** @brief 모은 요청입니다(줄 순서). `_enginePolicy` 는 비어 있다 — 컴파일하는 쪽이 싣는다. */

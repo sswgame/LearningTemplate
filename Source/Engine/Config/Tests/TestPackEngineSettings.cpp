@@ -107,7 +107,7 @@ SW_TEST_CASE( PackEngineSettingsTest, EveryGamePackHasReadableEngineSettings )
 {
     const sw::AbsolutePath       presetFolder = sw::ProcessRoots::get()._project.join( "Config/Game" );
     sw::vector<sw::AbsolutePath> listPreset;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( presetFolder, ".json", listPreset, false ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( presetFolder, ".json", listPreset, sw::ScanDepth::TopOnly ) );
     SW_REQUIRE_TRUE( listPreset.empty() == false );
     for ( const sw::AbsolutePath& presetPath : listPreset )
     {

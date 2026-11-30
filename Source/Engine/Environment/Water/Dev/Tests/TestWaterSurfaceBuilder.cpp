@@ -57,7 +57,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              scenePath = domain.makeDiskPath( "water.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene() ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( WaterSurfaceBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );

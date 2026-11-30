@@ -37,7 +37,7 @@ namespace
         {
             (void)FileUtil::ensureDirectoryExists( _folder );
             _leftoverFile = _folder.join( "telemetry_old_0000.jsonl" );
-            (void)FileUtil::writeTextFile( _leftoverFile, "{\"type\":\"context\"}\n{\"type\":\"event\"}\n" );
+            (void)FileUtil::writeFile( _leftoverFile, "{\"type\":\"context\"}\n{\"type\":\"event\"}\n" );
             SW_EXPECT_TRUE( _service.loadSchemaText( kSchemaText, "test.telemetry.xml" ) );
             TelemetryContext context;
             context._sessionID = "now";

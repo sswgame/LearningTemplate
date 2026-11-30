@@ -28,13 +28,24 @@ namespace
     {
         bool _bWrites{ true };
 
-        bool saveToFile( const AbsolutePath& path ) const { return _bWrites && FileUtil::writeTextFile( path, "asset" ).has_value(); }
+        bool saveToFile( const AbsolutePath& path ) const { return _bWrites && FileUtil::writeFile( path, "asset" ).has_value(); }
+    };
+
+    /** @brief `FileUtil::writeFile( TPath, 글 )` 이 컴파일되면 참입니다(오버로드가 여럿이라 함수 주소 대신 호출 식으로 본다). */
+    template <typename TPath, typename = void>
+    struct CanWriteFile : std::false_type
+    {
+    };
+    template <typename TPath>
+    struct CanWriteFile<TPath, std::void_t<decltype( FileUtil::writeFile( std::declval<TPath>(), string_view{} ) )>> : std::true_type
+    {
     };
 } // namespace
 
 // 에셋 id 를 푼 경로는 쓰는 함수에 들어가지 않는다 — 문을 지나지 않은 쓰기가 컴파일되지 않는다.
 static_assert( std::is_convertible_v<DiskPath, AbsolutePath> == false, "a content path must not turn into a writable path" );
-static_assert( std::is_invocable_v<decltype( &FileUtil::writeTextFile ), const DiskPath&, string_view> == false, "FileUtil must not write a content path" );
+static_assert( CanWriteFile<const AbsolutePath&>::value, "the check below must see the real write entry" );
+static_assert( CanWriteFile<const DiskPath&>::value == false, "FileUtil must not write a content path" );
 static_assert( std::is_invocable_v<decltype( &FileUtil::removeFile ), const DiskPath&> == false, "FileUtil must not remove a content path" );
 
 /** @brief [AssetWriterTest] 읽기 전용 파일은 쓰기 앞에서 거절하고(알림 · 경고) 파일 내용 · 속성은 그대로다. 쓰기를 다시 허락하면 쓴다 */
@@ -64,8 +75,8 @@ SW_TEST_CASE( AssetWriterTest, FolderIsRefusedByAReadOnlyFileUnderIt )
     const AbsolutePath writable   = folder.join( "a.material" );
     const AbsolutePath readOnly   = folder.join( "deep/b.material" );
     const AbsolutePath missingNew = folder.join( "new.material" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( writable, "a" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( readOnly, "b" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( writable, "a" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( readOnly, "b" ).has_value() );
     SW_EXPECT_FALSE( AssetWriter::findReadOnlyAtOrUnder( folder ).has_value() );
 
     SW_REQUIRE_TRUE( FileUtil::setWritable( readOnly, false ).has_value() );
@@ -87,18 +98,18 @@ SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
     SW_EXPECT_TRUE( writer.validateSave( path ) ); // 아직 없는 새 자리
 
     string text;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "opened" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "opened" ).has_value() );
     SW_REQUIRE_TRUE( writer.readText( path, text ) );
     SW_EXPECT_TRUE( writer.validateSave( path ) );
     SW_EXPECT_FALSE( writer.isChangedOnDisk( path ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "changed outside" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "changed outside" ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_TRUE( writer.isChangedOnDisk( path ) );
     SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Refused );
     SW_EXPECT_EQUAL( readText( path ), string( "changed outside" ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "changed outside once more" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "changed outside once more" ).has_value() );
     SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Refused );
     SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Written ); // 알고 다시 저장한다
     SW_EXPECT_EQUAL( readText( path ), string( "mine" ) );
@@ -133,8 +144,8 @@ SW_TEST_CASE( AssetWriterTest, EveryFileIsCheckedBeforeTheFirstWrite )
         SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
     SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "a.xml" ), "outside" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "c.xml" ), "outside" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a.xml" ), "outside" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "c.xml" ), "outside" ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_FALSE( writer.validateSave( arrPath ) );
     SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
@@ -147,12 +158,12 @@ SW_TEST_CASE( AssetWriterTest, UndoWriteReplacesOnlyTheTextItWrote )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "rig.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "after" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "after" ).has_value() );
     SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Written ); // 되돌리기
     SW_EXPECT_EQUAL( readText( path ), string( "before" ) );
     SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "before" ), "after" ) == AssetWriteResult::Written ); // 다시 하기
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "edited outside" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "edited outside" ).has_value() );
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "after" ), "before" ) == AssetWriteResult::Refused );
     SW_EXPECT_EQUAL( readText( path ), string( "edited outside" ) );
@@ -182,7 +193,7 @@ SW_TEST_CASE( AssetWriterTest, RefusalIsNotAWriteFailure )
     const AbsolutePath              path = domain.makeDiskPath( "doc.json" );
     AssetWriter                     writer;
     SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "outside" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "outside" ).has_value() );
 
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     const AssetWriteResult refused = writer.saveAsset( path, FakeAsset{} );

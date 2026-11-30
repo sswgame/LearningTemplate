@@ -209,7 +209,7 @@ namespace sw::editor
                 return mergedPath;
             }
             mergedPath = input._traceDirectory.join( EditorNetPlaySessionSubsystem::kMergedTraceFileName );
-            if ( FileUtil::writeTextFile( mergedPath, json ).has_value() == false )
+            if ( FileUtil::writeFile( mergedPath, json ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "NetPlay.MergedTraceCouldNot", "Merged trace could not be written to %#", mergedPath.str() );
                 mergedPath = {};

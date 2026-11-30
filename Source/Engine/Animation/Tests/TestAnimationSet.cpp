@@ -28,7 +28,7 @@ namespace
             AnimationSet animationSet;
             animationSet.setClip( "Idle", "common/models/_shared/clips/aaaa.animclip" );
             animationSet.setClip( "walk", "common/models/_shared/clips/bbbb.animclip" );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( pFileName ), animationSet.saveToString() ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), animationSet.saveToString() ).has_value() );
             return test::ScopedScratchDomain::makeID( pFileName ).str();
         }
     };
@@ -62,7 +62,7 @@ SW_TEST_CASE( AnimationSetTest, BaseAndBorrowedClipsFlattenIntoOneTable )
     const string                    base = AnimationSetTestUtil::writeBaseSet( domain, "base.animset.xml" );
     AnimationSet                    other;
     other.setClip( "farm_harvest", "common/models/_shared/clips/cccc.animclip" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "other.animset.xml" ), other.saveToString() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "other.animset.xml" ), other.saveToString() ).has_value() );
     const string otherID = test::ScopedScratchDomain::makeID( "other.animset.xml" ).str();
 
     StringBuilder<constant::buffer::kMax512> text;
@@ -116,7 +116,7 @@ SW_TEST_CASE( AnimationSetTest, ChildRemovesAndReplacesBaseLines )
     const string                    base = AnimationSetTestUtil::writeBaseSet( domain, "base.animset.xml" );
     AnimationSet                    other;
     other.setClip( "sprint", "common/models/_shared/clips/cccc.animclip" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "other.animset.xml" ), other.saveToString() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "other.animset.xml" ), other.saveToString() ).has_value() );
     const string otherID = test::ScopedScratchDomain::makeID( "other.animset.xml" ).str();
 
     StringBuilder<constant::buffer::kMax512> text;
@@ -142,14 +142,14 @@ SW_TEST_CASE( AnimationSetTest, LoopsStopWithAnError )
     const string                             self = test::ScopedScratchDomain::makeID( "loop.animset.xml" ).str();
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<AnimationSet formatVersion=\"0\" _base=\"%#\"/>", self );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "loop.animset.xml" ), xml.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "loop.animset.xml" ), xml.view() ).has_value() );
     SW_EXPECT_LOG( "DataInheritance.Cycle" );
     SW_EXPECT_TRUE( SharedAssetCache<AnimationSet>::acquire( test::ScopedScratchDomain::makeID( "loop.animset.xml" ).view() ).snapshot() == nullptr );
 
     const string                             selfSet = test::ScopedScratchDomain::makeID( "setloop.animset.xml" ).str();
     StringBuilder<constant::buffer::kMax256> setXML;
     setXML.appendFormat( "<AnimationSet formatVersion=\"0\"><clip name=\"a\" set=\"%#\"/></AnimationSet>", selfSet );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "setloop.animset.xml" ), setXML.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "setloop.animset.xml" ), setXML.view() ).has_value() );
     SW_EXPECT_LOG( "AnimationSet.ChainTooDeep" );
     SW_EXPECT_TRUE( SharedAssetCache<AnimationSet>::acquire( test::ScopedScratchDomain::makeID( "setloop.animset.xml" ).view() ).snapshot() == nullptr );
 }

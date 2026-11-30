@@ -46,7 +46,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, OpeningAnUnknownTypeClearsTypeFound )
 SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
 {
     const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPage" ).join( "probe.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
     AssetWriter         writer;
     CommandStack        stack{ kTestLimit };
     ProjectSettingsPage page{ stack };
@@ -55,7 +55,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
     page.open( writer );
     SW_REQUIRE_TRUE( page._bTypeFound );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "{\n  \"value\": 2\n}\n" ).has_value() ); // 다른 도구가 고쳤다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 2\n}\n" ).has_value() ); // 다른 도구가 고쳤다
     bool   bApplied = false;
     string text;
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );

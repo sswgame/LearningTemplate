@@ -159,7 +159,7 @@ namespace sw::editor
         {
             // 깃발은 훑기를 거는 때 내린다 — 결과를 받을 때 내리면 훑는 사이에 저장한 프리셋이 목록에서 빠진 채 남는다.
             _bPresetListDirty = SW_FALSE;
-            _presetJob.request( presetFolder, GlobalVariablesViewModelInternal::kPresetSuffix, false );
+            _presetJob.request( presetFolder, GlobalVariablesViewModelInternal::kPresetSuffix, ScanDepth::TopOnly );
             bPresetScanning = true;
         }
         return bPresetScanning;

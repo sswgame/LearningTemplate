@@ -260,7 +260,7 @@ namespace sw::editor
             return false;
         string text;
         StateHashHistorySubsystem::writeReport( _arrSource[sourceIndex]._listSample, text );
-        return FileUtil::writeTextFile( path, text ).has_value();
+        return FileUtil::writeFile( path, text ).has_value();
     }
 
     void EditorStateHashCompare::clearSource( int32 sourceIndex )

@@ -68,9 +68,9 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, WriteInputs )
     string       privateKeyPem;
     NetPublicKey publicKey;
     SW_REQUIRE_TRUE( pProvider->createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, privateKeyPem, publicKey ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( Util::kKeyFileName ), privateKeyPem ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( Util::kPublicKeyXFileName ), HexUtil::encodeBytes( publicKey._x.data(), publicKey._x.size() ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( Util::kPublicKeyYFileName ), HexUtil::encodeBytes( publicKey._y.data(), publicKey._y.size() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kKeyFileName ), privateKeyPem ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyXFileName ), HexUtil::encodeBytes( publicKey._x.data(), publicKey._x.size() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( Util::kPublicKeyYFileName ), HexUtil::encodeBytes( publicKey._y.data(), publicKey._y.size() ) ).has_value() );
 }
 
 /** @brief [PackPatchCommandLineTest] `-make-patch` 의 산출 — 서명된 패치를 이전 빌드 폴더에 얹어 마운트하면 새 빌드의 내용이 보이고, 새 빌드 기록(2)이 다음 패치의 기준이 된다 */

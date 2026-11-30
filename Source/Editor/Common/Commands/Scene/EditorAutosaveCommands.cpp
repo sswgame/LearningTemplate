@@ -116,7 +116,7 @@ namespace sw::editor
             {
                 outListGeneration.clear();
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( slotFolder, "", listFile, false ) == false )
+                if ( FileUtil::collectFiles( slotFolder, "", listFile, ScanDepth::TopOnly ) == false )
                     return; // 폴더가 아직 없다 — 사본이 없다
                 for ( const AbsolutePath& file : listFile )
                 {
@@ -156,7 +156,7 @@ namespace sw::editor
                 outListEntry.clear();
                 vector<AbsolutePath> listSlot;
                 for ( const AbsolutePath& sessionFolder : listSessionFolder )
-                    (void)FileUtil::collectFolders( sessionFolder, listSlot, false ); // 붙여 모은다. 없는 폴더(그새 지운 세션)는 사본이 없다
+                    (void)FileUtil::collectFolders( sessionFolder, listSlot, ScanDepth::TopOnly ); // 붙여 모은다. 없는 폴더(그새 지운 세션)는 사본이 없다
                 const AbsolutePath projectRoot = ProcessRoots::get()._project;
                 for ( const AbsolutePath& slotFolder : listSlot )
                 {
@@ -291,7 +291,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> metaBuilder;
                 metaBuilder.appendFormat( "source=%#\nproject=%#\nsaved=%#\nsourceHash=%#\n", AssetRegistry::makeIndexedReferenceText( sourceID ), ProcessRoots::get()._project.str(), FileUtil::getCurrentFileWriteTime(), sourceHash );
                 const string meta{ metaBuilder.view() };
-                if ( FileUtil::writeTextFile( makeMetaPath( slotFolder, generation ), meta ).has_value() == false )
+                if ( FileUtil::writeFile( makeMetaPath( slotFolder, generation ), meta ).has_value() == false )
                 {
                     (void)FileUtil::tryRemoveFile( *snapshotPath ); // 메타 없는 사본은 복구할 수 없다
                     return false;
@@ -551,7 +551,7 @@ namespace sw::editor
     {
         // 모든 세션 폴더(이 세션 것 포함)를 비정상 종료가 남긴 것처럼 읽는다 — 개발 명령 `autosave.rescan` 의 시나리오용
         vector<AbsolutePath> listSessionFolder;
-        (void)FileUtil::collectFolders( EditorAutosaveCommandsInternal::getFolder(), listSessionFolder, false ); // 폴더가 없으면 후보도 없다
+        (void)FileUtil::collectFolders( EditorAutosaveCommandsInternal::getFolder(), listSessionFolder, ScanDepth::TopOnly ); // 폴더가 없으면 후보도 없다
         EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
         EditorAutosaveCommandsInternal::scanRecoverable( listSessionFolder, state._listRecoverable );
         EditorAutosaveCommandsInternal::scanRecoverableDocuments( listSessionFolder, state._listRecoverableDocument );
@@ -735,7 +735,7 @@ namespace sw::editor
         lockBuilder.appendFormat( "pid=%#\nstart=%#\n", _processID, _startTicks );
         const AbsolutePath   ownFolder = makeFolder( root );
         vector<AbsolutePath> listSessionFolder;
-        (void)FileUtil::collectFolders( root, listSessionFolder, false ); // 루트가 없으면 넘겨받을 세션도 없다
+        (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 넘겨받을 세션도 없다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             EditorAutosaveSession owner{};
@@ -744,18 +744,18 @@ namespace sw::editor
             const bool bSelf = owner._processID == _processID && owner._startTicks == _startTicks;
             // 같은 pid 의 다른 시각은 이 프로세스의 세션이 아니다(OS 가 pid 를 다시 썼다, 또는 맡김 칸 없이 리로드했다) — 죽은 세션으로 본다
             const bool bDead = bSelf == false && ( owner._processID == _processID || Process::isProcessAlive( owner._processID ) == false );
-            if ( bDead && FileUtil::writeTextFile( sessionFolder.join( kLockFileName ), lockBuilder.view() ).has_value() == false )
+            if ( bDead && FileUtil::writeFile( sessionFolder.join( kLockFileName ), lockBuilder.view() ).has_value() == false )
                 continue; // 넘겨받지 못하면 다음 기동이 다시 묻는다
             if ( bSelf || bDead )
                 outListRecoveredFolder.push_back( sessionFolder );
         }
-        return FileUtil::writeTextFile( ownFolder.join( kLockFileName ), lockBuilder.view() ).has_value();
+        return FileUtil::writeFile( ownFolder.join( kLockFileName ), lockBuilder.view() ).has_value();
     }
 
     void EditorAutosaveSession::removeOwned( const AbsolutePath& root, const int32 processID )
     {
         vector<AbsolutePath> listSessionFolder;
-        (void)FileUtil::collectFolders( root, listSessionFolder, false ); // 루트가 없으면 지울 것도 없다
+        (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 지울 것도 없다
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             EditorAutosaveSession owner{};

@@ -902,7 +902,7 @@ namespace sw
                              text.error().message(), text.error().detail() );
             return false;
         }
-        return FileUtil::writeTextFile( absPath, *text ).has_value();
+        return FileUtil::writeFile( absPath, *text ).has_value();
     }
 
     string JSONDocument::unescapeString( string_view value )

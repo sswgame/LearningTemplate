@@ -17,7 +17,7 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
 {
     const sw::AbsolutePath       serverDirectory = sw::ProcessRoots::get()._project.join( "Config/Server" );
     sw::vector<sw::AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( serverDirectory, ".json", listFile, false ) );
+    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( serverDirectory, ".json", listFile, sw::ScanDepth::TopOnly ) );
     SW_REQUIRE_TRUE_MSG( listFile.empty() == false, serverDirectory.c_str() );
     for ( const sw::AbsolutePath& filePath : listFile )
     {

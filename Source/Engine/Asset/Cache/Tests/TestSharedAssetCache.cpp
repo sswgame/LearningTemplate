@@ -109,7 +109,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
     using Util = SharedAssetCacheTestUtil;
     const test::ScopedScratchDomain domain;
     const string                    id = test::ScopedScratchDomain::makeID( "table.txt" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "table.txt" ), "first" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "table.txt" ), "first" ).has_value() );
     {
         const Util::ScopedModuleCache scope;
         AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName );
@@ -123,7 +123,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
         SW_EXPECT_TRUE( pCache->isCached( id ) );
 
         // 파일을 고치고 핫 리로드가 부르는 길(레지스트리의 리로드 함수)로 다시 읽는다.
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "table.txt" ), "second" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "table.txt" ), "second" ).has_value() );
         AssetReloadWatch<SharedAssetCacheTestAsset> watch;
         watch.markSeen();
         const uint32 reloadsBefore = watch.getSeenCount();
@@ -152,7 +152,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadDropsEntriesAndReloadStartsFresh
     using Util = SharedAssetCacheTestUtil;
     const test::ScopedScratchDomain domain;
     const string                    id = test::ScopedScratchDomain::makeID( "module.txt" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "module.txt" ), "first" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "module.txt" ), "first" ).has_value() );
 
     shared_ptr<const SharedAssetCacheTestAsset> held;
     SharedAssetRef<SharedAssetCacheTestAsset>   ref;
@@ -170,7 +170,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadDropsEntriesAndReloadStartsFresh
     SW_EXPECT_EQUAL( string( "first" ), held->_text );
     SW_EXPECT_EQUAL( string( "first" ), ref->_text );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "module.txt" ), "second" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "module.txt" ), "second" ).has_value() );
     {
         const Util::ScopedModuleCache reloaded;
         AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName );
@@ -196,8 +196,8 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
     const test::ScopedScratchDomain domain;
     const string                    id      = test::ScopedScratchDomain::makeID( "mine.txt" ).str();
     const string                    otherID = test::ScopedScratchDomain::makeID( "other.txt" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "mine.txt" ), "first" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "other.txt" ), "other" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mine.txt" ), "first" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "other.txt" ), "other" ).has_value() );
 
     AssetManager&                                          assetManager = engine::getSubsystem<AssetManager>();
     const Util::ScopedOtherModuleCache                     otherModule;
@@ -220,7 +220,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
     SW_EXPECT_TRUE( assetManager.findReloadFunction( pOtherCache ) != nullptr ); // 핫 리로드 칸도 남는다
     SW_EXPECT_TRUE( Util::OtherCache::acquire( otherID ).snapshot().get() == otherHeld.get() );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "mine.txt" ), "second" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mine.txt" ), "second" ).has_value() );
     {
         const Util::ScopedModuleCache reloaded;
         AssetCacheBase* const         pCache = assetManager.findAssetCache( Util::Cache::kAssetKindName );
@@ -242,7 +242,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ReloadWatchReportsEachReloadOnce )
     using Util = SharedAssetCacheTestUtil;
     const test::ScopedScratchDomain domain;
     const string                    id = test::ScopedScratchDomain::makeID( "watched.txt" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "watched.txt" ), "first" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "watched.txt" ), "first" ).has_value() );
     const Util::ScopedModuleCache                     scope;
     const shared_ptr<const SharedAssetCacheTestAsset> held = Util::Cache::acquire( id ).snapshot();
     SW_REQUIRE_TRUE( held != nullptr );
@@ -266,7 +266,7 @@ SW_TEST_CASE( SharedAssetRefTest, SharedLiveAssetOutlivesItsFirstHolder )
     using Util = SharedAssetCacheTestUtil;
     const test::ScopedScratchDomain domain;
     const string                    id = test::ScopedScratchDomain::makeID( "live.txt" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "live.txt" ), "first" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "live.txt" ), "first" ).has_value() );
 
     const Util::ScopedModuleCache             scope;
     SharedAssetRef<SharedAssetCacheTestAsset> bound = Util::Cache::acquire( id ); // 게임 범위가 쥔 쪽
@@ -274,7 +274,7 @@ SW_TEST_CASE( SharedAssetRefTest, SharedLiveAssetOutlivesItsFirstHolder )
     const SharedAssetRef<SharedAssetCacheTestAsset> shared = SharedAssetRef<SharedAssetCacheTestAsset>::shareLive( bound.get() );
     bound.reset();
     SW_EXPECT_EQUAL( string( "first" ), shared->_text );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "live.txt" ), "second" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "live.txt" ), "second" ).has_value() );
     SW_REQUIRE_TRUE( Util::Cache::reloadShared( id ) ); // 쥔 쪽이 남아 있어 다시 읽는다
     SW_EXPECT_EQUAL( string( "second" ), shared->_text );
 

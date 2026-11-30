@@ -193,7 +193,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     // 쿠커와 같이 모든 게임 프리셋의 규칙을 엔진 규칙 뒤에 합친다. 게임만 쓰는 손 칸은 그 게임 설정의 `_listEntryIDField` 에 둔다.
     const AbsolutePath   gameConfigFolder = ProcessRoots::get()._project.join( sw::config::kDirRuntimeGamePreset );
     vector<AbsolutePath> listGameConfig;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( gameConfigFolder, ".json", listGameConfig, false ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( gameConfigFolder, ".json", listGameConfig, ScanDepth::TopOnly ) );
     for ( const AbsolutePath& gameConfigPath : listGameConfig )
     {
         GameConfig gameConfig;
@@ -207,7 +207,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
 
     const AbsolutePath   contentRoot = ProcessRoots::get()._content;
     vector<AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( contentRoot, "", listFile, true ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( contentRoot, "", listFile, ScanDepth::Recursive ) );
 
     // 카탈로그 줄마다 항목 id 를 모은다.
     unordered_set<string> setID;

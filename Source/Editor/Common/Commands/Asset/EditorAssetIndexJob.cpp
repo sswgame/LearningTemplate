@@ -83,11 +83,11 @@ namespace sw::editor
         publish( pState, generation, std::move( counts ) );
     }
 
-    void EditorFolderListingJob::request( const AbsolutePath& folderAbs, bool bRecursive )
+    void EditorFolderListingJob::request( const AbsolutePath& folderAbs, const ScanDepth depth )
     {
         EditorFolderListingInput input;
-        input._folder     = folderAbs;
-        input._bRecursive = bRecursive;
+        input._folder = folderAbs;
+        input._depth  = depth;
 
         const uint32            generation  = beginRequest( std::move( input ) );
         const AssetPaths* const pAssetPaths = &editor::getSubsystem<AssetPaths>(); // 워커는 서비스를 찾지 않는다 — 여기서 넘긴다
@@ -107,7 +107,7 @@ namespace sw::editor
 
         vector<EditorFolderListingEntry> listEntry;
         const StopToken                  stopToken = readStopSignal( pState );
-        EditorFolderListing::collectFolderListing( *args.get<const AssetPaths*>( 2 ), input._folder, listEntry, input._bRecursive, stopToken );
+        EditorFolderListing::collectFolderListing( *args.get<const AssetPaths*>( 2 ), input._folder, listEntry, input._depth, stopToken );
         if ( stopToken.isStopRequested() )
             return;
 

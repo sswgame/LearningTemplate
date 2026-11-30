@@ -49,7 +49,7 @@ namespace
             vector<AbsolutePath>                     listPath;
             StringBuilder<constant::buffer::kMax256> folder;
             folder.appendFormat( "%#/%#", ProcessRoots::get()._project.str(), kLibraryFolder );
-            SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, true ) );
+            SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
             for ( const AbsolutePath& path : listPath )
             {
                 const size_t contentAt = path.str().find( "Content/" );
@@ -121,7 +121,7 @@ SW_TEST_CASE( MaterialLibraryTest, TerrainMaterialsDeformVertices )
     vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;
     folder.appendFormat( "%#/Content/engine/materials", ProcessRoots::get()._project.str() );
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, true ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
     uint32 terrainCount = 0;
     for ( const AbsolutePath& path : listPath )
     {
@@ -162,7 +162,7 @@ SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
     vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;
     folder.appendFormat( "%#/Content/engine/materials", ProcessRoots::get()._project.str() );
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, true ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
     uint32 coatCount        = 0;
     uint32 anisotropicCount = 0;
     for ( const AbsolutePath& path : listPath )

@@ -167,7 +167,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
         }
         vector<AbsolutePath> listSourceFile;
-        if ( FileUtil::collectFiles( sourceDir, "", listSourceFile, true ) == false )
+        if ( FileUtil::collectFiles( sourceDir, "", listSourceFile, ScanDepth::Recursive ) == false )
         {
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the scratch source folder", sourceDir.str() } );
         }
@@ -203,7 +203,7 @@ namespace sw
             const string_view sourceText( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tilesetedit · uiaudit).
             const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), mapGUID );
-            if ( FileUtil::writeTextFile( targetFile, text ).has_value() == false )
+            if ( FileUtil::writeFile( targetFile, text ).has_value() == false )
             {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
             }

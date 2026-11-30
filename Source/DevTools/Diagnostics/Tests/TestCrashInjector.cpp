@@ -33,7 +33,7 @@ namespace
     string findReportFile( const string& folder, string_view suffix )
     {
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( FileUtil::toDiskPath( folder ), "", listFile, false ) == false )
+        if ( FileUtil::collectFiles( FileUtil::toDiskPath( folder ), "", listFile, ScanDepth::TopOnly ) == false )
             return {};
         for ( const AbsolutePath& filePath : listFile )
         {
@@ -61,8 +61,8 @@ namespace
         SW_EXPECT_TRUE_MSG( stackPath.empty() == false && FileUtil::readTextFile( FileUtil::toDiskPath( stackPath ), stackText ).has_value() && stackText.find( "CRASH" ) != string::npos, pWhat );
     #if defined( SW_PLATFORM_WINDOWS )
         const string dumpPath = findReportFile( folder, ".dmp" );
-        uint64       dumpSize = 0;
-        SW_EXPECT_TRUE_MSG( dumpPath.empty() == false && FileUtil::tryGetFileSize( FileUtil::toDiskPath( dumpPath ), dumpSize ) && dumpSize > 0, pWhat );
+        FileStat     dumpStat{};
+        SW_EXPECT_TRUE_MSG( dumpPath.empty() == false && FileUtil::getFileStat( FileUtil::toDiskPath( dumpPath ), dumpStat ) && dumpStat._sizeBytes > 0, pWhat );
     #endif
     }
 

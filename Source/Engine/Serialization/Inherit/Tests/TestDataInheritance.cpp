@@ -494,13 +494,13 @@ SW_TEST_CASE( DataInheritanceTest, CollectChildrenFindsDirectChildren )
     const test::ScopedScratchDomain domain;
     const string                    idBase = test::ScopedScratchDomain::makeID( "base.xml" ).str();
     const string                    idMid  = test::ScopedScratchDomain::makeID( "mid.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "base.xml" ), "<Doc />" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.xml" ), "<Doc />" ).has_value() );
     StringBuilder<constant::buffer::kMax256> body;
     body.appendFormat( "<Doc _base=\"%#\" />", idBase );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "mid.xml" ), body.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mid.xml" ), body.view() ).has_value() );
     body.clear();
     body.appendFormat( "<Doc _base=\"%#\" />", idMid );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "leaf.xml" ), body.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "leaf.xml" ), body.view() ).has_value() );
 
     vector<string> listChild;
     SW_REQUIRE_TRUE( DataInheritance::collectChildren( domain.getFolder(), idBase, { ".xml" }, listChild ) );

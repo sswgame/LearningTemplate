@@ -62,20 +62,20 @@ SW_TEST_CASE( BugReportTest, FolderHashFollowsBytesAndNames )
 {
     const AbsolutePath directory = test::makeScratchPath( "SwBugReportFolderHash" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( directory ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "a.json" ), "{}" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "b.json" ), "[1]" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( directory.join( "a.json" ), "{}" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( directory.join( "b.json" ), "[1]" ).has_value() );
     uint64 first = 0;
     SW_REQUIRE_TRUE( BugReport::computeFolderHash( directory, first ) );
     uint64 again = 0;
     SW_REQUIRE_TRUE( BugReport::computeFolderHash( directory, again ) );
     SW_EXPECT_EQUAL( first, again );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "b.json" ), "[2]" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( directory.join( "b.json" ), "[2]" ).has_value() );
     uint64 changedBytes = 0;
     SW_REQUIRE_TRUE( BugReport::computeFolderHash( directory, changedBytes ) );
     SW_EXPECT_TRUE( changedBytes != first );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( directory.join( "b.json" ), "[1]" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( directory.join( "b.json" ), "[1]" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::renamePath( directory.join( "b.json" ), directory.join( "c.json" ) ).has_value() );
     uint64 renamed = 0;
     SW_REQUIRE_TRUE( BugReport::computeFolderHash( directory, renamed ) );

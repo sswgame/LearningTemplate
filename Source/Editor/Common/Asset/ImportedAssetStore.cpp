@@ -54,7 +54,7 @@ namespace sw::editor
 
     bool ImportedAssetStore::writeResultText( const AbsolutePath& diskPath, string_view text )
     {
-        return FileUtil::writeTextFile( diskPath, text ).has_value();
+        return FileUtil::writeFile( diskPath, text ).has_value();
     }
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& sourcePath )
@@ -179,7 +179,7 @@ namespace sw::editor
             // 같은 도메인의 임포트 결과(`<x>/models/**`)가 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
-            const bool           bListed = EditorContentScan::collectFiles( store.getParent(), "", listResult, true ) && EditorContentScan::collectFiles( store, "", listStored, true );
+            const bool           bListed = EditorContentScan::collectFiles( store.getParent(), "", listResult, ScanDepth::Recursive ) && EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive );
             if ( bListed == false )
             {
                 // 다 훑지 못한 목록으로 "가리키지 않는다" 를 판정하면 쓰는 파일을 지운다.

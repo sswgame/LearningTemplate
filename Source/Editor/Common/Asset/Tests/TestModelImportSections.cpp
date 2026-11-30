@@ -30,7 +30,7 @@ namespace
         const AbsolutePath textureFolder = root.join( "textures_raw/pair" );
         if ( FileUtil::ensureDirectoryExists( modelFolder ).has_value() == false || FileUtil::ensureDirectoryExists( textureFolder ).has_value() == false )
             return false;
-        if ( FileUtil::writeTextFile( textureFolder.join( "wood.png" ), "wood" ).has_value() == false )
+        if ( FileUtil::writeFile( textureFolder.join( "wood.png" ), "wood" ).has_value() == false )
             return false;
         // 위치 6 개(삼각형 둘) — 바닥면의 두 삼각형이다.
         const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
@@ -49,7 +49,7 @@ namespace
             "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0 }, "material": 0 }, { "attributes": { "POSITION": 1 }, "material": 1 } ] } ] })",
                            texture );
         outSourcePath = modelFolder.join( "pair.gltf" );
-        return FileUtil::writeTextFile( outSourcePath, json.view() ).has_value();
+        return FileUtil::writeFile( outSourcePath, json.view() ).has_value();
     }
 } // namespace
 
@@ -112,7 +112,7 @@ SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlac
                        { "bufferView": 1, "componentType": 5121, "count": 3, "type": "VEC4" }, { "bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4" } ],
         "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2 } } ] } ] })";
     const AbsolutePath sourcePath = root.join( "models_raw/rig.gltf" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( sourcePath, json ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, json ).has_value() );
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImporter::readModelAsset( sourcePath, ModelImportRule{}, result ) );
@@ -146,11 +146,11 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
                        { "bufferView": 1, "componentType": 5121, "count": 3, "type": "VEC4" }, { "bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4" } ],
         "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2 } } ] } ] })";
     const AbsolutePath sourcePath = domain.makeDiskPath( "models_raw/rig.gltf" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( sourcePath, json ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, json ).has_value() );
     const AbsolutePath meshPath = domain.makeDiskPath( "models/rig.mesh" );
     const AbsolutePath sidePath = domain.makeDiskPath( "models/rig/old.anim" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( meshPath, "previous mesh" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( sidePath, "previous clip" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( meshPath, "previous mesh" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sidePath, "previous clip" ).has_value() );
 
     ModelImportRule rule{};
     rule._bFracture = SW_TRUE; // 스킨드 모델은 파쇄하지 않는다 — `.mesh` 를 쓴 뒤 진다
@@ -177,7 +177,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
     SW_REQUIRE_TRUE( writeTwoMaterialGltf( domain.makeDiskPath( "garment" ), false, sourcePath ) );
     ModelImportRule rule{};
     rule._bodySurface = test::EditorScratchDomain::makeID( "body.mesh" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "body.mesh" ), "body one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.mesh" ), "body one" ).has_value() );
     const ModelImportHashInput input = ModelImportHashInput::collect( TextureImportConfig{} );
     AssetImportInputList       recorded;
     const uint64               before = ModelImporter::computeSourceHash( sourcePath, rule, input, recorded );
@@ -187,7 +187,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SourceHashFollowsTheBodyMesh )
     AssetImportInputList again;
     SW_EXPECT_EQUAL( before, ModelImporter::computeSourceHash( sourcePath, rule, input, again ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "body.mesh" ), "body two" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.mesh" ), "body two" ).has_value() );
     SW_EXPECT_TRUE( before != ModelImporter::computeSourceHash( sourcePath, rule, input, again ) );
 }
 
@@ -217,7 +217,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
 {
     const AbsolutePath root  = test::makeScratchPath( "ModelImportNested" );
     const auto         write = [&root]( string_view path )
-    { return FileUtil::writeTextFile( root.join( path ), path ).has_value(); };
+    { return FileUtil::writeFile( root.join( path ), path ).has_value(); };
     SW_REQUIRE_TRUE( write( "models_raw/hero.glb" ) && write( "models_raw/hero/sword.glb" ) && write( "models_raw/hero/readme.txt" ) );
     SW_REQUIRE_TRUE( write( "models/hero.mesh" ) && write( "models/hero/hero.animset.xml" ) && write( "models/hero/parts/cape.mesh" ) );
     SW_REQUIRE_TRUE( write( "models/hero/sword.mesh" ) && write( "models/hero/sword.fracture" ) && write( "models/hero/sword/materials/steel.material" ) );
@@ -230,7 +230,7 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_EXPECT_TRUE( listSide[1].str().find( "hero/parts/cape.mesh" ) != string::npos );
 
     const uint64 before = ModelImporter::computeImportedHash( heroMesh );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "models/hero/sword.mesh" ), "again" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "models/hero/sword.mesh" ), "again" ).has_value() );
     SW_EXPECT_EQUAL( before, ModelImporter::computeImportedHash( heroMesh ) );
 
     SW_EXPECT_TRUE( ModelImporter::clearSideFiles( heroMesh ) );
