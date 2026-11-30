@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/HostFrameTestRun.h"
+#include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestRunner.h"
 
 #include "Editor/Common/EditorSubsystem.h"
@@ -37,6 +38,7 @@ namespace sw::editor
                 , _filter{}
                 , _passedCount{ 0 }
                 , _failedCount{ 0 }
+                , _skippedCount{ 0 }
                 , _bMarksWereEnabled{ SW_FALSE }
                 , _bStableForPending{ SW_FALSE }
             {
@@ -59,6 +61,7 @@ namespace sw::editor
                 _filter            = string( filter );
                 _passedCount       = 0;
                 _failedCount       = 0;
+                _skippedCount      = 0;
                 _bStableForPending = SW_FALSE;
                 // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorSelfTestMarks::note). 끝나면 시작 전 상태로 되돌린다.
                 _bMarksWereEnabled = EditorSelfTestMarks::isEnabled() ? SW_TRUE : SW_FALSE;
@@ -140,11 +143,14 @@ namespace sw::editor
             }
 
         private:
-            /** @brief 케이스 판정 하나를 결과 목록과 로그에 남깁니다. 실패는 오류 로그라 `[Error]` 를 세는 쪽도 본다. */
+            /** @brief 케이스 판정 하나를 결과 목록과 로그에 남깁니다(실행기의 케이스 줄 꼴). 실패는 오류 로그라 `[Error]` 를 세는 쪽도 본다. */
             void recordResult( const test::TestCaseResult& caseResult )
             {
                 if ( caseResult._bSkipped )
-                    return; // 건너뛴 케이스는 통과 · 실패 어느 쪽으로도 세지 않는다(실행기가 까닭을 찍는다)
+                {
+                    ++_skippedCount; // 통과 · 실패 어느 쪽으로도 세지 않는다(실행기가 까닭을 찍는다)
+                    return;
+                }
                 EditorSelfTestResult result;
                 result._id         = caseResult._pName;
                 result._reason     = string( caseResult._firstFailure );
@@ -154,26 +160,35 @@ namespace sw::editor
                 if ( caseResult._bPassed )
                 {
                     ++_passedCount;
-                    SW_LOG_INFO_ID( "EditorSelfTest.CaseLine", "EditorSelfTest|PASS|%#", caseResult._pName );
+                    SW_LOG_INFO_ID( "EditorSelfTest.CaseLine", "[       OK ] %#", caseResult._pName );
                 }
                 else
                 {
                     ++_failedCount;
-                    SW_LOG_ERROR_ID( "EditorSelfTest.CaseFailed", "EditorSelfTest|FAIL|%#|%#", caseResult._pName, result._reason.c_str() );
+                    SW_LOG_ERROR_ID( "EditorSelfTest.CaseFailed", "[  FAILED  ] %# - %#", caseResult._pName, result._reason.c_str() );
                 }
             }
 
-            /** @brief 실행이 끝났다. 맞는 케이스가 없거나 거르개가 틀린 실행(실행기가 진 실행)은 실패로 센다 — 이름을 잘못 적은 실행이 초록으로 보이면 안 된다. */
+            /**
+             * @brief 실행이 끝났다. 끝 줄 `EDITOR_TEST_RESULT=<PASSED|FAILED> run=… failed=… skipped=…`(`test::TestResultLine`)을 로그에 남긴다.
+             * @details 맞는 케이스가 없거나 거르개가 틀린 실행(실행기가 진 실행)은 진 케이스가 없어도 `FAILED` 다. 이름을 잘못 적은 실행이 초록으로 보이면 안 된다.
+             */
             void finish()
             {
-                if ( _pRun->hasPassed() == false && _failedCount == 0 )
-                    ++_failedCount;
+                const bool bPassed = _pRun->hasPassed() && _failedCount == 0;
                 _pRun.reset();
                 (void)EditorSelfTestMarks::setEnabled( _bMarksWereEnabled == SW_TRUE );
-                if ( _failedCount > 0 )
-                    SW_LOG_ERROR_ID( "EditorSelfTest.CaseFailed", "EditorSelfTest|DONE|%#|%#", _passedCount, _failedCount );
+                utf8 arrLine[constant::buffer::kMax256];
+                test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultKind::EditorTest, bPassed ? "PASSED" : "FAILED",
+                                              {
+                                                  {    "run", _passedCount + _failedCount + _skippedCount},
+                                                  { "failed",                                _failedCount},
+                                                  {"skipped",                               _skippedCount}
+                } );
+                if ( bPassed )
+                    SW_LOG_INFO_ID( "EditorSelfTest.CaseLine", "%#", arrLine );
                 else
-                    SW_LOG_INFO_ID( "EditorSelfTest.CaseLine", "EditorSelfTest|DONE|%#|%#", _passedCount, _failedCount );
+                    SW_LOG_ERROR_ID( "EditorSelfTest.CaseFailed", "%#", arrLine );
             }
 
         private:
@@ -183,6 +198,7 @@ namespace sw::editor
             string                             _filter;
             uint32                             _passedCount;
             uint32                             _failedCount;
+            uint32                             _skippedCount;
             uint8                              _bMarksWereEnabled : 1; ///< 시작 전 레이블 기록 상태(끝나면 되돌린다)
             uint8                              _bStableForPending : 1; ///< 맡긴 본문 앞의 정지 대기를 마쳤다(`WaitStable` 본문을 두 번 기다리지 않는다)
         };

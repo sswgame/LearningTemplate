@@ -6,7 +6,7 @@
  *          단계형 케이스(`SW_TEST_CASE_STEPPED`, 태그 `editorApp`)를 등록한다. 에디터 화면이 필요한 보통 케이스(`SW_TEST_CASE( …, ._tags = "editorApp" )`)도 같은 실행에서 돈다.
  *          실행은 시나리오 단계 `<EditorSelfTest filter>` 와 Test Runner 창이 건다. 실행기는 제 스레드에서 돌고(`test::HostFrameTestRun`), 케이스 본문은
  *          `ImGuiEditor::updateUI` 가 패널을 그린 뒤 프레임마다 부르는 `runFrame` 안에서 한 단계씩 돈다.
- *          결과는 케이스마다 한 줄(`EditorSelfTest|PASS|<이름>`, `EditorSelfTest|FAIL|<이름>|<이유>`)로 로그에 남기고, 끝에 `EditorSelfTest|DONE|<통과>|<실패>` 를 남긴다.
+ *          결과는 실행기의 케이스 줄 꼴(`[       OK ] <이름>`, `[  FAILED  ] <이름> - <이유>`)로 로그에 남기고, 끝에 끝 줄 `EDITOR_TEST_RESULT=<결과> run=… failed=… skipped=…`(`test::TestResultLine`)을 남긴다.
  *          케이스가 여러 프레임에 걸쳐 들고 가는 값은 `test::TestStepContext::getTestState<T>()` 의 프로브 구조체에 둔다. 함수 포인터라 상태를 받지 못하는 콜백은
  *          `test::findRunningStepContext()->findTestState<T>()` 로 찾는다.
  */

@@ -50,6 +50,11 @@ class LinuxVerifyTest(unittest.TestCase):
         assert read_last_result_line('TEST_RESULT=PASSED run=1 failed=0 skipped=0\nSCENARIO_RESULT=SKIPPED stages=1 failed=0 notRun=0', 'TEST_RESULT').startswith('TEST_RESULT=')
         assert is_passed_result('SCENARIO_RESULT=SKIPPED stages=1 failed=0 notRun=0') and not is_passed_result('TEST_RESULT=SKIPPED run=0 failed=0 skipped=0')
         assert not is_passed_result('SCENARIO_RESULT=LOAD_ERROR stages=1 failed=1 notRun=0')
+        # 에디터 자체 테스트의 끝 줄은 제 종류로 읽힌다 — 안의 `TEST_RESULT=` 를 단위 실행의 끝 줄로 읽지 않는다.
+        editor_line = '[Info] [Editor] EDITOR_TEST_RESULT=FAILED run=3 failed=1 skipped=0'
+        assert read_last_result_line(editor_line) == 'EDITOR_TEST_RESULT=FAILED run=3 failed=1 skipped=0'
+        assert read_last_result_line(editor_line, 'TEST_RESULT') is None
+        assert not is_passed_result('EDITOR_TEST_RESULT=FAILED run=3 failed=1 skipped=0') and is_passed_result('EDITOR_TEST_RESULT=PASSED run=3 failed=0 skipped=0')
 
 
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:

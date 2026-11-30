@@ -51,7 +51,7 @@ namespace sw::editor
          */
         static uint32 countUndeclaredErrorLines( const vector<string>& listLine );
         /**
-         * @brief 출력의 끝 줄(`TEST_RESULT=…` · `SCENARIO_RESULT=…`)입니다 — 마지막 것. 없으면(크래시 · 옛 실행 파일) 빈 글입니다.
+         * @brief 출력의 끝 줄(`TEST_RESULT=…` · `SCENARIO_RESULT=…` · `EDITOR_TEST_RESULT=…`, `test::TestResultLine::findLast`)입니다 — 마지막 것. 없으면(크래시 · 옛 실행 파일) 빈 글입니다.
          * @details 실행기가 판정 값 하나에서 찍는 줄이라 종료 코드보다 말이 많다(돈 수 · 진 수 · 인자 오류 · 로드 오류).
          */
         static string_view findResultLine( const vector<string>& listLine );
