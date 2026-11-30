@@ -387,9 +387,9 @@ namespace sw
         return true;
     }
 
-    RHITextureHandle IRHIDevice::createTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc )
+    RHITextureHandle IRHIDevice::createTexture( const RHIResourceCreateKey&, const RHITextureDesc& desc )
     {
-        return validateTextureDesc( desc, "createTexture2D" ) ? trackCreated( createTexture2DNative( desc ), desc ) : RHITextureHandle{ 0 };
+        return validateTextureDesc( desc, "createTexture" ) ? trackCreated( createTextureNative( desc ), desc ) : RHITextureHandle{ 0 };
     }
 
     RHITextureAllocationInfo IRHIDevice::getTextureAllocationInfo( const RHITextureDesc& desc )

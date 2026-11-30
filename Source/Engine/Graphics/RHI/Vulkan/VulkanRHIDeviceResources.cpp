@@ -395,7 +395,7 @@ namespace sw
         {
             if ( _depthFormat == 0 )
             {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTexture2DDepthFormatNot", "createTexture2D: depth format not selected." );
+                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTexture2DDepthFormatNot", "createTexture: depth format not selected." );
                 return false;
             }
             format = static_cast<VkFormat>( _depthFormat );
@@ -483,7 +483,7 @@ namespace sw
         return createTextureResource( desc, it->second, offsetBytes );
     }
 
-    RHITextureHandle VulkanRHIDevice::createTexture2DNative( const RHITextureDesc& desc )
+    RHITextureHandle VulkanRHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         return createTextureResource( desc, nullptr, 0 );
     }
@@ -564,7 +564,7 @@ namespace sw
             if ( vkCreateImageView( _device, &viewInfo, nullptr, &record._sampleView ) != VK_SUCCESS )
             {
                 record._sampleView = VK_NULL_HANDLE;
-                SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTexture2DDepthSampleView", "createTexture2D: depth sample view creation failed — texture cannot be sampled." );
+                SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTexture2DDepthSampleView", "createTexture: depth sample view creation failed — texture cannot be sampled." );
             }
         }
 
@@ -586,7 +586,7 @@ namespace sw
                 VkImageView sliceView{ VK_NULL_HANDLE };
                 if ( vkCreateImageView( _device, &sliceInfo, nullptr, &sliceView ) != VK_SUCCESS )
                 {
-                    SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTexture2DSliceViewCreation", "createTexture2D: slice view %# creation failed", slice );
+                    SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTexture2DSliceViewCreation", "createTexture: slice view %# creation failed", slice );
                     break;
                 }
                 record._listSliceView.push_back( sliceView );
@@ -594,7 +594,7 @@ namespace sw
         }
 
         if ( record._bRenderTarget && createOffscreenFramebuffer( record ) == false )
-            SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTexture2DFramebufferCreationFailed", "createTexture2D: framebuffer creation failed — texture kept without offscreen pass." );
+            SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTexture2DFramebufferCreationFailed", "createTexture: framebuffer creation failed — texture kept without offscreen pass." );
 
         record._allocationBytes = allocationBytes;
         return _gpuTextures.insert( record );

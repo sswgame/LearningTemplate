@@ -236,7 +236,7 @@ namespace sw
         desc._bIsRenderTarget    = SW_FALSE;
         desc._bIsDepthStencil    = SW_FALSE;
         desc._bIsUnorderedAccess = SW_FALSE;
-        page._texture            = factory.createTexture2D( RHIResourceCreateKey{}, desc );
+        page._texture            = factory.createTexture( RHIResourceCreateKey{}, desc );
         if ( page._texture == nullptr )
         {
             failPage( page, "could not be created" );

@@ -89,7 +89,7 @@ namespace
         void                   writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override {}
         RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }
-        RHITextureHandle       createTexture2DNative( const RHITextureDesc& ) override { return nullptr; }
+        RHITextureHandle       createTextureNative( const RHITextureDesc& ) override { return nullptr; }
         RHITextureSRVIndex     registerBindlessTextureNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
         bool                   rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         RHITextureSRVIndex     reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }

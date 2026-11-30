@@ -152,7 +152,7 @@ namespace sw
 
     string Texture2D::findReadPath( const AssetID& assetID )
     {
-        // 이 장치가 고른 형식 변형이 쿠킹돼 있으면 그것을 읽는다. 접미사가 비면(BC — 데스크톱) 파일을 묻지도 않아 지금까지와 같은 길이다. 변형이 없는 파일(원본 없는 손 DDS)은 그대로 읽고, 장치가 못 쓰는 형식이면 `createTexture2D` 가 오류로 멈춘다.
+        // 이 장치가 고른 형식 변형이 쿠킹돼 있으면 그것을 읽는다. 접미사가 비면(BC — 데스크톱) 파일을 묻지도 않아 지금까지와 같은 길이다. 변형이 없는 파일(원본 없는 손 DDS)은 그대로 읽고, 장치가 못 쓰는 형식이면 `createTexture` 가 오류로 멈춘다.
         const string_view relativePath = assetID.view();
         const string      formatSuffix = Texture2DInternal::findFormatVariantSuffix();
         const string      variantPath  = formatSuffix.empty() ? string{} : TextureFormatFamily::makeVariantPath( relativePath, formatSuffix );
@@ -496,10 +496,10 @@ namespace sw
         outDesc._format            = format;
         outDesc._bIsShaderResource = SW_TRUE;
         IRHIDevice* pResource      = &device;
-        outHandle                  = pResource->createTexture2D( RHIResourceCreateKey{}, outDesc );
+        outHandle                  = pResource->createTexture( RHIResourceCreateKey{}, outDesc );
         if ( outHandle == nullptr )
         {
-            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture2D failed for '%#' (%#×%#, %# mips)", relativePath, outDesc._width, outDesc._height, outDesc._mipLevels );
+            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture failed for '%#' (%#×%#, %# mips)", relativePath, outDesc._width, outDesc._height, outDesc._mipLevels );
             return Texture2DUploadStep::Failed;
         }
 
@@ -578,10 +578,10 @@ namespace sw
         desc._bIsRenderTarget            = SW_TRUE;
         desc._bIsShaderResource          = SW_TRUE;
         IRHIDevice*            pResource = pDevice;
-        const RHITextureHandle handle    = pResource->createTexture2D( RHIResourceCreateKey{}, desc );
+        const RHITextureHandle handle    = pResource->createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
-            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture2D failed for render target '%#' (%#×%#)", name, width, height );
+            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture failed for render target '%#' (%#×%#)", name, width, height );
             return Texture2DUploadStep::Failed;
         }
         // 그려지기 전에 샘플링될 수 있다(그 타깃을 그릴 패킷보다 먼저 줄 선 프레임 · 에디터 그리기). 0 으로 채워 셰이더 읽기 상태로 둔다 — Vulkan 은 UNDEFINED 레이아웃
@@ -684,10 +684,10 @@ namespace sw
         desc._format                     = _format;
         desc._bIsShaderResource          = SW_TRUE;
         IRHIDevice*            pResource = pDevice;
-        const RHITextureHandle handle    = pResource->createTexture2D( RHIResourceCreateKey{}, desc );
+        const RHITextureHandle handle    = pResource->createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
-            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture2D failed for CPU texture '%#' (%#×%#)", _path.c_str(), _width, _height );
+            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture failed for CPU texture '%#' (%#×%#)", _path.c_str(), _width, _height );
             return Texture2DUploadStep::Failed;
         }
         RHITextureUploadDesc upload{};

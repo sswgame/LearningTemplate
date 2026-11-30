@@ -243,7 +243,7 @@ namespace sw
         const GLuint backFbo     = pMainWindow != nullptr ? _pDevice->getBackBufferFramebuffer( *pMainWindow ) : 0;
         const bool   bFlipSource = bSrcBack && backFbo == 0;
         const bool   bFlipDest   = bDstBack && backFbo == 0;
-        // 공용 입구가 둘 다 컬러 렌더 타깃임을 봤으므로 텍스처마다 복사용 FBO 가 있다(createTexture2DNative).
+        // 공용 입구가 둘 다 컬러 렌더 타깃임을 봤으므로 텍스처마다 복사용 FBO 가 있다(createTextureNative).
         const auto findFbo = [this]( RHITextureHandle texture ) -> GLuint
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );

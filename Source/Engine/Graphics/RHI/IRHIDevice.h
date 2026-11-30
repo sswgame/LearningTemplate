@@ -710,7 +710,7 @@ namespace sw
          *        등록 · 해제뿐이다(기록 워커가 읽는 표를 바꾼다).
          * @details 모양(`RHITextureDesc::isShapeValid`)이 틀렸거나 이 장치가 샘플링하지 못하는 압축 형식이면 다섯 백엔드가 같은 오류로 거절한다(`RHI.TextureShapeInvalid` · `RHI.TextureFormatUnsupported`).
          */
-        [[nodiscard]] RHITextureHandle createTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc );
+        [[nodiscard]] RHITextureHandle createTexture( const RHIResourceCreateKey&, const RHITextureDesc& desc );
 
         /**
          * @brief @p desc 텍스처를 힙에 놓을 때의 크기 · 정렬입니다(DX12 `GetResourceAllocationInfo`). 능력 `_bPlacedTextures` 가 없으면 {0, 0} 이다.
@@ -720,7 +720,7 @@ namespace sw
         /** @brief 렌더 타깃 · 깊이 텍스처를 겹쳐 놓을 힙을 만듭니다. 능력이 없거나 못 만들면 0 입니다(오류는 백엔드가 남긴다). */
         [[nodiscard]] RHITransientHeapHandle createTransientHeap( const RHIResourceCreateKey&, uint64 sizeBytes );
         /**
-         * @brief 힙 @p heap 의 @p offsetBytes 에 텍스처를 놓습니다. 서술 · 뷰 · 파괴 규칙은 `createTexture2D` 와 같다. 능력이 없으면 0 입니다.
+         * @brief 힙 @p heap 의 @p offsetBytes 에 텍스처를 놓습니다. 서술 · 뷰 · 파괴 규칙은 `createTexture` 와 같다. 능력이 없으면 0 입니다.
          * @details 같은 바이트를 쓰는 다른 텍스처가 앞서 쓰였을 수 있으므로 프레임의 첫 쓰기 앞에 `IRHICommandList::beginTextureAlias` 를 부르고, 첫 쓰기는 지우기여야 한다(내용이 정해져 있지 않다).
          */
         [[nodiscard]] RHITextureHandle createPlacedTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes );
@@ -780,7 +780,7 @@ namespace sw
 
         /**
          * @brief 2D 텍스처에 픽셀을 올리도록 제출합니다. 밉 0 부터 차례로, 행은 빈틈없이(DDS 배치) 받습니다.
-         * @details createTexture2D 가 _bIsShaderResource 로 만든 컬러 포맷(비압축, BC)만 받고, 깊이와 Unknown 은
+         * @details createTexture 가 _bIsShaderResource 로 만든 컬러 포맷(비압축, BC)만 받고, 깊이와 Unknown 은
          *          받지 않는다(RHIFormatInfo::getBlockInfo 참고). 밉 크기와 오프셋 규칙은 이 입구의 `RHICheckedTextureUpload` 한 곳이 정한다.
          *          매 프레임 갱신하는 용도가 아니다.
          * @return `Accepted` 면 티켓으로 `pollTransfer` 한다. 포맷이 업로드할 수 없는 것이거나 데이터가 모자라면 `Rejected` 다.
@@ -936,7 +936,7 @@ namespace sw
         /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 할당 크기를 물을 API 가 없으면 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). */
         [[nodiscard]] virtual uint64           findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const    = 0;
         [[nodiscard]] virtual bool             readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) = 0;
-        [[nodiscard]] virtual RHITextureHandle createTexture2DNative( const RHITextureDesc& desc )                                        = 0;
+        [[nodiscard]] virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc )                                          = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
         virtual void setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName )
         {

@@ -16,7 +16,7 @@ namespace sw
             return RHITextureEnsureResult::Kept;
         release( &device );
         IRHIDevice& factory = device;
-        _texture            = factory.createTexture2D( RHIResourceCreateKey{}, desc );
+        _texture            = factory.createTexture( RHIResourceCreateKey{}, desc );
         if ( _texture == nullptr )
             return RHITextureEnsureResult::Failed;
         factory.setTextureDebugName( _texture, pDebugName );

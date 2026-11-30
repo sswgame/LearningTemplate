@@ -822,7 +822,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 서술 채우기 · 리소스 생성 · 뷰 · 초기 데이터 업로드의 순서가 곧 의미라 나누지 않는다.
-    RHITextureHandle D3D12RHIDevice::createTexture2DNative( const RHITextureDesc& desc )
+    RHITextureHandle D3D12RHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         return createTextureResource( desc, nullptr, 0 );
     }
@@ -832,7 +832,7 @@ namespace sw
         const D3D12_RESOURCE_DESC            resourceDesc = D3D12TextureInternal::makeResourceDesc( desc );
         const D3D12_RESOURCE_ALLOCATION_INFO info         = _device->GetResourceAllocationInfo( 0, 1, &resourceDesc );
         if ( info.SizeInBytes == UINT64_MAX )
-            return {}; // 서술이 잘못됐다 — 부르는 쪽은 그 첨부를 커밋 리소스로 만든다(createTexture2D 가 이유를 남긴다)
+            return {}; // 서술이 잘못됐다 — 부르는 쪽은 그 첨부를 커밋 리소스로 만든다(createTexture 가 이유를 남긴다)
         return RHITextureAllocationInfo{ info.SizeInBytes, info.Alignment };
     }
 

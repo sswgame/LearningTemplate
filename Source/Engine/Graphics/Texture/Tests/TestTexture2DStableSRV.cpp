@@ -67,7 +67,7 @@ namespace
             return nullptr;
         }
 
-        RHITextureHandle createTexture2DNative( const RHITextureDesc& desc ) override
+        RHITextureHandle createTextureNative( const RHITextureDesc& desc ) override
         {
             _listDesc.push_back( desc );
             return RHITextureHandle{ _nextTexture++ };
@@ -224,7 +224,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
 SW_TEST_CASE( Texture2DStableSRVTest, ReservedIndexIsReboundOnUpload )
 {
     FakeBindlessFactory      device;
-    const RHITextureHandle   placeholder = device.createTexture2DNative( RHITextureDesc{} ); // 로드 중 텍스처
+    const RHITextureHandle   placeholder = device.createTextureNative( RHITextureDesc{} ); // 로드 중 텍스처
     const RHITextureSRVIndex reserved    = device.reserveBindlessTexture( placeholder );
     SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
     Texture2D texture;
@@ -391,7 +391,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FailedUploadKeepsReservedSRV )
 {
     SW_EXPECT_LOG( "Texture.UploadIncomplete" );
     FakeBindlessFactory      device;
-    const RHITextureHandle   placeholder = device.createTexture2DNative( RHITextureDesc{} );
+    const RHITextureHandle   placeholder = device.createTextureNative( RHITextureDesc{} );
     const RHITextureSRVIndex reserved    = device.reserveBindlessTexture( placeholder );
     SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
     Texture2D texture;
