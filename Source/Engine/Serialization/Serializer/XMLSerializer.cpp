@@ -322,6 +322,10 @@ namespace sw
                             writeXMLProperties( ObjectAddress{ propValue.get() }, *pNestedType, backend, context );
                             backend.endMap();
                         }
+                        else if ( PropertySerializer::isKeyUnitDuration( prop ) )
+                        {
+                            backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatKeyUnitDuration( prop, instance ).c_str() ); // 칸 이름의 단위로 센 수
+                        }
                         else
                         {
                             StringBuilder<constant::buffer::kMax8192> ss;
@@ -469,8 +473,10 @@ namespace sw
                     if ( _session.beginField( prop ) == false )
                         return;
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
-                    const bool bApplied = ( prop._bIsBitField == SW_TRUE ) ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, strValue, _context )
-                                                                           : parseTextValueCoerced( MutableValueAddress{ pPropPtr }, prop._typeName, prop.findValueBinding(), strValue, _context );
+                    // 비트필드 · 시간 길이 칸(칸 이름의 단위로 읽는다)은 칸째 읽기를 탄다.
+                    const bool bWholeField = prop._bIsBitField == SW_TRUE || PropertySerializer::isKeyUnitDuration( prop );
+                    const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, strValue, _context )
+                                                         : parseTextValueCoerced( MutableValueAddress{ pPropPtr }, prop._typeName, prop.findValueBinding(), strValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
                     {
                         _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, strValue ) );

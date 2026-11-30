@@ -29,8 +29,19 @@ namespace sw
          *          구조체 안의 칸은 @p context 의 저장 목적이 다루는 것만 본다. 옮길 수 없는 값(`canCarryProperty` 가 거짓)은 같은지 알 수 없어 다르다고 답한다.
          */
         SW_API static bool arePropertyValuesEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context );
-        /** @brief 텍스트 하나를 프로퍼티 값으로 씁니다(비트필드는 그 비트만). 읽지 못하면 false 이고 값은 그대로입니다. 컨테이너는 받지 않습니다. */
+        /** @brief 텍스트 하나를 프로퍼티 값으로 씁니다(비트필드는 그 비트만). 시간 길이 칸은 칸 이름의 단위로 읽습니다(`readKeyUnitDuration`). 읽지 못하면 false 이고 값은 그대로입니다. 컨테이너는 받지 않습니다. */
         [[nodiscard]] SW_API static bool applyPropertyText( const PropertyInfo& prop, MutableObjectAddress instance, string_view text, const SerializeContext& context );
+
+        // ------------------------------------------------------------------------------
+        // 시간 길이 칸(`Duration`): 바깥 글(JSON · XML · 콘솔)의 수는 칸 이름의 단위 접미(…Ms · …Seconds)로 읽고 쓴다. 키 이름은 그대로 두고 읽는 경계에서 바꾼다
+        // (언리얼 `FTimespan` 이 틱 하나를 들듯 메모리는 나노초 하나이고, 단위는 칸 이름이 정한다). 파서가 접미 없는 칸 이름을 멈추므로 여기서 실패하는 칸 이름은 없다.
+        // ------------------------------------------------------------------------------
+        /** @brief 칸 하나(컨테이너 아님)가 시간 길이면 true 입니다. */
+        [[nodiscard]] SW_API static bool isKeyUnitDuration( const PropertyInfo& prop );
+        /** @brief 수 글 @p numberText 를 칸 이름의 단위로 읽어 시간 길이 칸에 씁니다. 수가 아니거나 범위 밖이면 false 이고 값은 그대로입니다. */
+        [[nodiscard]] SW_API static bool readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText );
+        /** @brief 시간 길이 칸의 값을 칸 이름의 단위로 센 수의 글로 씁니다. 정수면 소수점 없이 씁니다(`1500`). 칸 이름에 단위 접미가 없으면 빈 글입니다. */
+        [[nodiscard]] SW_API static string formatKeyUnitDuration( const PropertyInfo& prop, ObjectAddress instance );
         /**
          * @brief 프로퍼티 값 하나(그 프로퍼티 값 전부)를 바이너리 페이로드로 @p outBytes 끝에 덧붙입니다. 짝은 `applyPropertyBinary` 입니다. 비트필드는 `bool` 로 씁니다.
          * @details 태그 스트림 쓰기, 값 복사, 읽기 실패 되돌리기(`ObjectReadSession`)가 함께 쓴다. 비트필드 · 컨테이너 · 값 세 분기를 한 벌로 둔다.

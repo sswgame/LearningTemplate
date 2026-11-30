@@ -3,6 +3,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 
 #include "Core/Container/SlotHandle.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValueTraits.h"
 #include "Core/Math/VectorMath.h"
@@ -83,6 +84,8 @@ namespace sw::editor
                     formatstring( pOutBuf, capacity, "object %#", value.objectID() );
                 else if constexpr ( std::is_same_v<T, TagID> )
                     formatstring( pOutBuf, capacity, "%#", value.isValid() ? value.getString() : "(none)" );
+                else if constexpr ( std::is_same_v<T, Duration> )
+                    formatstring( pOutBuf, capacity, "%# s", value.toSeconds() ); // 편집 위젯(`Duration`)과 같은 초
                 else if constexpr ( std::is_same_v<T, OctahedralNormal> )
                 {
                     // 편집 위젯(`Direction`)과 같은 방향으로 보여 준다. 글 직렬화가 쓰는 저장 좌표 (u, v) 는 `ReflectedValue` 의 글이다.

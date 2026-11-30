@@ -49,6 +49,7 @@ namespace sw::editor
         Tag,       ///< TagID. Enter 로 확정한다
         Packed,    ///< 저장 전용 압축 타입(half, unorm, snorm, RGB10A2 …). `PackedValueTraits` 의 성분 실수로 편집하고 `fromFloats` 로 다시 담는다. 값은 양자화 한 칸 안에서 되돌려진다
         Direction, ///< OctahedralNormal. 방향 xyz 로 편집하고 바뀐 때만 다시 인코딩한다(저장된 좌표 u, v 를 매 프레임 다시 담지 않는다)
+        Duration,  ///< Duration. 초(실수)로 드래그한다. 칸 이름의 단위와 상관없이 한 단위로 보여 준다(언리얼 `FTimespan` 인스펙터와 같은 자리)
     };
 
     /**

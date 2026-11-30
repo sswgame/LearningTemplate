@@ -55,6 +55,9 @@ SW_REFLECT_BUILTIN_TYPE( ComponentHandle, sw::ComponentHandle, none, sw, Handle,
 SW_REFLECT_BUILTIN_TYPE( GameObjectHandle, sw::GameObjectHandle, none, sw, Handle, none, State, sw::GameObjectHandle )
 SW_REFLECT_BUILTIN_TYPE( atomic_bool, sw::reflected_atomic<bool>, none, sw, Checkbox, none, None, reflected_atomic<bool>, sw::reflected_atomic<bool> )
 SW_REFLECT_BUILTIN_TYPE( TagID, sw::TagID, none, sw, Tag, none, None, _ )
+// 시간 길이(`Core/Foundation/Duration.h`, int64 ns). 칸 이름은 단위 접미(…Ms · …Seconds)로 끝나야 하고(파서가 본다), JSON · XML 은 그 단위의 수로 쓰고 읽는다(`PropertySerializer::readKeyUnitDuration`).
+// 칸 이름 없이 오가는 글(콘솔 인자 · 값 표시)은 단위를 붙인 나노초(`1500000ns`)다.
+SW_REFLECT_BUILTIN_TYPE( Duration, sw::Duration, none, sw, Duration, none, None, _ )
 
 // -----------------------------------------------------------------------------
 // 저장 전용 압축 타입

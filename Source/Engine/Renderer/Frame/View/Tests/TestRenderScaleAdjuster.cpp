@@ -17,7 +17,7 @@ namespace
     RenderScaleAdjusterConfig makeConfig()
     {
         RenderScaleAdjusterConfig config;
-        config._budgetMs       = 16.7f;
+        config._budgetMs       = Duration::fromMilliseconds( 16.7 );
         config._minScale       = 0.5f;
         config._stepDown       = 0.1f;
         config._stepUp         = 0.05f;

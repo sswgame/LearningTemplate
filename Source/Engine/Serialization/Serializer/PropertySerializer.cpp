@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -177,8 +178,43 @@ namespace sw
                 return false;
             return prop.writeBitFieldSilently( pInstance, bValue );
         }
+        if ( isKeyUnitDuration( prop ) )
+            return readKeyUnitDuration( prop, instance, text );
         void* pValue = prop.getRawPtr( pInstance );
         return pValue != nullptr && ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, prop._typeName, text, context );
+    }
+
+    bool PropertySerializer::isKeyUnitDuration( const PropertyInfo& prop )
+    {
+        // 이름 해시 하나 견주기다 — 칸마다 내장 표를 훑지 않는다.
+        return prop._bIsContainer == SW_FALSE && prop._typeName == ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
+    }
+
+    bool PropertySerializer::readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText )
+    {
+        void* const pValue = instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
+        float64     number{ 0.0 };
+        Duration    duration;
+        if ( pValue == nullptr || StringUtil::parseDouble( StringUtil::trim( numberText ), number ) == false || Duration::parseKeyUnit( prop._name.view(), number, duration ) == false )
+            return false;
+        *static_cast<Duration*>( pValue ) = duration;
+        return true;
+    }
+
+    string PropertySerializer::formatKeyUnitDuration( const PropertyInfo& prop, ObjectAddress instance )
+    {
+        const void* const pValue = instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
+        float64           number{ 0.0 };
+        if ( pValue == nullptr || static_cast<const Duration*>( pValue )->toKeyUnit( prop._name.view(), number ) == false )
+            return string();
+        constexpr float64                       kExactIntegerLimit = 9007199254740992.0; // 2^53 — 이 안의 정수는 float64 가 정확히 든다
+        const bool                              bInteger           = number > -kExactIntegerLimit && number < kExactIntegerLimit && number == static_cast<float64>( static_cast<int64>( number ) );
+        StringBuilder<constant::buffer::kMax64> text;
+        if ( bInteger )
+            text.appendFormat( "%#", static_cast<int64>( number ) );
+        else
+            text.appendFormat( "%#", number );
+        return string( text.view() );
     }
 
     FieldReadResult PropertySerializer::applyPropertyBinary( const PropertyInfo& prop, MutableObjectAddress instance, const uint8* pPayload, size_t payloadSize,

@@ -617,7 +617,7 @@ namespace sw
                PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) &&
                PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
                DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
-               DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner );
+               DeclarationValidator::isDurationNameAllowed( prop, _pType->_site, owner ) && DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner );
     }
 
     void MemberCollector::collectConstructor( const CXCursor cursor, const string& functionSpelling )
