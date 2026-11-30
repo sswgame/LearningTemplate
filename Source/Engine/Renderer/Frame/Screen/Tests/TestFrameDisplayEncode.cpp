@@ -3,6 +3,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
+#include "Engine/Graphics/Shader/Compile/Tests/FakeShaderBytecodeScope.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
@@ -38,4 +39,84 @@ SW_TEST_CASE( FrameDisplayEncodeTest, StaleTargetsAreInactiveAfterBackBufferTurn
     SW_EXPECT_TRUE( encode.getUITarget() == nullptr );
     SW_EXPECT_TRUE( encode.getSceneTarget() == nullptr );
     encode.release();
+}
+
+namespace
+{
+    /** @brief HDR10 을 받는 모니터의 가짜 장치를 PSO 앞단까지 묶습니다(셰이더는 `test::FakeShaderBytecodeScope` 의 SPIR-V 머리). */
+    void bindHDRCapableDevice( test::FakeRHIDevice& device )
+    {
+        device._displayOutputSupport = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
+        RHICapabilities startup      = device.getCapabilities();
+        startup._bGeometryStage      = SW_TRUE; // 표의 선택 스테이지 패스가 앞단에서 거절되지 않게(그리지 않는 장치다)
+        startup._bTessellationStages = SW_TRUE;
+        device.bindResourceFront( ShaderTargetFormat::SPIRV_Vulkan, startup );
+    }
+
+    /** @brief 가짜 장치가 기억한 @p pso 의 첫 컬러 대상 포맷입니다. 장치가 만든 PSO 가 아니면 Unknown 입니다. */
+    RHIFormat findTargetFormat( const test::FakeRHIDevice& device, RHIPipelineStateHandle pso )
+    {
+        const test::FakeRHIDevice::FakePipelineState* const pState = device.findPipelineState( pso );
+        return pState != nullptr && pState->_numRenderTargets > 0 ? pState->_arrRTVFormat[0] : RHIFormat::Unknown;
+    }
+} // namespace
+
+/**
+ * @brief [FrameDisplayEncodeTest] 기동부터 HDR10 백버퍼면 셋업이 만든 인코딩 PSO 의 대상 포맷이 그 백버퍼 포맷이다(UI 합성은 장면 출력 RT 포맷)
+ * @details 4426a5749f 의 결함은 그리지 않은 첫 프레임이 이 PSO 없이 인코딩한 것이다. 변이: 표의 HDR10 포맷을 바꾸거나 능력 검사(`shouldCreatePassPSO`)가 HDR 패스를 빼면 진다.
+ */
+SW_TEST_CASE( FrameDisplayEncodeTest, EncodePSOTargetsTheHDR10BackBufferFromStartup )
+{
+    test::FakeRHIDevice device;
+    bindHDRCapableDevice( device );
+    SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::HDR10ST2084, RHIDisplayMetadata{} ) );
+    IRHIDevice*         pDevice = &device;
+    RenderPipelineAsset pipeline;
+    GPUScene            gpuScene;
+    RenderFrameSettings settings{};
+    FramePSOManager     psoManager{ pDevice, pipeline, gpuScene, settings };
+    {
+        const test::FakeShaderBytecodeScope shaders;
+        psoManager.createPassPSOs();
+    }
+
+    const RHIPipelineStateHandle encodePSO = psoManager.getEnginePSO( RenderPassKind::DisplayEncodeHDR10 );
+    SW_REQUIRE_TRUE( encodePSO != nullptr );
+    SW_EXPECT_TRUE( findTargetFormat( device, encodePSO ) == device.getBackBufferFormat() );
+    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( RenderPassKind::DisplayCompositeUI ) ) == FrameDisplayEncode::getSceneFormat() );
+    psoManager.release();
+}
+
+/**
+ * @brief [FrameDisplayEncodeTest] HDR 프레임 뒤 셋업 없이 SDR 로 바뀐 그리지 않은 프레임은 인코딩하지 않고, 화면 쓰기가 고르는 출력 PSO 의 대상 포맷이 지금 백버퍼 포맷이다
+ * @details D3D12 디버그 층 613(렌더 타깃 포맷 어긋남)의 음성 대조다. HDR10 인코딩 PSO 의 포맷은 SDR 백버퍼와 다르다 — 그 PSO 를 고르면 613 이다.
+ *          변이: `isActive` 가 셋업 때의 색 공간을 들고 있거나 출력 PSO 를 HDR 셋업의 UI 포맷 말고 다른 포맷으로 만들면 진다.
+ */
+SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBufferFormat )
+{
+    test::FakeRHIDevice device;
+    device._nextTexture = 1;
+    bindHDRCapableDevice( device );
+    SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::HDR10ST2084, RHIDisplayMetadata{} ) );
+    IRHIDevice*         pDevice = &device;
+    RenderPipelineAsset pipeline;
+    GPUScene            gpuScene;
+    RenderFrameSettings settings{};
+    FramePSOManager     psoManager{ pDevice, pipeline, gpuScene, settings };
+    FrameDisplayEncode  encode{ pDevice, psoManager };
+    {
+        const test::FakeShaderBytecodeScope shaders;
+        psoManager.createPassPSOs();
+    }
+    encode.prepare( 64, 64, DisplayOutputDesc{} );
+    SW_REQUIRE_TRUE( encode.isActive() );
+
+    SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} ) );
+    SW_EXPECT_FALSE( encode.isActive() ); // recordToSwapchain 은 인코딩 PSO 를 고르지 않는다
+    const RHIFormat              backBufferFormat = device.getBackBufferFormat();
+    const RHIPipelineStateHandle presentPSO       = psoManager.findOutputPSO( RenderPassKind::Present, device.getUITargetFormat() );
+    SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == backBufferFormat );
+    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( RenderPassKind::DisplayEncodeHDR10 ) ) != backBufferFormat );
+    encode.release();
+    psoManager.release();
 }

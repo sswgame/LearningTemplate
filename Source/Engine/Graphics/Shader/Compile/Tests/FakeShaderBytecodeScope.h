@@ -1,0 +1,66 @@
+/**
+ * @file FakeShaderBytecodeScope.h
+ * @brief 엔진 셰이더 캐시(`ShaderCacheSubsystem`)의 공급자를 범위 동안 가짜로 바꿔, PSO 앞단(`IRHIDevice::createPipelineState`)을 컴파일러 없이 지나게 합니다.
+ * @details 가짜는 모든 요청에 SPIR-V 머리(5 단어, 명령 없음)를 내고 리플렉션은 없다고 답한다. 앞단의 정점 리플렉션은 머리만으로 빈 결과를 내고, 바인딩 레이아웃은 비어 선다.
+ *          대상 형식이 SPIR-V(`ShaderTargetFormat::SPIRV_Vulkan`)인 장치에서만 쓴다(DX 리플렉션은 진짜 바이트코드가 있어야 한다). 언리얼 `FNullDynamicRHI` 테스트가 셰이더 없이 PSO 경로를 도는 자리다.
+ *          바꿀 때와 되돌릴 때 메모리 캐시를 비운다. 앞 테스트의 진짜 결과가 남거나 가짜 결과가 뒤 테스트로 새지 않게 한다.
+ */
+#pragma once
+#include "Core/Container/vector.h"
+
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+
+namespace sw
+{
+    /** @brief 셰이더 캐시 안을 바꾸는 테스트 창구입니다(`friend`). */
+    struct ShaderCacheTestAccess
+    {
+        /** @brief @p cache 의 공급자를 @p pProvider 로 바꾸고 옛 공급자를 돌려줍니다. 진행 중인 로드를 기다린 뒤 메모리 캐시를 비운다. */
+        static unique_ptr<IShaderBytecodeProvider> exchangeProvider( ShaderCacheSubsystem& cache, unique_ptr<IShaderBytecodeProvider> pProvider )
+        {
+            cache.waitForLoadsInFlight();
+            cache.clearCache();
+            std::swap( cache._pProvider, pProvider );
+            return pProvider;
+        }
+    };
+} // namespace sw
+
+namespace sw::test
+{
+    /**
+     * @brief 범위 동안 엔진 셰이더 캐시의 공급자를 가짜(SPIR-V 머리만 낸다)로 둡니다. 파일 머리말 참고.
+     */
+    class FakeShaderBytecodeScope
+    {
+    public:
+        FakeShaderBytecodeScope()
+            : _pPrevious{ ShaderCacheTestAccess::exchangeProvider( engine::getSubsystem<ShaderCacheSubsystem>(), make_unique<Provider>() ) }
+        {
+        }
+        ~FakeShaderBytecodeScope() { (void)ShaderCacheTestAccess::exchangeProvider( engine::getSubsystem<ShaderCacheSubsystem>(), std::move( _pPrevious ) ); }
+        FakeShaderBytecodeScope( const FakeShaderBytecodeScope& )            = delete;
+        FakeShaderBytecodeScope& operator=( const FakeShaderBytecodeScope& ) = delete;
+
+    private:
+        /** @brief 모든 요청에 같은 SPIR-V 머리를 내는 공급자입니다(로드 워커가 함께 불러도 된다 — 상태가 없다). */
+        class Provider final : public IShaderBytecodeProvider
+        {
+        public:
+            [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
+            {
+                // 작은 끝 단어: 매직 0x07230203 · 판 1.0 · 생성기 0 · id 상한 1 · 스키마 0.
+                ShaderCompileResult result;
+                result._bytecode = { 0x03, 0x02, 0x23, 0x07, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+                result._bSuccess = true;
+                return result;
+            }
+            [[nodiscard]] bool isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+            [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc&, ShaderReflectionData& ) const override { return false; }
+        };
+
+        unique_ptr<IShaderBytecodeProvider> _pPrevious; ///< 범위 앞의 공급자 — 소멸자가 되돌린다
+    };
+} // namespace sw::test
