@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
@@ -352,4 +353,30 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, ReleaseAllPagesReturnsOpenPages )
                                            {'D', 100}
     } ) );
     SW_EXPECT_EQUAL( 0u, pool.getOpenPageCount() );
+}
+
+/**
+ * @brief [ConstantBufferPagePoolTest] 기본 가짜 장치는 페이지를 CPU 메모리로 만들고, 구간 쓰기가 그 구간 오프셋에 내용을 남긴다
+ * @details 렌더러 단위 테스트(패스 상수 링)가 이 장치에 선다. 변이: 페이지 생성이 nullptr 이거나 쓰기가 오프셋을 무시하면 진다.
+ */
+SW_TEST_CASE( ConstantBufferPagePoolTest, BaseFakeDeviceKeepsWrittenBytesAtTheSliceOffset )
+{
+    test::FakeRHIDevice     device;
+    ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
+
+    const uint32            arrValue[4]{ 1, 2, 3, 4 };
+    ConstantBufferPoolSlice first;
+    ConstantBufferPoolSlice second;
+    SW_REQUIRE_TRUE( writeZeros( pool, device, 200, first ) );
+    SW_REQUIRE_TRUE( pool.write( device, arrValue, sizeof( arrValue ), second ) );
+    const RHIBufferSlice                           range = second.getRange();
+    const test::FakeRHIDevice::FakeConstantBuffer* pPage = device.findConstantBuffer( range._buffer );
+    SW_REQUIRE_TRUE( pPage != nullptr );
+    SW_EXPECT_EQUAL( 256u, range._offset );
+    SW_EXPECT_EQUAL( kPageBytes, static_cast<uint64>( pPage->_listByte.size() ) );
+    SW_EXPECT_TRUE( Memory::compare( pPage->_listByte.data() + range._offset, arrValue, sizeof( arrValue ) ) == 0 );
+
+    first.reset();
+    second.reset();
+    pool.releaseAllPages( device );
 }

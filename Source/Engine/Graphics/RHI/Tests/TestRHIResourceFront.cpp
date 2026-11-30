@@ -189,7 +189,9 @@ SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
     SW_EXPECT_EQUAL( 1u, device._structuredCreateCount );
 
     RHIConstantBuffer constant;
-    SW_EXPECT_FALSE( constant.create( &device, kPageBytes + 256 ) ); // 가짜 백엔드는 상수 버퍼를 만들지 않아 로그 ID 로 거절을 본다
+    SW_EXPECT_FALSE( constant.create( &device, kPageBytes + 256 ) );
+    SW_EXPECT_TRUE( constant.create( &device, kPageBytes ) ); // 한도와 같다
+    constant.release( &device );
 
     device._bufferAccessBytes = kPageBytes * 2;
     device.recordBufferKind( kPage, RHIBufferKind::Constant );

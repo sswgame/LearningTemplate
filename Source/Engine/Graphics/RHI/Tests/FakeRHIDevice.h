@@ -195,7 +195,7 @@ namespace sw::test
         /** @brief 큐 사건의 순서입니다. 큐 계획의 실행 테스트가 본다. */
         vector<QueueEvent> _listQueueEvent;
         uint64             _asyncSubmitCount{ 0 }; /**< 지금까지 낸 비동기 제출 수(포크 번호) */
-        // 자원 몸이 낼 값과 센 수(버퍼 핸들만 내고 내용은 버린다)
+        // 자원 몸이 낼 값과 센 수(상수 버퍼만 CPU 메모리에 내용을 받고, 나머지 버퍼는 핸들만 낸다)
         uint64                         _nextBuffer{ 1 };     /**< 다음에 낼 버퍼 핸들의 packed 값 */
         unordered_set<RHIBufferHandle> _setLiveBuffer;       /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
         vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
@@ -223,6 +223,13 @@ namespace sw::test
         };
         vector<FakePipelineState> _listLivePipelineState;  /**< 만들고 아직 파괴하지 않은 PSO(만든 순서) */
         uint64                    _nextPipelineState{ 1 }; /**< 다음에 낼 PSO 핸들의 packed 값 */
+        /** @brief 가짜 상수 버퍼(페이지 포함) 하나의 CPU 메모리입니다. 구간 쓰기가 여기에 닿아 테스트가 내용을 읽는다. */
+        struct FakeConstantBuffer
+        {
+            RHIBufferHandle _handle{ 0 };
+            vector<uint8>   _listByte;
+        };
+        vector<FakeConstantBuffer> _listLiveConstantBuffer; /**< 만들고 아직 놓지 않은 상수 버퍼(만든 순서) */
 
         uint64              _nextTexture{ 0 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
         uint32              _nextTextureView{ 1 };                             /**< 다음에 낼 텍스처 뷰 번호 */
@@ -371,7 +378,7 @@ namespace sw::test
         void* getNativeCommandQueue() const override { return nullptr; }
         void* getNativeTexturePointer( RHITextureHandle ) const override { return nullptr; }
 
-        // 자원: 버퍼 핸들만 내고 내용은 버린다(만들기 · 구조 버퍼 갱신 수만 센다). 나머지 백엔드 몸은 쓰이지 않는다(호출되면 0 · false).
+        // 자원: 상수 버퍼 말고는 버퍼 핸들만 내고 내용은 버린다(만들기 · 구조 버퍼 갱신 수만 센다). 나머지 백엔드 몸은 쓰이지 않는다(호출되면 0 · false).
     public:
         using IRHIDevice::bindResourceFront; // `initialize` 를 부르지 않는 테스트가 셰이더 형식 · 능력을 묶는다
 
@@ -415,7 +422,19 @@ namespace sw::test
             _lastIndexContent.assign( pBytes, pBytes + sizeBytes );
             return makeBuffer();
         }
-        uint64          findBufferAccessBytesNative( RHIBufferHandle ) const override { return _bufferAccessBytes; }
+        /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
+        const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
+        {
+            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
+            { return constant._handle == buffer; } );
+            return it != _listLiveConstantBuffer.end() ? &*it : nullptr;
+        }
+        /** @brief 상수 버퍼는 만든 크기, 나머지는 `_bufferAccessBytes` 입니다. */
+        uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const override
+        {
+            const FakeConstantBuffer* const pConstant = findConstantBuffer( buffer );
+            return pConstant != nullptr ? pConstant->_listByte.size() : _bufferAccessBytes;
+        }
         RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& ) override
         {
             ++_bufferUpdateCount;
@@ -465,9 +484,26 @@ namespace sw::test
             return state._handle;
         }
         using IRHIDevice::createBufferNative; // 백엔드 구현 판(보호)을 테스트가 직접 부른다
-        RHIBufferHandle createConstantBufferNative( uint32 ) override { return nullptr; }
-        RHIBufferHandle createConstantBufferPageNative( uint32 ) override { return nullptr; }
-        void            writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override { ++_constantSliceWriteCount; }
+        /** @brief 0 으로 채운 @p size 바이트의 CPU 메모리를 든 상수 버퍼를 냅니다. 렌더러의 패스 상수 링 · 컴퓨트 상수 버퍼가 선다. */
+        RHIBufferHandle createConstantBufferNative( uint32 size ) override
+        {
+            FakeConstantBuffer& constant = _listLiveConstantBuffer.emplace_back();
+            constant._handle             = makeBuffer( RHIBufferKind::Constant );
+            constant._listByte.assign( size, uint8{ 0 } );
+            return constant._handle;
+        }
+        RHIBufferHandle createConstantBufferPageNative( uint32 size ) override { return createConstantBufferNative( size ); }
+        /** @brief 구간 쓰기를 세고 CPU 메모리에 옮깁니다(범위는 입구가 봤다). */
+        void writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
+        {
+            ++_constantSliceWriteCount;
+            const auto it = std::find_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [&write]( const FakeConstantBuffer& constant )
+            { return constant._handle == write.getBuffer(); } );
+            if ( it == _listLiveConstantBuffer.end() )
+                return; // 테스트가 손으로 지은 핸들(종류만 적은 고정 번호)이다
+            const uint8* const pSource = static_cast<const uint8*>( write.getData() );
+            std::copy( pSource, pSource + write.getSize(), it->_listByte.begin() + write.getOffset() );
+        }
         RHIBufferHandle createStructuredBufferNative( uint32, uint32 elementCount ) override
         {
             ++_structuredCreateCount;
@@ -512,6 +548,9 @@ namespace sw::test
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
             _listDestroyedBuffer.push_back( buffer );
+            _listLiveConstantBuffer.erase( std::remove_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
+            { return constant._handle == buffer; } ),
+                                           _listLiveConstantBuffer.end() );
             return _setLiveBuffer.erase( buffer ) != 0;
         }
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& outReleased ) override
