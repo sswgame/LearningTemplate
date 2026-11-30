@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
+from common.app_exit_codes import AppExitCode, AppExitLabel, read_exit_codes  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 from generate.app_exit_codes import CONFIG_RELATIVE, load_rows, make_cmake_text, make_header_text  # noqa: E402
 
@@ -35,6 +36,13 @@ class ProcessExitCodesTest(unittest.TestCase):
     def test_repository_table_loads(self) -> None:
         names = [name for name, _, _ in load_rows(get_project_root() / CONFIG_RELATIVE)]
         self.assertIn("RHIUnusableHere", names)
+
+    def test_scripts_read_the_same_table_as_the_generated_header(self) -> None:
+        # 스크립트의 종료 코드 · 결과 이름(common.app_exit_codes)과 C++ · CMake 를 만드는 줄이 같은 표다 — 손으로 다시 적은 숫자가 어긋날 자리가 없다.
+        rows = read_exit_codes()
+        self.assertEqual(rows, load_rows(get_project_root() / CONFIG_RELATIVE))
+        self.assertEqual({name: code for name, code, _ in rows}, vars(AppExitCode))
+        self.assertEqual({name: label for name, _, label in rows}, vars(AppExitLabel))
 
     def test_codes_outside_the_platform_range_are_errors(self) -> None:
         for code in (-1, 126, 127, 128, 256, 3.0, "10", True):

@@ -33,23 +33,6 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 글자열 @p text 가 `*` 를 포함한 패턴 @p pattern 하나에 맞는지 봅니다. */
-        bool matchesSelfTestGlob( string_view text, string_view pattern )
-        {
-            if ( pattern.empty() )
-                return text.empty();
-            if ( pattern[0] == '*' )
-            {
-                for ( size_t skipCount = 0; skipCount <= text.size(); ++skipCount )
-                {
-                    if ( matchesSelfTestGlob( text.substr( skipCount ), pattern.substr( 1 ) ) )
-                        return true;
-                }
-                return false;
-            }
-            return text.empty() == false && text[0] == pattern[0] && matchesSelfTestGlob( text.substr( 1 ), pattern.substr( 1 ) );
-        }
-
         /**
          * @class EditorSelfTestRun
          * @brief 한 번의 실행 상태와 그 실행을 한 프레임씩 진행하는 일입니다(고르기 · 정지 기다리기 · 테스트 한 단계 · 결과 적기 · 끝내기). 새 실행을 요청하면 처음으로 되돌린다.
@@ -341,7 +324,7 @@ namespace sw::editor
     {
         for ( const string_view piece : StringUtil::split( pattern, ",", { ._bDropEmpty = true } ) )
         {
-            if ( matchesSelfTestGlob( id, piece ) )
+            if ( StringUtil::matchesWildcard( piece, id ) ) // 단위 테스트 거르개(`TestRunner::matchesFilter`)와 같은 맞춤 — `*` · `?`, 대소문자 무시
                 return true;
         }
         return false;

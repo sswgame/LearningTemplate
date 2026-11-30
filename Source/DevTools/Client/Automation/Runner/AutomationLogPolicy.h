@@ -16,21 +16,12 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
+#include "Core/TestFramework/LogCheck.h"
 
 #include "DevTools/DevToolsAPI.h"
 
 namespace sw
 {
-    /** @brief 로그 줄 하나의 판정입니다. */
-    enum class AutomationLogResult : uint8
-    {
-        NotChecked, ///< 게이트가 보지 않는 줄(Info 이하, 실행기 줄)
-        Declared,   ///< 시나리오의 `<ExpectLog>` 가 선언한 줄
-        Allowed,    ///< 시나리오의 `<AllowLog>` 가 허용한 id 의 줄
-        NotAllowed, ///< id 는 있으나 허용하지 않은 줄
-        MissingID,  ///< id 가 없는 줄 — 허용할 수 없다
-    };
-
     /** @struct AutomationLogCheckResult @brief 한 실행에서 `evaluate` 가 모은 결과입니다. 처리하지 않은 줄이 하나라도 있으면 실패입니다. */
     struct AutomationLogCheckResult
     {
@@ -68,13 +59,11 @@ namespace sw
         /** @brief 선언과 허용을 지웁니다(단계의 판정이 사라질 때 — 단계 사이의 줄은 어느 시나리오의 선언도 아니다). */
         void clear();
 
-        /** @brief 게이트가 보는 수준(Warning · Error)이면 true 입니다. */
-        static bool isCheckedLevel( LogLevel level ) { return level == LogLevel::Error || level == LogLevel::Warning; }
         /** @brief 게이트가 보지 않는 줄(실행기 줄)이면 true 입니다. @p message 는 로그 본문입니다. */
         static bool isExemptMessage( string_view message );
 
-        /** @brief 줄 하나를 판정합니다. @p id 가 비었으면 id 없는 줄입니다. 아무 스레드에서나 부를 수 있다(에디터 콘솔은 `Declared` 를 흐리게 그린다). */
-        AutomationLogResult classify( LogLevel level, string_view id, string_view message ) const;
+        /** @brief 줄 하나를 판정합니다(단위 테스트와 같은 `LogCheck::classify`). @p id 가 비었으면 id 없는 줄입니다. 아무 스레드에서나 부를 수 있다(에디터 콘솔은 `Declared` 를 흐리게 그린다). */
+        LogCheckResult classify( LogLevel level, string_view id, string_view message ) const;
         /** @brief 줄 하나를 판정해 처리하지 않은 줄이면 @p inoutJudgement 에 더하고, 허용이 맞았으면 그 id 를 적습니다. */
         void evaluate( LogLevel level, string_view id, string_view message, AutomationLogCheckResult& inoutResult ) const;
 

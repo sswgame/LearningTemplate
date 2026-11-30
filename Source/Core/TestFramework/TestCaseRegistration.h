@@ -45,8 +45,6 @@ namespace sw::test
 
     /** @brief 케이스가 옵션으로 시한을 주지 않았을 때의 시한(초)입니다. 넘기면 실행 전체를 끝낸다(멈춘 케이스는 되살릴 수 없다). */
     inline constexpr float32 kDefaultCaseTimeoutSeconds = 30.0f;
-    /** @brief 케이스가 시한을 넘겨 실행을 끝낼 때의 종료 코드입니다(시나리오의 시간 초과와 같은 12). */
-    inline constexpr int32 kTestTimeoutExitCode = 12;
 
     /**
      * @struct TestCaseOptions

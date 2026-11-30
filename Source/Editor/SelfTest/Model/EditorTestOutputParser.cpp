@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestResultLine.h"
 
 namespace sw::editor
 {
@@ -200,8 +201,7 @@ namespace sw::editor
     {
         for ( auto it = listLine.rbegin(); it != listLine.rend(); ++it )
         {
-            const string_view line = StringUtil::trim( *it );
-            if ( StringUtil::startsWith( line, "TEST_RESULT=" ) || StringUtil::startsWith( line, "SCENARIO_RESULT=" ) )
+            if ( const string_view line = test::TestResultLine::findLast( *it ); line.empty() == false )
                 return line;
         }
         return {};

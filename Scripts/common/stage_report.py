@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .automation_report_keys import ReportKey
+from .app_exit_codes import AppExitLabel
 
 # 건너뜀(환경이 없어 돌지 않았다)은 실패가 아니다 — 흔들림 · 실패 수에서 통과 쪽에 둔다(단위 테스트 보고의 `skipped` 와 같은 뜻).
 PASSED_RESULTS = frozenset({"Passed", "Skipped"})
-# 부모 보고(`AutomationPerBackend`)에서 제 보고 없이 끝나도 크래시로 세지 않는 백엔드 결과(Config/Engine/ProcessExitCodes.json 의 label). 건너뜀(13 · 77)은 보고 없이 끝날 수 있다.
-SKIP_EXIT_LABELS = frozenset({"skipped", "backendUnavailable"})
+# 부모 보고(`AutomationPerBackend`)에서 제 보고 없이 끝나도 크래시로 세지 않는 백엔드 결과(종료 코드 표의 label). 건너뜀은 보고 없이 끝날 수 있다.
+SKIP_EXIT_LABELS = frozenset({AppExitLabel.Skipped, AppExitLabel.RHIUnusableHere})
 CRASH_RESULT = "Crash"               # 보고 없이 끝난 단계의 결과(`read_stage_runs` 가 짓는다)
 DUMP_PATH = re.compile(r"\S+\.dmp\b")
 
@@ -87,7 +88,7 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
             report = None
         if report is None and not is_ended:
             is_ended = True
-            is_halted = result == "failed" and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in list_stage)
+            is_halted = result == AppExitLabel.Failed and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in list_stage)
             report = None if is_halted else make_crash_report(str(stage[ReportKey.name]), backend, entry)
         list_stage.append(StageRun(str(stage[ReportKey.path]), str(stage[ReportKey.name]), report_path, report))
     return list_stage

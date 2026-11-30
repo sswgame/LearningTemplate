@@ -35,6 +35,8 @@ SW_TEST_CASE( EditorTestOutputParserTest, FindsTheLastResultLine )
     SW_EXPECT_TRUE( EditorTestOutputParser::findResultLine( { "[ RUN      ] A.b", "TEST_RESULT=FAILED run=1 failed=1 skipped=0", "trailing log" } ) == "TEST_RESULT=FAILED run=1 failed=1 skipped=0" );
     SW_EXPECT_TRUE( EditorTestOutputParser::findResultLine( { "SCENARIO_RESULT=PASSED stages=2 failed=0 notRun=0" } ) == "SCENARIO_RESULT=PASSED stages=2 failed=0 notRun=0" );
     SW_EXPECT_TRUE( EditorTestOutputParser::findResultLine( { "[ RUN      ] A.b" } ).empty() );
+    // 로그 머리가 붙은 줄도 읽는다(파이썬 `log_lines.read_last_result_line` 과 같은 규칙)
+    SW_EXPECT_TRUE( EditorTestOutputParser::findResultLine( { "[Info] [Scenario] SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2\r" } ) == "SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2" );
 }
 
 SW_TEST_CASE( EditorTestOutputParserTest, CollectsResultStates )
