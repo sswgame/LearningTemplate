@@ -50,11 +50,11 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorSelectionSyncMainSequence, "Editor.SelectionSyncMainSequence", "Channel number of the last main-scene selection change (the selection sync channel)",
-                         &EditorSelectionSyncSubsystemInternal::readMainSequence );
+                         &EditorSelectionSyncSubsystemInternal::readMainSequence, Simulation );
     SW_AUTOMATION_WATCH( editorSelectionSyncPreviewSequence, "Editor.SelectionSyncPreviewSequence", "Channel number of the last preview-window selection change (the selection sync channel)",
-                         &EditorSelectionSyncSubsystemInternal::readPreviewSequence );
+                         &EditorSelectionSyncSubsystemInternal::readPreviewSequence, Simulation );
     SW_AUTOMATION_WATCH( editorSelectionSyncMainHasAsset, "Editor.SelectionSyncMainHasAsset", "1 when the object selected in the main scene comes from an asset (prefab, mesh, sprite texture)",
-                         &EditorSelectionSyncSubsystemInternal::readMainHasAsset );
+                         &EditorSelectionSyncSubsystemInternal::readMainHasAsset, Simulation );
 
     void EditorSelectionSyncSubsystem::onSelectionChanged( const EditorSelectionSubsystem& selection )
     {

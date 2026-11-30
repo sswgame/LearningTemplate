@@ -116,7 +116,7 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( playgroundCrowdCharacters, "PlaygroundLoad.CrowdCharacters", "Character controllers the crowd spawners placed (all spawners)",
-                         &CharacterCrowdSpawnerInternal::sumSpawned );
+                         &CharacterCrowdSpawnerInternal::sumSpawned, Simulation );
 } // namespace sw
 
 #include "CharacterCrowdSpawnerComponent.cpp.gen.inl"

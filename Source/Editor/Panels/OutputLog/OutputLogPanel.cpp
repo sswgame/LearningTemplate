@@ -183,7 +183,7 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( OutputLogPanel, OutputLogPanel::kPanelID, EditorPanelCategory::Core, 400 );
     SW_AUTOMATION_WATCH( editorOutputLogVisibleRows, "Editor.OutputLogVisibleRows", "Rows the Output Log drew in the last frame (after its filters and Collapse)",
-                         &OutputLogPanelInternal::readVisibleRows );
+                         &OutputLogPanelInternal::readVisibleRows, Simulation );
 
     OutputLogPanel::OutputLogPanel()
         : _listEntry{}

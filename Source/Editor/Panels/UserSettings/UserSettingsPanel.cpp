@@ -50,7 +50,7 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( UserSettingsPanel, UserSettingsPanel::kPanelID, EditorPanelCategory::Tool, 1900 );
     SW_AUTOMATION_WATCH( editorUserSettingsPending, "Editor.UserSettingsPending", "1 while user settings hold pending values that Apply or Revert has not settled",
-                         &UserSettingsPanelInternal::readPending );
+                         &UserSettingsPanelInternal::readPending, Simulation );
 
     UserSettingsPanel::UserSettingsPanel()
         : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다

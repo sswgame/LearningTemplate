@@ -50,7 +50,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( fractureFractured, "Fracture.Fractured", "1 once the fracture component on target has broken", &FractureWatchesInternal::readFractured, true, false );
-    SW_AUTOMATION_QUERY_WATCH( fractureDynamicBodies, "Fracture.DynamicBodies", "Flying piece bodies of the fracture component on target", &FractureWatchesInternal::readDynamicBodies, true, false );
-    SW_AUTOMATION_QUERY_WATCH( fractureStaticBodies, "Fracture.StaticBodies", "Static bodies of the pieces still anchored on the fracture component on target", &FractureWatchesInternal::readStaticBodies, true, false );
+    SW_AUTOMATION_QUERY_WATCH( fractureFractured, "Fracture.Fractured", "1 once the fracture component on target has broken", &FractureWatchesInternal::readFractured, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( fractureDynamicBodies, "Fracture.DynamicBodies", "Flying piece bodies of the fracture component on target", &FractureWatchesInternal::readDynamicBodies, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( fractureStaticBodies, "Fracture.StaticBodies", "Static bodies of the pieces still anchored on the fracture component on target", &FractureWatchesInternal::readStaticBodies, true, false, Simulation );
 } // namespace sw

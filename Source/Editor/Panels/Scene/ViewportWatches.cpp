@@ -436,70 +436,70 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorGridStep, "Editor.GridStep", "Fine line spacing of the viewport grid in meters (1, 10 or 100)",
-                         &readGridStep );
+                         &readGridStep, Simulation );
     SW_AUTOMATION_WATCH( editorGridMajorLines, "Editor.GridMajorLines", "Major lines the viewport grid drew in the last frame",
-                         &readGridMajorLines );
+                         &readGridMajorLines, Render );
     SW_AUTOMATION_WATCH( editorGridMisplacedMajorLines, "Editor.GridMisplacedMajorLines",
                          "Major grid lines drawn off a world multiple of 5 x spacing (0 unless major lines slide with the camera)",
-                         &readGridMisplacedMajorLines );
+                         &readGridMisplacedMajorLines, Render );
     SW_AUTOMATION_WATCH( editorPhysicsShapeSegments, "Editor.PhysicsShapeSegments", "Line segments the physics_shapes visualizer drew in the last frame",
-                         &readPhysicsShapeSegments );
+                         &readPhysicsShapeSegments, Render );
     SW_AUTOMATION_WATCH( editorNavMeshSegments, "Editor.NavMeshSegments", "Line segments the navmesh visualizer drew in the last frame",
-                         &readNavMeshSegments );
-    SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X", &readSceneViewCameraX );
-    SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y", &readSceneViewCameraY );
+                         &readNavMeshSegments, Render );
+    SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X", &readSceneViewCameraX, Simulation );
+    SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y", &readSceneViewCameraY, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewOrbitDistance, "Editor.SceneViewOrbitDistance",
-                         "Distance in meters from the scene view camera to its orbit center (wheel dolly shrinks it)", &readSceneViewOrbitDistance );
+                         "Distance in meters from the scene view camera to its orbit center (wheel dolly shrinks it)", &readSceneViewOrbitDistance, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewCameraX, "Editor.GameViewCameraX", "Game view camera (the active scene's game camera) world X",
-                         &readGameViewCameraX );
+                         &readGameViewCameraX, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewCameraY, "Editor.GameViewCameraY", "Game view camera (the active scene's game camera) world Y",
-                         &readGameViewCameraY );
+                         &readGameViewCameraY, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewRequested, "Editor.SceneViewRequested", "1 when the editor asked the host to render the scene view this frame",
-                         &readSceneViewRequested );
+                         &readSceneViewRequested, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewRequested, "Editor.GameViewRequested", "1 when the editor asked the host to render the game view this frame (0 while its panel is hidden)",
-                         &readGameViewRequested );
+                         &readGameViewRequested, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewDrawn, "Editor.SceneViewDrawn", "1 when the Scene panel drew the scene view this UI frame (its tab is in front)",
-                         &readSceneViewDrawn );
+                         &readSceneViewDrawn, Render );
     SW_AUTOMATION_WATCH( editorVisualizerOn, "Editor.VisualizerOn", "1 when the scene view shows the visualizer named by gv_editorWatchVisualizer",
-                         &readVisualizerOn );
+                         &readVisualizerOn, Simulation );
     SW_AUTOMATION_WATCH( editorBillboardIcon, "Editor.BillboardIcon",
                          "Icon code point the scene view billboard of the object named by gv_editorWatchObject drew last frame (0 when not drawn or not one glyph)",
-                         &readBillboardIcon );
+                         &readBillboardIcon, Render );
     SW_AUTOMATION_WATCH( editorSceneViewOrthographic, "Editor.SceneViewOrthographic", "1 when the scene view uses an orthographic axis view",
-                         &readSceneViewOrthographic );
-    SW_AUTOMATION_WATCH( editorScaleSnapStep, "Editor.ScaleSnapStep", "Scene view gizmo scale snap step (0 while scale snap is off)", &readScaleSnapStep );
+                         &readSceneViewOrthographic, Simulation );
+    SW_AUTOMATION_WATCH( editorScaleSnapStep, "Editor.ScaleSnapStep", "Scene view gizmo scale snap step (0 while scale snap is off)", &readScaleSnapStep, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewMaximized, "Editor.SceneViewMaximized", "1 while the scene view is maximized (Shift+Space)",
-                         &readSceneViewMaximized );
+                         &readSceneViewMaximized, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewHUDSections, "Editor.SceneViewHUDSections", "Debug HUD sections the scene view HUD box drew (0 when the box is off)",
-                         &readSceneViewHUDSections );
+                         &readSceneViewHUDSections, Simulation );
     SW_AUTOMATION_WATCH( editorHoveredObject, "Editor.HoveredObject",
                          "AutomationObjectMatch name of the scene view hover against the object named by gv_editorWatchObject (None when nothing is hovered)",
-                         &readHoveredObject );
+                         &readHoveredObject, Render );
     SW_AUTOMATION_WATCH( editorSelectionOutlineBoxes, "Editor.SelectionOutlineBoxes", "Selection boxes the scene view drew in the last frame",
-                         &readSelectionOutlineBoxes );
+                         &readSelectionOutlineBoxes, Render );
     SW_AUTOMATION_WATCH( editorOverlayDock, "Editor.OverlayDock", "EditorOverlayDock name of the docked side of the scene view overlay bar gv_editorWatchOverlay",
-                         &readOverlayDock );
-    SW_AUTOMATION_WATCH( editorOverlayX, "Editor.OverlayX", "Left of the overlay bar gv_editorWatchOverlay, pixels from the scene view's left", &readOverlayX );
-    SW_AUTOMATION_WATCH( editorOverlayY, "Editor.OverlayY", "Top of the overlay bar gv_editorWatchOverlay, pixels from the scene view's top", &readOverlayY );
+                         &readOverlayDock, Simulation );
+    SW_AUTOMATION_WATCH( editorOverlayX, "Editor.OverlayX", "Left of the overlay bar gv_editorWatchOverlay, pixels from the scene view's left", &readOverlayX, Simulation );
+    SW_AUTOMATION_WATCH( editorOverlayY, "Editor.OverlayY", "Top of the overlay bar gv_editorWatchOverlay, pixels from the scene view's top", &readOverlayY, Simulation );
     SW_AUTOMATION_WATCH( editorOverlayVertical, "Editor.OverlayVertical", "1 when the overlay bar gv_editorWatchOverlay stacks its items vertically (docked left or right)",
-                         &readOverlayVertical );
+                         &readOverlayVertical, Simulation );
     SW_AUTOMATION_WATCH( editorOverlayFlags, "Editor.OverlayFlags", "Overlay bar gv_editorWatchOverlay: 1 when visible, plus 10 when collapsed",
-                         &readOverlayFlags );
-    SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &readGizmoOperation );
+                         &readOverlayFlags, Simulation );
+    SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &readGizmoOperation, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewMode, "Editor.SceneViewMode", "RenderViewMode name of the scene view",
-                         &readSceneViewMode );
+                         &readSceneViewMode, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewMode, "Editor.GameViewMode", "RenderViewMode name of the main output (game view) - stays Lit while the scene view changes",
-                         &readGameViewMode );
+                         &readGameViewMode, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementGhostShown, "Editor.PlacementGhostShown", "1 while an asset dragged over the scene view draws its placement ghost",
-                         &readPlacementGhostShown );
+                         &readPlacementGhostShown, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementSurface, "Editor.PlacementSurface",
-                         "EditorPlacementSurface name of the surface the last placement ghost or drop found (None: nothing is placed)", &readPlacementSurface );
-    SW_AUTOMATION_WATCH( editorPlacedCount, "Editor.PlacedCount", "Assets the scene view placed on a surface this session", &readPlacedCount );
+                         "EditorPlacementSurface name of the surface the last placement ghost or drop found (None: nothing is placed)", &readPlacementSurface, Simulation );
+    SW_AUTOMATION_WATCH( editorPlacedCount, "Editor.PlacedCount", "Assets the scene view placed on a surface this session", &readPlacedCount, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementRefusedCount, "Editor.PlacementRefusedCount", "Asset drops the scene view refused because no surface was under the cursor",
-                         &readPlacementRefusedCount );
+                         &readPlacementRefusedCount, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementOpenedCount, "Editor.PlacementOpenedCount", "Asset drops on the scene view that opened the asset because its type cannot be placed",
-                         &readPlacementOpenedCount );
-    SW_AUTOMATION_WATCH( editorPlacementY, "Editor.PlacementY", "Height (m) of the last asset the scene view placed (no value before the first)", &readPlacementY );
-    SW_AUTOMATION_WATCH( editorPlacementYaw, "Editor.PlacementYaw", "Rotation (degrees) the rotate keys gave the asset being dragged over the scene view (0 after the drag ends)", &readPlacementYaw );
-    SW_AUTOMATION_WATCH( editorSelectedYaw, "Editor.SelectedYaw", "Local yaw (degrees) of the first object selected in the main scene", &readSelectedYaw );
+                         &readPlacementOpenedCount, Simulation );
+    SW_AUTOMATION_WATCH( editorPlacementY, "Editor.PlacementY", "Height (m) of the last asset the scene view placed (no value before the first)", &readPlacementY, Simulation );
+    SW_AUTOMATION_WATCH( editorPlacementYaw, "Editor.PlacementYaw", "Rotation (degrees) the rotate keys gave the asset being dragged over the scene view (0 after the drag ends)", &readPlacementYaw, Simulation );
+    SW_AUTOMATION_WATCH( editorSelectedYaw, "Editor.SelectedYaw", "Local yaw (degrees) of the first object selected in the main scene", &readSelectedYaw, Simulation );
 } // namespace sw::editor

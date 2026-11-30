@@ -109,9 +109,9 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1330 );
     SW_AUTOMATION_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
-                         &AnimationClipPreviewPanelInternal::readClipDuration );
+                         &AnimationClipPreviewPanelInternal::readClipDuration, Simulation );
     SW_AUTOMATION_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",
-                         &AnimationClipPreviewPanelInternal::readPreviewSceneFrames );
+                         &AnimationClipPreviewPanelInternal::readPreviewSceneFrames, Render );
 
     AnimationClipPreviewPanel::AnimationClipPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ AnimationClip::kAssetType }, false }

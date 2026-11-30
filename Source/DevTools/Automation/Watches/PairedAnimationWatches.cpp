@@ -26,5 +26,5 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( pairedSessionState, "PairedAnimation.SessionState",
                                "PairedAnimationSessionState name of the last session the target's PairedAnimationComponent started",
-                               &readPairedSessionState, true, false );
+                               &readPairedSessionState, true, false, Simulation );
 } // namespace sw

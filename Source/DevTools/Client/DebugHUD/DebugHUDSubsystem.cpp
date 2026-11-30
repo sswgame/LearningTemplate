@@ -686,13 +686,13 @@ namespace sw
     SW_DEV_COMMAND( debugHUD, "hud", "hud [on|off|list|window] | hud <section> [on|off] | hud corner <topLeft|topRight|bottomLeft|bottomRight> | hud opacity <0.2..1>",
                     "Show or hide the debug HUD and its sections (Ctrl+F3 toggles it)", &DebugHUDInternal::runCommand );
 
-    SW_AUTOMATION_WATCH( debugHUDShown, "DebugHUDSubsystem.Shown", "1 while the debug HUD screen is open", &DebugHUDInternal::readShown );
-    SW_AUTOMATION_WATCH( debugHUDWindowOpen, "DebugHUDSubsystem.WindowOpen", "1 while the debug HUD settings window is open", &DebugHUDInternal::readWindowOpen );
+    SW_AUTOMATION_WATCH( debugHUDShown, "DebugHUDSubsystem.Shown", "1 while the debug HUD screen is open", &DebugHUDInternal::readShown, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDWindowOpen, "DebugHUDSubsystem.WindowOpen", "1 while the debug HUD settings window is open", &DebugHUDInternal::readWindowOpen, Simulation );
     SW_AUTOMATION_WATCH( debugHUDCorner, "DebugHUDSubsystem.Corner", "DebugHUDCorner name of the corner the HUD panel was laid out in",
-                         &DebugHUDInternal::readCorner );
-    SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDInternal::readSectionCount );
+                         &DebugHUDInternal::readCorner, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDInternal::readSectionCount, Simulation );
     SW_AUTOMATION_WATCH( debugHUDSectionShown, "DebugHUDSubsystem.SectionShown", "1 while the debug HUD draws the section named by gv_debugHUDWatchSection",
-                         &DebugHUDInternal::readSectionShown );
+                         &DebugHUDInternal::readSectionShown, Simulation );
 } // namespace sw
 
 namespace sw

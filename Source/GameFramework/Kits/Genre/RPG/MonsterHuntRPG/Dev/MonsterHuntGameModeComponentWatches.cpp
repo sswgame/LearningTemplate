@@ -23,20 +23,20 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( monsterHuntPhase, "MonsterHunt.Phase", "MonsterHuntPhase name of the monster hunt", MonsterHuntGameModeComponent,
-                                &MonsterHuntGameModeComponent::getPhase );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntReward, "MonsterHunt.Reward", "Current offer, or the settled reward once the haggling closed", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getReward );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntClues, "MonsterHunt.FoundClues", "Clues investigated", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getFoundClueCount );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntKnowledge, "MonsterHunt.Knowledge", "Bestiary knowledge level of the hunted monster", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getKnowledge );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntPlayerHP, "MonsterHunt.PlayerHP", "HP of the hunter", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getPlayerHP );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntMonsterHP, "MonsterHunt.MonsterHP", "HP of the monster", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getMonsterHP );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntOilHits, "MonsterHunt.OilHits", "Hits left on the blade oil", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getOilHits );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntToxicity, "MonsterHunt.Toxicity", "Potion toxicity", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getToxicity );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntAttackReady, "MonsterHunt.AttackReady", "1 when the attack cooldown is over", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getAttackReady );
+                                &MonsterHuntGameModeComponent::getPhase, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntReward, "MonsterHunt.Reward", "Current offer, or the settled reward once the haggling closed", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getReward, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntClues, "MonsterHunt.FoundClues", "Clues investigated", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getFoundClueCount, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntKnowledge, "MonsterHunt.Knowledge", "Bestiary knowledge level of the hunted monster", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getKnowledge, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntPlayerHP, "MonsterHunt.PlayerHP", "HP of the hunter", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getPlayerHP, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntMonsterHP, "MonsterHunt.MonsterHP", "HP of the monster", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getMonsterHP, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntOilHits, "MonsterHunt.OilHits", "Hits left on the blade oil", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getOilHits, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntToxicity, "MonsterHunt.Toxicity", "Potion toxicity", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getToxicity, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntAttackReady, "MonsterHunt.AttackReady", "1 when the attack cooldown is over", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getAttackReady, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterHuntInReach, "MonsterHunt.MonsterInReach", "1 when the monster is within the attack reach", MonsterHuntGameModeComponent,
-                                &MonsterHuntGameModeComponent::getMonsterInReach );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntQuest, "MonsterHunt.QuestDone", "1 when the quest of the contract is completed", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getQuestDone );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntSkills, "MonsterHunt.LearnedSkills", "Skill ranks learned in this hunt", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getLearnedSkillCount );
+                                &MonsterHuntGameModeComponent::getMonsterInReach, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntQuest, "MonsterHunt.QuestDone", "1 when the quest of the contract is completed", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getQuestDone, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntSkills, "MonsterHunt.LearnedSkills", "Skill ranks learned in this hunt", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getLearnedSkillCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterHuntIntensity, "MonsterHunt.SignIntensity", "Sign intensity (percent) from skills and mutagens", MonsterHuntGameModeComponent,
-                                &MonsterHuntGameModeComponent::getSignIntensity );
-    SW_AUTOMATION_GETTER_WATCH( monsterHuntPlayerX, "MonsterHunt.PlayerX", "Absolute ground-plane X (m) of the hunter", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getPlayerX );
+                                &MonsterHuntGameModeComponent::getSignIntensity, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntPlayerX, "MonsterHunt.PlayerX", "Absolute ground-plane X (m) of the hunter", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getPlayerX, Simulation );
 } // namespace sw

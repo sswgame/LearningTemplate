@@ -258,18 +258,18 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( zoneValue, "Zone.Value", "Largest zone value (key: zoneDepth01, distanceToCenter, immersion, timeInside, impactSpeed) over the zones the target is in; 0 outside every zone",
-                               &ZoneWatchesInternal::readValue, true, true );
+                               &ZoneWatchesInternal::readValue, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( zoneSources, "Zone.Sources", "Zones the target is in (volume:<name>, surface:<kind>) sorted and joined by ','; None outside every zone", &ZoneWatchesInternal::readSources,
-                               true, false );
+                               true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( zoneModules, "Zone.Modules", "Modules the target zone volume runs (preset, variant and placement overrides merged) joined by ','", &ZoneWatchesInternal::readModules,
-                               true, false );
-    SW_AUTOMATION_QUERY_WATCH( zoneParam, "Zone.Param", "Text of a module parameter the target zone volume runs (key = <module>.<parameter>)", &ZoneWatchesInternal::readParam, true, true );
-    SW_AUTOMATION_QUERY_WATCH( zoneSinkVisual, "Zone.SinkVisual", "Metres the target's look is lowered by its SinkOffsetComponent", &ZoneWatchesInternal::readSinkVisual, true, false );
+                               true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( zoneParam, "Zone.Param", "Text of a module parameter the target zone volume runs (key = <module>.<parameter>)", &ZoneWatchesInternal::readParam, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( zoneSinkVisual, "Zone.SinkVisual", "Metres the target's look is lowered by its SinkOffsetComponent", &ZoneWatchesInternal::readSinkVisual, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( zoneScreenWeight, "Zone.ScreenWeight", "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it",
-                               &ZoneWatchesInternal::readScreenWeight, true, false );
-    SW_AUTOMATION_QUERY_WATCH( zoneEscapeCount, "Zone.EscapeCount", "Jumps that removed stacks through the target's RemoveStacksOnJumpComponent", &ZoneWatchesInternal::readEscapeCount, true, false );
+                               &ZoneWatchesInternal::readScreenWeight, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( zoneEscapeCount, "Zone.EscapeCount", "Jumps that removed stacks through the target's RemoveStacksOnJumpComponent", &ZoneWatchesInternal::readEscapeCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( characterMovementMode, "Character.MovementMode", "Movement mode the target's character controller picked from its physics field (Walking, Falling, Swimming, Floating)",
-                               &ZoneWatchesInternal::readMovementMode, true, false );
+                               &ZoneWatchesInternal::readMovementMode, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( physicsField, "Physics.Field", "Physics field the target received last physics frame (key: gravityScale, drag, fluidDensity, friction, immersion, flowSpeed)",
-                               &ZoneWatchesInternal::readField, true, true );
+                               &ZoneWatchesInternal::readField, true, true, Simulation );
 } // namespace sw

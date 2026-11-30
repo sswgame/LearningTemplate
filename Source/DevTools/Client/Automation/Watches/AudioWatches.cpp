@@ -127,16 +127,16 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( audioReverbIntensity, "Audio.ReverbIntensity", "Intensity the reverb zones put on the mix snapshot named key (0..1)", &SceneAudioWatchesInternal::readReverbIntensity, false, true );
+    SW_AUTOMATION_QUERY_WATCH( audioReverbIntensity, "Audio.ReverbIntensity", "Intensity the reverb zones put on the mix snapshot named key (0..1)", &SceneAudioWatchesInternal::readReverbIntensity, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( audioEmitterDistance, "Audio.EmitterDistance", "Distance from the listener to where the target emitter sounds (m); 0 inside an ambient volume", &SceneAudioWatchesInternal::readEmitterDistance, true,
-                               false );
+                               false, Simulation );
     // 오디오 스레드가 명령을 옮겨야 값이 바뀐다 — 벽시계 시한으로 기다린다.
-    SW_AUTOMATION_WALL_WATCH( audioInstanceCount, "Audio.InstanceCount", "Sound event instances alive in the audio engine", &SceneAudioWatchesInternal::readInstanceCount, &SceneAudioWatchesInternal::readAudioActivity );
-    SW_AUTOMATION_WALL_WATCH( audioRenderedSeconds, "Audio.RenderedSeconds", "Seconds the audio engine rendered since it started, paused sounds included", &SceneAudioWatchesInternal::readRenderedSeconds, &SceneAudioWatchesInternal::readAudioActivity );
+    SW_AUTOMATION_WALL_WATCH( audioInstanceCount, "Audio.InstanceCount", "Sound event instances alive in the audio engine", &SceneAudioWatchesInternal::readInstanceCount, &SceneAudioWatchesInternal::readAudioActivity, Simulation );
+    SW_AUTOMATION_WALL_WATCH( audioRenderedSeconds, "Audio.RenderedSeconds", "Seconds the audio engine rendered since it started, paused sounds included", &SceneAudioWatchesInternal::readRenderedSeconds, &SceneAudioWatchesInternal::readAudioActivity, Simulation );
     // 디코드 결과는 워커가 넣는다 — 같은 까닭으로 벽시계 시한이다.
     // 장치 콜백의 할당 · 잠금은 감시 값이 아니라 단언이다(`AudioRenderThread::read` 의 실시간 구간).
-    SW_AUTOMATION_WATCH( audioOutputUnderruns, "Audio.OutputUnderruns", "Underruns (xruns, glitches) the output device reported since the stream opened", &SceneAudioWatchesInternal::readOutputUnderruns );
-    SW_AUTOMATION_WATCH( audioRetireOverflows, "Audio.RetireOverflows", "Commands whose shared objects the audio thread freed itself because the retire queue was full", &SceneAudioWatchesInternal::readRetireOverflows );
+    SW_AUTOMATION_WATCH( audioOutputUnderruns, "Audio.OutputUnderruns", "Underruns (xruns, glitches) the output device reported since the stream opened", &SceneAudioWatchesInternal::readOutputUnderruns, Simulation );
+    SW_AUTOMATION_WATCH( audioRetireOverflows, "Audio.RetireOverflows", "Commands whose shared objects the audio thread freed itself because the retire queue was full", &SceneAudioWatchesInternal::readRetireOverflows, Simulation );
     SW_AUTOMATION_WALL_WATCH( audioClipCacheBytes, "Audio.ClipCacheBytes", "Decoded bytes held by the audio clip cache", &SceneAudioWatchesInternal::readClipCacheBytes,
-                              &SceneAudioWatchesInternal::readClipCacheActivity );
+                              &SceneAudioWatchesInternal::readClipCacheActivity, Simulation );
 } // namespace sw

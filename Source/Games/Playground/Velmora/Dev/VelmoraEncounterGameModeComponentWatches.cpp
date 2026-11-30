@@ -21,9 +21,9 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( velmoraPhase, "Velmora.Phase", "VelmoraPhase name of the region fight", VelmoraEncounterGameModeComponent,
-                                &VelmoraEncounterGameModeComponent::getPhase );
+                                &VelmoraEncounterGameModeComponent::getPhase, Simulation );
     SW_AUTOMATION_GETTER_WATCH( velmoraAlive, "Velmora.Alive", "Living enemies in the Velmora region fight", VelmoraEncounterGameModeComponent,
-                                &VelmoraEncounterGameModeComponent::getAliveEnemyCount );
+                                &VelmoraEncounterGameModeComponent::getAliveEnemyCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( velmoraAttackReady, "Velmora.AttackReady", "1 once the Velmora player's attack cooldown has run out (the next attack press lands)",
-                                VelmoraEncounterGameModeComponent, &VelmoraEncounterGameModeComponent::isAttackReady );
+                                VelmoraEncounterGameModeComponent, &VelmoraEncounterGameModeComponent::isAttackReady, Simulation );
 } // namespace sw

@@ -251,20 +251,20 @@ namespace sw::editor
 
     SW_AUTOMATION_QUERY_WATCH( editorSelectedHandle, "Editor.SelectedHandle",
                                "Component the typed handle property named by gv_editorWatchProperty points at, as '<object> / <key>' ('(none)' when empty)",
-                               &readSelectedHandle, false, false );
+                               &readSelectedHandle, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorSelectedSceneReference, "Editor.SelectedSceneReference",
                                "Object the scene object reference property named by gv_editorWatchProperty points at, as '<scene file> / <object>' ('(none)' when empty)",
-                               &readSelectedSceneReference, false, false );
+                               &readSelectedSceneReference, false, false, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedProperty, "Editor.SelectedProperty",
-                         "Numeric value of gv_editorWatchProperty (<ComponentType>.<property>) on the primary selection", &readSelectedProperty );
+                         "Numeric value of gv_editorWatchProperty (<ComponentType>.<property>) on the primary selection", &readSelectedProperty, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedPropertyModified, "Editor.SelectedPropertyModified",
                          "1 when gv_editorWatchProperty (<ComponentType>.<property>) on the primary selection differs from the component default, 0 when it matches",
-                         &readSelectedPropertyModified );
+                         &readSelectedPropertyModified, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedPropertySum, "Editor.SelectedPropertySum",
-                         "Sum of gv_editorWatchProperty (<ComponentType>.<property>) over every selected object", &readSelectedPropertySum );
+                         "Sum of gv_editorWatchProperty (<ComponentType>.<property>) over every selected object", &readSelectedPropertySum, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedCurveKeyCount, "Editor.SelectedCurveKeyCount",
                          "Keys of the FloatCurve gv_editorWatchProperty (<ComponentType>.<property>) on the primary selection",
-                         &readSelectedCurveKeyCount );
+                         &readSelectedCurveKeyCount, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedComponentCount, "Editor.SelectedComponentCount", "Components on the primary selection",
-                         &readSelectedComponentCount );
+                         &readSelectedComponentCount, Simulation );
 } // namespace sw::editor

@@ -434,10 +434,10 @@ namespace sw::editor
 namespace sw
 {
     SW_AUTOMATION_WATCH( catalogFileCount, "Editor.CatalogFileCount", "Catalog files the Catalog Editor lists (0 until its scan finishes)",
-                         &editor::CatalogPanelInternal::readFileCount );
+                         &editor::CatalogPanelInternal::readFileCount, Simulation );
     SW_AUTOMATION_WATCH( catalogRowCount, "Editor.CatalogRowCount", "Rows (elements under the root) of the catalog file open in the Catalog Editor",
-                         &editor::CatalogPanelInternal::readRowCount );
-    SW_AUTOMATION_WATCH( catalogTextBytes, "Editor.CatalogTextBytes", "Size in bytes of the text of the catalog file open in the Catalog Editor", &editor::CatalogPanelInternal::readTextBytes );
+                         &editor::CatalogPanelInternal::readRowCount, Simulation );
+    SW_AUTOMATION_WATCH( catalogTextBytes, "Editor.CatalogTextBytes", "Size in bytes of the text of the catalog file open in the Catalog Editor", &editor::CatalogPanelInternal::readTextBytes, Simulation );
     SW_AUTOMATION_WATCH( catalogValidation, "Editor.CatalogValidation", "CatalogValidationState name of the last validation of the open catalog file",
-                         &editor::CatalogPanelInternal::readValidation );
+                         &editor::CatalogPanelInternal::readValidation, Simulation );
 } // namespace sw

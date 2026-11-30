@@ -51,5 +51,5 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( materialCollectionValue, "Material.CollectionValue",
                                "Value channel of a material parameter collection a material holds (target = collection path, key = <parameter>.<x|y|z|w>)",
-                               &MaterialWatchesInternal::readCollectionValue, true, true );
+                               &MaterialWatchesInternal::readCollectionValue, true, true, Simulation );
 } // namespace sw

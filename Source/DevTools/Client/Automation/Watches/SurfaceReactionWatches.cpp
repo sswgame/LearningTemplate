@@ -99,11 +99,11 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &SurfaceReactionWatchesInternal::readDecalSpawned, false, false );
-    SW_AUTOMATION_QUERY_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &SurfaceReactionWatchesInternal::readDecalActive, false, false );
+    SW_AUTOMATION_QUERY_WATCH( decalHitSpawned, "Decal.HitSpawned", "Reaction decals (bullet holes, impact scuffs) spawned in the scene so far", &SurfaceReactionWatchesInternal::readDecalSpawned, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( decalHitActive, "Decal.HitActive", "Reaction decals alive now (lifetime and the cap remove them)", &SurfaceReactionWatchesInternal::readDecalActive, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( decalHitAngleError, "Decal.HitAngleError", "Angle (degrees) between the last reaction decal's up axis and the normal a physics ray finds on the surface under it",
-                               &SurfaceReactionWatchesInternal::readDecalAngleError, false, false );
-    SW_AUTOMATION_QUERY_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &SurfaceReactionWatchesInternal::readLoopCount, false, false );
+                               &SurfaceReactionWatchesInternal::readDecalAngleError, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceReactionLoops, "Surface.ReactionLoops", "Slide and roll loop voices held now", &SurfaceReactionWatchesInternal::readLoopCount, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastReaction, "Surface.LastReaction", "Audio event of the last impact or loop start the surface reactions played (none before the first)",
-                               &SurfaceReactionWatchesInternal::readLastReaction, false, false );
+                               &SurfaceReactionWatchesInternal::readLastReaction, false, false, Simulation );
 } // namespace sw

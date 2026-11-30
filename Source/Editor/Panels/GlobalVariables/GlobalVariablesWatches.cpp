@@ -31,5 +31,5 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorGlobalVariablesRebuildCount, "Editor.GlobalVariablesRebuildCount",
                          "Times the Global Variables panel rebuilt its visible variable list (grows only when registrations or the search text change)",
-                         &readGlobalVariablesRebuildCount );
+                         &readGlobalVariablesRebuildCount, Simulation );
 } // namespace sw::editor

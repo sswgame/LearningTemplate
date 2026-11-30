@@ -20,13 +20,13 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntResult, "GhostHunt.Result", "MatchResult name of the hunt", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getResult );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntLitRooms, "GhostHunt.LitRooms", "Rooms whose light is on", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::countLitRooms );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntRemaining, "GhostHunt.Remaining", "Ghosts left in the current room", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getRemainingGhosts );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntCoins, "GhostHunt.Coins", "Coins collected", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getCoins );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntKeys, "GhostHunt.Keys", "Keys in the bag", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getKeyCount );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntHealth, "GhostHunt.Health", "Player health", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getHealth );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntPlayerX, "GhostHunt.PlayerX", "Absolute X of the player (m)", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getPlayerX );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntPlayerZ, "GhostHunt.PlayerZ", "Absolute Z of the player (m)", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getPlayerZ );
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntSucking, "GhostHunt.Sucking", "1 while a ghost is in the vacuum", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::isSucking );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntResult, "GhostHunt.Result", "MatchResult name of the hunt", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getResult, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntLitRooms, "GhostHunt.LitRooms", "Rooms whose light is on", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::countLitRooms, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntRemaining, "GhostHunt.Remaining", "Ghosts left in the current room", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getRemainingGhosts, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntCoins, "GhostHunt.Coins", "Coins collected", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getCoins, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntKeys, "GhostHunt.Keys", "Keys in the bag", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getKeyCount, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntHealth, "GhostHunt.Health", "Player health", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getHealth, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntPlayerX, "GhostHunt.PlayerX", "Absolute X of the player (m)", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getPlayerX, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntPlayerZ, "GhostHunt.PlayerZ", "Absolute Z of the player (m)", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getPlayerZ, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntSucking, "GhostHunt.Sucking", "1 while a ghost is in the vacuum", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::isSucking, Simulation );
 } // namespace sw

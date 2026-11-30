@@ -16,10 +16,10 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( actionCombatPhase, "ActionCombat.Phase", "ActionCombatPhase name of the action combat game", ActionCombatGameModeComponent,
-                                &ActionCombatGameModeComponent::getPhase );
+                                &ActionCombatGameModeComponent::getPhase, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionCombatAlive, "ActionCombat.Alive", "Living enemies in the action combat room", ActionCombatGameModeComponent,
-                                &ActionCombatGameModeComponent::getAliveEnemyCount );
-    SW_AUTOMATION_GETTER_WATCH( actionCombatPlayerHP, "ActionCombat.PlayerHP", "Player HP in the action combat run", ActionCombatGameModeComponent, &ActionCombatGameModeComponent::getPlayerHP );
+                                &ActionCombatGameModeComponent::getAliveEnemyCount, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( actionCombatPlayerHP, "ActionCombat.PlayerHP", "Player HP in the action combat run", ActionCombatGameModeComponent, &ActionCombatGameModeComponent::getPlayerHP, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionCombatPlayerX, "ActionCombat.PlayerX", "Player room-plane X (m) in the action combat run", ActionCombatGameModeComponent,
-                                &ActionCombatGameModeComponent::getPlayerX );
+                                &ActionCombatGameModeComponent::getPlayerX, Simulation );
 } // namespace sw

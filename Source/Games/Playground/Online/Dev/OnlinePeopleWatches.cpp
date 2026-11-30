@@ -200,13 +200,13 @@ namespace sw
     SW_DEV_COMMAND( PlaygroundOnlineTrade, "playground.online.trade", "playground.online.trade invite <display name> | accept | offer <gold> | lock | confirm | cancel", "Run one step of a gold trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
 
-    SW_AUTOMATION_WATCH( playgroundFriendCount, "Playground.FriendCount", "Friends in the friend list model", &OnlinePeopleInternal::readFriendCount );
-    SW_AUTOMATION_WATCH( playgroundFriendPendingCount, "Playground.FriendPendingCount", "Incoming friend requests in the friend list model", &OnlinePeopleInternal::readFriendPendingCount );
-    SW_AUTOMATION_WATCH( playgroundTradeOwnOffer, "Playground.TradeOwnOffer", "Gold this player offers in the trade (no value without a trade)", &OnlinePeopleInternal::readOwnOffer );
-    SW_AUTOMATION_WATCH( playgroundTradePeerOffer, "Playground.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlinePeopleInternal::readPeerOffer );
-    SW_AUTOMATION_WATCH( playgroundTradeLockedCount, "Playground.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::readTradeLockedCount );
-    SW_AUTOMATION_QUERY_WATCH( playgroundTradeState, "Playground.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::readTradeState, false, false );
-    SW_AUTOMATION_QUERY_WATCH( playgroundTradeRefusal, "Playground.TradeRefusal", "Business result of the last refused trade call (Ok before one)", &OnlinePeopleInternal::readTradeRefusal, false, false );
-    SW_AUTOMATION_WATCH( playgroundPeopleRefusedCount, "Playground.PeopleRefusedCount", "Friend requests and trade calls the server refused", &OnlinePeopleInternal::readRefusedCount );
-    SW_AUTOMATION_WATCH( playgroundTradeSettledCount, "Playground.TradeSettledCount", "Trades the server has settled for this player", &OnlinePeopleInternal::readTradeSettledCount );
+    SW_AUTOMATION_WATCH( playgroundFriendCount, "Playground.FriendCount", "Friends in the friend list model", &OnlinePeopleInternal::readFriendCount, Simulation );
+    SW_AUTOMATION_WATCH( playgroundFriendPendingCount, "Playground.FriendPendingCount", "Incoming friend requests in the friend list model", &OnlinePeopleInternal::readFriendPendingCount, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradeOwnOffer, "Playground.TradeOwnOffer", "Gold this player offers in the trade (no value without a trade)", &OnlinePeopleInternal::readOwnOffer, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradePeerOffer, "Playground.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlinePeopleInternal::readPeerOffer, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradeLockedCount, "Playground.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::readTradeLockedCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( playgroundTradeState, "Playground.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::readTradeState, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( playgroundTradeRefusal, "Playground.TradeRefusal", "Business result of the last refused trade call (Ok before one)", &OnlinePeopleInternal::readTradeRefusal, false, false, Simulation );
+    SW_AUTOMATION_WATCH( playgroundPeopleRefusedCount, "Playground.PeopleRefusedCount", "Friend requests and trade calls the server refused", &OnlinePeopleInternal::readRefusedCount, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradeSettledCount, "Playground.TradeSettledCount", "Trades the server has settled for this player", &OnlinePeopleInternal::readTradeSettledCount, Simulation );
 } // namespace sw

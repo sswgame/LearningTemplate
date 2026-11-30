@@ -252,51 +252,51 @@ namespace sw
 namespace sw
 {
     SW_DEBUG_HUD_CATEGORY( animation, "animation", "Animation (crowd, budget)", AnimationWatchesInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &AnimationWatchesInternal::writeSection, nullptr, "Animation" );
-    SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame", &AnimationWatchesInternal::readCrowdSharedMeshes );
+    SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame", &AnimationWatchesInternal::readCrowdSharedMeshes, Render );
     SW_AUTOMATION_WATCH( animationCrowdSoloMeshes, "Animation.CrowdSoloMeshes", "Crowd-sharing skeletalMeshes that evaluated alone last frame (a state that cannot be shared)",
-                         &AnimationWatchesInternal::readCrowdSoloMeshes );
+                         &AnimationWatchesInternal::readCrowdSoloMeshes, Render );
     SW_AUTOMATION_WATCH( animationCrowdVertexAnimationMeshes, "Animation.CrowdVertexAnimationMeshes", "Units drawn with vertex animation last frame (very far crowd skeletalMeshes)",
-                         &AnimationWatchesInternal::readCrowdVertexAnimationMeshes );
-    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AnimationWatchesInternal::readActiveUnits );
+                         &AnimationWatchesInternal::readCrowdVertexAnimationMeshes, Render );
+    SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &AnimationWatchesInternal::readActiveUnits, Simulation );
     SW_AUTOMATION_WATCH( animationPoseEvaluatedUnits, "Animation.PoseEvaluatedSkeletalMeshes", "Skeletal skeletalMeshes that built their own pose last frame (crowd-shared skeletalMeshes do not)",
-                         &AnimationWatchesInternal::readPoseEvaluatedUnits );
-    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::readBoneX, true, true );
-    SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::readMorphWeight, true, true );
-    SW_AUTOMATION_QUERY_WATCH( facialSpeaking, "Facial.Speaking", "1 while the target object's face speaks", &AnimationWatchesInternal::readSpeaking, true, false );
+                         &AnimationWatchesInternal::readPoseEvaluatedUnits, Render );
+    SW_AUTOMATION_QUERY_WATCH( animationBoneX, "Animation.BoneX", "World X of the bone named key on the target object's skeletal mesh (m)", &AnimationWatchesInternal::readBoneX, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( animationMorphWeight, "Animation.MorphWeight", "Weight of the morph target named key on the target object's skeletal mesh", &AnimationWatchesInternal::readMorphWeight, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( facialSpeaking, "Facial.Speaking", "1 while the target object's face speaks", &AnimationWatchesInternal::readSpeaking, true, false, Simulation );
     SW_DEV_COMMAND( FaceExpression, "face.expression", "face.expression <object> <expression> <weight>", "Set an expression weight of a named object's face", &AnimationWatchesInternal::runExpression );
     SW_DEV_COMMAND( FaceSpeak, "face.speak", "face.speak <object> <audio>", "Make a named object's face speak a voice asset", &AnimationWatchesInternal::runSpeak );
-    SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::readState, true, false );
+    SW_AUTOMATION_QUERY_WATCH( animationState, "Animation.State", "State (or clip) the target object's skeletal animator plays now", &AnimationWatchesInternal::readState, true, false, Simulation );
     SW_AUTOMATION_WATCH( animationEvaluatedBones, "Animation.EvaluatedBones", "Bones the skeletalMeshes that built their own pose evaluated last frame (bone LOD skips the rest)",
-                         &AnimationWatchesInternal::readEvaluatedBones );
-    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AnimationWatchesInternal::readSkeletalMeshes );
+                         &AnimationWatchesInternal::readEvaluatedBones, Render );
+    SW_AUTOMATION_WATCH( animationSkeletalMeshes, "Animation.SkeletalMeshes", "Skeletal meshes registered with the scene's animation system", &AnimationWatchesInternal::readSkeletalMeshes, Simulation );
     SW_AUTOMATION_SCENE_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
                                "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",
-                               &AnimationWatchesInternal::readBlendSpaceActiveSamples );
+                               &AnimationWatchesInternal::readBlendSpaceActiveSamples, Simulation );
 } // namespace sw
 
 // Engine/Animation/Component/PoseAfterimageComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( afterimageVisible, "Afterimage.Visible", "Afterimages the first pose afterimage component shows now", PoseAfterimageComponent, &PoseAfterimageComponent::countVisibleGhosts );
+    SW_AUTOMATION_GETTER_WATCH( afterimageVisible, "Afterimage.Visible", "Afterimages the first pose afterimage component shows now", PoseAfterimageComponent, &PoseAfterimageComponent::countVisibleGhosts, Simulation );
     SW_AUTOMATION_GETTER_WATCH( afterimageCaptureCount, "Afterimage.CaptureCount", "Afterimages the first pose afterimage component has left so far", PoseAfterimageComponent,
-                                &PoseAfterimageComponent::getCaptureCount );
+                                &PoseAfterimageComponent::getCaptureCount, Simulation );
 } // namespace sw
 
 // Engine/Animation/Component/MotionWarpingComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( motionWarpingOpenWindows, "MotionWarping.OpenWindows", "Warp windows open on the first motion warping component", MotionWarpingComponent, &MotionWarpingComponent::getOpenWindowCount );
+    SW_AUTOMATION_GETTER_WATCH( motionWarpingOpenWindows, "MotionWarping.OpenWindows", "Warp windows open on the first motion warping component", MotionWarpingComponent, &MotionWarpingComponent::getOpenWindowCount, Simulation );
 } // namespace sw
 
 // Engine/Animation/Component/LocomotionWarpingComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( locomotionWarpingPlayRateHeld, "LocomotionWarping.PlayRateHeld", "1 while another system (a paired animation session) holds the first locomotion warping's play rate",
-                                LocomotionWarpingComponent, &LocomotionWarpingComponent::isPlayRateHeld );
+                                LocomotionWarpingComponent, &LocomotionWarpingComponent::isPlayRateHeld, Simulation );
 } // namespace sw
 
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( poseRetargetActive, "PoseRetarget.Retargeting", "1 while the first pose retarget component copies its source's pose through its profile", PoseRetargetComponent,
-                                &PoseRetargetComponent::isRetargeting );
+                                &PoseRetargetComponent::isRetargeting, Simulation );
 } // namespace sw

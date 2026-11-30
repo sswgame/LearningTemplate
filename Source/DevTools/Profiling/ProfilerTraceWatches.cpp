@@ -25,6 +25,6 @@ namespace sw
     } // namespace
 
     // 긴 캡처는 벽시계로 끝난다. 시나리오는 고정 프레임이 아니라 이 감시 값을 `WaitUntil` 로 기다린다(빠른 백엔드는 몇 백 프레임이 0.3 초 안에 돈다).
-    SW_AUTOMATION_WATCH( profilerTraceRecording, "Profiler.TraceRecording", "1 while a profile.trace record capture is still collecting", &readTraceRecording );
+    SW_AUTOMATION_WATCH( profilerTraceRecording, "Profiler.TraceRecording", "1 while a profile.trace record capture is still collecting", &readTraceRecording, Simulation );
 } // namespace sw
 #endif

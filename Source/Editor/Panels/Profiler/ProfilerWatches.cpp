@@ -114,19 +114,19 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorProfilerCallTreeNodes, "Editor.ProfilerCallTreeNodes", "Nodes of the profiler call tree drawn last", &readProfilerCallTreeNodes );
+    SW_AUTOMATION_WATCH( editorProfilerCallTreeNodes, "Editor.ProfilerCallTreeNodes", "Nodes of the profiler call tree drawn last", &readProfilerCallTreeNodes, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerSelectedFrame, "Editor.ProfilerSelectedFrame", "Frame the profiler table shows: 0 latest, n frames ago",
-                         &readProfilerSelectedFrame );
+                         &readProfilerSelectedFrame, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerCapturePaused, "Editor.ProfilerCapturePaused", "1 while the profiler panel does not capture (spike, opened capture, Pause)",
-                         &readProfilerCapturePaused );
+                         &readProfilerCapturePaused, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerCapturedFrames, "Editor.ProfilerCapturedFrames", "Frames the profiler panel captured (or the opened capture holds)",
-                         &readProfilerCapturedFrames );
+                         &readProfilerCapturedFrames, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerLoadedTraceThreads, "Editor.ProfilerLoadedTraceThreads", "Threads of the trace file loaded into the profiler Timeline tab (0 when none)",
-                         &readProfilerLoadedTraceThreads );
+                         &readProfilerLoadedTraceThreads, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerTraceSearchMatches, "Editor.ProfilerTraceSearchMatches",
                          "Timeline events whose scope name matches the search text, counted over the last drawn timeline (all events when the text is empty)",
-                         &readProfilerTraceSearchMatches );
+                         &readProfilerTraceSearchMatches, Simulation );
     SW_AUTOMATION_WATCH( editorProfilerTimelineThreadCount, "Editor.ProfilerTimelineThreadCount",
                          "Threads with profile scopes in the profiler timeline over the last 4 frames (0 while not recording)",
-                         &readProfilerTimelineThreadCount );
+                         &readProfilerTimelineThreadCount, Simulation );
 } // namespace sw::editor

@@ -195,39 +195,39 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatches, "Render.PSOBaseFallbackBatches",
-                         "Batch groups drawn last frame with the base material variant while their own PSO was still building (0 = every batch drew its own variant)", &readPSOBaseFallbackBatches );
+                         "Batch groups drawn last frame with the base material variant while their own PSO was still building (0 = every batch drew its own variant)", &readPSOBaseFallbackBatches, Render );
     SW_AUTOMATION_WATCH( renderPSOBaseFallbackBatchesTotal, "Render.PSOBaseFallbackBatchesTotal", "Batch groups drawn with the base material variant since start (cumulative)",
-                         &readPSOBaseFallbackBatchesTotal );
+                         &readPSOBaseFallbackBatchesTotal, Render );
     SW_AUTOMATION_WATCH( renderVisibilitySkippedPasses, "Render.VisibilitySkippedPasses",
                          "Main view passes left out last frame because the batches they need (refraction, distortion) were not seen on screen within EngineConfig _render._passVisibilityHoldFrames",
-                         &readVisibilitySkippedPasses );
-    SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &readUnreadCulledPasses );
+                         &readVisibilitySkippedPasses, Render );
+    SW_AUTOMATION_WATCH( renderUnreadCulledPasses, "Render.UnreadCulledPasses", "Main view passes left out last frame because no running pass read their output", &readUnreadCulledPasses, Render );
     SW_AUTOMATION_WATCH( renderSkyLUTBakedPasses, "Render.SkyLUTBakedPasses",
-                         "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)", &readSkyLUTBakedPasses );
+                         "Atmosphere LUT passes the main view baked last frame (0..4; 0 while the atmosphere, sun and camera stay the same)", &readSkyLUTBakedPasses, Render );
     SW_AUTOMATION_WATCH( renderCullFrustumCulled, "Render.CullFrustumCulled", "Main view instances the GPU cull dropped as outside the frustum (read back a few frames late; reading asks the cull to count)",
-                         &readCullFrustumCulled );
-    SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)", &readCullOccluded );
+                         &readCullFrustumCulled, Render );
+    SW_AUTOMATION_WATCH( renderCullOccluded, "Render.CullOccluded", "Main view instances the GPU cull dropped as occluded by the HZB (final test of two-phase occlusion)", &readCullOccluded, Render );
     SW_AUTOMATION_WATCH( renderCullReasonGap, "Render.CullReasonGap",
                          "Candidates minus drawn minus (frustum + occluded) for the main view cull - 0 when no LOD crossfade or empty GPU mesh particle slot is in the scene",
-                         &readCullReasonGap );
+                         &readCullReasonGap, Render );
     SW_AUTOMATION_WATCH( renderVisibilityFrustumOverrides, "Render.VisibilityFrustumOverrides",
                          "Frames since start where the readback still called a batch kind hidden but a batch of it overlapped the main view frustum, so its passes ran (cumulative)",
-                         &readVisibilityFrustumOverrides );
+                         &readVisibilityFrustumOverrides, Render );
     SW_AUTOMATION_WATCH( renderVisibilityHiddenDrawnFrames, "Render.VisibilityHiddenDrawnFrames",
-                         "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)", &readVisibilityHiddenDrawnFrames );
+                         "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)", &readVisibilityHiddenDrawnFrames, Render );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
-                         &readAutoRenderScale );
-    SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame", &readViewRectWidth );
-    SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame", &readViewRectHeight );
+                         &readAutoRenderScale, Render );
+    SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame", &readViewRectWidth, Render );
+    SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame", &readViewRectHeight, Render );
     SW_AUTOMATION_WATCH( renderViewPoolWidth, "Render.ViewPoolWidth", "Width (px) of the main view attachment pool last frame (an auto scale step must not change it)",
-                         &readViewPoolWidth );
+                         &readViewPoolWidth, Render );
     SW_AUTOMATION_WATCH( renderViewTransientRebuildCount, "Render.ViewTransientRebuildCount",
-                         "Times the main view attachment pool was rebuilt since start (an auto scale step must not add one)", &readViewTransientRebuildCount );
+                         "Times the main view attachment pool was rebuilt since start (an auto scale step must not add one)", &readViewTransientRebuildCount, Render );
     SW_AUTOMATION_WATCH( renderOcclusionTilesBuilt, "Render.OcclusionTilesBuilt", "1 when the main view built occlusion tiles last frame (stays on below auto scale 1)",
-                         &readOcclusionTilesBuilt );
+                         &readOcclusionTilesBuilt, Render );
     SW_AUTOMATION_WATCH( renderOcclusionTwoPhase, "Render.OcclusionTwoPhase",
                          "1 when two-phase HZB occlusion was usable last frame (occlusion on, EngineConfig _render._occlusionCulling, culling and multi-draw-indirect backend)",
-                         &readOcclusionTwoPhase );
+                         &readOcclusionTwoPhase, Render );
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
-                         &readOcclusionLatePhase );
+                         &readOcclusionLatePhase, Render );
 } // namespace sw

@@ -63,7 +63,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( sceneComponentTickMs, "Scene.ComponentTickMs", "Component tick time of the last profiled frame (ms, both tick phases; no value while the profiler is off)",
-                         &SceneTickWatchesInternal::readComponentTickMs );
+                         &SceneTickWatchesInternal::readComponentTickMs, Simulation );
     SW_AUTOMATION_WATCH( sceneComponentTickShare, "Scene.ComponentTickShare", "Component tick time as a percent of the real frame time (tick interval tiers start above 10; profiler on)",
-                         &SceneTickWatchesInternal::readComponentTickShare );
+                         &SceneTickWatchesInternal::readComponentTickShare, Simulation );
 } // namespace sw

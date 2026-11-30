@@ -37,5 +37,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( gimmickOccupantWeight, "Gimmick.OccupantWeight", "Weight of what overlaps the target's gimmick trigger (kg, the pressure plate's reading)",
-                               &GimmickTriggerWatchesDevInternal::readOccupantWeight, true, false );
+                               &GimmickTriggerWatchesDevInternal::readOccupantWeight, true, false, Simulation );
 } // namespace sw

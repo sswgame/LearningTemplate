@@ -19,9 +19,9 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( conquestVictory, "Conquest.Victory", "1 when the enemy holds no site", ConquestGameModeComponent, &ConquestGameModeComponent::getVictory );
-    SW_AUTOMATION_GETTER_WATCH( conquestDefeat, "Conquest.Defeat", "1 when the player holds no site", ConquestGameModeComponent, &ConquestGameModeComponent::getDefeat );
-    SW_AUTOMATION_GETTER_WATCH( conquestTerritory, "Conquest.Territory", "Sites the player owns", ConquestGameModeComponent, &ConquestGameModeComponent::getTerritory );
-    SW_AUTOMATION_GETTER_WATCH( conquestSquad, "Conquest.Squad", "Soldiers in the commander's squad", ConquestGameModeComponent, &ConquestGameModeComponent::getSquadSize );
-    SW_AUTOMATION_GETTER_WATCH( conquestCommanderX, "Conquest.CommanderX", "Commander X (m)", ConquestGameModeComponent, &ConquestGameModeComponent::getCommanderX );
+    SW_AUTOMATION_GETTER_WATCH( conquestVictory, "Conquest.Victory", "1 when the enemy holds no site", ConquestGameModeComponent, &ConquestGameModeComponent::getVictory, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( conquestDefeat, "Conquest.Defeat", "1 when the player holds no site", ConquestGameModeComponent, &ConquestGameModeComponent::getDefeat, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( conquestTerritory, "Conquest.Territory", "Sites the player owns", ConquestGameModeComponent, &ConquestGameModeComponent::getTerritory, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( conquestSquad, "Conquest.Squad", "Soldiers in the commander's squad", ConquestGameModeComponent, &ConquestGameModeComponent::getSquadSize, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( conquestCommanderX, "Conquest.CommanderX", "Commander X (m)", ConquestGameModeComponent, &ConquestGameModeComponent::getCommanderX, Simulation );
 } // namespace sw

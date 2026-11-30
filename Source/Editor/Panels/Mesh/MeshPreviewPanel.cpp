@@ -126,11 +126,11 @@ namespace sw::editor
     SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1320 );
     SW_AUTOMATION_WATCH( editorMeshPreviewVertexCount, "Editor.MeshPreviewVertexCount",
                          "LOD 0 vertices of the mesh in the Mesh Preview panel (fails while the panel is closed, has no preview scene or the mesh is not read yet)",
-                         &MeshPreviewPanelInternal::readVertexCount );
+                         &MeshPreviewPanelInternal::readVertexCount, Simulation );
     SW_AUTOMATION_WATCH( editorMeshPreviewDrawnLOD, "Editor.MeshPreviewDrawnLOD", "LOD level the Mesh Preview panel mesh draws now (fails while the mesh is not read yet)",
-                         &MeshPreviewPanelInternal::readDrawnLOD );
+                         &MeshPreviewPanelInternal::readDrawnLOD, Render );
     SW_AUTOMATION_WATCH( editorMeshPreviewSceneFrames, "Editor.MeshPreviewSceneFrames", "Frames the Mesh Preview panel asked the renderer to draw its preview scene",
-                         &MeshPreviewPanelInternal::readPreviewSceneFrames );
+                         &MeshPreviewPanelInternal::readPreviewSceneFrames, Render );
 
     MeshPreviewPanel::MeshPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ MeshAssetFormat::kAssetType }, false }

@@ -79,9 +79,9 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( minimapShownCount, "Minimap.ShownCount", "Dots the minimap on target shows on its HUD panel", &MinimapComponentDevInternal::readShownCount, true, false );
+    SW_AUTOMATION_QUERY_WATCH( minimapShownCount, "Minimap.ShownCount", "Dots the minimap on target shows on its HUD panel", &MinimapComponentDevInternal::readShownCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minimapMarkerX, "Minimap.MarkerX", "Horizontal place of the marker object key on the minimap on target (-1..1, right is +)",
-                               &MinimapComponentDevInternal::readMarkerX, true, true );
+                               &MinimapComponentDevInternal::readMarkerX, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minimapMarkerY, "Minimap.MarkerY", "Vertical place of the marker object key on the minimap on target (-1..1, down is +)",
-                               &MinimapComponentDevInternal::readMarkerY, true, true );
+                               &MinimapComponentDevInternal::readMarkerY, true, true, Simulation );
 } // namespace sw

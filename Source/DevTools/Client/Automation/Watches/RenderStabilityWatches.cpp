@@ -67,15 +67,15 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( renderStillFrames, "Render.StillFrames", "Frames in a row the main view kept its TAA history with the camera and objects still (temporal accumulation)",
-                         &readStillFrames );
+                         &readStillFrames, Render );
     SW_AUTOMATION_WATCH( renderExposureErrorEv, "Render.ExposureErrorEv", "Upper bound (EV) of how far auto exposure may still be from its target on the main view (0 = fixed exposure)",
-                         &readExposureErrorEv );
+                         &readExposureErrorEv, Render );
     SW_AUTOMATION_WALL_WATCH( renderPresentedFrames, "Render.PresentedFrames",
                               "Frames the render thread recorded and handed to the device's end of frame (the Present path; frames advanced without drawing do not count)",
-                              &readPresentedFrames, &readPresentedActivity );
+                              &readPresentedFrames, &readPresentedActivity, Render );
     SW_AUTOMATION_WATCH( renderExposureAdaptation, "Render.ExposureAdaptation",
-                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &readExposureAdaptation );
-    SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &readGIError );
+                         "Read-back |current EV - target EV| of auto exposure on the main view (a few frames late; 0 = adapted or fixed exposure)", &readExposureAdaptation, Render );
+    SW_AUTOMATION_WATCH( renderGIError, "Render.GIError", "Share of the old realtime probe GI history that is still mixed in (1 = just restarted, no value without a realtime volume)", &readGIError, Render );
 } // namespace sw
 
 // Engine/Renderer/Frame/View/RenderConvergenceSample.cpp 에서 옮긴 사진 앞 렌더 정착 조건(배포 엔진에 컴파일되지 않게).

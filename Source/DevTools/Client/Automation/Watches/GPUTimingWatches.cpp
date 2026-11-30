@@ -36,6 +36,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &GPUTimingWatchesInternal::readFrameMilliseconds );
-    SW_AUTOMATION_QUERY_WATCH( gpuPassMs, "GPU.PassMs", "GPU time of the pipeline pass named key in the last measured frame (milliseconds)", &GPUTimingWatchesInternal::readPassMilliseconds, false, true );
+    SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &GPUTimingWatchesInternal::readFrameMilliseconds, Render );
+    SW_AUTOMATION_QUERY_WATCH( gpuPassMs, "GPU.PassMs", "GPU time of the pipeline pass named key in the last measured frame (milliseconds)", &GPUTimingWatchesInternal::readPassMilliseconds, false, true, Render );
 } // namespace sw

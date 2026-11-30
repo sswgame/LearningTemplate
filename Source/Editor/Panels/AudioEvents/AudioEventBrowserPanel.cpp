@@ -531,11 +531,11 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( AudioEventBrowserPanel, AudioEventBrowserPanel::kPanelID, EditorPanelCategory::Tool, 2101 );
     SW_AUTOMATION_WATCH( editorAudioEventCount, "Editor.AudioEventCount", "Audio events the Audio Events window lists (fails while it is closed)",
-                         &AudioEventBrowserPanelInternal::readEventCount );
-    SW_AUTOMATION_WATCH( editorAudioEventSelected, "Editor.AudioEventSelected", "1 while the Audio Events window has an event picked", &AudioEventBrowserPanelInternal::readSelected );
+                         &AudioEventBrowserPanelInternal::readEventCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAudioEventSelected, "Editor.AudioEventSelected", "1 while the Audio Events window has an event picked", &AudioEventBrowserPanelInternal::readSelected, Simulation );
     SW_AUTOMATION_WATCH( editorAudioEventEditCount, "Editor.AudioEventEditCount", "Events in the library copy the Audio Events window edits (0 while not editing)",
-                         &AudioEventBrowserPanelInternal::readEditCount );
+                         &AudioEventBrowserPanelInternal::readEditCount, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorAudioEventsPlayed, "Editor.AudioEventsPlayed", "Audio events the audio thread admitted, as it last published (follows the audio thread)",
-                              &AudioEventBrowserPanelInternal::readPlayedCount, &AudioEventBrowserPanelInternal::readAudioActivity );
+                              &AudioEventBrowserPanelInternal::readPlayedCount, &AudioEventBrowserPanelInternal::readAudioActivity, Simulation );
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioEventBrowserOpen, "window.audioEvents", AudioEventBrowserPanel );
 } // namespace sw::editor

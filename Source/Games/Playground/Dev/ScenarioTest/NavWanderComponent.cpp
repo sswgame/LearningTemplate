@@ -151,9 +151,9 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( playgroundNavWanderArrivals, "PlaygroundNav.WanderArrivals", "Destinations the wandering navmesh agents reached so far (all wanderers)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getArrivalCount> );
+                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
     SW_AUTOMATION_WATCH( playgroundNavWanderProbeResults, "PlaygroundNav.WanderProbeResults", "Async path queries the wanderers received a result for (all wanderers)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getProbeResultCount> );
+                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getProbeResultCount>, Simulation );
     SW_AUTOMATION_WATCH( playgroundNavWanderCancelLeaks, "PlaygroundNav.WanderCancelLeaks", "Cancelled async path queries that still delivered a result (must stay 0)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getCancelLeakCount> );
+                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getCancelLeakCount>, Simulation );
 } // namespace sw

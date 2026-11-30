@@ -95,7 +95,7 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorParkLayoutRideCount, "Editor.ParkLayoutRideCount", "Rides of the park layout the Park Layout preview read (fails while it has not read one)",
-                         &ParkLayoutPanelInternal::readRideCount );
+                         &ParkLayoutPanelInternal::readRideCount, Simulation );
 
     // [doc:panel-draw]
     ParkLayoutPanel::ParkLayoutPanel()

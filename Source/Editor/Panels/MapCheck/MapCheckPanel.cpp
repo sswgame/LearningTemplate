@@ -94,9 +94,9 @@ namespace sw::editor
     SW_EDITOR_PANEL( MapCheckPanel, MapCheckPanel::kPanelID, EditorPanelCategory::Tool, 2040 );
     SW_EDITOR_STATUS_BAR_ITEM( MapCheck, MapCheckPanel::kPanelID, 100, &MapCheckPanelInternal::drawStatusItem );
     SW_AUTOMATION_WATCH( editorMapCheckFixableRows, "Editor.MapCheckFixableRows", "Map Check rows with a safe fix in the last drawn frame (the Fix All count)",
-                         &MapCheckPanelInternal::readFixableRows );
+                         &MapCheckPanelInternal::readFixableRows, Simulation );
     SW_AUTOMATION_WATCH( editorMapCheckIssueCount, "Editor.MapCheckIssueCount", "Validation issues of the active scene (before the Map Check filter)",
-                         &MapCheckPanelInternal::readIssueCount );
+                         &MapCheckPanelInternal::readIssueCount, Simulation );
 
     MapCheckPanel::MapCheckPanel()
         : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다

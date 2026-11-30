@@ -76,7 +76,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_MEASURED_WATCH( saveCaptureMs, "Save.CaptureMs", "Game-thread milliseconds of the save-game capture in the last profiled frame (profiler scope GT.Save.capture; no value while the profiler is off)",
-                                  &GameInstanceDevInternal::readCaptureMilliseconds<false> );
+                                  &GameInstanceDevInternal::readCaptureMilliseconds<false>, Simulation );
     SW_AUTOMATION_MEASURED_WATCH( saveCapturePeakMs, "Save.CapturePeakMs", "Longest save-game capture in game-thread milliseconds over the profiler window (p100 of GT.Save.capture; no value while the profiler is off)",
-                                  &GameInstanceDevInternal::readCaptureMilliseconds<true> );
+                                  &GameInstanceDevInternal::readCaptureMilliseconds<true>, Simulation );
 } // namespace sw

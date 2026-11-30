@@ -49,5 +49,5 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( skirmishViewLagMax, "Skirmish.ViewLagMax", "Largest distance between a unit view mesh and the game mode's unit position", &readViewLagMax );
+    SW_AUTOMATION_WATCH( skirmishViewLagMax, "Skirmish.ViewLagMax", "Largest distance between a unit view mesh and the game mode's unit position", &readViewLagMax, Simulation );
 } // namespace sw

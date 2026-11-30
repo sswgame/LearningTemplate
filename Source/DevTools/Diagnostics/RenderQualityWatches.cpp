@@ -32,9 +32,9 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", &readTexturePoolMegabytes );
+    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", &readTexturePoolMegabytes, Render );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalMinTileResolution, "RenderQuality.ShadowLocalMinTileResolution",
-                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", &readShadowLocalMinTileResolution );
+                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", &readShadowLocalMinTileResolution, Render );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalCullSlotLimit, "RenderQuality.ShadowLocalCullSlotLimit", "Local shadow lights that get their own culling slot each frame",
-                         &readShadowLocalCullSlotLimit );
+                         &readShadowLocalCullSlotLimit, Render );
 } // namespace sw

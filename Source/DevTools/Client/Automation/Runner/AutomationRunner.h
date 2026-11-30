@@ -63,9 +63,10 @@ namespace sw
         uint32                          _screenshotRequestedCount;
         uint32                          _screenshotCompletedCount;
         uint32                          _advanceSimulationFrameCount; ///< `<AdvanceSimulation>` 으로 그리지 않게 맡긴 프레임 수(그리는 끝 프레임은 빼고 — `AutomationRunner::advanceSimulation`)
-        uint8                           _bFinishWaiting : 1;          ///< 이 프레임에 `<Pass/>` 가 뒤의 일을 기다린다 - 시나리오 시한에 세지 않는다(그 대기는 `kMaxFinishWaitFrames` 가 따로 묶는다)
-        uint8                           _bClockHeld     : 1;          ///< 이 프레임을 시계 잡기 조건이 붙잡았다(`onFrameBegin` 이 정하고 `onFrameEnd` 가 단계를 건너뛴다)
-        [[maybe_unused]] uint8          _reserved       : 7;
+        uint8                           _bFinishWaiting      : 1;     ///< 이 프레임에 `<Pass/>` 가 뒤의 일을 기다린다 - 시나리오 시한에 세지 않는다(그 대기는 `kMaxFinishWaitFrames` 가 따로 묶는다)
+        uint8                           _bClockHeld          : 1;     ///< 이 프레임을 시계 잡기 조건이 붙잡았다(`onFrameBegin` 이 정하고 `onFrameEnd` 가 단계를 건너뛴다)
+        uint8                           _bSimulationOnlyWait : 1;     ///< 붙잡은 `WaitUntil` 이 그리지 않는 프레임으로 기다린다(`AutomationRunner::canWaitWithoutDrawing`). 놓거나 포기하면 지운다
+        [[maybe_unused]] uint8          _reserved            : 6;
         uint32                          _assetStableFrameCount; ///< `<Screenshot>` 앞에서 에셋 일이 0 인 채로 지난 프레임 수입니다
         /// `<Screenshot stability="Render">` 의 렌더 정착(에셋 일 + 정착 조건)이 선 때의 `_holdFrameCount`(서지 않았으면 `kNotStable`) — 그다음 프레임부터 화면 덮개 · 뒤 프레임을 센다
         uint32               _stableHoldFrame;
@@ -328,6 +329,13 @@ namespace sw
          * @return 계속 붙잡으면 true, 활동 수가 정지 시한 동안 그대로여서 `WaitStalled` 로 끝냈으면(또는 정책을 읽지 못했으면) false 입니다. 활동 수가 없는 감시 값은 늘 true(시한만 본다).
          */
         [[nodiscard]] bool holdWhileWallWatchActive( const AutomationStep& step );
+        /**
+         * @brief 지금 붙잡은 `WaitUntil`(@p step, 순번 `_run._nextStepIndex`)을 그리지 않는 프레임으로 기다려도 되면 true 입니다. 붙잡은 첫 프레임에 한 번 정한다(`_run._bSimulationOnlyWait`).
+         * @details 감시 값이 `AutomationWatchSource::Simulation` 이어야 한다. 그리지 않은 프레임 뒤의 첫 그린 프레임은 뷰 기록(TAA · 노출)을 버리고 그 사이 렌더 값은 옛 값이라,
+         *          뒤 단계가 렌더 결과를 읽으면(렌더 감시 값, 정착을 기다리지 않는 사진 · 캡처) 그린다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면
+         *          그 정착이 기록을 새로 쌓은 뒤 읽으므로 그리지 않아도 된다. 측정 구간(`EndFrameStats`) · 값 이력(`ExpectVisited` 의 렌더 감시 값) · 부하 시나리오는 늘 그린다.
+         */
+        [[nodiscard]] bool canWaitWithoutDrawing( const AutomationStep& step ) const;
         /**
          * @brief 시계 잡기 조건(`SW_AUTOMATION_CLOCK_HOLDER`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다.
          * @details 그 프레임은 단계를 돌리지 않고 뒤의 입력 이벤트를 한 프레임 민다(`WaitUntil` 과 같다). 벽시계로 `kClockHoldTimeoutSeconds` 를 넘기면 시간 초과로 끝낸다.

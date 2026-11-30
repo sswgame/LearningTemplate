@@ -119,15 +119,15 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( sequenceFrame, "Sequence.Frame", "Current frame of the target's sequence player", &SequencePlayerComponentWatchesInternal::readFrame, true, false );
+    SW_AUTOMATION_QUERY_WATCH( sequenceFrame, "Sequence.Frame", "Current frame of the target's sequence player", &SequencePlayerComponentWatchesInternal::readFrame, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceHistory, "Sequence.History", "Lines of one kind (key: Started, Finished, Stopped, Event, CameraSignal, UnboundBinding, Span) in the target's recent sequence history",
-                               &SequencePlayerComponentWatchesInternal::readHistory, true, true );
+                               &SequencePlayerComponentWatchesInternal::readHistory, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequencePlayRate, "Sequence.PlayRate", "Play rate applied to the target's sequence player now (fast forward included; negative plays backwards)",
-                               &SequencePlayerComponentWatchesInternal::readPlayRate, true, false );
+                               &SequencePlayerComponentWatchesInternal::readPlayRate, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceReversed, "Sequence.Reversed", "1 while the target's sequence plays backwards (negative rate or a ping-pong turn)", &SequencePlayerComponentWatchesInternal::readReversed,
-                               true, false );
+                               true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceInputBlocked, "Sequence.InputBlocked", "1 while the target's sequence player blocks player movement, look and game actions with the Cutscene input layer",
-                               &SequencePlayerComponentWatchesInternal::readInputBlocked, true, false );
+                               &SequencePlayerComponentWatchesInternal::readInputBlocked, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceBoundObject, "Sequence.BoundObject", "Name of the object the target's sequence player binds to binding id key; none when unbound",
-                               &SequencePlayerComponentWatchesInternal::readBoundObject, true, true );
+                               &SequencePlayerComponentWatchesInternal::readBoundObject, true, true, Simulation );
 } // namespace sw

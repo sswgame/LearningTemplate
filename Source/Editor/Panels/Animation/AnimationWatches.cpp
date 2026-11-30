@@ -220,38 +220,38 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorSequencerFrame, "Editor.SequencerFrame", "Current frame of the Sequencer panel's time bar (play, play reverse and scrubbing move it)", &readSequencerFrame );
-    SW_AUTOMATION_WATCH( editorSequencerPlaying, "Editor.SequencerPlaying", "1 while the Sequencer panel's preview plays (not paused)", &readSequencerPlaying );
-    SW_AUTOMATION_WATCH( editorSequencerReversed, "Editor.SequencerReversed", "1 while the Sequencer panel's preview plays backwards", &readSequencerReversed );
-    SW_AUTOMATION_WATCH( editorSequencerBindingCount, "Editor.SequencerBindingCount", "Bindings in the sequence open in the Sequencer panel", &readSequencerBindingCount );
+    SW_AUTOMATION_WATCH( editorSequencerFrame, "Editor.SequencerFrame", "Current frame of the Sequencer panel's time bar (play, play reverse and scrubbing move it)", &readSequencerFrame, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerPlaying, "Editor.SequencerPlaying", "1 while the Sequencer panel's preview plays (not paused)", &readSequencerPlaying, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerReversed, "Editor.SequencerReversed", "1 while the Sequencer panel's preview plays backwards", &readSequencerReversed, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerBindingCount, "Editor.SequencerBindingCount", "Bindings in the sequence open in the Sequencer panel", &readSequencerBindingCount, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerUnboundCount, "Editor.SequencerUnboundCount", "Bindings of the open sequence that the scene's Sequence Player does not bind to a live object",
-                         &readSequencerUnboundCount );
-    SW_AUTOMATION_WATCH( editorSequencerCutCount, "Editor.SequencerCutCount", "Camera cuts in the sequence open in the Sequencer panel", &readSequencerCutCount );
-    SW_AUTOMATION_WATCH( editorSequencerSelectedKeyCount, "Editor.SequencerSelectedKeyCount", "Keys selected in the Sequencer panel's key strips", &readSequencerSelectedKeyCount );
+                         &readSequencerUnboundCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerCutCount, "Editor.SequencerCutCount", "Camera cuts in the sequence open in the Sequencer panel", &readSequencerCutCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerSelectedKeyCount, "Editor.SequencerSelectedKeyCount", "Keys selected in the Sequencer panel's key strips", &readSequencerSelectedKeyCount, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerTrackIssueCount, "Editor.SequencerTrackIssueCount", "Key tracks with an error badge in the Sequencer panel (unknown binding, channel count, empty target path, keys outside the timeline)",
-                         &readSequencerTrackIssueCount );
-    SW_AUTOMATION_WATCH( editorSequencerSelectedTrack, "Editor.SequencerSelectedTrack", "Index of the key track selected in the Sequencer panel (-1: none)", &readSequencerSelectedTrack );
+                         &readSequencerTrackIssueCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerSelectedTrack, "Editor.SequencerSelectedTrack", "Index of the key track selected in the Sequencer panel (-1: none)", &readSequencerSelectedTrack, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerViewFrameSpan, "Editor.SequencerViewFrameSpan", "Frames the Sequencer panel's key strips and cut lane show (the timeline length when fitted)",
-                         &readSequencerViewFrameSpan );
-    SW_AUTOMATION_WATCH( editorSequencerItemCount, "Editor.SequencerItemCount", "Span items (camera cuts included) in the sequence open in the Sequencer panel", &readSequencerItemCount );
+                         &readSequencerViewFrameSpan, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerItemCount, "Editor.SequencerItemCount", "Span items (camera cuts included) in the sequence open in the Sequencer panel", &readSequencerItemCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphLinkCount, "Editor.AnimationGraphLinkCount", "Transitions in the open animation graph document",
-                         &readAnimationGraphLinkCount );
+                         &readAnimationGraphLinkCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphConditionCount, "Editor.AnimationGraphConditionCount", "Transitions with a condition in the open animation graph document",
-                         &readAnimationGraphConditionCount );
+                         &readAnimationGraphConditionCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphLayerCount, "Editor.AnimationGraphLayerCount", "Layers in the open animation graph document",
-                         &readAnimationGraphLayerCount );
+                         &readAnimationGraphLayerCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphBoneMaskCount, "Editor.AnimationGraphBoneMaskCount", "Bone masks in the open animation graph document",
-                         &readAnimationGraphBoneMaskCount );
+                         &readAnimationGraphBoneMaskCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphMaskEntryCount, "Editor.AnimationGraphMaskEntryCount", "Entries of every bone mask in the open animation graph document",
-                         &readAnimationGraphMaskEntryCount );
+                         &readAnimationGraphMaskEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphBranchSectionCount, "Editor.AnimationGraphBranchSectionCount", "Montage sections with a branch in the open animation graph document",
-                         &readAnimationGraphBranchSectionCount );
+                         &readAnimationGraphBranchSectionCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphSectionStartMs, "Editor.AnimationGraphSectionStartMs", "Start (milliseconds) of the latest montage section in the open animation graph document",
-                         &readAnimationGraphSectionStartMs );
+                         &readAnimationGraphSectionStartMs, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphMaskBoneRowCount, "Editor.AnimationGraphMaskBoneRowCount",
-                         "Bones the Layers tab skeleton view laid out for the selected bone mask (0 without a skeleton)", &readAnimationGraphMaskBoneRowCount );
+                         "Bones the Layers tab skeleton view laid out for the selected bone mask (0 without a skeleton)", &readAnimationGraphMaskBoneRowCount, Simulation );
     SW_AUTOMATION_WATCH( editorObjectPositionX, "Editor.ObjectPositionX", "Local position X of the object named by gv_editorWatchObject",
-                         &readObjectPositionX );
+                         &readObjectPositionX, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerKeyFrameCount, "Editor.SequencerKeyFrameCount", "Key frames of the key track selected in the Sequencer panel",
-                         &readSequencerKeyFrameCount );
+                         &readSequencerKeyFrameCount, Simulation );
 } // namespace sw::editor

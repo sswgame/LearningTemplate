@@ -166,16 +166,16 @@ namespace sw
 
     // 시나리오 · 개발용 입구 — 맵의 진입 자리는 `MinigameTriggerComponent` 다.
     SW_AUTOMATION_QUERY_WATCH( minigameActive, "Minigame.Active", "Name of the active (top) minigame; none without one (also while it waits for its map)", &MinigameSubsystemWatchesInternal::readActive, false,
-                               false );
+                               false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minigameLastResult, "Minigame.LastResult", "Result handed over by the last finished minigame (after its scene was restored); none before one finished",
-                               &MinigameSubsystemWatchesInternal::readLastResult, false, false );
+                               &MinigameSubsystemWatchesInternal::readLastResult, false, false, Simulation );
     SW_AUTOMATION_WATCH( minigameLeakCount, "Minigame.LeakCount", "Bindings left behind by deactivated minigame scopes in this game instance (leak check; 0 when clean)",
-                         &MinigameSubsystemWatchesInternal::readLeakCount );
-    SW_AUTOMATION_WATCH( minigameRestoreCount, "Minigame.RestoreCount", "Times the scene captured before a scene-switch minigame was restored on leaving", &MinigameSubsystemWatchesInternal::readRestoreCount );
-    SW_AUTOMATION_WATCH( minigameDepth, "Minigame.Depth", "Stacked minigames (the active one and the ones it covers)", &MinigameSubsystemWatchesInternal::readDepth );
+                         &MinigameSubsystemWatchesInternal::readLeakCount, Simulation );
+    SW_AUTOMATION_WATCH( minigameRestoreCount, "Minigame.RestoreCount", "Times the scene captured before a scene-switch minigame was restored on leaving", &MinigameSubsystemWatchesInternal::readRestoreCount, Simulation );
+    SW_AUTOMATION_WATCH( minigameDepth, "Minigame.Depth", "Stacked minigames (the active one and the ones it covers)", &MinigameSubsystemWatchesInternal::readDepth, Simulation );
     SW_AUTOMATION_MEASURED_WATCH( minigameLeaveAssetCacheBytes, "Minigame.LeaveAssetCacheBytes",
-                                  "Estimated bytes held by the asset caches now, read after leaving a minigame (no value inside one; repeat enter and leave to see whether it grows)", &MinigameSubsystemWatchesInternal::readLeaveAssetCacheBytes );
+                                  "Estimated bytes held by the asset caches now, read after leaving a minigame (no value inside one; repeat enter and leave to see whether it grows)", &MinigameSubsystemWatchesInternal::readLeaveAssetCacheBytes, Simulation );
     SW_AUTOMATION_MEASURED_WATCH( minigameLeaveHeapBytes, "Minigame.LeaveHeapBytes",
                                   "Heap bytes now, read after leaving a minigame: live sw allocator bytes with the memory profiler, else the platform heap (no value inside one; 0 where it cannot be measured)",
-                                  &MinigameSubsystemWatchesInternal::readLeaveHeapBytes );
+                                  &MinigameSubsystemWatchesInternal::readLeaveHeapBytes, Simulation );
 } // namespace sw

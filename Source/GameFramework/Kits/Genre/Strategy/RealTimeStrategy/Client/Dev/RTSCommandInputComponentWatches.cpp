@@ -60,7 +60,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedCount, "Skirmish.SelectedCount", "Units in the human selection", RTSCommandInputComponent, &RTSCommandInputComponentWatchesInternal::readSelectedCount );
+    SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedCount, "Skirmish.SelectedCount", "Units in the human selection", RTSCommandInputComponent, &RTSCommandInputComponentWatchesInternal::readSelectedCount, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedMovingCount, "Skirmish.SelectedMovingCount", "Selected units whose current order is a move", RTSCommandInputComponent,
-                                   &RTSCommandInputComponentWatchesInternal::readSelectedMovingCount );
+                                   &RTSCommandInputComponentWatchesInternal::readSelectedMovingCount, Simulation );
 } // namespace sw

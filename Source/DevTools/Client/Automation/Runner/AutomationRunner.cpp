@@ -78,6 +78,7 @@ namespace sw
         , _advanceSimulationFrameCount{ 0 }
         , _bFinishWaiting{ SW_FALSE }
         , _bClockHeld{ SW_FALSE }
+        , _bSimulationOnlyWait{ SW_FALSE }
         , _reserved{ 0 }
         , _assetStableFrameCount{ 0 }
         , _stableHoldFrame{ kNotStable }
@@ -144,6 +145,30 @@ namespace sw
                 }
                 return nullptr;
 #endif
+            }
+
+            /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationWatchSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
+            static bool usesRenderWatch( const AutomationStep& step )
+            {
+                const string*                      pWatch        = step.findAttribute( "watch" );
+                const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+                return pRegistration != nullptr && pRegistration->_source == AutomationWatchSource::Render;
+            }
+
+            /**
+             * @brief 그린 화면 · 렌더 결과를 감시 값 없이 읽는 단계면 true 입니다(창 · 에디터 UI 캡처, 런타임 UI 배치 단언, 에디터 뷰포트 입력 — 뷰포트 고르기가 그린 결과를 읽을 수 있다).
+             * @details shortcut: 단계 등록이 렌더 필요 여부를 선언하지 않아 이름 표로 고른다. 새 단계가 그린 결과를 읽으면 여기에 더한다 — 단계 등록(`SW_AUTOMATION_STEP`)의 필수 인자로 옮길 때까지.
+             */
+            static bool usesRenderWithoutWatch( string_view kind )
+            {
+                static constexpr const utf8* kArrKind[] = { "CaptureWindow", "CaptureEditorUI", "EditorWaitStable", "EditorClick", "EditorDrag", "EditorHover",
+                                                            "EditorWheel", "EditorDropFiles", "ExpectUI", "UILayoutDump" };
+                for ( const utf8* pCandidate : kArrKind )
+                {
+                    if ( kind == string_view{ pCandidate } )
+                        return true;
+                }
+                return false;
             }
         };
     } // namespace
@@ -498,6 +523,9 @@ namespace sw
         if ( hasPendingScreenshot() )
             return true;
         if ( _bStarted == SW_FALSE || isActive() == false )
+            return false;
+        // 그리지 않고 기다리는 `WaitUntil` 은 게임 상태만 읽고, 놓인 뒤 렌더 값을 읽는 단계가 없다(`canWaitWithoutDrawing`) — 비울 패킷이 없다.
+        if ( _run._holdFrameCount > 0 && _run._bSimulationOnlyWait )
             return false;
         // 차례를 묻는 단계(`_pHold`)는 렌더 스레드가 올린 값(정착 조건 · 남은 PSO · 감시 값)으로 정한다 — 방금 제출한 패킷까지 그린 값을 읽어야 놓는 프레임이 실행마다 같다.
         const vector<AutomationStep>& listStep = _scenario.getSteps();
@@ -1112,6 +1140,7 @@ namespace sw
         if ( parsedTimeout.has_value() == false )
         {
             recordFailure( step, AutomationStep::describeReason( parsedTimeout.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드) — 기다리지 않고 실패로 적는다
+            _run._bSimulationOnlyWait = SW_FALSE;
             return false;
         }
         const AutomationStepArgsUtil::WaitTimeoutArgs& timeout        = *parsedTimeout;
@@ -1123,7 +1152,22 @@ namespace sw
         const AutomationStepHold hold       = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._timeoutWallSeconds, waitingFor )
                                                                     : holdUntilReady( step, input, bReady, timeoutFrames, waitingFor );
         if ( hold == AutomationStepHold::Hold )
-            return holdWhileWallWatchActive( step );
+        {
+            if ( holdWhileWallWatchActive( step ) == false )
+            {
+                _run._bSimulationOnlyWait = SW_FALSE;
+                return false;
+            }
+            if ( _run._holdFrameCount == 1 )
+                _run._bSimulationOnlyWait = canWaitWithoutDrawing( step ) ? SW_TRUE : SW_FALSE;
+            // 다음 프레임 하나를 그리지 않게 맡긴다. 사진이 아직 렌더 패킷을 기다리면 그 프레임은 그린다(사진은 그린 패킷이 찍는다).
+            const bool                                 bScreenshotInFlight = hasPendingScreenshot() || _run._screenshotRequestedCount != _run._screenshotCompletedCount;
+            SimulationOnlyFrameCounterSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() : nullptr;
+            if ( pQueue != nullptr && bScreenshotInFlight == false && pQueue->getRemainingCount() == 0 )
+                (void)pQueue->request( 1, FrameTimeMode::current().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
+            return true;
+        }
+        _run._bSimulationOnlyWait = SW_FALSE;
         // 처음부터 참이던 조건도 남긴다 - 고정 대기를 조건 대기로 바꿀 때 "기다리지 않고 지나간" 단언(일어나지 않음을 보는 부정형일 수 있다)을 가려낸다.
         if ( bReady && heldFrameCount == 0 )
             SW_LOG_INFO_ID( "Automation.AlreadyTrue", "[Scenario] %# was already true", step.describe().c_str() );
@@ -1159,6 +1203,45 @@ namespace sw
         repeatKey.appendFormat( "WaitUntil %#", *pWatch );
         giveUpWait( step, AutomationFailureKind::WaitStalled, textBuilder.view(), repeatKey.view() );
         return false;
+    }
+
+    bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
+    {
+        using Internal                                   = AutomationRunnerInternal;
+        const string*                      pWatch        = step.findAttribute( "watch" );
+        const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
+        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationWatchSource::Simulation;
+        // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
+        if ( bReadsState == false || FrameTimeMode::current().getFixedFrameDelta() <= 0.0f || _scenario.getTestOptions()._load._bDeclared )
+            return false;
+        const vector<AutomationStep>& listStep = _scenario.getSteps();
+        bool                          bStable  = false;
+        for ( size_t index = _run._nextStepIndex + 1; index < listStep.size(); ++index )
+        {
+            const AutomationStep& later = listStep[index];
+            const string_view     kind  = later._kind;
+            // 측정 구간과 값 이력은 이 대기의 프레임까지 담는다 — 렌더 정착 뒤에 있어도 그린다.
+            if ( kind == "EndFrameStats" || ( kind == "ExpectVisited" && Internal::usesRenderWatch( later ) ) )
+                return false;
+            if ( bStable )
+                continue;
+            if ( kind == "WaitRenderStable" )
+            {
+                bStable = true;
+            }
+            else if ( kind == "Screenshot" )
+            {
+                // 렌더 정착 사진은 뷰 기록을 새로 쌓고 그린 프레임으로 정착을 센다(`holdForRenderStable`). `Assets` · `None` 은 앞에 그린 기록을 그대로 찍는다.
+                if ( later.readValidatedProperties<AutomationScreenshotParams>()._stability != AutomationScreenshotStability::Render )
+                    return false;
+                bStable = true;
+            }
+            else if ( Internal::usesRenderWithoutWatch( kind ) || Internal::usesRenderWatch( later ) )
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     const AutomationRunPolicy* AutomationRunner::loadRunPolicy( const AutomationStep& step )

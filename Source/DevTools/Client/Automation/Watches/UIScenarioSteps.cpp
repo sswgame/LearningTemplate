@@ -268,18 +268,18 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( uiActiveScreen, "UI.ActiveScreen", "Document path of the active UI screen (the top screen taking input and focus); none for a code screen or no screen",
-                               &UIScenarioStepsInternal::readActiveScreen, false, false );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIScenarioStepsInternal::readFocusedWidget, false, false );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIScenarioStepsInternal::readFocusedText, false, false );
+                               &UIScenarioStepsInternal::readActiveScreen, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIScenarioStepsInternal::readFocusedWidget, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIScenarioStepsInternal::readFocusedText, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiFocusedComposition, "UI.FocusedComposition", "IME composition (not yet committed) of the focused text input; empty without one",
-                               &UIScenarioStepsInternal::readFocusedComposition, false, false );
+                               &UIScenarioStepsInternal::readFocusedComposition, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiActionGlyph, "UI.ActionGlyph", "Glyph text of the action named by key for the device in use (the [action=] rich text)", &UIScenarioStepsInternal::readActionGlyph,
-                               false, true );
+                               false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
-                               &UIScenarioStepsInternal::readGlyphStyle, false, false );
+                               &UIScenarioStepsInternal::readGlyphStyle, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
-                               &UIScenarioStepsInternal::readTextOverflowCount, false, false );
-    SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIScenarioStepsInternal::readTimePaused, false, false );
+                               &UIScenarioStepsInternal::readTextOverflowCount, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIScenarioStepsInternal::readTimePaused, false, false, Simulation );
     SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIScenarioStepsInternal::readLoadingScreen );
     SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIScenarioStepsInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{} );
     SW_AUTOMATION_STEP( uiExpect, "ExpectUI", &UIScenarioStepsInternal::runExpectUI, &UIScenarioSteps::validateExpectUI, AutomationStepOptions{} );

@@ -135,12 +135,12 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( mountGait, "Mount.Gait", "MountGait name of the mount on target", &readGait, true, false );
-    SW_AUTOMATION_QUERY_WATCH( mountSpeed, "Mount.Speed", "Forward speed (m/s) of the mount on target", &readSpeed, true, false );
-    SW_AUTOMATION_QUERY_WATCH( vehicleForwardSpeed, "Vehicle.ForwardSpeed", "Forward speed (m/s) of the physics or kinematic car on target", &readVehicleForwardSpeed, true, false );
-    SW_AUTOMATION_QUERY_WATCH( vehicleGroundedWheels, "Vehicle.GroundedWheels", "Wheels of the physics car on target that touch the ground", &readVehicleGroundedWheels, true, false );
-    SW_AUTOMATION_QUERY_WATCH( vehicleRideAcceleration, "Vehicle.RideAcceleration", "Smoothed forward acceleration (m/s2) the occupied seat of the vehicle on target measures", &readRideAcceleration, true, false );
-    SW_AUTOMATION_QUERY_WATCH( vehicleRiderLean, "Vehicle.RiderLean", "Forward lean (rad) of the rider in the occupied seat of the vehicle on target (+ forward on braking)", &readRiderLean, true, false );
-    SW_AUTOMATION_QUERY_WATCH( vehicleRailDistance, "Vehicle.RailDistance", "Distance (m) the kinematic vehicle on target has run along its rail", &readRailDistance, true, false );
-    SW_AUTOMATION_QUERY_WATCH( pawnSeat, "Pawn.Seat", "Name of the vehicle the pawn on target sits in, none when on foot", &readPawnSeat, true, false );
+    SW_AUTOMATION_QUERY_WATCH( mountGait, "Mount.Gait", "MountGait name of the mount on target", &readGait, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( mountSpeed, "Mount.Speed", "Forward speed (m/s) of the mount on target", &readSpeed, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleForwardSpeed, "Vehicle.ForwardSpeed", "Forward speed (m/s) of the physics or kinematic car on target", &readVehicleForwardSpeed, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleGroundedWheels, "Vehicle.GroundedWheels", "Wheels of the physics car on target that touch the ground", &readVehicleGroundedWheels, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleRideAcceleration, "Vehicle.RideAcceleration", "Smoothed forward acceleration (m/s2) the occupied seat of the vehicle on target measures", &readRideAcceleration, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleRiderLean, "Vehicle.RiderLean", "Forward lean (rad) of the rider in the occupied seat of the vehicle on target (+ forward on braking)", &readRiderLean, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vehicleRailDistance, "Vehicle.RailDistance", "Distance (m) the kinematic vehicle on target has run along its rail", &readRailDistance, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( pawnSeat, "Pawn.Seat", "Name of the vehicle the pawn on target sits in, none when on foot", &readPawnSeat, true, false, Simulation );
 } // namespace sw

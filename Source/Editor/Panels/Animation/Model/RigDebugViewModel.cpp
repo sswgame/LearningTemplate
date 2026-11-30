@@ -139,11 +139,11 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorRigDebugNodeCount, "Editor.RigDebugNodeCount", "Rig nodes of the selected object's bound rig (fails while nothing with a bound rig is selected)",
-                         &RigDebugViewModelInternal::readNodeCount );
+                         &RigDebugViewModelInternal::readNodeCount, Simulation );
     SW_AUTOMATION_WATCH( editorRigDebugEnabledNodeCount, "Editor.RigDebugEnabledNodeCount", "Enabled rig nodes of the selected object's bound rig",
-                         &RigDebugViewModelInternal::readEnabledNodeCount );
+                         &RigDebugViewModelInternal::readEnabledNodeCount, Simulation );
     SW_AUTOMATION_WATCH( editorRigDebugWeightSum, "Editor.RigDebugWeightSum", "Sum of the node weights of the selected object's bound rig",
-                         &RigDebugViewModelInternal::readWeightSum );
+                         &RigDebugViewModelInternal::readWeightSum, Simulation );
 
     RigDebugViewModel::RigDebugViewModel()
         : _status{}

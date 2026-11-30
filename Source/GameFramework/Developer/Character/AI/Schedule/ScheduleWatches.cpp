@@ -127,11 +127,11 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( scheduleMinuteOfDay, "Schedule.MinuteOfDay", "Minute of day (0..1439) of the first live schedule system", &readScheduleMinuteOfDay );
-    SW_AUTOMATION_QUERY_WATCH( scheduleActivity, "Schedule.Activity", "Activity of the schedule NPC with id target (none between blocks)", &readScheduleActivity, true, false );
-    SW_AUTOMATION_QUERY_WATCH( schedulePhase, "Schedule.Phase", "Traveling, Performing or Interrupted for the schedule NPC with id target", &readSchedulePhase, true, false );
+    SW_AUTOMATION_WATCH( scheduleMinuteOfDay, "Schedule.MinuteOfDay", "Minute of day (0..1439) of the first live schedule system", &readScheduleMinuteOfDay, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( scheduleActivity, "Schedule.Activity", "Activity of the schedule NPC with id target (none between blocks)", &readScheduleActivity, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( schedulePhase, "Schedule.Phase", "Traveling, Performing or Interrupted for the schedule NPC with id target", &readSchedulePhase, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( scheduleDistanceToPlace, "Schedule.DistanceToPlace", "Ground distance (m) from the schedule NPC target to the catalog place key",
-                               &readScheduleDistanceToPlace, true, true );
+                               &readScheduleDistanceToPlace, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( scheduleDistanceToTarget, "Schedule.DistanceToTarget", "Ground distance (m) from the schedule NPC target to its current block's spot (0 once there)",
-                               &readScheduleDistanceToTarget, true, false );
+                               &readScheduleDistanceToTarget, true, false, Simulation );
 } // namespace sw

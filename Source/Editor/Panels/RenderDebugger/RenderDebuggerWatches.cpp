@@ -120,18 +120,18 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorRenderDebuggerTab, "Editor.RenderDebuggerTab", "RenderDebuggerTab name of the tab the Render Debugger panel shows",
-                         &readRenderDebuggerTab );
+                         &readRenderDebuggerTab, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerEvents, "Editor.RenderDebuggerEvents", "Main-view scene draws the frame debugger recorded in the last published frame",
-                              &readRenderDebuggerEvents, &readRenderDebuggerActivity );
+                              &readRenderDebuggerEvents, &readRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerStopEvent, "Editor.RenderDebuggerStopEvent",
                               "Recorded draw the frame debugger stops at (0 = first); -1 while it records the whole frame or is off", &readRenderDebuggerStopEvent,
-                              &readRenderDebuggerActivity );
+                              &readRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerGraphPasses, "Editor.RenderDebuggerGraphPasses", "Passes of the render graph capture the Render Debugger panel shows",
-                              &readRenderDebuggerGraphPasses, &readRenderDebuggerActivity );
+                              &readRenderDebuggerGraphPasses, &readRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerGraphNodes, "Editor.RenderDebuggerGraphNodes", "Pass nodes the Render Debugger graph canvas drew last frame (must equal the passes)",
-                              &readRenderDebuggerGraphNodes, &readRenderDebuggerActivity );
+                              &readRenderDebuggerGraphNodes, &readRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerBuffers, "Editor.RenderDebuggerBuffers", "Frame graph buffers (RenderGraphImportedResourceTable) the Render Debugger panel lists",
-                              &readRenderDebuggerBuffers, &readRenderDebuggerActivity );
+                              &readRenderDebuggerBuffers, &readRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerBufferRows, "Editor.RenderDebuggerBufferRows", "Rows of the buffer the Render Debugger panel read back (0 before the read arrives)",
-                              &readRenderDebuggerBufferRows, &readRenderDebuggerActivity );
+                              &readRenderDebuggerBufferRows, &readRenderDebuggerActivity, Render );
 } // namespace sw::editor

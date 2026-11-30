@@ -45,5 +45,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( westernOutlawStatus, "Western.OutlawStatus", "Outlaw line the rider view on target writes to the HUD (empty when nothing happened)",
-                               &WesternRiderViewComponentWatchesInternal::readOutlawStatus, true, false );
+                               &WesternRiderViewComponentWatchesInternal::readOutlawStatus, true, false, Simulation );
 } // namespace sw

@@ -106,7 +106,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandInternal::runBake, &EditorNavigationBakeCommandInternal::isEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     SW_AUTOMATION_WATCH( editorNavigationBakeCount, "Editor.NavigationBakeCount", "Times the navigation.bake command ran in this editor session",
-                         &EditorNavigationBakeCommandInternal::readBakeRunCount );
+                         &EditorNavigationBakeCommandInternal::readBakeRunCount, Simulation );
     SW_AUTOMATION_WATCH( editorNavMeshCount, "Editor.NavMeshCount", "Agent types that have a baked navmesh in the active scene",
-                         &EditorNavigationBakeCommandInternal::readNavMeshCount );
+                         &EditorNavigationBakeCommandInternal::readNavMeshCount, Simulation );
 } // namespace sw::editor

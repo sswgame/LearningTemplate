@@ -45,5 +45,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( cinematicCutCamera, "Cinematic.CutCamera", "Name of the cut camera the target's cinematic component knows covers the screen; none between cinematics",
-                               &CinematicCameraComponentDevInternal::readCutCamera, true, false );
+                               &CinematicCameraComponentDevInternal::readCutCamera, true, false, Simulation );
 } // namespace sw

@@ -53,6 +53,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( smartObjectFreeSlots, "SmartObject.FreeSlots", "Free slots of the smart object on target", &SmartObjectWatchesInternal::readFreeSlots, true, false );
-    SW_AUTOMATION_QUERY_WATCH( smartObjectSlotOf, "SmartObject.SlotOf", "Slot of the target's smart object held by the object named key; none without one", &SmartObjectWatchesInternal::readSlotOf, true, true );
+    SW_AUTOMATION_QUERY_WATCH( smartObjectFreeSlots, "SmartObject.FreeSlots", "Free slots of the smart object on target", &SmartObjectWatchesInternal::readFreeSlots, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( smartObjectSlotOf, "SmartObject.SlotOf", "Slot of the target's smart object held by the object named key; none without one", &SmartObjectWatchesInternal::readSlotOf, true, true, Simulation );
 } // namespace sw

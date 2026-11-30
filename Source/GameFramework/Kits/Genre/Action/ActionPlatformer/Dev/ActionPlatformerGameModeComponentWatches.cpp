@@ -75,23 +75,23 @@ namespace sw
     SW_DEV_SCENE_COMMAND( ActionPlatformerKill, "actionplatformer.kill", "actionplatformer.kill", "Kill the action platformer player where it stands (one life, then the stage's respawn rules)",
                           &ActionPlatformerGameModeComponentWatchesInternal::runKill );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerState, "ActionPlatformer.State", "ActionStageState name of the action platformer run",
-                                ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getRunState );
+                                ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getRunState, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerCheckpoint, "ActionPlatformer.Checkpoint", "Last checkpoint index passed (-1 = the stage start)", ActionPlatformerGameModeComponent,
-                                &ActionPlatformerGameModeComponent::getCheckpointIndex );
+                                &ActionPlatformerGameModeComponent::getCheckpointIndex, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerSecrets, "ActionPlatformer.Secrets", "Secrets picked up (committed and carried)", ActionPlatformerGameModeComponent,
-                                &ActionPlatformerGameModeComponent::getSecretCount );
-    SW_AUTOMATION_GETTER_WATCH( actionPlatformerLives, "ActionPlatformer.Lives", "Lives left", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getLives );
+                                &ActionPlatformerGameModeComponent::getSecretCount, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( actionPlatformerLives, "ActionPlatformer.Lives", "Lives left", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getLives, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerScore, "ActionPlatformer.Score", "Run score 0..100 (time, hits, secrets)", ActionPlatformerGameModeComponent,
-                                &ActionPlatformerGameModeComponent::getScore );
-    SW_AUTOMATION_GETTER_WATCH( actionPlatformerPlayerX, "ActionPlatformer.PlayerX", "Player body world X", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getPlayerX );
-    SW_AUTOMATION_GETTER_WATCH( actionPlatformerPlayerY, "ActionPlatformer.PlayerY", "Player body world Y", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getPlayerY );
+                                &ActionPlatformerGameModeComponent::getScore, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( actionPlatformerPlayerX, "ActionPlatformer.PlayerX", "Player body world X", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getPlayerX, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( actionPlatformerPlayerY, "ActionPlatformer.PlayerY", "Player body world Y", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getPlayerY, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerRespawnPhase, "ActionPlatformer.RespawnPhase", "RespawnPhase name of the respawn flow", ActionPlatformerGameModeComponent,
-                                &ActionPlatformerGameModeComponent::getRespawnPhase );
-    SW_AUTOMATION_GETTER_WATCH( actionPlatformerRespawns, "ActionPlatformer.Respawns", "Times the player stood up again", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getRespawnCount );
+                                &ActionPlatformerGameModeComponent::getRespawnPhase, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( actionPlatformerRespawns, "ActionPlatformer.Respawns", "Times the player stood up again", ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getRespawnCount, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( actionPlatformerLastRespawnPolicy, "ActionPlatformer.LastRespawnPolicy", "RespawnPolicyKind name of the last respawn (no value before the first one)",
-                                   ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponentWatchesInternal::readLastRespawnPolicy );
+                                   ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponentWatchesInternal::readLastRespawnPolicy, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerLastRespawnShift, "ActionPlatformer.LastRespawnShift", "Distance between where the player died and where it stood up last time (m)",
-                                ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getLastRespawnShift );
+                                ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getLastRespawnShift, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerInPlaceUses, "ActionPlatformer.InPlaceUses", "Respawns used by the in-place policy", ActionPlatformerGameModeComponent,
-                                &ActionPlatformerGameModeComponent::getInPlaceUses );
+                                &ActionPlatformerGameModeComponent::getInPlaceUses, Simulation );
 } // namespace sw

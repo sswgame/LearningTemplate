@@ -76,10 +76,10 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( vfxGPUMeshEmitters, "VFX.GPUMeshEmitters", "GPU mesh emitters counted by the last GPU readback (frames late; no value before the first readback)",
-                         &VFXGPUMeshWatchesInternal::readEmitters );
-    SW_AUTOMATION_WATCH( vfxGPUMeshAlive, "VFX.GPUMeshAlive", "Live particles of the GPU mesh emitters in the last GPU readback (the simulation's alive count)", &VFXGPUMeshWatchesInternal::readAlive );
+                         &VFXGPUMeshWatchesInternal::readEmitters, Render );
+    SW_AUTOMATION_WATCH( vfxGPUMeshAlive, "VFX.GPUMeshAlive", "Live particles of the GPU mesh emitters in the last GPU readback (the simulation's alive count)", &VFXGPUMeshWatchesInternal::readAlive, Render );
     SW_AUTOMATION_WATCH( vfxGPUMeshDrawn, "VFX.GPUMeshDrawn", "Instances the main view drew for the GPU mesh emitters' batches in the last GPU readback (culled indirect instance count)",
-                         &VFXGPUMeshWatchesInternal::readDrawn );
+                         &VFXGPUMeshWatchesInternal::readDrawn, Render );
     SW_AUTOMATION_WATCH( vfxGPUMeshDrawnOverAlive, "VFX.GPUMeshDrawnOverAlive", "Drawn minus alive from the same GPU readback - above 0 means dead slots were drawn",
-                         &VFXGPUMeshWatchesInternal::readDrawnOverAlive );
+                         &VFXGPUMeshWatchesInternal::readDrawnOverAlive, Render );
 } // namespace sw

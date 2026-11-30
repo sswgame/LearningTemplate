@@ -48,11 +48,11 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_GETTER_WATCH( adventurePlayerX, "Adventure.PlayerX", "Adventure player plane X (m)", AdventureGameModeComponent, &AdventureGameModeComponent::getPlayerX );
-    SW_AUTOMATION_GETTER_WATCH( adventurePlayerZ, "Adventure.PlayerZ", "Adventure player plane Z (m)", AdventureGameModeComponent, &AdventureGameModeComponent::getPlayerZ );
-    SW_AUTOMATION_GETTER_WATCH( adventureHealth, "Adventure.Health", "Adventure player health in quarter hearts", AdventureGameModeComponent, &AdventureGameModeComponent::getHealthQuarters );
-    SW_AUTOMATION_GETTER_WATCH( adventureHearts, "Adventure.Hearts", "Adventure player heart containers", AdventureGameModeComponent, &AdventureGameModeComponent::getHeartCount );
-    SW_AUTOMATION_GETTER_WATCH( adventureFalls, "Adventure.Falls", "Times the adventure player fell this game", AdventureGameModeComponent, &AdventureGameModeComponent::getFallCount );
-    SW_AUTOMATION_QUERY_WATCH( adventureRegion, "Adventure.Region", "Region id the adventure player stands in", &AdventureGameModeComponentWatchesInternal::readCurrentRegion, false, false );
-    SW_AUTOMATION_QUERY_WATCH( adventureRespawn, "Adventure.Respawn", "Region id the adventure player rises in after a fall", &AdventureGameModeComponentWatchesInternal::readRespawnRegion, false, false );
+    SW_AUTOMATION_GETTER_WATCH( adventurePlayerX, "Adventure.PlayerX", "Adventure player plane X (m)", AdventureGameModeComponent, &AdventureGameModeComponent::getPlayerX, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( adventurePlayerZ, "Adventure.PlayerZ", "Adventure player plane Z (m)", AdventureGameModeComponent, &AdventureGameModeComponent::getPlayerZ, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( adventureHealth, "Adventure.Health", "Adventure player health in quarter hearts", AdventureGameModeComponent, &AdventureGameModeComponent::getHealthQuarters, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( adventureHearts, "Adventure.Hearts", "Adventure player heart containers", AdventureGameModeComponent, &AdventureGameModeComponent::getHeartCount, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( adventureFalls, "Adventure.Falls", "Times the adventure player fell this game", AdventureGameModeComponent, &AdventureGameModeComponent::getFallCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( adventureRegion, "Adventure.Region", "Region id the adventure player stands in", &AdventureGameModeComponentWatchesInternal::readCurrentRegion, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( adventureRespawn, "Adventure.Respawn", "Region id the adventure player rises in after a fall", &AdventureGameModeComponentWatchesInternal::readRespawnRegion, false, false, Simulation );
 } // namespace sw

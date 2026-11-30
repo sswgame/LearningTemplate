@@ -49,9 +49,9 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorInputMapBindingCount, "Editor.InputMapBindingCount", "Bindings of the action selected in the Input Map Editor",
-                         &readInputMapBindingCount );
+                         &readInputMapBindingCount, Simulation );
     SW_AUTOMATION_WATCH( editorInputMapSelectedTrigger, "Editor.InputMapSelectedTrigger", "ActionTrigger number of binding 0 of the selected Input Map action",
-                         &readInputMapSelectedTrigger );
+                         &readInputMapSelectedTrigger, Simulation );
     SW_AUTOMATION_WATCH( editorInputMapConflicts, "Editor.InputMapConflicts", "Binding conflicts the Input Map Editor found (same key, same layer, two actions)",
-                         &readInputMapConflicts );
+                         &readInputMapConflicts, Simulation );
 } // namespace sw::editor

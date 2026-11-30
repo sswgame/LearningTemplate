@@ -322,20 +322,20 @@ namespace sw::editor
     SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, 1300 );
     SW_AUTOMATION_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
                          "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
-                         &MaterialPanelInternal::readPreviewRedMinusBlue );
+                         &MaterialPanelInternal::readPreviewRedMinusBlue, Render );
     SW_AUTOMATION_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
                          "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
-                         &MaterialPanelInternal::readDocumentIsWatchAsset );
+                         &MaterialPanelInternal::readDocumentIsWatchAsset, Simulation );
     SW_AUTOMATION_WATCH( editorMaterialSwitchPending, "Editor.MaterialSwitchPending",
                          "1 while the Material panel waits for the 'unsaved changes, switch anyway?' answer - the new document is not opened until then",
-                         &MaterialPanelInternal::readSwitchPending );
+                         &MaterialPanelInternal::readSwitchPending, Render );
     SW_AUTOMATION_WATCH( editorMaterialPreviewSceneFrames, "Editor.MaterialPreviewSceneFrames",
                          "Frames the Material panel asked the renderer to draw its preview scene (0 until the panel shows a document)",
-                         &MaterialPanelInternal::readPreviewSceneFrames );
+                         &MaterialPanelInternal::readPreviewSceneFrames, Render );
 
     SW_AUTOMATION_WATCH( editorMaterialModifiedPropertyCount, "Editor.MaterialModifiedPropertyCount",
                          "Properties of the Material panel's document whose value differs from the default (each shows a reset button)",
-                         &MaterialPanelInternal::readModifiedPropertyCount );
+                         &MaterialPanelInternal::readModifiedPropertyCount, Simulation );
 
     MaterialPanel::MaterialPanel()
         : EditorPreviewPanel{ EditorAssetType{ Material::kAssetType }, false }

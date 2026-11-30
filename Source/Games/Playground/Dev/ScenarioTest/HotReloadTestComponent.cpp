@@ -63,11 +63,11 @@ namespace sw
     }
 
     SW_AUTOMATION_GETTER_WATCH( hotReloadTestVersion, "HotReload.TestVersion", "Module version number the probe component's code returns (changes when the hot reload check relinks it)",
-                                HotReloadTestComponent, &HotReloadTestComponent::computeVersion );
+                                HotReloadTestComponent, &HotReloadTestComponent::computeVersion, Simulation );
     SW_AUTOMATION_GETTER_WATCH( hotReloadTestKept, "HotReload.TestKept", "Scene-set value on the probe component (a hot reload must carry it over)", HotReloadTestComponent,
-                                &HotReloadTestComponent::getKeptValue );
+                                &HotReloadTestComponent::getKeptValue, Simulation );
     SW_AUTOMATION_GETTER_WATCH( hotReloadTestAdded, "HotReload.TestAdded", "Field the layout variant of the hot reload check adds (0 when absent, its constructor value after the reload)",
-                                HotReloadTestComponent, &HotReloadTestComponent::getAddedValue );
+                                HotReloadTestComponent, &HotReloadTestComponent::getAddedValue, Simulation );
 } // namespace sw
 
 #include "HotReloadTestComponent.cpp.gen.inl"

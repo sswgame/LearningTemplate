@@ -111,7 +111,7 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayInspectorObjects, "Editor.NetPlayInspectorObjects",
                          "Objects the multiplayer Inspector tab last read from the server hierarchy (scene.tree over the debug channel)",
-                         &MultiplayerInspectorViewModelInternal::readObjectCount );
+                         &MultiplayerInspectorViewModelInternal::readObjectCount, Simulation );
     SW_DEV_COMMAND( NetPlayInspect, "netplay.inspect", "netplay.inspect [<command line>]",
                     "Attach the multiplayer Inspector to the session's dedicated server and read its hierarchy, or send that line over the debug channel",
                     &MultiplayerInspectorViewModelInternal::runInspect );

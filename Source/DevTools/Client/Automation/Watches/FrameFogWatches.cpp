@@ -22,5 +22,5 @@ namespace sw
 
     SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState",
                          "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)",
-                         &readFogVolumeState );
+                         &readFogVolumeState, Render );
 } // namespace sw
