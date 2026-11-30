@@ -140,7 +140,7 @@ namespace sw
         monster._speciesID = speciesID;
         monster._nickname  = pSpecies->_name;
         monster._level     = level;
-        monster._exp       = MonsterCollectorCatalog::computeTotalExp( pSpecies->_expGroup, monster._level );
+        monster._exp       = catalog.getExpCurve( pSpecies->_expGroup ).computeTotalXP( monster._level );
         for ( int32& iv : monster._arrIv )
         {
             iv = random.nextInt( 0, kMaxIv );
@@ -208,10 +208,11 @@ namespace sw
         if ( bCannotGainExp )
             return 0;
 
-        const int64 maxExp = MonsterCollectorCatalog::computeTotalExp( pSpecies->_expGroup, MonsterCollectorCatalog::kMaxLevel );
-        inoutMonster._exp  = MathUtil::min( maxExp, inoutMonster._exp + amount );
-        const int32 target = MonsterCollectorCatalog::computeLevelForExp( pSpecies->_expGroup, inoutMonster._exp );
-        int32       gained = 0;
+        // 레벨마다 능력치 · 기술 · 알림이 따로 나므로 `LevelProgress::addXP` 대신 곡선의 역으로 목표 레벨만 구해 한 단계씩 오른다.
+        const ExperienceCurve& curve = catalog.getExpCurve( pSpecies->_expGroup );
+        inoutMonster._exp            = MathUtil::min( curve.computeTotalXP( MonsterCollectorCatalog::kMaxLevel ), inoutMonster._exp + amount );
+        const int32 target           = curve.computeLevel( inoutMonster._exp );
+        int32       gained           = 0;
         while ( inoutMonster._level < target )
         {
             ++inoutMonster._level;

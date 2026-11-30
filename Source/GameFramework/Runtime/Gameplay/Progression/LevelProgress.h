@@ -66,6 +66,8 @@ namespace sw
         int64 getXPToNext( int32 level ) const;
         /** @brief 레벨 1 에서 @p level 이 되기까지 필요한 경험치의 합입니다. */
         int64 computeTotalXP( int32 level ) const;
+        /** @brief 누적 경험치 @p totalXP 로 닿은 레벨입니다(`computeTotalXP` 의 역, 최고 레벨에서 멈춘다). 누적만 저장하는 쪽(길드 · 몬스터)이 쓴다. */
+        int32 computeLevel( int64 totalXP ) const;
         int32 getMaxLevel() const { return _maxLevel; }
 
     private:

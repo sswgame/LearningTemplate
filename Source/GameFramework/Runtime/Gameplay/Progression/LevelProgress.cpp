@@ -99,6 +99,20 @@ namespace sw
         return total;
     }
 
+    int32 ExperienceCurve::computeLevel( int64 totalXP ) const
+    {
+        int32 level  = 1;
+        int64 needed = 0;
+        while ( level < _maxLevel )
+        {
+            needed += getXPToNext( level );
+            if ( totalXP < needed )
+                break;
+            ++level;
+        }
+        return level;
+    }
+
     int32 LevelProgress::addXP( const ExperienceCurve& curve, int64 amount )
     {
         if ( amount <= 0 || _level >= curve.getMaxLevel() )

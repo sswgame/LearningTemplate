@@ -45,6 +45,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
+#include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
@@ -242,7 +243,7 @@ namespace sw
         EventBuffer<GuildCompletion>     _completionBuffer;
         EventBuffer<SocialNotification>  _notificationBuffer;
         DelegateSlot<GuildEventDelegate> _onEvent;
-        vector<int64>                    _listLevelExperience; ///< 레벨 2 부터의 누적 경험치이다. 데이터(서버 설정)가 원본이다
+        ExperienceCurve                  _levelCurve; ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
         const ILedgerPolicy*             _pLedgerPolicy;
         GuildPolicy                      _policy; ///< 운영 값이다(`initialize`)
         ServiceStoreTracker              _store;  ///< 저장소에 맡긴 일의 앞이다

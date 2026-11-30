@@ -29,12 +29,14 @@ SW_TEST_CASE( LiveEventRulesTest, OnceEventIsOpenInsideItsHalfOpenRange )
 {
     const LiveEventDef definition = makeOnce( 1000, 5000 );
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
-    int64 windowEndMs = 0;
-    SW_EXPECT_FALSE( LiveEventRules::isWindowOpen( definition, 999, windowEndMs ) );
-    SW_EXPECT_TRUE( LiveEventRules::isWindowOpen( definition, 1000, windowEndMs ) );
+    int64 windowStartMs = 0;
+    int64 windowEndMs   = 0;
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, 999, windowStartMs, windowEndMs ) );
+    SW_EXPECT_TRUE( LiveEventRules::findOpenWindow( definition, 1000, windowStartMs, windowEndMs ) );
+    SW_EXPECT_EQUAL( int64( 1000 ), windowStartMs );
     SW_EXPECT_EQUAL( int64( 5000 ), windowEndMs );
-    SW_EXPECT_TRUE( LiveEventRules::isWindowOpen( definition, 4999, windowEndMs ) );
-    SW_EXPECT_FALSE( LiveEventRules::isWindowOpen( definition, 5000, windowEndMs ) );
+    SW_EXPECT_TRUE( LiveEventRules::findOpenWindow( definition, 4999, windowStartMs, windowEndMs ) );
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, 5000, windowStartMs, windowEndMs ) );
 }
 
 /** @brief [LiveEventRulesTest] 매일 반복은 UTC 회차(시작 분 · 길이) 안에서만 열리고, 창의 시작 · 끝을 돌려주며, 정의 구간 밖의 회차는 열리지 않는다 */

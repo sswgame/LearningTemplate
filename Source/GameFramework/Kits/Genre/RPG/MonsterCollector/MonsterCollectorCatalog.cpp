@@ -115,7 +115,26 @@ namespace sw
         , _encounterCatalog{}
         , _listStatusImmunity{}
         , _battleRules{}
+        , _arrExpCurve{}
     {
+        // 그룹마다 레벨 n 까지의 총 경험치(빠름 4n³/5 · 보통 n³ · 느림 5n³/4, 레벨 1 은 0)를 레벨 사이 차이의 표 곡선으로 둔다.
+        for ( size_t group = 0; group < SW_COUNT_OF( _arrExpCurve ); ++group )
+        {
+            const auto computeTotal = [group]( int64 level ) -> int64
+            {
+                const int64 cube = level * level * level;
+                return level <= 1 ? 0 : group == 0 ? cube * 4 / 5
+                                  : group == 1     ? cube
+                                                   : cube * 5 / 4;
+            };
+            vector<int64> listXPToNext;
+            listXPToNext.reserve( static_cast<size_t>( kMaxLevel - 1 ) );
+            for ( int64 level = 1; level < kMaxLevel; ++level )
+            {
+                listXPToNext.push_back( computeTotal( level + 1 ) - computeTotal( level ) );
+            }
+            _arrExpCurve[group].setTable( listXPToNext );
+        }
     }
 
     void MonsterCollectorCatalog::clear()
@@ -140,34 +159,6 @@ namespace sw
             }
         }
         return false;
-    }
-
-    int64 MonsterCollectorCatalog::computeTotalExp( MonsterExpGroup group, int32 level )
-    {
-        if ( level <= 1 )
-            return 0;
-        const int64 clampedLevel = MathUtil::min( level, kMaxLevel );
-        const int64 cube         = clampedLevel * clampedLevel * clampedLevel;
-        switch ( group )
-        {
-            case MonsterExpGroup::Fast:
-                return cube * 4 / 5;
-            case MonsterExpGroup::Medium:
-                return cube;
-            case MonsterExpGroup::Slow:
-                return cube * 5 / 4;
-        }
-        return cube;
-    }
-
-    int32 MonsterCollectorCatalog::computeLevelForExp( MonsterExpGroup group, int64 exp )
-    {
-        int32 level = 1;
-        while ( level < kMaxLevel && computeTotalExp( group, level + 1 ) <= exp )
-        {
-            ++level;
-        }
-        return level;
     }
 
     bool MonsterCollectorCatalog::rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, GameRandom& random, hashed_string& outSpeciesID,
