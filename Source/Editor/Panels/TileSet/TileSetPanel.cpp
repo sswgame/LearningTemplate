@@ -189,11 +189,11 @@ namespace sw::editor
 
         drawAtlasRows();
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( EditorWidgets::beginTable( "##TileSetSplit", {
-                                                              {"##Brushes", ImGuiTableColumnFlags_WidthStretch, 0.45f},
-                                                              {  "##Atlas", ImGuiTableColumnFlags_WidthStretch, 0.55f}
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##TileSetSplit", {
+                                                                                             {"##Brushes", ImGuiTableColumnFlags_WidthStretch, 0.45f},
+                                                                                             {  "##Atlas", ImGuiTableColumnFlags_WidthStretch, 0.55f}
         },
-                                        kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
+                                                                       kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
         {
             ImGui::TableNextColumn();
             drawBrushList();
@@ -206,7 +206,6 @@ namespace sw::editor
             }
             ImGui::TableNextColumn();
             drawAtlasGrid();
-            ImGui::EndTable();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }

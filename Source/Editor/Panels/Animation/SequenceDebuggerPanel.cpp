@@ -96,7 +96,7 @@ namespace sw::editor
     void SequenceDebuggerPanel::drawPlayerPicker()
     {
         ImGui::SetNextItemWidth( -1.0f );
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
         {
             for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listPlayer.size() ); ++index )
             {
@@ -105,7 +105,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { row._name.c_str(), index == _viewState._watchedIndex } ) )
                     _viewModel.watchPlayer( row._handle );
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "sequencedebugger.player" );
     }
@@ -118,7 +117,8 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "NoBindingsHint" ) );
             return;
         }
-        if ( EditorWidgets::beginHeaderTable( "##sequence_bindings", { { "Id" }, { "Binding" }, { "Object" } }, ImGuiTableFlags_SizingStretchProp ) == false )
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##sequence_bindings", { { "Id" }, { "Binding" }, { "Object" } }, ImGuiTableFlags_SizingStretchProp );
+        if ( table.isOpen() == false )
             return;
         for ( const SequenceDebuggerBindingRow& row : _viewState._listBinding )
         {
@@ -147,7 +147,6 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::EndTable();
     }
 
     void SequenceDebuggerPanel::drawHistoryTable()
@@ -158,20 +157,22 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequenceDebugger", "EmptyHistoryHint" ) );
             return;
         }
-        if ( EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
-                                              EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 10.0f ) ) ) == false )
-            return;
-        for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )
         {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::Text( "%d", row._frame );
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted( row._pKindLabel );
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted( row._what.c_str() );
+            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
+                                                                            EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 10.0f ) ) );
+            if ( table.isOpen() == false )
+                return;
+            for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text( "%d", row._frame );
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( row._pKindLabel );
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( row._what.c_str() );
+            }
         }
-        ImGui::EndTable();
         EditorSelfTestMarks::record( "sequencedebugger.history" );
     }
 

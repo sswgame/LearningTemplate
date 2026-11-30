@@ -46,7 +46,8 @@ namespace sw::editor
 {
     void EditorMenuBar::draw( EditorDockLayout& dockLayout )
     {
-        if ( ImGui::BeginMainMenuBar() == false )
+        const EditorMenuScope menuBar = EditorWidgets::beginMainMenuBar();
+        if ( menuBar.isOpen() == false )
             return;
 
         // File · Edit · Build 는 커맨드 테이블의 메뉴 경로 · 순서 칸에서 나온다(`EditorCommandGUI.cpp`).
@@ -54,8 +55,6 @@ namespace sw::editor
         drawAssetsMenu();
         drawPanelMenu( dockLayout );
         drawStatusArea();
-
-        ImGui::EndMainMenuBar();
     }
 
     void EditorMenuBar::drawAssetsMenu()

@@ -144,48 +144,50 @@ namespace sw::editor
         {
             listTableColumn.push_back( EditorTableColumn{ channel._name.c_str() } );
         }
-        if ( EditorWidgets::beginHeaderTable( "##CollisionResponses", listTableColumn, kFlags, ImVec2{ 0.0f, 0.0f } ) == false )
-            return;
-        const Color& mutedColor = SW_THEME_COLOR( "Base", "TextMuted" );
-        for ( uint32 profileIndex = 0; profileIndex < physicsSettings._listProfile.size(); ++profileIndex )
         {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted( physicsSettings._listProfile[profileIndex]._name.c_str() );
-            for ( uint32 channelIndex = 0; channelIndex < physicsSettings._listChannel.size(); ++channelIndex )
+            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionResponses", listTableColumn, kFlags, ImVec2{ 0.0f, 0.0f } );
+            if ( table.isOpen() == false )
+                return;
+            const Color& mutedColor = SW_THEME_COLOR( "Base", "TextMuted" );
+            for ( uint32 profileIndex = 0; profileIndex < physicsSettings._listProfile.size(); ++profileIndex )
             {
+                ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                bool bClicked{};
-                bool bReset{};
-                bool bHovered{};
+                ImGui::TextUnformatted( physicsSettings._listProfile[profileIndex]._name.c_str() );
+                for ( uint32 channelIndex = 0; channelIndex < physicsSettings._listChannel.size(); ++channelIndex )
                 {
-                    const EditorIDScope idScope( static_cast<int32>( profileIndex * static_cast<uint32>( Internal::kMaxTableColumn ) + channelIndex ) );
-                    const bool          bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
-                    bClicked                     = false;
+                    ImGui::TableNextColumn();
+                    bool bClicked{};
+                    bool bReset{};
+                    bool bHovered{};
                     {
-                        EditorStyleScope textColor;
-                        if ( bDefault )
-                            textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
-                        bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
+                        const EditorIDScope idScope( static_cast<int32>( profileIndex * static_cast<uint32>( Internal::kMaxTableColumn ) + channelIndex ) );
+                        const bool          bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
+                        bClicked                     = false;
+                        {
+                            EditorStyleScope textColor;
+                            if ( bDefault )
+                                textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
+                            bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
+                        }
+                        bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
+                        bHovered = ImGui::IsItemHovered();
+                        EditorSelfTestMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
                     }
-                    bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
-                    bHovered = ImGui::IsItemHovered();
-                    EditorSelfTestMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
+                    if ( bClicked )
+                        (void)_model.cycleResponse( profileIndex, channelIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다
+                    else if ( bReset )
+                        (void)_model.resetResponse( profileIndex, channelIndex );
+                    // R13 — 칸 위 Ctrl+C · Ctrl+V 는 응답 이름을 복사 · 붙인다. 응답으로 읽히지 않는 클립보드는 붙이지 않는다.
+                    if ( bHovered && EditorInputGUI::wasActionTriggered( editorinput::kPropertyCopyValue ) )
+                        ImGui::SetClipboardText( CollisionResponseEditModel::formatResponse( _model.getResponse( profileIndex, channelIndex ) ) );
+                    CollisionResponse pasted     = CollisionResponse::Block;
+                    const utf8* const pClipboard = bHovered && EditorInputGUI::wasActionTriggered( editorinput::kPropertyPasteValue ) ? ImGui::GetClipboardText() : nullptr;
+                    if ( pClipboard != nullptr && CollisionResponseEditModel::parseResponse( pClipboard, pasted ) )
+                        (void)_model.setResponse( profileIndex, channelIndex, pasted );
                 }
-                if ( bClicked )
-                    (void)_model.cycleResponse( profileIndex, channelIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다
-                else if ( bReset )
-                    (void)_model.resetResponse( profileIndex, channelIndex );
-                // R13 — 칸 위 Ctrl+C · Ctrl+V 는 응답 이름을 복사 · 붙인다. 응답으로 읽히지 않는 클립보드는 붙이지 않는다.
-                if ( bHovered && EditorInputGUI::wasActionTriggered( editorinput::kPropertyCopyValue ) )
-                    ImGui::SetClipboardText( CollisionResponseEditModel::formatResponse( _model.getResponse( profileIndex, channelIndex ) ) );
-                CollisionResponse pasted     = CollisionResponse::Block;
-                const utf8* const pClipboard = bHovered && EditorInputGUI::wasActionTriggered( editorinput::kPropertyPasteValue ) ? ImGui::GetClipboardText() : nullptr;
-                if ( pClipboard != nullptr && CollisionResponseEditModel::parseResponse( pClipboard, pasted ) )
-                    (void)_model.setResponse( profileIndex, channelIndex, pasted );
             }
         }
-        ImGui::EndTable();
         EditorSelfTestMarks::record( "collisionResponses.grid" );
     }
 
@@ -207,7 +209,8 @@ namespace sw::editor
         {
             listTableColumn.push_back( EditorTableColumn{ profile._name.c_str() } );
         }
-        if ( EditorWidgets::beginHeaderTable( "##CollisionPairs", listTableColumn, kFlags, ImVec2{ 0.0f, 0.0f } ) == false )
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionPairs", listTableColumn, kFlags, ImVec2{ 0.0f, 0.0f } );
+        if ( table.isOpen() == false )
             return;
         for ( int32 row = 0; row < count; ++row )
         {
@@ -224,6 +227,5 @@ namespace sw::editor
                     ImGui::TextUnformatted( LocalizedText::findEnum( response ) );
             }
         }
-        ImGui::EndTable();
     }
 } // namespace sw::editor

@@ -67,7 +67,8 @@ namespace sw::editor
                     return;
                 }
 
-                if ( EditorWidgets::beginCombo( pLabel, row._valueText.c_str() ) == false )
+                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, row._valueText.c_str() );
+                if ( combo.isOpen() == false )
                     return;
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SelectAll" ) } ) )
                 {
@@ -95,7 +96,6 @@ namespace sw::editor
                     }
                     EditorWidgets::drawTooltip( choice._tooltip.c_str() );
                 }
-                ImGui::EndCombo();
             }
 
             /** @brief 하나만 고르는 열거형을 콤보로 그립니다. 고른 값은 @p outEditedValue 에 둡니다. */
@@ -110,7 +110,8 @@ namespace sw::editor
                     return;
                 }
 
-                if ( EditorWidgets::beginCombo( pLabel, row._valueText.c_str() ) == false )
+                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, row._valueText.c_str() );
+                if ( combo.isOpen() == false )
                     return;
                 for ( const PropertyEnumChoice& choice : row._listChoice )
                 {
@@ -126,7 +127,6 @@ namespace sw::editor
                     if ( bSelected )
                         ImGui::SetItemDefaultFocus();
                 }
-                ImGui::EndCombo();
             }
         };
     } // namespace
@@ -153,7 +153,6 @@ namespace sw::editor
         , _openAllRequest{ OpenAllRequest::None }
         , _bFavoritesOnly{ SW_FALSE }
         , _bShowAllMethods{ SW_FALSE }
-        , _bTableOpen{ SW_FALSE }
         , _bShowModifiedOnly{ SW_FALSE }
         , _countFrame{ -1 }
         , _methodRowCount{ 0 }
@@ -319,11 +318,10 @@ namespace sw::editor
     void EditorPropertyGrid::drawRows()
     {
         _listOpenScope.clear();
-        _bTableOpen   = SW_FALSE;
         _measureRowID = constant::invalid_index::kUint32;
-        vector<EditorTreeNodeScope> listOpenNode;        // 펴진 노드의 트리 범위(`_listOpenScope` 의 `_bTreeOpen` 행마다 하나)
-        bool                        bInCategory = false; // 펴진 카테고리의 표가 열려 있다
-        uint32                      index       = 0;
+        EditorTableScope            categoryTable; // 펴진 카테고리의 표(머리를 그릴 때 열고 다음 카테고리 · 끝에서 닫는다)
+        vector<EditorTreeNodeScope> listOpenNode;  // 펴진 노드의 트리 범위(`_listOpenScope` 의 `_bTreeOpen` 행마다 하나)
+        uint32                      index = 0;
         while ( index < _viewState._rowCount )
         {
             const PropertyValueRow& row = _viewState._listRow[index];
@@ -331,14 +329,14 @@ namespace sw::editor
             {
                 while ( _listOpenScope.empty() == false )
                     closeRowScope( listOpenNode );
-                if ( _bTableOpen )
-                    endTable();
-                bInCategory = drawCategoryRow( row );
+                if ( categoryTable.isOpen() )
+                    endTable( categoryTable );
+                categoryTable = drawCategoryRow( row );
                 ++index;
                 continue;
             }
             // 이번 프레임에 접은 카테고리 · 노드의 행은 모델이 아직 펴진 것으로 냈다 — 다음 gather 부터 빠진다.
-            if ( bInCategory == false )
+            if ( categoryTable.isOpen() == false )
             {
                 ++index;
                 continue;
@@ -368,11 +366,11 @@ namespace sw::editor
         }
         while ( _listOpenScope.empty() == false )
             closeRowScope( listOpenNode );
-        if ( _bTableOpen )
-            endTable();
+        if ( categoryTable.isOpen() )
+            endTable( categoryTable );
     }
 
-    bool EditorPropertyGrid::drawCategoryRow( const PropertyValueRow& row )
+    EditorTableScope EditorPropertyGrid::drawCategoryRow( const PropertyValueRow& row )
     {
         // 펼침 상태는 모델이 든다(창이 `SetNextItemOpen` 으로 넘기고 머리의 결과를 돌려준다 — Unreal Outliner `ExpansionState`).
         const float32 startY    = ImGui::GetCursorScreenPos().y;
@@ -383,18 +381,15 @@ namespace sw::editor
         if ( bOpen != bExpanded )
             _model.setRowExpanded( row._rowID, bOpen );
         // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
-        if ( bOpen == false || EditorWidgets::beginTable( row._label.c_str(), {
-                                                                                  { "Name", ImGuiTableColumnFlags_WidthFixed, 150.0f },
-                                                                                  { "Value", ImGuiTableColumnFlags_WidthStretch }
+        EditorTableScope table = bOpen ? EditorWidgets::beginTable( row._label.c_str(),
+                                                                    {
+                                                                        { "Name", ImGuiTableColumnFlags_WidthFixed, 150.0f },
+                                                                        { "Value", ImGuiTableColumnFlags_WidthStretch }
         },
-                                                          ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable ) == false )
-        {
-            _model.setRowHeight( row._rowID, ImGui::GetCursorScreenPos().y - startY );
-            return false;
-        }
-        _bTableOpen = SW_TRUE;
+                                                                    ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable )
+                                       : EditorTableScope{};
         _model.setRowHeight( row._rowID, ImGui::GetCursorScreenPos().y - startY );
-        return true;
+        return table;
     }
 
     void EditorPropertyGrid::beginTableRow( float32 minHeight )
@@ -407,13 +402,12 @@ namespace sw::editor
         _measureRowID = constant::invalid_index::kUint32;
     }
 
-    void EditorPropertyGrid::endTable()
+    void EditorPropertyGrid::endTable( EditorTableScope& table )
     {
-        ImGui::EndTable();
+        table = EditorTableScope{}; // 표를 닫는다 — 아래 높이는 닫은 표의 사각형으로 잰다
         if ( _measureRowID != constant::invalid_index::kUint32 )
             _model.setRowHeight( _measureRowID, ImGui::GetItemRectMax().y - _measureStartY + ImGui::GetStyle().CellPadding.y );
         _measureRowID = constant::invalid_index::kUint32;
-        _bTableOpen   = SW_FALSE;
     }
 
     uint32 EditorPropertyGrid::drawSkippedRows( uint32 firstIndex )
@@ -663,13 +657,15 @@ namespace sw::editor
         // 노드 머리는 펼치면 들여쓰기를 연 채 자식 행으로 이어져 묶음으로 감싸지 않는다 — 그 행의 휠클릭 자리는 이름 칸이다.
         const bool bNodeRow = row._kind == PropertyRowKind::Sequence || row._kind == PropertyRowKind::KeyedSequence || row._kind == PropertyRowKind::Map ||
                               row._kind == PropertyRowKind::Struct;
-        if ( bNodeRow == false )
-            EditorWidgets::beginResetToDefaultGroup();
-        const bool bTreeOpen = drawRowWidget( row, inoutListOpenNode );
-        if ( bNodeRow == false )
+        bool bTreeOpen = false;
+        if ( bNodeRow )
+            bTreeOpen = drawRowWidget( row, inoutListOpenNode );
+        else
         {
-            bool       bHovered        = false;
-            const bool bResetRequested = EditorWidgets::endResetToDefaultGroup( canResetRow( row ), bHovered );
+            EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
+            bTreeOpen                    = drawRowWidget( row, inoutListOpenNode );
+            bool       bHovered          = false;
+            const bool bResetRequested   = resetGroup.finishResetToDefaultGroup( canResetRow( row ), bHovered );
             handleRowPointer( row, bResetRequested, bHovered );
         }
         PropertyGridUndo::trackRow( _model, row._rowID, bActiveDrawnBefore );

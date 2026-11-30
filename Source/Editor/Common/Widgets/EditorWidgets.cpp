@@ -300,6 +300,21 @@ namespace sw::editor
                 return ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
             }
 
+            /** @brief 표를 열고 열 목록대로 열을 세웁니다. 고정 폭 열에는 DPI 배율을 곱한다. 열렸으면 true 입니다. */
+            static bool openTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+            {
+                if ( ImGui::BeginTable( pID, static_cast<int32>( listColumn.size() ), static_cast<ImGuiTableFlags>( flags ), outerSize ) == false )
+                    return false;
+                const float32 dpiScale = EditorThemeUtil::getDPIScale();
+                for ( const EditorTableColumn& column : listColumn )
+                {
+                    const bool    bFixed = ( column._flags & ImGuiTableColumnFlags_WidthFixed ) != 0;
+                    const float32 width  = column._measuredWidth > 0.0f ? column._measuredWidth : ( bFixed ? column._width * dpiScale : column._width );
+                    ImGui::TableSetupColumn( column._pLabel, static_cast<ImGuiTableColumnFlags>( column._flags ), width, static_cast<ImGuiID>( column._userID ) );
+                }
+                return true;
+            }
+
             /** @brief 툴팁 글이 줄을 바꾸는 폭입니다(테마 `Layout.TooltipWrapEm`). 모든 에디터 툴팁이 같은 폭이다. */
             static EditorStyleTextWrap tooltipWrap()
             {
@@ -321,7 +336,7 @@ namespace sw::editor
         ImGui::TextUnformatted( pLabel );
         ImGui::NextColumn();
 
-        ImGui::PushMultiItemsWidths( 3, ImGui::CalcItemWidth() );
+        ImGui::PushMultiItemsWidths( 3, ImGui::CalcItemWidth() ); // 축마다 `drawAxis` 가 하나씩 뺀다(어댑터라 원시 짝을 쓴다 — 나누는 식은 ImGui 를 따른다)
         ImGui::PushStyleVar( ImGuiStyleVar_ItemSpacing, ImVec2{ 0.0f, 0.0f } );
 
         const float32 lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
@@ -756,70 +771,87 @@ namespace sw::editor
         return bChanged;
     }
 
-    bool EditorWidgets::beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags )
+    EditorMenuScope EditorWidgets::beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags )
     {
         // 숨은 id 는 그대로 쓴다(앞에 "##" 를 또 붙이면 id 가 바뀐다).
         if ( pLabel[0] == '#' && pLabel[1] == '#' )
-            return ImGui::BeginCombo( pLabel, pPreview, static_cast<ImGuiComboFlags>( flags ) );
+            return EditorMenuScope{ ImGui::BeginCombo( pLabel, pPreview, static_cast<ImGuiComboFlags>( flags ) ), EditorMenuScope::Kind::Combo };
         EditorWidgetsInternal::drawLeadingLabel( pLabel );
         // 보이는 이름표를 감춘 같은 id: "##" 를 앞에 붙인다. `###` 가 있으면 ImGui 가 그 뒤만 해시하므로 언어를 바꿔도 id 가 같다.
         fixed_string<constant::buffer::kMax128> hiddenLabel{ "##" };
         hiddenLabel.append( pLabel );
-        return ImGui::BeginCombo( hiddenLabel.c_str(), pPreview, static_cast<ImGuiComboFlags>( flags ) );
+        return EditorMenuScope{ ImGui::BeginCombo( hiddenLabel.c_str(), pPreview, static_cast<ImGuiComboFlags>( flags ) ), EditorMenuScope::Kind::Combo };
     }
 
-    bool EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
+    EditorTableScope::EditorTableScope( EditorTableScope&& other ) noexcept
+        : _bOpen( other._bOpen )
     {
-        return beginHeaderTable( pID, listColumn, flags, ImVec2{ 0.0f, 0.0f } );
+        other._bOpen = SW_FALSE;
     }
 
-    bool EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope& EditorTableScope::operator=( EditorTableScope&& other ) noexcept
+    {
+        if ( this != &other )
+        {
+            if ( _bOpen != 0 )
+                ImGui::EndTable();
+            _bOpen       = other._bOpen;
+            other._bOpen = SW_FALSE;
+        }
+        return *this;
+    }
+
+    EditorTableScope::~EditorTableScope()
+    {
+        if ( _bOpen != 0 )
+            ImGui::EndTable();
+    }
+
+    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
+    {
+        return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, ImVec2{ 0.0f, 0.0f } );
+    }
+
+    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
     {
         return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
     }
 
-    bool EditorWidgets::beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
     {
-        if ( beginTable( pID, listColumn, flags, outerSize ) == false )
-            return false;
-        if ( ( flags & ImGuiTableFlags_ScrollY ) != 0 )
-            ImGui::TableSetupScrollFreeze( 0, 1 );
-        ImGui::TableHeadersRow();
-        return true;
+        const bool bOpen = EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize );
+        if ( bOpen )
+        {
+            if ( ( flags & ImGuiTableFlags_ScrollY ) != 0 )
+                ImGui::TableSetupScrollFreeze( 0, 1 );
+            ImGui::TableHeadersRow();
+        }
+        return EditorTableScope{ bOpen };
     }
 
-    bool EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
     {
         return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, ImVec2{ 0.0f, 0.0f } );
     }
 
-    bool EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
     {
         return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
     }
 
-    bool EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
     {
-        if ( ImGui::BeginTable( pID, static_cast<int32>( listColumn.size() ), static_cast<ImGuiTableFlags>( flags ), outerSize ) == false )
-            return false;
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
-        for ( const EditorTableColumn& column : listColumn )
-        {
-            const bool    bFixed = ( column._flags & ImGuiTableColumnFlags_WidthFixed ) != 0;
-            const float32 width  = column._measuredWidth > 0.0f ? column._measuredWidth : ( bFixed ? column._width * dpiScale : column._width );
-            ImGui::TableSetupColumn( column._pLabel, static_cast<ImGuiTableColumnFlags>( column._flags ), width, static_cast<ImGuiID>( column._userID ) );
-        }
-        return true;
+        return EditorTableScope{ EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize ) };
     }
 
-    bool EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags )
     {
-        return ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ) );
+        return EditorTableScope{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ) ) };
     }
 
-    bool EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize )
     {
-        return ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ), outerSize );
+        return EditorTableScope{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ), outerSize ) };
     }
 
     EditorWidgets::HintFieldResult EditorWidgets::drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark,
@@ -970,16 +1002,18 @@ namespace sw::editor
         return true;
     }
 
-    void EditorWidgets::beginResetToDefaultGroup()
+    EditorChromeScope EditorWidgets::beginResetToDefaultGroup()
     {
-        ImGui::BeginGroup();
+        return EditorChrome::beginGroup();
     }
 
-    bool EditorWidgets::endResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered )
+    bool EditorChromeScope::finishResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered )
     {
+        SW_ASSERT( _kind == Kind::Group ); // `EditorWidgets::beginResetToDefaultGroup` 의 묶음만 닫는다
         ImGuiContext&           context   = *ImGui::GetCurrentContext();
         const ImGuiLastItemData innerItem = context.LastItemData;
         ImGui::EndGroup();
+        _kind                      = Kind::None;
         outbHovered                = ImGui::IsItemHovered();
         const bool bResetRequested = bDiffersFromDefault && EditorInputGUI::wasItemResetRequested();
         context.LastItemData       = innerItem;
@@ -1219,9 +1253,9 @@ namespace sw::editor
     {
         return ImGui::ColorEdit4( id.c_str(), arrColor, flags );
     }
-    bool EditorWidgets::beginListBox( EditorWidgetID id, const ImVec2& size )
+    EditorMenuScope EditorWidgets::beginListBox( EditorWidgetID id, const ImVec2& size )
     {
-        return ImGui::BeginListBox( id.c_str(), size );
+        return EditorMenuScope{ ImGui::BeginListBox( id.c_str(), size ), EditorMenuScope::Kind::ListBox };
     }
 } // namespace sw::editor
 
@@ -1354,15 +1388,35 @@ namespace sw::editor
 
     EditorMenuScope::~EditorMenuScope()
     {
-        if ( _bOpen != 0 )
-            ImGui::EndMenu();
+        if ( _bOpen == 0 )
+            return;
+        switch ( _kind )
+        {
+            case Kind::Menu:
+                ImGui::EndMenu();
+                break;
+            case Kind::MainMenuBar:
+                ImGui::EndMainMenuBar();
+                break;
+            case Kind::Combo:
+                ImGui::EndCombo();
+                break;
+            case Kind::ListBox:
+                ImGui::EndListBox();
+                break;
+        }
+    }
+
+    EditorMenuScope EditorWidgets::beginMainMenuBar()
+    {
+        return EditorMenuScope{ ImGui::BeginMainMenuBar(), EditorMenuScope::Kind::MainMenuBar };
     }
 
     EditorMenuScope EditorWidgets::beginMenu( const utf8* pLabel, const utf8* pDisabledReason )
     {
         const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
         EditorSelectableInternal::drawReasonOrShortcutTooltip( pDisabledReason, EditorButtonShortcut{} );
-        return EditorMenuScope{ bOpen };
+        return EditorMenuScope{ bOpen, EditorMenuScope::Kind::Menu };
     }
 
     EditorIDScope::EditorIDScope( int32 id )
@@ -1494,6 +1548,8 @@ namespace sw::editor
             ImGui::EndGroup();
         if ( _kind == Kind::Window )
             ImGui::End();
+        if ( _kind == Kind::Indent )
+            ImGui::Unindent( _indent );
         EditorStyleScope::Pushed pushed{};
         pushed._colorCount = _styleColorCount;
         pushed._varCount   = _styleVarCount;
@@ -1510,6 +1566,14 @@ namespace sw::editor
     {
         ImGui::BeginGroup();
         return EditorChromeScope{ EditorChromeScope::Kind::Group, true };
+    }
+
+    EditorChromeScope EditorChrome::beginIndent( float32 width )
+    {
+        ImGui::Indent( width );
+        EditorChromeScope scope{ EditorChromeScope::Kind::Indent, true };
+        scope._indent = width;
+        return scope;
     }
 
     EditorChromeScope EditorChrome::beginDisabled( bool bDisabled )

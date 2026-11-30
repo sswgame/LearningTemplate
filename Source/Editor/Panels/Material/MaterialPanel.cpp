@@ -213,7 +213,7 @@ namespace sw::editor
                                 pPreview = entry._name.c_str();
                         }
                         bool bChanged{ false };
-                        if ( EditorWidgets::beginCombo( pLabel, pPreview ) )
+                        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
                         {
                             for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
                             {
@@ -224,7 +224,6 @@ namespace sw::editor
                                     bChanged    = true;
                                 }
                             }
-                            ImGui::EndCombo();
                         }
                         return bChanged;
                     }
@@ -420,11 +419,11 @@ namespace sw::editor
             ++shownCount;
             const EditorIDScope idScope( static_cast<int32>( propIndex ) );
             // 값 칸 휠클릭 = 기본값으로(R10) — 되돌리기 단추와 같은 조건 · 같은 모델 연산이다.
-            const bool bModified = MaterialPanelInternal::isModified( *pProp );
-            EditorWidgets::beginResetToDefaultGroup();
-            bool       bChanged      = MaterialPanelInternal::drawTypedProperty( edited );
-            bool       bHovered      = false;
-            const bool bResetByWheel = EditorWidgets::endResetToDefaultGroup( bModified, bHovered );
+            const bool        bModified     = MaterialPanelInternal::isModified( *pProp );
+            EditorChromeScope resetGroup    = EditorWidgets::beginResetToDefaultGroup();
+            bool              bChanged      = MaterialPanelInternal::drawTypedProperty( edited );
+            bool              bHovered      = false;
+            const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( bModified, bHovered );
             EditorSelfTestMarks::recordFormat( "material.property.%s", pProp->_name.c_str() );
             // 기본값과 다른 행만 되돌리기 단추를 둔다 — 인스펙터와 같은 공용 단추라 모양 · 툴팁이 같다.
             if ( bModified )

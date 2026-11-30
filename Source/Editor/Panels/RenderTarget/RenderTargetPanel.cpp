@@ -267,7 +267,7 @@ namespace sw::editor
             stopLabel = stop._stopDraw == MathUtil::kMaxUInt32 ? stop._stopPass : SW_LOCKEYFORMAT( "EditorRenderTarget", "StopDraw", TextArgumentList().addText( "pass", stop._stopPass.c_str() ).addInteger( "draw", static_cast<int64>( stop._stopDraw ) ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EditorRenderTarget", "FrameUpTo" ) );
         EditorChrome::setNextItemWidthColumns( kStopComboColumns );
-        if ( EditorWidgets::beginCombo( "##FrameUpTo", stopLabel.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##FrameUpTo", stopLabel.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorRenderTarget", "WholeFrame" ), bStopped == false } ) )
                 _viewModel.setStopAfterPass( string{} );
@@ -279,7 +279,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { producer.c_str(), bStopped && stop._stopPass == passName } ) )
                     _viewModel.setStopAfterPass( passName );
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "renderTargets.frameUpTo" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "FrameUpToTip" ) );

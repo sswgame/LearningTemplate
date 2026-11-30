@@ -111,11 +111,12 @@ namespace sw::editor
                             static_cast<uint32>( _viewState._listViolation.size() ) );
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         constexpr int32           kStretch    = ImGuiTableColumnFlags_WidthStretch;
-        if ( EditorWidgets::beginHeaderTable( "##world_cell_violations", {
-                                                                             {                  "Object", kStretch, 1.0f},
-                                                                             {"Refers to (another cell)", kStretch, 1.0f}
+        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", {
+                                                                                                       {                  "Object", kStretch, 1.0f},
+                                                                                                       {"Refers to (another cell)", kStretch, 1.0f}
         },
-                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+                                                                                 kTableFlags, ImGui::GetContentRegionAvail() );
+        if ( table.isOpen() == false )
             return;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listViolation.size() ); ++rowIndex )
         {
@@ -129,7 +130,6 @@ namespace sw::editor
             ImGui::TableSetColumnIndex( 1 );
             ImGui::TextUnformatted( violation._toName.c_str() );
         }
-        ImGui::EndTable();
     }
 
     void StreamingCellsPanel::drawCells()
@@ -144,13 +144,14 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        constexpr int32 kStretch = ImGuiTableColumnFlags_WidthStretch;
-        if ( EditorWidgets::beginHeaderTable( "##world_cells", {
-                                                                   {     "Cell (x, z)", kStretch, 1.0f},
-                                                                   {        "Entities", kStretch, 0.6f},
-                                                                   {"From game camera", kStretch, 0.8f}
+        constexpr int32        kStretch = ImGuiTableColumnFlags_WidthStretch;
+        const EditorTableScope table    = EditorWidgets::beginHeaderTable( "##world_cells", {
+                                                                                             {     "Cell (x, z)", kStretch, 1.0f},
+                                                                                             {        "Entities", kStretch, 0.6f},
+                                                                                             {"From game camera", kStretch, 0.8f}
         },
-                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+                                                                           kTableFlags, ImGui::GetContentRegionAvail() );
+        if ( table.isOpen() == false )
             return;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listCell.size() ); ++rowIndex )
         {
@@ -171,6 +172,5 @@ namespace sw::editor
                                                                                     : SW_THEME_COLOR( "Base", "TextMuted" );
             ImGui::TextColored( EditorColorUtil::toImVec4( stateColor ), "%s", LocalizedText::findEnum( cell._state ) );
         }
-        ImGui::EndTable();
     }
 } // namespace sw::editor

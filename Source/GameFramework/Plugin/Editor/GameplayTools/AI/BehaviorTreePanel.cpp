@@ -228,7 +228,7 @@ namespace sw::editor
             const bool bEditable = getLoadedAssetPath().empty() == false && isDocumentLoadFailed() == false;
             if ( bEditable )
             {
-                if ( EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
+                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
                 {
                     for ( uint32 index = 0; index < BehaviorTreePanelInternal::kNodeTypeCount; ++index )
                     {
@@ -236,7 +236,6 @@ namespace sw::editor
                         if ( EditorWidgets::drawSelectable( { BehaviorTreeNames::toString( type ) } ) )
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
-                    ImGui::EndCombo();
                 }
                 EditorSelfTestMarks::record( "behaviorTree.add" );
                 ImGui::SameLine();
@@ -607,7 +606,7 @@ namespace sw::editor
         if ( pTask != nullptr )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "Task" ) );
-            if ( EditorWidgets::beginCombo( "##behaviorTree.task", pTask->_task.empty() ? "(pick a task)" : pTask->_task.c_str() ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##behaviorTree.task", pTask->_task.empty() ? "(pick a task)" : pTask->_task.c_str() ) )
             {
                 _listTaskName.clear();
                 ActionRegistry::collectNames( _listTaskName );
@@ -616,7 +615,6 @@ namespace sw::editor
                     if ( EditorWidgets::drawSelectable( { name.c_str(), name == pTask->_task } ) )
                         bEdited = _model.selectNodeTask( node._id, name ) || bEdited;
                 }
-                ImGui::EndCombo();
             }
         }
         else

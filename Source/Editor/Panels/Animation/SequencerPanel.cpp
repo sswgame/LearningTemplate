@@ -146,11 +146,11 @@ namespace sw::editor
              */
             [[nodiscard]] static bool drawItemField( const utf8* pLabel, string& text, const utf8* pTooltip, const utf8* pExpectedExt, const utf8* pMark )
             {
-                EditorWidgets::beginResetToDefaultGroup();
+                EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
                 (void)EditorWidgets::drawTextField( pLabel, text ); // 적용은 칸을 떠날 때다 — 치는 동안 비는 값은 사본에만 있다
                 bool       bEdited  = ImGui::IsItemDeactivatedAfterEdit();
                 bool       bHovered = false;
-                const bool bReset   = EditorWidgets::endResetToDefaultGroup( text.empty() == false, bHovered ); // R10 — 휠클릭은 빈 글로(필수 칸이면 커밋이 거절해 값이 돌아온다)
+                const bool bReset   = resetGroup.finishResetToDefaultGroup( text.empty() == false, bHovered ); // R10 — 휠클릭은 빈 글로(필수 칸이면 커밋이 거절해 값이 돌아온다)
                 if ( bReset )
                 {
                     text.clear();
@@ -566,12 +566,13 @@ namespace sw::editor
         if ( _listCutItem.empty() )
             return; // 빈 차선은 컷 차선이 이유와 할 일을 적는다
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH;
-        if ( EditorWidgets::beginHeaderTable( "##shotList",
-                                              { { SW_LOCKEY( "EditorSequencer", "ShotCameraColumn" ) },
-                                                { SW_LOCKEY( "EditorSequencer", "ShotStartColumn" ) },
-                                                { SW_LOCKEY( "EditorSequencer", "ShotEndColumn" ) },
-                                                { SW_LOCKEY( "EditorSequencer", "ShotLengthColumn" ) } },
-                                              kFlags ) == false )
+        const EditorTableScope    table  = EditorWidgets::beginHeaderTable( "##shotList",
+                                                                            { { SW_LOCKEY( "EditorSequencer", "ShotCameraColumn" ) },
+                                                                              { SW_LOCKEY( "EditorSequencer", "ShotStartColumn" ) },
+                                                                              { SW_LOCKEY( "EditorSequencer", "ShotEndColumn" ) },
+                                                                              { SW_LOCKEY( "EditorSequencer", "ShotLengthColumn" ) } },
+                                                                            kFlags );
+        if ( table.isOpen() == false )
             return;
         for ( size_t shotIndex = 0; shotIndex < _listCutItem.size(); ++shotIndex )
         {
@@ -601,7 +602,6 @@ namespace sw::editor
                 ImGui::TextUnformatted( text.c_str() );
             }
         }
-        ImGui::EndTable();
     }
 
     void SequencerPanel::drawViewControls()
@@ -677,7 +677,7 @@ namespace sw::editor
         bool        bEdited   = false;
         const bool  bRequired = kindInfo.requiresField( SequenceItemField::Binding );
         const utf8* pPreview  = edit._binding == kSequenceNoBinding ? SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ) : findBindingName( edit._binding );
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "BindingLabel" ), "Binding" ), pPreview ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "BindingLabel" ), "Binding" ), pPreview ) )
         {
             if ( bRequired == false && EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ), edit._binding == kSequenceNoBinding } ) )
             {
@@ -693,7 +693,6 @@ namespace sw::editor
                     bEdited       = true;
                 }
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "sequencer.item.binding" );
         EditorWidgets::drawTooltip( kindInfo._bSpawns ? SW_LOCKEY( "EditorSequencer", "SpawnBindingTip" ) : SW_LOCKEY( "EditorSequencer", "ItemBindingTip" ) );

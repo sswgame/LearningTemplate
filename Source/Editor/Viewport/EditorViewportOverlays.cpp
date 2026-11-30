@@ -108,9 +108,9 @@ namespace sw::editor
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasRenderer == false );
                         EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
-                        const bool bOpen = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
+                        const EditorMenuScope combo = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
                         EditorSelfTestMarks::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
-                        if ( bOpen )
+                        if ( combo.isOpen() )
                         {
                             for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
                             {
@@ -125,7 +125,6 @@ namespace sw::editor
                                 }
                                 EditorSelfTestMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
                             }
-                            ImGui::EndCombo();
                         }
                     }
                     const utf8* pViewModeTooltip = SW_LOCKEY( "EdCommon", "ViewModeNoRenderer" );

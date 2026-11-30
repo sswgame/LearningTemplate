@@ -81,14 +81,15 @@ namespace sw::editor
                 const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
                 if ( section.isOpen() == false )
                     continue;
-                if ( EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
-                                                {
-                                                    { "On", ImGuiTableColumnFlags_WidthFixed, 32.0f },
-                                                    { "Module" },
-                                                    { "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f },
-                                                    { "Status" }
+                const EditorTableScope table = EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
+                                                                          {
+                                                                              { "On", ImGuiTableColumnFlags_WidthFixed, 32.0f },
+                                                                              { "Module" },
+                                                                              { "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f },
+                                                                              { "Status" }
                 },
-                                                ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) == false )
+                                                                          ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
+                if ( table.isOpen() == false )
                     continue;
                 for ( const ModuleManifest& manifest : catalog.getManifests() )
                 {
@@ -120,7 +121,6 @@ namespace sw::editor
                     if ( bActive == false )
                         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ModuleOff", TextArgumentList().addText( "reason", _model.findInactiveReason( manifest._name ) ) ).c_str() );
                 }
-                ImGui::EndTable();
             }
             if ( shownCount == 0 && filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
@@ -186,7 +186,7 @@ namespace sw::editor
         ImGui::SetNextItemWidth( comboWidth );
         const int32 kindFilter   = _model.getKindFilter();
         const utf8* pKindPreview = kindFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleKindAll" ) : LocalizedText::findEnum( static_cast<ModuleKind>( kindFilter ) );
-        if ( EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleKindAll" ), kindFilter < 0 } ) )
                 _model.setKindFilter( -1 );
@@ -195,7 +195,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( kind ), kindFilter == static_cast<int32>( kind ) } ) )
                     _model.setKindFilter( static_cast<int32>( kind ) );
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleKindFilter" ) );
         ImGui::SameLine();
@@ -203,14 +202,13 @@ namespace sw::editor
                                        SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
         ImGui::SetNextItemWidth( comboWidth );
         const uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
-        if ( EditorWidgets::beginCombo( "##ModuleStateFilter", arrStateName[stateFilter] ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleStateFilter", arrStateName[stateFilter] ) )
         {
             for ( uint32 index = 0; index < static_cast<uint32>( ModuleStateFilter::Count ); ++index )
             {
                 if ( EditorWidgets::drawSelectable( { arrStateName[index], stateFilter == index } ) )
                     _model.setStateFilter( static_cast<ModuleStateFilter>( index ) );
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleStateFilter" ) );
     }

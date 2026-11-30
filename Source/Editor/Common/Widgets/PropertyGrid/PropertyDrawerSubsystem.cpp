@@ -657,14 +657,16 @@ namespace sw::editor
                                     const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& inoutListChoice, ComponentHandle& outPicked )
             {
                 const bool bColored = state == PropertyGridHandleState::Missing || state == PropertyGridHandleState::WrongType;
-                bool       bOpen    = false;
-                {
-                    EditorStyleScope textColor;
-                    if ( bColored )
-                        textColor.push( EditorStyleColor{ ImGuiCol_Text, state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" ) } );
-                    bOpen = EditorWidgets::beginCombo( pLabel, preview.c_str() );
-                }
-                if ( bOpen == false )
+                // 경고 색은 콤보 칸에만 입힌다 — 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
+                EditorStyleScope::Pushed textColor{};
+                if ( bColored )
+                    textColor = EditorStyleScope::pushDetached(
+                        {
+                            EditorStyleColor{ ImGuiCol_Text, state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" ) }
+                    } );
+                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, preview.c_str() );
+                EditorStyleScope::popDetached( textColor );
+                if ( combo.isOpen() == false )
                     return false;
                 // 열린 프레임에만 모은다. 닫혀 있을 때 비용은 0 이다.
                 model.collectComponentChoices( targetTypeName, inoutListChoice );
@@ -684,8 +686,7 @@ namespace sw::editor
                     }
                     EditorSelfTestMarks::recordFormat( "inspector.handle.choice.%#", choice._label );
                 }
-                ImGui::EndCombo();
-                if ( bPicked == false || picked == current )
+                if ( bPicked == false || picked == current ) // 값만 고른다 — 콤보는 돌아갈 때 닫힌다
                     return false;
                 outPicked = picked;
                 return true;
@@ -800,27 +801,28 @@ namespace sw::editor
                     return true;
                 }
                 const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() );
-                const bool   bOpen     = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? "(none)" : row._valueText.c_str() );
-                if ( bOpen == false && _openRowID == row._rowID )
-                    _openRowID = constant::invalid_index::kUint32;
-                if ( bOpen )
                 {
-                    if ( _openRowID != row._rowID )
+                    const EditorMenuScope combo = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? "(none)" : row._valueText.c_str() );
+                    if ( combo.isOpen() == false && _openRowID == row._rowID )
+                        _openRowID = constant::invalid_index::kUint32;
+                    if ( combo.isOpen() )
                     {
-                        _openRowID = row._rowID;
-                        _bListed   = model.collectCatalogKeyEntries( row._rowID, _listID );
+                        if ( _openRowID != row._rowID )
+                        {
+                            _openRowID = row._rowID;
+                            _bListed   = model.collectCatalogKeyEntries( row._rowID, _listID );
+                        }
+                        if ( EditorWidgets::drawSelectable( { "(none)", row._valueText.empty() } ) && row._valueText.empty() == false )
+                            model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
+                        if ( _bListed == false )
+                            ImGui::TextDisabled( "(no catalog row for this key in %s)", DataCatalogReferenceRules::kTableAssetID );
+                        for ( const string& id : _listID )
+                        {
+                            if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
+                                model.setPropertyText( row._rowID, id, undoLabel.c_str() );
+                            EditorSelfTestMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
+                        }
                     }
-                    if ( EditorWidgets::drawSelectable( { "(none)", row._valueText.empty() } ) && row._valueText.empty() == false )
-                        model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
-                    if ( _bListed == false )
-                        ImGui::TextDisabled( "(no catalog row for this key in %s)", DataCatalogReferenceRules::kTableAssetID );
-                    for ( const string& id : _listID )
-                    {
-                        if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
-                            model.setPropertyText( row._rowID, id, undoLabel.c_str() );
-                        EditorSelfTestMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
-                    }
-                    ImGui::EndCombo();
                 }
                 showTooltipIfHovered( row );
                 return true;

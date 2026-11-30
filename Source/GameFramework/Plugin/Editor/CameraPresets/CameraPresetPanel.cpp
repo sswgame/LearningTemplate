@@ -144,7 +144,7 @@ namespace sw::editor
 
         // 프리셋 목록 — 고르면 뷰포트 카메라가 그 프리셋이 놓는 자리로 간다.
         const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * CameraPresetPanelInternal::kListRowCount;
-        if ( EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), ImVec2{ -FLT_MIN, listHeight } ) )
+        if ( const EditorMenuScope listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), ImVec2{ -FLT_MIN, listHeight } ) )
         {
             const CameraPresetCatalog& catalog = _model.getCatalog();
             for ( size_t index = 0; index < catalog.getCount(); ++index )
@@ -157,7 +157,6 @@ namespace sw::editor
                     _model.selectPreset( index );
                 EditorSelfTestMarks::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camerapresets)
             }
-            ImGui::EndListBox();
         }
 
         const CameraPresetDef* pPreset = _model.findSelectedPreset();
@@ -168,11 +167,11 @@ namespace sw::editor
             if ( preset._lens._bOrthographic || preset._view._mode == CameraPresetMode::OrthoTopDown )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "OrthographicPresetThePreviewDrawsItInPerspective" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetYaw" ) );
-            EditorWidgets::beginResetToDefaultGroup();
+            EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Targetyaw" ), &_model.editTargetYawDegrees(), -180.0f, 180.0f, "%.0f deg" ) )
                 _model.markViewportDirty();
             bool       bHovered  = false;
-            const bool bResetYaw = EditorWidgets::endResetToDefaultGroup( _model.editTargetYawDegrees() != CameraPresetViewModel::kDefaultTargetYawDegrees, bHovered ); // R10 — 휠클릭은 기본 요로
+            const bool bResetYaw = resetGroup.finishResetToDefaultGroup( _model.editTargetYawDegrees() != CameraPresetViewModel::kDefaultTargetYawDegrees, bHovered ); // R10 — 휠클릭은 기본 요로
             if ( bResetYaw )
             {
                 _model.editTargetYawDegrees() = CameraPresetViewModel::kDefaultTargetYawDegrees;

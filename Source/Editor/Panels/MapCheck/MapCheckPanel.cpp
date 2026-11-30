@@ -176,69 +176,71 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        if ( EditorWidgets::beginHeaderTable( "##mapcheck_rows",
-                                              {
-                                                  {        "",   ImGuiTableColumnFlags_WidthFixed, 24.0f},
-                                                  {  "Object", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                  {    "Type", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                  {"Property", ImGuiTableColumnFlags_WidthStretch,  0.8f},
-                                                  { "Message", ImGuiTableColumnFlags_WidthStretch,  2.4f},
-                                                  {     "Fix",   ImGuiTableColumnFlags_WidthFixed, 48.0f}
-        },
-                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
-            return;
-        uint32 fixRowIndex = MathUtil::kMaxUInt32; // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
-
-        EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) ); // 검사 결과 수는 씬 크기를 따른다 — 보이는 줄만 그린다
-        while ( virtualList.step() )
+        uint32 fixRowIndex = MathUtil::kMaxUInt32;                                                                                                                                       // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
         {
-            for ( uint32 rowIndex = static_cast<uint32>( virtualList.getBegin() ); rowIndex < static_cast<uint32>( virtualList.getEnd() ); ++rowIndex )
+            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##mapcheck_rows",
+                                                                            {
+                                                                                {        "",   ImGuiTableColumnFlags_WidthFixed, 24.0f},
+                                                                                {  "Object", ImGuiTableColumnFlags_WidthStretch,  1.0f},
+                                                                                {    "Type", ImGuiTableColumnFlags_WidthStretch,  1.0f},
+                                                                                {"Property", ImGuiTableColumnFlags_WidthStretch,  0.8f},
+                                                                                { "Message", ImGuiTableColumnFlags_WidthStretch,  2.4f},
+                                                                                {     "Fix",   ImGuiTableColumnFlags_WidthFixed, 48.0f}
+            },
+                                                                            kTableFlags, ImGui::GetContentRegionAvail() );
+            if ( table.isOpen() == false )
+                return;
+
+            EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) ); // 검사 결과 수는 씬 크기를 따른다 — 보이는 줄만 그린다
+            while ( virtualList.step() )
             {
-                const MapCheckRow&     row   = _viewState._listRow[rowIndex];
-                const ValidationIssue& issue = row._issue;
-                const EditorIDScope    idScope( static_cast<int32>( rowIndex ) );
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex( 0 );
-                const bool  bError = issue._severity == LogLevel::Error;
-                const Color color  = bError ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Signal", "Warning" );
-                ImGui::TextColored( EditorColorUtil::toImVec4( color ), "%s", bError ? SW_EDITOR_ICON( "Error" ) : SW_EDITOR_ICON( "Warning" ) );
-
-                ImGui::TableSetColumnIndex( 1 );
-                if ( EditorWidgets::drawSelectable( { issue._sourceLabel.empty() ? "(unnamed)" : issue._sourceLabel.c_str(), row._bSelected != SW_FALSE, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } ) ) // 줄 끝 Fix 단추가 클릭을 받는다
+                for ( uint32 rowIndex = static_cast<uint32>( virtualList.getBegin() ); rowIndex < static_cast<uint32>( virtualList.getEnd() ); ++rowIndex )
                 {
-                    (void)MapCheckViewModel::selectObject( issue._sourceID ); // 활성 씬에 없는 오브젝트(지운 것)면 고를 것이 없다
-                    if ( EditorInputGUI::wasItemDoubleClicked() )
+                    const MapCheckRow&     row   = _viewState._listRow[rowIndex];
+                    const ValidationIssue& issue = row._issue;
+                    const EditorIDScope    idScope( static_cast<int32>( rowIndex ) );
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex( 0 );
+                    const bool  bError = issue._severity == LogLevel::Error;
+                    const Color color  = bError ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Signal", "Warning" );
+                    ImGui::TextColored( EditorColorUtil::toImVec4( color ), "%s", bError ? SW_EDITOR_ICON( "Error" ) : SW_EDITOR_ICON( "Warning" ) );
+
+                    ImGui::TableSetColumnIndex( 1 );
+                    if ( EditorWidgets::drawSelectable( { issue._sourceLabel.empty() ? "(unnamed)" : issue._sourceLabel.c_str(), row._bSelected != SW_FALSE, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } ) ) // 줄 끝 Fix 단추가 클릭을 받는다
                     {
-                        if ( row._bFromCheck != SW_FALSE )
-                            MapCheckPanelInternal::browseTo( issue._sourceLabel );
-                        else
-                            MapCheckViewModel::focusObject( issue._sourceID );
+                        (void)MapCheckViewModel::selectObject( issue._sourceID ); // 활성 씬에 없는 오브젝트(지운 것)면 고를 것이 없다
+                        if ( EditorInputGUI::wasItemDoubleClicked() )
+                        {
+                            if ( row._bFromCheck != SW_FALSE )
+                                MapCheckPanelInternal::browseTo( issue._sourceLabel );
+                            else
+                                MapCheckViewModel::focusObject( issue._sourceID );
+                        }
                     }
-                }
-                EditorSelfTestMarks::recordFormat( "mapCheck.row.%#", rowIndex );
-                if ( row._bFromCheck != SW_FALSE )
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckSourceTip" ) );
-                else if ( row._bInActiveScene == SW_FALSE )
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "NotInActiveScene" ) );
+                    EditorSelfTestMarks::recordFormat( "mapCheck.row.%#", rowIndex );
+                    if ( row._bFromCheck != SW_FALSE )
+                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckSourceTip" ) );
+                    else if ( row._bInActiveScene == SW_FALSE )
+                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "NotInActiveScene" ) );
 
-                ImGui::TableSetColumnIndex( 2 );
-                ImGui::TextUnformatted( issue._typeName.c_str() );
-                ImGui::TableSetColumnIndex( 3 );
-                ImGui::TextUnformatted( issue._propertyName.c_str() );
-                ImGui::TableSetColumnIndex( 4 );
-                ImGui::TextUnformatted( issue._message.c_str() );
-                ImGui::TableSetColumnIndex( 5 );
-                if ( row._bFixable != SW_FALSE )
-                {
-                    // 고칠 수 없는 줄은 단추를 두지 않는다(빈 칸) — 손으로 고칠 줄이다
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
-                        fixRowIndex = rowIndex;
-                    EditorWidgets::drawTooltip( issue._fix._description.c_str() );
-                    EditorSelfTestMarks::recordFormat( "mapCheck.fix.%#", rowIndex );
+                    ImGui::TableSetColumnIndex( 2 );
+                    ImGui::TextUnformatted( issue._typeName.c_str() );
+                    ImGui::TableSetColumnIndex( 3 );
+                    ImGui::TextUnformatted( issue._propertyName.c_str() );
+                    ImGui::TableSetColumnIndex( 4 );
+                    ImGui::TextUnformatted( issue._message.c_str() );
+                    ImGui::TableSetColumnIndex( 5 );
+                    if ( row._bFixable != SW_FALSE )
+                    {
+                        // 고칠 수 없는 줄은 단추를 두지 않는다(빈 칸) — 손으로 고칠 줄이다
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
+                            fixRowIndex = rowIndex;
+                        EditorWidgets::drawTooltip( issue._fix._description.c_str() );
+                        EditorSelfTestMarks::recordFormat( "mapCheck.fix.%#", rowIndex );
+                    }
                 }
             }
         }
-        ImGui::EndTable();
         if ( fixRowIndex < _viewState._listRow.size() )
             (void)MapCheckViewModel::applyFix( _viewState._listRow[fixRowIndex]._issue );
     }

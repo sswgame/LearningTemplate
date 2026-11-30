@@ -83,14 +83,14 @@ namespace sw::editor
             static void drawOptionCombo( const utf8* pLabel, float32 width, const utf8* pPreview, uint32 count, GetName&& getName, uint32& inoutIndex )
             {
                 ImGui::SetNextItemWidth( width );
-                if ( EditorWidgets::beginCombo( pLabel, pPreview ) == false )
+                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview );
+                if ( combo.isOpen() == false )
                     return;
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     if ( EditorWidgets::drawSelectable( { getName( index ), index == inoutIndex } ) )
                         inoutIndex = index;
                 }
-                ImGui::EndCombo();
             }
 
             static const PackagingPanel* findPanel()

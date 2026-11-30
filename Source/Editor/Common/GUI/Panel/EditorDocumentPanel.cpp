@@ -61,20 +61,19 @@ namespace sw::editor
         ImGui::SameLine();
         const utf8* pPreview = _loadedAssetPath.empty() ? SW_LOCKEY( "EdCommon", "NoDocument" ) : _loadedAssetPath.c_str();
         ImGui::SetNextItemWidth( -1.0f );
-        if ( EditorWidgets::beginCombo( "##RecentDocuments", pPreview ) )
+        string openPath;
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##RecentDocuments", pPreview ) )
         {
             if ( _listRecentPath.empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoRecentDocuments" ) );
-            string openPath;
             for ( const string& path : _listRecentPath )
             {
                 if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                     openPath = path;
             }
-            ImGui::EndCombo();
-            if ( openPath.empty() == false )
-                requestOpenDocument( openPath );
         }
+        if ( openPath.empty() == false )
+            requestOpenDocument( openPath );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "RecentDocuments" ) );
     }
 

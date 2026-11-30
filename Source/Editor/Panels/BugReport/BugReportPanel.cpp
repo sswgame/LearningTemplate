@@ -101,13 +101,14 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( EditorWidgets::beginHeaderTable( "##bugreport_rows",
-                                              {
-                                                  {"Folder", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                  {  "Note", ImGuiTableColumnFlags_WidthStretch,  2.0f},
-                                                  {      "",   ImGuiTableColumnFlags_WidthFixed, 96.0f}
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bugreport_rows",
+                                                                        {
+                                                                            {"Folder", ImGuiTableColumnFlags_WidthStretch,  1.0f},
+                                                                            {  "Note", ImGuiTableColumnFlags_WidthStretch,  2.0f},
+                                                                            {      "",   ImGuiTableColumnFlags_WidthFixed, 96.0f}
         },
-                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+                                                                        kTableFlags, ImGui::GetContentRegionAvail() );
+        if ( table.isOpen() == false )
             return;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
         {
@@ -121,6 +122,5 @@ namespace sw::editor
             ImGui::TableSetColumnIndex( 2 );
             drawRowActions( row );
         }
-        ImGui::EndTable();
     }
 } // namespace sw::editor

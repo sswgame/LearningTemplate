@@ -154,7 +154,8 @@ namespace sw::editor
     bool EditorInputGUI::beginDragSource( const EditorDragPayload& payload, const utf8* pPreviewLabel, bool bAllowNullItem )
     {
         const ImGuiDragDropFlags flags = bAllowNullItem ? ImGuiDragDropFlags_SourceAllowNullID : ImGuiDragDropFlags_None;
-        if ( ImGui::BeginDragDropSource( flags ) == false )
+        const EditorPopupScope   source( ImGui::BeginDragDropSource( flags ), EditorPopupScope::Kind::DragSource );
+        if ( source.isOpen() == false )
             return false;
         (void)ImGui::SetDragDropPayload( kPayloadTypeName, &payload, sizeof( payload ) ); // 처음 실은 프레임인지는 쓰지 않는다
         // 받은 자리는 지난 프레임 값이다 — 원본은 놓을 자리보다 먼저 그려져 이번 프레임의 받음을 아직 모른다.
@@ -166,18 +167,19 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAcceptedLastFrame == false );
             ImGui::TextUnformatted( pPreviewLabel );
         }
-        ImGui::EndDragDropSource();
         return true;
     }
 
     bool EditorInputGUI::acceptDrop( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload )
     {
         EditorDragPayload peeked{};
-        if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false || ImGui::BeginDragDropTarget() == false )
+        if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false )
+            return false;
+        const EditorPopupScope target( ImGui::BeginDragDropTarget(), EditorPopupScope::Kind::DragTarget );
+        if ( target.isOpen() == false )
             return false;
         bool       bDelivered = false;
         const bool bAccepted  = EditorInputGUIInternal::acceptOpenTarget( ImGuiDragDropFlags_None, outPayload, bDelivered );
-        ImGui::EndDragDropTarget();
         return bAccepted && bDelivered;
     }
 
@@ -185,12 +187,13 @@ namespace sw::editor
     {
         outbDelivered = false;
         EditorDragPayload peeked{};
-        if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false || ImGui::BeginDragDropTarget() == false )
+        if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false )
             return false;
-        const ImGuiDragDropFlags flags     = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
-        const bool               bAccepted = EditorInputGUIInternal::acceptOpenTarget( flags, outPayload, outbDelivered );
-        ImGui::EndDragDropTarget();
-        return bAccepted;
+        const EditorPopupScope target( ImGui::BeginDragDropTarget(), EditorPopupScope::Kind::DragTarget );
+        if ( target.isOpen() == false )
+            return false;
+        const ImGuiDragDropFlags flags = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
+        return EditorInputGUIInternal::acceptOpenTarget( flags, outPayload, outbDelivered );
     }
 
     bool EditorInputGUI::previewDropInRect( const float2& minPos, const float2& maxPos, const utf8* pTargetID, EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload,
@@ -200,13 +203,12 @@ namespace sw::editor
         EditorDragPayload peeked{};
         if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false )
             return false;
-        const ImRect rect( ImVec2( minPos._x, minPos._y ), ImVec2( maxPos._x, maxPos._y ) );
-        if ( ImGui::BeginDragDropTargetCustom( rect, ImGui::GetID( pTargetID ) ) == false )
+        const ImRect           rect( ImVec2( minPos._x, minPos._y ), ImVec2( maxPos._x, maxPos._y ) );
+        const EditorPopupScope target( ImGui::BeginDragDropTargetCustom( rect, ImGui::GetID( pTargetID ) ), EditorPopupScope::Kind::DragTarget );
+        if ( target.isOpen() == false )
             return false;
-        const ImGuiDragDropFlags flags     = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
-        const bool               bAccepted = EditorInputGUIInternal::acceptOpenTarget( flags, outPayload, outbDelivered );
-        ImGui::EndDragDropTarget();
-        return bAccepted;
+        const ImGuiDragDropFlags flags = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
+        return EditorInputGUIInternal::acceptOpenTarget( flags, outPayload, outbDelivered );
     }
 
     bool EditorInputGUI::isPayloadInFlight( EditorPayloadKindSet acceptedKinds )
@@ -224,29 +226,40 @@ namespace sw::editor
     {
         if ( _bOpen == 0 )
             return;
-        if ( _bTooltip != 0 )
-            ImGui::EndTooltip();
-        else
-            ImGui::EndPopup();
+        switch ( _kind )
+        {
+            case Kind::Popup:
+                ImGui::EndPopup();
+                break;
+            case Kind::Tooltip:
+                ImGui::EndTooltip();
+                break;
+            case Kind::DragSource:
+                ImGui::EndDragDropSource();
+                break;
+            case Kind::DragTarget:
+                ImGui::EndDragDropTarget();
+                break;
+        }
     }
 
     EditorPopupScope EditorInputGUI::beginItemTooltip()
     {
         // 막힌 항목에도 띄운다 — 막혔을 때 까닭이 가장 필요한 글이다(`EditorWidgets::drawTooltip` 과 같은 판정).
         const bool bHovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
-        return EditorPopupScope( bHovered && ImGui::BeginTooltip(), true );
+        return EditorPopupScope( bHovered && ImGui::BeginTooltip(), EditorPopupScope::Kind::Tooltip );
     }
 
     EditorPopupScope EditorInputGUI::beginTooltip()
     {
-        return EditorPopupScope( ImGui::BeginTooltip(), true );
+        return EditorPopupScope( ImGui::BeginTooltip(), EditorPopupScope::Kind::Tooltip );
     }
 
     EditorPopupScope EditorInputGUI::beginItemContextMenu( const utf8* pPopupID )
     {
         if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
-        return EditorPopupScope( ImGui::BeginPopup( pPopupID ) );
+        return EditorPopupScope( ImGui::BeginPopup( pPopupID ), EditorPopupScope::Kind::Popup );
     }
 
     EditorPopupScope EditorInputGUI::beginWindowContextMenu( const utf8* pPopupID )
@@ -254,22 +267,22 @@ namespace sw::editor
         const bool bOverEmpty = ImGui::IsWindowHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && ImGui::IsAnyItemHovered() == false;
         if ( bOverEmpty && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
-        return EditorPopupScope( ImGui::BeginPopup( pPopupID ) );
+        return EditorPopupScope( ImGui::BeginPopup( pPopupID ), EditorPopupScope::Kind::Popup );
     }
 
     EditorPopupScope EditorInputGUI::beginPopup( const utf8* pPopupID, int32 windowFlags )
     {
-        return EditorPopupScope( ImGui::BeginPopup( pPopupID, windowFlags ) );
+        return EditorPopupScope( ImGui::BeginPopup( pPopupID, windowFlags ), EditorPopupScope::Kind::Popup );
     }
 
     EditorPopupScope EditorInputGUI::beginSizedPopup( const utf8* pPopupID, int32 windowFlags )
     {
-        return EditorPopupScope( ImGui::BeginPopupEx( ImGui::GetID( pPopupID ), windowFlags ) );
+        return EditorPopupScope( ImGui::BeginPopupEx( ImGui::GetID( pPopupID ), windowFlags ), EditorPopupScope::Kind::Popup );
     }
 
     EditorPopupScope EditorInputGUI::beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags )
     {
-        return EditorPopupScope( ImGui::BeginPopupModal( pPopupID, pOpen, windowFlags ) );
+        return EditorPopupScope( ImGui::BeginPopupModal( pPopupID, pOpen, windowFlags ), EditorPopupScope::Kind::Popup );
     }
 
     bool EditorInputGUI::wasItemClicked( EditorMouseButton button )

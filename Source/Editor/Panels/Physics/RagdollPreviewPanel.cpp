@@ -439,8 +439,8 @@ namespace sw::editor
         const float32 height = RagdollPreviewPanelInternal::kTableHeight * EditorThemeUtil::getDPIScale();
         // 줄 전체가 고르기다 — 몸의 칸 경계(양쪽 4 px × 모니터 DPI)가 누름을 먹지 않게 칸 폭은 머리에서만 끈다.
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        if ( EditorWidgets::beginHeaderTable( "##ragdollPreview.bodies", { { "Bone" }, { "Shapes" }, { "Mass" }, { "Joint" }, { "Hit zone" }, { "Physics" } }, kTableFlags,
-                                              ImVec2( 0.0f, height ) ) )
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ragdollPreview.bodies", { { "Bone" }, { "Shapes" }, { "Mass" }, { "Joint" }, { "Hit zone" }, { "Physics" } }, kTableFlags,
+                                                                             ImVec2( 0.0f, height ) ) )
         {
             for ( size_t rowIndex = 0; rowIndex < listBodyRow.size(); ++rowIndex )
             {
@@ -475,7 +475,6 @@ namespace sw::editor
                 else
                     ImGui::TextDisabled( "-" );
             }
-            ImGui::EndTable();
         }
         EditorSelfTestMarks::record( "ragdoll.bodyTable" );
     }

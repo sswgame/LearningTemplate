@@ -127,7 +127,7 @@ namespace sw::editor
         // 보는 스냅숏 · 비교 앞 — 범위를 고르는 칸은 왼쪽, 내보내기는 오른쪽(scope 왼쪽 · utility 오른쪽).
         const float32 dpiScale = EditorThemeUtil::getDPIScale();
         ImGui::SetNextItemWidth( MemoryPanelInternal::kComboWidth * dpiScale );
-        if ( EditorWidgets::beginCombo( "##memorySnapshot", _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._currentIndex )].c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memorySnapshot", _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._currentIndex )].c_str() ) )
         {
             for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
             {
@@ -135,7 +135,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._currentIndex } ) )
                     _viewModel.selectSnapshot( index );
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "memory.snapshot" );
 
@@ -143,7 +142,7 @@ namespace sw::editor
         const utf8* pNoComparison = SW_LOCKEY( "EditorMemory", "NoComparison" );
         const utf8* pPreview      = _viewState._compareIndex >= 0 ? _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._compareIndex )].c_str() : pNoComparison;
         ImGui::SetNextItemWidth( MemoryPanelInternal::kComboWidth * dpiScale );
-        if ( EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { pNoComparison, _viewState._compareIndex < 0 } ) )
                 _viewModel.setCompareIndex( kMemoryNoSnapshot );
@@ -155,7 +154,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._compareIndex } ) )
                     _viewModel.setCompareIndex( index );
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "memory.compareWith" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CompareWithTip" ) );
@@ -200,13 +198,14 @@ namespace sw::editor
         if ( _viewState._listTagBar.empty() )
             return;
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
-        if ( EditorWidgets::beginTable( "##memoryTagBars",
-                                        {
-                                            {  "Tag", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight},
-                                            {"Share", ImGuiTableColumnFlags_WidthStretch,   MemoryPanelInternal::kBarWeight},
-                                            { "Live", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight}
+        const EditorTableScope    table  = EditorWidgets::beginTable( "##memoryTagBars",
+                                                                      {
+                                                                      {  "Tag", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight},
+                                                                      {"Share", ImGuiTableColumnFlags_WidthStretch,   MemoryPanelInternal::kBarWeight},
+                                                                      { "Live", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight}
         },
-                                        kFlags ) == false )
+                                                                      kFlags );
+        if ( table.isOpen() == false )
             return;
         for ( const MemoryTagBar& bar : _viewState._listTagBar )
         {
@@ -218,7 +217,6 @@ namespace sw::editor
             ImGui::TableNextColumn();
             MemoryPanelInternal::textRightAligned( bar._bytesText );
         }
-        ImGui::EndTable();
     }
 
     void MemoryPanel::drawHeapTable()
@@ -235,16 +233,17 @@ namespace sw::editor
         }
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoSavedSettings;
         constexpr float32         kValue = MemoryPanelInternal::kValueWeight;
-        if ( EditorWidgets::beginHeaderTable( "##memoryHeaps",
-                                              {
-                                                  {              "Heap", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kNameColumnWeight},
-                                                  {         "Allocated", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                  {          "Reserved", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                  {            "Budget", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                  {"Largest free range", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
-                                                  {     "Fragmentation", ImGuiTableColumnFlags_WidthStretch,                                 kValue}
+        const EditorTableScope    table  = EditorWidgets::beginHeaderTable( "##memoryHeaps",
+                                                                            {
+                                                                            {              "Heap", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kNameColumnWeight},
+                                                                            {         "Allocated", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                                            {          "Reserved", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                                            {            "Budget", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                                            {"Largest free range", ImGuiTableColumnFlags_WidthStretch,                                 kValue},
+                                                                            {     "Fragmentation", ImGuiTableColumnFlags_WidthStretch,                                 kValue}
         },
-                                              kFlags ) == false )
+                                                                            kFlags );
+        if ( table.isOpen() == false )
             return;
         for ( const MemoryHeapRow& row : _viewState._listHeapRow )
         {
@@ -269,7 +268,6 @@ namespace sw::editor
             else
                 MemoryPanelInternal::textRightAligned( row._fragmentationText );
         }
-        ImGui::EndTable();
     }
 
     void MemoryPanel::drawSheetTabs()
@@ -302,7 +300,7 @@ namespace sw::editor
         {
             ImGui::SameLine();
             ImGui::SetNextItemWidth( MemoryPanelInternal::kKindFilterWidth * dpiScale );
-            if ( EditorWidgets::beginCombo( "##memoryKindFilter", _viewState._listFilterOption[_viewState._filterIndex].c_str() ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryKindFilter", _viewState._listFilterOption[_viewState._filterIndex].c_str() ) )
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listFilterOption.size() ); ++index )
                 {
@@ -310,7 +308,6 @@ namespace sw::editor
                     if ( EditorWidgets::drawSelectable( { _viewState._listFilterOption[index].c_str(), index == _viewState._filterIndex } ) )
                         _viewModel.setFilterIndex( index );
                 }
-                ImGui::EndCombo();
             }
             EditorSelfTestMarks::record( "memory.kindFilter" );
         }
@@ -353,7 +350,8 @@ namespace sw::editor
             // 이름 칸(첫 칸)이 가장 넓다 — 경로 · 콜스택 글이 잘리지 않게.
             listTableColumn.push_back( EditorTableColumn{ listColumn[column]._name.c_str(), flags, column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, column } );
         }
-        if ( EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, ImGui::GetContentRegionAvail() ) == false )
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, ImGui::GetContentRegionAvail() );
+        if ( table.isOpen() == false )
         {
             return;
         }
@@ -397,7 +395,6 @@ namespace sw::editor
         }
         if ( _viewState._listRow.empty() == false )
             EditorSelfTestMarks::record( "memory.table" );
-        ImGui::EndTable();
     }
 
     void MemoryPanel::revealSelectedAsset()

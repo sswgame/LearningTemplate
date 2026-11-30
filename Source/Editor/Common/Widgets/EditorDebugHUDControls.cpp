@@ -74,14 +74,13 @@ namespace sw::editor
         if ( pHUD == nullptr )
             return;
         int32 corner = static_cast<int32>( DebugHUDSubsystem::getCorner() );
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Corner" ), "Corner" ), DebugHUDSubsystem::getCornerName( DebugHUDSubsystem::getCorner() ) ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Corner" ), "Corner" ), DebugHUDSubsystem::getCornerName( DebugHUDSubsystem::getCorner() ) ) )
         {
             for ( int32 option = 0; option < static_cast<int32>( DebugHUDCorner::Count ); ++option )
             {
                 if ( EditorWidgets::drawSelectable( { DebugHUDSubsystem::getCornerName( static_cast<DebugHUDCorner>( option ) ), option == corner } ) )
                     pHUD->setCorner( static_cast<DebugHUDCorner>( option ) );
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDCorner" ) );
         float32 opacity = DebugHUDSubsystem::getOpacity();

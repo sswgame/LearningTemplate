@@ -314,29 +314,28 @@ namespace sw::editor
         const hashed_string current  = inputMap.findBindingLayer( action, bindIndex );
         // 레이어 열과 다음 열 사이를 채운다. 다음 열 앞에 한 칸을 띄운다.
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) );
-        const bool bOpen = EditorWidgets::beginCombo( "##layer", current.c_str() );
+        const EditorMenuScope combo = EditorWidgets::beginCombo( "##layer", current.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
-        if ( bOpen == false )
+        if ( combo.isOpen() == false )
             return;
         for ( const hashed_string& layer : inputMap.getLayerNames() )
         {
             if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == current } ) && layer != current )
                 (void)_document.setBindingLayer( action, bindIndex, layer );
         }
-        ImGui::EndCombo();
     }
 
     void InputMapPanel::drawTriggerCombo( const hashed_string& action, uint32 bindIndex )
     {
         // 가장 긴 트리거 이름(HoldThreshold · HoldAndRelease)이 잘리지 않을 만큼 — 고정 8 em 이면 "HoldThresho" 로 끊긴다.
         ImGui::SetNextItemWidth( ImGui::CalcTextSize( "HoldAndRelease" ).x + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f );
-        const InputMap&     inputMap = _document.getInputMap();
-        const ActionTrigger trigger  = inputMap.getBindingTrigger( action, bindIndex );
-        const utf8*         pCurrent = getEnumName( trigger );
-        const bool          bOpen    = EditorWidgets::beginCombo( "##trigger", pCurrent != nullptr ? pCurrent : "?" );
+        const InputMap&       inputMap = _document.getInputMap();
+        const ActionTrigger   trigger  = inputMap.getBindingTrigger( action, bindIndex );
+        const utf8*           pCurrent = getEnumName( trigger );
+        const EditorMenuScope combo    = EditorWidgets::beginCombo( "##trigger", pCurrent != nullptr ? pCurrent : "?" );
         EditorSelfTestMarks::recordFormat( "inputMap.binding.%#.trigger", static_cast<uint64>( bindIndex ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TriggerTip" ) );
-        if ( bOpen == false )
+        if ( combo.isOpen() == false )
             return;
         for ( uint32 option = 0; option < static_cast<uint32>( ActionTrigger::Count ); ++option )
         {
@@ -345,7 +344,6 @@ namespace sw::editor
                 (void)_document.setBindingTrigger( action, bindIndex, value );
             EditorSelfTestMarks::recordFormat( "inputMap.trigger.%#", static_cast<uint64>( option ) );
         }
-        ImGui::EndCombo();
     }
 
     void InputMapPanel::drawTriggerOptions( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, float32 rightEdgeX )
@@ -470,7 +468,7 @@ namespace sw::editor
                 { "Priority", ImGuiTableColumnFlags_WidthFixed, 60.0f },
                 { "Stack Status", ImGuiTableColumnFlags_WidthFixed, 110.0f },
             };
-            if ( EditorWidgets::beginHeaderTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg, ImVec2{ 0.0f, 0.0f } ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg, ImVec2{ 0.0f, 0.0f } ) )
             {
                 for ( const hashed_string& layerName : listLayer )
                 {
@@ -497,7 +495,6 @@ namespace sw::editor
                     else
                         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Disabled" ) );
                 }
-                ImGui::EndTable();
             }
         }
     }

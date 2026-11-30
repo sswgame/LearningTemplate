@@ -105,6 +105,7 @@ namespace sw::editor
         , _styleVarCount( other._styleVarCount )
         , _bVisible( other._bVisible )
         , _bDisabled( other._bDisabled )
+        , _indent( other._indent )
     {
         // 옮겨 간 쪽만 닫는다
         other._kind            = Kind::None;

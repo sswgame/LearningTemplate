@@ -512,7 +512,7 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Wires" ) );
 
         // 캔버스에서 핀을 끌어 이어도 되고, 아래 폼으로 이을 수도 있다
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" ), _formFrom._label.empty() ? "(output)" : _formFrom._label.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" ), _formFrom._label.empty() ? "(output)" : _formFrom._label.c_str() ) )
         {
             for ( const GimmickGraphNode& node : _model.getNodes() )
             {
@@ -530,10 +530,9 @@ namespace sw::editor
                         EditorSelfTestMarks::recordFormat( "gimmick.wire.from.%#", label );
                 }
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "gimmick.wire.from" );
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" ), _formTo._label.empty() ? "(input)" : _formTo._label.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" ), _formTo._label.empty() ? "(input)" : _formTo._label.c_str() ) )
         {
             for ( const GimmickGraphNode& node : _model.getNodes() )
             {
@@ -551,7 +550,6 @@ namespace sw::editor
                         EditorSelfTestMarks::recordFormat( "gimmick.wire.to.%#", label );
                 }
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "gimmick.wire.to" );
         {

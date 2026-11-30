@@ -671,7 +671,7 @@ namespace sw::editor
 
         // 고르기 목록은 등록에서 온다 — 동작을 더하면 코드 한 줄로 여기에 나타난다.
         const string_view currentName = GameActionCall::getCallName( node._actionCommand );
-        if ( EditorWidgets::beginCombo( "##dialogue.action", _pActionEntry != nullptr ? _pActionEntry->_pName : "(pick an action)" ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##dialogue.action", _pActionEntry != nullptr ? _pActionEntry->_pName : "(pick an action)" ) )
         {
             _listActionName.clear();
             ActionRegistry::collectNames( _listActionName );
@@ -682,7 +682,6 @@ namespace sw::editor
                     DialogueGraphEditModel::setNodeActionCommand( node, getGraphEditSession(), name );
                 }
             }
-            ImGui::EndCombo();
         }
         if ( _pActionEntry == nullptr )
         {
@@ -713,7 +712,7 @@ namespace sw::editor
             // 화자는 그래프 화자 목록의 id 다 — 이름 글을 적지 않고 목록에서 고른다(이름을 바꿔도 줄이 끊기지 않는다).
             const DialogueSpeaker* pCurrent = _graph.findSpeaker( node._speaker );
             const utf8*            pPreview = pCurrent != nullptr ? pCurrent->_name.c_str() : SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" );
-            if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Speaker" ), "Speaker" ), pPreview ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Speaker" ), "Speaker" ), pPreview ) )
             {
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" ), node._speaker == kDialogueNoSpeaker } ) && node._speaker != kDialogueNoSpeaker )
                 {
@@ -727,7 +726,6 @@ namespace sw::editor
                         DialogueGraphEditModel::setNodeSpeaker( node, getGraphEditSession(), speaker._id );
                     }
                 }
-                ImGui::EndCombo();
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerTip" ) );
         }

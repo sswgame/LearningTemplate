@@ -327,14 +327,13 @@ namespace sw::editor
             EditorSelfTestMarks::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 19.0f );
-            if ( EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
             {
                 for ( const PairedAnimationRoleDef& role : content._listRole )
                 {
                     if ( EditorWidgets::drawSelectable( { role._name.c_str(), role._name == notify._role } ) )
                         reportEdit( _model.setNotifyRole( notifyIndex, role._name ) );
                 }
-                ImGui::EndCombo();
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )

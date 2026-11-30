@@ -352,31 +352,31 @@ namespace sw::editor
         {
             listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
         }
-        if ( rowCount > 0 && EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, ImVec2{ 0.0f, 0.0f } ) )
-        {
-            vector<string>    listCell;
-            EditorVirtualList virtualList( static_cast<int32>( rowCount ) );
-            while ( virtualList.step() )
+        if ( rowCount > 0 )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, ImVec2{ 0.0f, 0.0f } ) )
             {
-                for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                vector<string>    listCell;
+                EditorVirtualList virtualList( static_cast<int32>( rowCount ) );
+                while ( virtualList.step() )
                 {
-                    if ( layout.formatRow( state._bufferContent._byte, static_cast<uint32>( row ), listCell ) == false )
-                        continue;
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    ImGui::TextDisabled( "%d", row );
-                    for ( const string& cell : listCell )
+                    for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
                     {
+                        if ( layout.formatRow( state._bufferContent._byte, static_cast<uint32>( row ), listCell ) == false )
+                            continue;
+                        ImGui::TableNextRow();
                         ImGui::TableNextColumn();
-                        const float32 rightOffset = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( cell.c_str() ).x;
-                        if ( rightOffset > 0.0f )
-                            ImGui::SetCursorPosX( ImGui::GetCursorPosX() + rightOffset );
-                        ImGui::TextUnformatted( cell.c_str() );
+                        ImGui::TextDisabled( "%d", row );
+                        for ( const string& cell : listCell )
+                        {
+                            ImGui::TableNextColumn();
+                            const float32 rightOffset = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( cell.c_str() ).x;
+                            if ( rightOffset > 0.0f )
+                                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + rightOffset );
+                            ImGui::TextUnformatted( cell.c_str() );
+                        }
                     }
                 }
             }
-            ImGui::EndTable();
-        }
     }
 
     // ------------------------------------------------------------------------------
