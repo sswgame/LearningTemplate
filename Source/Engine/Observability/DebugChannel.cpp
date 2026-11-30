@@ -112,10 +112,10 @@ namespace sw
         return static_cast<uint32>( listRequest.size() );
     }
 
-    void DebugChannel::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void DebugChannel::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        if ( bAccepted == false )
+        if ( origin != StreamOpenOrigin::Accepted )
             return;
         ScopedLock<mutex> lock{ _mutex };
         Connection&       connection = _listConnection.emplace_back();
@@ -299,11 +299,11 @@ namespace sw
         return false;
     }
 
-    void DebugChannelClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void DebugChannelClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)handle;
         (void)remote;
-        (void)bAccepted;
+        (void)origin;
         ScopedLock<mutex> lock{ _mutex };
         _bOpen = SW_TRUE;
     }

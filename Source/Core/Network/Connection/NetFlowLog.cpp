@@ -37,15 +37,15 @@ namespace sw
         return ( connection << ( kIndexBits + kChannelBits ) ) | ( channelBit << kIndexBits ) | ( wireIndex & ( ( 1ull << kIndexBits ) - 1ull ) );
     }
 
-    void NetFlowLog::record( uint64 id, uint8 kind, bool bReceive )
+    void NetFlowLog::record( uint64 id, uint8 kind, NetFlowDirection direction )
     {
         if ( ProfilerTimeline::isAnyTimelineRecording() == false )
             return;
         NetFlowEvent flow;
-        flow._nanos    = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
-        flow._id       = id;
-        flow._kind     = kind;
-        flow._bReceive = bReceive;
+        flow._nanos     = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
+        flow._id        = id;
+        flow._kind      = kind;
+        flow._direction = direction;
         s_ring.push( flow );
     }
 

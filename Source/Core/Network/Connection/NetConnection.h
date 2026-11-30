@@ -302,7 +302,7 @@ namespace sw
          * @brief 메시지 하나의 흐름 사건을 남깁니다(`NetFlowLog`). 흐름 신원(`setFlowIdentity`)이 없으면 아무것도 하지 않습니다.
          * @param wireIndex 양쪽이 같게 아는 메시지 번호 — 신뢰 순서는 넣은 · 꺼낸 순번, 신뢰 순서 없음은 신뢰 ID, 비신뢰 · 순서만은 (패킷 번호 << 8 | 자리)
          */
-        void recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, bool bReceive ) const;
+        void recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const;
 
         /** @brief 다시 쓸 메시지 버퍼 하나를 꺼냅니다. 없으면 빈 버퍼입니다(처음 쓸 때 할당한다). */
         vector<uint8> acquireBuffer();

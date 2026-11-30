@@ -59,7 +59,7 @@ namespace sw
         IStreamEndpointListener& operator=( const IStreamEndpointListener& ) = default;
 
         /** @brief 연결이 열렸습니다(TLS 면 핸드셰이크가 끝난 뒤). */
-        virtual void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) = 0;
+        virtual void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) = 0;
         /** @brief 프레임 하나(Message, Request, Response, Cancel)가 도착했습니다. @p pBody 는 콜백이 도는 동안만 유효합니다. */
         virtual void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) = 0;
         virtual void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )                                = 0;
@@ -116,7 +116,7 @@ namespace sw
         float64 getRoundTripSeconds( StreamConnectionHandle handle ) const;
 
         // IStreamHandler 구현. I/O 스레드에서 호출된다.
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override;
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void onStreamWritable( StreamConnectionHandle handle ) override;
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;

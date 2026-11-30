@@ -275,7 +275,7 @@ namespace sw
         uint64                 getRemoteConfigHash() const { return _remoteConfigHash; }
 
         // IStreamEndpointListener 구현이다. 자기 엔드포인트 모드의 `tick` 안에서 불린다.
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override;
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 

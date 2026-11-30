@@ -36,10 +36,10 @@ namespace
         mutex                  _mutex{};
         string                 _received{};
         StreamConnectionHandle _handle{};
-        void                   onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void                   onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             std::scoped_lock<mutex> lock{ _mutex };
             _handle = handle;
             _bOpened.store( true, std::memory_order_release );

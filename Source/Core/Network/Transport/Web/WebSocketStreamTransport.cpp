@@ -353,7 +353,7 @@ namespace sw
             ++_stats._connectedCount;
             ++_stats._openCount;
         }
-        _pHandler->onStreamOpened( handle, remote, false );
+        _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
     }
 
     void WebSocketStreamTransport::onSocketMessage( int32 socket, const uint8* pData, int32 size, bool bText )

@@ -27,8 +27,8 @@ namespace sw
         IStreamHandler( const IStreamHandler& )            = default;
         IStreamHandler& operator=( const IStreamHandler& ) = default;
 
-        /** @brief 연결이 열렸습니다. @p bAccepted 는 서버가 받은 연결이면 true(내가 `connect` 한 것이면 false). */
-        virtual void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) = 0;
+        /** @brief 연결이 열렸습니다. @p origin 은 리슨으로 받은 연결인지, 이쪽이 `connect` 한 것인지입니다. */
+        virtual void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) = 0;
         /** @brief 받은 바이트입니다. @p pData 는 콜백 동안만 유효합니다. */
         virtual void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) = 0;
         /** @brief 높은 물금을 넘었던 보낼 줄이 낮은 물금 아래로 내려갔습니다. */

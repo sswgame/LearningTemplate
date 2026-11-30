@@ -333,10 +333,10 @@ namespace sw
         failQueuedCalls( NetRequestStatus::ConnectionLost, OnlineError::kUnavailable ); // 공유 모드는 다시 연결하지 않는다
     }
 
-    void OnlineServiceClient::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void OnlineServiceClient::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        (void)bAccepted;
+        (void)origin;
         if ( handle != _connection )
             return;
         _state = OnlineClientState::Negotiating;

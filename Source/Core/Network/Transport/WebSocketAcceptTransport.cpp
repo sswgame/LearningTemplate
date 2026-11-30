@@ -83,14 +83,14 @@ namespace sw
         _pInner->close( handle, mode );
     }
 
-    void WebSocketAcceptTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void WebSocketAcceptTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        if ( bAccepted )
+        if ( origin == StreamOpenOrigin::Accepted )
         {
             ScopedLock<mutex> lock{ _mutex };
             _mapConnection[handle.packed()] = make_shared<Connection>();
         }
-        _pHandler->onStreamOpened( handle, remote, bAccepted );
+        _pHandler->onStreamOpened( handle, remote, origin );
     }
 
     void WebSocketAcceptTransport::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )

@@ -233,7 +233,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
         for ( const NetFlowEvent& flow : listFlow )
         {
             if ( flow._kind == flowCase._kind )
-                ( flow._bReceive ? listReceivedID : listSent ).push_back( flow._id );
+                ( flow._direction == NetFlowDirection::Receive ? listReceivedID : listSent ).push_back( flow._id );
         }
         fixed_string<constant::buffer::kMax32> label;
         formatstring( label.data(), label.capacity(), "kind %#", static_cast<uint32>( flowCase._kind ) );

@@ -39,6 +39,13 @@ namespace sw
 
     SW_API const utf8* toString( StreamCloseReason reason );
 
+    /** @brief 연결을 누가 열었는지입니다(`IStreamHandler::onStreamOpened`). */
+    enum class StreamOpenOrigin : uint8
+    {
+        Connected = 0, ///< 이쪽이 `connect` 로 건 연결
+        Accepted       ///< 리슨 소켓이 받은 연결
+    };
+
     /** @brief 닫는 방식입니다. */
     enum class StreamCloseMode : uint8
     {
