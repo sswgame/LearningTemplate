@@ -122,13 +122,13 @@ namespace sw::editor
 
             /**
              * @brief 기록을 스택에 넣고 활성 씬이 바뀌었다고 알립니다. 미저장은 스택의 판 번호가 정한다.
-             * @details 스택이 없어도 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneDirty`).
+             * @details 스택이 없어도 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneUnsaved`).
              */
             static void pushCommand( CommandStack* pStack, CommandStack::Command&& cmd )
             {
                 if ( pStack == nullptr )
                 {
-                    EditorTransaction::markActiveSceneDirty();
+                    EditorTransaction::markActiveSceneUnsaved();
                     return;
                 }
                 // 선택 조회: 처리기 주인은 에디터 범위의 서브시스템이다 — 범위에 없으면(서비스를 일부만 건 테스트) 알림 없이 기록만 한다.
@@ -194,11 +194,11 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorTransaction::markActiveSceneDirty()
+    void EditorTransaction::markActiveSceneUnsaved()
     {
         EditorWorkspaceSubsystem* const pWorkspace = EditorTransactionInternal::findStoppedWorkspace();
         if ( pWorkspace != nullptr )
-            pWorkspace->markSceneDirty();
+            pWorkspace->markSceneUnsaved();
     }
 
     EditorTransaction::EditorTransaction( string_view label )
@@ -283,7 +283,7 @@ namespace sw::editor
         SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pStack == nullptr || pSceneManager == nullptr )
         {
-            EditorTransaction::markActiveSceneDirty();
+            EditorTransaction::markActiveSceneUnsaved();
             return;
         }
         EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeModify( *pSceneManager, *pObj, before, after, label ) );
@@ -297,7 +297,7 @@ namespace sw::editor
         SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr ) // 종료 뒤 · 테스트 · 도구뿐이다 — 기록은 못 남겨도 dirty 는 표시한다(`recordModify` 와 같다)
         {
-            EditorTransaction::markActiveSceneDirty();
+            EditorTransaction::markActiveSceneUnsaved();
             return;
         }
         recordObjectCommand( *pObj, ObjectSnapshot::makeSiblingOrder( *pSceneManager, *pObj, beforeKey, afterKey, label ) );
@@ -347,7 +347,7 @@ namespace sw::editor
         CommandStack* pStack = EditorTransactionInternal::getCommandStack();
         if ( pStack == nullptr || pSceneManager == nullptr )
         {
-            EditorTransaction::markActiveSceneDirty();
+            EditorTransaction::markActiveSceneUnsaved();
             return;
         }
         EditorTransactionInternal::pushCommand( pStack, ObjectSnapshot::makeLifetime( *pSceneManager, pObj, edit, label ) );
@@ -377,7 +377,7 @@ namespace sw::editor
         cmd._label = string{ label };
         cmd._undo  = std::move( undo );
         cmd._redo  = std::move( redo );
-        pStack->pushOutsideDocument( std::move( cmd ) ); // 씬을 바꾸는 부르는 쪽은 미저장을 스스로 표시한다(`markActiveSceneDirty`)
+        pStack->pushOutsideDocument( std::move( cmd ) ); // 씬을 바꾸는 부르는 쪽은 미저장을 스스로 표시한다(`markActiveSceneUnsaved`)
     }
 
     void EditorTransaction::push( UndoStep undo, UndoStep redo, string_view label, CommandStack& documentStack )

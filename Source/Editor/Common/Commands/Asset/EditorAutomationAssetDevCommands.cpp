@@ -688,7 +688,7 @@ namespace sw::editor
                 // 같은 경로를 다시 만들면 캐시의 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽게 한다.
                 (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
                 editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID );
-                editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty();
+                editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
                 outReply = string( replyBuilder.view() );

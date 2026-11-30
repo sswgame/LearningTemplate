@@ -25,7 +25,7 @@
     "tryCommit": "AtomicFileWriter::commit( FileFailureLog::Quiet ) — 로그 없는 커밋은 같은 입구의 인자이고 교체에 진 것은 ErrorKind::Conflict 다(2026-12-01)",
     "stableSort": "VectorUtil::sort<SortStability::Stable>( list, compare ) — 안정성은 정렬 입구 하나의 템플릿 인자다(2026-12-01)",
     "stableSortRange": "VectorUtil::sortRange<SortStability::Stable>( first, last, compare ) — 안정성은 정렬 입구 하나의 템플릿 인자다(2026-12-01)",
-    "FileWriteResult":"expected<void> 의 ErrorKind(AccessDenied · Conflict · ExternalFailure) — 파일 쓰기 결과는 오류 종류 하나로 가른다(2026-12-01)",
+    "FileWriteResult": "expected<void> 의 ErrorKind(AccessDenied · Conflict · ExternalFailure) — 파일 쓰기 결과는 오류 종류 하나로 가른다(2026-12-01)",
     "spawnPrefabAt": "EditorAssetCommands::spawnPrefab( manager, path, EditorPrefabSpawnDesc{ ._pPose } ) — 프리팹 스폰은 입구 하나에 인자 묶음이다(2026-12-01)",
     "spawnPrefabWithoutUndo": "EditorAssetCommands::spawnPrefab( manager, path, EditorPrefabSpawnDesc{ ._undo = EditorSpawnUndo::Skip } ) — 프리팹 스폰은 입구 하나에 인자 묶음이다(2026-12-01)",
     "loadAnimationGraph": "EditorToolAssetCommands::loadToolDocument( AnimationGraphAsset&, path ) — 도구 문서 읽기는 형식으로 종류를 고르는 입구 하나다(2026-12-01)",
@@ -76,7 +76,7 @@
     "ProjectSettingsDocument::isModified": "ProjectSettingsDocument::isUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 하나다(2026-12-01)",
     "ProjectSettingsJSONDocument::isModified": "ProjectSettingsJSONDocument::isUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 하나다(2026-12-01)",
     "ProjectSettingsPage::hasDirty": "ProjectSettingsPage::hasUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 꼴이다(2026-12-01)",
-    "isBodyDataDirty":"isBodyDataUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 꼴이다(2026-12-01)",
+    "isBodyDataDirty": "isBodyDataUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 꼴이다(2026-12-01)",
     "restoreFromXMLString": "ObjectStateSerializer::restore( p, text, SerializeFormat::XML, context ) — 형식만 다른 복원은 입구 하나에 형식 인자다(2026-12-01)",
     "PrefabStateFormat": "SerializeFormat — 직렬화 형식 열거는 하나다(SerializePurpose.h, 2026-12-01)",
     "PrefabFileFormat": "SerializeFormat — 프리팹 접미사의 형식도 직렬화 형식 열거 하나를 쓴다(쿠킹본은 Binary, 2026-12-01)",
@@ -4754,6 +4754,10 @@
     "bFlat2D": "ViewDimension dimension — 2D/3D 는 ViewDimension 열거(2026-12-01)",
     "isFlat2DView": "SceneViewQuery::computeDimension — 카메라 차원 판정은 뷰 질의의 주인이 한다(2026-12-01)",
     "appendDebugDrawSegments": "EditorWorldSegment::appendDebugDraw — 선분을 만드는 함수는 선분 형식의 정적 멤버다(주인 우선)(2026-12-01)",
+    "isSceneDirty": "isSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
+    "markSceneDirty": "markSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
+    "clearSceneDirty": "markSceneSaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
+    "markActiveSceneDirty": "markActiveSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

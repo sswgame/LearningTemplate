@@ -320,7 +320,7 @@ namespace sw::editor
                 if ( pScene != nullptr && pScene->getSourcePath() == state._pendingSnapshotID )
                 {
                     pScene->setSourcePath( state._pendingSourceID );
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty();
+                    editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
                     ++state._restoredCount;
                     if ( FileUtil::isDirectory( state._pendingSlotFolder ) )
                         (void)FileUtil::removeDirectory( state._pendingSlotFolder ); // 씬이 메모리에 dirty 로 있다 — 남기면 리로드 · 다음 기동이 같은 사본을 또 묻는다
@@ -480,7 +480,7 @@ namespace sw::editor
 
         const EditorAutosavePreferences& preferences = getPreferences<EditorAutosavePreferences>();
         const EditorWorkspaceSubsystem&  workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        const bool                       bChanged    = workspace.isSceneDirty() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
+        const bool                       bChanged    = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
         const bool                       bDue        = static_cast<float64>( state._sinceSnapshot.getElapsedMilliseconds() ) >= static_cast<float64>( preferences._intervalSeconds ) * 1000.0;
         if ( preferences._bEnabled && bChanged && bDue )
             (void)EditorAutosaveCommandsInternal::writeSnapshot(); // 쓰지 못한 이유는 경고로 남는다(새 씬 · Play 중은 조용히 건너뛴다)

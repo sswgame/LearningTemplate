@@ -50,7 +50,7 @@ namespace sw::editor
             const bool bEditorActive = isWatchEditorActive( __func__ );
             if ( bEditorActive == false )
                 return false;
-            outValue = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1.0 : 0.0;
+            outValue = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() ? 1.0 : 0.0;
             return true;
         }
 
@@ -277,7 +277,7 @@ namespace sw::editor
             }
             uint64 hash = Hash::compute<HashAlgorithm::Local>( sceneHash, Hash::compute( selected, TextCase::Exact ) );
             hash        = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( undoState, TextCase::Exact ) );
-            hash        = Hash::compute<HashAlgorithm::Local>( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
+            hash        = Hash::compute<HashAlgorithm::Local>( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() ? 1u : 0u );
             outValue.setText( HexUtil::encodeUint64( hash ) );
             return true;
         }

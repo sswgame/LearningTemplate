@@ -156,7 +156,7 @@ namespace sw::editor
 
             static void commandPlay()
             {
-                const bool bWarnUnsavedBeforePlay = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() && EditorPlaySessionSubsystem::getUIState().isStopped();
+                const bool bWarnUnsavedBeforePlay = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() && EditorPlaySessionSubsystem::getUIState().isStopped();
                 if ( bWarnUnsavedBeforePlay )
                 {
                     editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),

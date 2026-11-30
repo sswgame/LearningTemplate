@@ -120,7 +120,7 @@ namespace sw::editor
         // 씬 세대 · 편집 번호는 활성 씬을 따라가는 값이라 둔다(낮추면 지켜보는 쪽이 바뀜을 놓친다).
         clearSelection();
         clearPendingSceneAction();
-        clearSceneDirty();
+        markSceneSaved();
         _scrollToComponentID = 0;
         _focusedAssetPath.clear();
         _pendingOpenPanel = EditorPanelOpenRequest{};
@@ -402,7 +402,7 @@ namespace sw::editor
         ++_sceneEditSerial;
     }
 
-    void EditorWorkspaceSubsystem::markSceneDirty()
+    void EditorWorkspaceSubsystem::markSceneUnsaved()
     {
         notifySceneEdited();
         _sceneDocument.markUnsaved();
