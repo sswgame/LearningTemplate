@@ -234,7 +234,7 @@ namespace
     /** @brief 가짜 FCM(토큰 주소와 보내기 주소)입니다. 평문 루프백이라 개발 빌드의 설정 읽기(`SecureURL::parseFromConfig`)만 받는다 - TLS 길은 APNs 와 영수증 끝단이 지난다. */
     struct FakeFCMEndpoint
     {
-        HTTPServer     _server{};
+        HTTPServer     _server{ SystemMonotonicClock::get() }; ///< 실제 소켓을 기다린다
         vector<string> _listAuthorization{};
         vector<string> _listSendBody{};
         int32          _tokenRequestCount{ 0 };
@@ -243,7 +243,9 @@ namespace
         {
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, HTTPServerConfig{}, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeFCMEndpoint::onRequest, this ) ) );
+            HTTPServerConfig serverSettings;
+            serverSettings._requestTimeoutMs = 60000;
+            SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeFCMEndpoint::onRequest, this ) ) );
         }
 
         string makeBaseURL() const

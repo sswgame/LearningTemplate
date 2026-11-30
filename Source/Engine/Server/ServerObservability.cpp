@@ -13,6 +13,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Config/ServerConfig.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Observability/MetricRegistry.h"
@@ -102,7 +103,8 @@ namespace sw
         transportSettings._ioThreadCount      = 1;
         transportSettings._maxConnections     = config._ops._maxConnections;
         transportSettings._idleTimeoutSeconds = static_cast<float64>( config._ops._idleTimeoutSeconds );
-        _opsEndpoint                          = make_unique<OpsHTTPEndpoint>();
+        opsSettings._requestTimeoutMs         = static_cast<int64>( config._ops._requestTimeoutMs );
+        _opsEndpoint                          = make_unique<OpsHTTPEndpoint>( engine::getSubsystem<DeterministicRunSubsystem>().getClock() );
         if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, _metricRegistry.get(), _healthRegistry.get() ) == false )
         {
             _opsEndpoint.reset();
@@ -219,6 +221,8 @@ namespace sw
             return;
         _nextProcessSampleMs = monotonicMs + static_cast<int64>( _pServerConfig->_ops._processSampleIntervalMs );
         updateLoad( monotonicMs );
+        if ( _opsEndpoint != nullptr )
+            _opsEndpoint->update(); // 요청 마감을 본다. 마감 단위가 초라 이 간격이면 된다
         if ( _processMetrics != nullptr )
             _processMetrics->update();
         if ( _pServiceConnectionGauge != nullptr )

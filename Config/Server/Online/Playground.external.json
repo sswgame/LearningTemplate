@@ -23,6 +23,7 @@
     "_ops": {
         "_maxConnections": 64,
         "_idleTimeoutSeconds": 10,
+        "_requestTimeoutMs": 5000,
         "_processSampleIntervalMs": 1000,
         "_minFrameDumpIntervalMs": 10000,
         "_loadWarningIntervalMs": 60000,

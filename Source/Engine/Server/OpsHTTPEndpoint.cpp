@@ -51,6 +51,7 @@ namespace sw
                 serverSettings._listenAddress       = settings._bindAddress;
                 serverSettings._maxRequestHeadBytes = settings._maxRequestBytes;
                 serverSettings._maxRequestBodyBytes = 0;
+                serverSettings._requestTimeoutMs    = settings._requestTimeoutMs;
                 serverSettings._dispatch            = HTTPServerDispatch::OnReceive;
                 return serverSettings;
             }
@@ -60,8 +61,8 @@ namespace sw
 
 namespace sw
 {
-    OpsHTTPEndpoint::OpsHTTPEndpoint()
-        : _server{}
+    OpsHTTPEndpoint::OpsHTTPEndpoint( const IClock& clock )
+        : _server{ clock }
         , _settings{}
         , _pMetricRegistry{}
         , _pHealthRegistry{}

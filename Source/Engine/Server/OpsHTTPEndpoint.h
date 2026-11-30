@@ -32,6 +32,7 @@ namespace sw
     {
         NetAddress _bindAddress{ NetAddress::makeLoopback( 9100 ) }; ///< 받을 주소 — 기본은 이 기계만. 포트 0 = 아무 포트(테스트)
         int32      _maxRequestBytes{ 8 * 1024 };                     ///< 요청 머리 상한(넘으면 431)
+        int64      _requestTimeoutMs{ 0 };                           ///< 필수. 요청 하나의 마감(`ServerOpsPolicy::_requestTimeoutMs`, 넘으면 408)
         /**
          * @brief 요청마다 요구하는 `Authorization: Bearer <토큰>` 의 토큰입니다. 비면 인증하지 않는다 — 그때 바인드는 루프백 · 사설 주소만 받는다(`initialize` 가 거절).
          * @details 모든 인터페이스(0.0.0.0) · 공용 주소에 열려면 토큰이 있어야 한다(Prometheus `authorization.credentials_file` 자리). 토큰은 설정 파일이 아니라 환경에서 읽는다(`ServerConfig::_opsTokenEnvironment`).
@@ -46,7 +47,8 @@ namespace sw
     class SW_API OpsHTTPEndpoint final
     {
     public:
-        OpsHTTPEndpoint();
+        /** @param clock 요청 마감을 재는 시계입니다(엔진 시계). 빌려 쓴다. */
+        explicit OpsHTTPEndpoint( const IClock& clock );
         ~OpsHTTPEndpoint();
 
         OpsHTTPEndpoint( const OpsHTTPEndpoint& )            = delete;
@@ -56,7 +58,9 @@ namespace sw
         [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const OpsHTTPEndpointConfig& settings,
                                        const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry );
         /** @brief 서버와 전송을 내립니다. 두 번 불러도 됩니다. */
-        void   shutdown();
+        void shutdown();
+        /** @brief 마감이 지난 요청에 408 로 답하고 닫습니다. 서버 루프가 주기적으로 부른다(답은 I/O 스레드가 한다). */
+        void   update() { _server.update(); }
         uint16 getListenPort() const;
 
         /**

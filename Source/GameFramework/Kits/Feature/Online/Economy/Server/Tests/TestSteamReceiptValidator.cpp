@@ -32,7 +32,7 @@ namespace
     {
         LoopbackStreamNetwork             _network{ 7u };
         ManualClock                       _clock{ MonotonicMilliseconds{ 0 } };
-        HTTPServer                        _server{};
+        HTTPServer                        _server{ _clock };
         HTTPClient                        _client{ _clock };
         unique_ptr<SteamReceiptValidator> _pValidator{};
         string                            _queryBody{};
@@ -49,7 +49,9 @@ namespace
         {
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, HTTPServerConfig{}, SW_DELEGATE_METHOD( HTTPRequestFunction, &SteamFixture::onRequest, this ) ) );
+            HTTPServerConfig serverSettings;
+            serverSettings._requestTimeoutMs = 60000;
+            SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &SteamFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             SteamReceiptSettings settings;
             settings._appID = "480";

@@ -5,7 +5,9 @@
  * @details 게임 서비스 통신은 이것을 쓰지 않는다(`Online/Service`). 요청 문법 · 상한은 `HTTPMessageParser` 하나가 보고, 실패는 그 상태 코드(400 · 405 · 413 · 431)로 답한 뒤 닫는다.
  *          처리기를 부르는 스레드는 `HTTPServerDispatch` 로 고른다. 언리얼 `HTTPServer` 모듈(`FHttpServerModule` · `FHttpListener`)도 OAuth 리다이렉트와
  *          원격 제어를 한 서버 모듈로 받고 처리기는 `Tick` 에서 부른다. 운영 탐침만 I/O 스레드에서 답하는 것이 다르다(아래 열거).
- *          연결이 놀면 전송의 `_idleTimeoutSeconds` 가 닫고, 동시 연결은 전송의 `_maxConnections` 가 막는다.
+ *          연결이 놀면 전송의 `_idleTimeoutSeconds` 가 닫고, 동시 연결은 전송의 `_maxConnections` 가 막는다. 바이트를 조금씩 흘려 idle 시한을 피하는 요청(slowloris)은
+ *          요청 마감(`_requestTimeoutMs`, 연결을 받은 때부터 몸 끝까지)을 넘으면 408 로 답하고 닫는다. 언리얼 `FHttpConnection` 이 `ConnectionTimeout` 을 넘은 연결을 Tick 에서 닫고,
+ *          nginx 가 `client_header_timeout` · `client_body_timeout` 을 넘으면 408 로 끊는 자리다. 마감은 받을 때와 `update` 에서 주입한 시계로 잰다.
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
@@ -19,6 +21,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamPeer.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 
@@ -45,6 +48,7 @@ namespace sw
         ITLSContext*       _pTLSContext{ nullptr };                         ///< 있으면 HTTPS(빌려 쓴다)
         int32              _maxRequestHeadBytes{ 8 * 1024 };                ///< 요청 줄 + 머리 상한(넘으면 431)
         int32              _maxRequestBodyBytes{ 64 * 1024 };               ///< 몸 상한(넘으면 413). 0 이면 몸을 받지 않는다
+        int64              _requestTimeoutMs{ 0 };                          ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
         HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
     };
 } // namespace sw
@@ -58,7 +62,8 @@ namespace sw
     class SW_API HTTPServer final : public IStreamHandler
     {
     public:
-        HTTPServer();
+        /** @param clock 요청 마감을 재는 시계입니다(엔진 시계 · 테스트의 `ManualClock`). 빌려 쓰므로 서버보다 오래 살아야 한다. */
+        explicit HTTPServer( const IClock& clock );
         ~HTTPServer() override;
 
         HTTPServer( const HTTPServer& )            = delete;
@@ -68,7 +73,7 @@ namespace sw
         [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const HTTPServerConfig& settings,
                                        const HTTPRequestFunction& onRequest );
         void               shutdown();
-        /** @brief 전송을 돌리고(I/O 스레드가 없을 때) 모인 요청을 처리기에 넘겨 답합니다. */
+        /** @brief 전송을 돌리고(I/O 스레드가 없을 때) 마감이 지난 요청에는 408 로, 모인 요청에는 처리기로 답합니다. `OnReceive` 서버도 마감을 보려면 주기적으로 부른다. */
         void update();
 
         uint16            getListenPort() const;
@@ -84,7 +89,8 @@ namespace sw
         {
             unique_ptr<StreamPeer> _link{}; ///< 연결을 받은 자리에서 연다(`onStreamOpened`)
             HTTPMessageParser      _parser{};
-            SecretBuffer           _plainBytes{}; ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
+            SecretBuffer           _plainBytes{};             ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
+            int64                  _deadlineNanoseconds{ 0 }; ///< 이 시각(`_pClock`)까지 요청을 다 받지 못하면 408
             uint8                  _bComplete{ SW_FALSE };
         };
 
@@ -97,8 +103,11 @@ namespace sw
 
         /** @brief 요청 하나에 답을 쓰고 연결을 닫습니다. 잠금 밖에서 부른다(처리기가 오래 걸려도 I/O 를 막지 않게). */
         void answer( ReadyRequest& ready );
+        /** @brief 마감이 지난 미완 요청을 끝난 것으로 표시하고 408 답을 @p outListExpired 에 담습니다(잠금 안). */
+        void collectExpiredLocked( vector<ReadyRequest>& outListExpired );
 
     private:
+        const IClock*                                    _pClock; ///< 요청 마감을 잰다(빌려 쓴다)
         mutable mutex                                    _mutex;
         unordered_map<uint64, unique_ptr<Peer>> _mapPeer SW_GUARDED_BY( _mutex );
         vector<ReadyRequest> _listReady                  SW_GUARDED_BY( _mutex );

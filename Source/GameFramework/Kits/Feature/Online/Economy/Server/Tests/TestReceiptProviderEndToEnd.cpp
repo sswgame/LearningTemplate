@@ -58,7 +58,7 @@ namespace
     struct FakeStoreEndpoint
     {
         unique_ptr<ITLSContext> _tlsContext{};
-        HTTPServer              _server{};
+        HTTPServer              _server{ SystemMonotonicClock::get() }; ///< 실제 소켓 · TLS 를 기다린다
         string                  _trustFile{};
         string                  _appleTransaction{};
         vector<string>          _listSteamKey{};
@@ -80,7 +80,8 @@ namespace
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
-            serverSettings._pTLSContext = _tlsContext.get();
+            serverSettings._pTLSContext      = _tlsContext.get();
+            serverSettings._requestTimeoutMs = 60000;
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeStoreEndpoint::onRequest, this ) ) );
         }
 

@@ -74,7 +74,7 @@ namespace
         ManualClock                   _clock{ MonotonicMilliseconds{ 0 } };
         test::FakeNetSecurityProvider _security{};
         FakeBrowser                   _browser{};
-        HTTPServer                    _tokenServer{};
+        HTTPServer                    _tokenServer{ _clock };
         HTTPClient                    _redirectSender{ _clock }; ///< 브라우저가 리다이렉트를 따라가는 몫
         LoopbackPkceLoginClient       _login{ _clock };
         vector<HTTPServerRequest>     _listTokenRequest{};
@@ -88,7 +88,9 @@ namespace
             _security._bHashOk   = SW_TRUE;
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _tokenServer.initialize( _network.createTransport(), transportSettings, HTTPServerConfig{}, SW_DELEGATE_METHOD( HTTPRequestFunction, &PkceFixture::onTokenRequest, this ) ) );
+            HTTPServerConfig serverSettings;
+            serverSettings._requestTimeoutMs = kRequestTimeoutMs;
+            SW_EXPECT_TRUE( _tokenServer.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &PkceFixture::onTokenRequest, this ) ) );
             SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             PkceLoginProviderConfig settings;
             settings._provider         = "google";
@@ -100,8 +102,10 @@ namespace
             settings._scope       = "openid profile";
             settings._timeoutMs   = 5000;
             settings._bUseIDToken = bUseIDToken ? SW_TRUE : SW_FALSE;
-            SW_EXPECT_TRUE( _login.initialize( _network.createTransport(), _network.createTransport(), transportSettings, &_security, &_browser, { settings } ) );
+            SW_EXPECT_TRUE( _login.initialize( _network.createTransport(), _network.createTransport(), transportSettings, &_security, &_browser, { settings }, kRequestTimeoutMs ) );
         }
+
+        static constexpr int64 kRequestTimeoutMs = 60000; ///< 요청 마감. 요청은 한 번에 오므로 시계를 밀어도 걸리지 않는다
 
         void onTokenRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
         {
