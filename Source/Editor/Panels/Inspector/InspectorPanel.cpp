@@ -486,7 +486,7 @@ namespace sw::editor
         {
             const float32 buttonWidth = MathUtil::min( ImGui::GetContentRegionAvail().x, 220.0f * EditorThemeUtil::getDPIScale() );
             ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
-            bOpen = ImGui::Button( label, ImVec2{ buttonWidth, 0.0f } );
+            bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
             EditorSelfTestMarks::record( pMarkPrefix );
         }
         else

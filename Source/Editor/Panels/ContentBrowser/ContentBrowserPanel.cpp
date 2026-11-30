@@ -1351,7 +1351,7 @@ namespace sw::editor
 
                     ImGui::BeginGroup();
                     const ImVec2 cursor = ImGui::GetCursorScreenPos();
-                    if ( ImGui::Button( "##tile", ImVec2( cell, cell ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
                         _model.selectAsset( entry );
                     EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                     drawAssetContextMenu( entry );

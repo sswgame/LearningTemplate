@@ -217,15 +217,16 @@ namespace sw::editor
         }
         pDrawList->AddRect( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ) );
 
+        const ImVec2 toggleSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) );
         ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) ) );
-        if ( ImGui::Button( "M", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) ) ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
             _model.setBusMuted( busIndex, status._bMuted == false );
         ImGui::PopStyleColor();
         EditorSelfTestMarks::recordFormat( "audiomixer.mute.%#", name );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "Mute" ) );
         ImGui::SameLine();
         ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) ) );
-        if ( ImGui::Button( "S", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) ) ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
             _model.setBusSolo( busIndex, status._bSolo == false );
         ImGui::PopStyleColor();
         EditorSelfTestMarks::recordFormat( "audiomixer.solo.%#", name );

@@ -149,7 +149,7 @@ namespace sw::editor
 
                 // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`collectAssetEntries`), 여기서는 검색으로 거른다.
                 EditorChrome::sameLineIfFits( kButtonWidth );
-                if ( ImGui::Button( SW_EDITOR_ICON( "Search" ), ImVec2( kButtonWidth, 0 ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), kButtonWidth ) ) )
                 {
                     _assetPicker._search.clear();
                     model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
@@ -189,13 +189,13 @@ namespace sw::editor
                 // 콘텐츠 브라우저에서 보기. 언리얼의 Browse to Asset 에 해당한다
                 EditorChrome::sameLineIfFits( kButtonWidth );
                 ImGui::BeginDisabled( currentPath.empty() );
-                if ( ImGui::Button( SW_EDITOR_ICON( "FolderOpen" ), ImVec2( kButtonWidth, 0 ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), kButtonWidth ) ) )
                     revealInContentBrowser( currentPath );
                 ImGui::EndDisabled();
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
                 EditorChrome::sameLineIfFits( kButtonWidth );
-                if ( ImGui::Button( "x##clear", ImVec2( kButtonWidth, 0 ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", kButtonWidth ) ) )
                     action = AssetFieldAction::Cleared;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
 

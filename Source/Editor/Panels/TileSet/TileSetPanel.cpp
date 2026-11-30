@@ -395,7 +395,7 @@ namespace sw::editor
             }
             ImGui::PushID( 2000 + neighbor );
             const utf8 arrLabel[2] = { TileRule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
-            if ( ImGui::Button( arrLabel, ImVec2{ buttonSide, buttonSide } ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( arrLabel, buttonSide, buttonSide ) ) )
                 (void)_model.cycleNeighbor( neighbor ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorSelfTestMarks::recordFormat( "tileSet.neighbor.%#", neighbor );
             ImGui::PopID();
@@ -439,7 +439,7 @@ namespace sw::editor
             // 그림이 없으면 셀 번호를 같은 크기 칸에 적는다 — 빈 칸만 남기지 않는다.
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "%#", cell );
-            ImGui::Button( label.c_str(), ImVec2{ side, side } );
+            (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( label.c_str(), side, side ) );
             return;
         }
         // 런타임과 같은 셀 해석(`TileSetAsset::computeCellUVRect`)으로 자른다.

@@ -249,7 +249,7 @@ namespace sw::editor
                 const Color hovered{ color._r + kAxisHoverBrighten, color._g + kAxisHoverBrighten, color._b + kAxisHoverBrighten, 1.0f };
                 ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( hovered ) );
                 ImGui::PushStyleColor( ImGuiCol_ButtonActive, EditorColorUtil::toImVec4( color ) );
-                if ( ImGui::Button( pAxisLabel, buttonSize ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pAxisLabel, buttonSize.x, buttonSize.y ) ) )
                 {
                     axisValue = resetValue;
                     bChanged  = true;
@@ -342,7 +342,7 @@ namespace sw::editor
         }
 
         ImGui::SameLine( availX - lineHeight * 0.5f );
-        if ( ImGui::Button( "+", ImVec2{ lineHeight, lineHeight } ) )
+        if ( drawButton( EditorButtonDesc::sizedText( "+", lineHeight, lineHeight ) ) )
             EditorInputGUI::openPopup( "ComponentSettings" );
         drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardOptions" ) );
 
@@ -867,7 +867,7 @@ namespace sw::editor
         const utf8* pDisplayPath = assetPath.empty() ? "(None / Drop Asset)" : assetPath.c_str();
         ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButton ) );
         ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButtonHovered ) );
-        ImGui::Button( pDisplayPath, ImVec2{ inputWidth, 0.0f } );
+        (void)drawButton( EditorButtonDesc::sizedText( pDisplayPath, inputWidth ) );
         ImGui::PopStyleColor( 2 );
         drawTooltip( SW_LOCKEY( "EdCommon", "AssetSlotDrop" ) );
         const ImGuiLastItemData slotItem = ImGui::GetCurrentContext()->LastItemData;
@@ -883,7 +883,7 @@ namespace sw::editor
         if ( assetPath.empty() == false )
         {
             ImGui::SameLine();
-            if ( ImGui::Button( "x", ImVec2{ clearBtnWidth, 0.0f } ) )
+            if ( drawButton( EditorButtonDesc::sizedText( "x", clearBtnWidth ) ) )
             {
                 assetPath.clear();
                 bChanged = true;

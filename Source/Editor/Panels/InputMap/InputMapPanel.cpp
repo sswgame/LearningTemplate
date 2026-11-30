@@ -578,7 +578,8 @@ namespace sw::editor
                 const utf8* pKeyName = getKeyName( key );
                 if ( StringUtil::isNullOrEmpty( pKeyName ) == false )
                 {
-                    if ( ImGui::Button( pKeyName, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 11.0f, 1.25f ) ) ) )
+                    const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 11.0f, 1.25f ) );
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pKeyName, keySize.x, keySize.y ) ) )
 
                     {
                         (void)_document.finishKeyCapture( key );
@@ -591,7 +592,8 @@ namespace sw::editor
             }
             ImGui::EndChild();
 
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Cancel" ), EditorChrome::measureTextExtent( EditorTextExtent::ofText( 16.0f, 0.0f ) ) ) )
+            const ImVec2 cancelSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 16.0f, 0.0f ) );
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_LOCKEY( "EdVerb", "Cancel" ), cancelSize.x, cancelSize.y ) ) )
             {
                 _document.cancelKeyCapture();
                 ImGui::CloseCurrentPopup();

@@ -130,6 +130,15 @@ namespace sw::editor
         const utf8*          _pTooltipDetail = nullptr;  ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
         float32              _width          = 0.0f;     ///< `Text` 의 폭. 0 이면 이름표에 맞추고 음수면 오른쪽 끝에서 그만큼 뗀다(`ImGui::Button` 크기 규칙)
         float32              _height         = 0.0f;     ///< `Text` 의 높이. 0 이면 줄 높이
+
+        /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
+        static EditorButtonDesc sizedText( const utf8* pLabel, float32 width, float32 height = 0.0f )
+        {
+            EditorButtonDesc desc{ EditorButtonShape::Text, pLabel };
+            desc._width  = width;
+            desc._height = height;
+            return desc;
+        }
     };
 
     // ------------------------------------------------------------------------------
