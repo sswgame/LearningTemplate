@@ -651,7 +651,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "contentBrowser.delete.confirm" );
         if ( bConfirmed )
         {
-            (void)confirmDeleteAsset(); // 실패는 moveToTrash 가 알린다(파일을 그대로 둔다)
+            (void)confirmDeleteAsset(); // 실패는 deleteAsset 이 알린다(파일을 그대로 둔다)
             ImGui::CloseCurrentPopup();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );

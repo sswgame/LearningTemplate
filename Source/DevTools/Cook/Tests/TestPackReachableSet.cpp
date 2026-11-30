@@ -799,6 +799,6 @@ SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
     {
         fixed_string<constant::buffer::kMax64> label;
         formatstring( label.data(), label.capacity(), "build target %#", pBuildTarget );
-        SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeFile( AssetRedirect::kFileName, config, "dx12", pBuildTarget ), label );
+        SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeFile( AssetRedirect::kFileName, PackItemSource::Source, config, "dx12", pBuildTarget ), label );
     }
 }

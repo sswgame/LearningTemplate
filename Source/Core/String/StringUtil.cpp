@@ -1326,20 +1326,7 @@ namespace sw
         return tryDecodeUTF8( text, offset, outCodepoint ) && offset == text.size();
     }
 
-    void StringUtil::utf8ToUcs2( string_view text, vector<uint16>& outListUnit )
-    {
-        constexpr uint32 kMaxUcs2Codepoint = 0xFFFF;
-        outListUnit.clear();
-        size_t offset = 0;
-        while ( offset < text.size() )
-        {
-            uint32     codepoint = 0;
-            const bool bValid    = tryDecodeUTF8( text, offset, codepoint );
-            outListUnit.push_back( static_cast<uint16>( bValid && codepoint <= kMaxUcs2Codepoint ? codepoint : StringUtilInternal::kReplacementCodepoint ) );
-        }
-    }
-
-    void StringUtil::utf8ToUTF16Units( string_view text, vector<uint16>& outListUnit )
+    void StringUtil::utf8ToUTF16Units( string_view text, vector<uint16>& outListUnit, UTF16Plane plane )
     {
         using Internal = StringUtilInternal;
         outListUnit.clear();
@@ -1348,6 +1335,8 @@ namespace sw
         {
             uint32 codepoint = 0;
             (void)tryDecodeUTF8( text, offset, codepoint ); // 잘못된 시퀀스면 U+FFFD 다
+            if ( plane == UTF16Plane::BasicPlaneOnly && codepoint >= Internal::kUTF16LowBoundary )
+                codepoint = Internal::kReplacementCodepoint;
             Internal::appendUTF16Units( outListUnit, codepoint );
         }
     }

@@ -414,8 +414,8 @@ namespace sw
             return captureSnapshot( SerializePurpose::SaveGame, outBytes );
         } ),
                                      SW_DELEGATE_LAMBDA( AutosaveController::LoadDelegate, [this]( const string& slot, const AutosaveController::RestoreCompletedFunction& onCompleted )
-        { return getSubsystem<SaveGameSubsystem>().loadSlot( slot, onCompleted ); } ) ) == false ) // 슬롯 불러오기와 같은 길 — 찍은 씬으로 옮긴 뒤 적용한다(감사 G-7)
-            return false;                                                                          // 까닭은 관리자가 남겼다
+        { return getSubsystem<SaveGameSubsystem>().load( slot, onCompleted ); } ) ) == false ) // 슬롯 불러오기와 같은 길 — 찍은 씬으로 옮긴 뒤 적용한다(감사 G-7)
+            return false;                                                                      // 까닭은 관리자가 남겼다
         return bindScopedSubsystem( _pAutosave.get() );
     }
 

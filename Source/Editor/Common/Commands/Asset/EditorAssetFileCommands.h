@@ -17,6 +17,13 @@ namespace sw::editor
 
     struct EditorNewAssetTemplate;
     struct EditorOpenDocument;
+
+    /** @brief 에셋 지우기(`EditorAssetFileCommands::deleteAsset`)가 파일을 어디로 보낼지입니다. */
+    enum class AssetDeleteMode : uint8
+    {
+        RecycleBin, ///< OS 휴지통으로 보낸다(되살릴 수 있다). 휴지통이 없는 플랫폼은 지운다
+        Permanent,  ///< 바로 지운다
+    };
 } // namespace sw::editor
 
 namespace sw::editor
@@ -92,10 +99,12 @@ namespace sw::editor
          * @return 옮기기 목록입니다. 폴더가 아니거나 · 자기 안으로 옮기기 · 이미 있는 대상 · 빈 폴더면 그 이유입니다. 옮긴 뒤 빈 원본 폴더 지우기는 부른 쪽이 한다.
          */
         [[nodiscard]] static expected<vector<EditorAssetMove>> collectFolderMoves( const AbsolutePath& sourceFolderAbs, const AbsolutePath& destinationParentAbs );
-        /** @brief 에셋과 곁의 `.meta` 를 OS 휴지통으로 보냅니다. 휴지통이 없는 플랫폼은 지웁니다. 그 자리(폴더면 그 아래)에 열린 문서가 있으면 지우지 않고 false 입니다(이유를 알린다). */
-        [[nodiscard]] static bool moveToTrash( const AbsolutePath& absolutePath );
-        /** @brief 에셋 파일을 지우고, 지운 뒤에 곁의 `.meta` 도 지웁니다. 열린 문서가 있으면 지우지 않고 false 입니다(`moveToTrash` 와 같다). */
-        [[nodiscard]] static bool deleteAsset( const AbsolutePath& absolutePath );
+        /**
+         * @brief 에셋과 곁의 `.meta` 를 지웁니다. @p mode 가 `RecycleBin` 이면 둘을 한 번에 OS 휴지통으로 보내고, 휴지통이 없는 플랫폼은 그냥 지운다.
+         * @details 그 자리(폴더면 그 아래)에 열린 문서가 있으면 지우지 않고 false 입니다(이유를 알린다). 영구 지우기는 에셋이 지워진 뒤에만 `.meta` 를 지운다.
+         *          언리얼 `ObjectTools::DeleteAssets` 처럼 지우기 입구는 하나이고 휴지통 여부는 인자다.
+         */
+        [[nodiscard]] static bool deleteAsset( const AbsolutePath& absolutePath, AssetDeleteMode mode );
         /**
          * @brief 에셋 @p targetAbs 의 내용을 파일 @p newContentAbs 의 것으로 바꾸고 GUID 는 지킵니다(`AssetIdentityRules::replaceContentKeepingIdentity`) — 지우고 다시 만들면 새 GUID 가 된다.
          * @return 콘텐츠 트리 밖이거나 대상에 정체성이 없거나 쓰기가 지면 오류를 남기고 false 입니다(디스크는 시작 상태).

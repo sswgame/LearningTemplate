@@ -184,7 +184,7 @@ namespace sw::editor
     {
         if ( _pendingDeleteAbs.empty() )
             return false;
-        const bool bDeleted = EditorAssetFileCommands::moveToTrash( _pendingDeleteAbs );
+        const bool bDeleted = EditorAssetFileCommands::deleteAsset( _pendingDeleteAbs, AssetDeleteMode::RecycleBin );
         _pendingDeleteAbs   = {};
         return bDeleted;
     }

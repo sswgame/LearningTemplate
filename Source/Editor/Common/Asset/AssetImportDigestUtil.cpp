@@ -925,7 +925,7 @@ namespace sw::editor
                 importer.collectImportedFiles( importedPath, listResult );
                 for ( const AbsolutePath& result : listResult )
                 {
-                    const bool bInSideFolder = PathText::isPathAtOrUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ) );
+                    const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
                     if ( isSharedStorePath( result.str() ) || ( bSideInUse && bInSideFolder ) || FileUtil::removeFile( result ).has_value() )
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;

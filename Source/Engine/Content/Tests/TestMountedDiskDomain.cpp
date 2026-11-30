@@ -206,7 +206,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
         // 폴더 id 는 덮지 않는다(쿠킹 폴더에도 같은 폴더가 있다).
         const optional<DiskPath> folder = findLoose( "game/playground/maps" );
         SW_REQUIRE_TRUE( folder.has_value() );
-        SW_EXPECT_TRUE( PathText::isPathAtOrUnderRoot( paths.getRootFolderPath().str(), folder->str() ) );
+        SW_EXPECT_TRUE( PathText::isPathUnderRoot( paths.getRootFolderPath().str(), folder->str(), RootInclusion::IncludeRoot ) );
         // 열린 세션이 다른 폴더를 덮을 수는 없다.
         SW_EXPECT_LOG( "AssetPaths.CookedFolderConflict" );
         const CookSession other{ paths, sw::test::makeScratchPath( "othercooked" ) };
