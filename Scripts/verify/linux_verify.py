@@ -35,6 +35,7 @@ import subprocess
 import sys
 import time
 
+from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.golden_names import parse_golden_image  # noqa: E402
@@ -137,12 +138,14 @@ def record_unit_failures(run, title, log, rerun_case):
     (새니타이저 halt_on_error · 크래시로 끝까지 못 감) 로그의 첫 문제 줄로 한 줄이다.
     """
     try:
-        report = json.loads(pathlib.Path(log).with_suffix('.json').read_text(encoding='utf-8'))
+        report = read_test_report(pathlib.Path(log).with_suffix('.json'), ReportKind.UnitTest)
+    except StaleReportError:
+        raise   # 옛 앱이 쓴 보고 — 조용히 로그 줄로 넘기지 않는다(다시 돌린다)
     except (OSError, ValueError):
         report = {}
-    list_failure = [run.failure(str(case.get('name', '?')), case.get('failureKind') or 'Assertion', (case.get('failures') or [title])[0], log,
-                                make_wsl_command(f'{rerun_case} --test-filter={case.get("name", "")}'))
-                    for case in report.get('cases', []) if not case.get('passed') and not case.get('skipped')]
+    list_failure = [run.failure(str(case.get(ReportKey.name, '?')), case.get(ReportKey.failureKind) or 'Assertion', (case.get(ReportKey.failures) or [title])[0], log,
+                                make_wsl_command(f'{rerun_case} --test-filter={case.get(ReportKey.name, "")}'))
+                    for case in report.get(ReportKey.items, []) if case.get(ReportKey.result) == 'Failed']
     if not list_failure:
         first = next((line for line in read_log(log).splitlines() if UNIT_PROBLEM.search(line)), f'보고 · 문제 줄 없이 졌다 - {log}')
         list_failure = [run.failure(title, 'Exit', first, log)]

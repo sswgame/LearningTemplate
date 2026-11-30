@@ -17,6 +17,8 @@
 
 namespace sw
 {
+    class JSONWriter;
+
     /** @struct AutomationReportParams @brief 보고 한 편에 적을 실행 결과입니다(`AutomationReportWriter::write` 의 인자 묶음). */
     struct AutomationReportParams
     {
@@ -24,7 +26,7 @@ namespace sw
         const utf8*                           _pResultName{ "" };
         int32                                 _exitCode{ 0 };
         uint32                                _frameCount{ 0 };
-        const AutomationRunResult*            _pRunResult{ nullptr }; ///< 판정 값 하나 — `reason` 과 `failure`(종류 · 까닭 · 단계 자리)를 쓴다. 끝난 실행만 보고를 쓰므로 비지 않는다
+        const AutomationRunResult*            _pRunResult{ nullptr }; ///< 판정 값 하나 — 항목의 `failureKind` · `reason` · `step`(단계 자리)을 쓴다. 끝난 실행만 보고를 쓰므로 비지 않는다
         const vector<string>*                 _pListFailure{ nullptr };
         const vector<string>*                 _pListUpdatedGolden{ nullptr };   ///< `-scenario-update-golden` 이 쓴 골든(에셋 id) — 리뷰할 목록
         const vector<string>*                 _pListNearLimitGolden{ nullptr }; ///< 통과했지만 허용치에 가까운 골든의 비교 줄 — 기록 모드로 다시 뜰 목록
@@ -44,6 +46,19 @@ namespace sw
         string_view               _reproduce{};                ///< 같은 실행을 다시 띄우는 App 명령줄(`AutomationRunTitleInput::makeReproduceCommand`). 모르면 빔
         const AutomationTimeline* _pTimeline{ nullptr };       ///< 벽시계가 프레임 종류별로 어디에 쓰였는지(`timeline` 칸). nullptr 이면 칸을 쓰지 않는다
     };
+
+    /** @struct AutomationReportRun @brief 시나리오 보고의 `run` 칸입니다. 실행기 보고와 행 감시 보고가 같은 칸을 쓰게 한 묶음이다(글은 빌려 쓴다 — 행 감시는 할당하지 않는다). */
+    struct AutomationReportRun
+    {
+        string_view _backend{};
+        string_view _game{};
+        string_view _startedAt{};
+        string_view _reproduce{};
+        int64       _startedUnixMs{ 0 };
+        int32       _exitCode{ 0 };
+        uint32      _wallLimitMilliseconds{ 0 };
+        bool        _bHang{ false }; ///< 행 감시가 쓴 보고다
+    };
 } // namespace sw
 
 namespace sw
@@ -51,10 +66,11 @@ namespace sw
     /**
      * @class AutomationReportWriter
      * @brief 보고 경로를 들고 있다가 시나리오가 끝나면 JSON 보고를 씁니다(`AutomationRunner` 의 값 멤버).
-     * @details 보고 형식: `name` · `result` · `exitCode` · `frames` · `reason` · `failure`(객체 — `kind` · `reason` · `step`, 진 판정만 `kind` 가 뜻이 있다) · `backend` · `game` · `startedAt` · `startedAtUnixMs` · `wallMilliseconds` · `wallLimitMilliseconds` · `lastStep` · `reproduce` · `timeline` ·
-     *          `failures[]` · `updatedGoldens[]` · `nearLimitGoldens[]` · `goldenSamples[]`(객체 — `golden` · 세 측정값 · 세 상한) · `unhandledLogs[]` · `allowedLogs[]` · `metrics[]` · `records[]`. 경로가 비어 있으면 쓰지 않는다.
+     * @details 테스트 보고 공통 형식(`TestReportWriter`, 종류 Scenario)이다. `run` 은 `writeRun` 의 칸(backend · game · startedAt · startedAtUnixMs · exitCode ·
+     *          wallLimitMilliseconds · reproduce · hang)이고, 항목은 이 시나리오 하나다. 항목의 공통 칸(`milliseconds` 는 벽시계 시간, `failureKind` 는 진 판정의 종류) 뒤에
+     *          `step` · `frames` · `lastStep` · `timeline` · `updatedGoldens[]` · `nearLimitGoldens[]` · `goldenSamples[]`(객체 — `golden` · 세 측정값 · 세 상한) ·
+     *          `unhandledLogs[]` · `allowedLogs[]` · `metrics[]` · `records[]` 를 덧붙인다. 경로가 비어 있으면 쓰지 않는다.
      *          키 이름은 `Config/Dev/AutomationReportKeys.json` 이 정본이다(C++ 은 생성 상수 `AutomationReportKey::k…`, 파이썬은 `ReportKey.…`).
-     *          읽는 쪽(CI · 스크립트가 보고를 읽는다)이 있으니 필드는 더하기만 하고 이름을 바꾸지 않는다. `records[]` 는 끝에 둔다(`readReportRecords` 가 `"records"` 키부터 첫 `]` 까지 읽는다).
      */
     class SW_DEVTOOLS_API AutomationReportWriter
     {
@@ -67,6 +83,8 @@ namespace sw
         const AbsolutePath& getReportPath() const { return _reportPath; }
         /** @brief 보고 파일을 씁니다. 경로가 비어 있으면 아무것도 하지 않고, 쓰지 못하면 경고를 남깁니다. */
         void write( const AutomationReportParams& params ) const;
+        /** @brief 시나리오 보고의 `run` 칸을 씁니다(`TestReportWriter` 가 연 `run` 객체 안). 행 감시 보고도 부른다 — 할당하지 않는다. */
+        static void writeRun( JSONWriter& writer, const AutomationReportRun& run );
 
     private:
         AbsolutePath _reportPath;

@@ -22,6 +22,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import verify_config  # noqa: E402
+from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.host_platform import read_available_commit_bytes  # noqa: E402
 from common.run_process import CancellationToken, run_process  # noqa: E402
 from verify import preflight_stages  # noqa: E402
@@ -207,7 +208,7 @@ class StageTest(PreflightTest):
         folder = self.root / "build/Ninja-Release-ASan/Testing/Reports"
         folder.mkdir(parents=True)
         for name, count in (("UnitTests.0", 3), ("UnitTests.1", 4), ("UnitTests.Playground", 100)):
-            (folder / f"{name}.json").write_text(json.dumps({"runCount": count, "failedCount": 0}), encoding="utf-8")
+            (folder / f"{name}.json").write_text(json.dumps(make_test_report(ReportKind.UnitTest, {"runCount": count, "failedCount": 0}, [])), encoding="utf-8")
         shell = self.shell()
         SanitizerCpuJob().run(shell)
         self.assertEqual(shell.list_line[-1], "App --test: 7 case run(s), 0 failed, 0 skipped (2 report(s))")
@@ -580,10 +581,10 @@ class RunTest(PreflightTest):
         shell.enter_stage("gpu-release", "단계 1/1 gpu-release")
 
         def write_reports() -> None:   # 표지(.start) 뒤에 쓰인 보고만 이번 실행의 것이다
-            (automation / "s.vk.json").write_text(json.dumps({"name": "game.s", "result": "Failed", "startedAtUnixMs": 1, "backend": "Vulkan",
-                                                              "failure": {"kind": "GoldenMismatch", "reason": "1.2% differing"},
-                                                              "reproduce": "App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended"}), encoding="utf-8")
-            (automation / "t.vk.json").write_text(json.dumps({"name": "game.t", "result": "Passed", "startedAtUnixMs": 1, "backend": "Vulkan"}), encoding="utf-8")
+            (automation / "s.vk.json").write_text(json.dumps(make_scenario_report({"name": "game.s", "result": "Failed", "startedAtUnixMs": 1, "backend": "Vulkan",
+                                                                                   "failureKind": "GoldenMismatch", "reason": "1.2% differing",
+                                                                                   "reproduce": "App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended"})), encoding="utf-8")
+            (automation / "t.vk.json").write_text(json.dumps(make_scenario_report({"name": "game.t", "result": "Passed", "startedAtUnixMs": 1, "backend": "Vulkan"})), encoding="utf-8")
 
         seen_before_exit: list[str] = []
         shell.on_spawn = write_reports

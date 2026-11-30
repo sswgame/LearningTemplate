@@ -113,7 +113,7 @@ class ChildProcess:
         """
         if self.report_path is None:
             return {}
-        entry = {ReportKey.result: "", ReportKey.exitCode: self.return_code, ReportKey.log: str(self.log), ReportKey.report: str(self.report_path),
+        entry = {ReportKey.name: "", ReportKey.result: "", ReportKey.exitCode: self.return_code, ReportKey.log: str(self.log), ReportKey.report: str(self.report_path),
                  ReportKey.startedAtUnixMs: self.started_at_unix_ms, ReportKey.stages: [{ReportKey.path: self.scenario, ReportKey.name: self.name}]}
         return read_stage_runs(entry)[0].report or {}
 
@@ -133,8 +133,7 @@ class ChildProcess:
         if self.lost_peer is not None:
             peer = self.lost_peer
             return [f"{self.name} was stopped because {peer.name} ended first with code {peer.return_code} (log: {peer.log})"]
-        failure = report.get(ReportKey.failure) or {}
-        problems = [f"{self.name} exited with code {self.return_code}: {failure.get(ReportKey.kind, 'no report')} {failure.get(ReportKey.reason, '')} at {failure.get(ReportKey.step, '?')} (log: {self.log})"]
+        problems = [f"{self.name} exited with code {self.return_code}: {report.get(ReportKey.failureKind) or 'no report'} {report.get(ReportKey.reason, '')} at {report.get(ReportKey.step, '?')} (log: {self.log})"]
         # 시한으로 진 실행은 까닭이 경고 줄에 있다(매칭 실패 · 접속 실패). 다음 실행이 폴더를 비우므로 ctest 출력에 함께 남긴다.
         list_unhandled = report.get(ReportKey.unhandledLogs) or []
         problems += [f"{self.name} log: {line}" for line in list_unhandled[:_UNHANDLED_LOG_SHOWN]]

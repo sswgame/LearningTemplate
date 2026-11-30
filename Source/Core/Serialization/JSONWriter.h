@@ -3,6 +3,7 @@
  * @brief JSON 을 앞에서부터 차례로 쓰는 쓰기기입니다. 트리를 만들지 않고 문자열 버퍼나 고정 버퍼에 바로 씁니다.
  * @details 문자열 값과 키는 늘 이스케이프되고, 쉼표 · 콜론 · 괄호는 쓰기기가 놓는다 — 부르는 쪽은 JSON 글을 이어 붙이지 않는다.
  *          트리를 고쳐 가며 만들 때는 `JSONDocument`, 크기가 큰 출력(트레이스)이나 할당이 없어야 하는 출력(행 감시 보고)은 이것을 쓴다.
+ *          Core 에 둔다. 단위 테스트 실행기(`TestRunner`)도 테스트 보고(`TestReport`)를 이것으로 쓴다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -12,8 +13,6 @@
 
 namespace sw
 {
-    class JSONValue;
-
     /**
      * @class JSONText
      * @brief `JSONWriter::finish` 가 돌려주는 다 쓴 JSON 글입니다. 쓰기기만 만들 수 있다.
@@ -83,8 +82,17 @@ namespace sw
          * @details 실수를 거치지 않아 반올림이 없다. @p fractionDigits 가 0 이면 정수다. 19 이상은 단언이다.
          */
         void valueFixedPoint( uint64 scaled, uint32 fractionDigits );
-        /** @brief 이미 파싱된 값 하나를 그대로 씁니다(`JSONValue::dump`, 한 줄). 할당한다. */
-        void valueJSON( const JSONValue& value );
+        /**
+         * @brief 이미 파싱된 값 하나(Engine `JSONValue`)를 한 줄로 그대로 씁니다. 할당한다.
+         * @details 파싱된 값 형식은 Engine 에 있어 Core 가 이름을 알 수 없다 — 템플릿으로 받아 부르는 쪽(Engine 위)에서 구체화된다.
+         *          잘못된 UTF-8 은 `describe` 가 U+FFFD 로 바꾼다(`StringUtil::escapeJSON` 과 같은 바꿈).
+         */
+        template <typename TParsedJSON>
+        void valueJSON( const TParsedJSON& value )
+        {
+            if ( prepareValue() )
+                append( value.describe() );
+        }
 
         /** @brief 루트 값 하나를 다 닫았고 실패(순서 위반 · NaN · 넘침)가 없으면 true 입니다. */
         [[nodiscard]] bool isComplete() const;

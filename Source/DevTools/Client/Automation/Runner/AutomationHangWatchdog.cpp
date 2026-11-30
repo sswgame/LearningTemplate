@@ -7,20 +7,22 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Process/Process.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/TestFramework/TestReportWriter.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
+#include "DevTools/Client/Automation/Runner/AutomationReportWriter.h"
 #include "DevTools/DevToolsThreadAccess.h"
 
 #include "Engine/Automation/AutomationResult.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Serialization/JSON/JSONWriter.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 
@@ -51,13 +53,6 @@ namespace sw
             {
                 writer.key( key );
                 writer.valueString( value );
-            }
-
-            /** @brief 부호 없는 정수 멤버 하나를 씁니다. */
-            static void writeNumberField( JSONWriter& writer, string_view key, uint64 value )
-            {
-                writer.key( key );
-                writer.valueUint( value );
             }
         };
 
@@ -171,36 +166,27 @@ namespace sw
                       "hang watchdog: the scenario was not ended by the runner within its wall-clock limit of %# ms plus grace (elapsed %# ms) - the game thread stopped running frames; "
                       "last known position: %#",
                       payload._wallLimitMilliseconds, elapsedMilliseconds, payload._lastStep );
-        writer.beginObject();
-        Internal::writeStringField( writer, AutomationReportKey::kName, Internal::toView( payload._scenario ) );
-        Internal::writeStringField( writer, AutomationReportKey::kResult, Internal::toView( payload._result ) );
-        Internal::writeNumberField( writer, AutomationReportKey::kExitCode, static_cast<uint64>( getAutomationExitStatus( AutomationResult::TimedOut ) ) );
-        Internal::writeNumberField( writer, AutomationReportKey::kFrames, payload._frame );
-        Internal::writeStringField( writer, AutomationReportKey::kReason, reason.view() );
-        // 실행기 보고와 같은 판정 칸(`AutomationReportWriter`) — 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
-        writer.key( AutomationReportKey::kFailure );
-        writer.beginObject();
-        Internal::writeStringField( writer, AutomationReportKey::kKind, Internal::toView( payload._failureKind ) );
-        Internal::writeStringField( writer, AutomationReportKey::kReason, reason.view() );
+        // 실행기 보고(`AutomationReportWriter`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
+        TestReportWriter report{ writer, TestReportKind::Scenario };
+        AutomationReportWriter::writeRun( writer, AutomationReportRun{ Internal::toView( payload._backend ), Internal::toView( payload._game ), Internal::toView( payload._startedAt ),
+                                                                       Internal::toView( payload._reproduce ), payload._startedUnixMs > 0 ? payload._startedUnixMs : 0,
+                                                                       getAutomationExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true } );
+        report.beginItems();
+        report.beginItem( TestReportItem{ Internal::toView( payload._scenario ), Internal::toView( payload._result ), Internal::toView( payload._failureKind ), reason.view(),
+                                          elapsedMilliseconds, nullptr } );
         Internal::writeStringField( writer, AutomationReportKey::kStep, lastStep );
-        writer.endObject();
-        Internal::writeStringField( writer, AutomationReportKey::kBackend, Internal::toView( payload._backend ) );
-        Internal::writeStringField( writer, AutomationReportKey::kGame, Internal::toView( payload._game ) );
-        Internal::writeStringField( writer, AutomationReportKey::kStartedAt, Internal::toView( payload._startedAt ) );
-        Internal::writeNumberField( writer, AutomationReportKey::kStartedAtUnixMs, payload._startedUnixMs > 0 ? static_cast<uint64>( payload._startedUnixMs ) : 0u );
-        Internal::writeNumberField( writer, AutomationReportKey::kWallMilliseconds, elapsedMilliseconds );
-        Internal::writeNumberField( writer, AutomationReportKey::kWallLimitMilliseconds, payload._wallLimitMilliseconds );
+        writer.key( AutomationReportKey::kFrames );
+        writer.valueUint( payload._frame );
         Internal::writeStringField( writer, AutomationReportKey::kLastStep, lastStep );
-        Internal::writeStringField( writer, AutomationReportKey::kReproduce, Internal::toView( payload._reproduce ) );
-        writer.key( AutomationReportKey::kHang );
-        writer.valueBool( true );
-        for ( const utf8* pListName : { AutomationReportKey::kFailures, AutomationReportKey::kUpdatedGoldens, AutomationReportKey::kNearLimitGoldens, AutomationReportKey::kGoldenSamples, AutomationReportKey::kUnhandledLogs, AutomationReportKey::kAllowedLogs, AutomationReportKey::kMetrics, AutomationReportKey::kRecords } )
+        for ( const utf8* pListName : { AutomationReportKey::kUpdatedGoldens, AutomationReportKey::kNearLimitGoldens, AutomationReportKey::kGoldenSamples, AutomationReportKey::kUnhandledLogs,
+                                        AutomationReportKey::kAllowedLogs, AutomationReportKey::kMetrics, AutomationReportKey::kRecords } )
         {
             writer.key( pListName );
             writer.beginArray();
             writer.endArray();
         }
-        writer.endObject();
+        report.endItem();
+        report.finish();
         // 실행기 보고(`AutomationReportWriter`)처럼 줄바꿈으로 끝낸다. 넘쳐 잘렸으면 덧붙이지 않는다.
         uint32 length = static_cast<uint32>( writer.getWrittenSize() );
         if ( writer.isComplete() && length + 1 < capacity )

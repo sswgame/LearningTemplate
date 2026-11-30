@@ -19,6 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import process_session  # noqa: E402
+from common.automation_report_keys import make_scenario_report  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.log_lines import count_id, payloads, problem_lines  # noqa: E402
 from common.process_session import ChildProcess, MultiProcessSession, free_port, report  # noqa: E402
@@ -132,10 +133,10 @@ class MultiProcessSessionTest(unittest.TestCase):
         with MultiProcessSession("test", "Preset", "Run") as group:
             child = group.start("child", [sys.executable, "-c", "raise SystemExit(10)"], stdin=False)
             child.report_path = group.out_dir / "child.report.json"
-            child.report_path.write_text(json.dumps({"name": "child", "result": "Failed", "startedAtUnixMs": 1,
-                                                     "records": ["frame 3 Hub.PawnFloorX = -1.4305115e-06", "frame 4 Object.X(Player) = 2"],
-                                                     "failure": {"kind": "WatchMismatch", "reason": "why", "step": "step 4"},
-                                                     "unhandledLogs": ["[Warning] (id=A.Lost) lost"]}), encoding="utf-8")
+            child.report_path.write_text(json.dumps(make_scenario_report({"name": "child", "result": "Failed", "startedAtUnixMs": 1,
+                                                                          "records": ["frame 3 Hub.PawnFloorX = -1.4305115e-06", "frame 4 Object.X(Player) = 2"],
+                                                                          "failureKind": "WatchMismatch", "reason": "why", "step": "step 4",
+                                                                          "unhandledLogs": ["[Warning] (id=A.Lost) lost"]})), encoding="utf-8")
             child.wait(30)
         self.assertEqual(child.records(), {"Hub.PawnFloorX": -1.4305115e-06, "Object.X(Player)": 2.0})
         self.assertIn("WatchMismatch why at step 4", child.scenario_problems()[0])
@@ -150,7 +151,7 @@ class MultiProcessSessionTest(unittest.TestCase):
             self.assertIn("Crash", child.scenario_problems()[0])
             child.report_path.write_text(json.dumps({"records": []}), encoding="utf-8")
             self.assertIn("Crash", child.scenario_problems()[0])
-            child.report_path.write_text(json.dumps({"name": "child", "result": "Passed", "startedAtUnixMs": 1, "records": []}), encoding="utf-8")
+            child.report_path.write_text(json.dumps(make_scenario_report({"name": "child", "result": "Passed", "startedAtUnixMs": 1, "records": []})), encoding="utf-8")
             self.assertEqual(child.scenario_problems(), [])
 
     def test_free_port_can_be_bound(self) -> None:

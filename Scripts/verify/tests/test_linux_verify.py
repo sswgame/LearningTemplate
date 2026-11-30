@@ -19,6 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify import linux_verify  # noqa: E402
+from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from common.time_limits import read_time_limit_sections  # noqa: E402
@@ -29,12 +30,12 @@ def write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> P
     """vk 백엔드 하나의 부모 보고와 단계 보고(결과가 None 이면 보고 없음 — 크래시)를 적고 부모 보고 경로를 돌려준다."""
     folder.mkdir(parents=True, exist_ok=True)
     stages = [{"path": f"{name}.xml", "name": name} for name in stage_results]
-    (folder / "parent.json").write_text(json.dumps({"scenario": ",".join(stage["path"] for stage in stages), "backends": [
-        {"backend": "vk", "result": "exited", "exitCode": 0, "log": "", "report": str(folder / "vk.json"), "startedAtUnixMs": 1, "stages": stages}]}), encoding="utf-8")
+    (folder / "parent.json").write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {"scenario": ",".join(stage["path"] for stage in stages)}, [
+        {"name": "vk", "result": "exited", "exitCode": 0, "log": "", "report": str(folder / "vk.json"), "startedAtUnixMs": 1, "stages": stages}])), encoding="utf-8")
     for index, (name, result) in enumerate(stage_results.items(), 1):
         if result is not None:
-            (folder / f"vk.{index}.json").write_text(json.dumps({"name": name, "result": result, "backend": "vk", "startedAtUnixMs": 2,
-                                                                 "failure": {"kind": "GoldenMismatch", "reason": "differs"}}), encoding="utf-8")
+            (folder / f"vk.{index}.json").write_text(json.dumps(make_scenario_report({"name": name, "result": result, "backend": "vk", "startedAtUnixMs": 2,
+                                                                                      "failureKind": "GoldenMismatch", "reason": "differs"})), encoding="utf-8")
     return folder / "parent.json"
 
 
@@ -102,7 +103,8 @@ class LinuxVerifyTest(unittest.TestCase):
             root = Path(folder)
             (root / ".git").mkdir()
             # 단위: 보고의 진 케이스마다 한 줄 + 그 케이스만 도는 명령, 보고가 없으면 로그의 첫 문제 줄로 한 줄
-            (root / "u.json").write_text(json.dumps({"cases": [{"name": "A.ok", "passed": True}, {"name": "A.bad", "passed": False, "failureKind": "Timeout", "failures": ["t.cpp(3): slow"]}]}),
+            (root / "u.json").write_text(json.dumps(make_test_report(ReportKind.UnitTest, {}, [{"name": "A.ok", "result": "Passed"},
+                                                                                             {"name": "A.bad", "result": "Failed", "failureKind": "Timeout", "failures": ["t.cpp(3): slow"]}])),
                                          encoding="utf-8")
             (root / "s.log").write_text("[ RUN ] X\n==1==ERROR: AddressSanitizer: heap-use-after-free\n", encoding="utf-8")
             run = LinuxRun()
@@ -112,11 +114,11 @@ class LinuxVerifyTest(unittest.TestCase):
             # 체인: 진 단계는 부모 보고가 정한 단계 보고에서, 보고 없이 끝난 단계는 부모 보고가 지은 Crash 로 한 줄, 다시 돌릴 명령은 rerun <체인>
             reports = root / "per-backend-1"
             reports.mkdir()
-            (reports / "parent.json").write_text(json.dumps({"scenario": "a.xml,b.xml", "backends": [
-                {"backend": "vk", "result": "crashed", "exitCode": -11, "log": "", "report": str(reports / "vk.json"), "startedAtUnixMs": 1,
-                 "stages": [{"path": "a.xml", "name": "a"}, {"path": "b.xml", "name": "b"}]}]}), encoding="utf-8")
-            (reports / "vk.1.json").write_text(json.dumps({"name": "a", "result": "Failed", "backend": "vk", "startedAtUnixMs": 2,
-                                                           "failure": {"kind": "GoldenMismatch", "reason": "differs"}}), encoding="utf-8")
+            (reports / "parent.json").write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {"scenario": "a.xml,b.xml"}, [
+                {"name": "vk", "result": "crashed", "exitCode": -11, "log": "", "report": str(reports / "vk.json"), "startedAtUnixMs": 1,
+                 "stages": [{"path": "a.xml", "name": "a"}, {"path": "b.xml", "name": "b"}]}])), encoding="utf-8")
+            (reports / "vk.1.json").write_text(json.dumps(make_scenario_report({"name": "a", "result": "Failed", "backend": "vk", "startedAtUnixMs": 2,
+                                                                                "failureKind": "GoldenMismatch", "reason": "differs"})), encoding="utf-8")
             with mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=["a.xml", "b.xml"]), \
                     mock.patch.object(linux_verify.scenario_reports, "read_scenario_name", side_effect=lambda path: path[0]), \
                     mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=reports):

@@ -6,9 +6,9 @@
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
+#include "Core/Serialization/JSONWriter.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONWriter.h"
 
 namespace sw
 {

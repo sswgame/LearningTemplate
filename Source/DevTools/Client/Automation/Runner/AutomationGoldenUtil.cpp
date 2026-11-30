@@ -5,12 +5,12 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Process/Process.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Serialization/JSON/JSONWriter.h"
 
 namespace sw
 {

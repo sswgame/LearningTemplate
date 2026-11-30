@@ -76,15 +76,14 @@ class VerifyFailure:
     @staticmethod
     def from_report(stage: str, report: dict, rerun: str = "") -> VerifyFailure:
         """
-        시나리오 보고 JSON 하나(`AutomationReportWriter`). 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서 읽는다.
+        편 시나리오 단계 보고 하나(`flatten_scenario_report` · 지은 `make_crash_report`). 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서 읽는다.
         다시 돌릴 명령은 @p rerun, 없으면 보고의 재현 명령(그 시나리오 · 백엔드 하나를 띄우는 App 명령줄)이다.
         """
-        failure = report.get(ReportKey.failure) or {}
         reproduce = str(report.get(ReportKey.reproduce, ""))
         match = LOG_FILE_ARGUMENT.search(reproduce)
         log = match.group(1) if match else str(report.get(ReportKey.log, ""))   # 지은 Crash 보고(`make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
-        return VerifyFailure(stage, str(report.get(ReportKey.name, "")), str(failure.get(ReportKey.kind) or report.get(ReportKey.result, "")),
-                             str(failure.get(ReportKey.reason) or report.get(ReportKey.reason, "")), str(report.get(ReportKey.backend, "")), log, find_dump_path(log), rerun=rerun or reproduce)
+        return VerifyFailure(stage, str(report.get(ReportKey.name, "")), str(report.get(ReportKey.failureKind) or report.get(ReportKey.result, "")),
+                             str(report.get(ReportKey.reason, "")), str(report.get(ReportKey.backend, "")), log, find_dump_path(log), rerun=rerun or reproduce)
 
     @staticmethod
     def from_quarantine_problems(stage: str, list_problem: Sequence[str]) -> list[VerifyFailure]:

@@ -22,18 +22,21 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/LogCheck.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestReportWriter.h"
 #include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestStepContext.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "sw/config/AutomationReportKeys.gen.h"
 #include "sw/config/ProcessExitCodes.gen.h"
 
 #include <algorithm>
@@ -471,13 +474,6 @@ namespace sw::test
             static void                 launchSelf( vector<string> listArgument, float32 timeoutSeconds, ChildRunResult& outResult );
             /** @brief 격리 케이스(`._bIsolated`) 하나를 자식에서 돌리고 결과를 지금 케이스에 적습니다. 자식이 0 이 아닌 종료 코드면 출력 꼬리와 함께 실패다. */
             static void runIsolated( const TestCaseRegistration& testCase, float32 timeoutSeconds );
-
-            static string escapeJSON( string_view text )
-            {
-                string out;
-                StringUtil::appendJSONEscaped( out, text );
-                return out;
-            }
         };
     } // namespace
 } // namespace sw::test
@@ -1160,8 +1156,21 @@ namespace sw::test
         uint32                                       skippedCount = 0;
         uint32                                       ranCount     = 0;
         EnumArray<Internal::TestFailureKind, uint32> arrKindCount{}; // 종류별 진 케이스 수(보고의 `failureKinds`)
-        StringBuilder<constant::buffer::kMax8192>    caseReport;     // 보고 JSON 의 `cases` 칸 — 잘리면 안 되니 힙으로 자라는 빌더에 모은다
-        Internal::Watchdog&                          runWatchdog = Internal::getWatchdog();
+        /** @brief 보고 항목 하나(케이스 한 번)입니다. 머리(수 · 시간)를 먼저 써야 해서 끝까지 모은다. */
+        struct CaseRecord
+        {
+            const TestCaseRegistration* _pCase;
+            vector<string>              _listFailure;
+            string                      _skipReason;
+            int64                       _milliseconds;
+            uint32                      _round;
+            Internal::TestFailureKind   _failureKind;
+            uint8                       _bIsolated : 1;
+            uint8                       _bPassed   : 1;
+            uint8                       _bSkipped  : 1;
+        };
+        vector<CaseRecord>  listCaseRecord;
+        Internal::Watchdog& runWatchdog = Internal::getWatchdog();
         runWatchdog._ranCount.store( 0, std::memory_order_relaxed );
         runWatchdog._failedCount.store( 0, std::memory_order_relaxed );
         runWatchdog._skippedCount.store( 0, std::memory_order_relaxed );
@@ -1309,17 +1318,8 @@ namespace sw::test
                     formatstring( arrBuffer, constant::buffer::kMax1024, "%# %# (%# ms)", bPassed ? "[       OK ]" : "[  FAILED  ]", pCase->_pName, caseMilliseconds );
                 Internal::writeLine( arrBuffer );
 
-                caseReport.append( caseReport.size() == 0 ? "\n" : ",\n" );
-                caseReport.appendFormat( "    {\"name\": \"%#\", \"file\": \"%#\", \"line\": %#, \"round\": %#, \"isolated\": %#, \"passed\": %#, \"failureKind\": \"%#\", "
-                                         "\"skipped\": %#, \"skipReason\": \"%#\", \"milliseconds\": %#, \"failures\": [",
-                                         Internal::escapeJSON( pCase->_pName ), Internal::escapeJSON( pCase->_pFile ), pCase->_line, roundIndex, bIsolate ? "true" : "false",
-                                         bPassed ? "true" : "false", bPassed || bSkipped ? "" : Internal::getFailureKindName( failureKind ), bSkipped ? "true" : "false",
-                                         Internal::escapeJSON( bSkipped ? skipReason : string{} ), caseMilliseconds );
-                for ( size_t failureIndex = 0; failureIndex < listFailure.size(); ++failureIndex )
-                {
-                    caseReport.appendFormat( failureIndex == 0 ? "\"%#\"" : ", \"%#\"", Internal::escapeJSON( listFailure[failureIndex] ) );
-                }
-                caseReport.append( "]}" );
+                listCaseRecord.push_back( CaseRecord{ pCase, std::move( listFailure ), bSkipped ? std::move( skipReason ) : string{}, caseMilliseconds, roundIndex, failureKind,
+                                                      bIsolate ? SW_TRUE : SW_FALSE, bPassed ? SW_TRUE : SW_FALSE, bSkipped ? SW_TRUE : SW_FALSE } );
             }
         }
         logListener.reset();
@@ -1355,31 +1355,79 @@ namespace sw::test
                                                                                                                   : AbsolutePath{};
         if ( reportPath.empty() == false )
         {
-            StringBuilder<constant::buffer::kMax4096> report; // 직렬화 글이라 잘리면 안 된다 — 넘치면 힙으로 자란다
-            report.appendFormat( "{\n  \"schemaVersion\": %#,\n  \"seed\": %#,\n  \"filter\": \"%#\",\n  \"selectedCount\": %#,\n  \"runCount\": %#,\n  \"failedCount\": %#,\n"
-                                 "  \"skippedCount\": %#,\n  \"milliseconds\": %#,\n  \"shard\": \"%#/%#\",\n  \"disabled\": [",
-                                 kReportSchemaVersion, baseSeed, Internal::escapeJSON( options._filter ), static_cast<uint64>( listCase.size() ), ranCount, failedCount, skippedCount, runMilliseconds,
-                                 options._shardIndex, options._shardCount );
-            for ( size_t index = 0; index < listDisabled.size(); ++index )
+            string                                  report;
+            JSONWriter                              writer{ report, 2 };
+            TestReportWriter                        reportWriter{ writer, TestReportKind::UnitTest };
+            StringBuilder<constant::buffer::kMax64> shardText;
+            shardText.appendFormat( "%#/%#", options._shardIndex, options._shardCount );
+            writer.key( AutomationReportKey::kSeed );
+            writer.valueUint( baseSeed );
+            writer.key( AutomationReportKey::kFilter );
+            writer.valueString( options._filter );
+            writer.key( AutomationReportKey::kSelectedCount );
+            writer.valueUint( listCase.size() );
+            writer.key( AutomationReportKey::kRunCount );
+            writer.valueUint( ranCount );
+            writer.key( AutomationReportKey::kFailedCount );
+            writer.valueUint( failedCount );
+            writer.key( AutomationReportKey::kSkippedCount );
+            writer.valueUint( skippedCount );
+            writer.key( AutomationReportKey::kMilliseconds );
+            writer.valueInt( runMilliseconds );
+            writer.key( AutomationReportKey::kShard );
+            writer.valueString( shardText.view() );
+            writer.key( AutomationReportKey::kDisabled );
+            writer.beginArray();
+            for ( const TestCaseRegistration* pDisabled : listDisabled )
             {
-                report.appendFormat( "%#{\"name\": \"%#\", \"reason\": \"%#\"}", index == 0 ? "" : ", ", Internal::escapeJSON( listDisabled[index]->_pName ),
-                                     Internal::escapeJSON( listDisabled[index]->_options._disabledReason ) );
+                writer.beginObject();
+                writer.key( AutomationReportKey::kName );
+                writer.valueString( pDisabled->_pName );
+                writer.key( AutomationReportKey::kReason );
+                writer.valueString( pDisabled->_options._disabledReason );
+                writer.endObject();
             }
-            report.append( "],\n  \"unmatchedPatterns\": [" );
-            for ( size_t index = 0; index < listUnmatched.size(); ++index )
-                report.appendFormat( index == 0 ? "\"%#\"" : ", \"%#\"", Internal::escapeJSON( listUnmatched[index] ) );
-            report.append( "],\n  \"failureKinds\": {" );
+            writer.endArray();
+            writer.key( AutomationReportKey::kUnmatchedPatterns );
+            writer.beginArray();
+            for ( const string& pattern : listUnmatched )
+                writer.valueString( pattern );
+            writer.endArray();
+            writer.key( AutomationReportKey::kFailureKinds );
+            writer.beginObject();
             for ( const Internal::TestFailureKind kind : EnumRange<Internal::TestFailureKind>{} )
-                report.appendFormat( kind == static_cast<Internal::TestFailureKind>( 0 ) ? "\"%#\": %#" : ", \"%#\": %#", Internal::getFailureKindName( kind ), arrKindCount[kind] );
-            report.append( "},\n  \"updatedSnapshots\": [" );
-            for ( size_t index = 0; index < listUpdatedSnapshot.size(); ++index )
             {
-                report.appendFormat( index == 0 ? "\"%#\"" : ", \"%#\"", Internal::escapeJSON( listUpdatedSnapshot[index] ) );
+                writer.key( Internal::getFailureKindName( kind ) );
+                writer.valueUint( arrKindCount[kind] );
             }
-            report.append( "],\n  \"cases\": [" );
-            report.append( caseReport.view() );
-            report.append( "\n  ]\n}\n" );
-            if ( FileUtil::writeFile( reportPath, report.view() ).has_value() == false )
+            writer.endObject();
+            writer.key( AutomationReportKey::kUpdatedSnapshots );
+            writer.beginArray();
+            for ( const string& path : listUpdatedSnapshot )
+                writer.valueString( path );
+            writer.endArray();
+            reportWriter.beginItems();
+            for ( const CaseRecord& record : listCaseRecord )
+            {
+                const bool bFailed = record._bPassed == SW_FALSE && record._bSkipped == SW_FALSE;
+                reportWriter.beginItem( TestReportItem{ record._pCase->_pName, record._bSkipped ? "Skipped" : record._bPassed ? "Passed"
+                                                                                                                              : "Failed",
+                                                        bFailed ? Internal::getFailureKindName( record._failureKind ) : "", record._skipReason,
+                                                        static_cast<uint64>( record._milliseconds ), &record._listFailure } );
+                writer.key( AutomationReportKey::kFile );
+                writer.valueString( record._pCase->_pFile );
+                writer.key( AutomationReportKey::kLine );
+                writer.valueInt( record._pCase->_line );
+                writer.key( AutomationReportKey::kRound );
+                writer.valueUint( record._round );
+                writer.key( AutomationReportKey::kIsolated );
+                writer.valueBool( record._bIsolated != SW_FALSE );
+                reportWriter.endItem();
+            }
+            reportWriter.finish();
+            SW_ASSERT( writer.isComplete() );
+            report += '\n';
+            if ( FileUtil::writeFile( reportPath, report ).has_value() == false )
             {
                 formatstring( arrBuffer, constant::buffer::kMax1024, "[  FAILED  ] could not write the test report %#", reportPath.str() );
                 Internal::writeLine( arrBuffer );
