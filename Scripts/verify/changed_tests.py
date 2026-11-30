@@ -45,7 +45,7 @@ from common.verify_config import read_verify_number
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, is_stage_report, make_stage_report_path, read_json_object, read_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
-from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining
+from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining, make_one_line
 from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
 
@@ -392,11 +392,6 @@ def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[
     command = replace_value(command, "log-file", output / f"{item.name}.log")
     command.append(flag("record-missing-snapshots", dash))
     return ChangedRun(item.name, list_editor_file, command, item.working_directory, output / f"{item.name}.json", item.timeout_seconds, whole_test=item.name)
-
-
-def make_one_line(text: str, limit: int = 200) -> str:
-    line = text.strip().splitlines()[0] if text.strip() else ""
-    return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
 def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_branch: Callable[[str], str]) -> list[ChangedRow]:

@@ -98,9 +98,9 @@ class VerifyFailure:
         return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
 
 
-def make_one_line(text: str) -> str:
+def make_one_line(text: str, limit: int = MAX_REASON_LENGTH) -> str:
     line = text.strip().splitlines()[0] if text.strip() else ""
-    return line if len(line) <= MAX_REASON_LENGTH else line[: MAX_REASON_LENGTH - 1] + "…"
+    return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
 def reset_failures(root: Path) -> None:
