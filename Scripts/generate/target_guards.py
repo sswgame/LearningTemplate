@@ -135,6 +135,8 @@ def write_guard_set(guard_dir: Path, map_guard: dict[str, tuple[list[str], str]]
     map_keep: dict[str, set[str]] = {"": set()} if prune_root else {}
     for guard_name in map_guard:
         parent, _, child = guard_name.rpartition("/")
+        if parent == "" and not prune_root:
+            continue   # 바로 밑 가드(EditorModelViewGuards)는 지울 자리를 열지 않는다 — 열면 같은 폴더의 다른 생성물(config)을 지운다
         map_keep.setdefault(parent, set()).add(child)
         if prune_root and parent:
             map_keep[""].add(guard_name.split("/", 1)[0])

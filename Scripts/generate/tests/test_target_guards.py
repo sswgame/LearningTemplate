@@ -103,7 +103,7 @@ class GuardStaleFileTest(unittest.TestCase):
             guard_dir = Path(folder)
             (guard_dir / "config").mkdir()   # generated/sw 의 다른 생성물은 건드리지 않는다
             write_guard_set(guard_dir, {"EngineLayerGuards/layer1": (["Engine/B.h"], "#error\n"), "EngineLayerGuards/layer2": ([], "#error\n")})
-            write_guard_set(guard_dir, {"EngineLayerGuards/layer2": ([], "#error\n")})
+            write_guard_set(guard_dir, {"EngineLayerGuards/layer2": ([], "#error\n"), "EditorModelViewGuards": (["Editor/A.h"], "#error\n")})   # 바로 밑 가드가 섞여도
             self.assertFalse((guard_dir / "EngineLayerGuards" / "layer1").exists())
             self.assertFalse((guard_dir / "EngineLayerGuards" / "layer1.stamp").exists())
             self.assertTrue((guard_dir / "EngineLayerGuards" / "layer2").is_dir())
