@@ -81,7 +81,7 @@ namespace
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
             serverSettings._pTLSContext      = _tlsContext.get();
-            serverSettings._requestTimeoutMs = 60000;
+            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeStoreEndpoint::onRequest, this ) ) );
         }
 

@@ -389,7 +389,7 @@ namespace sw
             return false;
         }
         _uploadStagingIdleFrames = deviceDesc._uploadStagingIdleFrames;
-        if ( deviceDesc._pipelineCacheSaveIntervalSeconds <= 0.0 )
+        if ( deviceDesc._pipelineCacheSaveIntervalSeconds <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "Vulkan.PipelineCacheSaveIntervalMissing", "EngineConfig _rhi._pipelineCacheSaveIntervalSeconds must be > 0 - the Vulkan backend does not start" );
             return false;

@@ -32,12 +32,12 @@ namespace sw
     {
     }
 
-    void RHIPipelineCacheFile::open( const AbsolutePath& path, float64 saveIntervalSeconds, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes )
+    void RHIPipelineCacheFile::open( const AbsolutePath& path, Duration saveInterval, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes )
     {
-        SW_ASSERT( saveIntervalSeconds > 0.0 && serialize.isBound() );
+        SW_ASSERT( saveInterval > Duration::zero() && serialize.isBound() );
         _path                    = path;
         _serialize               = std::move( serialize );
-        _saveIntervalNanoseconds = Duration::fromSeconds( saveIntervalSeconds ).toNanoseconds();
+        _saveIntervalNanoseconds = saveInterval.toNanoseconds();
         outBytes.clear();
         if ( FileUtil::exists( _path ) && FileUtil::readFile( _path, outBytes ).has_value() == false )
             outBytes.clear(); // 못 읽으면 빈 캐시로 시작한다(이유는 readFile 이 남겼다)

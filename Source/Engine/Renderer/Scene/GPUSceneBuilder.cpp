@@ -735,14 +735,14 @@ namespace sw
         if ( bGroupableMesh == false || bOpaque == false )
             return;
         candidate._lodContentID      = pMesh->getContentID();
-        candidate._bLODDither        = _snapshot._lodCrossfadeSeconds > 0.0f ? SW_TRUE : SW_FALSE;
+        candidate._bLODDither        = _snapshot._lodCrossfadeSeconds > Duration::zero() ? SW_TRUE : SW_FALSE;
         candidate._sectionFirstIndex = 0; // 단계 0 = 메시 전체. 낮은 단계는 컬링이 고른다
         candidate._sectionIndexCount = 0;
     }
 
-    void GPUSceneBuilder::setGPUInstanceLODCrossfadeSeconds( float32 seconds )
+    void GPUSceneBuilder::setGPUInstanceLODCrossfadeSeconds( Duration fadeTime )
     {
-        const float32 value = seconds > 0.0f ? seconds : 0.0f;
+        const Duration value = fadeTime > Duration::zero() ? fadeTime : Duration::zero();
         if ( _snapshot._lodCrossfadeSeconds == value )
             return;
         _snapshot._lodCrossfadeSeconds = value;

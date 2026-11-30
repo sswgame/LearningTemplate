@@ -102,8 +102,8 @@ namespace sw
         StreamTransportConfig transportSettings;
         transportSettings._ioThreadCount      = 1;
         transportSettings._maxConnections     = config._ops._maxConnections;
-        transportSettings._idleTimeoutSeconds = config._ops._idleTimeoutSeconds.toSeconds();
-        opsSettings._requestTimeoutMs         = config._ops._requestTimeoutMs.toMilliseconds();
+        transportSettings._idleTimeoutSeconds = config._ops._idleTimeoutSeconds;
+        opsSettings._requestTimeoutMs         = config._ops._requestTimeoutMs;
         _opsEndpoint                          = make_unique<OpsHTTPEndpoint>( engine::getSubsystem<DeterministicRunSubsystem>().getClock() );
         if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, _metricRegistry.get(), _healthRegistry.get() ) == false )
         {

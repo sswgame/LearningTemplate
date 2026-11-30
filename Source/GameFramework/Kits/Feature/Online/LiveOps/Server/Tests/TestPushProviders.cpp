@@ -88,7 +88,7 @@ namespace
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
-            serverSettings._requestTimeoutMs = 60000;
+            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             StringBuilder<constant::buffer::kMax64> baseURLBuilder;

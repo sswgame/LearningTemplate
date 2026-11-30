@@ -1188,7 +1188,7 @@ namespace sw
         SlotHandleTable<VulkanPipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
         VkPipelineCache                                                                                                _pipelineCache;
         RHIPipelineCacheFile                                                                                           _pipelineCacheFile; ///< 파이프라인 캐시의 디스크 파일(DX12 와 같은 규칙)
-        float64                                                                                                        _pipelineCacheSaveIntervalSeconds{ 0.0 };
+        Duration                                                                                                       _pipelineCacheSaveIntervalSeconds{};
 
         /// @brief 이 장치의 모든 버퍼 · 이미지 메모리를 준다(VMA). 논리 장치 바로 뒤에 서고 논리 장치 바로 앞에 부순다.
         VulkanMemoryAllocator _memoryAllocator;

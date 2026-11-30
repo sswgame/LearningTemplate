@@ -56,7 +56,7 @@ namespace sw
 
     bool LoopbackPkceLoginClient::initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
                                               const StreamTransportConfig& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
-                                              const vector<PkceLoginProviderConfig>& listProviderSettings, int64 redirectRequestTimeoutMs )
+                                              const vector<PkceLoginProviderConfig>& listProviderSettings, Duration redirectRequestTimeout )
     {
         if ( pProvider == nullptr || pBrowser == nullptr )
             return false;
@@ -64,7 +64,7 @@ namespace sw
         _pBrowser             = pBrowser;
         _listProviderSettings = listProviderSettings;
         HTTPServerConfig serverSettings; // 127.0.0.1:0 으로 연다. 다른 기계에서 닿지 않고 포트는 OS 가 고른다
-        serverSettings._requestTimeoutMs = redirectRequestTimeoutMs;
+        serverSettings._requestTimeoutMs = redirectRequestTimeout;
         if ( _redirectServer.initialize( std::move( serverTransport ), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &LoopbackPkceLoginClient::onHTTPRequest, this ) ) == false )
             return false;
         return _httpClient.initialize( std::move( clientTransport ), transportSettings, HTTPClientConfig{} );

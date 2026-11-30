@@ -62,8 +62,8 @@ namespace sw
             config._increaseBytesPerSecond = _increaseBytesPerSecond;
             config._decreaseFactor         = _decreaseFactor;
             config._lossThreshold          = _lossThreshold;
-            config._maxQueueDelaySeconds   = _maxQueueDelaySeconds.toSeconds();
-            config._adjustIntervalSeconds  = _adjustIntervalSeconds.toSeconds();
+            config._maxQueueDelaySeconds   = _maxQueueDelaySeconds;
+            config._adjustIntervalSeconds  = _adjustIntervalSeconds;
             return config;
         }
     };
