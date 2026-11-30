@@ -24,13 +24,16 @@ namespace sw
         optional<float32>  findMusicSeconds() const override { return {}; }
         [[nodiscard]] bool loadEvents( const AssetID& ) override { return true; }
         void               unloadEvents( string_view ) override {}
-        SoundPlayingID     postEvent( const hashed_string& eventName ) override { return record( eventName, 0.0f ); }
-        SoundPlayingID     postEventAt( const hashed_string& eventName, const float3& position ) override { return record( eventName, position._x ); }
-        SoundPlayingID     postEventOn( GameObject&, const hashed_string& ) override { return SoundPlayingID{}; }
-        void               setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
-        void               setParameter( const hashed_string&, float32 ) override {}
-        void               stop( SoundPlayingID, float32 ) override {}
-        SoundEmitterID     postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
+        SoundPlayingID     postEvent( const PostEventDesc& desc ) override
+        {
+            if ( desc._pTarget != nullptr )
+                return SoundPlayingID{};
+            return record( desc._eventName, desc._position.has_value() ? desc._position->_x : 0.0f );
+        }
+        void           setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
+        void           setParameter( const hashed_string&, float32 ) override {}
+        void           stop( SoundPlayingID, float32 ) override {}
+        SoundEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
         {
             outPlayingID = record( eventName, position._x );
             return SoundEmitterID{ _listPosted.size() };

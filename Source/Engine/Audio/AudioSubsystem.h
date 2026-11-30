@@ -60,9 +60,7 @@ namespace sw
         optional<float32>  findMusicSeconds() const override;
         [[nodiscard]] bool loadEvents( const AssetID& assetID ) override;
         void               unloadEvents( string_view path ) override;
-        SoundPlayingID     postEvent( const hashed_string& eventName ) override;
-        SoundPlayingID     postEventAt( const hashed_string& eventName, const float3& position ) override;
-        SoundPlayingID     postEventOn( GameObject& target, const hashed_string& eventName ) override;
+        SoundPlayingID     postEvent( const PostEventDesc& desc ) override;
         void               setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) override;
         void               setParameter( const hashed_string& name, float32 value ) override;
         void               stop( SoundPlayingID playingID, float32 fadeSeconds ) override;

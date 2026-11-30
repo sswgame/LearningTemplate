@@ -705,10 +705,10 @@ namespace sw
                         SW_LOG_ERROR_ID( "SequenceSpan.AudioNoTarget", "Sequence audio '%#' - the binding resolved to no object", context._pItem->_name );
                         return;
                     }
-                    context._pState->_playingID = pSound->postEventOn( *context._pTarget, eventName );
+                    context._pState->_playingID = pSound->postEvent( PostEventDesc{ eventName, {}, context._pTarget } );
                     return;
                 }
-                context._pState->_playingID = pSound->postEvent( eventName );
+                context._pState->_playingID = pSound->postEvent( PostEventDesc{ eventName } );
             }
 
             static void leaveAudio( const SequenceSpanContext& context )

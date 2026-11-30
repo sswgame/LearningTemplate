@@ -787,34 +787,30 @@ namespace sw
             pEngine->unloadEventLibrary( hashed_string( path ) );
     }
 
-    SoundPlayingID AudioSoundPlayer::postEvent( const hashed_string& eventName )
+    SoundPlayingID AudioSoundPlayer::postEvent( const PostEventDesc& desc )
     {
-        AudioEngine* pEngine = findEngine();
-        return pEngine != nullptr ? pEngine->postEvent( eventName ) : SoundPlayingID{};
-    }
-
-    SoundPlayingID AudioSoundPlayer::postEventAt( const hashed_string& eventName, const float3& position )
-    {
+        SW_ASSERT( desc._pTarget == nullptr || desc._position.has_value() == false ); // 자리는 오브젝트 · 위치 중 하나다
+        if ( desc._pTarget != nullptr )
+        {
+            AudioEmitterComponent* pEmitter = desc._pTarget->getComponent<AudioEmitterComponent>();
+            if ( pEmitter == nullptr )
+            {
+                SW_LOG_ERROR_ID( "AudioSoundPlayer.NoEmitter", "Sound '%#' on '%#' - the object has no AudioEmitterComponent", desc._eventName.c_str(), desc._pTarget->getName().c_str() );
+                return SoundPlayingID{};
+            }
+            return pEmitter->post( desc._eventName );
+        }
         AudioEngine* pEngine = findEngine();
         if ( pEngine == nullptr )
             return SoundPlayingID{};
+        if ( desc._position.has_value() == false )
+            return pEngine->postEvent( desc._eventName );
         // 한 번 쓰는 에미터 — 자리를 두고 내고 바로 지운다. 엔진은 그 자리의 소리가 끝날 때까지 자리를 남긴다.
         const AudioEmitterID emitterID{ kOneShotEmitterBase + _oneShotEmitterIDs.allocate() };
-        pEngine->setEmitter( emitterID, position, float3{} );
-        const AudioPlayingID playingID = pEngine->postEvent( eventName, emitterID );
+        pEngine->setEmitter( emitterID, *desc._position, float3{} );
+        const AudioPlayingID playingID = pEngine->postEvent( desc._eventName, emitterID );
         pEngine->removeEmitter( emitterID );
         return playingID;
-    }
-
-    SoundPlayingID AudioSoundPlayer::postEventOn( GameObject& target, const hashed_string& eventName )
-    {
-        AudioEmitterComponent* pEmitter = target.getComponent<AudioEmitterComponent>();
-        if ( pEmitter == nullptr )
-        {
-            SW_LOG_ERROR_ID( "AudioSoundPlayer.NoEmitter", "Sound '%#' on '%#' - the object has no AudioEmitterComponent", eventName.c_str(), target.getName().c_str() );
-            return SoundPlayingID{};
-        }
-        return pEmitter->post( eventName );
     }
 
     void AudioSoundPlayer::setObjectParameter( const GameObject& object, const hashed_string& name, float32 value )

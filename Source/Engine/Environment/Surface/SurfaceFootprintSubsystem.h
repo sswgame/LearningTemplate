@@ -9,7 +9,7 @@
  *            걸음마다 옅어지고 `_wetPrintDrySpeed` 로 마른다). 걸음꾼은 오브젝트 id 로 센다.
  *          - 효과: 고른 반응의 `_effect` 는 부르는 쪽(알림 처리기 — 표면과 VFX 를 함께 보는 층)이 씬의 효과 풀(`VFXEffectPoolSubsystem`, 효과마다 표의 `_stepEffectPoolSize` 개)로 튼다.
  *            표면 층(Environment)은 VFX 층을 include 하지 않는다(같은 단 — `EngineLayers.toml`).
- *          - 소리: 반응의 오디오 이벤트를 발 자리에서 낸다(`ISoundPlayer::postEventAt`).
+ *          - 소리: 반응의 오디오 이벤트를 발 자리에서 낸다(`ISoundPlayer::postEvent`, 위치 칸).
  *          소리 · 자국은 보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 내지 않는다 — 세기와 마지막 반응(감시 값)은 서버도 적는다.
  *          씬 서브시스템(`ISceneSubsystem`)이고 `SW_SCENE_SUBSYSTEM` 줄로 매니저마다 하나 생긴다(`manager.getSubsystem<sw::SurfaceFootprintSubsystem>()`).
  */

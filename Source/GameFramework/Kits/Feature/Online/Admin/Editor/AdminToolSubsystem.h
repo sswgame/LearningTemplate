@@ -164,10 +164,22 @@ namespace sw::editor
         static const utf8* getErrorName( uint16 errorCode );
 
     private:
-        void send( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key );
-        /** @brief 명령 뒤의 새로 고침을 보냅니다. 답은 `onRefreshReply` 로 옵니다. */
-        void sendRefresh( uint16 method, const AdminRequest& request );
-        void sendWith( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReplyDelegate );
+        /** @brief 답을 받을 곳입니다. */
+        enum class ReplyRoute : uint8
+        {
+            Result,  ///< GM 이 낸 명령. 상태 줄 · 결과 칸에 적는다(`onReply`)
+            Refresh, ///< 명령 뒤의 새로 고침. 결과 칸과 상태 줄을 덮지 않는다(`onRefreshReply`)
+        };
+        /** @brief 보낼 명령 하나입니다. */
+        struct AdminSendDesc
+        {
+            uint16            _method{ 0 };
+            AdminRequest      _request{};
+            NetIdempotencyKey _key{}; ///< 상태를 바꾸는 명령만 새 키(`NetIdempotencyKey::create`), 읽기 · 새로 고침은 빈 키
+            ReplyRoute        _route{ ReplyRoute::Result };
+        };
+
+        void send( const AdminSendDesc& desc );
         void onReply( const AdminClient::Reply& reply );
         void onRefreshReply( const AdminClient::Reply& reply );
         /** @brief 읽기 명령의 답을 결과 칸에 담습니다. */
