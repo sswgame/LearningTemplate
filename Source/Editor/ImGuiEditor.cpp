@@ -63,7 +63,6 @@
 #include "Editor/EditorBuiltinSubsystems.h"
 #include "Editor/EditorModuleExports.h"
 #include "Editor/SelfTest/EditorExtensionRegistryDump.h"
-#include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -648,8 +647,8 @@ namespace sw::editor
         // createRendererBackend 가 nullptr 을 반환하고 초기화가 거기서 멈춘다.
         io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
-        // 자체 테스트는 저장된 레이아웃을 읽지도 쓰지도 않는다. 도킹은 자체 테스트를 모르므로 셸이 알려 준다.
-        _dockLayout.setPanelOverrideRequested( EditorSelfTestRunner::isRequested() || _bHeadless == SW_TRUE );
+        // 헤드리스 에디터(단위 테스트)는 저장된 레이아웃을 읽지도 쓰지도 않는다. 도킹은 실행 방식을 모르므로 셸이 알려 준다.
+        _dockLayout.setPanelOverrideRequested( _bHeadless == SW_TRUE );
         _dockLayout.initializePersistencePaths();
         _dockLayout.applyINIFilename();
 

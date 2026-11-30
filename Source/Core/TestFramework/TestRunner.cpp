@@ -27,6 +27,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestStepContext.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -121,6 +122,7 @@ namespace sw::test
                 bool                        _bIsolatedRun{ false };       ///< 격리 케이스의 자식 프로세스로 띄워졌다(`--test-isolated-case`)
                 uint32                      _assertionCount{ 0 };
                 BaselineWriteMode           _snapshotWriteMode{ BaselineWriteMode::Off };
+                TestStepContext*            _pStepContext{ nullptr }; ///< 도는 단계형 케이스의 컨텍스트(`findRunningStepContext`). 단계형 케이스가 아니면 nullptr
                 bool                        _bActive{ SW_FALSE };
             };
 
@@ -144,7 +146,7 @@ namespace sw::test
              * @brief 실행 하나가 소유하는 케이스 상태입니다 — 실행이 끝나면 함께 사라진다.
              * @details 예전에는 함수 안 static 이라 실행 밖(시나리오의 로그 경로)에서도 만들어지고, 실행 뒤에도 남아 종료 누수 보고에 찍혔다(MSVC Debug 컨테이너 프록시까지).
              */
-            /** @brief 지금 도는 케이스가 `SW_EXPECT_LOG` 로 적은 id 이면 true 입니다. 시나리오 안에서 단위 테스트를 돌릴 때(`editor.unitTests`) 로그 게이트가 묻는다(`test::isExpectedLog`). */
+            /** @brief 지금 도는 케이스가 `SW_EXPECT_LOG` 로 적은 id 이면 true 입니다. 시나리오 안에서 단위 테스트를 돌릴 때(에디터 자체 테스트 `<EditorSelfTest>`) 로그 게이트가 묻는다(`test::isExpectedLog`). */
             static bool isExpectedByActiveCase( const utf8* pLogID )
             {
                 CaseState* const pState = s_pActiveState.load( std::memory_order_acquire );
@@ -177,6 +179,89 @@ namespace sw::test
                 CaseState* const pState = s_pActiveState.load( std::memory_order_acquire );
                 SW_ASSERT( pState != nullptr && "test API used outside TestRunner::run" );
                 return *pState;
+            }
+
+            /** @brief 본문 한 번을 프레임 구동기로 호스트 프레임에 맡깁니다. 구동기가 없으면 바로 부른다. 호스트가 끝나 부르지 못했으면 false 입니다. */
+            static bool callOnHost( const Delegate<bool( TestStep, const TestHostCall& )>& frameDriver, TestStep wait, const TestHostCall& call )
+            {
+                if ( frameDriver.isBound() )
+                    return frameDriver( wait, call );
+                call.invoke();
+                return true;
+            }
+
+            /** @brief 보통 케이스의 본문을 부릅니다(`TestHostCall` 의 함수 — @p pContext 는 등록 줄). */
+            static void invokePlainBody( void* pContext )
+            {
+                const TestCaseRegistration& testCase = *static_cast<const TestCaseRegistration*>( pContext );
+                if ( testCase._pfnRunIndexed != nullptr )
+                    testCase._pfnRunIndexed( testCase._index );
+                else
+                    testCase._pfnRun();
+            }
+
+            /** @brief 단계형 케이스 한 단계의 호출과 그 결과입니다. */
+            struct StepCall
+            {
+                const TestCaseRegistration* _pCase;
+                TestStepContext*            _pContext;
+                TestStep                    _result;
+            };
+
+            /** @brief 한 단계를 부르고 단계를 넘깁니다. 마지막 단계면 프로브 상태를 여기서(호스트 스레드에서) 놓는다 — 프로브 소멸자가 되돌리는 콜백 · 등록은 호스트 쪽 것이다. */
+            static void invokeStep( void* pContext )
+            {
+                StepCall& stepCall = *static_cast<StepCall*>( pContext );
+                stepCall._result   = stepCall._pCase->_pfnRunStepped( *stepCall._pContext );
+                stepCall._pContext->advanceStep();
+                if ( stepCall._result == TestStep::Done || stepCall._pContext->getStepIndex() >= kMaxTestStepCount )
+                    stepCall._pContext->clearTestState();
+            }
+
+            /**
+             * @brief 케이스 본문을 돌립니다. 단계형 케이스는 `Done` 까지 단계마다 부르고 단계 사이 프레임은 프레임 구동기가 돌린다. 쓴 단계 수를 돌려줍니다(보통 케이스는 0).
+             * @details 단계형 케이스는 상한(`kMaxTestStepCount`) 안에 끝났는지를 단언 하나로 센다. 프레임만 밀고 조건을 따로 적지 않은 케이스도 "끝났다" 를 판정받는다.
+             */
+            static uint32 runBody( const TestCaseRegistration& testCase, const Delegate<bool( TestStep, const TestHostCall& )>& frameDriver )
+            {
+                if ( testCase._pfnRunStepped == nullptr )
+                {
+                    const TestHostCall call{ &invokePlainBody, const_cast<TestCaseRegistration*>( &testCase ) };
+                    if ( callOnHost( frameDriver, TestStep::Continue, call ) == false )
+                        (void)checkCondition( false, "the host stopped before the case ran", testCase._pFile, testCase._line );
+                    return 0;
+                }
+
+                TestStepContext context{ testCase._pFile, testCase._line };
+                CaseState&      state = getState();
+                {
+                    ScopedLock<mutex> lock{ state._mutex };
+                    state._pStepContext = &context;
+                }
+                StepCall           stepCall{ &testCase, &context, TestStep::Continue };
+                const TestHostCall call{ &invokeStep, &stepCall };
+                bool               bHostAlive = true;
+                TestStep           wait       = TestStep::Continue;
+                while ( true )
+                {
+                    if ( callOnHost( frameDriver, wait, call ) == false )
+                    {
+                        bHostAlive = false;
+                        break;
+                    }
+                    if ( stepCall._result == TestStep::Done || context.getStepIndex() >= kMaxTestStepCount )
+                        break;
+                    wait = stepCall._result;
+                }
+                {
+                    ScopedLock<mutex> lock{ state._mutex };
+                    state._pStepContext = nullptr;
+                }
+                if ( bHostAlive == false )
+                    (void)checkCondition( false, "the host stopped before the stepped case finished", testCase._pFile, testCase._line );
+                else
+                    (void)checkCondition( stepCall._result == TestStep::Done, "the stepped case finished within kMaxTestStepCount steps", testCase._pFile, testCase._line );
+                return context.getStepIndex();
             }
 
             static void writeLine( string_view text )
@@ -899,6 +984,24 @@ namespace sw::test
         return listName;
     }
 
+    vector<string> TestRunner::collectMatchingCaseNames( string_view filter, string_view sourceFolder )
+    {
+        vector<string>                listName;
+        const string                  folder{ sourceFolder };
+        TestRunnerInternal::Registry& registry = TestRunnerInternal::getRegistry();
+        {
+            ScopedLock<mutex> lock{ registry._mutex };
+            for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
+            {
+                if ( pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_options._tags ) &&
+                     TestRunnerInternal::isInSourceFolder( pCase->_pFile, folder ) )
+                    listName.emplace_back( pCase->_pName );
+            }
+        }
+        VectorUtil::sort( listName );
+        return listName;
+    }
+
     vector<string> TestRunner::collectCaseNames()
     {
         vector<string>                listName;
@@ -1096,13 +1199,14 @@ namespace sw::test
                 Internal::Watchdog& watchdog     = Internal::getWatchdog();
                 watchdog._pCaseName.store( pCase->_pName, std::memory_order_release );
                 watchdog._timeoutMilliseconds.store( timeoutNanos / constant::time::kNanosecondsPerMillisecond, std::memory_order_release );
-                watchdog._deadlineNanoseconds.store( caseStart + timeoutNanos, std::memory_order_release );
+                // 단계형 케이스는 벽시계 시한 대신 단계 수(`kMaxTestStepCount`)로 끊는다. 호스트가 멈추기를 기다리는 프레임은 길이를 어림할 수 없다.
+                const bool bStepped = pCase->_pfnRunStepped != nullptr;
+                watchdog._deadlineNanoseconds.store( bStepped ? 0 : caseStart + timeoutNanos, std::memory_order_release );
+                uint32 stepCount = 0;
                 if ( bIsolate )
                     Internal::runIsolated( *pCase, timeoutSeconds );
-                else if ( pCase->_pfnRunIndexed != nullptr )
-                    pCase->_pfnRunIndexed( pCase->_index );
                 else
-                    pCase->_pfnRun();
+                    stepCount = Internal::runBody( *pCase, options._frameDriver );
                 vector<string> listLeak;
                 if ( options._onCaseEnd.isBound() )
                     options._onCaseEnd( listLeak ); // 감시 · 로그 모으기 안이다 — 흘린 비동기 일의 로그 · 멈춤도 이 케이스의 것이다
@@ -1162,6 +1266,8 @@ namespace sw::test
                 // 건너뛰기 전에 진 단언이 있으면 실패다 — 건너뜀이 실패를 가리지 않는다.
                 const bool bSkipped = skipReason.empty() == false && listFailure.empty();
                 const bool bPassed  = listFailure.empty() && bSkipped == false;
+                if ( options._onCaseResult.isBound() )
+                    options._onCaseResult( TestCaseResult{ pCase->_pName, listFailure.empty() ? string_view{} : string_view( listFailure.front() ), stepCount, bPassed, bSkipped } );
                 for ( const string& failure : listFailure )
                 {
                     if ( pOutListFailure != nullptr )
@@ -1277,5 +1383,32 @@ namespace sw::test
         const bool bPassedRun = failedCount == 0 && listUnmatched.empty();
         Internal::writeResultLine( bPassedRun ? "PASSED" : "FAILED", ranCount, failedCount, skippedCount );
         return bPassedRun;
+    }
+} // namespace sw::test
+
+namespace sw::test
+{
+    TestStepContext::TestStepContext( const utf8* pFile, int32 line )
+        : _listState{}
+        , _pFile{ pFile }
+        , _line{ line }
+        , _stepIndex{ 0 }
+    {
+    }
+
+    bool TestStepContext::expect( bool bCondition, const utf8* pWhat )
+    {
+        StringBuilder<constant::buffer::kMax32> stepText;
+        stepText.appendFormat( "step %#", _stepIndex );
+        return checkConditionWithMessage( bCondition, pWhat != nullptr ? pWhat : "expectation failed", stepText.view(), _pFile, _line );
+    }
+
+    TestStepContext* findRunningStepContext()
+    {
+        TestRunnerInternal::CaseState* const pState = TestRunnerInternal::s_pActiveState.load( std::memory_order_acquire );
+        if ( pState == nullptr )
+            return nullptr;
+        ScopedLock<mutex> lock{ pState->_mutex };
+        return pState->_pStepContext;
     }
 } // namespace sw::test

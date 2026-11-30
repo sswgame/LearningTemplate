@@ -65,7 +65,7 @@ endforeach()
 # `Scenario.editor` 체인 안에서 돌아 백엔드 넷과 로그 게이트를 함께 받는다(예전 EditorTests 는 기본 백엔드에서 케이스 성패만 봐 로그로만 드러나는 결함을 놓쳤다).
 if(TARGET EditorModule)
 	# 에디터 단위 테스트 — 창 · GPU 없이 에디터 인스턴스를 세워 `/Editor/` 소스의 케이스를 한 번 돈다(예전에는 편집기 체인이 백엔드 넷에서 되풀이했다).
-	# 에디터 화면이 필요한 케이스(태그 `editorApp`)만 편집기 체인의 자체 테스트 `editor.unitTests` 에 남는다.
+	# 에디터 화면이 필요한 케이스(태그 `editorApp`)는 빠지고 편집기 체인의 `<EditorSelfTest>` 가 자체 테스트와 함께 돈다.
 	sw_add_app_test(UnitTests.Editor LABEL nogpu TIMEOUT 600 REPORT ARGS --test-editor)
 
 	# 헤드리스 도구 명령 하나 — 현지화 표가 코드 · 데이터와 맞는지 보고, 도구 실행의 기동 · 종료 길을 지난다(모듈이 내려갈 때 서비스를 찾다 죽던 결함이

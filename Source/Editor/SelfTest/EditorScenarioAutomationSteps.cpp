@@ -7,7 +7,7 @@
  */
 #include "pch.h"
 
-#include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -42,12 +42,6 @@
 
 namespace sw::editor
 {
-    /**
-     * @brief `-gv_editorSelfTestPattern=<패턴>`: 시나리오의 `<EditorSelfTest pattern>` 대신 이 패턴의 자체 테스트만 돈다(비면 시나리오 값).
-     * @details 진 케이스 하나를 다시 볼 때 시나리오 사본을 만들지 않는다(언리얼 `-ExecCmds="Automation RunTests <필터>"`, 유니티 `-testFilter` 자리).
-     */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorSelfTestPattern, "", "Run only editor self tests matching this pattern instead of the scenario's <EditorSelfTest pattern> (empty = scenario value)" );
-
     namespace
     {
         /**
@@ -692,11 +686,15 @@ namespace sw::editor
              * @brief 첫 차례에 실행을 청하고, 실행이 끝날 때까지 시나리오 시계를 붙잡습니다. 청할 수 없으면 돌려 실패를 적게 합니다.
              * @details 실행의 길이는 테스트 수 · Debug 에 달려 시한이 없다(`UINT32_MAX`) — 끝나지 않으면 벽시계 상한이 지금 테스트 · 단계와 함께 잡는다.
              */
-            /** @brief 이 단계가 돌릴 패턴 — 명령줄(`gv_editorSelfTestPattern`)이 있으면 그것, 없으면 시나리오 값. */
-            static string readSelfTestPattern( const AutomationStep& step )
+            /**
+             * @brief 이 단계가 돌릴 거르개(`TestRunner` 거르개 문법)입니다. 명령줄 `-test-filter=<거르개>` 가 있으면 그것, 없으면 시나리오 값입니다.
+             * @details 진 케이스 하나를 다시 볼 때 시나리오 사본을 만들지 않는다(언리얼 `-ExecCmds="Automation RunTests <필터>"`, 유니티 `-testFilter` 자리). 단위 테스트 실행과 같은 인자다.
+             */
+            static string readSelfTestFilter( const AutomationStep& step )
             {
-                string pattern = gv_editorSelfTestPattern.get();
-                return pattern.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._pattern : pattern;
+                string filter;
+                (void)editor::getSubsystem<CommandLine>().getArgument( CommandLineArgument::TEST_FILTER, filter );
+                return filter.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._filter : filter;
             }
 
             static AutomationStepHold holdUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
@@ -706,7 +704,7 @@ namespace sw::editor
                     return AutomationStepHold::Run; // 에디터 범위가 없다 - 단계가 결과 없음으로 진다
                 if ( pState->_pRequestedStep != &step )
                 {
-                    if ( EditorSelfTestRunner::requestRun( readSelfTestPattern( step ), false ) == false )
+                    if ( EditorSelfTestRunner::requestRun( readSelfTestFilter( step ) ) == false )
                         return AutomationStepHold::Run; // 에디터가 없거나 다른 실행(Test Runner 창)이 돈다 - 단계가 결과 없음으로 진다
                     pState->_pRequestedStep = &step;
                 }
@@ -725,7 +723,7 @@ namespace sw::editor
                 if ( bRequested == false || listResult.empty() )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    formatstring( failure.data(), failure.capacity(), "no editor self test ran for pattern '%#' (no editor, a run already active, or no match)", readSelfTestPattern( step ) );
+                    formatstring( failure.data(), failure.capacity(), "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", readSelfTestFilter( step ) );
                     runner.recordFailure( step, failure );
                     return true;
                 }

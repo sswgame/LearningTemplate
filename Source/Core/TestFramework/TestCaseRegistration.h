@@ -13,11 +13,12 @@
  *          - 쓰기는 `makeScratchPath` 의 케이스별 폴더에만 한다(프로세스 · 케이스 · 회차마다 다르다).
  *          - 손으로 옮겨 적는 기대값 대신 스냅숏(`SW_EXPECT_SNAPSHOT`, `--update-snapshots` 로 갱신)을 쓴다.
  *          - 멈춘 케이스는 시한(`TestCaseOptions::_timeoutSeconds`, 기본 `kDefaultCaseTimeoutSeconds`)이 끝내고 이름을 남긴다. 크래시 문맥에도 지금 케이스가 있다.
- *          선언 넷 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._tags = "slow"` · `._disabledReason = "…"` · `._timeoutSeconds = 60` · `._bIsolated = true`):
+ *          선언 다섯 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._tags = "slow"` · `._disabledReason = "…"` · `._timeoutSeconds = 60` · `._bIsolated = true`):
  *          - `SW_TEST_CASE( Suite, Name )` — 함수 하나.
  *          - `SW_TEST_CASE_F( Fixture, Name )` — 케이스마다 `Fixture` 를 새로 만들고(생성자 = 준비, 소멸자 = 정리) 본문은 그 멤버 함수다(GoogleTest TEST_F).
  *          - `SW_TEST_CASE_EACH( Suite, Name, 배열 )` — 배열 원소마다 케이스 `Name/<번호>` 하나, 본문은 `param` 을 받는다(GoogleTest TEST_P · Catch2 GENERATE).
  *            원소 형식에 `const utf8* _pTestName` 칸이 있으면 이름은 `Name/<그 글>` 이다 — 배열 순서를 바꿔도 케이스 이름 · 거르개 · 보고가 같은 입력을 가리킨다(GoogleTest 의 이름 생성기 자리).
+ *          - `SW_TEST_CASE_STEPPED( Suite, Name )` — 여러 프레임에 걸쳐 도는 단계형 케이스(`TestStepContext.h`). 단계 사이 프레임은 실행기의 프레임 구동기가 돌린다.
  *          - `SW_TEST_CHILD_ROLE( Suite, Name )` — 자식 역할. 평소에는 돌지 않고 부모 케이스가 `runChildRole` 로 자식 프로세스에서 띄운다(크래시 · 교착 · 표준 출력).
  *          `SW_REQUIRE_*` 는 실패하면 케이스 함수에서 `return` 한다 — 케이스 본문에서만 쓴다.
  */
@@ -38,6 +39,9 @@
 
 namespace sw::test
 {
+    class TestStepContext;
+    enum class TestStep : uint8;
+
     /** @brief 케이스 본문 함수입니다. */
     using TestFunction = void ( * )();
     /** @brief 매개변수 케이스(`SW_TEST_CASE_EACH`)의 본문 함수입니다 — 배열의 몇 번째 원소인지 받는다. */
@@ -47,6 +51,11 @@ namespace sw::test
     inline constexpr float32 kDefaultCaseTimeoutSeconds = 30.0f;
     /** @brief 케이스가 시한을 넘겨 실행을 끝낼 때의 종료 코드입니다(시나리오의 시간 초과와 같은 12). */
     inline constexpr int32 kTestTimeoutExitCode = 12;
+    /**
+     * @brief 단계형 케이스(`SW_TEST_CASE_STEPPED`)가 쓸 수 있는 최대 단계 수입니다. 넘기면 실패로 적고 다음 케이스로 간다.
+     * @details 단계형 케이스의 상한은 벽시계 시한 대신 이 단계 수다. 호스트가 멈추기를 기다린 프레임(`TestStep::WaitStable`)은 세지 않는다.
+     */
+    inline constexpr uint32 kMaxTestStepCount = 300;
 
     /**
      * @struct TestCaseOptions
@@ -70,7 +79,8 @@ namespace sw::test
         TestCaseOptions     _options{};
         TestIndexedFunction _pfnRunIndexed{ nullptr }; ///< 매개변수 케이스면 `_pfnRun` 대신 이것을 `_index` 로 부른다
         size_t              _index{ 0 };
-        bool                _bChildRole{ false }; ///< 자식 역할(`SW_TEST_CHILD_ROLE`) — 평소 실행 · 목록 · 케이스 수에서 빠지고 `--test-child-role` 로만 돈다
+        bool                _bChildRole{ false };                    ///< 자식 역할(`SW_TEST_CHILD_ROLE`) — 평소 실행 · 목록 · 케이스 수에서 빠지고 `--test-child-role` 로만 돈다
+        TestStep ( *_pfnRunStepped )( TestStepContext& ){ nullptr }; ///< 단계형 케이스(`SW_TEST_CASE_STEPPED`)면 `_pfnRun` 대신 이것을 `Done` 까지 단계마다 부른다(`TestStepContext.h`)
     };
 
     /** @brief `SW_TEST_CASE` 가 두는 정적 등록자입니다 — 만들 때 올리고 없앨 때(모듈을 내릴 때) 뺍니다. */
@@ -139,7 +149,7 @@ namespace sw::test
     SW_API void expectLog( const utf8* pLogID, const utf8* pFile, int32 line );
     /**
      * @brief 지금 도는 케이스가 @p pLogID 를 `SW_EXPECT_LOG` 로 선언했으면 true 입니다. 실행 밖이거나 id 가 없으면 false 입니다.
-     * @details 시나리오 안에서 단위 테스트가 돌 때(에디터 `editor.unitTests`) 자동화 로그 게이트가 같은 줄을 두 번 세지 않게 묻는다. 예전에는 로거가 이 질의를 들고 있어
+     * @details 시나리오 안에서 단위 테스트가 돌 때(에디터 자체 테스트 `<EditorSelfTest>`) 자동화 로그 게이트가 같은 줄을 두 번 세지 않게 묻는다. 예전에는 로거가 이 질의를 들고 있어
      *          모든 실행(배포본 포함)의 로거에 테스트 개념이 들어 있었다 — 묻는 쪽(테스트 틀 · 자동화)끼리 잇는다.
      */
     [[nodiscard]] SW_API bool isExpectedLog( const utf8* pLogID );
@@ -304,7 +314,21 @@ namespace sw::test
         static void                                   sw_testBody_##suite##_##name()
 
     /**
-     * @brief 자식 역할 — `SW_TEST_CHILD_ROLE( LogTest, CrashChild ) { … test::getChildRoleArgument() … }`. 부모 케이스가 `test::runChildRole` 로 띄운다.
+     * @brief 여러 프레임에 걸쳐 도는 단계형 케이스입니다. `SW_TEST_CASE_STEPPED( HierarchyPanel, TagFilter ) { … return test::TestStep::Done; }`, 본문은 `context`(`TestStepContext`)를 받는다.
+     * @details 본문은 단계마다 한 번 불리고 `TestStep` 을 돌려준다. 실행기는 단계 사이에 `TestRunOptions::_frameDriver` 로 호스트 프레임을 돌린다(구동기가 없으면 바로 다음 단계).
+     *          `kMaxTestStepCount` 단계 안에 `Done` 이 아니면 실패다. 호스트 프레임이 있어야 하는 케이스는 태그(에디터 `editorApp`)로 헤드리스 실행에서 뺀다.
+     *          본문 파일은 `Core/TestFramework/TestStepContext.h` 를 include 한다.
+     */
+    #define SW_TEST_CASE_STEPPED( suite, name, ... )                                                                                               \
+        static ::sw::test::TestStep                   sw_testStep_##suite##_##name( ::sw::test::TestStepContext& context );                        \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, __FILE__, __LINE__,                 \
+                                                                                    ::sw::test::TestCaseOptions{ __VA_ARGS__ }, nullptr, 0, false, \
+                                                                                    &sw_testStep_##suite##_##name };                               \
+        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                          \
+        static ::sw::test::TestStep                   sw_testStep_##suite##_##name( [[maybe_unused]] ::sw::test::TestStepContext& context )
+
+    /**
+     * @brief 자식 역할 —`SW_TEST_CHILD_ROLE( LogTest, CrashChild ) { … test::getChildRoleArgument() … }`. 부모 케이스가 `test::runChildRole` 로 띄운다.
      * @details 평소 실행 · 목록 · 케이스 수에서 빠지고 `App --test --test-child-role=<스위트>.<케이스> [--test-child-arg=<글>]` 로만 그 하나가 돈다.
      *          옛 틀은 자식 역할이 보통 케이스라 평소 실행에서 스스로 건너뛰었다 — 지금 틀은 단언 없는 케이스가 실패라 그 모양을 쓸 수 없고, 등록 줄에 표시해 아예 고르지 않는다.
      *          본문은 보통 케이스와 같은 규칙(단언 · 기대 로그)으로 판정되고, 통과하면 자식의 종료 코드가 0 이다.
@@ -355,7 +379,9 @@ namespace sw::test
                                                                                           __LINE__, ::sw::test::TestCaseOptions{ __VA_ARGS__ } }; \
         static void                                    sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param )
 #else
-    #define SW_TEST_CASE( suite, name, ... )       [[maybe_unused]] static void sw_testBody_##suite##_##name()
+    #define SW_TEST_CASE( suite, name, ... ) [[maybe_unused]] static void sw_testBody_##suite##_##name()
+    #define SW_TEST_CASE_STEPPED( suite, name, ... ) \
+        [[maybe_unused]] static ::sw::test::TestStep sw_testStep_##suite##_##name( [[maybe_unused]] ::sw::test::TestStepContext& context )
     #define SW_TEST_CHILD_ROLE( suite, name, ... ) [[maybe_unused]] static void sw_testBody_##suite##_##name()
     #define SW_TEST_CASE_F( fixture, name, ... )                 \
         struct sw_testFixture_##fixture##_##name final : fixture \

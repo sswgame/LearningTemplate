@@ -36,6 +36,30 @@ namespace sw::test
         All,     ///< 없거나 다른 것(골든은 크기가 다르거나 · 근접 · 진 것)을 쓰고 통과한다
     };
 
+    enum class TestStep : uint8;
+
+    /**
+     * @struct TestHostCall
+     * @brief 실행기가 호스트 프레임에 맡기는 케이스 본문 한 번입니다(보통 케이스는 본문 전체, 단계형 케이스는 한 단계). 받은 쪽이 자기 스레드에서 `invoke` 를 한 번 부른다.
+     */
+    struct TestHostCall
+    {
+        void ( *_pfnInvoke )( void* pContext ){ nullptr };
+        void* _pContext{ nullptr };
+
+        void invoke() const { _pfnInvoke( _pContext ); }
+    };
+
+    /** @struct TestCaseResult @brief 끝난 케이스 하나의 판정입니다(`TestRunOptions::_onCaseResult`). 글은 콜백 안에서만 유효합니다. */
+    struct TestCaseResult
+    {
+        const utf8* _pName{ nullptr };
+        string_view _firstFailure{}; ///< 첫 실패 줄. 통과했거나 건너뛰었으면 비어 있다
+        uint32      _stepCount{ 0 }; ///< 단계형 케이스가 쓴 단계 수(보통 케이스는 0)
+        bool        _bPassed{ false };
+        bool        _bSkipped{ false };
+    };
+
     /** @struct TestRunOptions @brief 실행기의 명령줄 값입니다. */
     struct TestRunOptions
     {
@@ -57,6 +81,13 @@ namespace sw::test
         /// 케이스 뒤, 로그를 아직 이 케이스의 것으로 모으는 동안 부른다 — 케이스가 흘린 것을 한 줄씩 채우면 그 케이스가 `StateLeak` 으로 진다(`DevTools/Diagnostics/TestCaseStateSnapshot`)
         Delegate<void( vector<string>& )> _onCaseEnd{};
         CrashHandler*                     _pCrashHandler{ nullptr }; ///< 도는 케이스 이름을 문맥(`TestCase`)에 적을 크래시 처리기 — 크래시 보고에 어느 케이스였는지 남는다. nullptr 이면 적지 않는다
+        /**
+         * 프레임 구동기. 호스트가 대기 종류(`TestStep::Continue` 는 다음 프레임, `WaitStable` 은 호스트가 멈춘 뒤)대로 프레임을 돌린 뒤 그 프레임 안에서 본문 한 번을 부른다.
+         * 호스트가 끝나 부를 수 없으면 false 를 돌려주고 그 케이스는 실패다. 묶지 않으면 실행기가 본문을 바로 부른다(헤드리스 `App --test`).
+         * 프레임 루프 안에서 실행을 거는 호스트(에디터)는 `HostFrameTestRun` 이 묶는다.
+         */
+        Delegate<bool( TestStep, const TestHostCall& )> _frameDriver{};
+        Delegate<void( const TestCaseResult& )>         _onCaseResult{}; ///< 케이스 판정 뒤 부른다. 결과를 화면 · 감시 값에 보이는 쪽(에디터 Test Runner)이 받는다
     };
 
     /**
@@ -96,13 +127,15 @@ namespace sw::test
          * @details 에디터 · 편집기 플러그인 케이스는 `App -test` 에 등록되지 않는다 — 그쪽으로 자식을 띄우는 곳이 돌리지 못할 이름을 고르지 않게 거른다. 구분자는 `/` 로 적는다.
          */
         static vector<string> collectCaseNamesOutside( std::initializer_list<string_view> listFolder );
+        /** @brief 거르개 @p filter(태그 포함)와 소스 폴더 @p sourceFolder(`TestRunOptions::_sourceFolder` 와 같은 뜻)에 맞는 케이스 이름입니다(이름 순, 자식 역할은 빼고). 실행 전에 목록을 보이는 쪽(에디터 Test Runner)이 쓴다. */
+        static vector<string> collectMatchingCaseNames( string_view filter, string_view sourceFolder );
         /**
          * @brief 거른 케이스를 섞어 돌립니다. 모두 통과하면 true 입니다.
          * @details 시작 때 겹친 정적 등록이 있으면 돌지 않는다(`LOAD_ERROR`). 거르개 문법이 틀리면 인자 오류(`ARGUMENT_ERROR`), 등록된 케이스에 맞지 않는 더하기 패턴이 있으면 실패다.
          *          표준 출력의 마지막 줄은 늘 `TEST_RESULT=<PASSED|FAILED|NO_TESTS|TIMEOUT|ARGUMENT_ERROR|LOAD_ERROR> run=… failed=… skipped=…` 다(목록만 찍는 실행은 빼고).
          *          거르개에 맞는 케이스가 없으면 실패다(빈 실행을 통과로 보지 않는다). 케이스 하나는 실패 단언 · 단언 0 개 · 적지 않은 Warning · Error 로그 ·
          *          적었는데 나오지 않은 로그 가운데 하나라도 있으면 실패다. 비활성 케이스는 돌지 않고 까닭과 함께 센다. 시한을 넘긴 케이스는 실행을 끝낸다(`kTestTimeoutExitCode`).
-         * @param pOutListFailure 비지 않으면 실패 줄(`<케이스>: <파일>(<줄>): error: …`)을 받는다 — 표준 출력을 남기지 않는 실행(에디터 자체 테스트)이 로그에 사유를 적는다.
+         * @param pOutListFailure 비지 않으면 실패 줄(`<케이스>: <파일>(<줄>): error: …`)을 받는다. 표준 출력을 남기지 않는 실행이 로그에 사유를 적을 때 쓴다.
          */
         [[nodiscard]] static bool run( const TestRunOptions& options, vector<string>* pOutListFailure = nullptr );
     };

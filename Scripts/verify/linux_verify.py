@@ -458,9 +458,10 @@ def run_stage_command(command, env, log_name):
 
 def run_stage_action(run, arguments):
     record = '--record' in arguments  # 체인 전체가 못 도는 구간(앞 단계가 멈춤)의 골든을 기록할 때
-    # 전역 변수(`-gv_이름=값`)는 앱으로 그대로 넘긴다 — 자체 테스트 하나만(`-gv_editorSelfTestPattern=…`)처럼 시나리오 사본 없이 좁힐 때
-    extra = [a for a in arguments if a.startswith('-gv_')]
-    arguments = [a for a in arguments if a != '--record' and not a.startswith('-gv_')]
+    # 전역 변수(`-gv_이름=값`)와 테스트 거르개(`-test-filter=…`, 에디터 자체 테스트 하나만)는 앱으로 그대로 넘긴다. 시나리오 사본 없이 좁힐 때 쓴다
+    passthrough = ('-gv_', '-test-filter=')
+    extra = [a for a in arguments if a.startswith(passthrough)]
+    arguments = [a for a in arguments if a != '--record' and not a.startswith(passthrough)]
     require_current_build()
     code = 0
     with Xvfb():

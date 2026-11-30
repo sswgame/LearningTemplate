@@ -55,7 +55,7 @@ namespace sw::editor
              * @brief 자체 테스트가 레이블을 누르는 입구입니다 — 시나리오 단계와 같은 판정(`EditorSelfTestInput::hoverMark` · `pressMark`)을 지나, 누를 점이 레이블에 닿을 때만 왼쪽 버튼을 누릅니다.
              * @details @p inoutHoverSteps 는 테스트가 조준에 쓴 프레임 수다(줄지 않는다) — 단계 번호로 진행하는 테스트는 이것을 빼서 같은 단계에 머문다.
              */
-            static PressStep pressOnMark( EditorSelfTestContext& context, const utf8* pKey, uint32& inoutHoverSteps )
+            static PressStep pressOnMark( test::TestStepContext& context, const utf8* pKey, uint32& inoutHoverSteps )
             {
                 string              coverName;
                 const EditorMarkHit hit = EditorSelfTestInput::hoverMark( pKey, float2{ 0.5f, 0.5f }, coverName );
@@ -101,13 +101,13 @@ namespace sw::editor
                         pManager->destroyGameObject( pObj );
                     EditorSelfTestInput::moveMouseAway();
                 }
-                static EditorSelfTestStep runHierarchySearchTyping( EditorSelfTestContext& context )
+                static test::TestStep runHierarchySearchTyping( test::TestStepContext& context )
                 {
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     GameObjectManager* pManager   = editor::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
 
                     TypingTestState& probe = context.getTestState<TypingTestState>();
                     switch ( probe._phase )
@@ -116,12 +116,12 @@ namespace sw::editor
                         {
                             GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestTyped" ) );
                             if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
-                                return EditorSelfTestStep::Done;
+                                return test::TestStep::Done;
                             pObj->addTag( TagID::request( "SwSelfTest.Typed" ) );
                             probe._objectID = pObj->getObjectID();
                             pHierarchy->setFilterText( "" );
                             ++probe._phase;
-                            return EditorSelfTestStep::Continue; // 패널이 한 번 그려져 레이블이 생기게 한다
+                            return test::TestStep::Continue; // 패널이 한 번 그려져 레이블이 생기게 한다
                         }
                         case 1:
                         case 5:
@@ -129,14 +129,14 @@ namespace sw::editor
                             // 검색 입력란을 누른다(InputText 는 누를 때 잡힌다). 두 번째(5)는 지운 입력란을 다시 잡는다.
                             const PressStep press = pressOnMark( context, "hierarchy.filter", probe._hoverSteps );
                             if ( press == PressStep::Hovering )
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             if ( press == PressStep::Failed )
                             {
                                 probe.finishTyping( pHierarchy, pManager );
-                                return EditorSelfTestStep::Done;
+                                return test::TestStep::Done;
                             }
                             ++probe._phase;
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 2:
                         case 6:
@@ -145,13 +145,13 @@ namespace sw::editor
                                 probe._pressDiagnosis = describeInputTarget( "hierarchy.filter" );
                             releaseOnMark( "hierarchy.filter" );
                             ++probe._phase;
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 3:
                         {
                             EditorSelfTestInput::typeText( "tag:SwSelfTest" );
                             ++probe._phase;
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 4:
                         {
@@ -159,7 +159,7 @@ namespace sw::editor
                             if ( pHierarchy->getFilterText() != "tag:SwSelfTest" && probe._waitFrames < TypingTestState::kMaxWaitFrames )
                             {
                                 ++probe._waitFrames;
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             }
                             probe._waitFrames = 0;
                             // 글자가 들어온 프레임에 패널이 입력란, 트리 순서로 그렸다. 글자가 입력란에 도착했는지, 필터가 프로브를 찾았는지 확인한다.
@@ -178,27 +178,27 @@ namespace sw::editor
                             ImGui::ClearActiveID();
                             pHierarchy->setFilterText( "" );
                             ++probe._phase;
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 7:
                         {
                             probe._hintCountBefore = EditorWidgets::getNoSearchResultHintCount();
                             EditorSelfTestInput::typeText( "zzSelfTestNoSuchObject" );
                             ++probe._phase;
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         default:
                         {
                             if ( pHierarchy->getFilterText() != "zzSelfTestNoSuchObject" && probe._waitFrames < TypingTestState::kMaxWaitFrames )
                             {
                                 ++probe._waitFrames;
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             }
                             (void)context.expect( pHierarchy->getFilterText() == "zzSelfTestNoSuchObject", "the second typing did not reach the search field" );
                             (void)context.expect( pHierarchy->getVisibleRootCount() == 0, "a name that matches nothing still shows roots" );
                             (void)context.expect( EditorWidgets::getNoSearchResultHintCount() > probe._hintCountBefore, "zero matches did not draw the no-result hint" );
                             probe.finishTyping( pHierarchy, pManager );
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         }
                     }
                 }
@@ -266,7 +266,7 @@ namespace sw::editor
                 return nullptr;
             }
 
-            static EditorSelfTestStep runTooltipOnHover( EditorSelfTestContext& context )
+            static test::TestStep runTooltipOnHover( test::TestStepContext& context )
             {
                 // 테스트가 그리는 창 하나다. 패널 배치와 무관하게 항상 같은 위치이고 맨 위에 있다.
                 // 주 뷰포트 안에 둔다. 데스크톱 좌표 (40, 300) 은 창 밖일 수 있고, 그러면 창이 자기 플랫폼 창(뷰포트)으로 떠서 호버가 실제 커서를 따른다.
@@ -289,17 +289,17 @@ namespace sw::editor
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
-                    return EditorSelfTestStep::Continue; // 레이블이 생기도록 한 번 그린다
+                    return test::TestStep::Continue; // 레이블이 생기도록 한 번 그린다
                 if ( bShown && stepIndex > 1 )
                 {
                     EditorSelfTestInput::moveMouseAway();
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
                 if ( stepIndex >= kMaxTooltipWaitStep )
                 {
                     (void)context.expect( false, "hovering the button never opened its tooltip" );
                     EditorSelfTestInput::moveMouseAway();
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
                 // 지연 동안 마우스를 버튼 위에 붙잡아 둔다(입구가 그 점에 누가 닿는지도 판정한다 — 가려졌으면 덮은 창의 툴팁을 기다리지 않는다).
                 string              coverName;
@@ -313,9 +313,9 @@ namespace sw::editor
                         formatstring( what.data(), what.capacity(), "the probe button is covered by window '%#'", coverName );
                     (void)context.expect( false, what.c_str() );
                     EditorSelfTestInput::moveMouseAway();
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
-                return EditorSelfTestStep::Continue;
+                return test::TestStep::Continue;
             }
 
             // --------------------------------------------------------------------------------------------------
@@ -366,7 +366,7 @@ namespace sw::editor
                 ImGui::End();
             }
 
-            static EditorSelfTestStep runCoveredMarkHitTest( EditorSelfTestContext& context )
+            static test::TestStep runCoveredMarkHitTest( test::TestStepContext& context )
             {
                 struct HitCase
                 {
@@ -380,12 +380,12 @@ namespace sw::editor
                 };
                 drawHitTestProbeWindow();
                 if ( context.getStepIndex() == 0 )
-                    return EditorSelfTestStep::Continue; // 레이블이 생기도록 한 번 그린다
+                    return test::TestStep::Continue; // 레이블이 생기도록 한 번 그린다
                 HitTestState& probe = context.getTestState<HitTestState>();
                 if ( probe._caseIndex >= SW_COUNT_OF( kArrCase ) )
                 {
                     EditorSelfTestInput::moveMouseAway();
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
                 const HitCase&      hitCase = kArrCase[probe._caseIndex];
                 string              coverName;
@@ -393,10 +393,10 @@ namespace sw::editor
                 if ( context.expect( hit != EditorMarkHit::Missing, "the hit probe window left no mark" ) == false )
                 {
                     EditorSelfTestInput::moveMouseAway();
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
                 if ( hit == EditorMarkHit::Pending && ++probe._waitSteps < kMaxHitWaitStep )
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 StringBuilder<constant::buffer::kMax256> whatBuilder;
                 whatBuilder.appendFormat( "hover '%#' judged %# (cover '%#'), expected %#", hitCase._pMark, static_cast<uint32>( hit ), coverName.c_str(),
                                           static_cast<uint32>( hitCase._expected ) );
@@ -404,7 +404,7 @@ namespace sw::editor
                 (void)context.expect( hit == hitCase._expected, what.c_str() );
                 ++probe._caseIndex;
                 probe._waitSteps = 0;
-                return EditorSelfTestStep::Continue;
+                return test::TestStep::Continue;
             }
 
             // --------------------------------------------------------------------------------------------------
@@ -421,7 +421,7 @@ namespace sw::editor
                 {
                 }
 
-                static EditorSelfTestStep runThemeSwatch( EditorSelfTestContext& context )
+                static test::TestStep runThemeSwatch( test::TestStepContext& context )
                 {
                     // 세 번째 스와치(Neon Violet)의 색은 대화상자와 같은 토큰에서 읽는다 — 숫자를 따로 적으면 토큰 값(#RRGGBB 반올림)이 바뀔 때 어긋났다.
                     const Color violet = SW_THEME_COLOR( "AccentSwatch", "NeonViolet" );
@@ -438,32 +438,32 @@ namespace sw::editor
                             probe._bConfigExisted         = ( FileUtil::isRegularFile( configPath ) && FileUtil::readFile( configPath, probe._configBytes ).has_value() ) ? SW_TRUE : SW_FALSE;
                             (void)context.expect( EditorThemeUtil::applyThemeByName( "light" ), "the light theme token set is missing" );
                             EditorMenuBar::openThemeDialog();
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 1:
                         {
                             // 대화상자가 한 번 그려져서 레이블이 생겼다. 떠 있는 창(자기 플랫폼 창)이어도 레이블의 뷰포트를 함께 넣으므로 클릭이 닿는다.
                             (void)context.expect( findWindowByTitlePart( "Theme & Look and Feel" ) != nullptr, "the theme dialog did not open" );
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 2:
                         {
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 3:
                         {
                             if ( pressOnMark( context, "theme.swatch.violet", stepProbe._hoverSteps ) == PressStep::Failed )
                                 break;
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 4:
                         {
                             releaseOnMark( "theme.swatch.violet" ); // 버튼은 놓을 때 눌린다. 놓는 위치도 스와치 위여야 한다
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 5:
                         {
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         default:
                         {
@@ -485,7 +485,7 @@ namespace sw::editor
                     if ( probe._bConfigExisted == false && FileUtil::removeFile( getEditorConfigPath() ).has_value() == false )
                         (void)context.expect( false, "could not remove the editor config file the test created" );
                     EditorSelfTestInput::moveMouseAway();
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -503,11 +503,11 @@ namespace sw::editor
             /** @brief 이 테스트가 만든 오브젝트입니다. */
             struct ToggleTestState
             {
-                static EditorSelfTestStep runVisibilityToggleFits( EditorSelfTestContext& context )
+                static test::TestStep runVisibilityToggleFits( test::TestStepContext& context )
                 {
                     GameObjectManager* pManager = editor::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<ToggleTestState>()._objectID;
@@ -519,9 +519,9 @@ namespace sw::editor
                             pHierarchy->setFilterText( "" );
                         GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestToggle" ) );
                         if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         objectID = pObj->getObjectID();
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
 
                     // 앞 테스트가 연 창이 Hierarchy 를 가렸을 수 있으므로 몇 프레임은 레이블을 기다린다.
@@ -533,7 +533,7 @@ namespace sw::editor
                         ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( HierarchyPanel::kPanelTitle ).c_str() );
                         if ( pWindow != nullptr )
                             ImGui::FocusWindow( pWindow );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
                     if ( context.expect( bMarked, "the hierarchy visibility toggle left no mark" ) )
                     {
@@ -550,7 +550,7 @@ namespace sw::editor
                     GameObject* pObj = pManager->findGameObjectByID( objectID );
                     if ( pObj != nullptr )
                         pManager->destroyGameObject( pObj );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -563,13 +563,13 @@ namespace sw::editor
             /** @brief 이 테스트가 만든 오브젝트입니다. */
             struct RowTestState
             {
-                static EditorSelfTestStep runSelectedRowLeavesTheToggleVisible( EditorSelfTestContext& context )
+                static test::TestStep runSelectedRowLeavesTheToggleVisible( test::TestStepContext& context )
                 {
                     constexpr const utf8* kRowTestObjectName = "EditorSelfTestRowProbe";
                     constexpr uint32      kMaxMarkWaitStep   = 10;
                     GameObjectManager*    pManager           = editor::getActiveObjectManager();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     uint64&         objectID   = context.getTestState<RowTestState>()._objectID;
@@ -580,10 +580,10 @@ namespace sw::editor
                             pHierarchy->setFilterText( "" );
                         GameObject* pObj = pManager->createGameObject( hashed_string( kRowTestObjectName ) );
                         if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         objectID = pObj->getObjectID();
                         editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
 
                     EditorSelfTestMark                      row{};
@@ -594,7 +594,7 @@ namespace sw::editor
                     formatstring( toggleKey.data(), toggleKey.capacity(), "hierarchy.toggle.%#", kRowTestObjectName );
                     const bool bMarked = EditorSelfTestMarks::find( rowKey, row ) && EditorSelfTestMarks::find( toggleKey, toggle );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     if ( context.expect( bMarked, "the probe row or its toggle left no mark" ) )
                     {
                         string                                   what{ "the selected row starts at x " };
@@ -607,7 +607,7 @@ namespace sw::editor
                     GameObject* pObj = pManager->findGameObjectByID( objectID );
                     if ( pObj != nullptr )
                         pManager->destroyGameObject( pObj );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -616,11 +616,10 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( HierarchySearchTyping, "input.hierarchySearchTyping", 1000, &EditorSelfTestInputCasesInternal::TypingTestState::runHierarchySearchTyping );
-    SW_EDITOR_SELF_TEST( TooltipOnHover, "input.tooltipOnHover", 1010, &EditorSelfTestInputCasesInternal::runTooltipOnHover );
-    SW_EDITOR_SELF_TEST( CoveredMarkHitTest, "input.coveredMarkHitTest", 1015, &EditorSelfTestInputCasesInternal::runCoveredMarkHitTest );
-    SW_EDITOR_SELF_TEST( ThemeSwatch, "input.themeSwatch", 1020, &EditorSelfTestInputCasesInternal::SwatchTestState::runThemeSwatch );
-    SW_EDITOR_SELF_TEST( VisibilityToggleFits, "hierarchy.visibilityToggleFits", 1030, &EditorSelfTestInputCasesInternal::ToggleTestState::runVisibilityToggleFits );
-    SW_EDITOR_SELF_TEST( SelectedRowToggle, "hierarchy.selectedRowLeavesTheToggleVisible", 1040,
-                         &EditorSelfTestInputCasesInternal::RowTestState::runSelectedRowLeavesTheToggleVisible );
+    SW_EDITOR_SELF_TEST( input, hierarchySearchTyping, &EditorSelfTestInputCasesInternal::TypingTestState::runHierarchySearchTyping )
+    SW_EDITOR_SELF_TEST( input, tooltipOnHover, &EditorSelfTestInputCasesInternal::runTooltipOnHover )
+    SW_EDITOR_SELF_TEST( input, coveredMarkHitTest, &EditorSelfTestInputCasesInternal::runCoveredMarkHitTest )
+    SW_EDITOR_SELF_TEST( input, themeSwatch, &EditorSelfTestInputCasesInternal::SwatchTestState::runThemeSwatch )
+    SW_EDITOR_SELF_TEST( hierarchy, visibilityToggleFits, &EditorSelfTestInputCasesInternal::ToggleTestState::runVisibilityToggleFits )
+    SW_EDITOR_SELF_TEST( hierarchy, selectedRowLeavesTheToggleVisible, &EditorSelfTestInputCasesInternal::RowTestState::runSelectedRowLeavesTheToggleVisible )
 } // namespace sw::editor
