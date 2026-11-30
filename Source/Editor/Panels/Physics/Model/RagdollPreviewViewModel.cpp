@@ -117,7 +117,6 @@ namespace sw::editor
             _status = "The physics asset could not be saved - see the log";
             return false;
         }
-        _pDocument->markSaved();
         requestRespawn(); // 저장 뒤 공유 캐시가 다시 읽은 에셋으로 몸을 다시 놓는다
         _status = "Saved";
         return true;
