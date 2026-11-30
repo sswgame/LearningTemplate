@@ -133,7 +133,7 @@ namespace sw
         bool            bValid = XMLFields::readProperties( node, site, context, { "garrison" } );
         bValid                 = ConquestCatalogInternal::readGarrison( node.getAttributeText( "garrison" ), site._listGarrison, context.getSourceLabel(), site._id ) && bValid;
         // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
-        if ( site._owner == ConquestTeam::Neutral && site._listGarrison.empty() == false )
+        if ( site._owner == kNoTeam && site._listGarrison.empty() == false )
         {
             context.addError( "ConquestCatalog.NeutralSiteGarrison", "neutral site '%#' cannot have a garrison", site._id.c_str() );
             bValid = false;

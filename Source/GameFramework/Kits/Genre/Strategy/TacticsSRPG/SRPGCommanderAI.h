@@ -70,7 +70,7 @@ namespace sw
         /** @brief 계획대로 움직이고 공격한 뒤 행동을 끝냅니다. @p pOutResult 가 있으면 전투 결과를 담습니다. */
         [[nodiscard]] bool runUnit( SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult = nullptr ) const;
         /** @brief 지금 페이즈 팀(@p team 일 때만)에서 행동할 수 있는 유닛을 번호 순서로 모두 움직이고, 움직인 수를 반환합니다. */
-        int32 runPhase( SRPGBattlefield& field, SRPGTeam team ) const;
+        int32 runPhase( SRPGBattlefield& field, int32 team ) const;
 
     private:
         SRPGCommanderAISettings _settings;

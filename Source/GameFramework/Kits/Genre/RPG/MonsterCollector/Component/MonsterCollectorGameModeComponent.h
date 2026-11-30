@@ -84,7 +84,7 @@ namespace sw
         /** @brief 지금 나선 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
         const MonsterInstance* findLead() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
-        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && _battle.needsSwitch( MonsterBattle::kPlayerSide ); }
+        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && _battle.needsSwitch( MonsterBattle::kPlayerTeam ); }
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
         int32 getFoeHP() const;
         int32 getRemainingBallCount() const { return _remainingBallCount; }

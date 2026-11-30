@@ -1,6 +1,14 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "SRPGTeam": "kSRPGPlayerTeam · kSRPGEnemyTeam · kSRPGThirdTeam — 키트 팀 enum 을 int32 팀 번호(TeamAttitude.h)로 합쳤다(2026-12-01)",
+    "ConquestTeam": "kConquestPlayerTeam · kConquestEnemyTeam · kNoTeam — 키트 팀 enum 을 int32 팀 번호(TeamAttitude.h)로 합쳤다(2026-12-01)",
+    "_bEnemyActor": "JRPGBattleEvent::_actorTeam(kJRPGPartyTeam · kJRPGEnemyTeam) — 편 bool 을 int32 팀 번호로 바꿨다(2026-12-01)",
+    "kPlayerSide": "MonsterBattle::kPlayerTeam — 편(side)을 int32 팀 번호로 바꿨다(2026-12-01)",
+    "kFoeSide": "MonsterBattle::kFoeTeam — 편(side)을 int32 팀 번호로 바꿨다(2026-12-01)",
+    "kSideCount": "MonsterBattle::kTeamCount — 편(side)을 int32 팀 번호로 바꿨다(2026-12-01)",
+    "isSideStateValid": "MonsterBattle::isTeamStateValid(2026-12-01)",
+    "_arrTeamColor": "ConquestViewComponent 의 _neutralColor · _playerColor · _enemyColor — 팀이 int32 번호라 enum 배열을 쓸 수 없다(2026-12-01)",
     "applySetAtlasPath": "TileSetEditModel::setAtlasPath — 값만 바꾸는 본체와 알리는 공개 함수를 DocumentEditRecorder::edit 위의 함수 하나로 합쳤다(2026-12-01)",
     "applySetAtlasGrid": "TileSetEditModel::setAtlasGrid — 값만 바꾸는 본체와 알리는 공개 함수를 DocumentEditRecorder::edit 위의 함수 하나로 합쳤다(2026-12-01)",
     "applySetTileSize": "TileSetEditModel::setTileSize — 값만 바꾸는 본체와 알리는 공개 함수를 DocumentEditRecorder::edit 위의 함수 하나로 합쳤다(2026-12-01)",

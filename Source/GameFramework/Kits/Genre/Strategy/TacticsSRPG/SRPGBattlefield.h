@@ -32,17 +32,11 @@ namespace sw
     struct SRPGForecast;
     struct SRPGStrikePreview;
 
-    /** @brief 팀입니다. 다른 팀끼리는 모두 적이며, 제3세력은 양쪽 모두와 싸웁니다. */
-    ENUM()
-    enum class SRPGTeam : uint8
-    {
-        Player = 0,
-        Enemy,
-        Third
-    };
-
-    /** @brief 팀의 개수입니다. */
-    static constexpr int32 kSRPGTeamCount = 3;
+    // 팀은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 다른 팀끼리는 모두 적이라(`isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
+    static constexpr int32 kSRPGPlayerTeam = 0;
+    static constexpr int32 kSRPGEnemyTeam  = 1;
+    static constexpr int32 kSRPGThirdTeam  = 2;
+    static constexpr int32 kSRPGTeamCount  = 3;
 
     /** @brief 무기를 지금 쓸 수 있는지에 대한 결과입니다. */
     enum class SRPGWeaponStatus : uint8
@@ -76,7 +70,7 @@ namespace sw
         int32                        _morale{ 100 };
         int32                        _dodge{ 0 };                                     ///< 이동 회피로 쌓인 값
         int32                        _rosterIndex{ constant::invalid_index::kInt32 }; ///< 캠페인 명단의 슬롯이다(없으면 -1)
-        SRPGTeam                     _team{ SRPGTeam::Player };
+        int32                        _team{ kSRPGPlayerTeam };
         uint8                        _bAlive{ SW_TRUE };
         uint8                        _bMoved{ SW_FALSE };
         uint8                        _bAttacked{ SW_FALSE };
@@ -115,7 +109,7 @@ namespace sw
         optional<int32> _other{};
         int32           _value{ 0 };
         Kind            _kind{ Kind::PhaseStarted };
-        SRPGTeam        _team{ SRPGTeam::Player };
+        int32           _team{ kSRPGPlayerTeam };
     };
 } // namespace sw
 
@@ -140,7 +134,7 @@ namespace sw
         /** @brief 사각형(양 끝 포함)을 한 지형으로 칠하고, 칠한 셀 수를 반환합니다. */
         int32 fillTerrain( const int2& fromCell, const int2& toCell, const hashed_string& terrainID );
         /** @brief 유닛을 놓습니다. 모르는 기체나 파일럿이거나, 격자 밖이거나, 이미 유닛이 선 셀이거나, 못 들어가는 지형이면 이유를 돌려줍니다. */
-        [[nodiscard]] expected<int32> addUnit( const hashed_string& unitID, const hashed_string& pilotID, SRPGTeam team, const int2& cell, int32 pilotLevel = 1 );
+        [[nodiscard]] expected<int32> addUnit( const hashed_string& unitID, const hashed_string& pilotID, int32 team, const int2& cell, int32 pilotLevel = 1 );
         void                          setCommander( int32 unitIndex, bool bCommander );
         /** @brief 1턴을 시작합니다(유닛을 모두 놓은 뒤에 호출). */
         void beginBattle();
@@ -157,9 +151,9 @@ namespace sw
         /** @brief 유닛의 행동을 끝냅니다. 페이즈의 모든 유닛이 끝났으면 다음 페이즈(또는 다음 유닛)로 넘깁니다. */
         void endUnitAction( int32 unitIndex );
         /** @brief 지금 페이즈를 통째로 끝냅니다(남은 유닛은 대기). 개별 행동 순이면 지금 유닛만 끝냅니다. */
-        void     endPhase();
-        SRPGTeam getPhaseTeam() const { return _phaseTeam; }
-        int32    getTurn() const { return _turn; }
+        void  endPhase();
+        int32 getPhaseTeam() const { return _phaseTeam; }
+        int32 getTurn() const { return _turn; }
         /** @brief 개별 행동 순에서 지금 차례인 유닛을 반환합니다(페이즈 방식이면 -1). */
         int32 getActiveUnit() const { return _activeUnit; }
 
@@ -214,7 +208,6 @@ namespace sw
         [[nodiscard]] bool developUnit( int32 unitIndex, const hashed_string& targetUnitID );
 
         // --- 조회 ---
-        static bool isHostile( SRPGTeam lhs, SRPGTeam rhs ) { return lhs != rhs; }
         /** @brief @p cell 에서 @p unit 의 가장 가까운 살아 있는 적까지의 거리입니다. 적이 없으면 -1 입니다. */
         int32                 computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const;
         static int32          computeDistance( const int2& lhs, const int2& rhs );
@@ -225,7 +218,7 @@ namespace sw
         /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
         int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 그 팀의 살아 있는 유닛 수를 반환합니다. */
-        int32 countAlive( SRPGTeam team ) const;
+        int32 countAlive( int32 team ) const;
         /** @brief 승부가 났으면(살아 있는 유닛이 있는 팀이 하나 이하) true 입니다. 그 뒤로는 페이즈 · 차례 · 턴이 넘어가지 않는다(전멸 즉시 끝 — 파이어 엠블렘 · XCOM 과 같다). */
         bool isBattleDecided() const;
 
@@ -263,7 +256,7 @@ namespace sw
         SRPGWeaponStatus executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, SRPGCombatResult& outResult );
 
     private:
-        void startPhase( SRPGTeam team );
+        void startPhase( int32 team );
         void advancePhase();
         void activateNextUnit();
         void resetUnitTurn( SRPGUnit& unit );
@@ -285,7 +278,7 @@ namespace sw
         int32 _turn;
         PROPERTY( RuntimeState, Min = -1 )
         int32 _activeUnit;
-        PROPERTY( RuntimeState )
-        SRPGTeam _phaseTeam;
+        PROPERTY( RuntimeState, Min = 0, Max = 2 )
+        int32 _phaseTeam;
     };
 } // namespace sw

@@ -11,6 +11,7 @@
 
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
+#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
 {
@@ -64,7 +65,7 @@ namespace sw
             const size_t          slot      = bPlayer ? index : index - _listPlayerUnit.size();
             const hashed_string&  unitID    = bPlayer ? _listPlayerUnit[slot].key() : _listEnemyUnit[slot].key();
             const int2            cell      = bPlayer ? _listPlayerCell[slot] : _listEnemyCell[slot];
-            const expected<int32> unitIndex = outField.addUnit( unitID, _pilot.key(), bPlayer ? SRPGTeam::Player : SRPGTeam::Enemy, cell );
+            const expected<int32> unitIndex = outField.addUnit( unitID, _pilot.key(), bPlayer ? kSRPGPlayerTeam : kSRPGEnemyTeam, cell );
             if ( unitIndex.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "SRPG.UnitNotPlaced", "SRPG game mode: unit '%#' with pilot '%#' cannot stand at (%#, %#) - unknown id, outside the field, taken or impassable; the battle does not open",
@@ -97,7 +98,7 @@ namespace sw
 
     bool SRPGGameModeComponent::isAwaitingCommand() const
     {
-        return isStarted() && _result == MatchResult::Ongoing && _field.getPhaseTeam() == SRPGTeam::Player;
+        return isStarted() && _result == MatchResult::Ongoing && _field.getPhaseTeam() == kSRPGPlayerTeam;
     }
 
     bool SRPGGameModeComponent::attackCell( int2 cell, int32 targetIndex )
@@ -128,7 +129,7 @@ namespace sw
         if ( _selectedUnit < 0 )
         {
             const SRPGUnit* pUnit       = cellUnit.has_value() ? _field.findUnit( *cellUnit ) : nullptr;
-            const bool      bSelectable = pUnit != nullptr && pUnit->_team == SRPGTeam::Player && _field.canAct( *cellUnit );
+            const bool      bSelectable = pUnit != nullptr && pUnit->_team == kSRPGPlayerTeam && _field.canAct( *cellUnit );
             if ( bSelectable )
                 _selectedUnit = *cellUnit;
             return bSelectable;
@@ -143,7 +144,7 @@ namespace sw
             _selectedUnit = SRPGGameModeComponentInternal::kNoSelection;
             bChanged      = true;
         }
-        else if ( pTarget != nullptr && pSelected != nullptr && SRPGBattlefield::isHostile( pSelected->_team, pTarget->_team ) )
+        else if ( pTarget != nullptr && pSelected != nullptr && isHostileTeam( pSelected->_team, pTarget->_team ) )
         {
             bChanged = attackCell( cell, *cellUnit );
             if ( bChanged == false )
@@ -171,7 +172,7 @@ namespace sw
 
     void SRPGGameModeComponent::runAIPhase()
     {
-        const SRPGTeam team = _field.getPhaseTeam();
+        const int32 team = _field.getPhaseTeam();
         (void)_ai.runPhase( _field, team );
         // 움직일 수 없는 유닛만 남았으면(이동 0 · 칠 적 없음) AI 가 멈춘다 — 페이즈를 넘긴다.
         if ( _field.getPhaseTeam() == team )
@@ -189,7 +190,7 @@ namespace sw
             if ( event._kind == SRPGEvent::Kind::Destroyed )
                 SW_LOG_INFO_ID( "SRPG.Destroyed", "[SRPG] unit %# destroyed by %#", event._unit.value(), event._other.has_value() ? to_string( *event._other ).c_str() : "nothing" );
             else if ( event._kind == SRPGEvent::Kind::PhaseStarted )
-                SW_LOG_INFO_ID( "SRPG.Phase", "[SRPG] turn %# - %# phase", _field.getTurn(), static_cast<int32>( event._team ) );
+                SW_LOG_INFO_ID( "SRPG.Phase", "[SRPG] turn %# - %# phase", _field.getTurn(), event._team );
             if ( event._kind == SRPGEvent::Kind::Hit )
                 formatstring( cause.data(), cause.capacity(), "hit unit %#", event._other.value() );
             else if ( event._kind == SRPGEvent::Kind::Destroyed )
@@ -204,13 +205,13 @@ namespace sw
         }
         if ( _result != MatchResult::Ongoing )
             return;
-        if ( _field.countAlive( SRPGTeam::Enemy ) == 0 )
+        if ( _field.countAlive( kSRPGEnemyTeam ) == 0 )
         {
             _result = MatchResult::Win;
             SW_LOG_INFO_ID( "SRPG.Victory", "[SRPG] victory on turn %#", _field.getTurn() );
             return;
         }
-        if ( _field.countAlive( SRPGTeam::Player ) == 0 )
+        if ( _field.countAlive( kSRPGPlayerTeam ) == 0 )
         {
             _result = MatchResult::Lose;
             SW_LOG_INFO_ID( "SRPG.Defeat", "[SRPG] defeat on turn %#", _field.getTurn() );
@@ -221,7 +222,7 @@ namespace sw
     {
         const float32 deltaTime = frameTime.count();
         // 아군 페이즈는 명령(`confirmCell` · `endPlayerPhase`)이 진행한다 — 디렉터는 적 · 제3세력 페이즈만 스스로 돈다.
-        if ( deltaTime <= 0.0f || _result != MatchResult::Ongoing || _field.getPhaseTeam() == SRPGTeam::Player )
+        if ( deltaTime <= 0.0f || _result != MatchResult::Ongoing || _field.getPhaseTeam() == kSRPGPlayerTeam )
             return;
         runAIPhase();
         settle();
