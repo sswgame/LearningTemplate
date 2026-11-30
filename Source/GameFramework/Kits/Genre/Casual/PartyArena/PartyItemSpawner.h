@@ -1,6 +1,6 @@
 /**
  * @file PartyItemSpawner.h
- * @brief 파티 미니 게임의 무작위 아이템을 생성합니다. 시드를 고정한 난수(`GameRandom`)로 간격, 위치, 종류(가중치)를 정해 원판 위에 놓고, 수명이 지나면 치우며, 가까이 온 사람이 줍습니다.
+ * @brief 파티 미니 게임의 무작위 아이템을 생성합니다. 간격 · 종류(가중치) · 동시 상한은 공통 스폰 감독(`SpawnDirector` 간격 방식)이 정하고, 이 스포너는 원판 위 위치를 굴려 놓고, 수명이 지나면 치우며, 가까이 온 사람이 줍습니다.
  * @details 아이템이 무엇을 하는지는 모른다. 아이템은 공통 `ItemCatalog` 에 있고, 효과 이름은 `PartyItem` 조각(`PartyItemFragment::_effect`), 수치는 아이템의 `<Stats>` 다.
  *          미니 게임이 읽는다(트램펄린 아레나는 `SuperBounce`, `Heavy`, `Shield` 를 쓴다). 이 카탈로그는 나오는 아이템과 가중치만 둔다.
  *          같은 시드와 같은 걸음이면 같은 위치에 같은 아이템이 나온다.
@@ -14,7 +14,6 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -24,8 +23,11 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Character/AI/SpawnDirector.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+
+#include <utility>
 
 namespace sw
 {
@@ -48,7 +50,7 @@ namespace sw
         hashed_string _effect{}; ///< 미니 게임이 읽는 효과 이름이다
     };
 
-    /** @brief `<Spawn item="spring" weight="3"/>` 하나입니다. 아이템은 `PartyItem` 조각이 붙은 공통 아이템이다(다른 파일이라 무대를 열 때 본다). */
+    /** @brief `<Spawn item="spring" weight="3"/>` 하나입니다. 읽으면 스폰 표 항목이 된다. 아이템은 `PartyItem` 조각이 붙은 공통 아이템이다(다른 파일이라 무대를 열 때 본다). */
     REFLECT()
     struct PartyItemSpawnEntry
     {
@@ -63,7 +65,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 아이템이 나오는 규칙입니다. */
+    /** @brief 아이템이 나오는 규칙입니다. 간격 · 상한은 `initialize` 가 스폰 표(`SpawnTable` 간격 방식)에 옮긴다. */
     REFLECT()
     struct PartyItemSpawnSettings
     {
@@ -93,7 +95,7 @@ namespace sw
         float3        _position{};
         hashed_string _itemID{};
         float32       _age{ 0.0f };
-        uint32        _serial{ 0 }; ///< 1 부터 나눠 준 번호이다(0 은 놓이지 않은 것)
+        uint32        _spawnID{ 0 }; ///< 감독(`SpawnDirector`)이 나눠 준 번호이다(0 은 놓이지 않은 것)
     };
 } // namespace sw
 
@@ -109,7 +111,7 @@ namespace sw
         };
         float3        _position{}; ///< 놓인 자리
         hashed_string _itemID{};
-        uint32        _serial{ 0 };
+        uint32        _spawnID{ 0 };
         Kind          _kind{ Kind::Spawned };
     };
 } // namespace sw
@@ -137,10 +139,11 @@ namespace sw
 
         /**
          * @brief 규칙과 시드를 정하고 놓인 아이템을 비웁니다(정의는 남깁니다). 첫 아이템은 최소 간격 뒤에 나옵니다.
+         * @details 감독은 시드를, 위치 난수는 시드에서 가른 씨앗(`deriveSeed`)을 쓴다. 나오는 아이템은 이 앞에 다 채운다(감독이 여기서 항목 수를 센다).
          * @return 설정이 `PROPERTY( Min )` 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다(값을 조용히 맞추지 않는다).
          */
         [[nodiscard]] bool initialize( const PartyItemSpawnSettings& settings, uint32 seed );
-        /** @brief 나오는 아이템을 더합니다. 이미 있는 아이템이면 가중치를 바꿉니다. */
+        /** @brief 나오는 아이템을 더합니다. 이미 있는 아이템이면 가중치를 바꿉니다. `initialize` 앞에 부릅니다. */
         void addEntry( const hashed_string& itemID, float32 weight );
 
         void update( GameSeconds frameTime );
@@ -149,34 +152,70 @@ namespace sw
         void               pollEvents( vector<PartyItemEvent>& outListEvent );
 
         /**
-         * @brief 놓인 아이템(위치, 정의 id, 나이, 번호), 난수, 다음 아이템까지 남은 시간, 다음 번호를 씁니다. 정의와 규칙은 저장하지 않고, 이벤트는 읽을 때 비웁니다.
-         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 모르는 아이템 id, `_maxActive` 를 넘는 수, 음수 나이, 범위 밖 번호이거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
+         * @brief 놓인 아이템(위치, 정의 id, 나이, 스폰 번호), 위치 난수, 감독 상태를 씁니다. 정의와 규칙은 저장하지 않고, 이벤트는 읽을 때 비웁니다.
+         *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 모르는 아이템 id, 음수 나이, 감독이 살아 있다고 아는 번호와 어긋난 목록, 상한을 넘는 수이거나 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
         /** @brief @p itemID 가 나오는 아이템이면 true 입니다. */
-        bool                               hasItem( const hashed_string& itemID ) const;
-        const vector<PartyItemSpawnEntry>& getEntries() const { return _listEntry; }
-        const vector<PartyItemInstance>&   getInstances() const { return _listInstance; }
-        const PartyItemSpawnSettings&      getSettings() const { return _settings; }
-        float32                            getSpawnTimer() const { return _spawnTimer.getRemaining(); }
+        bool                             hasItem( const hashed_string& itemID ) const { return _spawn._table.findEntry( itemID ) != nullptr; }
+        const vector<SpawnEntryDef>&     getEntries() const { return _spawn._table.getEntries(); }
+        const vector<PartyItemInstance>& getInstances() const { return _listInstance; }
+        const PartyItemSpawnSettings&    getSettings() const { return _settings; }
+        float32                          getSpawnTimer() const { return _spawn._director.getIntervalRemaining(); }
 
     private:
+        /**
+         * @brief 표와 그 표를 빌려 쓰는 감독 한 벌입니다. 스포너는 아레나 열기(`= *_pItems`) · 무대 이동 · 상태 읽기 사본(`readAtomic`)으로 복사 · 이동되므로
+         *        특수 멤버가 감독을 새 표에 다시 묶는다. 기본 복사였다면 감독이 원본 표(사본이면 사라진 것)를 읽는다.
+         */
+        struct OwnedSpawnDirector
+        {
+            SpawnTable    _table{};
+            SpawnDirector _director{};
+
+            // 스포너의 암시 복사 · 이동은 쓰는 쪽 모듈(테스트의 `readAtomic`)에서 만들어지므로 헤더에 둔다.
+            OwnedSpawnDirector() = default;
+            OwnedSpawnDirector( const OwnedSpawnDirector& other )
+                : _table{ other._table }
+                , _director{ other._director }
+            {
+                _director.rebindTable( _table );
+            }
+            OwnedSpawnDirector( OwnedSpawnDirector&& other ) noexcept
+                : _table{ std::move( other._table ) }
+                , _director{ std::move( other._director ) }
+            {
+                _director.rebindTable( _table );
+            }
+            OwnedSpawnDirector& operator=( const OwnedSpawnDirector& other )
+            {
+                _table    = other._table;
+                _director = other._director;
+                _director.rebindTable( _table );
+                return *this;
+            }
+            OwnedSpawnDirector& operator=( OwnedSpawnDirector&& other ) noexcept
+            {
+                _table    = std::move( other._table );
+                _director = std::move( other._director );
+                _director.rebindTable( _table );
+                return *this;
+            }
+            ~OwnedSpawnDirector() = default;
+        };
+
         static constexpr const utf8* kXMLRootName = "PartyItems"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadSpawn( const XMLNode& node, ValidationContext& context );
-        const PartyItemSpawnEntry*   pickWeighted();
-        void                         spawnOne();
-        float32                      rollInterval();
+        void                         place( const SpawnEvent& spawned );
 
     private:
-        vector<PartyItemSpawnEntry>        _listEntry;
+        OwnedSpawnDirector                 _spawn;
         vector<PartyItemInstance>          _listInstance;
         NotificationBuffer<PartyItemEvent> _eventBuffer;
         PartyItemSpawnSettings             _settings;
-        GameRandom                         _random;
-        Countdown                          _spawnTimer;
-        uint32                             _nextSerial;
+        GameRandom                         _placementRandom; ///< 위치만 굴린다(종류 · 간격은 감독의 난수)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<PartyItemSpawner>::acquire` 로 한 벌을 받습니다. */

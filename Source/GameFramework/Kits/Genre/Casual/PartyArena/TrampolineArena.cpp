@@ -154,11 +154,11 @@ namespace sw
         }
         // 나오는 아이템 표와 아이템은 다른 파일이라 여기서 대조한다. 주워도 아무 일이 없는 아이템을 놓지 않는다.
         bool bItemsComplete = true;
-        for ( const PartyItemSpawnEntry& entry : _itemSpawner.getEntries() )
+        for ( const SpawnEntryDef& entry : _itemSpawner.getEntries() )
         {
-            if ( pItemCatalog != nullptr && pItemCatalog->findFragment<PartyItemFragment>( entry._itemID.key() ) != nullptr )
+            if ( pItemCatalog != nullptr && pItemCatalog->findFragment<PartyItemFragment>( entry._id ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "TrampolineArena.ItemNotPartyItem", "TrampolineArena: refused - spawn item '%#' has no <PartyItem> fragment in the item catalog (%#)", entry._itemID.c_str(),
+            SW_LOG_ERROR_ID( "TrampolineArena.ItemNotPartyItem", "TrampolineArena: refused - spawn item '%#' has no <PartyItem> fragment in the item catalog (%#)", entry._id.c_str(),
                              pItemCatalog != nullptr ? "given" : "missing" );
             bItemsComplete = false;
         }

@@ -2,9 +2,9 @@
 
 #include "GameFramework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -22,13 +22,11 @@
 namespace sw
 {
     PartyItemSpawner::PartyItemSpawner()
-        : _listEntry{}
+        : _spawn{}
         , _listInstance{}
         , _eventBuffer{}
         , _settings{}
-        , _random{}
-        , _spawnTimer{}
-        , _nextSerial{ 1u }
+        , _placementRandom{}
     {
     }
 
@@ -41,68 +39,47 @@ namespace sw
             return false;
         }
         _settings = settings;
-        _random.setSeed( seed );
+        _spawn._table.setIntervalPacing( _settings._minInterval, _settings._maxInterval );
+        _spawn._table.setMaxAlive( _settings._maxActive );
+        _spawn._director.initialize( &_spawn._table, seed );
+        _placementRandom.setSeed( GameRandom::deriveSeed( seed, RandomMix::kGoldenRatio32 ) );
         _listInstance.clear();
         _eventBuffer.clear();
-        _nextSerial = 1u;
-        _spawnTimer.start( _settings._minInterval );
         return true;
     }
 
     void PartyItemSpawner::addEntry( const hashed_string& itemID, float32 weight )
     {
-        for ( PartyItemSpawnEntry& entry : _listEntry )
-        {
-            if ( entry._itemID.key() == itemID )
-            {
-                entry._weight = weight;
-                return;
-            }
-        }
-        PartyItemSpawnEntry entry;
-        entry._itemID = CatalogKey<ItemDef>{ itemID };
+        SpawnEntryDef entry;
+        entry._id     = itemID;
         entry._weight = weight;
-        _listEntry.push_back( entry );
-    }
-
-    bool PartyItemSpawner::hasItem( const hashed_string& itemID ) const
-    {
-        return VectorUtil::containsIf( _listEntry, [&]( const PartyItemSpawnEntry& entry )
-        { return entry._itemID.key() == itemID; } );
+        _spawn._table.addEntry( entry );
     }
 
     void PartyItemSpawner::serializeState( StateIO& io )
     {
-        // 놓인 것마다 위치(12) + 이름(4) + 나이(4) + 번호(4)
+        // 놓인 것마다 위치(12) + 이름(4) + 나이(4) + 스폰 번호(4)
         io.list( _listInstance, 24, [&]( PartyItemInstance& instance )
         {
             io.value( instance._position );
             io.value( instance._itemID );
             io.value( instance._age );
-            io.value( instance._serial );
-            io.check( hasItem( instance._itemID ) && 0.0f <= instance._age && instance._serial != 0u );
+            io.value( instance._spawnID );
+            io.check( hasItem( instance._itemID ) && 0.0f <= instance._age );
         } );
-        io.check( _listInstance.size() <= static_cast<size_t>( _settings._maxActive ) );
-        io.value( _random );
-        io.value( _spawnTimer );
-        io.value( _nextSerial );
-        io.check( _nextSerial != 0u );
-        if ( io.isWriting() )
+        io.value( _placementRandom );
+        io.value( _spawn._director );
+        if ( io.isWriting() || io.isOk() == false )
             return;
-        // 번호는 하나씩 오르므로 놓인 것은 모두 다음 번호보다 작다. 어기면 새 아이템이 같은 번호를 받는다.
-        for ( const PartyItemInstance& instance : _listInstance )
+        // 놓인 것은 감독이 살아 있다고 아는 번호와 같은 차례로 하나씩 맞는다. 어긋나면 줍기 · 만료가 감독에 알리지 못해 자리가 영영 찬다.
+        vector<uint32> listAliveID;
+        _spawn._director.collectAliveSpawnIDs( listAliveID );
+        io.check( listAliveID.size() == _listInstance.size() );
+        for ( size_t index = 0; index < _listInstance.size() && io.isOk(); ++index )
         {
-            io.check( instance._serial < _nextSerial );
+            io.check( _listInstance[index]._spawnID == listAliveID[index] );
         }
         _eventBuffer.clear();
-    }
-
-    float32 PartyItemSpawner::rollInterval()
-    {
-        // 0 <= 최소 <= 최대 는 `initialize` 가 선언된 범위로 거절해 둔 계약이다.
-        const float32 low  = _settings._minInterval;
-        const float32 high = _settings._maxInterval;
-        return high > low ? _random.nextRange( low, high ) : low;
     }
 
     void PartyItemSpawner::update( GameSeconds frameTime )
@@ -110,7 +87,7 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f )
             return;
-        // 1) 수명.
+        // 1) 수명. 치운 것은 감독에 알려 동시 상한의 자리를 돌려준다.
         size_t writeIndex = 0;
         for ( size_t readIndex = 0; readIndex < _listInstance.size(); ++readIndex )
         {
@@ -123,42 +100,32 @@ namespace sw
                 event._kind     = PartyItemEvent::Kind::Expired;
                 event._position = instance._position;
                 event._itemID   = instance._itemID;
-                event._serial   = instance._serial;
+                event._spawnID  = instance._spawnID;
                 _eventBuffer.push( event );
+                (void)_spawn._director.notifyDespawned( instance._spawnID );
                 continue;
             }
             _listInstance[writeIndex++] = instance;
         }
         _listInstance.resize( writeIndex );
 
-        // 2) 새로 놓기: 슬롯이 차 있으면 타이머는 멈춰 있고, 빈 슬롯이 나면 곧 나온다.
-        if ( _listEntry.empty() || static_cast<int32>( _listInstance.size() ) >= _settings._maxActive )
-            return;
-        _spawnTimer.update( frameTime );
-        if ( _spawnTimer.isActive() )
-            return;
-        spawnOne();
-        _spawnTimer.restart( rollInterval() ); // 늦은 만큼을 이어받아, 스폰 빈도가 fps 에 매이지 않게 한다
+        // 2) 새로 놓기: 간격 · 종류 · 상한은 감독이 정한다(감독의 Despawned 알림은 스포너가 이미 안다).
+        (void)_spawn._director.update( deltaTime );
+        for ( const SpawnEvent& event : _spawn._director.takeEvents() )
+        {
+            if ( event._kind == SpawnEvent::Kind::Spawned )
+                place( event );
+        }
     }
 
-    const PartyItemSpawnEntry* PartyItemSpawner::pickWeighted()
+    void PartyItemSpawner::place( const SpawnEvent& spawned )
     {
-        const optional<int32> index = _random.pickWeightedIndex( _listEntry, []( const PartyItemSpawnEntry& entry )
-        { return entry._weight; } );
-        return index.has_value() ? &_listEntry[static_cast<size_t>( *index )] : nullptr;
-    }
-
-    void PartyItemSpawner::spawnOne()
-    {
-        const PartyItemSpawnEntry* pEntry = pickWeighted();
-        if ( pEntry == nullptr )
-            return;
         // 원판 안에 고르게 놓으려고 반지름에 제곱근을 쓴다.
-        const float32     radius = _settings._spawnRadius * MathUtil::sqrt( _random.nextFloat() );
-        const float32     angle  = _random.nextRange( 0.0f, 2.0f * MathUtil::kPi );
+        const float32     radius = _settings._spawnRadius * MathUtil::sqrt( _placementRandom.nextFloat() );
+        const float32     angle  = _placementRandom.nextRange( 0.0f, 2.0f * MathUtil::kPi );
         PartyItemInstance instance;
-        instance._itemID   = pEntry->_itemID.key();
-        instance._serial   = _nextSerial++;
+        instance._itemID   = spawned._entryID;
+        instance._spawnID  = spawned._spawnID;
         instance._position = float3{ _settings._center._x + MathUtil::sin( angle ) * radius, _settings._center._y + _settings._height,
                                      _settings._center._z + MathUtil::cos( angle ) * radius };
         _listInstance.push_back( instance );
@@ -167,7 +134,7 @@ namespace sw
         event._kind     = PartyItemEvent::Kind::Spawned;
         event._position = instance._position;
         event._itemID   = instance._itemID;
-        event._serial   = instance._serial;
+        event._spawnID  = instance._spawnID;
         _eventBuffer.push( event );
     }
 
@@ -188,6 +155,7 @@ namespace sw
             return false;
         outItem = _listInstance[static_cast<size_t>( bestIndex )];
         _listInstance.erase( _listInstance.begin() + bestIndex );
+        (void)_spawn._director.notifyDespawned( outItem._spawnID );
         return true;
     }
 
@@ -214,15 +182,15 @@ namespace sw
 
     bool PartyItemSpawner::loadSpawn( const XMLNode& node, ValidationContext& context )
     {
-        PartyItemSpawnEntry entry;
-        if ( XMLFields::readProperties( node, entry, context ) == false )
+        PartyItemSpawnEntry spawn;
+        if ( XMLFields::readProperties( node, spawn, context ) == false )
             return false; // 오류는 readProperties 가 남겼고, 그 줄만 빠진다
-        if ( hasItem( entry._itemID.key() ) )
+        if ( hasItem( spawn._itemID.key() ) )
         {
-            context.addError( "PartyItemSpawner.DuplicateSpawn", "<Spawn item=\"%#\"> is written twice - the later line is skipped", entry._itemID.c_str() );
+            context.addError( "PartyItemSpawner.DuplicateSpawn", "<Spawn item=\"%#\"> is written twice - the later line is skipped", spawn._itemID.c_str() );
             return false;
         }
-        _listEntry.push_back( entry );
+        addEntry( spawn._itemID.key(), spawn._weight );
         return true;
     }
 } // namespace sw
