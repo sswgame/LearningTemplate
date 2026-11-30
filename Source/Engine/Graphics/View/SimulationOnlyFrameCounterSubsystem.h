@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -42,12 +43,12 @@ namespace sw
          * @param fixedFrameDelta 지금 실행의 프레임 고정 시간(`FrameTimeMode::getFixedFrameDelta`)입니다. 0 이하면 벽시계 실행이라 거절하고 false 다 —
          *        벽시계 실행에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다(부르는 쪽이 오류로 멈춘다).
          */
-        [[nodiscard]] bool request( uint32 frameCount, float32 fixedFrameDelta );
+        [[nodiscard]] bool request( uint32 frameCount, Duration fixedFrameDelta );
         /**
          * @brief (게임 스레드, `Engine::update` 가 프레임마다 한 번) 이번 프레임을 그릴지 정하고, 그리지 않으면 남은 수를 줄이고 건너뛴 번호를 올립니다.
          * @param fixedFrameDelta 지금 실행의 프레임 고정 시간입니다. 남은 요청이 있는데 0 이하면(재생 중 정책이 풀렸다) 남은 요청을 버리고 그린다.
          */
-        FrameDrawMode beginFrame( float32 fixedFrameDelta );
+        FrameDrawMode beginFrame( Duration fixedFrameDelta );
         /** @brief (게임 스레드) 마지막으로 그리지 않은 프레임의 번호입니다(패킷에 싣는다 — `RenderFramePacket::_simulationOnlySerial`). 0 이면 그런 프레임이 없었다. */
         uint64 getLastSkippedSerial() const { return _skippedSerial.load( std::memory_order_acquire ); }
         /**

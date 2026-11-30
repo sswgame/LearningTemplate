@@ -92,16 +92,16 @@ SW_TEST_CASE( FrameJobCompletionTest, FollowsPolicyAndDefaultDoesNotWait )
 
 SW_TEST_CASE( FrameTimeModeTest, FollowsPolicyAndDefaultIsWallClock )
 {
-    SW_EXPECT_EQUAL( FrameTimeMode{}.getFixedFrameDelta(), 0.0f );
+    SW_EXPECT_TRUE( FrameTimeMode{}.getFixedFrameDelta() == Duration::zero() );
     SW_EXPECT_EQUAL( FrameTimeMode{}.getRealTimeFrameRate(), 0 );
     DeterministicRunPolicy policy;
     const uint64           defaultHash = policy.makeHash();
-    policy.setFixedFrameDelta( -1.0f ); // 0 이하는 벽시계
-    SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta(), 0.0f );
+    policy.setFixedFrameDelta( Duration::fromSeconds( -1 ) ); // 0 이하는 벽시계
+    SW_EXPECT_TRUE( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta() == Duration::zero() );
     SW_EXPECT_EQUAL( policy.makeHash(), defaultHash );
-    policy.setFixedFrameDelta( 0.5f );
+    policy.setFixedFrameDelta( Duration::fromMilliseconds( 500 ) );
     policy.setRealTimeFrameRate( 30 );
-    SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta(), 0.5f );
+    SW_EXPECT_TRUE( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta() == Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getRealTimeFrameRate(), 30 );
     SW_EXPECT_TRUE( policy.makeHash() != defaultHash );
 
