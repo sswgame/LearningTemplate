@@ -32,8 +32,8 @@ namespace sw
 
         const TypeInfo* getTypeInfo() const override;
 
-        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. @p bAwaitingSwitch 면 전투 안내 대신 교체 안내입니다. */
-        void setPhase( MonsterCollectorPhase phase, bool bAwaitingSwitch );
+        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. 판이 끝났으면 결과 묶음만 보입니다. @p bAwaitingSwitch 면 전투 안내 대신 교체 안내입니다. */
+        void setPhase( MonsterCollectorPhase phase, MatchResult result, bool bAwaitingSwitch );
         /** @brief 나선 개체의 종 이름(현지화 키) · 레벨 · HP 입니다. */
         void setLead( string_view name, int32 level, int32 hp, int32 maxHP );
         /** @brief 야생 상대의 종 이름(현지화 키) · 레벨 · HP 입니다. */

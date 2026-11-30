@@ -122,8 +122,7 @@ namespace
         uint8             _alive{ 1 };
         uint8             _planted{ 0 };
         uint8             _commanderAlive{ 1 };
-        uint8             _victory{ 0 };
-        uint8             _defeat{ 0 };
+        uint8             _result{ static_cast<uint8>( sw::MatchResult::Ongoing ) };
 
         void write( sw::Archive& written, const sw::ConquestCatalog& catalog ) const
         {
@@ -196,8 +195,7 @@ namespace
             written << _incomeTimer;
             written << _waveTimer;
             written << _nextUnitID;
-            written << _victory;
-            written << _defeat;
+            written << _result;
         }
     };
 
@@ -285,8 +283,7 @@ SW_TEST_CASE_F( ConquestRulesTest, InitialState )
     SW_EXPECT_EQUAL( sw::ConquestTeam::Enemy, _world.findSite( "keep" )->_owner );
     SW_EXPECT_TRUE( _world.findSite( "nope" ) == nullptr );
     SW_EXPECT_TRUE( _world.findUnit( 99 ) == nullptr );
-    SW_EXPECT_FALSE( _world.isVictory() );
-    SW_EXPECT_FALSE( _world.isDefeat() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _world.getResult() );
 
     openOther( kGarrisonXML );
     SW_EXPECT_EQUAL( 4u, _world.getUnits().size() );
@@ -398,7 +395,7 @@ SW_TEST_CASE_F( ConquestRulesTest, CaptureNeutralSite )
     SW_EXPECT_NEAR( 0.0, _world.findSite( "outpost" )->_captureProgress, 1.0e-5 );
     SW_EXPECT_EQUAL( 2, _world.computeTerritory() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::SiteCaptured ) );
-    SW_EXPECT_FALSE( _world.isVictory() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _world.getResult() );
 }
 
 /**
@@ -433,7 +430,7 @@ SW_TEST_CASE_F( ConquestRulesTest, GateBarsCaptureUntilLadderPlants )
     SW_EXPECT_NEAR( 50.0, _world.findSite( "keep" )->_gateHealth, 1.0e-5 ); // 부수지 않고 넘는다
     run( 1 );
     SW_EXPECT_EQUAL( sw::ConquestTeam::Player, _world.findSite( "keep" )->_owner );
-    SW_EXPECT_TRUE( _world.isVictory() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world.getResult() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::Victory ) );
 
     const float32 elapsed = _world.getElapsed();
@@ -458,7 +455,7 @@ SW_TEST_CASE_F( ConquestRulesTest, RamBreaksGateThenWall )
     SW_EXPECT_NEAR( 0.0, _world.findSite( "keep" )->_wallHealth, 1.0e-5 );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::WallBroken ) );
     run( 10 );
-    SW_EXPECT_TRUE( _world.isVictory() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world.getResult() );
 }
 
 /**
@@ -483,7 +480,7 @@ SW_TEST_CASE_F( ConquestRulesTest, ChargeCapturesSitesAhead )
     run( 120 );
     SW_EXPECT_EQUAL( sw::ConquestTeam::Player, _world.findSite( "outpost" )->_owner );
     SW_EXPECT_EQUAL( 2, countEvents( sw::ConquestEvent::Kind::SiteCaptured ) );
-    SW_EXPECT_TRUE( _world.isVictory() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, _world.getResult() );
 }
 
 /**
@@ -679,8 +676,7 @@ SW_TEST_CASE_F( ConquestRulesTest, DefeatWhenEverySiteFalls )
     SW_EXPECT_TRUE( spawn( "spear", sw::ConquestTeam::Enemy, 0.0f ) >= 1 );
     run( 10 );
     SW_EXPECT_EQUAL( sw::ConquestTeam::Enemy, _world.findSite( "home" )->_owner );
-    SW_EXPECT_TRUE( _world.isDefeat() );
-    SW_EXPECT_FALSE( _world.isVictory() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, _world.getResult() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ConquestEvent::Kind::Defeat ) );
 }
 
@@ -930,14 +926,9 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRefusals )
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
     { fixture._nextUnitID = 0; } ) );
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
-    { fixture._victory = 2; } ) );
+    { fixture._result = 9; } ) ); // 열거 밖
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
-    { fixture._defeat = 2; } ) );
-    SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
-    {
-        fixture._victory = 1;
-        fixture._defeat  = 1;
-    } ) );
+    { fixture._result = static_cast<uint8>( sw::MatchResult::Draw ); } ) ); // 정복은 비기지 않는다
 
     // 맞는 상태는 읽힌다: 걸친 사다리, 훈련 건물의 대기열.
     ConquestFixtureWorld valid;

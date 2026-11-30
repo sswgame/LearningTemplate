@@ -238,7 +238,8 @@ SW_TEST_CASE( JRPGGameModeTest, ReachingTheGoalOpensTheBossBattleToVictory )
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
     SW_EXPECT_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
     SW_REQUIRE_TRUE( fixture.attackWithAll() );
-    SW_EXPECT_EQUAL( JRPGGamePhase::Victory, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_FALSE( fixture.attackWithAll() ); // 끝난 판은 명령을 받지 않는다
     SW_EXPECT_EQUAL( 31, fixture._pGameMode->getGold() );
     fixture._manager.endPlay();
 }
@@ -390,11 +391,11 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
 </JRPGGameModeComponent>)" )
                          .isRead() );
     fixture.beginPlay();
-    for ( int32 frame = 0; frame < 200 && fixture._pGameMode->getPhase() != JRPGGamePhase::Victory; ++frame )
+    for ( int32 frame = 0; frame < 200 && fixture._pGameMode->isMatchEnded() == false; ++frame )
     {
         fixture._manager.update( kJRPGFrame );
     }
-    SW_EXPECT_EQUAL( JRPGGamePhase::Victory, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 100, fixture._pGameMode->getLeaderAttack() );
     SW_EXPECT_TRUE( fixture._pGameMode->getTimedCount() > 0 );
     SW_EXPECT_FALSE( fixture._pGameMode->isAcceptingInput() );

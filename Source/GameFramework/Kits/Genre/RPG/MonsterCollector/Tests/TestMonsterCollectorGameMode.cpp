@@ -152,7 +152,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, WinsAndCapturesLeadToVictory )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitSwitch( 1 ) ); // 잡은 개체로 바꾼다 — 라운드를 쓴다
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getBattle().getActiveIndex( MonsterBattle::kPlayerSide ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitBall() );
-    SW_EXPECT_EQUAL( MonsterCollectorPhase::Victory, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitMove( float2{ 1.0f, 0.0f } ) );
     fixture._manager.endPlay();
 }

@@ -58,8 +58,7 @@ namespace sw
         , _incomeTimer{ 0.0f }
         , _waveTimer{ 0.0f }
         , _nextUnitID{ 1 }
-        , _bVictory{ SW_FALSE }
-        , _bDefeat{ SW_FALSE }
+        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -75,8 +74,7 @@ namespace sw
         _incomeTimer               = 0.0f;
         _waveTimer                 = 0.0f;
         _nextUnitID                = 1;
-        _bVictory                  = SW_FALSE;
-        _bDefeat                   = SW_FALSE;
+        _result                    = MatchResult::Ongoing;
         const ConquestRules& rules = catalog.getRules();
         _timer                     = FixedStepTimer( rules._fixedStep, 1.0f );
         _resource.merge( rules._startResources );
@@ -385,7 +383,8 @@ namespace sw
         const bool bCommanderInputValid  = -1.0f <= _commander._moveAxis && _commander._moveAxis <= 1.0f && ( _commander._facing == 1.0f || _commander._facing == -1.0f ) &&
                                           ( _commander._bAlive == SW_TRUE ) != _commander._respawn.isDead();
         const bool bTimersValid = _elapsed >= 0.0f && _incomeTimer >= 0.0f && _waveTimer >= 0.0f;
-        if ( bCommanderHealthValid == false || bCommanderInputValid == false || bTimersValid == false || ( _bVictory == SW_TRUE && _bDefeat == SW_TRUE ) )
+        if ( bCommanderHealthValid == false || bCommanderInputValid == false || bTimersValid == false ||
+             ( _result != MatchResult::Ongoing && _result != MatchResult::Win && _result != MatchResult::Lose ) ) // 정복은 비기거나 도망치지 않는다
             return false;
 
         // 건물: 잃은 거점의 건물은 일꾼과 대기열을 비운다(`stepCapture`). 거점의 슬롯과 일꾼 수를 넘지 않는다.
@@ -514,7 +513,7 @@ namespace sw
     void ConquestSimulation::step( StepSeconds step )
     {
         const float32 deltaTime = step.count();
-        if ( _bVictory == SW_TRUE || _bDefeat == SW_TRUE )
+        if ( _result != MatchResult::Ongoing )
             return;
         _elapsed += deltaTime;
         stepCommander( step );
@@ -842,14 +841,16 @@ namespace sw
             bEnemyHolds  = bEnemyHolds || site._owner == ConquestTeam::Enemy;
             bPlayerHolds = bPlayerHolds || site._owner == ConquestTeam::Player;
         }
-        if ( bEnemyHolds == false && _bVictory == SW_FALSE )
+        if ( _result != MatchResult::Ongoing )
+            return;
+        if ( bEnemyHolds == false )
         {
-            _bVictory = SW_TRUE;
+            _result = MatchResult::Win;
             pushEvent( ConquestEvent::Kind::Victory, hashed_string(), 0, ConquestTeam::Player );
         }
-        else if ( bPlayerHolds == false && _bDefeat == SW_FALSE )
+        else if ( bPlayerHolds == false )
         {
-            _bDefeat = SW_TRUE;
+            _result = MatchResult::Lose;
             pushEvent( ConquestEvent::Kind::Defeat, hashed_string(), 0, ConquestTeam::Enemy );
         }
     }

@@ -33,15 +33,13 @@
 
 namespace sw
 {
-    /** @brief 식당 판의 단계입니다(감시 값 `Restaurant.Phase` 의 수). */
+    /** @brief 식당 판의 진행 단계입니다(감시 값 `Restaurant.Phase` 의 수). 마지막 날을 닫으면 목표 이익에 닿았는지가 베이스의 결과(`getMatchResult`)다. */
     ENUM()
     enum class RestaurantPhase : uint8
     {
         Prepare = 0, ///< 장을 보고 가격을 정한다
         Open,        ///< 영업 중이다
-        Closed,      ///< 하루 결산을 보인다
-        Victory,     ///< 목표 이익을 남겼다
-        Defeat       ///< 정한 날 안에 목표에 닿지 못했다
+        Closed       ///< 하루 결산을 보인다
     };
 } // namespace sw
 

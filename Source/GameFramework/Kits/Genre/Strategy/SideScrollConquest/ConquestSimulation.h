@@ -25,6 +25,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 
 namespace sw
@@ -223,8 +224,8 @@ namespace sw
         const ConquestCommander&        getCommander() const { return _commander; }
         float32                         getElapsed() const { return _elapsed; }
         float32                         getWaveTimer() const { return _waveTimer; }
-        bool                            isVictory() const { return _bVictory == SW_TRUE; }
-        bool                            isDefeat() const { return _bDefeat == SW_TRUE; }
+        /** @brief 판의 결과입니다. 적 거점이 없으면 `Win`, 플레이어 거점이 없으면 `Lose`, 그 전에는 `Ongoing` 입니다. */
+        MatchResult getResult() const { return _result; }
 
     private:
         /** @brief 노릴 대상입니다. 병사, 지휘관, 거점 구조물(성문과 성벽) 중 하나입니다. */
@@ -277,9 +278,7 @@ namespace sw
         float32 _waveTimer;
         PROPERTY( RuntimeState )
         uint32 _nextUnitID; ///< 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bVictory;
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bDefeat;
+        PROPERTY( RuntimeState )
+        MatchResult _result;
     };
 } // namespace sw

@@ -214,8 +214,7 @@ namespace sw
         _hudViewModel->setPopulationCap( world.computePopulationCap() );
         _hudViewModel->setResource( _shownResource.empty() ? 0 : world.getResource( _shownResource ) );
         _hudViewModel->setHealthRatio( world.getCommander()._health / maxHealth );
-        _hudViewModel->setWonShown( world.isVictory() );
-        _hudViewModel->setLostShown( world.isDefeat() );
+        _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw
 

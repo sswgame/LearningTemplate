@@ -145,7 +145,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitMove( float2 move )
     {
-        if ( isStarted() == false || _phase != MonsterCollectorPhase::Explore )
+        if ( isMatchInProgress() == false || _phase != MonsterCollectorPhase::Explore )
             return false;
         _commandMove = move;
         return true;
@@ -178,7 +178,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitRest()
     {
-        const bool bCannotRest = isStarted() == false || _phase != MonsterCollectorPhase::Explore || isNearRest() == false;
+        const bool bCannotRest = isMatchInProgress() == false || _phase != MonsterCollectorPhase::Explore || isNearRest() == false;
         if ( bCannotRest )
             return false;
         _storage.restoreParty();
@@ -253,7 +253,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::playRound( const MonsterAction& action )
     {
-        const bool bNoCommand = isStarted() == false || _phase != MonsterCollectorPhase::Battle || isAwaitingSwitch();
+        const bool bNoCommand = isMatchInProgress() == false || _phase != MonsterCollectorPhase::Battle || isAwaitingSwitch();
         if ( bNoCommand || _battle.setAction( MonsterBattle::kPlayerSide, action ) == false )
             return false;
         const optional<int32> foeSlot = findFoeMoveSlot();
@@ -293,7 +293,7 @@ namespace sw
         evolveParty();
         if ( result == MatchResult::Lose )
         {
-            finishGame( MonsterCollectorPhase::Defeat );
+            finishGame( MatchResult::Lose );
             return;
         }
         _phase = MonsterCollectorPhase::Explore;
@@ -304,7 +304,7 @@ namespace sw
             SW_LOG_WARNING_ID( "MonsterCollector.StorageFull", "[MonsterCollector] the party and the box are full - '%#' goes free", _battle.getCaptured()._speciesID.c_str() );
         SW_LOG_INFO_ID( "MonsterCollector.Captured", "[MonsterCollector] caught '%#' (%# of %#)", _battle.getCaptured()._speciesID.c_str(), _captureCount, _captureGoal );
         if ( _captureGoal <= _captureCount )
-            finishGame( MonsterCollectorPhase::Victory );
+            finishGame( MatchResult::Win );
     }
 
     void MonsterCollectorGameModeComponent::evolveParty()
@@ -319,12 +319,11 @@ namespace sw
         }
     }
 
-    void MonsterCollectorGameModeComponent::finishGame( MonsterCollectorPhase phase )
+    void MonsterCollectorGameModeComponent::finishGame( MatchResult result )
     {
-        _phase = phase;
-        endMatch( phase == MonsterCollectorPhase::Victory ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( phase == MonsterCollectorPhase::Victory ? _wonSound : _lostSound );
-        if ( phase == MonsterCollectorPhase::Victory )
+        endMatch( result );
+        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
+        if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );
         else
             SW_LOG_INFO_ID( "MonsterCollector.Defeat", "[MonsterCollector] the party fell" );
@@ -339,7 +338,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _phase != MonsterCollectorPhase::Defeat )
+        if ( getMatchResult() != MatchResult::Lose )
             addMoneyResult( outListValue, static_cast<int64>( _captureCount ) * _captureReward );
     }
 
