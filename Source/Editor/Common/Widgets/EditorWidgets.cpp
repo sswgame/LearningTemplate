@@ -439,6 +439,9 @@ namespace sw::editor
                 ImGui::PopStyleColor();
                 break;
             }
+            case EditorButtonShape::Text:
+                bPressed = ImGui::Button( desc._pID );
+                break;
             case EditorButtonShape::Small:
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
                 ImGui::PushID( desc._pID );
@@ -463,17 +466,23 @@ namespace sw::editor
             }
         }
 
-        if ( bDisabled == false )
-            drawTooltip( bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip );
         if ( bMuted )
             EditorThemeUtil::popTextColor();
         ImGui::EndDisabled();
-        // 막힌 단추는 보통 툴팁이 뜨지 않는다. 막힌 까닭은 막혔을 때 가장 필요한 글이라 따로 띄운다.
-        if ( bDisabled && StringUtil::isNullOrEmpty( desc._pDisabledReason ) == false && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
+        // 막힌 단추도 툴팁을 띄운다. 까닭이 있으면 막혔을 때 가장 필요한 글이라 툴팁 대신 그것을 보인다.
+        const bool  bShowReason = bDisabled && StringUtil::isNullOrEmpty( desc._pDisabledReason ) == false;
+        const utf8* pText       = bShowReason ? desc._pDisabledReason : ( bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip );
+        const utf8* pShortcut   = bShowReason ? nullptr : desc._pShortcut;
+        const bool  bHasText    = StringUtil::isNullOrEmpty( pText ) == false;
+        const bool  bHasKey     = StringUtil::isNullOrEmpty( pShortcut ) == false;
+        if ( ( bHasText || bHasKey ) && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
         {
             ImGui::BeginTooltip();
             ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
-            ImGui::TextUnformatted( desc._pDisabledReason );
+            if ( bHasText )
+                ImGui::TextUnformatted( pText );
+            if ( bHasKey )
+                ImGui::TextDisabled( "%s", pShortcut );
             ImGui::PopTextWrapPos();
             ImGui::EndTooltip();
         }
