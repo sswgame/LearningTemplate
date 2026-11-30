@@ -1078,18 +1078,18 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesMoveWithBeforeAfter )
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
 
-    SW_REQUIRE_TRUE( document.moveChildNode( b, Util::part( "Trim" ), true ) );
+    SW_REQUIRE_TRUE( document.moveChildNode( b, Util::part( "Trim" ), StepDirection::Previous ) );
     SW_EXPECT_TRUE( Util::contains( document, "<Part name=\"Trim\" _before=\"Shell\" />" ) );
     SW_EXPECT_EQUAL( string( "Trim,Shell," ), Util::joinKeys( document, b, "Part" ) );
 
-    SW_REQUIRE_TRUE( document.moveChildNode( b, Util::part( "Trim" ), true ) ); // 이미 맨 앞이다
+    SW_REQUIRE_TRUE( document.moveChildNode( b, Util::part( "Trim" ), StepDirection::Previous ) ); // 이미 맨 앞이다
     SW_EXPECT_EQUAL( string( "Trim,Shell," ), Util::joinKeys( document, b, "Part" ) );
 
     SW_REQUIRE_TRUE( document.resetChildOrder( b, Util::part( "Trim" ) ) );
     SW_EXPECT_EQUAL( string( Util::kVisuals ), document.getText() );
 
     SW_REQUIRE_TRUE( document.addChildNode( b, {}, "Part", "name" ) );
-    SW_REQUIRE_TRUE( document.moveChildNode( b, Util::part( "Trim" ), false ) ); // 뒤에 적은 원소가 기준이다
+    SW_REQUIRE_TRUE( document.moveChildNode( b, Util::part( "Trim" ), StepDirection::Next ) ); // 뒤에 적은 원소가 기준이다
     SW_EXPECT_TRUE( document.getInheritanceError().empty() );
     SW_EXPECT_EQUAL( string( "Shell,new,Trim," ), Util::joinKeys( document, b, "Part" ) );
 }

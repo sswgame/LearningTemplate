@@ -39,13 +39,6 @@ namespace sw::editor
     {
         struct EditorSceneObjectCommandsInternal
         {
-            /** @brief 계층 창이 보이지 않는 에디터 카메라 오브젝트입니다(형제 번호를 다시 매길 때 뺀다). 없으면 nullptr 입니다. */
-            static const GameObject* findEditorCameraObject()
-            {
-                const CameraComponent* pEditorCamera = EditorCamera::find( editor::getActiveScene() );
-                return pEditorCamera != nullptr ? pEditorCamera->getOwner() : nullptr;
-            }
-
             static void runCreate( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
             {
                 (void)EditorSceneCommands::create( transaction, editor::getActiveObjectManager(), nullptr ); // 만든 것을 선택한다 — 실패는 편집이 막힌 것이다
@@ -70,16 +63,8 @@ namespace sw::editor
                     (void)EditorSiblingOrder::createFolder( *pManager, EditorSceneObjectCommands::findTargetObject( target ) ); // 위와 같다
             }
 
-            static void runMoveStep( const EditorCommandTarget& target, bool bDown )
-            {
-                GameObjectManager* pManager = editor::getActiveObjectManager();
-                GameObject*        pObject  = EditorSceneObjectCommands::findTargetObject( target );
-                if ( pManager != nullptr && pObject != nullptr )
-                    (void)EditorSiblingOrder::moveStep( *pManager, pObject, bDown, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
-            }
-
-            static void runMoveUp( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveStep( target, false ); }
-            static void runMoveDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { runMoveStep( target, true ); }
+            static void runMoveUp( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( target, StepDirection::Previous ); }
+            static void runMoveDown( const EditorCommandTarget& target, EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( target, StepDirection::Next ); }
 
             static void runDuplicate( const EditorCommandTarget& target, EditorTransaction& transaction )
             {
@@ -278,6 +263,20 @@ namespace sw::editor
         if ( target._hoveredID != 0 )
             return pManager->findGameObjectByID( target._hoveredID );
         return editor::getMainSceneSelection().getPrimaryObject();
+    }
+
+    const GameObject* EditorSceneObjectCommands::findEditorCameraObject()
+    {
+        const CameraComponent* pEditorCamera = EditorCamera::find( editor::getActiveScene() );
+        return pEditorCamera != nullptr ? pEditorCamera->getOwner() : nullptr;
+    }
+
+    void EditorSceneObjectCommands::moveTargetStep( const EditorCommandTarget& target, StepDirection direction )
+    {
+        GameObjectManager* pManager = editor::getActiveObjectManager();
+        GameObject*        pObject  = findTargetObject( target );
+        if ( pManager != nullptr && pObject != nullptr )
+            (void)EditorSiblingOrder::moveStep( *pManager, pObject, direction, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
     }
 
     Component* EditorSceneObjectCommands::findTargetComponent( const EditorCommandTarget& target, GameObject*& pOutOwner )

@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/StepDirection.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
@@ -29,6 +30,13 @@ namespace sw::editor
         static void collectTargetObjects( const EditorCommandTarget& target, vector<GameObject*>& outListObject );
         /** @brief 누른 항목(없으면 주 선택)의 오브젝트입니다. 없으면 nullptr 입니다. */
         static GameObject* findTargetObject( const EditorCommandTarget& target );
+        /** @brief 계층 창이 보이지 않는 에디터 카메라 오브젝트입니다. 형제 번호를 다시 매길 때 뺀다. 없으면 nullptr 입니다. */
+        static const GameObject* findEditorCameraObject();
+        /**
+         * @brief 대상 오브젝트(누른 항목, 없으면 주 선택)를 형제 사이에서 한 단계 옮깁니다. 끝이면 아무것도 하지 않습니다.
+         * @details 맥락 메뉴(`scene.object.moveUp` · `Down`)와 계층 창 단축키(`scene.moveSiblingUp` · `Down`, 빈 대상)가 이 한 곳을 지난다.
+         */
+        static void moveTargetStep( const EditorCommandTarget& target, StepDirection direction );
         /** @brief 컴포넌트 대상(누른 항목의 컴포넌트 id)의 컴포넌트와 주인입니다. 메인 씬 다음에 포커스 씬(미리보기 창)을 봅니다. 없으면 nullptr 입니다. */
         static Component* findTargetComponent( const EditorCommandTarget& target, GameObject*& pOutOwner );
         /**

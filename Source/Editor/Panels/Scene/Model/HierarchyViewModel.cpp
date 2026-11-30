@@ -166,7 +166,7 @@ namespace sw::editor
         outState._bHasScene = SW_TRUE;
 
         revealExternalSelection(); // 조상을 펼친다 — 아래 refresh 가 따라갈 행까지 편다
-        const GameObject* pEditorCamera = HierarchyCommands::findEditorCameraObject();
+        const GameObject* pEditorCamera = EditorSceneObjectCommands::findEditorCameraObject();
         _rowModel.refresh( *pManager, filterText, pEditorCamera != nullptr ? pEditorCamera->getObjectID() : 0 );
 
         // 이름 바꾸기 명령(맥락 메뉴 · F2)이 남긴 요청을 그 행의 입력 칸으로 연다.
@@ -420,7 +420,7 @@ namespace sw::editor
         editor::getMainSceneSelection().selectObjects( listRow, SelectionMode::Replace ); // 한 번 대입이다 — 행마다 고르면 제곱이다
     }
 
-    void HierarchyViewModel::selectStep( bool bUp )
+    void HierarchyViewModel::selectStep( StepDirection direction )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
         if ( pManager == nullptr )
@@ -436,7 +436,7 @@ namespace sw::editor
             if ( listRow[rowIndex] == primaryID )
                 current = rowIndex;
         }
-        const size_t next  = current >= listRow.size() ? 0 : ( bUp ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
+        const size_t next  = current >= listRow.size() ? 0 : ( direction == StepDirection::Previous ? ( current > 0 ? current - 1 : 0 ) : MathUtil::min( current + 1, listRow.size() - 1 ) );
         GameObject*  pNext = pManager->findGameObjectByID( listRow[next] );
         if ( pNext == nullptr )
             return;
@@ -479,7 +479,7 @@ namespace sw::editor
             if ( zone == HierarchyDropZone::Onto )
                 (void)EditorSceneCommands::reparent( transaction, pDragged, pTarget ); // 순환 · 편집 잠금이면 아무것도 바꾸지 않는다
             else
-                (void)EditorSiblingOrder::moveBeside( *pManager, pDragged, pTarget, zone == HierarchyDropZone::After, HierarchyCommands::findEditorCameraObject() ); // 실패는 아무것도 바꾸지 않는다
+                (void)EditorSiblingOrder::moveBeside( *pManager, pDragged, pTarget, zone == HierarchyDropZone::After ? StepDirection::Next : StepDirection::Previous, EditorSceneObjectCommands::findEditorCameraObject() ); // 실패는 아무것도 바꾸지 않는다
         } );
     }
 
@@ -573,14 +573,6 @@ namespace sw::editor
         return _rowModel.findObjectRowIndex( pObject->getObjectID() );
     }
 
-    void HierarchyCommands::moveSelectionStep( bool bDown )
-    {
-        GameObjectManager* pManager = editor::getActiveObjectManager();
-        GameObject*        pObject  = editor::getMainSceneSelection().getPrimaryObject();
-        if ( pManager != nullptr && pObject != nullptr )
-            (void)EditorSiblingOrder::moveStep( *pManager, pObject, bDown, findEditorCameraObject() ); // 끝이면 아무것도 하지 않는다
-    }
-
     void HierarchyCommands::createFolder()
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
@@ -610,12 +602,6 @@ namespace sw::editor
         }
     }
 
-    const GameObject* HierarchyCommands::findEditorCameraObject()
-    {
-        const CameraComponent* pEditorCamera = EditorCamera::find( editor::getActiveScene() );
-        return pEditorCamera != nullptr ? pEditorCamera->getOwner() : nullptr;
-    }
-
     uint64 HierarchyCommands::findTargetObjectID( const EditorCommandTarget& target )
     {
         const GameObject* pObj = EditorSceneObjectCommands::findTargetObject( target );
@@ -633,8 +619,9 @@ namespace sw::editor
     {
         struct HierarchyCommandsInternal
         {
-            static void runMoveUp( EditorTransaction& /*transaction*/ ) { HierarchyCommands::moveSelectionStep( false ); }
-            static void runMoveDown( EditorTransaction& /*transaction*/ ) { HierarchyCommands::moveSelectionStep( true ); }
+            // 단축키는 대상이 없다 — 빈 대상은 주 선택을 옮긴다
+            static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
+            static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
             static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyCommands::createFolder(); }
         };
     } // namespace

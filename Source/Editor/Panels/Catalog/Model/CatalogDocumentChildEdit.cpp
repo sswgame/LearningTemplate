@@ -493,10 +493,11 @@ namespace sw::editor
         return commitChildEdit( draft.getText() );
     }
 
-    bool CatalogDocument::moveChildNode( int32 rowIndex, const CatalogChildPath& path, bool bEarlier )
+    bool CatalogDocument::moveChildNode( int32 rowIndex, const CatalogChildPath& path, StepDirection direction )
     {
         if ( validateChildRow( rowIndex ) == false || path.empty() || path.back()._keyAttribute.empty() )
             return false;
+        const bool              bEarlier  = direction == StepDirection::Previous;
         const CatalogChildStep& leaf      = path.back();
         const XMLNode           flatOwner = CatalogInheritanceView::findByPath( _inheritance.findFlatEntry( _parsed.getElement( rowIndex ) ), CatalogDocumentChildEditInternal::makeOwnerPath( path ) );
         vector<string>          listKey;

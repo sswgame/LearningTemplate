@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/StepDirection.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
@@ -152,8 +153,8 @@ namespace sw::editor
         void selectComponent( uint64 objectID, uint64 componentID );
         /** @brief 보이는 오브젝트 행을 모두 고릅니다. 접힌 자식은 빠집니다(유니티와 같다). */
         void selectAllRows();
-        /** @brief 주 선택을 행 순서에서 한 칸 위나 아래로 옮깁니다. 행이 없으면 아무것도 하지 않습니다. */
-        void selectStep( bool bUp );
+        /** @brief 주 선택을 행 순서에서 @p direction 쪽(Previous 면 위, Next 면 아래)으로 한 칸 옮깁니다. 행이 없으면 아무것도 하지 않습니다. */
+        void selectStep( StepDirection direction );
 
         // ------------------------------------------------------------------------------
         // 문서를 고치는 명령 — 씬 명령(`EditorSceneCommands` · `EditorSiblingOrder` · `EditorAssetCommands`)이 되돌리기 한 단계와 씬 dirty 를 남긴다
@@ -218,16 +219,12 @@ namespace sw::editor
      */
     struct HierarchyCommands
     {
-        /** @brief 단일 선택(주 선택)된 오브젝트를 형제 사이에서 한 단계 옮깁니다(`scene.moveSiblingUp` · `Down`). 끝이면 아무것도 하지 않습니다. */
-        static void moveSelectionStep( bool bDown );
         /** @brief 주 선택이 폴더면 그 안에, 아니면 루트에 정리용 폴더를 만듭니다(언리얼 아웃라이너의 새 폴더). */
         static void createFolder();
         /** @brief 맥락 메뉴의 대상과 같은 선택을 만듭니다(R2 — 선택 밖 행에서 열면 그 행만 고른다). */
         static void selectOnlyObject( uint64 objectID );
         /** @brief 메인 선택의 오브젝트 id 들을 @p outListID 에 모읍니다(먼저 비운다 — 맥락 메뉴의 대상 스냅숏). */
         static void collectSelectedObjectIDs( vector<uint64>& outListID );
-        /** @brief 계층 창이 보이지 않는 에디터 카메라 오브젝트입니다. 형제 번호를 다시 매길 때 빼야 한다. 없으면 nullptr 입니다. */
-        static const GameObject* findEditorCameraObject();
         /** @brief 메뉴 대상 오브젝트(누른 행, 빈 곳이면 주 선택)의 id 입니다. 없으면 0 입니다(`EditorSceneObjectCommands::findTargetObject`). */
         static uint64 findTargetObjectID( const EditorCommandTarget& target );
         /** @brief 메뉴 대상이 오브젝트 하나면 true 입니다(이름 바꾸기 · 하위 메뉴의 켜짐). */

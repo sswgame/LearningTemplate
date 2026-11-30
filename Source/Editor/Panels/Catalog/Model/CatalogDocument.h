@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/StepDirection.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -110,8 +111,8 @@ namespace sw::editor
         [[nodiscard]] bool removeChildNode( int32 rowIndex, const CatalogChildPath& path );
         /** @brief `_op="Remove"` 를 지워 물려받은 원소를 되돌립니다. */
         [[nodiscard]] bool restoreChildNode( int32 rowIndex, const CatalogChildPath& path );
-        /** @brief 합친 순서에서 한 칸 앞(@p bEarlier) · 뒤로 옮깁니다(`_before` · `_after`). 이미 끝이면 아무것도 바뀌지 않습니다. */
-        [[nodiscard]] bool moveChildNode( int32 rowIndex, const CatalogChildPath& path, bool bEarlier );
+        /** @brief 합친 순서에서 @p direction 쪽(Previous 면 앞, Next 면 뒤)으로 한 칸 옮깁니다(`_before` · `_after`). 이미 끝이면 아무것도 바뀌지 않습니다. */
+        [[nodiscard]] bool moveChildNode( int32 rowIndex, const CatalogChildPath& path, StepDirection direction );
         /** @brief `_before` · `_after` 를 지웁니다. */
         [[nodiscard]] bool resetChildOrder( int32 rowIndex, const CatalogChildPath& path );
         /** @brief 규칙에 없는 칸의 물려받은 원소를 비웁니다(`<X _op="Clear"/>`). */

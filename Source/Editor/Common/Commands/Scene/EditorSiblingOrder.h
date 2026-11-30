@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/StepDirection.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -48,14 +49,14 @@ namespace sw::editor
         static void planKeys( const vector<GameObject*>& listSibling, size_t movedPosition, vector<SiblingOrderEdit>& outListEdit );
 
         /**
-         * @brief @p pDragged 를 @p pTarget 의 앞(@p bAfter 가 false) 또는 뒤 형제로 옮깁니다. 부모가 다르면 먼저 재부모(월드 위치 유지)합니다.
+         * @brief @p pDragged 를 @p pTarget 의 @p side 쪽(Previous 면 앞, Next 면 뒤) 형제로 옮깁니다. 부모가 다르면 먼저 재부모(월드 위치 유지)합니다.
          * @param pSkip 형제 목록에서 뺄 오브젝트입니다(계층 창이 보이지 않는 에디터 카메라). nullptr 이면 빼지 않는다.
          * @return 옮겼으면 true 입니다. 같은 오브젝트거나 순환이 생기거나 편집이 막혔으면(Play) false 이고 아무것도 바꾸지 않는다.
          * @details 되돌리기는 한 단계(`Reorder GameObject`)입니다. 기록은 키가 바뀐 오브젝트마다 (id, 키) 한 쌍이다 — 보통 옮긴 오브젝트 하나다(`planKeys`).
          */
-        [[nodiscard]] static bool moveBeside( GameObjectManager& manager, GameObject* pDragged, GameObject* pTarget, bool bAfter, const GameObject* pSkip = nullptr );
-        /** @brief @p pObject 를 형제 사이에서 한 단계 위(@p bDown 이 false) 또는 아래로 옮깁니다. 이미 끝이면 false 입니다. */
-        [[nodiscard]] static bool moveStep( GameObjectManager& manager, GameObject* pObject, bool bDown, const GameObject* pSkip = nullptr );
+        [[nodiscard]] static bool moveBeside( GameObjectManager& manager, GameObject* pDragged, GameObject* pTarget, StepDirection side, const GameObject* pSkip = nullptr );
+        /** @brief @p pObject 를 형제 사이에서 @p direction 쪽(Previous 면 위, Next 면 아래)으로 한 칸 옮깁니다. 이미 끝이면 false 입니다. */
+        [[nodiscard]] static bool moveStep( GameObjectManager& manager, GameObject* pObject, StepDirection direction, const GameObject* pSkip = nullptr );
 
         /** @brief 폴더 오브젝트이면 true 입니다(`kFolderTagName` 태그). */
         static bool isFolder( const GameObject& object );

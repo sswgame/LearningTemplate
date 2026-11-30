@@ -129,7 +129,7 @@ namespace sw::editor
             case Kind::MoveChildEarlier:
             case Kind::MoveChildLater:
             {
-                bChanged       = inoutDocument.moveChildNode( element, _path, _kind == Kind::MoveChildEarlier );
+                bChanged       = inoutDocument.moveChildNode( element, _path, _kind == Kind::MoveChildEarlier ? StepDirection::Previous : StepDirection::Next );
                 outDescription = Internal::describe( "Moved child of", groupName, string_view() );
                 break;
             }
