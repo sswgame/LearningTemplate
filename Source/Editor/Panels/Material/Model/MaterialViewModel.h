@@ -12,7 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Graphics/Material/MaterialDef.h"
 
@@ -32,7 +32,7 @@ namespace sw::editor
      * @class MaterialViewModel
      * @brief 머티리얼 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class MaterialViewModel
+    class MaterialViewModel : public EditorDocumentModel<shared_ptr<Material>>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
@@ -42,8 +42,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
-        /** @brief @p path 의 머티리얼을 읽고 입력란을 맞춥니다. 읽지 못하면 상태 줄에 알리고 Malformed 입니다. */
-        ToolAssetLoadResult loadDocument( string_view path );
+        // 문서 읽기는 기반의 `loadDocument` 다(새 사본에 읽고 입력란을 맞춘다. 읽지 못하면 상태 줄에 알리고 `Malformed` 다).
         /** @brief 입력란을 사본에 옮겨 @p path 에 쓰고, 엔진 캐시를 다시 읽혀 바로 보이게 합니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         string             captureText() const;
@@ -70,8 +69,7 @@ namespace sw::editor
         /** @brief 프로퍼티 @p name 을 기본값으로 되돌리고(텍스처 경로도 비운다) 바뀌었으면 "Edit Material Property" 로 알립니다. 바뀌었으면 true 입니다. */
         bool resetProperty( const hashed_string& name );
         /** @brief 편집 사본을 선택 오브젝트와 @p path 의 캐시 사본에 바로 보입니다(Apply to Selection · 편집마다). */
-        void          applyLivePreview( string_view path ) const;
-        const string& getStatus() const { return _status; }
+        void applyLivePreview( string_view path ) const;
 
         /** @brief @p pValue 의 @p count 개(1..4) 실수를 머티리얼 값 글("a,b,c")로 씁니다. */
         static void writeFloats( string& out, const float32* pValue, uint32 count );
@@ -91,6 +89,8 @@ namespace sw::editor
         [[nodiscard]] bool findPreviewRedMinusBlue( float32& outValue ) const;
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, shared_ptr<Material>& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, shared_ptr<Material>&& staged, ToolAssetLoadResult result ) noexcept override;
         /**
          * @brief 문서를 고쳤음을 알립니다 — 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
          * @details 이 모델의 편집 연산만 부른다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
@@ -105,7 +105,6 @@ namespace sw::editor
         shared_ptr<Material>                    _material; ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
         fixed_string<constant::buffer::kMax128> _name;
         fixed_string<constant::buffer::kMax256> _shaderPath;
-        string                                  _status;
         string                                  _previewMaterialPath;      ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
         float32                                 _previewRedMinusBlue;      ///< 지난 그리기의 미리보기 평균 (R - B)
         uint8                                   _bPreviewDrawn : 1;        ///< 지난 그리기에서 미리보기를 그렸다

@@ -86,7 +86,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, FailedLoadKeepsOpenGraph )
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
     model.selectNodeByID( MaterialGraphViewModel::makeNodeID( 1 ) );
     const size_t outputPinCount = model.getInputPins( 2 ).size();
-    SW_EXPECT_FALSE( model.load( "engine/tests/missing.matgraph.xml" ) );
+    SW_EXPECT_TRUE( model.loadDocument( "engine/tests/missing.matgraph.xml" ) == ToolAssetLoadResult::Malformed );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[1]._name );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );

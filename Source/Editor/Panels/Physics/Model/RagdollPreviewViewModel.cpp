@@ -82,7 +82,6 @@ namespace sw::editor
         , _activePrefabPath{}
         , _spawnedPrefabPath{}
         , _spawnedAssetPath{}
-        , _status{}
         , _body{}
         , _impulse{ kDefaultImpulse }
         , _selectedBody{}
@@ -237,33 +236,37 @@ namespace sw::editor
             commitBodyProperty( *pProp );
     }
 
-    ToolAssetLoadResult RagdollPreviewViewModel::loadAsset( string_view assetPath )
+    ToolAssetLoadResult RagdollPreviewViewModel::readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const
     {
-        // 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다). 지면 열려 있던 표 · 고름 · 편집 사본을 그대로 둔다.
-        const shared_ptr<const PhysicsAsset> pAsset = SharedAssetCache<PhysicsAsset>::acquire( assetPath ).snapshot();
-        if ( pAsset == nullptr )
+        outStaged._pAsset = SharedAssetCache<PhysicsAsset>::acquire( path ).snapshot();
+        if ( outStaged._pAsset == nullptr )
         {
-            _status = "The physics asset could not be read - see the log";
+            outStatus = "The physics asset could not be read - see the log";
             return ToolAssetLoadResult::Malformed;
         }
-        RagdollPreviewViewModelInternal::fillRows( *pAsset, _listBodyRow );
+        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
+                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
+        outStaged._bTextRead              = diskPath.has_value() && FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void RagdollPreviewViewModel::applyDocument( string_view path, RagdollPreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        RagdollPreviewViewModelInternal::fillRows( *staged._pAsset, _listBodyRow );
         _selectedBody.clear();
-        // 편집 사본은 새 에셋을 받은 뒤에 연다. 못 읽으면 앞 에셋의 사본을 새 경로에 저장하지 않게 비운다.
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( assetPath ) ? optional<DiskPath>{ FileUtil::toDiskPath( assetPath ) }
-                                                                                        : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-        _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
-        string text;
-        if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
+        _loadedDiskPath = std::move( staged._diskPath );
+        // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 에셋의 사본이 새 경로에 저장되지 않게 한다.
+        if ( staged._bTextRead == SW_FALSE )
         {
             _pDocument->clear();
         }
-        else if ( const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), text, assetPath ); opened.has_value() == false )
+        else if ( const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), staged._text, path ); opened.has_value() == false )
         {
             _pDocument->clear();
-            SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", assetPath, opened.error().message(), opened.error().detail() );
+            SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
         }
         _status = "Loaded";
-        return ToolAssetLoadResult::Loaded;
     }
 
     void RagdollPreviewViewModel::populateScene( Scene& scene )

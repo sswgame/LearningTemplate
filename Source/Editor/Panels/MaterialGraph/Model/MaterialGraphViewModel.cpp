@@ -65,20 +65,25 @@ namespace sw::editor
         (void)_packKinds.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
     }
 
-    bool MaterialGraphViewModel::load( string_view path )
+    ToolAssetLoadResult MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
     {
-        // 그래프는 새 값에 읽혀 이겨야 옮겨진다(`ReflectedXMLAsset::loadFromDetachedText`). 지면 열려 있던 그래프 · 고름 · 미리보기를 그대로 둔다.
         string text;
-        if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || _graph.loadFromDetachedText( text, path ) == false )
-            return false;
-        _basePath = DataInheritance::findBasePath( text );
+        if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || outStaged._graph.loadFromDetachedText( text, path ) == false )
+            return ToolAssetLoadResult::Malformed; // 읽기가 오류를 남긴다
+        outStaged._basePath = DataInheritance::findBasePath( text );
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void MaterialGraphViewModel::applyDocument( string_view /*path*/, MaterialGraphDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _graph    = std::move( staged._graph );
+        _basePath = std::move( staged._basePath );
         resetCanvasState();
         _pendingEdit = MaterialGraphEdit{};
         _previewPath.clear();
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
         rebuildPins();
-        return true;
     }
 
     void MaterialGraphViewModel::resetCanvasState()

@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
@@ -35,7 +35,7 @@ namespace sw::editor
      * @class SpriteClipViewModel
      * @brief 스프라이트 클립 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class SpriteClipViewModel
+    class SpriteClipViewModel : public EditorDocumentModel<SpriteClipAsset>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
@@ -58,8 +58,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
-        /** @brief @p path 를 읽습니다. 파일이 없거나 이미지면 새 클립(이미지는 그 아틀라스, 빈 프레임 하나)으로 시작합니다 — 앞 문서의 내용이 남지 않습니다. 실패 이유는 상태 줄에 남깁니다. */
-        ToolAssetLoadResult loadDocument( string_view path );
+        // 문서 읽기는 기반의 `loadDocument` 다. 파일이 없거나 이미지면 새 클립(이미지는 그 아틀라스, 빈 프레임 하나)으로 시작한다. 실패 이유는 상태 줄에 남긴다.
         /** @brief 지금 클립을 @p path(비면 기본 문서, `loadDocument` 와 같다)에 쓰고 결과를 상태 줄에 남깁니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). 이미지 경로는 거절합니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief 되돌리기 기록용 클립 글입니다. */
@@ -167,8 +166,6 @@ namespace sw::editor
         /** @brief 고른 프레임의 그림 영역(뒤집힘을 푼 왼 · 위 · 오른 · 아래 uv)입니다. 고른 것이 없으면 false 입니다. */
         [[nodiscard]] bool findSelectedFrameBounds( float4& outBounds ) const;
 
-        const string& getStatus() const { return _status; }
-
         // ------------------------------------------------------------------------------
         // 5) 미리보기 — 고른 구간(없으면 프레임 전체)을 런타임 애니메이터와 같은 프레임 시간으로 돌린다(Godot SpriteFrames 의 재생)
         // ------------------------------------------------------------------------------
@@ -181,6 +178,10 @@ namespace sw::editor
         int32 getPreviewFrame() const;
 
     private:
+        /** @brief 이미지는 그 아틀라스의 빈 클립, 없는 파일은 기본 아틀라스의 빈 클립으로 채운다. 앞 문서의 내용이 남지 않는다. */
+        ToolAssetLoadResult readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const override;
+        /** @brief 읽은 클립을 받고 맨 앞 항목을 고릅니다(범위는 `applyClip` 이 묶는다). */
+        void applyDocument( string_view path, SpriteClipAsset&& staged, ToolAssetLoadResult result ) noexcept override;
         /**
          * @brief 문서를 고쳤음을 알립니다 — 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
          * @details 이 모델의 편집 연산만 부른다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
@@ -217,7 +218,6 @@ namespace sw::editor
     private:
         SpriteClipAsset                         _clip; ///< 편집 중인 클립 하나다 — 칸을 따로 옮겨 담으면 새 칸(`_atlasPixelSize`)이 저장에서 빠진다. 아틀라스 경로만 입력란(`_atlasPath`)에서 저장할 때 옮긴다
         fixed_string<constant::buffer::kMax256> _atlasPath;
-        string                                  _status;
         fixed_string<constant::buffer::kMax64>  _animationName;       ///< 고른 애니메이션 이름의 편집 칸입니다. 고름이 바뀌면 `selectAnimation` 이 함께 바꾼다
         float2                                  _atlasPixelSizeInput; ///< 아틀라스 픽셀 크기의 편집 칸입니다
         ListSelection                           _frameSelection;

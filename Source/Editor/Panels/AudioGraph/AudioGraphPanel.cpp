@@ -137,11 +137,11 @@ namespace sw::editor
         const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        // 새 그래프(없는 파일)를 만드는 길은 없다 — 고를 수 있는 것은 있는 파일뿐이라 읽지 못하면 망가진 파일이다(저장을 막는다).
-        if ( _model.load( path ) == false )
-            return ToolAssetLoadResult::Malformed;
-        _nodeGraph.requestContentFit();
-        return ToolAssetLoadResult::Loaded;
+        // 새 그래프(없는 파일)를 만드는 길은 없다. 고를 수 있는 것은 있는 파일뿐이라 읽지 못하면 망가진 파일이다(저장을 막는다).
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Loaded )
+            _nodeGraph.requestContentFit();
+        return result;
     }
 
     void AudioGraphPanel::applyDocumentText( string_view text )

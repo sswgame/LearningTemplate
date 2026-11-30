@@ -44,7 +44,6 @@ namespace sw::editor
         , _nameBuffer{ "Untitled" }
         , _warpTarget{}
         , _arrEdgePreset{}
-        , _status{}
         , _map{}
         , _tileSetBuffer{}
         , _tileSet{}
@@ -83,29 +82,25 @@ namespace sw::editor
         (void)resize( kNewMapSide, kNewMapSide ); // 상한 안이다
     }
 
-    ToolAssetLoadResult TileMapViewModel::loadDocument()
+    ToolAssetLoadResult TileMapViewModel::readDocument( string_view path, TileMapXMLData& outStaged, string& outStatus ) const
     {
-        // 경로가 없으면 새 맵(기본 8x8)이다. 경로 필드는 첫 로드 때 열린 문서로, Load 단추 때는 적어 넣은 경로로 채워져 있다.
-        if ( _pathBuffer.empty() )
+        // 경로가 없으면 새 맵(기본 8x8)이다. 경로 칸은 첫 로드 때 열린 문서로, Load 단추 때는 적어 넣은 경로로 채워져 있다.
+        if ( path.empty() )
         {
-            startNewMap();
+            outStaged = makeNewMap();
             return ToolAssetLoadResult::Missing;
         }
-        return loadXML( _pathBuffer.c_str() );
+        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus );
+        if ( result == ToolAssetLoadResult::Missing )
+            outStaged = makeNewMap(); // 새 문서다. 앞 문서의 내용으로 시작하면 저장할 때 그 내용이 새 파일에 쓰인다
+        return result;
     }
 
-    ToolAssetLoadResult TileMapViewModel::loadXML( string_view assetRelativePath )
+    void TileMapViewModel::applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult result ) noexcept
     {
-        TileMapXMLData            data;
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( data, assetRelativePath, &_status );
-        if ( result == ToolAssetLoadResult::Missing )
-            startNewMap(); // 새 문서다 - 앞 문서의 내용으로 시작하면 저장할 때 그 내용이 새 파일에 쓰인다
-        if ( result != ToolAssetLoadResult::Loaded )
-            return result;
-
-        applyMapData( data );
-        _pathBuffer = string( assetRelativePath ).c_str();
-        return ToolAssetLoadResult::Loaded;
+        applyMapData( staged );
+        if ( result == ToolAssetLoadResult::Loaded )
+            _pathBuffer = string( path ).c_str();
     }
 
     bool TileMapViewModel::saveDocument( AssetWriter& writer )
@@ -469,12 +464,12 @@ namespace sw::editor
         return true;
     }
 
-    void TileMapViewModel::startNewMap()
+    TileMapXMLData TileMapViewModel::makeNewMap()
     {
         TileMapXMLData newMap;
         (void)newMap.resetTiles( kNewMapSide, kNewMapSide ); // 상한 안이다
         newMap._name = "Untitled";
-        applyMapData( newMap );
+        return newMap;
     }
 
     TileMapXMLData TileMapViewModel::captureMapData() const

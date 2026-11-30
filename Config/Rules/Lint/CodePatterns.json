@@ -26,7 +26,6 @@
         "Source/Engine/Config/PackEngineSettings.cpp|PackEngineSettings::loadFromPack": "팩 설정이 덮어쓰기 층 목록 · 경로 교체 표를 정한다(PackEngineSettingsSubsystem 이 AssetComposition::setLayers) — 그 파일을 층으로 읽으면 층이 자기를 정하는 순환이다(CultureTable 과 같은 까닭)",
         "Source/Engine/Serialization/Inherit/DataCatalogReferenceRules.cpp|DataCatalogReferenceRules::loadFromAsset": "카탈로그 참조 검사의 규칙 표 자신이다 — 쿠커 · 에디터 · 런타임이 같은 표를 보아야 하고(쿠킹 문맥에는 withAsset 이 없다), 층으로 바뀌면 같은 데이터의 검사가 팩마다 달라진다",
         "Source/Engine/Serialization/JSON/JSONDocument.cpp|JSONDocument::loadAsset": "JSON 에셋 입구 자신이다(loadAsset… 는 싣는 길로 센다) — 합치기 · 덮어쓰기 층은 XML 형식(AssetComposer)만 다루어 JSON 에 실을 문맥이 없다",
-        "Source/Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.cpp|MaterialGraphViewModel::load": "에디터가 고칠 원본을 읽는다 — 층 · 합치기를 거치면 층의 값이 원본 저장에 구워진다(AssetComposer 의 SaveWouldBake 와 같은 까닭). 부모는 findBasePath 로 따로 든다",
         "Source/GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.cpp|SQLMigrationRunner::loadMigrations": "SQL 이주 글이다 — XML 합치기 · 층의 형식이 아니고, 이주는 서버 저장소 스키마라 팩 층으로 바뀌면 안 된다"
     },
     "_engineChildCommand": {

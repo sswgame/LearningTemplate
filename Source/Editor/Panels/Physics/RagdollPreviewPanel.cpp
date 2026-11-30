@@ -538,7 +538,7 @@ namespace sw::editor
         const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        return _model.loadAsset( path );
+        return _model.loadDocument( path );
     }
 
     void RagdollPreviewPanel::populatePreviewScene( Scene& scene )

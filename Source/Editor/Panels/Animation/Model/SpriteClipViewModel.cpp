@@ -41,7 +41,6 @@ namespace sw::editor
     SpriteClipViewModel::SpriteClipViewModel()
         : _clip{}
         , _atlasPath{}
-        , _status{}
         , _animationName{}
         , _atlasPixelSizeInput{ 0.0f, 0.0f }
         , _frameSelection{}
@@ -72,31 +71,23 @@ namespace sw::editor
         return clip;
     }
 
-    ToolAssetLoadResult SpriteClipViewModel::loadDocument( string_view path )
+    ToolAssetLoadResult SpriteClipViewModel::readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const
     {
-        SpriteClipAsset           data;
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( data, path, &_status ); // 이미지는 그 아틀라스의 빈 클립으로 온다
-        if ( result == ToolAssetLoadResult::Malformed )
-            return result; // 저장은 기반이 막는다
+        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus ); // 이미지는 그 아틀라스의 빈 클립으로 온다
+        if ( result == ToolAssetLoadResult::Missing )
+            outStaged = makeNewClip( SpriteClipViewModelInternal::findDefaultAtlas() );
+        else if ( result == ToolAssetLoadResult::Loaded && SpriteClipViewModelInternal::isImagePath( path ) )
+            outStaged = makeNewClip( string{ outStaged._atlasPath } );
+        return result; // `Malformed` 면 저장은 문서 패널 기반이 막는다
+    }
 
-        // 새 문서는 맨 앞 항목을 고른다(범위는 `applyClip` 이 묶는다).
+    void SpriteClipViewModel::applyDocument( string_view /*path*/, SpriteClipAsset&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
         _frameSelection.select( 0 );
         _keySelection.select( 0 );
         _animationSelection.select( 0 );
         _bPreviewPlaying = SW_FALSE;
-        if ( result == ToolAssetLoadResult::Missing )
-        {
-            applyClip( makeNewClip( SpriteClipViewModelInternal::findDefaultAtlas() ) );
-        }
-        else if ( SpriteClipViewModelInternal::isImagePath( path ) )
-        {
-            applyClip( makeNewClip( data._atlasPath ) );
-        }
-        else
-        {
-            applyClip( std::move( data ) );
-        }
-        return result;
+        applyClip( std::move( staged ) );
     }
 
     bool SpriteClipViewModel::saveDocument( AssetWriter& writer, string_view path )

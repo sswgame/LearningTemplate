@@ -156,10 +156,10 @@ namespace sw::editor
             return ToolAssetLoadResult::Missing;
         _model.reloadPackKinds(); // 문서를 열 때마다 다시 읽어 고친 선언 파일을 본다
         rebuildKindMenu();
-        if ( _model.load( path ) == false )
-            return ToolAssetLoadResult::Malformed;
-        _nodeGraph.requestContentFit();
-        return ToolAssetLoadResult::Loaded;
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Loaded )
+            _nodeGraph.requestContentFit();
+        return result;
     }
 
     void MaterialGraphPanel::applyDocumentText( string_view text )

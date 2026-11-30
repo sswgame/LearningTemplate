@@ -12,7 +12,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/TileMap/TileMapXMLData.h"
@@ -57,7 +57,7 @@ namespace sw::editor
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class TileMapViewModel
+    class TileMapViewModel : public EditorDocumentModel<TileMapXMLData>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
@@ -99,10 +99,9 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
-        /** @brief 경로 칸의 문서를 읽습니다. 경로나 파일이 없으면 새 맵(Missing)으로 시작합니다 — 앞 문서의 내용이 새 문서에 남지 않습니다. */
-        ToolAssetLoadResult loadDocument();
-        /** @brief 타일맵 XML 을 읽어 내용을 채우고 경로 칸을 그 경로로 둡니다. 파일이 없으면 새 맵입니다. 실패 이유는 상태 줄에 남깁니다. */
-        ToolAssetLoadResult loadXML( string_view assetRelativePath );
+        // 문서 읽기는 기반의 `loadDocument` 다. 타일맵 XML 을 읽어 내용을 채우고 경로 칸을 그 경로로 둔다. 경로나 파일이 없으면 새 맵(`Missing`)이라 앞 문서의 내용이 남지 않는다.
+        /** @brief 경로 칸의 문서를 읽습니다(`loadDocument`). */
+        ToolAssetLoadResult loadPathFieldDocument() { return loadDocument( string{ _pathBuffer.c_str() } ); } // 넘겨받기가 경로 칸을 고치므로 사본으로 넘긴다
         /** @brief 경로 칸의 Resource 상대 경로로 TileMap XML 을 쓰고 결과를 상태 줄에 남깁니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief 되돌리기 기록용 맵 글(이름 칸 포함)입니다. */
@@ -181,8 +180,6 @@ namespace sw::editor
         const vector<uint16>& refreshBrushIndices();
         /** @brief 마지막 `refreshBrushIndices` 의 셀별 브러시 번호 + 1 입니다. */
         const vector<uint16>& getBrushIndices() const { return _listBrushIndex; }
-        /** @brief 상태 줄 글입니다. 명령의 결과와 실패 이유가 남습니다. */
-        const string& getStatus() const { return _status; }
 
         /** @brief 칸의 지금 레이어 값을 한 줄로 만듭니다(캔버스 머리의 커서 정보). 맵 밖이면 빈 글입니다. */
         string describeCell( int32 x, int32 y ) const;
@@ -220,6 +217,9 @@ namespace sw::editor
         static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, TileMapXMLData& outStaged, string& outStatus ) const override;
+        /** @brief 읽은 맵(새 맵이면 빈 맵)을 받고, 읽은 파일이면 경로 칸을 그 경로로 둡니다. */
+        void applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult result ) noexcept override;
         /**
          * @brief 문서를 고쳤음을 알립니다 — 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
          * @details 이 모델의 편집 연산만 부른다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
@@ -235,10 +235,10 @@ namespace sw::editor
         [[nodiscard]] bool tryUseTileSetInput();
         /** @brief 맵 크기를 바꿉니다. 겹치는 칸 · 안에 남는 워프를 지키고 스폰을 맵 안으로 옮깁니다(유니티 · Godot 의 맵 크기 바꾸기와 같다). 범위를 넘거나 크기가 그대로면 false 입니다. */
         bool resize( int32 width, int32 height );
-        /** @brief 새 맵(`kNewMapSide`)으로 시작합니다. 경로 칸은 그대로입니다. */
-        void           startNewMap();
-        TileMapXMLData captureMapData() const;
-        void           applyMapData( const TileMapXMLData& data );
+        /** @brief 새 맵(`kNewMapSide`, 이름 "Untitled")입니다. */
+        static TileMapXMLData makeNewMap();
+        TileMapXMLData        captureMapData() const;
+        void                  applyMapData( const TileMapXMLData& data );
         /** @brief 맵이 가리키는 타일셋을 읽습니다. 이미 그 경로를 읽었으면 다시 읽지 않습니다. 읽지 못하면 상태 줄에 알립니다. */
         void refreshTileSet();
         /** @brief 지정한 셀에 현재 레이어를 페인트합니다. 바꾼 것이 없으면 false 입니다. */
@@ -257,7 +257,6 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax128> _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
         fixed_string<constant::buffer::kMax128> _warpTarget;
         EdgeWarpPreset                          _arrEdgePreset[kEdgeCount];
-        string                                  _status;
         TileMapXMLData                          _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
         fixed_string<constant::buffer::kMax256> _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
         TileSetAsset                            _tileSet;        ///< 읽은 타일셋
