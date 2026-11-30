@@ -187,15 +187,15 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
     ControlIntentHistory history;
 
     BitWriter unknownPawn;
-    unknownPawn.writeVarUint( 0 );
-    unknownPawn.writeVarUint( 1 );
-    unknownPawn.writeVarUint( 3 );
+    unknownPawn.writeVarUint( 0u );
+    unknownPawn.writeVarUint( 1u );
+    unknownPawn.writeVarUint( 3u );
     const expected<void> unknownRead = history.readChunks( makeFile( unknownPawn ), "test" );
     SW_REQUIRE_FALSE( unknownRead.has_value() );
     SW_EXPECT_TRUE( unknownRead.error().message().find( "unknown pawn" ) != string_view::npos );
 
     BitWriter hugeCount;
-    hugeCount.writeVarUint( 1 );
+    hugeCount.writeVarUint( 1u );
     const uint8 arrName[] = { 'H' };
     hugeCount.writeBlob( arrName, 1 );
     hugeCount.writeVarUint( uint64{ 1 } << 40 );
@@ -204,10 +204,10 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
     SW_EXPECT_TRUE( hugeRead.error().message().find( "intent count" ) != string_view::npos );
 
     BitWriter cut;
-    cut.writeVarUint( 1 );
+    cut.writeVarUint( 1u );
     cut.writeBlob( arrName, 1 );
-    cut.writeVarUint( 1 );
-    cut.writeVarUint( 0 ); // 폰 번호 뒤 의도 바이트가 없다
+    cut.writeVarUint( 1u );
+    cut.writeVarUint( 0u ); // 폰 번호 뒤 의도 바이트가 없다
     const expected<void> cutRead = history.readChunks( makeFile( cut ), "test" );
     SW_REQUIRE_FALSE( cutRead.has_value() );
     SW_EXPECT_EQUAL( 0, history.getTrackCount() );

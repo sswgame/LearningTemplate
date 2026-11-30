@@ -29,7 +29,7 @@ namespace
             writer.writeBits( 0xDEADBEEF, 32 );
             writer.writeBits( 0, 2 );
             writer.writeBits( 0x3, 2 );
-            writer.writeVarUint( 300 );
+            writer.writeVarUint( 300u );
             writer.writeBytes( kArrUnalignedByte, 3 );
             writer.alignToByte();
             writer.writeBytes( kArrAlignedByte, 2 );

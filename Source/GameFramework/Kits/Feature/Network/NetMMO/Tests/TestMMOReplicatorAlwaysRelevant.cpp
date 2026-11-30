@@ -135,14 +135,14 @@ namespace
     void writeMMOEnterForTest( BitWriter& writer, uint32 entityID )
     {
         writer.writeBits( NetMMOMessage::kEnter, 8 );
-        writer.writeBits( 0, 8 ); // 월드 세대
-        writer.writeVarUint( 7 ); // 틱
+        writer.writeBits( 0, 8 );  // 월드 세대
+        writer.writeVarUint( 7u ); // 틱
         writer.writeBool( true );
         MMOEntityEnterHeader header;
         header._header._entityID = entityID;
         header._typeID           = 1; // 정적 id 0 — 동적 엔티티
         SW_EXPECT_TRUE( ReplicatedLayout::writeFull( header, writer ) );
-        writer.writeVarUint( 0 ); // 상태 길이
+        writer.writeVarUint( 0u ); // 상태 길이
         writer.writeBool( false );
     }
 } // namespace

@@ -68,6 +68,11 @@ namespace sw
         }
         void writeVarUint( uint64 value ) { VarIntUtil::encodeVarUint64( value, _bytes ); }
         void writeVarInt( int64 value ) { VarIntUtil::encodeVarInt64( value, _bytes ); }
+        // 부호가 다른 형식은 받지 않는다(`BitWriter::writeVarUint` 와 같은 규칙).
+        template <typename T, std::enable_if_t<std::is_signed_v<T> || std::is_same_v<T, bool>, int> = 0>
+        void writeVarUint( T value ) = delete;
+        template <typename T, std::enable_if_t<std::is_unsigned_v<T>, int> = 0>
+        void writeVarInt( T value ) = delete;
         /** @brief 길이(uint32)와 바이트를 씁니다. */
         void writeString( string_view text )
         {

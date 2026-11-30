@@ -67,7 +67,7 @@ SW_TEST_CASE( ArchiveTest, TruncatedValueReadsLeaveTargetsUntouched )
     {
         sw::Archive pooled;
         pooled.saveStringPool();
-        pooled.writeVarUint( 5000 ); // 풀에 없는 번호
+        pooled.writeVarUint( 5000u ); // 풀에 없는 번호
         sw::Archive reader( pooled.getData(), pooled.getSize() );
         SW_REQUIRE_TRUE( reader.loadStringPool() );
         SW_EXPECT_TRUE( reader.readPooledString().empty() );

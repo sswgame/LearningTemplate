@@ -47,7 +47,7 @@ SW_TEST_CASE( MMOEntityHeaderTest, NonFinitePositionIsRejectedOnBothSides )
 {
     // 머리의 바이트 — 엔티티 id(가변 길이) 뒤에 자리 셋(원본 비트). 받는 쪽이 깨진 바이트를 받는 경우를 만든다.
     BitWriter corrupt;
-    corrupt.writeVarUint( 5 );
+    corrupt.writeVarUint( 5u );
     corrupt.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
     corrupt.writeFloat( 0.0f );
     corrupt.writeFloat( 0.0f );

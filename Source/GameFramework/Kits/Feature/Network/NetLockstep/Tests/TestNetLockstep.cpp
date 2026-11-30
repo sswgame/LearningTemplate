@@ -130,11 +130,11 @@ namespace
             NetMessageWriter writer;
             BitWriter&       body = writer.begin( NetLockstepMessage::kRollbackInput );
             body.writeVarUint( matchID );
-            body.writeVarUint( 1 );
-            body.writeVarUint( 0 );
+            body.writeVarUint( 1u );
+            body.writeVarUint( 0u );
             for ( int32 player = 0; player < 2; ++player )
             {
-                body.writeVarUint( 0 );
+                body.writeVarUint( 0u );
                 body.writeVarInt( 0 );
             }
             body.writeVarUint( static_cast<uint64>( first ) );
@@ -630,16 +630,16 @@ SW_TEST_CASE( NetLockstepTest, RollbackInputRejectsTrailingBytesAndTruncation )
     SW_REQUIRE_TRUE( session.initialize( nullptr, &game, 2, 0, RollbackConfig{} ) );
     NetMessageWriter writer;
     BitWriter&       body = writer.begin( NetLockstepMessage::kRollbackInput );
-    body.writeVarUint( 0 ); // 판 번호
-    body.writeVarUint( 1 ); // 플레이어
-    body.writeVarUint( 0 ); // 프레임
+    body.writeVarUint( 0u ); // 판 번호
+    body.writeVarUint( 1u ); // 플레이어
+    body.writeVarUint( 0u ); // 프레임
     for ( int32 player = 0; player < 2; ++player )
     {
-        body.writeVarUint( 0 );
+        body.writeVarUint( 0u );
         body.writeVarInt( 0 );
     }
-    body.writeVarUint( 0 ); // 첫 프레임
-    body.writeVarUint( 1 ); // 입력 수
+    body.writeVarUint( 0u ); // 첫 프레임
+    body.writeVarUint( 1u ); // 입력 수
     body.writeBits( 0x11, 8 );
     const vector<uint8> listExact = writer.getBytes();
     body.writeBits( 0xFFu, 8 ); // 남는 바이트

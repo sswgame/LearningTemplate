@@ -214,8 +214,8 @@ SW_TEST_CASE( NetInputWindowTest, MalformedBatchStoresNothing )
     NetInputReceiveBuffer buffer;
     buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::Manual );
     BitWriter writer;
-    writer.writeVarUint( 4 );
-    writer.writeVarUint( 2 );
+    writer.writeVarUint( 4u );
+    writer.writeVarUint( 2u );
     const uint8 tiny = 9;
     writer.writeBlob( &tiny, 1 );
     const vector<uint8> oversize( 300, 7 );
@@ -226,14 +226,14 @@ SW_TEST_CASE( NetInputWindowTest, MalformedBatchStoresNothing )
     SW_EXPECT_EQUAL( 0u, buffer.getFirstMissingTick() );
 
     BitWriter tooMany;
-    tooMany.writeVarUint( 0 );
-    tooMany.writeVarUint( 33 );
+    tooMany.writeVarUint( 0u );
+    tooMany.writeVarUint( 33u );
     BitReader tooManyReader( tooMany.getBytes().data(), tooMany.getByteCount() );
     SW_EXPECT_FALSE( buffer.read( tooManyReader ) );
 
     BitWriter truncated;
-    truncated.writeVarUint( 0 );
-    truncated.writeVarUint( 3 );
+    truncated.writeVarUint( 0u );
+    truncated.writeVarUint( 3u );
     truncated.writeBlob( &tiny, 1 );
     BitReader truncatedReader( truncated.getBytes().data(), truncated.getByteCount() );
     SW_EXPECT_FALSE( buffer.read( truncatedReader ) );
@@ -262,8 +262,8 @@ SW_TEST_CASE( NetInputWindowTest, FixedEntriesMatchTheHandWrittenRollbackLayout 
 
         BitWriter manual;
         manual.writeBits( 0, leadingBits );
-        manual.writeVarUint( 0 );
-        manual.writeVarUint( 5 );
+        manual.writeVarUint( 0u );
+        manual.writeVarUint( 5u );
         for ( uint32 frame = 0; frame < 5; ++frame )
         {
             manual.writeBits( frame * 3 + 1, 8 );
@@ -281,8 +281,8 @@ SW_TEST_CASE( NetInputWindowTest, TrailingBytesLeaveTheBufferUntouched )
     NetInputReceiveBuffer buffer;
     buffer.initialize( 64, NetInputWindowTestInternal::kBlobFormat, NetInputWindowMode::Manual );
     BitWriter writer;
-    writer.writeVarUint( 4 ); // 첫 틱
-    writer.writeVarUint( 1 ); // 수
+    writer.writeVarUint( 4u ); // 첫 틱
+    writer.writeVarUint( 1u ); // 수
     const uint8 input = 9;
     writer.writeBlob( &input, 1 );
     writer.writeBits( 0xFFu, 8 ); // 남는 바이트

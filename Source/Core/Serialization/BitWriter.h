@@ -12,6 +12,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include <type_traits>
+
 namespace sw
 {
     struct float3;
@@ -110,6 +112,11 @@ namespace sw
         /** @brief 작은 수일수록 짧게(7 비트씩) 씁니다. */
         void writeVarUint( uint64 value );
         void writeVarInt( int64 value );
+        // 부호 있는 값이 uint64 로 암시 변환되면 음수가 아주 큰 값으로 쓰이므로, 부호가 다른 형식은 지운 판이 받아 호출 줄에서 컴파일 오류가 난다.
+        template <typename T, std::enable_if_t<std::is_signed_v<T> || std::is_same_v<T, bool>, int> = 0>
+        void writeVarUint( T value ) = delete;
+        template <typename T, std::enable_if_t<std::is_unsigned_v<T>, int> = 0>
+        void writeVarInt( T value ) = delete;
         void writeBytes( const uint8* pData, int32 byteCount );
         /** @brief 길이(가변 정수) + 바이트입니다. 받는 쪽은 `readBlob` 에 상한을 준다 — 쓰는 쪽도 그 상한을 지킨다. */
         void writeBlob( const uint8* pData, int32 byteCount );

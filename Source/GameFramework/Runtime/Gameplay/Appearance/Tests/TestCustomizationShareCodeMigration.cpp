@@ -83,16 +83,16 @@ namespace
             BitWriter writer;
             writer.writeBits( AppearanceSelection::kShareCodeVersion, 8 );
             writeHash( writer, "Base" );
-            writer.writeVarUint( 1 );
+            writer.writeVarUint( 1u );
             writeHash( writer, "Human" );
             writeHash( writer, "Male" );
             writeHash( writer, "Average" );
             writeHash( writer, nullptr );
-            writer.writeVarUint( 0 );
+            writer.writeVarUint( 0u );
             writer.writeVarUint( bodySchemaVersion );
-            writer.writeVarUint( 1 );
+            writer.writeVarUint( 1u );
             writeColor( writer, "HairTint", kGreen );
-            writer.writeVarUint( 1 );
+            writer.writeVarUint( 1u );
             writeHash( writer, "Head" );
             writeHash( writer, "helm" );
             writeHash( writer, nullptr );
@@ -100,14 +100,14 @@ namespace
             writer.writeBits( 0, 8 );
             writer.writeBool( false );
             writer.writeBool( false );
-            writer.writeVarUint( 0 );
+            writer.writeVarUint( 0u );
             writer.writeVarUint( itemSchemaVersion );
-            writer.writeVarUint( bOrphanValue ? 3 : 2 );
+            writer.writeVarUint( bOrphanValue ? 3u : 2u );
             writeColor( writer, "Tint", kRed );
             writeColor( writer, "Dye", kBlue );
             if ( bOrphanValue )
                 writeColor( writer, "Bogus", kGreen ); // 어느 판에도 없던 이름 — 단계 없이 지운 매개변수와 같다
-            writer.writeVarUint( 0 );
+            writer.writeVarUint( 0u );
             vector<uint8> bytes = writer.releaseBytes();
             const uint32  crc   = Hash::compute<HashAlgorithm::CRC32>( bytes.data(), bytes.size() );
             for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
