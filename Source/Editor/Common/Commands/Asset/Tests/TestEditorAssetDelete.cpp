@@ -20,11 +20,11 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteRefusesAReadOnlyFile )
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene/>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
-    SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path ) );
+    SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path, AssetDeleteMode::Permanent ) );
     SW_EXPECT_TRUE( FileUtil::exists( path ) );
 
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() );
-    SW_EXPECT_TRUE( EditorAssetFileCommands::deleteAsset( path ) );
+    SW_EXPECT_TRUE( EditorAssetFileCommands::deleteAsset( path, AssetDeleteMode::Permanent ) );
     SW_EXPECT_FALSE( FileUtil::exists( path ) );
 }
 
@@ -41,7 +41,7 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
     hotReload.requestSourceImport( "game/test/models/raw/crate.fbx", nullptr ); // 기다리는 원본 하나 — 잡은 `update` 가 시작한다
     SW_REQUIRE_TRUE( hotReload.isImportBusy() );
 
-    SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path ) );
+    SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path, AssetDeleteMode::Permanent ) );
     SW_EXPECT_TRUE( FileUtil::exists( path ) );
     hotReload.shutdown(); // 기다리던 원본을 비운다
     SW_EXPECT_FALSE( hotReload.isImportBusy() );

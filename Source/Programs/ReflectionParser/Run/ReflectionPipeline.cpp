@@ -725,7 +725,7 @@ namespace sw
             }
             listLine.insert( listLine.end(), record._manifest._listLayoutSchema.begin(), record._manifest._listLayoutSchema.end() );
         }
-        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
     }
 
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
@@ -755,7 +755,7 @@ namespace sw
         VectorUtil::sortUnique( listLine );
         if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pOptions->_moduleName ) == false )
             return false;
-        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
     }
 
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& listInput ) const
@@ -772,7 +772,7 @@ namespace sw
             listLine.insert( listLine.end(), record._manifest._listAssetField.begin(), record._manifest._listAssetField.end() );
         }
         VectorUtil::sortUnique( listLine );
-        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
 
     void ReflectionPipeline::logEmitBytes() const

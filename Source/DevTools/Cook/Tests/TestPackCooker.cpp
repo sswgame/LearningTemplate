@@ -51,7 +51,12 @@ namespace
 
     bool includes( const PackConfig& config, string_view relativePath, string_view buildTarget = {} )
     {
-        return PackCooker::shouldIncludeFile( relativePath, config, kShaderFolder, buildTarget );
+        return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, kShaderFolder, buildTarget );
+    }
+
+    bool includesStaged( const PackConfig& config, string_view relativePath, string_view buildTarget = {} )
+    {
+        return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Staged, config, kShaderFolder, buildTarget );
     }
 } // namespace
 
@@ -174,8 +179,8 @@ SW_TEST_CASE( PackCookerTest, BuildTargetExcludesItsAssetKinds )
     const PackConfig config = makeConfig();
     SW_EXPECT_FALSE( includes( config, "textures/rock.dds", "Server" ) );
     SW_EXPECT_TRUE( includes( config, "textures/rock.dds", "Game" ) );
-    SW_EXPECT_FALSE( PackCooker::shouldIncludeStagedFile( "textures/rock.dds", kShaderFolder, "Server" ) );
-    SW_EXPECT_TRUE( PackCooker::shouldIncludeStagedFile( "textures/rock.dds", kShaderFolder, "" ) );
+    SW_EXPECT_FALSE( includesStaged( config, "textures/rock.dds", "Server" ) );
+    SW_EXPECT_TRUE( includesStaged( config, "textures/rock.dds" ) );
 }
 
 /**
@@ -183,10 +188,11 @@ SW_TEST_CASE( PackCookerTest, BuildTargetExcludesItsAssetKinds )
  */
 SW_TEST_CASE( PackCookerTest, StagedFilesOnlyDropOtherBackendShaders )
 {
-    SW_EXPECT_TRUE( PackCooker::shouldIncludeStagedFile( "scenes/main.scene", kShaderFolder, "" ) );
-    SW_EXPECT_TRUE( PackCooker::shouldIncludeStagedFile( "editor/temp/x.txt", kShaderFolder, "" ) );
-    SW_EXPECT_TRUE( PackCooker::shouldIncludeStagedFile( "shaders/bin/dx12/lit.cso", kShaderFolder, "" ) );
-    SW_EXPECT_FALSE( PackCooker::shouldIncludeStagedFile( "shaders/bin/opengl/lit.spv", kShaderFolder, "" ) );
+    const PackConfig config = makeConfig();
+    SW_EXPECT_TRUE( includesStaged( config, "scenes/main.scene" ) );
+    SW_EXPECT_TRUE( includesStaged( config, "editor/temp/x.txt" ) );
+    SW_EXPECT_TRUE( includesStaged( config, "shaders/bin/dx12/lit.cso" ) );
+    SW_EXPECT_FALSE( includesStaged( config, "shaders/bin/opengl/lit.spv" ) );
 }
 
 /**
@@ -283,7 +289,7 @@ SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
         SW_EXPECT_FALSE_MSG( includes( config, stringTable, pBuildTarget ), label );
         SW_EXPECT_FALSE_MSG( includes( config, translationTable, pBuildTarget ), label );
         SW_EXPECT_TRUE_MSG( includes( config, project, pBuildTarget ), label );
-        SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeStagedFile( cookedTable, kShaderFolder, pBuildTarget ), label );
+        SW_EXPECT_TRUE_MSG( includesStaged( config, cookedTable, pBuildTarget ), label );
     }
 }
 

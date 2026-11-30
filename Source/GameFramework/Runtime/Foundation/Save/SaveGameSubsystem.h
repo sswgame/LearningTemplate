@@ -75,11 +75,10 @@ namespace sw
          *          (`SceneLoadCompletedEvent` 바로 뒤) 복원한다(감사 G-7 — 언리얼 게임은 세이브의 맵으로 `OpenLevel` 한 뒤 적용한다). 어느 쪽이든 끝에 성공 · 실패와 함께
          *          `SaveGameLoadedEvent` 를 "game" 채널에 냅니다.
          *          플레이어가 고른 이동 하나다(`GameSceneSubsystem::beginSessionTravel`) — 앞의 불러오기를 물리고, 끝나기 전에 타이틀로 나가거나 다른 슬롯을 고르면 물린다(`_bSuperseded`).
+         *          @p onApplied 가 묶였으면 끝에 성공 여부로 부른다(자동 저장 되돌리기가 쓴다). 언리얼 `AsyncLoadGameFromSlot` 처럼 완료 콜백은 같은 입구의 인자다.
          * @return 읽기를 맡겼으면 true 입니다. 슬롯이 없거나 틀리거나 넷 세션이 열려 있으면 알리고 이벤트 없이 false 입니다.
          */
-        [[nodiscard]] bool load( string_view slot = {} );
-        /** @brief 슬롯 @p slot(이름 그대로)을 `load` 와 같은 길로 불러오고 끝을 @p onApplied 로 알립니다 — 자동 저장 되돌리기가 쓴다. 읽기를 맡겼으면 true 입니다. */
-        [[nodiscard]] bool loadSlot( const string& slot, const AppliedFunction& onApplied );
+        [[nodiscard]] bool load( string_view slot = {}, const AppliedFunction& onApplied = {} );
         /** @brief 이 진행의 플레이 시간(초)입니다 — 세이브마다 봉투 머리에 실리고(`GameStateSnapshot::readSaveInfo`) 불러오면 그 시간부터 이어 센다. */
         float64 getPlayTime() const { return _playTime; }
         void    setPlayTime( float64 playTime ) { _playTime = playTime; }

@@ -184,18 +184,13 @@ namespace sw
             _playTime += static_cast<float64>( deltaTime );
     }
 
-    bool SaveGameSubsystem::load( string_view slot )
+    bool SaveGameSubsystem::load( string_view slot, const AppliedFunction& onApplied )
     {
         string slotName;
-        return resolveSlot( slot, slotName ) && loadSlot( slotName, {} );
-    }
-
-    bool SaveGameSubsystem::loadSlot( const string& slot, const AppliedFunction& onApplied )
-    {
-        if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) )
+        if ( resolveSlot( slot, slotName ) == false || SaveGameSubsystemInternal::isRestoreRefused( slotName ) )
             return false;
         const uint32 sessionTravel = _owner.getSubsystem<GameSceneSubsystem>().beginSessionTravel();
-        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitRead( slot, LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, onApplied, sessionTravel]( const LocalStoreCompletion& completion )
+        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitRead( slotName, LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, onApplied, sessionTravel]( const LocalStoreCompletion& completion )
         { onSlotRead( completion, onApplied, sessionTravel ); } ) ) );
         return true;
     }

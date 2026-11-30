@@ -177,7 +177,7 @@ namespace sw
         return true;
     }
 
-    bool GeneratedFileUtil::writeLinesIfChanged( const AbsolutePath& path, const vector<string>& listLine )
+    bool GeneratedFileUtil::writeIfChanged( const AbsolutePath& path, const vector<string>& listLine )
     {
         StringBuilder<constant::buffer::kMax8192> text;
         for ( const string& line : listLine )

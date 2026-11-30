@@ -94,8 +94,8 @@ namespace sw
          * @details 같은 내용을 다시 쓰면 시각만 바뀌어, 그 파일을 include 하는 번역 단위가 모두 다시 컴파일됩니다.
          */
         [[nodiscard]] static bool writeIfChanged( const AbsolutePath& path, const string_view content );
-        /** @brief 줄마다 `\n` 을 붙여 이은 글을 `writeIfChanged` 로 씁니다(목록 파일 셋이 같은 꼴이다). */
-        [[nodiscard]] static bool writeLinesIfChanged( const AbsolutePath& path, const vector<string>& listLine );
+        /** @brief 줄마다 `\n` 을 붙여 이은 글을 씁니다(목록 파일 셋이 같은 꼴이다). 내용 형식만 다른 쓰기라 이름을 나누지 않고 오버로드로 둔다(`FileUtil::writeFile` 의 글 · 바이트와 같은 규칙). */
+        [[nodiscard]] static bool writeIfChanged( const AbsolutePath& path, const vector<string>& listLine );
 
         /**
          * @brief 이번 실행의 시작을 출력 폴더의 표식 파일(`ReflectionParser.run`)에 적고 그 쓰기 시각을 돌려줍니다.

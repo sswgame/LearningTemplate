@@ -37,6 +37,14 @@ namespace sw
     struct PackSplitConfig;
 
     class CookStore;
+
+    /** @brief 팩 항목의 바이트를 어디서 얻는지입니다. 담을지 판정(`PackCooker::shouldIncludeFile`)도 이것으로 규칙을 고른다. */
+    enum class PackItemSource : uint8
+    {
+        Source,    ///< 소스 트리의 파일(데이터 상속을 펼치고 참조를 본다 — `readSourceFile`)
+        Staged,    ///< 스테이징 산출물(그대로 — `readStagedFile`)
+        Generated, ///< 쿠커가 만든 바이트(`AssetPackIndex`)
+    };
 } // namespace sw
 
 namespace sw
@@ -146,16 +154,13 @@ namespace sw
         [[nodiscard]] static bool isStrippedShaderVariant( const unordered_map<string, vector<shared_ptr<const vector<string>>>>& mapRequested, const unordered_set<string>& setIncluded, const string& assetID );
 
         /**
-         * @brief 도메인 기준 경로 @p relativePath 를 팩에 담을지 판정합니다(스테이징 산출물은 `shouldIncludeStagedFile` 이 본다).
+         * @brief 도메인 기준 경로 @p relativePath 를 팩에 담을지 판정합니다. 빌드 타깃이 빼는 종류와 다른 백엔드의 셰이더 바이너리는 어느 출처든 뺀다.
+         * @details 원본(`PackItemSource::Source`)만 @p config 의 제외 규칙(폴더 · 패턴 · 임포트 원본 · 셰이더 원본 글)을 더 본다. 산출물(스테이징 · 생성)은 쿠커가 고른 결과라 다시 거르지 않는다.
+         *          셰이더 쿠킹본도 스테이징에 있다(`<쿠킹 폴더>/<도메인>/shaders/bin/<백엔드>`, 쿠커는 모든 백엔드를 굽는다). 출처만 다른 판정 둘을 입구 하나에 둔다(언리얼 쿠커의 패키지 필터 하나 자리).
          * @param shaderFolder 담을 셰이더 바이너리 폴더 — 다른 백엔드의 `shaders/bin/<폴더>` 는 뺀다
          * @param buildTarget 빌드 타깃 — 그 타깃이 빼는 에셋 종류는 뺀다(빈 값이면 빼지 않는다)
          */
-        static bool shouldIncludeFile( string_view relativePath, const PackConfig& config, string_view shaderFolder, string_view buildTarget );
-        /**
-         * @brief 스테이징 산출물(도메인 기준 @p relativePath)을 팩에 담을지 판정합니다 — 빌드 타깃이 빼는 종류와 다른 백엔드의 셰이더 바이너리만 뺀다.
-         * @details 셰이더 쿠킹본도 스테이징에 있다(`<쿠킹 폴더>/<도메인>/shaders/bin/<백엔드>`, 쿠커는 모든 백엔드를 굽는다).
-         */
-        static bool shouldIncludeStagedFile( string_view relativePath, string_view shaderFolder, string_view buildTarget );
+        static bool shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, string_view buildTarget );
 
         /**
          * @brief 모든 도메인의 팩을 베이크합니다.

@@ -854,33 +854,27 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorAssetFileCommands::moveToTrash( const AbsolutePath& absolutePath )
-    {
-        if ( EditorAssetFileCommandsInternal::refuseDelete( absolutePath ) )
-            return false;
-        // 휴지통을 쓸 수 없는 곳(Linux 에서 홈을 모를 때)은 지운다.
-        if ( PlatformFileUtil::hasRecycleBin() == false )
-            return deleteAsset( absolutePath );
-
-        // 에셋과 곁의 정체성 서술(.meta)을 한 번에 보낸다 — 휴지통에서 되살리면 둘이 함께 온다.
-        const AbsolutePath   assetPath = absolutePath;
-        const AbsolutePath   metaPath  = AssetMeta::makePath( assetPath );
-        vector<AbsolutePath> listPath{ assetPath };
-        if ( FileUtil::isRegularFile( metaPath ) )
-            listPath.push_back( metaPath );
-        if ( FileUtil::moveToRecycleBin( listPath ).has_value() )
-        {
-            SW_LOG_INFO_ID( "Asset.Recycled", "Moved '%#' to the recycle bin", editor::getSubsystem<AssetPaths>().toAssetID( assetPath ) );
-            return true;
-        }
-        SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotMoveRecycle", "Could not move '%#' to the recycle bin - it is kept", assetPath.str() );
-        return false;
-    }
-
-    bool EditorAssetFileCommands::deleteAsset( const AbsolutePath& absolutePath )
+    bool EditorAssetFileCommands::deleteAsset( const AbsolutePath& absolutePath, AssetDeleteMode mode )
     {
         if ( absolutePath.empty() || EditorAssetFileCommandsInternal::refuseDelete( absolutePath ) )
             return false;
+        // 휴지통을 쓸 수 없는 곳(Linux 에서 홈을 모를 때)은 지운다.
+        if ( mode == AssetDeleteMode::RecycleBin && PlatformFileUtil::hasRecycleBin() )
+        {
+            // 에셋과 곁의 정체성 서술(.meta)을 한 번에 보낸다. 휴지통에서 되살리면 둘이 함께 온다.
+            const AbsolutePath   metaPath = AssetMeta::makePath( absolutePath );
+            vector<AbsolutePath> listPath{ absolutePath };
+            if ( FileUtil::isRegularFile( metaPath ) )
+                listPath.push_back( metaPath );
+            if ( FileUtil::moveToRecycleBin( listPath ).has_value() )
+            {
+                SW_LOG_INFO_ID( "Asset.Recycled", "Moved '%#' to the recycle bin", editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ) );
+                return true;
+            }
+            SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotMoveRecycle", "Could not move '%#' to the recycle bin - it is kept", absolutePath.str() );
+            return false;
+        }
+
         const AbsolutePath abs{ absolutePath };
         if ( FileUtil::removeFile( abs ).has_value() == false )
         {

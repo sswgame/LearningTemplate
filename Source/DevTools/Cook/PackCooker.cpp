@@ -104,14 +104,6 @@ namespace sw
                 int64          _readNanos{ 0 }; ///< 원본 · 스테이징 파일 읽기
             };
 
-            /** @brief 팩 항목의 바이트를 어디서 얻는지입니다. */
-            enum class PackItemSource : uint8
-            {
-                Source,    ///< 소스 트리의 파일(데이터 상속을 펼치고 참조를 본다 — `readSourceFile`)
-                Staged,    ///< 스테이징 산출물(그대로 — `readStagedFile`)
-                Generated, ///< 쿠커가 만든 바이트(`AssetPackIndex`)
-            };
-
             /** @brief 팩에 담을 항목 하나입니다. 모두 모아 경로 해시 순으로 세운 뒤 하나씩 읽어 스트림 쓰기에 넘긴다(팩 전체를 한 번에 들지 않는다). */
             struct PackItem
             {
@@ -169,7 +161,7 @@ namespace sw
             /** @brief 원본 파일 하나가 팩에 담길 수 있는지(제외 규칙 · 낡은 쿠킹본이 아닌지)입니다. 고르기의 후보 판정이다. */
             static bool isPackableSource( string_view relativePath, const PackConfig& config, const PackCookParams& params )
             {
-                return PackCooker::shouldIncludeFile( relativePath, config, params._shaderFolder, params._buildTarget ) && AssetCookPath::isCookedOutput( relativePath ) == false;
+                return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) && AssetCookPath::isCookedOutput( relativePath ) == false;
             }
 
             /** @brief 원소 @p node 나 그 아래에 조건(`_when`)이 있으면 true 입니다. 주석 · 글에 적힌 이름은 조건이 아니다. */
@@ -1024,7 +1016,7 @@ namespace sw
                         return false;
                     if ( ContainerUtil::contains( selection._setReferencedExcluded, AssetPaths::makeAssetID( domain, relativePath ) ) )
                         outListing._listReferencedExcluded.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, PackItemSource::Source, {} } );
-                    if ( PackCooker::shouldIncludeFile( relativePath, config, params._shaderFolder, params._buildTarget ) == false )
+                    if ( PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
                     // 산출물은 스테이징에만 있다. 소스 트리에 남은 것은 낡은 쿠킹 잔재이고, Dev 런타임이 소스가 없을 때 그것으로 물러나 실패를 가리므로 넣지 않는다.
                     if ( AssetCookPath::isCookedOutput( relativePath ) )
@@ -1045,7 +1037,7 @@ namespace sw
                     string relativePath;
                     if ( makeListedRelativePath( stagedDir.str(), absPath.str(), relativePath ) == false )
                         return false;
-                    if ( PackCooker::shouldIncludeStagedFile( relativePath, params._shaderFolder, params._buildTarget ) == false )
+                    if ( PackCooker::shouldIncludeFile( relativePath, PackItemSource::Staged, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
                     // 산출물은 그 원본(같은 줄기의 원본 · 셰이더 원본)이 쓰일 때만 담는다 - 쓰지 않는 씬의 쿠킹본 · 쓰지 않는 셰이더의 바이너리를 싣지 않는다.
                     const string assetID = AssetPaths::makeAssetID( domain, relativePath );
@@ -1489,7 +1481,7 @@ namespace sw
         return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey ), packName );
     }
 
-    bool PackCooker::shouldIncludeFile( string_view relativePath, const PackConfig& config, string_view shaderFolder, string_view buildTarget )
+    bool PackCooker::shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, string_view buildTarget )
     {
         // 그 타깃의 런타임은 같은 표로 이 종류를 읽지 않는다(`AssetPaths::setHostTarget`).
         if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
@@ -1499,6 +1491,8 @@ namespace sw
         vector<string_view> listDirectory;
         string_view         fileName;
         PackCookerInternal::splitPath( normalized, listDirectory, fileName );
+        if ( source != PackItemSource::Source )
+            return PackCookerInternal::isOtherBackendShaderBinary( normalized, listDirectory, shaderFolder ) == false;
 
         // 임포트하는 원본 폴더(`textures_raw/` …)의 이름은 정체성 규칙이 정본이다 — 새 임포터의 원본 폴더를 팩 설정에 다시 적지 않는다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
@@ -1530,17 +1524,6 @@ namespace sw
         if ( config._bExcludeRawShaderSource && ShaderSourceAsset::isRawSource( fileName ) )
             return false;
 
-        return PackCookerInternal::isOtherBackendShaderBinary( normalized, listDirectory, shaderFolder ) == false;
-    }
-
-    bool PackCooker::shouldIncludeStagedFile( string_view relativePath, string_view shaderFolder, string_view buildTarget )
-    {
-        if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
-            return false;
-        const string        normalized = PathText::normalizePath( relativePath ).str();
-        vector<string_view> listDirectory;
-        string_view         fileName;
-        PackCookerInternal::splitPath( normalized, listDirectory, fileName );
         return PackCookerInternal::isOtherBackendShaderBinary( normalized, listDirectory, shaderFolder ) == false;
     }
 
