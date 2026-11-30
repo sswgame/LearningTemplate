@@ -17,7 +17,6 @@
 
 - clang-tidy 결함 검사 18 개(약 440 건)를 갈래로 나눠 고친다. preflight tidy 로 메인 캐시가 찬 뒤 `tidy --out` JSON 으로 센다.
 - clang-tidy 정책 검사 4 개를 정한다. CppStyle Booleans 와 `readability-implicit-bool-conversion` 이 부딪히니 끌 후보다.
-- 구간 최대로 단계 오차를 잡는 다른 LOD 빌더(임포터 `ModelImportGeometry` LOD · HLOD 쿠커)를 charlod 의 `clampRangeErrors` 꼴로 맞춘다.
 - 적은 색 경계 남은 곳: `TerrainLayer::_color` · 식생 `_tint` 가 "Linear RGB" 곱이다(씬 21 곳 값을 sRGB 로 다시 적어 통일). Meta=Color 없는 float4 색 칸(파괴 안쪽 색 · GameFramework 키트)을 센다.
 - voice 를 바꿔도 에디터 핫 리로드가 입모양 트랙을 다시 굽지 않는다(`--import-models` 만 굽는다).
 - 새 산출물 종류를 더할 때 기존 에셋 `.meta` 에 산출물 GUID 를 적어 다시 커밋하는 단계가 없다. 테스트가 `.meta` 를 고쳐 저장소를 더럽히지 않게 임포트 · 쿠킹 단계에 넣는다.
