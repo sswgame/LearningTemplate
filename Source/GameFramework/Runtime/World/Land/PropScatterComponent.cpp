@@ -4,7 +4,6 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Hash/RandomMix.h"
-#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -16,14 +15,17 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 
+#include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+
 namespace sw
 {
     namespace
     {
         /** @brief 자리 하나에 모델 · 크기 · 요를 정해 목록에 넣습니다. 제외 원 안이면 모델만 꺼내고 넣지 않는다. */
-        void plant( const PropScatterParams& params, const float3& position, DeterministicRandom32& inoutRandom, vector<PropScatterPlacement>& outListPlacement )
+        void plant( const PropScatterParams& params, const float3& position, GameRandom& inoutRandom, vector<PropScatterPlacement>& outListPlacement )
         {
-            const float32 pick = inoutRandom.nextFloat();
+            const optional<int32> modelIndex = inoutRandom.pickWeightedIndex( params._listModel, []( const PropScatterModel& model )
+            { return model._weight; } );
             for ( const PropScatterExclusion& exclusion : params._listExclusion )
             {
                 const float32 deltaX = position._x - exclusion._center._x;
@@ -31,8 +33,7 @@ namespace sw
                 if ( deltaX * deltaX + deltaZ * deltaZ < exclusion._radius * exclusion._radius )
                     return;
             }
-            const optional<int32> modelIndex = PropScatterPlacement::pickModel( params._listModel, pick );
-            PropScatterPlacement  placement;
+            PropScatterPlacement placement;
             placement._position = position;
             placement._scale    = params._scaleMin + inoutRandom.nextFloat() * ( params._scaleMax - params._scaleMin );
             placement._yaw      = inoutRandom.nextFloat() * MathUtil::kTwoPi;
@@ -46,31 +47,6 @@ namespace sw
 
 namespace sw
 {
-    optional<int32> PropScatterPlacement::pickModel( const vector<PropScatterModel>& listModel, float32 unit )
-    {
-        float32 totalWeight = 0.0f;
-        for ( const PropScatterModel& model : listModel )
-        {
-            totalWeight += model._weight > 0.0f ? model._weight : 0.0f;
-        }
-        if ( totalWeight <= 0.0f )
-            return nullopt;
-        // 누적 비중의 경계보다 작으면 그 모델 — 비중 0.45 · 0.35 · 0.2 면 0.45 · 0.8 이 경계다.
-        float32         cumulative = 0.0f;
-        optional<int32> lastIndex;
-        for ( int32 modelIndex = 0; modelIndex < static_cast<int32>( listModel.size() ); ++modelIndex )
-        {
-            const float32 weight = listModel[static_cast<size_t>( modelIndex )]._weight;
-            if ( weight <= 0.0f )
-                continue;
-            cumulative += weight;
-            lastIndex = modelIndex;
-            if ( unit < cumulative / totalWeight )
-                return modelIndex;
-        }
-        return lastIndex;
-    }
-
     expected<void> PropScatterPlacement::validateModels( const vector<PropScatterModel>& listModel, string_view componentMaterial )
     {
         for ( size_t modelIndex = 0; modelIndex < listModel.size(); ++modelIndex )
@@ -123,9 +99,9 @@ namespace sw
         }
         if ( params._spacing <= 0.0f || params._listModel.empty() )
             return;
-        DeterministicRandom32 random{ params._seed };
-        const float3          regionMin = params._regionMin;
-        const float3          regionMax = params._regionMax;
+        GameRandom   random{ params._seed };
+        const float3 regionMin = params._regionMin;
+        const float3 regionMax = params._regionMax;
         if ( params._mode == PropScatterMode::Fill )
         {
             for ( float32 z = regionMin._z; z <= regionMax._z; z += params._spacing )

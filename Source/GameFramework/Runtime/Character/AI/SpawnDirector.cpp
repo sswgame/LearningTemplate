@@ -133,25 +133,10 @@ namespace sw
 
     void SpawnDirector::pickPending()
     {
-        _pendingIndex                          = -1;
         const vector<SpawnEntryDef>& listEntry = _pTable->getEntries();
-        float32                      total     = 0.0f;
-        for ( size_t index = 0; index < listEntry.size(); ++index )
-        {
-            total += isEligible( static_cast<int32>( index ) ) ? listEntry[index]._weight : 0.0f;
-        }
-        if ( total <= 0.0f )
-            return;
-        float32 pick = _random.nextFloat() * total;
-        for ( size_t index = 0; index < listEntry.size(); ++index )
-        {
-            if ( isEligible( static_cast<int32>( index ) ) == false )
-                continue;
-            _pendingIndex = static_cast<int32>( index ); // 부동소수 끝자락이면 마지막 후보
-            if ( pick < listEntry[index]._weight )
-                return;
-            pick -= listEntry[index]._weight;
-        }
+        const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this, &listEntry]( const SpawnEntryDef& entry )
+                   { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
+        _pendingIndex                          = index.has_value() ? *index : -1;
     }
 
     int32 SpawnDirector::update( float32 deltaTime )

@@ -11,6 +11,7 @@
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
+#include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -338,18 +339,12 @@ namespace sw
         vector<RemoteConfigVariant> listVariant;
         if ( parseVariants( pEntry->_value._text, listVariant ) == false )
             return false; // 읽기와 쓰기가 검사했으므로 생기지 않는다
-        const int32 bucket     = computeRolloutBucket( experiment, accountID );
-        int32       cumulative = 0;
-        for ( const RemoteConfigVariant& variant : listVariant )
-        {
-            cumulative += variant._weightBasisPoints;
-            if ( bucket < cumulative )
-            {
-                outVariant = variant._name;
-                return true;
-            }
-        }
-        return false;
+        const optional<int32> index = GameRandom::findWeightedIndex( listVariant, []( const RemoteConfigVariant& variant )
+        { return variant._weightBasisPoints; }, computeRolloutBucket( experiment, accountID ) );
+        if ( index.has_value() == false )
+            return false;
+        outVariant = listVariant[static_cast<size_t>( *index )]._name;
+        return true;
     }
 
     int32 RemoteConfig::computeRolloutBucket( string_view flag, uint64 accountID )

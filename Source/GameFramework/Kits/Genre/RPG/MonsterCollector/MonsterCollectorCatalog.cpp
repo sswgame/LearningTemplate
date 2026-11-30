@@ -63,12 +63,9 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @brief 지역 · 시간대에 맞는 조우표의 가중치 있는 슬롯을 차례로 @p visit 에 넘깁니다. @p visit 이 true 를 반환하면 멈춥니다.
-             * @details 후보를 목록에 모으지 않으므로 조우마다 할당이 생기지 않는다. 호출자가 같은 순서로 두 번 훑는다(합을 구하고, 고른다).
-             */
-            template <typename TVisit>
-            static void forEachCandidate( const vector<MonsterEncounterDef>& listTable, const hashed_string& area, const hashed_string& timeOfDay, TVisit&& visit )
+            /** @brief 지역 · 시간대에 맞는 조우표의 슬롯을 표 순서대로 @p outListSlot 에 모읍니다. 조우가 날 때만 부르므로 목록 할당은 걸음마다 생기지 않는다. */
+            static void collectCandidates( const vector<MonsterEncounterDef>& listTable, const hashed_string& area, const hashed_string& timeOfDay,
+                                           vector<const MonsterEncounterSlot*>& outListSlot )
             {
                 for ( const MonsterEncounterDef& table : listTable )
                 {
@@ -83,8 +80,7 @@ namespace sw
                         continue;
                     for ( const MonsterEncounterSlot& slot : table._listSlot )
                     {
-                        if ( slot._weight > 0 && visit( slot ) )
-                            return;
+                        outListSlot.push_back( &slot );
                     }
                 }
             }
@@ -173,32 +169,15 @@ namespace sw
     bool MonsterCollectorCatalog::rollEncounter( const hashed_string& area, const hashed_string& timeOfDay, GameRandom& random, hashed_string& outSpeciesID,
                                                  int32& outLevel ) const
     {
-        using Internal    = MonsterCollectorCatalogInternal;
-        int32 totalWeight = 0;
-        Internal::forEachCandidate( _encounterCatalog.getAll(), area, timeOfDay, [&totalWeight]( const MonsterEncounterSlot& slot )
-        {
-            totalWeight += slot._weight;
+        vector<const MonsterEncounterSlot*> listSlot;
+        MonsterCollectorCatalogInternal::collectCandidates( _encounterCatalog.getAll(), area, timeOfDay, listSlot );
+        const optional<int32> index = random.pickWeightedIndex( listSlot, []( const MonsterEncounterSlot* pSlot )
+        { return pSlot->_weight; } );
+        if ( index.has_value() == false )
             return false;
-        } );
-        if ( totalWeight <= 0 )
-            return false;
-
-        int32                       pick    = random.nextInt( 0, totalWeight - 1 );
-        const MonsterEncounterSlot* pPicked = nullptr;
-        Internal::forEachCandidate( _encounterCatalog.getAll(), area, timeOfDay, [&pick, &pPicked]( const MonsterEncounterSlot& slot )
-        {
-            if ( pick < slot._weight )
-            {
-                pPicked = &slot;
-                return true;
-            }
-            pick -= slot._weight;
-            return false;
-        } );
-        if ( pPicked == nullptr )
-            return false;
-        outSpeciesID = pPicked->_speciesID;
-        outLevel     = random.nextInt( pPicked->_minLevel, pPicked->_maxLevel );
+        const MonsterEncounterSlot* pPicked = listSlot[static_cast<size_t>( *index )];
+        outSpeciesID                        = pPicked->_speciesID;
+        outLevel                            = random.nextInt( pPicked->_minLevel, pPicked->_maxLevel );
         return true;
     }
 
