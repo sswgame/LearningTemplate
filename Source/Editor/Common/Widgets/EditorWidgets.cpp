@@ -243,7 +243,7 @@ namespace sw::editor
              * @brief 벡터 컨트롤의 축 하나(색 버튼 + 드래그 입력)를 그립니다. 버튼을 누르면 값이 `resetValue` 로 돌아갑니다.
              * @return 값이 바뀌었으면 true
              */
-            static bool drawAxis( const utf8* pAxisLabel, float32& axisValue, const Color& color, const ImVec2& buttonSize, float32 itemWidth, float32 resetValue, float32 speed )
+            static bool drawAxis( const utf8* pAxisLabel, float32& axisValue, const Color& color, const ImVec2& buttonSize, float32 resetValue, float32 speed )
             {
                 bool bChanged{ false };
                 ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
@@ -260,11 +260,11 @@ namespace sw::editor
                 ImGui::SameLine();
                 {
                     const EditorIDScope axisID( pAxisLabel );
-                    ImGui::SetNextItemWidth( itemWidth );
                     if ( ImGui::DragFloat( "##v", &axisValue, speed, 0.0f, 0.0f, "%.2f" ) )
                         bChanged = true;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "Vec3AxisDrag" ) );
                 }
+                ImGui::PopItemWidth(); // drawVec3Control 의 PushMultiItemsWidths 가 축마다 넣은 폭 하나
                 ImGui::SameLine();
                 return bChanged;
             }
@@ -336,14 +336,7 @@ namespace sw::editor
         ImGui::TextUnformatted( pLabel );
         ImGui::NextColumn();
 
-        // 세 축이 칸 폭을 나눈다. 나누는 식은 ImGui `PushMultiItemsWidths` 와 같다(축 사이 안쪽 간격을 빼고, 나머지는 마지막 축이 갖는다).
-        // 폭 스택에 넣고 축마다 빼는 짝 대신 축마다 다음 항목 폭을 준다.
-        constexpr int32 kAxisCount = 3;
-        const float32   axesWidth  = ImGui::CalcItemWidth() - ImGui::GetStyle().ItemInnerSpacing.x * static_cast<float32>( kAxisCount - 1 );
-        const auto      splitAt    = [axesWidth]( int32 index )
-        { return index == kAxisCount ? axesWidth : ImTrunc( axesWidth * static_cast<float32>( index ) / static_cast<float32>( kAxisCount ) ); };
-        const auto axisWidth = [&splitAt]( int32 index )
-        { return ImMax( splitAt( index + 1 ) - splitAt( index ), 1.0f ); };
+        ImGui::PushMultiItemsWidths( 3, ImGui::CalcItemWidth() ); // 축마다 `drawAxis` 가 하나씩 뺀다(어댑터라 원시 짝을 쓴다 — 나누는 식은 ImGui 를 따른다)
         ImGui::PushStyleVar( ImGuiStyleVar_ItemSpacing, ImVec2{ 0.0f, 0.0f } );
 
         const float32 lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
@@ -351,12 +344,12 @@ namespace sw::editor
         bool          bChanged{ false };
 
         // 비단락(|=)으로 세 축을 모두 그린다.
-        bChanged |= EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, axisWidth( 0 ), resetValue, speed );
+        bChanged |= EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, resetValue, speed );
         // 마지막 항목을 X 값 칸으로 남긴다 — 열 마감(`Columns( 1 )`) 뒤의 마지막 항목은 값 칸이 아니라, 행 뒤에 표지를 남기는 쪽(인스펙터 그리드 `inspector.property.*`)이
         // 그 자리를 끌어 값이 바뀌지 않았다(editor.inspectorundoscale). 아래 `slotItem` 과 같은 방법.
         const ImGuiLastItemData firstValueItem = ImGui::GetCurrentContext()->LastItemData;
-        bChanged |= EditorWidgetsInternal::drawAxis( "Y", values._y, SW_THEME_COLOR( "Viewport", "AxisY" ), buttonSize, axisWidth( 1 ), resetValue, speed );
-        bChanged |= EditorWidgetsInternal::drawAxis( "Z", values._z, SW_THEME_COLOR( "Viewport", "AxisZ" ), buttonSize, axisWidth( 2 ), resetValue, speed );
+        bChanged |= EditorWidgetsInternal::drawAxis( "Y", values._y, SW_THEME_COLOR( "Viewport", "AxisY" ), buttonSize, resetValue, speed );
+        bChanged |= EditorWidgetsInternal::drawAxis( "Z", values._z, SW_THEME_COLOR( "Viewport", "AxisZ" ), buttonSize, resetValue, speed );
 
         ImGui::PopStyleVar();
         ImGui::Columns( 1 );
