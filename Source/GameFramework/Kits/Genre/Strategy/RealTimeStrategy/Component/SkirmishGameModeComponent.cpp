@@ -161,11 +161,17 @@ namespace sw
         }
         stepMatch( frameTime );
         _match.pollEvents( _listStepEvent );
-        const optional<int32> winningTeam = _match.getWorld().getWinningTeam();
-        if ( winningTeam.has_value() == false )
+        const RTSSimulation& world = _match.getWorld();
+        if ( world.isMatchOver() == false )
             return;
-        // 결과는 이 화면의 플레이어 쪽에서 본다 — 2 인 대전은 두 프로세스가 같은 걸음에서 서로 반대 결과로 끝낸다.
-        const RTSPlayer* const pLocal = _match.getWorld().findPlayer( getLocalPlayer() );
+        const optional<int32> winningTeam = world.getWinningTeam();
+        if ( winningTeam.has_value() == false )
+        {
+            endMatch( MatchResult::Draw ); // 마지막 팀들이 같은 걸음에 함께 탈락했다. 2 인 대전도 두 프로세스가 같은 걸음에서 무승부로 끝낸다
+            return;
+        }
+        // 결과는 이 화면의 플레이어 쪽에서 본다. 2 인 대전은 두 프로세스가 같은 걸음에서 서로 반대 결과로 끝낸다.
+        const RTSPlayer* const pLocal = world.findPlayer( getLocalPlayer() );
         endMatch( pLocal != nullptr && pLocal->_team == *winningTeam ? MatchResult::Win : MatchResult::Lose );
     }
 

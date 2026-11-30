@@ -209,6 +209,7 @@ namespace sw
         , _land{}
         , _winningTeam{ kNoTeam }
         , _landRevision{ 0 }
+        , _bMatchOver{ SW_FALSE }
     {
     }
 
@@ -242,6 +243,7 @@ namespace sw
         _stepTimer   = FixedStepTimer{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds };
         _time        = 0.0f;
         _winningTeam = kNoTeam;
+        _bMatchOver  = SW_FALSE;
         return true;
     }
 
@@ -1785,7 +1787,7 @@ namespace sw
 
     void RTSSimulation::updateDefeat()
     {
-        if ( _winningTeam != kNoTeam )
+        if ( _bMatchOver != SW_FALSE )
             return;
         vector<int32> listBuildingCount( _listPlayer.size(), 0 );
         for ( const RTSUnit& unit : _listUnit )
@@ -1818,8 +1820,12 @@ namespace sw
                 }
             }
         }
-        if ( teamCount > 1 && aliveCount == 1 )
+        // 남은 팀이 0 이면 마지막 팀들이 같은 걸음에 함께 탈락한 무승부다(이긴 팀 없이 끝난다).
+        if ( teamCount > 1 && aliveCount <= 1 )
+        {
             _winningTeam = aliveTeam;
+            _bMatchOver  = SW_TRUE;
+        }
     }
 
     // ------------------------------------------------------------------------------
@@ -1906,13 +1912,15 @@ namespace sw
         FixedStepTimer stepTimer   = _stepTimer;
         float32        time        = _time;
         int32          winningTeam = _winningTeam;
+        uint8          bMatchOver  = _bMatchOver;
         io.value( stepTimer );
         io.value( time );
         io.value( winningTeam );
+        io.value( bMatchOver );
         if ( io.isWriting() || io.isOk() == false )
             return;
         const int32 teamCount = vision.getTeamCount();
-        io.check( 0.0f <= time && ( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount ) ) );
+        io.check( 0.0f <= time && bMatchOver <= SW_TRUE && ( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount && bMatchOver != SW_FALSE ) ) );
         for ( const RTSPlayer& player : listPlayer )
         {
             io.check( Internal::isPlayerValid( player, teamCount ) );
@@ -1931,6 +1939,7 @@ namespace sw
         _stepTimer   = stepTimer;
         _time        = time;
         _winningTeam = winningTeam;
+        _bMatchOver  = bMatchOver;
 
         // 격자는 땅과 서 있는 건물, 자원의 발자국으로 다시 칠한다(`repaintGrid`). 같은 데이터에서 나오므로 저장하지 않는다.
         const int32   width    = _grid.getWidth();
