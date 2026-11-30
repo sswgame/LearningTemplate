@@ -108,7 +108,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> messageBuilder;
                     messageBuilder.appendFormat( "translation is not a valid message pattern: %#", valid.error().detail() );
-                    inoutReport._listIssue.push_back( { location, string( messageBuilder.view() ), TextIssueSeverity::Error } );
+                    inoutReport._listIssue.push_back( { location, string( messageBuilder.view() ), LogLevel::Error } );
                     return;
                 }
                 vector<string> listSourceName;
@@ -116,15 +116,15 @@ namespace sw
                 TextFormatter::collectArgumentNames( source._source, listSourceName );
                 TextFormatter::collectArgumentNames( translation._text, listTranslationName );
                 if ( listSourceName != listTranslationName )
-                    inoutReport._listIssue.push_back( { location, "translation arguments differ from the source arguments", TextIssueSeverity::Warning } );
+                    inoutReport._listIssue.push_back( { location, "translation arguments differ from the source arguments", LogLevel::Warning } );
                 if ( MarkupToken::hasSameTags( source._source, translation._text ) == false )
-                    inoutReport._listIssue.push_back( { location, "translation rich text tags differ from the source tags", TextIssueSeverity::Warning } );
+                    inoutReport._listIssue.push_back( { location, "translation rich text tags differ from the source tags", LogLevel::Warning } );
                 const uint32 length = countCharacters( translation._text );
                 if ( source._maxLength != 0 && length > source._maxLength )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "translation is %# characters, over maxLength %#", length, source._maxLength );
-                    inoutReport._listIssue.push_back( { location, string( textBuilder.view() ), TextIssueSeverity::Warning } );
+                    inoutReport._listIssue.push_back( { location, string( textBuilder.view() ), LogLevel::Warning } );
                 }
             }
 
@@ -145,7 +145,7 @@ namespace sw
                     return true;
                 if ( const expected<void> read = outMemory.loadFromFile( path ); read.has_value() == false )
                 {
-                    inoutReport._listIssue.push_back( { path.str(), describe( read.error() ), TextIssueSeverity::Error } );
+                    inoutReport._listIssue.push_back( { path.str(), describe( read.error() ), LogLevel::Error } );
                     return false;
                 }
                 return true;
@@ -260,7 +260,7 @@ namespace sw
                 translation.setCulture( culture );
                 if ( const expected<void> read = FileUtil::exists( path ) ? translation.loadFromFile( path ) : expected<void>{}; read.has_value() == false )
                 {
-                    inoutResult._report._listIssue.push_back( { path.str(), describe( read.error() ), TextIssueSeverity::Error } );
+                    inoutResult._report._listIssue.push_back( { path.str(), describe( read.error() ), LogLevel::Error } );
                     return;
                 }
                 TranslationMemory memory;
@@ -284,9 +284,9 @@ namespace sw
                 const bool          bHasTranslations = translation.getEntries().empty() == false || FileUtil::exists( path );
                 editor::AssetWriter writer;
                 if ( bHasTranslations && writer.saveAsset( path, translation ) != editor::AssetWriteResult::Written )
-                    inoutResult._report._listIssue.push_back( { path.str(), "translation table could not be written", TextIssueSeverity::Error } );
+                    inoutResult._report._listIssue.push_back( { path.str(), "translation table could not be written", LogLevel::Error } );
                 if ( bMemoryChanged && writer.saveAsset( memoryPath, memory ) != editor::AssetWriteResult::Written )
-                    inoutResult._report._listIssue.push_back( { memoryPath.str(), "translation memory could not be written", TextIssueSeverity::Error } );
+                    inoutResult._report._listIssue.push_back( { memoryPath.str(), "translation memory could not be written", LogLevel::Error } );
             }
 
             /** @brief PO 하나를 만듭니다. 원문 테이블의 모든 키를 사전 순으로 담습니다. */
@@ -441,7 +441,7 @@ namespace sw
                     vector<DiskPath> listFile;
                     if ( FileUtil::isDirectory( codeFolder ) == false || FileUtil::collectFiles( codeFolder, kArrCodeExtension, SW_COUNT_OF( kArrCodeExtension ), listFile, ScanDepth::Recursive ) == false )
                     {
-                        gatherer.addIssue( codeRoot, "code root does not exist", TextIssueSeverity::Error );
+                        gatherer.addIssue( codeRoot, "code root does not exist", LogLevel::Error );
                         continue;
                     }
                     VectorUtil::sort( listFile );
@@ -481,7 +481,7 @@ namespace sw
                                                                                                                           SW_COUNT_OF( editor::EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive );
                     if ( bListed == false )
                     {
-                        gatherer.addIssue( assetRoot, "asset root does not exist", TextIssueSeverity::Error );
+                        gatherer.addIssue( assetRoot, "asset root does not exist", LogLevel::Error );
                         continue;
                     }
                     VectorUtil::sort( listFile );
@@ -567,7 +567,7 @@ namespace sw
             DialogueGraphAsset dialogue;
             if ( dialogue.loadFromDetachedText( fileText ) == false )
             {
-                gatherer.addIssue( origin, "dialogue cannot be parsed", TextIssueSeverity::Error );
+                gatherer.addIssue( origin, "dialogue cannot be parsed", LogLevel::Error );
                 return;
             }
             // 화자 이름(화자 목록) · 대사 · 선택지 — 키이거나 글 그대로인 값을 넣는다(`DialogueGraphAsset::resolveLocalizedText` 가 같은 규칙으로 찾는다)
@@ -599,7 +599,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax512> issueText;
                 formatstring( issueText.data(), issueText.capacity(), "XML cannot be parsed: %#", document.getLastError() );
-                gatherer.addIssue( origin, issueText, TextIssueSeverity::Error );
+                gatherer.addIssue( origin, issueText, LogLevel::Error );
                 return;
             }
             LocalizationToolsInternal::applyAssetRule( rule, document.getRoot(), gatherer, origin, 0 );
@@ -716,7 +716,7 @@ namespace sw
             SW_LOG_INFO_ID( "LocalizationTools.GatherTextDone", "[GatherText] %#%#", result._projectName.c_str(), details.c_str() );
         for ( const TextGatherIssue& issue : report._listIssue )
         {
-            if ( issue._severity == TextIssueSeverity::Error )
+            if ( issue._severity == LogLevel::Error )
                 SW_LOG_ERROR_ID( "LocalizationTools.GatherTextIssue", "[GatherText] %#: %#", issue._location.c_str(), issue._message.c_str() );
             else
                 SW_LOG_WARNING_ID( "LocalizationTools.GatherTextIssue", "[GatherText] %#: %#", issue._location.c_str(), issue._message.c_str() );

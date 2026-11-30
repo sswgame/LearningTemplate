@@ -171,9 +171,6 @@
 		<entry key="EdCommon.AutoplayToggle"
 		       text="{game} 자동 플레이: {description} ({variable}, 콘솔: autoplay on|off)"
 		       sourceHash="af46f08b4cd7b767" />
-		<entry key="EdCommon.BoneNoSelection"
-		       text="선택한 것이 없습니다. Hierarchy 에서 오브젝트를 고르십시오."
-		       sourceHash="9ba818d250fa414f" />
 		<entry key="EdCommon.BoneObjectNotFound"
 		       text="활성 씬에서 오브젝트를 찾지 못했습니다."
 		       sourceHash="27098a2c05699b45" />
@@ -333,6 +330,9 @@
 		<entry key="EdCommon.NoNodeMatches" text="일치하는 노드가 없습니다." sourceHash="b103ae9e4745b453" />
 		<entry key="EdCommon.NoRecentDocuments" text="최근에 연 문서가 없습니다" sourceHash="63f6cbe8cd4c94ab" />
 		<entry key="EdCommon.NoSavedLayouts" text="저장된 레이아웃이 없습니다." sourceHash="fea9b0fdcf6f768c" />
+		<entry key="EdCommon.NothingSelected"
+		       text="선택한 것이 없습니다. 씬 뷰에서 고르거나 Hierarchy 를 쓰세요."
+		       sourceHash="807b08ebb64239e8" />
 		<entry key="EdCommon.NotifyBugReportFailed"
 		       text="버그 리포트를 저장하지 못했습니다(로그를 확인하십시오)"
 		       sourceHash="a03b71340cf4641b" />
@@ -1669,7 +1669,6 @@
 		<entry key="EditorAnimationRewind.AllTracksTip"
 		       text="선택한 캐릭터뿐 아니라 기록된 모든 캐릭터의 스켈레톤을 그립니다."
 		       sourceHash="ee3e5d326e14dfe7" />
-		<entry key="EditorAnimationRewind.NoActiveScene" text="활성 씬이 없습니다." sourceHash="554770b7cdf6d60a" />
 		<entry key="EditorAnimationRewind.NothingRecorded"
 		       text="아직 기록이 없습니다. 기록을 켜고 플레이(PIE)하거나 콘솔에서 'anim.rewind on' 을 입력합니다."
 		       sourceHash="ffee5a2ab9c27e2b" />
@@ -1984,7 +1983,6 @@
 		<entry key="EditorDataLayers.InitialTip"
 		       text="씬을 열 때 이 레이어를 켭니다. 씬과 함께 저장됩니다."
 		       sourceHash="51027ab35111ae58" />
-		<entry key="EditorDataLayers.NoActiveScene" text="활성 씬이 없습니다." sourceHash="554770b7cdf6d60a" />
 		<entry key="EditorDataLayers.NoLayers"
 		       text="활성 씬에 선언한 데이터 레이어가 없습니다. 월드 설정에서 더합니다."
 		       sourceHash="60b6836b67a68f37" />
@@ -2374,7 +2372,6 @@
 		<entry key="EditorInspector.NetRoleNotRoutedTag" text="RPC 전달 안 됨" sourceHash="80eceb89b37b45f8" />
 		<entry key="EditorInspector.NewElementHint" text="새 요소 (Enter)" sourceHash="1aa8dbc03ddac16c" />
 		<entry key="EditorInspector.NewKeyHint" text="새 키 (Enter)" sourceHash="47b32bac92c70617" />
-		<entry key="EditorInspector.NoActiveScene" text="활성 씬이 없습니다." sourceHash="554770b7cdf6d60a" />
 		<entry key="EditorInspector.NoCallInEditorMethods"
 		       text="CallInEditor 함수가 없습니다. 나머지를 부르려면 보기 옵션에서 모든 함수 보기를 켜세요."
 		       sourceHash="858e92231af0f29c" />
@@ -2385,9 +2382,6 @@
 		<entry key="EditorInspector.NoTypeInfo"
 		       text="이 컴포넌트에 등록된 TypeInfo 가 없습니다."
 		       sourceHash="6e6a00cfb49c6b9a" />
-		<entry key="EditorInspector.NothingSelected"
-		       text="선택한 것이 없습니다. 씬 뷰에서 고르거나 Hierarchy 를 쓰세요."
-		       sourceHash="807b08ebb64239e8" />
 		<entry key="EditorInspector.ObjectActive"
 		       text="게임오브젝트의 활성화 상태를 토글합니다"
 		       sourceHash="ce1942e6ecd07a0a" />
@@ -2763,9 +2757,6 @@
 		<entry key="EditorProfiler.MemoryProfilerInactive"
 		       text="MemoryProfiler 가 동작하지 않습니다."
 		       sourceHash="e9eaba2de0f36838" />
-		<entry key="EditorProfiler.NoActiveScene"
-		       text="불러온 활성 씬이 없습니다."
-		       sourceHash="de7086556e4bc279" />
 		<entry key="EditorProfiler.NoComponents"
 		       text="활성 씬에 컴포넌트가 없습니다."
 		       sourceHash="1b70842587c4eb1e" />
@@ -2969,7 +2960,6 @@
 		<entry key="EditorScene.HierarchyEmptyScene"
 		       text="이 씬에는 아직 카메라뿐입니다. 여기서 오브젝트를 더하거나 Content Browser 의 프리팹 · 메시를 씬 뷰로 끌어 놓으세요."
 		       sourceHash="c45eb83fb7d55a15" />
-		<entry key="EditorScene.HierarchyNoActiveScene" text="활성 씬이 없습니다." sourceHash="554770b7cdf6d60a" />
 		<entry key="EditorScene.HierarchySearch"
 		       text="오브젝트 이름 검색, 컴포넌트 타입(t:Mesh), 태그(tag:Player) 필터를 지원합니다"
 		       sourceHash="6b6bab306473bd7a" />
@@ -3480,7 +3470,6 @@
 		<entry key="EditorStreamingCells.CookedScene"
 		       text="이 씬은 쿠킹본에서 지어져 이미 셀로 나뉘어 있습니다. 나눔을 미리 보려면 씬 파일을 엽니다."
 		       sourceHash="952d2ed1fc4b6281" />
-		<entry key="EditorStreamingCells.NoActiveScene" text="활성 씬이 없습니다." sourceHash="554770b7cdf6d60a" />
 		<entry key="EditorStreamingCells.NoGameCamera"
 		       text="게임 카메라가 없습니다 - 올림 · 내림 열은 게임 카메라가 있어야 합니다."
 		       sourceHash="fedf658d8f955968" />

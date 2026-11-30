@@ -4744,6 +4744,9 @@
     "bFlat2D": "ViewDimension dimension — 2D/3D 는 ViewDimension 열거(2026-12-01)",
     "isFlat2DView": "SceneViewQuery::computeDimension — 카메라 차원 판정은 뷰 질의의 주인이 한다(2026-12-01)",
     "appendDebugDrawSegments": "EditorWorldSegment::appendDebugDraw — 선분을 만드는 함수는 선분 형식의 정적 멤버다(주인 우선)(2026-12-01)",
+    "TextIssueSeverity": "LogLevel — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
+    "DebugHUDCorner": "UICorner — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
+    "ViewportOverlayPosition": "UICorner — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

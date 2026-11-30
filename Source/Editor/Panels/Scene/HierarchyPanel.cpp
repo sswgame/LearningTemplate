@@ -197,7 +197,7 @@ namespace sw::editor
     {
         if ( HierarchyViewModel::hasActiveScene() == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorScene", "HierarchyNoActiveScene" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
             (void)EditorCommandGUI::drawCommandButton( editorcommand::kSceneNew ); // 누르면 다음 프레임 첫머리에 실행된다
             ImGui::SameLine();
             (void)EditorCommandGUI::drawCommandButton( editorcommand::kSceneOpen );

@@ -12,6 +12,8 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
+#include "Engine/UI/Layout/WidgetLayoutSlot.h"
+
 namespace sw
 {
     class InputSubsystem;
@@ -22,15 +24,6 @@ struct ImVec2;
 
 namespace sw::editor
 {
-    /** @brief 뷰포트 오버레이 HUD 앵커 위치 */
-    enum class ViewportOverlayPosition : uint8
-    {
-        BottomRight = 0,
-        BottomLeft,
-        TopRight,
-        TopLeft
-    };
-
     /** @brief 오버레이가 그리는 페이스 버튼(다이아몬드 차례)입니다. `ViewportInputOverlayState::_faceButtonDownMask` 의 비트 자리다. */
     enum class ViewportOverlayFaceButton : uint8
     {
@@ -73,19 +66,19 @@ namespace sw::editor
      */
     struct ViewportInputOverlay
     {
-        float32                 _opacity{ 0.85f };
-        float32                 _scale{ 1.0f };
-        ViewportOverlayPosition _position{ ViewportOverlayPosition::BottomRight };
-        uint8                   _bEnabled            : 1;
-        uint8                   _bShowStick          : 1;
-        uint8                   _bShowButtons        : 1;
-        uint8                   _bShowCommandHistory : 1;
-        [[maybe_unused]] uint8  _reserved            : 4;
+        float32                _opacity{ 0.85f };
+        float32                _scale{ 1.0f };
+        UICorner               _position{ UICorner::BottomRight };
+        uint8                  _bEnabled            : 1;
+        uint8                  _bShowStick          : 1;
+        uint8                  _bShowButtons        : 1;
+        uint8                  _bShowCommandHistory : 1;
+        [[maybe_unused]] uint8 _reserved            : 4;
 
         ViewportInputOverlay()
             : _opacity{ 0.85f }
             , _scale{ 1.0f }
-            , _position{ ViewportOverlayPosition::BottomRight }
+            , _position{ UICorner::BottomRight }
             , _bEnabled{ SW_FALSE }
             , _bShowStick{ SW_TRUE }
             , _bShowButtons{ SW_TRUE }

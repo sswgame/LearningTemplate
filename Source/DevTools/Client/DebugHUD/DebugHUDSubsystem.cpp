@@ -82,11 +82,11 @@ namespace sw
             static constexpr float4 kGraphColor{ 0.35f, 0.85f, 0.45f, 1.0f };
             static constexpr float4 kGraphBackground{ 0.0f, 0.0f, 0.0f, 0.45f };
 
-            static constexpr auto kArrCornerName = makeKeyedEnumTable<DebugHUDCorner, const utf8*>( {
-                {    DebugHUDCorner::TopLeft,     "topLeft"},
-                {   DebugHUDCorner::TopRight,    "topRight"},
-                { DebugHUDCorner::BottomLeft,  "bottomLeft"},
-                {DebugHUDCorner::BottomRight, "bottomRight"},
+            static constexpr auto kArrCornerName = makeKeyedEnumTable<UICorner, const utf8*>( {
+                {    UICorner::TopLeft,     "topLeft"},
+                {   UICorner::TopRight,    "topRight"},
+                { UICorner::BottomLeft,  "bottomLeft"},
+                {UICorner::BottomRight, "bottomRight"},
             } ); // 항목 수가 열거자 수와 다르면 컴파일이 멈춘다
 
             static const hashed_string& getShownSettingID()
@@ -130,10 +130,10 @@ namespace sw
             }
 
             /** @brief 모서리의 캔버스 슬롯입니다. 오른쪽과 아래 모서리는 앵커 1 과 음의 여백을 쓰고, 그쪽 변을 기준으로 커집니다. */
-            static void applyCorner( Widget& panel, DebugHUDCorner corner )
+            static void applyCorner( Widget& panel, UICorner corner )
             {
-                const bool       bRight  = corner == DebugHUDCorner::TopRight || corner == DebugHUDCorner::BottomRight;
-                const bool       bBottom = corner == DebugHUDCorner::BottomLeft || corner == DebugHUDCorner::BottomRight;
+                const bool       bRight  = corner == UICorner::TopRight || corner == UICorner::BottomRight;
+                const bool       bBottom = corner == UICorner::BottomLeft || corner == UICorner::BottomRight;
                 const float2     anchor{ bRight ? 1.0f : 0.0f, bBottom ? 1.0f : 0.0f };
                 const float2     offset{ bRight ? -kPanelMargin : kPanelMargin, bBottom ? -kPanelMargin : kPanelMargin };
                 WidgetLayoutSlot slot = panel.getLayoutSlot();
@@ -147,10 +147,10 @@ namespace sw
                 panel.setLayoutSlot( slot );
             }
 
-            static DebugHUDCorner clampCorner( int32 value )
+            static UICorner clampCorner( int32 value )
             {
-                const bool bInRange = 0 <= value && value < static_cast<int32>( DebugHUDCorner::Count );
-                return bInRange ? static_cast<DebugHUDCorner>( value ) : DebugHUDCorner::TopLeft;
+                const bool bInRange = 0 <= value && value < static_cast<int32>( UICorner::Count );
+                return bInRange ? static_cast<UICorner>( value ) : UICorner::TopLeft;
             }
 
             static string makeFloatText( float32 value )
@@ -224,7 +224,7 @@ namespace sw
                 }
                 if ( StringUtil::equals( word, "corner", TextCase::IgnoreCase ) )
                 {
-                    DebugHUDCorner corner = DebugHUDCorner::TopLeft;
+                    UICorner corner = UICorner::TopLeft;
                     if ( listArgument.size() < 2 || DebugHUDSubsystem::tryParseCorner( listArgument[1], corner ) == false )
                         return false;
                     pHUD->setCorner( corner );
@@ -267,7 +267,7 @@ namespace sw
             {
                 (void)pManager;
                 const DebugHUDSubsystem* pHUD   = DebugHUDInternal::findEngineHUD();
-                DebugHUDCorner           corner = DebugHUDCorner::TopLeft;
+                UICorner                 corner = UICorner::TopLeft;
                 if ( pHUD == nullptr || pHUD->tryGetArrangedCorner( corner ) == false )
                     return false;
                 outValue.setEnum( corner );
@@ -461,7 +461,7 @@ namespace sw
                 Widget* pPanel = getTree().findWidgetByID( _panel );
                 if ( pPanel == nullptr )
                     return;
-                DebugHUDInternal::applyCorner( *pPanel, static_cast<DebugHUDCorner>( corner ) );
+                DebugHUDInternal::applyCorner( *pPanel, static_cast<UICorner>( corner ) );
                 pPanel->setOpacity( opacity );
                 _seenCorner  = corner;
                 _seenOpacity = opacity;
@@ -688,7 +688,7 @@ namespace sw
 
     SW_AUTOMATION_WATCH( debugHUDShown, "DebugHUDSubsystem.Shown", "1 while the debug HUD screen is open", &DebugHUDInternal::readShown, Simulation );
     SW_AUTOMATION_WATCH( debugHUDWindowOpen, "DebugHUDSubsystem.WindowOpen", "1 while the debug HUD settings window is open", &DebugHUDInternal::readWindowOpen, Simulation );
-    SW_AUTOMATION_WATCH( debugHUDCorner, "DebugHUDSubsystem.Corner", "DebugHUDCorner name of the corner the HUD panel was laid out in",
+    SW_AUTOMATION_WATCH( debugHUDCorner, "DebugHUDSubsystem.Corner", "UICorner name of the corner the HUD panel was laid out in",
                          &DebugHUDInternal::readCorner, Simulation );
     SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDInternal::readSectionCount, Simulation );
     SW_AUTOMATION_WATCH( debugHUDSectionShown, "DebugHUDSubsystem.SectionShown", "1 while the debug HUD draws the section named by gv_debugHUDWatchSection",
@@ -825,12 +825,12 @@ namespace sw
         return count;
     }
 
-    DebugHUDCorner DebugHUDSubsystem::getCorner()
+    UICorner DebugHUDSubsystem::getCorner()
     {
         return DebugHUDInternal::clampCorner( gv_debugHUDCorner );
     }
 
-    void DebugHUDSubsystem::setCorner( DebugHUDCorner corner )
+    void DebugHUDSubsystem::setCorner( UICorner corner )
     {
         writeSetting( DebugHUDInternal::getCornerSettingID(), "gv_debugHUDCorner", getCornerName( corner ) );
     }
@@ -885,7 +885,7 @@ namespace sw
         return pScreen != nullptr && static_cast<const DebugHUDScreen*>( pScreen )->hasSectionView( name );
     }
 
-    bool DebugHUDSubsystem::tryGetArrangedCorner( DebugHUDCorner& outCorner ) const
+    bool DebugHUDSubsystem::tryGetArrangedCorner( UICorner& outCorner ) const
     {
         if ( isScreenOpen() == false )
             return false;
@@ -899,28 +899,28 @@ namespace sw
         const float2          center{ geometry._position._x + geometry._size._x * 0.5f, geometry._position._y + geometry._size._y * 0.5f };
         const bool            bRight  = center._x > size._x * 0.5f;
         const bool            bBottom = center._y > size._y * 0.5f;
-        outCorner                     = static_cast<DebugHUDCorner>( ( bBottom ? 2 : 0 ) + ( bRight ? 1 : 0 ) );
+        outCorner                     = static_cast<UICorner>( ( bBottom ? 2 : 0 ) + ( bRight ? 1 : 0 ) );
         return true;
     }
 
-    bool DebugHUDSubsystem::tryParseCorner( string_view text, DebugHUDCorner& outCorner )
+    bool DebugHUDSubsystem::tryParseCorner( string_view text, UICorner& outCorner )
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( DebugHUDCorner::Count ); ++index )
+        for ( uint32 index = 0; index < static_cast<uint32>( UICorner::Count ); ++index )
         {
             const bool bDigit = text.size() == 1 && text[0] == static_cast<utf8>( '0' + index );
-            if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<DebugHUDCorner>( index )] ) )
+            if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )] ) )
             {
-                outCorner = static_cast<DebugHUDCorner>( index );
+                outCorner = static_cast<UICorner>( index );
                 return true;
             }
         }
         return false;
     }
 
-    const utf8* DebugHUDSubsystem::getCornerName( DebugHUDCorner corner )
+    const utf8* DebugHUDSubsystem::getCornerName( UICorner corner )
     {
         const uint32 index = static_cast<uint32>( DebugHUDInternal::clampCorner( static_cast<int32>( corner ) ) );
-        return DebugHUDInternal::kArrCornerName[static_cast<DebugHUDCorner>( index )];
+        return DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )];
     }
 
     void DebugHUDSubsystem::writeSetting( const hashed_string& settingID, const utf8* pVariableName, string_view value )

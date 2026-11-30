@@ -938,11 +938,12 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        const utf8* arrPos[] = { "Bottom-Right", "Bottom-Left", "Top-Right", "Top-Left" };
-        int32       posIndex = static_cast<int32>( config._position );
+        const utf8* arrPos[] = { "Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right" }; // UICorner 차례
+        static_assert( SW_COUNT_OF( arrPos ) == static_cast<size_t>( UICorner::Count ) );
+        int32 posIndex = static_cast<int32>( config._position );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "ScreenAnchorPosition" ) );
-        if ( EditorWidgets::combo( SW_WIDGET_ID( "##ScreenAnchorPosition" ), &posIndex, arrPos, 4 ) )
-            config._position = static_cast<ViewportOverlayPosition>( posIndex );
+        if ( EditorWidgets::combo( SW_WIDGET_ID( "##ScreenAnchorPosition" ), &posIndex, arrPos, static_cast<int32>( SW_COUNT_OF( arrPos ) ) ) )
+            config._position = static_cast<UICorner>( posIndex );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayAnchorTip" ) );
 
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "HUDOpacity" ) );

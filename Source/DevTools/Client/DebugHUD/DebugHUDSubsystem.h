@@ -16,28 +16,18 @@
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_debugHUD );                     ///< 디버그 HUD 표시(사용자 설정 debug.hud).
 SW_EXTERN_GLOBAL_VARIABLE( sw::GlobalString, gv_debugHUDSections ); ///< 섹션 켬과 끔 텍스트입니다(DebugHUDSectionState).
-SW_EXTERN_GLOBAL_VARIABLE( int32, gv_debugHUDCorner );              ///< HUD 모서리입니다(0 왼쪽 위, 1 오른쪽 위, 2 왼쪽 아래, 3 오른쪽 아래).
+SW_EXTERN_GLOBAL_VARIABLE( int32, gv_debugHUDCorner );              ///< HUD 모서리 `UICorner` 번호입니다(설정 `debug.hudCorner` 의 선택지 차례).
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_debugHUDOpacity );           ///< HUD 불투명도 0.2~1.
 namespace sw
 {
     class InputMap;
     class UISubsystem;
     class UserSettingsSubsystem;
-
-    /** @brief HUD 를 붙이는 화면 모서리입니다. 값은 설정 `debug.hudCorner` 의 선택지 순서와 `gv_debugHUDCorner` 를 따릅니다. */
-    ENUM()
-    enum class DebugHUDCorner : uint8
-    {
-        TopLeft = 0,
-        TopRight,
-        BottomLeft,
-        BottomRight,
-        Count
-    };
 } // namespace sw
 
 namespace sw
@@ -110,10 +100,10 @@ namespace sw
         /** @brief 섹션을 켜거나 끕니다(설정 `debug.hudSections`). 등록되지 않은 이름이면 false 입니다. */
         [[nodiscard]] bool setSectionShown( string_view name, bool bShown );
         /** @brief 등록된 섹션 중 켜진 것의 수입니다(HUD 가 꺼져 있어도 셉니다). */
-        static uint32         getShownSectionCount();
-        static DebugHUDCorner getCorner();
+        static uint32   getShownSectionCount();
+        static UICorner getCorner();
         /** @brief 모서리를 바꿉니다(설정 `debug.hudCorner`). */
-        void           setCorner( DebugHUDCorner corner );
+        void           setCorner( UICorner corner );
         static float32 getOpacity();
         /** @brief 불투명도를 바꿉니다(설정 `debug.hudOpacity`, 0.2..1 로 제한합니다). */
         void setOpacity( float32 opacity );
@@ -132,12 +122,12 @@ namespace sw
          * @brief HUD 패널이 실제로 놓인 모서리를 구합니다(지난 레이아웃 결과이며, 패널 가운데가 뷰포트의 어느 4 분면에 있는지로 판정).
          * @return 화면이 없거나 아직 배치 전이면 false 입니다.
          */
-        [[nodiscard]] bool tryGetArrangedCorner( DebugHUDCorner& outCorner ) const;
+        [[nodiscard]] bool tryGetArrangedCorner( UICorner& outCorner ) const;
 
         /** @brief `topLeft`, `topright`, `0`..`3` 을 모서리로 읽습니다(대소문자 무시). */
-        [[nodiscard]] static bool tryParseCorner( string_view text, DebugHUDCorner& outCorner );
+        [[nodiscard]] static bool tryParseCorner( string_view text, UICorner& outCorner );
         /** @brief 설정 선택지 이름(`topLeft` 등)입니다. */
-        static const utf8* getCornerName( DebugHUDCorner corner );
+        static const utf8* getCornerName( UICorner corner );
 
     private:
         /** @brief 화면과 창을 닫고 HUD 가 켠 프로파일러를 끕니다. */

@@ -642,11 +642,6 @@
 				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.BoneNoSelection" source="No selection. Select an object in the Hierarchy.">
-			<origins>
-				<item>Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdCommon.BoneObjectNotFound" source="Object not found in the active scene.">
 			<origins>
 				<item>Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp</item>
@@ -991,7 +986,13 @@
 		</entry>
 		<entry key="EdCommon.NoActiveScene" source="No active scene.">
 			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationRewindPanel.cpp</item>
 				<item>Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp</item>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
+				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
+				<item>Source/Editor/Panels/Scene/DataLayersPanel.cpp</item>
+				<item>Source/Editor/Panels/Scene/HierarchyPanel.cpp</item>
+				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NoAssetsOfKind" source="No assets of this kind under Content/.">
@@ -1037,6 +1038,12 @@
 		<entry key="EdCommon.NoSavedLayouts" source="No saved layouts.">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.NothingSelected" source="Nothing selected. Pick in the Scene view or use Hierarchy.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp</item>
+				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.NotifyBugReportFailed" source="The bug report could not be saved (see the log)">
@@ -5320,11 +5327,6 @@
 				<item>Source/Editor/Panels/Animation/AnimationRewindPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorAnimationRewind.NoActiveScene" source="No active scene.">
-			<origins>
-				<item>Source/Editor/Panels/Animation/AnimationRewindPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorAnimationRewind.NothingRecorded"
 		       source="Nothing recorded yet. Turn recording on and play (PIE) - or 'anim.rewind on' in the console.">
 			<origins>
@@ -6122,11 +6124,6 @@
 			</origins>
 		</entry>
 		<entry key="EditorDataLayers.InitialTip" source="Turn this layer on when the scene opens. Saved with the scene.">
-			<origins>
-				<item>Source/Editor/Panels/Scene/DataLayersPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorDataLayers.NoActiveScene" source="No active scene.">
 			<origins>
 				<item>Source/Editor/Panels/Scene/DataLayersPanel.cpp</item>
 			</origins>
@@ -6959,11 +6956,6 @@
 				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInspector.NoActiveScene" source="No active scene.">
-			<origins>
-				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorInspector.NoCallInEditorMethods"
 		       source="No CallInEditor functions. Turn on Show All Functions in the view options to call the others.">
 			<origins>
@@ -6981,11 +6973,6 @@
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoTypeInfo" source="No TypeInfo registered for this component.">
-			<origins>
-				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorInspector.NothingSelected" source="Nothing selected. Pick in the Scene view or use Hierarchy.">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 			</origins>
@@ -7793,11 +7780,6 @@
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorProfiler.NoActiveScene" source="No active scene loaded.">
-			<origins>
-				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorProfiler.NoComponents" source="No components in the active scene.">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
@@ -8259,11 +8241,6 @@
 		</entry>
 		<entry key="EditorScene.HierarchyEmptyScene"
 		       source="This scene has nothing but its camera yet. Add an object here, or drag a prefab or mesh from the Content Browser into the scene view.">
-			<origins>
-				<item>Source/Editor/Panels/Scene/HierarchyPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorScene.HierarchyNoActiveScene" source="No active scene.">
 			<origins>
 				<item>Source/Editor/Panels/Scene/HierarchyPanel.cpp</item>
 			</origins>
@@ -9461,11 +9438,6 @@
 		</entry>
 		<entry key="EditorStreamingCells.CookedScene"
 		       source="This scene was built from a cooked file and is already split into cells. Open the scene file to preview the split.">
-			<origins>
-				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorStreamingCells.NoActiveScene" source="No active scene.">
 			<origins>
 				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
 			</origins>

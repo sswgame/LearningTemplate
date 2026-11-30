@@ -118,7 +118,7 @@ namespace sw::editor
             }
             case InspectorContent::NothingSelected:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "NothingSelected" ) );
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
                 return;
             }
             case InspectorContent::ImportOptions:
@@ -128,7 +128,7 @@ namespace sw::editor
             }
             case InspectorContent::NoActiveScene:
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "NoActiveScene" ) );
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
             }
             case InspectorContent::SelectionGone:
@@ -326,7 +326,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", _state._previewSceneName.c_str() );
         if ( _state._content == InspectorContent::PreviewEmpty )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInspector", "NothingSelected" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
             return;
         }
         ImGui::TextUnformatted( _state._objectName.c_str() );

@@ -108,18 +108,9 @@ namespace sw::editor
                 const float32     right   = viewportScreenPos.x + viewportSize.x - boxW - kMargin;
                 const float32     top     = viewportScreenPos.y + kMargin;
                 const float32     bottom  = viewportScreenPos.y + viewportSize.y - boxH - kMargin;
-                switch ( overlay._position )
-                {
-                    case ViewportOverlayPosition::BottomRight:
-                        return ImVec2( right, bottom );
-                    case ViewportOverlayPosition::BottomLeft:
-                        return ImVec2( left, bottom );
-                    case ViewportOverlayPosition::TopRight:
-                        return ImVec2( right, top );
-                    case ViewportOverlayPosition::TopLeft:
-                        return ImVec2( left, top );
-                }
-                return ImVec2( left, top );
+                const bool        bRight  = overlay._position == UICorner::TopRight || overlay._position == UICorner::BottomRight;
+                const bool        bBottom = overlay._position == UICorner::BottomLeft || overlay._position == UICorner::BottomRight;
+                return ImVec2( bRight ? right : left, bBottom ? bottom : top );
             }
 
             ImVec2 at( const float32 x, const float32 y ) const { return ImVec2( _boxMin.x + x * _scale, _boxMin.y + y * _scale ); }
