@@ -37,7 +37,7 @@ namespace
     {
         LoopbackStreamNetwork _network{ 7u };
         ManualClock           _clock{ MonotonicMilliseconds{ 0 } };
-        HTTPServer            _server{};
+        HTTPServer            _server{ _clock };
         HTTPClient            _client{ _clock };
     };
 
@@ -57,7 +57,9 @@ namespace
         {
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, HTTPServerConfig{}, onRequest ) );
+            HTTPServerConfig serverSettings;
+            serverSettings._requestTimeoutMs = 60000;
+            SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, serverSettings, onRequest ) );
             SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientConfig{} ) );
         }
 

@@ -65,7 +65,7 @@ namespace
     {
         LoopbackStreamNetwork       _network{ 7u };
         ManualClock                 _clock{ MonotonicMilliseconds{ 0 } };
-        HTTPServer                  _server{};
+        HTTPServer                  _server{ _clock };
         HTTPClient                  _client{ _clock };
         INetSecurityProvider&       _security{ game::getSubsystem<INetSecurityProvider>() };
         unique_ptr<FCMPushProvider> _pProvider{};
@@ -87,7 +87,9 @@ namespace
                 SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, HTTPServerConfig{}, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
+            HTTPServerConfig serverSettings;
+            serverSettings._requestTimeoutMs = 60000;
+            SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             StringBuilder<constant::buffer::kMax64> baseURLBuilder;
             baseURLBuilder.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );

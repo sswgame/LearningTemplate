@@ -4,8 +4,9 @@
 
 namespace sw
 {
-    HTTPServer::HTTPServer()
-        : _mutex{}
+    HTTPServer::HTTPServer( const IClock& clock )
+        : _pClock{ &clock }
+        , _mutex{}
         , _mapPeer{}
         , _listReady{}
         , _transport{}
@@ -28,6 +29,11 @@ namespace sw
         const bool bCannotStart = transport == nullptr || onRequest.isBound() == false || _bInitialized.load( std::memory_order_acquire ) == true;
         if ( bCannotStart )
             return false;
+        if ( settings._requestTimeoutMs <= 0 )
+        {
+            SW_LOG_ERROR_ID( "HTTPServer.RequestTimeoutMissing", "HTTP server needs _requestTimeoutMs above 0 (the request deadline is a policy value from config)" );
+            return false;
+        }
         _transport.set( std::move( transport ) );
         _settings.set( settings );
         _onRequest.set( onRequest );
@@ -69,6 +75,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             listReady.swap( _listReady );
+            collectExpiredLocked( listReady );
         }
         for ( ReadyRequest& ready : listReady )
         {
@@ -94,6 +101,22 @@ namespace sw
         _transport->close( ready._handle, bWritten ? StreamCloseMode::Graceful : StreamCloseMode::Abort );
     }
 
+    void HTTPServer::collectExpiredLocked( vector<ReadyRequest>& outListExpired )
+    {
+        const int64 now = _pClock->nowNanoseconds();
+        for ( auto& entry : _mapPeer )
+        {
+            Peer& peer = *entry.second;
+            if ( peer._bComplete == SW_TRUE || now < peer._deadlineNanoseconds )
+                continue;
+            peer._bComplete = SW_TRUE;
+            ReadyRequest expired;
+            expired._handle        = peer._link->getHandle();
+            expired._failureStatus = HTTPConstant::kStatusRequestTimeout;
+            outListExpired.push_back( std::move( expired ) );
+        }
+    }
+
     uint16 HTTPServer::getListenPort() const
     {
         return _transport.get() != nullptr ? _transport->getListenPort() : 0;
@@ -113,7 +136,8 @@ namespace sw
             return;
         }
         peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
-        _mapPeer[handle.packed()] = std::move( peer );
+        peer->_deadlineNanoseconds = _pClock->nowNanoseconds() + _settings->_requestTimeoutMs * constant::time::kNanosecondsPerMillisecond;
+        _mapPeer[handle.packed()]  = std::move( peer );
     }
 
     void HTTPServer::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -125,19 +149,27 @@ namespace sw
             if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
                 return;
             Peer& peer = *peerIt->second;
-            peer._plainBytes.wipe();
-            if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
+            // 조금씩 흘리는 연결은 바이트가 올 때마다 idle 시한을 되살리므로 받을 때도 마감을 본다(조용한 연결은 `update` 가 본다)
+            const bool     bExpired = _pClock->nowNanoseconds() >= peer._deadlineNanoseconds;
+            HTTPParseState state    = HTTPParseState::Failed;
+            if ( bExpired == false )
             {
-                _transport->close( handle, StreamCloseMode::Abort );
-                return;
+                peer._plainBytes.wipe();
+                if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
+                {
+                    _transport->close( handle, StreamCloseMode::Abort );
+                    return;
+                }
+                state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
+                peer._plainBytes.wipe();
+                if ( state == HTTPParseState::NeedMore )
+                    return;
             }
-            const HTTPParseState state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
-            peer._plainBytes.wipe();
-            if ( state == HTTPParseState::NeedMore )
-                return;
             peer._bComplete = SW_TRUE;
             ready._handle   = handle;
-            if ( state == HTTPParseState::Failed )
+            if ( bExpired )
+                ready._failureStatus = HTTPConstant::kStatusRequestTimeout;
+            else if ( state == HTTPParseState::Failed )
                 ready._failureStatus = peer._parser.getFailureStatus();
             else if ( peer._parser.takeRequest( ready._request ) == false )
                 ready._failureStatus = HTTPConstant::kStatusBadRequest;

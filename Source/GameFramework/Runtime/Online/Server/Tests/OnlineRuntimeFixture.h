@@ -52,7 +52,7 @@ namespace sw::test
          */
         static string withServerBaseSettings( string_view serverJSON )
         {
-            constexpr string_view                     kBaseJSON = R"( "_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000, "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
+            constexpr string_view                     kBaseJSON = R"( "_ops": { "_maxConnections": 64, "_idleTimeoutSeconds": 10, "_requestTimeoutMs": 5000, "_processSampleIntervalMs": 1000, "_minFrameDumpIntervalMs": 10000, "_loadWarningIntervalMs": 60000, "_crashTailTicks": 40, "_livenessTimeoutMs": 10000 },
 "_admin": { "_idleTimeoutSeconds": 300 },)";
             StringBuilder<constant::buffer::kMax1024> text;
             text.appendFormat( "%#%#%#", serverJSON.substr( 0, 1 ), kBaseJSON, serverJSON.substr( 1 ) );

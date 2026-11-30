@@ -33,7 +33,7 @@ namespace
     {
         LoopbackStreamNetwork     _network{ 11u };
         ManualClock               _clock{ MonotonicMilliseconds{ 0 } };
-        HTTPServer                _server{};
+        HTTPServer                _server{ _clock };
         HTTPClient                _client{ _clock };
         HTTPClient                _appleClient{ _clock };
         INetSecurityProvider&     _security{ game::getSubsystem<INetSecurityProvider>() };
@@ -54,7 +54,9 @@ namespace
         {
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
-            SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, HTTPServerConfig{}, SW_DELEGATE_METHOD( HTTPRequestFunction, &ProviderHTTPFixture::onRequest, this ) ) );
+            HTTPServerConfig serverSettings;
+            serverSettings._requestTimeoutMs = 60000;
+            SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &ProviderHTTPFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             SW_EXPECT_TRUE( _appleClient.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             StringBuilder<constant::buffer::kMax64> baseURL;

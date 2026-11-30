@@ -79,6 +79,7 @@ namespace sw
         static constexpr int32 kStatusForbidden              = 403;
         static constexpr int32 kStatusNotFound               = 404;
         static constexpr int32 kStatusMethodNotAllowed       = 405;
+        static constexpr int32 kStatusRequestTimeout         = 408;
         static constexpr int32 kStatusGone                   = 410;
         static constexpr int32 kStatusContentTooLarge        = 413;
         static constexpr int32 kStatusHeaderTooLarge         = 431;

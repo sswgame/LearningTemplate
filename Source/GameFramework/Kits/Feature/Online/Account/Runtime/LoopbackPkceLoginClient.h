@@ -55,10 +55,11 @@ namespace sw
         /**
          * @brief 리다이렉트 서버(127.0.0.1:0)와 토큰 교환 클라이언트를 시작합니다. 전송 둘은 소유권을 넘겨받고, @p pProvider(난수, SHA-256)와 @p pBrowser 는 빌려 씁니다.
          * @details 토큰 주소가 `https://` 이면 그 호스트의 TLS 컨텍스트를 `getHTTPClient().registerTLSContext` 로 등록한다.
+         *          @p redirectRequestTimeoutMs 는 리다이렉트 요청 하나의 마감(`HTTPServerConfig::_requestTimeoutMs`)이다. 부르는 쪽이 설정에서 읽어 넘긴다.
          */
         [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
                                        const StreamTransportConfig& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
-                                       const vector<PkceLoginProviderConfig>& listProviderSettings );
+                                       const vector<PkceLoginProviderConfig>& listProviderSettings, int64 redirectRequestTimeoutMs );
         void               shutdown();
 
         uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs ) override;

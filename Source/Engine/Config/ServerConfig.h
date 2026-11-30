@@ -80,6 +80,9 @@ namespace sw
         /** @brief 운영 HTTP 연결이 이만큼(초) 말이 없으면 닫습니다(예 10). */
         PROPERTY( Required, Min = 1, Max = 3600 )
         int32 _idleTimeoutSeconds{ 0 };
+        /** @brief 운영 HTTP 요청 하나를 연결부터 머리 끝까지 받는 상한(밀리초)입니다. 넘으면 408 로 닫는다(slowloris, nginx `client_header_timeout` 자리 — 예 5000). */
+        PROPERTY( Required, Min = 100, Max = 600000 )
+        int32 _requestTimeoutMs{ 0 };
         /** @brief 프로세스 지표를 다시 읽는 간격(밀리초)입니다. 운영체제에 묻는 비용이 있고 스크레이퍼도 보통 15 초마다 읽는다(예 1000). */
         PROPERTY( Required, Min = 100, Max = 60000 )
         int32 _processSampleIntervalMs{ 0 };

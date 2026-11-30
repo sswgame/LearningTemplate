@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -19,7 +20,7 @@
 
 #include <thread>
 
-// 운영 HTTP — 경로 셋 · 405 · 404 · 400 · Content-Length(전송 없이), 루프백 위 /metrics · 머리 상한 431 · 조각난 머리, 실제 소켓(이 기계 주소)의 /healthz,
+// 운영 HTTP — 경로 셋 · 405 · 404 · 400 · Content-Length(전송 없이), 루프백 위 /metrics · 머리 상한 431 · 조각난 머리 · 요청 마감 408, 실제 소켓(이 기계 주소)의 /healthz,
 // 게임 UDP 포트(GameNetSessionSubsystem)의 샤드 지표가 /metrics 에 보인다(감사 N-7).
 
 using namespace sw;
@@ -80,8 +81,11 @@ namespace
         IStreamTransport*            _pServerTransport{ _serverTransport.get() }; ///< 엔드포인트가 넘겨받은 뒤에도 이 픽스처가 돌린다(I/O 스레드 없음)
         MetricRegistry               _metrics{};
         ServiceHealthRegistry        _health{ 10000 };
-        OpsHTTPEndpoint              _endpoint{};
+        ManualClock                  _clock{ MonotonicMilliseconds{ 0 } }; ///< 요청 마감은 이 시계를 밀어 넘긴다
+        OpsHTTPEndpoint              _endpoint{ _clock };
         OpsHTTPProbe                 _probe{};
+
+        static constexpr int64 kRequestTimeoutMs = 5000;
 
         ~OpsLoopbackFixture()
         {
@@ -94,9 +98,10 @@ namespace
             StreamTransportConfig settings;
             settings._ioThreadCount = 0;
             OpsHTTPEndpointConfig opsSettings;
-            opsSettings._bindAddress = NetAddress::makeLoopback( 0 );
-            const bool bEndpoint     = _endpoint.initialize( std::move( _serverTransport ), settings, opsSettings, &_metrics, &_health );
-            const bool bClient       = _clientTransport->initialize( &_probe, settings );
+            opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
+            opsSettings._requestTimeoutMs = kRequestTimeoutMs;
+            const bool bEndpoint          = _endpoint.initialize( std::move( _serverTransport ), settings, opsSettings, &_metrics, &_health );
+            const bool bClient            = _clientTransport->initialize( &_probe, settings );
             if ( bEndpoint == false || bClient == false )
                 return false;
             (void)_clientTransport->connect( NetAddress::makeLoopback( _endpoint.getListenPort() ) );
@@ -219,6 +224,44 @@ SW_TEST_CASE( OpsHTTPEndpointTest, OversizedHeadIsRefusedWith431 )
     SW_EXPECT_TRUE( rig._probe._bClosed.load( std::memory_order_acquire ) );
 }
 
+/**
+ * @brief [OpsHTTPEndpointTest] 머리를 끝내지 않는 연결은 마감 전에는 기다리고, 마감 뒤 `update` 에서 408 을 받고 닫힌다(slowloris)
+ */
+SW_TEST_CASE( OpsHTTPEndpointTest, UnfinishedHeadGets408AfterTheDeadline )
+{
+    OpsLoopbackFixture rig;
+    SW_REQUIRE_TRUE( rig.start() );
+    rig.send( "GET /metrics HTTP/1.1\r\nHost: x" ); // 빈 줄이 오지 않는다
+    rig.poll( 5 );
+    rig._clock.advanceMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs - 1 );
+    rig._endpoint.update();
+    rig.poll( 5 );
+    SW_EXPECT_TRUE( rig._probe.getReceived().empty() );
+    rig._clock.advanceMilliseconds( 1 );
+    rig._endpoint.update();
+    rig.poll( 50 );
+    const string received = rig._probe.getReceived();
+    SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 408 Request Timeout\r\n" ), received.c_str() );
+    SW_EXPECT_TRUE( rig._probe._bClosed.load( std::memory_order_acquire ) );
+}
+
+/**
+ * @brief [OpsHTTPEndpointTest] 바이트를 조금씩 흘려 idle 시한을 되살리는 연결도 마감 뒤 받는 바이트에서 408 을 받는다(`update` 없이)
+ */
+SW_TEST_CASE( OpsHTTPEndpointTest, TricklingHeadGets408OnTheNextBytes )
+{
+    OpsLoopbackFixture rig;
+    SW_REQUIRE_TRUE( rig.start() );
+    rig.send( "GET /met" );
+    rig.poll( 5 );
+    rig._clock.advanceMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs );
+    rig.send( "rics HTTP/1.1\r\n\r\n" ); // 마감 뒤에 끝난 머리는 처리기로 가지 않는다
+    rig.poll( 50 );
+    const string received = rig._probe.getReceived();
+    SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 408 " ), received.c_str() );
+    SW_EXPECT_TRUE( rig._probe._bClosed.load( std::memory_order_acquire ) );
+}
+
 SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
 {
     unique_ptr<IStreamTransport> serverTransport = StreamTransportFactory::createPlatformTransport();
@@ -226,11 +269,12 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     SW_REQUIRE_TRUE( serverTransport != nullptr && clientTransport != nullptr );
     MetricRegistry        metrics;
     ServiceHealthRegistry health{ 10000 };
-    OpsHTTPEndpoint       endpoint;
+    OpsHTTPEndpoint       endpoint{ SystemMonotonicClock::get() }; // 실제 소켓을 기다린다
     OpsHTTPProbe          probe;
     OpsHTTPEndpointConfig opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만
-    opsSettings._bindAddress = NetAddress::makeLoopback( 0 );
+    opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
+    opsSettings._requestTimeoutMs = OpsLoopbackFixture::kRequestTimeoutMs;
     StreamTransportConfig transportSettings;
     transportSettings._maxConnections = 8;
     health.markTick( MonotonicClock::nowNanoseconds() / 1000000 );
