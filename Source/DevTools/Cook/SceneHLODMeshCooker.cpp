@@ -107,9 +107,9 @@ namespace sw
             const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
             for ( XMLNode component = listComponent.findChild( Internal::kMergedTypeName ); component.isValid(); component = listComponent.findChild( Internal::kMergedTypeName ) )
             {
-                ValidationContext      context( node._name );
-                const optional<uint32> localID = component.readRequiredAttribute<uint32>( "_localID", context );
-                if ( localID.has_value() == false )
+                ValidationContext context( node._name );
+                optional<uint32>  localID;
+                if ( component.readAttribute( "_localID", XMLRequirement::Required, localID, context ) == false )
                 {
                     (void)context.report();
                     return nullopt;

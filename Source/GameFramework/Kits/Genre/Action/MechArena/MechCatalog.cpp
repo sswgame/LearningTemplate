@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Genre/Action/MechArena/MechCatalog.h"
 
 #include "Core/Foundation/expected.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -45,13 +46,8 @@ namespace sw
             /** @brief `<Mode>` 없이 무기를 바로 단 기체의 형태 "default" 를 읽습니다. 속도는 `<Mech speed>` 이고 적지 않으면 형태의 초기값입니다. */
             [[nodiscard]] static bool readDefaultMode( const XMLNode& node, ValidationContext& context, MechModeDef& outMode )
             {
-                outMode._id = hashed_string( "default" );
-                optional<float32> speed;
-                bool              bValid = node.readOptionalAttribute( "speed", speed, context ) && ( speed.has_value() == false || *speed >= 0.0f );
-                if ( bValid == false )
-                    context.addError( "MechCatalog.MechSpeedNeedsNumber", "<Mech speed=\"%#\"> needs a number of 0 or more", node.getAttributeText( "speed" ) );
-                else if ( speed.has_value() )
-                    outMode._speed = *speed;
+                outMode._id       = hashed_string( "default" );
+                const bool bValid = node.readAttributeInRange( "speed", XMLRequirement::Optional, 0.0f, MathUtil::kMaxFloat, outMode._speed, context );
                 return readWeapons( node, context, outMode ) && bValid;
             }
         };

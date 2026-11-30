@@ -45,7 +45,7 @@ namespace sw
             [[nodiscard]] static bool readNodeLoopMode( const XMLNode& nodeXML, const string& nodeName, optional<LoopMode>& outLoopMode, ValidationContext& context )
             {
                 optional<string> text;
-                if ( nodeXML.readOptionalAttribute( "loopMode", text, context ) == false )
+                if ( nodeXML.readAttribute( "loopMode", XMLRequirement::Optional, text, context ) == false )
                     return false;
                 if ( text.has_value() == false )
                     return true;

@@ -20,6 +20,7 @@ namespace sw
     class TagContainer;
     class XMLNode;
     struct TypeInfo;
+    enum class XMLRequirement : uint8;
 
     /**
      * @struct AppearanceXMLUtil
@@ -52,35 +53,26 @@ namespace sw
         static void reportUnknownChild( const XMLNode& parent, const XMLNode& child, ValidationContext& context, string_view sourceName );
 
         /**
-         * @brief 필수 이름 속성을 읽습니다. 없거나 비었거나 글 `none` 이면 @p context 에 오류를 더하고 빈 이름을 돌려줍니다.
-         * @details 오류가 보고서에 남으므로 부르는 쪽이 빈 이름을 걸러 넣지 않더라도 로드는 실패한다. 걸러 넣지 않는 것은 부르는 쪽 몫이다(`name.empty()`).
+         * @brief 속성 하나를 공용 읽기(`XMLReadUtil::readAttribute`)로 읽습니다. 없을 때 · 깨졌을 때의 규칙은 공용 읽기와 같고, 오류 글 머리에 @p sourceName 을 답니다.
+         * @details 외형 문맥 하나가 여러 파일을 모으므로 글마다 파일 이름이 있어야 한다. 오류는 @p context 에 남아 로드가 실패하므로 결과를 돌려주지 않는다.
+         *          이름(`hashed_string`)은 비었거나 글 `none` 이면 오류이고 값은 그대로다. 걸러 넣지 않는 것은 부르는 쪽 몫이다(`name.empty()`).
+         *          `float3` · `float4` 는 정확히 세 · 네 실수다(모자란 성분을 메우지 않는다).
          */
-        static hashed_string readRequiredName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, string_view sourceName );
+        static void readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, hashed_string& inoutValue, ValidationContext& context, string_view sourceName );
+        static void readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float3& inoutValue, ValidationContext& context, string_view sourceName );
+        static void readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float4& inoutValue, ValidationContext& context, string_view sourceName );
+        /** @brief 숫자 속성을 [@p minValue, @p maxValue] 안에서 읽습니다(`XMLNode::readAttributeInRange` — 범위 밖은 자르지 않고 오류). 오류 글 머리는 `readAttribute` 와 같습니다. */
+        static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float32 minValue, float32 maxValue, float32& inoutValue,
+                                          ValidationContext& context, string_view sourceName );
+        static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, int32 minValue, int32 maxValue, int32& inoutValue,
+                                          ValidationContext& context, string_view sourceName );
         /** @brief 쉼표나 세미콜론으로 나뉜 이름 목록을 읽어 @p outListName 에 추가합니다. */
         static void readNameList( const XMLNode& node, const utf8* pAttribute, vector<hashed_string>& outListName, ValidationContext& context );
         /**
-         * @brief 선택 속성을 "x y z" 정확히 세 실수로 읽습니다. 속성이 없으면 @p inoutValue 를 그대로 둡니다(호출부가 초기값을 정한다).
-         * @details 있는데 정확히 세 실수가 아니면 @p context 에 오류를 더하고 @p inoutValue 는 그대로입니다. 모자란 성분을 기본값으로 메우지 않는다.
-         */
-        static void readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, float3& inoutValue, ValidationContext& context, string_view sourceName );
-        /** @brief 선택 속성을 "r g b a" 정확히 네 실수로 읽습니다. 규칙은 `readOptionalFloat3` 와 같습니다. */
-        static void readOptionalFloat4( const XMLNode& node, const utf8* pAttribute, float4& inoutValue, ValidationContext& context, string_view sourceName );
-        /**
-         * @brief 선택 실수 속성을 읽습니다. 없으면 @p inoutValue 를 둡니다(호출부 Def 의 초기값이 기본값).
-         * @details 깨졌거나 [@p minValue, @p maxValue] 밖이면 @p context 에 오류를 더하고 @p inoutValue 는 그대로입니다(자르지 않는다).
-         */
-        static void readOptionalFloat( const XMLNode& node, const utf8* pAttribute, float32 minValue, float32 maxValue, float32& inoutValue, ValidationContext& context,
-                                       string_view sourceName );
-        /** @brief `readOptionalFloat` 의 정수 버전입니다. */
-        static void readOptionalInt( const XMLNode& node, const utf8* pAttribute, int32 minValue, int32 maxValue, int32& inoutValue, ValidationContext& context,
-                                     string_view sourceName );
-        /** @brief 필수 속성을 "r g b a" 정확히 네 실수로 읽습니다. 속성이 없거나 읽히지 않으면 @p context 에 오류를 더합니다. */
-        static void readRequiredFloat4( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, string_view sourceName );
-        /**
-         * @brief 필수 셰이더 파라미터 값을 "x", "x y", "x y z", "x y z w" 중 하나로 읽습니다. 모자란 성분은 0 이다.
+         * @brief 반드시 적는 셰이더 파라미터 값을 "x", "x y", "x y z", "x y z w" 중 하나로 읽습니다. 모자란 성분은 0 이다.
          * @details 파라미터가 스칼라인지 색인지는 읽는 때 알 수 없어 1~4 개를 받는다. 없거나 숫자가 아닌 토큰이 있거나 다섯 개 이상이면 @p context 에 오류를 더한다.
          */
-        static void readRequiredShaderValue( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, string_view sourceName );
+        static void readShaderValue( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, string_view sourceName );
         /** @brief @p pSocketAttribute 의 소켓 후보 목록과 `offset`, `rotation` 을 읽습니다. 적지 않은 `offset` · `rotation` 은 0 이고, 틀리게 적으면 @p context 에 오류를 더합니다. */
         static void readPlacement( const XMLNode& node, const utf8* pSocketAttribute, AppearancePlacement& outPlacement, ValidationContext& context, string_view sourceName );
         /** @brief 쉼표로 나뉜 계층 태그를 추가합니다(`Helmet.FullFace, Armor.Heavy`). */

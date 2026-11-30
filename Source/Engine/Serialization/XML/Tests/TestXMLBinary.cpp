@@ -75,7 +75,9 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     const XMLNode first = root.findChild( "Crop" );
     SW_EXPECT_EQUAL( string( "turnip" ), string( first.getAttributeText( "id" ) ) );
     ValidationContext context( "cooked" );
-    SW_EXPECT_EQUAL( 4, first.readRequiredAttribute<int32>( "days", context ).value_or( 0 ) );
+    optional<int32>   days;
+    SW_EXPECT_TRUE( first.readAttribute( "days", XMLRequirement::Required, days, context ) );
+    SW_EXPECT_EQUAL( 4, days.value_or( 0 ) );
     SW_EXPECT_TRUE( context.getIssues().empty() );
     SW_EXPECT_EQUAL( string( "a <b> & c" ), string( first.findChildText( "Note" ) ) );
     const XMLNode second = first.findNextSibling( "Crop" );

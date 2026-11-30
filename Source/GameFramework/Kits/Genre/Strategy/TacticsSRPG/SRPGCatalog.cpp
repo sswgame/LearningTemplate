@@ -75,11 +75,7 @@ namespace sw
                 bool bValid = true;
                 for ( int32 stat = 0; stat < kSRPGPilotStatCount; ++stat )
                 {
-                    optional<int32> value;
-                    if ( node.readOptionalAttribute( arrName[stat], value, context ) == false )
-                        bValid = false;
-                    else if ( value.has_value() )
-                        inoutArrValue[stat] = *value;
+                    bValid = XMLReadUtil::readAttribute( node, arrName[stat], XMLRequirement::Optional, context, inoutArrValue[stat] ) && bValid;
                 }
                 return bValid;
             }

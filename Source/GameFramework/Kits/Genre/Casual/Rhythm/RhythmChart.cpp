@@ -67,7 +67,7 @@ namespace sw
                 RhythmNoteDef     noteDef;
                 optional<float32> endBeat;
                 const bool        bProperties = XMLFields::readProperties( node, noteDef, context, { "endBeat" } );
-                const bool        bEnd        = node.readOptionalAttribute( "endBeat", endBeat, context );
+                const bool        bEnd        = node.readAttribute( "endBeat", XMLRequirement::Optional, endBeat, context );
                 const bool        bLane       = noteDef._lane < laneCount;
                 const bool        bOrder      = endBeat.has_value() == false || *endBeat >= noteDef._beat;
                 if ( bLane == false )
@@ -228,7 +228,7 @@ namespace sw
         makeTimingPoints( listBpmChange, listStop );
         // 스크롤 기준 BPM 은 적지 않으면 0 박의 BPM 이다(곡의 첫 빠르기를 기준으로 흐른다).
         optional<float32> baseBpm;
-        const bool        bBaseBpm = root.readOptionalAttribute( "baseBpm", baseBpm, context ) && ( baseBpm.has_value() == false || *baseBpm >= 1.0f );
+        const bool        bBaseBpm = root.readAttribute( "baseBpm", XMLRequirement::Optional, baseBpm, context ) && ( baseBpm.has_value() == false || *baseBpm >= 1.0f );
         if ( bBaseBpm == false )
         {
             context.addError( "RhythmChart.InvalidBaseBpm", "<Chart baseBpm=\"%#\"> needs a number of 1 or more", root.getAttributeText( "baseBpm" ) );

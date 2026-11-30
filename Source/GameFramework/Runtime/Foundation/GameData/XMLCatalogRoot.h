@@ -36,11 +36,11 @@ namespace sw
         [[nodiscard]] const utf8* getName() const { return _node.getName(); }
         [[nodiscard]] const utf8* findAttribute( const utf8* pName ) const { return _node.findAttribute( pName ); }
         [[nodiscard]] string_view getAttributeText( const utf8* pName ) const { return _node.getAttributeText( pName ); }
-        /** @brief `XMLNode::readOptionalAttribute` 와 같습니다. */
-        template <typename... TArgs>
-        [[nodiscard]] bool readOptionalAttribute( const utf8* pName, TArgs&... listArg ) const
+        /** @brief `XMLNode::readAttribute` 와 같습니다. */
+        template <typename T>
+        [[nodiscard]] bool readAttribute( const utf8* pName, XMLRequirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
-            return _node.readOptionalAttribute( pName, listArg... );
+            return _node.readAttribute( pName, requirement, outValue, context );
         }
         /** @brief 루트의 속성을 리플렉션 구조체로 읽습니다(`XMLFields::readProperties` — 속성만 본다). */
         template <typename TDef>

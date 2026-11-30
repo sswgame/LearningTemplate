@@ -56,7 +56,7 @@ namespace sw
             {
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrValueAttribute, context, sourceName );
                 CharacterAppearanceValueDef value;
-                value._parameter = AppearanceXMLUtil::readRequiredName( node, "name", context, sourceName );
+                AppearanceXMLUtil::readAttribute( node, "name", XMLRequirement::Required, value._parameter, context, sourceName );
                 AppearanceXMLUtil::readNameList( node, "option", value._listOption, context );
                 AppearanceXMLUtil::readNameList( node, "options", value._listOption, context );
                 readColors( node.getAttributeText( "color" ), value._listColor, context, sourceName );
@@ -68,13 +68,13 @@ namespace sw
                 constexpr float32 kAnyFloat = MathUtil::kMaxFloat;
                 if ( bFixed )
                 {
-                    AppearanceXMLUtil::readOptionalFloat( node, "value", -kAnyFloat, kAnyFloat, value._min, context, sourceName );
+                    AppearanceXMLUtil::readAttributeInRange( node, "value", XMLRequirement::Optional, -kAnyFloat, kAnyFloat, value._min, context, sourceName );
                     value._max = value._min;
                 }
                 else if ( bRange )
                 {
-                    AppearanceXMLUtil::readOptionalFloat( node, "min", -kAnyFloat, kAnyFloat, value._min, context, sourceName );
-                    AppearanceXMLUtil::readOptionalFloat( node, "max", -kAnyFloat, kAnyFloat, value._max, context, sourceName );
+                    AppearanceXMLUtil::readAttributeInRange( node, "min", XMLRequirement::Optional, -kAnyFloat, kAnyFloat, value._min, context, sourceName );
+                    AppearanceXMLUtil::readAttributeInRange( node, "max", XMLRequirement::Optional, -kAnyFloat, kAnyFloat, value._max, context, sourceName );
                 }
                 const int32 shapeCount         = ( value._bHasNumber == SW_TRUE ? 1 : 0 ) + ( value._listOption.empty() ? 0 : 1 ) + ( value._listColor.empty() ? 0 : 1 );
                 const bool  bInvalidValueShape = value._parameter.empty() || shapeCount != 1 || value._max < value._min;
@@ -97,20 +97,25 @@ namespace sw
             static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, string_view sourceName, const hashed_string& presetID )
             {
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrItemValueAttribute, context, sourceName );
-                const hashed_string parameter = AppearanceXMLUtil::readRequiredName( node, "name", context, sourceName );
+                hashed_string parameter;
+                AppearanceXMLUtil::readAttribute( node, "name", XMLRequirement::Required, parameter, context, sourceName );
                 if ( node.findAttribute( "option" ) != nullptr )
-                    inoutSlot._customization.setOption( parameter, AppearanceXMLUtil::readRequiredName( node, "option", context, sourceName ) );
+                {
+                    hashed_string option;
+                    AppearanceXMLUtil::readAttribute( node, "option", XMLRequirement::Required, option, context, sourceName );
+                    inoutSlot._customization.setOption( parameter, option );
+                }
                 else if ( node.findAttribute( "color" ) != nullptr )
                 {
                     float4 color{};
-                    AppearanceXMLUtil::readRequiredFloat4( node, "color", color, context, sourceName );
+                    AppearanceXMLUtil::readAttribute( node, "color", XMLRequirement::Required, color, context, sourceName );
                     inoutSlot._customization.setColor( parameter, color );
                 }
                 else if ( node.findAttribute( "value" ) != nullptr )
                 {
-                    const auto number = node.readRequiredAttribute<float32>( "value", context );
-                    if ( number.has_value() )
-                        inoutSlot._customization.setNumber( parameter, *number );
+                    float32 number = 0.0f;
+                    if ( XMLReadUtil::readAttribute( node, "value", XMLRequirement::Required, context, number ) )
+                        inoutSlot._customization.setNumber( parameter, number );
                     else
                         context.addError( "Appearance.ValueInvalid", "%#: preset '%#' slot '%#' item value '%#' has an invalid value", sourceName, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
                 }
@@ -137,7 +142,7 @@ namespace sw
                 slot._bClear = node.findAttribute( "item" ) != nullptr && slot._listItem.empty() ? SW_TRUE : SW_FALSE;
                 (void)XMLReadUtil::readAttribute( node, "visible", XMLRequirement::Optional, context, slot._visibleVisual );
                 (void)XMLReadUtil::readAttribute( node, "state", XMLRequirement::Optional, context, slot._state );
-                AppearanceXMLUtil::readOptionalFloat( node, "damage", 0.0f, 1.0f, slot._damage, context, sourceName );
+                AppearanceXMLUtil::readAttributeInRange( node, "damage", XMLRequirement::Optional, 0.0f, 1.0f, slot._damage, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     if ( child.isNamed( "Value" ) )
@@ -186,7 +191,7 @@ namespace sw
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSocketAttribute, context, sourceName );
                         AppearanceSocketOverride socketOverride;
-                        socketOverride._name = AppearanceXMLUtil::readRequiredName( child, "name", context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "name", XMLRequirement::Required, socketOverride._name, context, sourceName );
                         AppearanceXMLUtil::readPlacement( child, "parent", socketOverride._placement, context, sourceName );
                         if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
                             context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", sourceName, outDef._id.c_str() );
@@ -482,7 +487,7 @@ namespace sw
                 continue;
             }
             CharacterAppearanceDef def;
-            def._id = AppearanceXMLUtil::readRequiredName( node, "id", context, sourceName );
+            AppearanceXMLUtil::readAttribute( node, "id", XMLRequirement::Required, def._id, context, sourceName );
             if ( def._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findPreset( def._id ) != nullptr )
@@ -505,7 +510,7 @@ namespace sw
             return false;
         }
         CharacterAppearanceDef def;
-        def._id = AppearanceXMLUtil::readRequiredName( presetNode, "id", context, sourceName );
+        AppearanceXMLUtil::readAttribute( presetNode, "id", XMLRequirement::Required, def._id, context, sourceName );
         if ( def._id.empty() )
             return false; // 빠진 id 는 위 읽기가 보고서에 남겼다
         CharacterAppearanceInternal::readPreset( presetNode, def, context, sourceName );

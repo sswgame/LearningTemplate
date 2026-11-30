@@ -32,7 +32,7 @@ namespace sw
             [[nodiscard]] static bool readByteAttribute( const XMLNode& node, const utf8* pName, ValidationContext& context, uint8& inoutValue )
             {
                 int32 value = inoutValue;
-                if ( node.readOptionalAttributeInRange( pName, 0, kMaxByte, value, context ) == false )
+                if ( node.readAttributeInRange( pName, XMLRequirement::Optional, 0, kMaxByte, value, context ) == false )
                     return false;
                 inoutValue = static_cast<uint8>( value );
                 return true;
@@ -82,7 +82,7 @@ namespace sw
                     return true;
                 }
                 optional<int32> value;
-                if ( tileNode.readOptionalAttribute( info._pXMLAttribute, value, context ) == false )
+                if ( tileNode.readAttribute( info._pXMLAttribute, XMLRequirement::Optional, value, context ) == false )
                     return false;
                 if ( value.has_value() )
                     outFlag = *value != 0 ? 1 : 0;

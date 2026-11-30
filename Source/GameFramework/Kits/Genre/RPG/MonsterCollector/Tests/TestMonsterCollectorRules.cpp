@@ -1471,8 +1471,8 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
 {
     sw::MonsterCollectorCatalog catalog;
     SW_EXPECT_LOG( "MonsterCollectorCatalog.SpeciesTypesNeeds" );
-    SW_EXPECT_LOG( "MonsterCollectorCatalog.NeedsHPAttackDefense" );
-    SW_EXPECT_LOG( "MonsterCollectorCatalog.NeedsSixIntegersMore" );
+    SW_EXPECT_LOG( "Xml.MissingRequired" );
+    SW_EXPECT_LOG( "Xml.AttributeShapeMismatch" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveSetsStatusBut" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveCannotChangeHP" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.StatusImmunityNeedsKnownStatus" );
