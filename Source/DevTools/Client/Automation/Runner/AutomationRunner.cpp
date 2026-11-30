@@ -79,6 +79,7 @@ namespace sw
         , _bFinishWaiting{ SW_FALSE }
         , _bClockHeld{ SW_FALSE }
         , _bSimulationOnlyWait{ SW_FALSE }
+        , _bDrawnProbe{ SW_FALSE }
         , _reserved{ 0 }
         , _assetStableFrameCount{ 0 }
         , _stableHoldFrame{ kNotStable }
@@ -93,6 +94,8 @@ namespace sw
         , _clockHoldFrameCount{ 0 }
         , _seenFrameCount{ 0 }
         , _waitReportedSeconds{ 0.0 }
+        , _drawnProbeValue{}
+        , _drawnProbeHeldFrames{ 0 }
     {
     }
 
@@ -1155,9 +1158,40 @@ namespace sw
         const uint32                                   timeoutFrames  = timeout._bSeconds ? convertSecondsToFrames( timeout._timeoutSeconds ) : timeout._timeoutFrames;
         StringBuilder<constant::buffer::kMax256>       waitingForText;
         waitingForText.appendFormat( "%# (%#)", step.describe(), message );
-        const string_view        waitingFor = waitingForText.view();
-        const AutomationStepHold hold       = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._timeoutWallSeconds, waitingFor )
-                                                                    : holdUntilReady( step, input, bReady, timeoutFrames, waitingFor );
+        const string_view waitingFor = waitingForText.view();
+        const string*     pWatch     = step.findAttribute( "watch" );
+        const string_view watchName  = pWatch != nullptr ? string_view{ *pWatch } : string_view{};
+        // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(실패 길 전용이라 통과하는 대기는 읽지 않는다).
+        const auto readValueText = [&]()
+        {
+            AutomationWatchValue value{};
+            string               reason;
+            return _evaluator.readWatchValue( *this, step, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
+        };
+        if ( _run._bDrawnProbe )
+        {
+            const uint32                             heldFrames = _run._drawnProbeHeldFrames;
+            const AutomationFailureKind              kind       = _run.finishDrawnProbe( bReady, readValueText() );
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            if ( kind == AutomationFailureKind::WatchSourceMismatch )
+                textBuilder.appendFormat( "watch '%#' is registered as Simulation but only changed after a drawn frame - register it as Render", watchName );
+            else
+                textBuilder.appendFormat( "WaitUntil gave up after %# frame(s): %#", heldFrames, message );
+            StringBuilder<constant::buffer::kMax256> repeatKey;
+            repeatKey.appendFormat( "WaitUntil %#", watchName );
+            giveUpWait( step, kind, textBuilder.view(), repeatKey.view() );
+            return false;
+        }
+        const bool               bWasSimulationOnly = _run._bSimulationOnlyWait;
+        const AutomationStepHold hold               = timeout._bWallSeconds ? holdUntilReadyWithin( step, input, bReady, timeout._timeoutWallSeconds, waitingFor )
+                                                                            : holdUntilReady( step, input, bReady, timeoutFrames, waitingFor );
+        if ( hold == AutomationStepHold::Run && bReady == false && bWasSimulationOnly )
+        {
+            // 그리지 않는 프레임만으로 시한에 닿았다. 한 프레임을 그려(패킷을 비운 뒤 읽는다 — `needsRenderedFrame`) 렌더 스레드가 쓰는 값인지 가린다.
+            _run.startDrawnProbe( readValueText(), heldFrameCount );
+            (void)holdUntilReady( step, input, false, UINT32_MAX, waitingFor ); // 시한에서 놓인 붙잡기를 한 프레임 더 잇는다
+            return true;
+        }
         if ( hold == AutomationStepHold::Hold )
         {
             if ( holdWhileWallWatchActive( step ) == false )
@@ -1182,9 +1216,8 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "WaitUntil gave up after %# frame(s): %#", heldFrameCount, message );
-            const string*                            pWatch = step.findAttribute( "watch" );
             StringBuilder<constant::buffer::kMax256> repeatKey;
-            repeatKey.appendFormat( "WaitUntil %#", pWatch != nullptr ? string_view{ *pWatch } : string_view{} );
+            repeatKey.appendFormat( "WaitUntil %#", watchName );
             giveUpWait( step, AutomationFailureKind::WaitTimeout, textBuilder.view(), repeatKey.view() );
         }
         return false;

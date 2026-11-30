@@ -42,16 +42,17 @@ namespace sw
     ENUM()
     enum class AutomationFailureKind : uint8
     {
-        Assertion,       ///< 단언이 졌다(`<Expect>` · `<Fail/>` · 창이 일찍 닫힘 …)
-        WaitTimeout,     ///< 대기가 시한까지 기다렸다(시작 조건 · `<WaitUntil>` · `timeoutFrames` · 벽시계)
-        WaitStalled,     ///< 대기의 진척이 정지 시한 동안 그대로였다
-        UnhandledLog,    ///< 처리하지 않은 Warning · Error 줄이 남았다
-        GoldenMismatch,  ///< 그림이 골든과 다르다
-        MissingBaseline, ///< 기준 파일(골든 · 스냅숏)이 없다
-        LoadError,       ///< 읽기 · 검사 · 준비가 졌다(시작하지 않았다)
-        Hang,            ///< 프레임이 멈췄다(행 감시)
-        RepeatedFailure, ///< 같은 실패가 되풀이되어 체인을 멈췄다
-        StageStateLeak,  ///< 앞 단계가 프로세스에 상태를 남겼다(시작하지 않았다) — 까닭이 무엇인지 댄다
+        Assertion,           ///< 단언이 졌다(`<Expect>` · `<Fail/>` · 창이 일찍 닫힘 …)
+        WaitTimeout,         ///< 대기가 시한까지 기다렸다(시작 조건 · `<WaitUntil>` · `timeoutFrames` · 벽시계)
+        WaitStalled,         ///< 대기의 진척이 정지 시한 동안 그대로였다
+        UnhandledLog,        ///< 처리하지 않은 Warning · Error 줄이 남았다
+        GoldenMismatch,      ///< 그림이 골든과 다르다
+        MissingBaseline,     ///< 기준 파일(골든 · 스냅숏)이 없다
+        LoadError,           ///< 읽기 · 검사 · 준비가 졌다(시작하지 않았다)
+        Hang,                ///< 프레임이 멈췄다(행 감시)
+        RepeatedFailure,     ///< 같은 실패가 되풀이되어 체인을 멈췄다
+        StageStateLeak,      ///< 앞 단계가 프로세스에 상태를 남겼다(시작하지 않았다) — 까닭이 무엇인지 댄다
+        WatchSourceMismatch, ///< `Simulation` 으로 등록한 감시 값이 그린 프레임 뒤에야 바뀌었다. 등록(`AutomationReadSource`)을 `Render` 로 고친다
     };
 
     /**
@@ -177,6 +178,7 @@ namespace sw
                 case AutomationFailureKind::MissingBaseline:
                 case AutomationFailureKind::RepeatedFailure:
                 case AutomationFailureKind::StageStateLeak:
+                case AutomationFailureKind::WatchSourceMismatch:
                     return AutomationResult::Failed;
             }
             return AutomationResult::Failed;
