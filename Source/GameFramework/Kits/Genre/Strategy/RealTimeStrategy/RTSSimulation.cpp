@@ -207,7 +207,7 @@ namespace sw
         , _stepTimer{}
         , _time{ 0.0f }
         , _land{}
-        , _winningTeam{ constant::invalid_index::kInt32 }
+        , _winningTeam{ kNoTeam }
         , _landRevision{ 0 }
     {
     }
@@ -241,8 +241,13 @@ namespace sw
         _buckets.initialize( _grid.getWidth(), _grid.getHeight(), _settings._bucketSize );
         _stepTimer   = FixedStepTimer{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds };
         _time        = 0.0f;
-        _winningTeam = constant::invalid_index::kInt32;
+        _winningTeam = kNoTeam;
         return true;
+    }
+
+    optional<int32> RTSSimulation::getWinningTeam() const
+    {
+        return _winningTeam != kNoTeam ? optional<int32>( _winningTeam ) : nullopt;
     }
 
     void RTSSimulation::setTerrainBlocked( int32 x, int32 y, bool bBlocked )
@@ -1780,7 +1785,7 @@ namespace sw
 
     void RTSSimulation::updateDefeat()
     {
-        if ( _winningTeam >= 0 )
+        if ( _winningTeam != kNoTeam )
             return;
         vector<int32> listBuildingCount( _listPlayer.size(), 0 );
         for ( const RTSUnit& unit : _listUnit )
@@ -1798,7 +1803,7 @@ namespace sw
             player._bDefeated = SW_TRUE;
             pushEvent( RTSEvent::Kind::PlayerDefeated, static_cast<int32>( index ), RTSUnitID{}, hashed_string{} );
         }
-        int32       aliveTeam  = constant::invalid_index::kInt32;
+        int32       aliveTeam  = kNoTeam;
         int32       aliveCount = 0;
         const int32 teamCount  = _vision.getTeamCount();
         for ( int32 team = 0; team < teamCount; ++team )
@@ -1910,7 +1915,7 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         const int32 teamCount = vision.getTeamCount();
-        io.check( 0.0f <= time && -1 <= winningTeam && winningTeam < teamCount );
+        io.check( 0.0f <= time && ( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount ) ) );
         for ( const RTSPlayer& player : listPlayer )
         {
             io.check( Internal::isPlayerValid( player, teamCount ) );

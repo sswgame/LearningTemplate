@@ -9,6 +9,7 @@
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include <cstring>
 
@@ -130,7 +131,7 @@ namespace
         Digest                   digest;
         const sw::RTSSimulation& world = match._world;
         digest.add( world.getTime() );
-        digest.add( world.getWinningTeam().value_or( sw::constant::invalid_index::kInt32 ) ); // 기록해 둔 요약 값과 맞추려고 끝나지 않은 판은 -1 로 넣는다
+        digest.add( world.getWinningTeam().value_or( sw::kNoTeam ) ); // 요약은 상태 값을 그대로 섞는다. 끝나지 않은 판의 칸 값은 팀 정본의 kNoTeam 이다
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {
             digest.add( world.getMinerals( player ) );

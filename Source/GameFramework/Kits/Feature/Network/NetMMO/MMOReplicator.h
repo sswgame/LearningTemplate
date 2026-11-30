@@ -41,6 +41,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Message/INetMessageHandler.h"
+#include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Replication/NetInterestGrid.h"
@@ -337,7 +338,7 @@ namespace sw
     private:
         unordered_map<uint32, MMOEntity>    _mapEntity;
         unordered_set<uint32>               _setAlwaysRelevant; ///< `_bAlwaysRelevant` 인 엔티티 id. `setEntity` · `removeEntity` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
-        vector<Observer>                    _listObserver;
+        NetConnectionTable<Observer>        _observerTable;
         NetInterestGrid                     _interest;          ///< 엔티티 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
         vector<StreamingSource>             _listScratchSource; ///< `feedStreamingSources` 가 틱마다 다시 쓴다
         MMOReplicatorConfig                 _settings;
@@ -353,7 +354,7 @@ namespace sw
         float32                             _tickDeltaTime;     ///< 이번 update 의 시간. 나눠 실행하는 본문이 읽는다
         float32                             _cellLoadingRadius; ///< `initialize` 가 받은 격자의 로딩 반경 — 새 관찰자의 소스 반경
         uint32                              _tick;              ///< `update` 마다 하나씩 올린다. 새로 보임과 갱신 메시지에 실어서 받는 쪽이 오래된 메시지를 버리게 한다
-        Observer*                           _pRangeObserver;    ///< 나눠 실행하는 본문이 쓰는 `_listObserver.data()`. 워커는 컨테이너를 직접 만지지 않는다
+        Observer*                           _pRangeObserver;    ///< 나눠 실행하는 본문이 쓰는 `_observerTable` 칸 배열. 워커는 컨테이너를 직접 만지지 않는다
     };
 } // namespace sw
 

@@ -663,7 +663,7 @@
     "Source/GameFramework/Kits/Genre/Strategy/CityBuilder/Client/CityBuildingViewComponent.cpp": {"minus-one": 3},
     "Source/GameFramework/Kits/Genre/Strategy/CityBuilder/Client/CityWalkerViewComponent.cpp": {"minus-one": 1},
     "Source/GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSUnitViewComponent.cpp": {"float": 4},
-    "Source/GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.cpp": {"minus-one": 1, "float": 9},
+    "Source/GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.cpp": {"float": 9},
     "Source/GameFramework/Kits/Genre/Strategy/SideScrollConquest/ConquestSimulation.cpp": {"float": 1, "integer": 2},
     "Source/GameFramework/Kits/Genre/Strategy/TacticsSRPG/Client/Dev/SRPGCursorComponentDebugSections.cpp": {"integer": 1},
     "Source/GameFramework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.cpp": {"minus-one": 1},
