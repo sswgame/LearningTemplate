@@ -26,6 +26,15 @@ namespace sw
     {
         uint8   _mask{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         float32 _maxLuminanceNits{ 0.0f };
+
+        /** @brief 개발 강제 HDR 출력(@p bForced, `IRHIDevice::setForcedHDROutput`)이면 모니터가 받지 않아도 HDR10 · scRGB 를 받는 것으로 친 값입니다. */
+        [[nodiscard]] DXGIDisplayOutputSupport withForcedHDR( bool bForced ) const
+        {
+            DXGIDisplayOutputSupport support = *this;
+            if ( bForced )
+                support._mask = static_cast<uint8>( _mask | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) | makeColorSpaceBit( RHIColorSpace::ExtendedSRGBLinear ) );
+            return support;
+        }
     };
 
     inline constexpr auto kArrDXGIColorSpace = makeKeyedEnumTable<RHIColorSpace, DXGI_COLOR_SPACE_TYPE>( {
@@ -72,8 +81,9 @@ namespace sw
     /**
      * @brief @p pSwapChain(이미 그 색 공간의 포맷으로 `ResizeBuffers` 했다)에 색 공간을 알리고, HDR10 이면 마스터링 값을, 아니면 메타데이터 없음을 알립니다. 실패하면 오류 로그와 false 입니다.
      * @details 원색은 BT.2020 · 흰점 D65 이고 단위는 DXGI 규약이다(색도 × 50000, 마스터링 휘도 × 10000) — D3D12HDR 예제와 같다.
+     *          @p bForced(개발 강제 HDR 출력)면 SDR 모니터가 거절한 알리기도 정보 로그만 남기고 true 다. 버퍼 포맷과 인코딩은 그대로 두고, 판정은 백버퍼 사진으로 한다.
      */
-    [[nodiscard]] inline bool applyDXGIColorSpace( IDXGISwapChain* pSwapChain, RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata )
+    [[nodiscard]] inline bool applyDXGIColorSpace( IDXGISwapChain* pSwapChain, RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata, bool bForced )
     {
         Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain4;
         if ( pSwapChain == nullptr || FAILED( pSwapChain->QueryInterface( IID_PPV_ARGS( swapChain4.GetAddressOf() ) ) ) )
@@ -82,6 +92,12 @@ namespace sw
             return false;
         }
         const HRESULT colorSpaceHr = swapChain4->SetColorSpace1( toDXGIColorSpace( colorSpace ) );
+        if ( FAILED( colorSpaceHr ) && bForced )
+        {
+            SW_LOG_INFO_ID( "DXGI.ForcedHDRColorSpaceRejected", "IDXGISwapChain3::SetColorSpace1 for %# was rejected (HRESULT 0x%#) - the forced HDR output keeps encoding into the HDR back buffer",
+                            getEnumName( colorSpace ), static_cast<uint32>( colorSpaceHr ) );
+            return true;
+        }
         if ( FAILED( colorSpaceHr ) )
         {
             SW_LOG_ERROR_ID( "DXGI.SetColorSpaceFailed", "IDXGISwapChain3::SetColorSpace1 failed (HRESULT 0x%#)", static_cast<uint32>( colorSpaceHr ) );
@@ -110,6 +126,12 @@ namespace sw
             hdr10.MaxFrameAverageLightLevel = static_cast<UINT16>( metadata._maxFrameAverageNits );
             metadataHr                      = swapChain4->SetHDRMetaData( DXGI_HDR_METADATA_TYPE_HDR10, sizeof( hdr10 ), &hdr10 );
         }
+        if ( FAILED( metadataHr ) && bForced )
+        {
+            SW_LOG_INFO_ID( "DXGI.ForcedHDRMetaDataRejected", "IDXGISwapChain4::SetHDRMetaData for %# was rejected (HRESULT 0x%#) - the forced HDR output keeps the color space",
+                            getEnumName( colorSpace ), static_cast<uint32>( metadataHr ) );
+            return true;
+        }
         if ( FAILED( metadataHr ) )
         {
             SW_LOG_ERROR_ID( "DXGI.SetHDRMetaDataFailed", "IDXGISwapChain4::SetHDRMetaData for %# failed (HRESULT 0x%#) - the color space goes back to SDR", getEnumName( colorSpace ),
@@ -128,6 +150,7 @@ namespace sw
         RHIPhysicalExtent _imageExtent{}; ///< 이미지 크기(개발 강제 회전이면 창과 너비 · 높이가 맞바뀐다)
         uint32            _flags{ 0 };
         RHIFormat         _sdrFormat{ constant::render::kBackBufferFormat };
+        uint8             _bForcedHDR{ SW_FALSE }; ///< 개발 강제 HDR 출력이면 색 공간 알리기가 거절돼도 HDR 버퍼를 둔다(`applyDXGIColorSpace`)
 
         /**
          * @brief 버퍼를 놓은 스왑체인(`ResizeBuffers` 뒤)에 색 공간 @p colorSpace 와 마스터링 값 @p metadata 를 다시 알리고 지금 색 공간을 돌려줍니다.
@@ -135,7 +158,7 @@ namespace sw
          */
         [[nodiscard]] RHIColorSpace reapplyColorSpace( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) const
         {
-            if ( colorSpace == RHIColorSpace::SRGBNonLinear || applyDXGIColorSpace( _pSwapChain, colorSpace, metadata ) )
+            if ( colorSpace == RHIColorSpace::SRGBNonLinear || applyDXGIColorSpace( _pSwapChain, colorSpace, metadata, _bForcedHDR != SW_FALSE ) )
                 return colorSpace;
             (void)isHrSuccess( _pSwapChain->ResizeBuffers( _bufferCount, _imageExtent._width, _imageExtent._height, DXGIFormatRow::toNative( _sdrFormat ), _flags ), "ResizeBuffers (fall back to SDR)" );
             return RHIColorSpace::SRGBNonLinear;
@@ -154,7 +177,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "DXGI.ColorSpaceResizeBuffersFailed", "ResizeBuffers to %# failed (HRESULT 0x%#)", RHIFormatInfo::getName( format ), static_cast<uint32>( resizeHr ) );
                 return from;
             }
-            if ( applyDXGIColorSpace( _pSwapChain, to, toMetadata ) )
+            if ( applyDXGIColorSpace( _pSwapChain, to, toMetadata, _bForcedHDR != SW_FALSE ) )
                 return to;
             (void)isHrSuccess( _pSwapChain->ResizeBuffers( _bufferCount, _imageExtent._width, _imageExtent._height, DXGIFormatRow::toNative( RHISwapChainDesc::getFormatFor( from, _sdrFormat ) ), _flags ),
                                "ResizeBuffers (color space revert)" );

@@ -296,6 +296,10 @@ namespace sw
          * @details 기본은 알릴 것이 없는 백엔드(SDR 만)의 길이다.
          */
         [[nodiscard]] virtual bool setDisplayMetadataInternal( const RHIDisplayMetadata& /*metadata*/ ) { return true; }
+#if !defined( SW_SHIPPING )
+        /** @brief `setForcedHDROutput` 의 백엔드 훅입니다(`supportsForcedHDROutput` 가 참인 백엔드만 불린다). 주 스왑체인이 다음 능력 질의 · 색 공간 바꿈부터 듣는다. */
+        virtual void setForcedHDROutputInternal( bool /*bForced*/ ) {}
+#endif
 
         /**
          * @brief `setVSync` 가 값을 기록한 뒤 부릅니다. 동기화를 프레젠트 인자로 고르는 백엔드(DXGI, GL)는 할 일이 없습니다.
@@ -465,7 +469,19 @@ namespace sw
          *          Vulkan 은 서피스의 currentTransform 을 따르고, WebGPU 캔버스는 브라우저가 크기를 정해 받지 않는다.
          */
         [[nodiscard]] virtual bool supportsForcedSurfaceTransform() const { return false; }
+        /**
+         * @brief 개발 강제 HDR 출력(`setForcedHDROutput`)을 받는 백엔드인지입니다. 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정할 수 있어야 한다.
+         * @details DXGI(DX11 · DX12)만 받는다. Vulkan 은 표면이 내놓은 포맷 · 색 공간 짝만 만들 수 있고, GL · WebGPU 는 HDR 백버퍼가 없다.
+         */
+        [[nodiscard]] virtual bool supportsForcedHDROutput() const { return false; }
 #if !defined( SW_SHIPPING )
+        /**
+         * @brief 모니터가 HDR 을 받지 않아도 주 스왑체인이 HDR10 · scRGB 를 받는 것으로 치게 합니다(개발 전용, 배포에는 없다). 렌더 스레드가 쉬는 동안 게임 스레드가 부른다.
+         * @details 값의 출처는 `-gv_forceHDROutput` 이고 `EngineRenderDriver::applyDisplayOutput` 이 능력을 다시 묻기 전에 넘긴다. 10 비트 백버퍼에 PQ 인코딩을 그대로 그리며
+         *          화면에는 틀리게 보인다(판정은 `gv_screenshotBackBuffer` 사진). 받지 않는 백엔드는 알리고 그대로 둔다. 언리얼 · 유니티에는 같은 개발 스위치가 없어
+         *          화면 회전 강제(`setForcedSurfaceTransform`)와 같은 꼴로 둔다.
+         */
+        void setForcedHDROutput( bool bForced );
         /**
          * @brief 데스크톱에서 화면 회전을 시험하려고 주 스왑체인 이미지를 @p transform 만큼 미리 돌린 크기로 다시 만듭니다(개발 전용, 배포에는 없다). 렌더 스레드에서 프레임 전에 부른다.
          * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(화면 쓰기의 정점 회전)로 그린다. 값의 출처는 `-gv_forceScreenRotation` 이고

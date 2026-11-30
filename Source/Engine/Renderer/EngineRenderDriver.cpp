@@ -73,6 +73,7 @@ namespace sw
         , _failedBackendChangeCount{}
         , _bDeviceLostHandled{ SW_FALSE }
         , _bDisplayOutputApplied{ SW_FALSE }
+        , _bForcedHDROutput{ SW_FALSE }
         , _displayMonitorGeneration{ 0 }
         , _displayRequest{}
         , _appliedDisplayOutput{}
@@ -255,21 +256,27 @@ namespace sw
             SW_LOG_ERROR_ID( "Render.SurfaceRestoreFailed", "The native surface came back but the RHI could not rebuild its swap chain - the screen stays black" );
     }
 
-    DisplayOutputDesc EngineRenderDriver::applyDisplayOutput( const DisplayOutputDesc& requested )
+    DisplayOutputDesc EngineRenderDriver::applyDisplayOutput( const DisplayOutputDesc& requested, const bool bForcedHDROutput )
     {
         if ( _pRHI == nullptr || _pRHI->hasDevice() == false )
             return requested;
         const GenericWindow* const pMainWindow       = MainWindowSubsystem::findMainWindow();
         const uint32               monitorGeneration = pMainWindow != nullptr ? pMainWindow->getMonitorGeneration() : 0u;
         const bool                 bSameMonitors     = monitorGeneration == _displayMonitorGeneration;
-        if ( _bDisplayOutputApplied != SW_FALSE && bSameMonitors && requested.isSameOutput( _displayRequest ) )
+        const bool                 bSameForce        = bForcedHDROutput == ( _bForcedHDROutput != SW_FALSE );
+        if ( _bDisplayOutputApplied != SW_FALSE && bSameMonitors && bSameForce && requested.isSameOutput( _displayRequest ) )
             return _appliedDisplayOutput;
         IRHIDevice& device = _pRHI->getDevice();
         // SDR 요청에 SDR 장치면 스왑체인을 건드리지 않는다(기다릴 것도 능력을 물을 것도 없다).
-        const bool bTouchesSwapChain = requested._kind != DisplayOutputKind::SDR || device.getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear;
+        const bool bTouchesSwapChain = requested._kind != DisplayOutputKind::SDR || device.getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear || bSameForce == false;
         // 렌더 스레드를 먼저 세운다 — 능력(모니터 · 표면 포맷)은 렌더 스레드의 스왑체인 재생성이 고쳐 쓰므로 그 뒤에 읽는다(창 크기 바뀜과 같은 길).
         if ( bTouchesSwapChain && _pRenderThread != nullptr )
             _pRenderThread->waitIdle( RHIWaitIdleReason::DisplayOutput );
+#if !defined( SW_SHIPPING )
+        // 강제는 능력을 묻기 전에 넘긴다. 다시 만든 장치는 강제가 꺼진 채 서므로 바뀌지 않았어도 스왑체인을 건드릴 때마다 넘긴다.
+        if ( bTouchesSwapChain )
+            device.setForcedHDROutput( bForcedHDROutput );
+#endif
         if ( bTouchesSwapChain )
             device.refreshDisplayOutputSupport(); // 요청이나 모니터가 바뀐 때만 여기 온다 — SDR 인 동안 옮긴 창의 새 모니터도 이때 묻는다
         const uint8       supportedMask = bTouchesSwapChain ? device.getCapabilities()._displayOutputSupport : makeColorSpaceBit( RHIColorSpace::SRGBNonLinear );
@@ -281,6 +288,7 @@ namespace sw
         _appliedDisplayOutput     = resolved;
         _displayMonitorGeneration = monitorGeneration;
         _bDisplayOutputApplied    = SW_TRUE;
+        _bForcedHDROutput         = bForcedHDROutput ? SW_TRUE : SW_FALSE;
         return resolved;
     }
 
@@ -348,7 +356,7 @@ namespace sw
             const ScopedMemoryTag memoryScope{ EngineRenderDriverSubsystem::kSubsystemMemoryTag }; // 패킷은 렌더러의 CPU 측 몫이다(주인 서브시스템의 용도)
             RenderFramePacket&    packet = _pPacketBuilder->beginPacket();
             // 화면 출력은 패킷이 뜬 요청을 능력에 맞춰 적용한 값으로 싣는다 — 렌더러는 장치의 색 공간과 이 값(종이 흰색 · 최대 휘도)만 본다.
-            packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput );
+            packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput, packet._settings._bForcedHDROutput != SW_FALSE );
             // 그리지 않는 프레임도 패킷은 똑같이 짓는다 — 짓기가 게임 상태를 건드리는 몫(LOD 뷰 · 그려진 화면비 · 컷 소비)과 GPU 장면의 고친 구간이 그리는 실행과 같아야 한다.
             packet._drawMode = drawMode;
             if ( const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() )

@@ -102,12 +102,12 @@ namespace sw
             _displayMetadata = metadata;
             return true;
         }
-        if ( applyDXGIColorSpace( _swapChain.Get(), _colorSpace, metadata ) )
+        if ( applyDXGIColorSpace( _swapChain.Get(), _colorSpace, metadata, _bForcedHDROutput != SW_FALSE ) )
         {
             _displayMetadata = metadata;
             return true;
         }
-        (void)applyDXGIColorSpace( _swapChain.Get(), _colorSpace, _displayMetadata ); // 실패는 색 공간을 SDR 로 내렸다 — 버퍼는 HDR10 이라 옛 값으로 다시 알린다
+        (void)applyDXGIColorSpace( _swapChain.Get(), _colorSpace, _displayMetadata, _bForcedHDROutput != SW_FALSE ); // 실패는 색 공간을 SDR 로 내렸다 — 버퍼는 HDR10 이라 옛 값으로 다시 알린다
         return false;
     }
 

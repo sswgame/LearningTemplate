@@ -4,15 +4,18 @@
   엔진 시나리오 — HDR 출력의 화면 회전: HDR10 출력(-gv_displayOutput=HDR10)에서 gv_forceScreenRotation 으로 주 스왑체인 이미지를 90 · 180 · 270 도 미리 돌린다.
   HDR 이면 화면에 쓰는 마지막 그리기는 FrameDisplayEncode 의 인코딩이고, 장면 · UI RT 는 논리 방향이라 인코딩만 클립 위치를 돌린다.
   스왑체인 이미지(gv_screenshotBackBuffer, 실제 방향) 사진을 판정이 되돌리면(secondRotation) 돌리지 않은 이미지와 같아야 한다(screenrotation 과 같은 판정).
-  HDR 을 받는 모니터와 강제 회전을 받는 백엔드(DX11 · DX12 · OpenGL)에서만 돈다. 나머지는 건너뛴 까닭이 보고에 남는다.
+  gv_forceHDROutput 이 모니터의 HDR 능력을 묻지 않고 HDR10 백버퍼 · PQ 인코딩을 켠다. SDR 모니터에서는 화면이 틀리게 보이지만 판정은 백버퍼 사진이라 상관없다.
+  강제 HDR 출력과 강제 회전을 함께 받는 백엔드(DX11 · DX12)에서만 돈다. 나머지는 건너뛴 까닭이 보고에 남는다.
   실행: App -scenario=engine/automation/render/hdrrotation.scenario.xml -unattended -dx12
 -->
 <Scenario name="engine.render.hdrrotation" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" present="true">
 	<Launch variable="gv_firstScene" value="game/playground/maps/editortest.scene.xml"/>
 	<Launch variable="gv_displayOutput" value="HDR10"/>
-	<SkipUnless watch="Display.HDROutput" reason="this monitor or backend does not take HDR10 (Display.OutputUnsupported) - the HDR encode pass does not run"/>
+	<Launch variable="gv_forceHDROutput" value="true"/>
+	<SkipUnless watch="RHI.ForcedHDROutput" reason="this backend does not take the development HDR output (RHI.ForcedHDROutputUnsupported) - only DX11 and DX12 make an HDR swap chain apart from the monitor"/>
 	<SkipUnless watch="RHI.ForcedSurfaceTransform" reason="this backend does not take the development screen rotation (RHI.ForcedSurfaceTransformUnsupported) - only DX11, DX12 and OpenGL size the back buffer apart from the window"/>
 	<WaitRenderStable/>
+	<Expect watch="Display.HDROutput" equals="1"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<Variable name="gv_screenshotBackBuffer" value="true"/>
 	<Screenshot file="hdr_image_identity.ppm"/>

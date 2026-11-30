@@ -174,6 +174,17 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `RHI.ForcedHDROutput` 입니다. 개발 강제 HDR 출력(`-gv_forceHDROutput`)을 받는 장치면 1 입니다(`IRHIDevice::supportsForcedHDROutput`). */
+            [[nodiscard]] static bool readForcedHDROutput( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RHISubsystem* const pSubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHI* const          pRHI       = pSubsystem != nullptr ? pSubsystem->findRHI() : nullptr;
+                if ( pRHI == nullptr || pRHI->hasDevice() == false )
+                    return false;
+                outValue = pRHI->getDevice().supportsForcedHDROutput() ? 1.0 : 0.0;
+                return true;
+            }
+
             /** @brief 감시 값 `RHI.SupportsBC7` 입니다. 네 데스크톱 백엔드가 모두 1 이어야 합니다(`IRHIDevice::supportsTextureFormat` 의 실제 장치 답). */
             [[nodiscard]] static bool readSupportsBC7( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -206,6 +217,8 @@ namespace sw
     SW_AUTOMATION_WATCH( rhiGPUIdleWaits, "RHI.GPUIdleWaits", "Times waitIdle stalled for the whole GPU (cumulative) - scene activation and asset hot reload must not raise it", &RHISubsystemWatchesInternal::readGPUIdleWaits );
     SW_AUTOMATION_WATCH( rhiForcedSurfaceTransform, "RHI.ForcedSurfaceTransform",
                          "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12, OpenGL) - 0 on Vulkan and WebGPU", &RHISubsystemWatchesInternal::readForcedSurfaceTransform );
+    SW_AUTOMATION_WATCH( rhiForcedHDROutput, "RHI.ForcedHDROutput", "1 when this device takes the development HDR output (-gv_forceHDROutput: DX11, DX12) - 0 on Vulkan, OpenGL and WebGPU",
+                         &RHISubsystemWatchesInternal::readForcedHDROutput );
     SW_AUTOMATION_WATCH( displayHDROutput, "Display.HDROutput", "1 when the main swap chain is in an HDR color space (HDR10, scRGB) and the HDR encode pass writes the screen",
                          &RHISubsystemWatchesInternal::readHDROutput );
     SW_AUTOMATION_WATCH( rhiSupportsBC7, "RHI.SupportsBC7", "1 when this device can sample BC7 textures", &RHISubsystemWatchesInternal::readSupportsBC7 );

@@ -70,6 +70,7 @@ namespace sw
         uint8                   _bRHIImmediateSubmit{ SW_FALSE };                         ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
         uint8                   _bSerializePasses{ SW_FALSE };                            ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
         uint8                   _bScreenshotFromBackBuffer{ SW_FALSE };                   ///< 패킷 사진을 화면 출력 뒤의 스왑체인 이미지(실제 방향)에서 뜬다(`-gv_screenshotBackBuffer`, 회전 시험 — 배포는 끔)
+        uint8                   _bForcedHDROutput{ SW_FALSE };                            ///< 모니터 능력을 묻지 않고 HDR 출력을 받는 것으로 친다(`-gv_forceHDROutput`, `IRHIDevice::setForcedHDROutput` — 배포는 끔)
 
         /**
          * @brief 이 프레임에 그릴 안티에일리어싱입니다. TAA 를 골랐는데 파이프라인에 지터 패스가 없으면(@p bPipelineHasTemporalPass 거짓, 모바일 · 2D) FXAA 입니다.

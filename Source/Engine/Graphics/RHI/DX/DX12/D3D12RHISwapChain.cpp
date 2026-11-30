@@ -29,6 +29,7 @@ namespace sw
         , _displayMetadata{}
         , _swapChainFlags{ 0 }
         , _bAllowTearing{ SW_FALSE }
+        , _bForcedHDROutput{ SW_FALSE }
         , _stateMutex{}
         , _state{ D3D12_RESOURCE_STATE_PRESENT }
     {
@@ -86,7 +87,7 @@ namespace sw
         swapChain1.As( &_swapChain );
         _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );
         // SDR 은 DXGI 의 기본 색 공간이라 알릴 것이 없다. HDR 로 만드는 창은 만들 때 알린다(마스터링 값은 기본 — 주 창은 `setColorSpace` 가 실제 값으로 다시 알린다).
-        if ( _colorSpace != RHIColorSpace::SRGBNonLinear && applyDXGIColorSpace( _swapChain.Get(), _colorSpace, RHIDisplayMetadata{} ) == false )
+        if ( _colorSpace != RHIColorSpace::SRGBNonLinear && applyDXGIColorSpace( _swapChain.Get(), _colorSpace, RHIDisplayMetadata{}, _bForcedHDROutput != SW_FALSE ) == false )
             return false;
         acquireNextImage();
         return true;
@@ -196,12 +197,12 @@ namespace sw
             _displayMetadata = metadata;
             return true;
         }
-        if ( applyDXGIColorSpace( _swapChain.Get(), _colorSpace, metadata ) )
+        if ( applyDXGIColorSpace( _swapChain.Get(), _colorSpace, metadata, _bForcedHDROutput != SW_FALSE ) )
         {
             _displayMetadata = metadata;
             return true;
         }
-        (void)applyDXGIColorSpace( _swapChain.Get(), _colorSpace, _displayMetadata ); // 실패는 색 공간을 SDR 로 내렸다 — 버퍼는 HDR10 이라 옛 값으로 다시 알린다
+        (void)applyDXGIColorSpace( _swapChain.Get(), _colorSpace, _displayMetadata, _bForcedHDROutput != SW_FALSE ); // 실패는 색 공간을 SDR 로 내렸다 — 버퍼는 HDR10 이라 옛 값으로 다시 알린다
         return false;
     }
 

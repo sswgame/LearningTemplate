@@ -145,6 +145,11 @@ namespace sw
         void resizeInternal( RHILogicalExtent extent ) override;
         /** @brief 이미지를 실제 크기로 만들고 DXGI 가 창에 맞춰 늘려 보인다 — 개발 강제 회전을 받는다. */
         [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
+        /** @brief DXGI 는 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정한다. 그래서 개발 강제 HDR 출력을 받는다. */
+        [[nodiscard]] bool supportsForcedHDROutput() const override { return true; }
+    #if !defined( SW_SHIPPING )
+        void setForcedHDROutputInternal( bool bForced ) override { _swapChain.setForcedHDROutput( bForced ); }
+    #endif
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override { return _swapChain.setDisplayMetadata( metadata ); }
 

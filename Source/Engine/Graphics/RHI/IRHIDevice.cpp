@@ -923,6 +923,18 @@ namespace sw
         SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransform", "Forced screen rotation: %# (swap chain image %#x%#)", getEnumName( transform ), getSurfaceRotation().getPhysicalExtent()._width,
                         getSurfaceRotation().getPhysicalExtent()._height );
     }
+
+    void IRHIDevice::setForcedHDROutput( const bool bForced )
+    {
+        if ( supportsForcedHDROutput() == false )
+        {
+            if ( bForced )
+                SW_LOG_INFO_ID( "RHI.ForcedHDROutputUnsupported", "%# does not take the forced HDR output (DX11 / DX12 only) - the display output follows the monitor", getBackendName() );
+            return;
+        }
+        setForcedHDROutputInternal( bForced );
+        SW_LOG_INFO_ID( "RHI.ForcedHDROutput", "Forced HDR output: %# (the monitor's HDR support is not asked)", bForced ? "on" : "off" );
+    }
 #endif
 
     void IRHIDevice::reportResourceCounts() const
