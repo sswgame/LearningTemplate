@@ -102,6 +102,7 @@
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"
     },
     "_statics": {
+        "Source/Engine/Reflection/EnumInfo.cpp|s_compressionCodecKindRegistrar": "정적 등록 항목 — 생성 코드(.gen.cpp)의 EnumRegistrar 와 같은 자리다. Core 열거(CompressionCodecKind)는 ENUM() 을 붙일 수 없어 Engine 이 손으로 서술자를 사슬에 단다.",
         "Source/Core/Compression/CompressionCodecRegistrySubsystem.cpp|s_activeRegistrySlot": "압축 바닥 — CompressionStream 의 문맥 없는 정적 입구가 읽는 활성 코덱 레지스트리 칸이다(Engine · 테스트 호스트가 건다).",
         "Source/Core/Compression/CompressionStream.cpp|s_nullCodec": "정적 등록 항목 — 칸이 없는(상태 없는) 내장 코덱이다. 레지스트리가 없는 실행(Core 만 링크하는 도구)의 기본 코덱으로 이미지 수명 동안 하나다.",
         "Source/Core/Compression/CompressionStream.cpp|s_rleCodec": "정적 등록 항목 — 칸이 없는(상태 없는) 내장 코덱이다. 레지스트리가 없는 실행(Core 만 링크하는 도구)의 기본 코덱으로 이미지 수명 동안 하나다.",

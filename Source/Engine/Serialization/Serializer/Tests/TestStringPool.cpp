@@ -62,12 +62,12 @@ SW_TEST_CASE( StringPoolTest, ArchiveRoundTripKeepsIndices )
     StringPool pool;
     fillPool( pool );
     Archive written;
-    pool.saveToArchive( written );
+    pool.save( written );
 
     StringPool loaded;
     (void)loaded.internString( "StringPoolTestStale" ); // 읽기는 앞 내용을 비운다
     Archive reading( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( loaded.loadFromArchive( reading ) );
+    SW_REQUIRE_TRUE( loaded.load( reading ) );
     SW_EXPECT_EQUAL( size_t( 2 ), loaded.getDynamicCount() );
     SW_EXPECT_EQUAL( string( kAlpha ), string( loaded.getString( StringPool::kPredefinedCount ) ) );
     SW_EXPECT_EQUAL( string( kBeta ), string( loaded.getString( StringPool::kPredefinedCount + 1 ) ) );
@@ -82,19 +82,19 @@ SW_TEST_CASE( StringPoolTest, BinaryBufferRoundTripAndRejectsBadInput )
     StringPool pool;
     fillPool( pool );
     vector<uint8> bytes;
-    pool.saveToBinaryBuffer( bytes );
+    pool.save( bytes );
 
     StringPool loaded;
     size_t     offset = 0;
-    SW_REQUIRE_TRUE( loaded.loadFromBinaryBuffer( bytes.data(), bytes.size(), offset ) );
+    SW_REQUIRE_TRUE( loaded.load( bytes.data(), bytes.size(), offset ) );
     SW_EXPECT_EQUAL( bytes.size(), offset );
     SW_EXPECT_EQUAL( string( kBeta ), string( loaded.getString( StringPool::kPredefinedCount + 1 ) ) );
 
     size_t truncatedOffset = 0;
-    SW_EXPECT_FALSE( loaded.loadFromBinaryBuffer( bytes.data(), bytes.size() - 1, truncatedOffset ) );
+    SW_EXPECT_FALSE( loaded.load( bytes.data(), bytes.size() - 1, truncatedOffset ) );
 
     vector<uint8> tooMany;
     VarIntUtil::encodeVarUint64( uint64( StringPool::kMaxDynamicStrings ) + 1, tooMany );
     size_t tooManyOffset = 0;
-    SW_EXPECT_FALSE( loaded.loadFromBinaryBuffer( tooMany.data(), tooMany.size(), tooManyOffset ) );
+    SW_EXPECT_FALSE( loaded.load( tooMany.data(), tooMany.size(), tooManyOffset ) );
 }

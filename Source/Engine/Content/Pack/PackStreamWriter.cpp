@@ -3,6 +3,7 @@
 #include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Delegate/Delegate.h"
@@ -14,7 +15,6 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Content/Pack/PackCompressionKindInfo.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Foundation/EngineParallel.h"
 
@@ -138,9 +138,10 @@ namespace sw
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
         ICompressionCodec* pCodec = nullptr;
-        if ( desc._compression != PackCompressionKind::None )
+        if ( desc._compression != CompressionCodecKind::None )
         {
-            pCodec = PackCompressionKindInfo::findCodec( desc._compression );
+            CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
+            pCodec                                       = pRegistry != nullptr ? pRegistry->getCodec( desc._compression ) : nullptr;
             if ( pCodec == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "pack compression type has no registered codec", packPath.str() } );
         }

@@ -229,9 +229,10 @@ namespace sw
         // 1) 형식을 고르는 객체 섹션 (BinarySerializer · JSONSerializer · XMLSerializer 연계)
         // ------------------------------------------------------------------------------
         /**
-         * @brief 객체를 형식 @p format 으로 직렬화해 섹션 하나로 넣습니다. 바이너리는 크기 섹션, JSON · XML 은 길이를 앞에 둔 글입니다.
+         * @brief 객체를 형식 @p format 으로 직렬화해 섹션 하나로 넣습니다. 바이너리는 코덱 바이트 + 크기 섹션, JSON · XML 은 길이를 앞에 둔 글입니다.
          * @details 언리얼 `FArchive` 깃발 · `FJsonSerializer` 처럼 형식과 모드를 이름 대신 인자로 받는다. 버전 머리는 @p options(`SerializeWriteOptions::versioned`)가 정하고,
-         *          들여쓰기는 JSON 만 본다. 바이너리도 크기를 앞에 두어, 다른 판을 읽기 전에 거절해도 다음 값의 자리가 맞는다.
+         *          들여쓰기는 JSON 만, 압축(`withCompression`)은 바이너리만 본다. 바이너리도 크기를 앞에 두어, 다른 판을 읽기 전에 거절해도 다음 값의 자리가 맞는다.
+         *          코덱 바이트가 섹션 앞에 있어 읽는 쪽은 옵션 없이 풀지를 안다 — 쓰기와 읽기의 압축 설정이 어긋날 수 없다.
          *          아카이브는 세이브 · 스냅샷 · 네트워크가 함께 쓰므로 저장 목적(`SerializeContext::getPurpose`)은 늘 부르는 쪽이 정합니다.
          */
         [[nodiscard]] bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteOptions& options,
@@ -265,29 +266,12 @@ namespace sw
         string convertFromBinary( const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteOptions& options );
 
         // ------------------------------------------------------------------------------
-        // 2) 압축 섹션 및 압축 객체 직렬화 (CompressionStream / BinarySerializer 연계)
+        // 2) 압축 섹션 (CompressionStream 연계). 압축 객체는 `serializeObject` 에 `SerializeWriteOptions::withCompression` 이다
         // ------------------------------------------------------------------------------
         /** @brief 압축 코덱을 적용해 페이로드 블록을 기록합니다. */
         [[nodiscard]] bool writeCompressedSection( const void* pData, uint32 byteSize, CompressionCodecKind codecType = CompressionCodecKind::RLE );
         /** @brief 압축된 페이로드 블록을 읽고 원본 바이트로 복원합니다. */
         [[nodiscard]] bool readCompressedSection( vector<uint8>& outBytes );
-
-        /** @brief 객체를 압축 바이너리로 직렬화해 기록합니다. */
-        [[nodiscard]] bool serializeCompressedObject( const void* pInstance, const TypeInfo& typeInfo, CompressionCodecKind codecType = CompressionCodecKind::RLE );
-        /** @brief 아카이브의 압축 바이너리에서 객체를 역직렬화합니다. */
-        [[nodiscard]] bool deserializeCompressedObject( void* pInstance, const TypeInfo& typeInfo );
-
-        template <typename T>
-        [[nodiscard]] bool serializeCompressedObject( const T& instance, CompressionCodecKind codecType = CompressionCodecKind::RLE )
-        {
-            return serializeCompressedObject( &instance, *T::StaticType(), codecType );
-        }
-
-        template <typename T>
-        [[nodiscard]] bool deserializeCompressedObject( T& instance )
-        {
-            return deserializeCompressedObject( &instance, *T::StaticType() );
-        }
 
         // ------------------------------------------------------------------------------
         // 3) 가변 길이 정수 (VarInt / ZigZag) 스트리밍
