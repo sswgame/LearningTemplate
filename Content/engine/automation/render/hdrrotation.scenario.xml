@@ -15,16 +15,16 @@
 	<WaitRenderStable/>
 	<Variable name="gv_timeScale" value="0"/>
 	<Variable name="gv_screenshotBackBuffer" value="true"/>
-	<Screenshot file="hdr_image_identity.ppm" stability="Assets"/>
+	<Screenshot file="hdr_image_identity.ppm"/>
 	<Variable name="gv_forceScreenRotation" value="Rotate90"/>
 	<AdvanceSimulation frames="3"/> <!-- 다음 패킷부터 렌더 스레드가 스왑체인을 다시 만든다(프레임 경계) -->
-	<Screenshot file="hdr_image_90.ppm" stability="Assets"/>
+	<Screenshot file="hdr_image_90.ppm"/>
 	<Variable name="gv_forceScreenRotation" value="Rotate180"/>
 	<AdvanceSimulation frames="3"/>
-	<Screenshot file="hdr_image_180.ppm" stability="Assets"/>
+	<Screenshot file="hdr_image_180.ppm"/>
 	<Variable name="gv_forceScreenRotation" value="Rotate270"/>
 	<AdvanceSimulation frames="3"/>
-	<Screenshot file="hdr_image_270.ppm" stability="Assets"/>
+	<Screenshot file="hdr_image_270.ppm"/>
 	<!-- 되돌린다 — 다음 시나리오가 돌린 스왑체인을 물려받지 않게 -->
 	<Variable name="gv_screenshotBackBuffer" value="false"/>
 	<Variable name="gv_forceScreenRotation" value="Identity"/>
