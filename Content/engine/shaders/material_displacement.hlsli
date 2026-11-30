@@ -57,7 +57,7 @@ struct MaterialControlPoint
     uint   _instanceSlot : TEXCOORD5;
     float  _appearance : TEXCOORD15;
 #if SW_WRITES_VELOCITY && !defined( SW_MATERIAL_DEPTH_ONLY )
-    float3 _previousWorldPosition : TEXCOORD8; ///< 화면 속도의 지난 월드 위치(지난 월드 행렬 · 스킨 결과의 지난 벌 + 이번 오프셋 훅) — 도메인이 같은 변위를 더해 지난 클립 위치를 만든다
+    float3 _previousWorldPosition : TEXCOORD8; ///< 화면 속도의 지난 월드 위치(VertexContext::computePreviousWorldPosition — 지난 행렬 · 정점 · 시간으로 푼 오프셋 훅) — 도메인이 같은 변위를 더해 지난 클립 위치를 만든다
 #endif
 };
 
@@ -220,23 +220,20 @@ MaterialControlPoint VSMain( MaterialVertexInput input, SW_INSTANCE_SLOT_INPUT( 
     VertexContext        context;
     float4               worldPosition;
     context.load( input, instanceSlot, vertexID, worldPosition );
-    const float4 restWorldPosition = worldPosition; // 훅의 오프셋 전 — 화면 속도의 지난 위치가 같은 오프셋을 더한다(storeVelocity 와 같다)
-    worldPosition                  = context.applyWorldPositionOffset( worldPosition );
-    output._worldPosition          = worldPosition.xyz;
-    output._normal                 = context._worldNormal;
-    output._uv                     = context._input._uv;
-    output._color                  = context._input._color;
-    output._tangent                = computeControlPointTangent( context );
-    output._viewDepth              = mul( worldPosition, g_ViewProj ).w;
-    output._meanEdge               = computeMeanEdge( context );
-    output._seam                   = Displacement::readSeamCode( context._input._tangent.w );
-    output._materialIndex          = context._instance._materialIndex;
-    output._instanceSlot           = instanceSlot;
-    output._appearance             = context._instance._appearance;
+    worldPosition         = context.applyWorldPositionOffset( worldPosition );
+    output._worldPosition = worldPosition.xyz;
+    output._normal        = context._worldNormal;
+    output._uv            = context._input._uv;
+    output._color         = context._input._color;
+    output._tangent       = computeControlPointTangent( context );
+    output._viewDepth     = mul( worldPosition, g_ViewProj ).w;
+    output._meanEdge      = computeMeanEdge( context );
+    output._seam          = Displacement::readSeamCode( context._input._tangent.w );
+    output._materialIndex = context._instance._materialIndex;
+    output._instanceSlot  = instanceSlot;
+    output._appearance    = context._instance._appearance;
 #if SW_WRITES_VELOCITY && !defined( SW_MATERIAL_DEPTH_ONLY )
-    const float4x4 previousWorld         = InstanceData::loadPreviousWorld( instanceSlot, context._instance._world );
-    const float3   previousLocalPosition = MorphPool::loadPreviousPosition( context._instance._meshBatchIndex, context._instance._skinSlot, context._vertexID, context._localPosition );
-    output._previousWorldPosition        = Transform::computeWorldPosition( previousLocalPosition, previousWorld ).xyz + ( worldPosition.xyz - restWorldPosition.xyz );
+    output._previousWorldPosition = VertexContext::computePreviousWorldPosition( context, instanceSlot ).xyz; // storeVelocity 와 같은 지난 위치
 #endif
     return output;
 }

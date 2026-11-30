@@ -145,6 +145,25 @@ SW_TEST_CASE( MaterialParameterCollectionTest, GlobalValuesGoToTheFrameConstants
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( desc, "globals" ) );
 }
 
+/**
+ * @brief [MaterialParameterCollectionTest] 화면 속도의 지난 환경 시간은 지난번 그린 시간이고, 처음 프레임 · 시간이 뒤로 간 프레임은 이번 시간이다
+ * @details 변이: 지난 시간 대신 이번 시간을 넘기면 바람에 흔들리는 정점의 속도가 0 이 되어 TAA 가 잎을 서 있는 것으로 섞는다(잔상).
+ *          처음 프레임에 0 을 넘기면 지난 위치가 바람 시간 0 의 자세라 첫 프레임 모션 블러가 식생 전체를 번지게 한다.
+ */
+SW_TEST_CASE( MaterialParameterCollectionTest, PreviousEnvironmentTimeIsLastDrawnTime )
+{
+    MaterialGlobals previous;
+    MaterialGlobals current;
+    current._environment._w = 2.0f;
+    SW_EXPECT_NEAR( 2.0f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f ); // 처음 그리는 프레임
+
+    previous._environment._w = 1.5f;
+    SW_EXPECT_NEAR( 1.5f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f );
+
+    current._environment._w = 0.25f; // 씬 교체로 시간이 0 부터 다시 흐른다
+    SW_EXPECT_NEAR( 0.25f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f );
+}
+
 /** @brief [MaterialParameterCollectionTest] 묶음 변형은 값을 이름으로 합친다 */
 SW_TEST_CASE( MaterialParameterCollectionTest, VariantMergesByName )
 {

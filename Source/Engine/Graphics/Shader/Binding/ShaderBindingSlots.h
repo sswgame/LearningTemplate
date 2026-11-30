@@ -199,6 +199,7 @@ namespace sw
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
+        PrevEnvironmentTime,   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`). 정점 변형의 화면 속도가 지난 위치를 다시 푼다
         RainOcclusionViewProj, ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
         RainOcclusionParams,
         FogDebugParams,       ///< 안개 패스의 진단 보기(`FrameFog::makeDebugParams`, fog.hlsl)
@@ -774,6 +775,7 @@ namespace sw
             {    PassConstant::MaterialGlobalWeather,     "g_MaterialGlobalWeather"},
             {       PassConstant::MaterialGlobalRain,        "g_MaterialGlobalRain"},
             {PassConstant::MaterialGlobalEnvironment, "g_MaterialGlobalEnvironment"},
+            {      PassConstant::PrevEnvironmentTime,       "g_PrevEnvironmentTime"},
             {    PassConstant::RainOcclusionViewProj,     "g_RainOcclusionViewProj"},
             {      PassConstant::RainOcclusionParams,       "g_RainOcclusionParams"},
             {           PassConstant::FogDebugParams,            "g_FogDebugParams"},

@@ -376,6 +376,9 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint g_LensFlareTexture;     // 렌즈 플레어 Image 구간의 텍스처 번호(lens_flare.hlsl — MaterialTexture::sampleIndex 의 뜻, 절차적 구간은 kInvalidIndex)
     uint g_LensFlareFirst;       // 렌즈 플레어 구간의 첫 스프라이트(SV_VertexID / 6 에 더한다 — D3D 는 시작 정점을 더하지 않는다)
     uint g_DeferredTileCapacity; // 디퍼드 조명 타일 목록의 종류 하나 칸 수(deferred_lighting.hlsl VSTile — 타일 그리기만 쓴다)
+    // 지난번 그린 프레임의 환경 시간(초, g_MaterialGlobalEnvironment.w 의 지난 값 — C++ MaterialGlobals::selectPreviousEnvironmentTime). 화면 속도가 위치 오프셋 훅을
+    // 이 시간으로 한 번 더 푼다(VertexContext::computePreviousWorldPosition). 위 uint 다섯 뒤 남는 자리에 둬 PassCB 크기가 늘지 않는다(PassConstantRing::kSlotBytes).
+    float g_PrevEnvironmentTime;
     // 표면 변형 층의 창(C++ SurfaceDeformBinding::_params) — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform(g_SurfaceDeformIndex)
     float4 g_SurfaceDeformParams;
     // 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.

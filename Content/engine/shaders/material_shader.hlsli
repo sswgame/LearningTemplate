@@ -205,6 +205,9 @@ struct VertexContext
     float3       _worldNormal;
     float4       _clipPosition; ///< 월드 위치 오프셋 · 외곽선이 반영된 최종 클립 위치. **사용자 보간 칸 훅에서만 채워진다**(다른 훅에서는 0). 읽기만 한다 — 위치는 뼈대가 만든다
     float4x4     _viewProj;     ///< 이 인스턴스를 그리는 뷰-투영(View::getInstanceViewProjection). 타일을 묶어 그리는 그림자 패스는 인스턴스마다 타일이 다르다
+    /// 환경 시간(초 — 바람). 위치 오프셋 훅은 시간을 이 칸으로 읽는다. 보통은 g_MaterialGlobalEnvironment.w 이고, 화면 속도의 지난 위치를 다시 풀 때는
+    /// 지난 프레임 시간(g_PrevEnvironmentTime)이다. 전역을 직접 읽으면 지난 위치가 이번 시각의 오프셋을 받아 흔들림이 속도에서 빠진다
+    float _environmentTime;
 #if defined( SW_MATERIAL_READ_IN_VERTEX )
     MaterialData _material; ///< 머티리얼을 정점에서 읽는 셰이더에만 있다
 #endif
@@ -213,6 +216,7 @@ struct VertexContext
     void load( MaterialVertexInput input, uint instanceSlot, uint vertexID, out float4 outWorldPosition ); // 입력 · 인스턴스 · 변형 정점으로 문맥을 채운다(두 VSMain 이 함께 쓴다)
     void readMaterial();                                                                                   // 정점에서 읽는 셰이더만 읽는다
     float4 applyWorldPositionOffset( float4 worldPosition );                                               // 위치 오프셋 훅(MATERIAL_VERTEX_DEFORM)
+    static float4 computePreviousWorldPosition( VertexContext context, uint instanceSlot );                // 화면 속도의 지난 월드 위치(지난 행렬 · 정점 · 시간으로 훅을 다시 푼다)
     float4 computeClipPosition( inout float4 inoutWorldPosition );                                         // 오프셋 · 외곽선을 더하고 클립 위치를 만든다
     static float4 excludeFromDepthPass( float4 clipPosition );                                             // 깊이 패스에서 그리지 않을 배치(그림자를 끈 머티리얼)를 뺀다
 };
@@ -244,7 +248,7 @@ struct MaterialInterpolants
     MaterialVaryings      _user; // 사용자 보간 칸(시맨틱은 사용자 구조체가 정한다)
     #if SW_WRITES_VELOCITY
     float4 _velocityClip : TEXCOORD5;     // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
-    float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(지난 월드 행렬 · 스킨 결과의 지난 벌 · g_PrevViewProj)
+    float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(VertexContext::computePreviousWorldPosition · g_PrevViewProj)
     #endif
 #endif
     SW_APPEARANCE_VARYING   // 등장 디더 변형만 등장 비율을 넘긴다(binding.hlsli 8-1)
@@ -256,10 +260,10 @@ struct MaterialInterpolants
     void storeTangent( VertexContext context );
     void storeMaterialIndex( VertexContext context );
     void storeUserVaryings( VertexContext context, float4 vertexClipPosition );
-    void storeVelocity( VertexContext context, uint instanceSlot, float4 restWorldPosition, float4 vertexWorldPosition, float4 vertexClipPosition ); // 화면 속도의 이번 · 지난 클립 위치
-    float2 computeSurfaceVelocity();                                                                                                                 // 픽셀 단계 — 보간한 두 위치로 구한 화면 속도(PixelContext::_surfaceVelocity)
-    SurfaceOutput shadePixel( bool bFrontFace );                                                                                                     // 본 패스 · G버퍼
-    void shadeDepthPixel( bool bFrontFace );                                                                                                         // 깊이 패스
+    void storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition ); // 화면 속도의 이번 · 지난 클립 위치
+    float2 computeSurfaceVelocity();                                                           // 픽셀 단계 — 보간한 두 위치로 구한 화면 속도(PixelContext::_surfaceVelocity)
+    SurfaceOutput shadePixel( bool bFrontFace );                                               // 본 패스 · G버퍼
+    void shadeDepthPixel( bool bFrontFace );                                                   // 깊이 패스
 };
 
 /**

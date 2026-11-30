@@ -20,7 +20,7 @@
 SW_MATERIAL_BEGIN
 {
     float4 _tint;
-    float4 _windParams;  // xy = 바람 방향(xz), z = 세기(m), w = 0(예비). 시간은 전역 값 g_MaterialGlobalEnvironment.w
+    float4 _windParams;  // xy = 바람 방향(xz), z = 세기(m), w = 0(예비). 시간은 VertexContext::_environmentTime(전역 값 g_MaterialGlobalEnvironment.w)
     float4 _windWave;    // x = 흔들림 주파수(Hz), y = 돌풍 세기, z = 돌풍 주파수(Hz), w = 흔들림이 다 차는 높이(m)
     float4 _fadeParams;  // x = 줄어들기 시작하는 거리, y = 다 사라지는 거리, z = 휘게 하는 세기, w = 0(예비)
     float4 _influencer0; // xyz = 중심, w = 반지름(0 이면 빈 칸)
@@ -103,7 +103,7 @@ float3 computeWorldPositionOffset( VertexContext context )
     const float  swayWeight    = computeSwayWeight( context );
     const float  weight        = swayWeight * swayWeight;
     const float2 windDirection = material._windParams.xy;
-    const float  time          = g_MaterialGlobalEnvironment.w;
+    const float  time          = context._environmentTime; // 화면 속도는 지난 프레임 시간으로 이 훅을 한 번 더 푼다(VertexContext::computePreviousWorldPosition)
     const float  phase         = hashPosition( instancePosition.xz ) * kTwoPi + dot( instancePosition.xz, windDirection ) * 0.15f;
     const float  sway          = sin( time * material._windWave.x * kTwoPi + phase ) * 0.5f + 0.5f;
     const float  gust          = sin( time * material._windWave.z * kTwoPi + dot( instancePosition.xz, windDirection ) * 0.05f ) * 0.5f + 0.5f;
