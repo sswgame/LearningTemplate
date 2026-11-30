@@ -12,10 +12,6 @@
 #include "Engine/Animation/Scene/MeshVertexAnimationBaker.h"
 #include "Engine/Animation/Scene/VertexAnimationCookList.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/AssetCookPath.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
@@ -55,29 +51,11 @@ namespace sw
         return true;
     }
 
-    CookJobDesc VertexAnimationCooker::makeCookJobDesc( float32 framesPerSecond )
-    {
-        CookJobDesc desc;
-        desc._cookerName   = "VertexAnimation";
-        desc._codeDigest   = CookCodeDigest::find( "VertexAnimation" );
-        desc._target       = "Any";
-        desc._settingsHash = BitUtil::floatToBits( framesPerSecond ); // 설정 해시는 프레임율의 비트 그대로다
-        return desc;
-    }
-
     uint32 VertexAnimationCooker::cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookStore& store,
                                            uint32& outFailedCount )
     {
-        vector<CookSourceFile> listSource;
-        if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { VertexAnimationCookList::kExtension }, listSource ) == false )
-        {
-            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationCookCould3", "Vertex animation cook could not list '%#' - nothing is cooked", contentRoot.str() );
-            ++outFailedCount;
-            return 0;
-        }
-        const CookJobDesc desc = makeCookJobDesc( framesPerSecond );
-        CookStats         stats;
-        for ( const CookSourceFile& source : listSource )
+        const CookJobDesc    desc = CookJobDesc::make( "VertexAnimation", BitUtil::floatToBits( framesPerSecond ) ); // 설정 해시는 프레임율의 비트 그대로다
+        const CookPassResult pass = store.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { VertexAnimationCookList::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string& relativePath = source.getAssetID();
             // 목록은 무엇을 구울지 정하려고 먼저 읽는다. 이 읽기는 기록하지 않는다 — 클립 작업마다 목록을 다시 읽어 그 작업의 입력으로 남긴다.
@@ -89,24 +67,27 @@ namespace sw
             }
             if ( bListLoaded == false )
             {
-                ++outFailedCount;
-                continue;
+                inoutPass.addFailure();
+                return;
             }
             for ( const hashed_string& clipName : list._listClip )
             {
                 const string       outputID   = MeshVertexAnimation::makeCookedPath( list._meshPath, clipName );
                 const AbsolutePath outputPath = cookedDir.join( outputID );
-                const CookResult   result     = store.cookFile( desc, outputID, outputPath, [&]()
-                      {
+                inoutPass.addOutput( store.cookFile( desc, outputID, outputPath, [&]()
+                {
                     VertexAnimationCookList jobList;
                     const bool              bCooked = jobList.loadFromAsset( AssetID{ relativePath } ) && cookClip( jobList, clipName, outputPath, framesPerSecond );
                     return bCooked ? CookOutputResult::Written : CookOutputResult::Failed;
-                } );
-                outFailedCount += result == CookResult::Failed ? 1u : 0u;
-                stats.add( result );
+                } ) );
             }
-        }
-        SW_LOG_INFO_ID( "VertexAnimationCooker.VertexAnimationCookReused", "Vertex animation cook: %# reused from the DDC, %# cooked", stats._reusedCount, stats._cookedCount );
-        return stats.getWrittenCount();
+        } );
+        outFailedCount += pass._failedCount;
+        // 출력 루트가 빈 것은 같은 단계의 씬 쿠킹이 먼저 알린다(`SceneCooker.SceneCookNeedsOutput`).
+        if ( pass._status == CookPassStatus::NoSourceRoot || pass._status == CookPassStatus::ListFailed )
+            SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationCookCould3", "Vertex animation cook could not list '%#' - nothing is cooked", contentRoot.str() );
+        else if ( pass._status == CookPassStatus::Ran )
+            SW_LOG_INFO_ID( "VertexAnimationCooker.VertexAnimationCookReused", "Vertex animation cook: %# reused from the DDC, %# cooked", pass._stats._reusedCount, pass._stats._cookedCount );
+        return pass._stats.getWrittenCount();
     }
 } // namespace sw

@@ -13,11 +13,13 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Content/CookJob.h"
 
@@ -55,6 +57,42 @@ namespace sw
         }
         /** @brief 쓴 출력(다시 쓰기 · 베이크) 수입니다. */
         uint32 getWrittenCount() const { return _reusedCount + _cookedCount; }
+    };
+
+    /** @struct CookPassDesc @brief 쿠커 한 바퀴(`CookStore::cookEachSource`)가 훑을 소스입니다. 쿠커마다 다른 것은 접미사와 소스 하나 굽기뿐이다. */
+    struct CookPassDesc
+    {
+        AbsolutePath        _sourceRoot; ///< 훑을 콘텐츠 루트
+        AbsolutePath        _cookedDir;  ///< 출력 루트(`--cooked-dir`)
+        vector<string_view> _listSuffix; ///< 구울 저작 소스의 접미사(정적 글자, 대소문자 무시)
+    };
+
+    /** @brief 쿠커 한 바퀴가 소스를 돌았는지입니다. 돌지 못한 까닭은 부른 쿠커가 제 로그 id 로 알린다(로그 id 는 글자 상수만 받는다 — `SW_LOG_ERROR_ID`). */
+    enum class CookPassStatus : uint8
+    {
+        Ran,          ///< 소스를 모두 돌았다
+        NoCookedDir,  ///< 출력 루트가 비었다
+        NoSourceRoot, ///< 소스 루트가 비었다
+        ListFailed,   ///< 소스 루트를 훑지 못했다
+    };
+
+    /** @struct CookPassResult @brief 쿠커 한 바퀴의 결과입니다. 돌지 못했으면 실패 하나로 센다. */
+    struct CookPassResult
+    {
+        CookStats      _stats;            ///< 주 출력의 결과 수(요약 로그 · 쿠커가 돌려주는 쓴 수). 곁 출력은 세지 않는다
+        uint32         _failedCount{ 0 }; ///< 주 출력 · 곁 출력 · 소스 읽기의 실패 수
+        CookPassStatus _status{ CookPassStatus::Ran };
+
+        /** @brief 주 출력 하나의 결과를 셉니다. */
+        void addOutput( CookResult result )
+        {
+            _stats.add( result );
+            _failedCount += result == CookResult::Failed ? 1u : 0u;
+        }
+        /** @brief 곁 출력(쿠킹 변환 · 프리로드 목록 …) 하나의 결과를 셉니다. 실패만 센다. */
+        void addSideOutput( CookResult result ) { _failedCount += result == CookResult::Failed ? 1u : 0u; }
+        /** @brief 출력을 부르기 전의 실패(소스를 읽지 못함 · 겹치는 출력) 하나를 셉니다. */
+        void addFailure() { ++_failedCount; }
     };
 } // namespace sw
 
@@ -109,6 +147,30 @@ namespace sw
         }
 
         /**
+         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`, 활성 게임 팩만) 소스마다 @p cookSource 를 부릅니다.
+         * @param cookSource `( const CookSourceFile& source, CookPassResult& inoutPass )` — 소스 하나의 출력을 `cookFile` 로 만들고 결과를 @p inoutPass 에 센다.
+         * @return 돌지 못했으면(`CookPassStatus`) 실패 하나를 센 결과입니다. 로그는 쿠커가 남긴다(돌지 못한 까닭 · 요약).
+         * @details 언리얼 `UCookCommandlet` 이 패키지 루프 하나에 종류별 쿠킹을 맡기는 것과 같다. 쿠커는 무엇을 굽는지만 쓴다.
+         */
+        template <typename SourceFunction>
+        [[nodiscard]] CookPassResult cookEachSource( const CookPassDesc& pass, SourceFunction&& cookSource ) const
+        {
+            CookPassResult         result;
+            vector<CookSourceFile> listSource;
+            result._status = collectPassSources( pass, listSource );
+            if ( result._status != CookPassStatus::Ran )
+            {
+                result.addFailure();
+                return result;
+            }
+            for ( const CookSourceFile& source : listSource )
+            {
+                cookSource( source, result );
+            }
+            return result;
+        }
+
+        /**
          * @brief 이번 저장소가 요청받지 않은 옛 출력(소스가 사라져 이번 쿠킹이 만들지 않는 것)을 @p cookedDir 에서 지웁니다.
          * @param cookedDir 출력 루트(절대 경로). 출력 파일은 `<cookedDir>/<출력 id>` 입니다.
          * @param outFailedCount 지우지 못한 파일 수입니다(0 으로 시작해 센다).
@@ -134,6 +196,8 @@ namespace sw
          * @details 쿠커가 읽는 글의 조건(`_when`)이 그 값으로 풀린다. 키에 없으면 한 DDC 열쇠에 플랫폼마다 다른 바이트를 번갈아 쓴다 — 쿠커마다 적지 않고 모든 작업이 지나는 여기서 더한다.
          */
         static CookJobDesc makeJobDesc( const CookJobDesc& desc, string_view output );
+        /** @brief `cookEachSource` 의 루트 검사와 소스 훑기입니다(출력 루트 → 소스 루트 → 훑기 차례). */
+        [[nodiscard]] static CookPassStatus collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource );
         /** @brief 출력 파일의 내용 해시를 `ContentHash::computeFile`(도장이 그대로면 읽지 않는다)로 구하고 든 시간을 `_outputHashNanos` 에 더합니다. */
         uint64 hashOutputFile( const AbsolutePath& outputPath ) const;
 

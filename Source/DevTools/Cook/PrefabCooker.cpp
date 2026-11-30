@@ -12,10 +12,7 @@
 #include "DevTools/Cook/SceneCooker.h"
 
 #include "Engine/Asset/AssetCookPath.h"
-#include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
@@ -77,28 +74,16 @@ namespace sw
     uint32 PrefabCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store, const uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck,
                                   uint32& outFailedCount )
     {
-        outFailedCount = 0;
-        if ( sourceRoot.empty() || cookedDir.empty() )
-        {
-            SW_LOG_ERROR_ID( "PrefabCooker.PrefabCookNeedsSource", "Prefab cook needs a source root and an output directory (--cooked-dir)." );
-            return 0;
-        }
-
-        // 경로순이다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지가 실행마다 같아야 한다.
-        vector<CookSourceFile> listSource;
-        if ( AssetCookPath::collectFilesToCook( sourceRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { ".prefab.xml", ".prefab.json" }, listSource ) == false )
-        {
-            SW_LOG_ERROR_ID( "PrefabCooker.PrefabCookCouldNot", "Prefab cook could not list '%#' - nothing is cooked", sourceRoot.str() );
-            ++outFailedCount;
-            return 0;
-        }
-
         // 실행 중에 세우는 데칼(탄흔 · 피 — `DecalComponent::spawnOnSurface`)은 씬에 없고 데칼 프리팹에만 있다. 씬 쿠킹과 같은 대조(`featureCheck`)를 여기서도 건다.
-        unordered_set<string> uniqueSetWrittenKey; // 중복 판정만 한다 — 출력 순서는 정렬된 `listSource` 가 정한다
-        CookStats             stats;
-        const CookJobDesc     desc = makeCookJobDesc( reflectionDigest );
-        for ( const CookSourceFile& source : listSource )
-        {
+        unordered_set<string> uniqueSetWrittenKey;                                    // 중복 판정만 한다 — 출력 순서는 경로순 훑기(`cookEachSource`)가 정한다
+        const CookJobDesc     desc = CookJobDesc::make( "Prefab", reflectionDigest ); // 덮어쓰기 · 변형 합치기가 타입 표(필수 · 열쇠 칸)를 본다
+        const CookPassResult  pass = store.cookEachSource( CookPassDesc{
+                                                              sourceRoot,
+                                                              cookedDir,
+                                                               { ".prefab.xml", ".prefab.json" }
+        },
+                                                           [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+         {
             const AbsolutePath& normalized = source.getPath();
 
             // 출력은 `<cookedDir>/<소스 루트 기준 상대 경로>` 의 쿠킹본 이름이다 — 런타임 `loadPrefab` 과 같은 규칙 하나(`AssetCookPath`).
@@ -108,14 +93,14 @@ namespace sw
             if ( ContainerUtil::contains( uniqueSetWrittenKey, outputKey ) )
             {
                 SW_LOG_WARNING_ID( "PrefabCooker.PrefabCookWouldOverwrite", "Prefab cook: '%#' would overwrite the cooked file another source already wrote ('%#') - skipped", normalized.str(), outputPath.str() );
-                ++outFailedCount;
-                continue;
+                inoutPass.addFailure();
+                return;
             }
 
             CookJobDesc sourceDesc   = desc;
             sourceDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, source.getAssetID() );
             const CookResult result  = store.cookFile( sourceDesc, outputID, outputPath, [&]()
-             {
+              {
                 // 중첩 인스턴스의 원본을 읽는 캐시는 작업마다 새로 둔다 — 앞 작업이 읽어 둔 원본을 쓰면 그 읽기가 이 작업의 입력에서 빠진다.
                 PrefabCache nestedPrefabs;
                 PrefabAsset asset;
@@ -133,21 +118,18 @@ namespace sw
                 }
                 return CookOutputResult::Written;
             } );
+            inoutPass.addOutput( result );
             if ( result == CookResult::Failed )
-            {
-                ++outFailedCount;
-                continue;
-            }
+                return;
             uniqueSetWrittenKey.insert( outputKey );
-            stats.add( result );
 
             // 쿠킹 변환의 곁 출력(`<프리팹>.prefab.road.mesh` …)도 프리팹마다 작업 하나다. 같은 읽기 · 펼치기로 같은 부품을 짓는다.
             for ( const SceneCookTransform* pTransform : SceneCookTransform::getTransforms() )
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
-                  {
+                const CookResult   sideResult = store.cookFile( CookJobDesc::make( pTransform->_name, reflectionDigest ), sideID, sidePath, [&]()
+                   {
                     PrefabCache nestedPrefabs;
                     PrefabAsset asset;
                     if ( asset.loadFromDiskFile( normalized ) == false || asset.isValid() == false || nestedPrefabs.flattenNestedInstances( asset ) == false )
@@ -163,20 +145,16 @@ namespace sw
                     }
                     return CookOutputResult::Failed;
                 } );
-                outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
+                inoutPass.addSideOutput( sideResult );
             }
-        }
-        SW_LOG_INFO_ID( "PrefabCooker.PrefabCookReusedDDC", "Prefab cook: %# reused from the DDC, %# cooked", stats._reusedCount, stats._cookedCount );
-        return stats.getWrittenCount();
-    }
-
-    CookJobDesc PrefabCooker::makeCookJobDesc( const uint64 reflectionDigest )
-    {
-        CookJobDesc desc;
-        desc._cookerName   = "Prefab";
-        desc._codeDigest   = CookCodeDigest::find( "Prefab" );
-        desc._target       = "Any";
-        desc._settingsHash = reflectionDigest; // 덮어쓰기 · 변형 합치기가 타입 표(필수 · 열쇠 칸)를 본다
-        return desc;
+        } );
+        outFailedCount             = pass._failedCount;
+        if ( pass._status == CookPassStatus::NoCookedDir || pass._status == CookPassStatus::NoSourceRoot )
+            SW_LOG_ERROR_ID( "PrefabCooker.PrefabCookNeedsSource", "Prefab cook needs a source root and an output directory (--cooked-dir)." );
+        else if ( pass._status == CookPassStatus::ListFailed )
+            SW_LOG_ERROR_ID( "PrefabCooker.PrefabCookCouldNot", "Prefab cook could not list '%#' - nothing is cooked", sourceRoot.str() );
+        else
+            SW_LOG_INFO_ID( "PrefabCooker.PrefabCookReusedDDC", "Prefab cook: %# reused from the DDC, %# cooked", pass._stats._reusedCount, pass._stats._cookedCount );
+        return pass._stats.getWrittenCount();
     }
 } // namespace sw

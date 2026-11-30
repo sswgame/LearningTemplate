@@ -11,6 +11,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
+#include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
 
@@ -96,6 +97,16 @@ namespace sw
     {
         if ( _bOpen == SW_TRUE )
             _assetPaths.closeCookSession();
+    }
+
+    CookJobDesc CookJobDesc::make( string_view cookerName, uint64 settingsHash )
+    {
+        CookJobDesc desc;
+        desc._cookerName   = string( cookerName );
+        desc._codeDigest   = CookCodeDigest::find( cookerName );
+        desc._target       = "Any";
+        desc._settingsHash = settingsHash;
+        return desc;
     }
 
     CookJob::CookJob( const CookJobDesc& desc )

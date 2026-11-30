@@ -7,10 +7,6 @@
 
 #include "DevTools/Cook/CookStore.h"
 
-#include "Engine/Asset/AssetCookPath.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -18,24 +14,8 @@ namespace sw
 {
     uint32 LocalizationCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store, uint32& outFailedCount )
     {
-        outFailedCount = 0;
-        if ( sourceRoot.empty() || cookedDir.empty() )
-        {
-            SW_LOG_ERROR_ID( "LocalizationCooker.NeedsSourceAndOutput", "Localization cook needs a source root and an output directory (--cooked-dir)." );
-            ++outFailedCount;
-            return 0;
-        }
-        vector<CookSourceFile> listSource;
-        if ( AssetCookPath::collectFilesToCook( sourceRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { LocalizationProject::kExtension }, listSource ) == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotList", "Localization cook could not list '%#' - nothing is cooked", sourceRoot.str() );
-            ++outFailedCount;
-            return 0;
-        }
-
-        const CookJobDesc desc = makeCookJobDesc();
-        CookStats         stats;
-        for ( const CookSourceFile& source : listSource )
+        const CookJobDesc    desc = CookJobDesc::make( "Localization", 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
+        const CookPassResult pass = store.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& normalized = source.getPath();
             const string&       projectID  = source.getAssetID();
@@ -45,15 +25,15 @@ namespace sw
             if ( const expected<void> read = project.loadFromFile( normalized ); read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotRead", "Localization cook could not read project '%#': %# (%#)", normalized.str(), read.error().message(), read.error().detail() );
-                ++outFailedCount;
-                continue;
+                inoutPass.addFailure();
+                return;
             }
             for ( const string& culture : project.collectCookedCultures() )
             {
                 const string       outputID   = project.makeCookedTablePath( projectID, culture );
                 const AbsolutePath outputPath = cookedDir.join( outputID );
-                const CookResult   result     = store.cookFile( desc, outputID, outputPath, [&]()
-                      {
+                inoutPass.addOutput( store.cookFile( desc, outputID, outputPath, [&]()
+                {
                     vector<uint8> bytes;
                     if ( cookCulture( AssetID{ projectID }, culture, bytes ) == false )
                         return CookOutputResult::Failed;
@@ -64,13 +44,17 @@ namespace sw
                         return CookOutputResult::Failed;
                     }
                     return CookOutputResult::Written;
-                } );
-                outFailedCount += result == CookResult::Failed ? 1u : 0u;
-                stats.add( result );
+                } ) );
             }
-        }
-        SW_LOG_INFO_ID( "LocalizationCooker.Summary", "Localization cook: %# reused from the DDC, %# cooked, %# failed", stats._reusedCount, stats._cookedCount, outFailedCount );
-        return stats.getWrittenCount();
+        } );
+        outFailedCount            = pass._failedCount;
+        if ( pass._status == CookPassStatus::NoCookedDir || pass._status == CookPassStatus::NoSourceRoot )
+            SW_LOG_ERROR_ID( "LocalizationCooker.NeedsSourceAndOutput", "Localization cook needs a source root and an output directory (--cooked-dir)." );
+        else if ( pass._status == CookPassStatus::ListFailed )
+            SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotList", "Localization cook could not list '%#' - nothing is cooked", sourceRoot.str() );
+        else
+            SW_LOG_INFO_ID( "LocalizationCooker.Summary", "Localization cook: %# reused from the DDC, %# cooked, %# failed", pass._stats._reusedCount, pass._stats._cookedCount, outFailedCount );
+        return pass._stats.getWrittenCount();
     }
 
     bool LocalizationCooker::cookCulture( const AssetID& projectID, string_view culture, vector<uint8>& outBytes )
@@ -88,15 +72,5 @@ namespace sw
             return false;
         }
         return true;
-    }
-
-    CookJobDesc LocalizationCooker::makeCookJobDesc()
-    {
-        CookJobDesc desc;
-        desc._cookerName   = "Localization";
-        desc._codeDigest   = CookCodeDigest::find( "Localization" );
-        desc._target       = "Any";
-        desc._settingsHash = 0; // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
-        return desc;
     }
 } // namespace sw

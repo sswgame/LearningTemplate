@@ -8,8 +8,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Content/CookJob.h"
-
 namespace sw
 {
     class CookStore;
@@ -39,7 +37,5 @@ namespace sw
          * @return 루트나 노드를 짓지 못했거나 펼치지 않은 노드가 있으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collectRenderFeatures( const PrefabAsset& asset, vector<RenderPipelineFeature>& outList );
-        /** @brief 프리팹 쿠킹 작업의 키 값입니다. 설정 해시는 리플렉션 지문(`CookReflectionDigest`)입니다. */
-        static CookJobDesc makeCookJobDesc( uint64 reflectionDigest );
     };
 } // namespace sw

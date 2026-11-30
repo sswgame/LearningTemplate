@@ -15,7 +15,6 @@
 
 namespace sw
 {
-    struct CookJobDesc;
     struct SceneEngineSubsystems;
 
     class CookStore;
@@ -38,7 +37,5 @@ namespace sw
          */
         static uint32 cookAll( const SceneEngineSubsystems& services, const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookStore& store, uint64 reflectionDigest,
                                uint32& outFailedCount );
-        /** @brief 내비메시 쿠킹 작업의 키 값입니다. 설정 해시는 리플렉션 지문(`CookReflectionDigest`)입니다. */
-        static CookJobDesc makeCookJobDesc( uint64 reflectionDigest );
     };
 } // namespace sw

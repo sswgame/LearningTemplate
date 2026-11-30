@@ -68,7 +68,7 @@ namespace sw
         }
     }
 
-    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, std::initializer_list<string_view> listSuffix,
+    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, const vector<string_view>& listSuffix,
                                             vector<CookSourceFile>& outListSource )
     {
         outListSource.clear();

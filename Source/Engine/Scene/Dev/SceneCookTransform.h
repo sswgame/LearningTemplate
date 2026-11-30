@@ -53,7 +53,7 @@ namespace sw
         /** @brief 쿠킹본 하나의 대상 오브젝트 @p listObject 로 곁 출력을 @p outputPath 에 씁니다. 바꿀 것이 없으면 `Skipped` 다. */
         using WriteFunction = CookOutputResult ( * )( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
-        string            _name;              ///< 쿠킹 작업 이름이자 코드 지문 입력 목록(`Config/Dev/CookCodeInputs.json`)의 키
+        string            _name;              ///< 쿠킹 작업 이름이자 코드 지문 입력 목록(`Config/Dev/CookCodeInputs.json`)의 키. 곁 출력 작업의 설정 해시는 리플렉션 지문이다(고칠 칸의 배치가 타입 표에서 온다)
         string            _outputSuffix;      ///< 쿠킹본(`<x>.scene.bin` · `<x>.prefab.bin`) 옆 곁 출력의 꼬리. `.bin` 을 이것으로 바꾼다(예: `.road.mesh`)
         string            _componentTypeName; ///< 변환이 보는 컴포넌트 타입 이름. 펼친 프리팹의 어느 부품 상태 글에도 이 이름이 없으면 그 프리팹을 짓지 않는다
         TransformFunction _pTransform{ nullptr };
@@ -61,8 +61,6 @@ namespace sw
 
         /** @brief 쿠킹본 경로 @p cookedPath(`*.bin`) 옆 이 변환의 곁 출력 id 입니다. 씬과 프리팹이 같은 이름이어도 겹치지 않게 `.scene` · `.prefab` 은 남긴다. 쿠킹본 경로가 아니면 빈 글입니다. */
         string makeOutputID( string_view cookedPath ) const;
-        /** @brief 곁 출력 작업의 키 값입니다. 쿠커 이름과 코드 지문은 변환 이름이고, 설정 해시는 리플렉션 지문이다(씬 · 프리팹 쿠킹과 같다 — 고칠 칸의 배치가 타입 표에서 온다). */
-        CookJobDesc makeCookJobDesc( uint64 reflectionDigest ) const;
 
         /** @brief 문서 @p doc 를 지은 씬 @p scene 에서 쿠킹이 상태를 굽는 엔티티(상태 글이 있는 엔티티)의 오브젝트를 파일 id 키로 모읍니다. */
         static void collectSceneObjects( const Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject );

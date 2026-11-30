@@ -12,7 +12,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/CookJob.h"
 
 namespace sw
 {
@@ -38,7 +37,5 @@ namespace sw
          * @return 프로젝트를 다 읽지 못했거나 그 문화권에 화면에 나올 글이 없거나 키 해시가 겹치면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool cookCulture( const AssetID& projectID, string_view culture, vector<uint8>& outBytes );
-        /** @brief 작업 키의 쿠커 쪽 값입니다(쿠커 코드 지문 `Localization` — `Config/Dev/CookCodeInputs.json`). */
-        static CookJobDesc makeCookJobDesc();
     };
 } // namespace sw
