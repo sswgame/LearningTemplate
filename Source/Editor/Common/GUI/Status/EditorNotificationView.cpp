@@ -71,47 +71,53 @@ namespace sw::editor
             if ( item._revealPath.empty() && item._key.empty() )
                 toastDesc._flags = toastDesc._flags | editor::EditorOverlayFlags::NoInputs;
 
-            ImGui::PushStyleColor( ImGuiCol_WindowBg, EditorColorUtil::toImVec4( bgColor ) );
-            ImGui::PushStyleColor( ImGuiCol_Border, EditorColorUtil::toImVec4( typeColor ) );
-
-            if ( EditorChrome::beginOverlay( toastDesc ) )
             {
-                ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( typeColor ) );
-                ImGui::TextUnformatted( item._title.c_str() );
-                ImGui::PopStyleColor();
+                const EditorStyleScope colors{
+                    {ImGuiCol_WindowBg,   bgColor},
+                    {  ImGuiCol_Border, typeColor}
+                };
 
-                if ( item._message.empty() == false )
+                if ( EditorChrome::beginOverlay( toastDesc ) )
                 {
-                    ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Text" ).withAlpha( alpha ) ) );
-                    ImGui::TextWrapped( "%s", item._message.c_str() );
-                    ImGui::PopStyleColor();
-                }
+                    {
+                        const EditorStyleScope textColor{
+                            { ImGuiCol_Text, typeColor }
+                        };
+                        ImGui::TextUnformatted( item._title.c_str() );
+                    }
 
-                if ( item._revealPath.empty() == false )
-                {
-                    // 콘텐츠 브라우저 메뉴와 같은 글이다(그쪽도 지역화 전 글).
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
-                        revealPath = item._revealPath;
-                    EditorSelfTestMarks::record( "notification.showInExplorer" );
-                }
+                    if ( item._message.empty() == false )
+                    {
+                        const EditorStyleScope textColor{
+                            { ImGuiCol_Text, SW_THEME_COLOR( "Base", "Text" ).withAlpha( alpha ) }
+                        };
+                        ImGui::TextWrapped( "%s", item._message.c_str() );
+                    }
 
-                if ( item._bReloadShaders != SW_FALSE )
-                {
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Compile" ) } ) )
-                        bReloadShaders = true;
-                    ImGui::SameLine();
-                }
-                if ( item._key.empty() == false && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Close" ) } ) )
-                    dismissKey = item._key;
+                    if ( item._revealPath.empty() == false )
+                    {
+                        // 콘텐츠 브라우저 메뉴와 같은 글이다(그쪽도 지역화 전 글).
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
+                            revealPath = item._revealPath;
+                        EditorSelfTestMarks::record( "notification.showInExplorer" );
+                    }
 
-                if ( item._progress >= 0.0f )
-                {
-                    ImGui::ProgressBar( item._progress, ImVec2{ -1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 0.25f ) ).y }, "" );
+                    if ( item._bReloadShaders != SW_FALSE )
+                    {
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Compile" ) } ) )
+                            bReloadShaders = true;
+                        ImGui::SameLine();
+                    }
+                    if ( item._key.empty() == false && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Close" ) } ) )
+                        dismissKey = item._key;
+
+                    if ( item._progress >= 0.0f )
+                    {
+                        ImGui::ProgressBar( item._progress, ImVec2{ -1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 0.25f ) ).y }, "" );
+                    }
                 }
+                EditorChrome::endOverlay();
             }
-            EditorChrome::endOverlay();
-
-            ImGui::PopStyleColor( 2 );
 
             currentY -= 8.0f;
         }

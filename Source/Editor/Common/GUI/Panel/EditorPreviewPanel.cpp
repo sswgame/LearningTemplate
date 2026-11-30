@@ -78,12 +78,14 @@ namespace sw::editor
         formatstring( scope.data(), scope.capacity(), "%#.preview", getDocumentKind().getID() );
         const float32 margin = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorScreenPos( ImVec2{ origin._x + margin, origin._y + margin } );
-        ImGui::PushStyleColor( ImGuiCol_ChildBg, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) ) );
+        const EditorStyleScope colors{
+            { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
+        };
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
         if ( ImGui::BeginChild( "##previewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
-            const ImVec4 toggleOn  = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) );
-            const ImVec4 toggleOff = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleInactive" ) );
+            const Color& toggleOn  = SW_THEME_COLOR( "Base", "ToggleActive" );
+            const Color& toggleOff = SW_THEME_COLOR( "Base", "ToggleInactive" );
             // 재생 · 멈춤 한 단추(라벨이 상태를 말한다) — 언리얼 Persona · 유니티 미리보기의 재생 단추.
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
                                                                                             : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) } ) )
@@ -151,28 +153,33 @@ namespace sw::editor
             if ( _viewport.hasFloor() || _bFloorShown == false )
             {
                 ImGui::SameLine();
-                ImGui::PushStyleColor( ImGuiCol_Button, _bFloorShown ? toggleOn : toggleOff );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ) } ) )
                 {
-                    _bFloorShown   = _bFloorShown == false;
-                    _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
+                    const EditorStyleScope toggleColor{
+                        { ImGuiCol_Button, _bFloorShown ? toggleOn : toggleOff }
+                    };
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ) } ) )
+                    {
+                        _bFloorShown   = _bFloorShown == false;
+                        _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
+                    }
                 }
-                ImGui::PopStyleColor();
                 EditorSelfTestMarks::recordFormat( "%#.floor", scope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFloorTip" ) );
             }
             ImGui::SameLine();
-            ImGui::PushStyleColor( ImGuiCol_Button, _bAxesShown ? toggleOn : toggleOff );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ) } ) )
-                _bAxesShown = _bAxesShown == false;
-            ImGui::PopStyleColor();
+            {
+                const EditorStyleScope toggleColor{
+                    { ImGuiCol_Button, _bAxesShown ? toggleOn : toggleOff }
+                };
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ) } ) )
+                    _bAxesShown = _bAxesShown == false;
+            }
             EditorSelfTestMarks::recordFormat( "%#.axes", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewAxesTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
             _previewBarSize      = float2{ barSize.x, barSize.y };
         }
         ImGui::EndChild();
-        ImGui::PopStyleColor();
     }
 
 } // namespace sw::editor

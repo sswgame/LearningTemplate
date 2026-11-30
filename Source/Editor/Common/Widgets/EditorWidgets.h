@@ -331,6 +331,9 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 2) 공유 위젯 클래스: Vec3, 컴포넌트 카드, 헤더, 칩, 프로퍼티 행
     // ------------------------------------------------------------------------------
+    class EditorTabScope;
+    class EditorStyleScope;
+
     class SW_EDITOR_API EditorWidgets
     {
     public:
@@ -606,16 +609,6 @@ namespace sw::editor
         static bool drawColorEdit( const utf8* pLabel, Color& color );
 
         /**
-         * @brief 인스펙터 패널 등에서 사용할 공통 ImGui 스타일을 스택에 푸시합니다.
-         */
-        static void pushInspectorStyle();
-
-        /**
-         * @brief pushInspectorStyle()로 적용한 스타일을 스택에서 팝하여 원래대로 되돌립니다.
-         */
-        static void popInspectorStyle();
-
-        /**
          * @brief 현재 아이템을 애셋 끌기 원본으로 만듭니다. 페이로드는 `{Asset, 에셋 id 의 id}` 다(`EditorDragPayload::registerAssetID`).
          */
         static void drawAssetDragSource( const utf8* pRelativePath, bool bAllowNullID = false );
@@ -714,6 +707,18 @@ namespace sw::editor
          * @param pDisabledReason nullptr 가 아니면 메뉴를 막는다. 글이 있으면 툴팁으로 보인다.
          */
         [[nodiscard]] static EditorMenuScope beginMenu( const utf8* pLabel, const utf8* pDisabledReason = nullptr );
+        /**
+         * @brief 탭 막대를 엽니다. 열렸으면 안에서 `beginTabItem` 을 부르고, 범위 끝에서 `EndTabBar` 합니다.
+         * @param flags `ImGuiTabBarFlags_` 값
+         */
+        [[nodiscard]] static EditorTabScope beginTabBar( const utf8* pID, int32 flags = 0 );
+        /**
+         * @brief 탭 하나를 엽니다. 열렸으면(고른 탭) 내용을 그리고, 범위 끝에서 `EndTabItem` 합니다.
+         * @param flags `ImGuiTabItemFlags_` 값
+         */
+        [[nodiscard]] static EditorTabScope beginTabItem( const utf8* pLabel, int32 flags = 0 );
+        /** @brief 인스펙터 패널의 공통 간격 · 둥글기를 범위 동안 씁니다. */
+        [[nodiscard]] static EditorStyleScope pushInspectorStyle();
 
     private:
         // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).
@@ -721,5 +726,107 @@ namespace sw::editor
         static void recordNoSearchResultHint( uint32 filteredFrame );
         /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getFilteredNoResultHintFrame();
+    };
+
+    /**
+     * @class EditorTabScope
+     * @brief `EditorWidgets::beginTabBar` · `beginTabItem` 이 돌려주는 범위입니다. 열렸을 때만 범위 끝에서 `EndTabBar` · `EndTabItem` 합니다.
+     * @details ImGui 는 `BeginTabBar` · `BeginTabItem` 이 true 일 때만 짝을 부르게 한다(어긋나면 단언). 쓰는 꼴은 `EditorMenuScope` 와 같다:
+     *          `if ( const EditorTabScope tab = EditorWidgets::beginTabItem( pLabel ) )`.
+     */
+    class SW_EDITOR_API EditorTabScope
+    {
+    public:
+        EditorTabScope( const EditorTabScope& )            = delete;
+        EditorTabScope& operator=( const EditorTabScope& ) = delete;
+        ~EditorTabScope();
+
+        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
+        bool               isOpen() const&& = delete;
+        explicit           operator bool() const& { return _bOpen != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend class EditorWidgets;
+        EditorTabScope( bool bOpen, bool bItem )
+            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+            , _bItem( bItem ? SW_TRUE : SW_FALSE )
+        {
+        }
+
+    private:
+        uint8 _bOpen : 1;
+        uint8 _bItem : 1; ///< 탭 하나(`EndTabItem`). 아니면 탭 막대(`EndTabBar`)
+    };
+
+    /** @brief `EditorStyleScope` 가 바꿀 색 하나입니다(`ImGuiCol_` 자리와 색). */
+    struct EditorStyleColor
+    {
+        int32 _index; ///< `ImGuiCol_` 값
+        Color _color;
+    };
+
+    /** @brief `EditorStyleScope` 가 바꿀 스타일 값 하나입니다. 값이 하나면 float 칸, 둘이면 ImVec2 칸이다(ImGui 가 칸 종류가 다르면 단언한다). */
+    struct EditorStyleVar
+    {
+        int32   _index; ///< `ImGuiStyleVar_` 값
+        float32 _x;
+        float32 _y;
+        uint8   _bVec2 : 1;
+
+        constexpr EditorStyleVar( int32 index, float32 value )
+            : _index( index )
+            , _x( value )
+            , _y( 0.0f )
+            , _bVec2( SW_FALSE )
+        {
+        }
+        constexpr EditorStyleVar( int32 index, float32 x, float32 y )
+            : _index( index )
+            , _x( x )
+            , _y( y )
+            , _bVec2( SW_TRUE )
+        {
+        }
+    };
+
+    /**
+     * @class EditorStyleScope
+     * @brief ImGui 스타일 색 · 값을 범위 동안 바꾸고, 범위 끝에서 넣은 개수만큼 되돌립니다. 에디터의 `PushStyleColor` · `PushStyleVar` 입구입니다.
+     * @details `PopStyleColor( n )` 의 n 을 손으로 세면 넣은 수와 어긋나 ImGui 가 단언으로 멈추거나 다른 위젯 색이 샜다. 개수는 범위가 든다.
+     *          쓰는 꼴: `const EditorStyleScope style{ { ImGuiCol_Text, color }, { ImGuiCol_Border, border } };`, 값은 `{ { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } }`.
+     *          색과 값을 함께 바꾸면 `EditorStyleScope style( { 색… }, { 값… } )`. 조건에 따라 넣는 것은 빈 범위에 `push` 한다. 힙을 쓰지 않는다.
+     *          창 하나에만 걸 값(창 여백 · 테두리)은 `ImGui::Begin` 바로 뒤에 범위가 끝나게 블록으로 감싼다.
+     */
+    class SW_EDITOR_API EditorStyleScope
+    {
+    public:
+        EditorStyleScope() = default;
+        EditorStyleScope( std::initializer_list<EditorStyleColor> listColor );
+        EditorStyleScope( std::initializer_list<EditorStyleVar> listVar );
+        EditorStyleScope( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar );
+        EditorStyleScope( const EditorStyleScope& )            = delete;
+        EditorStyleScope& operator=( const EditorStyleScope& ) = delete;
+        ~EditorStyleScope();
+
+        void push( const EditorStyleColor& color );
+        void push( const EditorStyleVar& var );
+
+        /** @brief `pushDetached` 가 넣은 개수입니다. `popDetached` 에 그대로 넘긴다. */
+        struct Pushed
+        {
+            uint8 _colorCount = 0;
+            uint8 _varCount   = 0;
+        };
+        /**
+         * @brief begin · end 함수 둘로 나뉜 구간(`EditorChrome::beginSection` · `endSection`)용입니다. 범위 없이 넣고, 넣은 개수를 돌려줍니다.
+         * @details 개수는 손으로 세지 않고 돌려받은 값을 짝 함수까지 들고 가 `popDetached` 에 넘긴다. 한 함수 안에서 끝나는 구간은 범위를 쓴다.
+         */
+        [[nodiscard]] static Pushed pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar = {} );
+        static void                 popDetached( const Pushed& pushed );
+
+    private:
+        uint8 _colorCount = 0;
+        uint8 _varCount   = 0;
     };
 } // namespace sw::editor

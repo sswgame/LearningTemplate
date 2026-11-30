@@ -64,8 +64,8 @@ namespace sw::editor
         void drawGraphCanvas( const RenderGraphSnapshot& graph );
         void drawBuffersTab();
         void drawOcclusionTab();
-        /** @brief 탭 하나를 열고(고른 탭이면 내용을 그린다) 그 탭이 바뀌었으면 ViewModel 에 알립니다. */
-        bool beginTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab );
+        /** @brief 탭 하나를 열고, 고른 탭이면 @p pDrawTab 으로 내용을 그리며 그 탭이 바뀌었으면 ViewModel 에 알립니다. */
+        void drawTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab, void ( RenderDebuggerPanel::*pDrawTab )() );
 
     private:
         RenderDebuggerViewModel    _viewModel;

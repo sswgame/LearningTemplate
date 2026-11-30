@@ -44,6 +44,7 @@ namespace sw
 namespace sw::editor
 {
     class EditorAssetType;
+    class EditorStyleScope;
 } // namespace sw::editor
 
 namespace sw::editor
@@ -148,20 +149,12 @@ namespace sw::editor
         static void textMuted( const utf8* pText );
         static void textInfo( const utf8* pText );
 
-        /**
-         * @brief 다음에 그릴 텍스트에 테마 색을 적용합니다. `popTextColor()` 와 짝입니다.
-         * @details `textSuccess` 류는 서식이 없는 문자열만 받는다. `"Frame #%u"` 처럼 서식이 필요한 곳은 이 짝으로 감싸고
-         *          평소처럼 `ImGui::Text` 를 호출한다. 색을 정하는 곳은 여전히 테마 하나다.
-         */
-        static void pushTextColor( const Color& color );
-        /** @brief pushTextColor() 와 짝입니다. */
-        static void popTextColor();
+        // 서식이 필요한 색 글(`"Frame #%u"`)은 `EditorStyleScope{ { ImGuiCol_Text, 색 } }` 범위 안에서 `ImGui::Text` 로 그린다.
 
-        static void pushAccentButton( float32 alpha = 1.0f );
-        static void popAccentButton();
-
-        static void pushAccentHeader( float32 alpha = 1.0f );
-        static void popAccentHeader();
+        /** @brief 단추 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
+        [[nodiscard]] static EditorStyleScope pushAccentButton( float32 alpha = 1.0f );
+        /** @brief 머리 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
+        [[nodiscard]] static EditorStyleScope pushAccentHeader( float32 alpha = 1.0f );
 
         // ----------------------------------------------------------------------
         // 3) 리소스와 애셋 아이콘, 테마 색상 헬퍼

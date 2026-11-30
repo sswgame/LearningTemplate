@@ -13,6 +13,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -177,8 +178,9 @@ namespace sw::editor
                 ImGui::TableNextRow();
                 if ( row._bActive )
                     ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32( ImGuiCol_Header ) );
+                EditorStyleScope textColor;
                 if ( row._bPast )
-                    ImGui::PushStyleColor( ImGuiCol_Text, ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled ) );
+                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::TextUnformatted( row._time.c_str() );
                 ImGui::TableSetColumnIndex( 1 );
@@ -189,8 +191,6 @@ namespace sw::editor
                 ImGui::TextUnformatted( row._activity.c_str() );
                 ImGui::TableSetColumnIndex( 4 );
                 ImGui::TextUnformatted( row._source.c_str() );
-                if ( row._bPast )
-                    ImGui::PopStyleColor();
             }
             if ( listRow.empty() )
             {

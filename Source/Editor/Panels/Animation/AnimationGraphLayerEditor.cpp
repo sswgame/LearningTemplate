@@ -479,12 +479,13 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax128> label;
         formatstring( label.data(), label.capacity(), "%#  %#%%", row._bone.c_str(), percent );
         ImGui::SetCursorScreenPos( ImVec2( start.x + barWidth + ImGui::GetStyle().ItemSpacing.x + indent, start.y ) );
-        if ( bExplicit == false )
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ) );
-        if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedBone == row._bone } ) )
-            _selectedBone = row._bone;
-        if ( bExplicit == false )
-            ImGui::PopStyleColor();
+        {
+            EditorStyleScope textColor;
+            if ( bExplicit == false )
+                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedBone == row._bone } ) )
+                _selectedBone = row._bone;
+        }
         EditorWidgets::drawTooltip( LocalizedText::findEnum( row._source ) );
         EditorSelfTestMarks::recordFormat( "animationGraph.mask.bone.%#", static_cast<uint64>( rowIndex ) );
         ImGui::PopID();
@@ -515,9 +516,10 @@ namespace sw::editor
                     names += ", ";
                 names += bone.c_str();
             }
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
+            const EditorStyleScope textColor{
+                { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+            };
             ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "MaskMissingBones", TextArgumentList().addText( "bones", names.c_str() ) ).c_str() );
-            ImGui::PopStyleColor();
         }
         const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * Internal::kBoneTreeLines;
         if ( ImGui::BeginChild( "##maskBones", ImVec2( 0.0f, treeHeight ), ImGuiChildFlags_Borders ) )

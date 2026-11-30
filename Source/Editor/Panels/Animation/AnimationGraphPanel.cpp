@@ -162,25 +162,23 @@ namespace sw::editor
     void AnimationGraphPanel::drawInspector()
     {
         // 유니티 Animator 의 Layers 탭처럼 상태 기계(캔버스)와 그 위에 적용하는 레이어를 탭으로 나눈다.
-        if ( ImGui::BeginTabBar( "##AnimationGraphInspectorTabs" ) == false )
+        const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##AnimationGraphInspectorTabs" );
+        if ( tabBar.isOpen() == false )
             return;
-        const bool bGraphTab = ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Graph" ) );
-        EditorSelfTestMarks::record( "animationGraph.tab.graph" );
-        if ( bGraphTab )
         {
-            drawGraphInspector();
-            ImGui::EndTabItem();
+            const EditorTabScope graphTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Graph" ) );
+            EditorSelfTestMarks::record( "animationGraph.tab.graph" );
+            if ( graphTab )
+                drawGraphInspector();
         }
-        const bool bLayersTab = ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Layers" ) );
+        const EditorTabScope layersTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Layers" ) );
         EditorSelfTestMarks::record( "animationGraph.tab.layers" );
-        if ( bLayersTab )
+        if ( layersTab )
         {
             const utf8* pEdit = _layerEditor.draw( _graph );
             if ( pEdit != nullptr )
                 AnimationGraphEditModel::commitLayerEdit( getGraphEditSession(), pEdit );
-            ImGui::EndTabItem();
         }
-        ImGui::EndTabBar();
     }
 
     void AnimationGraphPanel::drawAnimationToolbar()

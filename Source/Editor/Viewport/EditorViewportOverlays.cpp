@@ -400,11 +400,11 @@ namespace sw::editor
 
         const bool bVertical = EditorViewportOverlayLayout::isVertical( state );
         ImGui::SetCursorScreenPos( ImVec2{ canvasMin._x + position._x, canvasMin._y + position._y } );
-        const Color background = EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_WindowBg ) );
-        ImGui::PushStyleColor( ImGuiCol_ChildBg, EditorColorUtil::toImVec4( background.withAlpha( 0.88f ) ) );
-        ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2{ 4.0f * scale, 3.0f * scale } );
-        ImGui::PushStyleVar( ImGuiStyleVar_ItemSpacing, ImVec2{ 4.0f * scale, 3.0f * scale } );
-        ImGui::PushStyleVar( ImGuiStyleVar_ChildRounding, 4.0f * scale );
+        const Color                             background = EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_WindowBg ) );
+        const EditorStyleScope                  barStyle( {
+                                             { ImGuiCol_ChildBg, background.withAlpha( 0.88f ) }
+        },
+                                                          { { ImGuiStyleVar_WindowPadding, 4.0f * scale, 3.0f * scale }, { ImGuiStyleVar_ItemSpacing, 4.0f * scale, 3.0f * scale }, { ImGuiStyleVar_ChildRounding, 4.0f * scale } } );
         fixed_string<constant::buffer::kMax128> childID;
         formatstring( childID.data(), childID.capacity(), "##overlay.%#", state._id );
         ImGui::BeginChild( childID.c_str(), ImVec2{ 0.0f, 0.0f },
@@ -416,11 +416,14 @@ namespace sw::editor
         // 접기 · 펴기(접으면 손잡이와 이름만)
         ImGui::SameLine();
         // 손잡이 옆 작은 접기 화살표다 — 상자 없이 흐린 글자로(띠마다 앞에 빈 상자가 하나씩 보였다).
-        ImGui::PushStyleColor( ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-        EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Base", "TextMuted" ) );
-        const bool bToggle = EditorWidgets::drawButton( EditorButtonDesc::arrow( "##collapse", state._bCollapsed ? ImGuiDir_Right : ImGuiDir_Down ) );
-        EditorThemeUtil::popTextColor();
-        ImGui::PopStyleColor();
+        bool bToggle = false;
+        {
+            const EditorStyleScope colors{
+                { ImGuiCol_Button, Color::kTransparent },
+                { ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) }
+            };
+            bToggle = EditorWidgets::drawButton( EditorButtonDesc::arrow( "##collapse", state._bCollapsed ? ImGuiDir_Right : ImGuiDir_Down ) );
+        }
         if ( bToggle )
             EditorViewportOverlaysViewModel::setBarCollapsed( state._id, state._bCollapsed == false );
         EditorSelfTestMarks::recordFormat( "overlay.collapse.%#", state._id );
@@ -447,8 +450,6 @@ namespace sw::editor
         const ImVec2 size = ImGui::GetWindowSize();
         runtime._lastSize = float2{ size.x, size.y };
         ImGui::EndChild();
-        ImGui::PopStyleVar( 3 );
-        ImGui::PopStyleColor();
     }
 
     void EditorViewportOverlays::drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarRuntime& runtime, const float2& position, const float2& canvasSize,

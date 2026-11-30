@@ -320,11 +320,13 @@ namespace sw::editor
             ImGui::SameLine();
             const string text         = SW_LOCKEYFORMAT( "EdFormat", "Max", TextArgumentList().addText( "name", row._name.c_str() ).addText( "blend", row._bAdditive ? "additive" : "alpha" ).addText( "looping", row._bLooping ? "yes" : "no" ).addInteger( "maxParticles", static_cast<int64>( row._maxParticles ) ).addText( "texturePath", row._texturePath.c_str() ) );
             const bool   bIsolatedOut = _model.getSoloEmitter() != VFXPreviewViewModel::kNoSolo && bSolo == false;
-            if ( bIsolatedOut )
-                ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ) ); // 격리로 꺼진 방출기는 흐리게
-            const bool bPicked = EditorWidgets::drawSelectable( { text.c_str(), getSelectedEmitter() == static_cast<int32>( rowIndex ) } );
-            if ( bIsolatedOut )
-                ImGui::PopStyleColor();
+            bool         bPicked      = false;
+            {
+                EditorStyleScope textColor;
+                if ( bIsolatedOut )
+                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 격리로 꺼진 방출기는 흐리게
+                bPicked = EditorWidgets::drawSelectable( { text.c_str(), getSelectedEmitter() == static_cast<int32>( rowIndex ) } );
+            }
             EditorSelfTestMarks::recordFormat( "vfx.emitter.%#", rowIndex );
             if ( bPicked )
                 _model.selectEmitter( static_cast<uint32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다

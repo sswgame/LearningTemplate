@@ -398,13 +398,15 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::PopID();
 
-        // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy).
-        if ( entry._bPrefabInstance != 0 )
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( HierarchyPanelInternal::kPrefabInstanceText ) );
-        // SpanAvailWidth 를 쓰면 선택 배경과 클릭 영역이 앞의 가시성 토글 오른쪽부터 시작한다. SpanFullWidth 는 창 왼쪽부터 칠해서 토글을 덮는다.
-        EditorTreeNodeScope node = HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanAvailWidth );
-        if ( entry._bPrefabInstance != 0 )
-            ImGui::PopStyleColor();
+        // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 글자색은 노드 줄에만 건다 — 범위를 람다 안에서 닫는다.
+        EditorTreeNodeScope node = [&entry]
+        {
+            EditorStyleScope textColor;
+            if ( entry._bPrefabInstance != 0 )
+                textColor.push( EditorStyleColor{ ImGuiCol_Text, HierarchyPanelInternal::kPrefabInstanceText } );
+            // SpanAvailWidth 를 쓰면 선택 배경과 클릭 영역이 앞의 가시성 토글 오른쪽부터 시작한다. SpanFullWidth 는 창 왼쪽부터 칠해서 토글을 덮는다.
+            return HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanAvailWidth );
+        }();
         HierarchyPanelInternal::drawRowBadge( entry._label, entry._badge );
         // 뷰포트에서 선택한 오브젝트는 조상을 펼쳐(ViewModel) 그 행까지 보여 준다. 언리얼 Outliner 의 선택 따라가기에 해당한다.
         if ( entry._bScrollTo != 0 )

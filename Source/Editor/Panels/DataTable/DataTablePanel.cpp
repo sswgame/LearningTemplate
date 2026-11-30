@@ -176,23 +176,19 @@ namespace sw::editor
         ensureDocumentLoaded();
         _model.pollBackgroundJobs();
 
-        if ( ImGui::BeginTabBar( "##DataTableTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##DataTableTabs" ) )
         {
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "LocalizationStrings" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "LocalizationStrings" ) ) )
             {
                 _bLocalizationTab = true;
                 drawLocalizationTab();
-                ImGui::EndTabItem();
             }
 
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "GameDataXMLTables" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GameDataXMLTables" ) ) )
             {
                 _bLocalizationTab = false;
                 drawGameDataTab();
-                ImGui::EndTabItem();
             }
-
-            ImGui::EndTabBar();
         }
     }
 
@@ -333,29 +329,21 @@ namespace sw::editor
         const bool             bTooLong     = record.isTranslationTooLong( cultureIndex );
         const bool             bConfirmable = state == TranslationState::Stale || state == TranslationState::Review;
 
-        uint32 pushedColorCount = 0;
-        if ( state == TranslationState::Stale )
+        bool bChanged = false;
         {
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ) );
-            ++pushedColorCount;
+            EditorStyleScope cellStyle;
+            if ( state == TranslationState::Stale )
+                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) } );
+            else if ( state == TranslationState::Review )
+                cellStyle.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Info" ) } );
+            if ( bTooLong )
+                cellStyle.push( EditorStyleColor{ ImGuiCol_Border, SW_THEME_COLOR( "Signal", "Error" ) } );
+            // 확인 단추 자리를 남기고 칸이 나머지 폭을 채운다(폭 인자 0 은 이 값을 쓴다).
+            ImGui::SetNextItemWidth( bConfirmable ? -( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : -1.0f );
+            bChanged = EditorWidgets::drawTextField( "##tr", text, 0.0f );
+            if ( ImGui::IsItemActivated() )
+                _model.beginRecordEdit( record ); // 활성이 된 프레임에는 아직 글이 바뀌지 않았다
         }
-        else if ( state == TranslationState::Review )
-        {
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ) );
-            ++pushedColorCount;
-        }
-        if ( bTooLong )
-        {
-            ImGui::PushStyleColor( ImGuiCol_Border, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
-            ++pushedColorCount;
-        }
-        // 확인 단추 자리를 남기고 칸이 나머지 폭을 채운다(폭 인자 0 은 이 값을 쓴다).
-        ImGui::SetNextItemWidth( bConfirmable ? -( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : -1.0f );
-        const bool bChanged = EditorWidgets::drawTextField( "##tr", text, 0.0f );
-        if ( ImGui::IsItemActivated() )
-            _model.beginRecordEdit( record ); // 활성이 된 프레임에는 아직 글이 바뀌지 않았다
-        if ( pushedColorCount > 0 )
-            ImGui::PopStyleColor( static_cast<int32>( pushedColorCount ) );
 
         if ( ImGui::IsItemHovered() )
         {

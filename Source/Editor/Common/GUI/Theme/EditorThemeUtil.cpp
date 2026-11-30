@@ -380,16 +380,6 @@ namespace sw::editor
             ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", pText );
     }
 
-    void EditorThemeUtil::pushTextColor( const Color& color )
-    {
-        ImGui::PushStyleColor( ImGuiCol_Text, EditorThemeInternal::toImVec4( color ) );
-    }
-
-    void EditorThemeUtil::popTextColor()
-    {
-        ImGui::PopStyleColor();
-    }
-
     void EditorThemeUtil::textWarning( const utf8* pText )
     {
         if ( pText != nullptr )
@@ -408,30 +398,24 @@ namespace sw::editor
             ImGui::TextColored( EditorThemeInternal::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ), "%s", pText );
     }
 
-    void EditorThemeUtil::pushAccentButton( float32 alpha )
+    EditorStyleScope EditorThemeUtil::pushAccentButton( float32 alpha )
     {
         const Color& accent = SW_THEME_COLOR( "Base", "Accent" );
-        ImGui::PushStyleColor( ImGuiCol_Button, EditorThemeInternal::toImVec4( accent, 0.70f * alpha ) );
-        ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorThemeInternal::toImVec4( accent, 0.90f * alpha ) );
-        ImGui::PushStyleColor( ImGuiCol_ButtonActive, EditorThemeInternal::toImVec4( accent, 1.0f * alpha ) );
+        return EditorStyleScope{
+            {       ImGuiCol_Button, accent.scaleAlpha( 0.70f * alpha )},
+            {ImGuiCol_ButtonHovered, accent.scaleAlpha( 0.90f * alpha )},
+            { ImGuiCol_ButtonActive,         accent.scaleAlpha( alpha )}
+        };
     }
 
-    void EditorThemeUtil::popAccentButton()
-    {
-        ImGui::PopStyleColor( 3 );
-    }
-
-    void EditorThemeUtil::pushAccentHeader( float32 alpha )
+    EditorStyleScope EditorThemeUtil::pushAccentHeader( float32 alpha )
     {
         const Color& accent = SW_THEME_COLOR( "Base", "Accent" );
-        ImGui::PushStyleColor( ImGuiCol_Header, EditorThemeInternal::toImVec4( accent, 0.70f * alpha ) );
-        ImGui::PushStyleColor( ImGuiCol_HeaderHovered, EditorThemeInternal::toImVec4( accent, 0.85f * alpha ) );
-        ImGui::PushStyleColor( ImGuiCol_HeaderActive, EditorThemeInternal::toImVec4( accent, 1.0f * alpha ) );
-    }
-
-    void EditorThemeUtil::popAccentHeader()
-    {
-        ImGui::PopStyleColor( 3 );
+        return EditorStyleScope{
+            {       ImGuiCol_Header, accent.scaleAlpha( 0.70f * alpha )},
+            {ImGuiCol_HeaderHovered, accent.scaleAlpha( 0.85f * alpha )},
+            { ImGuiCol_HeaderActive,         accent.scaleAlpha( alpha )}
+        };
     }
 
     void EditorThemeUtil::drawThemePreferencesDialog( bool* pOpen )

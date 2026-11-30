@@ -613,7 +613,9 @@ namespace sw::editor
     {
         const float32 margin = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorScreenPos( ImVec2{ _canvasOrigin._x + _canvasSize._x - _viewBarSize._x - margin, _canvasOrigin._y + margin } );
-        ImGui::PushStyleColor( ImGuiCol_ChildBg, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) ) );
+        const EditorStyleScope colors{
+            { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
+        };
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
         if ( ImGui::BeginChild( "##graphViewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
@@ -639,17 +641,19 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphCommentTip" ) );
             }
             ImGui::SameLine();
-            ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( _bMinimapVisible ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ) } ) )
-                _bMinimapVisible = _bMinimapVisible == false;
-            ImGui::PopStyleColor();
+            {
+                const EditorStyleScope toggleColor{
+                    { ImGuiCol_Button, _bMinimapVisible ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
+                };
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ) } ) )
+                    _bMinimapVisible = _bMinimapVisible == false;
+            }
             EditorSelfTestMarks::recordFormat( "%#.view.minimap", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
             _viewBarSize         = float2{ barSize.x, barSize.y };
         }
         ImGui::EndChild();
-        ImGui::PopStyleColor();
     }
 
     void EditorNodeGraph::drawAlignMenu()
@@ -694,7 +698,9 @@ namespace sw::editor
         const float32 margin = ImGui::GetStyle().ItemSpacing.x;
         const ImVec2  mapMin{ _canvasOrigin._x + _canvasSize._x - width - margin, _canvasOrigin._y + _canvasSize._y - height - margin };
         ImGui::SetCursorScreenPos( mapMin );
-        ImGui::PushStyleColor( ImGuiCol_ChildBg, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) ) );
+        const EditorStyleScope colors{
+            { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
+        };
         if ( ImGui::BeginChild( "##graphMinimap", ImVec2{ width, height }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             const float2                inset{ ImGui::GetStyle().WindowPadding.x, ImGui::GetStyle().WindowPadding.y };
@@ -740,7 +746,6 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapAreaTip" ) );
         }
         ImGui::EndChild();
-        ImGui::PopStyleColor();
     }
 
     bool EditorNodeGraph::drawAddNodePopup( const vector<EditorGraphNodeKind>& listKind, uint32& outKindID, float2& outCanvasPosition )

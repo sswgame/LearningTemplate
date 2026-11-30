@@ -80,15 +80,13 @@ namespace sw::editor
         gatherViewState( _viewModel, _state );
         _propertyGrid.setFavorites( &_viewModel.editFavorites() );
         _propertyGrid.setActionFavorites( &_viewModel.editActionFavorites() );
-        EditorWidgets::pushInspectorStyle();
+        const EditorStyleScope inspectorStyle = EditorWidgets::pushInspectorStyle();
         drawSelectionSection();
         _propertyGrid.endFrame(); // 모두 펼치기 · 접기 요청은 이번 프레임의 머리에만 적용하고, 닫힌 편집 구간을 되돌리기에 남긴다
 
         // Undo 와 Redo 단축키는 여기서 처리하지 않는다. edit.undo 와 edit.redo 커맨드가 유일한 처리자다.
         // ImGui 의 IsKeyPressed 는 소비되지 않으므로 여기서도 받으면 전역 처리기(EditorCommandGUI)와 함께
         // 두 번 되돌리게 된다.
-
-        EditorWidgets::popInspectorStyle();
     }
 
     void InspectorPanel::drawSelectionSection()

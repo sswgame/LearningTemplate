@@ -171,45 +171,22 @@ namespace sw::editor
         const SocketDef* pPublishedSocket = _document.getSocketModel().findSocket( _document.getSelectedSocket() );
         published._selectedSocketX        = pPublishedSocket != nullptr ? pPublishedSocket->_translation._x : 0.0f;
 
-        if ( ImGui::BeginTabBar( "##CharacterEditorTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##CharacterEditorTabs" ) )
         {
-            const bool bSocketTab = ImGui::BeginTabItem( SW_LOCKEY( "EdPlugin", "Sockets" ) );
-            EditorSelfTestMarks::record( "charactereditor.tab.sockets" );
-            if ( bSocketTab )
+            // 표지는 탭이 열렸든 아니든 탭 머리에 남긴다(자동화가 탭 제목을 눌러 고른다)
+            const auto drawTab = [this]( const utf8* pLabel, const utf8* pMark, void ( CharacterEditorPanel::*pDrawTab )() )
             {
-                drawSocketTab();
-                ImGui::EndTabItem();
-            }
-            const bool bSkeletonTab = ImGui::BeginTabItem( SW_LOCKEY( "EdPlugin", "Skeleton" ) );
-            EditorSelfTestMarks::record( "charactereditor.tab.skeleton" );
-            if ( bSkeletonTab )
-            {
-                drawSkeletonTab();
-                ImGui::EndTabItem();
-            }
-            const bool bAppearanceTab = ImGui::BeginTabItem( SW_LOCKEY( "EdPlugin", "Appearance" ) );
-            EditorSelfTestMarks::record( "charactereditor.tab.appearance" );
-            if ( bAppearanceTab )
-            {
-                drawAppearanceTab();
-                ImGui::EndTabItem();
-            }
-            const bool bBodyTab = ImGui::BeginTabItem( SW_LOCKEY( "EdPlugin", "BodyTab" ) );
-            EditorSelfTestMarks::record( "charactereditor.tab.body" );
-            if ( bBodyTab )
-            {
-                drawBodyTab();
-                ImGui::EndTabItem();
-            }
+                const EditorTabScope tab = EditorWidgets::beginTabItem( pLabel );
+                EditorSelfTestMarks::record( pMark );
+                if ( tab )
+                    ( this->*pDrawTab )();
+            };
+            drawTab( SW_LOCKEY( "EdPlugin", "Sockets" ), "charactereditor.tab.sockets", &CharacterEditorPanel::drawSocketTab );
+            drawTab( SW_LOCKEY( "EdPlugin", "Skeleton" ), "charactereditor.tab.skeleton", &CharacterEditorPanel::drawSkeletonTab );
+            drawTab( SW_LOCKEY( "EdPlugin", "Appearance" ), "charactereditor.tab.appearance", &CharacterEditorPanel::drawAppearanceTab );
+            drawTab( SW_LOCKEY( "EdPlugin", "BodyTab" ), "charactereditor.tab.body", &CharacterEditorPanel::drawBodyTab );
             // 미리보기는 탭 하나다 — 다른 탭의 줄을 밀지 않고, 가려진 탭은 그리지 않는다(뷰포트를 부른 프레임만 렌더한다).
-            const bool bPreviewTab = ImGui::BeginTabItem( SW_LOCKEY( "EdPlugin", "Preview" ) );
-            EditorSelfTestMarks::record( "charactereditor.tab.preview" );
-            if ( bPreviewTab )
-            {
-                drawPreviewTab();
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
+            drawTab( SW_LOCKEY( "EdPlugin", "Preview" ), "charactereditor.tab.preview", &CharacterEditorPanel::drawPreviewTab );
         }
     }
 

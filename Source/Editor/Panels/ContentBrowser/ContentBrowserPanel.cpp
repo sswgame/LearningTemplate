@@ -1120,9 +1120,14 @@ namespace sw::editor
             desc._bSelected         = selected;
             desc._bLeaf             = hasChildDirs == false;
             const Color folderColor = EditorThemeUtil::getFolderColor();
-            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( folderColor.withAlpha( 1.0f ) ) );
-            const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
-            ImGui::PopStyleColor();
+            // 글자색은 노드 줄에만 건다(자식 줄은 기본 색) — 범위를 람다 안에서 닫는다
+            const EditorTreeNodeScope node = [&desc, &folderColor]
+            {
+                const EditorStyleScope textColor{
+                    { ImGuiCol_Text, folderColor.withAlpha( 1.0f ) }
+                };
+                return EditorWidgets::drawTreeNode( desc );
+            }();
             if ( EditorSelfTestMarks::isEnabled() )
                 EditorSelfTestMarks::recordFormat( "contentBrowser.folder.%#", EditorPaths::getAssetPaths().toAssetID( absPath ) );
             acceptAssetDrop( absPath );
@@ -1345,45 +1350,47 @@ namespace sw::editor
                     const bool  selected = _model.isSelected( entry, true );
                     const Color accent   = SW_THEME_COLOR( "Base", "Accent" );
                     const Color frameBg  = SW_THEME_COLOR( "Base", "FrameBg" );
-                    ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( selected ? accent.withAlpha( 0.40f ) : frameBg.withAlpha( 0.60f ) ) );
-                    ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( accent.withAlpha( 0.60f ) ) );
-
-                    ImGui::BeginGroup();
-                    const ImVec2 cursor = ImGui::GetCursorScreenPos();
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
-                        _model.selectAsset( entry );
-                    EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
-                    drawAssetContextMenu( entry );
-                    if ( EditorInputGUI::wasItemDoubleClicked() )
-                        _model.openAsset( entry );
-                    // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
-                    EditorWidgets::drawAssetDragSource( entry._relativePath.c_str(), true );
-                    if ( entry._bIsDirectory )
                     {
-                        recordFolderDropRect( entry );
-                        acceptAssetDrop( entry._absolutePath );
+                        const EditorStyleScope colors{
+                            {       ImGuiCol_Button, selected ? accent.withAlpha( 0.40f ) : frameBg.withAlpha( 0.60f )},
+                            {ImGuiCol_ButtonHovered,                                         accent.withAlpha( 0.60f )}
+                        };
+
+                        ImGui::BeginGroup();
+                        const ImVec2 cursor = ImGui::GetCursorScreenPos();
+                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
+                            _model.selectAsset( entry );
+                        EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
+                        drawAssetContextMenu( entry );
+                        if ( EditorInputGUI::wasItemDoubleClicked() )
+                            _model.openAsset( entry );
+                        // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
+                        EditorWidgets::drawAssetDragSource( entry._relativePath.c_str(), true );
+                        if ( entry._bIsDirectory )
+                        {
+                            recordFolderDropRect( entry );
+                            acceptAssetDrop( entry._absolutePath );
+                        }
+
+                        ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
+                        constexpr float32 inset     = 6.0f;
+                        drawAssetThumbnail( pDrawList, float2{ cursor.x + inset, cursor.y + inset },
+                                            float2{ cursor.x + cell - inset, cursor.y + cell * 0.65f }, entry );
+
+                        drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
+                        // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
+                        if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
+                        {
+                            pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
+                            EditorSelfTestMarks::record( "contentBrowser.synced" );
+                        }
+
+                        if ( _model.isRenaming( entry ) )
+                            drawRenameField( cell );
+                        else
+                            EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
+                        ImGui::EndGroup();
                     }
-
-                    ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
-                    constexpr float32 inset     = 6.0f;
-                    drawAssetThumbnail( pDrawList, float2{ cursor.x + inset, cursor.y + inset },
-                                        float2{ cursor.x + cell - inset, cursor.y + cell * 0.65f }, entry );
-
-                    drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
-                    // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                    if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
-                    {
-                        pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
-                        EditorSelfTestMarks::record( "contentBrowser.synced" );
-                    }
-
-                    if ( _model.isRenaming( entry ) )
-                        drawRenameField( cell );
-                    else
-                        EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
-                    ImGui::EndGroup();
-
-                    ImGui::PopStyleColor( 2 );
                     ImGui::PopID();
                 }
             }
@@ -1420,9 +1427,13 @@ namespace sw::editor
                     const string                            statusText = ContentBrowserViewModel::describeSourceControlStatus( entry );
                     fixed_string<constant::buffer::kMax256> nameWithIcon;
                     formatstring( nameWithIcon.data(), nameWithIcon.capacity(), "%#  %#%#%#", pAssetIcon, entry._name, statusText.empty() ? "" : "  ", statusText.empty() ? "" : SW_EDITOR_ICON( "Lock" ) );
-                    ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( assetColor ) );
-                    const bool bSelected = EditorWidgets::drawSelectable( { nameWithIcon.c_str(), selected, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
-                    ImGui::PopStyleColor();
+                    bool bSelected = false;
+                    {
+                        const EditorStyleScope textColor{
+                            { ImGuiCol_Text, assetColor }
+                        };
+                        bSelected = EditorWidgets::drawSelectable( { nameWithIcon.c_str(), selected, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
+                    }
                     if ( bSelected )
                     {
                         _model.selectAsset( entry );

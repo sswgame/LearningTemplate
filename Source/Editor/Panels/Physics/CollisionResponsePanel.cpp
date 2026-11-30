@@ -145,7 +145,7 @@ namespace sw::editor
         }
         if ( EditorWidgets::beginHeaderTable( "##CollisionResponses", listTableColumn, kFlags, ImVec2{ 0.0f, 0.0f } ) == false )
             return;
-        const ImVec4 mutedColor = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) );
+        const Color& mutedColor = SW_THEME_COLOR( "Base", "TextMuted" );
         for ( uint32 profileIndex = 0; profileIndex < physicsSettings._listProfile.size(); ++profileIndex )
         {
             ImGui::TableNextRow();
@@ -156,14 +156,16 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 ImGui::PushID( static_cast<int32>( profileIndex * static_cast<uint32>( Internal::kMaxTableColumn ) + channelIndex ) );
                 const bool bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
-                if ( bDefault )
-                    ImGui::PushStyleColor( ImGuiCol_Text, mutedColor );
-                const bool bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
+                bool       bClicked = false;
+                {
+                    EditorStyleScope textColor;
+                    if ( bDefault )
+                        textColor.push( EditorStyleColor{ ImGuiCol_Text, mutedColor } );
+                    bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
+                }
                 const bool bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
                 const bool bHovered = ImGui::IsItemHovered();
                 EditorSelfTestMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );
-                if ( bDefault )
-                    ImGui::PopStyleColor();
                 ImGui::PopID();
                 if ( bClicked )
                     (void)_model.cycleResponse( profileIndex, channelIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다

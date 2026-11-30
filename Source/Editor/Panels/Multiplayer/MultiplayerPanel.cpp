@@ -128,23 +128,21 @@ namespace sw::editor
         context._pSession           = &_viewModel;
         context._pState             = &_viewState;
         context._targetProcessIndex = drawTargetPicker();
-        if ( ImGui::BeginTabBar( "##MultiplayerTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##MultiplayerTabs" ) )
         {
             for ( TabEntry& entry : _listTab )
             {
-                const bool bTabOpen = ImGui::BeginTabItem( entry._pRegistration->_pLabel );
+                const EditorTabScope tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
                 EditorSelfTestMarks::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다
-                if ( bTabOpen )
+                if ( tab )
                 {
                     entry._pTab->drawTab( context );
-                    ImGui::EndTabItem();
                 }
                 else
                 {
                     entry._pTab->updateWhileHidden( context );
                 }
             }
-            ImGui::EndTabBar();
         }
     }
 

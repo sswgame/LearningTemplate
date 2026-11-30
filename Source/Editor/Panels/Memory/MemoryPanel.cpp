@@ -273,24 +273,23 @@ namespace sw::editor
 
     void MemoryPanel::drawSheetTabs()
     {
-        if ( ImGui::BeginTabBar( "##memorySheets" ) == false )
+        const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##memorySheets" );
+        if ( tabBar.isOpen() == false )
             return;
         for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
         {
             const MemorySheetKind kind  = static_cast<MemorySheetKind>( sheetIndex );
             const utf8*           pName = MemorySheetSchema::find( kind )._pName;
-            if ( ImGui::BeginTabItem( pName ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( pName ) )
             {
                 if ( _viewState._sheet != kind )
                 {
                     _viewModel.selectSheet( kind );
                     _selectedAssetPath.clear();
                 }
-                ImGui::EndTabItem();
             }
             EditorSelfTestMarks::recordFormat( "memory.tab.%#", pName );
         }
-        ImGui::EndTabBar();
     }
 
     void MemoryPanel::drawFilterRow()

@@ -1,6 +1,6 @@
 /**
  * @file EditorImGuiInputGuard.h
- * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기 · 단추 · 체크 상자 · 라디오 · 선택 행 · 메뉴 항목(아래 절)를 `[[deprecated]]` 로 다시 선언합니다.
+ * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기 · 단추 · 체크 상자 · 라디오 · 선택 행 · 메뉴 항목 · 탭 · 스타일 색과 값(아래 절)을 `[[deprecated]]` 로 다시 선언합니다.
  * @details CMake 가 ImGui 의 사용자 헤더 자리(`IMGUI_INCLUDE_IMGUI_USER_H` + `IMGUI_USER_H_FILENAME`)에 이 파일을 두고 사용 중단 경고를 오류로 올린다
  *          (`sw_apply_editor_input_guard`, 끄는 옵션 없음). imgui.h 가 선언을 다 마친 뒤에 붙으므로 이 파일은 imgui.h 를 include 하지 않는다.
  *          에디터 코드가 아래 함수를 부르면 컴파일이 멈춘다. 대신 쓸 곳: 단축키 · 단추 · 몸짓은 에디터 입력 맵(`EditorInputActionSubsystem`, `editor.input.xml`),
@@ -201,6 +201,24 @@ namespace ImGui
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeBehavior( ImGuiID id, ImGuiTreeNodeFlags flags, const utf8* label, const utf8* label_end );
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void TreePushOverrideID( ImGuiID id );
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool BeginMenuEx( const utf8* label, const utf8* icon, bool enabled );
+
+    // 탭 막대 · 탭도 열렸을 때만 짝을 부른다. 짝을 범위 형식이 부르는 `EditorWidgets::beginTabBar` · `beginTabItem` 만 연다.
+    #define SW_EDITOR_TAB_GUARD_MESSAGE "editor code does not call ImGui tab bars or tab items directly - use EditorWidgets::beginTabBar / beginTabItem (EditorTabScope)"
+    [[deprecated( SW_EDITOR_TAB_GUARD_MESSAGE )]] IMGUI_API bool BeginTabBar( const utf8* str_id, ImGuiTabBarFlags flags );
+    [[deprecated( SW_EDITOR_TAB_GUARD_MESSAGE )]] IMGUI_API void EndTabBar();
+    [[deprecated( SW_EDITOR_TAB_GUARD_MESSAGE )]] IMGUI_API bool BeginTabItem( const utf8* label, bool* p_open, ImGuiTabItemFlags flags );
+    [[deprecated( SW_EDITOR_TAB_GUARD_MESSAGE )]] IMGUI_API void EndTabItem();
+
+    // 스타일 색 · 값 — Pop 개수를 손으로 세면 넣은 수와 어긋나 단언으로 멈추거나 다른 위젯 색이 샜다. 개수를 범위가 드는 `EditorStyleScope` 만 연다.
+    #define SW_EDITOR_STYLE_GUARD_MESSAGE "editor code does not push or pop ImGui style colors or vars directly - use EditorStyleScope{ { ImGuiCol_X, color }, ... } (split begin/end: EditorStyleScope::pushDetached / popDetached)"
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol idx, ImU32 col );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol idx, const ImVec4& col );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopStyleColor( int count );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVar( ImGuiStyleVar idx, float val );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVar( ImGuiStyleVar idx, const ImVec2& val );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVarX( ImGuiStyleVar idx, float val_x );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVarY( ImGuiStyleVar idx, float val_y );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopStyleVar( int count );
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_WIDGET_ADAPTER == 0

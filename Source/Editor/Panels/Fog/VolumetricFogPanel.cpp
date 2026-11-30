@@ -69,9 +69,12 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         const FogVolumeState state = _viewState._volumeState;
         // 상태는 문장으로 — 색만으로 알리지 않는다. 켜짐은 Success, 못 켬은 Warning, 고른 꺼짐은 흐린 글이다.
-        ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( EditorThemeUtil::findEnumColor( VolumetricFogStatus::getSeverity( state ) ) ) );
-        ImGui::TextWrapped( "%s", LocalizedText::findEnum( state ) );
-        ImGui::PopStyleColor();
+        {
+            const EditorStyleScope textColor{
+                { ImGuiCol_Text, EditorThemeUtil::findEnumColor( VolumetricFogStatus::getSeverity( state ) ) }
+            };
+            ImGui::TextWrapped( "%s", LocalizedText::findEnum( state ) );
+        }
         EditorSelfTestMarks::record( "volumetricFog.state" );
         drawDebugViewRow( VolumetricFogStatus::canShowVolumeViews( state ) );
         drawFogObjectRow();

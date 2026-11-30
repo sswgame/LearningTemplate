@@ -224,9 +224,10 @@ namespace sw::editor
             {
                 const PairedAnimationNotifyDef& notify = _model.getContent()._listNotify[notifyIndex];
                 ImGui::SameLine();
-                EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Warning" ) );
+                const EditorStyleScope textColor{
+                    { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
+                };
                 ImGui::Text( "[%s -> %s]", notify._name.c_str(), notify._role.c_str() );
-                EditorThemeUtil::popTextColor();
             }
         }
         ImGui::NewLine();

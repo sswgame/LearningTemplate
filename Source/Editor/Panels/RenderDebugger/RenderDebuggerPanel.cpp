@@ -78,13 +78,15 @@ namespace sw::editor
         return _pState->_bufferLayout.getRowCount( _pState->_bufferContent._byte.size() );
     }
 
-    bool RenderDebuggerPanel::beginTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab )
+    void RenderDebuggerPanel::drawTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab, void ( RenderDebuggerPanel::*pDrawTab )() )
     {
-        const bool bOpen = ImGui::BeginTabItem( pLabel );
+        const EditorTabScope tabScope = EditorWidgets::beginTabItem( pLabel );
         EditorSelfTestMarks::record( pMark );
-        if ( bOpen && _pState->_tab != tab )
+        if ( tabScope.isOpen() == false )
+            return;
+        if ( _pState->_tab != tab )
             _viewModel.selectTab( tab );
-        return bOpen;
+        ( this->*pDrawTab )();
     }
 
     void RenderDebuggerPanel::drawContent()
@@ -97,29 +99,12 @@ namespace sw::editor
             return;
         }
 
-        if ( ImGui::BeginTabBar( "RenderDebuggerTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "RenderDebuggerTabs" ) )
         {
-            if ( beginTab( SW_LOCKEY( "EditorRenderDebug", "FrameDebuggerTab" ), "renderDebugger.tab.frame", RenderDebuggerTab::FrameDebugger ) )
-            {
-                drawFrameDebuggerTab();
-                ImGui::EndTabItem();
-            }
-            if ( beginTab( SW_LOCKEY( "EditorRenderDebug", "RenderGraphTab" ), "renderDebugger.tab.graph", RenderDebuggerTab::RenderGraph ) )
-            {
-                drawRenderGraphTab();
-                ImGui::EndTabItem();
-            }
-            if ( beginTab( SW_LOCKEY( "EditorRenderDebug", "BuffersTab" ), "renderDebugger.tab.buffers", RenderDebuggerTab::Buffers ) )
-            {
-                drawBuffersTab();
-                ImGui::EndTabItem();
-            }
-            if ( beginTab( SW_LOCKEY( "EditorRenderDebug", "OcclusionTab" ), "renderDebugger.tab.occlusion", RenderDebuggerTab::Occlusion ) )
-            {
-                drawOcclusionTab();
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "FrameDebuggerTab" ), "renderDebugger.tab.frame", RenderDebuggerTab::FrameDebugger, &RenderDebuggerPanel::drawFrameDebuggerTab );
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "RenderGraphTab" ), "renderDebugger.tab.graph", RenderDebuggerTab::RenderGraph, &RenderDebuggerPanel::drawRenderGraphTab );
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "BuffersTab" ), "renderDebugger.tab.buffers", RenderDebuggerTab::Buffers, &RenderDebuggerPanel::drawBuffersTab );
+            drawTab( SW_LOCKEY( "EditorRenderDebug", "OcclusionTab" ), "renderDebugger.tab.occlusion", RenderDebuggerTab::Occlusion, &RenderDebuggerPanel::drawOcclusionTab );
         }
     }
 

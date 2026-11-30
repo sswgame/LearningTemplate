@@ -191,9 +191,10 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( item._bModified )
                 {
-                    EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Warning" ) );
+                    const EditorStyleScope textColor{
+                        { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
+                    };
                     ImGui::Text( "* %s", item._propertyLabel.c_str() );
-                    EditorThemeUtil::popTextColor();
                 }
                 else
                 {

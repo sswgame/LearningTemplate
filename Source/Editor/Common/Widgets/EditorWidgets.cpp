@@ -451,55 +451,54 @@ namespace sw::editor
         const bool bStateIcon = desc._shape == EditorButtonShape::StateIcon || desc._shape == EditorButtonShape::RowStateIcon;
         const bool bMuted     = desc._shape == EditorButtonShape::RowStateIcon && desc._bOn == desc._bDefaultOn;
         ImGui::BeginDisabled( bDisabled );
-        if ( bMuted )
-            EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Base", "TextMuted" ) );
-
         bool bPressed = false;
-        switch ( desc._shape )
         {
-            case EditorButtonShape::Chip:
+            EditorStyleScope mutedText;
+            if ( bMuted )
+                mutedText.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+            switch ( desc._shape )
             {
-                const Color& color = desc._bOn ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
-                ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
-                bPressed = ImGui::Button( desc._pID );
-                ImGui::PopStyleColor();
-                break;
+                case EditorButtonShape::Chip:
+                {
+                    const Color& color = desc._bOn ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
+                    ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
+                    bPressed = ImGui::Button( desc._pID );
+                    ImGui::PopStyleColor();
+                    break;
+                }
+                case EditorButtonShape::Text:
+                    bPressed = ImGui::Button( desc._pID, ImVec2{ desc._width, desc._height } );
+                    break;
+                case EditorButtonShape::SmallText:
+                    bPressed = ImGui::SmallButton( desc._pID );
+                    break;
+                case EditorButtonShape::Small:
+                    EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
+                    ImGui::PushID( desc._pID );
+                    bPressed = ImGui::SmallButton( desc._pIcon );
+                    ImGui::PopID();
+                    break;
+                case EditorButtonShape::Icon:
+                case EditorButtonShape::StateIcon:
+                case EditorButtonShape::RowStateIcon:
+                {
+                    // 툴바 · 행 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바). 상태를 아이콘이 보이지 않는 Icon 만 켜졌을 때 중립 단계 바탕을 깐다.
+                    const float32 side        = ImGui::GetFrameHeight();
+                    const bool    bActiveFill = desc._shape == EditorButtonShape::Icon && desc._bOn;
+                    ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+                    ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );
+                    ImGui::PushID( desc._pID );
+                    bPressed = ImGui::Button( bStateIcon && desc._bOn == false ? desc._pIconOff : desc._pIcon, ImVec2{ side, side } );
+                    ImGui::PopID();
+                    ImGui::PopStyleVar();
+                    ImGui::PopStyleColor();
+                    break;
+                }
+                case EditorButtonShape::Arrow:
+                    bPressed = ImGui::ArrowButton( desc._pID, desc._arrowDir );
+                    break;
             }
-            case EditorButtonShape::Text:
-                bPressed = ImGui::Button( desc._pID, ImVec2{ desc._width, desc._height } );
-                break;
-            case EditorButtonShape::SmallText:
-                bPressed = ImGui::SmallButton( desc._pID );
-                break;
-            case EditorButtonShape::Small:
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
-                ImGui::PushID( desc._pID );
-                bPressed = ImGui::SmallButton( desc._pIcon );
-                ImGui::PopID();
-                break;
-            case EditorButtonShape::Icon:
-            case EditorButtonShape::StateIcon:
-            case EditorButtonShape::RowStateIcon:
-            {
-                // 툴바 · 행 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바). 상태를 아이콘이 보이지 않는 Icon 만 켜졌을 때 중립 단계 바탕을 깐다.
-                const float32 side        = ImGui::GetFrameHeight();
-                const bool    bActiveFill = desc._shape == EditorButtonShape::Icon && desc._bOn;
-                ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-                ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );
-                ImGui::PushID( desc._pID );
-                bPressed = ImGui::Button( bStateIcon && desc._bOn == false ? desc._pIconOff : desc._pIcon, ImVec2{ side, side } );
-                ImGui::PopID();
-                ImGui::PopStyleVar();
-                ImGui::PopStyleColor();
-                break;
-            }
-            case EditorButtonShape::Arrow:
-                bPressed = ImGui::ArrowButton( desc._pID, desc._arrowDir );
-                break;
         }
-
-        if ( bMuted )
-            EditorThemeUtil::popTextColor();
         ImGui::EndDisabled();
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip, desc._pTooltipDetail, desc._shortcut );
         return bPressed && bDisabled == false;
@@ -926,16 +925,13 @@ namespace sw::editor
         return bChanged;
     }
 
-    void EditorWidgets::pushInspectorStyle()
+    EditorStyleScope EditorWidgets::pushInspectorStyle()
     {
-        ImGui::PushStyleVar( ImGuiStyleVar_FrameRounding, 1.0f );
-        ImGui::PushStyleVar( ImGuiStyleVar_FramePadding, ImVec2( 2.0f, 2.0f ) );
-        ImGui::PushStyleVar( ImGuiStyleVar_WindowRounding, 5.0f );
-    }
-
-    void EditorWidgets::popInspectorStyle()
-    {
-        ImGui::PopStyleVar( 3 );
+        return EditorStyleScope{
+            { ImGuiStyleVar_FrameRounding, 1.0f },
+            { ImGuiStyleVar_FramePadding, 2.0f, 2.0f },
+            { ImGuiStyleVar_WindowRounding, 5.0f }
+        };
     }
 
     void EditorWidgets::drawAssetDragSource( const utf8* pRelativePath, bool bAllowNullID )
@@ -1358,5 +1354,81 @@ namespace sw::editor
         const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
         EditorSelectableInternal::drawReasonOrShortcutTooltip( pDisabledReason, EditorButtonShortcut{} );
         return EditorMenuScope{ bOpen };
+    }
+
+    EditorTabScope::~EditorTabScope()
+    {
+        if ( _bOpen == 0 )
+            return;
+        if ( _bItem != 0 )
+            ImGui::EndTabItem();
+        else
+            ImGui::EndTabBar();
+    }
+
+    EditorTabScope EditorWidgets::beginTabBar( const utf8* pID, int32 flags )
+    {
+        return EditorTabScope{ ImGui::BeginTabBar( pID, flags ), false };
+    }
+
+    EditorTabScope EditorWidgets::beginTabItem( const utf8* pLabel, int32 flags )
+    {
+        return EditorTabScope{ ImGui::BeginTabItem( pLabel, nullptr, flags ), true };
+    }
+
+    EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleColor> listColor )
+    {
+        for ( const EditorStyleColor& color : listColor )
+            push( color );
+    }
+
+    EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleVar> listVar )
+    {
+        for ( const EditorStyleVar& var : listVar )
+            push( var );
+    }
+
+    EditorStyleScope::EditorStyleScope( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
+        : EditorStyleScope( listColor )
+    {
+        for ( const EditorStyleVar& var : listVar )
+            push( var );
+    }
+
+    EditorStyleScope::~EditorStyleScope()
+    {
+        popDetached( Pushed{ _colorCount, _varCount } );
+    }
+
+    EditorStyleScope::Pushed EditorStyleScope::pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
+    {
+        EditorStyleScope scope( listColor, listVar );
+        const Pushed     pushed{ scope._colorCount, scope._varCount };
+        scope._colorCount = 0; // 범위가 사라져도 되돌리지 않는다 — 짝 함수가 `popDetached` 로 되돌린다
+        scope._varCount   = 0;
+        return pushed;
+    }
+
+    void EditorStyleScope::popDetached( const Pushed& pushed )
+    {
+        if ( pushed._varCount != 0 )
+            ImGui::PopStyleVar( pushed._varCount );
+        if ( pushed._colorCount != 0 )
+            ImGui::PopStyleColor( pushed._colorCount );
+    }
+
+    void EditorStyleScope::push( const EditorStyleColor& color )
+    {
+        ImGui::PushStyleColor( color._index, EditorColorUtil::toImVec4( color._color ) );
+        ++_colorCount;
+    }
+
+    void EditorStyleScope::push( const EditorStyleVar& var )
+    {
+        if ( var._bVec2 != 0 )
+            ImGui::PushStyleVar( var._index, ImVec2{ var._x, var._y } );
+        else
+            ImGui::PushStyleVar( var._index, var._x );
+        ++_varCount;
     }
 } // namespace sw::editor

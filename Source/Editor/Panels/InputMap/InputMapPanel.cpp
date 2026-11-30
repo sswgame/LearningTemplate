@@ -84,30 +84,26 @@ namespace sw::editor
         _document.update( ImGui::GetIO().DeltaTime );
 
         // 탭은 셋이다. 편집(Mappings), 들여다보기(Debug), 녹화와 주입(Replay & Inject)이다. 언리얼의 Enhanced Input 은 액션, 매핑, 트리거를 한 화면에서 편집한다.
-        if ( ImGui::BeginTabBar( "InputEditorTabs" ) )
+        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "InputEditorTabs" ) )
         {
             const ImGuiTabItemFlags mappingsFlags = _bSelectFirstTab ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
             _bSelectFirstTab                      = SW_FALSE;
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Mappings" ), nullptr, mappingsFlags ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Mappings" ), mappingsFlags ) )
             {
                 drawMappingsTab();
-                ImGui::EndTabItem();
             }
-            const bool bDebugTab = ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "Debug" ) );
-            EditorSelfTestMarks::record( "inputMap.tab.debug" );
-            if ( bDebugTab )
             {
-                drawDebugTab();
-                ImGui::EndTabItem();
+                const EditorTabScope debugTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Debug" ) );
+                EditorSelfTestMarks::record( "inputMap.tab.debug" );
+                if ( debugTab )
+                    drawDebugTab();
             }
-            if ( ImGui::BeginTabItem( SW_LOCKEY( "EdSection", "ReplayInject" ) ) )
+            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "ReplayInject" ) ) )
             {
                 drawInputReplayTab();
                 ImGui::Separator();
                 drawInputSimulatorTab();
-                ImGui::EndTabItem();
             }
-            ImGui::EndTabBar();
         }
         drawCaptureModal();
     }
@@ -205,12 +201,13 @@ namespace sw::editor
             const bool bConflict = InputMapConflict::isInvolved( _document.getConflicts(), actionName );
             const bool bDown     = inputMap.isActionDown( actionName );
             ImGui::PushID( actionName.c_str() );
-            if ( bConflict )
-                EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Error" ) );
-            if ( EditorWidgets::drawSelectable( { actionName.c_str(), _document.getSelectedAction() == actionName.view() } ) )
-                _document.selectAction( actionName.view() );
-            if ( bConflict )
-                EditorThemeUtil::popTextColor();
+            {
+                EditorStyleScope textColor;
+                if ( bConflict )
+                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
+                if ( EditorWidgets::drawSelectable( { actionName.c_str(), _document.getSelectedAction() == actionName.view() } ) )
+                    _document.selectAction( actionName.view() );
+            }
             EditorSelfTestMarks::recordFormat( "inputMap.action.%#", actionName.c_str() );
             if ( bConflict )
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ActionConflictTip" ) );
@@ -636,9 +633,12 @@ namespace sw::editor
                 if ( pName != nullptr )
                 {
                     ImGui::SameLine();
-                    EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Warning" ) );
-                    ImGui::Text( "[%s]", pName );
-                    EditorThemeUtil::popTextColor();
+                    {
+                        const EditorStyleScope textColor{
+                            { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
+                        };
+                        ImGui::Text( "[%s]", pName );
+                    }
                     bAnyKey = true;
                 }
             }
@@ -871,9 +871,12 @@ namespace sw::editor
         const InputMapViewModel::ReplayView replay = _document.gatherReplayView();
         if ( replay._bRecording )
         {
-            EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Error" ) );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RECORDINGLIVEINPUTSFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay._frameCount ) ) ).c_str() );
-            EditorThemeUtil::popTextColor();
+            {
+                const EditorStyleScope textColor{
+                    { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+                };
+                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RECORDINGLIVEINPUTSFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay._frameCount ) ) ).c_str() );
+            }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "■ Stop Recording" ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "■ Stop Recording" } ) )
                 _document.stopRecording();
