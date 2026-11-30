@@ -285,6 +285,9 @@ namespace sw::editor
                     const ContentBrowserPanel* pPanel = findVisibleContentBrowser( context );
                     if ( pPanel == nullptr )
                         return test::TestStep::Done;
+                    // 루트 목록은 패널을 그릴 때 다시 짓는다 — 케이스 순서가 섞여 앞 케이스가 루트를 무효로 만든 직후일 수 있으니 그리기가 안정된 뒤 본다.
+                    if ( context.getStepIndex() == 0 )
+                        return test::TestStep::WaitStable;
                     const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
                     (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
                     (void)context.expect( pPanel->getGameRootCount() == 1, "the content browser lists game packs other than the active one" );
