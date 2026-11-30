@@ -871,7 +871,7 @@ namespace sw::editor
         for ( const TextureFormatFamily& family : listCookFamily )
         {
             // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
-            hash = HashUtil::computeStringHash64( family._suffix.c_str(), family._suffix.size(), false, mixVariantHash( hash, family ) );
+            hash = StableHash::text( family._suffix.c_str(), family._suffix.size(), TextCase::Exact, mixVariantHash( hash, family ) );
         }
         return hash;
     }
@@ -1102,7 +1102,7 @@ namespace sw::editor
             inputHash = LocalHash::combine( inputHash, normalHash );
         }
 
-        return HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, inputHash );
+        return StableHash::text( ruleText.c_str(), ruleText.size(), TextCase::Exact, inputHash );
     }
 
     string TextureImporter::makeRuleText( const TextureImportRule& rule )

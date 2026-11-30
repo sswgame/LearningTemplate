@@ -63,7 +63,7 @@ namespace sw::editor
 
     uint64 EditorMapCheck::makeSourceID( string_view registrationID )
     {
-        return HashUtil::computeStringHash64( registrationID, false ) | EditorMapCheckInternal::kCheckSourceBit;
+        return StableHash::text( registrationID, TextCase::Exact ) | EditorMapCheckInternal::kCheckSourceBit;
     }
 
     bool EditorMapCheck::isCheckSource( uint64 sourceID )

@@ -43,8 +43,8 @@ namespace sw::editor
 
     string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view optionsText )
     {
-        uint64 hash = HashUtil::computeStringHash64( static_cast<const utf8*>( pBytes ), byteCount, false );
-        hash        = HashUtil::computeStringHash64( optionsText.data(), optionsText.size(), false, hash );
+        uint64 hash = StableHash::text( static_cast<const utf8*>( pBytes ), byteCount, TextCase::Exact );
+        hash        = StableHash::text( optionsText.data(), optionsText.size(), TextCase::Exact, hash );
         StringBuilder<constant::buffer::kMax32> text;
         text.appendFormat( "%#", Fmt( hash, Format( 16, Format::Padding::Zero ).hex() ) );
         return string( text.c_str(), text.size() );
@@ -140,7 +140,7 @@ namespace sw::editor
                 const AbsolutePath contentRoot = FileUtil::toDiskPath( string_view( normalized ).substr( 0, rootEnd ) );
                 fileHash                       = AssetImportDigestUtil::computeFileHash( contentRoot.join( reference ) );
             }
-            hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
+            hash = StableHash::bytes( &fileHash, sizeof( fileHash ), hash );
         }
         return hash;
     }

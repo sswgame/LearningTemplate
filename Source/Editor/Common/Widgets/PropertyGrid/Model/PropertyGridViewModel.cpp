@@ -479,7 +479,7 @@ namespace sw::editor
 
         for ( const PropertyGridGroup& group : *pListGroup )
         {
-            const uint64      categoryKey     = LocalHash::combine( salt, HashUtil::computeStringHash64( group._category, false ) );
+            const uint64      categoryKey     = LocalHash::combine( salt, StableHash::text( group._category, TextCase::Exact ) );
             PropertyValueRow& category        = appendRow( outState, PropertyRowKind::Category, 0, categoryKey );
             _listBinding.back()._bDefaultOpen = 1; // 카테고리는 처음에 펼쳐져 있다(언리얼 Details 와 같다)
             if ( params._openAllRequest != OpenAllRequest::None )

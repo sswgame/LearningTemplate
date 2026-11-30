@@ -66,7 +66,7 @@ namespace sw::editor
                 uint64 hash = StableHash::kSeed64;
                 for ( const uint32 bits : arrBit )
                 {
-                    hash = HashUtil::fnvStep64( hash, bits );
+                    hash = StableHash::value( bits, hash );
                     hash ^= hash >> 29;
                 }
                 return hash;

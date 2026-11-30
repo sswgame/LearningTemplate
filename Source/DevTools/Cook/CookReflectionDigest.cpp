@@ -59,7 +59,7 @@ namespace sw
                     }
                     bytes.clear();
                     if ( PropertySerializer::canCarryProperty( prop, context ) && PropertySerializer::writePropertyBinary( prop, ObjectAddress{ field._pObject }, bytes, context ) )
-                        outListValue.push_back( DefaultValue{ path, HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false ) } );
+                        outListValue.push_back( DefaultValue{ path, StableHash::bytes( bytes.data(), bytes.size() ) } );
                     return ReflectVisitFlow::SkipChildren;
                 } );
             }
@@ -181,6 +181,6 @@ namespace sw
         {
             canonical.append( text ).append( "\n" );
         }
-        return HashUtil::computeStringHash64( canonical.c_str(), canonical.size(), false );
+        return StableHash::text( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 } // namespace sw

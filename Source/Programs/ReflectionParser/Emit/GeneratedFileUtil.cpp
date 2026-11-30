@@ -141,7 +141,7 @@ namespace sw
             [[nodiscard]] static uint64 combineText( uint64 hash, string_view text )
             {
                 hash = LocalHash::combine( hash, static_cast<uint64>( text.size() ) );
-                return LocalHash::combine( hash, HashUtil::computeStringHash64( text, false ) );
+                return LocalHash::combine( hash, StableHash::text( text, TextCase::Exact ) );
             }
         };
     } // namespace

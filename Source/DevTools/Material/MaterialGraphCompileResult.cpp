@@ -1502,7 +1502,7 @@ namespace sw
         outResult._bEmissive    = session._bEmissive;
         outResult._shadingModel = shadingModel._id;
         outResult._bPostProcess = session._bPostProcess;
-        outResult._contentHash  = static_cast<uint32>( HashUtil::computeStringHash64( hlsl, false ) & 0xFFFFFFFFu );
+        outResult._contentHash  = static_cast<uint32>( StableHash::text( hlsl, TextCase::Exact ) & 0xFFFFFFFFu );
         return true;
     }
 

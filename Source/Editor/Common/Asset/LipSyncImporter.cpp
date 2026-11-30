@@ -108,7 +108,7 @@ namespace sw::editor
             problemBuilder.appendFormat( "Lip sync settings '%#' could not be read - no viseme track is imported", tablePath );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        const uint64                     tableHash = HashUtil::computeStringHash64( tableText.c_str(), tableText.size(), false, 0 );
+        const uint64                     tableHash = StableHash::text( tableText.c_str(), tableText.size(), TextCase::Exact, 0 );
         const LipSyncRawImporter         importer{ *pTable, tablePath, tableHash, *pDecoder };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )

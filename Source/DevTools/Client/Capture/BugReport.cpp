@@ -83,7 +83,7 @@ namespace sw
                 const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
                 if ( bRead == false )
                     return string{};
-                return BugReport::formatHash( HashUtil::appendBytes64( StableHash::kSeed64, bytes.data(), bytes.size() ) );
+                return BugReport::formatHash( StableHash::bytes( bytes.data(), bytes.size(), StableHash::kSeed64 ) );
             }
 
             /** @brief 호스트 설정 폴더의 해시입니다. 못 읽으면 빈 값. */
@@ -364,10 +364,10 @@ namespace sw
         {
             // 상대 경로를 같이 접는다 — 같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다.
             const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), directory.str().size() ) );
-            hash                       = HashUtil::appendBytes64( hash, relative.data(), relative.size() );
+            hash                       = StableHash::bytes( relative.data(), relative.size(), hash );
             if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
                 return false;
-            hash = HashUtil::appendBytes64( hash, bytes.data(), bytes.size() );
+            hash = StableHash::bytes( bytes.data(), bytes.size(), hash );
         }
         outHash = hash;
         return true;
