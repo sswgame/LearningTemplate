@@ -878,7 +878,7 @@ namespace sw
     {
         outData = MeshAssetData{};
         vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
             return false;
         return readFromBytes( bytes.data(), bytes.size(), outData );
     }

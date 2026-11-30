@@ -144,10 +144,10 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
         SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
         const PackIndexTrust trust{ &provider, *written->_indexDigest };
         SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
-        SW_EXPECT_TRUE( packs.readFile( "game/test/data/a.xml", bytes ) );
+        SW_EXPECT_TRUE( packs.readFile( "game/test/data/a.xml", ByteRange::whole(), bytes ) );
         provider.retire();
     }
-    SW_EXPECT_FALSE( packs.readFile( "game/test/data/a.xml", bytes ) );
+    SW_EXPECT_FALSE( packs.readFile( "game/test/data/a.xml", ByteRange::whole(), bytes ) );
     packs.unmountAll();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }

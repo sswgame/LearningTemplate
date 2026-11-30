@@ -21,6 +21,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/File/ByteRange.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Priority.h"
@@ -39,24 +40,6 @@ namespace sw
     class AsyncFileIOQueue;
     class IAsyncFileIOBackend;
     class TaskSubsystem;
-
-    /**
-     * @struct ByteRange
-     * @brief 파일 안의 바이트 구간 [`_offset`, `_offset + _size`) 입니다. 읽기 입구는 파일 전체 · 구간을 이름으로 나누지 않고 이 값 하나로 받습니다.
-     * @details `whole()`(크기 `kToEnd`)는 파일 전체, 크기가 `kToEnd` 인 구간은 `_offset` 부터 파일 끝까지입니다. 언리얼 `IAsyncReadFileHandle::ReadRequest( Offset, BytesToRead )` 가 BytesToRead = -1 로 끝까지를 뜻하는 것과 같은 자리다.
-     */
-    struct ByteRange
-    {
-        static constexpr uint64 kToEnd = ~uint64( 0 ); ///< 크기로 주면 파일(항목) 끝까지
-
-        uint64 _offset{ 0 };
-        uint64 _size{ kToEnd };
-
-        /** @brief 파일 전체입니다. */
-        static constexpr ByteRange whole() { return ByteRange{ 0, kToEnd }; }
-        /** @brief 파일 전체를 가리키면 true 입니다. */
-        constexpr bool isWhole() const { return _offset == 0 && _size == kToEnd; }
-    };
 
     /** @brief 읽기 요청 하나의 결과입니다. `Pending` 이 아니면 끝난 것입니다. */
     enum class AsyncIOStatus : uint8

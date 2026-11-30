@@ -596,7 +596,7 @@ namespace sw
         return pFound;
     }
 
-    bool PackManager::readFile( string_view relativePath, vector<uint8>& outBytes ) const
+    bool PackManager::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const
     {
         if ( relativePath.empty() )
             return false;
@@ -604,7 +604,15 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        return pReader != nullptr && pReader->readFile( pathHash, outBytes );
+        if ( pReader == nullptr )
+            return false;
+        // 항목 끝까지(`kToEnd`)는 항목 크기가 정한다 — 항목 원본 크기는 32 비트라 넘을 수 없다.
+        if ( range._size != ByteRange::kToEnd && range._size > UINT32_MAX )
+        {
+            SW_LOG_ERROR_ID( "PackManager.RangeReadTooLarge", "Pack range read of '%#' asks %# bytes - a range is at most 4 GB", relativePath, range._size );
+            return false;
+        }
+        return pReader->readFile( pathHash, range, outBytes );
     }
 
     bool PackManager::readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin ) const
@@ -649,24 +657,6 @@ namespace sw
             return AsyncReadHandle{};
         }
         return pReader->readAsync( io, pathHash, range, priority, onComplete ); // 걸친 블록만 읽어 푼다(Blocks) · 저장 구간 그대로(Stored)
-    }
-
-    bool PackManager::readRange( string_view relativePath, uint64 offset, uint64 size, vector<uint8>& outBytes ) const
-    {
-        if ( relativePath.empty() )
-            return false;
-
-        uint64                       pathHash{ 0 };
-        string                       pathInPack;
-        const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr )
-            return false;
-        if ( size > UINT32_MAX )
-        {
-            SW_LOG_ERROR_ID( "PackManager.RangeReadTooLarge", "Pack range read of '%#' asks %# bytes - a range is at most 4 GB", relativePath, size );
-            return false;
-        }
-        return pReader->readRange( pathHash, offset, size, outBytes );
     }
 
     void PackManager::setDLCEntitlementValidator( DLCEntitlementDelegate validator )

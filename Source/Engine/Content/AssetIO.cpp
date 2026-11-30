@@ -180,21 +180,40 @@ namespace sw
         return CookJob::allowDiskRead( filePath, outBytes.data(), outBytes.size() );
     }
 
-    bool AssetIO::readBinaryAsset( const AssetID& id, vector<uint8>& outBytes )
+    bool AssetIO::readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes )
     {
-        const string_view relativePath = id.view();
-        const bool        bRead        = readAssetCommon(
-            relativePath, nullptr,
-            [&outBytes]( const DiskPath& absPath )
-        { return IContentFileSource::getCurrent().readFile( absPath, outBytes ); },
-            [&outBytes]( const PackManager& packManager, string_view key, AssetReadOrigin* )
-        { return packManager.readFile( key, outBytes ); } );
-        if ( bRead == false )
+        const bool bWhole = range.isWhole();
+        if ( bWhole == false && CookJob::findCurrent() != nullptr )
         {
-            CookJob::allowMissingRead( id );
+            SW_LOG_ERROR_ID( "AssetIO.RangeReadDuringCooking", "'%#' was read by range during cooking - a range cannot be recorded as a cook input; cookers read whole files", id.view() );
+            outBytes.clear();
             return false;
         }
-        return CookJob::recordReadInput( id, outBytes.data(), outBytes.size() );
+        const bool bRead = readAssetCommon(
+            id.view(), nullptr,
+            [&outBytes, range, bWhole]( const DiskPath& absPath )
+        {
+            if ( bWhole )
+                return IContentFileSource::getCurrent().readFile( absPath, outBytes );
+            const AsyncFileHandle file = IContentFileSource::getCurrent().open( absPath );
+            if ( file.isValid() == false || range._offset > file.getSize() )
+                return false;
+            const uint64 size = range._size == ByteRange::kToEnd ? file.getSize() - range._offset : range._size;
+            if ( size > file.getSize() - range._offset )
+                return false;
+            outBytes.resize( static_cast<size_t>( size ) );
+            return size == 0 || file.readAt( range._offset, outBytes.data(), static_cast<size_t>( size ) );
+        },
+            [&outBytes, range]( const PackManager& packManager, string_view key, AssetReadOrigin* )
+        { return packManager.readFile( key, range, outBytes ); } );
+        if ( bRead == false )
+        {
+            outBytes.clear();
+            if ( bWhole )
+                CookJob::allowMissingRead( id );
+            return false;
+        }
+        return bWhole ? CookJob::recordReadInput( id, outBytes.data(), outBytes.size() ) : true;
     }
 
     AsyncReadHandle AssetIO::readBinaryAssetAsync( const AssetID& id, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete )
@@ -244,31 +263,6 @@ namespace sw
             return size.has_value();
         } );
         return size;
-    }
-
-    bool AssetIO::readBinaryAssetRange( const AssetID& id, uint64 offset, uint64 size, vector<uint8>& outBytes )
-    {
-        outBytes.clear();
-        if ( CookJob::findCurrent() != nullptr )
-        {
-            SW_LOG_ERROR_ID( "AssetIO.RangeReadDuringCooking", "'%#' was read by range during cooking - a range cannot be recorded as a cook input; cookers read whole files", id.view() );
-            return false;
-        }
-        const bool bRead = readAssetCommon(
-            id.view(), nullptr,
-            [&outBytes, offset, size]( const DiskPath& absPath )
-        {
-            const AsyncFileHandle file = IContentFileSource::getCurrent().open( absPath );
-            if ( file.isValid() == false || offset > file.getSize() || size > file.getSize() - offset )
-                return false;
-            outBytes.resize( static_cast<size_t>( size ) );
-            return size == 0 || file.readAt( offset, outBytes.data(), static_cast<size_t>( size ) );
-        },
-            [&outBytes, offset, size]( const PackManager& packManager, string_view key, AssetReadOrigin* )
-        { return packManager.readRange( key, offset, size, outBytes ); } );
-        if ( bRead == false )
-            outBytes.clear();
-        return bRead;
     }
 
     bool AssetIO::hasAsset( const AssetID& id )

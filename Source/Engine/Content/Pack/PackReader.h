@@ -35,7 +35,7 @@ namespace sw
      *          잠금은 색인을 찾는 동안만 쥡니다(압축 해제 · CRC 는 잠금 밖). 같은 핸들로 `readAsync` 가 비동기 IO 에 구간 읽기를 겁니다.
      *          색인은 디스크 그대로다. FAT(경로 해시 오름차순 — 아니면 열지 않는다)을 정렬 배열로 들고 이진 탐색하며, 경로는 스트링 풀을 가리키고
      *          폴더 나열은 (폴더 해시, 항목 번호) 정렬 배열이다. 예전에는 항목마다 경로 사본을 지은 해시 맵 둘을 들었다(감사 A-12) — 항목당 48 B + 풀이다.
-     *          범위 읽기(`readRange`)는 걸친 블록만 읽어 푼다(밉 범위 읽기 R-6 의 자리).
+     *          구간 읽기(`readFile` 의 `ByteRange`)는 걸친 블록만 읽어 푼다(밉 범위 읽기 R-6 의 자리).
      */
     class SW_API PackReader
     {
@@ -95,22 +95,17 @@ namespace sw
         /**
          * @brief 팩 안의 파일 데이터를 읽어 블록마다 압축을 풀고 CRC32 를 검증해 반환합니다.
          * @param pathHash 64비트 경로 해시
+         * @param range 읽을 항목 원본 구간(전체는 `ByteRange::whole()`). 구간만 읽으면 걸친 블록만 디스크에서 읽어 풀고 CRC 를 맞춘다
          * @param outBytes 압축을 푼 원본 데이터 버퍼
-         * @return 파일을 읽고 CRC32 무결성 검증에 성공하면 true 입니다.
+         * @return 파일(구간)을 읽고 CRC32 무결성 검증에 성공하면 true 입니다. 항목이 없거나 구간이 항목 밖이면(오류 로그) false 이고, 결과는 같은 구간을 통째 읽기에서 자른 것과 같다.
          */
-        [[nodiscard]] bool readFile( uint64 pathHash, vector<uint8>& outBytes ) const;
+        [[nodiscard]] bool readFile( uint64 pathHash, ByteRange range, vector<uint8>& outBytes ) const;
 
         /** @brief 가상 상대 경로로 파일을 읽습니다. */
         [[nodiscard]] bool readFile( string_view relativePath, vector<uint8>& outBytes ) const;
 
         /** @brief 가상 상대 경로로 텍스트 파일(UTF-8)을 읽습니다. */
         [[nodiscard]] bool readTextFile( string_view relativePath, string& outText ) const;
-
-        /**
-         * @brief 항목의 원본 [@p offset, @p offset + @p size) 만 읽습니다. 걸친 블록만 디스크에서 읽어 풀고 CRC 를 맞춥니다.
-         * @return 항목이 없거나, 범위가 항목 밖이거나(오류 로그), 읽기 · 풀기 · CRC 가 실패하면 false 입니다. 결과는 같은 범위를 통째 읽기에서 자른 것과 같다.
-         */
-        [[nodiscard]] bool readRange( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
 
         /**
          * @brief 항목 하나의 원본 @p range 를 @p io 로 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 범위는 `TextureMipLayout`). 걸친 블록만 읽고, 압축 해제 · CRC 는 IO 완료를 받은 쪽(엔진은 태스크 워커)에서 한 뒤 @p onComplete 를 부릅니다.
@@ -180,8 +175,6 @@ namespace sw
          * @return 항목이 없거나 닫혔으면 `Missing`, 범위가 항목 밖이면 `Invalid` 입니다. 잠금 안이라 로그는 부른 쪽이 남긴다.
          */
         ReadResult makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;
-        /** @brief 계획대로 동기로 읽어 풉니다(`readFile` · `readRange` 의 본문). */
-        [[nodiscard]] bool readPlanned( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
         /**
          * @brief 디스크에서 읽은 걸친 블록의 저장 바이트(@p storedBytes)를 블록마다 풀고 CRC 를 맞춘 뒤 계획의 범위를 @p outBytes 에 담습니다. 동기 · 비동기 읽기가 같은 길을 씁니다.
          * @param packPath 실패 로그에 적을 팩 경로

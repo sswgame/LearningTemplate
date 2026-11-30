@@ -183,7 +183,7 @@ namespace sw
     {
         const string_view path = assetID.view();
         vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
         {
             SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationCouldNot", "Vertex animation '%#' could not be read", path );
             return false;
