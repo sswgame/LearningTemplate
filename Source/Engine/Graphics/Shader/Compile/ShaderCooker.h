@@ -27,6 +27,12 @@ namespace sw
      */
     struct ShaderCookRequest
     {
+        /**
+         * @brief 출처 묶음 하나(에셋 id 목록)입니다. 메시 패스 × 머티리얼 변형의 묶음은 보기 모드 × 스테이지만큼의 요청이 같이 든다.
+         * @details 요청마다 글 목록을 복사하면 요청 × 묶음만큼 할당이 쌓인다(엔진 도메인 수집이 ASan 에서 30 초를 넘었다). 수집기가 묶음마다 한 번 만든다.
+         */
+        using OriginAssets = shared_ptr<const vector<string>>;
+
         string         _shaderPath;
         string         _entryPoint;
         ShaderStage    _stage{ ShaderStage::Vertex };
@@ -39,7 +45,7 @@ namespace sw
          *          출처가 하나도 닿지 않은 변형은 싣지 않고(`PackCooker::isStrippedShaderVariant`, 유니티 variant stripping 자리), 닿은 출처가 요청했는데 원본이 닿지 않아 버리는 것은 경고다.
          *          닿지 않은 개발 파이프라인(`deferredpipeline_gi.xml`)의 셰이더를 버리는 것은 정상이다.
          */
-        vector<vector<string>> _listOrigin;
+        vector<OriginAssets> _listOrigin;
         /**
          * @brief 이 바이너리가 읽어도 되는 엔진 역할 텍스처(`g_<Role>Index`)의 비트 집합입니다(비트 번호 = 렌더 패스 입력 역할 값, `RenderPassKindInfo::getReadableRoleMask`).
          * @details 요청을 낸 패스 종류들의 입력 계약을 모두 만족해야 하므로 합칠 때 교집합이다. 모두 켜져 있으면(머티리얼 · 계약 없는 종류) 보지 않는다. 쿠커가 리플렉션과 대조해 밖의 역할을 읽으면 쿠킹 오류다.
@@ -59,19 +65,25 @@ namespace sw
         /**
          * @brief 출처 묶음 @p listOrigin 가운데 에셋이 모두 @p setReachedAsset 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
          * @details 거짓이면 팩에 싣지 않는 변형이다. 굽기(`ShaderCookDriver` — 닿은 에셋을 받았을 때)와 팩(`PackCooker::isRequestedByReachedOrigin`)이 이 판정 하나를 본다.
+         *          묶음은 요청의 `OriginAssets` 이거나 팩이 바이너리마다 모은 글 목록이다.
          */
-        [[nodiscard]] static bool isAnyOriginReached( const vector<vector<string>>& listOrigin, const unordered_set<string>& setReachedAsset )
+        template <typename TOriginGroup>
+        [[nodiscard]] static bool isAnyOriginReached( const vector<TOriginGroup>& listOrigin, const unordered_set<string>& setReachedAsset )
         {
-            for ( const vector<string>& listOriginAsset : listOrigin )
+            for ( const TOriginGroup& group : listOrigin )
             {
                 bool bAllReached = true;
-                for ( const string& originAsset : listOriginAsset )
+                for ( const string& originAsset : getAssets( group ) )
                     bAllReached = bAllReached && ContainerUtil::contains( setReachedAsset, originAsset );
                 if ( bAllReached )
                     return true;
             }
             return false;
         }
+
+        /** @brief 묶음 @p group 의 에셋 id 목록입니다. 두 꼴의 묶음을 `isAnyOriginReached` 한 몸통이 읽게 한다. */
+        static const vector<string>& getAssets( const vector<string>& group ) { return group; }
+        static const vector<string>& getAssets( const OriginAssets& group ) { return *group; }
     };
 } // namespace sw
 

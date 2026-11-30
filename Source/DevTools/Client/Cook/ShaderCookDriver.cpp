@@ -681,7 +681,8 @@ namespace sw
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
                     vector<vector<string>>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
-                    listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
+                    for ( const ShaderCookRequest::OriginAssets& pOrigin : request._listOrigin )
+                        listOrigin.push_back( *pOrigin );
                 }
             }
         };

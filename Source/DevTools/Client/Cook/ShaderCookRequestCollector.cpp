@@ -47,18 +47,18 @@ namespace sw
          */
         struct RequestList
         {
-            vector<ShaderCookRequest>&    _list;
-            unordered_map<string, uint32> _mapIndex;         ///< 요청 열쇠(`makeRequestKey` — 정렬한 퍼뮤테이션 해시) → `_list` 번호
-            unordered_map<string, uint32> _mapRawIndex;      ///< 정렬 전 원문 열쇠(`makeRawKey`) → `_list` 번호 — 메시 패스 × 머티리얼 조합은 대부분 같은 원문의 중복이라 해시(복사 · 정렬)를 건너뛴다
-            unordered_map<string, uint32> _mapOriginGroupID; ///< 출처 묶음 열쇠(`makeOriginKey`) → 묶음 번호. 긴 열쇠 글은 묶음을 만들 때 한 번만 해시한다
-            unordered_set<uint64>         _setRequestOrigin; ///< 이미 단 (요청 번호 << 32 | 묶음 번호). 같은 묶음이 보기 모드 × 스테이지만큼 다시 와서 글 열쇠로 견주면 수집 시간의 1/5 이 든다
+            vector<ShaderCookRequest>&              _list;
+            unordered_map<string, uint32>           _mapIndex;         ///< 요청 열쇠(`makeRequestKey` — 정렬한 퍼뮤테이션 해시) → `_list` 번호
+            unordered_map<string, uint32>           _mapRawIndex;      ///< 정렬 전 원문 열쇠(`makeRawKey`) → `_list` 번호 — 메시 패스 × 머티리얼 조합은 대부분 같은 원문의 중복이라 해시(복사 · 정렬)를 건너뛴다
+            unordered_map<string, uint32>           _mapOriginGroupID; ///< 출처 묶음 열쇠(`makeOriginKey`) → 묶음 번호. 긴 열쇠 글은 묶음을 만들 때 한 번만 해시한다
+            unordered_set<uint64>                   _setRequestOrigin; ///< 이미 단 (요청 번호 << 32 | 묶음 번호). 같은 묶음이 보기 모드 × 스테이지만큼 다시 와서 글 열쇠로 견주면 수집 시간의 1/5 이 든다
+            vector<ShaderCookRequest::OriginAssets> _listOriginGroup;  ///< 묶음 번호 → 묶음. 요청은 이것을 나눠 든다(복사하지 않는다)
         };
 
-        /** @brief 출처 묶음 하나와 그 번호(`RequestList::_mapOriginGroupID`)입니다. 번호는 묶음마다 한 번만 정한다. */
+        /** @brief 출처 묶음의 번호(`RequestList::_mapOriginGroupID`)입니다. 번호는 묶음마다 한 번만 정한다. */
         struct OriginGroup
         {
-            uint32         _id;
-            vector<string> _listAsset;
+            uint32 _id;
         };
 
         /** @brief 요청을 쓰는 PSO 의 모양입니다(`ShaderCookRequest::_pipelineStages` · `_bMaterialTessellation` 으로 간다 — 쿠커가 형식마다 굽을지 정한다). 기본값은 모든 형식에 굽는다. */
@@ -88,17 +88,14 @@ namespace sw
 
             static uint32 findOrAddOriginGroupID( RequestList& inoutListRequest, const vector<string>& listAsset )
             {
-                const uint32 nextID = static_cast<uint32>( inoutListRequest._mapOriginGroupID.size() );
-                return inoutListRequest._mapOriginGroupID.emplace( makeOriginKey( listAsset ), nextID ).first->second;
+                const uint32 nextID        = static_cast<uint32>( inoutListRequest._listOriginGroup.size() );
+                const auto [it, bInserted] = inoutListRequest._mapOriginGroupID.emplace( makeOriginKey( listAsset ), nextID );
+                if ( bInserted )
+                    inoutListRequest._listOriginGroup.push_back( sw::make_shared<const vector<string>>( listAsset ) );
+                return it->second;
             }
 
-            static OriginGroup makeOriginGroup( RequestList& inoutListRequest, vector<string> listAsset )
-            {
-                OriginGroup group;
-                group._id        = findOrAddOriginGroupID( inoutListRequest, listAsset );
-                group._listAsset = std::move( listAsset );
-                return group;
-            }
+            static OriginGroup makeOriginGroup( RequestList& inoutListRequest, const vector<string>& listAsset ) { return OriginGroup{ findOrAddOriginGroupID( inoutListRequest, listAsset ) }; }
 
             static uint64 makeRequestOriginKey( uint32 index, uint32 groupID ) { return ( static_cast<uint64>( index ) << 32 ) | groupID; }
 
@@ -106,7 +103,7 @@ namespace sw
             {
                 // 같은 바이너리를 다른 출처도 요청한다 — 어느 한 출처가 닿으면 필요하다(`ShaderCookRequest::_listOrigin`).
                 if ( outListRequest._setRequestOrigin.insert( makeRequestOriginKey( index, group._id ) ).second )
-                    outListRequest._list[index]._listOrigin.push_back( group._listAsset );
+                    outListRequest._list[index]._listOrigin.push_back( outListRequest._listOriginGroup[group._id] );
             }
 
             static string makeOriginKey( const vector<string>& listOrigin )
@@ -647,10 +644,12 @@ namespace sw
                 }
                 for ( size_t passIndex = 0; passIndex < listUniquePass.size(); ++passIndex )
                 {
-                    const MeshPassInfo&           passInfo       = *listUniquePass[passIndex];
-                    const vector<vector<string>>& listPassOrigin = listPassOrigins[passIndex];
-                    vector<MeshDrawVariant>       listDrawVariant;
-                    vector<OriginGroup>           listPassGroup;
+                    const MeshPassInfo& passInfo = *listUniquePass[passIndex];
+                    // 표의 패스(빈 묶음, 늘 필요)와 같은 패스면 파이프라인 출처를 곱한 묶음은 모두 머티리얼 묶음만 든 것을 품는다. 판정(`isAnyOriginReached`)이 같아 빈 묶음 하나만 곱한다.
+                    const bool                   bAlwaysNeeded  = VectorUtil::contains( listPassOrigins[passIndex], vector<string>{} );
+                    const vector<vector<string>> listPassOrigin = bAlwaysNeeded ? vector<vector<string>>{ vector<string>{} } : listPassOrigins[passIndex];
+                    vector<MeshDrawVariant>      listDrawVariant;
+                    vector<OriginGroup>          listPassGroup;
                     for ( const vector<string>& passOrigin : listPassOrigin )
                         listPassGroup.push_back( makeOriginGroup( outListRequest, passOrigin ) );
                     listDrawVariant.push_back( MeshDrawVariant{ passInfo._shaderPath, passInfo._listPermutation, passInfo._bHasPixelStage, false, std::move( listPassGroup ) } );
@@ -796,13 +795,13 @@ namespace sw
                     return false;
                 vector<MeshPassInfo>        listMeshPass;
                 vector<MaterialVariantInfo> listMaterialVariant;
-                RequestList                 requests{ outListRequest, {}, {}, {}, {} };
+                RequestList                 requests{ outListRequest, {}, {}, {}, {}, {} };
                 for ( uint32 index = 0; index < static_cast<uint32>( outListRequest.size() ); ++index ) // 부르는 쪽이 넘긴 요청도 색인한다
                 {
                     const ShaderCookRequest& existing = outListRequest[index];
                     requests._mapIndex.emplace( makeRequestKey( existing._shaderPath, existing._entryPoint, existing._stage, existing._permutationHash ), index );
-                    for ( const vector<string>& listOrigin : existing._listOrigin )
-                        requests._setRequestOrigin.insert( makeRequestOriginKey( index, findOrAddOriginGroupID( requests, listOrigin ) ) );
+                    for ( const ShaderCookRequest::OriginAssets& pOrigin : existing._listOrigin )
+                        requests._setRequestOrigin.insert( makeRequestOriginKey( index, findOrAddOriginGroupID( requests, *pOrigin ) ) );
                 }
                 if ( collectPipelinePassRequests( rootDir, *loadedAssets, listMeshPass, requests ) == false )
                     return false;
