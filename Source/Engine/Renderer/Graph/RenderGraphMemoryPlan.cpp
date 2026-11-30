@@ -25,7 +25,7 @@ namespace sw
                 listOrder.push_back( index );
             plan._sumBytes += listItem[index]._sizeBytes;
         }
-        VectorUtil::stableSort( listOrder, [&listItem]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [&listItem]( uint32 left, uint32 right )
         {
             if ( listItem[left]._sizeBytes != listItem[right]._sizeBytes )
                 return listItem[left]._sizeBytes > listItem[right]._sizeBytes;

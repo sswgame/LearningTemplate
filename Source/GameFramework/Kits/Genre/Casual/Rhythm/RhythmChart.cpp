@@ -235,9 +235,9 @@ namespace sw
             bValid = false;
         }
         _baseBpm = baseBpm.has_value() ? *baseBpm : findBpmAt( 0.0f );
-        VectorUtil::stableSort( _listMeasureChange, &RhythmChartInternal::isMeasureChangeBefore );
+        VectorUtil::sort<SortStability::Stable>( _listMeasureChange, &RhythmChartInternal::isMeasureChangeBefore );
 
-        VectorUtil::stableSort( _listNote, &RhythmChartInternal::isNoteBefore );
+        VectorUtil::sort<SortStability::Stable>( _listNote, &RhythmChartInternal::isNoteBefore );
 
         // 같은 레인에서 앞 노트(롱노트면 그 끝)와 겹치는 노트는 칠 수 없다.
         vector<float32> listLaneFreeBeat;
@@ -271,9 +271,9 @@ namespace sw
     void RhythmChart::makeTimingPoints( const vector<RhythmBpmChange>& listBpmChange, const vector<RhythmStop>& listStop )
     {
         vector<RhythmBpmChange> listSortedBpm = listBpmChange;
-        VectorUtil::stableSort( listSortedBpm, &RhythmChartInternal::isBpmChangeBefore );
+        VectorUtil::sort<SortStability::Stable>( listSortedBpm, &RhythmChartInternal::isBpmChangeBefore );
         vector<RhythmStop> listSortedStop = listStop;
-        VectorUtil::stableSort( listSortedStop, &RhythmChartInternal::isStopBefore );
+        VectorUtil::sort<SortStability::Stable>( listSortedStop, &RhythmChartInternal::isStopBefore );
 
         // 박 0 의 BPM 은 박 0 이하의 마지막 변화이고, 없으면 첫 변화이다.
         float32 bpm = listSortedBpm.empty() ? RhythmChartRootDef{}._bpm : listSortedBpm.front()._bpm;

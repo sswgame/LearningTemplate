@@ -284,7 +284,7 @@ namespace sw
                 bool bFirst = true;
                 for ( ProfilerTimelineThread& thread : inoutTrace._listThread )
                 {
-                    VectorUtil::stableSort( thread._listEvent, []( const ProfilerTimelineEvent& left, const ProfilerTimelineEvent& right )
+                    VectorUtil::sort<SortStability::Stable>( thread._listEvent, []( const ProfilerTimelineEvent& left, const ProfilerTimelineEvent& right )
                     { return left._beginNanos < right._beginNanos; } );
                     vector<uint64> listOpenEnd;
                     for ( ProfilerTimelineEvent& event : thread._listEvent )

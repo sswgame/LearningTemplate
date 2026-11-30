@@ -19,7 +19,7 @@ namespace sw
     void TimingJudge::setWindows( const vector<TimingWindow>& listWindow )
     {
         _listWindow = listWindow;
-        VectorUtil::stableSort( _listWindow, []( const TimingWindow& lhs, const TimingWindow& rhs )
+        VectorUtil::sort<SortStability::Stable>( _listWindow, []( const TimingWindow& lhs, const TimingWindow& rhs )
         {
             return lhs._earlyWidth + lhs._lateWidth < rhs._earlyWidth + rhs._lateWidth;
         } );

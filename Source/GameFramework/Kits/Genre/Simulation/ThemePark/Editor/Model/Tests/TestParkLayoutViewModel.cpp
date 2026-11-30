@@ -215,32 +215,32 @@ SW_TEST_CASE( ParkLayoutViewModelTest, RowsAreFilteredByNameOrIDAndSortedStably 
     (void)Util::apply( model, Util::makeCleanLayout() );
     vector<uint32> listRow;
 
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::FileOrder, false, listRow );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
     SW_EXPECT_EQUAL( 0u, listRow[0] );
     SW_EXPECT_EQUAL( 2u, listRow[2] );
 
-    model.collectRows( EditorListFilter{ "merry" }, ParkRideSortColumn::FileOrder, false, listRow );
+    model.collectRows( EditorListFilter{ "merry" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_EQUAL( 1u, listRow[0] );
-    model.collectRows( EditorListFilter{ "cups" }, ParkRideSortColumn::FileOrder, false, listRow );
+    model.collectRows( EditorListFilter{ "cups" }, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_EQUAL( 0u, listRow[0] );
 
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, false, listRow );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, SortOrder::Ascending, listRow );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listRow.size() );
     SW_EXPECT_EQUAL( 1u, listRow[0] ); // 1500
     SW_EXPECT_EQUAL( 0u, listRow[1] ); // 2000
     SW_EXPECT_EQUAL( 2u, listRow[2] ); // 4000
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, true, listRow );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::BuildCost, SortOrder::Descending, listRow );
     SW_EXPECT_EQUAL( 2u, listRow[0] );
 
     // 값이 같으면 파일 순서다 — 평지 둘의 정원이 같다.
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Capacity, false, listRow );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Capacity, SortOrder::Ascending, listRow );
     SW_EXPECT_EQUAL( 0u, listRow[0] );
     SW_EXPECT_EQUAL( 1u, listRow[1] );
 
-    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Name, false, listRow );
+    model.collectRows( EditorListFilter{ "" }, ParkRideSortColumn::Name, SortOrder::Ascending, listRow );
     SW_EXPECT_EQUAL( 2u, listRow[0] ); // Little Dipper
     SW_EXPECT_EQUAL( 1u, listRow[1] ); // Merry-Go-Round
 }

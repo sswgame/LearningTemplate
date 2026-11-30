@@ -174,7 +174,7 @@ namespace sw
             /**
              * @brief 항목 파일 @p path 를 씁니다 — 머리 + 서술 뒤에 @p appendPayload( writer ) 가 본문을 붙인다. 같은 서술 · 같은 본문이 이미 있으면 쓰지 않고 true 입니다.
              * @details 쓰기는 임시 파일 + 원자 교체(`AtomicFileWriter`)다(반쯤 쓴 항목을 읽는 쪽이 보지 않는다). 교체에 졌으면(다른 프로세스 · 스레드가 같은 자리를 막 바꿨다) 그 자리가 같은 항목인지 본다.
-             *          로그 없는 커밋(`tryCommit`)을 쓴다 — 교체에 진 것은 경쟁의 정상 결과라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
+             *          로그 없는 커밋(`FileFailureLog::Quiet`)을 쓴다 — 교체에 진 것(`ErrorKind::Conflict`)은 경쟁의 정상 결과라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
              *          같은 항목인지는 본문까지 본다 — 결정적이지 않은 생산자의 새 바이트는 덮어써야 기록과 맞는다.
              */
             template <typename AppendPayloadFn>
@@ -191,14 +191,15 @@ namespace sw
                     return true;
                 const string     head = makeEntryHead( keyDescription, payloadHash );
                 AtomicFileWriter writer;
-                FileWriteResult  result = FileWriteResult::WriteFailed;
-                if ( writer.open( path ).has_value() &&
-                     writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer ) )
-                    result = writer.tryCommit();
-                if ( result == FileWriteResult::Written || ( result == FileWriteResult::ReplaceFailed && isSameEntry() ) )
+                const bool       bStaged = writer.open( path ).has_value() &&
+                                     writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
+                const expected<void> committed = bStaged ? writer.commit( FileFailureLog::Quiet )
+                                                         : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "DDC entry was not staged", path.str() } ) };
+                const bool           bLostRace = committed.has_value() == false && committed.error().kind() == ErrorKind::Conflict;
+                if ( committed.has_value() || ( bLostRace && isSameEntry() ) )
                     return true;
                 SW_LOG_WARNING_ID( "DDC.EntryNotWritten", "DDC entry '%#' could not be written (%#) - the next run cooks or imports it again", path.str(),
-                                   result == FileWriteResult::ReplaceFailed ? "replace lost to a different entry" : "refused or write failed" );
+                                   bLostRace ? "replace lost to a different entry" : "refused or write failed" );
                 return false;
             }
         };
@@ -446,7 +447,7 @@ namespace sw
             } );
             if ( bScanned == false )
                 continue; // forEachDirectoryEntry 가 경고했다 — 반만 본 목록으로 상한을 재지 않는다
-            VectorUtil::stableSort( listEntry, []( const Entry& lhs, const Entry& rhs )
+            VectorUtil::sort<SortStability::Stable>( listEntry, []( const Entry& lhs, const Entry& rhs )
             { return lhs._writeTime < rhs._writeTime; } ); // 같은 시각은 순회 순서(이름 순) — 지우는 항목이 실행마다 같다
             const int64 ageTicks   = int64{ layer._evictionPolicy->_unusedFileAgeDays } * constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
             const int64 cutoff     = now - ageTicks;

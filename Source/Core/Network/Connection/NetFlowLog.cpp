@@ -57,7 +57,7 @@ namespace sw
             if ( beginNanos <= flow._nanos && flow._nanos <= endNanos )
                 outListFlow.push_back( flow );
         } );
-        VectorUtil::stableSort( outListFlow, Ascending<&NetFlowEvent::_nanos>{} );
+        VectorUtil::sort<SortStability::Stable>( outListFlow, Ascending<&NetFlowEvent::_nanos>{} );
     }
 } // namespace sw
 

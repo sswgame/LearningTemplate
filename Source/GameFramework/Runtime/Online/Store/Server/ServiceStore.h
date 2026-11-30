@@ -16,6 +16,7 @@
  *            게임 스레드와 네트워크 스레드는 DB 를 기다리지 않는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -81,13 +82,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 목록 읽기의 키 순서입니다. */
-    enum class SortOrder : uint8
-    {
-        Ascending = 0,
-        Descending ///< 큰 키부터("마지막 N 개")
-    };
-
     /** @brief 목록 읽기 하나의 질의 값입니다(`IServiceStoreConnection::listRecords`). 문자열은 보기라 부르는 동안만 유효하다. */
     struct ServiceListQuery
     {

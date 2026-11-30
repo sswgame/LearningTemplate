@@ -28,7 +28,7 @@ namespace sw
         listSorted.reserve( listLayer.size() );
         for ( const BodyChannelLayerDef& layer : listLayer )
             listSorted.push_back( &layer );
-        VectorUtil::stableSort( listSorted, []( const BodyChannelLayerDef* pLhs, const BodyChannelLayerDef* pRhs )
+        VectorUtil::sort<SortStability::Stable>( listSorted, []( const BodyChannelLayerDef* pLhs, const BodyChannelLayerDef* pRhs )
         { return pLhs->_priority < pRhs->_priority; } );
         for ( const BodyChannelLayerDef* pLayer : listSorted )
         {

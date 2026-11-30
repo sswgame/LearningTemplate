@@ -7,6 +7,7 @@
  *          (스냅숏 목록 · 표 · Compare), 언리얼 Memory Insights 의 두 시점 비교. 스냅숏은 디스크 문서가 아니라 되돌리기에 남지 않는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -78,7 +79,7 @@ namespace sw::editor
         vector<MemoryTableRow>    _listRow{};
         uint32                    _sheetRowCount{ 0 }; ///< 거르기 전 줄 수
         uint32                    _sortColumn{ 0 };
-        uint8                     _bSortDescending{ SW_TRUE };
+        SortOrder                 _sortOrder{ SortOrder::Descending };
         uint8                     _bCompareMode{ SW_FALSE };
         uint8                     _bRemoteAvailable{ SW_FALSE }; ///< Multiplayer 창 Inspector 가 원격 서버에 붙어 있다
         uint8                     _bExportPending{ SW_FALSE };
@@ -147,7 +148,7 @@ namespace sw::editor
         /** @brief 시트를 @p sheet 로 바꿉니다. 정렬은 그 시트의 크기 칸 내림차순, 거르기는 처음으로 돌아간다. */
         void selectSheet( MemorySheetKind sheet );
         /** @brief 칸 @p column 으로 정렬합니다. */
-        void setSort( uint32 column, bool bDescending );
+        void setSort( uint32 column, SortOrder order );
         /** @brief 이름 거르기(키 칸의 글, 대소문자 무시)를 @p text 로 둡니다. */
         void setNameFilter( string_view text );
         /** @brief 형식 거르기를 @p index(0 은 모두)로 둡니다. */
@@ -171,10 +172,10 @@ namespace sw::editor
          * @brief 스냅숏 @p snapshot 의 시트 @p sheet 를 정렬 · 거르기한 표로 짓습니다(비교가 아닌 표 — 단위 테스트가 부른다).
          * @param filterText 형식 거르기 값(비면 모두)
          */
-        static void buildSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, bool bDescending, string_view nameFilter, string_view filterText,
+        static void buildSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                      vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
         /** @brief 비교 @p diff 를 정렬 · 거르기한 표로 짓습니다(키 칸 · Before · After · Delta · Status). */
-        static void buildDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, bool bDescending, string_view nameFilter, string_view filterText,
+        static void buildDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                     vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
         /** @brief 바이트를 사람용 글(B · KB · MB · GB, 소수 둘째 자리)로 씁니다. */
         static string formatBytes( uint64 bytes );
@@ -203,7 +204,6 @@ namespace sw::editor
         uint32                                       _visibleRowCount;
         uint32                                       _finishedExportCount;
         MemoryExportJob                              _exportJob;
-        uint8                                        _bSortDescending : 1;
-        [[maybe_unused]] uint8                       _reserved        : 7;
+        SortOrder                                    _sortOrder;
     };
 } // namespace sw::editor

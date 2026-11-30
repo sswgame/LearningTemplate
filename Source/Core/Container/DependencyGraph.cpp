@@ -117,7 +117,7 @@ namespace sw
         {
             listByName[nodeIndex] = nodeIndex;
         }
-        VectorUtil::stableSort( listByName, [&listName]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( listByName, [&listName]( uint32 left, uint32 right )
         { return listName[left] < listName[right]; } );
         vector<uint32> listRank( _listDependency.size(), 0 );
         for ( uint32 rank = 0; rank < getNodeCount(); ++rank )

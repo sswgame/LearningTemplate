@@ -327,7 +327,7 @@ namespace sw
             }
         }
         const ItemCatalog* pCatalog = _pCatalog;
-        VectorUtil::stableSort( listStack, [pCatalog]( const InventorySlot& lhs, const InventorySlot& rhs )
+        VectorUtil::sort<SortStability::Stable>( listStack, [pCatalog]( const InventorySlot& lhs, const InventorySlot& rhs )
         {
             const ItemDef*    pLhs        = pCatalog != nullptr ? pCatalog->find( lhs._itemID ) : nullptr;
             const ItemDef*    pRhs        = pCatalog != nullptr ? pCatalog->find( rhs._itemID ) : nullptr;

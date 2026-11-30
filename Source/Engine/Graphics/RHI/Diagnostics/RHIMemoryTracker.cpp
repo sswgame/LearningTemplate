@@ -269,7 +269,7 @@ namespace sw
                 arrKind[kindIndex]      = static_cast<RHIMemoryKind>( kindIndex );
             }
         }
-        VectorUtil::stableSort( arrKind, [&arrLiveBytes]( RHIMemoryKind lhs, RHIMemoryKind rhs )
+        VectorUtil::sort<SortStability::Stable>( arrKind, [&arrLiveBytes]( RHIMemoryKind lhs, RHIMemoryKind rhs )
         { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
         return arrKind;
     }

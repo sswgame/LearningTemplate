@@ -247,7 +247,7 @@ namespace sw
         {
             listZoneOrder.push_back( static_cast<int32>( index ) );
         }
-        VectorUtil::stableSort( listZoneOrder, [this]( int32 left, int32 right )
+        VectorUtil::sort<SortStability::Stable>( listZoneOrder, [this]( int32 left, int32 right )
         {
             const BattleRoyalePlayer& leftPlayer  = _listPlayer[static_cast<size_t>( left )];
             const BattleRoyalePlayer& rightPlayer = _listPlayer[static_cast<size_t>( right )];

@@ -102,7 +102,7 @@ namespace sw
         }
         if ( outListSprite.empty() == false )
             outListRange.push_back( LensFlareDrawRange{ 0u, static_cast<uint32>( outListSprite.size() ), nullptr } );
-        VectorUtil::stableSort( listImage, []( const pair<const DataPath*, LensFlareSprite>& lhs, const pair<const DataPath*, LensFlareSprite>& rhs )
+        VectorUtil::sort<SortStability::Stable>( listImage, []( const pair<const DataPath*, LensFlareSprite>& lhs, const pair<const DataPath*, LensFlareSprite>& rhs )
         { return lhs.first->get() < rhs.first->get(); } );
         for ( const pair<const DataPath*, LensFlareSprite>& image : listImage )
         {

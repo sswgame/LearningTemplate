@@ -56,7 +56,7 @@ namespace sw
 
     void BlendVolumeComponent::sortByPriority( ContributionList& inoutList )
     {
-        VectorUtil::stableSort( inoutList, []( const Contribution& left, const Contribution& right )
+        VectorUtil::sort<SortStability::Stable>( inoutList, []( const Contribution& left, const Contribution& right )
         { return left._pVolume->_priority < right._pVolume->_priority; } );
     }
 } // namespace sw

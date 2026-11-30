@@ -475,7 +475,7 @@ namespace sw
             summary._state     = Internal::getState( manifest );
             outListReport.push_back( summary );
         }
-        VectorUtil::stableSort( outListReport, Internal::CrashTimeLess{} );
+        VectorUtil::sort<SortStability::Stable>( outListReport, Internal::CrashTimeLess{} );
     }
 
     bool CrashReportSubsystem::decide( string_view sessionID, bool bSend )

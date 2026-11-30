@@ -100,7 +100,7 @@ namespace sw
         }
         if ( bValid == false )
             return false;
-        VectorUtil::stableSort( grading._listGrade, ActionPlatformerCatalogInternal::isGradeHigher );
+        VectorUtil::sort<SortStability::Stable>( grading._listGrade, ActionPlatformerCatalogInternal::isGradeHigher );
         _grading = grading;
         return true;
     }

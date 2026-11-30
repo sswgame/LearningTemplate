@@ -413,7 +413,7 @@ namespace sw
                 reader.addError( "Character.PairedSelectRoleInvalid", arrMessage );
         }
         // 세션이 시각 순서로 한 커서를 지나며 낸다.
-        VectorUtil::stableSort( _content._listNotify, []( const PairedAnimationNotifyDef& lhs, const PairedAnimationNotifyDef& rhs )
+        VectorUtil::sort<SortStability::Stable>( _content._listNotify, []( const PairedAnimationNotifyDef& lhs, const PairedAnimationNotifyDef& rhs )
         { return lhs._time < rhs._time; } );
     }
 } // namespace sw

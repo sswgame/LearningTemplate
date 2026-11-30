@@ -157,6 +157,11 @@ SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
     sw::formatstring( path.data(), path.capacity(), "%#/Sub/A.txt", root );
     SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( root, path.view(), relative ) );
     SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative ); // 원래 철자
+    // 구분자로 끝나는 루트(`/` · `C:/`)도 아래를 안으로 보고, 아래 부분의 첫 글자를 잃지 않는다
+    SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( "/", "/Sub/A.txt", relative ) );
+    SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative );
+    SW_EXPECT_TRUE( sw::PathText::tryMakePathUnderRoot( "C:/", "C:/Sub/A.txt", relative ) );
+    SW_EXPECT_EQUAL( sw::string( "Sub/A.txt" ), relative );
 
     // `..` 구간은 글로 안에 있어 보여도 밖이다(감사 C-18). 이름에 점이 든 구간은 그대로 안이다
     sw::formatstring( path.data(), path.capacity(), "%#/../outside.txt", root );
@@ -900,26 +905,29 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
 #endif
 
 /**
- * @brief [FileTest] 로그 없는 원자적 쓰기(`tryWriteFile`)는 쓴 것 · 읽기 전용 대상 거절을 결과로 돌려준다
+ * @brief [FileTest] 로그 없는 원자적 쓰기(`FileFailureLog::Quiet`)는 쓴 것 · 읽기 전용 대상 거절을 오류 종류로 돌려준다
  * @details DDC 처럼 같은 자리를 다투는 것이 정상인 캐시가 쓴다 — 교체에 진 것을 오류 로그 없이 받아 그 자리를 다시 본다.
  */
-SW_TEST_CASE( FileTest, TryWriteFileReportsTheResult )
+SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
 {
     using namespace sw;
     const sw::AbsolutePath path = test::makeScratchPath( "TryWrite" ).join( "entry.bin" );
     const vector<uint8>    bytes{ 1, 2, 3 };
-    SW_EXPECT_TRUE( FileUtil::tryWriteFile( path, bytes.data(), bytes.size() ) == FileWriteResult::Written );
+    const FileWriteOptions quiet{ FileFailureLog::Quiet };
+    SW_EXPECT_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size(), quiet ).has_value() );
     vector<uint8> read;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );
     SW_EXPECT_TRUE( read == bytes );
 
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
-    const vector<uint8> changed{ 9 };
-    SW_EXPECT_TRUE( FileUtil::tryWriteFile( path, changed.data(), changed.size() ) == FileWriteResult::Refused );
+    const vector<uint8>  changed{ 9 };
+    const expected<void> refused = FileUtil::writeFile( path, changed.data(), changed.size(), quiet );
+    SW_EXPECT_TRUE( refused.has_value() == false && refused.error().kind() == ErrorKind::AccessDenied );
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );
     SW_EXPECT_TRUE( read == bytes );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() );
-    SW_EXPECT_TRUE( FileUtil::tryWriteFile( path, nullptr, 0 ) == FileWriteResult::WriteFailed );
+    const expected<void> empty = FileUtil::writeFile( path, nullptr, 0, quiet );
+    SW_EXPECT_TRUE( empty.has_value() == false && empty.error().kind() == ErrorKind::ExternalFailure );
 }
 
 /**

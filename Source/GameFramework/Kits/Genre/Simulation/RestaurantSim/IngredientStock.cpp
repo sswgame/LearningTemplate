@@ -164,7 +164,7 @@ namespace sw
 
     void IngredientStock::sortBatches()
     {
-        VectorUtil::stableSort( _listBatch, []( const IngredientBatch& lhs, const IngredientBatch& rhs )
+        VectorUtil::sort<SortStability::Stable>( _listBatch, []( const IngredientBatch& lhs, const IngredientBatch& rhs )
         { return IngredientStockInternal::makeExpiryKey( lhs ) < IngredientStockInternal::makeExpiryKey( rhs ); } );
     }
 

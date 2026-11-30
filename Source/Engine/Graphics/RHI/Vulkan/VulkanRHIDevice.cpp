@@ -1350,7 +1350,7 @@ namespace sw
             vkGetPhysicalDeviceProperties( device, &properties );
             return VulkanPhysicalDeviceRank::compute( static_cast<uint32>( properties.deviceType ), bPreferMinimumPower );
         };
-        VectorUtil::stableSort( listDevice, [&computeRank]( VkPhysicalDevice left, VkPhysicalDevice right )
+        VectorUtil::sort<SortStability::Stable>( listDevice, [&computeRank]( VkPhysicalDevice left, VkPhysicalDevice right )
         { return computeRank( left ) < computeRank( right ); } );
 
         for ( const VkPhysicalDevice& device : listDevice )

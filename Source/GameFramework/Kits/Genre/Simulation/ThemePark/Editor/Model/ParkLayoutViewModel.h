@@ -3,6 +3,7 @@
  * @brief Park Layout 패널 · 시각화 · 맥락 메뉴가 함께 보는 공원 배치의 상태와 판단입니다. 파일 · 테마 · ImGui 를 모릅니다(글을 받아 짓고, 색은 받는다).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -140,7 +141,7 @@ namespace sw::editor
 
         // --- 표 ---------------------------------------------------------------
         /** @brief @p filter 를 통과한 놀이기구 번호를 @p column 순서(같으면 파일 순서)로 @p outListRide 에 담습니다. */
-        void collectRows( const EditorListFilter& filter, ParkRideSortColumn column, bool bDescending, vector<uint32>& outListRide ) const;
+        void collectRows( const EditorListFilter& filter, ParkRideSortColumn column, SortOrder order, vector<uint32>& outListRide ) const;
         /** @brief 놀이기구 @p rideIndex 를 고릅니다. 범위 밖이면 고름을 비웁니다. */
         void   selectRide( uint32 rideIndex );
         uint32 getSelectedRide() const { return _selectedRide; }

@@ -70,7 +70,7 @@ namespace sw
         if ( resident > budgetBytes )
         {
             // 내리기 — 화면에서 작은 것(필요한 밉 번호가 큰 것), 같으면 오래 안 보인 것부터. 예산 아래가 되면 멈춘다.
-            VectorUtil::stableSort( listOrder, [&]( uint32 lhs, uint32 rhs )
+            VectorUtil::sort<SortStability::Stable>( listOrder, [&]( uint32 lhs, uint32 rhs )
             {
                 if ( listWanted[lhs] != listWanted[rhs] )
                     return listWanted[lhs] > listWanted[rhs];
@@ -93,7 +93,7 @@ namespace sw
         }
 
         // 올리기: 화면에서 큰 것(필요한 밉 번호가 작은 것)부터. 올려서 예산을 넘으면 그 텍스처는 건너뛴다(넘지 않는 한 작은 것이 그 뒤를 채울 수 있다).
-        VectorUtil::stableSort( listOrder, [&]( uint32 lhs, uint32 rhs )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [&]( uint32 lhs, uint32 rhs )
         {
             if ( listWanted[lhs] != listWanted[rhs] )
                 return listWanted[lhs] < listWanted[rhs];

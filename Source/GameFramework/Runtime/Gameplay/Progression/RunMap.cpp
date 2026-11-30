@@ -192,7 +192,7 @@ namespace sw
         {
             listOrder.push_back( static_cast<int32>( index ) );
         }
-        VectorUtil::stableSort( listOrder, [this]( int32 lhs, int32 rhs )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [this]( int32 lhs, int32 rhs )
         {
             const RunNode& lhsNode = _listNode[static_cast<size_t>( lhs )];
             const RunNode& rhsNode = _listNode[static_cast<size_t>( rhs )];

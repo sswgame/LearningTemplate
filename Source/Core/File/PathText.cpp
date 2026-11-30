@@ -237,8 +237,10 @@ namespace sw
         if ( isPathUnderRoot( root, path, RootInclusion::ExcludeRoot ) == false )
             return false;
         // 비교용 글은 구분자 · 대소문자만 접어 원래 글과 길이가 같다. 아래 부분은 원래 철자로 돌려준다.
-        const size_t rootLength = PathRules::trimTrailingSlashes( root ).size();
-        outRelative             = normalizeSeparators( path.substr( rootLength + 1 ) );
+        // 남은 루트(`/` · `C:/`)는 구분자로 끝나 그 뒤가 곧 아래 부분이다. 그 밖의 루트는 사이 구분자 하나를 건너뛴다.
+        const string_view rootText               = PathRules::trimTrailingSlashes( root );
+        const bool        bRootEndsWithSeparator = rootText.back() == '/' || rootText.back() == '\\';
+        outRelative                              = normalizeSeparators( path.substr( rootText.size() + ( bRootEndsWithSeparator ? 0 : 1 ) ) );
         return true;
     }
 

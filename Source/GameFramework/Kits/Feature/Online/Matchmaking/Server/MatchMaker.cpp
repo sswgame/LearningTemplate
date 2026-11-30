@@ -128,7 +128,7 @@ namespace sw
 
     void MatchMaker::processBackfills( int64 nowMs, vector<MatchBackfilled>& outListBackfilled )
     {
-        VectorUtil::stableSort( _listTicket, MatchMakerInternal::AgeOrder{} );
+        VectorUtil::sort<SortStability::Stable>( _listTicket, MatchMakerInternal::AgeOrder{} );
         for ( size_t backfillIndex = 0; backfillIndex < _listBackfill.size(); )
         {
             MatchBackfillRequest& request = _listBackfill[backfillIndex];
@@ -296,7 +296,7 @@ namespace sw
     {
         // 큰 티켓부터 넣는다. 작은 티켓이 먼저 슬롯을 나눠 가지면 파티가 들어갈 팀이 남지 않기 때문이다.
         vector<int32> listOrder = listTicketIndex;
-        VectorUtil::stableSort( listOrder, MatchMakerInternal::TicketSizeOrder{ &_listTicket } );
+        VectorUtil::sort<SortStability::Stable>( listOrder, MatchMakerInternal::TicketSizeOrder{ &_listTicket } );
         outMatch._listTeam.assign( static_cast<size_t>( _definition._teamCount ), MatchFormedTeam{} );
         vector<int64> listTeamRating( static_cast<size_t>( _definition._teamCount ), 0 );
         for ( const int32 ticketIndex : listOrder )

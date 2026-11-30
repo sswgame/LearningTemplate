@@ -157,7 +157,7 @@ namespace sw
             }
         }
         // 시각 순서로 정렬한다. 같은 시각이면 끝이 먼저다(앞 구간이 닫힌 뒤 다음 구간이 열린다).
-        VectorUtil::stableSortRange( outListFired.begin() + static_cast<ptrdiff_t>( firstAdded ), outListFired.end(),
-                                     isFiredBefore );
+        VectorUtil::sortRange<SortStability::Stable>( outListFired.begin() + static_cast<ptrdiff_t>( firstAdded ), outListFired.end(),
+                                                      isFiredBefore );
     }
 } // namespace sw

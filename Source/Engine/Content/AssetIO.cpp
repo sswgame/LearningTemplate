@@ -377,7 +377,7 @@ namespace sw
             if ( bSkip == false )
                 listKeyed.emplace_back( AssetIDKey( path ), std::move( path ) );
         }
-        VectorUtil::stableSort( listKeyed, []( const pair<AssetIDKey, string>& lhs, const pair<AssetIDKey, string>& rhs )
+        VectorUtil::sort<SortStability::Stable>( listKeyed, []( const pair<AssetIDKey, string>& lhs, const pair<AssetIDKey, string>& rhs )
         { return lhs.first < rhs.first; } );
         for ( size_t index = 0; index < listKeyed.size(); ++index )
         {

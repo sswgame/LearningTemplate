@@ -901,7 +901,7 @@ namespace sw
                     const auto it = mapFrameDemand.find( request._key );
                     return it != mapFrameDemand.end() ? it->second._screenSize : 0.0f;
                 };
-                VectorUtil::stableSort( _impl->_listStreamingUpgrade, [&isDemotion, &getScreenSize]( const TextureMipRequest& lhs, const TextureMipRequest& rhs )
+                VectorUtil::sort<SortStability::Stable>( _impl->_listStreamingUpgrade, [&isDemotion, &getScreenSize]( const TextureMipRequest& lhs, const TextureMipRequest& rhs )
                 {
                     const bool bLhsDemotion = isDemotion( lhs );
                     const bool bRhsDemotion = isDemotion( rhs );

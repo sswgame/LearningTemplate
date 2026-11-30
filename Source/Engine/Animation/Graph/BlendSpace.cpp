@@ -164,7 +164,7 @@ namespace sw
             static void triangulate( vector<GridPoint> listPoint, vector<BlendSpaceTriangle>& outListTriangle )
             {
                 outListTriangle.clear();
-                VectorUtil::stableSort( listPoint, []( const GridPoint& lhs, const GridPoint& rhs )
+                VectorUtil::sort<SortStability::Stable>( listPoint, []( const GridPoint& lhs, const GridPoint& rhs )
                 {
                     return lhs._x < rhs._x || ( lhs._x == rhs._x && lhs._y < rhs._y );
                 } );
@@ -256,7 +256,7 @@ namespace sw
         _listSample.push_back( BlendSpaceSample{ position, clipName } );
         if ( _axisCount == 1 )
         {
-            VectorUtil::stableSort( _listSample, []( const BlendSpaceSample& lhs, const BlendSpaceSample& rhs )
+            VectorUtil::sort<SortStability::Stable>( _listSample, []( const BlendSpaceSample& lhs, const BlendSpaceSample& rhs )
             {
                 return lhs._position._x < rhs._position._x;
             } );

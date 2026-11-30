@@ -212,7 +212,7 @@ namespace sw
                 vector<ReceiptLineItem> listItem = receipt._listItem;
                 if ( listItem.empty() )
                     return EconomyResult::ReceiptInvalid;
-                VectorUtil::stableSort( listItem, []( const ReceiptLineItem& left, const ReceiptLineItem& right )
+                VectorUtil::sort<SortStability::Stable>( listItem, []( const ReceiptLineItem& left, const ReceiptLineItem& right )
                 { return left._productID < right._productID; } );
                 const bool bPending = pending._state == ReceiptState::PartialRefundFirst;
                 outRecord           = makeReceipt( ReceiptState::Redeemed );

@@ -320,7 +320,7 @@ namespace sw
             /** @brief 한 레벨의 후보를 순서 키 순으로 정렬합니다. */
             static void sortLevel( const vector<StageCandidate>& listCandidate, vector<uint32>& listLevel )
             {
-                VectorUtil::stableSort( listLevel, [&listCandidate]( uint32 left, uint32 right )
+                VectorUtil::sort<SortStability::Stable>( listLevel, [&listCandidate]( uint32 left, uint32 right )
                 { return isBefore( listCandidate[left], listCandidate[right] ); } );
             }
 
@@ -772,7 +772,7 @@ namespace sw
 
         // (그룹, 선행 조건 여부, 순서 키) 순으로 정렬한다. 같은 키끼리는 컴포넌트 순서 그대로다(안정 정렬). 선행 조건을 가진 항목은 그룹의
         // 끝에 모인다 — 칸은 그 앞까지만 들고, 뒤는 스테이지가 돈다. 오브젝트 하나의 항목은 몇 개뿐이다.
-        VectorUtil::stableSort( listItem, []( const TickItem& left, const TickItem& right )
+        VectorUtil::sort<SortStability::Stable>( listItem, []( const TickItem& left, const TickItem& right )
         {
             if ( left._group != right._group )
                 return left._group < right._group;
@@ -963,7 +963,7 @@ namespace sw
                 entry._item._group = *entry._externalGroup;
             listNew.push_back( entry );
         }
-        VectorUtil::stableSort( listNew, []( const NewItem& left, const NewItem& right )
+        VectorUtil::sort<SortStability::Stable>( listNew, []( const NewItem& left, const NewItem& right )
         {
             if ( left._item._group != right._item._group )
                 return left._item._group < right._item._group;

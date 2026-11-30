@@ -18,6 +18,20 @@
 
 namespace sw
 {
+    /** @brief 정렬 · 목록 읽기의 방향입니다(SQL `ORDER BY … ASC | DESC`, 유니티 `ListSortDirection` 자리). */
+    enum class SortOrder : uint8
+    {
+        Ascending = 0,
+        Descending ///< 큰 것부터("마지막 N 개" · 표의 큰 값 위)
+    };
+
+    /** @brief 정렬이 같은 원소의 원래 순서를 지킬지입니다(`VectorUtil::sort` · `sortRange` 의 템플릿 인자). */
+    enum class SortStability : uint8
+    {
+        Unstable, ///< 순서를 정하지 않는다(`std::sort`)
+        Stable,   ///< 원래 순서를 지킨다(`std::stable_sort`). 결정적 순서가 필요한 곳
+    };
+
     /**
      * @struct VectorUtil
      * @brief 연속 배열의 순서 없는 삭제 · 멤버 기준 찾기 같은, 표준 vector 에 없는 연산을 모은 도우미입니다.
@@ -291,50 +305,38 @@ namespace sw
             return removeCount;
         }
 
-        /** @brief 오름차순(`operator<`)으로 정렬합니다(같은 원소의 순서는 정하지 않는다). 언리얼 `Algo::Sort` 자리. C 배열도 받는다. */
-        template <typename TVector>
+        /**
+         * @brief 오름차순(`operator<`)으로 정렬합니다. 같은 원소의 순서는 @p kStability 가 정합니다(`Stable` 이면 원래 순서). C 배열도 받는다.
+         * @details 언리얼은 `Algo::Sort` · `Algo::StableSort` 로 이름을 나누지만, 여기는 안정성을 컴파일 때 고르는 템플릿 인자 하나로 둔다(`sort<SortStability::Stable>`).
+         */
+        template <SortStability kStability = SortStability::Unstable, typename TVector>
         static void sort( TVector& list )
         {
-            std::sort( std::begin( list ), std::end( list ) );
+            sortRange<kStability>( std::begin( list ), std::end( list ) );
         }
-        /** @brief `compare` 로 정렬합니다(같은 원소의 순서는 정하지 않는다). C 배열도 받는다. */
-        template <typename TVector, typename TCompare>
+        /** @brief `compare` 로 정렬합니다. 같은 원소의 순서는 @p kStability 가 정합니다. C 배열도 받는다. */
+        template <SortStability kStability = SortStability::Unstable, typename TVector, typename TCompare>
         static void sort( TVector& list, TCompare compare )
         {
-            std::sort( std::begin( list ), std::end( list ), compare );
-        }
-        /** @brief 오름차순(`operator<`)으로 정렬하고 같은 원소는 원래 순서를 지킵니다. C 배열도 받는다. */
-        template <typename TVector>
-        static void stableSort( TVector& list )
-        {
-            std::stable_sort( std::begin( list ), std::end( list ) );
-        }
-        /** @brief `compare` 로 정렬하고 같은 원소는 원래 순서를 지킵니다(결정적 순서가 필요한 곳). C 배열도 받는다. */
-        template <typename TVector, typename TCompare>
-        static void stableSort( TVector& list, TCompare compare )
-        {
-            std::stable_sort( std::begin( list ), std::end( list ), compare );
+            sortRange<kStability>( std::begin( list ), std::end( list ), compare );
         }
         /**
          * @brief [@p first, @p last) 부분만 오름차순으로 정렬합니다. 앞에 쌓인 몫은 두고 이번에 덧붙인 꼬리만 정렬한다(`outList` 계약).
          * @details 목록 판(`sort( list )`)과 이름을 나눈 이유: 인자 둘인 `sort( first, last )` 는 `sort( list, compare )` 와 모호하다.
          */
-        template <typename TIterator>
+        template <SortStability kStability = SortStability::Unstable, typename TIterator>
         static void sortRange( TIterator first, TIterator last )
         {
-            std::sort( first, last );
+            sortRange<kStability>( first, last, std::less<>{} );
         }
-        /** @brief [@p first, @p last) 부분만 `compare` 로 정렬합니다(같은 원소의 순서는 정하지 않는다). */
-        template <typename TIterator, typename TCompare>
+        /** @brief [@p first, @p last) 부분만 `compare` 로 정렬합니다. 같은 원소의 순서는 @p kStability 가 정합니다. */
+        template <SortStability kStability = SortStability::Unstable, typename TIterator, typename TCompare>
         static void sortRange( TIterator first, TIterator last, TCompare compare )
         {
-            std::sort( first, last, compare );
-        }
-        /** @brief [@p first, @p last) 부분만 `compare` 로 정렬하고 같은 원소는 원래 순서를 지킵니다. */
-        template <typename TIterator, typename TCompare>
-        static void stableSortRange( TIterator first, TIterator last, TCompare compare )
-        {
-            std::stable_sort( first, last, compare );
+            if constexpr ( kStability == SortStability::Stable )
+                std::stable_sort( first, last, compare );
+            else
+                std::sort( first, last, compare );
         }
         /** @brief 순서를 뒤집습니다. */
         template <typename TVector>

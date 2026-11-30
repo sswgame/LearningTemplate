@@ -48,7 +48,7 @@ namespace sw
                 if ( count <= kBucketSortThreshold )
                 {
                     vector_reference<uint32> listRange( pOrder, count );
-                    VectorUtil::stableSort( listRange, [&listKey]( uint32 left, uint32 right )
+                    VectorUtil::sort<SortStability::Stable>( listRange, [&listKey]( uint32 left, uint32 right )
                     { return listKey[left] < listKey[right]; } );
                     return;
                 }

@@ -605,7 +605,7 @@ namespace sw
         if ( expected<void> children = parseChildren( root ); children.has_value() == false )
             return children;
         // 프레임 순이다(같은 프레임은 파일 순이며 안정 정렬이다).
-        VectorUtil::stableSort( _listStep, []( const AutomationStep& lhs, const AutomationStep& rhs )
+        VectorUtil::sort<SortStability::Stable>( _listStep, []( const AutomationStep& lhs, const AutomationStep& rhs )
         {
             return lhs._frameIndex < rhs._frameIndex;
         } );

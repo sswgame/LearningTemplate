@@ -57,6 +57,6 @@ namespace sw::editor
             if ( bMatched )
                 outListRow.push_back( issue );
         }
-        VectorUtil::stableSort( outListRow, &isRowBefore );
+        VectorUtil::sort<SortStability::Stable>( outListRow, &isRowBefore );
     }
 } // namespace sw::editor

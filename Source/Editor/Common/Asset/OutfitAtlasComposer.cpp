@@ -48,7 +48,7 @@ namespace sw
         {
             listOrder[index] = static_cast<uint32>( index );
         }
-        VectorUtil::stableSort( listOrder, [&listSource]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [&listSource]( uint32 left, uint32 right )
         {
             if ( listSource[left]._height != listSource[right]._height )
                 return listSource[left]._height > listSource[right]._height;

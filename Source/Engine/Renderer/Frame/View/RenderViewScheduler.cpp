@@ -77,7 +77,7 @@ namespace sw
             pOutListed[index]              = SW_FALSE;
             pOutRender[index]              = SW_FALSE;
         }
-        VectorUtil::stableSort( _listScratchListOrder, [&]( uint32 lhs, uint32 rhs )
+        VectorUtil::sort<SortStability::Stable>( _listScratchListOrder, [&]( uint32 lhs, uint32 rhs )
         {
             if ( pCandidate[lhs]._bVisible != pCandidate[rhs]._bVisible )
                 return pCandidate[lhs]._bVisible != SW_FALSE;
@@ -117,7 +117,7 @@ namespace sw
         {
             _listScratchOrder[order] = order;
         }
-        VectorUtil::stableSort( _listScratchOrder, [this]( uint32 lhs, uint32 rhs )
+        VectorUtil::sort<SortStability::Stable>( _listScratchOrder, [this]( uint32 lhs, uint32 rhs )
         {
             if ( _listScratchOverdue[lhs] != _listScratchOverdue[rhs] )
                 return _listScratchOverdue[lhs] > _listScratchOverdue[rhs];
