@@ -80,7 +80,7 @@ namespace sw::editor
         ImGui::SetCursorScreenPos( ImVec2{ origin._x + margin, origin._y + margin } );
         ImGui::PushStyleColor( ImGuiCol_ChildBg, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) ) );
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
-        if ( ImGui::BeginChild( "##previewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##previewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             const ImVec4 toggleOn  = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) );
             const ImVec4 toggleOff = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleInactive" ) );
@@ -171,7 +171,6 @@ namespace sw::editor
             const ImVec2 barSize = ImGui::GetWindowSize();
             _previewBarSize      = float2{ barSize.x, barSize.y };
         }
-        ImGui::EndChild();
         ImGui::PopStyleColor();
     }
 

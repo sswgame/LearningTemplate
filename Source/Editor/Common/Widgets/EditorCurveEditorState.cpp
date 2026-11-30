@@ -177,7 +177,8 @@ namespace sw::editor
             /** @brief 오른쪽 클릭 메뉴입니다. 동작을 골랐으면 true 입니다. */
             static bool drawContextMenu( EditorCurveEditorState& state, const utf8* pMarkScope )
             {
-                if ( ImGui::BeginPopup( "CurveMenu" ) == false )
+                const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "CurveMenu" );
+                if ( popupScope.isOpen() == false )
                     return false;
                 FloatCurve& curve   = state._working;
                 bool        bEdited = false;
@@ -236,7 +237,6 @@ namespace sw::editor
                 }
                 if ( bEdited )
                     curve.sortAndComputeAutoTangents();
-                ImGui::EndPopup();
                 return bEdited;
             }
 

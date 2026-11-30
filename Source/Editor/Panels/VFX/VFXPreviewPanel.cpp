@@ -362,9 +362,10 @@ namespace sw::editor
         EditorSelfTestMarks::record( "vfx.previewScene" );
         if ( bSideBySide )
             ImGui::SameLine();
-        ImGui::BeginChild( "##vfxEmitterEditor", ImVec2{ 0.0f, viewSize._y }, ImGuiChildFlags_Borders );
-        drawEmitterEditor();
-        ImGui::EndChild();
+        {
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##vfxEmitterEditor", ImVec2{ 0.0f, viewSize._y }, ImGuiChildFlags_Borders );
+            drawEmitterEditor();
+        }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 

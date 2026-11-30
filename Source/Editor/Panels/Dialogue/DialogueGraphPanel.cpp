@@ -234,7 +234,7 @@ namespace sw::editor
                 EditorInputGUI::openPopup( "##dialogueAddNode" );
             EditorSelfTestMarks::record( "dialogueGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AddNodeTip" ) );
-            if ( ImGui::BeginPopup( "##dialogueAddNode" ) )
+            if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##dialogueAddNode" ) )
             {
                 for ( const DialogueNodeInfo& info : kArrDialogueNodeInfo )
                 {
@@ -247,7 +247,6 @@ namespace sw::editor
                     }
                     EditorSelfTestMarks::recordFormat( "dialogueGraph.add.%#", info._pName );
                 }
-                ImGui::EndPopup();
             }
             ImGui::SameLine();
             EditorWidgets::drawToolbarSeparator();

@@ -162,35 +162,35 @@ namespace sw::editor
         }
 
         // 왼쪽: 기록(패스 실행 순서 · 패스 안 번호). 멈춤 뒤 기록은 흐리게 — 그리지 않았다.
-        ImGui::BeginChild( "##events", EditorChrome::measureTextExtent( EditorTextExtent::ofText( RenderDebuggerPanelInternal::kEventListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
-        for ( uint32 index = 0; index < static_cast<uint32>( state._listEvent.size() ); ++index )
         {
-            const FrameDebugDrawEvent& event = state._listEvent[index];
-            ImGui::PushID( static_cast<int32>( index ) );
-            const bool bStop = state._stopEvent.has_value() && *state._stopEvent == index;
-            if ( event._bSkipped != SW_FALSE )
-                ImGui::BeginDisabled();
-            if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##events", EditorChrome::measureTextExtent( EditorTextExtent::ofText( RenderDebuggerPanelInternal::kEventListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
+            for ( uint32 index = 0; index < static_cast<uint32>( state._listEvent.size() ); ++index )
             {
-                _selectedEvent = index;
-                _viewModel.selectEvent( index );
+                const FrameDebugDrawEvent& event = state._listEvent[index];
+                ImGui::PushID( static_cast<int32>( index ) );
+                const bool bStop = state._stopEvent.has_value() && *state._stopEvent == index;
+                if ( event._bSkipped != SW_FALSE )
+                    ImGui::BeginDisabled();
+                if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
+                {
+                    _selectedEvent = index;
+                    _viewModel.selectEvent( index );
+                }
+                EditorSelfTestMarks::recordFormat( "renderDebugger.event.%#", index );
+                ImGui::SameLine();
+                ImGui::TextDisabled( "#%u  %u idx  x%u", event._drawIndex, event._indexCount, event._groupCount );
+                if ( event._bSkipped != SW_FALSE )
+                    ImGui::EndDisabled();
+                ImGui::PopID();
             }
-            EditorSelfTestMarks::recordFormat( "renderDebugger.event.%#", index );
-            ImGui::SameLine();
-            ImGui::TextDisabled( "#%u  %u idx  x%u", event._drawIndex, event._indexCount, event._groupCount );
-            if ( event._bSkipped != SW_FALSE )
-                ImGui::EndDisabled();
-            ImGui::PopID();
         }
-        ImGui::EndChild();
         ImGui::SameLine();
 
         // 오른쪽: 고른 드로우(없으면 멈춤 지점)의 PSO · 바인딩.
-        ImGui::BeginChild( "##eventDetail", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        const uint32 detailIndex = state._stopEvent.value_or( _selectedEvent );
+        const EditorChildScope childScope  = EditorWidgets::beginChild( "##eventDetail", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const uint32           detailIndex = state._stopEvent.value_or( _selectedEvent );
         if ( detailIndex < state._listEvent.size() )
             drawEventDetail( state._listEvent[detailIndex] );
-        ImGui::EndChild();
     }
 
     void RenderDebuggerPanel::drawEventDetail( const FrameDebugDrawEvent& event )
@@ -337,24 +337,25 @@ namespace sw::editor
             return;
         }
 
-        ImGui::BeginChild( "##buffers", EditorChrome::measureTextExtent( EditorTextExtent::ofText( RenderDebuggerPanelInternal::kBufferListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
-        for ( uint32 index = 0; index < static_cast<uint32>( state._listBuffer.size() ); ++index )
         {
-            const RenderBufferEntry& entry = state._listBuffer[index];
-            ImGui::PushID( static_cast<int32>( index ) );
-            if ( EditorWidgets::drawSelectable( { entry._name.c_str(), state._selectedBuffer == optional<uint32>{ index } } ) )
-                _viewModel.selectBuffer( index );
-            EditorSelfTestMarks::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
-            ImGui::SameLine();
-            ImGui::TextDisabled( "[%u]  %u x %u B", entry._slot, entry._elementCount, entry._elementSize );
-            ImGui::PopID();
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##buffers", EditorChrome::measureTextExtent( EditorTextExtent::ofText( RenderDebuggerPanelInternal::kBufferListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
+            for ( uint32 index = 0; index < static_cast<uint32>( state._listBuffer.size() ); ++index )
+            {
+                const RenderBufferEntry& entry = state._listBuffer[index];
+                ImGui::PushID( static_cast<int32>( index ) );
+                if ( EditorWidgets::drawSelectable( { entry._name.c_str(), state._selectedBuffer == optional<uint32>{ index } } ) )
+                    _viewModel.selectBuffer( index );
+                EditorSelfTestMarks::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
+                ImGui::SameLine();
+                ImGui::TextDisabled( "[%u]  %u x %u B", entry._slot, entry._elementCount, entry._elementSize );
+                ImGui::PopID();
+            }
         }
-        ImGui::EndChild();
         ImGui::SameLine();
 
-        ImGui::BeginChild( "##bufferContent", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        const BufferViewLayout& layout   = state._bufferLayout;
-        const uint32            rowCount = layout.getRowCount( state._bufferContent._byte.size() );
+        const EditorChildScope  childScope = EditorWidgets::beginChild( "##bufferContent", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const BufferViewLayout& layout     = state._bufferLayout;
+        const uint32            rowCount   = layout.getRowCount( state._bufferContent._byte.size() );
         if ( state._bBufferReading != SW_FALSE )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderDebug", "ReadingBuffer" ) );
         else if ( state._selectedBuffer.has_value() && rowCount == 0 )
@@ -392,7 +393,6 @@ namespace sw::editor
             }
             ImGui::EndTable();
         }
-        ImGui::EndChild();
     }
 
     // ------------------------------------------------------------------------------

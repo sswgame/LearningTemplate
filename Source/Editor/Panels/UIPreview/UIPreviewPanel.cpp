@@ -747,8 +747,8 @@ namespace sw::editor
         EditorSelfTestMarks::record( "uipreview.palette.filter" );
 
         const EditorListFilter paletteFilter{ string_view{ _paletteFilter } };
-        ImGui::BeginChild( "##uipreviewpalettelist", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None );
-        uint32 shownCount{ 0 };
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None );
+        uint32                 shownCount{ 0 };
         for ( const TypeInfo* pType : _model.getPaletteTypes() )
         {
             const utf8* pName = pType->_name.c_str();
@@ -769,7 +769,6 @@ namespace sw::editor
         }
         if ( shownCount == 0 && paletteFilter.isActive() )
             EditorWidgets::drawNoSearchResultHint( paletteFilter.getText() );
-        ImGui::EndChild();
     }
 
     void UIPreviewPanel::drawSlotHandles( UIScreen& screen, const float2& drawSize, const float2& origin )
@@ -1120,11 +1119,11 @@ namespace sw::editor
 
     void UIPreviewPanel::drawImage( UIScreen& screen )
     {
-        using Internal = UIPreviewPanelInternal;
-        ImGui::BeginChild( "##uipreviewimage", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        const UIViewport& viewport  = _model.getViewport();
-        const bool        bInteract = _model.isInteracting();
-        const Widget*     pSelected = screen.getTree().findWidgetByID( _model.getSelected() );
+        using Internal                    = UIPreviewPanelInternal;
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewimage", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const UIViewport&      viewport   = _model.getViewport();
+        const bool             bInteract  = _model.isInteracting();
+        const Widget*          pSelected  = screen.getTree().findWidgetByID( _model.getSelected() );
         if ( pSelected != nullptr )
         {
             const UIRect bounds = pSelected->getGeometry().computeScreenBounds();
@@ -1147,7 +1146,6 @@ namespace sw::editor
         if ( _pTextureID == nullptr )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorUIPreview", "WaitingForTexture" ) );
-            ImGui::EndChild();
             return;
         }
         const ImVec2 avail    = ImGui::GetContentRegionAvail();
@@ -1212,7 +1210,6 @@ namespace sw::editor
             const ImVec2 mouse = ImGui::GetMousePos();
             _model.selectAt( screen.getTree(), UIPreviewLogic::mapImageToUI( float2{ mouse.x - origin._x, mouse.y - origin._y }, drawSize, viewport ) );
         }
-        ImGui::EndChild();
     }
 
     void UIPreviewPanel::drawDocumentContent()
@@ -1247,19 +1244,23 @@ namespace sw::editor
         }
 
         // 왼쪽 영역: 위젯 트리, 팔레트, 고른 위젯의 프로퍼티(인스펙터)를 위에서 아래로. 오른쪽: 미리보기 이미지.
-        ImGui::BeginChild( "##uipreviewleft", EditorChrome::measureTextExtent( EditorTextExtent::ofText( Internal::kLeftColumns, 0.0f ) ), ImGuiChildFlags_None );
-        const float32 treeHeight    = ImGui::GetContentRegionAvail().y * Internal::kTreeRatio;
-        const float32 paletteHeight = ImGui::GetContentRegionAvail().y * Internal::kPaletteRatio;
-        ImGui::BeginChild( "##uipreviewtree", ImVec2{ 0.0f, treeHeight }, ImGuiChildFlags_Borders );
-        drawWidgetList( *pScreen );
-        ImGui::EndChild();
-        ImGui::BeginChild( "##uipreviewpalette", ImVec2{ 0.0f, paletteHeight }, ImGuiChildFlags_Borders );
-        drawPalette( *pScreen );
-        ImGui::EndChild();
-        ImGui::BeginChild( "##uipreviewinspector", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        drawInspector( *pScreen );
-        ImGui::EndChild();
-        ImGui::EndChild();
+        {
+            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorChrome::measureTextExtent( EditorTextExtent::ofText( Internal::kLeftColumns, 0.0f ) ), ImGuiChildFlags_None );
+            const float32          treeHeight    = ImGui::GetContentRegionAvail().y * Internal::kTreeRatio;
+            const float32          paletteHeight = ImGui::GetContentRegionAvail().y * Internal::kPaletteRatio;
+            {
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewtree", ImVec2{ 0.0f, treeHeight }, ImGuiChildFlags_Borders );
+                drawWidgetList( *pScreen );
+            }
+            {
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalette", ImVec2{ 0.0f, paletteHeight }, ImGuiChildFlags_Borders );
+                drawPalette( *pScreen );
+            }
+            {
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewinspector", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+                drawInspector( *pScreen );
+            }
+        }
         ImGui::SameLine();
         drawImage( *pScreen );
         _model.updateWatchValues( pScreen, isDocumentDirty(), _pTextureID != nullptr );

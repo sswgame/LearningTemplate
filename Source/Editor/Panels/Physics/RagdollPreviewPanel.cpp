@@ -422,9 +422,10 @@ namespace sw::editor
         EditorSelfTestMarks::record( "ragdoll.previewScene" );
         if ( bSideBySide )
             ImGui::SameLine();
-        ImGui::BeginChild( "##ragdollBodyEditor", ImVec2{ 0.0f, viewSize._y }, ImGuiChildFlags_Borders );
-        drawBodyEditor();
-        ImGui::EndChild();
+        {
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ragdollBodyEditor", ImVec2{ 0.0f, viewSize._y }, ImGuiChildFlags_Borders );
+            drawBodyEditor();
+        }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 

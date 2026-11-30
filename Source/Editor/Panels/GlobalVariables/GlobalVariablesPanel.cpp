@@ -281,7 +281,8 @@ namespace sw::editor
 
     void GlobalVariablesPanel::drawPresetsPopup()
     {
-        if ( ImGui::BeginPopup( "##GvPresetsPopup" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##GvPresetsPopup" );
+        if ( popupScope.isOpen() == false )
             return;
 
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GlobalVariablePresets" ) );
@@ -313,8 +314,6 @@ namespace sw::editor
                     markSessionDirty();
             }
         }
-
-        ImGui::EndPopup();
     }
 
     void GlobalVariablesPanel::drawPinnedSection()

@@ -53,6 +53,35 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
+     * @class EditorPopupScope
+     * @brief `EditorInputGUI::beginPopup` · `beginModal` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 팝업이 열렸을 때만 범위 끝에서 `EndPopup` 합니다.
+     * @details ImGui 는 `BeginPopup*` 이 true 일 때만 `EndPopup` 을 부르게 한다. 부르는 쪽이 짝을 손으로 맞추면 일찍 돌아가는 길에서 짝을 빠뜨린다.
+     *          쓰는 꼴은 `EditorMenuScope` 와 같다: `if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( pID ) )`. 열림은 이름 붙은 변수로만 읽는다.
+     */
+    class SW_EDITOR_API EditorPopupScope
+    {
+    public:
+        EditorPopupScope( const EditorPopupScope& )            = delete;
+        EditorPopupScope& operator=( const EditorPopupScope& ) = delete;
+        ~EditorPopupScope();
+
+        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
+        bool               isOpen() const&& = delete;
+        explicit           operator bool() const& { return _bOpen != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend struct EditorInputGUI;
+        explicit EditorPopupScope( bool bOpen )
+            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+        {
+        }
+
+    private:
+        uint8 _bOpen : 1;
+    };
+
+    /**
      * @struct EditorInputGUI
      * @brief 맥락 메뉴 · 끌어 놓기 · 포인터 어댑터입니다. ImGui 프레임 안에서 부릅니다.
      */
@@ -81,13 +110,13 @@ namespace sw::editor
          */
         static bool drawContextMenu( const EditorContextMenuSubject& subject );
         /**
-         * @brief 직전 항목 위 우클릭(R1 — 끌기 문턱 안에서 뗀 순간)에 @p pPopupID 팝업을 열고, 열려 있으면 true 입니다. true 면 부른 쪽이 `ImGui::EndPopup` 을 부릅니다.
+         * @brief 직전 항목 위 우클릭(R1 — 끌기 문턱 안에서 뗀 순간)에 @p pPopupID 팝업을 열고 그 팝업 범위를 돌려줍니다. 열렸으면 범위 끝에서 닫힌다.
          * @details 항목이 그 행에만 뜻이 있는 메뉴(속성 행의 값 복사 · 로그 행 · 표 칸 — 대상이 그 프레임의 주소라 id 로 명령에 넘길 수 없는 것)가 쓴다.
          *          대상이 id 로 풀리는 메뉴(오브젝트 · 컴포넌트 · 에셋 · 뷰포트)는 명령 등록부를 쓰는 `drawContextMenu` 다.
          */
-        static bool beginItemContextMenu( const utf8* pPopupID );
+        [[nodiscard]] static EditorPopupScope beginItemContextMenu( const utf8* pPopupID );
         /** @brief 창의 빈 곳(어느 항목 밖) 우클릭에 @p pPopupID 팝업을 엽니다. 나머지는 `beginItemContextMenu` 와 같습니다. */
-        static bool beginWindowContextMenu( const utf8* pPopupID );
+        [[nodiscard]] static EditorPopupScope beginWindowContextMenu( const utf8* pPopupID );
 
         // ------------------------------------------------------------------------------
         // 2) 끌어 놓기 — {종류, id} 한 형식. 이름(에셋 경로 · 위젯 타입)은 id 표로 바꾼다
@@ -160,6 +189,15 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 이름 붙인 팝업(모달 확인 창 · 툴바 팝업)을 엽니다. 맥락 메뉴는 `drawContextMenu` 를 씁니다. */
         static void openPopup( const utf8* pPopupID );
+        /**
+         * @brief @p pPopupID 팝업이 열려 있으면 그 안을 그릴 범위를 돌려줍니다(`ImGui::BeginPopup` 자리, 크기는 내용에 맞춘다). @p windowFlags 는 `ImGuiWindowFlags_` 값입니다.
+         * @details 에디터 코드는 원시 `BeginPopup*` · `EndPopup` 을 부르지 못한다(`EditorImGuiInputGuard.h`). 짝은 범위가 부른다.
+         */
+        [[nodiscard]] static EditorPopupScope beginPopup( const utf8* pPopupID, int32 windowFlags = 0 );
+        /** @brief 크기를 부르는 쪽이 정하는 팝업입니다. `SetNextWindowSize` 를 지키려고 `ImGuiWindowFlags_AlwaysAutoResize` 를 붙이지 않는다. 나머지는 `beginPopup` 과 같습니다. */
+        [[nodiscard]] static EditorPopupScope beginSizedPopup( const utf8* pPopupID, int32 windowFlags );
+        /** @brief 모달 팝업입니다(`ImGui::BeginPopupModal` 자리). @p pOpen 이 nullptr 가 아니면 제목줄에 닫기 단추가 붙고, 닫으면 false 가 된다. */
+        [[nodiscard]] static EditorPopupScope beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags );
 
         // ------------------------------------------------------------------------------
         // 5) 패널 액션(명령이 아닌 키 — 행 이동 · 비행 · 이름 바꾸기 시작). 범위는 액션의 레이어

@@ -162,12 +162,11 @@ namespace sw::editor
                     getModel().setTimeScale( timeScale );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayTimeScale" ) );
                 // 되돌리기는 보이는 메뉴 항목이다(예전에는 오른쪽 클릭이 말없이 x1 로 되돌렸다 — 숨은 동작).
-                if ( EditorInputGUI::beginItemContextMenu( "##TimeScaleMenu" ) )
+                if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##TimeScaleMenu" ) )
                 {
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ResetToX100" ), false, ( timeScale != 1.0f ) ? nullptr : "" } ) )
                         getModel().setTimeScale( 1.0f );
                     EditorSelfTestMarks::record( "toolbar.timeScale.reset" );
-                    ImGui::EndPopup();
                 }
             }
 
@@ -261,11 +260,11 @@ namespace sw::editor
                 if ( firstOverflow <= static_cast<size_t>( Section::SessionOptions ) )
                     getState()._bAutoplayOffered = GameAutoplay::findActive() != nullptr ? SW_TRUE : SW_FALSE;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ToolbarOverflow" ) );
-                if ( ImGui::BeginPopup( kOverflowPopupID ) == false )
+                const EditorPopupScope popupScope = EditorInputGUI::beginPopup( kOverflowPopupID );
+                if ( popupScope.isOpen() == false )
                     return;
                 for ( size_t i = firstOverflow; i < kSectionCount; ++i )
                     drawSection( state, static_cast<Section>( i ) );
-                ImGui::EndPopup();
             }
 
             /** @brief 미저장 씬에서 Play 를 눌렀을 때의 확인 모달입니다. */
@@ -276,7 +275,8 @@ namespace sw::editor
                     EditorInputGUI::openPopup( kUnsavedPopupID );
                     getState()._bConfirmUnsavedPlay = SW_FALSE;
                 }
-                if ( EditorWidgets::beginCenteredModal( kUnsavedPopupID ) == false )
+                const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( kUnsavedPopupID );
+                if ( popupScope.isOpen() == false )
                     return;
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "SceneHasUnsavedChangesPlayAnyway" ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
@@ -288,7 +288,6 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
                     ImGui::CloseCurrentPopup();
-                ImGui::EndPopup();
             }
         };
     } // namespace

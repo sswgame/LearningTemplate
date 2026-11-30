@@ -194,7 +194,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
                     EditorInputGUI::openPopup( "##ViewportBookmarksPopup" );
 
-                if ( ImGui::BeginPopup( "##ViewportBookmarksPopup" ) )
+                if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportBookmarksPopup" ) )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "CameraBookmarksCtrl19" ) );
                     ImGui::Separator();
@@ -214,7 +214,6 @@ namespace sw::editor
                             EditorWidgets::drawTooltip( tooltipText.c_str() );
                         }
                     }
-                    ImGui::EndPopup();
                 }
 
                 // 정렬은 둘 이상 골랐을 때만 쓴다 — 단추는 늘 두고 막아 둔다(바 크기가 선택마다 바뀌지 않게).
@@ -224,13 +223,12 @@ namespace sw::editor
                 alignButton._pDisabledReason = bCanAlign ? nullptr : ""; // 막혀도 정렬이 무엇인지 툴팁은 보인다
                 if ( EditorWidgets::drawButton( alignButton ) )
                     EditorInputGUI::openPopup( "##ViewportAlignPopup" );
-                if ( ImGui::BeginPopup( "##ViewportAlignPopup" ) )
+                if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportAlignPopup" ) )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MultiObjectAlignment" ) );
                     ImGui::Separator();
                     // 항목 · 구분선은 커맨드 테이블의 메뉴 경로 필드(`commandmenu::kViewportAlign`)에서 나온다.
                     EditorCommandGUI::drawMenuItems( commandmenu::kViewportAlign );
-                    ImGui::EndPopup();
                 }
             }
 
@@ -310,10 +308,9 @@ namespace sw::editor
             EditorInputGUI::openPopup( "##ViewportOverlaysMenu" );
         EditorSelfTestMarks::record( "sceneView.overlays" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlaysMenu" ) );
-        if ( ImGui::BeginPopup( "##ViewportOverlaysMenu" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportOverlaysMenu" ) )
         {
             drawBarMenuItems();
-            ImGui::EndPopup();
         }
     }
 
@@ -407,46 +404,46 @@ namespace sw::editor
         ImGui::PushStyleVar( ImGuiStyleVar_ChildRounding, 4.0f * scale );
         fixed_string<constant::buffer::kMax128> childID;
         formatstring( childID.data(), childID.capacity(), "##overlay.%#", state._id );
-        ImGui::BeginChild( childID.c_str(), ImVec2{ 0.0f, 0.0f },
-                           ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
-                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings );
-
-        drawBarGrip( state, runtime, position, canvasSize, innerSize, margin, scale );
-
-        // 접기 · 펴기(접으면 손잡이와 이름만)
-        ImGui::SameLine();
-        // 손잡이 옆 작은 접기 화살표다 — 상자 없이 흐린 글자로(띠마다 앞에 빈 상자가 하나씩 보였다).
-        ImGui::PushStyleColor( ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-        EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Base", "TextMuted" ) );
-        const bool bToggle = EditorWidgets::drawButton( EditorButtonDesc::arrow( "##collapse", state._bCollapsed ? ImGuiDir_Right : ImGuiDir_Down ) );
-        EditorThemeUtil::popTextColor();
-        ImGui::PopStyleColor();
-        if ( bToggle )
-            EditorViewportOverlaysViewModel::setBarCollapsed( state._id, state._bCollapsed == false );
-        EditorSelfTestMarks::recordFormat( "overlay.collapse.%#", state._id );
-        EditorWidgets::drawTooltip( state._bCollapsed ? SW_LOCKEY( "EdCommon", "OverlayExpand" ) : SW_LOCKEY( "EdCommon", "OverlayCollapse" ) );
-        if ( state._bCollapsed )
         {
+            const EditorChildScope childScope = EditorWidgets::beginChild( childID.c_str(), ImVec2{ 0.0f, 0.0f },
+                                                                           ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
+                                                                           ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings );
+            drawBarGrip( state, runtime, position, canvasSize, innerSize, margin, scale );
+
+            // 접기 · 펴기(접으면 손잡이와 이름만)
             ImGui::SameLine();
-            ImGui::AlignTextToFramePadding();
-            ImGui::TextDisabled( "%s", pDesc != nullptr ? pDesc->_pTitle : state._id.c_str() );
-        }
-        else
-        {
-            EditorViewportOverlaysInternal::nextItem( bVertical );
-            if ( state._id == "view" )
-                EditorViewportOverlaysInternal::drawViewBar( overlayBars, bVertical, toolbarState );
-            else if ( state._id == "transform" )
-                EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState );
-            else if ( state._id == "display" )
-                EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical );
-            else if ( state._id == "tools" )
-                EditorViewportOverlaysInternal::drawToolsBar( overlayBars, bVertical, toolbarState );
-        }
+            // 손잡이 옆 작은 접기 화살표다 — 상자 없이 흐린 글자로(띠마다 앞에 빈 상자가 하나씩 보였다).
+            ImGui::PushStyleColor( ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+            EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Base", "TextMuted" ) );
+            const bool bToggle = EditorWidgets::drawButton( EditorButtonDesc::arrow( "##collapse", state._bCollapsed ? ImGuiDir_Right : ImGuiDir_Down ) );
+            EditorThemeUtil::popTextColor();
+            ImGui::PopStyleColor();
+            if ( bToggle )
+                EditorViewportOverlaysViewModel::setBarCollapsed( state._id, state._bCollapsed == false );
+            EditorSelfTestMarks::recordFormat( "overlay.collapse.%#", state._id );
+            EditorWidgets::drawTooltip( state._bCollapsed ? SW_LOCKEY( "EdCommon", "OverlayExpand" ) : SW_LOCKEY( "EdCommon", "OverlayCollapse" ) );
+            if ( state._bCollapsed )
+            {
+                ImGui::SameLine();
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextDisabled( "%s", pDesc != nullptr ? pDesc->_pTitle : state._id.c_str() );
+            }
+            else
+            {
+                EditorViewportOverlaysInternal::nextItem( bVertical );
+                if ( state._id == "view" )
+                    EditorViewportOverlaysInternal::drawViewBar( overlayBars, bVertical, toolbarState );
+                else if ( state._id == "transform" )
+                    EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState );
+                else if ( state._id == "display" )
+                    EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical );
+                else if ( state._id == "tools" )
+                    EditorViewportOverlaysInternal::drawToolsBar( overlayBars, bVertical, toolbarState );
+            }
 
-        const ImVec2 size = ImGui::GetWindowSize();
-        runtime._lastSize = float2{ size.x, size.y };
-        ImGui::EndChild();
+            const ImVec2 size = ImGui::GetWindowSize();
+            runtime._lastSize = float2{ size.x, size.y };
+        }
         ImGui::PopStyleVar( 3 );
         ImGui::PopStyleColor();
     }
@@ -492,10 +489,9 @@ namespace sw::editor
             EditorViewportOverlaysViewModel::dropBar( state._id, float2{ runtime._dragPosition._x - margin, runtime._dragPosition._y - margin }, runtime._lastSize, innerSize,
                                                       EditorViewportOverlaysInternal::kSnapDistance * scale );
         }
-        if ( EditorInputGUI::beginItemContextMenu( "##overlayMenu" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##overlayMenu" ) )
         {
             drawBarMenuItems();
-            ImGui::EndPopup();
         }
     }
 

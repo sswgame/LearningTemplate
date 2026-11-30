@@ -157,17 +157,15 @@ namespace sw::editor
 
         const float32 availWidth = ImGui::GetContentRegionAvail().x;
         const float32 listWidth  = MathUtil::max( availWidth * 0.42f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 27.0f, 0.0f ) ).x );
-        if ( ImGui::BeginChild( "InputMapLeft", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapLeft", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawActionList();
             drawLayerList();
             drawAddActionSection();
         }
-        ImGui::EndChild();
         ImGui::SameLine();
-        if ( ImGui::BeginChild( "InputMapRight", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapRight", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
             drawActionDetails();
-        ImGui::EndChild();
     }
 
     void InputMapPanel::drawBundleFiles()
@@ -553,7 +551,7 @@ namespace sw::editor
             return;
 
         EditorInputGUI::openPopup( "Press Key / Button To Bind" );
-        if ( EditorWidgets::beginCenteredModal( "Press Key / Button To Bind" ) )
+        if ( const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( "Press Key / Button To Bind" ) )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "BindingForAction", TextArgumentList().addText( "action", _document.getSelectedAction().c_str() ) ).c_str() );
             ImGui::TextUnformatted( SW_LOCKEY( "EditorInputMap", "CaptureInstruction" ) );
@@ -572,26 +570,27 @@ namespace sw::editor
                 ImGui::CloseCurrentPopup();
 
             // 키를 누를 수 없는 키(Esc · 창이 먼저 받는 키)는 버튼 목록으로 고른다
-            ImGui::BeginChild( "KeyGrid", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 60.0f, 11.0f ) ), true );
-            for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
             {
-                const Key   key      = static_cast<Key>( keyIndex );
-                const utf8* pKeyName = getKeyName( key );
-                if ( StringUtil::isNullOrEmpty( pKeyName ) == false )
+                const EditorChildScope childScope = EditorWidgets::beginChild( "KeyGrid", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 60.0f, 11.0f ) ), ImGuiChildFlags_Borders );
+                for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
                 {
-                    const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 11.0f, 1.25f ) );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pKeyName, keySize.x, keySize.y ) ) )
-
+                    const Key   key      = static_cast<Key>( keyIndex );
+                    const utf8* pKeyName = getKeyName( key );
+                    if ( StringUtil::isNullOrEmpty( pKeyName ) == false )
                     {
-                        (void)_document.finishKeyCapture( key );
-                        ImGui::CloseCurrentPopup();
-                        break;
+                        const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 11.0f, 1.25f ) );
+                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pKeyName, keySize.x, keySize.y ) ) )
+
+                        {
+                            (void)_document.finishKeyCapture( key );
+                            ImGui::CloseCurrentPopup();
+                            break;
+                        }
+                        if ( ( keyIndex % 5 ) != 0 )
+                            ImGui::SameLine();
                     }
-                    if ( ( keyIndex % 5 ) != 0 )
-                        ImGui::SameLine();
                 }
             }
-            ImGui::EndChild();
 
             const ImVec2 cancelSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 16.0f, 0.0f ) );
             if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_LOCKEY( "EdVerb", "Cancel" ), cancelSize.x, cancelSize.y ) ) )
@@ -599,7 +598,6 @@ namespace sw::editor
                 _document.cancelKeyCapture();
                 ImGui::CloseCurrentPopup();
             }
-            ImGui::EndPopup();
         }
     }
 

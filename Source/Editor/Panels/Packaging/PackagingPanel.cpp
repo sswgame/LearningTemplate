@@ -270,7 +270,7 @@ namespace sw::editor
     void PackagingPanel::drawLogList()
     {
         ImGui::Separator();
-        if ( ImGui::BeginChild( "##packaging_log", ImVec2( 0.0f, 0.0f ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##packaging_log", ImVec2( 0.0f, 0.0f ), ImGuiChildFlags_Borders ) )
         {
             const vector<string>& listLine = _model.getLines();
             drawNextAction();
@@ -284,6 +284,5 @@ namespace sw::editor
                     ImGui::TextUnformatted( line.c_str() );
             }
         }
-        ImGui::EndChild();
     }
 } // namespace sw::editor

@@ -350,10 +350,11 @@ namespace sw::editor
             else
                 EditorWidgets::drawChip( "Table", SW_THEME_COLOR( "Base", "Accent" ) );
             drawPageActions( page );
-            ImGui::BeginChild( "##ProjectSettingsTable", ImVec2{ 0.0f, 0.0f } );
-            if ( _tableView.draw( table, _statusText ) ) // 표 편집은 문서가 창 스택에 바로 올린다
-                refreshDirtyState();
-            ImGui::EndChild();
+            {
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsTable", ImVec2{ 0.0f, 0.0f } );
+                if ( _tableView.draw( table, _statusText ) ) // 표 편집은 문서가 창 스택에 바로 올린다
+                    refreshDirtyState();
+            }
             return;
         }
 
@@ -380,13 +381,12 @@ namespace sw::editor
         drawPageActions( page );
 
         _grid.drawSearchBar( "projectsettings.search" );
-        ImGui::BeginChild( "##ProjectSettingsProperties", ImVec2{ 0.0f, 0.0f } );
+        const EditorChildScope   childScope = EditorWidgets::beginChild( "##ProjectSettingsProperties", ImVec2{ 0.0f, 0.0f } );
         EditorPropertyGridTarget target{};
         target._pInstance = document.getInstance();
         target._pType     = document.getType();
         target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &ProjectSettingsPanel::onPropertyEdited, this );
         _grid.drawProperties( target, nullptr, {} );
-        ImGui::EndChild();
     }
 
     void ProjectSettingsPanel::drawPageActions( Page& page )
@@ -472,16 +472,18 @@ namespace sw::editor
                 continue;
             selectPage( *pPage );
         }
-        ImGui::BeginChild( "##ProjectSettingsPages", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders );
-        drawPageList();
-        ImGui::EndChild();
+        {
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsPages", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders );
+            drawPageList();
+        }
         ImGui::SameLine();
-        ImGui::BeginChild( "##ProjectSettingsDetail", ImVec2{ 0.0f, 0.0f } );
-        if ( _pSelected != nullptr )
-            drawPageDetail( *_pSelected );
-        else
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "PickASettingsFileOnTheLeft" ) );
-        ImGui::EndChild();
+        {
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsDetail", ImVec2{ 0.0f, 0.0f } );
+            if ( _pSelected != nullptr )
+                drawPageDetail( *_pSelected );
+            else
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "PickASettingsFileOnTheLeft" ) );
+        }
         _history.flush( ImGui::IsAnyItemActive() ); // 놓은 편집을 한 단계로 올린다
     }
 

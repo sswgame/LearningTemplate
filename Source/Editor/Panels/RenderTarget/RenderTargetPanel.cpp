@@ -100,8 +100,8 @@ namespace sw::editor
     {
         const EditorListFilter filter{ _searchFilter.c_str() };
 
-        ImGui::BeginChild( "##rtlist", EditorChrome::measureTextExtent( EditorTextExtent::ofText( kListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
-        uint32 shownCount = 0;
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtlist", EditorChrome::measureTextExtent( EditorTextExtent::ofText( kListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
+        uint32                 shownCount = 0;
         for ( const RenderTargetInfo& info : _viewState._listTarget )
         {
             // 포맷 이름으로도 찾을 수 있어야 한다. "이 파이프라인의 HDR 타깃이 뭐지" 가 실제로 나오는 질문이다.
@@ -131,7 +131,6 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "NoTargets" ) );
         else if ( shownCount == 0 )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "NoFilterMatch" ) );
-        ImGui::EndChild();
     }
 
     void RenderTargetPanel::drawViewControls( const RenderTargetInfo& selected )
@@ -330,13 +329,12 @@ namespace sw::editor
 
     void RenderTargetPanel::drawPreview()
     {
-        ImGui::BeginChild( "##rtpreview", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtpreview", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
 
         const RenderTargetInfo* pSelected = findByName( _viewState._listTarget, _viewState._selectedName );
         if ( pSelected == nullptr )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "PickTargetHint" ) );
-            ImGui::EndChild();
             return;
         }
 
@@ -398,7 +396,6 @@ namespace sw::editor
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "FormatNotReadable" ) );
             else
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorRenderTarget", "ReadingTarget" ) );
-            ImGui::EndChild();
             return;
         }
 
@@ -430,7 +427,6 @@ namespace sw::editor
         ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2{ drawWidth, drawHeight } );
         EditorSelfTestMarks::record( "renderTargets.preview" );
         probeHoveredPixel( float2{ imageMin.x, imageMin.y }, float2{ drawWidth, drawHeight } );
-        ImGui::EndChild();
     }
 
     void RenderTargetPanel::drawContent()

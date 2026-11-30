@@ -283,7 +283,8 @@ namespace sw::editor
             EditorInputGUI::openPopup( Internal::kRevertPopupName );
             _bOpenRevert = SW_FALSE;
         }
-        if ( EditorWidgets::beginCenteredModal( Internal::kRevertPopupName ) == false )
+        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( Internal::kRevertPopupName );
+        if ( popupScope.isOpen() == false )
             return;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RevertFileToHead", TextArgumentList().addText( "file", _revertPath.c_str() ) ).c_str() );
         ImGui::Separator();
@@ -303,6 +304,5 @@ namespace sw::editor
             _revertPath.clear();
             ImGui::CloseCurrentPopup();
         }
-        ImGui::EndPopup();
     }
 } // namespace sw::editor

@@ -263,7 +263,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
             EditorSelfTestMarks::record( "hierarchy.typeFilter" );
-            if ( ImGui::BeginPopup( "##HierarchyTypeFilter" ) )
+            if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##HierarchyTypeFilter" ) )
             {
                 if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EditorScene", "HierarchyAllTypes" ), activeType.empty() } ) )
                     _filterBuffer.clear();
@@ -277,7 +277,6 @@ namespace sw::editor
                         formatstring( _filterBuffer.data(), _filterBuffer.capacity(), "t:%#", typeName );
                     EditorSelfTestMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
-                ImGui::EndPopup();
             }
 
             ImGui::SameLine();

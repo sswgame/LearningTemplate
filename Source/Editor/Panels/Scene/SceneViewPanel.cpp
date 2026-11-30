@@ -107,7 +107,8 @@ namespace sw::editor
 
     void SceneViewPanel::drawDebugCategoryPopup()
     {
-        if ( ImGui::BeginPopup( "##DebugDrawCategories" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##DebugDrawCategories" );
+        if ( popupScope.isOpen() == false )
             return;
         SceneViewModel::gatherDebugCategories( _listDebugCategory );
         if ( _listDebugCategory.empty() )
@@ -118,6 +119,5 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, row._name.c_str(), &bEnabled } ) )
                 SceneViewModel::setDebugCategoryEnabled( row._name, bEnabled );
         }
-        ImGui::EndPopup();
     }
 } // namespace sw::editor

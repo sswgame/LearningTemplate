@@ -503,11 +503,12 @@ namespace sw::editor
             _bVisibleEventStale = SW_TRUE;
         AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus );
 
-        ImGui::BeginChild( "##AudioEventList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 29.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
-        drawEventList();
-        ImGui::EndChild();
+        {
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 29.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
+            drawEventList();
+        }
         ImGui::SameLine();
-        ImGui::BeginChild( "##AudioEventRight", ImVec2{ 0.0f, 0.0f } );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", ImVec2{ 0.0f, 0.0f } );
         if ( ImGui::BeginTabBar( "##AudioEventTabs" ) )
         {
             if ( ImGui::BeginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
@@ -527,7 +528,6 @@ namespace sw::editor
             }
             ImGui::EndTabBar();
         }
-        ImGui::EndChild();
     }
 
     SW_EDITOR_PANEL( AudioEventBrowserPanel, AudioEventBrowserPanel::kPanelID, EditorPanelCategory::Tool, 2101 );

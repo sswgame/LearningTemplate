@@ -179,7 +179,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##InspectorViewOptions", _bShowModifiedOnly == SW_TRUE, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorInspector", "ViewOptions" ) } ) )
             EditorInputGUI::openPopup( "##InspectorViewOptions" );
         EditorSelfTestMarks::record( "inspector.viewOptions" );
-        if ( ImGui::BeginPopup( "##InspectorViewOptions" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##InspectorViewOptions" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowOnlyModifiedProperties" ), _bShowModifiedOnly == SW_TRUE } ) )
                 _bShowModifiedOnly = _bShowModifiedOnly == SW_TRUE ? SW_FALSE : SW_TRUE;
@@ -197,7 +197,6 @@ namespace sw::editor
                 _bShowAllMethods = _bShowAllMethods == SW_TRUE ? SW_FALSE : SW_TRUE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowAllFunctionsTooltip" ) );
             EditorSelfTestMarks::record( "inspector.viewOptions.allFunctions" );
-            ImGui::EndPopup();
         }
     }
 
@@ -496,7 +495,8 @@ namespace sw::editor
 
     void EditorPropertyGrid::drawPropertyRowMenu( const PropertyValueRow& row )
     {
-        if ( EditorInputGUI::beginItemContextMenu( "PropCtx" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "PropCtx" );
+        if ( popupScope.isOpen() == false )
             return;
 
         // 언리얼 Details 의 행 메뉴 Add to Favorites · Remove from Favorites 에 해당한다. 바꾸면 바로 저장한다.
@@ -526,7 +526,6 @@ namespace sw::editor
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyPropertyName" ) } ) )
             ImGui::SetClipboardText( row._propName.c_str() );
         drawAssetRowMenuItems( row );
-        ImGui::EndPopup();
     }
 
     void EditorPropertyGrid::drawAssetRowMenuItems( const PropertyValueRow& row )

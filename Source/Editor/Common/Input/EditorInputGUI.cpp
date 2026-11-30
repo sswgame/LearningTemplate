@@ -108,35 +108,39 @@ namespace sw::editor
             }
         }
 
-        if ( state._popupKey != popupKey || ImGui::BeginPopup( subject._pPopupID ) == false )
+        if ( state._popupKey != popupKey )
             return false;
-        // 팝업이 열려 있는 동안 항목은 연 순간의 대상 종류로 다시 모은다 — 모듈 리로드로 등록부가 바뀌어도 낡은 인덱스를 읽지 않는다.
-        registry.gatherContextMenu( state._target, menuState );
         string chosenCommandID;
-        for ( size_t itemIndex = 0; itemIndex < menuState._listItem.size(); ++itemIndex )
         {
-            const EditorMenuItem&    item = menuState._listItem[itemIndex];
-            const EditorCommandDesc& desc = registry.getCommands()[item._commandIndex];
-            if ( item._bSeparatorBefore )
-                ImGui::Separator();
-            const bool bEnabled = menuState._listEnabled[itemIndex] != 0;
-            // 시나리오가 누를 표식은 `menu.<명령 id>` 다 — 어느 창의 메뉴든 같은 명령은 같은 표식이다.
-            if ( desc._submenu.isBound() )
+            const EditorPopupScope popup = beginPopup( subject._pPopupID );
+            if ( popup.isOpen() == false )
+                return false;
+            // 팝업이 열려 있는 동안 항목은 연 순간의 대상 종류로 다시 모은다 — 모듈 리로드로 등록부가 바뀌어도 낡은 인덱스를 읽지 않는다.
+            registry.gatherContextMenu( state._target, menuState );
+            for ( size_t itemIndex = 0; itemIndex < menuState._listItem.size(); ++itemIndex )
             {
-                fixed_string<constant::buffer::kMax128> menuLabel;
-                EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
-                // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
-                const EditorMenuScope subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
+                const EditorMenuItem&    item = menuState._listItem[itemIndex];
+                const EditorCommandDesc& desc = registry.getCommands()[item._commandIndex];
+                if ( item._bSeparatorBefore )
+                    ImGui::Separator();
+                const bool bEnabled = menuState._listEnabled[itemIndex] != 0;
+                // 시나리오가 누를 표식은 `menu.<명령 id>` 다 — 어느 창의 메뉴든 같은 명령은 같은 표식이다.
+                if ( desc._submenu.isBound() )
+                {
+                    fixed_string<constant::buffer::kMax128> menuLabel;
+                    EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
+                    // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
+                    const EditorMenuScope subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
+                    EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
+                    if ( subMenu.isOpen() )
+                        desc._submenu( state._target );
+                    continue;
+                }
+                if ( EditorCommandGUI::drawCommandMenuItem( desc, bEnabled ) )
+                    chosenCommandID = desc._id;
                 EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
-                if ( subMenu.isOpen() )
-                    desc._submenu( state._target );
-                continue;
             }
-            if ( EditorCommandGUI::drawCommandMenuItem( desc, bEnabled ) )
-                chosenCommandID = desc._id;
-            EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
         }
-        ImGui::EndPopup();
         // 고른 명령은 다음 프레임 첫머리에 실행한다 — 패널이 그리는 중인 목록(컴포넌트 카드 · 행)이 명령 뒤에 남지 않는다.
         if ( chosenCommandID.empty() == false )
         {
@@ -216,19 +220,40 @@ namespace sw::editor
         return EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, outPayload );
     }
 
-    bool EditorInputGUI::beginItemContextMenu( const utf8* pPopupID )
+    EditorPopupScope::~EditorPopupScope()
+    {
+        if ( _bOpen != 0 )
+            ImGui::EndPopup();
+    }
+
+    EditorPopupScope EditorInputGUI::beginItemContextMenu( const utf8* pPopupID )
     {
         if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
-        return ImGui::BeginPopup( pPopupID );
+        return EditorPopupScope( ImGui::BeginPopup( pPopupID ) );
     }
 
-    bool EditorInputGUI::beginWindowContextMenu( const utf8* pPopupID )
+    EditorPopupScope EditorInputGUI::beginWindowContextMenu( const utf8* pPopupID )
     {
         const bool bOverEmpty = ImGui::IsWindowHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && ImGui::IsAnyItemHovered() == false;
         if ( bOverEmpty && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
-        return ImGui::BeginPopup( pPopupID );
+        return EditorPopupScope( ImGui::BeginPopup( pPopupID ) );
+    }
+
+    EditorPopupScope EditorInputGUI::beginPopup( const utf8* pPopupID, int32 windowFlags )
+    {
+        return EditorPopupScope( ImGui::BeginPopup( pPopupID, windowFlags ) );
+    }
+
+    EditorPopupScope EditorInputGUI::beginSizedPopup( const utf8* pPopupID, int32 windowFlags )
+    {
+        return EditorPopupScope( ImGui::BeginPopupEx( ImGui::GetID( pPopupID ), windowFlags ) );
+    }
+
+    EditorPopupScope EditorInputGUI::beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags )
+    {
+        return EditorPopupScope( ImGui::BeginPopupModal( pPopupID, pOpen, windowFlags ) );
     }
 
     bool EditorInputGUI::wasItemClicked( EditorMouseButton button )

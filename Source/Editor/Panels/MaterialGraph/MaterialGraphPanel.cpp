@@ -258,12 +258,11 @@ namespace sw::editor
     {
         if ( _kindGeneration != MaterialGraphNodeRegistry::getRemovalGeneration() )
             rebuildKindMenu(); // 다른 소유자가 팩 종류를 내렸다 — 메뉴가 사라진 종류를 가리키지 않게 한다
-        ImGui::BeginChild( "##MaterialGraphCanvasRegion", ImVec2{ canvasWidth, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##MaterialGraphCanvasRegion", ImVec2{ canvasWidth, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
         if ( _nodeGraph.beginCanvas( "MaterialGraphCanvas", EditorPaths::kMaterialGraphCanvasFileName, "materialGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorMaterialGraph", "CanvasFailed" ) );
-            ImGui::EndChild();
             return;
         }
         ed::SetCurrentEditor( _nodeGraph.getContext() );
@@ -348,7 +347,6 @@ namespace sw::editor
 
         _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
         ed::SetCurrentEditor( nullptr );
-        ImGui::EndChild();
     }
 
     void MaterialGraphPanel::drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor )
@@ -512,13 +510,12 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawSidePanel()
     {
-        ImGui::BeginChild( "##MaterialGraphSide", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        const float32 width = ImGui::GetContentRegionAvail().x;
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##MaterialGraphSide", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const float32          width      = ImGui::GetContentRegionAvail().x;
         drawPreviewViewport( float2{ width, width * MaterialGraphPanelInternal::kPreviewAspect }, false ); // 기즈모가 없다
         drawInspector();
         ImGui::Separator();
         drawIssues();
-        ImGui::EndChild();
     }
 
     void MaterialGraphPanel::drawDocumentContent()

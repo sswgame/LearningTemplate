@@ -507,7 +507,8 @@ namespace sw::editor
         }
         for ( const utf8* pPopup : { kSaveSearchPopup, kNewCollectionPopup } )
         {
-            if ( EditorWidgets::beginCenteredModal( pPopup ) == false )
+            const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( pPopup );
+            if ( popupScope.isOpen() == false )
                 continue;
             const bool bSaveSearch = pPopup == kSaveSearchPopup;
             (void)EditorWidgets::drawTextField( "Name###cb_collectionName", _collectionNameBuffer, -1.0f ); // 값은 칸이 바로 바꾼다
@@ -548,7 +549,6 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
                 ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
         }
     }
 
@@ -625,7 +625,8 @@ namespace sw::editor
             EditorInputGUI::openPopup( ContentBrowserPanelInternal::kDeleteConfirmPopupName );
             _bOpenDeleteConfirm = SW_FALSE;
         }
-        if ( EditorWidgets::beginCenteredModal( ContentBrowserPanelInternal::kDeleteConfirmPopupName ) == false )
+        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( ContentBrowserPanelInternal::kDeleteConfirmPopupName );
+        if ( popupScope.isOpen() == false )
             return;
 
         const AbsolutePath&     pendingDeleteAbs = _model.getPendingDeletePath();
@@ -658,7 +659,6 @@ namespace sw::editor
             _model.cancelDeleteAsset();
             ImGui::CloseCurrentPopup();
         }
-        ImGui::EndPopup();
     }
 
     void ContentBrowserPanel::shutdown()
@@ -711,12 +711,12 @@ namespace sw::editor
             EditorInputGUI::openPopup( ContentBrowserPanelInternal::kMoveConfirmPopupName );
             _bOpenMoveConfirm = SW_FALSE;
         }
-        if ( EditorWidgets::beginCenteredModal( ContentBrowserPanelInternal::kMoveConfirmPopupName ) == false )
+        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( ContentBrowserPanelInternal::kMoveConfirmPopupName );
+        if ( popupScope.isOpen() == false )
             return;
         if ( _model.hasMoveRequest() == false )
         {
             ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
             return;
         }
 
@@ -769,7 +769,6 @@ namespace sw::editor
             _model.cancelMoveRequest();
             ImGui::CloseCurrentPopup();
         }
-        ImGui::EndPopup();
     }
 
     void ContentBrowserPanel::drawRenameField( float32 width )
@@ -796,7 +795,8 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawAddMenu()
     {
-        if ( ImGui::BeginPopup( "##cb_add" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##cb_add" );
+        if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Folder" ), SW_LOCKEY( "EdButton", "NewFolder" ), "New Folder" ) } ) )
             (void)_model.createNewFolder(); // 실패는 createFolder 가 알린다
@@ -810,7 +810,6 @@ namespace sw::editor
                 (void)_model.createNewAsset( *pTemplate ); // 실패는 createAsset 이 알린다
             EditorSelfTestMarks::recordFormat( "contentBrowser.add.%#", pTemplate->_pID );
         }
-        ImGui::EndPopup();
     }
 
     void ContentBrowserPanel::showReferences( const AbsolutePath& absolutePath, bool bDependencies )
@@ -828,56 +827,56 @@ namespace sw::editor
             // 마우스 위치에 열면 아래쪽 도킹 노드에서 테이블이 화면 밖으로 나간다. 주 뷰포트 가운데에 연다.
             ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2( 0.5f, 0.5f ) );
         }
-        if ( ImGui::BeginPopup( ContentBrowserPanelInternal::kReferenceResultsPopupName ) == false )
-            return;
+        string openPath; // 팝업을 닫은 뒤에 연다
+        {
+            const EditorPopupScope popupScope = EditorInputGUI::beginPopup( ContentBrowserPanelInternal::kReferenceResultsPopupName );
+            if ( popupScope.isOpen() == false )
+                return;
 
-        const ContentBrowserReferenceSearch& referenceSearch     = _model.getReferenceSearch();
-        const bool                           bDependencies       = referenceSearch.isDependencyQuery();
-        const vector<EditorAssetReference>&  listReferenceResult = referenceSearch.getResultList();
-        ImGui::TextUnformatted( bDependencies ? "Dependencies of" : "References to" );
-        ImGui::SameLine();
-        ImGui::TextColored( EditorColorUtil::toImVec4( ContentBrowserPanelInternal::kReferenceQueryText ), "%s", referenceSearch.getQueryID().c_str() );
-        if ( ContentBrowserViewModel::getReferenceIndex().isReady() == false )
-        {
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorContentBrowser", "IndexingReferences" ) );
-            ImGui::EndPopup();
-            return;
-        }
-        if ( listReferenceResult.empty() )
-        {
-            EditorWidgets::drawEmptyHint( bDependencies ? SW_LOCKEY( "EditorContentBrowser", "NoDependencies" ) : SW_LOCKEY( "EditorContentBrowser", "NoReferencers" ) );
-            ImGui::EndPopup();
-            return;
-        }
-
-        constexpr ImGuiTableFlags kTableFlags  = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        const size_t              visibleCount = MathUtil::min( listReferenceResult.size(), ContentBrowserPanelInternal::kReferenceVisibleRowCount );
-        const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
-        string                    openPath;
-        if ( EditorWidgets::beginHeaderTable( "##cb_references", {
-                                                                     { "Asset", ImGuiTableColumnFlags_WidthStretch },
-                                                                     { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
-        },
-                                              kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
-        {
-            for ( size_t rowIndex = 0; rowIndex < listReferenceResult.size(); ++rowIndex )
+            const ContentBrowserReferenceSearch& referenceSearch     = _model.getReferenceSearch();
+            const bool                           bDependencies       = referenceSearch.isDependencyQuery();
+            const vector<EditorAssetReference>&  listReferenceResult = referenceSearch.getResultList();
+            ImGui::TextUnformatted( bDependencies ? "Dependencies of" : "References to" );
+            ImGui::SameLine();
+            ImGui::TextColored( EditorColorUtil::toImVec4( ContentBrowserPanelInternal::kReferenceQueryText ), "%s", referenceSearch.getQueryID().c_str() );
+            if ( ContentBrowserViewModel::getReferenceIndex().isReady() == false )
             {
-                const EditorAssetReference& reference = listReferenceResult[rowIndex];
-                const string&               shownPath = bDependencies ? reference._targetPath : reference._referrerPath;
-                ImGui::PushID( static_cast<int32>( rowIndex ) );
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex( 0 );
-                EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
-                if ( EditorInputGUI::wasItemDoubleClicked() )
-                    openPath = shownPath;
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
-                ImGui::TableSetColumnIndex( 1 );
-                ImGui::Text( "%u", reference._line );
-                ImGui::PopID();
+                ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorContentBrowser", "IndexingReferences" ) );
+                return;
             }
-            ImGui::EndTable();
+            if ( listReferenceResult.empty() )
+            {
+                EditorWidgets::drawEmptyHint( bDependencies ? SW_LOCKEY( "EditorContentBrowser", "NoDependencies" ) : SW_LOCKEY( "EditorContentBrowser", "NoReferencers" ) );
+                return;
+            }
+
+            constexpr ImGuiTableFlags kTableFlags  = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
+            const size_t              visibleCount = MathUtil::min( listReferenceResult.size(), ContentBrowserPanelInternal::kReferenceVisibleRowCount );
+            const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
+            if ( EditorWidgets::beginHeaderTable( "##cb_references", {
+                                                                         { "Asset", ImGuiTableColumnFlags_WidthStretch },
+                                                                         { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
+            },
+                                                  kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
+            {
+                for ( size_t rowIndex = 0; rowIndex < listReferenceResult.size(); ++rowIndex )
+                {
+                    const EditorAssetReference& reference = listReferenceResult[rowIndex];
+                    const string&               shownPath = bDependencies ? reference._targetPath : reference._referrerPath;
+                    ImGui::PushID( static_cast<int32>( rowIndex ) );
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex( 0 );
+                    EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
+                    if ( EditorInputGUI::wasItemDoubleClicked() )
+                        openPath = shownPath;
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
+                    ImGui::TableSetColumnIndex( 1 );
+                    ImGui::Text( "%u", reference._line );
+                    ImGui::PopID();
+                }
+                ImGui::EndTable();
+            }
         }
-        ImGui::EndPopup();
         if ( openPath.empty() == false )
             (void)ContentBrowserViewModel::openAsset( openPath ); // 실패는 openPath 가 알린다
     }
