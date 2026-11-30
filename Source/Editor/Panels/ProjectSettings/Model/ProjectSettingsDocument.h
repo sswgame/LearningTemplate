@@ -53,7 +53,7 @@ namespace sw::editor
         void resetToDefault();
         /**
          * @brief 기본값과 다른 키만 파일에 씁니다. 읽지 못한 파일(`Invalid`)을 덮어쓰지 않도록, 그 상태에서는 false 입니다.
-         * @details 저장하면 마지막으로 저장한 글을 바꿔 `isModified` 가 false 가 된다. 요소 모드는 그 요소만 바꾸고(없으면 루트 맨 앞에 넣는다),
+         * @details 저장하면 마지막으로 저장한 글을 바꿔 `isUnsaved` 가 false 가 된다. 요소 모드는 그 요소만 바꾸고(없으면 루트 맨 앞에 넣는다),
          *          파일이 없거나 쓴 글을 다시 읽어 같은 값이 아니거나 필수 필드가 빠졌으면 쓰지 않고 false 다.
          */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
@@ -61,7 +61,7 @@ namespace sw::editor
         /** @brief 열려 있으면 true 입니다(인스턴스가 있다). */
         [[nodiscard]] bool isOpen() const { return _current.isValid(); }
         /** @brief 마지막으로 읽거나 저장한 글과 지금 값의 차이 글이 다르면 true 입니다. */
-        [[nodiscard]] bool isModified() const;
+        [[nodiscard]] bool isUnsaved() const;
         /** @brief 읽지 못해(`Invalid`) 저장을 막고 있으면 true 입니다. */
         [[nodiscard]] bool isLoadFailed() const { return _readResult == ReadResult::Invalid; }
         /** @brief 파일이 디스크에 있으면 true 입니다(없으면 기본값으로 시작했고 저장하면 만들어진다). */

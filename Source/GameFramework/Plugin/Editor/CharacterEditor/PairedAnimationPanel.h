@@ -43,7 +43,7 @@ namespace sw::editor
         EditorTextExtent   getInitialPanelSize() const override { return EditorTextExtent::ofText( 120.0f, 40.0f ); }
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        bool               canSaveDocument() const override { return isDocumentLoadFailed() == false && _model.isDirty(); }
+        bool               canSaveDocument() const override { return isDocumentLoadFailed() == false && _model.isUnsaved(); }
 
         const PairedAnimationEditModel& getModel() const { return _model; }
 

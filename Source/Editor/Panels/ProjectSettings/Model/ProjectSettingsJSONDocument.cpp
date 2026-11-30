@@ -272,7 +272,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ProjectSettingsJSONDocument::isModified() const
+    bool ProjectSettingsJSONDocument::isUnsaved() const
     {
         return isOpen() && _state.isUnsaved(); // 편집 단계 번호로 본다 — 프레임마다 트리를 글로 쓰지 않는다
     }

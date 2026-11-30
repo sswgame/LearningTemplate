@@ -89,7 +89,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
         SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], EditInteraction::Continuous ).has_value() );
     }
     model.endContinuousEdit();
-    SW_EXPECT_TRUE( model.isDirty() );
+    SW_EXPECT_TRUE( model.isUnsaved() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     const float3 after = model.findSocket( hashed_string( "grip" ) )->_translation;
     SW_EXPECT_TRUE( ( after - before ).getLength() < 1.0e-5f );

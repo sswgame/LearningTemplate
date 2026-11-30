@@ -207,7 +207,7 @@ namespace sw::editor
         if ( _bExternalChange && _paths._socketPath.empty() )
             _bExternalChange = SW_FALSE; // 열어 둔 소켓 파일이 없으면 반영할 모델이 없다
         // 고치지 않은 모델은 바뀐 파일을 바로 다시 읽는다. 읽기가 실패하면 표시가 남고 화면이 다시 읽기 단추를 낸다.
-        const bool bCanAutoReload = _bExternalChange && _sockets.isDirty() == false;
+        const bool bCanAutoReload = _bExternalChange && _sockets.isUnsaved() == false;
         if ( bCanAutoReload && loadSocketFile() )
             _bExternalChange = SW_FALSE;
     }
@@ -216,7 +216,7 @@ namespace sw::editor
     {
         if ( assetPath.empty() )
         {
-            if ( model.isDirty() == false )
+            if ( model.isUnsaved() == false )
                 model.close();
             return;
         }
@@ -228,7 +228,7 @@ namespace sw::editor
             _status = string( status.view() );
             return;
         }
-        if ( model.isDirty() || ( model.isOpen() && model.getDiskPath() == *diskPath ) )
+        if ( model.isUnsaved() || ( model.isOpen() && model.getDiskPath() == *diskPath ) )
             return; // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
         if ( model.openFile( *diskPath ) == false )
             _status = model.getError();
@@ -247,10 +247,10 @@ namespace sw::editor
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
     {
         bool       bSaved          = true;
-        const bool bProfileChanged = _bodyProfiles.isDirty() || _visuals.isDirty();
+        const bool bProfileChanged = _bodyProfiles.isUnsaved() || _visuals.isUnsaved();
         for ( BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
         {
-            if ( pModel->isDirty() == false )
+            if ( pModel->isUnsaved() == false )
                 continue;
             if ( pModel->save( writer ) == false )
             {
@@ -269,7 +269,7 @@ namespace sw::editor
     bool CharacterEditorViewModel::saveFiles( AssetWriter& writer )
     {
         bool bSaved = true;
-        if ( _sockets.isDirty() )
+        if ( _sockets.isUnsaved() )
         {
             const string_view socketPath( _paths._socketPath.c_str() );
             const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( socketPath );
@@ -285,7 +285,7 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.SocketFileSaved", "Socket file saved to %#", writePath->c_str() );
             }
         }
-        if ( _pose.isDirty() )
+        if ( _pose.isUnsaved() )
         {
             const string_view refPosePath( _paths._refPosePath.c_str() );
             const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( refPosePath );
@@ -301,7 +301,7 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.ReferencePoseFileSaved", "Reference pose file saved to %#", writePath->c_str() );
             }
         }
-        if ( isBodyDataDirty() && saveBodyData( writer ) == false )
+        if ( isBodyDataUnsaved() && saveBodyData( writer ) == false )
             bSaved = false; // 까닭은 saveBodyData 가 상태 줄에 남겼다
         if ( bSaved )
             _status.clear();
@@ -310,22 +310,22 @@ namespace sw::editor
 
     void CharacterEditorViewModel::collectFilesToSave( vector<string>& outListAssetID ) const
     {
-        if ( _sockets.isDirty() )
+        if ( _sockets.isUnsaved() )
             outListAssetID.push_back( string( _paths._socketPath.c_str() ) );
-        if ( _pose.isDirty() )
+        if ( _pose.isUnsaved() )
             outListAssetID.push_back( string( _paths._refPosePath.c_str() ) );
         for ( const BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
         {
-            if ( pModel->isDirty() && pModel->getDiskPath().empty() == false )
+            if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )
                 outListAssetID.push_back( pModel->getDiskPath().str() );
         }
     }
 
     void CharacterEditorViewModel::revert()
     {
-        if ( _sockets.isDirty() && _sockets.revertToSaved() == false )
+        if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
-        if ( _pose.isDirty() && _pose.revertToSaved() == false )
+        if ( _pose.isUnsaved() && _pose.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorReferencePose", "Character Editor: the reference pose edits could not be discarded - the saved state did not read back" );
         _selectedSocket = hashed_string{};
         _status.clear();

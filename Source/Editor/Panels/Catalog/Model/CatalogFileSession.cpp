@@ -52,7 +52,7 @@ namespace sw::editor
     {
         _listWarning     = std::move( listWarning );
         _validationState = bLoaded && _listWarning.empty() ? ValidationState::Passed : ValidationState::Failed;
-        _status          = _document.isDirty() ? "Validated the saved file - unsaved edits are not included" : string();
+        _status          = _document.isUnsaved() ? "Validated the saved file - unsaved edits are not included" : string();
     }
 } // namespace sw::editor
 

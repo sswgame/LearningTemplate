@@ -76,17 +76,17 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
 
         ProjectSettingsDocument document;
         SW_REQUIRE_TRUE( document.open( *GameConfig::StaticType(), copyPath ) == ReadResult::Read );
-        SW_EXPECT_FALSE( document.isModified() );
+        SW_EXPECT_FALSE( document.isUnsaved() );
         GameConfig* const pConfig    = static_cast<GameConfig*>( document.getInstance() );
         const DataPath    packRoot   = pConfig->_packRoot;
         const size_t      fieldCount = pConfig->_cookRules._listEntryIDField.size();
         // 데이터 경로 칸은 읽기만 값을 넣는다(DataPath) — 되돌리기 글로 고친 값을 넣는다.
         SW_REQUIRE_TRUE( document.applyText( StringUtil::replace( document.captureText(), packRoot.get(), "game/savedpack" ) ) );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, static_cast<GameConfig*>( document.getInstance() )->_packRoot.get() );
-        SW_EXPECT_TRUE( document.isModified() );
+        SW_EXPECT_TRUE( document.isUnsaved() );
         AssetWriter writer;
         SW_REQUIRE_TRUE( document.saveDocument( writer ) );
-        SW_EXPECT_FALSE( document.isModified() );
+        SW_EXPECT_FALSE( document.isUnsaved() );
 
         ProjectSettingsDocument reopened;
         SW_REQUIRE_TRUE( reopened.open( *GameConfig::StaticType(), copyPath ) == ReadResult::Read );
@@ -111,13 +111,13 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, UndoTextRestoresTheEditedInstance )
     static_cast<EngineConfig*>( document.getInstance() )->_maxFixedStepPerFrame += 1;
     const string after = document.captureText();
     SW_EXPECT_TRUE( before != after );
-    SW_EXPECT_TRUE( document.isModified() );
+    SW_EXPECT_TRUE( document.isUnsaved() );
 
     SW_REQUIRE_TRUE( document.applyText( before ) );
     SW_EXPECT_EQUAL( before, document.captureText() );
-    SW_EXPECT_FALSE( document.isModified() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
     SW_REQUIRE_TRUE( document.applyText( after ) );
-    SW_EXPECT_TRUE( document.isModified() );
+    SW_EXPECT_TRUE( document.isUnsaved() );
 }
 
 /**
@@ -144,7 +144,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
 
     pConfig->_dataInheritanceMaxDepth = editedDepth;
     SW_EXPECT_EQUAL( EngineConfig{}._dataInheritanceMaxDepth, pDefault->_dataInheritanceMaxDepth ); // 편집이 기본값에 닿지 않는다
-    SW_EXPECT_TRUE( document.isModified() );
+    SW_EXPECT_TRUE( document.isUnsaved() );
     AssetWriter writer;
     SW_REQUIRE_TRUE( document.saveDocument( writer ) );
 

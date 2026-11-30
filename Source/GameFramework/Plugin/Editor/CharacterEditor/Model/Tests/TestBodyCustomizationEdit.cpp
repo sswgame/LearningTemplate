@@ -55,11 +55,11 @@ SW_TEST_CASE_F( BodyCustomizationEditTest, AddLayerUsesDefaultsAndUndoes )
     SW_REQUIRE_EQUAL( size_t{ 1 }, _model.getSelection()._listSkinLayer.size() );
     SW_EXPECT_NEAR( 0.8f, _model.getSelection()._listSkinLayer[0]._opacity, 1e-6f );
     SW_EXPECT_NEAR( 0.7f, _model.getSelection()._listSkinLayer[0]._color._x, 1e-6f );
-    SW_EXPECT_TRUE( _model.isDirty() );
+    SW_EXPECT_TRUE( _model.isUnsaved() );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::addSkinLayer( _model, _database, hashed_string( "unknown" ) ) );
     SW_REQUIRE_TRUE( _stack.undo() );
     SW_EXPECT_TRUE( _model.getSelection()._listSkinLayer.empty() );
-    SW_EXPECT_FALSE( _model.isDirty() );
+    SW_EXPECT_FALSE( _model.isUnsaved() );
 }
 
 /**

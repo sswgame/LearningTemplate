@@ -85,7 +85,7 @@ namespace sw::editor
         return true;
     }
 
-    bool SocketEditModel::isDirty() const
+    bool SocketEditModel::isUnsaved() const
     {
         return _state.isUnsaved();
     }

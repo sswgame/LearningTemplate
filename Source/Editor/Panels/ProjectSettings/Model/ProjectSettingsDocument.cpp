@@ -459,7 +459,7 @@ namespace sw::editor
         return ProjectSettingsDocumentInternal::countKept( document.getRoot(), string(), unordered_set<string>{} );
     }
 
-    bool ProjectSettingsDocument::isModified() const
+    bool ProjectSettingsDocument::isUnsaved() const
     {
         return _current.isValid() && makeDifferenceText() != _savedText;
     }

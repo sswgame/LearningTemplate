@@ -49,7 +49,7 @@ namespace sw::editor
     void ProjectSettingsPage::refreshDirty()
     {
         if ( _bOpened )
-            _bDirty = _entry.isTable() ? _tableDocument.isModified() : _document.isModified();
+            _bDirty = _entry.isTable() ? _tableDocument.isUnsaved() : _document.isUnsaved();
     }
 
     bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outApplied )
@@ -105,7 +105,7 @@ namespace sw::editor
         if ( _entry.isTable() )
             return; // 형식이 없어 기본값을 모른다
         _document.resetToDefault();
-        _bDirty = _document.isModified();
+        _bDirty = _document.isUnsaved();
     }
 
     uint32 ProjectSettingsPage::countKeys() const

@@ -50,7 +50,7 @@ namespace sw::editor
         void   markSaved( const AppearanceSelection& saved, uint64 editStep ) { _state.markSavedAt( saved, editStep ); }
         uint64 getEditStep() const { return _state.getEditStep(); }
         /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(편집 단계 번호 — 창 스택의 다른 파일 편집과 가른다). */
-        bool isDirty() const { return _state.isUnsaved(); }
+        bool isUnsaved() const { return _state.isUnsaved(); }
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 바뀌는 것이 없으면(이미 같은 값) false 를 반환하고 되돌리기 기록도 남기지 않습니다.

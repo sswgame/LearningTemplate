@@ -215,7 +215,7 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "%###%#", fileName, file._assetID );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                 {
-                    if ( _session.getDocument().isDirty() )
+                    if ( _session.getDocument().isUnsaved() )
                         _session.setStatus( SW_LOCKEY( "EditorCatalog", "SaveOrRevertFirst" ) );
                     else
                         requestOpenDocument( file._assetID ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 연다
@@ -250,7 +250,7 @@ namespace sw::editor
         CatalogDocument& document = _session.editDocument();
         ImGui::Text( "%s", _session.getAssetID().c_str() );
         ImGui::SameLine();
-        ImGui::TextDisabled( "[%s]%s", _session.getKindLabel().c_str(), document.isDirty() ? " *" : "" );
+        ImGui::TextDisabled( "[%s]%s", _session.getKindLabel().c_str(), document.isUnsaved() ? " *" : "" );
         drawValidation();
         ImGui::Separator();
 
@@ -425,7 +425,7 @@ namespace sw::editor
 
     void CatalogPanel::syncDocumentDirty()
     {
-        if ( _session.getDocument().isDirty() == false )
+        if ( _session.getDocument().isUnsaved() == false )
             clearDocumentDirty();
     }
 
