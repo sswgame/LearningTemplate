@@ -126,13 +126,15 @@ namespace sw
             /**
              * @brief 부품의 `<Section>` 을 그립니다 — 주 메시 @p main 이 첫 구간을, 오브젝트 @p owner 의 구간 컴포넌트가 나머지를 자기 머티리얼로 그린다.
              * @details @p inoutListSection 은 이 부품이 전에 만든 구간 컴포넌트다 — 다 지우고 새로 만든다(구간 수 · 이름이 외형마다 다르다). 구간을 적지 않은 부품은 지우기만 한다.
+             *          주 메시의 메시 id 도 여기서 바꾼다. 옛 구간 컴포넌트를 지운 뒤 메시와 첫 구간 이름을 함께 걸어(`setMeshIDAndSection`) 새 메시를 옛 구간 이름으로 대조하지 않는다.
              */
             static void applyPartSections( GameObjectManager& manager, GameObject& owner, MeshComponent& main, const ResolvedPart& part,
                                            vector<TComponentHandle<MeshSectionComponent>>& inoutListSection, const CatalogKey<CharacterAppearanceDef>& presetID )
             {
-                // 이미 같은 구간 · 머티리얼이면 그대로 둔다 — 조립은 자주(로드를 기다리는 동안 프레임마다) 다시 불리고, 새로 만들면 머티리얼을 매번 다시 잡는다.
-                bool bSame = part._listSection.empty() == false && inoutListSection.size() + 1 == part._listSection.size() && main.getSectionName() == part._listSection.front()._name &&
-                             main.getMaterialPath() == part._listSection.front()._material.key();
+                const bool bSameMesh = string_view( main.getMeshID() ) == part._asset.view();
+                // 이미 같은 메시 · 구간 · 머티리얼이면 그대로 둔다 — 조립은 자주(로드를 기다리는 동안 프레임마다) 다시 불리고, 새로 만들면 머티리얼을 매번 다시 잡는다.
+                bool bSame = bSameMesh && part._listSection.empty() == false && inoutListSection.size() + 1 == part._listSection.size() &&
+                             main.getSectionName() == part._listSection.front()._name && main.getMaterialPath() == part._listSection.front()._material.key();
                 for ( size_t index = 0; bSame && index < inoutListSection.size(); ++index )
                 {
                     const MeshSectionComponent* pSection = manager.resolveComponent( inoutListSection[index] );
@@ -147,6 +149,9 @@ namespace sw
                         SW_LOG_WARNING_ID( "CharacterAppearance.AppearanceCouldNotRemove", "Appearance '%#' could not remove a section component of part '%#'", presetID.c_str(), part._partName.c_str() );
                 }
                 inoutListSection.clear();
+                // 메시가 바뀌면 첫 구간 이름(없으면 빈 이름 = 메시 전체)을 함께 건다. 그대로면 이름을 건드리지 않는다 — 합친 몸은 합친 메시의 구간 이름을 따로 건다(`applyMergedMeshes`).
+                if ( bSameMesh == false )
+                    main.setMeshIDAndSection( part._asset.view(), part._listSection.empty() ? hashed_string{} : part._listSection.front()._name );
                 if ( part._listSection.empty() )
                     return;
                 main.setSectionName( part._listSection.front()._name );
@@ -1037,13 +1042,13 @@ namespace sw
             const string_view skeletonPath = part._skeleton.view();
             if ( string_view( body.getSkeletonPath() ) != skeletonPath )
                 body.setSkeletonPath( skeletonPath );
-            if ( string_view( body.getMeshID() ) != string_view( part._asset.c_str() ) )
-                body.setMeshID( part._asset.view() );
             if ( part._material.empty() == false && body.getMaterialPath() != part._material )
                 body.setMaterialPath( part._material.view() );
             GameObjectManager* pManager = findManager();
             if ( pManager != nullptr && body.getOwner() != nullptr )
-                CharacterAppearanceComponentInternal::applyPartSections( *pManager, *body.getOwner(), body, part, _listBodySection, _presetID );
+                CharacterAppearanceComponentInternal::applyPartSections( *pManager, *body.getOwner(), body, part, _listBodySection, _presetID ); // 메시 id 도 건다
+            else if ( string_view( body.getMeshID() ) != part._asset.view() )
+                body.setMeshIDAndSection( part._asset.view(), part._listSection.empty() ? hashed_string{} : part._listSection.front()._name );
             return static_cast<int32>( partIndex );
         }
         SW_LOG_WARNING_ID( "CharacterAppearance.AppearanceNoBodyPart", "Appearance '%#' has no body part (a Skinned part without an owner)", _presetID.c_str() );
@@ -1142,10 +1147,9 @@ namespace sw
         GameObject*                                   pObject  = manager.createGameObject( part._partName );
         SkeletalMeshComponent*                        pSkinned = pObject->addComponent<SkeletalMeshComponent>();
         pSkinned->setSkeletonPath( part._skeleton.empty() ? string_view( body.getSkeletonPath() ) : string_view( part._skeleton.c_str() ) );
-        pSkinned->setMeshID( part._asset.view() );
         if ( part._material.empty() == false )
             pSkinned->setMaterialPath( part._material.view() );
-        // 새 오브젝트라 지울 것이 없다. 구간 컴포넌트는 부품 오브젝트와 함께 사라지고, 다시 조립할 때 구간 머티리얼만 바뀌면 이 목록으로 고친다(`syncParts`).
+        // 메시 id 는 구간과 함께 건다(`applyPartSections`). 새 오브젝트라 지울 것이 없다. 구간 컴포넌트는 부품 오브젝트와 함께 사라지고, 다시 조립할 때 구간 머티리얼만 바뀌면 이 목록으로 고친다(`syncParts`).
         outListSection.clear();
         CharacterAppearanceComponentInternal::applyPartSections( manager, *pObject, *pSkinned, part, outListSection, _presetID );
         if ( part._rig.empty() )
@@ -1185,10 +1189,9 @@ namespace sw
                 manager.destroyGameObject( pObject );
             return nullptr; // 부르는 쪽이 스폰하지 못했다고 알린다
         }
-        pMesh->setMeshID( part._asset.view() );
         if ( part._material.empty() == false )
             pMesh->setMaterialPath( part._material.view() );
-        outListSection.clear();
+        outListSection.clear(); // 메시 id 는 구간과 함께 건다(`applyPartSections`)
         CharacterAppearanceComponentInternal::applyPartSections( manager, *pObject, *pMesh, part, outListSection, _presetID );
         (void)pObject->addComponent<SocketBindingComponent>();
         return pObject;

@@ -215,6 +215,12 @@ namespace sw
         void          setSectionName( hashed_string sectionName );
         hashed_string getSectionName() const { return _sectionName; }
         /**
+         * @brief 메시 id 와 구간 이름을 함께 바꿉니다. 이름을 먼저 적고 메시를 해석하므로 새 메시를 새 이름으로 한 번만 대조한다.
+         * @details `setMeshID` 뒤에 `setSectionName` 을 부르면 그 사이에 새 메시를 옛 이름으로 대조한다. 결정적 실행처럼 메시가 요청한 자리에서 도착하면
+         *          `MeshComponent.MeshNoSectionComponent` 오류가 난다. 구간을 그리는 메시를 다른 메시로 바꾸는 쪽(외형의 몸 바꾸기)은 이것을 쓴다.
+         */
+        void setMeshIDAndSection( string_view meshID, hashed_string sectionName );
+        /**
          * @brief 그릴 인덱스 범위입니다. 구간 이름이 비면 (0, 0)(메시 전체 = LOD 0)이고 true, 메시에 그 구간이 없거나 구간이 비었으면 false(그리지 않는다)입니다.
          *        LOD 단계(`setLODIndex`)가 1 이상이면 그 단계의 범위(`Mesh::getLODs`, 그릴 인덱스 흐름 기준)입니다.
          * @details 렌더 수집(`GPUSceneBuilder::fillCandidateFromPrimitive`)이 워커에서 부르므로 로그를 남기지 않는다 — 오류는 `resolveRenderAssets` 가 남긴다.
