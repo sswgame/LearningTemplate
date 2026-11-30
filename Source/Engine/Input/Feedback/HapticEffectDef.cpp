@@ -33,7 +33,7 @@ namespace sw
                 return;
             }
         }
-        if ( _bLoop && getDuration() <= 0.0f )
+        if ( _loopMode != LoopMode::Once && getDuration() <= 0.0f )
         {
             context.addError( "HapticEffect.LoopWithoutLength", "a looping haptic effect needs two keys or more (its length is 0)" );
             return;
@@ -52,8 +52,14 @@ namespace sw
             return float2{ 0.0f, 0.0f };
         const float32 duration  = getDuration();
         float32       localTime = time;
-        if ( _bLoop && duration > 0.0f )
+        if ( _loopMode == LoopMode::Loop && duration > 0.0f )
             localTime = MathUtil::fmod( time, duration );
+        else if ( _loopMode == LoopMode::PingPong && duration > 0.0f )
+        {
+            // 두 길이를 한 바퀴로 감고 뒤 절반은 끝에서 거꾸로 읽는다.
+            const float32 cycleTime = MathUtil::fmod( time, 2.0f * duration );
+            localTime               = cycleTime > duration ? 2.0f * duration - cycleTime : cycleTime;
+        }
         const HapticKeyDef& last = _listKey.back();
         if ( localTime >= last._time )
             return float2{ last._low, last._high };

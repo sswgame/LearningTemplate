@@ -39,7 +39,7 @@
 		<entity id="5" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
-					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:189bde9ad80a13304074f20ba179d003" _framesPerSecond="30" _loopMode="None" _bAutoPlay="false">
+					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:189bde9ad80a13304074f20ba179d003" _framesPerSecond="30" _loopMode="Once" _bAutoPlay="false">
 						<_listBinding>
 							<SequenceBindingSlot _binding="1" _object="3" />
 							<SequenceBindingSlot _binding="2" _object="4" />

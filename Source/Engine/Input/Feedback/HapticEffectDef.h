@@ -15,6 +15,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
@@ -41,7 +42,7 @@ namespace sw
     /**
      * @brief 진동 효과 하나입니다. 길이는 마지막 키의 시각입니다.
      * @code
-     *     <HapticEffectDef _bLoop="false">
+     *     <HapticEffectDef _loopMode="Once">
      *         <_listKey>
      *             <HapticKeyDef _time="0" _low="1" _high="0.6" />
      *             <HapticKeyDef _time="0.25" _low="0" _high="0" />
@@ -64,15 +65,15 @@ namespace sw
 
         PROPERTY( Tooltip = "Keys in time order; values between keys are interpolated linearly" )
         vector<HapticKeyDef> _listKey{};
-        PROPERTY( Tooltip = "Repeats from the start until stopped" )
-        bool _bLoop{ SW_FALSE };
+        PROPERTY( Tooltip = "At the end: stop (Once), repeat from the start (Loop) or play back to the start (PingPong), until stopped" )
+        LoopMode _loopMode{ LoopMode::Once };
 
-        /** @brief 키가 있고, 시각이 0 부터 늘어나며, 세기가 [0, 1] 인지 봅니다. 고리면 길이가 0 보다 커야 합니다. */
+        /** @brief 키가 있고, 시각이 0 부터 늘어나며, 세기가 [0, 1] 인지 봅니다. 반복(`Once` 가 아님)이면 길이가 0 보다 커야 합니다. */
         void validate( ValidationContext& context ) const;
 
         /** @brief 길이(마지막 키의 시각, 초)입니다. */
         float32 getDuration() const;
-        /** @brief @p time 초의 두 모터 세기(x 저주파, y 고주파)입니다. 고리면 길이로 감고, 아니면 끝 값을 유지합니다. */
+        /** @brief @p time 초의 두 모터 세기(x 저주파, y 고주파)입니다. `Loop` 는 길이로 감고, `PingPong` 은 끝에서 되짚고, `Once` 는 끝 값을 유지합니다. */
         float2 evaluate( float32 time ) const;
 
         /** @brief @p durationSeconds 동안 같은 세기인 효과를 만듭니다(`GamepadDevice::playVibration`). */

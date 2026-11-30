@@ -8,6 +8,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
@@ -193,9 +194,11 @@ namespace sw
         string _object{};
         PROPERTY( Min = 1 )
         uint32 _timeoutFrames{ 3600 };
-        PROPERTY( Tooltip = "PlaySequence: play rate (negative plays backwards from the end; 0 keeps the scene's rate)" )
+        PROPERTY( Min = 0.0, Tooltip = "PlaySequence: play rate above 0 (0 keeps the scene's rate)" )
         float32 _rate{ 0.0f };
-        PROPERTY( Tooltip = "PlaySequence: loop mode name (None, Loop, PingPong); empty keeps the scene's mode" )
+        PROPERTY( Tooltip = "PlaySequence: Forward plays from the start, Reverse from the end" )
+        PlayDirection _direction{ PlayDirection::Forward };
+        PROPERTY( Tooltip = "PlaySequence: loop mode name (Once, Loop, PingPong); empty keeps the scene's mode" )
         string _loop{};
         PROPERTY( Tooltip = "PlaySequence: player movement name (Free, Blocked, Confined); empty keeps the scene's policy" )
         string _movement{};
