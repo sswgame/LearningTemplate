@@ -89,7 +89,7 @@ namespace sw
         , _listRoster{}
         , _seed{ 0 }
         , _bInMission{ SW_FALSE }
-        , _bFailed{ SW_FALSE }
+        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -100,7 +100,7 @@ namespace sw
         _seed = seed;
         _listRoster.clear();
         _bInMission = SW_FALSE;
-        _bFailed    = SW_FALSE;
+        _result     = MatchResult::Ongoing;
         return true;
     }
 
@@ -119,7 +119,7 @@ namespace sw
 
     bool SRPGCampaign::beginMission( int32 nodeIndex )
     {
-        const bool bCannotBeginMission = _bFailed == SW_TRUE || _bInMission == SW_TRUE || _runMap.moveTo( nodeIndex ) == false;
+        const bool bCannotBeginMission = _result != MatchResult::Ongoing || _bInMission == SW_TRUE || _runMap.moveTo( nodeIndex ) == false;
         if ( bCannotBeginMission )
             return false;
         _bInMission = SW_TRUE;
@@ -172,7 +172,9 @@ namespace sw
         }
         _bInMission = SW_FALSE;
         if ( result == MatchResult::Lose || bAnyLeft == false )
-            _bFailed = SW_TRUE;
+            _result = MatchResult::Lose;
+        else if ( _runMap.isFinished() )
+            _result = MatchResult::Win; // 마지막 노드(보스)의 작전을 이겼다
     }
 
     hashed_string SRPGCampaign::getMissionKind() const
@@ -191,6 +193,10 @@ namespace sw
         io.value( _runMap ); // 지도는 제 본문(리플렉션 칸 + 칸 사이 검사)으로 싣는다
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 끝난 판은 임무 중일 수 없고, 이긴 판은 지도 끝에 있다
+        const bool bResultValid = _result == MatchResult::Ongoing || ( _bInMission == SW_FALSE && ( _result == MatchResult::Lose || ( _result == MatchResult::Win && _runMap.isFinished() ) ) );
+        if ( io.check( bResultValid ) == false )
             return;
         // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사(xp ≤ 총 xp)를 여기서 한다
         for ( const SRPGRosterEntry& entry : _listRoster )

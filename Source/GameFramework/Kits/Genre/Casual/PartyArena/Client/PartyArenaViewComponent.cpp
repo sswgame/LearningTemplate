@@ -195,15 +195,13 @@ namespace sw
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
         const MatchState&             match   = director.getArena().getMatch();
-        const bool                    bOver   = director.getGamePhase() == PartyGamePhase::Finished;
         _hudViewModel->setRound( director.getRound() + 1 );
         _hudViewModel->setTimeLeft( static_cast<int32>( MathUtil::ceil( match.getRemaining() ) ) );
         _hudViewModel->setRoundScore( director.getPlayerRoundScore() );
         _hudViewModel->setTotal( director.getPlayerTotal() );
         _hudViewModel->setWinScore( director.getSeries().getWinScore() );
         _hudViewModel->setCombo( pPlayer != nullptr ? pPlayer->_combo : 0 );
-        _hudViewModel->setWonShown( bOver && director.getWinner() == PartyGameModeComponent::kLocalPlayer );
-        _hudViewModel->setLostShown( bOver && director.getWinner() != PartyGameModeComponent::kLocalPlayer );
+        _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw
 

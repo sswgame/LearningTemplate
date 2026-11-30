@@ -1353,13 +1353,12 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     SW_EXPECT_TRUE( campaign.isInMission() );
     campaign.completeMission( _field, sw::MatchResult::Win );
     SW_EXPECT_FALSE( campaign.isInMission() );
-    SW_EXPECT_FALSE( campaign.isFailed() );
-    SW_EXPECT_FALSE( campaign.isCleared() );                                           // 보스 전이다
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );                 // 보스 전이다
     SW_EXPECT_EQUAL( sw::hashed_string( "gundam" ), campaign.getRoster()[0]._unitID ); // 개발이 이어진다
     SW_EXPECT_EQUAL( 2, campaign.getRoster()[0]._unitLevel.getLevel() );
     SW_EXPECT_TRUE( campaign.getRoster()[1]._bLost == SW_TRUE );
     campaign.completeMission( _field, sw::MatchResult::Lose ); // 작전 밖에서는 아무 일도 없다
-    SW_EXPECT_FALSE( campaign.isFailed() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );
 
     campaign.collectChoices( listChoice );
     SW_REQUIRE_TRUE( campaign.beginMission( listChoice[0] ) );
@@ -1371,7 +1370,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     } ) ); // 잃은 유닛은 나가지 않는다
     SW_EXPECT_EQUAL( 1, static_cast<int32>( _field.getUnits().size() ) );
     campaign.completeMission( _field, sw::MatchResult::Win );
-    SW_EXPECT_TRUE( campaign.isCleared() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Win, campaign.getResult() );
 }
 
 /**
@@ -1392,8 +1391,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
     } ) ); // 칸이 하나다
     SW_EXPECT_EQUAL( 0, defeated.deployRoster( _field, {} ) );
     defeated.completeMission( _field, sw::MatchResult::Lose );
-    SW_EXPECT_TRUE( defeated.isFailed() );
-    SW_EXPECT_FALSE( defeated.isCleared() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, defeated.getResult() );
     defeated.collectChoices( listChoice );
     SW_EXPECT_FALSE( defeated.beginMission( listChoice[0] ) );
 
@@ -1408,7 +1406,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
     } ) );
     unit( 0 )._bAlive = SW_FALSE;
     wiped.completeMission( _field, sw::MatchResult::Win ); // 이겼지만 남은 이가 없다
-    SW_EXPECT_TRUE( wiped.isFailed() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, wiped.getResult() );
 
     SW_EXPECT_LOG( "RunMap.RunMapRefusedSettings" );
     sw::SRPGCampaign refused;
@@ -1416,7 +1414,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignFailure )
 }
 
 /**
- * @brief [SRPGCampaignTest] 작전 시드는 판 시드와 노드로 정해진다. 왕복은 명단과 깃발을 지키고 깨진 깃발은 거절한다
+ * @brief [SRPGCampaignTest] 작전 시드는 판 시드와 노드로 정해진다. 왕복은 명단 · 깃발 · 결과를 지키고 깨진 깃발 · 맞지 않는 결과는 거절한다
  */
 SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
 {
@@ -1442,24 +1440,26 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
     SW_REQUIRE_EQUAL( size_t( 1 ), restored.getRoster().size() );
     SW_EXPECT_EQUAL( 2, restored.getRoster()[0]._pilotLevel.getLevel() );
 
-    // 깨진 바이트는 캠페인의 writeState 바이트 위에 덮어쓴다 — 바이트는 지도(제 본문) 뒤에 리플렉션 본문(머리 · 명단 · 시드 · 임무 중 · 실패)이고, 깃발 둘은 그 본문의 끝이다
+    // 깨진 바이트는 캠페인의 writeState 바이트 위에 덮어쓴다 — 바이트는 지도(제 본문) 뒤에 리플렉션 본문(머리 · 명단 · 시드 · 임무 중 · 결과)이고, 임무 중 깃발과 결과 한 바이트가 그 본문의 끝이다
     const sw::vector<uint8> listSaved   = sw::StateIOTestUtil::computeStateBytes( campaign );
     const size_t            reflectedAt = sw::StateIOTestUtil::computeStateBytes( campaign.getRunMap() ).size();
     const size_t            inMissionAt = reflectedAt + sw::StateIOTestUtil::computeReflectedBytes( campaign ) - sizeof( uint8 ) * 2;
-    const auto              readFixture = [&]( uint8 bInMission, uint8 bFailed )
+    const auto              readFixture = [&]( uint8 bInMission, sw::MatchResult result )
     {
         sw::vector<uint8> listByte = listSaved;
         // 자리가 바이트 밖이면 읽지 않고 false — 맞는 값이 읽히는 아래 검사가 그 경우를 드러낸다
-        if ( sw::StateIOTestUtil::overwrite( listByte, inMissionAt, bInMission ) == false || sw::StateIOTestUtil::overwrite( listByte, inMissionAt + sizeof( uint8 ), bFailed ) == false )
+        if ( sw::StateIOTestUtil::overwrite( listByte, inMissionAt, bInMission ) == false || sw::StateIOTestUtil::overwrite( listByte, inMissionAt + sizeof( uint8 ), static_cast<uint8>( result ) ) == false )
             return false;
         sw::Archive readingFixture( listByte.data(), listByte.size() );
         return restored.readState( readingFixture );
     };
-    SW_EXPECT_FALSE( readFixture( 2, 0 ) );
-    SW_EXPECT_FALSE( readFixture( 0, 2 ) );
+    SW_EXPECT_FALSE( readFixture( 2, sw::MatchResult::Ongoing ) );
+    SW_EXPECT_FALSE( readFixture( 1, sw::MatchResult::Lose ) ); // 끝난 판이 임무 중이다
+    SW_EXPECT_FALSE( readFixture( 0, sw::MatchResult::Win ) );  // 지도 끝에 닿지 않고 이겼다
+    SW_EXPECT_FALSE( readFixture( 0, sw::MatchResult::Draw ) );
     SW_EXPECT_EQUAL( size_t( 1 ), restored.getRoster().size() );
-    SW_EXPECT_TRUE( readFixture( 0, 1 ) ); // 형식은 맞다
-    SW_EXPECT_TRUE( restored.isFailed() );
+    SW_EXPECT_TRUE( readFixture( 0, sw::MatchResult::Lose ) ); // 형식은 맞다
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, restored.getResult() );
 }
 
 /**

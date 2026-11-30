@@ -66,13 +66,9 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _drawCount, drawCount );
     }
 
-    void CardBattleHUDViewModel::setWonShown( bool bShown )
+    void CardBattleHUDViewModel::setResult( MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _wonVisibility, toHUDVisibility( bShown ) );
-    }
-
-    void CardBattleHUDViewModel::setLostShown( bool bShown )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _lostVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _wonVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _lostVisibility, toHUDVisibility( result == MatchResult::Lose ) );
     }
 } // namespace sw

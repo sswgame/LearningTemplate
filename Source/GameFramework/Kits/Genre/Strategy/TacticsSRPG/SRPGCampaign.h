@@ -100,12 +100,11 @@ namespace sw
         const RunMap&                  getRunMap() const { return _runMap; }
         const vector<SRPGRosterEntry>& getRoster() const { return _listRoster; }
         bool                           isInMission() const { return _bInMission == SW_TRUE; }
-        bool                           isFailed() const { return _bFailed == SW_TRUE; }
-        /** @brief 마지막 노드(보스)의 작전을 이겼는지 반환합니다. */
-        bool isCleared() const { return _bFailed == SW_FALSE && _bInMission == SW_FALSE && _runMap.isFinished(); }
+        /** @brief 판의 결과입니다. 마지막 노드(보스)의 작전을 이기면 Win, 작전에 지거나 명단을 모두 잃으면 Lose, 그 전에는 Ongoing 입니다. */
+        MatchResult getResult() const { return _result; }
 
         /**
-         * @brief 지도(`RunMap`), 명단(레벨 둘, 기체와 파일럿 id, 잃음 여부), 시드, 임무 중 여부, 실패 여부를 씁니다.
+         * @brief 지도(`RunMap`), 명단(레벨 둘, 기체와 파일럿 id, 잃음 여부), 시드, 임무 중 여부, 판 결과를 씁니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
@@ -118,7 +117,7 @@ namespace sw
         uint32 _seed;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bInMission;
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bFailed;
+        PROPERTY( RuntimeState )
+        MatchResult _result;
     };
 } // namespace sw
