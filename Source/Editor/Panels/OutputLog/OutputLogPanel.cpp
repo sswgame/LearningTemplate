@@ -220,7 +220,7 @@ namespace sw::editor
         , _bScrollToEnd{ SW_TRUE }
         , _bWasStopped{ SW_TRUE }
         , _bRowsChanged{ SW_FALSE }
-        , _reservedFlags{ 0 }
+        , _bSelectDragging{ SW_FALSE }
     {
         // 세션이 없는 실행(자동화 실행기를 짓지 않은 구성 · 에디터 서비스 없이 세운 테스트)은 시나리오 선언이 없다 — 단위 테스트 선언만 본다.
         _pScenarioLogPolicy      = OutputLogViewModel::findScenarioLogPolicy();
@@ -462,11 +462,11 @@ namespace sw::editor
 
             if ( _bRowsChanged == SW_TRUE )
             {
-                _selection.clampTo( static_cast<uint32>( _listRow.size() ) );
+                _selection.clamp( _listRow.size() );
                 _bRowsChanged = SW_FALSE;
             }
             if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) == false )
-                _selection.release();
+                _bSelectDragging = SW_FALSE;
 
             const bool    bListHovered = ImGui::IsWindowHovered();
             const float32 rowWidth     = ImGui::GetContentRegionAvail().x;
@@ -481,7 +481,7 @@ namespace sw::editor
             }
 
             // Ctrl+C 는 `Editor.Panel.console` 레이어의 액션이다(이 창이 포커스일 때만 켜진다).
-            const bool bCopyShortcutPressed = _selection.hasSelection() && EditorInputGUI::wasActionTriggered( editorinput::kConsoleCopySelection );
+            const bool bCopyShortcutPressed = _selection.isSet() && EditorInputGUI::wasActionTriggered( editorinput::kConsoleCopySelection );
             if ( bCopyShortcutPressed )
                 copySelectedRows();
 
@@ -507,7 +507,7 @@ namespace sw::editor
 
         const ImVec2 rowMin = ImGui::GetCursorScreenPos();
         const ImVec2 rowMax{ rowMin.x + rowWidth, rowMin.y + lineHeight };
-        if ( _selection.isSelected( static_cast<uint32>( rowIndex ) ) )
+        if ( _selection.isSelected( rowIndex ) )
             ImGui::GetWindowDrawList()->AddRectFilled( rowMin, rowMax, ImGui::GetColorU32( ImGuiCol_Header ) );
 
         if ( row._repeatCount > 1 )
@@ -549,19 +549,22 @@ namespace sw::editor
         if ( EditorInputGUI::wasItemDoubleClicked() )
             openEntryInIDE( entry );
 
-        // 줄을 누르면 고르고, 누른 채 끌거나 Shift 로 누르면 넓힌다(언리얼 Output Log 의 여러 줄 선택). 선택 밖 줄을 오른쪽으로 누르면 그 줄만 고른다(R2).
+        // 줄을 누르면 고르고, 누른 채 끌거나 Shift 로 누르면 넓히고, Ctrl 로 누르면 넣고 뺀다(언리얼 Output Log 의 여러 줄 선택). 선택 밖 줄을 오른쪽으로 누르면 그 줄만 고른다(R2).
         if ( bListHovered && ImGui::IsMouseHoveringRect( rowMin, rowMax, false ) )
         {
             const EditorPointerState pointer = EditorInputGUI::readPointer();
             if ( pointer.wasPressed( EditorMouseButton::Left ) )
-                _selection.press( static_cast<uint32>( rowIndex ), SelectionModeInfo::fromModifiers( pointer._modifierMask ) );
-            else if ( pointer.wasPressed( EditorMouseButton::Right ) && _selection.isSelected( static_cast<uint32>( rowIndex ) ) == false )
             {
-                _selection.press( static_cast<uint32>( rowIndex ), SelectionMode::Replace );
-                _selection.release();
+                _selection.select( rowIndex, SelectionModeInfo::fromModifiers( pointer._modifierMask ) );
+                _bSelectDragging = SW_TRUE;
             }
-            else if ( _selection.isDragging() )
-                _selection.dragTo( static_cast<uint32>( rowIndex ) );
+            else if ( pointer.wasPressed( EditorMouseButton::Right ) && _selection.isSelected( rowIndex ) == false )
+            {
+                _selection.select( rowIndex );
+                _bSelectDragging = SW_FALSE;
+            }
+            else if ( _bSelectDragging == SW_TRUE )
+                _selection.extendTo( rowIndex );
         }
 
         drawLogRowContextMenu( entry );
@@ -584,7 +587,7 @@ namespace sw::editor
         }
         fixed_string<constant::buffer::kMax64> copySelectedLabel;
         formatstring( copySelectedLabel.data(), copySelectedLabel.capacity(), "Copy Selected (%# lines)", _selection.getCount() );
-        if ( EditorWidgets::drawMenuItem( { copySelectedLabel.c_str(), false, _selection.hasSelection() ? nullptr : "", EditorButtonShortcut::ofText( "Ctrl+C" ) } ) )
+        if ( EditorWidgets::drawMenuItem( { copySelectedLabel.c_str(), false, _selection.isSet() ? nullptr : "", EditorButtonShortcut::ofText( "Ctrl+C" ) } ) )
             copySelectedRows();
     }
 
@@ -636,7 +639,8 @@ namespace sw::editor
         _listVisible.clear();
         _listRow.clear();
         _selection.clear();
-        _snapshotSerial = _entrySerial;
+        _bSelectDragging = SW_FALSE;
+        _snapshotSerial  = _entrySerial;
         ++_snapshotGeneration;
         _bHasNewLogs = SW_FALSE;
     }
@@ -644,11 +648,14 @@ namespace sw::editor
     void OutputLogPanel::copySelectedRows() const
     {
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        if ( _selection.hasSelection() == false )
+        if ( _selection.isSet() == false )
             return;
-        string text;
-        for ( uint32 rowIndex = _selection.getFirst(); rowIndex <= _selection.getLast() && rowIndex < _listRow.size(); ++rowIndex )
+        string      text;
+        const int32 rowCount = static_cast<int32>( _listRow.size() );
+        for ( int32 rowIndex = _selection.getFirst(); rowIndex <= _selection.getLast() && rowIndex < rowCount; ++rowIndex )
         {
+            if ( _selection.isSelected( rowIndex ) == false )
+                continue;
             text += OutputLogRows::formatEntryLine( *_listRow[rowIndex]._pEntry );
             text += "\n";
         }

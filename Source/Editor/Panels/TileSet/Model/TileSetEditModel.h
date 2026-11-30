@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/TileMap/TileSetAsset.h"
@@ -69,7 +70,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 브러시
         // ------------------------------------------------------------------------------
-        int32 getSelectedBrush() const { return _selectedBrush; }
+        int32 getSelectedBrush() const { return _brushSelection.get(); }
         void  selectBrush( int32 brushIndex );
         /** @brief 고른 브러시입니다. 없으면 nullptr 입니다. */
         const TileBrush* findSelectedBrush() const;
@@ -87,7 +88,7 @@ namespace sw::editor
         // 4) 규칙(규칙 타일)
         // ------------------------------------------------------------------------------
         /** @brief 고른 규칙 번호입니다. 비어 있으면 브러시의 기본 모습을 고친다. */
-        optional<int32> getSelectedRule() const { return _selectedRule; }
+        optional<int32> getSelectedRule() const { return _ruleSelection.isSet() ? optional<int32>{ _ruleSelection.get() } : nullopt; }
         /** @brief 규칙을 고릅니다. 비어 있으면 브러시의 기본 모습입니다. */
         void selectRule( optional<int32> ruleIndex );
         /** @brief 고른 브러시 끝에 규칙(모든 이웃 상관없음, 모습은 기본 모습)을 더하고 고릅니다. 브러시가 없으면 false 입니다. */
@@ -126,8 +127,8 @@ namespace sw::editor
         ValidationContext           _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)
         TileSetContent              _content;
         string                      _status;
-        int32                       _selectedBrush;
-        optional<int32>             _selectedRule;
+        ListSelection               _brushSelection;
+        ListSelection               _ruleSelection;            ///< 비어 있으면 브러시의 기본 모습을 고친다
         const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

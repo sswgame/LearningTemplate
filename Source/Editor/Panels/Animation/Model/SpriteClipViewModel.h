@@ -12,6 +12,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Foundation/CoordinateAxis.h"
@@ -70,8 +71,8 @@ namespace sw::editor
         // 2) 프레임 · 변형 키
         // ------------------------------------------------------------------------------
         const vector<SpriteClipFrame>& getFrames() const { return _clip._listFrame; }
-        int32                          getSelectedFrame() const { return _selectedFrame; }
-        void                           selectFrame( int32 frameIndex ) { _selectedFrame = frameIndex; }
+        int32                          getSelectedFrame() const { return _frameSelection.get(); }
+        void                           selectFrame( int32 frameIndex ) { _frameSelection.select( frameIndex ); }
         /** @brief 고른 프레임입니다. 고른 것이 없으면 nullptr 입니다(입력란이 바로 고친다). */
         [[nodiscard]] SpriteClipFrame* editSelectedFrame();
         /** @brief 빈 프레임을 끝에 더하고 고릅니다. */
@@ -89,8 +90,8 @@ namespace sw::editor
         bool commitSelectedFrameBorder();
 
         const vector<SpriteClipKey>& getKeys() const { return _clip._listKey; }
-        int32                        getSelectedKey() const { return _selectedKey; }
-        void                         selectKey( int32 keyIndex ) { _selectedKey = keyIndex; }
+        int32                        getSelectedKey() const { return _keySelection.get(); }
+        void                         selectKey( int32 keyIndex ) { _keySelection.select( keyIndex ); }
         /** @brief 고른 변형 키입니다. 고른 것이 없으면 nullptr 입니다. */
         [[nodiscard]] SpriteClipKey* editSelectedKey();
         void                         addKey();
@@ -100,7 +101,7 @@ namespace sw::editor
         // 3) 애니메이션 구간
         // ------------------------------------------------------------------------------
         const vector<SpriteClipAnimation>& getAnimations() const { return _clip._listAnimation; }
-        int32                              getSelectedAnimation() const { return _selectedAnimation; }
+        int32                              getSelectedAnimation() const { return _animationSelection.get(); }
         /** @brief 구간 @p animationIndex 를 고르고 이름 입력란을 그 이름으로 둡니다(범위 밖이면 고름을 풀고 비운다). */
         void selectAnimation( int32 animationIndex );
         /** @brief 고른 구간입니다. 고른 것이 없으면 nullptr 입니다. */
@@ -204,9 +205,9 @@ namespace sw::editor
         string                                  _status;
         fixed_string<constant::buffer::kMax64>  _animationName;       ///< 고른 애니메이션 이름의 편집 칸입니다. 고름이 바뀌면 `selectAnimation` 이 함께 바꾼다
         float2                                  _atlasPixelSizeInput; ///< 아틀라스 픽셀 크기의 편집 칸입니다
-        int32                                   _selectedFrame;
-        int32                                   _selectedKey;
-        int32                                   _selectedAnimation;
+        ListSelection                           _frameSelection;
+        ListSelection                           _keySelection;
+        ListSelection                           _animationSelection;
         int32                                   _sliceColumns;   ///< 아틀라스를 나눌 열 수(셀 고르기)
         int32                                   _sliceRows;      ///< 아틀라스를 나눌 행 수
         float32                                 _previewSeconds; ///< 미리보기 구간 시작부터 흐른 시간(초)

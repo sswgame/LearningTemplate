@@ -14,6 +14,7 @@
 #include "DevTools/Console/DevConsole.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/OutputLog/Model/EditorSourceLocation.h"
 #include "Editor/Panels/OutputLog/Model/OutputLogRows.h"
 
@@ -124,7 +125,7 @@ namespace sw::editor
         vector<string> _listTagCache               SW_GUARDED_BY( _uiThread ); ///< 태그 팝업이 보이는 태그 목록. `_snapshotGeneration` 이 바뀐 뒤 팝업을 열 때만 다시 짓는다
         vector<const OutputLogEntry*> _listVisible SW_GUARDED_BY( _uiThread );
         vector<OutputLogRow> _listRow              SW_GUARDED_BY( _uiThread );
-        OutputLogSelection _selection              SW_GUARDED_BY( _uiThread );
+        ListSelection _selection                   SW_GUARDED_BY( _uiThread ); ///< 고른 행(Shift · 끌기는 구간, Ctrl 은 낱개)
         string                                     _cachedFilter;
         EditorLogTagFilter                         _tagFilter;
         uint32                                     _cachedTagRevision;
@@ -143,13 +144,13 @@ namespace sw::editor
         bool                                       _arrLevelEnabled[4];
         bool                                       _arrCachedLevelEnabled[4];
         bool                                       _bAutoScroll; ///< NOLINT(sw-bool-flag): 로그 스레드가 쓰는 `_bHasNewLogs` 와 같은 바이트에 두지 않는다
-        uint8                                      _bHasNewLogs   : 1 SW_GUARDED_BY( _entriesMutex );
-        uint8                                      _bCollapse     : 1; ///< 같은 행을 한 행으로 접는다(유니티의 Collapse)
-        uint8                                      _bClearOnPlay  : 1; ///< Play 를 시작하면 지운다
-        uint8                                      _bErrorPause   : 1; ///< Play 중 오류 행이 들어오면 멈춘다
-        uint8                                      _bScrollToEnd  : 1; ///< 다음 그리기에서 맨 아래로 내린다. 명령을 입력한 뒤에 켠다
-        uint8                                      _bWasStopped   : 1; ///< 지난 그리기에 Play 가 정지 상태였다
-        uint8                                      _bRowsChanged  : 1; ///< 행을 다시 만들었다. 선택 범위를 자른다
-        [[maybe_unused]] uint8                     _reservedFlags : 1;
+        uint8                                      _bHasNewLogs     : 1 SW_GUARDED_BY( _entriesMutex );
+        uint8                                      _bCollapse       : 1; ///< 같은 행을 한 행으로 접는다(유니티의 Collapse)
+        uint8                                      _bClearOnPlay    : 1; ///< Play 를 시작하면 지운다
+        uint8                                      _bErrorPause     : 1; ///< Play 중 오류 행이 들어오면 멈춘다
+        uint8                                      _bScrollToEnd    : 1; ///< 다음 그리기에서 맨 아래로 내린다. 명령을 입력한 뒤에 켠다
+        uint8                                      _bWasStopped     : 1; ///< 지난 그리기에 Play 가 정지 상태였다
+        uint8                                      _bRowsChanged    : 1; ///< 행을 다시 만들었다. 선택 범위를 자른다
+        uint8                                      _bSelectDragging : 1; ///< 왼쪽으로 누른 채 행 위를 끌고 있다. 지나는 행까지 선택 구간을 넓힌다
     };
 } // namespace sw::editor
