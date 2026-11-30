@@ -523,15 +523,19 @@ namespace sw
 
         static bool runScreenshot( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner&  runner = asRunner( context );
-            const AbsolutePath path   = runner.resolveOutputPath( step.readValidatedProperties<AutomationScreenshotParams>()._file );
+            AutomationRunner&                 runner = asRunner( context );
+            const AutomationScreenshotParams& params = step.readValidatedProperties<AutomationScreenshotParams>();
+            const AbsolutePath                path   = runner.resolveOutputPath( params._file );
             (void)FileUtil::tryRemoveFile( path ); // 지난 실행의 이미지를 읽지 않게 지운다
             if ( path.empty() )
             {
-                SW_LOG_ERROR_ID( "Automation.ScreenshotPathNotAbsolute", "Screenshot '%#' was not taken: the output path is not absolute", step.readValidatedProperties<AutomationScreenshotParams>()._file );
+                SW_LOG_ERROR_ID( "Automation.ScreenshotPathNotAbsolute", "Screenshot '%#' was not taken: the output path is not absolute", params._file );
                 return true;
             }
-            runner._run.requestScreenshot( path );
+            // 렌더 정착 사진은 그 프레임의 측정값으로 노출을 맞춘다. 정착 조건의 노출 오차는 컷 뒤 0 에서 시작해 컷 뒤에 도착한 텍스처가 바꾼 목표를 보지 못하고,
+            // 남은 적응량이 에셋 캐시 상태(앞 실행이 남긴 것)를 따라 사진마다 ±1~3 단계 갈렸다(유니티 HDRP 그래픽 테스트의 Fixed 노출 적응과 같은 자리).
+            const PacketScreenshotExposure exposure = params._stability == AutomationScreenshotStability::Render ? PacketScreenshotExposure::Instant : PacketScreenshotExposure::AsDrawn;
+            runner._run.requestScreenshot( PacketScreenshotRequest{ path, exposure } );
             return true;
         }
 

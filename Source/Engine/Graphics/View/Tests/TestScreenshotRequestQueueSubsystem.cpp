@@ -68,18 +68,19 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, EmptyPathCannotBecomeARequest )
     SW_EXPECT_FALSE( AbsolutePath::tryMake( "shot.png" ).has_value() ); // 작업 폴더 기준 상대 경로도 아니다
 }
 
-/** @brief [ScreenshotRequestQueueTest] 패킷 사진 칸은 하나다 — 차 있으면 다음 요청을 거절하고, 꺼내면 빈다 */
+/** @brief [ScreenshotRequestQueueTest] 패킷 사진 칸은 하나다 — 차 있으면 다음 요청을 거절하고, 꺼내면 빈다. 맡긴 노출(렌더 정착 사진)은 의무가 그대로 나른다 */
 SW_TEST_CASE( ScreenshotRequestQueueTest, PacketSlotHoldsOne )
 {
     ScreenshotRequestQueueSubsystem queue;
     SW_EXPECT_TRUE( queue.isPacketSlotFree() );
     const AbsolutePath first = makeShotPath( "p.png" );
-    SW_EXPECT_TRUE( queue.putForNextPacket( first ) );
-    SW_EXPECT_FALSE( queue.putForNextPacket( makeShotPath( "q.png" ) ) );
+    SW_EXPECT_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ first, PacketScreenshotExposure::Instant } ) );
+    SW_EXPECT_FALSE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "q.png" ), PacketScreenshotExposure::AsDrawn } ) );
     SW_EXPECT_TRUE( queue.hasUnfinishedRequest() );
     PacketScreenshotClaim claim = queue.takeForPacket();
     SW_REQUIRE_FALSE( claim.empty() );
     SW_EXPECT_TRUE( first == claim.getPath() );
+    SW_EXPECT_TRUE( claim.getExposure() == PacketScreenshotExposure::Instant );
     SW_EXPECT_TRUE( queue.isPacketSlotFree() );
     SW_EXPECT_TRUE( queue.takeForPacket().empty() );
     claim.complete( true );
@@ -94,19 +95,19 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PacketClaimReportsOnEveryExit )
 {
     SW_EXPECT_LOG( "PacketScreenshotClaim.NotWritten" );
     ScreenshotRequestQueueSubsystem queue;
-    SW_REQUIRE_TRUE( queue.putForNextPacket( makeShotPath( "drop.png" ) ) );
+    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "drop.png" ), PacketScreenshotExposure::AsDrawn } ) );
     {
         const PacketScreenshotClaim dropped = queue.takeForPacket();
     }
     SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketSerial() ); // 사라질 때 "쓰지 못함"
 
-    SW_REQUIRE_TRUE( queue.putForNextPacket( makeShotPath( "over.png" ) ) );
+    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "over.png" ), PacketScreenshotExposure::AsDrawn } ) );
     PacketScreenshotClaim held = queue.takeForPacket();
     held                       = PacketScreenshotClaim{}; // 패킷을 다시 채울 때(`RenderFramePacket::resetForFrame`) 덮인다
     SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );
     SW_EXPECT_TRUE( held.empty() );
 
-    SW_REQUIRE_TRUE( queue.putForNextPacket( makeShotPath( "moved.png" ) ) );
+    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "moved.png" ), PacketScreenshotExposure::AsDrawn } ) );
     PacketScreenshotClaim source = queue.takeForPacket();
     PacketScreenshotClaim target = std::move( source ); // 워커에 넘긴다 — 옮긴 쪽은 알리지 않는다
     SW_EXPECT_TRUE( source.empty() );

@@ -94,19 +94,19 @@ namespace sw
     {
     }
 
-    void AutomationStepTimeline::requestScreenshot( const AbsolutePath& path )
+    void AutomationStepTimeline::requestScreenshot( PacketScreenshotRequest request )
     {
-        _listPendingScreenshot.push_back( path );
+        _listPendingScreenshot.push_back( std::move( request ) );
         ++_screenshotRequestedCount;
     }
 
-    optional<AbsolutePath> AutomationStepTimeline::takePendingScreenshotPath()
+    optional<PacketScreenshotRequest> AutomationStepTimeline::takePendingScreenshot()
     {
         if ( _listPendingScreenshot.empty() )
             return nullopt;
-        optional<AbsolutePath> path = _listPendingScreenshot.front();
+        optional<PacketScreenshotRequest> request = std::move( _listPendingScreenshot.front() );
         _listPendingScreenshot.erase( _listPendingScreenshot.begin() );
-        return path;
+        return request;
     }
 } // namespace sw
 
@@ -196,8 +196,8 @@ namespace sw
         ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
         if ( pMailbox == nullptr || pMailbox->isPacketSlotFree() == false )
             return;
-        if ( const optional<AbsolutePath> path = _run.takePendingScreenshotPath(); path.has_value() )
-            (void)pMailbox->putForNextPacket( *path ); // 칸이 비어 있음을 방금 봤다 — 같은 게임 스레드만 채우고 꺼낸다
+        if ( optional<PacketScreenshotRequest> request = _run.takePendingScreenshot(); request.has_value() )
+            (void)pMailbox->putForNextPacket( std::move( *request ) ); // 칸이 비어 있음을 방금 봤다 — 같은 게임 스레드만 채우고 꺼낸다
     }
 
     void AutomationRunner::acquireWriteFilter()

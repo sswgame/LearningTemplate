@@ -100,43 +100,46 @@ namespace sw
         return true;
     }
 
-    bool ScreenshotRequestQueueSubsystem::putForNextPacket( const AbsolutePath& filePath )
+    bool ScreenshotRequestQueueSubsystem::putForNextPacket( PacketScreenshotRequest request )
     {
         const ScopedLock<mutex> lock{ _mutex };
-        if ( _pendingPacketPath.empty() == false )
+        if ( _pendingPacket._path.empty() == false )
             return false;
-        _pendingPacketPath = filePath;
+        _pendingPacket = std::move( request );
         return true;
     }
 
     bool ScreenshotRequestQueueSubsystem::isPacketSlotFree() const
     {
         const ScopedLock<mutex> lock{ _mutex };
-        return _pendingPacketPath.empty();
+        return _pendingPacket._path.empty();
     }
 
     PacketScreenshotClaim ScreenshotRequestQueueSubsystem::takeForPacket()
     {
         const ScopedLock<mutex> lock{ _mutex };
-        if ( _pendingPacketPath.empty() )
+        if ( _pendingPacket._path.empty() )
             return PacketScreenshotClaim{};
-        AbsolutePath path  = std::move( _pendingPacketPath );
-        _pendingPacketPath = {};
-        return PacketScreenshotClaim{ std::move( path ), *this };
+        PacketScreenshotRequest request = std::move( _pendingPacket );
+        _pendingPacket                  = PacketScreenshotRequest{};
+        return PacketScreenshotClaim{ std::move( request ), *this };
     }
 
-    PacketScreenshotClaim::PacketScreenshotClaim( AbsolutePath path, ScreenshotRequestQueueSubsystem& mailbox )
-        : _path{ std::move( path ) }
+    PacketScreenshotClaim::PacketScreenshotClaim( PacketScreenshotRequest request, ScreenshotRequestQueueSubsystem& mailbox )
+        : _path{ std::move( request._path ) }
         , _pMailbox{ &mailbox }
+        , _exposure{ request._exposure }
     {
     }
 
     PacketScreenshotClaim::PacketScreenshotClaim( PacketScreenshotClaim&& other ) noexcept
         : _path{ std::move( other._path ) }
         , _pMailbox{ other._pMailbox }
+        , _exposure{ other._exposure }
     {
         other._path     = {};
         other._pMailbox = nullptr;
+        other._exposure = PacketScreenshotExposure::AsDrawn;
     }
 
     PacketScreenshotClaim& PacketScreenshotClaim::operator=( PacketScreenshotClaim&& other ) noexcept
@@ -146,8 +149,10 @@ namespace sw
         complete( false ); // 덮이는 사진은 이 프레임에 쓰지 못했다
         _path           = std::move( other._path );
         _pMailbox       = other._pMailbox;
+        _exposure       = other._exposure;
         other._path     = {};
         other._pMailbox = nullptr;
+        other._exposure = PacketScreenshotExposure::AsDrawn;
         return *this;
     }
 
@@ -160,6 +165,7 @@ namespace sw
         _pMailbox->reportPacketCaptureCompleted();
         _pMailbox = nullptr;
         _path     = {};
+        _exposure = PacketScreenshotExposure::AsDrawn;
     }
 } // namespace sw
 
