@@ -11,6 +11,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryBlock.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
@@ -264,12 +265,13 @@ namespace sw
         assignWireTypeNameLocked( canonicalKey, canonicalName, WireTypeKind::Class, wireNameClash );
         const TypeInfo* const pRegistered = _mapFqnToClassType.find( canonicalKey )->second.get();
         hashed_string         shadowedFqn;
+        const bool            bReloading = RegistrationReloadScope::isActive();
         if ( shortName.empty() == false && shortName != canonicalKey )
         {
-            // 짧은 이름이 이미 다른 살아 있는 타입을 가리키면 그 타입을 가린다. 씬, 프리팹, `addComponentByName` 은 짧은 이름으로
-            // 찾으므로 그 뒤로는 다른 타입이 만들어진다. 나중 것이 이기되 알린다(공용 `DuplicateNamePolicy` 의 먼저 것 두기와 다르다).
-            // 핫 리로드에서 타입의 네임스페이스를 옮기면 새 판이 옛 FQN 타입이 아직 살아 있을 때 오른다. 먼저 것을 두면 짧은 이름이 곧 내려갈 옛 타입에
-            // 남아 열린 씬 · 프리팹이 새 타입을 찾지 못한다. 언리얼 핫 리로드도 새 `UClass` 가 이름을 이어받는다.
+            // 짧은 이름이 이미 다른 살아 있는 타입을 가리키면 겹침이다. 씬, 프리팹, `addComponentByName` 은 짧은 이름으로 찾는다.
+            // 리로드 밖에서는 나중 것을 거절하고 먼저 것을 둔다(`RegistrationList::add` 와 같은 규칙). 교체 이미지를 올리는 동안(`RegistrationReloadScope`)은
+            // 나중 것이 이긴다. 네임스페이스를 옮긴 새 판이 옛 FQN 타입이 아직 살아 있을 때 오르므로, 먼저 것을 두면 열린 씬 · 프리팹이 새 타입을 찾지 못한다.
+            // 언리얼 핫 리로드도 새 `UClass` 가 이름을 이어받는다.
             const auto previousIt = _mapAliasToFqn.find( shortName );
             if ( previousIt != _mapAliasToFqn.end() && previousIt->second != canonicalKey )
             {
@@ -277,8 +279,11 @@ namespace sw
                 if ( previousTypeIt != _mapFqnToClassType.end() && previousTypeIt->second->isAlive() )
                     shadowedFqn = previousIt->second;
             }
-            _mapAliasToFqn.insert_or_assign( shortName, canonicalKey );
-            assignWireTypeNameLocked( shortName, canonicalName, WireTypeKind::Class, wireNameClash );
+            if ( shadowedFqn.empty() || bReloading )
+            {
+                _mapAliasToFqn.insert_or_assign( shortName, canonicalKey );
+                assignWireTypeNameLocked( shortName, canonicalName, WireTypeKind::Class, wireNameClash );
+            }
         }
         // 테이블이 바뀌었으니 세대를 올린다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를 다음 조회가 다시 찾는다.
         // 그 세대가 이 내용의 세대다 — 다시 등록하면 오래 든 프로퍼티 참조(`PropertyHandle`)가 낡는다.
@@ -302,10 +307,14 @@ namespace sw
         lock.unlock();
         rebuildAffected( listAffected );
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
-        if ( shadowedFqn.empty() == false )
+        if ( shadowedFqn.empty() == false && bReloading )
             SW_LOG_WARNING_ID( "Reflection.TypeShortNameCollision", "Reflected type name '%#' now means %# and no longer %# - short names must be unique (scenes, prefabs and "
                                                                     "addComponentByName look types up by them)",
                                shortName.c_str(), canonicalKey.c_str(), shadowedFqn.c_str() );
+        else if ( shadowedFqn.empty() == false )
+            SW_LOG_ERROR_ID( "Reflection.TypeShortNameCollision", "Reflected type name '%#' already means %# - %# is reachable only by its full name; short names must be unique "
+                                                                  "(scenes, prefabs and addComponentByName look types up by them)",
+                             shortName.c_str(), shadowedFqn.c_str(), canonicalKey.c_str() );
     }
 
     void TypeRegistry::assignWireTypeNameLocked( const hashed_string& name, const hashed_string& wireName, const WireTypeKind kind, string& inoutClash )
@@ -371,14 +380,18 @@ namespace sw
         string wireNameClash;
         assignWireTypeNameLocked( pEnumInfo->_fullyQualifiedName, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
         hashed_string shadowedFqn;
+        const bool    bReloading = RegistrationReloadScope::isActive();
         if ( pEnumInfo->_name.empty() == false && pEnumInfo->_name != pEnumInfo->_fullyQualifiedName )
         {
-            // 타입과 같은 규칙이다. 짧은 이름이 다른 enum 을 가리키고 있었으면 알린다(에셋의 enum 필드는 짧은 이름으로 찾기도 한다).
+            // 타입과 같은 규칙이다. 짧은 이름이 다른 enum 을 가리키고 있으면 리로드 밖에서는 먼저 것을 둔다(에셋의 enum 필드는 짧은 이름으로 찾기도 한다).
             const auto previousIt = _mapNameToEnum.find( pEnumInfo->_name );
             if ( previousIt != _mapNameToEnum.end() && previousIt->second != pEnumInfo )
                 shadowedFqn = previousIt->second->_fullyQualifiedName;
-            _mapNameToEnum.insert_or_assign( pEnumInfo->_name, pEnumInfo );
-            assignWireTypeNameLocked( pEnumInfo->_name, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
+            if ( shadowedFqn.empty() || bReloading )
+            {
+                _mapNameToEnum.insert_or_assign( pEnumInfo->_name, pEnumInfo );
+                assignWireTypeNameLocked( pEnumInfo->_name, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
+            }
         }
         // 이름의 답이 없음에서 이 열거형으로 바뀔 수 있다. 미등록을 기록해 둔 열거형 캐시(`EnumNameCache`)가 다시 찾게 한다.
         s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel );
@@ -392,9 +405,12 @@ namespace sw
 
         lock.unlock();
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
-        if ( shadowedFqn.empty() == false )
+        if ( shadowedFqn.empty() == false && bReloading )
             SW_LOG_WARNING_ID( "Reflection.EnumShortNameCollision", "Reflected enum name '%#' now means %# and no longer %# - short names must be unique",
                                pEnumInfo->_name.c_str(), pEnumInfo->_fullyQualifiedName.c_str(), shadowedFqn.c_str() );
+        else if ( shadowedFqn.empty() == false )
+            SW_LOG_ERROR_ID( "Reflection.EnumShortNameCollision", "Reflected enum name '%#' already means %# - %# is reachable only by its full name; short names must be unique",
+                             pEnumInfo->_name.c_str(), shadowedFqn.c_str(), pEnumInfo->_fullyQualifiedName.c_str() );
         if ( bNameClash )
             SW_LOG_ERROR_ID( "Reflection.EnumeratorHashClash", "Enum %# has enumerators '%#' (%#) and '%#' (%#) with the same name hash but different values - binary saves and "
                                                                "case-insensitive text cannot tell them apart; rename one",

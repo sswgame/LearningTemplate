@@ -60,6 +60,18 @@ namespace sw
     {
         if ( _formatVersion != kAssetType._formatVersion )
             context.addError( "MaterialGraph.WrongVersion", "formatVersion %# is not the current %#", _formatVersion, kAssetType._formatVersion );
+        // 한 파일 안의 같은 이름은 등록이 가려내지 못한다(`addKinds` 가 같은 파일의 등록은 먼저 읽은 것으로 보고 건넌다). 읽을 때 막는다.
+        for ( size_t kindIndex = 0; kindIndex < _listKind.size(); ++kindIndex )
+        {
+            for ( size_t otherIndex = 0; otherIndex < kindIndex; ++otherIndex )
+            {
+                if ( StringUtil::equals( _listKind[kindIndex]._name, _listKind[otherIndex]._name, true ) )
+                {
+                    context.addError( "MaterialGraph.KindRepeated", "node kind '%#' is declared twice", _listKind[kindIndex]._name );
+                    break;
+                }
+            }
+        }
     }
 
     MaterialGraphNodeLibrary::MaterialGraphNodeLibrary()
