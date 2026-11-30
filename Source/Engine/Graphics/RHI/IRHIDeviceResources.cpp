@@ -159,7 +159,7 @@ namespace sw
         const bool bOtherKind = EnumUtil::hasAnyFlag( desc._usage, RHIBufferUsage::Vertex | RHIBufferUsage::Index | RHIBufferUsage::Constant );
         if ( bOtherKind )
         {
-            SW_LOG_ERROR_ID( "RHI.BufferDescOtherKind", "%#: vertex, index and constant buffers have their own create functions (usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
+            SW_LOG_ERROR_ID( "RHI.BufferDescOtherKind", "%#: vertex, index and constant buffers have their own buffer kinds (RHIBufferDesc::_kind, usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
             return false;
         }
         // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼 하나의 꼴이다. D3D11 은 DRAWINDIRECT_ARGS 버퍼에 BUFFER_STRUCTURED 를 줄 수 없고 ALLOW_RAW_VIEWS 는 준다
@@ -224,66 +224,56 @@ namespace sw
 
     RHIBufferHandle IRHIDevice::createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc )
     {
-        const bool bValid = isValidBufferDesc( desc, "createBuffer" ) &&
-                            IRHIDeviceResourcesInternal::isWithinLimit( desc._sizeBytes, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createBuffer" );
-        return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
-    }
-
-    RHIBufferHandle IRHIDevice::createConstantBuffer( const RHIResourceCreateKey&, uint32 size )
-    {
-        // 페이지(`createConstantBufferPage`)는 구간만 묶으니 한도는 구간 등록이 본다. 이 버퍼는 통째로 묶는다.
-        const bool bValid = IRHIDeviceResourcesInternal::isValidBytes( size, "createConstantBuffer" ) &&
-                            IRHIDeviceResourcesInternal::isWithinLimit( size, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createConstantBuffer" );
-        return bValid ? trackCreated( createConstantBufferNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
-    }
-
-    RHIBufferHandle IRHIDevice::createConstantBufferPage( const RHIResourceCreateKey&, uint32 size )
-    {
-        return IRHIDeviceResourcesInternal::isValidBytes( size, "createConstantBufferPage" ) ? trackCreated( createConstantBufferPageNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
-    }
-
-    RHIBufferHandle IRHIDevice::createStructuredBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
-    {
-        using Internal    = IRHIDeviceResourcesInternal;
-        const bool bValid = Internal::isValidElements( elementSize, elementCount, "createStructuredBuffer" ) &&
-                            Internal::isWithinLimit( static_cast<uint64>( elementSize ) * elementCount, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createStructuredBuffer" );
-        return bValid ? trackCreated( createStructuredBufferNative( elementSize, elementCount ), RHIBufferKind::Structured ) : RHIBufferHandle{ 0 };
-    }
-
-    RHIBufferHandle IRHIDevice::createVertexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
-    {
-        using Internal = IRHIDeviceResourcesInternal;
-        if ( Internal::isValidContent( pData, sizeBytes, "createVertexBuffer" ) == false )
-            return RHIBufferHandle{ 0 };
-        const RHIBufferHandle buffer = Internal::createWithAlignedContent( pData, sizeBytes, "createVertexBuffer", [this]( const void* pContent, uint32 contentBytes )
-        { return createVertexBufferNative( pContent, contentBytes ); } );
-        return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), pData );
-    }
-
-    RHIBufferHandle IRHIDevice::createGPUVertexBuffer( const RHIResourceCreateKey&, uint32 sizeBytes )
-    {
-        using Internal = IRHIDeviceResourcesInternal;
-        if ( Internal::isValidBytes( sizeBytes, "createGPUVertexBuffer" ) == false )
-            return RHIBufferHandle{ 0 };
-        const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createGPUVertexBuffer" );
-        return alignedBytes != 0 ? trackCreated( createGPUVertexBufferNative( alignedBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
-    }
-
-    RHIBufferHandle IRHIDevice::createIndexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
-    {
-        using Internal = IRHIDeviceResourcesInternal;
-        if ( Internal::isValidContent( pData, sizeBytes, "createIndexBuffer" ) == false )
-            return RHIBufferHandle{ 0 };
-        const RHIBufferHandle buffer = Internal::createWithAlignedContent( pData, sizeBytes, "createIndexBuffer", [this]( const void* pContent, uint32 contentBytes )
-        { return createIndexBufferNative( pContent, contentBytes ); } );
-        return recordContent( trackCreated( buffer, RHIBufferKind::Index ), pData );
-    }
-
-    RHIBufferHandle IRHIDevice::createReadbackBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
-    {
-        return IRHIDeviceResourcesInternal::isValidElements( elementSize, elementCount, "createReadbackBuffer" )
-                 ? trackCreated( createReadbackBufferNative( elementSize, elementCount ), RHIBufferKind::Readback )
-                 : RHIBufferHandle{ 0 };
+        // 입구는 하나이고 종류마다 검사 · 백엔드 생성이 갈린다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리). 백엔드 쪽 차이는 `create*Native` 가 맡는다.
+        using Internal         = IRHIDeviceResourcesInternal;
+        const uint32 sizeBytes = desc._sizeBytes;
+        switch ( desc._kind )
+        {
+            case RHIBufferKind::Constant:
+            {
+                // 페이지(`ConstantPage`)는 구간만 묶으니 한도는 구간 등록이 본다. 이 버퍼는 통째로 묶는다.
+                const bool bValid = Internal::isValidBytes( sizeBytes, "createBuffer(Constant)" ) &&
+                                    Internal::isWithinLimit( sizeBytes, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createBuffer(Constant)" );
+                return bValid ? trackCreated( createConstantBufferNative( sizeBytes ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+            }
+            case RHIBufferKind::ConstantPage:
+                return Internal::isValidBytes( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createConstantBufferPageNative( sizeBytes ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+            case RHIBufferKind::Structured:
+            {
+                const bool bValid = isValidBufferDesc( desc, "createBuffer" ) &&
+                                    Internal::isWithinLimit( sizeBytes, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createBuffer" );
+                return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
+            }
+            case RHIBufferKind::Vertex:
+            {
+                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)" ) == false )
+                    return RHIBufferHandle{ 0 };
+                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)", [this]( const void* pContent, uint32 contentBytes )
+                { return createVertexBufferNative( pContent, contentBytes ); } );
+                return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), desc._pInitialData );
+            }
+            case RHIBufferKind::GPUVertex:
+            {
+                if ( Internal::isValidBytes( sizeBytes, "createBuffer(GPUVertex)" ) == false )
+                    return RHIBufferHandle{ 0 };
+                const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createBuffer(GPUVertex)" );
+                return alignedBytes != 0 ? trackCreated( createGPUVertexBufferNative( alignedBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
+            }
+            case RHIBufferKind::Index:
+            {
+                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Index)" ) == false )
+                    return RHIBufferHandle{ 0 };
+                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Index)", [this]( const void* pContent, uint32 contentBytes )
+                { return createIndexBufferNative( pContent, contentBytes ); } );
+                return recordContent( trackCreated( buffer, RHIBufferKind::Index ), desc._pInitialData );
+            }
+            case RHIBufferKind::Readback:
+                return Internal::isValidElements( desc._elementSize, desc._elementCount, "createBuffer(Readback)" )
+                         ? trackCreated( createReadbackBufferNative( desc._elementSize, desc._elementCount ), RHIBufferKind::Readback )
+                         : RHIBufferHandle{ 0 };
+        }
+        SW_LOG_ERROR_ID( "RHI.BufferDescUnknownKind", "createBuffer: unknown buffer kind %#", static_cast<uint32>( desc._kind ) );
+        return RHIBufferHandle{ 0 };
     }
 
     bool IRHIDevice::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
@@ -313,7 +303,7 @@ namespace sw
         RHIBufferKind kind = RHIBufferKind::Structured;
         if ( findBufferKind( buffer, kind ) == false || kind != RHIBufferKind::Constant )
             return 0;
-        return static_cast<uint32>( findBufferAccessBytesNative( buffer ) ); // 상수 버퍼는 32 비트 크기로 만든다(createConstantBuffer)
+        return static_cast<uint32>( findBufferAccessBytesNative( buffer ) ); // 상수 버퍼는 32 비트 크기로 만든다(createBuffer(Constant))
     }
 
     void IRHIDevice::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )

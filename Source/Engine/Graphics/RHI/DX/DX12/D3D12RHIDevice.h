@@ -404,7 +404,7 @@ namespace sw
             uint8                                             _bOffscreen{ SW_FALSE };
         };
 
-        /// @brief 버퍼 핸들 테이블의 칸입니다. 구조 버퍼(`createStructuredBuffer`)만 상태를 추적한다.
+        /// @brief 버퍼 핸들 테이블의 칸입니다. 구조 버퍼(`createBuffer(Structured)`)만 상태를 추적한다.
         struct BufferRecord
         {
             Microsoft::WRL::ComPtr<ID3D12Resource> _resource;

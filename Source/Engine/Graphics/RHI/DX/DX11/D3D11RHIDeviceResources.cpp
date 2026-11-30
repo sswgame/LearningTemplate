@@ -51,7 +51,7 @@ namespace sw
         // 기본 용도 상수 버퍼다 — 구간마다 `UpdateSubresource1` 로 부분 갱신하고, 진행 중 프레임과의 순서는 즉시 컨텍스트가 지킨다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
         if ( _bConstantBufferSlices == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "D3D11.CreateConstantBufferPageUnsupported", "createConstantBufferPage: no D3D11.1 constant buffer slices (%# bytes)", size );
+            SW_LOG_ERROR_ID( "D3D11.CreateConstantBufferPageUnsupported", "createBuffer(ConstantPage): no D3D11.1 constant buffer slices (%# bytes)", size );
             return nullptr;
         }
         D3D11_BUFFER_DESC bufferDesc{};
@@ -133,7 +133,7 @@ namespace sw
 
     RHIBufferHandle D3D11RHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
-        // 원시 버퍼는 따로 만든다. 기본 경로(createStructuredBuffer)는 BUFFER_STRUCTURED 인데 ALLOW_RAW_VIEWS 는 그것과 함께 줄 수 없다
+        // 원시 버퍼는 따로 만든다. 기본 경로(createBuffer(Structured))는 BUFFER_STRUCTURED 인데 ALLOW_RAW_VIEWS 는 그것과 함께 줄 수 없다
         // (learn.microsoft.com "Raw Views of Buffers"). 갈래 기준은 DX12(`D3D12RHIDevice::createBufferNative`)와 같은 Raw 이고, 간접 인자 버퍼는 입구가 Raw 로만 받는다.
         // 간접 인자 버퍼가 구조 경로로 가면 DrawInstancedIndirect 가 디버그 레이어 없이는 흔적 없이 아무것도 그리지 않는다.
         if ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) == false )

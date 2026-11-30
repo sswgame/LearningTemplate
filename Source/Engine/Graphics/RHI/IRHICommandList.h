@@ -189,7 +189,7 @@ namespace sw
          *          컴퓨트 CB)는 이 함수를 쓴다. DX11 은 이 리스트의 Deferred Context 에 `Map(WRITE_DISCARD)` 해서 런타임이 리스트 단위로 버퍼를
          *          버저닝하고 WebGPU 는 상수 링의 새 칸을 받지만, DX12, Vulkan, GL 은 버퍼의 이번 프레임 슬롯에 쓴다. 그래서 한 버퍼는 프레임에 한 번만 쓴다
          *          (드로우마다 다른 값이면 슬롯을 나눈다. `PassConstantRing` 참고). 두 번째 쓰기는 다섯 백엔드가 `IRHICommandContext::updateConstantBuffer` 에서
-         *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 가 버퍼의 쓰기 칸(`createConstantBuffer` 크기를 백엔드 정렬로 올린 것)을 넘으면
+         *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 가 버퍼의 쓰기 칸(`createBuffer(Constant)` 크기를 백엔드 정렬로 올린 것)을 넘으면
          *          다섯 백엔드 모두 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`IRHIDevice::findBufferAccessBytes`).
          */
         virtual void updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) = 0;
@@ -416,9 +416,9 @@ namespace sw
          */
         virtual void transitionBuffers( const RHIBufferTransition* pTransition, uint32 count ) = 0;
         /**
-         * @brief 버퍼 앞쪽 @p sizeBytes 를 읽기 버퍼(`IRHIDevice::createReadbackBuffer`)로 복사합니다. GPU 가 끝낸 뒤 CPU 가 읽는 비동기 되읽기의 기록 쪽입니다.
+         * @brief 버퍼 앞쪽 @p sizeBytes 를 읽기 버퍼(`IRHIDevice::createBuffer(Readback)`)로 복사합니다. GPU 가 끝낸 뒤 CPU 가 읽는 비동기 되읽기의 기록 쪽입니다.
          * @param source    복사할 버퍼. 부르기 전에 `transitionBuffer( source, RHIBufferState::CopySource )` 로 옮겨 둔다(DX12 · Vulkan 은 상태가 맞아야 한다).
-         * @param readback  `createReadbackBuffer` 가 만든 버퍼. 원본보다 작지 않아야 한다.
+         * @param readback  `createBuffer(Readback)` 가 만든 버퍼. 원본보다 작지 않아야 한다.
          * @details 복사는 이 리스트의 GPU 순서에 들어간다. 끝났는지는 `IRHIDevice::notifyFrameCompletion` 통지(`Completed`)가 알려 주고, 그 통지 안에서 `readReadbackBuffer` 로 읽는다.
          *          렌더 패스 밖에서 불러야 한다(Vulkan 은 열린 패스를 닫는다).
          */

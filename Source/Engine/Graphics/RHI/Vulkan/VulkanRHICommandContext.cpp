@@ -585,7 +585,7 @@ namespace sw
             {
                 candidate._buffer = pRecord->_buffer;
                 candidate._range  = pRecord->_sizeBytes;
-                // 링 상수버퍼(createConstantBuffer)는 프레임 슬롯마다 slotSize 만큼 떨어진 자리에 쓴다. updateConstantBuffer 가 이번 프레임 슬롯에 썼으므로
+                // 링 상수버퍼(createBuffer(Constant))는 프레임 슬롯마다 slotSize 만큼 떨어진 자리에 쓴다. updateConstantBuffer 가 이번 프레임 슬롯에 썼으므로
                 // 같은 구간을 건다. 칸 크기는 레코드가 만든 때부터 들고 있다(락 없음 — `VulkanBufferRecord::_cbSlotSize`).
                 if ( bConstant && pRecord->_cbSlotSize != 0 )
                 {

@@ -99,6 +99,7 @@ namespace sw
         switch ( kind )
         {
             case RHIBufferKind::Constant:
+            case RHIBufferKind::ConstantPage:
                 return WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
             case RHIBufferKind::Structured:
                 return WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;

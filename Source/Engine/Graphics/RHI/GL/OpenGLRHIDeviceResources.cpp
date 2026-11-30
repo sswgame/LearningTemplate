@@ -226,7 +226,7 @@ namespace sw
 
     RHIBufferHandle OpenGLRHIDevice::createConstantBufferPageNative( uint32 size )
     {
-        // UBO 하나를 구간이 나눠 쓴다(감사 R-4). 프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다(`createConstantBuffer` 와 같다).
+        // UBO 하나를 구간이 나눠 쓴다(감사 R-4). 프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다(`createBuffer(Constant)` 와 같다).
         return createConstantBufferNative( size );
     }
 

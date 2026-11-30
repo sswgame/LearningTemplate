@@ -6,24 +6,39 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct RHIGeometryBufferInternal
+        {
+            static RHIBufferDesc makeDesc( RHIBufferKind kind, const void* pData, uint32 sizeBytes )
+            {
+                RHIBufferDesc desc{};
+                desc._kind         = kind;
+                desc._sizeBytes    = sizeBytes;
+                desc._pInitialData = pData;
+                return desc;
+            }
+        };
+    } // namespace
+
     bool RHIGeometryBuffer::createVertex( IRHIDevice& device, const void* pData, uint32 sizeBytes )
     {
         release( &device );
-        _buffer = device.createVertexBuffer( RHIResourceCreateKey{}, pData, sizeBytes );
+        _buffer = device.createBuffer( RHIResourceCreateKey{}, RHIGeometryBufferInternal::makeDesc( RHIBufferKind::Vertex, pData, sizeBytes ) );
         return isValid();
     }
 
     bool RHIGeometryBuffer::createGPUVertex( IRHIDevice& device, uint32 sizeBytes )
     {
         release( &device );
-        _buffer = device.createGPUVertexBuffer( RHIResourceCreateKey{}, sizeBytes );
+        _buffer = device.createBuffer( RHIResourceCreateKey{}, RHIGeometryBufferInternal::makeDesc( RHIBufferKind::GPUVertex, nullptr, sizeBytes ) );
         return isValid();
     }
 
     bool RHIGeometryBuffer::createIndex( IRHIDevice& device, const void* pData, uint32 sizeBytes )
     {
         release( &device );
-        _buffer = device.createIndexBuffer( RHIResourceCreateKey{}, pData, sizeBytes );
+        _buffer = device.createBuffer( RHIResourceCreateKey{}, RHIGeometryBufferInternal::makeDesc( RHIBufferKind::Index, pData, sizeBytes ) );
         return isValid();
     }
 

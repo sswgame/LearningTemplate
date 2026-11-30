@@ -23,7 +23,7 @@ namespace sw
         struct RHICommandContextInternal
         {
             // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferKind`). 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
-            // 정점 버퍼는 내용을 담아 만든 정적 버퍼라 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `createGPUVertexBuffer`). 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
+            // 정점 버퍼는 내용을 담아 만든 정적 버퍼라 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `createBuffer(GPUVertex)`). 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
             static constexpr RHIBufferKindSet kCopySourceKinds{ RHIBufferKind::Structured, RHIBufferKind::Vertex, RHIBufferKind::GPUVertex };
             static constexpr RHIBufferKindSet kCopyDestinationKinds{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex };
             static constexpr RHIBufferKindSet kIndirectArgumentKinds{ RHIBufferKind::Structured };

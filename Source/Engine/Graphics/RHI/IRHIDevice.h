@@ -622,15 +622,28 @@ namespace sw
         /** @brief PSO @p pso 의 셰이더 사실(컴퓨트 그룹 크기 · 루트 상수 바이트)입니다. 이 장치가 만든 PSO 가 아니면 모두 0 입니다(`IRHICommandContext` 가 PSO 를 걸 때 읽는다). */
         RHIPipelineShaderInfo getPipelineShaderInfo( RHIPipelineStateHandle pso ) const;
 
-        /** @brief 상수 버퍼를 만듭니다. 쓰는 길은 기록 경로(`IRHICommandList::updateConstantBuffer`) 하나다 — 기록 밖에서 쓰는 값은 페이지 구간(`writeConstantBufferSlice`)이다. */
-        [[nodiscard]] RHIBufferHandle createConstantBuffer( const RHIResourceCreateKey&, uint32 size );
-
         /**
-         * @brief 구간(`RHIBufferSlice`)으로 나눠 쓰는 상수 버퍼 페이지를 만듭니다(감사 R-4).
-         * @details 프레임 칸 복제는 `createConstantBuffer` 와 같고, 구간마다 따로 갱신 · 등록한다. 넷(DX12 · Vulkan · GL · WebGPU)은 `createConstantBuffer` 와 같은 버퍼이고,
-         *          DX11 은 구간 갱신(`UpdateSubresource1`)이 되는 기본 용도 버퍼다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
+         * @brief 버퍼를 만듭니다. 종류(`RHIBufferDesc::_kind`)마다 읽는 칸 · 검사 · 백엔드 생성이 갈린다. 입구는 이 하나다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리).
+         * @details 종류마다:
+         *          - `Constant`: 통째로 묶는 상수 버퍼. 쓰는 길은 기록 경로(`IRHICommandList::updateConstantBuffer`) 하나이고, 기록 밖에서 쓰는 값은 페이지 구간(`writeConstantBufferSlice`)이다.
+         *          - `ConstantPage`: 구간(`RHIBufferSlice`)으로 나눠 쓰는 상수 버퍼 페이지(감사 R-4). 프레임 칸 복제는 `Constant` 와 같고 구간마다 따로 갱신 · 등록한다.
+         *            넷(DX12 · Vulkan · GL · WebGPU)은 `Constant` 와 같은 버퍼이고, DX11 은 구간 갱신(`UpdateSubresource1`)이 되는 기본 용도 버퍼다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
+         *          - `Structured`: 범용 GPU 버퍼(구조화 · UAV · 간접 인자 · raw). 서술은 `isValidBufferDesc` 를 지켜야 한다(원소 크기 · 원소 수가 0 이 아니고 바이트 수가 그 곱).
+         *            기본 구현은 구조 버퍼로 만들고 처음 내용을 올린다. 다른 버퍼 종류가 필요한 백엔드(DX11 간접 인자 · GL SSBO)가 `createBufferNative` 를 덮는다.
+         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::getMeshVertexAttributes`)이 정한다.
+         *          - `GPUVertex`: 내용 없이 GPU 쪽에만 있는 정점 버퍼. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
+         *            내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`). 백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) ·
+         *            Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리) · DX11 DEFAULT · GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
+         *          - `Index`: 내용을 담아 만드는 인덱스 버퍼(uint16, uint32). 인덱스 크기는 바인딩할 때(`setIndexBuffer`) 다시 알려 준다. 백엔드마다 인덱스 버퍼 용도로 만든다 — 구조화 버퍼로
+         *            대신하면 D3D11 은 BUFFER_STRUCTURED 에 BIND_INDEX_BUFFER 를 붙일 수 없고 Vulkan 은 검증 레이어가 용도 위반으로 잡는다.
+         *          - `Readback`: GPU 에서 CPU 로 되읽을 버퍼(원소 크기 x 원소 수 바이트). `IRHICommandList::copyBufferToReadback` 이 채우고, 그 프레임이 끝난 뒤(`notifyFrameCompletion` 의 `Completed`)
+         *            `readReadbackBuffer` 로 읽는다. 원본이 구조화 버퍼면 같은 원소 크기로 만든다(DX11 은 구조화 버퍼끼리만 복사한다).
+         * @return 만들지 못하면 0 입니다(이유는 로그). 지우는 것은 `releaseHandle` 이다.
          */
-        [[nodiscard]] RHIBufferHandle createConstantBufferPage( const RHIResourceCreateKey&, uint32 size );
+        [[nodiscard]] RHIBufferHandle createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc );
+        /** @brief @p desc 가 범용(`Structured`) 버퍼 서술로 맞으면 true, 아니면 무엇이 틀렸는지 @p pCaller 와 함께 오류로 남기고 false 입니다. 값을 대신 채우지 않는다. */
+        [[nodiscard]] static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
+
         /**
          * @brief 새로 받은 페이지 구간 @p slice 에 내용을 씁니다(이번 프레임 칸 — 나머지 칸은 링이 그 칸으로 돌아올 때 같은 오프셋에 채운다, `RHIConstantBufferMirror`).
          * @details 쓴 구간은 놓을 때까지 고치지 않는다 — 값이 바뀌면 새 구간을 받아 쓴다(`ConstantBufferPagePool::write`, 키를 받는 곳이 그 풀이다). 그래서 이미 기록한 드로우 · GPU 가 읽는 중인
@@ -650,9 +663,6 @@ namespace sw
          * @details 복사 · 간접 인자 · 되읽기 · 정점 갱신 입구가 이 하나로 본다. 다섯 백엔드가 네이티브 객체(힙 형식 · 용도 비트 · STAGING)로 따로 가리던 것을 대신한다.
          */
         [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const;
-
-        /** @brief 구조화(Structured) 버퍼나 스토리지(Storage) 버퍼를 만듭니다. */
-        [[nodiscard]] RHIBufferHandle createStructuredBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount );
 
         /**
          * @brief 구조 · 스토리지 버퍼, 내용을 담아 만든 정점 · 인덱스 버퍼, GPU 정점 풀 버퍼의 여러 조각을 한 번에 갱신합니다.
@@ -686,40 +696,6 @@ namespace sw
 
         /** @brief 버퍼를 앞에서부터 갱신합니다(`updateBufferRange` 의 오프셋 0). */
         [[nodiscard]] RHISubmitResult updateBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) { return updateBufferRange( buffer, pData, size, 0 ); }
-
-        /** @brief 내용을 담아 정점 버퍼를 만듭니다. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::getMeshVertexAttributes`)이 정합니다. */
-        [[nodiscard]] RHIBufferHandle createVertexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes );
-        /**
-         * @brief 내용 없이 GPU 쪽에만 있는 정점 버퍼를 만듭니다. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이 되는 버퍼다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
-         * @details 내용 없이 만든다. 내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`).
-         *          백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) · Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리, 엔진의 모든 Vulkan 버퍼와 같다) · DX11 DEFAULT ·
-         *          GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).
-         */
-        [[nodiscard]] RHIBufferHandle createGPUVertexBuffer( const RHIResourceCreateKey&, uint32 sizeBytes );
-
-        /**
-         * @brief 범용 GPU 버퍼(구조화 · UAV · 인다이렉트 인자 · raw)를 만듭니다. 정점 · 인덱스 · 상수 버퍼는 각자의 생성 함수(`createVertexBuffer` · `createIndexBuffer` · `createConstantBuffer`)다.
-         * @details 서술체는 `isValidBufferDesc` 를 지켜야 한다 — 원소 크기 · 원소 수가 0 이 아니고 바이트 수가 그 곱이다. 예전 기본 구현은 비면 값을 지어냈다(바이트 0 → 256, 원소 0 → 4 바이트 · 1 개).
-         *          기본 구현은 구조 버퍼(`createStructuredBuffer`)로 만들고 처음 내용을 올린다. 다른 버퍼 종류가 필요한 백엔드(DX11 인다이렉트 인자 · GL SSBO)가 덮는다.
-         */
-        [[nodiscard]] RHIBufferHandle createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc );
-        /** @brief @p desc 가 범용 버퍼 서술로 맞으면 true, 아니면 무엇이 틀렸는지 @p pCaller 와 함께 오류로 남기고 false 입니다. 값을 대신 채우지 않는다. */
-        [[nodiscard]] static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
-
-        /**
-         * @brief 내용을 담아 인덱스 버퍼(uint16, uint32)를 만듭니다. 인덱스 크기는 바인딩할 때(`setIndexBuffer`) 다시 알려 줍니다.
-         * @details 백엔드마다 인덱스 버퍼 용도로 만들어야 한다(D3D11_BIND_INDEX_BUFFER, VK_BUFFER_USAGE_INDEX_BUFFER_BIT 등).
-         *          주의: 구조화 버퍼로 대신하면 안 된다(D3D11 은 BUFFER_STRUCTURED 에 BIND_INDEX_BUFFER 를 붙일 수 없고, Vulkan 은
-         *          검증 레이어가 용도 위반으로 잡는다). 드라이버가 받아 줘서 그려지는 백엔드도 있어 이미지만으로는 드러나지 않는다.
-         */
-        [[nodiscard]] RHIBufferHandle createIndexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes );
-
-        /**
-         * @brief GPU 에서 CPU 로 되읽을 읽기 전용 버퍼(@p elementSize x @p elementCount 바이트)를 만듭니다. 만들지 못하면 0 입니다.
-         * @details 비동기 되읽기의 도착지다 — `IRHICommandList::copyBufferToReadback` 이 채우고, 그 프레임이 끝난 뒤(`notifyFrameCompletion` 의 `Completed`) `readReadbackBuffer` 로 읽는다.
-         *          원본이 구조화 버퍼면 같은 원소 크기로 만든다(DX11 은 구조화 버퍼끼리만 복사한다). 지우는 것은 `releaseHandle` 이다.
-         */
-        [[nodiscard]] RHIBufferHandle createReadbackBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount );
 
         /**
          * @brief 읽기 버퍼의 앞쪽 @p sizeBytes 를 @p pDestination 에 복사합니다. 끝난 작업을 기다리지 않습니다(DX11 은 드라이버의 사용 추적을 맞추려 짧게 기다리는 Map 이다).

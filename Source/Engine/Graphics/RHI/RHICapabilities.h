@@ -30,7 +30,7 @@ namespace sw
 
         /// @brief 컴퓨트 셰이더 하나의 groupshared 바이트입니다(PSO 입구가 `RHICompiledShaderStage::_groupSharedBytes` 와 견준다). D3D 는 32 KB 고정, GL 은 4.3 코어 최솟값 32 KB 다.
         uint32 _maxComputeSharedMemoryBytes{ kMinComputeSharedMemoryBytes };
-        /// @brief 상수 버퍼를 한 번에 묶는 바이트입니다(`createConstantBuffer` 크기 · 페이지 구간 크기). Vulkan `maxUniformBufferRange` · GL `GL_MAX_UNIFORM_BLOCK_SIZE` · WebGPU `maxUniformBufferBindingSize`.
+        /// @brief 상수 버퍼를 한 번에 묶는 바이트입니다(`createBuffer(Constant)` 크기 · 페이지 구간 크기). Vulkan `maxUniformBufferRange` · GL `GL_MAX_UNIFORM_BLOCK_SIZE` · WebGPU `maxUniformBufferBindingSize`.
         uint32 _maxConstantBufferBytes{ kMinConstantBufferBytes };
         /// @brief 구조 버퍼 하나의 바이트입니다(통째로 묶는다). Vulkan `maxStorageBufferRange` · GL `GL_MAX_SHADER_STORAGE_BLOCK_SIZE` · WebGPU `maxStorageBufferBindingSize` · D3D 자원 크기 상한.
         uint32 _maxStorageBufferBytes{ kMinStorageBufferBytes };

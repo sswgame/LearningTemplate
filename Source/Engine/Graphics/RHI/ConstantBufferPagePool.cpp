@@ -146,7 +146,10 @@ namespace sw
         if ( bNewPage )
         {
             // 새 페이지의 칸은 지금 이것 하나라 다른 스레드가 이 번호를 만지지 않는다 — 만들기는 잠금 밖에서 하고 표에만 잠가 넣는다.
-            page = pFactory->createConstantBufferPage( RHIResourceCreateKey{}, ConstantBufferSlotAllocator::kPageBytes );
+            RHIBufferDesc pageDesc{};
+            pageDesc._kind      = RHIBufferKind::ConstantPage;
+            pageDesc._sizeBytes = ConstantBufferSlotAllocator::kPageBytes;
+            page                = pFactory->createBuffer( RHIResourceCreateKey{}, pageDesc );
             if ( page == nullptr )
             {
                 {
@@ -183,9 +186,12 @@ namespace sw
     bool ConstantBufferPagePool::openDedicated( IRHIDevice& device, const uint32 sizeBytes, ConstantBufferPoolSlice& outSlice )
     {
         // 가장 큰 등급보다 큰 머티리얼은 드물다 — 페이지 꼴의 전용 버퍼 하나와 그 전체 구간이다(셰이더 계약은 같다).
-        IRHIDevice* const     pFactory = &device;
-        const uint32          byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
-        const RHIBufferHandle buffer   = pFactory->createConstantBufferPage( RHIResourceCreateKey{}, byteSize );
+        IRHIDevice* const pFactory = &device;
+        const uint32      byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
+        RHIBufferDesc     pageDesc{};
+        pageDesc._kind               = RHIBufferKind::ConstantPage;
+        pageDesc._sizeBytes          = byteSize;
+        const RHIBufferHandle buffer = pFactory->createBuffer( RHIResourceCreateKey{}, pageDesc );
         if ( buffer == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "ConstantBufferPagePool.CouldNotCreateDedicated", "Could not create a dedicated constant buffer of %# bytes", byteSize );

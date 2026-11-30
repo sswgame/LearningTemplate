@@ -15,7 +15,10 @@ namespace sw
         if ( _buffer != nullptr )
             return isValid();
 
-        _buffer = pDevice->createConstantBuffer( RHIResourceCreateKey{}, byteSize );
+        RHIBufferDesc desc{};
+        desc._kind      = RHIBufferKind::Constant;
+        desc._sizeBytes = byteSize;
+        _buffer         = pDevice->createBuffer( RHIResourceCreateKey{}, desc );
         if ( _buffer == nullptr )
             return false;
         _index = pDevice->registerBindlessBufferSRV( _buffer );
