@@ -10,6 +10,7 @@
 // 게임 코드(GameFramework · 키트 · 게임)가 모두 이 헤더를 본다. OS 시계(`MonotonicClock.h`)를 include 하지 않아야 가드(TargetLayers.toml)가 게임 층에서 그 헤더를 막는다.
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
@@ -34,11 +35,6 @@ namespace sw
 
         /** @brief 지금 시각(밀리초)입니다. 단조 시각 형식이라 유닉스 시각을 받는 자리(`UnixMilliseconds`)에 넣으면 컴파일이 안 됩니다. */
         MonotonicMilliseconds nowMilliseconds() const noexcept { return MonotonicMilliseconds{ nowNanoseconds() / constant::time::kNanosecondsPerMillisecond }; }
-
-        /** @brief 설정 · 시한의 초(@p seconds)를 시계의 나노초 폭으로 바꿉니다(소수 아래는 버린다). 변환식을 호출부마다 두지 않는다. */
-        static constexpr int64 secondsToNanoseconds( float64 seconds ) noexcept { return static_cast<int64>( seconds * static_cast<float64>( constant::time::kNanosecondsPerSecond ) ); }
-        /** @brief 나노초 폭(@p nanoseconds)을 초(실수)로 바꿉니다. 경과 · 지연 측정값을 초로 내는 곳(히스토그램 · 프로파일)이 `* 1e-9` 를 따로 적지 않는다. */
-        static constexpr float64 nanosecondsToSeconds( int64 nanoseconds ) noexcept { return static_cast<float64>( nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
     };
 } // namespace sw
 
@@ -57,10 +53,10 @@ namespace sw
         static const SystemMonotonicClock& get() noexcept;
 
         /**
-         * @brief 이 스레드를 실제 시간으로 @p milliseconds 만큼 재웁니다(`MonotonicClock::sleepUntilNanoseconds`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
-         * @details 게임 코드는 OS 시계 헤더를 볼 수 없어 이 이름으로 잔다. `ThreadUtil::sleepForMilliseconds`(`std::this_thread::sleep_for`)는 Windows 에서 타이머 해상도(15.6 ms)에 걸려 1 ms 폴링이 느려진다.
+         * @brief 이 스레드를 실제 시간으로 @p duration 만큼 재웁니다(`MonotonicClock::sleepUntilNanoseconds`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
+         * @details 게임 코드는 OS 시계 헤더를 볼 수 없어 이 이름으로 잔다. `ThreadUtil::sleep`(`std::this_thread::sleep_for`)는 Windows 에서 타이머 해상도(15.6 ms)에 걸려 1 ms 폴링이 느려진다.
          */
-        static void sleepForMilliseconds( int64 milliseconds ) noexcept;
+        static void sleep( Duration duration ) noexcept;
     };
 } // namespace sw
 
@@ -80,10 +76,8 @@ namespace sw
 
         /** @brief 시각을 @p now 로 옮깁니다. 테스트가 가짜 경과 시간을 정할 때 씁니다. */
         void setMilliseconds( MonotonicMilliseconds now ) noexcept { _nowNanoseconds.store( now.count() * constant::time::kNanosecondsPerMillisecond ); }
-        /** @brief 시각을 @p deltaMilliseconds 만큼 앞으로 밉니다. */
-        void advanceMilliseconds( int64 deltaMilliseconds ) noexcept { (void)_nowNanoseconds.fetch_add( deltaMilliseconds * constant::time::kNanosecondsPerMillisecond ); }
-        /** @brief 시각을 @p deltaNanoseconds 만큼 앞으로 밉니다(1/60 초 같은 프레임 시간은 밀리초로 떨어지지 않는다). */
-        void advanceNanoseconds( int64 deltaNanoseconds ) noexcept { (void)_nowNanoseconds.fetch_add( deltaNanoseconds ); }
+        /** @brief 시각을 @p delta 만큼 앞으로 밉니다. */
+        void advance( Duration delta ) noexcept { (void)_nowNanoseconds.fetch_add( delta.toNanoseconds() ); }
 
     private:
         atomic<int64> _nowNanoseconds;
@@ -101,18 +95,16 @@ namespace sw
     class Deadline
     {
     public:
-        /** @brief @p clock 의 지금부터 @p milliseconds 뒤가 기한입니다. */
-        static Deadline afterMilliseconds( const IClock& clock, int64 milliseconds ) noexcept { return Deadline{ clock, clock.nowNanoseconds() + milliseconds * constant::time::kNanosecondsPerMillisecond }; }
-        /** @brief @p clock 의 지금부터 @p seconds 초 뒤입니다. */
-        static Deadline afterSeconds( const IClock& clock, int64 seconds ) noexcept { return Deadline{ clock, clock.nowNanoseconds() + seconds * constant::time::kNanosecondsPerSecond }; }
+        /** @brief @p clock 의 지금부터 @p duration 뒤가 기한입니다. */
+        static Deadline after( const IClock& clock, Duration duration ) noexcept { return Deadline{ clock, clock.nowNanoseconds() + duration.toNanoseconds() }; }
 
         /** @brief 기한이 지났으면 true 입니다. */
         bool isExpired() const noexcept { return _pClock->nowNanoseconds() >= _deadlineNanoseconds; }
-        /** @brief 기한까지 남은 시간(밀리초, 지났으면 0)입니다. */
-        int64 getRemainingMilliseconds() const noexcept
+        /** @brief 기한까지 남은 시간(지났으면 0)입니다. */
+        Duration getRemaining() const noexcept
         {
             const int64 remaining = _deadlineNanoseconds - _pClock->nowNanoseconds();
-            return remaining > 0 ? remaining / constant::time::kNanosecondsPerMillisecond : 0;
+            return Duration::fromNanoseconds( remaining > 0 ? remaining : 0 );
         }
 
     private:

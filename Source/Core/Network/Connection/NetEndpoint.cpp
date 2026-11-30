@@ -775,7 +775,7 @@ namespace sw
         if ( pTransport != nullptr )
             bReceived = pTransport->waitForReceive( waitSeconds );
         else
-            ThreadUtil::sleepForSeconds( MathUtil::max( 0.0, maxWaitSeconds ) ); // 전송이 없으면 기한도 없다(update 가 아무것도 하지 않는다)
+            ThreadUtil::sleep( Duration::fromSeconds( MathUtil::max( 0.0, maxWaitSeconds ) ) ); // 전송이 없으면 기한도 없다(update 가 아무것도 하지 않는다)
         ScopedLock<mutex> lock{ _mutex };
         _bWaiting       = SW_FALSE;
         _bWakeRequested = SW_FALSE;

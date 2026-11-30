@@ -135,7 +135,7 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout
         {
             server.update();
             client.update();
-            ThreadUtil::sleepForSeconds( 0.005 );
+            ThreadUtil::sleep( Duration::fromSeconds( 0.005 ) );
         }
         return isDone();
     };
@@ -265,7 +265,7 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListe
     {
         server.update();
         client.update();
-        ThreadUtil::sleepForSeconds( 0.005 );
+        ThreadUtil::sleep( Duration::fromSeconds( 0.005 ) );
     }
     SW_EXPECT_EQUAL( 0, server.getConnectedCount() ); // 서버는 아직 아무것도 읽지 않았다
     SW_EXPECT_FALSE( client.getLostReason().has_value() );
@@ -278,7 +278,7 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListe
         client.update();
         bConnected = server.getConnectedCount() == 1 && client.getConnectedCount() == 1;
         if ( bConnected == false )
-            ThreadUtil::sleepForSeconds( 0.005 );
+            ThreadUtil::sleep( Duration::fromSeconds( 0.005 ) );
     }
     SW_EXPECT_TRUE( bConnected );
     client.shutdown();

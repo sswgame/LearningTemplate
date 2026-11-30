@@ -899,7 +899,7 @@ namespace sw
         }
         profiler.setEnabled( true ); // 스코프가 시계를 읽어야 사건이 쌓인다
         profiler.getTimeline().beginLongCapture( budget == 0 ? kDefaultEventBudgetPerThread : budget );
-        session._longRecordingEndNanos    = seconds > 0.0 ? MonotonicClock::nowNanoseconds() + IClock::secondsToNanoseconds( seconds ) : 0;
+        session._longRecordingEndNanos    = seconds > 0.0 ? MonotonicClock::nowNanoseconds() + Duration::fromSeconds( seconds ).toNanoseconds() : 0;
         session._longRecordingPath        = path;
         session._longRecordingProcessName = string( processName );
         session._bLongRecordingActive.store( true, std::memory_order_release );
@@ -1004,7 +1004,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "ProfilerTraceExport.SlowTickUsTrace", "Slow tick %# us - trace not saved: %#", tickMicro, reply );
             }
             // 저장 자체가 이 틱을 늦췄다 — 쿨다운은 저장이 끝난 뒤부터 센다.
-            capture._slowCooldownEndNanos = MonotonicClock::nowNanoseconds() + IClock::secondsToNanoseconds( kSlowFrameCooldownSeconds );
+            capture._slowCooldownEndNanos = MonotonicClock::nowNanoseconds() + Duration::fromSeconds( kSlowFrameCooldownSeconds ).toNanoseconds();
             return;
         }
 

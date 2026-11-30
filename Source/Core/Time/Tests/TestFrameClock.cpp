@@ -46,7 +46,7 @@ SW_TEST_CASE( FrameClockTest, VariableDeltaIsClampedAndSplitIntoFixedSteps )
     timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8 } );
     timeline.start();
 
-    clock.advanceMilliseconds( kLongerThanAnyClampMs );
+    clock.advance( sw::Duration::fromMilliseconds( kLongerThanAnyClampMs ) );
     const FrameTime frame = timeline.advance();
 
     SW_EXPECT_NEAR( 0.25f, frame._deltaTime, 0.0001f );
@@ -68,7 +68,7 @@ SW_TEST_CASE( FrameClockTest, StepCountIsCappedAndTheOverflowIsDropped )
     timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 2 } );
     timeline.start();
 
-    clock.advanceMilliseconds( kLongerThanAnyClampMs );
+    clock.advance( sw::Duration::fromMilliseconds( kLongerThanAnyClampMs ) );
     const FrameTime capped = timeline.advance();
     SW_EXPECT_EQUAL( 2u, capped._fixedStepCount );
 
@@ -87,17 +87,17 @@ SW_TEST_CASE( FrameClockTest, TimeScaleMultipliesTheClampedDelta )
     timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 16 } );
     timeline.start();
 
-    clock.advanceMilliseconds( kLongerThanAnyClampMs );
+    clock.advance( sw::Duration::fromMilliseconds( kLongerThanAnyClampMs ) );
     const FrameTime slow = timeline.advance( 0.5f );
     SW_EXPECT_NEAR( 0.125f, slow._deltaTime, 0.0001f );
     SW_EXPECT_EQUAL( 2u, slow._fixedStepCount );
 
-    clock.advanceMilliseconds( kLongerThanAnyClampMs );
+    clock.advance( sw::Duration::fromMilliseconds( kLongerThanAnyClampMs ) );
     const FrameTime fast = timeline.advance( 2.0f );
     SW_EXPECT_NEAR( 0.5f, fast._deltaTime, 0.0001f );
     SW_EXPECT_EQUAL( 8u, fast._fixedStepCount );
 
-    clock.advanceMilliseconds( kLongerThanAnyClampMs );
+    clock.advance( sw::Duration::fromMilliseconds( kLongerThanAnyClampMs ) );
     const FrameTime frozen = timeline.advance( 0.0f );
     SW_EXPECT_NEAR( 0.0f, frozen._deltaTime, 0.0001f );
     SW_EXPECT_EQUAL( 0u, frozen._fixedStepCount );
@@ -140,11 +140,11 @@ SW_TEST_CASE( FrameClockTest, StartRewindsTheTimerBeforeTheFirstFrame )
     timeline.configure( FrameClockParams{ 0.25f, 0.0625f, 8 } );
 
     // 만든 시점과 루프 진입 사이에 시간이 흐른다.
-    clock.advanceMilliseconds( kLongerThanAnyClampMs );
+    clock.advance( sw::Duration::fromMilliseconds( kLongerThanAnyClampMs ) );
     timeline.start();
 
     // 루프에 들어가 한 프레임(0.1 초)을 보낸다. 타이머가 아예 돌지 않았다면 0 이고, start 이전의 시간이 섞이면 상한(0.25)이다.
-    clock.advanceMilliseconds( 100 );
+    clock.advance( sw::Duration::fromMilliseconds( 100 ) );
     const FrameTime firstFrame = timeline.advance();
     SW_EXPECT_NEAR( 0.1f, firstFrame._deltaTime, 1e-5f );
 }
@@ -167,7 +167,7 @@ SW_TEST_CASE( FrameClockTest, OverrideFrameSecondsIgnoresTheWallClock )
         {
             // 벽시계를 한 번 크게 흔든다 — 덮어쓴 시간이면 결과가 같아야 한다.
             if ( frameIndex == 3 )
-                clock.advanceMilliseconds( kLongerThanAnyClampMs );
+                clock.advance( sw::Duration::fromMilliseconds( kLongerThanAnyClampMs ) );
             const FrameTime frame = timeline.advance( 1.0f, overrideSeconds );
             SW_EXPECT_NEAR( overrideSeconds, frame._deltaTime, 1e-6f );
             SW_EXPECT_EQUAL( 1u, frame._fixedStepCount );

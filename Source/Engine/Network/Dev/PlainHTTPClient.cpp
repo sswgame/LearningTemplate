@@ -49,7 +49,7 @@ namespace sw
             }
 
             /** @brief 남은 시한을 기다림 함수가 받는 ms 로 자릅니다(지났으면 0). */
-            static int32 remainingMilliseconds( const Deadline& deadline ) { return PlatformSocketUtil::toWaitMilliseconds( deadline.getRemainingMilliseconds() ); }
+            static int32 remainingMilliseconds( const Deadline& deadline ) { return PlatformSocketUtil::toWaitMilliseconds( deadline.getRemaining().toMilliseconds() ); }
         };
     } // namespace
 
@@ -106,7 +106,7 @@ namespace sw
         string target;
         if ( splitURL( request._url.str(), hostAndPort, target ) == false ) // 평문 주소는 `SecureURL` 이 개발 빌드의 루프백으로만 만든다
             return Internal::fail( "malformed URL (http:// only, printable ASCII, no userinfo or fragment)" );
-        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), _settings._requestTimeoutMs );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( _settings._requestTimeoutMs ) );
         NetAddress     address{};
         if ( PlatformSocketUtil::resolveAddress( hostAndPort, Internal::kDefaultPort, address ) == false )
             return Internal::fail( "could not resolve the host" );

@@ -59,7 +59,7 @@ namespace sw
         if ( iteration < kYieldCountBeforeSleep )
             ThreadUtil::yield();
         else
-            ThreadUtil::sleepForMicroseconds( kSleepMicroseconds );
+            ThreadUtil::sleep( Duration::fromMicroseconds( kSleepMicroseconds ) );
     }
 
     void RHITransferUtil::assertBlockingAllowed()

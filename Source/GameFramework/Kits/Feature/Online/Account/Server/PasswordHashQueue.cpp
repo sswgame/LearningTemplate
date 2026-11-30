@@ -174,7 +174,7 @@ namespace sw
     bool PasswordHashQueue::waitForRunning( int64 timeoutMs )
     {
         // 해시 워커의 실제 끝을 기다린다 — 가짜 시각으로 재면 끝나지 않는 일에 영영 선다.
-        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMs );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMs ) );
         while ( true )
         {
             size_t finishedCount = 0;
@@ -186,7 +186,7 @@ namespace sw
                 return true;
             if ( deadline.isExpired() )
                 return false;
-            SystemMonotonicClock::sleepForMilliseconds( PasswordHashQueueInternal::kWaitStepMilliseconds );
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( PasswordHashQueueInternal::kWaitStepMilliseconds ) );
         }
     }
 

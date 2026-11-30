@@ -65,7 +65,7 @@ static_assert( std::is_invocable_v<decltype( &sw::ScopedTimer::getElapsedSeconds
 SW_TEST_CASE( TimeTest, ScopedTimerReadTwiceKeepsTheStart )
 {
     sw::ScopedTimer timer( "TestScopedTimer" );
-    sw::ThreadUtil::sleepForMilliseconds( 2 );
+    sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 2 ) );
     const float64 first  = timer.getElapsedSeconds();
     const float64 second = timer.getElapsedSeconds();
     SW_EXPECT_TRUE( first > 0.0 );
@@ -78,7 +78,7 @@ SW_TEST_CASE( TimeTest, ScopedTimerReadTwiceKeepsTheStart )
 SW_TEST_CASE( TimeTest, StopwatchLapMovesTheStartAndElapsedDoesNot )
 {
     sw::Stopwatch stopwatch;
-    sw::ThreadUtil::sleepForMilliseconds( 2 );
+    sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 2 ) );
     const float64 elapsed = stopwatch.getElapsedSeconds();
     SW_EXPECT_TRUE( stopwatch.getElapsedSeconds() >= elapsed );
     const float64 lap = stopwatch.lapSeconds();

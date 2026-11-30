@@ -64,7 +64,7 @@ namespace sw
                 _settings._connectKind          = context._serverDescriptor._kind;
                 _service.initialize( dependencies, _settings );
                 // 게임 포트의 점검 정책은 표를 읽은 뒤에만 선다. 못 읽으면 모르는 채로 받거나 모두 거절하는 서버가 되므로 기동을 멈춘다(폴백 없음)
-                if ( _service.loadNow( context._nowMs, Deadline::afterMilliseconds( SystemMonotonicClock::get(), ServiceStore::kStopDrainMilliseconds ) ) == false )
+                if ( _service.loadNow( context._nowMs, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( ServiceStore::kStopDrainMilliseconds ) ) ) == false )
                 {
                     _service.shutdown();
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );

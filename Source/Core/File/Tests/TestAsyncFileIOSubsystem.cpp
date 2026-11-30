@@ -87,7 +87,7 @@ namespace
         void holdInCallback()
         {
             _bEntered.store( true );
-            const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 10000 );
+            const sw::Deadline deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 10000 ) );
             while ( _bOpen.load() == false && deadline.isExpired() == false )
             {
                 sw::ThreadUtil::yield();
@@ -97,7 +97,7 @@ namespace
         /** @brief IO 스레드가 콜백에 들어올 때까지 기다립니다. */
         bool waitUntilHeld() const
         {
-            const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 10000 );
+            const sw::Deadline deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 10000 ) );
             while ( _bEntered.load() == false && deadline.isExpired() == false )
             {
                 sw::ThreadUtil::yield();

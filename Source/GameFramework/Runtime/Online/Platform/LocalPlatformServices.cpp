@@ -154,7 +154,7 @@ namespace sw
                     return std::move( completion );
                 handleWriteCompletion( completion );
             }
-            ThreadUtil::sleepForMilliseconds( 1 );
+            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
         }
     }
 

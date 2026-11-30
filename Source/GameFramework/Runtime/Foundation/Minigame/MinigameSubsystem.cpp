@@ -1051,7 +1051,7 @@ namespace sw
                 _replicationServer.removeEntry( name );
         }
         const int64 now           = game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds();
-        const int64 readyDeadline = now + IClock::secondsToNanoseconds( static_cast<float64>( game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds ) );
+        const int64 readyDeadline = now + Duration::fromSeconds( static_cast<float64>( game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds ) ).toNanoseconds();
         for ( const string& name : listName )
         {
             const MinigameNetEntry* const     pEntry    = VectorUtil::findBy<&MinigameNetEntry::_name>( _replicationServer.getEntries(), name );

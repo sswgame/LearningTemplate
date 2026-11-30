@@ -74,7 +74,7 @@ namespace sw
             _policy.setClock( _fixedStepClock );
         }
         if ( _policy._pClock == &_fixedStepClock )
-            _fixedStepClock.advanceNanoseconds( IClock::secondsToNanoseconds( static_cast<float64>( _policy._fixedFrameDelta ) ) );
+            _fixedStepClock.advance( Duration::fromNanoseconds( Duration::fromSeconds( static_cast<float64>( _policy._fixedFrameDelta ) ).toNanoseconds() ) );
     }
 } // namespace sw
 

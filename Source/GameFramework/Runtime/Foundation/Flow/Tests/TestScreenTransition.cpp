@@ -53,7 +53,7 @@ namespace
         uint32 frameCount = 0;
         while ( transition.fade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
         {
-            clock.advanceMilliseconds( wallStepMilliseconds + static_cast<int64>( frameCount % 3 ) * 7 );
+            clock.advance( sw::Duration::fromMilliseconds( wallStepMilliseconds + static_cast<int64>( frameCount % 3 ) * 7 ) );
             const FrameTime frame = frameClock.advance( timeScale, fixedFrameDelta );
             transition.update( frame._unscaledDeltaTime );
             ++frameCount;

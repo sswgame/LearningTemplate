@@ -22,7 +22,7 @@ namespace sw::test
     [[nodiscard]] inline bool finishAssetArrivals( sw::GameObjectManager& manager )
     {
         sw::PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
-        const sw::Deadline     deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 10000 );
+        const sw::Deadline     deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 10000 ) );
         while ( registry.countAssetWaiters() > 0 )
         {
             registry.finishTimedAssetWaits();

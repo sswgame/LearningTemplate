@@ -476,7 +476,7 @@ namespace sw
     {
         const shared_ptr<Connection> connection  = findConnection( handle );
         const int64                  nanoseconds = connection != nullptr ? connection->_roundTripNanoseconds.load( std::memory_order_relaxed ) : constant::invalid_index::kInt64;
-        return nanoseconds >= 0 ? IClock::nanosecondsToSeconds( nanoseconds ) : -1.0;
+        return nanoseconds >= 0 ? Duration::fromNanoseconds( nanoseconds ).toSeconds() : -1.0;
     }
 
     // ---- poll 스레드 ----
@@ -535,7 +535,7 @@ namespace sw
         if ( _settings->_handshakeTimeoutSeconds > 0.0 )
         {
             const int64                    now   = MonotonicClock::nowNanoseconds();
-            const int64                    limit = IClock::secondsToNanoseconds( _settings->_handshakeTimeoutSeconds );
+            const int64                    limit = Duration::fromSeconds( _settings->_handshakeTimeoutSeconds ).toNanoseconds();
             vector<shared_ptr<Connection>> listConnection;
             {
                 ScopedLock<mutex> lock{ _tableMutex };
@@ -558,7 +558,7 @@ namespace sw
         if ( _settings->_pingIntervalSeconds > 0.0 )
         {
             const int64 now      = MonotonicClock::nowNanoseconds();
-            const int64 interval = IClock::secondsToNanoseconds( _settings->_pingIntervalSeconds );
+            const int64 interval = Duration::fromSeconds( _settings->_pingIntervalSeconds ).toNanoseconds();
             uint8       arrBody[StreamMessageEndpointInternal::kPingBodySize];
             for ( auto& [packed, lastPingNanoseconds] : _mapLastPingTime )
             {

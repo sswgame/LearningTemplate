@@ -19,7 +19,7 @@ namespace sw
     bool INetTransport::waitForReceive( float64 timeoutSeconds )
     {
         if ( timeoutSeconds > 0.0 )
-            ThreadUtil::sleepForSeconds( timeoutSeconds );
+            ThreadUtil::sleep( Duration::fromSeconds( timeoutSeconds ) );
         return false;
     }
 
@@ -152,7 +152,7 @@ namespace sw
     {
         // 날아가는 것을 여기서도 배달한다 — 엔드포인트 스레드는 다음 기한까지 자므로 다른 엔드포인트의 `update` 가 배달해 주기를 기다리면 그 기한만큼 늦는다.
         // 소켓처럼 깨울 수단이 없어 짧게 나눠 자며 받은 편지함과 깨움(`wake`)을 본다.
-        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( timeoutSeconds * constant::time::kMillisecondsPerSecond ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( timeoutSeconds * constant::time::kMillisecondsPerSecond ) ) );
         for ( ;; )
         {
             _pNetwork->deliverInFlight();
@@ -160,7 +160,7 @@ namespace sw
                 return true;
             if ( _bWakeRequested.exchange( false, std::memory_order_acq_rel ) || deadline.isExpired() )
                 return false;
-            ThreadUtil::sleepForMicroseconds( 200 );
+            ThreadUtil::sleep( Duration::fromMicroseconds( 200 ) );
         }
     }
 

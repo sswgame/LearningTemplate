@@ -151,7 +151,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
                 // 신뢰 창이 차면 거절된다 — 잠깐 쉬었다가 다시(보내는 속도를 줄이는 쪽은 게임이다).
                 while ( client.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, message, NetSendMode::failOnFull() ) == 0 )
                 {
-                    ThreadUtil::sleepForMicroseconds( 200 );
+                    ThreadUtil::sleep( Duration::fromMicroseconds( 200 ) );
                 }
             }
         } );
@@ -178,7 +178,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
             {
                 if ( server.receiveMessage( connectionID, channel, buffer ) == false )
                 {
-                    ThreadUtil::sleepForMicroseconds( 100 );
+                    ThreadUtil::sleep( Duration::fromMicroseconds( 100 ) );
                     continue;
                 }
                 const int32 sender         = NetEndpointThreadTestInternal::readInt( buffer, 0 );
@@ -259,7 +259,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
             const vector<uint8> message = NetEndpointThreadTestInternal::makeTaggedMessage( -1, sequence );
             (void)server.send( NetSendTarget::all(), NetChannelKind::Unreliable, message.data(), static_cast<int32>( message.size() ) );
             ++sequence;
-            ThreadUtil::sleepForMilliseconds( 1 ); // 클라이언트는 꺼내지 않는다 — 받은 큐 상한(1 MiB)에 닿지 않을 만큼만
+            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) ); // 클라이언트는 꺼내지 않는다 — 받은 큐 상한(1 MiB)에 닿지 않을 만큼만
         }
     } );
     // 꺼내는 스레드 — 끊김 사건을 꺼내 슬롯을 놓는다(`pollInbound`).
@@ -274,7 +274,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
             {
                 disconnectedCount.fetch_add( event._kind == NetEndpointEvent::Kind::Disconnected ? 1 : 0 );
             }
-            ThreadUtil::sleepForMicroseconds( 100 );
+            ThreadUtil::sleep( Duration::fromMicroseconds( 100 ) );
         }
     } );
 
@@ -356,7 +356,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, NetEndpointThreadTestInternal::makeTaggedMessage( 9, index ) ) );
     }
     // 멈춤 자체가 이 케이스의 입력이다 — 게임 스레드는 연결 타임아웃(0.5 초)의 두 배 동안 아무것도 부르지 않는다.
-    ThreadUtil::sleepForMilliseconds( 1000 );
+    ThreadUtil::sleep( Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
     vector<NetEndpointEvent> listEvent;

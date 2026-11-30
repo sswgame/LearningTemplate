@@ -1,0 +1,42 @@
+#include "pch.h"
+
+#include "Core/Foundation/Duration.h"
+#include "Core/TestFramework/TestCaseRegistration.h"
+
+#include <limits>
+
+// 단위 생성 · 변환은 컴파일 때 맞는지 본다(정수 하나라 실행 비용이 없어야 한다).
+static_assert( sw::Duration::fromMilliseconds( 3 ).toNanoseconds() == 3'000'000, "milliseconds" );
+static_assert( sw::Duration::fromMicroseconds( 7 ).toNanoseconds() == 7'000, "microseconds" );
+static_assert( sw::Duration::fromSeconds( 2 ) == sw::Duration::fromMilliseconds( 2000 ), "integer seconds are exact" );
+static_assert( sw::Duration::fromSeconds( 0.3 ).toNanoseconds() == 300'000'000, "fractional seconds round to the nearest nanosecond" );
+static_assert( sw::Duration::fromMilliseconds( 0.5 ).toNanoseconds() == 500'000, "a fractional millisecond is not truncated to zero" );
+static_assert( sw::Duration::fromMilliseconds( 1999 ).toMilliseconds() == 1999 && sw::Duration::fromMilliseconds( 1999 ).toSeconds() == 1.999, "conversions" );
+static_assert( sw::Duration::fromMilliseconds( 5 ) - sw::Duration::fromMilliseconds( 7 ) < sw::Duration::zero(), "a duration is signed" );
+
+/**
+ * @brief [DurationTest] 바깥 글의 숫자는 키 이름의 단위 접미로 읽고, 접미가 없거나 값이 범위 밖이면 거절한다(단위를 짐작하지 않는다)
+ */
+SW_TEST_CASE( DurationTest, ParseUnitSuffixedReadsTheKeyUnitAndRejectsTheRest )
+{
+    sw::Duration duration;
+    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_reopenFirstDelayMs", 1000.0, duration ) );
+    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( 1 ) );
+    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_budgetMs", 16.7, duration ) );
+    SW_EXPECT_EQUAL( int64( 16'700'000 ), duration.toNanoseconds() );
+    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_quietMilliseconds", 200.0, duration ) );
+    SW_EXPECT_EQUAL( int64( 200 ), duration.toMilliseconds() );
+    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_psoBuildBudgetMicroseconds", 2000.0, duration ) );
+    SW_EXPECT_EQUAL( int64( 2 ), duration.toMilliseconds() );
+    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_maxQueueDelaySeconds", 0.1, duration ) );
+    SW_EXPECT_EQUAL( int64( 100'000'000 ), duration.toNanoseconds() );
+    SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_frameNs", 5.0, duration ) );
+    SW_EXPECT_EQUAL( int64( 5 ), duration.toNanoseconds() );
+
+    const sw::Duration before = duration;
+    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_timeout", 5.0, duration ) );
+    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "Seconds", 5.0, duration ) ); // 접미뿐인 키는 이름이 없다
+    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_waitSeconds", 1.0e12, duration ) );
+    SW_EXPECT_FALSE( sw::Duration::parseKeyUnit( "_waitSeconds", std::numeric_limits<float64>::quiet_NaN(), duration ) );
+    SW_EXPECT_TRUE( duration == before );
+}

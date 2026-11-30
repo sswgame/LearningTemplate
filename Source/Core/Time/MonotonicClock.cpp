@@ -25,9 +25,9 @@ namespace sw
         return s_clock;
     }
 
-    void SystemMonotonicClock::sleepForMilliseconds( int64 milliseconds ) noexcept
+    void SystemMonotonicClock::sleep( Duration duration ) noexcept
     {
-        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + milliseconds * constant::time::kNanosecondsPerMillisecond );
+        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + duration.toNanoseconds() );
     }
 
     int64 MonotonicClock::readCounter() noexcept

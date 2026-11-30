@@ -372,14 +372,14 @@ SW_TEST_CASE_F( RESPStoreTest, TimeoutFailsWaitingRequestsAndReconnects )
     (void)_store.submit( CacheRequest::makeGet( "a" ) );
     (void)_store.submit( CacheRequest::makeGet( "b" ) );
     SW_EXPECT_TRUE( poll().empty() );
-    _clock.advanceMilliseconds( 2001 );
+    _clock.advance( sw::Duration::fromMilliseconds( 2001 ) );
     const vector<CacheReply> listReply = poll();
     SW_REQUIRE_EQUAL( listReply.size(), size_t{ 2 } );
     SW_EXPECT_TRUE( listReply[0]._result == CacheResult::Unavailable );
     SW_EXPECT_TRUE( listReply[1]._result == CacheResult::Unavailable );
     SW_EXPECT_EQUAL( _server._openedCount, 1 );
 
-    _clock.advanceMilliseconds( 6000 );
+    _clock.advance( sw::Duration::fromMilliseconds( 6000 ) );
     _server.pushAll( { "$1\r\nv\r\n" } );
     SW_EXPECT_TRUE( run( CacheRequest::makeGet( "c" ) )._result == CacheResult::Ok );
     SW_EXPECT_EQUAL( _server._openedCount, 2 );
@@ -435,7 +435,7 @@ SW_TEST_CASE_F( RESPStoreTest, RejectedAuthBacksOffBeforeReconnecting )
     SW_EXPECT_TRUE( _server._openedCount - openedAfterCommand <= 2 ); // 시계가 그대로면 첫 실패 뒤 한 번 말고는 다시 접속하지 않는다
 
     const int32 opened = _server._openedCount;
-    _clock.advanceMilliseconds( 6000 );
+    _clock.advance( sw::Duration::fromMilliseconds( 6000 ) );
     (void)collectMessages();
     SW_EXPECT_TRUE( _server._openedCount > opened ); // 물러섬이 지나면 다시 해 본다
 }
@@ -453,7 +453,7 @@ SW_TEST_CASE_F( RESPStoreTest, PartialAnswersDoNotResetTheBackoff )
         (void)poll();
         _server._transport->close( _server._lastHandle, StreamCloseMode::Abort );
         (void)poll();
-        _clock.advanceMilliseconds( 100 );
+        _clock.advance( sw::Duration::fromMilliseconds( 100 ) );
     }
     SW_EXPECT_TRUE( _server._openedCount <= 8 ); // 100 ms 마다 시도해도 두 배씩 늘어난 물러섬이 1.6 초 동안 여섯 번쯤만 받는다
 }
@@ -471,7 +471,7 @@ SW_TEST_CASE_F( RESPStoreTest, ErrorRepliesDoNotResetTheBackoff )
         (void)poll();
         _server._transport->close( _server._lastHandle, StreamCloseMode::Abort );
         (void)poll();
-        _clock.advanceMilliseconds( 100 );
+        _clock.advance( sw::Duration::fromMilliseconds( 100 ) );
     }
     SW_EXPECT_TRUE( _server._openedCount <= 8 ); // 100 ms 마다 시도해도 두 배씩 늘어난 물러섬이 1.6 초 동안 여섯 번쯤만 받는다
 }
@@ -523,7 +523,7 @@ SW_TEST_CASE_F( RESPStoreTest, ReconnectResubscribes )
 
     _server._transport->close( _server._lastHandle, StreamCloseMode::Abort );
     (void)collectMessages();
-    _clock.advanceMilliseconds( 100 );
+    _clock.advance( sw::Duration::fromMilliseconds( 100 ) );
     (void)collectMessages();
     SW_EXPECT_EQUAL( takeCommands(), string( "SUBSCRIBE g:a | SUBSCRIBE g:b" ) );
 }
@@ -608,9 +608,9 @@ SW_TEST_CASE_F( RESPStoreTest, UnconfirmedSubscriptionReconnects )
     const int32 opened = _server._openedCount;
     SW_EXPECT_EQUAL( takeCommands(), string( "SUBSCRIBE g:a" ) );
 
-    _clock.advanceMilliseconds( 201 ); // 확인 시한을 넘긴다
+    _clock.advance( sw::Duration::fromMilliseconds( 201 ) ); // 확인 시한을 넘긴다
     (void)collectMessages();
-    _clock.advanceMilliseconds( 100 ); // 물러섬이 지난다
+    _clock.advance( sw::Duration::fromMilliseconds( 100 ) ); // 물러섬이 지난다
     (void)collectMessages();
     SW_EXPECT_EQUAL( _server._openedCount, opened + 1 );
     SW_EXPECT_EQUAL( takeCommands(), string( "SUBSCRIBE g:a" ) );
@@ -632,17 +632,17 @@ SW_TEST_CASE_F( RESPStoreTest, SilentSubscriptionIsPingedAndReplaced )
     (void)takeCommands();
 
     _server.pushAll( { "*2\r\n$4\r\npong\r\n$0\r\n\r\n" } );
-    _clock.advanceMilliseconds( 15000 );
+    _clock.advance( sw::Duration::fromMilliseconds( 15000 ) );
     (void)collectMessages();
     SW_EXPECT_EQUAL( takeCommands(), string( "PING" ) ); // 한 번 묻고, 답이 왔으니 그대로 쓴다
     const int32 opened = _server._openedCount;
 
-    _clock.advanceMilliseconds( 15000 );
+    _clock.advance( sw::Duration::fromMilliseconds( 15000 ) );
     (void)collectMessages();
     SW_EXPECT_EQUAL( takeCommands(), string( "PING" ) ); // 이번에는 답이 없다
-    _clock.advanceMilliseconds( 201 );
+    _clock.advance( sw::Duration::fromMilliseconds( 201 ) );
     (void)collectMessages();
-    _clock.advanceMilliseconds( 100 );
+    _clock.advance( sw::Duration::fromMilliseconds( 100 ) );
     (void)collectMessages();
     SW_EXPECT_EQUAL( _server._openedCount, opened + 1 );
     SW_EXPECT_EQUAL( takeCommands(), string( "SUBSCRIBE g:a" ) );

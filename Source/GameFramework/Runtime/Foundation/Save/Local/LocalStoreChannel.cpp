@@ -118,7 +118,7 @@ namespace sw
         {
             update();
             if ( _store->getPendingCount() > 0 )
-                ThreadUtil::sleepForMilliseconds( 1 );
+                ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
         }
         _store->shutdown();
     }

@@ -40,13 +40,13 @@ namespace sw::test
     template <typename TPoll, typename TDone>
     [[nodiscard]] bool pollUntil( TPoll&& poll, TDone&& isDone )
     {
-        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kEndpointTimeoutMs );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kEndpointTimeoutMs ) );
         while ( isDone() == false )
         {
             if ( deadline.isExpired() )
                 return false;
             poll();
-            SystemMonotonicClock::sleepForMilliseconds( 1 );
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
         }
         return true;
     }
