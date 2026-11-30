@@ -77,7 +77,7 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
     sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, bytes ) );
     sw::DisplayMetaActor fromBinary;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ) );
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( isSame( fromBinary ) );
 }
 

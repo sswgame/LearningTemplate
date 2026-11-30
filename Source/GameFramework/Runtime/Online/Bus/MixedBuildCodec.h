@@ -2,7 +2,7 @@
  * @file MixedBuildCodec.h
  * @brief 배포 중에 빌드가 다른 서버가 읽는 값(서버 버스 본문, 캐시 레코드)의 자기 기술형 코덱입니다.
  * @details
- *          - 버전 머리가 기대한 버전과 다르면 거절합니다. 이관 레지스트리를 보지 않습니다(`BinarySerializer::deserializeExactVersion`).
+ *          - 버전 머리가 기대한 버전과 다르면 거절합니다. 이관 레지스트리를 보지 않습니다(`BinaryReadOptions::versioned( …, ReadStrictness::Strict )`).
  *          - 타입에 없는 이름의 필드는 건너뛰고(한 번 경고), 타입에 있는데 읽지 못한 필드(모르는 열거자)는 거절합니다. 중첩 구조체까지 같은 정책입니다.
  *          - 읽은 값과 쓸 값이 선언된 범위(`Min`, `Max`, `MaxCount`)를 지키는지 스키마 결합형 쓰기 검사로 봅니다. A 는 `MaxCount` 를 보지 않기 때문입니다.
  *            타입에 레이아웃 스키마가 없으면 `LayoutSerializer::write` 가 이유와 함께 프로세스를 멈춥니다(대신 쓸 검사가 없습니다).
@@ -55,7 +55,7 @@ namespace sw
             outBytes.clear();
             BitWriter  scratch;
             const bool bInRange = LayoutSerializer::write( value, scratch );
-            if ( bInRange && BinarySerializer::serializeVersioned( version, &value, *T::StaticType(), outBytes ) )
+            if ( bInRange && BinarySerializer::serialize( &value, *T::StaticType(), outBytes, BinaryWriteOptions::versioned( version ) ) )
                 return true;
             outBytes.clear();
             logEncodeFailure( T::StaticType()->_fullyQualifiedName, version, bInRange );
@@ -66,15 +66,17 @@ namespace sw
         template <typename T>
         static MixedBuildRead decode( const uint8* pData, const size_t dataSize, const uint32 expectedVersion, T& outValue )
         {
-            T                            decoded{};
-            const BinaryExactVersionRead read = BinarySerializer::deserializeExactVersion( expectedVersion, &decoded, *T::StaticType(), pData, dataSize, getReadContext() );
+            T                decoded{};
+            const BinaryRead read = BinarySerializer::deserialize( &decoded, *T::StaticType(), pData, dataSize, BinaryReadOptions::versioned( expectedVersion, ReadStrictness::Strict ),
+                                                                   getReadContext() );
             switch ( read._result )
             {
-                case BinaryExactVersionResult::Read:
+                case BinaryReadResult::Read:
                     break;
-                case BinaryExactVersionResult::VersionMismatch:
+                case BinaryReadResult::VersionMismatch:
                     return { MixedBuildReadResult::VersionMismatch, read._readVersion };
-                case BinaryExactVersionResult::Unreadable:
+                case BinaryReadResult::NotParsed:
+                case BinaryReadResult::Rejected:
                     return { MixedBuildReadResult::Unreadable, read._readVersion };
             }
             BitWriter scratch;

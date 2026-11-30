@@ -179,7 +179,7 @@ SW_TEST_CASE( AssetRefTest, RoundTrips )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, *AssetRefSample::StaticType(), bytes ) );
     AssetRefSample fromBinary;
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *AssetRefSample::StaticType(), bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *AssetRefSample::StaticType(), bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( fromBinary._reference == "common/data/a.reftarget.xml" );
 }
 

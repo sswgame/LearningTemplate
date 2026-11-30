@@ -45,9 +45,9 @@ namespace
             case PurposeFormat::Binary:
             {
                 sw::vector<uint8> bytes;
-                if ( sw::BinarySerializer::serialize( &source, *pTypeInfo, bytes, context ) == false )
+                if ( sw::BinarySerializer::serialize( &source, *pTypeInfo, bytes, {}, context ) == false )
                     return false;
-                return sw::BinarySerializer::deserialize( &outTarget, *pTypeInfo, bytes.data(), bytes.size(), context );
+                return sw::BinarySerializer::deserialize( &outTarget, *pTypeInfo, bytes.data(), bytes.size(), {}, context ).isRead();
             }
         }
         return false;
@@ -169,9 +169,9 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAnAuthoringFileFailsTheRead )
     SW_EXPECT_FALSE( sw::JSONSerializer::deserialize( &jsonTarget, *pTypeInfo, sw::JSONSerializer::serialize( &source, *pTypeInfo, snapshot ).value(), authoring ) );
 
     sw::vector<uint8> bytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pTypeInfo, bytes, snapshot ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pTypeInfo, bytes, {}, snapshot ) );
     sw::PurposePlainSample binaryTarget;
-    SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &binaryTarget, *pTypeInfo, bytes.data(), bytes.size(), authoring ) );
+    SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &binaryTarget, *pTypeInfo, bytes.data(), bytes.size(), {}, authoring ).isRead() );
 
     // 저작 목적으로 쓴 데이터는 RuntimeState 를 싣지 않으므로 같은 목적으로 다시 읽힌다.
     sw::PurposePlainSample authoringTarget;
@@ -214,7 +214,7 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheSo
 
 /**
  * @brief [ReflectionPurposeTest] 바이너리도 컨테이너 원소인 값 구조체 안의 RuntimeState 필드가 소프트 읽기를 객체째 실패시킨다
- * @details 원소 구조체는 `deserializeNested` 의 `FieldReadResult::ObjectRejected` 를 그대로 올린다(예전에는 원소 실패로 내려와 orphan 이 되어 읽기가 성공했다).
+ * @details 원소 구조체는 구조체 칸 읽기(`NestedObjectCodec::readBinary`)의 `FieldReadResult::ObjectRejected` 를 그대로 올린다(예전에는 원소 실패로 내려와 orphan 이 되어 읽기가 성공했다).
  */
 SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheBinarySoftRead )
 {
@@ -226,20 +226,20 @@ SW_TEST_CASE( ReflectionPurposeTest, RuntimeStateInAContainerElementRejectsTheBi
     const sw::PurposeListHolder source    = makeListSource();
 
     sw::vector<uint8> snapshotBytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pHolderType, snapshotBytes, snapshot ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pHolderType, snapshotBytes, {}, snapshot ) );
     sw::PurposeListHolder             binaryTarget;
     sw::vector<sw::SchemaOrphanValue> listBinaryOrphan;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserializeSoft( &binaryTarget, *pHolderType, snapshotBytes.data(), snapshotBytes.size(), &listBinaryOrphan, authoring ) ==
-                    sw::SoftReadResult::Rejected );
-    SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &binaryTarget, *pHolderType, snapshotBytes.data(), snapshotBytes.size(), authoring ) );
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binaryTarget, *pHolderType, snapshotBytes.data(), snapshotBytes.size(), sw::BinaryReadOptions::soft( listBinaryOrphan ), authoring )._result ==
+                    sw::BinaryReadResult::Rejected );
+    SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &binaryTarget, *pHolderType, snapshotBytes.data(), snapshotBytes.size(), {}, authoring ).isRead() );
 
     // 저작 목적으로 쓴 데이터는 원소에도 RuntimeState 를 싣지 않으므로 소프트 읽기가 그대로 읽는다.
     sw::vector<uint8> authoringBytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pHolderType, authoringBytes, authoring ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &source, *pHolderType, authoringBytes, {}, authoring ) );
     sw::PurposeListHolder             authoringTarget;
     sw::vector<sw::SchemaOrphanValue> listAuthoringOrphan;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserializeSoft( &authoringTarget, *pHolderType, authoringBytes.data(), authoringBytes.size(), &listAuthoringOrphan, authoring ) ==
-                    sw::SoftReadResult::Read );
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &authoringTarget, *pHolderType, authoringBytes.data(), authoringBytes.size(), sw::BinaryReadOptions::soft( listAuthoringOrphan ), authoring )._result ==
+                    sw::BinaryReadResult::Read );
     SW_REQUIRE_EQUAL( size_t( 1 ), authoringTarget._listSample.size() );
     SW_EXPECT_EQUAL( 11, authoringTarget._listSample[0]._plain );
     SW_EXPECT_EQUAL( 9, authoringTarget._after );

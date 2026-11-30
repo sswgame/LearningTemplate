@@ -98,7 +98,7 @@ namespace sw
             info._fullyQualifiedName.empty() == false ? info._fullyQualifiedName : info._name;
         if ( _typeFqn != expectedFqn )
             return false;
-        return BinarySerializer::deserialize( pOut, info, _bytes.data(), _bytes.size() );
+        return BinarySerializer::deserialize( pOut, info, _bytes.data(), _bytes.size() ).isRead();
     }
 
     void registerReflectAnyHandlers( SerializeContext& context )

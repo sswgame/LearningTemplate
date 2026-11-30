@@ -843,7 +843,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
     sw::MetaTestActor binTarget;
     binTarget._health = 30;
     binTarget._armor  = 0;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ) );
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ).isRead() );
     SW_EXPECT_EQUAL( 77, binTarget._armor );
     SW_EXPECT_EQUAL( 30, binTarget._health );
 }

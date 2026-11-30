@@ -359,7 +359,7 @@ namespace sw
         {
             // 값 하나라도 싣지 못하면 세이브 전체를 실패로 돌려준다. 써 두면 로드에서 그 값이 빠진다. 이유는 직렬화기가 알린다.
             vector<uint8> bytesState;
-            if ( BinarySerializer::serialize( pStateInstance, *pStateType, bytesState, SerializeContext::getDefault( purpose ) ) == false )
+            if ( BinarySerializer::serialize( pStateInstance, *pStateType, bytesState, {}, SerializeContext::getDefault( purpose ) ) == false )
                 return false;
             arch.writeSection( bytesState.data(), static_cast<uint32>( bytesState.size() ) );
         }
@@ -435,7 +435,7 @@ namespace sw
                                  pStateType->_name.c_str() );
                 return rejected;
             }
-            if ( BinarySerializer::deserialize( probeState.get(), *pStateType, bytesState.data(), bytesState.size(), SerializeContext::getDefault( purpose ) ) == false )
+            if ( BinarySerializer::deserialize( probeState.get(), *pStateType, bytesState.data(), bytesState.size(), {}, SerializeContext::getDefault( purpose ) ).isRead() == false )
                 return rejected;
         }
 
@@ -458,7 +458,7 @@ namespace sw
             if ( bActiveScene )
                 ScenePartInternal::apply( *pActiveScene, std::move( scenePart ), mapObjectID );
         }
-        if ( bHasState && BinarySerializer::deserialize( pStateInstance, *pStateType, bytesState.data(), bytesState.size(), SerializeContext::getDefault( purpose ) ) == false )
+        if ( bHasState && BinarySerializer::deserialize( pStateInstance, *pStateType, bytesState.data(), bytesState.size(), {}, SerializeContext::getDefault( purpose ) ).isRead() == false )
             return broken;
         // 모든 오브젝트와 씬 몫이 선 뒤 컴포넌트 상태를 돌려준다 — 코덱이 셀 · 레이어 · 씬 전환과 같은 길로 짝짓는다(지역 id 키라 다른 실행의 세이브도 그대로다).
         for ( const RestoredState& state : listState )

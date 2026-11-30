@@ -560,7 +560,7 @@ namespace sw
 
         // 실패하면 반쯤 쓴 바이트를 걷어 낸다. 남기면 뒤에 쓴 값이 그 바이트 뒤에 붙어 읽는 쪽이 어긋난다.
         const size_t startSize = _bytes.size();
-        const bool   bWritten  = BinarySerializer::serialize( pInstance, typeInfo, _bytes, context );
+        const bool   bWritten  = BinarySerializer::serialize( pInstance, typeInfo, _bytes, {}, context );
         if ( bWritten == false )
         {
             _bytes.resize( startSize );
@@ -586,7 +586,7 @@ namespace sw
         }
 
         // 객체 끝까지만 읽고 읽기 자리를 옮긴다 — 뒤에 이어 쓴 값을 다음 읽기가 읽는다.
-        return BinarySerializer::deserialize( pInstance, typeInfo, *this, context );
+        return BinarySerializer::deserialize( pInstance, typeInfo, *this, {}, context ).isRead();
     }
 
     bool Archive::writeCompressedSection( const void* pData, uint32 byteSize, CompressionCodecKind codecType )
@@ -659,7 +659,7 @@ namespace sw
         if ( readCompressedSection( rawBytes ) == false || rawBytes.empty() )
             return false;
 
-        return BinarySerializer::deserialize( pInstance, typeInfo, rawBytes.data(), rawBytes.size() );
+        return BinarySerializer::deserialize( pInstance, typeInfo, rawBytes.data(), rawBytes.size() ).isRead();
     }
 
     bool Archive::serializeVersionedObject( uint32 version, const void* pInstance, const TypeInfo& typeInfo )
@@ -671,7 +671,7 @@ namespace sw
         }
 
         vector<uint8> versionedBytes;
-        if ( BinarySerializer::serializeVersioned( version, pInstance, typeInfo, versionedBytes ) == false )
+        if ( BinarySerializer::serialize( pInstance, typeInfo, versionedBytes, BinaryWriteOptions::versioned( version ) ) == false )
         {
             _bError = SW_TRUE;
             return false;
@@ -692,9 +692,9 @@ namespace sw
         if ( readSection( versionedBytes ) == false || versionedBytes.empty() )
             return false;
 
-        return BinarySerializer::deserializeVersioned( pInstance, typeInfo,
-                                                       versionedBytes.data(), versionedBytes.size(),
-                                                       currentVersion );
+        return BinarySerializer::deserialize( pInstance, typeInfo,
+                                              versionedBytes.data(), versionedBytes.size(), BinaryReadOptions::versioned( currentVersion, ReadStrictness::Soft ) )
+            .isRead();
     }
 
     bool Archive::serializeJSONObject( const void* pInstance, const TypeInfo& typeInfo, bool bPretty )

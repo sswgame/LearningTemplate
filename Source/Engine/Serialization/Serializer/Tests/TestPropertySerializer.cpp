@@ -372,16 +372,48 @@ SW_TEST_CASE( SchemaMigrateTest, BinaryVersionedReadAcceptsOnlyTheSameVersion )
     source._count = 33;
     source._name  = "bin";
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( BinarySerializer::serializeVersioned( 5, &source, getSampleType(), bytes, getContext() ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), bytes, BinaryWriteOptions::versioned( 5 ), getContext() ) );
     SerializerSample target;
-    SW_REQUIRE_TRUE( BinarySerializer::deserializeVersioned( &target, getSampleType(), bytes.data(), bytes.size(), 5 ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &target, getSampleType(), bytes.data(), bytes.size(), BinaryReadOptions::versioned( 5, ReadStrictness::Soft ) ).isRead() );
     SW_EXPECT_EQUAL( 33, target._count );
     SW_EXPECT_EQUAL( string( "bin" ), target._name );
 
     SerializerSample other;
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( BinarySerializer::deserializeVersioned( &other, getSampleType(), bytes.data(), bytes.size(), 6 ) );
+    SW_EXPECT_FALSE( BinarySerializer::deserialize( &other, getSampleType(), bytes.data(), bytes.size(), BinaryReadOptions::versioned( 6, ReadStrictness::Soft ) ).isRead() );
     SW_EXPECT_EQUAL( 0, other._count );
+}
+
+/**
+ * @brief [SchemaMigrateTest] 바이너리 쓰기 입구의 버전 머리는 본문 앞의 uint32 하나다 — 세이브 · 레코드 · 버스 바이트가 모드 인자로 옮겨도 그대로인지 고정한다.
+ *        엄격 판 읽기는 다른 판을 본문을 읽기 전에 `VersionMismatch` 로 가르고 읽은 판을 돌려준다(혼합 빌드 코덱이 쓴다).
+ */
+SW_TEST_CASE( SchemaMigrateTest, BinaryVersionHeaderPrefixesThePlainStream )
+{
+    SerializerSample source;
+    source._count = 7;
+    source._name  = "layout";
+    vector<uint8> plain;
+    vector<uint8> versioned;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), plain, {}, getContext() ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), versioned, BinaryWriteOptions::versioned( 9 ), getContext() ) );
+    SW_REQUIRE_TRUE( versioned.size() == plain.size() + sizeof( uint32 ) );
+    const uint32 header = static_cast<uint32>( versioned[0] ) | ( static_cast<uint32>( versioned[1] ) << 8 ) | ( static_cast<uint32>( versioned[2] ) << 16 ) |
+                          ( static_cast<uint32>( versioned[3] ) << 24 );
+    SW_EXPECT_EQUAL( 9u, header );
+    SW_EXPECT_TRUE( std::equal( plain.begin(), plain.end(), versioned.begin() + sizeof( uint32 ) ) );
+
+    SerializerSample strict;
+    const BinaryRead read = BinarySerializer::deserialize( &strict, getSampleType(), versioned.data(), versioned.size(), BinaryReadOptions::versioned( 9, ReadStrictness::Strict ) );
+    SW_EXPECT_TRUE( read.isRead() );
+    SW_EXPECT_EQUAL( 9u, read._readVersion );
+    SW_EXPECT_EQUAL( 7, strict._count );
+
+    SerializerSample mismatch;
+    const BinaryRead other = BinarySerializer::deserialize( &mismatch, getSampleType(), versioned.data(), versioned.size(), BinaryReadOptions::versioned( 8, ReadStrictness::Strict ) );
+    SW_EXPECT_TRUE( other._result == BinaryReadResult::VersionMismatch );
+    SW_EXPECT_EQUAL( 9u, other._readVersion );
+    SW_EXPECT_EQUAL( 0, mismatch._count );
 }
 
 /** @brief [SchemaMigrateTest] 아카이브의 판 읽기는 판이 다르면 대상을 건드리지 않는다 — 읽은 판을 출력 인자로 받지 않고, 거절은 본문을 읽기 전이다 */
@@ -542,7 +574,7 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     vector<uint8> taggedBytes;
     vector<uint8> layoutBytes;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, taggedBytes ) );
-    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, layoutBytes, cookContext ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, layoutBytes, {}, cookContext ) );
     SW_EXPECT_TRUE( layoutBytes.size() < taggedBytes.size() );
 
     const auto expectSame = [&source]( const SerializerSampleGroup& read )
@@ -555,23 +587,23 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     };
     // 켠 문맥은 머리로 두 꼴을 가린다. 소프트 읽기도 모르는 칸이 없다.
     SerializerSampleGroup strictRead;
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &strictRead, type, layoutBytes.data(), layoutBytes.size(), cookContext ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &strictRead, type, layoutBytes.data(), layoutBytes.size(), {}, cookContext ).isRead() );
     expectSame( strictRead );
     SerializerSampleGroup     softRead;
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( BinarySerializer::deserializeSoft( &softRead, type, layoutBytes.data(), layoutBytes.size(), &listOrphan, cookContext ) == SoftReadResult::Read );
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &softRead, type, layoutBytes.data(), layoutBytes.size(), BinaryReadOptions::soft( listOrphan ), cookContext )._result == BinaryReadResult::Read );
     SW_EXPECT_TRUE( listOrphan.empty() );
     expectSame( softRead );
 
     // 한 Archive 에 배치 스트림과 태그 스트림을 이어 써도 스스로 끝을 안다.
     Archive archive;
-    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, archive, cookContext ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, archive, {}, cookContext ) );
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, archive ) );
     Archive               reader( archive.getData(), archive.getSize() );
     SerializerSampleGroup first;
     SerializerSampleGroup second;
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &first, type, reader, cookContext ) );
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &second, type, reader, cookContext ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &first, type, reader, {}, cookContext ).isRead() );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &second, type, reader, {}, cookContext ).isRead() );
     expectSame( first );
     expectSame( second );
 
@@ -580,24 +612,24 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     for ( const SerializePurpose purpose : { SerializePurpose::Authoring, SerializePurpose::Snapshot, SerializePurpose::SaveGame } )
     {
         SW_EXPECT_LOG( "BinarySerializer.BinaryStreamWireVersion" );
-        SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), layoutBytes.size(), SerializeContext::getDefault( purpose ) ) );
+        SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), layoutBytes.size(), {}, SerializeContext::getDefault( purpose ) ).isRead() );
     }
     // 0 으로 채워진 머리는 첫 버전(0)이 아니라 버전 없는 바이트다 — 빈 객체로 읽지 않는다.
     const vector<uint8> zeroHeader( sizeof( uint32 ), uint8{ 0 } );
     SW_EXPECT_LOG( "BinarySerializer.BinaryStreamWireVersion" );
-    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, zeroHeader.data(), zeroHeader.size() ) );
+    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, zeroHeader.data(), zeroHeader.size() ).isRead() );
     // 배치 해시가 다르면(다른 빌드의 쿠킹본) 값을 하나도 쓰지 않고 거절한다.
     vector<uint8> otherLayout = layoutBytes;
     otherLayout[sizeof( uint32 )] ^= 1;
     SW_EXPECT_LOG( "BinarySerializer.SchemaLayoutMismatch" );
-    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), cookContext ) );
+    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), {}, cookContext ).isRead() );
     listOrphan.clear();
-    SW_EXPECT_TRUE( BinarySerializer::deserializeSoft( &untouched, type, otherLayout.data(), otherLayout.size(), &listOrphan, cookContext ) == SoftReadResult::Rejected );
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &untouched, type, otherLayout.data(), otherLayout.size(), BinaryReadOptions::soft( listOrphan ), cookContext )._result == BinaryReadResult::Rejected );
     // 잘린 스트림은 읽지 않는다.
-    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), 2, cookContext ) );
+    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), 2, {}, cookContext ).isRead() );
     SW_EXPECT_EQUAL( 0, untouched._count );
     SW_EXPECT_TRUE( untouched._listText.empty() );
-    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), layoutBytes.size() - 1, cookContext ) );
+    SW_EXPECT_FALSE( BinarySerializer::deserialize( &untouched, type, layoutBytes.data(), layoutBytes.size() - 1, {}, cookContext ).isRead() );
 }
 
 /** @brief [BinarySerializerTest] 위조된 값 크기(32 비트 size_t 에서 자리와 더하면 넘치는 크기 포함)와 머리 개수가 틀린 배치 스트림은 읽지 않는다 — 값은 그대로다 */
@@ -613,7 +645,7 @@ SW_TEST_CASE( BinarySerializerTest, CorruptPayloadSizeAndCountAreRejected )
     vector<uint8> taggedBytes;
     vector<uint8> layoutBytes;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, taggedBytes ) );
-    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, layoutBytes, cookContext ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, layoutBytes, {}, cookContext ) );
 
     const auto writeWordAt = []( vector<uint8>& inoutBytes, const size_t offset, const uint32 value )
     { Memory::copy( inoutBytes.data() + offset, &value, sizeof( value ) ); };
@@ -621,8 +653,8 @@ SW_TEST_CASE( BinarySerializerTest, CorruptPayloadSizeAndCountAreRejected )
     {
         SerializerSampleGroup     read;
         vector<SchemaOrphanValue> listOrphan;
-        SW_EXPECT_FALSE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), context ) );
-        SW_EXPECT_TRUE( BinarySerializer::deserializeSoft( &read, type, bytes.data(), bytes.size(), &listOrphan, context ) == SoftReadResult::NotParsed );
+        SW_EXPECT_FALSE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), {}, context ).isRead() );
+        SW_EXPECT_TRUE( BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), BinaryReadOptions::soft( listOrphan ), context )._result == BinaryReadResult::NotParsed );
         SW_EXPECT_TRUE( read._listText.empty() );
         SW_EXPECT_EQUAL( 0, read._count );
     };
@@ -642,7 +674,7 @@ SW_TEST_CASE( BinarySerializerTest, CorruptPayloadSizeAndCountAreRejected )
     vector<uint8> corruptCount = layoutBytes;
     writeWordAt( corruptCount, 0, header + 1 );
     SerializerSampleGroup read;
-    SW_EXPECT_FALSE( BinarySerializer::deserialize( &read, type, corruptCount.data(), corruptCount.size(), cookContext ) );
+    SW_EXPECT_FALSE( BinarySerializer::deserialize( &read, type, corruptCount.data(), corruptCount.size(), {}, cookContext ).isRead() );
 }
 
 /** @brief [BinarySerializerTest] 배치 스트림이 담지 못하는 쓰기(모르는 칸을 다시 싣기 · 저작이 아닌 목적)는 오류로 멈춘다 */
@@ -659,8 +691,9 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutRejectsWhatItCannotHold )
     unknown._nameHash = hashed_string::computeHash( "_fieldOfAnotherBuild" );
     vector<uint8> bytes;
     SW_EXPECT_LOG( "BinarySerializer.SchemaLayoutCannotHold" );
-    SW_EXPECT_FALSE( BinarySerializer::serializeKeepingUnknown( &source, type, vector<SchemaOrphanValue>{ unknown }, bytes, cookContext ) );
-    SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, saveContext ) );
+    const vector<SchemaOrphanValue> listUnknown{ unknown };
+    SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, BinaryWriteOptions{}.withUnknown( listUnknown ), cookContext ) );
+    SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, {}, saveContext ) );
 }
 
 /** @brief [XMLSerializerPropertyTest] 되풀이된 원소와 자리가 틀린 칸(속성 값을 원소로, 원소 칸을 속성으로)은 모르는 칸으로 알린다 — 알림 없이 초기값이 되지 않는다 */
@@ -707,9 +740,9 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
 
     vector<uint32> listExpectedHash{ static_cast<uint32>( hashed_string::computeHash( string_view{ "_name" } ) ), static_cast<uint32>( hashed_string::computeHash( string_view{ "_extra" } ) ) };
     std::sort( listExpectedHash.begin(), listExpectedHash.end() );
-    const auto expectSameRead = [&listExpectedHash]( const SoftReadResult result, const SerializerSampleGroup& read, const vector<SchemaOrphanValue>& listOrphan )
+    const auto expectSameRead = [&listExpectedHash]( const bool bRead, const SerializerSampleGroup& read, const vector<SchemaOrphanValue>& listOrphan )
     {
-        SW_EXPECT_TRUE( result == SoftReadResult::Read );
+        SW_EXPECT_TRUE( bRead );
         SW_EXPECT_EQUAL( 9, read._count );
         SW_EXPECT_TRUE( read._listText == vector<string>{ "kept" } ); // 적히지 않은 칸은 읽기 전 값이다
         vector<uint32> listHash;
@@ -725,19 +758,19 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
         SerializerSampleGroup read;
         read._listText = { "kept" };
         vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( JSONSerializer::deserializeSoft( &read, groupType, *json, &listOrphan ), read, listOrphan );
+        expectSameRead( JSONSerializer::deserializeSoft( &read, groupType, *json, &listOrphan ) == SoftReadResult::Read, read, listOrphan );
     }
     {
         SerializerSampleGroup read;
         read._listText = { "kept" };
         vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( XMLSerializer::deserializeSoft( &read, groupType, xml, &listOrphan ), read, listOrphan );
+        expectSameRead( XMLSerializer::deserializeSoft( &read, groupType, xml, &listOrphan ) == SoftReadResult::Read, read, listOrphan );
     }
     {
         SerializerSampleGroup read;
         read._listText = { "kept" };
         vector<SchemaOrphanValue> listOrphan;
-        expectSameRead( BinarySerializer::deserializeSoft( &read, groupType, bytes.data(), bytes.size(), &listOrphan ), read, listOrphan );
+        expectSameRead( BinarySerializer::deserialize( &read, groupType, bytes.data(), bytes.size(), BinaryReadOptions::soft( listOrphan ) ).isRead(), read, listOrphan );
     }
 }
 
@@ -792,7 +825,7 @@ SW_TEST_CASE( DataPathTest, RoundTripsAndStaysUnsetWhenAbsent )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, getSampleType(), bytes ) );
     SerializerSample fromBinary;
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, getSampleType(), bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, getSampleType(), bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( fromBinary._path == "common/materials/a.material" );
 
     SerializerSample absent;

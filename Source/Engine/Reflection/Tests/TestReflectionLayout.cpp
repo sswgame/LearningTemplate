@@ -476,7 +476,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
     sw::vector<uint8> listBin;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, listBin ) );
     sw::BitfieldTestActor binTarget;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ) );
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, binTarget._bActive );
     SW_EXPECT_EQUAL( SW_FALSE, binTarget._bInvulnerable );
     SW_EXPECT_EQUAL( SW_TRUE, binTarget._bCanJump );
@@ -590,7 +590,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
     sw::vector<uint8> listBin;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, listBin ) );
     sw::WideBitfieldTestActor binTarget;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ) );
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &binTarget, *pType, listBin.data(), listBin.size() ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, binTarget._bFlag16_A );
     SW_EXPECT_EQUAL( SW_FALSE, binTarget._bFlag16_B );
     SW_EXPECT_EQUAL( SW_FALSE, binTarget._bFlag32_A );
@@ -679,7 +679,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, bytes ) );
     sw::EnumArrayActor fromBinary;
-    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ) );
+    SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( isSame( fromBinary ) );
 
     // 첫 항목(Alpha)을 빼도 나머지는 이름으로 제 칸을 찾고, 빠진 칸은 기본값이다(읽기 전 값 77 이 남지 않는다).

@@ -660,7 +660,7 @@ namespace sw
         Archive arch( head.data(), head.size() );
 
         arch >> _name;
-        if ( BinarySerializer::deserialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false || ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
+        if ( BinarySerializer::deserialize( &_sceneSettings, *SceneSettings::StaticType(), arch ).isRead() == false || ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneWorldSettings", "Binary scene world settings could not be read or are not usable: %#", absPath );
             return false;

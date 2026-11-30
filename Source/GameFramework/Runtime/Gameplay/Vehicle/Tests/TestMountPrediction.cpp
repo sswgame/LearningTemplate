@@ -153,8 +153,8 @@ SW_TEST_CASE( MountPredictionTest, RideStateSurvivesASnapshot )
 
     const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Snapshot );
     vector<uint8>           bytes;
-    SW_REQUIRE_TRUE( BinarySerializer::serialize( pMount, *MountMovementComponent::StaticType(), bytes, context ) );
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( pRestored, *MountMovementComponent::StaticType(), bytes.data(), bytes.size(), context ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( pMount, *MountMovementComponent::StaticType(), bytes, {}, context ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( pRestored, *MountMovementComponent::StaticType(), bytes.data(), bytes.size(), {}, context ).isRead() );
     SW_EXPECT_TRUE( pRestored->getForwardSpeed() == pMount->getForwardSpeed() );
     SW_EXPECT_TRUE( pRestored->getFacingYaw() == pMount->getFacingYaw() );
     SW_EXPECT_TRUE( pRestored->getGait() == pMount->getGait() );

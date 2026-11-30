@@ -66,7 +66,7 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     vector<uint8>           bytes;
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &sample, *SecretValueSample::StaticType(), bytes ) );
     SecretValueSample fromBinary;
-    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *SecretValueSample::StaticType(), bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *SecretValueSample::StaticType(), bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( fromBinary._digest.isEqual( sample._digest ) );
     SW_EXPECT_TRUE( fromBinary._password.reveal() == "hunter2-plain" );
     SW_EXPECT_TRUE( fromBinary._ticket.reveal() == sample._ticket.reveal() );

@@ -29,7 +29,7 @@ namespace sw
                 if ( scratch.isValid() == false || deserializeText( scratch.get() ) == false )
                     return false;
 
-                return BinarySerializer::serialize( scratch.get(), typeInfo, outBinary, context );
+                return BinarySerializer::serialize( scratch.get(), typeInfo, outBinary, {}, context );
             }
 
             /**
@@ -45,7 +45,7 @@ namespace sw
                     return {};
 
                 ScopedScratchInstance scratch( typeInfo );
-                if ( scratch.isValid() == false || BinarySerializer::deserialize( scratch.get(), typeInfo, pData, dataSize, context ) == false )
+                if ( scratch.isValid() == false || BinarySerializer::deserialize( scratch.get(), typeInfo, pData, dataSize, {}, context ).isRead() == false )
                     return {};
 
                 return serializeText( scratch.get() );

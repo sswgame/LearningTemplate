@@ -178,12 +178,12 @@ namespace sw
             else
                 _schedule.fillSaveState( state );
             // 실을 수 없으면 직렬화기가 아카이브를 오류 상태로 두어 저장 전체가 실패한다(이유는 직렬화기가 알린다).
-            if ( BinarySerializer::serialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), SerializeContext::getDefault( SerializePurpose::SaveGame ) ) == false )
+            if ( BinarySerializer::serialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), {}, SerializeContext::getDefault( SerializePurpose::SaveGame ) ) == false )
                 SW_LOG_ERROR_ID( "FarmVillageGameMode.ScheduleSaveStateCould", "[Village] the schedule save state could not be written" );
             return;
         }
         // 임시에 끝까지 읽은 뒤에만 바꾼다(반쯤 읽은 상태를 남기지 않는다).
-        if ( io.check( BinarySerializer::deserialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), SerializeContext::getDefault( SerializePurpose::SaveGame ) ) ) == false )
+        if ( io.check( BinarySerializer::deserialize( &state, *ScheduleSaveState::StaticType(), io.getArchive(), {}, SerializeContext::getDefault( SerializePurpose::SaveGame ) ).isRead() ) == false )
         {
             SW_LOG_ERROR_ID( "FarmVillageGameMode.ScheduleSaveStateCould2", "[Village] the schedule save state could not be read" );
             return;
