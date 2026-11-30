@@ -19,6 +19,7 @@
 #include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/NetProtocol.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Scene/SceneSubLevelCapture.h"
 
@@ -63,14 +64,14 @@ namespace sw
         void initialize( INetPeers* pPeers );
         /**
          * @brief 들어간 하위 레벨을 목록 끝에 더합니다. 짓기를 이미 시작했으면 @p bReleased 다.
-         * @param deadlineNanoseconds 준비를 기다리는 끝 시각(`MonotonicClock`)입니다.
+         * @param deadline 준비를 기다리는 끝 시각(엔진 시계)입니다.
          * @return 이름이 받을 수 없는 글이거나, 이미 있거나, 목록이 찼으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool addEntry( string_view name, const SubLevelPlacement& placement, bool bReleased, int64 deadlineNanoseconds );
+        [[nodiscard]] bool addEntry( string_view name, const SubLevelPlacement& placement, bool bReleased, MonotonicNanoseconds deadline );
         /** @brief 나온 하위 레벨을 뺍니다. 없으면 할 일이 없습니다. */
         void removeEntry( string_view name );
         /** @brief 월드에 있는 연결이 모두 답했거나 기다림이 끝났으면 true 입니다. */
-        [[nodiscard]] bool isReady( string_view name, int64 nowNanoseconds ) const;
+        [[nodiscard]] bool isReady( string_view name, MonotonicNanoseconds now ) const;
         /** @brief 짓기를 시작했다고 알립니다. */
         void releaseEntry( string_view name );
         /** @brief 목록이 바뀌었으면 모두에게, 새로 들어온 연결에는 늘 보냅니다(게임 스레드). */
@@ -86,8 +87,8 @@ namespace sw
         /** @brief 항목 하나의 준비입니다(`_listEntry` 와 같은 차례). */
         struct Pending
         {
-            vector<int32> _listConnection;           ///< 아직 답하지 않은 연결
-            int64         _deadlineNanoseconds{ 0 }; ///< 이때까지만 기다린다
+            vector<int32>        _listConnection; ///< 아직 답하지 않은 연결
+            MonotonicNanoseconds _deadline{};     ///< 이때까지만 기다린다
         };
 
         void writeState();

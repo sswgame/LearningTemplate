@@ -10,6 +10,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -20,6 +21,7 @@
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Replication/NetClock.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/TimePoint.h"
 #include "Core/Time/TimeSeconds.h"
 
 namespace sw
@@ -62,11 +64,11 @@ namespace sw
         /** @brief 연결 하나가 보류 줄에 둘 수 있는 메시지 수 · 바이트입니다. 넘는 것은 전하지 못한 것이다(상대가 줄을 끝없이 늘리지 못한다). */
         static constexpr int32 kMaxHeldMessages = 64;
         static constexpr int32 kMaxHeldBytes    = 128 * 1024;
-        /** @brief 연결 하나가 `kPresenceWindowMilliseconds` 안에 알릴 수 있는 월드 들고 남의 수입니다. 넘으면 끊는다 — 들어올 때마다 서버가 월드 상태를 처음부터 보낸다. */
-        static constexpr int32 kMaxPresencePerWindow       = 16;
-        static constexpr int64 kPresenceWindowMilliseconds = 10000;
-        /** @brief 처리기가 아직 없는 신뢰 메시지를 기다리는 시간(밀리초)입니다 — 씬을 읽고 처리기를 다는 동안이다. */
-        static constexpr int64 kMissingHandlerHoldMilliseconds = 10000;
+        /** @brief 연결 하나가 `kPresenceWindow` 안에 알릴 수 있는 월드 들고 남의 수입니다. 넘으면 끊는다 — 들어올 때마다 서버가 월드 상태를 처음부터 보낸다. */
+        static constexpr int32    kMaxPresencePerWindow = 16;
+        static constexpr Duration kPresenceWindow       = Duration::fromSeconds( 10 );
+        /** @brief 처리기가 아직 없는 신뢰 메시지를 기다리는 시간입니다 — 씬을 읽고 처리기를 다는 동안이다. */
+        static constexpr Duration kMissingHandlerHold = Duration::fromSeconds( 10 );
         /**
          * @brief 서버가 한 연결에게서 `poll` 한 번에 받는, 처리기가 없는 종류(`kFramework` 이상)의 신뢰 메시지 상한입니다. 넘으면 끊는다.
          * @details 종류마다 상한을 적을 처리기가 없어 연결마다 칸 하나로 센다. 값은 신뢰 창(`NetRequestLimit::kCommand`)이라 정상 연결은 닿지 않는다.
@@ -75,8 +77,8 @@ namespace sw
         /** @brief 서버 시계를 알리는 간격(서버 틱)입니다 — 0.1 초. 언리얼 `ServerWorldTimeSecondsUpdateFrequency` 의 기본과 같다. */
         static constexpr uint32 kClockSendTicks = 6;
 
-        /** @brief 보류 시한이 읽는 단조 시계(밀리초)입니다. */
-        using ClockFunction = int64 ( * )();
+        /** @brief 보류 시한이 읽는 단조 시계입니다. */
+        using ClockFunction = MonotonicNanoseconds ( * )();
 
         NetMessageRouter();
 
@@ -185,23 +187,23 @@ namespace sw
         /** @brief 보류 중인 메시지 하나입니다. */
         struct HeldMessage
         {
-            vector<uint8>  _buffer{};
-            uint64         _key{ 0 };
-            int64          _deadline{ 0 };
-            int32          _connectionID{ 0 };
-            NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
-            uint8          _bMissingHandler{ SW_FALSE }; ///< 처리기가 없어 기다린다(열쇠를 모른다 — 같은 영역의 뒤 메시지가 모두 뒤에 선다)
-            uint8          _rangeBase{ 0 };
+            vector<uint8>        _buffer{};
+            uint64               _key{ 0 };
+            MonotonicNanoseconds _deadline{};
+            int32                _connectionID{ 0 };
+            NetChannelKind       _channel{ NetChannelKind::ReliableOrdered };
+            uint8                _bMissingHandler{ SW_FALSE }; ///< 처리기가 없어 기다린다(열쇠를 모른다 — 같은 영역의 뒤 메시지가 모두 뒤에 선다)
+            uint8                _rangeBase{ 0 };
         };
 
         /** @brief 보류한 메시지를 온 순서대로 다시 줍니다. 앞의 같은 열쇠가 남아 있으면 건너뛰고, 시한이 지난 것은 버립니다. */
         void retryHeldMessages( INetPeers& peers, NetPeerRole role );
         /** @brief 연결 @p connectionIndex 의 줄에서 떼어 낸 @p listRetry 를 다시 줍니다. 아직이면 그 연결 줄에 다시 세웁니다. */
-        void retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, int64 now, size_t connectionIndex, vector<HeldMessage>& listRetry );
+        void retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& listRetry );
         /** @brief 메시지 하나를 처리기에 주거나 보류합니다. NotMine 이면 처리기도 보류도 아닙니다. */
         NetHandleResult deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, bool bHoldMissingHandler );
         /** @brief 보류 줄에 세웁니다. 줄이 찼으면 전하지 못한 것으로 끝냅니다. */
-        void holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, int64 holdMilliseconds, bool bMissingHandler );
+        void holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, Duration hold, bool bMissingHandler );
         /** @brief 같은 연결 · 영역에 처리기를 기다리는 앞 메시지가 있으면 true 입니다. */
         bool isBlockedByMissingHandler( int32 connectionID, uint8 rangeBase ) const;
         bool isBlockedByHeld( int32 connectionID, uint8 rangeBase, uint64 key ) const;
@@ -266,8 +268,8 @@ namespace sw
         /** @brief 연결 하나가 알린 들고 남의 셈입니다(서버). */
         struct PresenceCount
         {
-            int64 _windowStart{ 0 };
-            int32 _count{ 0 };
+            MonotonicNanoseconds _windowStart{};
+            int32                _count{ 0 };
         };
 
         static constexpr uint8 kDirectionToServerBit = 1u << 0;

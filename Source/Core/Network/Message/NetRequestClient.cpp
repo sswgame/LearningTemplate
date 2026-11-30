@@ -128,12 +128,12 @@ namespace sw
                                           Delegate<void( const NetResponse& )> onResponse )
     {
         Pending pending;
-        pending._onResponse          = std::move( onResponse );
-        pending._handle              = handle;
-        pending._method              = method;
-        pending._deadlineNanoseconds = ( _pClock->now() + Duration::fromSeconds( options._timeoutSeconds ) ).count();
-        NetRequestStatus failure     = NetRequestStatus::Ok;
-        uint64           requestID   = 0;
+        pending._onResponse        = std::move( onResponse );
+        pending._handle            = handle;
+        pending._method            = method;
+        pending._deadline          = _pClock->now() + Duration::fromSeconds( options._timeoutSeconds );
+        NetRequestStatus failure   = NetRequestStatus::Ok;
+        uint64           requestID = 0;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
@@ -247,13 +247,13 @@ namespace sw
 
     void NetRequestClient::update()
     {
-        const int64                   now = _pClock->now().count();
+        const MonotonicNanoseconds    now = _pClock->now();
         vector<pair<uint64, Pending>> listExpired;
         {
             ScopedLock<mutex> lock{ _mutex };
             for ( auto iterator = _mapPending.begin(); iterator != _mapPending.end(); )
             {
-                if ( iterator->second._deadlineNanoseconds <= now )
+                if ( iterator->second._deadline <= now )
                 {
                     listExpired.emplace_back( iterator->first, std::move( iterator->second ) );
                     iterator = _mapPending.erase( iterator );

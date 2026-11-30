@@ -23,6 +23,7 @@
 #include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -170,7 +171,7 @@ namespace sw
         {
             Delegate<void( const NetResponse& )> _onResponse{};
             StreamConnectionHandle               _handle{};
-            int64                                _deadlineNanoseconds{ 0 };
+            MonotonicNanoseconds                 _deadline{};
             uint16                               _method{ 0 };
         };
 

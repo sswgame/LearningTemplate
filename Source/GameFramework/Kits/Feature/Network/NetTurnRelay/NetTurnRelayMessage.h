@@ -22,6 +22,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -30,6 +31,7 @@
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -261,15 +263,15 @@ namespace sw
     /** @brief 방 하나입니다. 정책이 읽는 상태입니다. */
     struct TurnRoom
     {
-        vector<TurnSeat>   _listSeat{};
-        vector<TurnAction> _listAction{};           ///< 받아들인 행동. 행동 번호가 곧 인덱스이다
-        optional<int64>    _idleSinceNanoseconds{}; ///< 판이 끝났거나 아무도 잇지 않은 것을 처음 본 시각(`TurnRelayServer::update` 의 시계). 다시 쓰이면 비운다
-        uint32             _roomID{ 0 };
-        uint32             _generation{ 0 }; ///< 서버가 방을 만들 때마다 하나씩 올린 값(1 부터). 같은 번호를 다시 쓴 방과 지난 방을 가린다
-        int32              _currentSeat{ 0 };
-        int32              _direction{ 1 }; ///< 차례 방향이다. 셰딩 카드 게임의 리버스처럼 정책이 바꾼다
-        uint8              _bStarted{ SW_FALSE };
-        uint8              _bFinished{ SW_FALSE }; ///< 정책이 판이 끝났다고 했다 — 행동을 더 받지 않는다
+        vector<TurnSeat>               _listSeat{};
+        vector<TurnAction>             _listAction{}; ///< 받아들인 행동. 행동 번호가 곧 인덱스이다
+        optional<MonotonicNanoseconds> _idleSince{};  ///< 판이 끝났거나 아무도 잇지 않은 것을 처음 본 시각(`TurnRelayServer::update` 의 시계). 다시 쓰이면 비운다
+        uint32                         _roomID{ 0 };
+        uint32                         _generation{ 0 }; ///< 서버가 방을 만들 때마다 하나씩 올린 값(1 부터). 같은 번호를 다시 쓴 방과 지난 방을 가린다
+        int32                          _currentSeat{ 0 };
+        int32                          _direction{ 1 }; ///< 차례 방향이다. 셰딩 카드 게임의 리버스처럼 정책이 바꾼다
+        uint8                          _bStarted{ SW_FALSE };
+        uint8                          _bFinished{ SW_FALSE }; ///< 정책이 판이 끝났다고 했다 — 행동을 더 받지 않는다
     };
 } // namespace sw
 
@@ -391,8 +393,8 @@ namespace sw
          * @param tokenSeed 자리 토큰의 비밀 값입니다. 0이면 운영체제 난수를 쓰며, 테스트에서는 고정해도 됩니다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, const TurnRelayConfig& settings, const ITurnPolicy* pPolicy = nullptr, uint64 tokenSeed = 0 );
-        /** @brief 매 틱 호스트 `update` 뒤에 부릅니다. 쓰임이 끝난 방을 되돌리고, 신뢰 창이 차서 못 보낸 행동과 알림을 이어서 보냅니다. @param nowNanoseconds 단조 시계의 지금 시각입니다(게임은 `DeterministicRunSubsystem::getClock`). */
-        void update( int64 nowNanoseconds );
+        /** @brief 매 틱 호스트 `update` 뒤에 부릅니다. 쓰임이 끝난 방을 되돌리고, 신뢰 창이 차서 못 보낸 행동과 알림을 이어서 보냅니다. @param now 단조 시계의 지금 시각입니다(게임은 `DeterministicRunSubsystem::getClock`). */
+        void update( MonotonicNanoseconds now );
         // 표의 메시지 — 서버가 받는 메시지는 방 입장 · 행동 · 떠남이다
         NetHandleResult receive( NetTurnRelayMessage::Join, const NetMessageContext& context, const TurnJoinBody& body );
         NetHandleResult receive( NetTurnRelayMessage::Action, const NetMessageContext& context, const TurnActionBody& body );
@@ -418,7 +420,7 @@ namespace sw
         /** @brief 연결을 자리에서 뗍니다. 스스로 떠났으니 토큰을 버리고, 시작하기 전이면 자리도 비웁니다(두던 판의 자리는 남이 앉지 못한다). */
         void handleLeave( int32 connectionID, const TurnRoomBody& body );
         /** @brief 돌아올 판이 없는 방 · 시간이 지난 방을 없앱니다. 남아 있는 연결에는 되돌림을 알립니다. */
-        void releaseIdleRooms( int64 nowNanoseconds );
+        void releaseIdleRooms( MonotonicNanoseconds now );
         void sendJoined( int32 connectionID, const TurnRoom& room, int32 seat );
         /**
          * @brief 방이 시작했거나 이번 입장(@p connectionID 가 @p seat 에 앉음)으로 다 찼으면 시작을 알립니다.
@@ -446,8 +448,8 @@ namespace sw
         const ITurnPolicy*          _pPolicy;
         SipHashKey                  _tokenKey; ///< 자리 토큰 PRF 의 비밀 키
         uint64                      _tokenCount;
-        int64                       _finishedRoomNanoseconds;
-        int64                       _abandonedRoomNanoseconds;
+        Duration                    _finishedRoom;   ///< 끝난 방을 되돌리기까지 기다리는 길이
+        Duration                    _abandonedRoom;  ///< 아무도 잇지 않은 방을 되돌리기까지 기다리는 길이
         uint32                      _lastGeneration; ///< 마지막으로 만든 방의 세대
         int32                       _seatCount;
         int32                       _maxRoomCount;

@@ -193,7 +193,7 @@ namespace sw
                 table.stopRole(); // 틱 사이에 세션이 닫히고 새로 열렸다 — 새 세션에 다시 건다
             table.startRole( *pLink );
             if ( table._role == GameNetRole::Server )
-                table._server.update( game::getSubsystem<DeterministicRunSubsystem>().getClock().now().count() );
+                table._server.update( game::getSubsystem<DeterministicRunSubsystem>().getClock().now() );
             else if ( table._role == GameNetRole::Client )
                 table.pollClientEvents();
             table.updateHUD();

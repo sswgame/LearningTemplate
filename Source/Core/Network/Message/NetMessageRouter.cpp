@@ -15,14 +15,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct NetMessageRouterInternal
-        {
-            static int64 nowMilliseconds() { return MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond; }
-        };
-    } // namespace
-
     NetMessageRouter::NetMessageRouter()
         : _listHandler{}
         , _listNewHandler{}
@@ -42,7 +34,7 @@ namespace sw
         , _mapPresenceCount{}
         , _listRefusedConnection{}
         , _listHeldByConnection{}
-        , _pClock{ &NetMessageRouterInternal::nowMilliseconds }
+        , _pClock{ &MonotonicClock::now }
         , _sessionSerial{ 0 }
         , _worldClock{}
         , _bindSerial{ 0 }
@@ -375,9 +367,9 @@ namespace sw
             refuseMalformed( peers, connectionID, pData[0] );
             return;
         }
-        PresenceCount& presence = _mapPresenceCount[connectionID];
-        const int64    now      = _pClock();
-        if ( now - presence._windowStart >= kPresenceWindowMilliseconds )
+        PresenceCount&             presence = _mapPresenceCount[connectionID];
+        const MonotonicNanoseconds now      = _pClock();
+        if ( now - presence._windowStart >= kPresenceWindow )
             presence = PresenceCount{ now, 0 };
         if ( ++presence._count > kMaxPresencePerWindow )
         {
@@ -508,7 +500,7 @@ namespace sw
         return false;
     }
 
-    void NetMessageRouter::holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, int64 holdMilliseconds, bool bMissingHandler )
+    void NetMessageRouter::holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, Duration hold, bool bMissingHandler )
     {
         SW_ASSERT( message._connectionID >= 0 ); // 부르는 쪽이 거른다(처리기 없는 보류는 `deliverOrHold`, 나머지는 `dispatch` 가 음수를 Malformed 로)
         const size_t connectionIndex = static_cast<size_t>( message._connectionID );
@@ -518,7 +510,7 @@ namespace sw
         HeldMessage          held;
         held._buffer.assign( pData, pData + message._size );
         held._key             = key;
-        held._deadline        = _pClock() + holdMilliseconds;
+        held._deadline        = _pClock() + hold;
         held._connectionID    = message._connectionID;
         held._channel         = message._channel;
         held._bMissingHandler = bMissingHandler ? SW_TRUE : SW_FALSE;
@@ -585,7 +577,7 @@ namespace sw
             const bool bHold = bHoldMissingHandler && bReliable && message._size > 0 && pData[0] >= NetMessageRange::kFramework && message._connectionID >= 0;
             if ( bHold == false )
                 return NetHandleResult::NotMine;
-            holdMessage( peers, message, pData, 0, kMissingHandlerHoldMilliseconds, true );
+            holdMessage( peers, message, pData, 0, kMissingHandlerHold, true );
             return NetHandleResult::NotReady;
         }
         const uint8 rangeBase = pHandler->getMessageRangeBase();
@@ -596,7 +588,7 @@ namespace sw
         }
         if ( bReliable && isBlockedByMissingHandler( message._connectionID, rangeBase ) )
         {
-            holdMessage( peers, message, pData, 0, kMissingHandlerHoldMilliseconds, true ); // 처리기를 기다리던 앞 메시지를 앞지르지 않는다
+            holdMessage( peers, message, pData, 0, kMissingHandlerHold, true ); // 처리기를 기다리던 앞 메시지를 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
         const int32  headSize         = pHandler->isWorldScoped() ? 2 : 1;
@@ -604,14 +596,14 @@ namespace sw
         const uint64 key              = holdMilliseconds != 0u && message._size >= headSize ? pHandler->readMessageHoldKey( pData[0], BitReader( pData + headSize, message._size - headSize ) ) : 0u;
         if ( holdMilliseconds != 0u && isBlockedByHeld( message._connectionID, rangeBase, key ) )
         {
-            holdMessage( peers, message, pData, key, static_cast<int64>( holdMilliseconds ), false ); // 같은 대상의 앞 메시지가 기다린다 — 앞지르지 않는다
+            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), false ); // 같은 대상의 앞 메시지가 기다린다 — 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
         const NetHandleResult result = dispatch( role, context, pData, message._size );
         if ( result != NetHandleResult::NotReady )
             return result;
         if ( holdMilliseconds != 0u )
-            holdMessage( peers, message, pData, key, static_cast<int64>( holdMilliseconds ), false );
+            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), false );
         else if ( bReliable )
             SW_LOG_ERROR_ID( "Net.RouterHoldNotDeclared", "NetMessageRouter: the handler of kind 0x%02x is not ready but its message does not declare a hold (NetHeldMessageDesc) - dropped", static_cast<int32>( pData[0] ) );
         return result;
@@ -621,8 +613,8 @@ namespace sw
     {
         // 연결마다 줄을 떼어 앞에서부터 다시 준다. 아직이면 새 시한 없이 다시 세워야 하므로 시한은 여기서 지킨다.
         // 떼어 낸 뒤의 연결 줄에는 이번에 다시 세운 앞 메시지만 있어, 앞지르기 검사가 연결 줄 하나만 본다(연결 수에 비례하지 않는다).
-        vector<HeldMessage> listRetry;
-        const int64         now = _pClock();
+        vector<HeldMessage>        listRetry;
+        const MonotonicNanoseconds now = _pClock();
         for ( size_t connectionIndex = 0; connectionIndex < _listHeldByConnection.size(); ++connectionIndex )
         {
             if ( _listHeldByConnection[connectionIndex].empty() )
@@ -633,7 +625,7 @@ namespace sw
         }
     }
 
-    void NetMessageRouter::retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, int64 now, size_t connectionIndex, vector<HeldMessage>& listRetry )
+    void NetMessageRouter::retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, MonotonicNanoseconds now, size_t connectionIndex, vector<HeldMessage>& listRetry )
     {
         for ( HeldMessage& held : listRetry )
         {

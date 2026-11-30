@@ -61,7 +61,7 @@ namespace sw
         }
     }
 
-    void ServiceMetrics::observeError( int32 methodIndex, uint16 errorCode, int64 receivedNanoseconds )
+    void ServiceMetrics::observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received )
     {
         const int32 labelCount = static_cast<int32>( SW_COUNT_OF( ServiceMetricsInternal::kArrErrorLabel ) );
         int32       labelIndex = labelCount - 1; // 표에 없는 코드는 `error_internal` 이다
@@ -70,7 +70,7 @@ namespace sw
             if ( ServiceMetricsInternal::kArrErrorLabel[index]._errorCode == errorCode )
                 labelIndex = index;
         }
-        observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::invalid_index::kInt32, receivedNanoseconds );
+        observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::invalid_index::kInt32, received );
     }
 
     void ServiceMetrics::initializeWithNames( MetricRegistry* pRegistry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName )
@@ -106,7 +106,7 @@ namespace sw
         }
     }
 
-    void ServiceMetrics::observeRequest( int32 methodIndex, int32 resultIndex, int64 receivedNanoseconds )
+    void ServiceMetrics::observeRequest( int32 methodIndex, int32 resultIndex, MonotonicNanoseconds received )
     {
         if ( methodIndex < 0 || methodIndex >= _methodCount )
             return;
@@ -118,7 +118,7 @@ namespace sw
         }
         MetricHistogram* pLatency = _listLatency[static_cast<size_t>( methodIndex )];
         if ( pLatency != nullptr ) // 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
-            pLatency->observe( ( SystemMonotonicClock::get().now() - MonotonicNanoseconds{ receivedNanoseconds } ).toSeconds() );
+            pLatency->observe( ( SystemMonotonicClock::get().now() - received ).toSeconds() );
     }
 
     void ServiceMetrics::setPendingCallCount( int32 pendingCount )
