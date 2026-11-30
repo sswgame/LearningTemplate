@@ -47,8 +47,8 @@ namespace sw::editor
         void setBonePairs( vector<RetargetBonePair>&& listPair );
 
     private:
-        /** @brief 문서를 고쳤음을 알립니다(이 모델의 편집 연산만 부른다 — 감사 E-16). 창구를 걸지 않았으면 멈춘다. */
-        void recordDocumentEdit( string_view label ) const;
+        /** @brief 편집 알림 창구입니다(이 모델의 편집 연산만 쓴다 — 감사 E-16). 창구를 걸지 않았으면 멈춘다. */
+        const DocumentEditRecorder& getEditRecorder() const;
 
     private:
         RetargetProfile             _profile{};
