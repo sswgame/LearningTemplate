@@ -57,7 +57,7 @@ namespace
         {
             ShaderReflectionData reflection;
             addResource( reflection, pName, pType, space, bindPoint, bindCount );
-            return ShaderBindingValidatorIssue::validate( reflection, format, "Test" );
+            return ShaderBindingValidatorIssue::validate( reflection, format, "", "Test" );
         }
 
         static void addVertexInput( ShaderReflectionData& reflection, const utf8* pSemantic, uint32 semanticIndex, uint32 location )
@@ -90,7 +90,7 @@ namespace
             for ( const ShaderTargetFormat format : kArrFormat )
             {
                 const bool bDx = format == ShaderTargetFormat::DXBC_D3D11 || format == ShaderTargetFormat::DXIL_D3D12;
-                SW_EXPECT_EQUAL( expected + ( bDx ? unknownCount : 0u ), ShaderBindingValidatorIssue::validate( reflection, format, "Test" ) );
+                SW_EXPECT_EQUAL( expected + ( bDx ? unknownCount : 0u ), ShaderBindingValidatorIssue::validate( reflection, format, "", "Test" ) );
             }
         }
 
@@ -244,7 +244,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedMismatchesReportOneIssueEach )
     ShaderReflectionData wrongRegister;
     Util::addResource( wrongRegister, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer + 1 );
     vector<ShaderBindingValidatorIssue> listIssue;
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( wrongRegister, ShaderTargetFormat::DXBC_D3D11, "Test", &listIssue ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( wrongRegister, ShaderTargetFormat::DXBC_D3D11, "", "Test", &listIssue ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
     SW_EXPECT_TRUE( listIssue[0]._resource == shaderslot::cbname::kPass );
     SW_EXPECT_TRUE( listIssue[0]._message.empty() == false );
@@ -290,12 +290,12 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineFiel
     for ( const PassConstant constant : EnumRange<PassConstant>{} )
         Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
     full._listConstantBuffer.push_back( passCb );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, ShaderTargetFormat::DXIL_D3D12, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, ShaderTargetFormat::DXIL_D3D12, "", "Test" ) );
 
     ShaderReflectionData missing = full;
     missing._listConstantBuffer[0]._listVariable.erase( missing._listConstantBuffer[0]._listVariable.begin() + static_cast<ptrdiff_t>( PassConstant::ShadowCascade2 ) );
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) ); // SPIR-V 는 버린 필드가 빠질 수 있어 보지 않는다
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::DXBC_D3D11, "", "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::SPIRV_Vulkan, "", "Test" ) ); // SPIR-V 는 버린 필드가 빠질 수 있어 보지 않는다
 }
 
 /**
@@ -345,20 +345,20 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsOnlyEngineSetMe
     Util::addElementMember( passCb, "g_SceneDepthIndex", "uint", 0 );
     Util::addElementMember( passCb, "g_SwInstancesIndex", "uint", 0 );
     full._listConstantBuffer.push_back( passCb );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, ShaderTargetFormat::DXIL_D3D12, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, ShaderTargetFormat::DXIL_D3D12, "", "Test" ) );
 
     ShaderReflectionData unset = full;
     Util::addElementMember( unset._listConstantBuffer[0], "g_TestUnset", "float4", 0 );
     Util::addElementMember( unset._listConstantBuffer[0], "g_TestMissingIndex", "uint", 0 ); // 등록된 리소스 이름이 아니다
-    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( unset, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( unset, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) );
+    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( unset, ShaderTargetFormat::DXBC_D3D11, "", "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( unset, ShaderTargetFormat::SPIRV_Vulkan, "", "Test" ) );
 
     ShaderReflectionData userParams = full;
     Util::addElementMember( userParams._listConstantBuffer[0], "g_TestBeforeMarker", "float", 1000 );
     Util::addElementMember( userParams._listConstantBuffer[0], shaderslot::kPassUserParamsBegin, "uint", 1004 );
     Util::addElementMember( userParams._listConstantBuffer[0], "g_TestInputIndex", "uint", 1008 );
     Util::addElementMember( userParams._listConstantBuffer[0], "g_TestWeight", "float", 1012 );
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( userParams, ShaderTargetFormat::DXIL_D3D12, "Test" ) ); // 표지 앞 칸만 걸린다
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( userParams, ShaderTargetFormat::DXIL_D3D12, "", "Test" ) ); // 표지 앞 칸만 걸린다
 }
 
 /**
@@ -390,7 +390,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ResourceListWinsOverConstantBufferList
     buffer._bindPoint = 2; // 리플렉터가 못 채운 값
     reflection._listConstantBuffer.push_back( buffer );
 
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( reflection, ShaderTargetFormat::DXIL_D3D12, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( reflection, ShaderTargetFormat::DXIL_D3D12, "", "Test" ) );
 }
 
 /**
@@ -405,8 +405,8 @@ SW_TEST_CASE( ShaderBindingValidatorTest, UnknownKindSkipsSlotRules )
     ShaderReflectionData twoUnknown;
     Util::addResource( twoUnknown, "g_TestA", "OtherResource", 0, 1 );
     Util::addResource( twoUnknown, "g_TestB", "OtherResource", 0, 1 );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( twoUnknown, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( twoUnknown, ShaderTargetFormat::SPIRV_OpenGL, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( twoUnknown, ShaderTargetFormat::DXBC_D3D11, "", "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( twoUnknown, ShaderTargetFormat::SPIRV_OpenGL, "", "Test" ) );
 }
 
 /**
@@ -577,7 +577,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, DirectXCollisionNamespace )
     Util::addResource( sameRegister, "g_TestA", "Texture", 0, 3 );
     Util::addResource( sameRegister, "g_TestB", "StructuredBuffer", 0, 3 ); // 둘 다 t3
     vector<ShaderBindingValidatorIssue> listIssue;
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( sameRegister, ShaderTargetFormat::DXBC_D3D11, "Test", &listIssue ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( sameRegister, ShaderTargetFormat::DXBC_D3D11, "", "Test", &listIssue ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
     SW_EXPECT_TRUE( listIssue[0]._resource == "g_TestA" );
 
@@ -586,17 +586,17 @@ SW_TEST_CASE( ShaderBindingValidatorTest, DirectXCollisionNamespace )
     Util::addResource( otherClass, "g_TestB", "UAV", 0, 3 );
     Util::addResource( otherClass, "g_TestC", "Sampler", 0, 3 );
     Util::addResource( otherClass, "g_TestD", "ConstantBuffer", 0, 3 );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherClass, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherClass, ShaderTargetFormat::DXBC_D3D11, "", "Test" ) );
 
     ShaderReflectionData otherSpace;
     Util::addResource( otherSpace, "g_TestA", "Texture", 0, 3 );
     Util::addResource( otherSpace, "g_TestB", "Texture", 1, 3 );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherSpace, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherSpace, ShaderTargetFormat::DXBC_D3D11, "", "Test" ) );
 
     ShaderReflectionData sameName;
     Util::addResource( sameName, "g_TestA", "Texture", 0, 3 );
     Util::addResource( sameName, "g_TestA", "Texture", 0, 3 );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( sameName, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( sameName, ShaderTargetFormat::DXBC_D3D11, "", "Test" ) );
 }
 
 /**
@@ -610,12 +610,12 @@ SW_TEST_CASE( ShaderBindingValidatorTest, VulkanCollisionNamespace )
     ShaderReflectionData same;
     Util::addResource( same, "g_TestA", "ConstantBuffer", 0, shaderslot::vk::kBShift );
     Util::addResource( same, "g_TestB", "ConstantBuffer", 0, shaderslot::vk::kBShift );
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( same, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( same, ShaderTargetFormat::SPIRV_Vulkan, "", "Test" ) );
 
     ShaderReflectionData otherSet;
     Util::addResource( otherSet, "g_TestA", "ConstantBuffer", 0, shaderslot::vk::kBShift );
     Util::addResource( otherSet, "g_TestB", "TextureOrSampler", shaderslot::bindless::kVkTextureSet, shaderslot::vk::kBShift );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherSet, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherSet, ShaderTargetFormat::SPIRV_Vulkan, "", "Test" ) );
 }
 
 /**
@@ -630,19 +630,19 @@ SW_TEST_CASE( ShaderBindingValidatorTest, OpenGlCollisionNamespace )
     ShaderReflectionData unit;
     Util::addResource( unit, "g_TestA", "Texture", 0, 2 );
     Util::addResource( unit, "g_TestB", "Sampler", 0, 2 );
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( unit, format, "Test" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( unit, format, "", "Test" ) );
 
     ShaderReflectionData otherNamespace;
     Util::addResource( otherNamespace, "g_TestA", "Texture", 0, 2 );
     Util::addResource( otherNamespace, "g_TestB", "ConstantBuffer", 0, 2 );
     Util::addResource( otherNamespace, "g_TestC", "StorageBuffer", 0, 2 );
     Util::addResource( otherNamespace, "g_TestD", "RWTexture", 0, 2 );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherNamespace, format, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( otherNamespace, format, "", "Test" ) );
 
     ShaderReflectionData setIgnored;
     Util::addResource( setIgnored, "g_TestA", "ConstantBuffer", 0, 0 );
     Util::addResource( setIgnored, "g_TestB", "ConstantBuffer", 10, 0 );
-    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( setIgnored, format, "Test" ) ); // 0 이 아닌 set 하나 + 충돌 하나
+    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( setIgnored, format, "", "Test" ) ); // 0 이 아닌 set 하나 + 충돌 하나
 }
 
 /**
@@ -657,15 +657,15 @@ SW_TEST_CASE( ShaderBindingValidatorTest, VertexInputLocations )
     for ( const RHIVertexAttribute& attribute : constant::render::arrPackedMeshVertexAttribute )
         Util::addVertexInput( matching, attribute._pSemanticName, 0, attribute._location );
     for ( const ShaderTargetFormat format : Util::kArrFormat )
-        SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( matching, format, "Test" ) );
+        SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( matching, format, "", "Test" ) );
 
     const RHIVertexAttribute& first = constant::render::arrPackedMeshVertexAttribute[0];
     ShaderReflectionData      shifted;
     Util::addVertexInput( shifted, first._pSemanticName, 0, first._location + 1 );
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) );
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::SPIRV_OpenGL, "Test" ) );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::DXIL_D3D12, "Test" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::SPIRV_Vulkan, "", "Test" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::SPIRV_OpenGL, "", "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::DXBC_D3D11, "", "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( shifted, ShaderTargetFormat::DXIL_D3D12, "", "Test" ) );
 }
 
 /**
@@ -682,12 +682,12 @@ SW_TEST_CASE( ShaderBindingValidatorTest, VertexInputUnknownSemantic )
     Util::addVertexInput( secondIndex, constant::render::arrPackedMeshVertexAttribute[0]._pSemanticName, 1, 0 );
     for ( const ShaderTargetFormat format : Util::kArrFormat )
     {
-        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( unknownSemantic, format, "Test" ) );
-        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( secondIndex, format, "Test" ) );
+        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( unknownSemantic, format, "", "Test" ) );
+        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( secondIndex, format, "", "Test" ) );
     }
 
     vector<ShaderBindingValidatorIssue> listIssue;
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( unknownSemantic, ShaderTargetFormat::DXIL_D3D12, "Test", &listIssue ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( unknownSemantic, ShaderTargetFormat::DXIL_D3D12, "", "Test", &listIssue ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listIssue.size() );
     SW_EXPECT_TRUE( listIssue[0]._resource == "NOT_A_SEMANTIC0" );
 }
@@ -805,11 +805,12 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
 
-    // 표의 이름은 겹치지 않는다(find 가 첫 줄만 돌려주므로 뒤 줄이 조용히 묻힌다)
+    // 표의 (셰이더, 이름) 쌍은 겹치지 않는다(find 가 첫 줄만 돌려주므로 뒤 줄이 조용히 묻힌다)
     for ( const shaderslot::GPUStructSize& row : shaderslot::kGPUStructSizes )
-        SW_EXPECT_TRUE( shaderslot::GPUStructSize::find( row._pName ) == &row );
+        SW_EXPECT_TRUE( shaderslot::GPUStructSize::find( row._pShader, row._pName ) == &row );
     SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( "g_TestUnknown" ) );
     SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kPass ) );
+    SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kRootConstants ) ); // 루트 상수 줄은 셰이더를 함께 줘야 찾는다
 
     const auto makeBuffer = []( const utf8* pName, uint32 totalSize )
     {
@@ -832,7 +833,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
         }
         ShaderReflectionData reflection;
         reflection._listConstantBuffer.push_back( std::move( buffer ) );
-        return ShaderBindingValidatorIssue::validate( reflection, format, "Test" );
+        return ShaderBindingValidatorIssue::validate( reflection, format, "", "Test" );
     };
     const uint32 cullBytes = shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kCull );
 
@@ -840,7 +841,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     {
         SW_EXPECT_EQUAL( 0u, validateBufferAlone( makeBuffer( shaderslot::cbname::kCull, cullBytes ), format ) );
         SW_EXPECT_EQUAL( 0u, validateBufferAlone( makeBuffer( shaderslot::cbname::kMaterial, 1024 ), format ) );       // 리플렉션 배치 줄은 크기를 묻지 않는다
-        SW_EXPECT_EQUAL( 0u, validateBufferAlone( makeBuffer( shaderslot::cbname::kRootConstants, 1024 ), format ) );  // 루트 상수 블록은 이 표가 보지 않는다
+        SW_EXPECT_EQUAL( 0u, validateBufferAlone( makeBuffer( shaderslot::cbname::kRootConstants, 1024 ), format ) );  // 셰이더 소스가 없으면 루트 상수 줄이 없다
         SW_EXPECT_EQUAL( 1u, validateBufferAlone( makeBuffer( shaderslot::cbname::kCull, cullBytes - 16 ), format ) ); // 셰이더에만 뷰 칸 하나를 뺀 모양
         SW_EXPECT_EQUAL( 1u, validateBufferAlone( makeBuffer( "g_TestParams", 16 ), format ) );
         SW_EXPECT_EQUAL( 1u, validateBufferAlone( makeBuffer( "$Globals", 16 ), format ) ); // C++ 가 채우지 않는 전역 변수
@@ -862,9 +863,58 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     wrongElement._listStructuredElement.push_back( makeBuffer( "g_VFXParticles", shaderslot::GPUStructSize::findBytes( "g_VFXParticles" ) + 16 ) );
     for ( const ShaderTargetFormat format : Util::kArrFormat )
     {
-        SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( exempt, format, "Test" ) );
-        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( wrongElement, format, "Test" ) );
+        SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( exempt, format, "", "Test" ) );
+        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( wrongElement, format, "", "Test" ) );
     }
+}
+
+/**
+ * @brief [ShaderBindingValidatorTest] 루트 상수 블록은 (셰이더, SwRootConstants) 줄과 견준다: 마지막 멤버의 끝이 줄의 바이트와 같으면 통과, 멤버 하나가 더하거나 빠지면 DX 에서 위반이다.
+ *        줄이 없는 셰이더(데이터로 블록을 정하는 패스)는 묻지 않고, SPIR-V 는 보지 않는다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    const utf8* const pShader = "engine/shaders/fsr1.hlsl";
+    const uint32      bytes   = shaderslot::GPUStructSize::findBytes( pShader, shaderslot::cbname::kRootConstants );
+    SW_REQUIRE_TRUE( bytes != 0 && bytes % sizeof( uint32 ) == 0 );
+    // 블록을 dword 멤버로 채워 그 백엔드의 계약 자리에 둔 리플렉션입니다. cbuffer 크기는 16 바이트로 올린 값이라 판정이 보지 않는다.
+    const auto makeRoot = []( uint32 byteCount, ShaderTargetFormat format )
+    {
+        ShaderBufferInfo buffer{};
+        buffer._name      = shaderslot::cbname::kRootConstants;
+        buffer._totalSize = ( byteCount + 15u ) & ~15u;
+        for ( const ShaderReservedBinding& reserved : ShaderBindingValidatorIssue::getReservedBindings() )
+        {
+            if ( reserved._name != buffer._name )
+                continue;
+            buffer._registerSpace = Util::getLocationOf( reserved, format )._space;
+            buffer._bindPoint     = Util::getLocationOf( reserved, format )._bind;
+        }
+        for ( uint32 offset = 0; offset < byteCount; offset += sizeof( uint32 ) )
+        {
+            ShaderVariableInfo variable{};
+            variable._name   = "g_TestRoot";
+            variable._type   = "Uint";
+            variable._offset = offset;
+            variable._size   = sizeof( uint32 );
+            buffer._listVariable.push_back( variable );
+        }
+        ShaderReflectionData reflection;
+        reflection._listConstantBuffer.push_back( buffer );
+        return reflection;
+    };
+    for ( const ShaderTargetFormat format : { ShaderTargetFormat::DXBC_D3D11, ShaderTargetFormat::DXIL_D3D12 } )
+    {
+        SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( makeRoot( bytes, format ), format, pShader, "Test" ) );
+        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( makeRoot( bytes + 4, format ), format, pShader, "Test" ) ); // 셰이더에만 멤버 하나를 더한 모양
+        SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( makeRoot( bytes - 4, format ), format, pShader, "Test" ) ); // C++ 에만 칸이 남은 모양
+        SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( makeRoot( bytes + 4, format ), format, "engine/shaders/compute_pass_test.hlsl", "Test" ) );
+    }
+    for ( const ShaderTargetFormat format : { ShaderTargetFormat::SPIRV_Vulkan, ShaderTargetFormat::SPIRV_OpenGL } )
+        SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( makeRoot( bytes + 4, format ), format, pShader, "Test" ) );
 }
 
 /**
@@ -891,16 +941,16 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageTextureUnitLimit )
         formatstring( name.data(), name.capacity(), "g_TestTex%#", unit );
         Util::addResource( atLimit, name.c_str(), "Texture", 0, 100 + unit );
     }
-    Util::addResource( atLimit, "g_TestTex0Sampler", "Sampler", 0, 100 );                    // 결합 샘플러 — 텍스처와 같은 단위
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( atLimit, format, "Test" ) ); // 같은 binding 충돌 하나뿐(한도 안)
+    Util::addResource( atLimit, "g_TestTex0Sampler", "Sampler", 0, 100 );                        // 결합 샘플러 — 텍스처와 같은 단위
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( atLimit, format, "", "Test" ) ); // 같은 binding 충돌 하나뿐(한도 안)
 
     ShaderReflectionData overLimit = atLimit;
     Util::addResource( overLimit, "g_TestTexOver", "Texture", 0, 100 + *glLimit );
-    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( overLimit, format, "Test" ) ); // 충돌 하나 + 한도 하나
+    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( overLimit, format, "", "Test" ) ); // 충돌 하나 + 한도 하나
 
     ShaderReflectionData array;
     Util::addResource( array, "g_TestArray", "Texture", 0, 100, *glLimit + 1 ); // 배열은 원소마다 한 단위
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( array, format, "Test" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( array, format, "", "Test" ) );
 
     // WebGPU: 명세 기본 한도(16)가 계약이고 장치 검사(kStageTextureBudget)와 같은 값이다.
     const optional<uint32> wgpuLimit = ShaderBindingValidatorIssue::findStageTextureUnitLimit( ShaderTargetFormat::WGSL_WebGPU );
@@ -939,13 +989,13 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageStorageBufferLimit )
         Util::addResource( atLimit, name.c_str(), "RWStructuredBuffer", 0, slot );
     }
     SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( atLimit._listResource.size() ) );
-    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( atLimit, format, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( atLimit, format, "", "Test" ) );
 
     ShaderReflectionData overLimit = atLimit;
     Util::addResource( overLimit, "g_TestReadOver", "StructuredBuffer", 0, 40 );
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( overLimit, format, "Test" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( overLimit, format, "", "Test" ) );
 
     ShaderReflectionData array;
     Util::addResource( array, "g_TestArray", "StructuredBuffer", 0, 40, *limit + 1 ); // 배열은 원소마다 하나
-    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( array, format, "Test" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( array, format, "", "Test" ) );
 }

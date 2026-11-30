@@ -417,6 +417,7 @@ namespace sw
 
             vector<ShaderBindingValidatorIssue>* _pOutIssue{ nullptr };
             string_view                          _shaderLabel;
+            string_view                          _shaderSource; ///< 셰이더 소스 에셋 경로 — 셰이더마다의 표 줄(루트 상수)을 찾는 열쇠
             ShaderTargetFormat                   _targetFormat{};
             bool                                 _bVulkan{ false };
             bool                                 _bOpenGl{ false };
@@ -766,10 +767,31 @@ namespace sw
                     return;
                 for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
                 {
-                    // 루트 상수 블록은 셰이더마다 내용이 다른데 이름(SwRootConstants)이 하나라 이 표로 묶지 않는다. 크기는 개발 구성의 드로우 · 디스패치가 PSO 리플렉션과 견준다(`RHIRootConstants::consumeForDraw`).
-                    if ( buffer._name != shaderslot::cbname::kRootConstants )
+                    if ( buffer._name == shaderslot::cbname::kRootConstants )
+                        validateRootConstantSize( reflection );
+                    else
                         validateGPUStructSize( buffer, "상수 버퍼", true );
                 }
+            }
+
+            /**
+             * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kGPUStructSizes` 의 (셰이더, SwRootConstants))과 같은가. C++ 구조체는 같은 줄을 static_assert 로 본다.
+             * @details 블록은 셰이더마다 내용이 달라 셰이더 경로로 줄을 찾는다. 줄이 없는 셰이더(데이터로 블록을 정하는 패스 · 머티리얼 셰이더)는 개발 구성의 드로우별 검사
+             *          (`RHIRootConstants::consumeForDraw`)가 본다. 크기는 cbuffer 의 16 바이트 올림을 빼고 마지막 멤버의 끝까지다(C++ 가 쓰는 칸 수와 같은 단위).
+             */
+            void validateRootConstantSize( const ShaderReflectionData& reflection )
+            {
+                const string                           shader( _shaderSource );
+                const shaderslot::GPUStructSize* const pRow = shaderslot::GPUStructSize::find( shader.c_str(), shaderslot::cbname::kRootConstants );
+                if ( pRow == nullptr )
+                    return;
+                const uint32 bytes = reflection.findRootConstantBytes();
+                if ( bytes == pRow->_bytes )
+                    return;
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes 의 %# 줄과 그 C++ 구조체의 static_assert 를 함께 고칠 것)", bytes, pRow->_bytes,
+                                          shader );
+                report( string( shaderslot::cbname::kRootConstants ), string( textBuilder.view() ) );
             }
 
             void validateGPUStructSize( const ShaderBufferInfo& buffer, const utf8* pWhat, bool bReportUnknown )
@@ -900,7 +922,7 @@ namespace sw
         return reservedBindings();
     }
 
-    uint32 ShaderBindingValidatorIssue::validate( const ShaderReflectionData& reflection, ShaderTargetFormat targetFormat, string_view shaderLabel,
+    uint32 ShaderBindingValidatorIssue::validate( const ShaderReflectionData& reflection, ShaderTargetFormat targetFormat, string_view shaderSource, string_view shaderLabel,
                                                   vector<ShaderBindingValidatorIssue>* pOutIssue )
     {
         vector<ShaderBindingValidatorInternal::ReflectedBinding> listReflected;
@@ -909,6 +931,7 @@ namespace sw
         ShaderBindingRuleChecks checks{};
         checks._pOutIssue    = pOutIssue;
         checks._shaderLabel  = shaderLabel;
+        checks._shaderSource = shaderSource;
         checks._targetFormat = targetFormat;
         checks._bVulkan      = ( targetFormat == ShaderTargetFormat::SPIRV_Vulkan );
         checks._bOpenGl      = ( targetFormat == ShaderTargetFormat::SPIRV_OpenGL );

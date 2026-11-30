@@ -28,11 +28,12 @@ namespace sw
          * @brief 한 스테이지의 리플렉션을 계약과 대조합니다.
          * @param reflection 바이트코드 리플렉션 결과
          * @param targetFormat 어느 백엔드용 바이너리인가. 같은 HLSL 도 백엔드마다 기대 위치가 다릅니다
+         * @param shaderSource 셰이더 소스 에셋 경로(`ShaderSourceID::str`). 셰이더마다의 표 줄(루트 상수 크기)을 찾는다. 소스가 없는 합성 리플렉션(테스트)은 빈 값이다
          * @param shaderLabel 로그용 이름(경로 등)
          * @param pOutIssue 위반 목록을 받을 곳(선택)
          * @return 위반 수입니다. 0 이면 계약과 일치합니다. 위반은 SW_LOG_ERROR 로도 남깁니다.
          */
-        static uint32 validate( const ShaderReflectionData& reflection, ShaderTargetFormat targetFormat, string_view shaderLabel,
+        static uint32 validate( const ShaderReflectionData& reflection, ShaderTargetFormat targetFormat, string_view shaderSource, string_view shaderLabel,
                                 vector<ShaderBindingValidatorIssue>* pOutIssue = nullptr );
 
         /**

@@ -933,6 +933,8 @@ namespace sw
         cmd.setPipelineState( _psoManager.getEnginePSO( RenderPassKind::DepthHistory ) );
         // 원본 깊이 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SceneDepth 칸(depth_history.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         const uint32 sourceIndex = cmd.bindTextureParameter( EngineTextureRole::SceneDepth, sourceSRV );
+        static_assert( sizeof( sourceIndex ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/depth_history.hlsl", shaderslot::cbname::kRootConstants ),
+                       "depth_history.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         cmd.setGraphicsRootConstants( 1, &sourceIndex );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
@@ -1140,7 +1142,8 @@ namespace sw
             uint32 _stage{ 0 };
             uint32 _span{ 0 };
         };
-        static_assert( sizeof( RootConstants ) / sizeof( uint32 ) <= shaderslot::kRootConstantDwords, "multi pass sort root constants exceed the root block" );
+        static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/instance_sort.hlsl", shaderslot::cbname::kRootConstants ),
+                       "instance_sort.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         const vector<GPUScene::MultiPassSortBatch>& listBatch = _state._gpuScene.getMultiPassSortBatches();
         const ComputePipeline                       pipeline  = _psoManager.getComputePSO( RenderPassKind::InstanceSortMultiPass );
         if ( listBatch.empty() || pipeline.isValid() == false || makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( *_pCmd, pipeline ) == false )

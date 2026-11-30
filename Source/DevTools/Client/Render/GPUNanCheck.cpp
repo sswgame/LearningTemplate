@@ -23,7 +23,8 @@ namespace sw
             uint32 _height;
             uint32 _slot;
         };
-        static_assert( sizeof( GPUNanCheckRootConstants ) == 4 * sizeof( uint32 ), "gpu_nan_check.hlsl 의 루트 상수와 크기가 같아야 한다" );
+        static_assert( sizeof( GPUNanCheckRootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/gpu_nan_check.hlsl", shaderslot::cbname::kRootConstants ),
+                       "gpu_nan_check.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
     } // namespace
 
     GPUNanCheck::GPUNanCheck()

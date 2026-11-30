@@ -800,6 +800,8 @@ namespace sw
         const auto recordPass = [&]( uint32 pass, uint32 stepIndex, uint32 groupCount )
         {
             const uint32 arrRoot[2]{ dispatch._paramRow, pass | ( stepIndex << SW_VFX_PASS_STEP_SHIFT ) };
+            static_assert( sizeof( arrRoot ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/vfx_simulate.hlsl", shaderslot::cbname::kRootConstants ),
+                           "vfx_simulate.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             cmd.setComputeRootConstants( 2, arrRoot );
             cmd.dispatchCompute( groupCount, 1, 1 );
         };
@@ -898,6 +900,8 @@ namespace sw
             parameters.set( VFXParticleSortShader::Order, _orderBuffer._uav );
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
+            static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/vfx_particle_sort.hlsl", shaderslot::cbname::kRootConstants ),
+                           "vfx_particle_sort.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             cmd.setComputeRootConstants( 1, &dispatch._paramRow );
             cmd.dispatchCompute( 1, 1, 1 );
         }
@@ -924,6 +928,8 @@ namespace sw
             parameters.set( VFXMeshInstanceShader::Instances, _frameInput._instanceUAV );
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
+            static_assert( sizeof( dispatch._paramRow ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/vfx_mesh_instance.hlsl", shaderslot::cbname::kRootConstants ),
+                           "vfx_mesh_instance.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             cmd.setComputeRootConstants( 1, &dispatch._paramRow );
             cmd.dispatchCompute( dispatch._groupCount, 1, 1 );
             context.uavBarrier( getInstanceBufferUAV() ); // 다음 방출기가 같은 버퍼의 다른 칸을 쓴다 — 칸이 겹치지 않아도 상태 추적을 맞춘다

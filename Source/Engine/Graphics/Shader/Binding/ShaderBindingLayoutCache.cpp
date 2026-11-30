@@ -79,7 +79,7 @@ namespace sw
                     return false;
 
                 // 리플렉션을 얻는 순간 계약과 대조한다. 어긋나면 로그에 이름과 숫자로 남는다(검증 에러는 안 난다).
-                ShaderBindingValidatorIssue::validate( outReflection, targetFormat, shaderPath );
+                ShaderBindingValidatorIssue::validate( outReflection, targetFormat, shaderPath, shaderPath );
                 toRegisterNumbers( targetFormat, outReflection );
                 return true;
             }

@@ -35,7 +35,8 @@ namespace sw
             static constexpr uint32 kColumnCount       = 3;
             static constexpr uint32 kFloatsPerColumn   = 4;
             static constexpr uint32 kRootConstantCount = kRootColumn0 + kColumnCount * kFloatsPerColumn;
-            static_assert( kRootConstantCount <= shaderslot::kRootConstantDwords, "particle root constants exceed the four-backend budget" );
+            static_assert( kRootConstantCount * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/particle.hlsl", shaderslot::cbname::kRootConstants ),
+                           "particle.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
             /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같다). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
             static constexpr uint32 kFlagAdditive  = 1u << 0;
             static constexpr uint32 kFlagRibbon    = 1u << 1;

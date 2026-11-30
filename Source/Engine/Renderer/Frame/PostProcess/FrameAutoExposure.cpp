@@ -53,7 +53,8 @@ namespace sw
                 uint32  _sourceHeight{ 0 };
                 uint32  _output{ kInvalidDescriptorIndex }; ///< 이번 칸의 RW 번호(히스토그램 컴퓨트). 풀스크린은 쓰지 않는다
             };
-            static_assert( sizeof( RootConstants ) == 9 * sizeof( uint32 ), "auto_exposure.hlsl 의 루트 상수와 크기가 같아야 한다" );
+            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/auto_exposure.hlsl", shaderslot::cbname::kRootConstants ),
+                           "auto_exposure.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
 
             /** @brief 지수 적응에서 @p deltaSeconds 동안 목표로 다가가는 비율(1 - e^(-속도 · dt))입니다. 기록을 버리는 프레임은 1(측정값 그대로)입니다. */
             static float32 computeAdaptRate( float32 speed, float32 deltaSeconds, bool bReset )

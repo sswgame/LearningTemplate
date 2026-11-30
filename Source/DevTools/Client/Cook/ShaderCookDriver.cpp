@@ -171,7 +171,7 @@ namespace sw
                 };
 
                 /** @brief 바이트코드의 리플렉션과 계약 위반 수입니다. 처음 본 바이트면 뽑습니다(두 워커가 함께 뽑아도 먼저 넣은 것을 둘 다 쓴다). 여러 워커가 부른다. */
-                Entry read( const ShaderCompileResult& compileResult, ShaderTargetFormat format, string_view binaryPath )
+                Entry read( const ShaderCompileResult& compileResult, ShaderTargetFormat format, const ShaderSourceID& source, string_view binaryPath )
                 {
                     const uint64 key = Hash::compute<HashAlgorithm::Local>( compileResult._record._outputHash, format );
                     {
@@ -185,7 +185,7 @@ namespace sw
                     if ( reflected.has_value() )
                     {
                         // 쿠킹된 바이너리를 계약과 대조한다. 셰이더 헤더와 백엔드 상수가 한쪽만 바뀌면 여기서 이름과 숫자로 드러난다.
-                        entry._violationCount = ShaderBindingValidatorIssue::validate( *reflected, format, binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
+                        entry._violationCount = ShaderBindingValidatorIssue::validate( *reflected, format, source.str(), binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
                         // 모든 목표 장치가 주는 groupshared 만 쓴다. 넘는 셰이더는 모바일 · 웹에서 PSO 가 서지 않으므로 굽기에서 막는다(장치 고르기도 같은 값을 요구한다).
                         if ( reflected->_groupSharedBytes > RHIDeviceLimits::kMinComputeSharedMemoryBytes )
                         {
@@ -242,7 +242,7 @@ namespace sw
                     // 리플렉션이 빠지면 런타임이 조용히 폴백하고, 배포 빌드에서는 그대로 실패한다.
                     // 리플렉션을 읽지 못한 바이너리는 런타임이 빈 레이아웃으로 읽는다 — 읽지 못한 것으로 세어 쿠킹을 실패시킨다.
                     const Stopwatch       reflectWatch;
-                    ReflectionMemo::Entry entry = _reflectionMemo.read( compileResult, task._format, task._outPath.str() );
+                    ReflectionMemo::Entry entry = _reflectionMemo.read( compileResult, task._format, task._source, task._outPath.str() );
                     outResult._bUnreadable      = entry._pReflection == nullptr;
                     outResult._violationCount   = entry._violationCount;
                     // 역할 계약은 요청마다다(같은 바이트코드라도 요청을 낸 패스 종류가 다르다) — 바이트코드 기억 밖에서 센다.

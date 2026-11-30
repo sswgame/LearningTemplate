@@ -48,7 +48,8 @@ namespace sw
                 float32 _sharpness{ 0.0f };
                 uint32  _quarterTurns{ 0 }; ///< RCAS 가 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli). EASU 는 0
             };
-            static_assert( sizeof( RootConstants ) == 9 * sizeof( uint32 ), "fsr1.hlsl 의 루트 상수와 크기가 같아야 한다" );
+            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/fsr1.hlsl", shaderslot::cbname::kRootConstants ),
+                           "fsr1.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         };
     } // namespace
 

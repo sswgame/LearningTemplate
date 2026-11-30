@@ -29,7 +29,8 @@ namespace sw
                 float32 _scale{ 1.0f };
                 uint32  _quarterTurns{ 0 }; ///< 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli)
             };
-            static_assert( sizeof( RootConstants ) == 5 * sizeof( uint32 ), "display_encode.hlsl 의 루트 상수와 크기가 같아야 한다" );
+            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/display_encode.hlsl", shaderslot::cbname::kRootConstants ),
+                           "display_encode.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
 
             /// 장면 출력 RT 의 포맷 — `RenderPassKind::DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassKindInfo.cpp).
             static constexpr RHIFormat kSceneFormat = RHIFormat::R16G16B16A16_FLOAT;

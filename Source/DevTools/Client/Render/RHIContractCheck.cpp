@@ -20,13 +20,15 @@ namespace sw
     {
         struct RHIContractCheckInternal
         {
-            static constexpr const utf8* kShaderPath     = "engine/shaders/rhi_contract.hlsl";
-            static constexpr uint32      kTargetWidth    = 5;
-            static constexpr uint32      kBytesPerPixel  = 4;
-            static constexpr uint32      kColorDwords    = 4;
-            static constexpr uint32      kConstantBytes  = 256;
-            static constexpr uint32      kPastThePage    = 1u << 20; ///< 어느 백엔드의 상수 버퍼 하나보다도 뒤
-            static constexpr int32       kPixelTolerance = 1;        ///< 8 비트 반올림
+            static constexpr const utf8* kShaderPath    = "engine/shaders/rhi_contract.hlsl";
+            static constexpr uint32      kTargetWidth   = 5;
+            static constexpr uint32      kBytesPerPixel = 4;
+            static constexpr uint32      kColorDwords   = 4;
+            static_assert( kColorDwords * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( kShaderPath, shaderslot::cbname::kRootConstants ),
+                           "rhi_contract.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+            static constexpr uint32 kConstantBytes  = 256;
+            static constexpr uint32 kPastThePage    = 1u << 20; ///< 어느 백엔드의 상수 버퍼 하나보다도 뒤
+            static constexpr int32  kPixelTolerance = 1;        ///< 8 비트 반올림
 
             static constexpr uint8   kFullByte = 255;
             static constexpr uint8   kPartByte = 64;
