@@ -5,6 +5,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Foundation/LoopMode.h"
+
 namespace sw
 {
     VFXEmitterClock::VFXEmitterClock( shared_ptr<const VFXEmitterDef> pDef, float32 spawnScale )
@@ -64,7 +66,7 @@ namespace sw
 
         if ( _emitterSeconds >= duration )
         {
-            if ( def._bLooping )
+            if ( def._loopMode == LoopMode::Loop )
             {
                 // 끝을 넘은 몫은 다음 바퀴의 시간이다 — 그 몫의 버스트 · 생성률을 이 단계에 센다(바퀴 경계에서 0 번 · 한 단계 늦음이 없다).
                 // 바퀴가 단계보다 짧으면 한 단계에 여러 바퀴가 돈다 — 통째로 지난 바퀴의 버스트 · 생성률을 바퀴 수만큼 센다.

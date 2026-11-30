@@ -46,7 +46,7 @@ namespace sw
         if ( options._bFixedDelta )
             _previousFixedDelta = FrameTimeMode::current().getFixedFrameDelta();
         startRunner();
-        SW_LOG_INFO_ID( "ScenarioPlayer.Playing", "[Scenario] playing %#%#%#", scenarioPath.c_str(), options._bLoop ? " (loop)" : "", options._bStopOnHumanInput ? " (stops on input)" : "" );
+        SW_LOG_INFO_ID( "ScenarioPlayer.Playing", "[Scenario] playing %#%#%#", scenarioPath.c_str(), options._loopMode == LoopMode::Loop ? " (loop)" : "", options._bStopOnHumanInput ? " (stops on input)" : "" );
         return true;
     }
 
@@ -115,7 +115,7 @@ namespace sw
         const AutomationResult result = _pRunner->hasEnded() ? _pRunner->getResult() : _pRunner->onFrameEnd( *context._pInput );
         if ( result == AutomationResult::Running )
             return kEngineFrameRunning;
-        if ( result == AutomationResult::Passed && _options._bLoop )
+        if ( result == AutomationResult::Passed && _options._loopMode == LoopMode::Loop )
         {
             startRunner(); // 어트랙트 루프 — 처음부터 다시
             return kEngineFrameRunning;

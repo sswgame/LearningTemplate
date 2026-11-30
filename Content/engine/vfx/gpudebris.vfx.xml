@@ -5,7 +5,7 @@
      라이트는 방출기의 _light 로 낸다(GPU 방출기의 빛은 라이트 버퍼의 GPU 구간 — 표본은 engine/vfx/gpusparklights). 이 표본은 라이트를 두지 않는다. -->
 <VFXEffectDef>
 	<_listEmitter>
-		<VFXEmitterDef _name="GPUDebris" _renderMode="Mesh" _bLooping="true"
+		<VFXEmitterDef _name="GPUDebris" _renderMode="Mesh" _loopMode="Loop"
 		               _maxParticles="64" _duration="1" _spawnRate="0" _lifetimeMin="1.5" _lifetimeMax="2"
 		               _velocityMin="-1.5, 3, -1.5" _velocityMax="1.5, 5, 1.5" _gravity="0, -9.8, 0">
 			<_mesh _meshID="Cube" _materialPath=""/>

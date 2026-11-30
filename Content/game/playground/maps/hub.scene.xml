@@ -212,7 +212,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="4" _tickSeconds="0.0166667" _bPingPong="true" _turnRate="0">
+					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="4" _tickSeconds="0.0166667" _loopMode="PingPong" _turnRate="0">
 						<_listWaypoint>
 							<item>4,0,0</item>
 						</_listWaypoint>
@@ -232,7 +232,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="4" _tickSeconds="0.0166667" _bPingPong="true" _turnRate="0">
+					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="4" _tickSeconds="0.0166667" _loopMode="PingPong" _turnRate="0">
 						<_listWaypoint>
 							<item>0,3,0</item>
 						</_listWaypoint>
@@ -252,7 +252,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.2,4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="2" _tickSeconds="0.0166667" _bPingPong="true" _turnRate="30">
+					<InterpToMovementComponent _localID="1626856420196830213" _segmentSeconds="2" _tickSeconds="0.0166667" _loopMode="PingPong" _turnRate="30">
 						<_listWaypoint />
 					</InterpToMovementComponent>
 				</_listComponent>

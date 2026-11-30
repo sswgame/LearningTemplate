@@ -13,6 +13,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -31,7 +32,7 @@ namespace sw
     /** @struct ScenarioPlayOptions @brief 재생 하나의 선택입니다. */
     struct ScenarioPlayOptions
     {
-        bool                         _bLoop{ SW_FALSE };          ///< 끝까지 돌면 처음부터 다시(어트랙트 루프). 실패하면 멈춘다
+        LoopMode                     _loopMode{ LoopMode::Once }; ///< Loop 는 끝까지 돌면 처음부터 다시(어트랙트 루프, 실패하면 멈춘다). PingPong 은 입력을 거꾸로 돌릴 수 없어 `ScenarioPlayback::play` 가 거절한다
         bool                         _bStopOnHumanInput{ false }; ///< 사람이 키보드 · 마우스를 건드리면 멈춘다(데모 · 어트랙트)
         bool                         _bFixedDelta{ false };       ///< 시나리오의 `fixedDelta` 로 고정 프레임 시간을 건다(벤치마크 · 결정적 재생). 끄면 벽시계로 돈다
         ScenarioPlayFinishedDelegate _onFinished{};               ///< 끝날 때 한 번(반복 중에는 멈출 때)

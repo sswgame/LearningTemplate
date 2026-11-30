@@ -31,6 +31,7 @@
 
 namespace sw
 {
+    enum class LoopMode : uint8; // 정의는 Engine/Foundation/LoopMode.h — 렌더러가 이 헤더를 끌어오는 사슬(FrameRecorder.h)의 포함 수를 늘리지 않는다. 쓰는 .cpp 가 정의를 포함한다
     class Material;
     struct MeshAssetFormat;
     class Texture2D;
@@ -389,8 +390,8 @@ namespace sw
         VFXSpriteDef _sprite{};
         PROPERTY( Tooltip = "Mesh and material of each particle (Mesh render mode only)" )
         VFXMeshRenderDef _mesh{};
-        PROPERTY( Tooltip = "The emitter restarts after _duration instead of stopping" )
-        bool _bLooping{ false };
+        PROPERTY( Tooltip = "Once stops after _duration, Loop restarts the emitter (PingPong is rejected: emission cannot run backwards)" )
+        LoopMode _loopMode{}; // 0 = Once
 
         PROPERTY( Min = 1, Tooltip = "Fixed pool size; no new particles are made while the pool is full (required)" )
         uint32 _maxParticles{ 0 };
