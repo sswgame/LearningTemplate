@@ -37,8 +37,25 @@ namespace sw
         , _budgetPerMinute{ 1.0f }
         , _maxBudget{ 10.0f }
         , _startBudget{ 0.0f }
+        , _minInterval{ 1.0f }
+        , _maxInterval{ 1.0f }
+        , _maxAlive{ SpawnEntryDef::kUnlimitedAlive }
+        , _pacing{ SpawnPacing::Budget }
         , _bRefundOnDespawn{ SW_FALSE }
     {
+    }
+
+    void SpawnTable::addEntry( const SpawnEntryDef& entry )
+    {
+        if ( _catalog.replace( entry ) == false )
+            (void)_catalog.add( entry ); // 빈 id 는 add 가 거절한다
+    }
+
+    void SpawnTable::setIntervalPacing( float32 minInterval, float32 maxInterval )
+    {
+        _pacing      = SpawnPacing::Interval;
+        _minInterval = minInterval;
+        _maxInterval = maxInterval;
     }
 
     uint32 SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -46,12 +63,16 @@ namespace sw
         _catalog.clear();
         _curve._listKey.clear();
         // 적지 않은 칸은 생성자의 초기값이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
-        SpawnTableRootParams rootParams{ _budgetPerMinute, _maxBudget, _startBudget, _bRefundOnDespawn == SW_TRUE };
+        SpawnTableRootParams rootParams{ _pacing, _budgetPerMinute, _maxBudget, _startBudget, _bRefundOnDespawn == SW_TRUE, _minInterval, _maxInterval, _maxAlive };
         bool                 bValid = root.readProperties( rootParams, context );
+        _pacing                     = rootParams._pacing;
         _budgetPerMinute            = rootParams._budgetPerMinute;
         _maxBudget                  = rootParams._maxBudget;
         _startBudget                = rootParams._startBudget;
         _bRefundOnDespawn           = rootParams._bRefund ? SW_TRUE : SW_FALSE;
+        _minInterval                = rootParams._minInterval;
+        _maxInterval                = rootParams._maxInterval;
+        _maxAlive                   = rootParams._maxAlive;
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
         static constexpr Element kArrElement[] = {
@@ -89,6 +110,7 @@ namespace sw
         , _eventBuffer{}
         , _pTable{ nullptr }
         , _random{}
+        , _intervalTimer{}
         , _budget{ 0.0f }
         , _budgetScale{ 1.0f }
         , _time{ 0.0f }
@@ -110,8 +132,15 @@ namespace sw
         _budgetScale  = 1.0f;
         _time         = 0.0f;
         _pendingIndex = -1;
+        _intervalTimer.start( pTable != nullptr ? pTable->getMinInterval() : 0.0f ); // 첫 것은 최소 간격 뒤에 나온다
         _spawnIDAllocator.restore( 1 );
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
+    }
+
+    void SpawnDirector::rebindTable( const SpawnTable& table )
+    {
+        if ( _pTable != nullptr )
+            _pTable = &table;
     }
 
     void SpawnDirector::setAllowedTags( const vector<hashed_string>& listTag )
@@ -127,7 +156,7 @@ namespace sw
         const bool           bTimeOk     = entry._minTime <= _time;
         const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
         const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
-        const bool           bAffordable = entry._cost <= _pTable->getMaxBudget();
+        const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
         return entry._weight > 0.0f && bTimeOk && bCountOk && bTagOk && bAffordable;
     }
 
@@ -139,10 +168,65 @@ namespace sw
         _pendingIndex                          = index.has_value() ? *index : -1;
     }
 
+    bool SpawnDirector::preparePending()
+    {
+        if ( _pTable->canSpawnMore( getTotalAliveCount() ) == false )
+            return false;
+        if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
+            _pendingIndex = -1;
+        if ( _pendingIndex < 0 )
+            pickPending();
+        return _pendingIndex >= 0;
+    }
+
+    void SpawnDirector::spawnPending( float32 cost )
+    {
+        const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )];
+        ++_listAliveCount[static_cast<size_t>( _pendingIndex )];
+        SpawnAlive alive;
+        alive._spawnID    = _spawnIDAllocator.allocate();
+        alive._entryIndex = _pendingIndex;
+        _listAlive.push_back( alive );
+
+        SpawnEvent event;
+        event._kind    = SpawnEvent::Kind::Spawned;
+        event._entryID = entry._id;
+        event._time    = _time;
+        event._cost    = cost;
+        event._spawnID = alive._spawnID;
+        _eventBuffer.push( event );
+        _pendingIndex = -1;
+    }
+
+    float32 SpawnDirector::rollInterval()
+    {
+        const float32 low  = _pTable->getMinInterval();
+        const float32 high = _pTable->getMaxInterval();
+        return high > low ? _random.nextRange( low, high ) : low;
+    }
+
+    int32 SpawnDirector::updateInterval( float32 deltaTime )
+    {
+        if ( deltaTime <= 0.0f )
+            return 0;
+        _time += deltaTime;
+        // 낼 것이 없거나 상한이면 타이머를 흘리지 않는다. 자리가 나면 남은 간격부터 다시 흐른다.
+        if ( preparePending() == false )
+            return 0;
+        _intervalTimer.update( GameSeconds{ deltaTime } );
+        if ( _intervalTimer.isActive() )
+            return 0;
+        spawnPending( 0.0f );
+        _intervalTimer.restart( rollInterval() ); // 늦은 만큼을 이어받아 빈도가 프레임률에 매이지 않는다
+        return 1;
+    }
+
     int32 SpawnDirector::update( float32 deltaTime )
     {
         if ( _pTable == nullptr || deltaTime < 0.0f )
             return 0;
+        if ( _pTable->getPacing() == SpawnPacing::Interval )
+            return updateInterval( deltaTime );
         // 구간 가운데의 배율로 쌓는다 — 프레임 길이가 달라도 같은 시간이면 거의 같은 예산.
         const float32 midScale = _pTable->computeScale( _time + deltaTime * 0.5f ) * _budgetScale;
         _time += deltaTime;
@@ -151,32 +235,13 @@ namespace sw
         _budget = MathUtil::min( _pTable->getMaxBudget(), _budget + _pTable->getBudgetPerMinute() / 60.0f * midScale * deltaTime );
 
         int32 spawnCount = 0;
-        while ( spawnCount < kMaxSpawnsPerUpdate )
+        while ( spawnCount < kMaxSpawnsPerUpdate && preparePending() )
         {
-            if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
-                _pendingIndex = -1;
-            if ( _pendingIndex < 0 )
-                pickPending();
-            if ( _pendingIndex < 0 )
-                break;
-            const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )];
-            if ( _budget < entry._cost )
+            const float32 cost = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )]._cost;
+            if ( _budget < cost )
                 break; // 모은다
-            _budget -= entry._cost;
-            ++_listAliveCount[static_cast<size_t>( _pendingIndex )];
-            SpawnAlive alive;
-            alive._spawnID    = _spawnIDAllocator.allocate();
-            alive._entryIndex = _pendingIndex;
-            _listAlive.push_back( alive );
-
-            SpawnEvent event;
-            event._kind    = SpawnEvent::Kind::Spawned;
-            event._entryID = entry._id;
-            event._time    = _time;
-            event._cost    = entry._cost;
-            event._spawnID = alive._spawnID;
-            _eventBuffer.push( event );
-            _pendingIndex = -1;
+            _budget -= cost;
+            spawnPending( cost );
             ++spawnCount;
         }
         return spawnCount;
@@ -239,10 +304,13 @@ namespace sw
         const int32 entryCount = static_cast<int32>( _listAliveCount.size() );
         io.reflected( *this );
         io.value( _random ); // 리플렉션 밖 값 — `GameRandom` 은 손 코덱이 있다
+        io.value( _intervalTimer );
         if ( io.isReading() == false )
             return;
-        // 칸 사이 검사 — 항목 번호는 표 안이다
+        // 칸 사이 검사 — 항목 번호는 표 안이고, 살아 있는 수는 표의 동시 상한을 넘지 않는다
         io.check( static_cast<int32>( _listAliveCount.size() ) == entryCount && _pendingIndex < entryCount );
+        const int32 maxAlive = _pTable != nullptr ? _pTable->getMaxAlive() : SpawnEntryDef::kUnlimitedAlive;
+        io.check( maxAlive == SpawnEntryDef::kUnlimitedAlive || getTotalAliveCount() <= maxAlive );
         for ( const SpawnAlive& alive : _listAlive )
         {
             io.check( 0 <= alive._entryIndex && alive._entryIndex < entryCount );

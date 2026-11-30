@@ -216,10 +216,9 @@ namespace
             return settings;
         }
 
-        static bool readFixture( PartyItemSpawner& spawner, const utf8* pItemID, float32 age, uint32 serial, uint32 nextSerial, uint32 count = 1 )
+        /** @brief 놓인 아이템 목록(개수 + 위치 · 이름 · 나이 · 스폰 번호)을 손으로 씁니다. */
+        static vector<uint8> writeInstances( const utf8* pItemID, float32 age, uint32 firstSpawnID, uint32 count )
         {
-            GameRandom random;
-            random.setSeed( 3 );
             Archive written;
             written << count;
             for ( uint32 index = 0; index < count; ++index )
@@ -227,12 +226,39 @@ namespace
                 written << float3{};
                 StateIO::writeName( written, hashed_string( pItemID ) );
                 written << age;
-                written << serial + index;
+                written << firstSpawnID + index;
             }
-            StateIO::writeRandom( written, random );
-            StateIO::writeCountdown( written, Countdown{} );
-            written << nextSerial;
-            Archive reading( written.getData(), written.getSize() );
+            vector<uint8> listByte;
+            written.writeData( listByte );
+            return listByte;
+        }
+
+        /** @brief @p spawner 상태 바이트에서 놓인 목록 뒤(위치 난수 · 감독 상태)를 떼어 냅니다. 놓인 것은 모두 "a" 여야 합니다. */
+        static vector<uint8> takeTailAfterInstances( const PartyItemSpawner& spawner )
+        {
+            Archive written;
+            spawner.writeState( written );
+            vector<uint8> listWhole;
+            written.writeData( listWhole );
+            const uint32  count = static_cast<uint32>( spawner.getInstances().size() );
+            const size_t  head  = writeInstances( "a", 0.0f, 1, count ).size();
+            vector<uint8> listTail;
+            for ( size_t index = head; index < listWhole.size(); ++index )
+            {
+                listTail.push_back( listWhole[index] );
+            }
+            return listTail;
+        }
+
+        /** @brief 손으로 쓴 놓인 목록에 @p listTail(진짜 감독 상태)을 붙여 읽어 봅니다. */
+        static bool readFixture( PartyItemSpawner& spawner, const vector<uint8>& listTail, const utf8* pItemID, float32 age, uint32 firstSpawnID, uint32 count )
+        {
+            vector<uint8> listByte = writeInstances( pItemID, age, firstSpawnID, count );
+            for ( const uint8 value : listTail )
+            {
+                listByte.push_back( value );
+            }
+            Archive reading( listByte.data(), listByte.size() );
             return spawner.readState( reading );
         }
 
@@ -725,10 +751,10 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
 {
     PartyItemSpawner spawner;
     PartyItemSpawner twin;
-    SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
-    SW_REQUIRE_TRUE( twin.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
     spawner.addEntry( hashed_string( "a" ), 1.0f );
     twin.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
+    SW_REQUIRE_TRUE( twin.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
 
     spawner.update( GameSeconds{ 0.5f } );
     spawner.update( GameSeconds{ 0.0f } ); // 시간이 흐르지 않는다
@@ -738,7 +764,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
     spawner.update( GameSeconds{ 0.5f } );
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getInstances().size() );
     const PartyItemInstance& first = spawner.getInstances()[0];
-    SW_EXPECT_EQUAL( 1u, first._serial );
+    SW_EXPECT_EQUAL( 1u, first._spawnID );
     SW_EXPECT_NEAR( 1.5f, first._position._y, kPartyTolerance );
     SW_EXPECT_TRUE( first._position._x * first._position._x + first._position._z * first._position._z <= 25.0f + kPartyTolerance );
 
@@ -775,15 +801,15 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
     SW_EXPECT_NEAR( 1.0f, empty.getSpawnTimer(), kPartyTolerance );
 
     PartyItemSpawner weightless;
-    SW_REQUIRE_TRUE( weightless.initialize( settings, 7u ) );
     weightless.addEntry( hashed_string( "none" ), 0.0f );
+    SW_REQUIRE_TRUE( weightless.initialize( settings, 7u ) );
     weightless.update( GameSeconds{ 1.0f } );
     SW_EXPECT_TRUE( weightless.getInstances().empty() );
 
     PartyItemSpawner weighted;
-    SW_REQUIRE_TRUE( weighted.initialize( settings, 7u ) );
     weighted.addEntry( hashed_string( "none" ), 0.0f );
     weighted.addEntry( hashed_string( "some" ), 1.0f );
+    SW_REQUIRE_TRUE( weighted.initialize( settings, 7u ) );
     for ( int32 index = 0; index < 10; ++index )
     {
         weighted.update( GameSeconds{ 1.0f } );
@@ -801,8 +827,8 @@ SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
 SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
 {
     PartyItemSpawner spawner;
-    SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
     spawner.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
     spawner.update( GameSeconds{ 1.0f } );
     spawner.update( GameSeconds{ 1.0f } );
     SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() );
@@ -811,9 +837,9 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
     PartyItemInstance item;
     SW_EXPECT_FALSE( spawner.tryPickUp( second + float3{ 100.0f, 0.0f, 0.0f }, 1.0f, item ) );
     SW_REQUIRE_TRUE( spawner.tryPickUp( second, 0.5f, item ) );
-    SW_EXPECT_EQUAL( 2u, item._serial );
+    SW_EXPECT_EQUAL( 2u, item._spawnID );
     SW_REQUIRE_EQUAL( size_t( 1 ), spawner.getInstances().size() );
-    SW_EXPECT_EQUAL( 1u, spawner.getInstances()[0]._serial );
+    SW_EXPECT_EQUAL( 1u, spawner.getInstances()[0]._spawnID );
 
     vector<PartyItemEvent> listEvent;
     spawner.pollEvents( listEvent ); // 줍기는 알리지 않는다 — 놓인 알림 둘뿐이고 저마다 놓인 자리를 든다
@@ -830,15 +856,15 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
     PartyItemSpawnSettings settings = PartyArenaTestUtil::makeSettings();
     settings._lifetime              = 0.0f;
     PartyItemSpawner source;
-    SW_REQUIRE_TRUE( source.initialize( settings, 7u ) );
     source.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( source.initialize( settings, 7u ) );
     source.update( GameSeconds{ 1.25f } );
     Archive written;
     source.writeState( written );
 
     PartyItemSpawner restored;
-    SW_REQUIRE_TRUE( restored.initialize( settings, 99u ) );
     restored.addEntry( hashed_string( "a" ), 1.0f );
+    SW_REQUIRE_TRUE( restored.initialize( settings, 99u ) );
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_NEAR( source.getSpawnTimer(), restored.getSpawnTimer(), 0.0f );
@@ -847,29 +873,35 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
     restored.update( GameSeconds{ 1.0f } );
     SW_REQUIRE_EQUAL( size_t( 2 ), source.getInstances().size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), restored.getInstances().size() );
-    SW_EXPECT_EQUAL( 2u, restored.getInstances()[1]._serial );
+    SW_EXPECT_EQUAL( 2u, restored.getInstances()[1]._spawnID );
     SW_EXPECT_NEAR( source.getInstances()[1]._position._x, restored.getInstances()[1]._position._x, 0.0f );
     SW_EXPECT_NEAR( source.getInstances()[1]._position._z, restored.getInstances()[1]._position._z, 0.0f );
 }
 
 /**
- * @brief [PartyArenaTest] 꾸민 스포너 바이트: 모르는 id, 음수 나이, 범위 밖 번호, 상한을 넘는 수, 잘린 바이트는 거절하고 상태를 바꾸지 않는다. 결함: id 만 보고 나머지를 받았다
+ * @brief [PartyArenaTest] 꾸민 스포너 바이트: 모르는 id, 음수 나이, 감독이 모르는 번호, 감독과 다른 수, 상한을 넘는 수, 잘린 바이트는 거절하고 상태를 바꾸지 않는다.
+ *        결함: id 만 보고 나머지를 받았다. 감독과 어긋난 목록을 받으면 줍기 · 만료가 자리를 돌려주지 못한다
  */
 SW_TEST_CASE( PartyArenaTest, SpawnerRefusesCraftedState )
 {
     PartyItemSpawner spawner;
-    SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
     spawner.addEntry( hashed_string( "a" ), 1.0f );
-    using Util = PartyArenaTestUtil;
-    SW_EXPECT_FALSE( Util::readFixture( spawner, "ghost", 0.0f, 1, 2 ) );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, "a", -1.0f, 1, 2 ) );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, "a", 0.0f, 0, 2 ) );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, "a", 0.0f, 2, 2 ) ); // 다음 번호와 같다
-    SW_EXPECT_FALSE( Util::readFixture( spawner, "a", 0.0f, 1, 0 ) );
-    SW_EXPECT_FALSE( Util::readFixture( spawner, "a", 0.0f, 1, 9, 3 ) ); // 상한은 둘이다
-    SW_EXPECT_TRUE( spawner.getInstances().empty() );
-    SW_EXPECT_TRUE( Util::readFixture( spawner, "a", 0.0f, 1, 3, 2 ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), spawner.getInstances().size() );
+    SW_REQUIRE_TRUE( spawner.initialize( PartyArenaTestUtil::makeSettings(), 7u ) );
+    spawner.update( GameSeconds{ 1.0f } );
+    spawner.update( GameSeconds{ 1.0f } );
+    SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() ); // 감독은 1, 2 번이 살아 있다고 안다
+    using Util                   = PartyArenaTestUtil;
+    const vector<uint8> listTail = Util::takeTailAfterInstances( spawner );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "ghost", 0.0f, 1, 2 ) );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", -1.0f, 1, 2 ) );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 0, 2 ) );
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 2, 2 ) ); // 3 번은 감독이 모른다
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 1, 1 ) ); // 감독은 둘이다
+    SW_EXPECT_FALSE( Util::readFixture( spawner, listTail, "a", 0.0f, 1, 3 ) ); // 상한은 둘이다
+    SW_EXPECT_NEAR( 1.0f, spawner.getInstances()[0]._age, kPartyTolerance );
+    SW_EXPECT_TRUE( Util::readFixture( spawner, listTail, "a", 0.5f, 1, 2 ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), spawner.getInstances().size() );
+    SW_EXPECT_NEAR( 0.5f, spawner.getInstances()[0]._age, kPartyTolerance );
 
     Archive written;
     spawner.writeState( written );
