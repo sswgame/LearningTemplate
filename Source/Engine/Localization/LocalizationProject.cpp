@@ -170,7 +170,7 @@ namespace sw
 {
     uint64 SourceTextEntry::computeSourceHash( string_view sourceText )
     {
-        const uint64 hash = HashUtil::computeStringHash64( sourceText, false );
+        const uint64 hash = StableHash::text( sourceText, TextCase::Exact );
         return hash == 0 ? 1u : hash;
     }
 

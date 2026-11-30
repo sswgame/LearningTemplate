@@ -237,7 +237,7 @@ namespace sw
                 uint64 hash = StableHash::kSeed64;
                 for ( const uint32 instanceIndex : listIndex )
                 {
-                    hash = HashUtil::appendBytes64( hash, &listInstance[instanceIndex], sizeof( PlacementInstance ) );
+                    hash = StableHash::bytes( &listInstance[instanceIndex], sizeof( PlacementInstance ), hash );
                 }
                 return hash;
             }

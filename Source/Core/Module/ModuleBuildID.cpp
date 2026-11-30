@@ -197,7 +197,7 @@ namespace sw
         uint64 hash = StableHash::kSeed64;
         for ( const string& key : listKey )
         {
-            hash = HashUtil::computeStringHash64( key, false, hash );
+            hash = StableHash::text( key, TextCase::Exact, hash );
         }
         return hash;
     }

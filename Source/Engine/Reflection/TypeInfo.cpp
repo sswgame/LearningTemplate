@@ -83,7 +83,7 @@ namespace sw
                         ++to;
                     const bool bSkipped = bQualifier || text[from] == ':' || text[from] == ' ';
                     if ( bSkipped == false )
-                        hash = HashUtil::computeStringHash32( text.data() + from, to - from, false, hash );
+                        hash = StableHash::text<uint32>( text.data() + from, to - from, TextCase::Exact, hash );
                     from = to;
                 }
                 return hash;

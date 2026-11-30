@@ -50,10 +50,7 @@ namespace sw::test
 
         static void mix( uint64& inoutHash, const uint8* pData, int32 size )
         {
-            for ( int32 index = 0; index < size; ++index )
-            {
-                inoutHash = HashUtil::fnvStep64( inoutHash, pData[index] );
-            }
+            inoutHash = StableHash::bytes( pData, static_cast<size_t>( size ), inoutHash );
         }
 
     private:
@@ -66,7 +63,7 @@ namespace sw::test
             mix( hash, pCipher, cipherSize );
             for ( int32 index = 0; index < NetSecurityConstant::kAEADTagSize; ++index )
             {
-                hash           = HashUtil::fnvStep64( hash, static_cast<uint64>( index ) );
+                hash           = StableHash::value( static_cast<uint32>( index ), hash );
                 pOutTag[index] = static_cast<uint8>( hash >> 56 );
             }
         }
@@ -154,7 +151,7 @@ namespace sw::test
             FakeAEAD::mix( hash, pInfo, infoSize );
             for ( int32 index = 0; index < outSize; ++index )
             {
-                hash        = HashUtil::fnvStep64( hash, static_cast<uint64>( index ) );
+                hash        = StableHash::value( static_cast<uint32>( index ), hash );
                 pOut[index] = static_cast<uint8>( hash >> 56 );
             }
         }
@@ -207,13 +204,10 @@ namespace sw::test
         static void computeFakeDigest( const uint8* pData, int32 dataSize, uint8* pOutDigest )
         {
             uint64 hash = StableHash::kSeed64;
-            for ( int32 index = 0; index < dataSize; ++index )
-            {
-                hash = HashUtil::fnvStep64( hash, pData[index] );
-            }
+            hash        = StableHash::bytes( pData, static_cast<size_t>( dataSize ), hash );
             for ( int32 index = 0; index < NetSecurityConstant::kSHA256Size; ++index )
             {
-                hash              = HashUtil::fnvStep64( hash, static_cast<uint64>( index ) );
+                hash              = StableHash::value( static_cast<uint32>( index ), hash );
                 pOutDigest[index] = static_cast<uint8>( hash >> 56 );
             }
         }

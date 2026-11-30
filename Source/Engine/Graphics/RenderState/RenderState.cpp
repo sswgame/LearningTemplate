@@ -123,7 +123,7 @@ namespace sw
 
     uint64 RenderState::computeHash() const noexcept
     {
-        return HashUtil::appendBytes64( StableHash::kSeed64, this, sizeof( RenderState ) );
+        return StableHash::bytes( this, sizeof( RenderState ) );
     }
 
     void RenderState::setAllBlendTargets( const BlendTargetState& target ) noexcept
@@ -258,6 +258,6 @@ namespace sw
     uint64 RenderStateOverride::computeHash() const noexcept
     {
         // 쓰지 않는 블렌드 칸은 기본값이라(읽을 때 그 칸만 채운다) 바이트 그대로 해시해도 같은 값은 같은 해시다.
-        return HashUtil::appendBytes64( StableHash::kSeed64, this, sizeof( RenderStateOverride ) );
+        return StableHash::bytes( this, sizeof( RenderStateOverride ) );
     }
 } // namespace sw

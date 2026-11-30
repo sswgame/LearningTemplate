@@ -1174,7 +1174,7 @@ namespace sw
     {
         if ( _bShaderPathHashDirty != SW_FALSE )
         {
-            _cachedShaderPathHash = HashUtil::computeStringHash64( _desc._shaderPath, false, StableHash::kSeed64 );
+            _cachedShaderPathHash = StableHash::text( _desc._shaderPath, TextCase::Exact );
             _bShaderPathHashDirty = SW_FALSE;
         }
         return _cachedShaderPathHash;

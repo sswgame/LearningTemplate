@@ -79,7 +79,7 @@ namespace sw
                                        _hullEntryPoint, _domainEntryPoint );
         for ( const string& define : _listShaderDefine )
         {
-            hash = LocalHash::combine( hash, HashUtil::computeStringHash64( define, false ) );
+            hash = LocalHash::combine( hash, StableHash::text( define, TextCase::Exact ) );
         }
         hash = LocalHash::combine( hash, LocalHash::make( _topology, _numRenderTargets, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
         for ( uint32 targetIndex = 0; targetIndex < _numRenderTargets && targetIndex < kMaxColorAttachments; ++targetIndex )

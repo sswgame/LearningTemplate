@@ -93,7 +93,7 @@ namespace sw
         uint64 hash{ StableHash::kSeed64 }; // FNV-1a 64비트 오프셋 기저값
         for ( const string& define : listSorted )
         {
-            hash = HashUtil::computeStringHash64( define, false, hash );
+            hash = StableHash::text( define, TextCase::Exact, hash );
         }
         return hash;
     }

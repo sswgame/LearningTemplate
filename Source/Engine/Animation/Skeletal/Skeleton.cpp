@@ -105,8 +105,8 @@ namespace sw
         _listBone.push_back( bone );
         _listParentIndex.push_back( parentIndex );
         const string_view nameText = name.c_str();
-        const uint64      nameHash = HashUtil::appendBytes64( _listHierarchyHash.empty() ? StableHash::kSeed64 : _listHierarchyHash.back(), nameText.data(), nameText.size() );
-        _listHierarchyHash.push_back( HashUtil::appendBytes64( nameHash, &parentIndex, sizeof( parentIndex ) ) );
+        const uint64      nameHash = StableHash::bytes( nameText.data(), nameText.size(), _listHierarchyHash.empty() ? StableHash::kSeed64 : _listHierarchyHash.back() );
+        _listHierarchyHash.push_back( StableHash::bytes( &parentIndex, sizeof( parentIndex ), nameHash ) );
         return boneCount;
     }
 

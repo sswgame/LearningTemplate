@@ -95,10 +95,10 @@ namespace sw
             }
             const string occurrenceText = ComponentStableKeyInternal::makeOccurrenceText( slot._baseName, occurrence );
             ++occurrence;
-            uint64 id = HashUtil::computeStringHash64( occurrenceText.data(), occurrenceText.size(), false );
+            uint64 id = StableHash::text( occurrenceText.data(), occurrenceText.size(), TextCase::Exact );
             while ( id == 0 || ContainerUtil::contains( setTaken, id ) )
             {
-                id = HashUtil::computeStringHash64( occurrenceText.data(), occurrenceText.size(), false, id ); // 결정적으로 다시 섞는다 — 같은 목록은 같은 답
+                id = StableHash::text( occurrenceText.data(), occurrenceText.size(), TextCase::Exact, id ); // 결정적으로 다시 섞는다 — 같은 목록은 같은 답
             }
             setTaken.insert( id );
             slot._resolved = id;

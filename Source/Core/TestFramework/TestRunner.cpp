@@ -875,11 +875,7 @@ namespace sw::test
 
     uint32 TestRunner::getShardOf( string_view name, uint32 shardCount )
     {
-        uint32 hash = StableHash::kSeed32;
-        for ( const char ch : name )
-        {
-            hash = HashUtil::fnvStep32( hash, static_cast<uint8>( ch ) );
-        }
+        const uint32 hash = StableHash::text<uint32>( name, TextCase::Exact );
         return shardCount <= 1 ? 0 : hash % shardCount;
     }
 

@@ -126,13 +126,8 @@ namespace sw
                     uint32 arrWord[7]{};
                     Memory::copy( &arrWord[0], &desc._size, sizeof( float32 ) * 2 );
                     Memory::copy( &arrWord[2], &desc._border, sizeof( float32 ) * 4 );
-                    arrWord[6]  = desc._bTiled;
-                    uint64 hash = StableHash::kSeed64;
-                    for ( const uint32 word : arrWord )
-                    {
-                        hash = HashUtil::fnvStep64( hash, word );
-                    }
-                    return static_cast<size_t>( hash );
+                    arrWord[6] = desc._bTiled;
+                    return static_cast<size_t>( StableHash::bytes( arrWord, sizeof( arrWord ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
                 }
             };
 

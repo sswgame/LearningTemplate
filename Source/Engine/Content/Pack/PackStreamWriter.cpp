@@ -83,7 +83,7 @@ namespace sw
                 const bool bCompressed = bound != 0 && pCodec->compress( inoutSlot._pSource, inoutSlot._rawSize, inoutSlot._listPayload.data(), bound, compressedSize, _compressionLevel );
                 inoutSlot._listPayload.resize( bCompressed ? compressedSize : 0 );
             }
-            inoutSlot._storedHash = HashUtil::appendBytes64( StableHash::kSeed64, inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
+            inoutSlot._storedHash = StableHash::bytes( inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
             inoutSlot._nanos      = stopwatch.getElapsedNanoseconds();
         }
     };
@@ -119,7 +119,7 @@ namespace sw
 
     uint64 PackStreamWriter::makePathHash( string_view relativePath )
     {
-        return HashUtil::computeStringHash64( PathText::normalizeSeparators( relativePath ) );
+        return StableHash::text( PathText::normalizeSeparators( relativePath ), TextCase::IgnoreCase );
     }
 
     unexpected<Error> PackStreamWriter::fail( Error error )
@@ -233,7 +233,7 @@ namespace sw
         PendingEntry entry;
         entry._storage      = storage;
         entry._relativePath = PathText::normalizeSeparators( relativePath );
-        entry._pathHash     = HashUtil::computeStringHash64( entry._relativePath );
+        entry._pathHash     = StableHash::text( entry._relativePath, TextCase::IgnoreCase );
         entry._bytes        = std::move( bytes );
         // FAT 은 경로 해시 오름차순이고 리더는 해시 하나에 항목 하나만 든다 — 같은 해시도 오류다(어느 쪽이 이길지 조용히 정하지 않는다).
         if ( _entryCount > 0 && entry._pathHash == _lastPathHash )
@@ -300,7 +300,7 @@ namespace sw
                 if ( slot._pCodec != nullptr && slot._listPayload.empty() )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "pack codec failed to compress a block", entry._relativePath } );
                 storedSize += slot.getStoredSize();
-                storedHash = HashUtil::appendBytes64( storedHash, reinterpret_cast<const uint8*>( &slot._storedHash ), sizeof( slot._storedHash ) );
+                storedHash = StableHash::bytes( reinterpret_cast<const uint8*>( &slot._storedHash ), sizeof( slot._storedHash ), storedHash );
             }
             if ( storedSize > MathUtil::kMaxUInt32 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "compressed pack entry does not fit the 32-bit entry fields", entry._relativePath } );

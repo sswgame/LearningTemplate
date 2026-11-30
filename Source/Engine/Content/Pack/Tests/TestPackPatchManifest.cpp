@@ -167,7 +167,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
 
     // 색인 구역: FAT · 블록 표 · 블록 해시 표 · 스트링 풀 · 헤더(쓰는 쪽과 같은 배치).
     PackFileEntryOnDisk fileEntry{};
-    fileEntry._pathHash = HashUtil::computeStringHash64( entryPath );
+    fileEntry._pathHash = StableHash::text( entryPath, TextCase::IgnoreCase );
     fileEntry.setPlacement( payloadOffset, PackEntryStorage::Blocks );
     fileEntry._compressedSize   = payloadSize;
     fileEntry._uncompressedSize = payloadSize;

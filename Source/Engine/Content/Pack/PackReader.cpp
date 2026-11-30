@@ -259,7 +259,7 @@ namespace sw
 
     bool PackReader::hasFile( string_view relativePath ) const
     {
-        return hasFile( HashUtil::computeStringHash64( relativePath ) );
+        return hasFile( StableHash::text( relativePath, TextCase::IgnoreCase ) );
     }
 
     bool PackReader::getFileEntry( uint64 pathHash, PackFileEntry& outEntry ) const
@@ -281,7 +281,7 @@ namespace sw
 
     bool PackReader::getFileEntry( string_view relativePath, PackFileEntry& outEntry ) const
     {
-        return getFileEntry( HashUtil::computeStringHash64( relativePath ), outEntry );
+        return getFileEntry( StableHash::text( relativePath, TextCase::IgnoreCase ), outEntry );
     }
 
     void PackReader::collectAllEntryPaths( vector<string>& outListPath ) const
@@ -307,7 +307,7 @@ namespace sw
     void PackReader::collectFolderEntries( string_view folder, vector<string>& outListPath ) const
     {
         // 폴더 색인(`populateFolderIndex`)에서 그 폴더의 항목만 읽는다 — 팩 전체를 잠금 안에서 훑지 않는다. 경로 해시는 대소문자를 무시하므로 폴더 비교도 그렇다.
-        const uint64      folderHash = HashUtil::computeStringHash64( folder );
+        const uint64      folderHash = StableHash::text( folder, TextCase::IgnoreCase );
         ScopedLock<mutex> lock{ _fileMutex };
         const auto        range = std::equal_range( _listFolderEntry.begin(), _listFolderEntry.end(), FolderEntry{ folderHash, 0 },
                                                     []( const FolderEntry& left, const FolderEntry& right )
@@ -330,7 +330,7 @@ namespace sw
         {
             const optional<string_view> folder = PackReaderInternal::findFolder( getEntryPath( entryIndex ) );
             if ( folder.has_value() )
-                _listFolderEntry.push_back( FolderEntry{ HashUtil::computeStringHash64( *folder ), entryIndex } );
+                _listFolderEntry.push_back( FolderEntry{ StableHash::text( *folder, TextCase::IgnoreCase ), entryIndex } );
         }
         VectorUtil::sort( _listFolderEntry, []( const FolderEntry& left, const FolderEntry& right )
         { return left._folderHash != right._folderHash ? left._folderHash < right._folderHash : left._entryIndex < right._entryIndex; } );
@@ -519,7 +519,7 @@ namespace sw
 
     bool PackReader::readFile( string_view relativePath, vector<uint8>& outBytes ) const
     {
-        return readFile( HashUtil::computeStringHash64( relativePath ), outBytes );
+        return readFile( StableHash::text( relativePath, TextCase::IgnoreCase ), outBytes );
     }
 
     bool PackReader::readTextFile( string_view relativePath, string& outText ) const
@@ -706,7 +706,7 @@ namespace sw
                 return false;
             }
             const string_view path = pool.substr( diskEntry._stringPoolOffset, terminator - diskEntry._stringPoolOffset );
-            if ( HashUtil::computeStringHash64( path ) != diskEntry._pathHash )
+            if ( StableHash::text( path, TextCase::IgnoreCase ) != diskEntry._pathHash )
             {
                 SW_LOG_ERROR_ID( "PackReader.PackEntryPathDoes", "Pack entry path '%#' does not match its path hash: %#", path, _packFilePath.str() );
                 return false;

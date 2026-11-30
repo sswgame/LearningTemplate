@@ -71,7 +71,7 @@ namespace sw
 
     uint64 SceneNetLinkSubsystem::computeSceneID( string_view scenePath )
     {
-        return scenePath.empty() ? 0u : HashUtil::computeStringHash64( scenePath.data(), scenePath.size() );
+        return scenePath.empty() ? 0u : StableHash::text( scenePath.data(), scenePath.size(), TextCase::IgnoreCase );
     }
 
     uint32 SceneNetLinkSubsystem::getServerTick() const

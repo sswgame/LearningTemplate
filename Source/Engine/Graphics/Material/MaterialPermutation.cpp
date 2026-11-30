@@ -184,8 +184,8 @@ namespace sw
         uint64 hash = StableHash::kSeed64;
         for ( const string& defineStr : listDefine )
         {
-            hash = HashUtil::computeStringHash64( defineStr, false, hash );
-            hash = HashUtil::fnvStep64( hash, 0xFFull );
+            hash = StableHash::text( defineStr, TextCase::Exact, hash );
+            hash = StableHash::value( uint8{ 0xFF }, hash ); // 정의 사이 구분 바이트
         }
         return hash;
     }

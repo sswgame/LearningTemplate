@@ -254,7 +254,7 @@ namespace sw
         _bConsent       = SW_FALSE;
         _bInitialized   = SW_TRUE;
         _listEventOccurrence.assign( _schema.getEvents().size(), 0u );
-        _bSessionSampled = Internal::isSampled( _schema.getSettings()._sessionSampleRate, Internal::toUnit( HashUtil::computeStringHash64( _context->_sessionID ) ) ) ? SW_TRUE : SW_FALSE;
+        _bSessionSampled = Internal::isSampled( _schema.getSettings()._sessionSampleRate, Internal::toUnit( StableHash::text( _context->_sessionID, TextCase::IgnoreCase ) ) ) ? SW_TRUE : SW_FALSE;
 
         // 스풀 워커는 쉬고 있다 — 처음이거나, 앞 shutdown 이 넘긴 일을 모두 기다렸다.
         ScopedLock<mutex> spoolLock{ _spoolMutex };
@@ -539,9 +539,9 @@ namespace sw
     {
         if ( def._sampleRate >= 1.0f )
             return true;
-        uint64 hash = HashUtil::computeStringHash64( _context->_sessionID );
-        hash        = HashUtil::computeStringHash64( def._id.c_str(), def._id.size(), true, hash );
-        hash        = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &occurrence ), sizeof( occurrence ), false, hash );
+        uint64 hash = StableHash::text( _context->_sessionID, TextCase::IgnoreCase );
+        hash        = StableHash::text( def._id.c_str(), def._id.size(), TextCase::IgnoreCase, hash );
+        hash        = StableHash::bytes( &occurrence, sizeof( occurrence ), hash );
         return TelemetrySubsystemInternal::isSampled( def._sampleRate, TelemetrySubsystemInternal::toUnit( hash ) );
     }
 

@@ -252,8 +252,8 @@ namespace sw
     uint32 NetEndpoint::computePacketChecksum( uint32 headerID, const uint8* pBody, int32 size )
     {
         // FNV-1a 32비트. 헤더 값(프로토콜 ID)을 먼저 섞으므로, 다른 게임이나 버전의 패킷은 체크섬부터 맞지 않는다.
-        const uint32 hash = HashUtil::fnvStepUint32( StableHash::kSeed32, headerID );
-        return HashUtil::appendBytes32( hash, pBody, size > 0 ? static_cast<size_t>( size ) : 0 );
+        const uint32 hash = StableHash::value<uint32>( static_cast<uint32>( headerID ) );
+        return StableHash::bytes<uint32>( pBody, size > 0 ? static_cast<size_t>( size ) : 0, hash );
     }
 
     uint32 NetEndpoint::computeFeatureMask() const

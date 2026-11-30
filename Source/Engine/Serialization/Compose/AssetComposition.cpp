@@ -324,7 +324,7 @@ namespace sw
 
     uint64 AssetComposition::hashText( string_view text )
     {
-        return HashUtil::computeStringHash64( text.data(), text.size(), false );
+        return StableHash::text( text.data(), text.size(), TextCase::Exact );
     }
 
     void AssetComposition::clear()

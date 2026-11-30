@@ -232,7 +232,7 @@ namespace sw
         }
         // 빈 목록도 "폴더가 있다" 이므로 0(폴더 없음)과 다르다.
         canonical.append( "listing" );
-        return HashUtil::computeStringHash64( canonical.c_str(), canonical.size(), false );
+        return StableHash::text( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 
     optional<CookInput> CookJob::makeDiskInput( const DiskPath& diskPath, uint64 contentHash )
@@ -265,7 +265,7 @@ namespace sw
     uint64 CookJob::computeKey( const CookJobDesc& desc, const vector<CookInput>& listInput )
     {
         const string canonical = makeKeyDescription( desc, listInput );
-        return HashUtil::computeStringHash64( canonical.c_str(), canonical.size(), false );
+        return StableHash::text( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 
     string CookJob::makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& listInput )

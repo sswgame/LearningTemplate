@@ -31,7 +31,7 @@ namespace sw
                 for ( int32 index = 0; index < 8; ++index )
                 {
                     const uint8 byte = static_cast<uint8>( value & 0xFFu );
-                    hash             = HashUtil::appendBytes64( hash, &byte, 1 );
+                    hash             = StableHash::bytes( &byte, 1, hash );
                     value >>= 8;
                 }
                 return hash;
@@ -842,7 +842,7 @@ namespace sw
     {
         uint64 hash = StableHash::kSeed64;
         hash        = LayoutSerializerInternal::appendHashInteger( hash, version );
-        hash        = HashUtil::appendBytes64( hash, canonical.data(), canonical.size() );
+        hash        = StableHash::bytes( canonical.data(), canonical.size(), hash );
         for ( const uint64 nestedHash : listNestedHash )
         {
             hash = LayoutSerializerInternal::appendHashInteger( hash, nestedHash );

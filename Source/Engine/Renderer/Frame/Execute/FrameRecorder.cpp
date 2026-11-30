@@ -990,7 +990,7 @@ namespace sw
             Memory::copy( &arrDescWord[4], &clearColor._y, sizeof( float32 ) );
             Memory::copy( &arrDescWord[5], &clearColor._z, sizeof( float32 ) );
             Memory::copy( &arrDescWord[6], &clearColor._w, sizeof( float32 ) );
-            const uint64 descKey = HashUtil::appendBytes64( StableHash::kSeed64, arrDescWord, sizeof( arrDescWord ) );
+            const uint64 descKey = StableHash::bytes( arrDescWord, sizeof( arrDescWord ) );
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
             const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && arrDescWord[2] == 0u ? 1 : 0;
             mapCandidateIndex[name] = listCandidate.size();

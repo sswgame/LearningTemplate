@@ -17,7 +17,7 @@ namespace sw
 {
     uint32 GPUBreadcrumbLogSubsystem::registerPass( string_view name )
     {
-        const uint64            hash = HashUtil::computeStringHash64( name, false );
+        const uint64            hash = StableHash::text( name, TextCase::Exact );
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         for ( uint32 index = 0; index < _count; ++index )

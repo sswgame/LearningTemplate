@@ -20,7 +20,7 @@ namespace sw
 
             static uint64 computeChecksum( const uint8* pData, size_t size )
             {
-                return HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( pData ), size, false );
+                return StableHash::bytes( pData, size );
             }
         };
     } // namespace

@@ -84,7 +84,7 @@ namespace sw
             return 0;
 
         const uint8* const pBytes = static_cast<const uint8*>( pData );
-        return HashUtil::appendBytes32( StableHash::kSeed32, pBytes, dataSize );
+        return StableHash::bytes<uint32>( pBytes, dataSize );
     }
 
     bool CompressionStream::verifyHeader( const void* pData, size_t dataSize, CompressionHeader& outHeader )

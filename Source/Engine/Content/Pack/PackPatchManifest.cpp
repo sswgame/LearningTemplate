@@ -212,7 +212,7 @@ namespace sw
 
     uint64 PackContentEntry::computeHash( const vector<uint8>& bytes )
     {
-        return HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false );
+        return StableHash::bytes( bytes.data(), bytes.size() );
     }
 
     bool PackBuildRecord::parse( string_view xmlText, string_view sourceName, PackBuildRecord& outRecord )

@@ -11,7 +11,7 @@ namespace sw
 {
     const utf8* LocalizedTextArena::store( string_view text )
     {
-        const uint64      contentHash = HashUtil::computeStringHash64( text );
+        const uint64      contentHash = StableHash::text( text, TextCase::IgnoreCase );
         ScopedLock<mutex> lock{ _mutex };
         const auto        it = _mapByContent.find( contentHash );
         if ( it != _mapByContent.end() && string_view{ it->second } == text )
@@ -42,7 +42,7 @@ namespace sw
 {
     uint64 LocalizationKeyIndex::computeHash( string_view key )
     {
-        return HashUtil::computeStringHash64( key );
+        return StableHash::text( key, TextCase::IgnoreCase );
     }
 
     LocalizationKeyIndex::LocalizationKeyIndex( KeyHashFunction pKeyHash )
