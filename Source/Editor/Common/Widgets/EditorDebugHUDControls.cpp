@@ -76,10 +76,10 @@ namespace sw::editor
         int32 corner = static_cast<int32>( DebugHUDSubsystem::getCorner() );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Corner" ), "Corner" ), DebugHUDSubsystem::getCornerName( DebugHUDSubsystem::getCorner() ) ) )
         {
-            for ( int32 option = 0; option < static_cast<int32>( DebugHUDCorner::Count ); ++option )
+            for ( int32 option = 0; option < static_cast<int32>( UICorner::Count ); ++option )
             {
-                if ( EditorWidgets::drawSelectable( { DebugHUDSubsystem::getCornerName( static_cast<DebugHUDCorner>( option ) ), option == corner } ) )
-                    pHUD->setCorner( static_cast<DebugHUDCorner>( option ) );
+                if ( EditorWidgets::drawSelectable( { DebugHUDSubsystem::getCornerName( static_cast<UICorner>( option ) ), option == corner } ) )
+                    pHUD->setCorner( static_cast<UICorner>( option ) );
             }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDCorner" ) );

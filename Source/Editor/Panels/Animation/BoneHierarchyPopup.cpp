@@ -65,9 +65,9 @@ namespace sw::editor
             return;
 
         _viewModel.gather( _viewState );
-        if ( _viewState._content == BoneHierarchyContent::NoSelection )
+        if ( _viewState._content == BoneHierarchyContent::NothingSelected )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "BoneNoSelection" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
             return;
         }
 
@@ -83,7 +83,7 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "BoneObjectNotFound" ) );
                 break;
             case BoneHierarchyContent::NoActiveScene:
-            case BoneHierarchyContent::NoSelection:
+            case BoneHierarchyContent::NothingSelected:
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 break;
         }

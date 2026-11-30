@@ -66,7 +66,7 @@ namespace sw::editor
         switch ( _viewState._content )
         {
             case StreamingCellsContent::NoActiveScene:
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NoActiveScene" ) );
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
             case StreamingCellsContent::NotStreaming:
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );

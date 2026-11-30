@@ -18,7 +18,7 @@ namespace sw::editor
     {
         outState._listRow.clear();
         outState._selectedName.clear();
-        outState._content = BoneHierarchyContent::NoSelection;
+        outState._content = BoneHierarchyContent::NothingSelected;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._selectedName              = workspace.getSelectedObjectName();

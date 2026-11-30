@@ -20,10 +20,10 @@ namespace sw::editor
     /** @brief 팝업이 그릴 내용의 종류입니다. */
     enum class BoneHierarchyContent : uint8
     {
-        NoSelection = 0, ///< 고른 오브젝트가 없다
-        NoActiveScene,   ///< 편집 중인 씬이 없다
-        ObjectNotFound,  ///< 고른 오브젝트를 활성 씬에서 찾지 못했다
-        Tree             ///< 줄이 있다
+        NothingSelected = 0, ///< 고른 오브젝트가 없다(인스펙터와 같은 안내 `EdCommon.NothingSelected`)
+        NoActiveScene,       ///< 편집 중인 씬이 없다
+        ObjectNotFound,      ///< 고른 오브젝트를 활성 씬에서 찾지 못했다
+        Tree                 ///< 줄이 있다
     };
 
     /** @brief 계층 한 줄입니다(값만). 오브젝트 줄은 펼칠 수 있고, 컴포넌트 줄은 잎이다. */
@@ -39,7 +39,7 @@ namespace sw::editor
     /** @brief 본 계층 팝업이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct BoneHierarchyViewState
     {
-        BoneHierarchyContent     _content{ BoneHierarchyContent::NoSelection };
+        BoneHierarchyContent     _content{ BoneHierarchyContent::NothingSelected };
         string                   _selectedName{};
         vector<BoneHierarchyRow> _listRow{};
     };

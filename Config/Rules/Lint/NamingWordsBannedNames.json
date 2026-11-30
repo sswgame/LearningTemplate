@@ -4705,6 +4705,9 @@
     "createReadbackBufferNative": "IRHIDevice::createBufferNative(RHIBufferDesc{ _kind = Readback }) — 백엔드 버퍼 생성 가상도 하나(2026-12-01)",
     "createTexture2DNative": "createTextureNative — 서술 RHITextureDesc 에 차원이 있어 이름에 2D 를 두지 않는다(언리얼 RHICreateTexture)(2026-12-01)",
     "createTexture2D": "createTexture — 서술 RHITextureDesc 에 차원이 있어 이름에 2D 를 두지 않는다(언리얼 RHICreateTexture)(2026-12-01)",
+    "TextIssueSeverity": "LogLevel — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
+    "DebugHUDCorner": "UICorner — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
+    "ViewportOverlayPosition": "UICorner — 같은 값의 열거 여러 벌을 하나로 합쳤다(수집 문제 심각도는 로그 수준, 화면 모서리는 Engine/UI 의 UICorner)(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

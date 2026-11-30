@@ -839,7 +839,7 @@ namespace sw::editor
             }
             else
             {
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorProfiler", "NoActiveScene" ) );
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
             }
         }
 
