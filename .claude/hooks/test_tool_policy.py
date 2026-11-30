@@ -107,6 +107,18 @@ class ToolPolicyTest(unittest.TestCase):
                         "bash Scripts/verify/preflight.sh --dry-run > a.log 2>&1; tail -3 a.log | grep OK"):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
 
+    def test_shell_background_preflight_is_refused(self):
+        """셸 `&` 로 띄운 preflight 는 셸이 먼저 끝나 완료 알림이 오지 않고 본체가 고아로 남는다. 거절하고, `&&` · `2>&1` · `>&` · `&>` 는 둔다."""
+        self.post("Skill", {"skill": "preflight"})
+        for command in ("bash Scripts/verify/preflight.sh --no-linux > build/p.log 2>&1 &", "bash Scripts/verify/preflight.sh --no-linux &",
+                        "(cd D:/P && bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1) &", "bash Scripts/verify/preflight.sh >&p.log & echo started",
+                        "cd D:/P && bash Scripts/verify/preflight.sh --dry-run >& p.log &"):
+            self.assertIn("no-piped-preflight", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
+        for command in ("bash Scripts/verify/preflight.sh --dry-run && echo ok", "cd D:/P && bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1",
+                        "bash Scripts/verify/preflight.sh --dry-run >& p.log", "bash Scripts/verify/preflight.sh --dry-run >&2",
+                        "bash Scripts/verify/preflight.sh --dry-run &> p.log && tail -3 p.log"):
+            self.assertIsNone(self.pre("Bash", {"command": command}), command)
+
     def test_shell_code_exploration_is_refused(self):
         """셸로 파일을 읽거나 찾는 명령은 거절하고, 실행 결과를 거르는 파이프 · Git 하위 명령 · 코드 인텔리전스 CLI 는 둔다(사용자 결정 2026-11-27)."""
         for tool, command in (("Bash", "grep -rn foo Source"), ("Bash", "cd x && cat a.h"), ("Bash", "git grep -n foo"), ("Bash", "git -C D:/P grep foo"),

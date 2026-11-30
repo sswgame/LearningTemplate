@@ -111,6 +111,7 @@ class SanitizerCpuJob(Job):
     """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서."""
 
     name = "ASan nogpu"
+    record = "nogpu"
 
     def run(self, shell: StageContext) -> bool:
         if not shell.run_tests(SANITIZER.preset, "nogpu", "-L", "nogpu"):
@@ -135,8 +136,9 @@ class SanitizerCpuJob(Job):
         shell.write_line(f"App --test: {run} case run(s), {failed} failed, {skipped} skipped ({len(list_report)} report(s))")
 
 
-class ServerToolsJob(Job):
-    name = "server · tools · shipping"
+class ServerUnitJob(Job):
+    name = "server unit · shipping"
+    record = "server"
 
     def run(self, shell: StageContext) -> bool:
         log = f"build/{SERVER.preset}/Testing/Logs/verify.unit.log"
@@ -148,19 +150,25 @@ class ServerToolsJob(Job):
         if code != 0:
             return False
 
-        # 도구 테스트: 실행 인자 GUI(VS Code 확장 Tools/launch-args — 확장이라 JS 다)가 Source 의 매크로 · 인자 표를 읽는다. 엔진 쪽 이름 · 형식이 바뀌면 깨지는데
-        # 어디서도 돌지 않아 오래 깨져 있었다(2026-11-08). 확장 도구가 VS Code 안의 Node 로 돌린다(따로 깐 node 가 필요 없다).
-        # 주석 접기 확장(Tools/comment-fold)도 같은 도구로 함께 돈다.
-        shell.announce("extension tests")
+        # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 몫이다. build 가 돌았거나 그 통과 기록이 이 커밋을 덮으면 끝났고,
+        # --from 이 건너뛰고 기록도 덮지 못했을 때(면제, `skipped_records`)만 여기서 짓고 띄운다.
+        return BuildStage.record not in shell.skipped_records or run_shipping_check(shell)
+
+
+class ExtensionTestsJob(Job):
+    """도구 테스트. 실행 인자 GUI(VS Code 확장 Tools/launch-args, 확장이라 JS 다)가 Source 의 매크로 · 인자 표를 읽어서 엔진 쪽 이름 · 형식이 바뀌면 깨진다
+    (어디서도 돌지 않아 오래 깨져 있었다, 2026-11-08). 확장 도구가 VS Code 안의 Node 로 돌리므로 따로 깐 node 가 필요 없다. 주석 접기 확장(Tools/comment-fold)도 함께 돈다."""
+
+    name = "extension tests"
+    record = "extensions"
+
+    def run(self, shell: StageContext) -> bool:
+        shell.announce(self.name)
         code = shell.run(["py", "-3", "Tools/Scripts/ExtensionTool.py", "test", "Tools/launch-args", "Tools/comment-fold"], "build/verify.extensions.log")
         shell.show_matches("build/verify.extensions.log", r"^(\[unit\]|ℹ (pass|fail))")
         if code != 0:
             shell.write_line(f"extension tests exit={code}")
-            return False
-
-        # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 몫이다. build 가 돌았거나 그 통과 기록이 이 커밋을 덮으면 끝났고,
-        # --from 이 건너뛰고 기록도 덮지 못했을 때(면제, `skipped_records`)만 여기서 짓고 띄운다.
-        return BuildStage.record not in shell.skipped_records or run_shipping_check(shell)
+        return code == 0
 
 
 class ShaderWarmJob(Job):
@@ -169,6 +177,7 @@ class ShaderWarmJob(Job):
     FXC 559 개 — 캐시가 차면 74 초). 전체 굽기는 5 만 개를 넘어 넣지 않는다."""
 
     name = "shader warm"
+    record = "shaderwarm"
     folder = f"build/{RELEASE.preset}/Testing/ShaderRequests"
 
     def run(self, shell: StageContext) -> bool:
@@ -262,13 +271,14 @@ class ChangedStage(Stage):
 
 
 class CpuStage(Stage):
-    """시간을 판정하지 않는 CPU 일만 겹친다."""
+    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.nogpu` · `cpu.server` · `cpu.extensions` · `cpu.shaderwarm`)을 남기고,
+    다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다. 하나가 져도 통과한 나머지는 다시 돌지 않는다."""
 
     name = "cpu"
     last_start = "cpu"
     record = "cpu"
     inputs = (RELEASE, SANITIZER, SERVER, IMPORTED)
-    steps = (SanitizerCpuJob(), ServerToolsJob(), ShaderWarmJob())
+    steps = (SanitizerCpuJob(), ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob())
 
 
 class GpuReleaseStage(Stage):

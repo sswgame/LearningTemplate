@@ -169,11 +169,11 @@
         "Bash",
         "PowerShell"
       ],
-      "shell": "(?m)(^|[;&|(]\\s*)(bash|sh)\\s+\\S*preflight\\.sh(?:[^|;&\\n]|[<>]&|&>)*\\|(?!\\|)",
+      "shell": "(?m)(^|[;&|(]\\s*)(bash|sh)\\s+\\S*preflight\\.sh(?:[^|;&\\n]|[<>]&|&>)*(?:\\|(?!\\|)|(?<![<>])&(?![&>]))",
       "requiresAny": [
         "never"
       ],
-      "hint": "preflight.sh 를 파이프(`preflight.sh … | tail`)로 띄우지 않는다 — 백그라운드 작업을 멈추면 파이프 끝만 죽고 preflight 본체와 자식 App.exe 가 남는다. 출력은 `bash Scripts/verify/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 run_in_background 로 띄운다."
+      "hint": "preflight.sh 를 파이프(`preflight.sh … | tail`)나 셸 백그라운드(`preflight.sh … &`, `( … preflight.sh … ) &`)로 띄우지 않는다. 파이프는 백그라운드 작업을 멈추면 끝만 죽어 preflight 본체와 자식 App.exe 가 남고, `&` 는 셸이 먼저 끝나 완료 알림이 오지 않은 채 본체가 고아로 남는다. 출력은 `bash Scripts/verify/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 도구의 run_in_background 로 띄운다."
     },
     {
       "name": "review-before-integrating-worker",
