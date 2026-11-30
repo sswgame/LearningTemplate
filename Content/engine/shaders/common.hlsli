@@ -271,6 +271,16 @@ static float2 CommonMath::rotateClipToSurface( float2 clip, uint quarterTurns )
 }
 
 /**
+ * @brief 미리 돌린 스왑체인 이미지에 쓰는 그리기의 회전 수(`RHISurfaceRotation::getQuarterTurns`, 텍스처 대상은 0)를 루트 상수에서 읽습니다.
+ * @details 공통 루트 블록(binding.hlsli)이 정의하고, 자기 블록을 쓰는 셰이더(SW_OWN_ROOT_CONSTANTS)가 fullscreen.hlsli 를 들이면 스스로 정의한다(없으면 컴파일 오류).
+ *          시작 정점(SV_VertexID)에 싣지 않는 까닭: D3D11 · D3D12 의 SV_VertexID 는 비색인 그리기의 StartVertexLocation 을 더하지 않는다(D3D11.3 기능 명세 8.16, SM 6.8 SV_StartVertexLocation).
+ */
+struct SurfaceRotation
+{
+    static uint getQuarterTurns();
+};
+
+/**
  * @brief 선형 [0,1] 색을 sRGB 전달 함수(IEC 61966-2-1, 0.0031308 아래는 직선)로 부호화합니다. GPU 가 sRGB 형식에 쓸 때와 같은 식입니다.
  * @details 백버퍼 · 렌더 타깃이 모두 UNORM 이라(sRGB 형식은 렌더 불가) 화면에 낼 값은 셰이더가 부호화한다. 그래서 다섯 백엔드가 같은 값을 낸다.
  */

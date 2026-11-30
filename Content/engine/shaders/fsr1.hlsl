@@ -31,9 +31,14 @@ SW_ROOT_CONSTANTS_BEGIN
     float g_FSROutputHeight;
     float g_FSRInputTextureWidth; // EASU: 원본 텍스처 전체 크기 — 게더 UV 의 텍셀(입력 크기는 그 안의 뷰 사각형, 자동 렌더 배율)
     float g_FSRInputTextureHeight;
-    float g_FSRSharpness; // RCAS: 선명도를 줄이는 단계(0 = 가장 선명, 1 단계마다 절반 — AMD FsrRcasCon 의 sharpness)
+    float g_FSRSharpness;    // RCAS: 선명도를 줄이는 단계(0 = 가장 선명, 1 단계마다 절반 — AMD FsrRcasCon 의 sharpness)
+    uint  g_FSRQuarterTurns; // RCAS: 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli). EASU 는 0
 };
 SW_ROOT_CONSTANTS_END
+static uint SurfaceRotation::getQuarterTurns()
+{
+    return SW_ROOT( g_FSRQuarterTurns );
+}
 
 /// RCAS 의 엽(lobe) 상한이다(AMD FSR_RCAS_LIMIT — 0.25 - 1/16).
 static const float kRcasLimit = 0.25f - ( 1.0f / 16.0f );

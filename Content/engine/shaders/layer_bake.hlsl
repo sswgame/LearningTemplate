@@ -37,6 +37,11 @@ SW_ROOT_CONSTANTS_BEGIN
     uint g_SwBakeSurface; // 거칠기 · 거칠기 무게 · 금속 · 금속 무게 8 비트
 };
 SW_ROOT_CONSTANTS_END
+// UV 공간 텍스처에만 쓴다(화면에 쓰지 않는다).
+static uint SurfaceRotation::getQuarterTurns()
+{
+    return 0u;
+}
 
 struct LayerBakeOutput
 {

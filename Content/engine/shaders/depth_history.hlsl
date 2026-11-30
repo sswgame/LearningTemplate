@@ -13,6 +13,11 @@ SW_ROOT_CONSTANTS_BEGIN
     uint g_DepthHistorySource; // 원본 깊이의 bindless 번호(네이티브). 에뮬은 쓰지 않는다
 };
 SW_ROOT_CONSTANTS_END
+// 히스토리 RT 에만 쓴다(화면에 쓰지 않는다).
+static uint SurfaceRotation::getQuarterTurns()
+{
+    return 0u;
+}
 
 #if defined( OPENGL )
 // GL 의 장면 깊이는 행이 아래부터다(0 행이 화면 아래). 읽는 쪽(vfx_simulate · hzb_build)은 D3D 처럼 0 행이 화면 위라고 보고 텍셀을 구하므로

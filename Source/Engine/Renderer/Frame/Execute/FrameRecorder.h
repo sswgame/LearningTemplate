@@ -499,10 +499,11 @@ namespace sw
         /**
          * @brief 드로우 직전에 리플렉션 기반으로 바인딩합니다. PassCB, MaterialCB, 텍스처, 인스턴스 버퍼가 대상입니다.
          * @details 이 패스의 앞 드로우가 이미 올린 상수 슬롯에 바뀐 값을 쓰게 되면 새 슬롯을 받는다(같은 슬롯을 덮으면 앞 드로우도 새 값으로 그려진다).
+         * @param surfaceQuarterTurns 미리 돌린 백버퍼에 쓰는 풀스크린 그리기의 회전 수(루트 상수 g_SwSurfaceQuarterTurns, fullscreen.hlsli)입니다. 다른 그리기는 0 입니다.
          * @return 그려도 되면 true 입니다. 장치가 없거나 링이 고갈되면 false — 부르는 쪽은 그 드로우를 내지 않습니다.
          */
         [[nodiscard]] bool bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
-                                        const RHITextureSRVIndex* pMaterialTexSRV = nullptr );
+                                        const RHITextureSRVIndex* pMaterialTexSRV = nullptr, uint32 surfaceQuarterTurns = 0 );
         /** @brief GPUScene 인스턴스 구조 버퍼를 리소스 레지스트리에 "SwInstances" 이름으로 등록합니다. */
         void registerInstanceBuffer( FramePassContext& context );
         /**
@@ -550,7 +551,7 @@ namespace sw
         /** @brief 지금 그리는 뷰의 입자 자리입니다. 추가 뷰는 자기 순서가 있으면 그것, 없으면 주 시점의 것(그 뷰도 주 배치 순서로 그린다)입니다. */
         const vector<GPUTransparentParticleSlot>& findActiveParticleSlots() const;
         /**
-         * @brief 풀스크린 삼각형을 그립니다. @p quarterTurns 는 미리 돌린 화면에 쓸 때의 회전 수다(`RHISurfaceRotation::getQuarterTurns`, 시작 정점에 싣는다 — fullscreen.hlsli).
+         * @brief 풀스크린 삼각형을 그립니다. @p quarterTurns 는 미리 돌린 화면에 쓸 때의 회전 수다(`RHISurfaceRotation::getQuarterTurns`, 루트 상수 g_SwSurfaceQuarterTurns 로 싣는다 — fullscreen.hlsli).
          * @p pMaterialTexSRV 는 `bindForDraw` 에 그대로 넘긴다. 회전을 앞에 둔 것은 포인터가 정수로 바뀌지 않아 인자를 잘못 넘기면 컴파일 오류가 나서다.
          * @p passBuffer 는 공통 바인딩 뒤 패스 전용 구조 버퍼 칸(`shaderslot::kPassBuffer`)에 건다. 없으면 kInvalidDescriptorIndex.
          */

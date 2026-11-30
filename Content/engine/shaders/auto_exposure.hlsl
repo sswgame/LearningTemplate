@@ -32,6 +32,11 @@ SW_ROOT_CONSTANTS_BEGIN
     uint  g_AutoExposureOutput; // 이번 기록 칸의 RW 번호(히스토그램 컴퓨트). 풀스크린은 쓰지 않는다
 };
 SW_ROOT_CONSTANTS_END
+// 1x1 EV 텍스처에만 쓴다(화면에 쓰지 않는다).
+static uint SurfaceRotation::getQuarterTurns()
+{
+    return 0u;
+}
 
 static const uint  kHistogramBinCount = SW_AUTO_EXPOSURE_HISTOGRAM_BIN_COUNT; // C++ FrameAutoExposure::kHistogramBinCount 도 이 값이다
 static const float kMiddleGrey        = 0.18f;                                // EV 0 의 평균 휘도

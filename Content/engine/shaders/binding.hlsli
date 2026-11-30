@@ -374,6 +374,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint g_DecalFirst;
     uint g_DecalCount;           // g_SwDecals 의 원소 수 — 범위 밖 원소를 막는다
     uint g_LensFlareTexture;     // 렌즈 플레어 Image 구간의 텍스처 번호(lens_flare.hlsl — MaterialTexture::sampleIndex 의 뜻, 절차적 구간은 kInvalidIndex)
+    uint g_LensFlareFirst;       // 렌즈 플레어 구간의 첫 스프라이트(SV_VertexID / 6 에 더한다 — D3D 는 시작 정점을 더하지 않는다)
     uint g_DeferredTileCapacity; // 디퍼드 조명 타일 목록의 종류 하나 칸 수(deferred_lighting.hlsl VSTile — 타일 그리기만 쓴다)
     // 표면 변형 층의 창(C++ SurfaceDeformBinding::_params) — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform(g_SurfaceDeformIndex)
     float4 g_SurfaceDeformParams;
@@ -483,11 +484,17 @@ SW_ROOT_CONSTANTS_BEGIN
     // kInvalidIndex 면 타일을 묶지 않은 그리기다(PassCB g_LightViewProj). 타일마다 바뀌는 값이라 PassCB 에 두면 타일마다 상수 버퍼를 새로 잡아야 한다.
     uint g_SwShadowTileEntry;
     uint g_SwShadowTileFirstSlot;
+    // 미리 돌린 스왑체인 이미지에 쓰는 풀스크린 그리기(Present)의 회전 수(fullscreen.hlsli). 다른 그리기는 0 이다(FrameRecorder::bindForDraw).
+    uint g_SwSurfaceQuarterTurns;
 };
 SW_ROOT_CONSTANTS_END
 static uint MaterialBuffer::getDrawCount()
 {
     return SW_ROOT( g_SwMaterialCount );
+}
+static uint SurfaceRotation::getQuarterTurns()
+{
+    return SW_ROOT( g_SwSurfaceQuarterTurns );
 }
 #else
 // 컴퓨트 · 자기 블록을 쓰는 셰이더에는 이 블록이 없다 — 그래픽스 전용 헬퍼(SW_MATERIAL)가 컴파일만 되게 0 으로 둔다.

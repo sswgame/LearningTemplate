@@ -44,7 +44,7 @@ static const float2 kKernelTable[9] = { float2( 0.0f, 0.0f ), float2( 1.0f, 0.0f
 
 PSInput VSMain( uint vertexID : SV_VertexID )
 {
-    const LensFlareSprite sprite = g_LensFlareSprites[vertexID / 6u];
+    const LensFlareSprite sprite = g_LensFlareSprites[g_LensFlareFirst + vertexID / 6u];
     const float2          corner = kCornerTable[vertexID % 6u];
     PSInput               output;
     output._position      = float4( sprite._centerHalfSize.xy + corner * sprite._centerHalfSize.zw, 0.0f, 1.0f );

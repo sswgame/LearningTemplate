@@ -206,6 +206,7 @@ namespace sw
         DecalFirst,           ///< 데칼 인스턴스 그리기 묶음의 첫 원소(decal.hlsl 이 SV_InstanceID 에 더한다)
         DecalCount,           ///< 데칼 구조 버퍼의 원소 수. 셰이더가 그 밖을 읽지 않는다
         LensFlareTexture,     ///< 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 없으면 kInvalidIndex)
+        LensFlareFirst,       ///< 렌즈 플레어 구간의 첫 스프라이트(lens_flare.hlsl 이 SV_VertexID / 6 에 더한다 — D3D 는 시작 정점을 더하지 않는다)
         DeferredTileCapacity, ///< 디퍼드 조명 타일 목록의 종류 하나 칸 수(타일 그리기, deferred_lighting.hlsl VSTile)
         ShadowParams,
         ShadowCascadeLayout, ///< 방향광 캐스케이드 배치: x 수, y 칸 배율, z 경계 섞기 폭, w 거리 끝에서 옅어지기 시작하는 깊이(`ViewShadowData::_cascadeLayout`)
@@ -780,6 +781,7 @@ namespace sw
             {               PassConstant::DecalFirst,                "g_DecalFirst"},
             {               PassConstant::DecalCount,                "g_DecalCount"},
             {         PassConstant::LensFlareTexture,          "g_LensFlareTexture"},
+            {           PassConstant::LensFlareFirst,            "g_LensFlareFirst"},
             {     PassConstant::DeferredTileCapacity,      "g_DeferredTileCapacity"},
             {             PassConstant::ShadowParams,              "g_ShadowParams"},
             {      PassConstant::ShadowCascadeLayout,       "g_ShadowCascadeLayout"},

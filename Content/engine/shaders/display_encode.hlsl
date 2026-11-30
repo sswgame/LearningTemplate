@@ -16,9 +16,14 @@ SW_ROOT_CONSTANTS_BEGIN
     uint  g_DisplaySource;      // 원본(UI 합성은 UI RT, 인코딩은 장면 RT)의 bindless 번호(네이티브). 에뮬은 쓰지 않는다
     float g_DisplaySourceWidth; // 원본 픽셀 크기
     float g_DisplaySourceHeight;
-    float g_DisplayScale; // UI 합성: UI 신호 → 장면 신호 배율, 인코딩: 출력 최대 휘도(nits)
+    float g_DisplayScale;        // UI 합성: UI 신호 → 장면 신호 배율, 인코딩: 출력 최대 휘도(nits)
+    uint  g_DisplayQuarterTurns; // 인코딩이 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli), UI 합성은 0
 };
 SW_ROOT_CONSTANTS_END
+static uint SurfaceRotation::getQuarterTurns()
+{
+    return SW_ROOT( g_DisplayQuarterTurns );
+}
 
 float4 PSMain( PSInput input ) : SV_TARGET
 {
