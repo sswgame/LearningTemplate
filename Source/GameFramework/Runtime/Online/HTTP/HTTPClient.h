@@ -25,8 +25,9 @@
 #include "Core/Network/Transport/StreamPeer.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
+
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 #include "GameFramework/Runtime/Online/HTTP/HostNameResolver.h"
 
 namespace sw

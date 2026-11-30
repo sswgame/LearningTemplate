@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -12,7 +13,6 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

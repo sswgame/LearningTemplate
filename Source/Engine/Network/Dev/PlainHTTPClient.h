@@ -5,8 +5,8 @@
  *          그때 없다 — 그래서 엔진 층에 막는 GET 하나만 하는 작은 클라이언트를 둔다(`PlatformSocketUtil` 의 TCP 연산 위). 요청마다 연결 하나(`Connection: close`)라 상태가 없고
  *          여러 스레드가 함께 불러도 된다. 리다이렉트 · 압축 · 1xx · keep-alive 는 하지 않는다.
  *          시한은 잇기 · 보내기 · 받기를 덮지만 호스트 이름 해석(`getaddrinfo`, OS 해석기 시한)은 덮지 않는다. `-fileserve` 에는 IP 리터럴(`adb reverse` 면 127.0.0.1)을 준다.
- *          응답은 믿지 않는다. 상태 줄 · 헤더 문법과 몸 길이 규칙(RFC 9112 6.3)은 `HTTP1MessageHead` 가 보고, 여기서는 1xx 거절 · chunked 몸(CRLF) ·
- *          머리말 · 본문 · 원시 바이트 상한 · 요청 시한을 본다. 넘치면 그 요청은 실패(`_status` 0 + `_error`)다. 한도는 `EngineConfig::_fileServe`(`FileServeConfig`).
+ *          응답은 믿지 않는다. 문법 · 몸 길이 규칙 · 1xx 거절 · chunked 몸 · 머리말 · 본문 · 원시 바이트 상한은 엔진의 HTTP/1.1 파서 하나(`HTTPMessageParser`)가 보고,
+ *          여기서는 요청 시한만 본다. 넘치면 그 요청은 실패(`_status` 0 + `_error`)다. 한도는 `EngineConfig::_fileServe`(`FileServeConfig`).
  *          `Dev/` 폴더라 배포 구성은 짓지 않는다(`Config/Rules/Layers/DevFolders.json`). 언리얼 쿡 데이터 네트워크 파일(`FNetworkPlatformFile`)의 개발 전용 전송 자리다.
  */
 #pragma once
@@ -49,10 +49,10 @@ namespace sw
         [[nodiscard]] static bool isServerRootURL( string_view url );
 
         /**
-         * @brief 지금까지 받은 바이트 @p bytes 로 응답 하나를 풉니다(받을 때마다 처음부터 다시 부른다 — 상태를 들지 않는다).
-         * @param bStreamEnded 저쪽이 연결을 닫았으면 true 다 — 길이 없는 본문은 닫힘이 끝이고, 그 밖은 끝나기 전 닫힘이 거절이다.
-         * @param maxHeaderBytes 상태 줄 + 헤더(빈 줄까지) 상한이고, chunked 의 구간 머리 줄 하나 · 트레일러에도 같은 상한이다.
-         * @param maxBodyBytes 본문 상한이다. 원시 바이트(머리말 + chunked 틀 포함)는 `maxHeaderBytes + 2 × maxBodyBytes` 까지다(작은 구간을 잔뜩 보내 메모리를 채우지 못하게).
+         * @brief 받은 바이트 @p bytes 전부로 응답 하나를 풉니다(`send` 와 같은 파서를 한 번에 먹인다 — 테스트 입구).
+         * @param bStreamEnded 저쪽이 연결을 닫았으면 true 다. 길이 없는 본문은 닫힘이 끝이고, 그 밖은 끝나기 전 닫힘이 거절이다.
+         * @param maxHeaderBytes 상태 줄 + 헤더(빈 줄까지) 상한이고 트레일러 합에도 같은 상한이다(청크 크기 줄은 파서의 고정 상한).
+         * @param maxBodyBytes 본문 상한이다. 원시 바이트(머리말 + chunked 틀 포함)는 `maxHeaderBytes + 2 × maxBodyBytes` 까지다.
          */
         [[nodiscard]] static HTTPResponseParseStatus parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPResponse& outResponse );
 

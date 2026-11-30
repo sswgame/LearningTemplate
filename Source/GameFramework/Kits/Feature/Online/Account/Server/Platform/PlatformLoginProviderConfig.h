@@ -13,10 +13,10 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

@@ -14,6 +14,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Network/HTTPServer.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
@@ -22,7 +23,6 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"

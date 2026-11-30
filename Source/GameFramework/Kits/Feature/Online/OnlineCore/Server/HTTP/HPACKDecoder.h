@@ -14,8 +14,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
+
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

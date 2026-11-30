@@ -1,6 +1,6 @@
 /**
  * @file HTTPStatus.h
- * @brief HTTP 상태 코드의 이유 글(RFC 9110 15 절) 표입니다. 응답 상태 줄을 쓰는 서버(운영 끝점 `OpsHTTPEndpoint` · 게임 서버 HTTP `HTTPServerResponse`)가 함께 씁니다.
+ * @brief HTTP 상태 코드의 이유 글(RFC 9110 15 절) 표입니다. 응답 상태 줄을 쓰는 `HTTPServerResponse`(HTTP 서버 · 운영 엔드포인트)가 씁니다.
  */
 #pragma once
 #include "Core/Container/map.h"
@@ -28,6 +28,7 @@ namespace sw
                 {404,                       "Not Found"},
                 {405,              "Method Not Allowed"},
                 {410,                            "Gone"},
+                {413,               "Content Too Large"},
                 {429,               "Too Many Requests"},
                 {431, "Request Header Fields Too Large"},
                 {500,           "Internal Server Error"},

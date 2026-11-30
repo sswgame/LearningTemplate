@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
+#include "Engine/Network/HTTPServer.h"
 
 namespace sw
 {
@@ -72,21 +72,26 @@ namespace sw
         }
         for ( ReadyRequest& ready : listReady )
         {
-            HTTPServerResponse response;
-            if ( ready._bMalformed == SW_TRUE )
-                response._statusCode = 400;
-            else
-                _onRequest.get()( ready._request, response );
-            _handledCount.add();
-            vector<uint8> bytes;
-            HTTPServerResponse::write( response, bytes );
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        peerIt = _mapPeer.find( ready._handle.packed() );
-            if ( peerIt == _mapPeer.end() )
-                continue; // 그새 끊겼다
-            const bool bWritten = peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() );
-            _transport->close( ready._handle, bWritten ? StreamCloseMode::Graceful : StreamCloseMode::Abort );
+            answer( ready );
         }
+    }
+
+    void HTTPServer::answer( ReadyRequest& ready )
+    {
+        HTTPServerResponse response;
+        if ( ready._failureStatus != 0 )
+            response._statusCode = ready._failureStatus;
+        else
+            _onRequest.get()( ready._request, response );
+        _handledCount.add();
+        vector<uint8> bytes;
+        HTTPServerResponse::write( response, bytes );
+        ScopedLock<mutex> lock{ _mutex };
+        const auto        peerIt = _mapPeer.find( ready._handle.packed() );
+        if ( peerIt == _mapPeer.end() )
+            return; // 그새 끊겼다
+        const bool bWritten = peerIt->second->_link->writePlain( *_transport.get(), bytes.data(), bytes.size() );
+        _transport->close( ready._handle, bWritten ? StreamCloseMode::Graceful : StreamCloseMode::Abort );
     }
 
     uint16 HTTPServer::getListenPort() const
@@ -107,43 +112,42 @@ namespace sw
             _transport->close( handle, StreamCloseMode::Abort );
             return;
         }
-        peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes );
+        peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
         _mapPeer[handle.packed()] = std::move( peer );
     }
 
     void HTTPServer::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        peerIt = _mapPeer.find( handle.packed() );
-        if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
-            return;
-        Peer& peer = *peerIt->second;
-        peer._plainBytes.wipe();
-        if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
+        ReadyRequest ready;
         {
-            _transport->close( handle, StreamCloseMode::Abort );
-            return;
+            ScopedLock<mutex> lock{ _mutex };
+            const auto        peerIt = _mapPeer.find( handle.packed() );
+            if ( peerIt == _mapPeer.end() || peerIt->second->_bComplete == SW_TRUE )
+                return;
+            Peer& peer = *peerIt->second;
+            peer._plainBytes.wipe();
+            if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
+            {
+                _transport->close( handle, StreamCloseMode::Abort );
+                return;
+            }
+            const HTTPParseState state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
+            peer._plainBytes.wipe();
+            if ( state == HTTPParseState::NeedMore )
+                return;
+            peer._bComplete = SW_TRUE;
+            ready._handle   = handle;
+            if ( state == HTTPParseState::Failed )
+                ready._failureStatus = peer._parser.getFailureStatus();
+            else if ( peer._parser.takeRequest( ready._request ) == false )
+                ready._failureStatus = HTTPConstant::kStatusBadRequest;
+            if ( _settings->_dispatch == HTTPServerDispatch::OnUpdate )
+            {
+                _listReady.push_back( std::move( ready ) );
+                return;
+            }
         }
-        const HTTPParseState state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
-        peer._plainBytes.wipe();
-        if ( state == HTTPParseState::NeedMore )
-            return;
-        peer._bComplete     = SW_TRUE;
-        ReadyRequest& ready = _listReady.emplace_back();
-        ready._handle       = handle;
-        if ( state == HTTPParseState::Failed )
-        {
-            ready._bMalformed = SW_TRUE;
-            return;
-        }
-        const string& target       = peer._parser.getTarget();
-        const size_t  question     = target.find( '?' );
-        ready._request._method     = peer._parser.getMethod();
-        ready._request._path       = target.substr( 0, question );
-        ready._request._listHeader = peer._parser.getHeaders();
-        ready._request._bodyBytes  = std::move( peer._parser.getBody() );
-        const bool bQueryOk        = question == string::npos || HTTPHeader::decodeForm( string_view( target ).substr( question + 1 ), ready._request._listQuery );
-        ready._bMalformed          = bQueryOk ? SW_FALSE : SW_TRUE;
+        answer( ready );
     }
 
     void HTTPServer::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )

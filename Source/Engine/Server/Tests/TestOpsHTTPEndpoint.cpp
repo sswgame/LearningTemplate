@@ -77,6 +77,7 @@ namespace
         LoopbackStreamNetwork        _network{ 3u };
         unique_ptr<IStreamTransport> _serverTransport{ _network.createTransport() };
         unique_ptr<IStreamTransport> _clientTransport{ _network.createTransport() };
+        IStreamTransport*            _pServerTransport{ _serverTransport.get() }; ///< 엔드포인트가 넘겨받은 뒤에도 이 픽스처가 돌린다(I/O 스레드 없음)
         MetricRegistry               _metrics{};
         ServiceHealthRegistry        _health{ 10000 };
         OpsHTTPEndpoint              _endpoint{};
@@ -94,7 +95,7 @@ namespace
             settings._ioThreadCount = 0;
             OpsHTTPEndpointConfig opsSettings;
             opsSettings._bindAddress = NetAddress::makeLoopback( 0 );
-            const bool bEndpoint     = _endpoint.initialize( _serverTransport.get(), settings, opsSettings, &_metrics, &_health );
+            const bool bEndpoint     = _endpoint.initialize( std::move( _serverTransport ), settings, opsSettings, &_metrics, &_health );
             const bool bClient       = _clientTransport->initialize( &_probe, settings );
             if ( bEndpoint == false || bClient == false )
                 return false;
@@ -107,7 +108,7 @@ namespace
         {
             for ( int32 round = 0; round < roundCount; ++round )
             {
-                (void)_serverTransport->pollIO( 0 );
+                (void)_pServerTransport->pollIO( 0 );
                 (void)_clientTransport->pollIO( 0 );
             }
         }
@@ -233,7 +234,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     StreamTransportConfig transportSettings;
     transportSettings._maxConnections = 8;
     health.markTick( MonotonicClock::nowNanoseconds() / 1000000 );
-    SW_REQUIRE_TRUE( endpoint.initialize( serverTransport.get(), transportSettings, opsSettings, &metrics, &health ) );
+    SW_REQUIRE_TRUE( endpoint.initialize( std::move( serverTransport ), transportSettings, opsSettings, &metrics, &health ) );
     SW_REQUIRE_TRUE( clientTransport->initialize( &probe, transportSettings ) );
     SW_REQUIRE_TRUE( clientTransport->connect( NetAddress::makeLoopback( endpoint.getListenPort() ) ).isValid() );
     SW_REQUIRE_TRUE( test::waitUntil( [&probe]()

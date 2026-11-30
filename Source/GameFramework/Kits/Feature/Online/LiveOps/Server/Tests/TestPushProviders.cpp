@@ -8,6 +8,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Network/HTTPServer.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/Provider/APNS/APNSPushProvider.h"
@@ -16,7 +17,6 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderManager.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 
 using namespace sw;
 

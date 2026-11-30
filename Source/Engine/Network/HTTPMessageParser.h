@@ -1,14 +1,13 @@
 /**
  * @file HTTPMessageParser.h
  * @brief 최소 HTTP/1.1 타입을 정의합니다.
- * @details 요청, 응답, 머리, URL, 폼과 쿼리 글, 증분 메시지 파서가 있다.
- *          외부 로그인 제공자(JWKS, 토큰, 프로필 API)와 영수증 검증과 푸시가 쓰는 바깥 HTTPS 호출에 쓴다.
- *          PC 외부 로그인의 루프백 리다이렉트를 받을 때도 쓴다.
- *          게임 서비스 통신은 이것을 쓰지 않고 `Online/Service` 의 프레임 프로토콜을 쓴다.
+ * @details 요청, 응답, 머리, URL, 폼과 쿼리 글, 증분 메시지 파서가 있다. 엔진의 HTTP/1.1 메시지 파서는 이것 하나다.
+ *          바깥 HTTPS 호출(외부 로그인 제공자 · 영수증 검증 · 푸시), 개발 전용 평문 GET(`PlainHTTPClient`),
+ *          서버(`HTTPServer` 위의 루프백 리다이렉트 · 운영 엔드포인트)가 함께 쓴다. 게임 서비스 통신은 `Online/Service` 의 프레임 프로토콜을 쓴다.
  *
- *          - 연결 하나에 요청 하나(`Connection: close`)만 처리한다. 연결 유지, 파이프라인, 리다이렉트, 압축 응답은 지원하지 않는다.
+ *          - 연결 하나에 요청 하나(`Connection: close`)만 처리한다. 연결 유지, 파이프라인, 리다이렉트, 압축 응답, 1xx 응답은 지원하지 않는다.
  *            몸은 `Content-Length` 나 chunked 로 읽고, 둘 다 없으면 연결이 닫힐 때까지 읽는다.
- *          - 머리 이름은 대소문자를 가리지 않고 찾는다. 상한(머리 16 KiB, 몸은 설정값)을 넘으면 파서가 실패한다.
+ *          - 머리 이름은 대소문자를 가리지 않고 찾는다. 머리 · 트레일러는 `reset` 의 머리 상한, 몸은 몸 상한, 받은 원시 바이트는 머리 + 몸 × 2 까지이고 넘으면 실패한다.
  *          - 호스트는 IPv4 글자나 `localhost` 만 쓸 수 있다. Core 주소에 이름 해석이 없기 때문이며, 실제 제공자 호스트 이름은 후보 절(`Candidates-network.md`)에 있다.
  */
 #pragma once
@@ -25,8 +24,6 @@
 #include "Engine/Network/HTTP1MessageHead.h"
 #include "Engine/Network/SecureURL.h"
 
-#include "GameFramework/GameFrameworkExports.h"
-
 namespace sw
 {
     enum class HTTPMethod : uint8
@@ -35,7 +32,7 @@ namespace sw
         Post
     };
 
-    SW_GF_API const utf8* toString( HTTPMethod method );
+    SW_API const utf8* toString( HTTPMethod method );
 } // namespace sw
 
 namespace sw
@@ -45,7 +42,7 @@ namespace sw
      * @details 값에 자격(`Authorization` 토큰 · 쿠키 · 폼의 `client_secret` · 받은 리다이렉트 코드)이 실리므로 사라지거나 덮일 때 두 글을 지운다.
      *          요청 · 응답 · 파서 · HPACK 표가 모두 이 형식으로 들므로 쓰는 곳마다 지우기를 기억하지 않는다.
      */
-    struct SW_GF_API HTTPHeader
+    struct SW_API HTTPHeader
     {
         string _name{};
         string _value{};
@@ -77,10 +74,15 @@ namespace sw
         static constexpr int32 kDefaultMaxBodyBytes          = static_cast<int32>( constant::memory::kBytesPerMegabyte );
         static constexpr int64 kDefaultTimeoutMs             = 10000;
         static constexpr int32 kStatusOk                     = 200;
+        static constexpr int32 kStatusBadRequest             = 400;
         static constexpr int32 kStatusUnauthorized           = 401;
         static constexpr int32 kStatusForbidden              = 403;
         static constexpr int32 kStatusNotFound               = 404;
+        static constexpr int32 kStatusMethodNotAllowed       = 405;
         static constexpr int32 kStatusGone                   = 410;
+        static constexpr int32 kStatusContentTooLarge        = 413;
+        static constexpr int32 kStatusHeaderTooLarge         = 431;
+        static constexpr int32 kStatusServiceUnavailable     = 503;
         static constexpr int32 kStatusMultipleChoices        = 300; ///< 이 값 앞까지(2xx)가 성공이다
         static constexpr int32 kStatusTooManyRequests        = 429;
         static constexpr int32 kStatusServerError            = 500;          ///< 이 값과 그 위(5xx)
@@ -113,7 +115,7 @@ namespace sw
     };
 
     /** @brief 받은 응답 하나입니다. 전송이 실패하면(연결, TLS, 시한, 상한) 갈래가 `TransportFailed` 이고 상태 코드는 0 입니다. */
-    struct SW_GF_API HTTPClientResponse
+    struct SW_API HTTPClientResponse
     {
         vector<HTTPHeader> _listHeader{};
         SecretBuffer       _bodyBytes{}; ///< 토큰 응답(OAuth 액세스 토큰 · 서비스 계정 토큰)이 실린다. 응답이 사라질 때 지워지고 복사되지 않는다
@@ -156,7 +158,7 @@ namespace sw
 namespace sw
 {
     /** @brief 서버가 받은 요청 하나입니다. 루프백 리다이렉트와 테스트 서버가 씁니다. */
-    struct SW_GF_API HTTPServerRequest
+    struct SW_API HTTPServerRequest
     {
         vector<HTTPHeader> _listHeader{};
         vector<HTTPHeader> _listQuery{}; ///< 경로 뒤 `?` 의 이름 = 값(퍼센트 풀림)
@@ -173,7 +175,7 @@ namespace sw
 namespace sw
 {
     /** @brief 서버가 돌려줄 응답입니다. */
-    struct SW_GF_API HTTPServerResponse
+    struct SW_API HTTPServerResponse
     {
         vector<HTTPHeader> _listHeader{}; ///< `Content-Length` · `Connection` 은 서버가 붙인다
         vector<uint8>      _bodyBytes{};
@@ -187,7 +189,7 @@ namespace sw
 namespace sw
 {
     /** @brief 나가는 요청 하나입니다. */
-    struct SW_GF_API HTTPClientRequest
+    struct SW_API HTTPClientRequest
     {
         vector<HTTPHeader> _listHeader{}; ///< `Host`, `Content-Length`, `Connection` 은 클라이언트가 붙인다
         SecretBuffer       _bodyBytes{};  ///< 폼 · 어서션 · 키가 실린다. 요청은 복사되지 않는다(옮기기만)
@@ -220,19 +222,27 @@ namespace sw
      * @details 바이트를 넣으면 머리와 몸을 모은다. 머리 문법과 몸 길이 규칙(요청 밀반입 거절)은 `HTTP1MessageHead` 가 정하고,
      *          몸은 그 결과대로 Content-Length, chunked, 연결이 닫힐 때까지 중 하나로 읽는다.
      */
-    class SW_GF_API HTTPMessageParser
+    class SW_API HTTPMessageParser
     {
     public:
         HTTPMessageParser();
 
-        void reset( HTTPMessageKind kind, int32 maxBodyBytes );
+        /**
+         * @param maxBodyBytes 몸 상한(0 이면 몸을 받지 않는다)
+         * @param maxHeadBytes 시작 줄 + 머리(빈 줄까지) 상한이고, chunked 트레일러 합에도 같은 상한이다. 받은 원시 바이트는 `maxHeadBytes + 2 × maxBodyBytes` 까지다(작은 청크로 메모리를 채우지 못하게)
+         */
+        void reset( HTTPMessageKind kind, int64 maxBodyBytes, int64 maxHeadBytes = HTTPConstant::kMaxHeaderBytes );
         /** @brief 받은 바이트를 넣습니다. 완료나 실패 뒤의 바이트는 버립니다. */
         HTTPParseState append( const uint8* pData, size_t size );
         /** @brief 연결이 닫혔음을 알립니다. 길이가 없는 응답 몸이면 여기서 끝납니다. */
         HTTPParseState finishOnClose();
+        /** @brief 끝난 요청을 @p outRequest 로 옮깁니다(대상은 경로 · 쿼리로 나눈다). 쿼리의 퍼센트 인코딩이 틀리면 false 입니다. */
+        [[nodiscard]] bool takeRequest( HTTPServerRequest& outRequest );
 
-        HTTPParseState            getState() const { return _state; }
-        const string&             getFailureText() const { return _failureText; }
+        HTTPParseState getState() const { return _state; }
+        const string&  getFailureText() const { return _failureText; }
+        /** @brief 실패한 요청에 서버가 돌려줄 상태 코드입니다(431 머리 · 트레일러 상한, 413 몸 · 원시 바이트 상한, 405 받지 않는 방법, 그 밖 400). */
+        int32                     getFailureStatus() const { return _failureStatus; }
         int32                     getStatusCode() const { return _statusCode; }
         HTTPMethod                getMethod() const { return _method; }
         const string&             getTarget() const { return _target; }
@@ -252,7 +262,7 @@ namespace sw
             Done
         };
 
-        HTTPParseState fail( const utf8* pReason );
+        HTTPParseState fail( const utf8* pReason, int32 failureStatus = HTTPConstant::kStatusBadRequest );
         /** @brief 공용 파서가 읽은 머리를 이 파서의 칸으로 옮기고 몸 단계를 정합니다. 받지 않는 방법 · 긴 대상 · 상한 넘는 길이는 실패를 남기고 false 다. */
         [[nodiscard]] bool takeHead( const HTTP1MessageHead& head );
         /** @brief 버퍼에서 읽을 수 있는 데까지 단계를 넘깁니다. 단계마다 짧은 분기이고, 긴 단계는 아래 함수로 나눴습니다. */
@@ -275,8 +285,12 @@ namespace sw
         string             _target;
         string             _failureText;
         int64              _remainingBytes;
-        int32              _maxBodyBytes;
+        int64              _maxBodyBytes;
+        int64              _maxHeadBytes;
+        int64              _rawBytes;     ///< 지금까지 받은 바이트(원시 상한)
+        int64              _trailerBytes; ///< 지금까지 읽은 트레일러 바이트(머리 상한)
         int32              _statusCode;
+        int32              _failureStatus;
         HTTPMethod         _method;
         HTTPMessageKind    _kind;
         HTTPParseState     _state;

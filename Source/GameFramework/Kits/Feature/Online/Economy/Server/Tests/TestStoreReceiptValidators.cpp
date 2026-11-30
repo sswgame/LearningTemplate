@@ -10,6 +10,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Network/HTTPServer.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
@@ -19,7 +20,6 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Tests/AppleJwsTestSigner.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 
 using namespace sw;
 

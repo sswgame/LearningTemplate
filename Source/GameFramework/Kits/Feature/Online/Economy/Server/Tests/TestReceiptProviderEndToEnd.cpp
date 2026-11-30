@@ -18,6 +18,7 @@
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
+#include "Engine/Network/HTTPServer.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
@@ -25,7 +26,6 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Tests/AppleJwsTestSigner.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Server/Tests/OnlineRuntimeFixture.h"

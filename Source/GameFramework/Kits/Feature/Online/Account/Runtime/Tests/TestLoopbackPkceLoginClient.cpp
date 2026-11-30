@@ -10,9 +10,10 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Network/HTTPServer.h"
+
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/LoopbackPkceLoginClient.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 
 using namespace sw;
 
