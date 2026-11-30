@@ -132,7 +132,7 @@ namespace sw
         UserAppearancePresetFile file;
         file._formatVersion = static_cast<int32>( kFormat._version );
         file._listPreset    = _listPreset;
-        return JSONSerializer::serializePretty( &file, *UserAppearancePresetFile::StaticType() );
+        return JSONSerializer::serialize( &file, *UserAppearancePresetFile::StaticType(), SerializeWriteOptions().withIndent( 4 ) );
     }
 
     bool UserAppearancePresetStore::loadFromDetachedText( string_view text )

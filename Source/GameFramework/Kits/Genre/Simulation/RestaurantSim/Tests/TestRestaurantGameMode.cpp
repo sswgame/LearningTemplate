@@ -67,7 +67,7 @@ namespace
                                     "<_settings _marketVolatility=\"0\"/></RestaurantGameModeComponent>",
                                     test::ScopedScratchDomain::makeID( "diner/market.shops.xml" ).str(), dayCount, targetProfit );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<RestaurantGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *RestaurantGameModeComponent::StaticType(), sceneText.view() );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *RestaurantGameModeComponent::StaticType(), sceneText.view() ).isRead();
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */

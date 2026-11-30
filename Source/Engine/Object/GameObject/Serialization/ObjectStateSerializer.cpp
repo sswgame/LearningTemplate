@@ -95,7 +95,7 @@ namespace sw
                 string         objectName;
                 vector<string> listMissing = collectMissingRequired<TSerializer>( typeInfo, stateText, objectName );
                 // 모르는 칸 · 읽지 못한 값은 상태 읽기가 따로 다룬다 — 여기서는 빠진 필수 칸만 엄격한 읽기와 같은 로그로 알린다.
-                return StrictRead( typeInfo, SoftReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
+                return StrictRead( typeInfo, SerializeReadResult::Read, {}, std::move( listMissing ) ).report( objectName.empty() ? string_view( "(unnamed)" ) : string_view( objectName ) );
             }
 
             /** @brief 저작 저장(씬 · 프리팹)이 쓴 글의 빠졌거나 빈 필수 칸을 경고로 알립니다 — 저장은 막지 않지만 다음 로드가 실패할 글이다. */
@@ -612,7 +612,9 @@ namespace sw
 
         const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
         // XML · JSON 모두 실패를 까닭으로 돌려준다 — 빈 글을 실패로 읽던 호출처가 없다(로그는 무엇을 저장하던 중인지 아는 호출처가 남긴다).
-        expected<string> text = TSerializer::serializeVersioned( kObjectReflectedSchemaVersion, pGameObject, *pTypeInfo, writeContext.getContext() );
+        expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
+        if ( text.has_value() && text->empty() ) // XML 은 문서를 글로 못 쓰면 빈 글이다
+            text = unexpected( Error{ ErrorKind::ExternalFailure, "the document could not be written", pTypeInfo->_name.c_str() } );
         if ( text.has_value() == false )
             text.error().prependDetail( ": " ).prependDetail( pGameObject->getName().c_str() );
         return text;
@@ -706,7 +708,7 @@ namespace sw
 
         return loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return TSerializer::deserializeVersioned( pGameObject, *pTypeInfo, text, kObjectReflectedSchemaVersion, serializeContext );
+            return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadOptions::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
         } );
     }
 
@@ -740,7 +742,7 @@ namespace sw
 
         const size_t                                                bodyStart = writer.getByteCount();
         const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
-        if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, BinaryWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
+        if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, SerializeWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
             return false;
         writer.writePodAt( sizeHeaderPos, static_cast<uint32>( writer.getByteCount() - bodyStart ) );
 
@@ -765,7 +767,7 @@ namespace sw
 
         const bool bLoaded = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, BinaryReadOptions::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
+            return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, SerializeReadOptions::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
         } );
         return bLoaded ? reader.getOffset() : 0;
     }

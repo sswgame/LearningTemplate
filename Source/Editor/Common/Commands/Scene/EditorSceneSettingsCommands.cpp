@@ -42,7 +42,7 @@ namespace sw::editor
     bool EditorSceneSettingsCommands::restoreSceneSettingsXML( Scene& scene, const string_view sceneSettingsXML )
     {
         SceneSettings sceneSettings{};
-        if ( XMLSerializer::deserialize( &sceneSettings, *SceneSettings::StaticType(), sceneSettingsXML ) == false || ValidationContext::validateAndReport( sceneSettings, scene.getName() ) == false )
+        if ( XMLSerializer::deserialize( &sceneSettings, *SceneSettings::StaticType(), sceneSettingsXML ).isRead() == false || ValidationContext::validateAndReport( sceneSettings, scene.getName() ) == false )
         {
             SW_LOG_ERROR_ID( "EditorSceneSettingsCommands.CouldNotRestore", "Scene settings of '%#' could not be read back from the undo record - the settings are left as they are", scene.getName().c_str() );
             return false;

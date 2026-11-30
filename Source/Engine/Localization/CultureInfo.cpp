@@ -14,6 +14,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -135,10 +136,16 @@ namespace sw
              */
             [[nodiscard]] static expected<CultureInfo> readCulture( const XMLNode& element, const map<string, vector<string>>& mapNumberingSystem )
             {
-                const TypeInfo&  type = *CultureInfo::StaticType();
-                const string     rawCode{ element.getAttributeText( "_code" ) };
-                CultureInfo      info;
-                const StrictRead read = XMLSerializer::readStrictElement( &info, type, element );
+                const TypeInfo& type = *CultureInfo::StaticType();
+                const string    rawCode{ element.getAttributeText( "_code" ) };
+                CultureInfo     info;
+                // 엄격한 `deserialize` 는 로그로 알린다. 여기는 소프트로 모으고 필수 칸을 따로 본 뒤 한 글로 옮긴다(엄격 읽기와 같은 판정).
+                vector<SchemaOrphanValue> listOrphan;
+                const SerializeReadResult softResult = XMLSerializer::deserialize( &info, type, element, SerializeReadOptions::soft( listOrphan ) )._result;
+                vector<string>            listMissing;
+                if ( softResult != SerializeReadResult::NotParsed )
+                    XMLSerializer::collectMissingRequired( element, type, listMissing );
+                const StrictRead read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
                 if ( read.isRead() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", rawCode }
                                            .appendDetail( ": " )

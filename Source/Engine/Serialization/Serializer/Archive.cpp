@@ -671,7 +671,7 @@ namespace sw
         }
 
         vector<uint8> versionedBytes;
-        if ( BinarySerializer::serialize( pInstance, typeInfo, versionedBytes, BinaryWriteOptions::versioned( version ) ) == false )
+        if ( BinarySerializer::serialize( pInstance, typeInfo, versionedBytes, SerializeWriteOptions::versioned( version ) ) == false )
         {
             _bError = SW_TRUE;
             return false;
@@ -693,7 +693,7 @@ namespace sw
             return false;
 
         return BinarySerializer::deserialize( pInstance, typeInfo,
-                                              versionedBytes.data(), versionedBytes.size(), BinaryReadOptions::versioned( currentVersion, ReadStrictness::Soft ) )
+                                              versionedBytes.data(), versionedBytes.size(), SerializeReadOptions::versioned( currentVersion, ReadStrictness::Soft ) )
             .isRead();
     }
 
@@ -705,7 +705,7 @@ namespace sw
             return false;
         }
 
-        const expected<string> jsonStr = bPretty ? JSONSerializer::serializePretty( pInstance, typeInfo )
+        const expected<string> jsonStr = bPretty ? JSONSerializer::serialize( pInstance, typeInfo, SerializeWriteOptions().withIndent( 4 ) )
                                                  : JSONSerializer::serialize( pInstance, typeInfo );
         if ( jsonStr.has_value() == false )
         {
@@ -730,7 +730,7 @@ namespace sw
         if ( _bError == SW_TRUE || jsonStr.empty() )
             return false;
 
-        return JSONSerializer::deserialize( pInstance, typeInfo, jsonStr );
+        return JSONSerializer::deserialize( pInstance, typeInfo, jsonStr ).isRead();
     }
 
     bool Archive::convertJSONToBinary( string_view jsonStr, const TypeInfo& typeInfo )
@@ -787,7 +787,7 @@ namespace sw
         if ( _bError == SW_TRUE || xmlStr.empty() )
             return false;
 
-        return XMLSerializer::deserialize( pInstance, typeInfo, xmlStr );
+        return XMLSerializer::deserialize( pInstance, typeInfo, xmlStr ).isRead();
     }
 
     bool Archive::convertXMLToBinary( string_view xmlStr, const TypeInfo& typeInfo )

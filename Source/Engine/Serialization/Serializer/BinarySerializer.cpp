@@ -361,12 +361,12 @@ namespace sw
              * @brief 머리 없는 본문을 소프트로 읽습니다. 모르는 · 읽지 못한 칸은 @p pOutOrphans 로 넘어갑니다.
              * @return 스트림이 비었거나 깨졌으면(머리 · 태그 · 크기) `NotParsed`, 범위 밖 값 · 금지된 필드 · 되돌리지 못한 필드면 `Rejected`(orphan 은 끝까지 모은다)입니다.
              */
-            [[nodiscard]] static BinaryReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize,
-                                                            vector<SchemaOrphanValue>* pOutOrphans, const SerializeContext& context )
+            [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize,
+                                                               vector<SchemaOrphanValue>* pOutOrphans, const SerializeContext& context )
             {
                 const bool bInvalidDeserializeInput = pInstance == nullptr || pData == nullptr || dataSize == 0;
                 if ( bInvalidDeserializeInput )
-                    return BinaryReadResult::NotParsed;
+                    return SerializeReadResult::NotParsed;
                 // 소프트 읽기의 태그 루프는 모르는 · 읽지 못한 칸을 orphan 으로 넘기므로, 필드 실패는 스트림이 깨졌을 때뿐이다.
                 // 객체째 실패(금지된 필드, 되돌리지 못한 필드)는 스트림을 읽은 뒤의 거절이다(XML · JSON 의 `Rejected` 와 같다).
                 vector<RestoredPropertyValue> listRestored;
@@ -375,25 +375,25 @@ namespace sw
                     case FieldReadResult::Read:
                         break;
                     case FieldReadResult::FieldFailed:
-                        return BinaryReadResult::NotParsed;
+                        return SerializeReadResult::NotParsed;
                     case FieldReadResult::ObjectRejected:
-                        return BinaryReadResult::Rejected;
+                        return SerializeReadResult::Rejected;
                 }
-                return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored ) ? BinaryReadResult::Read : BinaryReadResult::Rejected;
+                return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored ) ? SerializeReadResult::Read : SerializeReadResult::Rejected;
             }
 
             /** @brief 머리 없는 본문을 @p strictness 로 읽습니다. 엄격 읽기는 실패를 가르지 않고 `Rejected` 입니다(바깥에 이어 읽을 읽기가 없다). */
-            [[nodiscard]] static BinaryReadResult readBody( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, ReadStrictness strictness,
-                                                            vector<SchemaOrphanValue>* pOutOrphans, const SerializeContext& context )
+            [[nodiscard]] static SerializeReadResult readBody( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, ReadStrictness strictness,
+                                                               vector<SchemaOrphanValue>* pOutOrphans, const SerializeContext& context )
             {
                 if ( strictness == ReadStrictness::Soft )
                     return readSoft( pInstance, typeInfo, pData, dataSize, pOutOrphans, context );
-                return readStrict( pInstance, typeInfo, pData, dataSize, context ) == FieldReadResult::Read ? BinaryReadResult::Read : BinaryReadResult::Rejected;
+                return readStrict( pInstance, typeInfo, pData, dataSize, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
             }
 
             /** @brief 버전 머리 뒤 본문을 읽습니다. 판이 다르면 본문을 읽지 않고 `VersionMismatch` 입니다. */
-            [[nodiscard]] static BinaryRead readVersioned( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const BinaryReadOptions& options,
-                                                           const SerializeContext& context )
+            [[nodiscard]] static SerializeRead readVersioned( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadOptions& options,
+                                                              const SerializeContext& context )
             {
                 if ( pInstance == nullptr || pData == nullptr )
                     return {};
@@ -406,7 +406,7 @@ namespace sw
                 if ( options.getStrictness() == ReadStrictness::Strict )
                 {
                     if ( readVersion != options.getExpectedVersion() )
-                        return { BinaryReadResult::VersionMismatch, readVersion };
+                        return { SerializeReadResult::VersionMismatch, readVersion };
                     return { readBody( pInstance, typeInfo, pBody, bodySize, ReadStrictness::Strict, nullptr, context ), readVersion };
                 }
 
@@ -422,11 +422,11 @@ namespace sw
                     SW_DELEGATE_LAMBDA( SoftDeserializeFn,
                                                               [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
                                       {
-                    return readSoft( target.get(), targetType, pBody, bodySize, &listOrphan, context ) == BinaryReadResult::Read;
+                    return readSoft( target.get(), targetType, pBody, bodySize, &listOrphan, context ) == SerializeReadResult::Read;
                 } ) );
                 if ( bRead )
-                    return { BinaryReadResult::Read, readVersion };
-                return { readVersion != options.getExpectedVersion() ? BinaryReadResult::VersionMismatch : BinaryReadResult::Rejected, readVersion };
+                    return { SerializeReadResult::Read, readVersion };
+                return { readVersion != options.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
             }
 
             /**
@@ -490,7 +490,7 @@ namespace sw
              *          오류 상태이거나 남은 바이트가 없거나 스트림이 잘렸으면 `NotParsed` 이고 위치는 그대로다.
              */
             template <typename DeserializeBytesFunc>
-            [[nodiscard]] static BinaryRead deserializeArchiveStream( Archive& inArchive, MeasureStreamFn measure, DeserializeBytesFunc&& deserializeBytes )
+            [[nodiscard]] static SerializeRead deserializeArchiveStream( Archive& inArchive, MeasureStreamFn measure, DeserializeBytesFunc&& deserializeBytes )
             {
                 const bool bInvalidArchive = inArchive.isError() || inArchive.getData() == nullptr || inArchive.getOffset() >= inArchive.getSize();
                 if ( bInvalidArchive )
@@ -499,11 +499,11 @@ namespace sw
                 size_t       streamSize = 0;
                 if ( measure( pStream, static_cast<size_t>( inArchive.getSize() - inArchive.getOffset() ), streamSize ) == false )
                     return {};
-                const BinaryRead read = deserializeBytes( pStream, streamSize );
+                const SerializeRead read = deserializeBytes( pStream, streamSize );
                 if ( read.isRead() == false )
                     return read;
                 if ( inArchive.setOffset( inArchive.getOffset() + streamSize ) == false )
-                    return { BinaryReadResult::NotParsed, read._readVersion };
+                    return { SerializeReadResult::NotParsed, read._readVersion };
                 return read;
             }
         };
@@ -512,7 +512,7 @@ namespace sw
 
 namespace sw
 {
-    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const BinaryWriteOptions& options,
+    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeWriteOptions& options,
                                       const SerializeContext& context )
     {
         static const vector<SchemaOrphanValue> s_listNoUnknown;
@@ -610,15 +610,15 @@ namespace sw
         return true;
     }
 
-    BinaryRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const BinaryReadOptions& options,
-                                              const SerializeContext& context )
+    SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadOptions& options,
+                                                 const SerializeContext& context )
     {
         if ( options.hasVersionHeader() )
             return BinarySerializerInternal::readVersioned( pInstance, typeInfo, pData, dataSize, options, context );
         return { BinarySerializerInternal::readBody( pInstance, typeInfo, pData, dataSize, options.getStrictness(), options.getOrphanOutput(), context ), 0 };
     }
 
-    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const BinaryWriteOptions& options,
+    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteOptions& options,
                                       const SerializeContext& context )
     {
         vector<uint8> buffer;
@@ -626,8 +626,8 @@ namespace sw
         return BinarySerializerInternal::writeBufferToArchive( bWritten, buffer, outArchive );
     }
 
-    BinaryRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const BinaryReadOptions& options,
-                                              const SerializeContext& context )
+    SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadOptions& options,
+                                                 const SerializeContext& context )
     {
         const BinarySerializerInternal::MeasureStreamFn measure = options.hasVersionHeader() ? &BinarySerializerInternal::measureVersionedStream
                                                                                              : &BinarySerializerInternal::measureTaggedStream;

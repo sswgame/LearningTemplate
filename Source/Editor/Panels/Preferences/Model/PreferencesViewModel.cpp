@@ -142,7 +142,9 @@ namespace sw::editor
     void PreferencesViewModel::restoreSection( const string& sectionID, string_view text )
     {
         const EditorPreferencesRegistration* pSection = EditorExtensionRegistry<EditorPreferencesRegistration>::find( sectionID );
-        if ( pSection == nullptr || JSONSerializer::deserializeSoft( pSection->_pInstance, *pSection->_pfnGetType(), text ) == SoftReadResult::NotParsed )
+        // 글은 이 화면이 되돌리기 기록에 써 둔 값이다(`syncHistorySource`). orphan 은 버린다.
+        vector<SchemaOrphanValue> listOrphan;
+        if ( pSection == nullptr || JSONSerializer::deserialize( pSection->_pInstance, *pSection->_pfnGetType(), text, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
             return;
         if ( pSection->_pfnOnChanged != nullptr )
             pSection->_pfnOnChanged();

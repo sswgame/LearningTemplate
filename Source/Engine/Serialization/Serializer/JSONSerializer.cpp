@@ -16,6 +16,7 @@
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 namespace sw
@@ -24,17 +25,55 @@ namespace sw
     {
         struct JSONSerializerInternal
         {
-            /** @brief 객체로 읽힌 @p root 를 엄격하게 읽습니다(`readStrict` · `loadFromAsset` 의 한 몸통). */
+            /** @brief 객체로 읽힌 @p root 를 엄격하게 읽습니다(엄격한 `deserialize` 의 몸통). */
             [[nodiscard]] static StrictRead readStrictRoot( const JSONValue& root, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
             {
                 if ( pInstance == nullptr || root.isObject() == false )
-                    return StrictRead( typeInfo, SoftReadResult::NotParsed, {}, {} );
+                    return StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
                 vector<SchemaOrphanValue> listOrphan;
-                const SoftReadResult      result = JSONSerializer::readObject( root, pInstance, typeInfo, &listOrphan, nullptr, context ) == FieldReadResult::Read ? SoftReadResult::Read : SoftReadResult::Rejected;
+                const SerializeReadResult result = JSONSerializer::readObject( root, pInstance, typeInfo, &listOrphan, nullptr, context ) == FieldReadResult::Read ? SerializeReadResult::Read : SerializeReadResult::Rejected;
                 // 필수 칸은 초기값으로 대신하지 않는다.
                 vector<string> listMissing;
                 JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
                 return StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
+            }
+
+            /**
+             * @brief 본문을 소프트로 읽습니다. 본문이 JSON 객체가 아니면 `NotParsed`, 객체를 읽은 뒤의 실패(범위 밖 · orphan 목록 없이 읽지 못한 칸)는 `Rejected` 입니다.
+             * @details `readObject` 는 실패해도 모든 키를 지난 뒤 돌아온다. @p pOutVersion 에는 `_schemaVersion` 을 적는다(없으면 0).
+             */
+            [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, vector<SchemaOrphanValue>* pOutListOrphan,
+                                                               uint32* pOutVersion, const SerializeContext& context )
+            {
+                JSONDocument doc;
+                const bool   bNotObject = pInstance == nullptr || doc.parse( jsonStr ) == false || doc.getRoot().isObject() == false;
+                if ( bNotObject )
+                    return SerializeReadResult::NotParsed;
+                return JSONSerializer::readObject( doc.getRoot(), pInstance, typeInfo, pOutListOrphan, pOutVersion, context ) == FieldReadResult::Read ? SerializeReadResult::Read
+                                                                                                                                                       : SerializeReadResult::Rejected;
+            }
+
+            /**
+             * @brief 쓰기 옵션대로 @p doc 의 루트 객체를 채웁니다. 버전 머리는 첫 키 `_schemaVersion` 이다.
+             * @return 모르는 칸 다시 싣기(`SerializeWriteOptions::withUnknown`)를 받으면 오류입니다. 텍스트 형식은 그 바이트를 실을 자리가 없다.
+             */
+            [[nodiscard]] static expected<void> buildDocument( JSONDocument& doc, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
+                                                               const SerializeContext& context )
+            {
+                if ( options.getUnknown() != nullptr )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "kept unknown fields are written only by BinarySerializer", typeInfo._name.c_str() } );
+                JSONValue root = doc.makeObject();
+                if ( options.hasVersionHeader() )
+                    root.set( kSchemaVersionKey ).setUint( options.getVersion() );
+                if ( pInstance != nullptr )
+                    writeProperties( root, pInstance, typeInfo, context );
+                return {};
+            }
+
+            /** @brief 옵션의 들여쓰기를 `JSONDocument::dump` 의 값으로 바꿉니다. 0 은 한 줄입니다. */
+            [[nodiscard]] static int32 toDumpIndent( const SerializeWriteOptions& options )
+            {
+                return options.getIndentSpaces() == 0 ? JSONDocument::kSingleLineIndent : static_cast<int32>( options.getIndentSpaces() );
             }
 
             /**
@@ -399,7 +438,7 @@ namespace sw
                     if ( src.isObject() )
                         return JSONSerializer::readObject( src, pValPtr, *pStructInfo, nullptr, nullptr, context );
                     const expected<string> text = src.dump();
-                    return makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValPtr, *pStructInfo, *text, context ) );
+                    return makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValPtr, *pStructInfo, *text, {}, context ).isRead() );
                 }
 
                 if ( src.isString() )
@@ -473,33 +512,34 @@ namespace sw
 
 namespace sw
 {
-    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
+    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options, const SerializeContext& context )
     {
-        JSONDocument doc;
-        writeObject( doc.makeObject(), pInstance, typeInfo, context );
-        return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONDocument::kSingleLineIndent );
+        JSONDocument         doc;
+        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, options, context );
+        if ( built.has_value() == false )
+            return unexpected( built.error() );
+        return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( options ) );
     }
 
-    expected<string> JSONSerializer::serializePretty( const void* pInstance, const TypeInfo& typeInfo, uint32 indentSpaces,
-                                                      const SerializeContext& context )
+    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeReadOptions& options,
+                                               const SerializeContext& context )
     {
-        JSONDocument doc;
-        writeObject( doc.makeObject(), pInstance, typeInfo, context );
-        return JSONSerializerInternal::dumpDocument( doc, typeInfo, static_cast<int32>( indentSpaces == 0 ? 4 : indentSpaces ) );
-    }
-
-    bool JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr,
-                                      const SerializeContext& context )
-    {
-        return readStrict( pInstance, typeInfo, jsonStr, context ).report( typeInfo._name.c_str() );
-    }
-
-    StrictRead JSONSerializer::readStrict( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeContext& context )
-    {
-        JSONDocument document;
-        if ( document.parse( jsonStr ) == false )
-            return StrictRead( typeInfo, SoftReadResult::NotParsed, {}, {} );
-        return JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context );
+        if ( options.hasVersionHeader() )
+        {
+            // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
+            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, options,
+                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
+                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
+            {
+                return JSONSerializerInternal::readSoft( target.get(), targetType, jsonStr, &listOrphan, &outVersion, context );
+            } ) );
+        }
+        if ( options.getStrictness() == ReadStrictness::Soft )
+            return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonStr, options.getOrphanOutput(), nullptr, context ), 0 };
+        JSONDocument     document;
+        const StrictRead read = document.parse( jsonStr ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
+                                                          : StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+        return { read.reportResult( options.getSourceName() ), 0 };
     }
 
     void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
@@ -573,13 +613,17 @@ namespace sw
         }
     }
 
-    bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, uint32 indentSpaces,
+    bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
                                      const SerializeContext& context )
     {
-        JSONDocument doc;
-        writeObject( doc.makeObject(), pInstance, typeInfo, context );
-        const int32 indent = static_cast<int32>( indentSpaces == 0 ? 4 : indentSpaces );
-        return doc.saveToFile( absPath, indent );
+        JSONDocument         doc;
+        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, options, context );
+        if ( built.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "JSONSerializer.NotWritten", "%# was not written: %# (%#)", absPath.c_str(), built.error().message(), built.error().detail() );
+            return false;
+        }
+        return doc.saveToFile( absPath, JSONSerializerInternal::toDumpIndent( options ) );
     }
 
     void JSONSerializer::writeObject( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo,
@@ -673,43 +717,6 @@ namespace sw
         return JSONSerializerInternal::readProperty( field, prop, MutableObjectAddress{ pInstance }, context );
     }
 
-    SoftReadResult JSONSerializer::deserializeSoft( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr,
-                                                    vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion,
-                                                    const SerializeContext& context )
-    {
-        JSONDocument doc;
-        const bool   bNotObject = pInstance == nullptr || doc.parse( jsonStr ) == false || doc.getRoot().isObject() == false;
-        if ( bNotObject )
-            return SoftReadResult::NotParsed;
-        // 객체를 읽은 뒤의 실패는 칸 값이다(범위 밖 · orphan 목록 없이 읽지 못한 칸). `readObject` 는 그 전에 모든 키를 지난다.
-        return readObject( doc.getRoot(), pInstance, typeInfo, pOutListOrphan, pOutVersion, context ) == FieldReadResult::Read ? SoftReadResult::Read : SoftReadResult::Rejected;
-    }
-
-    expected<string> JSONSerializer::serializeVersioned( uint32 version, const void* pInstance, const TypeInfo& typeInfo,
-                                                         const SerializeContext& context )
-    {
-        JSONDocument doc;
-        JSONValue    root = doc.makeObject();
-        root.set( kSchemaVersionKey ).setUint( version );
-        JSONSerializerInternal::writeProperties( root, pInstance, typeInfo, context );
-        return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONDocument::kSingleLineIndent );
-    }
-
-    bool JSONSerializer::deserializeVersioned( void* pInstance, const TypeInfo& typeInfo,
-                                               string_view jsonStr, uint32 currentVersion, const SerializeContext& context )
-    {
-        // 절차는 JSON · XML · Binary 가 공통이다(`runVersionedDeserialize`). 여기서 정하는 것은 두 가지뿐이다.
-        // 버전이 어디서 오는가(본문 안의 `_schemaVersion`)와 orphan 만 있을 때의 정책이다.
-        return runVersionedDeserialize(
-            0, MutableObjectAddress{ pInstance }, typeInfo, currentVersion,
-            SchemaVersionSource::Payload, SchemaOrphanPolicy::Ignore,
-            SW_DELEGATE_LAMBDA( SoftDeserializeFn,
-                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
-        {
-            return deserializeSoft( target.get(), targetType, jsonStr, &listOrphan, &outSoftVersion, context ) == SoftReadResult::Read;
-        } ) );
-    }
-
 } // namespace sw
 
 namespace sw
@@ -731,6 +738,6 @@ namespace sw
 
     bool NestedObjectCodec::readJSON( void* pObject, const TypeInfo& typeInfo, string_view jsonText, const SerializeContext& context )
     {
-        return JSONSerializer::deserialize( pObject, typeInfo, jsonText, context );
+        return JSONSerializer::deserialize( pObject, typeInfo, jsonText, {}, context ).isRead();
     }
 } // namespace sw

@@ -93,7 +93,7 @@ SW_TEST_CASE( ServiceSanctionTest, CorruptRecordIsNotReadAsNoSanction )
     sw::ServiceSanctionState overlong; // 형식은 맞고 사유 길이만 상한 + 1 — 선언 범위(MaxCount)로 거절한다
     overlong._reasonCode = sw::string( static_cast<size_t>( sw::ServiceSanctionState::kMaxReasonCodeSize ) + 1, 'r' );
     sw::vector<uint8> overlongBytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &overlong, *sw::ServiceSanctionState::StaticType(), overlongBytes, sw::BinaryWriteOptions::versioned( 0 ) ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &overlong, *sw::ServiceSanctionState::StaticType(), overlongBytes, sw::SerializeWriteOptions::versioned( 0 ) ) );
     SW_EXPECT_TRUE( readWith( overlongBytes ) == sw::ServiceStoreResult::Unavailable );
 
     sw::ServiceSanctionState none;

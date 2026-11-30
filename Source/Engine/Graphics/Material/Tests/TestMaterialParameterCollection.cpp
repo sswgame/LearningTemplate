@@ -177,7 +177,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, VariantMergesByName )
     </_listParameter></MaterialParameterCollectionDef>)",
                                                "child", DataInheritanceSchema::makeFromType( *MaterialParameterCollectionDef::StaticType() ), source, flat ) );
     MaterialParameterCollectionDef desc;
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( &desc, *MaterialParameterCollectionDef::StaticType(), flat ) );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( &desc, *MaterialParameterCollectionDef::StaticType(), flat ).isRead() );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( desc._listParameter.size() ) );
     SW_EXPECT_NEAR( 0.0f, desc._listParameter[0]._value._y, 0.0f );
     SW_EXPECT_NEAR( 2.0f, desc._listParameter[1]._value._x, 0.0f );

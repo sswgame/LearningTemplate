@@ -100,7 +100,7 @@ namespace
             if ( bBound == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MechArenaGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MechArenaGameModeComponent::StaticType(), pDirectorXML );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MechArenaGameModeComponent::StaticType(), pDirectorXML ).isRead();
         }
     };
 } // namespace
@@ -124,7 +124,7 @@ SW_TEST_CASE( MechArenaGameModeTest, MatchWithoutTheCatalogDoesNotOpen )
     GameObjectManager           manager;
     MechArenaGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MechArenaGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *MechArenaGameModeComponent::StaticType(), kMechDirectorXML ) ); // 카탈로그만 빠진 디렉터
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *MechArenaGameModeComponent::StaticType(), kMechDirectorXML ).isRead() ); // 카탈로그만 빠진 디렉터
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

@@ -241,7 +241,7 @@ SW_TEST_CASE( ElementGridTest, ObjectStatusSurvivesRestore )
     const auto addTorch = [&text]( GameObjectManager& manager )
     {
         ElementStatusComponent* pTorch = manager.createGameObject( hashed_string( "Torch" ) )->addComponent<ElementStatusComponent>();
-        SW_EXPECT_TRUE( XMLSerializer::deserialize( pTorch, *ElementStatusComponent::StaticType(), text.view() ) );
+        SW_EXPECT_TRUE( XMLSerializer::deserialize( pTorch, *ElementStatusComponent::StaticType(), text.view() ).isRead() );
         return pTorch;
     };
     GameObjectManager       manager;

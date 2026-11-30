@@ -58,7 +58,7 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, JSONUnknownKeyInStructFieldIsOneOrphan 
 
     RenderConfig              fresh{};
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( JSONSerializer::deserializeSoft( &fresh, *RenderConfig::StaticType(), *edited, &listOrphan ) == SoftReadResult::Read );
+    SW_EXPECT_TRUE( JSONSerializer::deserialize( &fresh, *RenderConfig::StaticType(), *edited, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::Read );
     SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( render._shadowLocalCullSlotLimit, fresh._shadowLocalCullSlotLimit ); // 다른 칸은 읽혔다
 }
@@ -80,7 +80,7 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, XMLUnreadableValueIsOneOrphan )
 
     RenderConfig              fresh{};
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserializeSoft( &fresh, *RenderConfig::StaticType(), text, &listOrphan ) == SoftReadResult::Read );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fresh, *RenderConfig::StaticType(), text, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::Read );
     SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( 0u, fresh._shadowLocalMinTileResolution ); // 읽기 전 값(새 객체)으로 남았다
 }
@@ -113,7 +113,7 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, BinaryUnknownTagInStructFieldIsOneOrpha
 
     RenderConfig              fresh{};
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( BinarySerializer::deserialize( &fresh, *RenderConfig::StaticType(), bytes.data(), bytes.size(), BinaryReadOptions::soft( listOrphan ) )._result == BinaryReadResult::Read );
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &fresh, *RenderConfig::StaticType(), bytes.data(), bytes.size(), SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::Read );
     SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( 0u, fresh._textureStreaming._poolMegabytes ); // 칸째 읽기 전 값(새 객체)으로 남았다
 }

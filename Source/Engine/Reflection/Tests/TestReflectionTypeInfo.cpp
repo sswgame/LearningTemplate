@@ -833,7 +833,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
     sw::MetaTestActor targetActor;
     targetActor._health = 50;
     targetActor._armor  = 0;
-    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &targetActor, *pType, json ) );
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &targetActor, *pType, json ).isRead() );
     SW_EXPECT_EQUAL( 77, targetActor._armor );
     SW_EXPECT_EQUAL( 50, targetActor._health );
 

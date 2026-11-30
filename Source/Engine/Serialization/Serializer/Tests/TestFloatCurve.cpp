@@ -95,7 +95,7 @@ SW_TEST_CASE( FloatCurveTest, JSONRoundTrip )
     const string json                 = JSONSerializer::serialize( &source, *FloatCurve::StaticType() ).value();
     SW_EXPECT_TRUE( json.find( "\"_listKey\":[" ) != string::npos );
     FloatCurve parsed;
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &parsed, *FloatCurve::StaticType(), json ) );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &parsed, *FloatCurve::StaticType(), json ).isRead() );
     SW_REQUIRE_EQUAL( parsed._listKey.size(), size_t{ 2 } );
     SW_EXPECT_NEAR( 2.0f, parsed._listKey[1]._time, TestFloatCurveInternal::kTolerance );
     SW_EXPECT_NEAR( -3.5f, parsed._listKey[1]._arriveTangent, TestFloatCurveInternal::kTolerance );

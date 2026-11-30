@@ -77,7 +77,7 @@ SW_TEST_CASE( AssetRefTest, WrongKindInADocumentDoesNotLoad )
     AssetRefSample sample;
     SW_EXPECT_LOG( "AssetRef.WrongType" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" ); // 거절한 값은 엄격한 읽기가 읽지 못한 칸으로 알린다
-    (void)JSONSerializer::deserialize( &sample, *AssetRefSample::StaticType(), R"({"_reference":"common/materials/a.material"})" );
+    (void)JSONSerializer::deserialize( &sample, *AssetRefSample::StaticType(), R"({"_reference":"common/materials/a.material"})" ).isRead();
     SW_EXPECT_TRUE( sample._reference.empty() );
 }
 
@@ -145,19 +145,19 @@ SW_TEST_CASE( AssetRefTest, CatalogPathRuleDecidesTheKind )
 SW_TEST_CASE( AssetRefTest, BuiltinAndCatalogInADocument )
 {
     AssetRefSample sample;
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &sample, *AssetRefSample::StaticType(), R"({"_builtin":"Ball","_catalog":"game/x/data/refsample.xml"})" ) );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &sample, *AssetRefSample::StaticType(), R"({"_builtin":"Ball","_catalog":"game/x/data/refsample.xml"})" ).isRead() );
     SW_EXPECT_TRUE( sample._builtin == "Ball" );
     SW_EXPECT_TRUE( sample._catalog == "game/x/data/refsample.xml" );
 
     AssetRefSample wrongShape;
     SW_EXPECT_LOG( "AssetRef.WrongType" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" ); // 거절한 값은 엄격한 읽기가 읽지 못한 칸으로 알린다
-    (void)JSONSerializer::deserialize( &wrongShape, *AssetRefSample::StaticType(), R"({"_builtin":"Cube"})" );
+    (void)JSONSerializer::deserialize( &wrongShape, *AssetRefSample::StaticType(), R"({"_builtin":"Cube"})" ).isRead();
     SW_EXPECT_TRUE( wrongShape._builtin.empty() );
 
     AssetRefSample wrongCatalog;
     SW_EXPECT_LOG( "AssetRef.WrongType" );
-    (void)JSONSerializer::deserialize( &wrongCatalog, *AssetRefSample::StaticType(), R"({"_catalog":"game/x/data/crops.xml"})" );
+    (void)JSONSerializer::deserialize( &wrongCatalog, *AssetRefSample::StaticType(), R"({"_catalog":"game/x/data/crops.xml"})" ).isRead();
     SW_EXPECT_TRUE( wrongCatalog._catalog.empty() );
 }
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( AssetRefTest, RoundTrips )
     const string json = JSONSerializer::serialize( &source, *AssetRefSample::StaticType() ).value();
     SW_EXPECT_TRUE( json.find( "\"common/data/a.reftarget.xml\"" ) != string::npos );
     AssetRefSample fromJSON;
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fromJSON, *AssetRefSample::StaticType(), json ) );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &fromJSON, *AssetRefSample::StaticType(), json ).isRead() );
     SW_EXPECT_TRUE( fromJSON._reference == "common/data/a.reftarget.xml" );
     SW_REQUIRE_EQUAL( fromJSON._listReference.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_TRUE( fromJSON._listReference[0] == "common/data/b.reftarget.xml" );

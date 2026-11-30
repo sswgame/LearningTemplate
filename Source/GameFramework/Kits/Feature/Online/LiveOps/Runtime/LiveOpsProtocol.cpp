@@ -9,7 +9,7 @@ namespace sw
     bool LiveOpsProtocol::readEventJSON( string_view definitionJSON, LiveEventDef& outDefinition )
     {
         LiveEventDef definition;
-        if ( JSONSerializer::deserialize( &definition, *LiveEventDef::StaticType(), definitionJSON ) == false )
+        if ( JSONSerializer::deserialize( &definition, *LiveEventDef::StaticType(), definitionJSON ).isRead() == false )
             return false;
         outDefinition = std::move( definition );
         return true;

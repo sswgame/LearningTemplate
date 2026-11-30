@@ -48,7 +48,7 @@ SW_TEST_CASE( ComponentAssetPathUtilTest, AssetPathWalkReachesDataPaths )
 {
     AssetRefSampleHolder holder;
     const string         xml = "<AssetRefSampleHolder _dataPath=\"game/a/data.xml\"><_listDataPath><item>game/a/one.xml</item><item>game/a/two.xml</item></_listDataPath></AssetRefSampleHolder>";
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( &holder, *AssetRefSampleHolder::StaticType(), xml ) );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( &holder, *AssetRefSampleHolder::StaticType(), xml ).isRead() );
 
     vector<string> listPath;
     ComponentAssetPathUtil::forEachAssetPath( *AssetRefSampleHolder::StaticType(), &holder, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&listPath]( const AssetPathValue& value )

@@ -65,7 +65,7 @@ namespace
             // 판정 창 · 등급 표는 씬 데이터다(필수 칸) — 씬이 적는 것과 같은 모양으로 읽힌다.
             StringBuilder<constant::buffer::kMax2048> xml;
             xml.appendFormat( kDirectorXML, test::ScopedScratchDomain::makeID( "song.chart.xml" ).str(), kJudgeDataXML );
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *RhythmGameModeComponent::StaticType(), xml.view() ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *RhythmGameModeComponent::StaticType(), xml.view() ).isRead() );
         }
 
         void set( const utf8* pProperty, string_view text ) const
@@ -182,5 +182,5 @@ SW_TEST_CASE( RhythmGameModeTest, JudgeDataIsRequired )
     SW_REQUIRE_NOT_NULL( pGameMode );
     StringBuilder<constant::buffer::kMax2048> xml;
     xml.appendFormat( kDirectorXML, "game/none.chart.xml", "" );
-    SW_EXPECT_FALSE( XMLSerializer::deserialize( pGameMode, *RhythmGameModeComponent::StaticType(), xml.view() ) );
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( pGameMode, *RhythmGameModeComponent::StaticType(), xml.view() ).isRead() );
 }

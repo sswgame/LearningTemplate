@@ -344,8 +344,9 @@ namespace sw::editor
         if ( _pType == nullptr || _current.isValid() == false )
             return false;
         // 새 인스턴스에 읽어 성공했을 때만 바꾼다(`revert` 와 같다). 범위 밖 값은 편집하던 값 그대로라 거절하지 않는다 — 저장이 거절한다.
-        ReflectedInstance fresh = ReflectedInstance::create( *_pType );
-        if ( fresh.isValid() == false || JSONSerializer::deserializeSoft( fresh.get(), *_pType, text ) == SoftReadResult::NotParsed )
+        ReflectedInstance         fresh = ReflectedInstance::create( *_pType );
+        vector<SchemaOrphanValue> listOrphan; // 편집 중에 써 둔 글이라 orphan 은 버린다
+        if ( fresh.isValid() == false || JSONSerializer::deserialize( fresh.get(), *_pType, text, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
             return false;
         _current = std::move( fresh );
         return true;

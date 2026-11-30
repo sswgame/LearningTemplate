@@ -1172,12 +1172,12 @@ namespace sw
         if ( io.isWriting() )
         {
             // 실패하면 아카이브가 오류 상태가 된다. 세이브를 마무리하는 쪽이 아카이브 상태로 실패를 본다.
-            (void)BinarySerializer::serialize( this, *StaticType(), io.getArchive(), BinaryWriteOptions::versioned( StaticType()->_metadata->getVersion() ) );
+            (void)BinarySerializer::serialize( this, *StaticType(), io.getArchive(), SerializeWriteOptions::versioned( StaticType()->_metadata->getVersion() ) );
             return;
         }
         // 세이브에 없는 필드(정의 포인터, 설정)는 사본에서 이어진다. 선언된 `Min` · `Max` 와 읽기 검사(이 타입과 값으로 든 고리 버퍼 · 라운드 시리즈의 `ReadValidate`)는
         // 읽기 공통 끝이 본다(`PropertyConstraints::isReadAccepted`).
-        if ( io.check( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), BinaryReadOptions::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
+        if ( io.check( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadOptions::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
         {
             completeLoad();
         }
