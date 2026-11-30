@@ -7,7 +7,7 @@
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/DelayedStreamTransport.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamSendQueue.h"
+#include "Core/Network/Transport/StreamConnectionState.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"

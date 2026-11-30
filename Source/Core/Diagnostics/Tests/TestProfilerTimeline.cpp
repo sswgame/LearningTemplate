@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Diagnostics/ProfilerTimeline.h"
-#include "Core/Network/Connection/NetFlowLog.h"
+#include "Core/Network/Connection/NetConnection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 

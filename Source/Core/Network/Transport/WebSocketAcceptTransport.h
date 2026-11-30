@@ -17,7 +17,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamTransportDecorator.h"
 #include "Core/Network/Transport/WebSocketProtocol.h"
 
 namespace sw

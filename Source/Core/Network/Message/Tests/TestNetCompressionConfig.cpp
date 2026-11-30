@@ -6,7 +6,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Message/NetCompressionConfig.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/Message/Tests/StreamEndpointPair.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
