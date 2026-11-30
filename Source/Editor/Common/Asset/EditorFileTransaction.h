@@ -103,7 +103,7 @@ namespace sw::editor
     private:
         AbsolutePath           _journalRoot;
         AbsolutePath           _journalPath;
-        AbsolutePath           _backupFolder;
+        AbsolutePath           _backupFolder; ///< 번호를 잡은 폴더(`begin` 이 만들고 끝낼 때 저널 다음에 지운다). 저널은 이 이름 + `.journal`
         string                 _label;
         vector<Step>           _listStep;
         vector<string>         _listTouched;  ///< 덮어쓸 자리(같은 자리를 두 번 백업하지 않는다)
