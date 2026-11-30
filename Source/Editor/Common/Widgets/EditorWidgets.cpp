@@ -23,6 +23,7 @@
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -952,35 +953,21 @@ namespace sw::editor
         return bResetRequested;
     }
 
-    bool EditorWidgets::updateListSelection( int32& selectedIndex, int32 itemCount, bool bRepeat )
+    bool EditorWidgets::updateListSelection( ListSelection& selection, int32 itemCount, bool bRepeat )
     {
         if ( itemCount <= 0 )
         {
-            selectedIndex = 0;
+            selection.select( 0 );
             return false;
         }
 
-        if ( selectedIndex >= itemCount )
-            selectedIndex = itemCount - 1;
-        if ( selectedIndex < 0 )
-            selectedIndex = 0;
+        selection.select( selection.get() >= itemCount ? itemCount - 1 : ( selection.get() < 0 ? 0 : selection.get() ) );
 
         if ( EditorInputGUI::wasEditKeyPressed( EditorEditKey::Down, bRepeat ) )
-        {
-            ++selectedIndex;
-            if ( selectedIndex >= itemCount )
-                selectedIndex = itemCount - 1;
-        }
+            selection.select( selection.get() + 1 < itemCount ? selection.get() + 1 : itemCount - 1 );
         if ( EditorInputGUI::wasEditKeyPressed( EditorEditKey::Up, bRepeat ) )
-        {
-            --selectedIndex;
-            if ( selectedIndex < 0 )
-                selectedIndex = 0;
-        }
+            selection.select( selection.get() > 0 ? selection.get() - 1 : 0 );
 
-        const bool bValidSelection = ( 0 <= selectedIndex && selectedIndex < itemCount );
-        if ( bValidSelection == false )
-            return false;
         return EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter, bRepeat );
     }
 

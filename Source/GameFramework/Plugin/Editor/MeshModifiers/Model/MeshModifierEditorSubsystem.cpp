@@ -338,10 +338,10 @@ namespace sw::editor
         , _textureSampler{ editor::getSubsystem<AssetPaths>() } // 표본은 작업 스레드에서 돈다 — 경로 상태는 만드는 여기(에디터 스레드)서 찾아 넘긴다
         , _modifierInputs{ *this }
         , _previewTime{ 0.0f }
-        , _selectedIndex{ -1 }
+        , _selectedIndex{}
         , _inputBounds{}
         , _stagePreviewIndex{ -1 }
-        , _selectedControlPoint{ -1 }
+        , _selectedControlPoint{}
         , _mirrorAxis{ 0 }
     {
         _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
@@ -431,8 +431,8 @@ namespace sw::editor
         if ( hasTarget() == false || restored.readJSONText( text ) == false )
             return false;
         recordUndo();
-        _stack         = std::move( restored );
-        _selectedIndex = MathUtil::min( _selectedIndex, _stack.getModifierCount() - 1 );
+        _stack = std::move( restored );
+        _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
         markDirty();
         return true;
     }
@@ -446,7 +446,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould", "Mesh modifier stack of %# could not be restored to its saved state - undo brings the edits back", _meshPath.c_str() );
         else
             _pDocument->markSaved(); // 되돌리기 단계를 남겼지만 내용은 저장한 사이드카와 같다
-        _selectedIndex = MathUtil::min( _selectedIndex, _stack.getModifierCount() - 1 );
+        _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
         markDirty();
     }
 
@@ -478,12 +478,12 @@ namespace sw::editor
         _sourceData = MeshAssetData{};
         _listSourcePosition.clear();
         _meshPath.clear();
-        _sourceBounds         = MeshModifierBounds{};
-        _target               = GameObjectHandle{};
-        _selectedIndex        = -1;
-        _stagePreviewIndex    = -1;
-        _inputBounds          = MeshModifierBounds{};
-        _selectedControlPoint = -1;
+        _sourceBounds = MeshModifierBounds{};
+        _target       = GameObjectHandle{};
+        _selectedIndex.clear();
+        _stagePreviewIndex = -1;
+        _inputBounds       = MeshModifierBounds{};
+        _selectedControlPoint.clear();
         _history.clear();
         _savedStackText = string{};
         _pDocument->markSaved();
@@ -511,7 +511,7 @@ namespace sw::editor
     void MeshModifierEditorSubsystem::applyStackText( const string& text )
     {
         (void)_stack.readJSONText( text ); // 스스로 만든 글이라 실패하지 않는다. 실패해도 앞 스택 그대로다
-        _selectedIndex = MathUtil::min( _selectedIndex, _stack.getModifierCount() - 1 );
+        _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
         markDirty();
     }
 
@@ -554,7 +554,7 @@ namespace sw::editor
 
     void MeshModifierEditorSubsystem::updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged )
     {
-        const int32 prefixEnd = MathUtil::clamp( _selectedIndex, 0, _stack.getModifierCount() );
+        const int32 prefixEnd = MathUtil::clamp( _selectedIndex.get(), 0, _stack.getModifierCount() );
         if ( bStackChanged == false && prefixEnd == _prefixEnd )
             return;
         // 앞부분의 결과는 앞부분 모디파이어 상태(저장 글) · 시간 · 메시 변환으로 정해진다. 셋이 같으면 다시 걸지 않는다
@@ -666,7 +666,7 @@ namespace sw::editor
     {
         outListSegmentPoint.clear();
         refreshPreview();
-        const int32 lastIndex       = _selectedIndex;
+        const int32 lastIndex       = _selectedIndex.get();
         const bool  bNoNextModifier = hasTarget() == false || lastIndex < 0 || lastIndex + 1 >= _stack.getModifierCount();
         if ( bNoNextModifier )
             return;
@@ -686,7 +686,7 @@ namespace sw::editor
     const MeshModifierBounds& MeshModifierEditorSubsystem::getSelectedModifierInputBounds()
     {
         refreshPreview();
-        const int32 selectedIndex       = _selectedIndex;
+        const int32 selectedIndex       = _selectedIndex.get();
         const bool  bNoPreviousModifier = hasTarget() == false || selectedIndex <= 0 || selectedIndex >= _stack.getModifierCount();
         if ( bNoPreviousModifier )
             return _sourceBounds; // 첫 모디파이어의 입력은 원본 그대로다
@@ -777,7 +777,7 @@ namespace sw::editor
         }
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();
-        _selectedIndex = _stack.getModifierCount() > 0 ? 0 : -1;
+        _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
         markDirty();
         return true;
     }

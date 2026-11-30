@@ -53,8 +53,9 @@ namespace sw::editor
         , _nodeGraph{}
         , _placedLayoutSerial{ 0 }
         , _drawnGraphNodeCount{ 0 }
-        , _selectedEvent{ 0 }
+        , _selectedEvent{}
     {
+        _selectedEvent.select( 0 ); // 기록이 오기 전에도 첫 기록이다
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ) } );
     }
 
@@ -162,9 +163,9 @@ namespace sw::editor
                 const bool                 bStop = state._stopEvent.has_value() && *state._stopEvent == index;
                 {
                     const EditorChromeScope disabledScope = EditorChrome::beginDisabled( event._bSkipped != SW_FALSE );
-                    if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
+                    if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent.isSelected( static_cast<int32>( index ) ) } ) )
                     {
-                        _selectedEvent = index;
+                        _selectedEvent.select( static_cast<int32>( index ) );
                         _viewModel.selectEvent( index );
                     }
                     EditorSelfTestMarks::recordFormat( "renderDebugger.event.%#", index );
@@ -177,7 +178,7 @@ namespace sw::editor
 
         // 오른쪽: 고른 드로우(없으면 멈춤 지점)의 PSO · 바인딩.
         const EditorChildScope childScope  = EditorWidgets::beginChild( "##eventDetail", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        const uint32           detailIndex = state._stopEvent.value_or( _selectedEvent );
+        const uint32           detailIndex = state._stopEvent.value_or( static_cast<uint32>( _selectedEvent.get() ) );
         if ( detailIndex < state._listEvent.size() )
             drawEventDetail( state._listEvent[detailIndex] );
     }

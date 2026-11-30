@@ -59,9 +59,10 @@ namespace sw::editor
 
     UserSettingsPanel::UserSettingsPanel()
         : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
-        , _selectedCategory{ 0 }
+        , _selectedCategory{}
         , _lastRejectedCount{ 0 }
     {
+        _selectedCategory.select( 0 ); // 탭을 그리기 전에도 첫 범주다
     }
 
     void UserSettingsPanel::drawContent()
@@ -91,7 +92,7 @@ namespace sw::editor
             EditorSelfTestMarks::recordFormat( "userSettings.tab.%#", category._id.c_str() );
             if ( tab.isOpen() == false )
                 continue;
-            _selectedCategory = categoryIndex;
+            _selectedCategory.select( static_cast<int32>( categoryIndex ) );
             userSettings.collectSettings( category._id, listDef );
             if ( const EditorTableScope table = EditorWidgets::beginTable( "##UserSettingsTable", {
                                                                                                       { "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f },
@@ -125,8 +126,8 @@ namespace sw::editor
 
             ImGui::SameLine();
             const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory < static_cast<uint32>( listCategory.size() ) )
-                userSettings.resetCategoryToDefaults( listCategory[_selectedCategory]._id );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isIn( listCategory.size() ) )
+                userSettings.resetCategoryToDefaults( listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
             EditorSelfTestMarks::record( "userSettings.resetTab" );
 
             if ( userSettings.isRestartRequired() )

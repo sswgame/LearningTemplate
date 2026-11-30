@@ -24,7 +24,7 @@ namespace sw::editor
         , _listOrder{}
         , _previewID{ 0 }
         , _pendingEdit{}
-        , _selectedNode{ -1 }
+        , _selectedNode{}
         , _pendingPlacedNode{ -1 }
         , _placingNode{ -1 }
     {
@@ -32,7 +32,7 @@ namespace sw::editor
 
     void AudioGraphViewModel::clearNodeRefs()
     {
-        _selectedNode      = -1;
+        _selectedNode.clear();
         _pendingPlacedNode = -1;
         _placingNode       = -1;
     }
@@ -135,7 +135,7 @@ namespace sw::editor
         if ( AudioGraphViewModel::addNode( _editGraph, type, canvasPosition, newIndex ) == false )
             return false;
         _pendingPlacedNode = static_cast<int32>( newIndex );
-        _selectedNode      = static_cast<int32>( newIndex );
+        _selectedNode.select( static_cast<int32>( newIndex ) );
         recordEdit( "Add Audio Graph Node" );
         return true;
     }
@@ -146,7 +146,7 @@ namespace sw::editor
         if ( listNew.empty() )
             return 0;
         // 방금 붙인 사본이라 늘 있다.
-        _selectedNode      = static_cast<int32>( _editGraph.findNodeIndex( listNew.back() ).value() );
+        _selectedNode.select( static_cast<int32>( _editGraph.findNodeIndex( listNew.back() ).value() ) );
         _pendingPlacedNode = static_cast<int32>( _editGraph.findNodeIndex( listNew.front() ).value() ); // 사본은 뒤에 붙는다 — 다음 캔버스 프레임이 첫 사본부터 데이터 자리에 놓는다
         recordEdit( "Duplicate Audio Graph Nodes" );
         return static_cast<uint32>( listNew.size() );
@@ -203,13 +203,12 @@ namespace sw::editor
     {
         uint32 nodeIndex = 0;
         if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) )
-            _selectedNode = static_cast<int32>( nodeIndex );
+            _selectedNode.select( static_cast<int32>( nodeIndex ) );
     }
 
     AudioGraphNodeDef* AudioGraphViewModel::editSelectedNode()
     {
-        const bool bSelected = 0 <= _selectedNode && _selectedNode < static_cast<int32>( _editGraph._listNode.size() );
-        return bSelected ? &_editGraph._listNode[static_cast<size_t>( _selectedNode )] : nullptr;
+        return _selectedNode.isIn( _editGraph._listNode.size() ) ? &_editGraph._listNode[static_cast<size_t>( _selectedNode.get() )] : nullptr;
     }
 
     void AudioGraphViewModel::setSelectedAsOutput()

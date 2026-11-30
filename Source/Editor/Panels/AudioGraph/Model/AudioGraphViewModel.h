@@ -17,6 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
@@ -206,7 +207,7 @@ namespace sw::editor
         vector<uint32>              _listOrder;                ///< 처리 순서 버퍼
         AudioPlayingID              _previewID;                ///< 미리 듣기의 재생 id 다(0 = 없음).
         AudioGraphEdit              _pendingEdit;              ///< 패널이 아직 가져가지 않은 편집
-        int32                       _selectedNode;             ///< 고른 노드 번호(-1 = 없음)
+        ListSelection               _selectedNode;             ///< 고른 노드 번호(-1 = 없음)
         int32                       _pendingPlacedNode;        ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)
         int32                       _placingNode;              ///< 이번 캔버스 프레임에 위치를 정하는 노드 번호(-1 = 없음). `beginCanvasFrame` 만 바꾼다
         const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)

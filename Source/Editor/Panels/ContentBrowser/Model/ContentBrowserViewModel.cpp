@@ -102,11 +102,12 @@ namespace sw::editor
     ContentBrowserTypeFilter::ContentBrowserTypeFilter()
         : _listFilter{}
         , _selectedKind{}
-        , _selectedIndex{ 0 }
+        , _selectedIndex{}
         , _generation{ 0 }
         , _bSelectedOther{ SW_FALSE }
         , _bBuilt{ SW_FALSE }
     {
+        _selectedIndex.select( 0 ); // 목록이 오기 전에도 All 이다
     }
 
     void ContentBrowserTypeFilter::sync()
@@ -119,13 +120,13 @@ namespace sw::editor
         EditorAssetTypeRegistry::collectBrowserFilters( _listFilter );
 
         // 고른 필터를 종류로 다시 찾는다. 없으면 All(0) 이다.
-        _selectedIndex = 0;
+        _selectedIndex.select( 0 );
         for ( uint32 index = 0; index < static_cast<uint32>( _listFilter.size() ); ++index )
         {
             const EditorAssetBrowserFilter& filter = _listFilter[index];
             if ( filter._bOther == _bSelectedOther && filter._kind == _selectedKind )
             {
-                _selectedIndex = index;
+                _selectedIndex.select( static_cast<int32>( index ) );
                 return;
             }
         }
@@ -135,14 +136,14 @@ namespace sw::editor
 
     const utf8* ContentBrowserTypeFilter::getSelectedLabel() const
     {
-        return _selectedIndex < _listFilter.size() ? _listFilter[_selectedIndex]._pLabel : "All";
+        return _selectedIndex.isIn( _listFilter.size() ) ? _listFilter[static_cast<size_t>( _selectedIndex.get() )]._pLabel : "All";
     }
 
     void ContentBrowserTypeFilter::select( uint32 index )
     {
         if ( index >= _listFilter.size() )
             return;
-        _selectedIndex  = index;
+        _selectedIndex.select( static_cast<int32>( index ) );
         _selectedKind   = _listFilter[index]._kind;
         _bSelectedOther = _listFilter[index]._bOther;
     }

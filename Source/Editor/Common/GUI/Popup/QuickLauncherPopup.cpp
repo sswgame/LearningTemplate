@@ -201,7 +201,7 @@ namespace sw::editor
         , _listTailItem{}
         , _fileIndexJob{}
         , _searchBuffer{}
-        , _selectedIndex{ 0 }
+        , _selectedIndex{}
         , _widestBadgeWidth{ 0.0f }
         , _badgeFontSize{ 0.0f }
         , _mode{ QuickLauncherMode::QuickOpen }
@@ -250,8 +250,8 @@ namespace sw::editor
 
     void QuickLauncherPopup::onOpen()
     {
-        _bJustOpened         = true;
-        _selectedIndex       = 0;
+        _bJustOpened = true;
+        _selectedIndex.select( 0 );
         _bExecuteWhenIndexed = SW_FALSE;
         _searchBuffer.clear();
         rebuildIndex();
@@ -319,19 +319,19 @@ namespace sw::editor
             const QuickLauncherRowLayout layout = QuickLauncherLayoutUtil::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(),
                                                                                           ImGui::GetFrameHeight(), ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
 
-            EditorVirtualList virtualList( filteredCount );   // 에셋 후보 전부(수천) — 보이는 줄만 그린다
-            virtualList.includeItemByIndex( _selectedIndex ); // 키로 고른 줄은 화면 밖이어도 그려 그 자리로 스크롤한다
+            EditorVirtualList virtualList( filteredCount );         // 에셋 후보 전부(수천) — 보이는 줄만 그린다
+            virtualList.includeItemByIndex( _selectedIndex.get() ); // 키로 고른 줄은 화면 밖이어도 그려 그 자리로 스크롤한다
             while ( virtualList.step() )
             {
                 for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
                 {
-                    const bool bSelected = ( itemIndex == _selectedIndex );
+                    const bool bSelected = _selectedIndex.isSelected( itemIndex );
 
                     const EditorIDScope idScope( itemIndex );
                     if ( Internal::drawRow( *listFiltered[static_cast<size_t>( itemIndex )], bSelected, layout ) )
                     {
-                        _selectedIndex = itemIndex;
-                        bClicked       = true;
+                        _selectedIndex.select( itemIndex );
+                        bClicked = true;
                     }
 
                     if ( bSelected )
@@ -359,13 +359,13 @@ namespace sw::editor
         if ( const EditorChildScope results = EditorChrome::beginSection( resultsDesc ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 명령 · 에셋 후보 전부에서 보이는 줄만 그린다
-            virtualList.includeItemByIndex( _selectedIndex );                           // 키로 고른 줄은 화면 밖이어도 그린다(Enter 가 그 줄을 실행한다)
+            virtualList.includeItemByIndex( _selectedIndex.get() );                     // 키로 고른 줄은 화면 밖이어도 그린다(Enter 가 그 줄을 실행한다)
             while ( bChosen == false && virtualList.step() )
             {
                 for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
                 {
                     const EditorSearchItem& item      = *listFiltered[static_cast<size_t>( itemIndex )];
-                    const bool              bSelected = ( _selectedIndex == itemIndex );
+                    const bool              bSelected = _selectedIndex.isSelected( itemIndex );
 
                     const EditorIDScope idScope( itemIndex );
 
@@ -374,8 +374,8 @@ namespace sw::editor
 
                     if ( EditorWidgets::drawSelectable( { labelBuf.c_str(), bSelected } ) || ( bSelected && bEnterPressed ) )
                     {
-                        _selectedIndex = itemIndex;
-                        bChosen        = true;
+                        _selectedIndex.select( itemIndex );
+                        bChosen = true;
                         break; // 바깥 `while` 도 `bChosen` 을 보고 멈춘다
                     }
 
@@ -462,10 +462,10 @@ namespace sw::editor
         }
 
         bExecute                        = resolvePendingExecute( filteredCount, bIndexOutstanding, bExecute );
-        const bool bExecuteSelectedItem = bExecute && filteredCount > 0 && 0 <= _selectedIndex && _selectedIndex < filteredCount;
+        const bool bExecuteSelectedItem = bExecute && filteredCount > 0 && _selectedIndex.isIn( static_cast<size_t>( filteredCount ) );
         if ( bExecuteSelectedItem )
         {
-            const EditorSearchItem* pTarget = listFiltered[static_cast<size_t>( _selectedIndex )];
+            const EditorSearchItem* pTarget = listFiltered[static_cast<size_t>( _selectedIndex.get() )];
             if ( pTarget != nullptr )
             {
                 const EditorSearchItem item = *pTarget; // 실행이 목록을 다시 만들 수 있다 — 사본으로 부른다

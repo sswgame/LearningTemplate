@@ -13,6 +13,7 @@
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/Commands/Asset/EditorFolderListingEntry.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.h"
 
@@ -68,7 +69,7 @@ namespace sw::editor
         /** @brief 필터 목록입니다(`sync` 뒤). 맨 앞이 All, 맨 뒤가 Other 입니다. */
         const vector<EditorAssetBrowserFilter>& getFilters() const { return _listFilter; }
         /** @brief 고른 필터의 순번입니다. */
-        uint32 getSelectedIndex() const { return _selectedIndex; }
+        uint32 getSelectedIndex() const { return static_cast<uint32>( _selectedIndex.get() ); }
         /** @brief 고른 필터의 라벨입니다. 목록이 아직 없으면 "All" 입니다. */
         const utf8* getSelectedLabel() const;
         /** @brief 순번 @p index 의 필터를 고릅니다. 범위 밖이면 무시합니다. */
@@ -80,7 +81,7 @@ namespace sw::editor
     private:
         vector<EditorAssetBrowserFilter> _listFilter;
         EditorAssetType                  _selectedKind;       ///< 고른 종류. All · Other 는 빈 값이다
-        uint32                           _selectedIndex;      ///< `_listFilter` 안의 순번
+        ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
         uint32                           _generation;         ///< 목록을 만든 종류 등록의 세대
         uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
         uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다

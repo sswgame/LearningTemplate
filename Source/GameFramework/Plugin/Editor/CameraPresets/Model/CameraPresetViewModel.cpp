@@ -35,7 +35,7 @@ namespace sw::editor
 {
     CameraPresetViewModel::CameraPresetViewModel()
         : _pCatalog{ make_shared<CameraPresetCatalog>() }
-        , _selectedIndex{ -1 }
+        , _selectedIndex{}
         , _targetYawDegrees{ kDefaultTargetYawDegrees }
         , _bViewportDirty{ SW_FALSE }
         , _status{}
@@ -44,7 +44,7 @@ namespace sw::editor
 
     ToolAssetLoadResult CameraPresetViewModel::loadAsset( string_view assetPath )
     {
-        _selectedIndex = -1;
+        _selectedIndex.clear();
         // 미리 보기는 고치지 않으므로 공유 캐시의 한 벌을 읽는다 — 파일을 고치면 다시 읽은 판이 이 참조에도 닿는다.
         SharedAssetRef<CameraPresetCatalog> pLoaded = SharedAssetCache<CameraPresetCatalog>::acquire( assetPath );
         if ( pLoaded == nullptr )
@@ -54,7 +54,7 @@ namespace sw::editor
         }
         _pCatalog = std::move( pLoaded );
         if ( _pCatalog->isEmpty() == false )
-            _selectedIndex = 0;
+            _selectedIndex.select( 0 );
         _bViewportDirty = SW_TRUE;
         _status         = "Loaded";
         return ToolAssetLoadResult::Loaded;
@@ -76,16 +76,16 @@ namespace sw::editor
 
     const CameraPresetDef* CameraPresetViewModel::findSelectedPreset() const
     {
-        if ( _selectedIndex < 0 || static_cast<size_t>( _selectedIndex ) >= _pCatalog->getCount() )
+        if ( _selectedIndex.isIn( _pCatalog->getCount() ) == false )
             return nullptr;
-        return &_pCatalog->getAt( static_cast<size_t>( _selectedIndex ) );
+        return &_pCatalog->getAt( static_cast<size_t>( _selectedIndex.get() ) );
     }
 
     void CameraPresetViewModel::selectPreset( size_t presetIndex )
     {
         if ( presetIndex >= _pCatalog->getCount() )
             return;
-        _selectedIndex  = static_cast<int32>( presetIndex );
+        _selectedIndex.select( static_cast<int32>( presetIndex ) );
         _bViewportDirty = SW_TRUE;
     }
 

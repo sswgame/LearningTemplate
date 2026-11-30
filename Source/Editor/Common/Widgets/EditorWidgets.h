@@ -25,6 +25,8 @@ struct ImFont;
 
 namespace sw::editor
 {
+    class ListSelection;
+
     /** @brief 리터럴 id 검사입니다. `SW_WIDGET_ID` 가 리터럴의 첫 두 글자를 템플릿 인자로 넘겨 컴파일 때 멈춘다(실행 비용 없음). */
     template <bool bStartsWithHashes>
     struct EditorWidgetIDLiteralCheck
@@ -705,7 +707,7 @@ namespace sw::editor
         /**
          * @brief 검색 결과 목록에서 Up/Down 으로 선택을 움직입니다. Enter 면 true 입니다.
          */
-        static bool updateListSelection( int32& selectedIndex, int32 itemCount, bool bRepeat = true );
+        static bool updateListSelection( ListSelection& selection, int32 itemCount, bool bRepeat = true );
 
         /**
          * @brief 열릴 때마다 호스트(주) 뷰포트 가운데에 뜨는 자동 크기 모달을 시작합니다. 에디터의 모달은 `ImGui::BeginPopupModal` 대신 이것을 씁니다.

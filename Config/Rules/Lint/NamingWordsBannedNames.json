@@ -113,6 +113,8 @@
     "TaskPriority": "Priority(Core/Foundation/Priority.h) — 태스크 큐는 TaskHandle::setPriority 가 세 줄로 접는다(2026-12-01)",
     "StreamingSourcePriority": "Priority(Core/Foundation/Priority.h) — 값이 클수록 급하다(옛 열거는 앞 값이 급했다, 2026-12-01)",
     "toAsyncIOPriority": "스트리밍 우선순위를 그대로 IO 우선순위로 넘긴다 — 열거가 하나라 바꿀 것이 없다(2026-12-01)",
+    "kMemoryNoSnapshot": "ListSelection::kNone — 선택 없음 번호는 선택 값 형식 하나가 정한다(2026-12-01)",
+    "kNoBody": "ListSelection::kNone — 선택 없음 번호는 선택 값 형식 하나가 정한다(2026-12-01)",
     "OutputLogSelection": "ListSelection(Editor/Common/Workspace/Selection/ListSelection.h) — 목록 번호 선택은 단일 · 다중 · 기준 항목을 한 값 형식이 든다(언리얼 FTypedElementSelectionSet, 유니티 Selection)(2026-12-01)",
     "eraseSelected": "ListSelection::eraseFrom — 고른 항목 지우기와 고름 옮기기는 선택 값 형식 하나가 한다(2026-12-01)",
     "getHuntResult": "MatchGameModeComponent::getMatchResult — 판 결과는 베이스가 쥔 MatchResult 하나다(2026-12-01)",

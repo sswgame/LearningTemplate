@@ -15,6 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Physics/PhysicsBodyType.h"
@@ -84,9 +85,6 @@ namespace sw::editor
     public:
         /// @brief 충격의 처음 값(N*s)입니다.
         static constexpr float32 kDefaultImpulse = 120.0f;
-
-        /// @brief 고른 바디가 없음을 뜻하는 번호입니다.
-        static constexpr int32 kNoBody = -1;
 
         RagdollPreviewViewModel();
         ~RagdollPreviewViewModel();
@@ -169,9 +167,15 @@ namespace sw::editor
         /** @brief 슬라이더가 직접 고치는 충격 값(N*s)입니다. */
         float32& editImpulse() { return _impulse; }
         /** @brief 표에서 고른 바디 번호(-1 이면 없음)입니다. 충격을 주는 바디다. */
-        int32 getSelectedBody() const { return _selectedBody; }
+        int32 getSelectedBody() const { return _selectedBody.get(); }
         /** @brief 바디 @p bodyIndex 를 고릅니다. 이미 골랐으면 고름을 풉니다(표 행 클릭). */
-        void toggleSelectedBody( int32 bodyIndex ) { _selectedBody = _selectedBody == bodyIndex ? -1 : bodyIndex; }
+        void toggleSelectedBody( int32 bodyIndex )
+        {
+            if ( _selectedBody.isSelected( bodyIndex ) )
+                _selectedBody.clear();
+            else
+                _selectedBody.select( bodyIndex );
+        }
 
         bool& editDrawSkeleton() { return _bDrawSkeleton; }
         bool& editDrawBodies() { return _bDrawBodies; }
@@ -194,7 +198,7 @@ namespace sw::editor
         string                           _status;
         GameObjectHandle                 _body;
         float32                          _impulse;
-        int32                            _selectedBody;  ///< 표에서 고른 바디 번호(-1 이면 없음)
+        ListSelection                    _selectedBody;  ///< 표에서 고른 바디 번호(-1 이면 없음)
         bool                             _bDrawSkeleton; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
         bool                             _bDrawBodies;   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
         bool                             _bDrawJoints;   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
