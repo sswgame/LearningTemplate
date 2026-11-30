@@ -18,7 +18,7 @@ namespace sw
         /** @brief 사용법의 자리 이름(`<password>`)이 비밀인지입니다. */
         bool isSecretUsageToken( string_view usageToken )
         {
-            return StringUtil::contains( usageToken, "password", true ) || StringUtil::contains( usageToken, "secret", true );
+            return StringUtil::contains( usageToken, "password", TextCase::IgnoreCase ) || StringUtil::contains( usageToken, "secret", TextCase::IgnoreCase );
         }
     } // namespace
 
@@ -47,7 +47,7 @@ namespace sw
     }
 
     DevCommandRegistrySubsystem::DevCommandRegistrySubsystem()
-        : _registration{ "DevCommandRegistrySubsystem", RegistrationOrder::Insertion, true, NameCase::IgnoreCase }
+        : _registration{ "DevCommandRegistrySubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
     }
 
@@ -110,7 +110,7 @@ namespace sw
         {
             for ( const DevCommandRegistration* pRegistration : list.getItems() )
             {
-                if ( StringUtil::startsWith( pRegistration->_pName, prefix, true ) )
+                if ( StringUtil::startsWith( pRegistration->_pName, prefix, TextCase::IgnoreCase ) )
                     outListName.push_back( pRegistration->_pName );
             }
         } );

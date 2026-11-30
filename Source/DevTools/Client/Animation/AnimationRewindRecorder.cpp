@@ -274,7 +274,7 @@ namespace sw
                     return false;
                 }
                 AnimationRewindRecorder& rewind = *pRewind;
-                if ( listArgument.size() == 1 && StringUtil::equals( listArgument[0], "resume", true ) )
+                if ( listArgument.size() == 1 && StringUtil::equals( listArgument[0], "resume", TextCase::IgnoreCase ) )
                 {
                     rewind.clearScrub();
                     outReply = describeRewind( rewind );

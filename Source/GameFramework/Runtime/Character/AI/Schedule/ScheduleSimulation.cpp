@@ -209,7 +209,7 @@ namespace sw
 
     void ScheduleSimulation::setWeather( const hashed_string& weatherID )
     {
-        if ( _weather.isEqual( weatherID, NameCase::CaseSensitive ) )
+        if ( _weather.isEqual( weatherID, TextCase::Exact ) )
             return;
         _weather          = weatherID;
         _bConditionsDirty = SW_TRUE;

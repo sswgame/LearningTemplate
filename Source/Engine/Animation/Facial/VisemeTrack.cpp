@@ -434,7 +434,7 @@ namespace sw
             prefixSize = position + 1;
             stemStart  = position + marker.size();
         }
-        else if ( StringUtil::startsWith( audioPath, marker.substr( 1 ), true ) )
+        else if ( StringUtil::startsWith( audioPath, marker.substr( 1 ), TextCase::IgnoreCase ) )
             stemStart = marker.size() - 1; // 도메인 바로 아래의 `voice/`
         else
             return {};

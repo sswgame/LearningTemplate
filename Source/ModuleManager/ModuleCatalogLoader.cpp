@@ -44,7 +44,7 @@ namespace sw
                 VectorUtil::sort( listFile );
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    if ( StringUtil::endsWith( filePath.str(), ModuleCatalog::kManifestExtension, true ) == false )
+                    if ( StringUtil::endsWith( filePath.str(), ModuleCatalog::kManifestExtension, TextCase::IgnoreCase ) == false )
                         continue;
                     ModuleManifest manifest;
                     if ( readManifest( filePath, manifest ) == false )

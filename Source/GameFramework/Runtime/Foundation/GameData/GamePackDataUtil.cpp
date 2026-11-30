@@ -19,7 +19,7 @@ namespace sw
         if ( pack.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the data kind needs a pack root, but the game has none", kindLabel } );
         const AssetPathRule& rule = pKind->_pathRule;
-        if ( rule._prefix.empty() == false && StringUtil::startsWith( pack, rule._prefix, true ) == false )
+        if ( rule._prefix.empty() == false && StringUtil::startsWith( pack, rule._prefix, TextCase::IgnoreCase ) == false )
         {
             Error error{ ErrorKind::InvalidArgument, "the pack is outside the prefix of the data kind (pack, prefix, kind)", pack };
             error.appendDetail( ", " ).appendDetail( rule._prefix ).appendDetail( ", " ).appendDetail( kindLabel );
@@ -60,13 +60,13 @@ namespace sw
             error.appendDetail( ", " ).appendDetail( toKind );
             return unexpected( error );
         }
-        if ( StringUtil::equals( pFrom->_pathRule._prefix, pTo->_pathRule._prefix, true ) == false )
+        if ( StringUtil::equals( pFrom->_pathRule._prefix, pTo->_pathRule._prefix, TextCase::IgnoreCase ) == false )
         {
             Error error{ ErrorKind::InvalidArgument, "the data kinds have different prefixes - they do not share packs", fromKind };
             error.appendDetail( ", " ).appendDetail( toKind );
             return unexpected( error );
         }
-        if ( StringUtil::endsWith( assetID, fromSuffix, true ) == false || assetID.size() == fromSuffix.size() )
+        if ( StringUtil::endsWith( assetID, fromSuffix, TextCase::IgnoreCase ) == false || assetID.size() == fromSuffix.size() )
         {
             Error error{ ErrorKind::InvalidArgument, "the asset id does not end with the suffix of its data kind (id, suffix, kind)", assetID };
             error.appendDetail( ", " ).appendDetail( fromSuffix ).appendDetail( ", " ).appendDetail( fromKind );

@@ -10,7 +10,7 @@ namespace sw
 {
     GameFeatureSubsystem::GameFeatureSubsystem()
         : _mutex{}
-        , _registration{ "GameFeatureSubsystem", RegistrationOrder::Insertion, true, NameCase::IgnoreCase }
+        , _registration{ "GameFeatureSubsystem", RegistrationOrder::Insertion, true, TextCase::IgnoreCase }
     {
     }
 

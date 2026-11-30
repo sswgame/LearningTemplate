@@ -246,7 +246,7 @@ namespace sw
                 RenderGraphViewableKind viewable = RenderGraphViewableKind::Buffer; // 로드 검증이 선언한 자원만 받는다 — 여기 닿는 이름은 늘 찾는다
                 for ( const RenderGraphResourceDesc& resource : _desc._listResource )
                 {
-                    if ( StringUtil::equals( resource._name, name, true ) )
+                    if ( StringUtil::equals( resource._name, name, TextCase::IgnoreCase ) )
                         viewable = resource._viewable;
                 }
                 const RenderGraphAccess access = viewable == RenderGraphViewableKind::Texture ? textureAccess : bufferAccess;
@@ -343,7 +343,7 @@ namespace sw
                     for ( uint32 otherIndex = 0; otherIndex < attachmentIndex; ++otherIndex )
                     {
                         // 대소문자만 달라도 겹침이다 — 실행 때 첨부는 `hashed_string` 이름(대소문자 무시)으로 찾는다.
-                        if ( StringUtil::equals( desc._listAttachment[otherIndex]._name, attachment._name, true ) )
+                        if ( StringUtil::equals( desc._listAttachment[otherIndex]._name, attachment._name, TextCase::IgnoreCase ) )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentNameDuplicated", "[%#] attachment '%#' name is duplicated", sourcePath, attachment._name );
                             ++issueCount;
@@ -689,7 +689,7 @@ namespace sw
             {
                 for ( const RenderGraphResourceDesc& resource : desc._listResource )
                 {
-                    if ( StringUtil::equals( resource._name, name, true ) )
+                    if ( StringUtil::equals( resource._name, name, TextCase::IgnoreCase ) )
                         return &resource;
                 }
                 return nullptr;
@@ -722,7 +722,7 @@ namespace sw
                         report( "RenderPipelineAsset.FrameResourceIsAttachment", resource._name, "the name is also an attachment" );
                     for ( size_t otherIndex = 0; otherIndex < resourceIndex; ++otherIndex )
                     {
-                        if ( StringUtil::equals( desc._listResource[otherIndex]._name, resource._name, true ) )
+                        if ( StringUtil::equals( desc._listResource[otherIndex]._name, resource._name, TextCase::IgnoreCase ) )
                         {
                             report( "RenderPipelineAsset.FrameResourceDuplicated", resource._name, "the resource is declared twice" );
                             break;
@@ -776,7 +776,7 @@ namespace sw
                                 bool bSeen = false;
                                 for ( const string* pSeen : listSeen )
                                 {
-                                    bSeen = bSeen || StringUtil::equals( *pSeen, name, true );
+                                    bSeen = bSeen || StringUtil::equals( *pSeen, name, TextCase::IgnoreCase );
                                 }
                                 if ( bSeen )
                                     report( "RenderPipelineAsset.FramePassDuplicateAccess", pass._name, "a resource is named twice in one frame pass (input, output, indirect args, copy) - one pass has one access per resource" );

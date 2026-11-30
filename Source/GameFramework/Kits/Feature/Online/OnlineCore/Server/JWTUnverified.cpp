@@ -56,7 +56,7 @@ namespace sw
 namespace sw
 {
     JWTUnverified::JWTUnverified()
-        : _payload{ make_unique<JSONDocument>( NameCase::CaseSensitive ) } // JWT 클레임 이름은 철자 그대로다(RFC 7519 4절)
+        : _payload{ make_unique<JSONDocument>( TextCase::Exact ) } // JWT 클레임 이름은 철자 그대로다(RFC 7519 4절)
         , _listCertificateDer{}
         , _signatureBytes{}
         , _signingInput{}
@@ -86,7 +86,7 @@ namespace sw
         const size_t secondDot = firstDot == string_view::npos ? string_view::npos : compact.find( '.', firstDot + 1 );
         if ( secondDot == string_view::npos || compact.find( '.', secondDot + 1 ) != string_view::npos )
             return false;
-        JSONDocument header{ NameCase::CaseSensitive };
+        JSONDocument header{ TextCase::Exact };
         if ( Internal::decodeJSON( compact.substr( 0, firstDot ), header ) == false )
             return false;
         if ( Internal::decodeJSON( compact.substr( firstDot + 1, secondDot - firstDot - 1 ), *_payload ) == false )
@@ -134,7 +134,7 @@ namespace sw
         if ( bSigned == false )
             return nullopt;
         JWTVerified verified( std::move( _payload ), std::move( _keyID ) );
-        _payload = make_unique<JSONDocument>( NameCase::CaseSensitive ); // 넘긴 뒤에도 객체는 쓸 수 있는 빈 상태로 둔다
+        _payload = make_unique<JSONDocument>( TextCase::Exact ); // 넘긴 뒤에도 객체는 쓸 수 있는 빈 상태로 둔다
         _signingInput.clear();
         if ( rule._bCheckClaims == SW_FALSE )
             return verified;
@@ -301,7 +301,7 @@ namespace sw
     bool JWKSKeyCache::replaceFromJWKS( string_view jwksJSON, int64 nowMs )
     {
         using Internal = JSONWebTokenInternal;
-        JSONDocument document{ NameCase::CaseSensitive };
+        JSONDocument document{ TextCase::Exact };
         if ( document.tryParse( jwksJSON ) == false )
             return false;
         const JSONValue keys = document.getRoot().get( "keys" );

@@ -595,7 +595,7 @@ namespace sw
         // 접미사가 걸리지 않는다(프리팹 핫 리로드가 등록은 되는데 이벤트를 받지 못한다).
         for ( const string& allowed : entry._listExtension )
         {
-            if ( StringUtil::endsWith( filename, allowed, true ) )
+            if ( StringUtil::endsWith( filename, allowed, TextCase::IgnoreCase ) )
                 return true;
         }
         return false;

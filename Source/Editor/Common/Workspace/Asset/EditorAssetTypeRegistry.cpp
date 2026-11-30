@@ -80,7 +80,7 @@ namespace sw::editor
                 forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
                     const bool bExtension = rule._mode == EditorAssetMatchMode::Extension || rule._mode == EditorAssetMatchMode::ImportSource;
-                    const bool bMatched   = bExtension ? PathText::hasExtension( path, suffix ) : StringUtil::endsWith( path, suffix, true );
+                    const bool bMatched   = bExtension ? PathText::hasExtension( path, suffix ) : StringUtil::endsWith( path, suffix, TextCase::IgnoreCase );
                     if ( bMatched && suffix.size() > matchedLength )
                         matchedLength = suffix.size();
                 } );
@@ -140,7 +140,7 @@ namespace sw::editor
             static bool containsSuffix( const vector<string>& listSuffix, string_view suffix )
             {
                 return VectorUtil::containsIf( listSuffix, [&]( const string& existing )
-                { return StringUtil::equals( existing, suffix, true ); } );
+                { return StringUtil::equals( existing, suffix, TextCase::IgnoreCase ); } );
             }
 
             /** @brief 규칙 하나의 접미사를 중복 없이 @p outListSuffix 에 추가합니다. */
@@ -296,7 +296,7 @@ namespace sw::editor
             {
                 EditorAssetTypeInternal::forEachRuleSuffix( registration._pRule[ruleIndex], [&]( string_view suffix )
                 {
-                    if ( suffix.size() <= bestLength || StringUtil::endsWith( assetPath, suffix, true ) == false )
+                    if ( suffix.size() <= bestLength || StringUtil::endsWith( assetPath, suffix, TextCase::IgnoreCase ) == false )
                         return;
                     bestLength = suffix.size();
                     pBest      = &registration;

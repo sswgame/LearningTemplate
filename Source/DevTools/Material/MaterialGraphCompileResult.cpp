@@ -790,7 +790,7 @@ namespace sw
                             return true;
                         }
                     }
-                    const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", true ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
+                    const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", TextCase::IgnoreCase ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
                     if ( bShaderHeader == false )
                     {
                         string message{ "file '" };

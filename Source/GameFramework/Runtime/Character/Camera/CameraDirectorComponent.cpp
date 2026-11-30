@@ -567,7 +567,7 @@ namespace sw
             SW_LOG_INFO_ID( "CameraDirectorComponent.CameraPreset", "Camera preset -> '%#'", nextID.c_str() );
         }
         const CameraInputDef& inputDef = _director.getActivePreset()._input;
-        if ( _inputCheckedPresetID.isEqual( _director.getActivePresetID(), NameCase::CaseSensitive ) == false )
+        if ( _inputCheckedPresetID.isEqual( _director.getActivePresetID(), TextCase::Exact ) == false )
             warnMissingPresetActions( pInput->getInputMap(), inputDef );
         CameraModeInput input;
         // 장치는 입력 맵이 정한다(게임의 `Camera.Look` · `Camera.LookHold` · `Camera.Zoom` — 맵에 없으면 그 조작은 0).

@@ -28,7 +28,7 @@ namespace sw::editor
         const size_t lastStart = field.size() - _filter.size();
         for ( size_t start = 0; start <= lastStart; ++start )
         {
-            if ( StringUtil::equals( field.substr( start, _filter.size() ), _filter, true ) )
+            if ( StringUtil::equals( field.substr( start, _filter.size() ), _filter, TextCase::IgnoreCase ) )
                 return true;
         }
         return false;

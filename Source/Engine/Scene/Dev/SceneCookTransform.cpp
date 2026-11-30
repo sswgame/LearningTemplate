@@ -67,7 +67,7 @@ namespace sw
     string SceneCookTransform::makeOutputID( string_view cookedPath ) const
     {
         using Internal = SceneCookTransformInternal;
-        if ( StringUtil::endsWith( cookedPath, Internal::kBin, true ) == false )
+        if ( StringUtil::endsWith( cookedPath, Internal::kBin, TextCase::IgnoreCase ) == false )
             return {};
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#%#", cookedPath.substr( 0, cookedPath.size() - Internal::kBin.size() ), _outputSuffix );

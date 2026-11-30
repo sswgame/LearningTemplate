@@ -49,12 +49,12 @@ namespace sw
                 VectorUtil::sort( listFile );
                 for ( const AbsolutePath& file : listFile )
                 {
-                    if ( StringUtil::endsWith( file.str(), PackPatchManifest::kManifestExtension, true ) )
+                    if ( StringUtil::endsWith( file.str(), PackPatchManifest::kManifestExtension, TextCase::IgnoreCase ) )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderHoldsPatch", "Pack folder '%#' holds the patch %# - give the base packs of the build, not a patched install", packsDirectory.str(), file.str() );
                         return false;
                     }
-                    if ( StringUtil::endsWith( file.str(), kPackExtension, true ) )
+                    if ( StringUtil::endsWith( file.str(), kPackExtension, TextCase::IgnoreCase ) )
                         outListPackPath.push_back( file );
                 }
                 unordered_map<string, size_t> mapFullPathToPack;

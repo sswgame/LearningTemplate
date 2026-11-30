@@ -573,7 +573,7 @@ namespace sw::editor
 
     bool OutfitAtlasDef::isRawDefPath( string_view path )
     {
-        return StringUtil::endsWith( path, kExtension, true ) && AssetImportDigestUtil::isUnderRawFolder( path, kRawFolder );
+        return StringUtil::endsWith( path, kExtension, TextCase::IgnoreCase ) && AssetImportDigestUtil::isUnderRawFolder( path, kRawFolder );
     }
 
     AbsolutePath OutfitAtlasDef::makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName )

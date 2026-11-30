@@ -104,7 +104,7 @@ namespace sw
                     const string                             fileName = PathText::getFileNamePart( sourcePath );
                     StringBuilder<constant::buffer::kMax128> expectedFileName;
                     expectedFileName.appendFormat( "%#%#", inoutManifest._name, ModuleCatalog::kManifestExtension );
-                    if ( StringUtil::equals( fileName, expectedFileName.view(), false ) == false )
+                    if ( StringUtil::equals( fileName, expectedFileName.view(), TextCase::Exact ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the manifest file must be named after the module", where }
                                                .appendDetail( " -> " )
                                                .appendDetail( inoutManifest._name )
@@ -477,7 +477,7 @@ namespace sw
         VectorUtil::sort( listFile );
         for ( const AbsolutePath& filePath : listFile )
         {
-            if ( StringUtil::endsWith( filePath.str(), kManifestExtension, true ) == false )
+            if ( StringUtil::endsWith( filePath.str(), kManifestExtension, TextCase::IgnoreCase ) == false )
                 continue;
             string text;
             if ( FileUtil::readTextFile( filePath, text ).has_value() == false )

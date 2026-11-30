@@ -652,7 +652,7 @@ namespace sw
     {
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), true );
+        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), TextCase::IgnoreCase );
         hashed_string libraryName;
         hashed_string graphPath;
         const bool    bLibrary = _pEngine->findEventLibraryName( assetPath, libraryName );
@@ -663,7 +663,7 @@ namespace sw
     bool AudioSubsystem::findLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const
     {
         // 소리 그래프는 이벤트가 클립처럼 고르므로 클립 캐시가 읽어 둔 것만 다시 읽는다(아직 재생하지 않은 그래프는 처음 재생할 때 새로 읽힌다).
-        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension, true ) && _pEngine->getClipStore().findReadyPath( assetPath, outGraphPath );
+        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension, TextCase::IgnoreCase ) && _pEngine->getClipStore().findReadyPath( assetPath, outGraphPath );
     }
 
     bool AudioSubsystem::reloadDataFile( const AssetID& assetID )
@@ -671,7 +671,7 @@ namespace sw
         const string_view assetPath = assetID.view();
         if ( _bInitialized == false || assetPath.empty() )
             return false;
-        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), true );
+        const bool    bMixer = _mixerPath.empty() == false && StringUtil::equals( PathText::normalizeSeparators( _mixerPath ), PathText::normalizeSeparators( assetPath ), TextCase::IgnoreCase );
         hashed_string graphPath;
         if ( findLoadedGraphPath( assetPath, graphPath ) )
         {

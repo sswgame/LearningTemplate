@@ -225,7 +225,7 @@ namespace sw::editor
         outListName.clear();
         for ( const string& name : _listCommandName )
         {
-            if ( StringUtil::startsWith( name, prefix, true ) )
+            if ( StringUtil::startsWith( name, prefix, TextCase::IgnoreCase ) )
                 outListName.push_back( name );
         }
     }

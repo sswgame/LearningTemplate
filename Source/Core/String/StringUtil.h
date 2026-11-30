@@ -258,25 +258,25 @@ namespace sw
         static string replace( string_view input, string_view from, string_view to );
 
         /** @brief 두 문자열이 같은지 확인합니다(대소문자 무시 옵션). */
-        static bool equals( string_view lhs, string_view rhs, bool bIgnoreCase = false ) noexcept;
+        static bool equals( string_view lhs, string_view rhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 문자열이 같은지 확인합니다(대소문자 무시 옵션). */
-        static bool equals( wstring_view lhs, wstring_view rhs, bool bIgnoreCase = false ) noexcept;
+        static bool equals( wstring_view lhs, wstring_view rhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 C 문자열이 같은지 확인합니다(nullptr 안전, 대소문자 무시 옵션). */
-        static bool equals( const utf8* pLhs, const utf8* pRhs, bool bIgnoreCase = false ) noexcept;
+        static bool equals( const utf8* pLhs, const utf8* pRhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 C 문자열이 같은지 확인합니다(nullptr 안전, 대소문자 무시 옵션). */
-        static bool equals( const utf16* pLhs, const utf16* pRhs, bool bIgnoreCase = false ) noexcept;
+        static bool equals( const utf16* pLhs, const utf16* pRhs, TextCase textCase = TextCase::Exact ) noexcept;
 
         /** @brief 두 문자열을 사전순으로 비교합니다(작으면 음수, 같으면 0, 크면 양수). */
-        static int32 compare( string_view lhs, string_view rhs, bool bIgnoreCase = false ) noexcept;
+        static int32 compare( string_view lhs, string_view rhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 문자열을 사전순으로 비교합니다(작으면 음수, 같으면 0, 크면 양수). */
-        static int32 compare( wstring_view lhs, wstring_view rhs, bool bIgnoreCase = false ) noexcept;
+        static int32 compare( wstring_view lhs, wstring_view rhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 C 문자열을 사전순으로 비교합니다(nullptr 안전, 작으면 음수, 같으면 0, 크면 양수). */
-        static int32 compare( const utf8* pLhs, const utf8* pRhs, bool bIgnoreCase = false ) noexcept;
+        static int32 compare( const utf8* pLhs, const utf8* pRhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 C 문자열을 사전순으로 비교합니다(nullptr 안전, 작으면 음수, 같으면 0, 크면 양수). */
-        static int32 compare( const utf16* pLhs, const utf16* pRhs, bool bIgnoreCase = false ) noexcept;
+        static int32 compare( const utf16* pLhs, const utf16* pRhs, TextCase textCase = TextCase::Exact ) noexcept;
 
         /** @brief 문자열이 prefix 로 시작하는지 확인합니다(할당 없음). */
-        static bool startsWith( string_view str, string_view prefix, bool bIgnoreCase = false ) noexcept;
+        static bool startsWith( string_view str, string_view prefix, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 문자열이 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 그것을 건너뛴 string_view 를 반환합니다. */
         static string_view skipUTF8Bom( string_view text );
         /** @brief 버퍼가 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 포인터와 크기를 3바이트 건너뛰도록 고칩니다. */
@@ -288,14 +288,14 @@ namespace sw
          */
         [[nodiscard]] static bool isTokenText( string_view text, int32 maxSize, string_view extraCharacters ) noexcept;
         /** @brief 문자열이 suffix 로 끝나는지 확인합니다(할당 없음). */
-        static bool endsWith( string_view str, string_view suffix, bool bIgnoreCase = false ) noexcept;
+        static bool endsWith( string_view str, string_view suffix, TextCase textCase = TextCase::Exact ) noexcept;
         /**
          * @brief 문자열 안 어딘가에 부분 문자열이 있는지 확인합니다(할당 없음).
-         * @details `startsWith` · `endsWith` 의 짝입니다. `str.find( sub ) != npos` 로 직접 적으면 `bIgnoreCase` 를 잃습니다
+         * @details `startsWith` · `endsWith` 의 짝입니다. `str.find( sub ) != npos` 로 직접 적으면 `TextCase::IgnoreCase` 를 잃습니다
          *          (대소문자를 무시하는 짝 함수와 판정이 갈라져 `Dungeon_01` 만 던전이 아니게 되는 식).
          * @return 있으면 true. `sub` 가 비어 있으면 true 입니다(표준 `find` 와 같습니다).
          */
-        static bool contains( string_view str, string_view sub, bool bIgnoreCase = false ) noexcept;
+        static bool contains( string_view str, string_view sub, TextCase textCase = TextCase::Exact ) noexcept;
         /**
          * @brief `*`(0 글자 이상, '/' 도 넘는다) · `?`(한 글자) 와일드카드 @p pattern 이 @p text 전체에 맞는지 봅니다(ASCII 대소문자 무시).
          * @details 글자 단위의 바탕 매처입니다. 경로에는 `/` 를 넘지 않는 `matchesPathPattern` 을 씁니다(이 함수를 경로에 직접 쓰면 `*` 가 폴더를 넘는다).

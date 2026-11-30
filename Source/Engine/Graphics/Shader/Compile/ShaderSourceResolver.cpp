@@ -133,7 +133,7 @@ namespace sw
             const string_view component      = id.substr( componentBegin, componentEnd == string_view::npos ? string_view::npos : componentEnd - componentBegin );
             if ( componentEnd == string_view::npos )
                 return nullopt; // 마지막 칸은 파일 이름이다
-            if ( StringUtil::equals( component, folder, true ) )
+            if ( StringUtil::equals( component, folder, TextCase::IgnoreCase ) )
                 return id.substr( 0, componentEnd );
             begin = componentEnd;
         }

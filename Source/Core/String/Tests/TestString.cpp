@@ -110,14 +110,14 @@ SW_TEST_CASE( StringTest, StringUtilBasic )
     sw::string lower = sw::StringUtil::toLower( "WORLD" );
     SW_EXPECT_EQUAL( sw::string( "world" ), lower );
 
-    SW_EXPECT_TRUE( sw::StringUtil::equals( "RenderPass", "renderpass", true ) );
-    SW_EXPECT_FALSE( sw::StringUtil::equals( "RenderPass", "renderpass", false ) );
-    SW_EXPECT_TRUE( sw::StringUtil::equals( "HP", "hp", true ) );
-    SW_EXPECT_FALSE( sw::StringUtil::equals( "Hero", "hero!", true ) );
-    SW_EXPECT_TRUE( sw::StringUtil::equals( static_cast<const utf8*>( "Scene" ), "scene", true ) );
-    SW_EXPECT_FALSE( sw::StringUtil::equals( static_cast<const utf8*>( nullptr ), "x", true ) );
+    SW_EXPECT_TRUE( sw::StringUtil::equals( "RenderPass", "renderpass", TextCase::IgnoreCase ) );
+    SW_EXPECT_FALSE( sw::StringUtil::equals( "RenderPass", "renderpass", TextCase::Exact ) );
+    SW_EXPECT_TRUE( sw::StringUtil::equals( "HP", "hp", TextCase::IgnoreCase ) );
+    SW_EXPECT_FALSE( sw::StringUtil::equals( "Hero", "hero!", TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( sw::StringUtil::equals( static_cast<const utf8*>( "Scene" ), "scene", TextCase::IgnoreCase ) );
+    SW_EXPECT_FALSE( sw::StringUtil::equals( static_cast<const utf8*>( nullptr ), "x", TextCase::IgnoreCase ) );
     SW_EXPECT_EQUAL( 0, sw::StringUtil::compare( "abc", "abc" ) );
-    SW_EXPECT_TRUE( sw::StringUtil::compare( "ABC", "abc", true ) == 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( "ABC", "abc", TextCase::IgnoreCase ) == 0 );
     SW_EXPECT_TRUE( sw::StringUtil::compare( "abc", "def" ) < 0 );
     SW_EXPECT_TRUE( sw::StringUtil::compare( "def", "abc" ) > 0 );
 
@@ -188,8 +188,8 @@ SW_TEST_CASE( StringTest, HashedStringFollowsFNameRules )
     SW_EXPECT_EQUAL( sw::string_view( "fnamerulehero" ), sw::string_view( lower.c_str() ) );
     SW_EXPECT_TRUE( upper.getDisplayIndex() != lower.getDisplayIndex() );
     SW_EXPECT_TRUE( upper.isEqual( lower ) );
-    SW_EXPECT_FALSE( upper.isEqual( lower, sw::NameCase::CaseSensitive ) );
-    SW_EXPECT_TRUE( upper.isEqual( sw::hashed_string( "FNameRuleHero" ), sw::NameCase::CaseSensitive ) );
+    SW_EXPECT_FALSE( upper.isEqual( lower, sw::TextCase::Exact ) );
+    SW_EXPECT_TRUE( upper.isEqual( sw::hashed_string( "FNameRuleHero" ), sw::TextCase::Exact ) );
 
     // 찾기만 하는 조회는 철자를 새로 넣지 않는다 — 있는 철자면 그것, 없으면 그 이름의 첫 철자
     SW_EXPECT_EQUAL( sw::string_view( "fnamerulehero" ), sw::string_view( sw::hashed_string::findInterned( "fnamerulehero" ).c_str() ) );
@@ -495,10 +495,10 @@ SW_TEST_CASE( StringTest, FixedStringModernFeatures )
     SW_EXPECT_EQUAL( 9u, fs.size() );
     SW_EXPECT_EQUAL( sv, fs.view() );
 
-    SW_EXPECT_TRUE( fs.equals( "MODERNCPP", true ) );
-    SW_EXPECT_FALSE( fs.equals( "MODERNCPP", false ) );
-    SW_EXPECT_TRUE( fs.equals( sw::fixed_string<32>( "moderncpp" ), true ) );
-    SW_EXPECT_FALSE( fs.equals( "Other", true ) );
+    SW_EXPECT_TRUE( fs.equals( "MODERNCPP", TextCase::IgnoreCase ) );
+    SW_EXPECT_FALSE( fs.equals( "MODERNCPP", TextCase::Exact ) );
+    SW_EXPECT_TRUE( fs.equals( sw::fixed_string<32>( "moderncpp" ), TextCase::IgnoreCase ) );
+    SW_EXPECT_FALSE( fs.equals( "Other", TextCase::IgnoreCase ) );
 
     std::hash<sw::fixed_string<32>> hasher;
     size_t                          h1 = hasher( fs );
@@ -1174,17 +1174,17 @@ SW_TEST_CASE( StringTest, NonASCIIBytesAreUnsigned )
     const sw::string ascii{ "a" };
 
     // 부호 없는 바이트 비교라면 0xEA > 0x61 이므로 한글이 뒤에 온다.
-    SW_EXPECT_TRUE( sw::StringUtil::compare( korean, ascii, false ) > 0 );
-    SW_EXPECT_TRUE( sw::StringUtil::compare( korean, ascii, true ) > 0 );
-    SW_EXPECT_TRUE( sw::StringUtil::compare( ascii, korean, true ) < 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( korean, ascii, TextCase::Exact ) > 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( korean, ascii, TextCase::IgnoreCase ) > 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( ascii, korean, TextCase::IgnoreCase ) < 0 );
 
     // 두 모드의 순서가 일치해야 한다.
-    const int32 sensitive   = sw::StringUtil::compare( korean, ascii, false );
-    const int32 insensitive = sw::StringUtil::compare( korean, ascii, true );
+    const int32 sensitive   = sw::StringUtil::compare( korean, ascii, TextCase::Exact );
+    const int32 insensitive = sw::StringUtil::compare( korean, ascii, TextCase::IgnoreCase );
     SW_EXPECT_TRUE( ( sensitive > 0 ) == ( insensitive > 0 ) );
 
     // 포인터 오버로드도 같아야 한다.
-    SW_EXPECT_TRUE( sw::StringUtil::compare( korean.c_str(), ascii.c_str(), true ) > 0 );
+    SW_EXPECT_TRUE( sw::StringUtil::compare( korean.c_str(), ascii.c_str(), TextCase::IgnoreCase ) > 0 );
 }
 
 /**
@@ -1354,13 +1354,13 @@ SW_TEST_CASE( StringTest, ContainsFollowsTheSameRulesAsItsTwoSiblings )
 
     // 대소문자 무시는 선택이고, 켜면 세 자리 어디서든 같게 동작한다.
     SW_EXPECT_TRUE( StringUtil::contains( "Levels/Dungeon_01.scene", "dungeon" ) == false );
-    SW_EXPECT_TRUE( StringUtil::contains( "Levels/Dungeon_01.scene", "dungeon", true ) );
-    SW_EXPECT_TRUE( StringUtil::contains( "levels/DUNGEON.scene", "Dungeon", true ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( "Levels/Dungeon_01.scene", "levels", true ) );
-    SW_EXPECT_TRUE( StringUtil::endsWith( "Levels/Dungeon_01.SCENE", ".scene", true ) );
+    SW_EXPECT_TRUE( StringUtil::contains( "Levels/Dungeon_01.scene", "dungeon", TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( StringUtil::contains( "levels/DUNGEON.scene", "Dungeon", TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( "Levels/Dungeon_01.scene", "levels", TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( "Levels/Dungeon_01.SCENE", ".scene", TextCase::IgnoreCase ) );
 
     // 끝자리에 걸친 것도 찾는다 — 마지막 시작 위치를 빠뜨리기 쉬운 자리다.
-    SW_EXPECT_TRUE( StringUtil::contains( "abcXYZ", "xyz", true ) );
+    SW_EXPECT_TRUE( StringUtil::contains( "abcXYZ", "xyz", TextCase::IgnoreCase ) );
 }
 
 /**
@@ -1462,9 +1462,9 @@ SW_TEST_CASE( StringTest, WideCaseMappingAndEqualsMatchNarrow )
     SW_EXPECT_TRUE( sw::StringUtil::toLower( "" ).empty() );
     SW_EXPECT_TRUE( sw::StringUtil::toLower( sw::string_view( "ABCxYZ09" ).substr( 1, 4 ) ) == "bcxy" ); // 널로 끝나지 않는 조각
     SW_EXPECT_TRUE( sw::StringUtil::toLower( sw::string_view{} ).empty() );
-    SW_EXPECT_TRUE( sw::StringUtil::equals( sw::wstring_view( L"Scene" ), sw::wstring_view( L"SCENE" ), true ) );
-    SW_EXPECT_FALSE( sw::StringUtil::equals( sw::wstring_view( L"Scene" ), sw::wstring_view( L"SCENE" ), false ) );
-    SW_EXPECT_FALSE( sw::StringUtil::equals( sw::wstring_view( L"Scene" ), sw::wstring_view( L"Scenes" ), true ) );
+    SW_EXPECT_TRUE( sw::StringUtil::equals( sw::wstring_view( L"Scene" ), sw::wstring_view( L"SCENE" ), TextCase::IgnoreCase ) );
+    SW_EXPECT_FALSE( sw::StringUtil::equals( sw::wstring_view( L"Scene" ), sw::wstring_view( L"SCENE" ), TextCase::Exact ) );
+    SW_EXPECT_FALSE( sw::StringUtil::equals( sw::wstring_view( L"Scene" ), sw::wstring_view( L"Scenes" ), TextCase::IgnoreCase ) );
 }
 
 /**

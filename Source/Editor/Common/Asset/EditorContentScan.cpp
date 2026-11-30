@@ -65,7 +65,7 @@ namespace sw::editor
     bool EditorContentScan::isListedFile( string_view assetID )
     {
         // 원본 곁의 정체성 서술(`<파일>.meta`)은 에셋이 아니다 — 브라우저 · 빠른 열기 · 에셋 색인 · 임포트 훑기가 모두 이 규칙을 지난다(유니티도 .meta 를 보이지 않는다).
-        return StringUtil::endsWith( assetID, AssetMeta::kExtension, true ) == false;
+        return StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) == false;
     }
 
     bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, bool bRecursive, const StopToken& stopToken )

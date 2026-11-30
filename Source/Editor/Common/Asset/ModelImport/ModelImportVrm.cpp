@@ -112,7 +112,7 @@ namespace sw::editor
         inoutResult._listIgnoredAvatarKey.clear();
         if ( data.json == nullptr || data.json_size == 0 )
             return true;
-        JSONDocument document{ NameCase::CaseSensitive }; // glTF · VRM 키는 명세대로 철자 그대로다
+        JSONDocument document{ TextCase::Exact }; // glTF · VRM 키는 명세대로 철자 그대로다
         if ( document.parse( string_view( data.json, data.json_size ) ) == false )
             return true; // cgltf 가 이미 읽은 JSON 이다 — 못 읽으면 VRM 이 아닌 것으로 본다(readToonMaterials 와 같다)
         const JSONValue extensions = document.getRoot().get( "extensions" );

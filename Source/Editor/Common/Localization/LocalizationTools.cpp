@@ -415,7 +415,7 @@ namespace sw
                 vector<string> listNested;
                 for ( const string& otherPath : listProjectPath )
                 {
-                    if ( StringUtil::equals( PathText::normalizeSeparators( otherPath ), self, true ) )
+                    if ( StringUtil::equals( PathText::normalizeSeparators( otherPath ), self, TextCase::IgnoreCase ) )
                         continue;
                     LocalizationProject other;
                     if ( other.loadFromFile( resolveAbsolutePath( otherPath ) ).has_value() == false )
@@ -518,7 +518,7 @@ namespace sw
                 VectorUtil::sort( listNested );
                 for ( const AbsolutePath& nestedPath : listNested )
                 {
-                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, true ) && nestedPath.str() != engineProject.str() )
+                    if ( StringUtil::endsWith( nestedPath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) && nestedPath.str() != engineProject.str() )
                         outListProjectPath.push_back( PathText::normalizeSeparators( nestedPath.str() ) );
                 }
             }
@@ -554,7 +554,7 @@ namespace sw
                 continue;
             for ( const DiskPath& filePath : listFile )
             {
-                if ( StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, true ) )
+                if ( StringUtil::endsWith( filePath.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) )
                     outListProjectPath.push_back( PathText::normalizeSeparators( filePath.str() ) );
             }
         }
@@ -562,7 +562,7 @@ namespace sw
 
     void LocalizationTools::gatherAssetFile( const LocalizationProject& project, TextGatherer& gatherer, string_view fileText, string_view origin )
     {
-        if ( StringUtil::endsWith( origin, DialogueGraphAsset::kExtension, true ) )
+        if ( StringUtil::endsWith( origin, DialogueGraphAsset::kExtension, TextCase::IgnoreCase ) )
         {
             DialogueGraphAsset dialogue;
             if ( dialogue.loadFromDetachedText( fileText ) == false )
@@ -587,12 +587,12 @@ namespace sw
             }
             return;
         }
-        if ( StringUtil::endsWith( origin, ".xml", true ) == false )
+        if ( StringUtil::endsWith( origin, ".xml", TextCase::IgnoreCase ) == false )
             return;
 
         for ( const LocalizationAssetRule& rule : project._listAssetRule )
         {
-            if ( StringUtil::endsWith( origin, rule._fileSuffix, true ) == false )
+            if ( StringUtil::endsWith( origin, rule._fileSuffix, TextCase::IgnoreCase ) == false )
                 continue;
             XMLDocument document;
             if ( document.parse( fileText, origin ) == false )

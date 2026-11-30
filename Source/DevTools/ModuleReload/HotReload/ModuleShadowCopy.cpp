@@ -88,7 +88,7 @@ namespace sw
                     {
                         const ShadowLibraryNameState& registered   = *registeredLibrary._pLibraryName;
                         const bool                    bOtherModule = registeredLibrary._moduleName != params._moduleName && registered._original.empty() == false;
-                        if ( bOtherModule && StringUtil::equals( importName, registered._original, true ) )
+                        if ( bOtherModule && StringUtil::equals( importName, registered._original, TextCase::IgnoreCase ) )
                         {
                             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleImportsButDoes", "Module %# imports %# but does not list %# as a dependency - its shadow copy would load a second image of it", params._moduleName,
                                              importName, registeredLibrary._moduleName );

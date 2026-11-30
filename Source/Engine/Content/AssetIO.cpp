@@ -373,7 +373,7 @@ namespace sw
         listKeyed.reserve( listCandidate.size() );
         for ( string& path : listCandidate )
         {
-            const bool bSkip = ( extension.empty() == false && StringUtil::endsWith( path, extension, true ) == false ) || engine::getSubsystem<AssetPaths>().isExcludedForHost( path );
+            const bool bSkip = ( extension.empty() == false && StringUtil::endsWith( path, extension, TextCase::IgnoreCase ) == false ) || engine::getSubsystem<AssetPaths>().isExcludedForHost( path );
             if ( bSkip == false )
                 listKeyed.emplace_back( AssetIDKey( path ), std::move( path ) );
         }

@@ -65,7 +65,7 @@ namespace sw
         {
             for ( size_t otherIndex = 0; otherIndex < kindIndex; ++otherIndex )
             {
-                if ( StringUtil::equals( _listKind[kindIndex]._name, _listKind[otherIndex]._name, true ) )
+                if ( StringUtil::equals( _listKind[kindIndex]._name, _listKind[otherIndex]._name, TextCase::IgnoreCase ) )
                 {
                     context.addError( "MaterialGraph.KindRepeated", "node kind '%#' is declared twice", _listKind[kindIndex]._name );
                     break;

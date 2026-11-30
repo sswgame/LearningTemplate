@@ -105,7 +105,7 @@ namespace sw::editor
         const string_view trimmed = StringUtil::trim( line );
         if ( StringUtil::startsWith( trimmed, "FAILED:" ) || StringUtil::startsWith( trimmed, "error:" ) || StringUtil::startsWith( trimmed, "Error:" ) )
             return true;
-        return StringUtil::contains( line, ": error ", false ) || StringUtil::contains( line, ": error:", false ) || StringUtil::contains( line, ": fatal error", false );
+        return StringUtil::contains( line, ": error ", TextCase::Exact ) || StringUtil::contains( line, ": error:", TextCase::Exact ) || StringUtil::contains( line, ": fatal error", TextCase::Exact );
     }
 
     ProcessCommand PackagingViewModel::makeCommand() const

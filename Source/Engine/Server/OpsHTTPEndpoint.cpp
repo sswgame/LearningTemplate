@@ -47,7 +47,7 @@ namespace sw
                 if ( pField == nullptr )
                     return false;
                 const string_view value = pField->_value;
-                return value.size() > kScheme.size() && StringUtil::startsWith( value, kScheme, true ) && SecureUtil::equalsConstantTime( value.substr( kScheme.size() ), bearerToken );
+                return value.size() > kScheme.size() && StringUtil::startsWith( value, kScheme, TextCase::IgnoreCase ) && SecureUtil::equalsConstantTime( value.substr( kScheme.size() ), bearerToken );
             }
 
             static int64 nowMonotonicMs() { return MonotonicClock::nowNanoseconds() / constant::time::kNanosecondsPerMillisecond; }

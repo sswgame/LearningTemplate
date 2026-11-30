@@ -28,7 +28,7 @@ namespace
         {
             for ( size_t at = 0; at + word.size() <= text.size(); ++at )
             {
-                if ( sw::StringUtil::equals( text.substr( at, word.size() ), word, true ) == false )
+                if ( sw::StringUtil::equals( text.substr( at, word.size() ), word, sw::TextCase::IgnoreCase ) == false )
                     continue;
                 const bool bWordStart = at == 0 || text[at - 1] == '_' || ( 'A' <= text[at] && text[at] <= 'Z' );
                 if ( bWordStart )

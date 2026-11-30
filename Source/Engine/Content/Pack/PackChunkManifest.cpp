@@ -122,7 +122,7 @@ namespace sw
 
     bool PackChunkManifest::isFileName( string_view fileName )
     {
-        return fileName.size() > kFilePrefix.size() + kFileSuffix.size() && StringUtil::startsWith( fileName, kFilePrefix, true ) && StringUtil::endsWith( fileName, kFileSuffix, true );
+        return fileName.size() > kFilePrefix.size() + kFileSuffix.size() && StringUtil::startsWith( fileName, kFilePrefix, TextCase::IgnoreCase ) && StringUtil::endsWith( fileName, kFileSuffix, TextCase::IgnoreCase );
     }
 
     bool PackChunkManifest::merge( const PackChunkManifest& other, string_view sourceName )
@@ -164,7 +164,7 @@ namespace sw
         {
             for ( const string& name : files._listPackFileName )
             {
-                if ( StringUtil::equals( name, packFileName, true ) )
+                if ( StringUtil::equals( name, packFileName, TextCase::IgnoreCase ) )
                     return true;
             }
         }

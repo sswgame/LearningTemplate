@@ -329,7 +329,7 @@ namespace sw::editor
         if ( repositoryPath.empty() )
             return nullptr;
         return VectorUtil::findIf( _listLock, [&]( const SourceControlLock& lock )
-        { return StringUtil::equals( lock._path, repositoryPath, true ); } );
+        { return StringUtil::equals( lock._path, repositoryPath, TextCase::IgnoreCase ); } );
     }
 
     string EditorSourceControlSubsystem::describeStatus( const AbsolutePath& absolutePath, bool bReadOnly ) const

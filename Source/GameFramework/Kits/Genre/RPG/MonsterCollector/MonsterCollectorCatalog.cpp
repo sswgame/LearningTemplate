@@ -133,7 +133,7 @@ namespace sw
     {
         for ( int32 index = 0; index < kMonsterStatCount; ++index )
         {
-            if ( StringUtil::equals( text, string_view( MonsterCollectorCatalogInternal::kArrStatName[index] ), true ) )
+            if ( StringUtil::equals( text, string_view( MonsterCollectorCatalogInternal::kArrStatName[index] ), TextCase::IgnoreCase ) )
             {
                 outStat = static_cast<MonsterStat>( index );
                 return true;

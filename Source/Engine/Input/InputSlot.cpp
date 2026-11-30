@@ -54,7 +54,7 @@ namespace sw
             outSlot = InputSlot::fromTouch( static_cast<uint16>( pointerIndex ) );
             return true;
         }
-        if ( StringUtil::startsWith( device, InputSlotInternal::kGamepadPrefix, true ) )
+        if ( StringUtil::startsWith( device, InputSlotInternal::kGamepadPrefix, TextCase::IgnoreCase ) )
         {
             int32             padIndex   = 0;
             const string_view padNumber  = device.substr( InputSlotInternal::kGamepadPrefix.size() );

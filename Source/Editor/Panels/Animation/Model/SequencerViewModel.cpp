@@ -47,7 +47,7 @@ namespace sw::editor
             return nullptr;
         // 에셋 id 는 대소문자를 가리지 않는다.
         const auto isPlayerOfDocument = [documentPath]( const SequencePlayerComponent* pPlayer )
-        { return pPlayer != nullptr && pPlayer->getOwner() != nullptr && StringUtil::equals( pPlayer->getSequencePath(), documentPath, true ); };
+        { return pPlayer != nullptr && pPlayer->getOwner() != nullptr && StringUtil::equals( pPlayer->getSequencePath(), documentPath, TextCase::IgnoreCase ); };
         GameObject* const              pContextOwner = pManager->resolveGameObject( _contextPlayer );
         SequencePlayerComponent* const pContext      = pContextOwner != nullptr ? pContextOwner->getComponent<SequencePlayerComponent>() : nullptr;
         if ( isPlayerOfDocument( pContext ) )

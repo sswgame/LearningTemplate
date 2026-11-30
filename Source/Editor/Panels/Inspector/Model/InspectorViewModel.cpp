@@ -361,7 +361,7 @@ namespace sw::editor
         InspectorViewModelInternal::requestSceneEdit( [objectID, newName]( EditorTransaction& transaction )
         {
             GameObject* pObj = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObj == nullptr || pObj->getName().isEqual( newName, NameCase::CaseSensitive ) )
+            if ( pObj == nullptr || pObj->getName().isEqual( newName, TextCase::Exact ) )
                 return;
             PropertyGridObjectEdit::applyObjectEdit( transaction, pObj, "Rename GameObject", [pObj, newName]()
             { pObj->setName( newName ); } );

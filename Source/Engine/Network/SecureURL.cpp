@@ -30,13 +30,13 @@ namespace sw
         outAddress = HTTPAddress{};
         string_view rest;
         // 방식 · 호스트는 대소문자를 가리지 않는다(RFC 3986 3.1 · 3.2.2). 호스트를 소문자로 두어 같은 출처 비교가 글자 그대로 견준다.
-        if ( StringUtil::startsWith( url, "https://", true ) )
+        if ( StringUtil::startsWith( url, "https://", TextCase::IgnoreCase ) )
         {
             outAddress._bSecure = SW_TRUE;
             outAddress._port    = kDefaultHTTPSPort;
             rest                = url.substr( 8 );
         }
-        else if ( StringUtil::startsWith( url, "http://", true ) )
+        else if ( StringUtil::startsWith( url, "http://", TextCase::IgnoreCase ) )
         {
             outAddress._port = kDefaultHTTPPort;
             rest             = url.substr( 7 );

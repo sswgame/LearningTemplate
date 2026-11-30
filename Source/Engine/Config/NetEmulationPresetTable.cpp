@@ -50,7 +50,7 @@ namespace sw
             // 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).
             for ( size_t otherIndex = 0; otherIndex < presetIndex; ++otherIndex )
             {
-                if ( StringUtil::equals( _listPreset[otherIndex]._name, preset._name, true ) )
+                if ( StringUtil::equals( _listPreset[otherIndex]._name, preset._name, TextCase::IgnoreCase ) )
                     context.addError( "Net.PresetDuplicate", "preset '%#' appears twice", preset._name.c_str() );
             }
         }
@@ -59,7 +59,7 @@ namespace sw
     const NetEmulationPresetDef* NetEmulationPresetTable::findPreset( string_view name ) const
     {
         return VectorUtil::findIf( _listPreset, [&]( const NetEmulationPresetDef& preset )
-        { return StringUtil::equals( preset._name, name, true ); } );
+        { return StringUtil::equals( preset._name, name, TextCase::IgnoreCase ); } );
     }
 
     bool NetEmulationPresetTable::tryGetConditions( string_view name, NetEmulationConditions& outConditions ) const

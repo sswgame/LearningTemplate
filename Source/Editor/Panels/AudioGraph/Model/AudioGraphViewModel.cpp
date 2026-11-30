@@ -224,7 +224,7 @@ namespace sw::editor
     void AudioGraphViewModel::followSelectedRename( const hashed_string& previousName )
     {
         const AudioGraphNodeDef* pNode = editSelectedNode();
-        if ( pNode == nullptr || pNode->_name.isEqual( previousName, NameCase::CaseSensitive ) )
+        if ( pNode == nullptr || pNode->_name.isEqual( previousName, TextCase::Exact ) )
             return;
         AudioGraphViewModel::replaceNodeReferences( _editGraph, previousName, pNode->_name );
     }
@@ -387,11 +387,11 @@ namespace sw::editor
         {
             for ( hashed_string& input : node._listInput )
             {
-                if ( input.isEqual( oldName, NameCase::CaseSensitive ) )
+                if ( input.isEqual( oldName, TextCase::Exact ) )
                     input = newName;
             }
         }
-        if ( inoutDef._output.isEqual( oldName, NameCase::CaseSensitive ) )
+        if ( inoutDef._output.isEqual( oldName, TextCase::Exact ) )
             inoutDef._output = newName;
     }
 

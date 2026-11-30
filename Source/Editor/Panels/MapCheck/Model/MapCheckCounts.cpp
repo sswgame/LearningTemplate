@@ -18,9 +18,9 @@ namespace sw::editor
                 return left._severity == LogLevel::Error;
             if ( left._sourceLabel != right._sourceLabel )
                 return left._sourceLabel < right._sourceLabel;
-            if ( left._typeName.isEqual( right._typeName, NameCase::CaseSensitive ) == false )
+            if ( left._typeName.isEqual( right._typeName, TextCase::Exact ) == false )
                 return HashedStringLexicalLess{}( left._typeName, right._typeName );
-            if ( left._propertyName.isEqual( right._propertyName, NameCase::CaseSensitive ) == false )
+            if ( left._propertyName.isEqual( right._propertyName, TextCase::Exact ) == false )
                 return HashedStringLexicalLess{}( left._propertyName, right._propertyName );
             return left._message < right._message;
         }

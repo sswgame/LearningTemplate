@@ -337,7 +337,7 @@ namespace sw
 
     string FractureAsset::makeCompanionPath( string_view assetID )
     {
-        return StringUtil::endsWith( assetID, MeshAssetFormat::kExtension, true ) ? makePathForMesh( assetID ) : string{};
+        return StringUtil::endsWith( assetID, MeshAssetFormat::kExtension, TextCase::IgnoreCase ) ? makePathForMesh( assetID ) : string{};
     }
 } // namespace sw
 

@@ -896,7 +896,7 @@ namespace sw
 
     bool SceneCooker::isEditorOnlyScene( string_view relativePath )
     {
-        return StringUtil::startsWith( relativePath, "editor/", true ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
+        return StringUtil::startsWith( relativePath, "editor/", TextCase::IgnoreCase ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
     }
 
 } // namespace sw

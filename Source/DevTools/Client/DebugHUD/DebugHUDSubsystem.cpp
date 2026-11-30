@@ -212,17 +212,17 @@ namespace sw
                     return true;
                 }
                 const string& word = listArgument[0];
-                if ( StringUtil::equals( word, "list", true ) )
+                if ( StringUtil::equals( word, "list", TextCase::IgnoreCase ) )
                 {
                     appendSectionList( outReply );
                     return true;
                 }
-                if ( StringUtil::equals( word, "window", true ) )
+                if ( StringUtil::equals( word, "window", TextCase::IgnoreCase ) )
                 {
                     outReply = "debug HUD window";
                     return pHUD->openWindow();
                 }
-                if ( StringUtil::equals( word, "corner", true ) )
+                if ( StringUtil::equals( word, "corner", TextCase::IgnoreCase ) )
                 {
                     DebugHUDCorner corner = DebugHUDCorner::TopLeft;
                     if ( listArgument.size() < 2 || DebugHUDSubsystem::tryParseCorner( listArgument[1], corner ) == false )
@@ -233,7 +233,7 @@ namespace sw
                     outReply = string( reply.view() );
                     return true;
                 }
-                if ( StringUtil::equals( word, "opacity", true ) )
+                if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
                     float32 opacity = 0.0f;
                     if ( listArgument.size() < 2 || StringUtil::parseFloat( listArgument[1], opacity ) == false )
@@ -429,7 +429,7 @@ namespace sw
             bool hasSectionView( string_view name ) const
             {
                 return VectorUtil::containsIf( _listView, [&]( const SectionView& view )
-                { return StringUtil::equals( view._name, name, true ); } );
+                { return StringUtil::equals( view._name, name, TextCase::IgnoreCase ); } );
             }
 
         private:
@@ -494,7 +494,7 @@ namespace sw
                     return false;
                 for ( size_t index = 0; index < _listView.size(); ++index )
                 {
-                    if ( StringUtil::equals( _listView[index]._name, _listShownScratch[index]->_pName, true ) == false )
+                    if ( StringUtil::equals( _listView[index]._name, _listShownScratch[index]->_pName, TextCase::IgnoreCase ) == false )
                         return false;
                 }
                 return true;

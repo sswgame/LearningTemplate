@@ -79,10 +79,10 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, CommitsOnlyTheEditedProperty )
     Internal::getEffect( document )._listEmitter[0]._maxParticles = 32;
     SW_EXPECT_TRUE( Internal::commit( document, 0, "_maxParticles" ) );
     SW_EXPECT_TRUE( document.isDirty() );
-    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_maxParticles=\"32\"", true ) );
-    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "<!-- 불꽃 -->", true ) );
-    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_velocityMin=\"0, -0.04, 0.01\"", true ) ); // 고치지 않은 칸은 손 배치 그대로
-    SW_EXPECT_FALSE( Internal::commit( document, 0, "_maxParticles" ) );                                   // 같은 글이면 쓰지 않는다
+    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_maxParticles=\"32\"", TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "<!-- 불꽃 -->", TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_velocityMin=\"0, -0.04, 0.01\"", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 손 배치 그대로
+    SW_EXPECT_FALSE( Internal::commit( document, 0, "_maxParticles" ) );                                                   // 같은 글이면 쓰지 않는다
 
     Internal::getEffect( document )._listEmitter[0]._light._radius = 5.0f;
     SW_EXPECT_TRUE( Internal::commit( document, 0, "_light" ) );
@@ -147,8 +147,8 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
     SW_EXPECT_FALSE( Internal::commit( document, *emitterIndex, "_maxParticles" ) ); // 부모와 같으면 적지 않는다
     Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles = parentCount + 8;
     SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) );
-    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_name=\"Sparks\"", true ) );
-    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_duration", true ) ); // 고치지 않은 칸은 물려받는다
+    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_name=\"Sparks\"", TextCase::IgnoreCase ) );
+    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_duration", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 물려받는다
     const VFXEffectDef     read      = Internal::readInherited( document );
     const optional<uint32> readIndex = Internal::findEmitter( read, "Sparks" );
     SW_REQUIRE_TRUE( readIndex.has_value() );
@@ -157,7 +157,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
 
     Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles = parentCount;
     SW_EXPECT_TRUE( Internal::commit( document, *emitterIndex, "_maxParticles" ) );
-    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_maxParticles", true ) );
+    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "_maxParticles", TextCase::IgnoreCase ) );
 }
 
 /** @brief [ReflectedXMLDocumentTest] 물려받은 원소의 복사는 이 파일의 새 원소로 원본 뒤에 서고, 빼면 부모의 원소는 `_op="Remove"` · 이 파일의 원소는 글에서 사라진다 */
@@ -176,9 +176,9 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedItemsDuplicateAndRemove )
     SW_EXPECT_FALSE( document.isInheritedItem( Internal::kList, *emitterIndex + 1 ) );
 
     SW_EXPECT_TRUE( document.removeItem( Internal::kList, *emitterIndex + 1 ) );
-    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "Sparks_copy", true ) );
+    SW_EXPECT_FALSE( StringUtil::contains( document.getText(), "Sparks_copy", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( document.removeItem( Internal::kList, *emitterIndex ) );
-    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_op=\"Remove\"", true ) );
+    SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_op=\"Remove\"", TextCase::IgnoreCase ) );
     SW_EXPECT_FALSE( Internal::findEmitter( Internal::readInherited( document ), "Sparks" ).has_value() );
     SW_EXPECT_FALSE( Internal::findEmitter( Internal::getEffect( document ), "Sparks" ).has_value() );
 }

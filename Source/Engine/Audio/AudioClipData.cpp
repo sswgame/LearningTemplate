@@ -266,7 +266,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapPathToEntry )
         {
-            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && StringUtil::equals( PathText::normalizeSeparators( entry._key.view() ), wanted, true );
+            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && StringUtil::equals( PathText::normalizeSeparators( entry._key.view() ), wanted, TextCase::IgnoreCase );
             if ( bSamePath )
             {
                 outPath = entry._key;
@@ -336,7 +336,7 @@ namespace sw
         const AssetID     assetID{ pathView }; // 캐시 키(클립 에셋 id)를 로더 id 로 바꾸는 한 곳
         if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( pathView ) )
             return nullptr; // 이 호스트의 패키지에 없는 종류 — 없는 것으로 친다(위 requestClip 과 같다)
-        if ( StringUtil::endsWith( pathView, AudioGraphDef::kExtension, true ) )
+        if ( StringUtil::endsWith( pathView, AudioGraphDef::kExtension, TextCase::IgnoreCase ) )
             return decodeGraph( path );
         AudioPCM pcm;
         bool     bDecoded = false;
@@ -397,7 +397,7 @@ namespace sw
             if ( node._clip.isSet() == false )
                 continue;
             const string_view clipPath = node._clip.get();
-            if ( StringUtil::endsWith( clipPath, AudioGraphDef::kExtension, true ) )
+            if ( StringUtil::endsWith( clipPath, AudioGraphDef::kExtension, TextCase::IgnoreCase ) )
             {
                 SW_LOG_ERROR_ID( "AudioClipCache.NodeUsesAnotherAudio", "%#: node '%#' uses another audio graph '%#' as its clip", pathView, node._name.c_str(), clipPath );
                 return nullptr;

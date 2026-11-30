@@ -32,7 +32,7 @@ namespace sw
             {
                 for ( const utf8* pReserved : kArrReservedFieldName )
                 {
-                    if ( StringUtil::equals( name, pReserved, true ) )
+                    if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
                         return true;
                 }
                 return false;

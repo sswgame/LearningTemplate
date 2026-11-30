@@ -122,6 +122,6 @@ namespace sw::editor
             const float64 scale = MathUtil::max( MathUtil::abs( defaultNumber ), 1.0 );
             return MathUtil::abs( currentNumber - defaultNumber ) <= 1e-6 * scale;
         }
-        return StringUtil::equals( string_view{ current }, string_view{ prop._metadata->_defaultValue }, true );
+        return StringUtil::equals( string_view{ current }, string_view{ prop._metadata->_defaultValue }, TextCase::IgnoreCase );
     }
 } // namespace sw::editor

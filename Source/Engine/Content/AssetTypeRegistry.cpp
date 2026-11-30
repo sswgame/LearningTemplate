@@ -20,7 +20,7 @@ namespace sw
              * @details 공용 `RegistrationList` 라 핫 리로드가 올리는 교체 이미지의 같은 이름을 대체하고 옛 이미지가 내려가면 그대로 남는다. 접미사 찾기는 이 목록을 그대로 훑는다
              *          (예전에는 파생 접미사 표를 따로 들고 등록마다 다시 지었다 — 종류는 백 개 안팎이라 훑기로 충분하다).
              */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getTypes, const AssetTypeDef, "AssetTypeRegistry", RegistrationOrder::Insertion, true, NameCase::IgnoreCase )
+            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getTypes, const AssetTypeDef, "AssetTypeRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
 
                 /** @brief 받지 못한 등록입니다(`getTypes` 의 잠금 안에서만 만진다. 겹친 이름 · 접미사 · JSON 으로 그대로 읽는 접미사). 까닭은 `collectProblems` 가 목록과 견줘 다시 낸다. 문장을 들고 있지 않는다. */
                 static SW_DEFINE_REGISTRATION_LIST( getRejected, const AssetTypeDef, "AssetTypeRejected" )
@@ -41,13 +41,13 @@ namespace sw
             {
                 for ( const AssetTypeDef* pType : types.getItems() )
                 {
-                    if ( pType == &def || StringUtil::equals( pType->_name, def._name, true ) )
+                    if ( pType == &def || StringUtil::equals( pType->_name, def._name, TextCase::IgnoreCase ) )
                         continue;
                     for ( uint32 own = 0; own < pType->_suffixCount; ++own )
                     {
                         for ( uint32 index = 0; index < def._suffixCount; ++index )
                         {
-                            if ( StringUtil::equals( pType->_pSuffix[own]._text, def._pSuffix[index]._text, true ) )
+                            if ( StringUtil::equals( pType->_pSuffix[own]._text, def._pSuffix[index]._text, TextCase::IgnoreCase ) )
                                 return pType;
                         }
                     }
@@ -72,11 +72,11 @@ namespace sw
     {
         if ( isEmpty() )
             return false;
-        if ( _prefix.empty() == false && StringUtil::startsWith( assetID, _prefix, true ) == false )
+        if ( _prefix.empty() == false && StringUtil::startsWith( assetID, _prefix, TextCase::IgnoreCase ) == false )
             return false;
-        if ( _contains.empty() == false && StringUtil::contains( assetID, _contains, true ) == false )
+        if ( _contains.empty() == false && StringUtil::contains( assetID, _contains, TextCase::IgnoreCase ) == false )
             return false;
-        return _suffix.empty() || StringUtil::endsWith( assetID, _suffix, true );
+        return _suffix.empty() || StringUtil::endsWith( assetID, _suffix, TextCase::IgnoreCase );
     }
 
     void AssetTypeRegistry::registerType( const AssetTypeDef& def )
@@ -98,7 +98,7 @@ namespace sw
 
     bool AssetTypeRegistry::isSuffixFormatAllowed( const AssetSuffix& suffix )
     {
-        return suffix._role == AssetSuffixRole::CookSource || StringUtil::endsWith( suffix._text, ".json", true ) == false;
+        return suffix._role == AssetSuffixRole::CookSource || StringUtil::endsWith( suffix._text, ".json", TextCase::IgnoreCase ) == false;
     }
 
     void AssetTypeRegistry::unregisterType( const AssetTypeDef& def )
@@ -149,7 +149,7 @@ namespace sw
         {
             const AssetSuffix& suffix  = _pSuffix[index];
             const bool         bLonger = pBest == nullptr || pBest->_text.size() < suffix._text.size(); // 가장 긴 것(`.prefab.json` 이 `.prefab` 보다 먼저)
-            if ( bLonger && StringUtil::endsWith( path, suffix._text, true ) )
+            if ( bLonger && StringUtil::endsWith( path, suffix._text, TextCase::IgnoreCase ) )
                 pBest = &suffix;
         }
         return pBest;
@@ -166,7 +166,7 @@ namespace sw
                 {
                     const AssetSuffix& suffix  = pType->_pSuffix[index];
                     const bool         bLonger = best.isMatched() == false || best._pSuffix->_text.size() < suffix._text.size(); // 가장 긴 것, 같으면 먼저 올린 것
-                    if ( bLonger && StringUtil::endsWith( path, suffix._text, true ) )
+                    if ( bLonger && StringUtil::endsWith( path, suffix._text, TextCase::IgnoreCase ) )
                         best = AssetSuffixMatch{ pType, &suffix };
                 }
             }
@@ -195,7 +195,7 @@ namespace sw
         {
             for ( const AssetTypeDef* pType : types.getItems() )
             {
-                if ( StringUtil::equals( pType->_excludeGroup, group, true ) )
+                if ( StringUtil::equals( pType->_excludeGroup, group, TextCase::IgnoreCase ) )
                 {
                     bFound = true;
                     return;

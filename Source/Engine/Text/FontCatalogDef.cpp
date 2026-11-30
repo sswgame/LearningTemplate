@@ -37,7 +37,7 @@ namespace sw
             }
             for ( size_t other = index + 1; other < listName.size(); ++other )
             {
-                if ( StringUtil::equals( listName[index], listName[other], true ) )
+                if ( StringUtil::equals( listName[index], listName[other], TextCase::IgnoreCase ) )
                 {
                     context.addError( "FontCatalog.FontCatalogNamesFamily", "[Text] Font catalog names family '%#' twice", listName[index].c_str() );
                 }
@@ -71,7 +71,7 @@ namespace sw
     const FontFamilyDef* FontCatalogDef::findFamily( string_view name ) const
     {
         return VectorUtil::findIf( _listFamily, [&]( const FontFamilyDef& family )
-        { return StringUtil::equals( family._name, name, true ); } );
+        { return StringUtil::equals( family._name, name, TextCase::IgnoreCase ); } );
     }
 
     const SystemFontFaceDef* SystemFontFamilyDef::findPlatformFace( string_view platformName ) const
@@ -87,7 +87,7 @@ namespace sw
     const SystemFontFamilyDef* FontCatalogDef::findSystemFamily( string_view name ) const
     {
         return VectorUtil::findIf( _listSystemFamily, [&]( const SystemFontFamilyDef& family )
-        { return StringUtil::equals( family._name, name, true ); } );
+        { return StringUtil::equals( family._name, name, TextCase::IgnoreCase ); } );
     }
 
     /** @brief 글꼴 카탈로그 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */

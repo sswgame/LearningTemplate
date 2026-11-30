@@ -173,7 +173,7 @@ namespace sw
     {
         using Internal          = MaterialGraphCookInternal;
         const size_t segment    = graphID.find( Internal::kMaterialsSegment );
-        const bool   bGraphFile = StringUtil::endsWith( graphID, MaterialGraphDef::kExtension, true );
+        const bool   bGraphFile = StringUtil::endsWith( graphID, MaterialGraphDef::kExtension, TextCase::IgnoreCase );
         if ( segment == string_view::npos || bGraphFile == false )
         {
             SW_LOG_ERROR_ID( "MaterialGraph.PathNotInMaterials", "Material graph '%#' must be a %# file under a materials folder - the generated shader and material are placed from that path", graphID, MaterialGraphDef::kExtension );

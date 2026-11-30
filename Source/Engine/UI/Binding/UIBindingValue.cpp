@@ -144,7 +144,7 @@ namespace sw
                 if ( builtinIndex == ReflectBuiltinIndex::khashed_string )
                 {
                     hashed_string& field = *static_cast<hashed_string*>( target.get() );
-                    if ( field.isEqual( hashed_string( text ), NameCase::CaseSensitive ) )
+                    if ( field.isEqual( hashed_string( text ), TextCase::Exact ) )
                         return false;
                     field = hashed_string( text );
                     return true;

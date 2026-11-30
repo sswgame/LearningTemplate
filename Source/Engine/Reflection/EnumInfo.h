@@ -365,7 +365,7 @@ namespace sw
             for ( const auto& [nameKey, enumValue] : _mapNameToValue )
             {
                 (void)enumValue;
-                if ( StringUtil::equals( trimmed, nameKey.toString(), true ) )
+                if ( StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
                     return nameKey.toString();
             }
             return {};

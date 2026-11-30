@@ -193,7 +193,7 @@ namespace sw
 
     string MeshVertexAnimation::makeCookedPath( string_view meshPath, const hashed_string& clipName )
     {
-        if ( StringUtil::endsWith( meshPath, MeshAssetFormat::kExtension, true ) == false || clipName.empty() )
+        if ( StringUtil::endsWith( meshPath, MeshAssetFormat::kExtension, TextCase::IgnoreCase ) == false || clipName.empty() )
             return string{};
         string path{ meshPath.substr( 0, meshPath.size() - MeshAssetFormat::kExtension.size() ) };
         path.append( "." );

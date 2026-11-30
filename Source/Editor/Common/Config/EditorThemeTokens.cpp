@@ -43,7 +43,7 @@ namespace sw::editor
                 string_view fileName;
                 PathText::getFileNamePart( entry._path, fileName );
                 const string_view extension{ EditorThemeTokens::kExtension };
-                if ( entry._bDirectory == false && StringUtil::endsWith( fileName, extension, true ) )
+                if ( entry._bDirectory == false && StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
                 return true;
             }

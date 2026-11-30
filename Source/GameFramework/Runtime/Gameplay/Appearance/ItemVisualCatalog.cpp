@@ -75,7 +75,7 @@ namespace sw
                 const utf8*           pExpected            = getAssetAttribute( kind );
                 for ( const utf8* pAttribute : kArrAssetAttribute )
                 {
-                    if ( node.findAttribute( pAttribute ) != nullptr && ( pExpected == nullptr || StringUtil::equals( pAttribute, pExpected, true ) == false ) )
+                    if ( node.findAttribute( pAttribute ) != nullptr && ( pExpected == nullptr || StringUtil::equals( pAttribute, pExpected, TextCase::IgnoreCase ) == false ) )
                         context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of kind %# cannot have '%#'", sourceName, visualID.c_str(), node.getName(), getEnumName( kind ), pAttribute );
                 }
             }

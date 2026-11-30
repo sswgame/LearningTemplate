@@ -50,7 +50,7 @@ namespace sw
             {
                 for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
                 {
-                    if ( StringUtil::equals( enumerator._name, name, true ) )
+                    if ( StringUtil::equals( enumerator._name, name, TextCase::IgnoreCase ) )
                         return &enumerator;
                 }
                 return nullptr;
@@ -231,7 +231,7 @@ namespace sw
                 const string owner = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );
                 for ( const ParsedPropertyInfo& other : listProperty )
                 {
-                    if ( StringUtil::equals( alias, other._name, true ) )
+                    if ( StringUtil::equals( alias, other._name, TextCase::IgnoreCase ) )
                     {
                         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYAliasCurrent", type._site, "PROPERTY( Alias = %# ) on '%#' is the current name of '%#' - an old name must not be a field that exists now.",
                                                 alias, owner, other._name );
@@ -240,7 +240,7 @@ namespace sw
                 }
                 for ( const string_view seen : listSeenAlias )
                 {
-                    if ( StringUtil::equals( alias, seen, true ) )
+                    if ( StringUtil::equals( alias, seen, TextCase::IgnoreCase ) )
                     {
                         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYAliasDeclared", type._site, "PROPERTY( Alias = %# ) on '%#' is declared twice in '%#' - one old name reads into one field.", alias,
                                                 owner, type._fullyQualifiedName );
@@ -287,7 +287,7 @@ namespace sw
                 }
                 for ( const string_view seen : listSeenOld )
                 {
-                    if ( StringUtil::equals( seen, oldName, true ) )
+                    if ( StringUtil::equals( seen, oldName, TextCase::IgnoreCase ) )
                     {
                         SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMDeclaresOld", enumInfo._site, "ENUM() on '%#' declares the old enumerator name '%#' twice (ValueAlias and Removed together count once).",
                                                 enumInfo._fullyQualifiedName, oldName );

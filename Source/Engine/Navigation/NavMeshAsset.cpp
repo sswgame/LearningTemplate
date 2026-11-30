@@ -71,7 +71,7 @@ namespace sw
     {
         for ( const string_view suffix : NavMeshAssetInternal::kArrSceneSuffix )
         {
-            if ( StringUtil::endsWith( scenePath, suffix, true ) )
+            if ( StringUtil::endsWith( scenePath, suffix, TextCase::IgnoreCase ) )
             {
                 string path{ scenePath.substr( 0, scenePath.size() - suffix.size() ) };
                 path.append( kExtension.data(), kExtension.size() );

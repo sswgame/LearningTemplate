@@ -344,7 +344,7 @@ namespace sw::editor
         uint32                             shown = 0;
         for ( const AbilityCatalogEntry& entry : list )
         {
-            shown += _filter.empty() || StringUtil::contains( entry._id, _filter.c_str(), true ) ? 1u : 0u;
+            shown += _filter.empty() || StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ) ? 1u : 0u;
         }
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
         if ( ImGui::BeginChild( "##AbilityCatalogEntries", ImVec2{ 0.0f, ImGui::GetTextLineHeightWithSpacing() * Internal::kListLines }, ImGuiChildFlags_Borders ) )
@@ -356,7 +356,7 @@ namespace sw::editor
                 for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( list.size() ); ++entryIndex )
                 {
                     const AbilityCatalogEntry& entry = list[static_cast<size_t>( entryIndex )];
-                    if ( entry._kind != kind || ( _filter.empty() == false && StringUtil::contains( entry._id, _filter.c_str(), true ) == false ) )
+                    if ( entry._kind != kind || ( _filter.empty() == false && StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ) == false ) )
                         continue;
                     bool bIssue = false;
                     for ( const AbilityCatalogIssue& issue : _model.getIssues() )

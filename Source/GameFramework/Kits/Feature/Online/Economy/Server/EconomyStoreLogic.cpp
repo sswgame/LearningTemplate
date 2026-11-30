@@ -178,7 +178,7 @@ namespace sw
                             SW_LOG_WARNING_ID( "EconomyStoreLogic.BuyerTokenMissing", "The %# answer for transaction '%#' has no account token - the client purchase did not carry ReceiptBuyerToken (obfuscatedAccountId / appAccountToken, see StorePurchaseFlow), the grant is refused", receipt._storeName.c_str(), receipt._transactionID.c_str() );
                             return EconomyResult::BuyerTokenMissing;
                         }
-                        return StringUtil::equals( receipt._storeBuyerID, ReceiptBuyerToken::make( input._accountID ), true ) ? EconomyResult::Ok : EconomyResult::NotPurchaser; // UUID 는 대소문자를 가리지 않는다
+                        return StringUtil::equals( receipt._storeBuyerID, ReceiptBuyerToken::make( input._accountID ), TextCase::IgnoreCase ) ? EconomyResult::Ok : EconomyResult::NotPurchaser; // UUID 는 대소문자를 가리지 않는다
                     }
                     case ReceiptBuyerBinding::LinkedLogin:
                     {

@@ -46,7 +46,7 @@ namespace sw::editor
                         return false;
                     StringBuilder<constant::buffer::kMax256> segmentBuilder;
                     segmentBuilder.appendFormat( "/%#/", trimmed.substr( begin, end - begin ) );
-                    return StringUtil::contains( dirHaystack, segmentBuilder.view(), true );
+                    return StringUtil::contains( dirHaystack, segmentBuilder.view(), TextCase::IgnoreCase );
                 } );
             }
         };

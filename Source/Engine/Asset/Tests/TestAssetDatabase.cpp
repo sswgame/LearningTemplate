@@ -628,7 +628,7 @@ SW_TEST_CASE( AssetDatabaseTest, SharedCasesMatchThePythonTool )
         {
             const optional<AssetGUID> guid = AssetGUID::tryParse( guidText );
             SW_REQUIRE_TRUE( guid.has_value() );
-            SW_EXPECT_TRUE_MSG( StringUtil::equals( database.findPath( *guid ).value_or( string{} ), map.get( guidText ).asString(), true ), caseName.c_str() );
+            SW_EXPECT_TRUE_MSG( StringUtil::equals( database.findPath( *guid ).value_or( string{} ), map.get( guidText ).asString(), TextCase::IgnoreCase ), caseName.c_str() );
         }
     }
 }

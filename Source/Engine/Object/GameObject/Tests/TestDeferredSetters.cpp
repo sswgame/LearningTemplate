@@ -72,7 +72,7 @@ SW_TEST_CASE( DeferredSettersTest, ObjectNameBackAndForthKeepsLastRequest )
         self.getOwner()->setName( hashed_string( "B" ) );
         self.getOwner()->setName( hashed_string( "A" ) );
     } ) );
-    SW_EXPECT_TRUE( rig._pChild->getName().isEqual( hashed_string( "A" ), NameCase::CaseSensitive ) );
+    SW_EXPECT_TRUE( rig._pChild->getName().isEqual( hashed_string( "A" ), TextCase::Exact ) );
     SW_EXPECT_TRUE( rig._manager.findGameObjectByName( hashed_string( "A" ) ) == rig._pChild );
 }
 

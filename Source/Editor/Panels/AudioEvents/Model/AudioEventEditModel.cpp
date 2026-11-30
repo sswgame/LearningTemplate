@@ -168,7 +168,7 @@ namespace sw::editor
         outListName.clear();
         for ( const hashed_string& name : listName )
         {
-            if ( StringUtil::contains( name.view(), filter, true ) )
+            if ( StringUtil::contains( name.view(), filter, TextCase::IgnoreCase ) )
                 outListName.push_back( name );
         }
         VectorUtil::sort( outListName, HashedStringLexicalLess{} );

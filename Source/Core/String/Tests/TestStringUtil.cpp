@@ -31,7 +31,7 @@ SW_TEST_CASE( StringUtilTest, StartsWithHonoursIgnoreCase )
 {
     SW_EXPECT_TRUE( StringUtil::startsWith( "--filter=x", "--filter=" ) );
     SW_EXPECT_FALSE( StringUtil::startsWith( "Engine", "engine" ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( "Engine", "engine", true ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( "Engine", "engine", TextCase::IgnoreCase ) );
 }
 
 SW_TEST_CASE( StringUtilTest, TrimRemovesSurroundingWhitespaceOnly )

@@ -45,7 +45,7 @@ namespace sw
             {
                 const bool        bOff     = token.empty() == false && token[0] == '-';
                 const string_view bareName = bOff ? token.substr( 1 ) : token;
-                if ( StringUtil::equals( bareName, name, true ) == false )
+                if ( StringUtil::equals( bareName, name, TextCase::IgnoreCase ) == false )
                     return false;
                 outShown = bOff == false;
                 return true;
@@ -110,7 +110,7 @@ namespace sw
 {
     DebugHUDRegistrySubsystem::DebugHUDRegistrySubsystem()
         : _mutex{}
-        , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, true, NameCase::IgnoreCase }
+        , _registration{ "DebugHUDRegistrySubsystem", RegistrationOrder::ByOrderThenName, true, TextCase::IgnoreCase }
         , _revision{ 0 }
         , _target{}
     {
@@ -123,7 +123,7 @@ namespace sw
             return true;
         for ( const utf8* pReserved : DebugHUDRegistryInternal::kArrReservedName )
         {
-            if ( StringUtil::equals( name, pReserved, true ) )
+            if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
                 return true;
         }
         return false;

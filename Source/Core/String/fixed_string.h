@@ -285,16 +285,16 @@ namespace sw
         // 6) 비교 · 연산자
         // ------------------------------------------------------------------------------
         /** @brief 사전순으로 비교합니다(같으면 0). */
-        int32 compare( const basic_fixed_string& other, bool bIgnoreCase = false ) const { return StringUtil::compare( _arrData, other._arrData, bIgnoreCase ); }
+        int32 compare( const basic_fixed_string& other, TextCase textCase = TextCase::Exact ) const { return StringUtil::compare( _arrData, other._arrData, textCase ); }
         template <uint32 M>
-        int32 compare( const basic_fixed_string<T, M>& other, bool bIgnoreCase = false ) const { return StringUtil::compare( _arrData, other.c_str(), bIgnoreCase ); }
-        int32 compare( const T* pStr, bool bIgnoreCase = false ) const { return ( pStr != nullptr ) ? StringUtil::compare( _arrData, pStr, bIgnoreCase ) : 1; }
+        int32 compare( const basic_fixed_string<T, M>& other, TextCase textCase = TextCase::Exact ) const { return StringUtil::compare( _arrData, other.c_str(), textCase ); }
+        int32 compare( const T* pStr, TextCase textCase = TextCase::Exact ) const { return ( pStr != nullptr ) ? StringUtil::compare( _arrData, pStr, textCase ) : 1; }
 
         /** @brief 같은지 비교합니다(대소문자 무시 옵션). */
-        bool equals( const basic_fixed_string& other, bool bIgnoreCase = false ) const noexcept { return StringUtil::equals( _arrData, other._arrData, bIgnoreCase ); }
+        bool equals( const basic_fixed_string& other, TextCase textCase = TextCase::Exact ) const noexcept { return StringUtil::equals( _arrData, other._arrData, textCase ); }
         template <uint32 M>
-        bool equals( const basic_fixed_string<T, M>& other, bool bIgnoreCase = false ) const noexcept { return StringUtil::equals( _arrData, other.c_str(), bIgnoreCase ); }
-        bool equals( const T* pStr, bool bIgnoreCase = false ) const noexcept { return pStr != nullptr && StringUtil::equals( _arrData, pStr, bIgnoreCase ); }
+        bool equals( const basic_fixed_string<T, M>& other, TextCase textCase = TextCase::Exact ) const noexcept { return StringUtil::equals( _arrData, other.c_str(), textCase ); }
+        bool equals( const T* pStr, TextCase textCase = TextCase::Exact ) const noexcept { return pStr != nullptr && StringUtil::equals( _arrData, pStr, textCase ); }
 
         basic_fixed_string& operator+=( const basic_fixed_string& other ) { return append( other ); }
         template <uint32 M>

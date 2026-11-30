@@ -77,11 +77,11 @@ namespace sw
             if ( name.size() <= expected.size() )
                 return false;
             const string_view tail = name.substr( name.size() - expected.size() - 1 );
-            return tail.front() == '.' && StringUtil::equals( tail.substr( 1 ), expected, true );
+            return tail.front() == '.' && StringUtil::equals( tail.substr( 1 ), expected, TextCase::IgnoreCase );
         }
 
         const string_view actual = fileName.substr( dot + 1 );
-        return StringUtil::equals( actual, expected, true );
+        return StringUtil::equals( actual, expected, TextCase::IgnoreCase );
     }
 
     bool PathText::hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension )
@@ -239,7 +239,7 @@ namespace sw
         const string rootText   = trimTrailingSlashes( normalizeSeparators( root ) );
         const string pathText   = normalizeSeparators( path );
         const bool   bUnderRoot = rootText.empty() == false && pathText.size() > rootText.size() + 1 && pathText[rootText.size()] == '/' &&
-                                StringUtil::startsWith( pathText, rootText, PathRules::kPathsAreCaseInsensitive );
+                                StringUtil::startsWith( pathText, rootText, PathRules::kPathsAreCaseInsensitive ? TextCase::IgnoreCase : TextCase::Exact );
         if ( bUnderRoot == false )
             return false;
         outRelative = pathText.substr( rootText.size() + 1 );

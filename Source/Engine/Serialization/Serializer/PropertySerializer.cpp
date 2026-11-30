@@ -37,7 +37,7 @@ namespace sw
                     case ReflectBuiltinIndex::kstring:
                         return *static_cast<const string*>( a.get() ) == *static_cast<const string*>( b.get() );
                     case ReflectBuiltinIndex::khashed_string: // `==` 는 대소문자를 무시한다 — 저장하는 글은 철자다
-                        return static_cast<const hashed_string*>( a.get() )->isEqual( *static_cast<const hashed_string*>( b.get() ), NameCase::CaseSensitive );
+                        return static_cast<const hashed_string*>( a.get() )->isEqual( *static_cast<const hashed_string*>( b.get() ), TextCase::Exact );
                     default:
                         break;
                 }

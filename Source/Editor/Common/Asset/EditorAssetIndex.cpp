@@ -508,7 +508,7 @@ namespace sw::editor
                 request._knownDisplayPath = itEntry->second._displayPath;
             }
             // `.meta` 가 바뀌면 원본을 다시 읽는다 — 색인이 원본을 알 때만(목록 밖의 원본은 줄이 없다).
-            if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, true ) )
+            if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) )
                 request._bSourceKnown = ContainerUtil::contains( _data._mapEntry, assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ) ) ? SW_TRUE : SW_FALSE;
             outListRequest.push_back( std::move( request ) );
         }
@@ -536,7 +536,7 @@ namespace sw::editor
             if ( EditorContentScan::isListedFile( displayPath ) == false )
             {
                 // `.meta` 가 바뀌었으면 그 원본의 정체성만 다시 읽는다(원본의 크기 · 시각은 그대로라 억지로).
-                const bool bMeta = StringUtil::endsWith( displayPath, AssetMeta::kExtension, true );
+                const bool bMeta = StringUtil::endsWith( displayPath, AssetMeta::kExtension, TextCase::IgnoreCase );
                 if ( bMeta && request._bSourceKnown )
                 {
                     const string sourceDisplayPath = displayPath.substr( 0, displayPath.size() - AssetMeta::kExtension.size() );

@@ -460,7 +460,7 @@ namespace sw::editor
             return 0;
 
         // 읽지 못하는 JSON 은 그대로 두고 cgltf 가 알리게 한다.
-        JSONDocument document{ NameCase::CaseSensitive }; // glTF 키는 명세대로 철자 그대로다
+        JSONDocument document{ TextCase::Exact }; // glTF 키는 명세대로 철자 그대로다
         if ( document.parse( string_view( reinterpret_cast<const utf8*>( inoutBytes.data() ) + span._jsonOffset, span._jsonSize ) ) == false )
             return 0;
         const JSONValue root = document.getRoot();

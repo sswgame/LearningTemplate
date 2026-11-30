@@ -36,7 +36,7 @@ namespace sw::editor
                 {
                     for ( const MaterialProperty& prop : listProperty )
                     {
-                        if ( StringUtil::equals( string_view{ prop._name }, name, true ) )
+                        if ( StringUtil::equals( string_view{ prop._name }, name, TextCase::IgnoreCase ) )
                             return &prop;
                     }
                 }

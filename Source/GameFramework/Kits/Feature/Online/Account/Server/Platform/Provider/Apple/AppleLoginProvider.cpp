@@ -183,7 +183,7 @@ namespace sw
 
     void AppleLoginProvider::finishExchange( PlatformLoginVerification verified, const HTTPClientResponse& response )
     {
-        JSONDocument document{ NameCase::CaseSensitive };
+        JSONDocument document{ TextCase::Exact };
         if ( response.isSuccess() && document.tryParse( response.getBodyText() ) )
         {
             const JSONValue refreshToken = document.getRoot().get( "refresh_token" );

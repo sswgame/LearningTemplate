@@ -168,13 +168,13 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( line, name, value, ':' ) == false )
                 return;
-            if ( StringUtil::equals( name, "Upgrade", true ) )
-                bUpgrade = StringUtil::equals( value, "websocket", true );
-            else if ( StringUtil::equals( name, "Connection", true ) )
-                bConnection = StringUtil::contains( value, "upgrade", true ); // "keep-alive, Upgrade" 처럼 목록으로 온다
-            else if ( StringUtil::equals( name, "Sec-WebSocket-Version", true ) )
+            if ( StringUtil::equals( name, "Upgrade", TextCase::IgnoreCase ) )
+                bUpgrade = StringUtil::equals( value, "websocket", TextCase::IgnoreCase );
+            else if ( StringUtil::equals( name, "Connection", TextCase::IgnoreCase ) )
+                bConnection = StringUtil::contains( value, "upgrade", TextCase::IgnoreCase ); // "keep-alive, Upgrade" 처럼 목록으로 온다
+            else if ( StringUtil::equals( name, "Sec-WebSocket-Version", TextCase::IgnoreCase ) )
                 bVersion = value == WebSocketProtocolInternal::kVersion;
-            else if ( StringUtil::equals( name, "Sec-WebSocket-Key", true ) )
+            else if ( StringUtil::equals( name, "Sec-WebSocket-Key", TextCase::IgnoreCase ) )
                 outClientKey = string{ value };
         } );
         vector<uint8> keyBytes;
