@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -193,13 +193,13 @@ namespace sw
                     if ( member._size == sizeof( uint32 ) && member._name.find( "Index" ) != string::npos )
                         planned._autoIndexKey = hashed_string( canonicalResourceView( static_cast<string_view>( member._name ), true ) );
 
-                    _engineCbLayoutHash = LocalHash::combine( _engineCbLayoutHash, static_cast<uint64>( planned._valueKey.getHash() ) );
-                    _engineCbLayoutHash = LocalHash::combine( _engineCbLayoutHash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );
-                    _engineCbLayoutHash = LocalHash::combine( _engineCbLayoutHash, ( static_cast<uint64>( planned._offset ) << 32 ) | planned._size );
+                    _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, static_cast<uint64>( planned._valueKey.getHash() ) );
+                    _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );
+                    _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, ( static_cast<uint64>( planned._offset ) << 32 ) | planned._size );
                     _listEngineCbMember.push_back( planned );
                 }
                 _engineCbSize       = MathUtil::max( _engineCbSize, slotEnd );
-                _engineCbLayoutHash = LocalHash::combine( _engineCbLayoutHash, _engineCbSize );
+                _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, _engineCbSize );
                 continue;
             }
 

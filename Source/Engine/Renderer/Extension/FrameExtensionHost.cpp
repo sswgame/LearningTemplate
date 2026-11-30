@@ -7,7 +7,7 @@
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -191,7 +191,7 @@ namespace sw
                     continue;
                 }
             }
-            signature = LocalHash::combine( signature, accepted._declarationHash ); // 선언 해시는 검사 결과와 함께 다시 쓴다(글을 프레임마다 해시하지 않는다)
+            signature = Hash::compute<HashAlgorithm::Local>( signature, accepted._declarationHash ); // 선언 해시는 검사 결과와 함께 다시 쓴다(글을 프레임마다 해시하지 않는다)
             _listPass.push_back( std::move( pass ) );
         }
         if ( _listPass.empty() == false )
@@ -266,17 +266,17 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> graphName;
         graphName.appendFormat( "Extension.%#", params._name );
         check._graphName       = hashed_string( graphName.c_str() );
-        check._declarationHash = LocalHash::combine( LocalHash::combine( uint64{ 0 }, check._graphName.getHash() ), static_cast<uint64>( params._stage ) );
+        check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._graphName.getHash(), static_cast<uint64>( params._stage ) );
         for ( const ExtensionPassRead& read : params._listRead )
         {
-            check._declarationHash = LocalHash::combine( check._declarationHash, hashText( read._attachment ) );
-            check._declarationHash = LocalHash::combine( check._declarationHash, static_cast<uint64>( read._role ) );
+            check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, hashText( read._attachment ) );
+            check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, static_cast<uint64>( read._role ) );
         }
         for ( const string& write : params._listWrite )
         {
-            check._declarationHash = LocalHash::combine( check._declarationHash, hashText( write ) );
+            check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, hashText( write ) );
         }
-        check._declarationHash = LocalHash::combine( check._declarationHash, hashText( params._depthAttachment ) );
+        check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._declarationHash, hashText( params._depthAttachment ) );
 
         if ( params._listWrite.empty() )
         {

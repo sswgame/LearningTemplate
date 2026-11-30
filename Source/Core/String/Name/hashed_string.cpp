@@ -31,7 +31,7 @@ namespace sw
         if ( isSameNameText( written, canonical ) == false )
             return false;
         // 언리얼 FName 처럼 같은 이름으로 받는다(유니티 직렬화는 철자가 다른 칸을 버린다). 값은 맞게 읽히니 오류가 아니라 경고이고, 철자 쌍마다 한 번이다.
-        const uint64 key = LocalHash::combine( Hash::compute( written.data(), written.size(), TextCase::Exact ), Hash::compute( canonical.data(), canonical.size(), TextCase::Exact ) );
+        const uint64 key = Hash::compute<HashAlgorithm::Local>( Hash::compute( written.data(), written.size(), TextCase::Exact ), Hash::compute( canonical.data(), canonical.size(), TextCase::Exact ) );
         if ( written != canonical && LogOnce::tryClaim( LogOnceKind::NameCaseMismatch, key ) )
             SW_LOG_WARNING_ID( "Serialization.NameCaseMismatch", "the name '%#' is written as '%#' - names ignore case, but write the code spelling", canonical, written );
         return true;

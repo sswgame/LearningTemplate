@@ -2,7 +2,7 @@
 
 #include "Core/Network/Message/NetRequestClient.h"
 
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Registry/RegistrationList.h"
@@ -286,7 +286,7 @@ namespace sw
 
     uint64 NetRequestServer::ScopeKey::computeHash() const
     {
-        return LocalHash::make( _owner, _keyHigh, _keyLow, _method, _bConnectionScope );
+        return Hash::compute<HashAlgorithm::Local>( _owner, _keyHigh, _keyLow, _method, _bConnectionScope );
     }
 
     NetRequestServer::NetRequestServer()

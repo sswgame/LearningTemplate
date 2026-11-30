@@ -4,7 +4,6 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -140,8 +139,8 @@ namespace sw
             /** @brief @p hash 에 글 하나를 섞습니다. 길이도 섞어 `"ab","c"` 와 `"a","bc"` 가 갈리게 한다. */
             [[nodiscard]] static uint64 combineText( uint64 hash, string_view text )
             {
-                hash = LocalHash::combine( hash, static_cast<uint64>( text.size() ) );
-                return LocalHash::combine( hash, Hash::compute( text, TextCase::Exact ) );
+                hash = Hash::compute( static_cast<uint64>( text.size() ), hash );
+                return Hash::compute( Hash::compute( text, TextCase::Exact ), hash );
             }
         };
     } // namespace
@@ -258,24 +257,24 @@ namespace sw
         using Internal = GeneratedFilesInternal;
         uint64 hash    = 0;
         hash           = Internal::combineText( hash, options._moduleName );
-        hash           = LocalHash::combine( hash, options._bModuleLocal ? 1u : 0u );
+        hash           = Hash::compute( options._bModuleLocal ? 1u : 0u, hash );
         hash           = Internal::combineText( hash, options._builtinsPath.str() );
         hash           = Internal::combineText( hash, options._configPath.str() );
         hash           = Internal::combineText( hash, options._emitTemplatesDir.str() );
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
         hash = Internal::combineText( hash, libclangVersion );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
-        hash = LocalHash::combine( hash, static_cast<uint64>( options._listIncludePath.size() ) );
+        hash = Hash::compute( static_cast<uint64>( options._listIncludePath.size() ), hash );
         for ( const string& includePath : options._listIncludePath )
         {
             hash = Internal::combineText( hash, includePath );
         }
-        hash = LocalHash::combine( hash, static_cast<uint64>( options._listTargetOption.size() ) );
+        hash = Hash::compute( static_cast<uint64>( options._listTargetOption.size() ), hash );
         for ( const string& targetOption : options._listTargetOption )
         {
             hash = Internal::combineText( hash, targetOption );
         }
-        hash = LocalHash::combine( hash, static_cast<uint64>( options._listTargetArg.size() ) );
+        hash = Hash::compute( static_cast<uint64>( options._listTargetArg.size() ), hash );
         for ( const string& targetArg : options._listTargetArg )
         {
             hash = Internal::combineText( hash, targetArg );

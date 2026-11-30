@@ -3,7 +3,6 @@
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
@@ -111,9 +110,9 @@ namespace sw
         uint64 hash    = Hash::kSeed64;
         for ( const float32 value : { start._x, start._y, start._z, end._x, end._y, end._z } )
         {
-            hash = LocalHash::combine( hash, Internal::quantize( value ) );
+            hash = Hash::compute( Internal::quantize( value ), hash );
         }
-        hash              = LocalHash::combine( hash, static_cast<uint64>( linkType.getHash() ) );
+        hash              = Hash::compute( static_cast<uint64>( linkType.getHash() ), hash );
         const uint32 fold = static_cast<uint32>( hash ^ ( hash >> 32 ) );
         // 0 은 번호 없는 링크다.
         return fold != 0 ? fold : 1u;

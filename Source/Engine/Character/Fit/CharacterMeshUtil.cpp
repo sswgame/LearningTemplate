@@ -4,7 +4,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/BakeStageList.h"
@@ -32,7 +32,7 @@ namespace sw
 
                 bool operator==( const WeldKey& other ) const { return _x == other._x && _y == other._y && _z == other._z; }
                 /** @brief 키의 해시입니다. `unordered_map` 의 기본 해시 `DefaultHash` 가 부릅니다. */
-                [[nodiscard]] uint64 computeHash() const { return LocalHash::make( _x, _y, _z ); }
+                [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _x, _y, _z ); }
             };
 
             static WeldKey makeKey( const float3& position )

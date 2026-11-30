@@ -17,6 +17,7 @@
     "fnvStep64": "Hash::compute( v, seed ). FNV 걸음은 Hash 의 비공개다(2026-11-30)",
     "StableHash": "Hash::compute — 해시 입구는 Core/Hash/Hash.h 하나다. 알고리즘은 HashAlgorithm 인자로만 고른다(2026-11-30)",
     "StableHasher": "Hasher — 여러 칸 빌더(add · finish)는 Hash.h 에 함께 둔다(2026-11-30)",
+    "LocalHash": "Hash::compute<HashAlgorithm::Local>( a, b, … ) — 프로세스 안 키 해시도 Hash 입구의 알고리즘 값이다. 앞 결과에 이을 때는 첫 값으로 넘긴다. 저장 · 네트워크 값은 Hash::compute( 값, 앞 결과 ) · Hasher(2026-11-30)",
     "fnvStep32": "Hash::compute<HashAlgorithm::FNV1a32>( v, seed ). FNV 걸음은 Hash 의 비공개다(2026-11-30)",
     "SortedTable": "sw::map — 정렬 표는 sw::map + 겹침 검사(초기화 리스트의 겹친 키는 단언)로 합쳤다. 표는 함수 안 static const 지역이다(2026-11-28)",
     "SortedTableRow": "sw::pair — 정렬 표는 sw::map + 겹침 검사로 합쳤다(2026-11-28)",

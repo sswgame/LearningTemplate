@@ -3,7 +3,6 @@
 #include "Engine/Text/TextLayoutEngine.h"
 
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -118,23 +117,23 @@ namespace sw
 
             static uint64 hashFloat( uint64 seed, float32 value )
             {
-                return LocalHash::combine( seed, BitUtil::floatToBits( value ) );
+                return Hash::compute<HashAlgorithm::Local>( seed, BitUtil::floatToBits( value ) );
             }
 
             static uint64 hashStyle( const TextLayoutStyle& style )
             {
                 uint64 hash = Hash::compute( style._font._family.data(), style._font._family.size(), TextCase::IgnoreCase, 0 );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( style._font._weight ) );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( style._font._slant ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._font._weight ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._font._slant ) );
                 hash        = hashFloat( hash, style._fontSize );
                 hash        = hashFloat( hash, style._lineHeight );
                 hash        = hashFloat( hash, style._letterSpacing );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( style._alignment ) );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( style._wordBreak ) );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( style._overflow ) );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( style._maxLines ) );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( style._paragraphDirection ) );
-                return LocalHash::combine( hash, style._bWrap ? 1u : 0u );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._alignment ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._wordBreak ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._overflow ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._maxLines ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( style._paragraphDirection ) );
+                return Hash::compute<HashAlgorithm::Local>( hash, style._bWrap ? 1u : 0u );
             }
 
             /** @brief 줄 하나의 글리프 범위([첫, 끝))와 줄임표를 붙일지 나타냅니다. */
@@ -717,16 +716,16 @@ namespace sw
         context        = Internal::hashFloat( context, maxWidth );
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
-            context = LocalHash::combine( context, chain._arrFace[index].getValue() );
+            context = Hash::compute<HashAlgorithm::Local>( context, chain._arrFace[index].getValue() );
         }
         if ( pListSpan != nullptr )
         {
             for ( const RichTextSpan& span : *pListSpan )
             {
-                context = LocalHash::combine( context, ( static_cast<uint64>( span._firstByte ) << 32 ) | span._byteCount );
-                context = LocalHash::combine( context, span._colorRGBA );
+                context = Hash::compute<HashAlgorithm::Local>( context, ( static_cast<uint64>( span._firstByte ) << 32 ) | span._byteCount );
+                context = Hash::compute<HashAlgorithm::Local>( context, span._colorRGBA );
                 context = Internal::hashFloat( context, span._sizeScale );
-                context = LocalHash::combine( context, ( static_cast<uint64>( span._bBold ) << 1 ) | span._bItalic );
+                context = Hash::compute<HashAlgorithm::Local>( context, ( static_cast<uint64>( span._bBold ) << 1 ) | span._bItalic );
             }
         }
         const TextMeasureKey key{ text, context };

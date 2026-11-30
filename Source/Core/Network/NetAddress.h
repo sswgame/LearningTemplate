@@ -6,7 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 
 namespace sw
 {
@@ -184,17 +184,15 @@ namespace sw
         constexpr bool operator==( const NetAddress& other ) const { return _port == other._port && hasSameHost( other ); }
         constexpr bool operator!=( const NetAddress& other ) const { return ( *this == other ) == false; }
 
-        /** @brief 해시 맵 키로 쓸 해시입니다(주소군 · 16 바이트 · 포트, FNV-1a). 같음이 전체를 보므로 겹쳐도 다른 주소를 같은 키로 보지 않는다. */
+        /** @brief 해시 맵 키로 쓸 해시입니다(주소군 · 16 바이트를 8 바이트 둘로 · 포트, `HashAlgorithm::Local`). 같음이 전체를 보므로 겹쳐도 다른 주소를 같은 키로 보지 않는다. */
         struct Hash
         {
             size_t operator()( const NetAddress& address ) const noexcept
             {
-                uint64 hash = static_cast<uint64>( address._family );
-                for ( int32 index = 0; index < kByteCount; ++index )
-                {
-                    hash = LocalHash::combine( hash, address._arrByte[index] );
-                }
-                return static_cast<size_t>( LocalHash::combine( hash, address._port ) );
+                static_assert( kByteCount == 2 * sizeof( uint64 ) );
+                uint64 arrWord[2]{};
+                std::memcpy( arrWord, address._arrByte, kByteCount );
+                return static_cast<size_t>( sw::Hash::compute<HashAlgorithm::Local>( address._family, arrWord[0], arrWord[1], address._port ) );
             }
         };
     };

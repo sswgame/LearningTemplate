@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Memory/IdentityToken.h"
 #include "Core/Memory/Memory.h"
 
@@ -428,7 +428,7 @@ namespace sw
             {
                 const uint64 sectionKey = ( static_cast<uint64>( _sectionFirstIndex ) << 32 ) | _sectionIndexCount;
                 const uint64 flagKey    = ( static_cast<uint64>( _bReverseCulling ) << 8 ) | _bStaticShadowCaster;
-                return LocalHash::make( _pMesh, sectionKey, _pMaterial, _pInstance, _permutationHash, flagKey );
+                return Hash::compute<HashAlgorithm::Local>( _pMesh, sectionKey, _pMaterial, _pInstance, _permutationHash, flagKey );
             }
             /** @brief 불투명 그리기 순서(띠 → 차례)가 @p other 보다 앞서면 true 입니다. 나누기 정렬의 앞 두 키와 같은 규칙입니다(`rebuildPartitionTables`). */
             bool isDrawnBefore( const SortKey& other ) const

@@ -6,7 +6,6 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"

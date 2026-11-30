@@ -3,16 +3,18 @@
  * @brief 해시 입구 하나입니다. 한 번에 세는 `Hash::compute` 와 여러 칸을 차례로 접는 빌더 `Hasher` 둘뿐이다.
  * @details 기본 알고리즘은 FNV-1a 64 이고 값은 빌드 · 플랫폼 · 실행마다 같아 저장 · 네트워크 · 쿠킹에 그대로 써도 된다.
  *          다른 알고리즘은 템플릿 인자 `HashAlgorithm` 으로만 고른다. 32 비트 이름 해시(hashed_string · 와이어 버전)는 `FNV1a32`,
- *          형식이 CRC 를 요구하는 곳(PNG 청크 · 팩 블록 · 저장 봉투)은 `CRC32` 다. 반환 폭은 알고리즘이 정한다(`Hash::ValueType`).
+ *          형식이 CRC 를 요구하는 곳(PNG 청크 · 팩 블록 · 저장 봉투)은 `CRC32`, 프로세스 안 컨테이너 키 · 캐시 키는 `Local` 이다.
+ *          반환 폭은 알고리즘이 정한다(`Hash::ValueType`).
  *          글은 대소문자를 어떻게 볼지(`TextCase`)를 늘 적는다. 기본값이 없어 이름 · 경로(무시)와 다이제스트(철자 그대로)가 섞이지 않는다.
  *          값을 바꾸면 디스크의 산출물(팩 · DDC · 임포트 다이제스트)과 와이어 값이 갈라지므로 상수와 바이트 순서를 바꾸지 않는다.
- *          언리얼은 목적마다 입구가 따로다(`GetTypeHash` 컨테이너 키 · `FCrc` 체크섬 · `FXxHash64` 콘텐츠 다이제스트). 여기서는 컨테이너 키 섞기를
- *          컨테이너 안(`DefaultHash`)에 두고, 부르는 쪽이 고르는 것은 이 함수 하나와 알고리즘 인자뿐이다.
+ *          언리얼은 비영속 `GetTypeHash` · `HashCombineFast` 와 영속 `FXxHash64` · `FCrc` 를 입구 이름으로 나눈다. 여기서는 그 구분을 알고리즘 값
+ *          (`Local` 과 나머지)으로 흡수해, 부르는 쪽은 이 함수 하나와 알고리즘 인자만 고른다. 컨테이너 기본 해시 `DefaultHash` 도 `Local` 을 부른다.
  */
 #pragma once
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Hash/RandomMix.h" // 황금비 곱 · boost hash_combine 식(`Local`)
 
 #include <cmath>
 #include <limits>
@@ -38,9 +40,34 @@ namespace sw
         FNV1a64, ///< 기본. 저장 · 네트워크 · 쿠킹 키
         FNV1a32, ///< 32 비트 이름 해시(hashed_string · 이벤트 형식 id · 와이어 버전)
         CRC32,   ///< IEEE 802.3 CRC32(다항식 0xEDB88320). 바이트열만 받는다
+        Local,   ///< 프로세스 안 컨테이너 키 · 캐시 키(값마다 곱셈 한 번 + boost hash_combine). 구현 · 빌드마다 값이 달라도 되는 곳만 쓰고 디스크 · 네트워크 · 쿠킹에 저장하지 않는다
     };
 
     class Hasher;
+
+    /**
+     * @class DefaultHash
+     * @brief 해시 컨테이너의 기본 해시입니다(std::hash 자리). 키에 `computeHash() const` 가 있으면 그것을, 정수 · 열거형 · 포인터는
+     *        `Hash::compute<HashAlgorithm::Local>`(파일 아래 특수화)를, 그 밖에는 `std::hash<Key>` 를 씁니다.
+     * @details `std::hash<Key>` 를 상속하므로 그 특수화가 가진 이종 키 오버로드가 그대로 남습니다.
+     *          문자열 키(`sw::string` · `sw::wstring`)는 `Core/Container/string.h` 의 `DefaultHash` 특수화가 기준입니다(표준 해시에는
+     *          `string_view` 오버로드가 없어 이종 조회가 안 된다).
+     *          `computeHash` 쪽은 같은 키 타입만 받습니다. 이종 조회가 필요하면 그 키의 `DefaultHash` 특수화를 둡니다.
+     *          키 구조체마다 `XxxKeyHash` 구조체를 따로 만들지 않는다. 여러 칸을 섞는 `computeHash()` 본문은 `Hash::compute<HashAlgorithm::Local>( _a, _b )` 한 줄이다.
+     *          컨테이너 층(Core/Container)에 두지 않는 까닭: `Local` 이 값마다 이 해시를 불러 해시 층(0 층)에 있어야 한다.
+     */
+    template <typename Key, typename = void>
+    struct DefaultHash : std::hash<Key>
+    {
+    };
+
+    /** @brief `computeHash() const` 가 정수를 돌려주는 키의 기본 해시입니다. */
+    template <typename Key>
+    struct DefaultHash<Key, std::enable_if_t<std::is_integral_v<decltype( std::declval<const Key&>().computeHash() )>>>
+    {
+        /** @brief 키의 `computeHash()` 를 돌려줍니다. */
+        [[nodiscard]] size_t operator()( const Key& key ) const noexcept( noexcept( key.computeHash() ) ) { return static_cast<size_t>( key.computeHash() ); }
+    };
 
     /** @brief CRC32 바이트 표입니다. `Hash::compute<HashAlgorithm::CRC32>` 가 쓰고, 컴파일 타임에 한 번 만든다(`Hash` 안에 두면 클래스가 끝나기 전이라 상수식으로 못 만든다). */
     struct CRC32Table
@@ -73,9 +100,9 @@ namespace sw
      */
     struct Hash
     {
-        /** @brief 알고리즘 @p Algorithm 의 결과 형식입니다. FNV1a64 만 64 비트다. */
+        /** @brief 알고리즘 @p Algorithm 의 결과 형식입니다. FNV1a64 · Local 이 64 비트다. */
         template <HashAlgorithm Algorithm>
-        using ValueType = std::conditional_t<Algorithm == HashAlgorithm::FNV1a64, uint64, uint32>;
+        using ValueType = std::conditional_t<Algorithm == HashAlgorithm::FNV1a64 || Algorithm == HashAlgorithm::Local, uint64, uint32>;
 
         /** @brief FNV-1a 64 비트 기저값입니다. 첫 씨앗이고, 빈 입력의 해시다. */
         static constexpr uint64 kSeed64 = 14695981039346656037ull;
@@ -88,7 +115,7 @@ namespace sw
          *          (실수는 `Hasher::add` 가 -0 · NaN 을 맞춰 섞는다). CRC32 는 깨짐 검사라 바이트를 가리지 않는다. 빈 입력 · 널은 @p seed 를 돌려준다.
          *          빈틈: 실수 성분 구조체(float3 같은)의 주소는 형식으로 가려내지 못해 받는다. 결정성 해시에는 `Hasher::add` 로 성분을 넣는다.
          */
-        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename T>
+        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename T, std::enable_if_t<Algorithm != HashAlgorithm::Local, int> = 0>
         [[nodiscard]] static ValueType<Algorithm> compute( const T* pData, const size_t byteCount, const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
         {
             if constexpr ( Algorithm == HashAlgorithm::CRC32 )
@@ -118,7 +145,7 @@ namespace sw
          *          넓은 문자가 하위 한 바이트로 잘려 상위 바이트만 다른 한글이 모두 같은 값이 된다.
          *          `TextCase::Exact` 의 `utf8` 글은 같은 바이트의 바이트열 해시와 같은 값이다.
          */
-        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename CharT>
+        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename CharT, std::enable_if_t<Algorithm != HashAlgorithm::Local, int> = 0>
         [[nodiscard]] static constexpr ValueType<Algorithm> compute( const CharT* pStr, const size_t length, const TextCase textCase,
                                                                      const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
         {
@@ -135,7 +162,7 @@ namespace sw
         }
 
         /** @brief 글(string · string_view · fixed_string 등 `data()` · `size()` 를 가진 형식)의 해시입니다. */
-        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename StringType, std::enable_if_t<std::is_class_v<StringType>, int> = 0>
+        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename StringType, std::enable_if_t<std::is_class_v<StringType> && Algorithm != HashAlgorithm::Local, int> = 0>
         [[nodiscard]] static constexpr ValueType<Algorithm> compute( const StringType& str, const TextCase textCase, const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
         {
             return compute<Algorithm>( str.data(), str.size(), textCase, seed );
@@ -145,8 +172,8 @@ namespace sw
          * @brief 정수 · 열거 값 하나의 바이트를 낮은 쪽부터 섞은 해시입니다. 상수식이라 컴파일 때 버전(와이어 버전 · 프로토콜 ID)에도 쓴다.
          * @details 리틀 엔디언에서 `compute( &value, sizeof( value ) )` 와 같은 값이다. 실수는 -0 · NaN 정규화가 상수식으로 안 되어 `Hasher::add` 로 넣는다.
          */
-        template <HashAlgorithm Algorithm                                                                                   = HashAlgorithm::FNV1a64, typename T,
-                  std::enable_if_t<( std::is_integral_v<T> && std::is_same_v<T, bool> == false ) || std::is_enum_v<T>, int> = 0>
+        template <HashAlgorithm Algorithm                                                                                                                            = HashAlgorithm::FNV1a64, typename T,
+                  std::enable_if_t<( ( std::is_integral_v<T> && std::is_same_v<T, bool> == false ) || std::is_enum_v<T> ) && Algorithm != HashAlgorithm::Local, int> = 0>
         [[nodiscard]] static constexpr ValueType<Algorithm> compute( const T number, const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
         {
             static_assert( Algorithm != HashAlgorithm::CRC32, "CRC32 는 바이트열 깨짐 검사만 한다" );
@@ -165,8 +192,55 @@ namespace sw
             return hash;
         }
 
+        /**
+         * @brief 프로세스 안 키 해시(`HashAlgorithm::Local`)입니다. 값 하나면 그 값의 키 해시(`DefaultHash` 와 같은 값)이고, 여럿이면 값마다 키 해시를 낸 뒤 차례로 섞는다.
+         * @details 정수 · 열거형 · 포인터는 황금비 곱 한 번, 그 밖은 `DefaultHash`(`computeHash()` · 문자열 특수화 · `std::hash`)다. 섞기는 boost `hash_combine` 의 64 비트 식이고
+         *          값을 넣는 순서가 해시의 일부다. 앞 결과에 이어 섞을 때는 그 결과를 첫 값으로 넘긴다(`hash = compute<HashAlgorithm::Local>( hash, value )`).
+         *          `std::hash` 가 구현마다 달라 이 값은 저장 · 네트워크 · 쿠킹에 쓰지 않는다(FNV1a64 · `Hasher`).
+         */
+        template <HashAlgorithm Algorithm, typename TFirst, typename... TRest>
+        [[nodiscard]] static std::enable_if_t<Algorithm == HashAlgorithm::Local, uint64> compute( const TFirst& first, const TRest&... rest )
+        {
+            if constexpr ( sizeof...( TRest ) == 0 )
+            {
+                return localKey( first );
+            }
+            else
+            {
+                uint64 hash = RandomMix::deriveSeed( 0, localKey( first ) );
+                ( ( hash = RandomMix::deriveSeed( hash, localKey( rest ) ) ), ... );
+                return hash;
+            }
+        }
+
     private:
         friend class Hasher;
+
+        /** @brief 값 하나의 `Local` 키 해시입니다. 정수 · 열거형 · 포인터는 황금비를 곱하고 바이트 순서를 뒤집는다(이유는 `DefaultHash` 정수 특수화). */
+        template <typename T>
+        [[nodiscard]] static uint64 localKey( const T& value )
+        {
+            if constexpr ( std::is_integral_v<T> || std::is_enum_v<T> || std::is_pointer_v<T> )
+            {
+                uint64 wide = 0;
+                if constexpr ( std::is_pointer_v<T> )
+                    wide = static_cast<uint64>( reinterpret_cast<uintptr_t>( value ) );
+                else if constexpr ( std::is_enum_v<T> )
+                    wide = static_cast<uint64>( static_cast<std::underlying_type_t<T>>( value ) );
+                else
+                    wide = static_cast<uint64>( value );
+                const uint64 product = wide * RandomMix::kGoldenRatio64;
+#if defined( __GNUC__ ) || defined( __clang__ )
+                return __builtin_bswap64( product );
+#else
+                return _byteswap_uint64( product ); // <cstdlib>(StdHeaders.h) 가 선언한다
+#endif
+            }
+            else
+            {
+                return static_cast<uint64>( DefaultHash<T>{}( value ) );
+            }
+        }
 
         static constexpr CRC32Table kCRC32Table = CRC32Table::make();
 
@@ -196,6 +270,22 @@ namespace sw
             }
             return hash;
         }
+    };
+
+    /**
+     * @brief 정수 · 열거형 · 포인터 키의 기본 해시입니다. `Hash::compute<HashAlgorithm::Local>` 의 값 하나 판(황금비 곱셈 한 번 뒤 바이트 순서 뒤집기, 피보나치 해싱)이다.
+     * @details `std::hash` 는 구현마다 다르다. MSVC 는 바이트마다 FNV-1a 를 돌고(8 바이트 키면 곱셈 여덟 번), libstdc++ · libc++ 는 항등이라
+     *          std 구성의 2 의 거듭제곱 버킷(MSVC `unordered_map` 은 아래 비트를 마스크로 자른다)에서 8 바이트 정렬 포인터가 버킷 여덟 개 중 하나에 몰린다.
+     *          곱은 위쪽 비트일수록 키의 모든 비트를 섞으므로 바이트를 뒤집어 맨 위 바이트를 맨 아래로 내린다. 위아래 32 비트를 맞바꾸면 아래 비트가 곱의
+     *          32 번째 비트 근처라 덜 섞인다(황금비의 아래 32 비트가 약 0.497 · 2^32 여서 8 바이트 간격 포인터 64 개가 버킷 여덟 개 중 두셋에, 연속 정수
+     *          65536 개가 버킷 65536 개 중 12 % 에 몰린다). xor 로 접지 않는 까닭은 자체 해시 표가 해시를 다시 `lo ^ hi` 로 접어 태그로 쓰기 때문이다
+     *          (`DenseHashTable::makeTag`). xor 로 접어 두면 태그에서 위쪽 절반이 지워져 위 32 비트만 다른 키가 한 태그로 모인다.
+     *          32 비트 `size_t` 에서는 곱의 위쪽 네 바이트를 뒤집은 값이다.
+     */
+    template <typename Key>
+    struct DefaultHash<Key, std::enable_if_t<std::is_integral_v<Key> || std::is_enum_v<Key> || std::is_pointer_v<Key>>>
+    {
+        [[nodiscard]] size_t operator()( const Key key ) const noexcept { return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( key ) ); }
     };
 
     /**

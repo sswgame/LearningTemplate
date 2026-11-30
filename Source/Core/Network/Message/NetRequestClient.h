@@ -18,7 +18,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
@@ -244,7 +244,7 @@ namespace sw
 
             bool operator==( const RequestKey& other ) const { return _handlePacked == other._handlePacked && _requestID == other._requestID; }
             /** @brief 키의 해시입니다(`unordered_map` 의 기본 해시 `DefaultHash` 가 부릅니다). */
-            [[nodiscard]] uint64 computeHash() const { return LocalHash::make( _handlePacked, _requestID ); }
+            [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _handlePacked, _requestID ); }
         };
         struct InFlight
         {

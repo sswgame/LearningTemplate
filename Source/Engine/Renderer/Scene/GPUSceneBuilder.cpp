@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -1518,7 +1518,7 @@ namespace sw
                 if ( pPrimitive == nullptr || static_cast<const MeshComponent*>( pPrimitive )->isStatic() == false )
                     continue;
                 // 합이라 슬롯 순서(빼기가 끝 슬롯을 당겨 온다)와 무관하다.
-                signature += LocalHash::combine( kStaticSignatureSeed, static_cast<uint64>( reinterpret_cast<uintptr_t>( pPrimitive ) ) );
+                signature += Hash::compute<HashAlgorithm::Local>( kStaticSignatureSeed, static_cast<uint64>( reinterpret_cast<uintptr_t>( pPrimitive ) ) );
                 ++staticCount;
             }
             bStaticDirty           = bStaticDirty || signature != _staticShadowSignature || staticCount != _staticShadowCount;

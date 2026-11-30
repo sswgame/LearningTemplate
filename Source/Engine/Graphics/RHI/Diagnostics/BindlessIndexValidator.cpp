@@ -5,7 +5,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -25,7 +25,7 @@ namespace sw
             uint32 _fieldIndex{ 0 };
             uint32 _element{ 0 };
 
-            [[nodiscard]] uint64 computeHash() const { return LocalHash::make( _passIndex, _fieldIndex, _element ); }
+            [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _passIndex, _fieldIndex, _element ); }
             [[nodiscard]] bool   operator==( const BindlessSiteKey& other ) const { return _passIndex == other._passIndex && _fieldIndex == other._fieldIndex && _element == other._element; }
         };
 

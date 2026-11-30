@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -342,7 +341,7 @@ namespace sw::editor
             _pInstance = target._pInstance;
             _pType     = target._pType;
             // 씬 밖 대상은 타입으로 가른다 — 주인 패널이 인스턴스를 다시 만들어도(문서 다시 읽기) 펼침 · 높이가 남는다(예전 ImGui id 도 주소와 무관했다).
-            _targetSalt = LocalHash::combine( 0, static_cast<uint64>( target._pType->_fullyQualifiedName.getHash() ) );
+            _targetSalt = Hash::compute<HashAlgorithm::Local>( static_cast<uint64>( target._pType->_fullyQualifiedName.getHash() ) );
         }
         else
         {
@@ -359,7 +358,7 @@ namespace sw::editor
             _pComponent = pComponent;
             _pInstance  = pComponent != nullptr ? static_cast<void*>( pComponent ) : static_cast<void*>( pObject );
             _pType      = pType;
-            _targetSalt = LocalHash::combine( LocalHash::combine( static_cast<uint64>( target._scope ), target._objectID ), target._componentID );
+            _targetSalt = Hash::compute<HashAlgorithm::Local>( static_cast<uint64>( target._scope ), target._objectID, target._componentID );
             // 쓰기 요청은 포인터가 아니라 이 값으로 대상을 다시 찾는다(`submitEdit`).
             _targetScope       = target._scope;
             _targetObjectID    = target._objectID;
@@ -470,7 +469,7 @@ namespace sw::editor
 
         // 행 메뉴의 즐겨찾기 토글은 대상 자신(컴포넌트나 오브젝트)의 프로퍼티에만 둔다. 중첩 구조체의 필드는 키가 대상 타입이 아니다.
         const bool    bFavoriteTarget = hasFavorites() && isTargetInstance( _pInstance );
-        const uint64  salt            = LocalHash::combine( _targetSalt, bFavoritesOnly ? 1u : 0u ); // 즐겨찾기 구역은 본문과 펼침을 나누지 않는다(ImGui id 도 다르다)
+        const uint64  salt            = Hash::compute<HashAlgorithm::Local>( _targetSalt, bFavoritesOnly ? 1u : 0u ); // 즐겨찾기 구역은 본문과 펼침을 나누지 않는다(ImGui id 도 다르다)
         const auto&   window          = params._window;
         const float32 margin          = ( window._clipMaxY - window._clipMinY ) * PropertyGridViewModelInternal::kOffscreenMarginRatio;
         float32       rowY            = window._originY;
@@ -479,7 +478,7 @@ namespace sw::editor
 
         for ( const PropertyGridGroup& group : *pListGroup )
         {
-            const uint64      categoryKey     = LocalHash::combine( salt, Hash::compute( group._category, TextCase::Exact ) );
+            const uint64      categoryKey     = Hash::compute<HashAlgorithm::Local>( salt, Hash::compute( group._category, TextCase::Exact ) );
             PropertyValueRow& category        = appendRow( outState, PropertyRowKind::Category, 0, categoryKey );
             _listBinding.back()._bDefaultOpen = 1; // 카테고리는 처음에 펼쳐져 있다(언리얼 Details 와 같다)
             if ( params._openAllRequest != OpenAllRequest::None )
@@ -498,7 +497,7 @@ namespace sw::editor
                 const PropertyEditState editState = PropertyEditConditionExpr::getEditState( prop, instance );
                 if ( editState == PropertyEditState::Hidden )
                     continue;
-                const uint64  rowKey    = LocalHash::combine( salt, static_cast<uint64>( prop._name.getHash() ) );
+                const uint64  rowKey    = Hash::compute<HashAlgorithm::Local>( salt, static_cast<uint64>( prop._name.getHash() ) );
                 const float32 rowHeight = findRowHeight( rowKey, window._rowHeight );
                 const bool    bOnScreen = isOnScreen( rowY, rowHeight );
                 rowY += rowHeight;
@@ -710,7 +709,7 @@ namespace sw::editor
                 if ( editState == PropertyEditState::Hidden )
                     return;
                 const uint32 childRowID = outState._rowCount;
-                appendValueRow( outState, MutableObjectAddress{ pNestedPtr }, nestedProp, childDepth, rootRowID, LocalHash::combine( parentKey, static_cast<uint64>( nestedProp._name.getHash() ) ),
+                appendValueRow( outState, MutableObjectAddress{ pNestedPtr }, nestedProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( nestedProp._name.getHash() ) ),
                                 PropertyRowChild::Field, bDisabled || editState == PropertyEditState::Disabled, nullptr );
                 setParent( childRowID );
                 _listBinding[childRowID]._parentRowID = rowID;
@@ -736,7 +735,7 @@ namespace sw::editor
             pMap->forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&]( const void* pKey, void* pValue )
             {
                 const uint32 childRowID = outState._rowCount;
-                appendValueRow( outState, MutableObjectAddress{ pValue }, valueProp, childDepth, rootRowID, LocalHash::combine( parentKey, static_cast<uint64>( ordinal ) ),
+                appendValueRow( outState, MutableObjectAddress{ pValue }, valueProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( ordinal ) ),
                                 PropertyRowChild::MapEntry, bElementDisabled, nullptr );
                 PropertyValueRow& entry               = outState._listRow[childRowID];
                 entry._parentRowID                    = rowID;
@@ -756,7 +755,7 @@ namespace sw::editor
             // 원소는 글 입력란이다. 고치면 컨테이너 행 번호로 지우고 다시 넣는다(원소가 곧 정렬 키라 제자리에 쓰면 트리가 깨진다).
             for ( size_t elemIndex = 0; elemIndex < count; ++elemIndex )
             {
-                PropertyValueRow& element = appendRow( outState, PropertyRowKind::KeyedElement, childDepth, LocalHash::combine( parentKey, static_cast<uint64>( elemIndex ) ) );
+                PropertyValueRow& element = appendRow( outState, PropertyRowKind::KeyedElement, childDepth, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elemIndex ) ) );
                 RowBinding&       bind    = _listBinding.back();
                 bind._instance            = instance;
                 bind._pProp               = &prop;
@@ -782,7 +781,7 @@ namespace sw::editor
                 continue;
             // 원소 프로퍼티는 오프셋 0 이라 원소의 값 주소가 곧 그 프로퍼티를 가진 객체 주소다.
             const uint32 childRowID = outState._rowCount;
-            appendValueRow( outState, MutableObjectAddress{ pElem }, elemProp, childDepth, rootRowID, LocalHash::combine( parentKey, static_cast<uint64>( elemIndex ) ), PropertyRowChild::Element,
+            appendValueRow( outState, MutableObjectAddress{ pElem }, elemProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elemIndex ) ), PropertyRowChild::Element,
                             bElementDisabled, nullptr );
             PropertyValueRow&                      element = outState._listRow[childRowID];
             fixed_string<constant::buffer::kMax32> label;
@@ -1303,7 +1302,7 @@ namespace sw::editor
             return;
         // 행 키(`_key`)와 겹치지 않게 영역 씨앗을 섞는다.
         static constexpr uint64 kRegionSeed = 0x5245474E494F4E00ull;
-        const uint64            key         = LocalHash::combine( LocalHash::combine( LocalHash::combine( kRegionSeed, static_cast<uint64>( scope ) ), objectID ), componentID );
+        const uint64            key         = Hash::compute<HashAlgorithm::Local>( kRegionSeed, static_cast<uint64>( scope ), objectID, componentID );
         if ( _editSpans.isHeld( key ) )
         {
             _editSpans.touch( key );

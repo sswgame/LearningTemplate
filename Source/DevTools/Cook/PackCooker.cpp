@@ -9,7 +9,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -620,11 +619,11 @@ namespace sw
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot ) // 층 파일은 다르게 담는다(`readSourceFile`)
                 {
                     for ( const string& root : listRoot )
-                        hash = LocalHash::combine( hash, Hash::compute( root.c_str(), root.size(), TextCase::Exact ) );
+                        hash = Hash::compute( Hash::compute( root.c_str(), root.size(), TextCase::Exact ), hash );
                 }
                 for ( const string& assetID : listID )
                 {
-                    hash = LocalHash::combine( hash, Hash::compute( assetID.c_str(), assetID.size(), TextCase::Exact ) );
+                    hash = Hash::compute( Hash::compute( assetID.c_str(), assetID.size(), TextCase::Exact ), hash );
                 }
                 return hash;
             }

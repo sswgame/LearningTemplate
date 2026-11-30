@@ -18,7 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
@@ -52,7 +52,7 @@ namespace sw
 
         bool operator==( const SurfaceReactionPairKey& other ) const noexcept { return _first == other._first && _second == other._second; }
         /** @brief 해시 컨테이너 열쇠의 해시입니다(`DefaultHash` 가 부른다). */
-        uint64 computeHash() const noexcept { return static_cast<uint64>( LocalHash::combine( static_cast<size_t>( _first ), static_cast<size_t>( _second ) ) ); }
+        uint64 computeHash() const noexcept { return static_cast<uint64>( Hash::compute<HashAlgorithm::Local>( static_cast<size_t>( _first ), static_cast<size_t>( _second ) ) ); }
     };
 
     /** @brief 해석기가 낸 일 하나입니다. 줄은 표 안을 가리킨다 — 표를 쥔 동안만 쓴다. */
