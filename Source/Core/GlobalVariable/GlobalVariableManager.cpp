@@ -355,9 +355,9 @@ namespace sw
             return _type == GlobalVariableType::Float ? *static_cast<const float32*>( _pData ) : 0.0f;
         }
     }
-    template bool    GlobalVariableInfo::getValue<bool>() const;
-    template int32   GlobalVariableInfo::getValue<int32>() const;
-    template float32 GlobalVariableInfo::getValue<float32>() const;
+    template SW_API bool    GlobalVariableInfo::getValue<bool>() const;
+    template SW_API int32   GlobalVariableInfo::getValue<int32>() const;
+    template SW_API float32 GlobalVariableInfo::getValue<float32>() const;
 
     /**
      * @brief 현재 값을 문자열로 바꿔 반환합니다. 타입별 변환은 처리 테이블의 행이 맡습니다.
@@ -435,10 +435,10 @@ namespace sw
         }
         return true;
     }
-    template bool GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
-    template bool GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
-    template bool GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
-    template bool GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
+    template SW_API bool GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
+    template SW_API bool GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
+    template SW_API bool GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
+    template SW_API bool GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
 
     void GlobalVariableInfo::notifyValueChanged()
     {

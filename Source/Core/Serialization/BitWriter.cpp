@@ -458,10 +458,10 @@ namespace sw
             return static_cast<T>( value );
         }
     }
-    template uint64 BitReader::readVarUint<uint64>();
-    template uint32 BitReader::readVarUint<uint32>();
-    template int32  BitReader::readVarUint<int32>();
-    template int64  BitReader::readVarUint<int64>();
+    template SW_API uint64 BitReader::readVarUint<uint64>();
+    template SW_API uint32 BitReader::readVarUint<uint32>();
+    template SW_API int32  BitReader::readVarUint<int32>();
+    template SW_API int64  BitReader::readVarUint<int64>();
 
     template <typename T>
     T BitReader::readVarInt()
@@ -486,8 +486,8 @@ namespace sw
             return static_cast<T>( value );
         }
     }
-    template int64 BitReader::readVarInt<int64>();
-    template int32 BitReader::readVarInt<int32>();
+    template SW_API int64 BitReader::readVarInt<int64>();
+    template SW_API int32 BitReader::readVarInt<int32>();
 
     bool BitReader::hasBytes( int32 byteCount ) const
     {

@@ -293,13 +293,14 @@ namespace sw
     };
 
     // 몸통은 .cpp 에 있다(처리 표 · enum 쓰기가 .cpp 안쪽이다) — 형식 넷만 구체화한다.
-    extern template bool    GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
-    extern template bool    GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
-    extern template bool    GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
-    extern template bool    GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
-    extern template bool    GlobalVariableInfo::getValue<bool>() const;
-    extern template int32   GlobalVariableInfo::getValue<int32>() const;
-    extern template float32 GlobalVariableInfo::getValue<float32>() const;
+    // DLL 너머에서 부르므로 정의(.cpp 의 `template SW_API …`)는 내보내고 선언은 가져온다.
+    extern template SW_API_EXTERN_TEMPLATE bool    GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
+    extern template SW_API_EXTERN_TEMPLATE bool    GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
+    extern template SW_API_EXTERN_TEMPLATE bool    GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
+    extern template SW_API_EXTERN_TEMPLATE bool    GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
+    extern template SW_API_EXTERN_TEMPLATE bool    GlobalVariableInfo::getValue<bool>() const;
+    extern template SW_API_EXTERN_TEMPLATE int32   GlobalVariableInfo::getValue<int32>() const;
+    extern template SW_API_EXTERN_TEMPLATE float32 GlobalVariableInfo::getValue<float32>() const;
 } // namespace sw
 
 namespace sw
