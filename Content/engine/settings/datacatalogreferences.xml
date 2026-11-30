@@ -54,7 +54,6 @@
 	</Catalog>
 	<Catalog root="Metroidvania">
 		<Reference owner="Pickup" attribute="ability" target="Ability"/>
-		<Reference owner="Pickup" attribute="charm" target="Charm"/>
 	</Catalog>
 	<!-- 무기(WeaponCatalog)의 projectile · item 은 다른 파일(탄 · 아이템 카탈로그)을 가리켜 이 표에 적지 않는다 — 둘을 함께 쥐는 쪽(게임 · 키트 월드)이
 	     시작할 때 WeaponCatalog::validateProjectiles · findUnknownItems 로 보고, 깨지면 서지 않는다(게임 기능 Shooter3D · MechArenaSimulation). -->
@@ -291,6 +290,8 @@
 	<Field owner="KartRankEntryDef" field="item" tag="ItemDef"/>
 	<Element type="PartyItemSpawnEntry" catalog="PartyItems" path="Spawn"/>
 	<Field owner="PartyItemSpawnEntry" field="item" tag="ItemDef"/>
+	<Element type="MetroidvaniaPickupDef" catalog="Metroidvania" path="Pickup"/>
+	<Field owner="MetroidvaniaPickupDef" field="charm" tag="ItemDef"/>
 	<Element type="BattleRoyaleLootSpotDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
 	<Field owner="BattleRoyaleLootSpotDef" field="table" tag="LootTableDef"/>
 	<Element type="BattleRoyaleSupplyDropDef" catalog="BattleRoyaleCatalog" path="SupplyDrop"/>

@@ -38,6 +38,7 @@
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
 
@@ -225,8 +226,9 @@ namespace sw
         hashed_string _wonSound;
 
         BoundAssetRef<MetroidvaniaCatalog>        _pCatalog;
-        BoundAssetRef<AreaGraph>                  _pAreas; ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
-        SW_CODEC_STATE AreaGraph                  _graph;  ///< 방문 · 발견
+        BoundAssetRef<ItemCatalog>                _pItemCatalog; ///< 부적(`MetroidvaniaTrinket` 조각, 게임 범위의 아이템 카탈로그)
+        BoundAssetRef<AreaGraph>                  _pAreas;       ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
+        SW_CODEC_STATE AreaGraph                  _graph;        ///< 방문 · 발견
         SW_TRANSIENT PlatformTileMap              _terrain;
         SW_CODEC_STATE PlatformerMotor2D          _motor;
         SW_CODEC_STATE MetroidvaniaAbilitySet     _abilities;

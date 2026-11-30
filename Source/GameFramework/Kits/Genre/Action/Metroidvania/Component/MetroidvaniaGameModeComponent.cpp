@@ -25,7 +25,7 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "MVGM" };
 
-            static constexpr const utf8* kDamageStat = "damage"; ///< 부적 능력치 이름 — 플레이어 공격력에 더한다(카탈로그 `<Charm><Stats damage>`)
+            static constexpr const utf8* kDamageStat = "damage"; ///< 부적 능력치 이름 — 플레이어 공격력에 더한다(부적 아이템의 `<Stats damage>`)
 
             /** @brief 칸 한 변(m)입니다. 씬의 자리와 방 사각형이 이 격자의 월드 좌표다. */
             static constexpr float32 kTileSize = 1.0f;
@@ -58,6 +58,7 @@ namespace sw
         , _respawnDelaySeconds{ 1.0f }
         , _seed{ 7 }
         , _pCatalog{}
+        , _pItemCatalog{}
         , _pAreas{}
         , _graph{}
         , _terrain{}
@@ -158,7 +159,7 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _areaDataPath, _pAreas ) == false )
+        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _areaDataPath, _pAreas ) == false )
             return false;
         if ( validatePlacement() == false || populateTerrain() == false || populateEnemies( _listEnemy ) == false || _player.initialize( *_pCatalog ) == false )
             return false;
@@ -170,7 +171,8 @@ namespace sw
         _mapState.initialize( *_pCatalog, _graph );
         if ( _deathRest.initialize( *_pCatalog, _wallet, nullptr ) == false ) // 이 미니게임의 적은 전리품 표를 적지 않는다 — 적으면 여기서 멈춘다
             return false;
-        _loadout.initialize( *_pCatalog );
+        if ( _loadout.initialize( *_pCatalog, *_pItemCatalog ) == false ) // 까닭은 부적 장착이 남겼다
+            return false;
         _motor = PlatformerMotor2D{};
         _abilities.applyToMotor( _motor );
         _motor.setPosition( _startPosition );
@@ -342,8 +344,8 @@ namespace sw
             return;
         if ( pPickup->_ability.empty() == false && _abilities.grantAbility( pPickup->_ability, _flags ) )
             _abilities.applyToMotor( _motor );
-        if ( pPickup->_charm.empty() == false && _loadout.grantCharm( pPickup->_charm ) )
-            (void)_loadout.equip( pPickup->_charm ); // 슬롯이 모자라면 가방에 남는다
+        if ( pPickup->_charm.empty() == false && _loadout.grantCharm( pPickup->_charm.key() ) )
+            (void)_loadout.equip( pPickup->_charm.key() ); // 슬롯이 모자라면 가방에 남는다
         getSoundQueue().queueEvent( _pickupSound );
         SW_LOG_INFO_ID( "Metroidvania.Pickup", "[Metroidvania] picked up '%#' - %# abilities, completion %# percent", pPickup->_id.c_str(), getAbilityCount(), _mapState.computeCompletionPercent() );
     }
@@ -499,7 +501,7 @@ namespace sw
     void MetroidvaniaGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( MetroidvaniaGameModeComponentInternal::kStateFormat );
-        if ( io.isOk() == false || io.check( io.isWriting() || ( _pCatalog != nullptr && _pAreas != nullptr ) ) == false )
+        if ( io.isOk() == false || io.check( io.isWriting() || ( _pCatalog != nullptr && _pItemCatalog != nullptr && _pAreas != nullptr ) ) == false )
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         vector<hashed_string> listVisited;
@@ -521,10 +523,8 @@ namespace sw
         } ) && io.valueOpened( _deathRest, [this]( MetroidvaniaDeathRestState& deathRest )
         { return deathRest.initialize( *_pCatalog, _wallet, nullptr ); } ) &&
                            io.valueOpened( _loadout, [this]( MetroidvaniaTrinketLoadout& loadout )
-        {
-            loadout.initialize( *_pCatalog );
-            return true;
-        } ) && io.valueOpened( _player, [this]( MetroidvaniaDuelist& player )
+        { return loadout.initialize( *_pCatalog, *_pItemCatalog ); } ) &&
+                           io.valueOpened( _player, [this]( MetroidvaniaDuelist& player )
         { return player.initialize( *_pCatalog ); } );
         if ( bRead == false || ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false ) )
             return;

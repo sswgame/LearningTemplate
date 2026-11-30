@@ -8,6 +8,7 @@
 #include "GameFramework/Kits/Genre/Action/Metroidvania/MetroidvaniaAbilitySet.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -27,7 +28,6 @@ namespace sw
 
     MetroidvaniaCatalog::MetroidvaniaCatalog()
         : _abilityCatalog{}
-        , _charmCatalog{}
         , _mapCatalog{}
         , _siteCatalog{}
         , _pickupCatalog{}
@@ -99,7 +99,7 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         if ( loadRules( root.getRawNode(), context ) == false ) // 손 읽기: 파일마다 통째로 정하는 규칙 묶음(Rules · Health · Stamina · Parry)을 한 번에 조립한다 — 표는 그 이름을 known 으로 둔다
             return 0;
-        // 줍는 것이 능력 · 부적을 가리킨다 — 연결은 참조 표가 보고, 읽기는 표의 순서다.
+        // 줍는 것이 능력을 가리킨다. 연결은 참조 표가 보고, 읽기는 표의 순서다.
         using Element                          = XMLCatalogElement<MetroidvaniaCatalog>;
         static constexpr Element kArrElement[] = {
             Element::known( "Rules" ),
@@ -108,7 +108,6 @@ namespace sw
             Element::known( "Parry" ),
             Element::known( "BaseMotor" ),
             Element::of<&MetroidvaniaCatalog::loadAbility>( "Ability" ),
-            Element::of<&MetroidvaniaCatalog::loadCharm>( "Charm" ),
             Element::of<&MetroidvaniaCatalog::_mapCatalog>( "Map" ),
             Element::of<&MetroidvaniaCatalog::_siteCatalog>( "Site" ),
             Element::of<&MetroidvaniaCatalog::loadPickup>( "Pickup" ),
@@ -138,21 +137,9 @@ namespace sw
         return true;
     }
 
-    bool MetroidvaniaCatalog::loadCharm( const XMLNode& node, ValidationContext& context )
-    {
-        MetroidvaniaTrinketDef charm;
-        if ( XMLFields::readProperties( node, charm, context ) == false )
-            return false;
-        const XMLNode stats = node.findChild( "Stats" );
-        if ( stats )
-            charm._stats.addAttributes( stats ); // 속성이 없으면 빈 스탯이다
-        (void)_charmCatalog.add( charm );
-        return true;
-    }
-
     bool MetroidvaniaCatalog::loadPickup( const XMLNode& node, ValidationContext& context )
     {
-        // 주는 능력 · 부적은 같은 파일의 id 다 — 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다(줍는 것만 빼고 서지 않는다).
+        // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
         MetroidvaniaPickupDef pickup;
         if ( XMLFields::readProperties( node, pickup, context ) == false )
             return false;
@@ -180,4 +167,5 @@ namespace sw
 {
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MetroidvaniaCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( MetroidvaniaCatalog, MetroidvaniaCatalog, SW_KIT_API, MetroidvaniaCatalog::kAssetType.withLoader( AssetTypeLoader::of<MetroidvaniaCatalog>( MemoryTag::Game ) ) );
+    SW_ITEM_FRAGMENT( MetroidvaniaTrinket, MetroidvaniaTrinketFragment );
 } // namespace sw
