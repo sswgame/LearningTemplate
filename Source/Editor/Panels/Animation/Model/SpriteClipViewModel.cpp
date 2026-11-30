@@ -93,7 +93,7 @@ namespace sw::editor
     ToolAssetLoadResult SpriteClipViewModel::loadDocument( string_view path )
     {
         SpriteClipAsset           data;
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadSpriteClip( data, _status, path ); // 이미지는 그 아틀라스의 빈 클립으로 온다
+        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( data, path, &_status ); // 이미지는 그 아틀라스의 빈 클립으로 온다
         if ( result == ToolAssetLoadResult::Malformed )
             return result; // 저장은 기반이 막는다
 
@@ -120,7 +120,7 @@ namespace sw::editor
     bool SpriteClipViewModel::saveDocument( AssetWriter& writer, string_view path )
     {
         // 패널은 `computeClipPath` 를 거쳐 부른다 - 여기가 이미지를 덮는 마지막 관문이다.
-        const bool bSaved = SpriteClipViewModelInternal::isImagePath( path ) == false && EditorToolAssetCommands::saveSpriteClip( writer, captureClipData(), path );
+        const bool bSaved = SpriteClipViewModelInternal::isImagePath( path ) == false && EditorToolAssetCommands::saveToolDocument( writer, captureClipData(), path );
         if ( bSaved == false )
         {
             _status = SW_LOCKEY( "EditorSpriteClip", "SaveFailedStatus" );

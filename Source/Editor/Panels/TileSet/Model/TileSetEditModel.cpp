@@ -48,7 +48,7 @@ namespace sw::editor
     ToolAssetLoadResult TileSetEditModel::loadDocument( string_view path )
     {
         TileSetContent            loaded;
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadTileSet( path, loaded, _status );
+        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( loaded, path, &_status );
         if ( result == ToolAssetLoadResult::Malformed )
             return result; // 저장은 기반이 막는다
         _content       = result == ToolAssetLoadResult::Loaded ? std::move( loaded ) : TileSetContent{};
@@ -68,7 +68,7 @@ namespace sw::editor
             _status = string( statusBuilder.view() );
             return false;
         }
-        if ( EditorToolAssetCommands::saveTileSet( writer, path, _content ) == false )
+        if ( EditorToolAssetCommands::saveToolDocument( writer, _content, path ) == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "Failed to save %# (see the log)", path );

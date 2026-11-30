@@ -41,6 +41,21 @@ namespace sw::editor
         bool   _bFollowsMove{ true }; ///< 이 문서 자신을 옮겨도 미저장 편집이 새 자리를 따라간다
     };
 
+    /** @brief dirty 도구 문서를 저장할 범위입니다(`IEditorPanelSubsystem::saveDirtyDocuments`). */
+    enum class EditorDocumentSaveScope : uint8
+    {
+        Focused, ///< 열려 있고 포커스된 패널의 문서. 하나를 저장하면 멈춘다(Ctrl+S)
+        All,     ///< 열린 패널 · 닫힌 패널의 모든 문서(미저장 확인의 Save)
+    };
+
+    /** @brief dirty 도구 문서 저장의 결과입니다. */
+    enum class EditorDocumentSaveResult : uint8
+    {
+        NothingToSave, ///< 범위 안에 dirty 문서가 없었다
+        AllSaved,      ///< 저장한 문서가 있고 실패는 없다(Focused 는 하나를 저장한 순간 이것으로 끝난다)
+        SomeFailed,    ///< 저장하지 못한 문서가 있다. 그 문서는 dirty 로 남는다
+    };
+
     /**
      * @class IEditorPanelSubsystem
      * @brief 패널 열기 · 최대화와 도구 문서 저장을 패널 매니저 · 도킹을 모르고 부르는 인터페이스입니다(`editor::getSubsystem<IEditorPanelSubsystem>()`).
@@ -59,10 +74,8 @@ namespace sw::editor
         /** @brief 최대화 전 배치(임시 레이아웃)를 다음 프레임에 되읽습니다. 그 파일이 없으면 false 입니다. */
         [[nodiscard]] virtual bool restoreMaximizedLayout() = 0;
 
-        /** @brief 포커스된 도구 문서가 dirty 이면 저장하고 true 입니다. */
-        [[nodiscard]] virtual bool saveFocusedDirtyDocument() = 0;
-        /** @brief 모든 dirty 도구 문서를 저장합니다. 하나라도 실패하면 false 입니다. */
-        [[nodiscard]] virtual bool saveAllDirtyDocuments() = 0;
+        /** @brief @p scope 안의 dirty 도구 문서를 저장하고 결과를 돌려줍니다(`EditorPanelRegistrySubsystem::saveDirtyDocuments`). */
+        [[nodiscard]] virtual EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope ) = 0;
         /** @brief 모든 dirty 도구 문서를 저장하지 않고 버립니다. */
         virtual void discardAllDirtyDocuments() = 0;
         /** @brief 열린 패널 · 닫힌 패널을 모두 포함한 dirty 문서 개수입니다. */

@@ -51,7 +51,7 @@ namespace sw::editor
         /** @brief 선택지 @p text 를 끝에 더하고 "Edit Dialogue Node" 로 알립니다. */
         static void addChoice( DialogueAssetNode& inoutNode, const EditorGraphEditSession& session, string_view text );
 
-        /** @brief Resource 상대 경로 @p path 의 대화 그래프 문서를 읽습니다(`EditorToolAssetCommands::loadDialogueGraph`). 창(View)이 커맨드 헤더를 보지 않게 여기를 지난다. */
+        /** @brief Resource 상대 경로 @p path 의 대화 그래프 문서를 읽습니다(`EditorToolAssetCommands::loadToolDocument`). 창(View)이 커맨드 헤더를 보지 않게 여기를 지난다. */
         static ToolAssetLoadResult loadGraph( DialogueGraphAsset& outGraph, string_view path );
         /** @brief 대화 그래프 문서를 @p path 에 씁니다. 실패하면 커맨드가 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool saveGraph( AssetWriter& writer, const DialogueGraphAsset& graph, string_view path );

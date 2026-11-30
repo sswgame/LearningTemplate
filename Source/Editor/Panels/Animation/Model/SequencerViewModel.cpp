@@ -160,12 +160,12 @@ namespace sw::editor
 
     ToolAssetLoadResult SequencerViewModel::loadSequence( SequenceAsset& outAsset, string_view path )
     {
-        return EditorToolAssetCommands::loadSequence( outAsset, path );
+        return EditorToolAssetCommands::loadToolDocument( outAsset, path );
     }
 
     bool SequencerViewModel::saveSequence( AssetWriter& writer, const SequenceAsset& asset, string_view path )
     {
-        return EditorToolAssetCommands::saveSequence( writer, asset, path );
+        return EditorToolAssetCommands::saveToolDocument( writer, asset, path );
     }
 } // namespace sw::editor
 

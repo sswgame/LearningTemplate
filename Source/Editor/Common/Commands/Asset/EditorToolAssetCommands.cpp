@@ -231,84 +231,62 @@ namespace sw::editor
                 return EditorAssetTypeRegistry::matches( EditorAssetType{ SpriteClipAsset::kAssetType }, path ) &&
                        EditorAssetTypeRegistry::matches( EditorAssetType{ Texture2D::kAssetType }, path );
             }
+
+            // 문서 형식마다 종류 기술자 하나. 표에 없는 형식은 공개 템플릿이 컴파일되지 않는다.
+            static const ToolDocumentDef& getDocumentDef( const AnimationGraphAsset& /*data*/ ) { return kAnimationGraphDocument; }
+            static const ToolDocumentDef& getDocumentDef( const DialogueGraphAsset& /*data*/ ) { return kDialogueGraphDocument; }
+            static const ToolDocumentDef& getDocumentDef( const TileMapXMLData& /*data*/ ) { return kTileMapDocument; }
+            static const ToolDocumentDef& getDocumentDef( const TileSetContent& /*data*/ ) { return kTileSetDocument; }
+            static const ToolDocumentDef& getDocumentDef( const SpriteClipAsset& /*data*/ ) { return kSpriteClipDocument; }
+            static const ToolDocumentDef& getDocumentDef( const SequenceAsset& /*data*/ ) { return kSequenceDocument; }
         };
     } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    ToolAssetLoadResult EditorToolAssetCommands::loadAnimationGraph( AnimationGraphAsset& outData, string_view path )
+    template <typename TDocument>
+    ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TDocument& outData, string_view path, string* pOutStatus )
     {
-        return EditorToolAssetInternal::loadToolDocument( kAnimationGraphDocument, outData, path, nullptr );
+        if constexpr ( std::is_same_v<TDocument, SpriteClipAsset> )
+        {
+            outData.clear();
+            // 클립 문서가 아닌 이미지는 문서로 읽지 않는다. 그 이미지를 아틀라스로 삼아 새 클립을 시작한다.
+            if ( EditorToolAssetInternal::isAtlasImagePath( path ) )
+            {
+                outData._atlasPath = string{ path };
+                if ( pOutStatus != nullptr )
+                    *pOutStatus = "Atlas from focused texture";
+                return ToolAssetLoadResult::Loaded;
+            }
+        }
+        return EditorToolAssetInternal::loadToolDocument( EditorToolAssetInternal::getDocumentDef( outData ), outData, path, pOutStatus );
     }
 
-    bool EditorToolAssetCommands::saveAnimationGraph( AssetWriter& writer, const AnimationGraphAsset& data, string_view path )
+    template <typename TDocument>
+    bool EditorToolAssetCommands::saveToolDocument( AssetWriter& writer, const TDocument& data, string_view path )
     {
-        return EditorToolAssetInternal::saveToolDocument( writer, kAnimationGraphDocument, data, path );
+        return EditorToolAssetInternal::saveToolDocument( writer, EditorToolAssetInternal::getDocumentDef( data ), data, path );
     }
 
-    ToolAssetLoadResult EditorToolAssetCommands::loadDialogueGraph( DialogueGraphAsset& outData, string_view path )
-    {
-        return EditorToolAssetInternal::loadToolDocument( kDialogueGraphDocument, outData, path, nullptr );
-    }
-
-    bool EditorToolAssetCommands::saveDialogueGraph( AssetWriter& writer, const DialogueGraphAsset& data, string_view path )
-    {
-        return EditorToolAssetInternal::saveToolDocument( writer, kDialogueGraphDocument, data, path );
-    }
-
-    ToolAssetLoadResult EditorToolAssetCommands::loadTileMap( string_view assetRelativePath, TileMapXMLData& outData, string& outStatus )
-    {
-        return EditorToolAssetInternal::loadToolDocument( kTileMapDocument, outData, assetRelativePath, &outStatus );
-    }
-
-    bool EditorToolAssetCommands::saveTileMap( AssetWriter& writer, string_view assetRelativePath, const TileMapXMLData& data )
-    {
-        return EditorToolAssetInternal::saveToolDocument( writer, kTileMapDocument, data, assetRelativePath );
-    }
-
-    ToolAssetLoadResult EditorToolAssetCommands::loadTileSet( string_view path, TileSetContent& outData, string& outStatus )
-    {
-        return EditorToolAssetInternal::loadToolDocument( kTileSetDocument, outData, path, &outStatus );
-    }
-
-    bool EditorToolAssetCommands::saveTileSet( AssetWriter& writer, string_view path, const TileSetContent& data )
-    {
-        return EditorToolAssetInternal::saveToolDocument( writer, kTileSetDocument, data, path );
-    }
+    // 헤더에는 선언만 있어 문서 형식 여섯을 여기서 실체화한다(`getDocumentDef` 표와 같은 목록).
+    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( AnimationGraphAsset&, string_view, string* );
+    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( DialogueGraphAsset&, string_view, string* );
+    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TileMapXMLData&, string_view, string* );
+    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( TileSetContent&, string_view, string* );
+    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( SpriteClipAsset&, string_view, string* );
+    template ToolAssetLoadResult EditorToolAssetCommands::loadToolDocument( SequenceAsset&, string_view, string* );
+    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const AnimationGraphAsset&, string_view );
+    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const DialogueGraphAsset&, string_view );
+    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileMapXMLData&, string_view );
+    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const TileSetContent&, string_view );
+    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SpriteClipAsset&, string_view );
+    template bool                EditorToolAssetCommands::saveToolDocument( AssetWriter&, const SequenceAsset&, string_view );
 
     bool EditorToolAssetCommands::hasToolDocument( string_view path )
     {
         const DiskPath resolved = EditorToolAssetInternal::resolveToolDocumentPath( path, EditorToolAssetInternal::DocumentUse::Read );
         return resolved.empty() == false && FileUtil::isRegularFile( resolved );
-    }
-
-    ToolAssetLoadResult EditorToolAssetCommands::loadSpriteClip( SpriteClipAsset& outData, string& outStatus, string_view path )
-    {
-        outData.clear();
-        // 클립 문서가 아닌 이미지는 문서로 읽지 않는다. 그 이미지를 아틀라스로 삼아 새 클립을 시작한다.
-        if ( EditorToolAssetInternal::isAtlasImagePath( path ) )
-        {
-            outData._atlasPath = string{ path };
-            outStatus          = "Atlas from focused texture";
-            return ToolAssetLoadResult::Loaded;
-        }
-        return EditorToolAssetInternal::loadToolDocument( kSpriteClipDocument, outData, path, &outStatus );
-    }
-
-    bool EditorToolAssetCommands::saveSpriteClip( AssetWriter& writer, const SpriteClipAsset& data, string_view path )
-    {
-        return EditorToolAssetInternal::saveToolDocument( writer, kSpriteClipDocument, data, path );
-    }
-
-    ToolAssetLoadResult EditorToolAssetCommands::loadSequence( SequenceAsset& outAsset, string_view path )
-    {
-        return EditorToolAssetInternal::loadToolDocument( kSequenceDocument, outAsset, path, nullptr );
-    }
-
-    bool EditorToolAssetCommands::saveSequence( AssetWriter& writer, const SequenceAsset& asset, string_view path )
-    {
-        return EditorToolAssetInternal::saveToolDocument( writer, kSequenceDocument, asset, path );
     }
 
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )

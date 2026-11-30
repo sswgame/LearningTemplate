@@ -498,7 +498,7 @@ namespace sw::editor
         {
             GameObjectManager* pManager = editor::getActiveObjectManager();
             if ( pManager != nullptr )
-                (void)EditorAssetCommands::spawnPrefab( pManager, path.c_str(), HierarchyViewModelInternal::findObject( parentID ) ); // 실패는 명령이 알린다
+                (void)EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { HierarchyViewModelInternal::findObject( parentID ) } ); // 실패는 명령이 알린다
         } );
     }
 

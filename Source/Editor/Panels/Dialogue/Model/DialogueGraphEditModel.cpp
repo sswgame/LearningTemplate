@@ -13,12 +13,12 @@ namespace sw::editor
 {
     ToolAssetLoadResult DialogueGraphEditModel::loadGraph( DialogueGraphAsset& outGraph, const string_view path )
     {
-        return EditorToolAssetCommands::loadDialogueGraph( outGraph, path );
+        return EditorToolAssetCommands::loadToolDocument( outGraph, path );
     }
 
     bool DialogueGraphEditModel::saveGraph( AssetWriter& writer, const DialogueGraphAsset& graph, const string_view path )
     {
-        return EditorToolAssetCommands::saveDialogueGraph( writer, graph, path );
+        return EditorToolAssetCommands::saveToolDocument( writer, graph, path );
     }
 
     void DialogueGraphEditModel::makeDefaultGraph( DialogueGraphAsset& outGraph )

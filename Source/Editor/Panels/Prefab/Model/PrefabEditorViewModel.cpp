@@ -124,7 +124,7 @@ namespace sw::editor
             pManager->destroyGameObject( pOldRoot );
         _spawnedDocumentPath = documentPath;
 
-        GameObject* pRoot = EditorAssetCommands::spawnPrefabWithoutUndo( pManager, _spawnedDocumentPath.c_str(), nullptr );
+        GameObject* pRoot = EditorAssetCommands::spawnPrefab( pManager, _spawnedDocumentPath.c_str(), { nullptr, nullptr, EditorSpawnUndo::Skip } );
         if ( pRoot == nullptr )
         {
             _status = "Could not spawn the prefab";
@@ -175,7 +175,7 @@ namespace sw::editor
         if ( pRoot == nullptr )
         {
             const string path{ prefabPath };
-            pRoot = EditorAssetCommands::spawnPrefabWithoutUndo( pManager, path.c_str(), pUnderRoot );
+            pRoot = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { pUnderRoot, nullptr, EditorSpawnUndo::Skip } );
             if ( pRoot == nullptr )
                 return false;
             bSpawned = true;

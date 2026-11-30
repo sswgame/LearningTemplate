@@ -18,6 +18,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
@@ -377,33 +378,28 @@ namespace sw::editor
         }
     }
 
-    bool EditorPanelRegistrySubsystem::saveFocusedDirtyDocument()
+    EditorDocumentSaveResult EditorPanelRegistrySubsystem::saveDirtyDocuments( EditorDocumentSaveScope scope )
     {
-        for ( const EditorPanelEntry& entry : _listPanel )
-        {
-            if ( entry._pInstance == nullptr || entry._pInstance->isOpen() == false )
-                continue;
-            EditorDocumentPanelBase* const pDocument = entry._pInstance->asDocumentPanel();
-            if ( pDocument == nullptr || entry._pInstance->isWindowFocused() == false )
-                continue;
-            if ( pDocument->trySaveDirtyDocument() )
-                return true;
-        }
-        return false;
-    }
-
-    bool EditorPanelRegistrySubsystem::saveAllDirtyDocuments()
-    {
-        bool bAllOk{ true };
+        const bool               bFocusedOnly = scope == EditorDocumentSaveScope::Focused;
+        EditorDocumentSaveResult result       = EditorDocumentSaveResult::NothingToSave;
         for ( const EditorPanelEntry& entry : _listPanel )
         {
             EditorDocumentPanelBase* const pDocument = entry._pInstance != nullptr ? entry._pInstance->asDocumentPanel() : nullptr;
             if ( pDocument == nullptr || pDocument->isDocumentDirty() == false )
                 continue;
+            if ( bFocusedOnly && ( entry._pInstance->isOpen() == false || entry._pInstance->isWindowFocused() == false ) )
+                continue;
             if ( pDocument->trySaveDirtyDocument() == false )
-                bAllOk = false;
+            {
+                result = EditorDocumentSaveResult::SomeFailed;
+                continue;
+            }
+            if ( bFocusedOnly )
+                return EditorDocumentSaveResult::AllSaved; // Ctrl+S 는 포커스 문서 하나를 저장하면 끝난다
+            if ( result == EditorDocumentSaveResult::NothingToSave )
+                result = EditorDocumentSaveResult::AllSaved;
         }
-        return bAllOk;
+        return result;
     }
 
     uint32 EditorPanelRegistrySubsystem::countDirtyDocuments() const

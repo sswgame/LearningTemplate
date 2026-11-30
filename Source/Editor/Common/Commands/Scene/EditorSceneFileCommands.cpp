@@ -169,8 +169,8 @@ namespace sw::editor
 
     void EditorSceneFileCommands::saveFocusedOrScene()
     {
-        if ( editor::getSubsystem<IEditorPanelSubsystem>().saveFocusedDirtyDocument() )
-            return;
+        if ( editor::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::Focused ) == EditorDocumentSaveResult::AllSaved )
+            return; // 포커스 문서를 저장하지 못했거나 없으면 씬을 저장한다
         saveActiveSceneOrPrompt();
     }
 
@@ -183,7 +183,7 @@ namespace sw::editor
         EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
         if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) )
         {
-            if ( editor::getSubsystem<IEditorPanelSubsystem>().saveAllDirtyDocuments() == false )
+            if ( editor::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
             {
                 notifications.push( { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationKind::Error } );
                 return;
