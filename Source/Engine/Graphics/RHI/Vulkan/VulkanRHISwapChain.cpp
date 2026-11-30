@@ -161,7 +161,6 @@ namespace sw
         , _requestedFormat{ constant::render::kBackBufferFormat }
         , _actualBackBufferFormat{ constant::render::kBackBufferFormat }
         , _requestedBufferCount{ 0 }
-        , _bRequestedVSync{ SW_TRUE }
         , _bSurfaceEmpty{ SW_FALSE }
         , _bImageHeld{ SW_FALSE }
         , _bColorSpaceExtension{ SW_FALSE }
@@ -279,12 +278,11 @@ namespace sw
         _surface = nullptr;
     }
 
-    void VulkanRHISwapChain::setRequested( RHIFormat format, uint32 bufferCount, bool bVSync )
+    void VulkanRHISwapChain::setRequested( RHIFormat format, uint32 bufferCount )
     {
         _requestedFormat        = format;
         _actualBackBufferFormat = format;
         _requestedBufferCount   = bufferCount;
-        _bRequestedVSync        = bVSync;
     }
 
     bool VulkanRHISwapChain::readSurfaceFormats( VkPhysicalDevice physicalDevice, vector<VkSurfaceFormatKHR>& outListFormat )
@@ -318,7 +316,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 표면 능력 조회 · 형식 고르기 · 스왑체인 · 이미지 뷰 생성의 순서가 곧 의미라 나누지 않는다.
-    bool VulkanRHISwapChain::create( VkPhysicalDevice physicalDevice, VkDevice device, RHILogicalExtent requestedExtent )
+    bool VulkanRHISwapChain::create( VkPhysicalDevice physicalDevice, VkDevice device, RHILogicalExtent requestedExtent, bool bVSync )
     {
         _bSurfaceEmpty = SW_FALSE;
         // 서피스 질의가 실패하면(서피스 분실 · 메모리 부족) 쓰레기 능력 · 빈 포맷 목록으로 스왑체인을 고르지 않고 실패로 돌려준다(재생성 경로가 다시 부른다).
@@ -392,7 +390,7 @@ namespace sw
         // 목록에서 MAILBOX(삼중 버퍼, 티어링 없음) → IMMEDIATE 순으로 고른다. 둘 다 없으면 FIFO 로
         // 남는다. 실패가 아니라 "이 서피스는 끌 수 없다" 이므로 로그만 남긴다.
         VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
-        if ( _bRequestedVSync == false )
+        if ( bVSync == false )
         {
             vector<VkPresentModeKHR> listPresentMode;
             if ( enumerateVk( listPresentMode, "vkGetPhysicalDeviceSurfacePresentModesKHR", [physicalDevice, this]( uint32* pCount, VkPresentModeKHR* pData )

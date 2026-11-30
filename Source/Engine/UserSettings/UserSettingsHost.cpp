@@ -54,12 +54,9 @@ namespace sw
         // 렌더 스레드가 지난 프레임을 그리는 중일 수 있다 — 스왑체인 · present 값을 바꾸기 전에 비운다(Engine::onMainWindowResize 와 같은 규칙).
         _pRenderDriver->waitRenderThreadIdle( RHIWaitIdleReason::Resize );
 
-        IRHIDevice& device = pRHI->getDevice();
-        if ( device.isVSyncEnabled() != request._bVSync )
+        if ( pRHI->getDevice().isVSyncEnabled() != request._bVSync )
         {
-            device.setVSync( request._bVSync );
-            // 백엔드를 바꿔 디바이스를 다시 만들 때도 같은 값이어야 한다.
-            pRHI->setPreferredVSync( request._bVSync );
+            pRHI->setVSync( request._bVSync ); // 서 있는 장치와 다음에 세울 장치(백엔드 교체)에 함께 간다
             SW_LOG_INFO_ID( "UserSettingsHost.VSync", "VSync %#", request._bVSync ? "on" : "off" );
         }
 

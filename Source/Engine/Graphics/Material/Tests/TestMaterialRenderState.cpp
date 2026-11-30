@@ -58,7 +58,7 @@ SW_TEST_CASE( MaterialRenderStateTest, OnlyWrittenPropertiesOverride )
 {
     RenderState pass{};
     pass._bEnableDepthWrite = SW_TRUE;
-    pass._depthCompare      = CompareFunc::Less;
+    pass._depthCompare      = CompareOp::Less;
 
     const RenderStateOverride stencil = RenderStateTestUtil::makeOverride( []( FixedRenderState& state )
     {
@@ -70,7 +70,7 @@ SW_TEST_CASE( MaterialRenderStateTest, OnlyWrittenPropertiesOverride )
     SW_EXPECT_EQUAL( 1, static_cast<int32>( merged._bEnableStencil ) );
     SW_EXPECT_EQUAL( 7, static_cast<int32>( merged._stencilRef ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( merged._bEnableDepthWrite ) ); // 같은 바이트의 옆 칸
-    SW_EXPECT_TRUE( merged._depthCompare == CompareFunc::Less );
+    SW_EXPECT_TRUE( merged._depthCompare == CompareOp::Less );
     SW_EXPECT_TRUE( merged._cullMode == CullMode::Back );
     SW_EXPECT_EQUAL( 255, static_cast<int32>( merged._stencilReadMask ) );
 
@@ -85,7 +85,7 @@ SW_TEST_CASE( MaterialRenderStateTest, MergeFollowsThePassScope )
     RenderStateOverride material = RenderStateTestUtil::makeOverride( []( FixedRenderState& state )
     {
         state._cullMode     = CullMode::None;
-        state._depthCompare = CompareFunc::Always;
+        state._depthCompare = CompareOp::Always;
     } );
     material._arrBlendTarget[0]  = BlendTargetState::makePremultipliedAlpha();
     material._blendTargetCount   = 1;
@@ -96,12 +96,12 @@ SW_TEST_CASE( MaterialRenderStateTest, MergeFollowsThePassScope )
     // 깊이 패스는 컬만 받는다 — 머티리얼의 깊이 비교가 들어가면 깊이의 모양이 색 패스와 어긋난다.
     const RenderState depthOnly = material.applyTo( pass, Scope::CullOnly );
     SW_EXPECT_TRUE( depthOnly._cullMode == CullMode::None );
-    SW_EXPECT_TRUE( depthOnly._depthCompare == CompareFunc::LessEqual );
+    SW_EXPECT_TRUE( depthOnly._depthCompare == CompareOp::LessEqual );
     SW_EXPECT_FALSE( depthOnly.isAnyBlendEnabled() );
 
     // G버퍼는 블렌드를 받지 않는다.
     const RenderState gbuffer = material.applyTo( pass, Scope::FixedState );
-    SW_EXPECT_TRUE( gbuffer._depthCompare == CompareFunc::Always );
+    SW_EXPECT_TRUE( gbuffer._depthCompare == CompareOp::Always );
     SW_EXPECT_FALSE( gbuffer.isAnyBlendEnabled() );
 
     // 포워드 · 반투명은 블렌드까지 받는다. 타깃 하나면 모든 타깃에 같은 값이다.

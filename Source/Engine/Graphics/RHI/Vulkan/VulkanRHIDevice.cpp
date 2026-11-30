@@ -408,7 +408,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Vulkan.ValidationSwitchWithoutLayer", "EngineConfig _rhi asks for GPU-assisted or synchronization validation, but the Vulkan validation layer is off (_rhi._validationLayer, -rhi-validation) - ignored" );
 
         // 백버퍼 포맷 · 개수는 백엔드 간 계약값이다. 스왑체인 재생성 때도 같은 요청을 써야 하므로 보관한다.
-        _swapChain.setRequested( desc._sdrFormat, desc._bufferCount, desc._bVSync );
+        _swapChain.setRequested( desc._sdrFormat, desc._bufferCount );
 
         BLOCK( "Validation Layer Setup" )
         {
@@ -473,7 +473,7 @@ namespace sw
         {
             // 색 공간 확장은 인스턴스가 정했다 — 주 스왑체인은 SDR 로 만들고 `setBackBufferColorSpace` 가 바꾼다.
             _swapChain.setRequestedColorSpace( desc._colorSpace, _bSwapChainColorSpace != SW_FALSE );
-            if ( _swapChain.create( _physicalDevice, _device, _requestedExtent ) == false )
+            if ( _swapChain.create( _physicalDevice, _device, _requestedExtent, isVSyncEnabled() ) == false )
                 return false;
 
             if ( _swapChain.createFramebuffers( _device ) == false )
@@ -1139,7 +1139,7 @@ namespace sw
         {
             if ( pWindow->getActualBackBufferFormat() == _swapChain.getActualBackBufferFormat() )
                 continue;
-            pWindow->setRequested( _swapChain.getActualBackBufferFormat(), 0, isVSyncEnabled() );
+            pWindow->setRequested( _swapChain.getActualBackBufferFormat(), 0 );
             (void)rebuildWindowSwapChain( *pWindow, pWindow->getLogicalExtent() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
         }
     }
@@ -2049,7 +2049,7 @@ namespace sw
         // 다른 창은 주 창이 HDR 이어도 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다(D3D12 와 같다).
         const RHIFormat                windowFormat = getUITargetFormat();
         unique_ptr<VulkanRHISwapChain> pSwapChain   = make_unique<VulkanRHISwapChain>();
-        pSwapChain->setRequested( windowFormat, 0, isVSyncEnabled() );
+        pSwapChain->setRequested( windowFormat, 0 );
         if ( pSwapChain->createSurface( _instance, desc._pWindowHandle, desc._pWindowDisplay, _wsiKind ) == false )
             return nullptr;
         VkBool32   bPresentSupported = VK_FALSE;
@@ -2108,7 +2108,7 @@ namespace sw
     {
         swapChain.destroySemaphores( _device );
         swapChain.retireForRecreate( _device ); // 같은 서피스 — 옛 스왑체인을 oldSwapchain 으로 물려준다
-        if ( swapChain.create( _physicalDevice, _device, requestedExtent ) == false )
+        if ( swapChain.create( _physicalDevice, _device, requestedExtent, isVSyncEnabled() ) == false )
             return false; // 서피스 크기 0(최소화)은 오류가 아니다 — 다음 획득이 다시 시도한다
         const bool bBuilt = swapChain.createFramebuffers( _device ) && swapChain.createSemaphores( _device, constant::render::kMaxFrameCountInFlight );
         if ( bBuilt == false )
@@ -2151,7 +2151,7 @@ namespace sw
 
     void VulkanRHIDevice::applyVSyncInternal()
     {
-        _swapChain.setRequestedVSync( isVSyncEnabled() );
+        // present 모드는 다음 `create` 가 `isVSyncEnabled` 로 고른다.
         if ( _requestedExtent.isEmpty() == false )
             _bSwapChainDirty = 1;
     }
@@ -2212,7 +2212,7 @@ namespace sw
         // 실패하면 부르는 쪽이 다음 프레임에 다시 시도한다(최소화 · 복원 중에는 서피스 크기가 잠시 0 이라 실패한다). 알림은 연달아
         // 실패하는 동안 한 번이다.
         const utf8* pFailedStep{ nullptr };
-        if ( _swapChain.create( _physicalDevice, _device, _requestedExtent ) == false )
+        if ( _swapChain.create( _physicalDevice, _device, _requestedExtent, isVSyncEnabled() ) == false )
         {
             // 서피스 크기 0 은 최소화 중이라는 정상 상태다. 오류 없이 다음 프레임에 다시 본다.
             if ( _swapChain.isSurfaceEmpty() )

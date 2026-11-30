@@ -1,8 +1,9 @@
 /**
  * @file RenderState.h
- * @brief 패스와 머티리얼이 함께 쓰는 렌더 상태 값 형식입니다. 블렌드 타깃 · 깊이 · 래스터 · 스텐실을 한 벌로 묶어 `RHIPipelineStateDesc` 가 품습니다.
- * @details RHI 폴더 밖의 저작 어휘다(`RenderStateEnums.h` 와 같은 이유 — 머티리얼이 들고 게임이 본다).
- *          칸을 더할 곳은 이 파일 하나다 — XML 읽기 · 쓰기는 리플렉션이, 해시 · 비교 · 합치기는 바이트가 따라온다. 그래서 형식에 패딩이 없어야 한다(아래 static_assert).
+ * @brief 패스와 머티리얼이 함께 쓰는 렌더 상태 값 형식과 그 열거(블렌드 · 깊이 · 스텐실 · 래스터)입니다. 블렌드 타깃 · 깊이 · 래스터 · 스텐실을 한 벌로 묶어 `RHIPipelineStateDesc` 가 품습니다.
+ * @details 머티리얼 · 파이프라인 XML 이 적고 PSO 가 품는 저작 어휘라 RHI 폴더 밖에 둔다. 게임이 보는 머티리얼 헤더가 RHI 헤더를 include 하지 않는다(타깃 가드).
+ *          열거 이름에 `RHI` 머리를 붙이지 않는다(유니티 `CullMode` · `BlendOp` 자리, 옛 `RHI*` 이름은 `_bannedNames`). 깊이 · 스텐실 비교는 `CompareOp` 하나다.
+ *          칸을 더할 곳은 이 파일 하나다. XML 읽기 · 쓰기는 리플렉션이, 해시 · 비교 · 합치기는 바이트가 따라온다. 그래서 형식에 패딩이 없어야 한다(아래 static_assert).
  *          언리얼의 `FGraphicsPipelineStateInitializer` 의 상태 칸과 유니티 ShaderLab 의 렌더 상태 블록(Blend · ZTest · Cull · Stencil)을 한 자리에 모은 것이다(기억에 의존한 비교).
  *          마스크 · 참조 값이 면마다 있지 않고 하나인 것은 D3D 가 그렇기 때문이다(언리얼 · 유니티도 같다).
  */
@@ -10,12 +11,146 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Graphics/RenderState/BlendFactor.h"
+#include "Engine/Foundation/CompareOp.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /**
+     * @brief beginRenderPass 와 PSO 가 동시에 바인딩할 수 있는 컬러 RT 의 최대 개수입니다(MRT).
+     * @details G버퍼 판 3 이 여섯 장(알베도 · 노멀 · 머티리얼 · 속도 · 사용자 칸 · 장면 색)이라 8 이다 — DX11 · DX12 · GL(최소 8) · WebGPU(기본 한도 8)가 보장하고,
+     *          Vulkan 은 장치 한도(`maxColorAttachments`, 최소 4)를 기동 때 확인한다.
+     */
+    inline constexpr uint32 kMaxColorAttachments = 8;
+
+    /**
+     * @enum BlendMode
+     * @brief 배치를 불투명 목록과 반투명 목록 중 어디로 보내는지의 분류입니다. 블렌드 계수는 여기 없다(`BlendTargetState`).
+     * @details 리플렉션 enum 이다. 메시 컴포넌트의 `_blendMode` PROPERTY 가 이 이름으로 저장된다. `ENUM()` 을 빼면 직렬화기가 이름을
+     *          몰라 `"null"` 로 적고, 읽을 때 불투명으로 돌아간다(언리얼 `EBlendMode` 도 UENUM 이다). 머티리얼은 `MaterialAlphaMode` 로 고르고 이 값은 거기서 나온다.
+     */
+    ENUM()
+    enum class BlendMode : uint8
+    {
+        Opaque      = 0,
+        Transparent = 1, ///< 반투명 배치 목록으로 간다
+    };
+
+    /**
+     * @enum FillMode
+     * @brief 래스터라이저의 채우기 방식(솔리드, 와이어프레임)입니다.
+     */
+    ENUM()
+    enum class FillMode : uint8
+    {
+        Solid,    ///< 일반 채우기
+        Wireframe ///< 와이어프레임
+    };
+
+    /**
+     * @enum CullMode
+     * @brief 면 컬링 방식입니다.
+     */
+    ENUM()
+    enum class CullMode : uint8
+    {
+        None,  ///< 컬링 없음(양면)
+        Front, ///< 전면 컬링
+        Back,  ///< 후면 컬링
+        Count  ///< 열거자 수(백엔드 변환 표의 크기)
+    };
+
+    /**
+     * @enum FrontFace
+     * @brief 앞면으로 치는 삼각형의 감김 방향입니다. 기본은 시계 방향이다(D3D 기본값, 네 백엔드가 여기에 맞춘다).
+     */
+    ENUM()
+    enum class FrontFace : uint8
+    {
+        Clockwise,
+        CounterClockwise,
+    };
+
+    /**
+     * @enum StencilOp
+     * @brief 스텐실 값을 바꾸는 연산입니다.
+     */
+    ENUM()
+    enum class StencilOp : uint8
+    {
+        Keep,
+        Zero,
+        Replace,        ///< 참조 값으로 바꾼다
+        IncrementClamp, ///< 1 올리고 255 에서 멈춘다
+        DecrementClamp, ///< 1 내리고 0 에서 멈춘다
+        Invert,
+        IncrementWrap,
+        DecrementWrap,
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
+    };
+
+    /**
+     * @enum BlendFactor
+     * @brief 블렌드 계수입니다. `Src1` 계열(듀얼 소스)은 셰이더 출력 규약이 없어 두지 않는다.
+     */
+    ENUM()
+    enum class BlendFactor : uint8
+    {
+        Zero,
+        One,
+        SrcColor,
+        InvSrcColor,
+        SrcAlpha,
+        InvSrcAlpha,
+        DstColor,
+        InvDstColor,
+        DstAlpha,
+        InvDstAlpha,
+        SrcAlphaSaturate,
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
+    };
+
+    /**
+     * @enum BlendOp
+     * @brief 블렌드 연산입니다. `Min` · `Max` 는 계수를 보지 않는다(네 API 가 같다).
+     */
+    ENUM()
+    enum class BlendOp : uint8
+    {
+        Add,
+        Subtract,
+        ReverseSubtract,
+        Min,
+        Max,
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
+    };
+
+    /**
+     * @enum ColorWriteMask
+     * @brief 컬러 첨부에 쓰는 채널입니다. 값이 곧 비트(R 1 · G 2 · B 4 · A 8)이고 D3D · Vulkan 의 쓰기 마스크와 같다.
+     * @details 조합마다 이름을 두어 XML 이 글자 그대로 적는다(`RGB`). 깃발 표기를 따로 두지 않아 받는 철자가 이 표 하나다.
+     */
+    ENUM()
+    enum class ColorWriteMask : uint8
+    {
+        None = 0,
+        R    = 1,
+        G    = 2,
+        RG   = 3,
+        B    = 4,
+        RB   = 5,
+        GB   = 6,
+        RGB  = 7,
+        A    = 8,
+        RA   = 9,
+        GA   = 10,
+        RGA  = 11,
+        BA   = 12,
+        RBA  = 13,
+        GBA  = 14,
+        RGBA = 15,
+    };
+
     /**
      * @struct BlendTargetState
      * @brief 컬러 첨부 하나의 블렌드입니다(색 · 알파 분리, 쓰기 마스크). XML 은 프리셋 이름(`engine/renderstate/blendpresets.xml`) 또는 이 칸들로 적습니다.
@@ -86,7 +221,7 @@ namespace sw
         PROPERTY()
         FrontFace _frontFace;
         PROPERTY()
-        CompareFunc _depthCompare; ///< LessEqual 이 기본이다. Less 로 두면 깊이 프리패스 뒤 같은 깊이를 다시 그리는 기본 패스가 모두 탈락한다
+        CompareOp _depthCompare; ///< LessEqual 이 기본이다. Less 로 두면 깊이 프리패스 뒤 같은 깊이를 다시 그리는 기본 패스가 모두 탈락한다
 
         PROPERTY()
         uint8 _bEnableDepthTest : 1; ///< 깊이 첨부를 붙이는지이기도 하다(꺼지면 PSO 의 깊이 형식이 없다). 머티리얼은 덮을 수 없다 — 항상 통과는 `_depthCompare` 의 `Always` 다
@@ -112,7 +247,7 @@ namespace sw
         PROPERTY()
         StencilOp _stencilFrontPass;
         PROPERTY()
-        CompareFunc _stencilFrontCompare;
+        CompareOp _stencilFrontCompare;
         PROPERTY()
         StencilOp _stencilBackFail;
         PROPERTY()
@@ -120,7 +255,7 @@ namespace sw
         PROPERTY()
         StencilOp _stencilBackPass;
         PROPERTY()
-        CompareFunc _stencilBackCompare;
+        CompareOp _stencilBackCompare;
 
         /** @brief 패스의 일반적인 값(클래스 설명)으로 만듭니다. */
         FixedRenderState() noexcept;

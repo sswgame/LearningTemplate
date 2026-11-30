@@ -257,7 +257,7 @@ namespace sw
         , _pendingRHIBackend{ RHIBackend::DirectX12 }
         , _committedRHIBackend{ RHIBackend::DirectX12 }
         , _initResult{ RHIInitResult::NotStarted }
-        , _bPreferredVSync{ SW_FALSE }
+        , _bVSync{ SW_FALSE }
         , _bPendingBackendChange{ SW_FALSE }
         , _bPendingDeviceRecreate{ SW_FALSE }
         , _reserved{ 0 }
@@ -265,6 +265,13 @@ namespace sw
     }
 
     RHI::~RHI() = default;
+
+    void RHI::setVSync( bool bVSync )
+    {
+        _bVSync = bVSync ? SW_TRUE : SW_FALSE;
+        if ( _device != nullptr )
+            _device->setVSync( bVSync );
+    }
 
     bool RHI::initialize( IRenderSurface* pSurface )
     {
@@ -313,7 +320,7 @@ namespace sw
         }
 
         _device->setRenderSurface( _pSurface );
-        _device->setPreferredVSync( _bPreferredVSync == SW_TRUE );
+        _device->setVSync( _bVSync == SW_TRUE );
 
         if ( _device->initialize() == false )
         {
@@ -380,7 +387,7 @@ namespace sw
             return false;
 
         _device->setRenderSurface( _pSurface );
-        _device->setPreferredVSync( _bPreferredVSync == SW_TRUE );
+        _device->setVSync( _bVSync == SW_TRUE );
 
         if ( _device->initialize() == false )
         {

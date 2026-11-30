@@ -52,7 +52,7 @@
 	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.condition.op"/>
 	<EditorWaitStable/>
-	<EditorClick mark="animationGraph.condition.op.1"/>
+	<EditorClick mark="animationGraph.condition.op.3"/>
 	<WaitUntil watch="Editor.AnimationGraphConditionCount" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.save"/>

@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 
-#include "Engine/Graphics/RenderState/BlendFactor.h"
+#include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw

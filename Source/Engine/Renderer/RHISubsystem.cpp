@@ -76,7 +76,7 @@ namespace sw
             }
         }
 
-        _rhi->setPreferredVSync( display._bHasVSync ? display._bVSync : engineConfig._window._bVSync );
+        _rhi->setVSync( display._bHasVSync ? display._bVSync : engineConfig._window._bVSync );
         // RHI 는 창 시스템을 모른다. 표면(IRenderSurface)만 넘긴다. 창은 위에서 만들었거나 호스트가 가지고 있다.
         const bool bReady = _rhi->initialize( pWindowHost->getWindow() );
         _initResult       = _rhi->getInitResult();

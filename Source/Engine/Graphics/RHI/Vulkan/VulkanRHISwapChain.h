@@ -80,15 +80,8 @@ namespace sw
         /** @brief 서피스를 파괴합니다. 스왑체인을 먼저 파괴한 뒤에 불러야 합니다. */
         void destroySurface( VkInstance instance );
 
-        /**
-         * @brief 백버퍼 포맷, 개수, VSync 요청값을 기억합니다. 서피스 능력으로 제한될 수 있습니다.
-         * @details VSync 가 여기 있는 이유: Vulkan 은 다른 셋과 달리 present 호출에 동기화 인자가 없고
-         *          스왑체인의 present 모드가 그 역할을 합니다. 그래서 스왑체인을 다시 만들 때도 같은
-         *          요청을 다시 써야 합니다. 백버퍼 포맷과 개수를 여기 두는 것과 같은 이유입니다.
-         */
-        void setRequested( RHIFormat format, uint32 bufferCount, bool bVSync );
-        /** @brief VSync 요청값만 바꿉니다. 다음 `create` 가 present 모드를 다시 고릅니다. */
-        void setRequestedVSync( bool bVSync ) { _bRequestedVSync = bVSync; }
+        /** @brief 백버퍼 포맷과 개수 요청값을 기억합니다. 서피스 능력으로 제한될 수 있습니다. */
+        void setRequested( RHIFormat format, uint32 bufferCount );
         /**
          * @brief 색 공간 요청값을 바꿉니다. 다음 `create` 가 그 색 공간의 표면 포맷(`RHISwapChainDesc::getFormatFor` 의 포맷과 짝)을 고른다.
          * @param bColorSpaceExtension 인스턴스에 `VK_EXT_swapchain_colorspace` 를 켰는가 — 끈 인스턴스는 HDR 색 공간을 쓸 수 없어 SDR 만 받는다.
@@ -102,9 +95,10 @@ namespace sw
         /**
          * @brief 스왑체인과 이미지 뷰를 만듭니다.
          * @details 요청 크기(창 크기, 논리)는 서피스가 고정 크기를 보고하면 무시됩니다(스펙 요구).
+         * @param bVSync 장치의 VSync(`IRHIDevice::isVSyncEnabled`)입니다. Vulkan 은 present 호출에 동기화 인자가 없고 present 모드가 그 역할을 해서 만들 때 받는다(WebGPU `configure` 와 같다).
          * @return 서피스가 0 크기를 보고하면(창 최소화나 종료 중) false. 오류가 아니라 "지금은 못 만든다" 입니다.
          */
-        [[nodiscard]] bool create( VkPhysicalDevice physicalDevice, VkDevice device, RHILogicalExtent requestedExtent );
+        [[nodiscard]] bool create( VkPhysicalDevice physicalDevice, VkDevice device, RHILogicalExtent requestedExtent, bool bVSync );
 
         /** @brief 이 스왑체인의 포맷으로 만든 렌더 패스에 맞는 프레임버퍼를 이미지마다 만듭니다. 렌더 패스는 없거나 포맷이 바뀌었으면 여기서 다시 짓는다(GPU 가 쉬는 자리에서만 부른다). */
         [[nodiscard]] bool createFramebuffers( VkDevice device );
@@ -251,8 +245,6 @@ namespace sw
         uint8 _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) };
         /// @brief 요청한 백버퍼 개수입니다. 0 이면 서피스 최소값 + 1 을 씁니다.
         uint32 _requestedBufferCount;
-        /// @brief 요청한 VSync 입니다. Vulkan 에서는 present 모드가 이 역할을 합니다(FIFO = 켬).
-        uint8 _bRequestedVSync : 1;
         /// @brief 마지막 `create` 가 서피스 크기 0 이라 물러났는지입니다. `create` 가 매번 다시 정합니다.
         uint8 _bSurfaceEmpty : 1;
         /// @brief 획득했지만 아직 표시하지 않은 이미지를 쥐고 있는가입니다. `present` · `destroy` 가 내린다.

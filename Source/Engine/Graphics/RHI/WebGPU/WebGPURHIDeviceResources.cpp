@@ -169,7 +169,7 @@ namespace sw
             depthStencil.depthCompare        = WebGPURHIUtil::toCompareFunction( state._depthCompare );
             depthStencil.depthBias           = state._depthBias;
             depthStencil.depthBiasSlopeScale = state._slopeScaledDepthBias;
-            const auto makeFace              = [&state]( StencilOp fail, StencilOp depthFail, StencilOp pass, CompareFunc compare )
+            const auto makeFace              = [&state]( StencilOp fail, StencilOp depthFail, StencilOp pass, CompareOp compare )
             {
                 WGPUStencilFaceState face{};
                 const bool           bStencil = state._bEnableStencil != SW_FALSE;

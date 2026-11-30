@@ -79,7 +79,7 @@ namespace sw
         , _cullMode{ CullMode::Back }
         , _fillMode{ FillMode::Solid }
         , _frontFace{ FrontFace::Clockwise }
-        , _depthCompare{ CompareFunc::LessEqual }
+        , _depthCompare{ CompareOp::LessEqual }
         , _bEnableDepthTest{ SW_TRUE }
         , _bEnableDepthWrite{ SW_TRUE }
         , _bEnableDepthClip{ SW_TRUE }
@@ -91,11 +91,11 @@ namespace sw
         , _stencilFrontFail{ StencilOp::Keep }
         , _stencilFrontDepthFail{ StencilOp::Keep }
         , _stencilFrontPass{ StencilOp::Keep }
-        , _stencilFrontCompare{ CompareFunc::Always }
+        , _stencilFrontCompare{ CompareOp::Always }
         , _stencilBackFail{ StencilOp::Keep }
         , _stencilBackDepthFail{ StencilOp::Keep }
         , _stencilBackPass{ StencilOp::Keep }
-        , _stencilBackCompare{ CompareFunc::Always }
+        , _stencilBackCompare{ CompareOp::Always }
     {
     }
 
@@ -194,11 +194,11 @@ namespace sw
             bReadsTarget         = bReadsTarget || target._bEnableBlend != 0 || bPartial;
         }
         // 깊이: Less · LessEqual 밖의 비교(Equal · Greater · Always …)는 앞에 그려진 깊이에 기댄다. 깊이를 쓰지 않는 불투명은 뒤에 그려진 것이 덮는다(스텐실 마스크는 아래 띠).
-        const bool bOrderedDepth = state._depthCompare == CompareFunc::Less || state._depthCompare == CompareFunc::LessEqual;
+        const bool bOrderedDepth = state._depthCompare == CompareOp::Less || state._depthCompare == CompareOp::LessEqual;
         const bool bStencil      = state._bEnableStencil != 0;
         bReadsTarget             = bReadsTarget || bOrderedDepth == false || ( state._bEnableDepthWrite == 0 && bStencil == false );
         // 스텐실: 비교하면 읽는다(뒤 띠), 비교 없이 바꾸기만 하면 마스크다(읽는 띠 앞).
-        const bool bStencilReads = bStencil && ( state._stencilFrontCompare != CompareFunc::Always || state._stencilBackCompare != CompareFunc::Always );
+        const bool bStencilReads = bStencil && ( state._stencilFrontCompare != CompareOp::Always || state._stencilBackCompare != CompareOp::Always );
         const bool bStencilWrites =
             bStencil && state._stencilWriteMask != 0 &&
             ( state._stencilFrontPass != StencilOp::Keep || state._stencilBackPass != StencilOp::Keep || state._stencilFrontFail != StencilOp::Keep ||

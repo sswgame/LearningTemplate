@@ -10,7 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Graphics/RenderState/BlendFactor.h"
+#include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw

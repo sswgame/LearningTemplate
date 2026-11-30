@@ -18,7 +18,7 @@ namespace sw
     /**
      * @class UserSettingsHost
      * @brief App 이 프레임 맨 앞(OS 메시지 처리 직후 — OS 리사이즈와 같은 자리)에서 부릅니다.
-     * @details 화면 변경 순서: 렌더 스레드를 기다린다(`IEngineRenderDriver::waitRenderThreadIdle`) → VSync(`IRHIDevice::setVSync`) → 창 방식 · 크기(`GenericWindow::setDisplayMode`). 창 크기 통보는
+     * @details 화면 변경 순서: 렌더 스레드를 기다린다(`IEngineRenderDriver::waitRenderThreadIdle`) → VSync(`RHI::setVSync`) → 창 방식 · 크기(`GenericWindow::setDisplayMode`). 창 크기 통보는
      *          `Engine::onMainWindowResize` 로 가서 그곳이 다시 렌더 스레드를 기다리고 스왑체인을 바꿉니다 — 스왑체인을 바꾸는 길은 OS 리사이즈와 하나입니다.
      *          자동화가 설정을 메뉴와 같은 길로 바꾸는 것은 개발 명령 `settings.apply` · `settings.confirm`(`UserSettingsSubsystem.cpp`)이다.
      */

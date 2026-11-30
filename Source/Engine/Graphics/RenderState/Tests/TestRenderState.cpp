@@ -58,14 +58,14 @@ SW_TEST_CASE( RenderStateTest, OverrideChangesOnlyWhatItWrote )
     const RenderStateOverride twoSided = Util::makeOverride( []( FixedRenderState& state )
     {
         state._cullMode     = CullMode::None;
-        state._depthCompare = CompareFunc::Always;
+        state._depthCompare = CompareOp::Always;
     } );
     SW_EXPECT_TRUE( twoSided.hasAny() );
     RenderState pass;
     pass._depthBias           = 3;
     const RenderState applied = twoSided.applyTo( pass, RenderStateOverride::Scope::FixedState );
     SW_EXPECT_TRUE( applied._cullMode == CullMode::None );
-    SW_EXPECT_TRUE( applied._depthCompare == CompareFunc::Always );
+    SW_EXPECT_TRUE( applied._depthCompare == CompareOp::Always );
     SW_EXPECT_EQUAL( 3, applied._depthBias ); // 적지 않은 칸은 패스의 값
     SW_EXPECT_TRUE( applied._bEnableDepthWrite != SW_FALSE );
 }
@@ -77,12 +77,12 @@ SW_TEST_CASE( RenderStateTest, CullOnlyScopeAndPassCullWin )
     {
         state._cullMode     = CullMode::None;
         state._frontFace    = FrontFace::CounterClockwise;
-        state._depthCompare = CompareFunc::Always;
+        state._depthCompare = CompareOp::Always;
     } );
     const RenderState         shadow   = twoSided.applyTo( RenderState{}, RenderStateOverride::Scope::CullOnly );
     SW_EXPECT_TRUE( shadow._cullMode == CullMode::None );
     SW_EXPECT_TRUE( shadow._frontFace == FrontFace::CounterClockwise );
-    SW_EXPECT_TRUE( shadow._depthCompare == CompareFunc::LessEqual ); // 비교는 패스의 것
+    SW_EXPECT_TRUE( shadow._depthCompare == CompareOp::LessEqual ); // 비교는 패스의 것
 
     RenderState outline;
     outline._cullMode         = CullMode::Front; // 뒤집은 껍질
@@ -142,7 +142,7 @@ SW_TEST_CASE( RenderStateTest, OpaqueDrawBandClassification )
 {
     SW_EXPECT_TRUE( Util::makeOverride( []( FixedRenderState& ) {} ).classifyOpaqueDrawBand() == OpaqueDrawBand::Ordinary );
     SW_EXPECT_TRUE( Util::makeOverride( []( FixedRenderState& state )
-    { state._depthCompare = CompareFunc::Always; } )
+    { state._depthCompare = CompareOp::Always; } )
                         .classifyOpaqueDrawBand() == OpaqueDrawBand::ReadsTarget );
     SW_EXPECT_TRUE( Util::makeOverride( []( FixedRenderState& state )
     { state._bEnableDepthWrite = SW_FALSE; } )
@@ -158,7 +158,7 @@ SW_TEST_CASE( RenderStateTest, OpaqueDrawBandClassification )
     const RenderStateOverride masked = Util::makeOverride( []( FixedRenderState& state )
     {
         state._bEnableStencil      = SW_TRUE;
-        state._stencilFrontCompare = CompareFunc::Equal;
+        state._stencilFrontCompare = CompareOp::Equal;
     } );
     SW_EXPECT_TRUE( masked.classifyOpaqueDrawBand() == OpaqueDrawBand::ReadsTarget );
 

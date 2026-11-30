@@ -9,7 +9,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/RenderState/BlendFactor.h"
+#include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Renderer/Scene/GPUSceneBuilder.h"
 
 namespace sw
