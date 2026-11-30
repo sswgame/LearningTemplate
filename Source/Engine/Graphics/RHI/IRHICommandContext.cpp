@@ -541,9 +541,13 @@ namespace sw
         if ( threadCountX == 0 || threadCountY == 0 || threadCountZ == 0 )
             return;
         const bool bNoPipeline = _computeGroupSize.isValid() == false;
-        SW_ASSERT( bNoPipeline == false && "dispatchThreads needs a bound compute PSO (its shader gives the thread group size)" );
         if ( bNoPipeline )
+        {
+            // 조용히 버리면 컬링 되돌리기 같은 디스패치가 빠진 채 그림만 달라진다 — 배포에서도 알린다.
+            SW_LOG_ERROR_ID( "RHI.DispatchWithoutGroupSize", "dispatchThreads skipped: the bound compute PSO (handle %#) has no thread group size - it was not made through createComputePipelineState / createPipelineState",
+                             _bindings._computePSO.getPacked() );
             return;
+        }
         dispatchCompute( MathUtil::divideAndRoundUp<uint32>( threadCountX, _computeGroupSize._x ), MathUtil::divideAndRoundUp<uint32>( threadCountY, _computeGroupSize._y ),
                          MathUtil::divideAndRoundUp<uint32>( threadCountZ, _computeGroupSize._z ) );
     }
