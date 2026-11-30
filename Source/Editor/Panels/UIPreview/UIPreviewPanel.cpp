@@ -1036,7 +1036,8 @@ namespace sw::editor
         const TypeInfo*                         pParentType = widget.getParent()->getTypeInfo();
         fixed_string<constant::buffer::kMax256> header;
         formatstring( header.data(), header.capacity(), "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
-        if ( ImGui::CollapsingHeader( header.c_str(), ImGuiTreeNodeFlags_DefaultOpen ) == false )
+        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+        if ( section.isOpen() == false )
             return;
 
         SlotFieldPass pass{ *this, widget, *pSlotProp, EditorListFilter{ _grid.getFilterText() }, widget.getLayoutSlot() };

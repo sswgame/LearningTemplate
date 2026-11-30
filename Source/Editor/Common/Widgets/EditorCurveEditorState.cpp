@@ -200,20 +200,22 @@ namespace sw::editor
                         }
                     }
                     // 이징 곡선은 하위 메뉴다 — 고르면 그 키가 Eased 가 된다(언리얼 키 우클릭의 보간 메뉴와 같은 자리).
-                    if ( bEdited == false && ImGui::BeginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
+                    if ( bEdited == false )
                     {
-                        for ( int32 easingIndex = 0; easingIndex < kEasingCount && bEdited == false; ++easingIndex )
+                        if ( const EditorMenuScope easingMenu = EditorWidgets::beginMenu( SW_LOCKEY( "EdText", "Easing" ) ) )
                         {
-                            const BlendCurve easing   = static_cast<BlendCurve>( easingIndex );
-                            const bool       bCurrent = key._interpolation == CurveInterpolation::Eased && key._easing == easing;
-                            if ( EditorWidgets::drawMenuItem( { kArrEasingName[easingIndex], bCurrent } ) )
+                            for ( int32 easingIndex = 0; easingIndex < kEasingCount && bEdited == false; ++easingIndex )
                             {
-                                key._interpolation = CurveInterpolation::Eased;
-                                key._easing        = easing;
-                                bEdited            = true;
+                                const BlendCurve easing   = static_cast<BlendCurve>( easingIndex );
+                                const bool       bCurrent = key._interpolation == CurveInterpolation::Eased && key._easing == easing;
+                                if ( EditorWidgets::drawMenuItem( { kArrEasingName[easingIndex], bCurrent } ) )
+                                {
+                                    key._interpolation = CurveInterpolation::Eased;
+                                    key._easing        = easing;
+                                    bEdited            = true;
+                                }
                             }
                         }
-                        ImGui::EndMenu();
                     }
                     if ( bEdited == false && EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AutoTangent" ), key._bAutoTangent } ) )
                     {

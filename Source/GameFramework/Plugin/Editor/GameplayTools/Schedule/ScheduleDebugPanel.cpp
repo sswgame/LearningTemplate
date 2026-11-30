@@ -205,10 +205,12 @@ namespace sw::editor
     void ScheduleDebugPanel::drawExplanation()
     {
         // 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없이 그대로 보인다. 머리의 열림을 모델에 알려 닫힌 글은 짓지 않는다.
-        const bool bExplanationShown = ImGui::CollapsingHeader( SW_LOCKEY( "EdSchedule", "WhyNow" ), ImGuiTreeNodeFlags_DefaultOpen );
+        const EditorTreeNodeScope explanationShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSchedule", "WhyNow" ), EditorTreeNodeFlags::DefaultOpen } );
+        const bool                bExplanationShown      = explanationShownHeader.isOpen();
         if ( bExplanationShown )
             ImGui::TextUnformatted( _state._explanation.c_str(), _state._explanation.c_str() + _state._explanation.size() );
-        const bool bRawTimelineShown = ImGui::CollapsingHeader( SW_LOCKEY( "EdSchedule", "RawTimeline" ) );
+        const EditorTreeNodeScope rawTimelineShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSchedule", "RawTimeline" ) } );
+        const bool                bRawTimelineShown      = rawTimelineShownHeader.isOpen();
         if ( bRawTimelineShown )
             ImGui::TextUnformatted( _state._rawTimeline.c_str(), _state._rawTimeline.c_str() + _state._rawTimeline.size() );
         _model.setTextShown( bExplanationShown, bRawTimelineShown );

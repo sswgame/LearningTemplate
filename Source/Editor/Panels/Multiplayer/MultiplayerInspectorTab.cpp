@@ -134,7 +134,7 @@ namespace sw::editor
         if ( _viewState._bConnected == SW_FALSE && _viewState._lastError.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastError", TextArgumentList().addText( "error", _viewState._lastError ) ).c_str() );
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "AttachByAddress" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AttachByAddress" ) } ) )
         {
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "InspectorAttach" ) );
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorAddress" ), "127.0.0.1:<port>", _address.data(), _address.capacity() );

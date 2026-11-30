@@ -13,6 +13,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -125,13 +126,10 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax128> menuLabel;
                 EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
                 // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
-                const bool bSubmenuOpen = ImGui::BeginMenu( menuLabel.c_str(), bEnabled );
+                const EditorMenuScope subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
                 EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
-                if ( bSubmenuOpen )
-                {
+                if ( subMenu.isOpen() )
                     desc._submenu( state._target );
-                    ImGui::EndMenu();
-                }
                 continue;
             }
             if ( EditorCommandGUI::drawCommandMenuItem( desc, bEnabled ) )

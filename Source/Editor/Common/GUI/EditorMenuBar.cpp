@@ -59,20 +59,19 @@ namespace sw::editor
 
     void EditorMenuBar::drawAssetsMenu()
     {
-        if ( ImGui::BeginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
+        if ( const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
         {
             EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType kind, const utf8* pTitle )
             {
                 if ( EditorWidgets::drawMenuItem( { pTitle } ) )
                     EditorMenuBarViewModel::requestOpenDocumentPanel( kind );
             } );
-            ImGui::EndMenu();
         }
     }
 
     void EditorMenuBar::drawPanelMenu( EditorDockLayout& dockLayout )
     {
-        if ( ImGui::BeginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
+        if ( const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Panels" ) );
             for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
@@ -99,14 +98,13 @@ namespace sw::editor
                 dockLayout.requestResetDefault();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ResetLayout" ) );
             drawNamedLayoutMenu( dockLayout );
-
-            ImGui::EndMenu();
         }
     }
 
     void EditorMenuBar::drawNamedLayoutMenu( EditorDockLayout& dockLayout )
     {
-        if ( ImGui::BeginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Layouts" ), "Layouts" ) ) == false )
+        const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Layouts" ), "Layouts" ) );
+        if ( menu.isOpen() == false )
             return;
 
         fixed_string<constant::buffer::kMax64>& layoutName = EditorMenuBarInternal::getState()._layoutName;
@@ -132,7 +130,6 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DeleteLayout" ) );
             ImGui::PopID();
         }
-        ImGui::EndMenu();
     }
 
     void EditorMenuBar::drawStatusArea()

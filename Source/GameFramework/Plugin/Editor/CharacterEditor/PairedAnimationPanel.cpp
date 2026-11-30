@@ -103,9 +103,9 @@ namespace sw::editor
         ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isDirty() ? "  (modified)" : "" );
         drawHistoryRow();
         drawTimeline();
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "Roles" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "Roles" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawRoleRows();
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "SharedNotifies" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "SharedNotifies" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawNotifyRows();
 
         {

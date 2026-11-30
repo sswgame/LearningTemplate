@@ -213,11 +213,10 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> treeLabelBuilder;
                     treeLabelBuilder.appendFormat( "Stack Hash: %#", info._stack._hash );
                     string treeLabel{ treeLabelBuilder.view() };
-                    if ( ImGui::TreeNode( treeLabel.c_str() ) )
+                    if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str() } ) )
                     {
                         string stackStr = CallStackCapture::symbolize( info._stack );
                         ImGui::TextUnformatted( stackStr.c_str() );
-                        ImGui::TreePop();
                     }
                 }
                 ImGui::EndTable();
@@ -797,7 +796,7 @@ namespace sw::editor
 
         drawSceneDistributionSection();
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "AssetKindSummary" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AssetKindSummary" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             _performance.pollCatalog();
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ScanAssets" ) } ) )
@@ -811,7 +810,7 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "TaskManagerConcurrency" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TaskManagerConcurrency" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "WorkerThreads", TextArgumentList().addInteger( "workerCount", static_cast<int64>( ProfilerViewModel::getWorkerCount() ) ) ).c_str() );
             ImGui::BulletText( "Task System: Active" );
@@ -820,7 +819,7 @@ namespace sw::editor
 
     void ProfilerPanel::drawSceneDistributionSection()
     {
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "ActiveSceneComponentDistribution" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "ActiveSceneComponentDistribution" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             _viewModel.gatherScene( _sceneState ); // 접힌 섹션은 씬을 훑지 않는다 — 펼쳤을 때만 모은다
             const ProfilerSceneViewState& stats = _sceneState;
@@ -869,7 +868,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Size", TextArgumentList().addText( "backendName", _gpuMemoryState._backendName.c_str() ).addText( "sizeBasis", getEnumName( summary._sizeBasis ) ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TrackedOfUnknownSize", TextArgumentList().addText( "bytesBuf", arrBytesBuf.c_str() ).addInteger( "unknownSizeCount", static_cast<int64>( summary._unknownSizeCount ) ) ).c_str() );
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "TrackedMemoryByKind" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TrackedMemoryByKind" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( EditorWidgets::beginHeaderTable( "GPUMemoryTable", { { "Kind" }, { "Live Bytes" }, { "Share" }, { "Count" }, { "Unknown Size" } },
                                                   ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
@@ -897,7 +896,7 @@ namespace sw::editor
             }
         }
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "Driver" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "Driver" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             // 드라이버가 응답하지 않은 항목은 "Unknown" 으로 표시하고, 0 으로 대체하지 않는다.
             const RHIMemoryBudget&                 budget = summary._budget;
@@ -945,19 +944,19 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "GlobalStatisticsByTag" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "GlobalStatisticsByTag" ), EditorTreeNodeFlags::DefaultOpen } ) )
             ProfilerPanelInternal::drawMemoryTagTable( profiler );
 
         ImGui::Separator();
 
-        if ( bDetailed && ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "TopMemoryAllocationsByCallStack" ), ImGuiTreeNodeFlags_DefaultOpen ) )
-            ProfilerPanelInternal::drawTopCallStacks( profiler );
-        else if ( bDetailed == false )
+        if ( bDetailed == false )
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "DetailedCallStackTrackingIsDisabled" ) );
+        else if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TopMemoryAllocationsByCallStack" ), EditorTreeNodeFlags::DefaultOpen } ) )
+            ProfilerPanelInternal::drawTopCallStacks( profiler );
 
         ImGui::Separator();
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "LeakWindowBlocksBornInTheWindow" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "LeakWindowBlocksBornInTheWindow" ) } ) )
             ProfilerPanelInternal::drawLeakWindow( profiler.getLeakWindow(), _leakReport );
     }
     void ProfilerPanel::drawCallTreeTab()
@@ -1035,26 +1034,29 @@ namespace sw::editor
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         ImGui::PushID( static_cast<int32>( nodeIndex ) );
-        const bool         bLeaf     = node._firstChild == ProfilerCallNode::kNoParent;
-        ImGuiTreeNodeFlags treeFlags = ImGuiTreeNodeFlags_SpanFullWidth | ( bLeaf ? ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen : 0 );
-        // 바깥쪽 두 단계는 펼쳐 둔다. 프레임과 큰 단계가 바로 보이게 하기 위해서다.
-        if ( node._depth < 2 )
-            treeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
-        const bool    bOpen      = ImGui::TreeNodeEx( pName != nullptr ? pName : "?", treeFlags );
-        const float64 frameCount = static_cast<float64>( MathUtil::max( callTree.getFrameCount(), 1u ) ); // 채워지는 동안은 창 크기보다 적다
-        ImGui::TableNextColumn();
-        ImGui::Text( "%.3f", static_cast<float64>( node._totalNanos ) / constant::time::kNanosecondsPerMillisecond / frameCount );
-        ImGui::TableNextColumn();
-        ImGui::Text( "%.3f", static_cast<float64>( node._selfNanos ) / constant::time::kNanosecondsPerMillisecond / frameCount );
-        ImGui::TableNextColumn();
-        ImGui::Text( "%u", node._callCount );
-        if ( bOpen && bLeaf == false )
         {
-            for ( uint32 child = node._firstChild; child != ProfilerCallNode::kNoParent; child = listNode[child]._nextSibling )
+            const bool          bLeaf     = node._firstChild == ProfilerCallNode::kNoParent;
+            EditorTreeNodeFlags treeFlags = EditorTreeNodeFlags::SpanFullWidth;
+            // 바깥쪽 두 단계는 펼쳐 둔다. 프레임과 큰 단계가 바로 보이게 하기 위해서다.
+            if ( node._depth < 2 )
+                treeFlags |= EditorTreeNodeFlags::DefaultOpen;
+            EditorTreeNodeDesc treeDesc{ EditorTreeNodeShape::Node, pName != nullptr ? pName : "?", treeFlags };
+            treeDesc._bLeaf                      = bLeaf;
+            const EditorTreeNodeScope treeNode   = EditorWidgets::drawTreeNode( treeDesc );
+            const float64             frameCount = static_cast<float64>( MathUtil::max( callTree.getFrameCount(), 1u ) ); // 채워지는 동안은 창 크기보다 적다
+            ImGui::TableNextColumn();
+            ImGui::Text( "%.3f", static_cast<float64>( node._totalNanos ) / constant::time::kNanosecondsPerMillisecond / frameCount );
+            ImGui::TableNextColumn();
+            ImGui::Text( "%.3f", static_cast<float64>( node._selfNanos ) / constant::time::kNanosecondsPerMillisecond / frameCount );
+            ImGui::TableNextColumn();
+            ImGui::Text( "%u", node._callCount );
+            if ( treeNode.isOpen() && bLeaf == false )
             {
-                drawCallTreeNode( child );
+                for ( uint32 child = node._firstChild; child != ProfilerCallNode::kNoParent; child = listNode[child]._nextSibling )
+                {
+                    drawCallTreeNode( child );
+                }
             }
-            ImGui::TreePop();
         }
         ImGui::PopID();
     }

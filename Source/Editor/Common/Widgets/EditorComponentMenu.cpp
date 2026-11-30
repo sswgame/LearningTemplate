@@ -104,13 +104,12 @@ namespace sw::editor
                 }
                 continue;
             }
-            if ( ImGui::BeginMenu( category.c_str() ) )
+            if ( const EditorMenuScope menu = EditorWidgets::beginMenu( category.c_str() ) )
             {
                 for ( const auto& [typeName, pTypeInfo] : items )
                 {
                     drawItem( typeName, pTypeInfo );
                 }
-                ImGui::EndMenu();
             }
         }
         return picked;

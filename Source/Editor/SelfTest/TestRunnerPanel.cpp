@@ -225,7 +225,8 @@ namespace sw::editor
         {
             for ( const EditorTestGroup& group : _selfTests.getGroups() )
             {
-                if ( ImGui::TreeNodeEx( group._name.c_str(), ImGuiTreeNodeFlags_DefaultOpen ) == false )
+                const EditorTreeNodeScope groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, group._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+                if ( groupNode.isOpen() == false )
                     continue;
                 for ( const uint32 index : group._listCaseIndex )
                 {
@@ -246,7 +247,6 @@ namespace sw::editor
                         ImGui::TextColored( result._bPassed ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
                     }
                 }
-                ImGui::TreePop();
             }
         }
         ImGui::EndChild();
@@ -327,7 +327,8 @@ namespace sw::editor
         {
             for ( const EditorTestGroup& group : _unitTests.getGroups() )
             {
-                if ( ImGui::TreeNode( group._name.c_str() ) == false )
+                const EditorTreeNodeScope groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, group._name.c_str() } );
+                if ( groupNode.isOpen() == false )
                     continue;
                 for ( const uint32 index : group._listCaseIndex )
                 {
@@ -343,7 +344,6 @@ namespace sw::editor
                         ImGui::TextColored( result.isPassed() ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s %.1f ms", result.getStateText(), static_cast<float64>( result._milliseconds ) );
                     }
                 }
-                ImGui::TreePop();
             }
         }
         ImGui::EndChild();

@@ -96,39 +96,37 @@ namespace sw::editor
 
     void BoneHierarchyPopup::drawTree()
     {
-        constexpr uint32 kNoSkip     = UINT32_MAX;
-        uint32           pushedDepth = 0;       // 연 오브젝트 노드 수(TreePop 할 수)
-        uint32           skipDepth   = kNoSkip; // 접힌 오브젝트의 깊이 — 그보다 깊은 줄은 건너뛴다
+        constexpr uint32            kNoSkip = UINT32_MAX;
+        vector<EditorTreeNodeScope> listOpenNode;        // 연 오브젝트 노드(깊이만큼). 빼면 그 노드가 닫힌다
+        uint32                      skipDepth = kNoSkip; // 접힌 오브젝트의 깊이 — 그보다 깊은 줄은 건너뛴다
         for ( const BoneHierarchyRow& row : _viewState._listRow )
         {
             if ( skipDepth != kNoSkip && row._depth > skipDepth )
                 continue;
             skipDepth = kNoSkip;
-            while ( pushedDepth > row._depth )
+            while ( listOpenNode.size() > row._depth )
             {
-                ImGui::TreePop();
-                --pushedDepth;
+                listOpenNode.pop_back();
             }
 
-            void* const pNodeID = reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) );
+            // 펼침은 ImGui 가 오브젝트 id 아래의 노드 id 로 기억한다.
+            ImGui::PushID( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
             if ( row._bComponent != SW_FALSE )
             {
-                const ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
-                ImGui::TreeNodeEx( pNodeID, flags, "%s", row._name.c_str() );
+                EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##row" };
+                desc._bLeaf = true;
+                (void)EditorWidgets::drawTreeNode( desc );
+                ImGui::PopID();
                 continue;
             }
-            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_DefaultOpen;
-            if ( row._bHasChildren == SW_FALSE )
-                flags |= ImGuiTreeNodeFlags_Leaf;
-            if ( ImGui::TreeNodeEx( pNodeID, flags, "%s", row._name.c_str() ) )
-                ++pushedDepth;
+            EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen, "##row" };
+            desc._bLeaf              = row._bHasChildren == SW_FALSE;
+            EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+            ImGui::PopID();
+            if ( node.isOpen() )
+                listOpenNode.push_back( std::move( node ) ); // 잎도 쌓는다(깊이를 넣지 않아 빼도 닫을 것이 없다) — 형제 줄이 같은 깊이로 맞는다
             else
                 skipDepth = row._depth;
-        }
-        while ( pushedDepth > 0 )
-        {
-            ImGui::TreePop();
-            --pushedDepth;
         }
     }
 } // namespace sw::editor

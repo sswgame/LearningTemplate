@@ -305,7 +305,7 @@ namespace sw::editor
         }
 
         // 라이브러리의 파라미터 · 감쇠 프리셋 — 이벤트 목록은 위에서 고르고 고치므로 이 그리드에서 뺀다.
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
         {
             EditorPropertyGridTarget target{};
             target._pInstance = &_edit.editLibrary();
@@ -418,13 +418,14 @@ namespace sw::editor
             }
             ImGui::EndTable();
         }
-        if ( eventDesc._listClip.empty() == false && ImGui::TreeNode( SW_LOCKEY( "EditorAudioEvents", "Clips" ) ) )
+        if ( eventDesc._listClip.empty() )
+            return;
+        if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, SW_LOCKEY( "EditorAudioEvents", "Clips" ) } ) )
         {
             for ( const AudioClipEntry& clip : eventDesc._listClip )
             {
                 ImGui::BulletText( "%s  (w %.2f, %.1f dB)", clip._path.c_str(), static_cast<float64>( clip._weight ), static_cast<float64>( clip._volumeDb ) );
             }
-            ImGui::TreePop();
         }
     }
 

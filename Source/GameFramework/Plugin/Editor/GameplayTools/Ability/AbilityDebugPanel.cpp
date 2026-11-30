@@ -157,7 +157,7 @@ namespace sw::editor
     {
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp;
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionAttributes" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAttributes" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( EditorWidgets::beginHeaderTable( "##Attributes",
                                                   { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) } },
@@ -177,7 +177,7 @@ namespace sw::editor
             }
         }
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionEffects" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionEffects" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( EditorWidgets::beginHeaderTable( "##Effects",
                                                   { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
@@ -205,7 +205,7 @@ namespace sw::editor
             }
         }
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionTags" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionTags" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
             {
@@ -221,7 +221,7 @@ namespace sw::editor
             }
         }
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionAbilities" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAbilities" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( EditorWidgets::beginHeaderTable( "##Abilities",
                                                   { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
@@ -245,7 +245,7 @@ namespace sw::editor
         }
 
         // 최근 적용 · 거부(까닭) · 제거(원인) — 늦은 것부터. 거부만 상태 색이다(까닭이 글에 있어 색만으로 말하지 않는다).
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdAbilityDebug", "SectionLog" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionLog" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             EditorSelfTestMarks::record( "abilityDebug.log" );
             if ( _state._snapshot._listLog.empty() )

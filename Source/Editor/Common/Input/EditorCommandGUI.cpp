@@ -72,11 +72,8 @@ namespace sw::editor
             menuLabel.append( menu._label.c_str() );
             menuLabel.append( "###" ); // 보이는 이름은 언어마다 다르다 — ImGui ID 는 경로 마디로 고정한다
             menuLabel.append( menu._name.c_str() );
-            if ( ImGui::BeginMenu( menuLabel.c_str() ) )
-            {
+            if ( const EditorMenuScope subMenu = EditorWidgets::beginMenu( menuLabel.c_str() ) )
                 EditorCommandGUIInternal::drawMenu( registry, menu );
-                ImGui::EndMenu();
-            }
         }
     }
 

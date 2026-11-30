@@ -322,7 +322,7 @@ namespace sw::editor
         // 3) 핀으로 고정한 즐겨찾기 변수 섹션
         if ( _model.getPinnedVariables().empty() == false )
         {
-            if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "PinnedFavorites" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+            if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "PinnedFavorites" ), EditorTreeNodeFlags::DefaultOpen } ) )
             {
                 // 고정 섹션은 스크롤하지 않는다. 본문 테이블 위에 통째로 보인다.
                 if ( GlobalVariablesPanelInternal::beginVariableTable(
@@ -362,8 +362,8 @@ namespace sw::editor
                 if ( moduleName != currentModule )
                     currentModule = moduleName;
 
-                const bool bModuleHeaderOpen =
-                    ImGui::CollapsingHeader( currentModule.c_str(), ImGuiTreeNodeFlags_DefaultOpen );
+                const EditorTreeNodeScope moduleHeader      = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, currentModule.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+                const bool                bModuleHeaderOpen = moduleHeader.isOpen();
 
                 size_t rangeEnd = varIndex;
                 while ( rangeEnd < listFiltered.size() )

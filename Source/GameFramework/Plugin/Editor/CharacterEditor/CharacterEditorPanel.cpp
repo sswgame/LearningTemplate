@@ -257,7 +257,8 @@ namespace sw::editor
             _published._penetrationMarkCount = EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, preview._listPenetrationLine ) / 3u;
         }
         // 슬라이더는 뷰포트 아래에 둔다 — 모습이 바뀌는 것을 보며 끈다.
-        _bCustomizationOpen = ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "CustomizeReleaseASliderToRefit" ), ImGuiTreeNodeFlags_DefaultOpen );
+        const EditorTreeNodeScope customizationHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "CustomizeReleaseASliderToRefit" ), EditorTreeNodeFlags::DefaultOpen } );
+        _bCustomizationOpen                           = customizationHeader.isOpen();
         if ( _bCustomizationOpen )
             drawCustomizationSliders( selection );
         else
@@ -541,25 +542,26 @@ namespace sw::editor
         vector<uint32>           listChild;
         pose.collectChildren( static_cast<int32>( boneIndex ), listChild );
 
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if ( listChild.empty() )
-            flags |= ImGuiTreeNodeFlags_Leaf;
-        if ( bone == _document.getSelectedBone() )
-            flags |= ImGuiTreeNodeFlags_Selected;
-        const bool bOverridden = pose.hasOverride( bone );
+        const bool                              bOverridden = pose.hasOverride( bone );
+        fixed_string<constant::buffer::kMax128> label;
+        formatstring( label.data(), label.capacity(), "%#%#", bone.c_str(), bOverridden ? " *" : "" );
+        EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
+        desc._bLeaf     = listChild.empty();
+        desc._bSelected = bone == _document.getSelectedBone();
         ImGui::PushID( static_cast<int32>( boneIndex ) );
-        const bool bOpen = ImGui::TreeNodeEx( bone.c_str(), flags, "%s%s", bone.c_str(), bOverridden ? " *" : "" );
-        if ( EditorInputGUI::wasItemClicked() )
-            _document.selectBone( bone );
-        if ( boneIndex == 0 )
-            EditorSelfTestMarks::record( "charactereditor.bone.root" );
-        if ( bOpen )
         {
-            for ( const uint32 childIndex : listChild )
+            const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+            if ( EditorInputGUI::wasItemClicked() )
+                _document.selectBone( bone );
+            if ( boneIndex == 0 )
+                EditorSelfTestMarks::record( "charactereditor.bone.root" );
+            if ( node.isOpen() )
             {
-                drawBoneNode( childIndex );
+                for ( const uint32 childIndex : listChild )
+                {
+                    drawBoneNode( childIndex );
+                }
             }
-            ImGui::TreePop();
         }
         ImGui::PopID();
     }
@@ -1411,7 +1413,8 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawExplanation()
     {
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "WhyDoesItLookLikeThisRules" ), ImGuiTreeNodeFlags_DefaultOpen ) == false )
+        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "WhyDoesItLookLikeThisRules" ), EditorTreeNodeFlags::DefaultOpen } );
+        if ( section.isOpen() == false )
             return;
         if ( _document.isDatabaseLoaded() == false )
         {
@@ -1456,7 +1459,8 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawFitCheck()
     {
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "FitCheckViewOnly" ) ) == false )
+        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "FitCheckViewOnly" ) } );
+        if ( section.isOpen() == false )
             return;
         if ( _document.hasFit() == false )
         {
@@ -1482,7 +1486,8 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawPresetRow()
     {
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "PresetsUserData" ), ImGuiTreeNodeFlags_DefaultOpen ) == false )
+        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "PresetsUserData" ), EditorTreeNodeFlags::DefaultOpen } );
+        if ( section.isOpen() == false )
             return;
         CharacterEditorPaths& paths = _document.editPaths();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPresets" ) } ) )
@@ -1520,7 +1525,8 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawDataPresetRow()
     {
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "DataPresetSceneUse" ), ImGuiTreeNodeFlags_DefaultOpen ) == false )
+        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "DataPresetSceneUse" ), EditorTreeNodeFlags::DefaultOpen } );
+        if ( section.isOpen() == false )
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ASceneSCharacterAppearanceComponentNamesThis" ) );
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );

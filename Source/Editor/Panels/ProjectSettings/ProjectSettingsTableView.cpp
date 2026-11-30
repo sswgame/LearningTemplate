@@ -95,7 +95,6 @@ namespace sw::editor
 
     void ProjectSettingsTableView::drawNode( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex )
     {
-        using Internal                       = ProjectSettingsTableViewInternal;
         const ProjectSettingsJSONNode& value = document.getNode( node );
         ImGui::PushID( static_cast<int32>( node ) );
         if ( value._type != JSONType::Array && value._type != JSONType::Object )
@@ -107,7 +106,15 @@ namespace sw::editor
             return;
         }
 
-        const bool bOpen = ImGui::TreeNodeEx( "##node", ImGuiTreeNodeFlags_SpanAvailWidth, "%s", label.c_str() );
+        drawBranch( document, node, label, path, parentNode, childIndex );
+        ImGui::PopID();
+    }
+
+    void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex )
+    {
+        using Internal                       = ProjectSettingsTableViewInternal;
+        const ProjectSettingsJSONNode& value = document.getNode( node );
+        const EditorTreeNodeScope      tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
         EditorSelfTestMarks::recordFormat( "projectsettings.table.%#", path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
@@ -116,11 +123,8 @@ namespace sw::editor
         ImGui::SameLine();
         drawRemoveButton( document, parentNode, childIndex, path );
         ImGui::NewLine();
-        if ( bOpen == false )
-        {
-            ImGui::PopID();
+        if ( tree.isOpen() == false )
             return;
-        }
         if ( value._type == JSONType::Array )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+ Add" } ) )
@@ -157,8 +161,6 @@ namespace sw::editor
             const string childLabel( labelBuilder.view() );
             drawNode( document, child, childLabel, Internal::makeChildPath( path, childPart ), node, index );
         }
-        ImGui::TreePop();
-        ImGui::PopID();
     }
 
     void ProjectSettingsTableView::drawLeaf( ProjectSettingsJSONDocument& document, uint32 node, const string& path )

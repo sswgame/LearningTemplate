@@ -499,9 +499,9 @@ namespace sw::editor
             {
                 ++end;
             }
-            const bool bCategoryOpen = ImGui::BeginMenu( listRegistration[index]->_pCategory );
+            const EditorMenuScope categoryMenu = EditorWidgets::beginMenu( listRegistration[index]->_pCategory );
             EditorSelfTestMarks::recordFormat( "%#.category.%#", pMarkPrefix, category ); // BeginMenu 는 마지막 항목을 메뉴 머리로 되돌려 둔다
-            if ( bCategoryOpen )
+            if ( categoryMenu.isOpen() )
             {
                 for ( size_t item = index; item < end; ++item )
                 {
@@ -519,7 +519,6 @@ namespace sw::editor
                         addedIndex = *newIndex;
                     } );
                 }
-                ImGui::EndMenu();
             }
             index = end;
         }
@@ -624,8 +623,12 @@ namespace sw::editor
         for ( const string& group : listGroup )
         {
             // 구역 없는 매개변수는 머리 없이 맨 위에 둔다(구역을 하나도 선언하지 않은 모디파이어는 예전 모양 그대로다)
-            if ( group.empty() == false && ImGui::CollapsingHeader( group.c_str(), ImGuiTreeNodeFlags_DefaultOpen ) == false )
-                continue;
+            if ( group.empty() == false )
+            {
+                const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, group.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+                if ( section.isOpen() == false )
+                    continue;
+            }
             for ( uint32 paramIndex = 0; paramIndex < modifier.getParamCount(); ++paramIndex )
             {
                 if ( MeshModifierParamEdit::isInGroup( listDef[paramIndex], group ) )
