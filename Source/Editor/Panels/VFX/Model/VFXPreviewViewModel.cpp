@@ -67,7 +67,6 @@ namespace sw::editor
         , _selectedEmitter{}
         , _listEmitterRow{}
         , _previewEffectPath{}
-        , _previewText{}
         , _status{}
         , _loadedDiskPath{}
         , _targetPrefabPath{}
@@ -79,6 +78,7 @@ namespace sw::editor
         , _soloEmitter{ kNoSolo }
         , _bTargetAttached{ SW_FALSE }
         , _bTargetPending{ SW_FALSE }
+        , _bPreviewStale{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -98,6 +98,7 @@ namespace sw::editor
     void VFXPreviewViewModel::applyText( string_view text )
     {
         _pDocument->applyText( text );
+        _bPreviewStale = SW_TRUE;
         refreshEmitterRows();
     }
 
@@ -108,7 +109,6 @@ namespace sw::editor
             _status = "The effect could not be saved - see the log";
             return false;
         }
-        _pDocument->markSaved();
         (void)updateContentHash( _loadedDiskPath, _loadedContentHash ); // 내가 쓴 글이다 — 자동 갱신이 문서를 다시 읽어 되돌리기를 비우지 않게
         requestResync();                                                // 저장 뒤 공유 캐시가 다시 읽은 효과를 미리보기에 다시 건다
         _status = "Saved";
@@ -156,7 +156,8 @@ namespace sw::editor
         const void* pEmitter = editSelectedEmitter();
         if ( pEmitter == nullptr )
             return;
-        (void)_pDocument->commitItemProperty( VFXPreviewViewModelInternal::kEmitterList, *getSelectedEmitter(), pEmitter, *getEmitterType(), property ); // 같은 글이면 바뀐 것이 없다
+        if ( _pDocument->commitItemProperty( VFXPreviewViewModelInternal::kEmitterList, *getSelectedEmitter(), pEmitter, *getEmitterType(), property ) ) // 같은 글이면 바뀐 것이 없다
+            _bPreviewStale = SW_TRUE;
         refreshEmitterRows();
     }
 
@@ -166,6 +167,7 @@ namespace sw::editor
         if ( selected.has_value() == false || _pDocument->duplicateItem( VFXPreviewViewModelInternal::kEmitterList, *selected, VFXPreviewViewModelInternal::kEmitterKey ) == false )
             return;
         _selectedEmitter = *selected + 1;
+        _bPreviewStale   = SW_TRUE;
         refreshEmitterRows();
     }
 
@@ -177,6 +179,7 @@ namespace sw::editor
         if ( _pDocument->removeItem( VFXPreviewViewModelInternal::kEmitterList, *selected ) == false )
             return;
         _selectedEmitter = nullopt;
+        _bPreviewStale   = SW_TRUE;
         refreshEmitterRows();
     }
 
@@ -388,22 +391,21 @@ namespace sw::editor
             pSubject->stop();
     }
 
-    void VFXPreviewViewModel::syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction )
+    void VFXPreviewViewModel::syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction, bool bUnsaved )
     {
-        const bool        bEdited  = _pDocument->isEditable() && _pDocument->isDirty();
-        const string_view editText = bEdited ? string_view{ _pDocument->getText() } : string_view{};
-        const bool        bSame    = string_view{ _previewEffectPath } == assetPath;
-        if ( bSame && ( interaction == EditInteraction::Continuous || string_view{ _previewText } == editText ) )
+        // 글을 견주지 않는다 — 원문이 바뀐 때(`_bPreviewStale`)와 문서 스택의 미저장(`bUnsaved`)만 본다. 되돌려 저장한 글로 돌아오면 스택 판이 미저장을 내린다.
+        const bool bSame = string_view{ _previewEffectPath } == assetPath;
+        if ( bSame && ( interaction == EditInteraction::Continuous || _bPreviewStale == SW_FALSE ) )
             return;
         VFXComponent* pVFX = findSubject( pScene );
         if ( pVFX == nullptr )
             return;
         _previewEffectPath = assetPath;
-        _previewText       = string( editText ); // 틀린 글도 적어 둔다 — 고칠 때까지 프레임마다 다시 읽지 않는다
+        _bPreviewStale     = SW_FALSE; // 틀린 글이어도 내린다 — 고칠 때까지 프레임마다 다시 읽지 않는다
         // 미리보기 씬은 플레이하지 않는다(틱만) — 재생은 이 창이 시작한다.
-        if ( bEdited )
+        if ( bUnsaved && _pDocument->isEditable() )
         {
-            const shared_ptr<const VFXEffectDef> pEdited = VFXEffectDef::makeFromXMLText( editText, assetPath );
+            const shared_ptr<const VFXEffectDef> pEdited = VFXEffectDef::makeFromXMLText( _pDocument->getText(), assetPath );
             if ( pEdited == nullptr )
             {
                 _status = "The edited effect has an invalid value - the preview keeps the last valid one (see the log)";

@@ -192,7 +192,7 @@ namespace sw::editor
 
     GlobalVariablesPanel::GlobalVariablesPanel()
         : EditorStateDocumentPanel( kInitialSize )
-        , _model{ getDocumentCommandStack() }
+        , _model{ getStateHistory() }
         , _searchFilter{}
         , _presetNameBuf{}
         , _bGroupByModule{ true }

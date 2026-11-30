@@ -170,7 +170,6 @@ namespace sw::editor
         , _pEditRecorder{ nullptr }
         , _instance{}
         , _text{}
-        , _savedText{}
         , _parsed{}
         , _sourceID{}
         , _baseID{}
@@ -210,7 +209,6 @@ namespace sw::editor
         _pType        = &type;
         _instance     = std::move( instance );
         _text         = std::move( newText );
-        _savedText    = _text;
         _parsed       = std::move( parsed );
         _sourceID     = string( sourceID );
         _baseID       = std::move( baseID );
@@ -226,7 +224,6 @@ namespace sw::editor
         _pType = nullptr;
         _instance.reset();
         _text.clear();
-        _savedText.clear();
         _parsed = CatalogXMLText{};
         _sourceID.clear();
         _baseID.clear();

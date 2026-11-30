@@ -80,11 +80,12 @@ namespace sw::editor
         /** @brief 다음 `syncEffect` 가 효과를 다시 걸게 합니다(Reload). */
         void requestResync() { _previewEffectPath.clear(); }
         /**
-         * @brief @p pScene 의 효과가 효과 파일 @p assetPath 를 재생하게 합니다(경로가 바뀌었거나 다시 읽었을 때만). 저장하지 않은 편집이 있으면 편집 글의 효과를 재생합니다 —
+         * @brief @p pScene 의 효과가 효과 파일 @p assetPath 를 재생하게 합니다(경로가 바뀌었거나 다시 읽었거나 원문이 바뀌었을 때만). @p bUnsaved(문서 패널의 미저장 — `isDocumentDirty`)면 편집 글의 효과를 재생합니다 —
          *        값이 틀린 글은 걸지 않고 상태 줄에 알린다(앞 미리보기가 남는다). @p interaction 이 Continuous(위젯을 끄는 중)면 놓을 때까지 다시 걸지 않는다(재생이 처음으로 돌아간다).
          * @details 문서를 읽지 못했으면 부르는 쪽이 부르지 않는다. 미리보기 씬은 플레이하지 않으므로(틱만) 재생은 여기서 시작한다.
+         *          프레임마다 부르므로 글을 견주지 않는다 — 미저장은 문서 스택의 판 번호 하나로 본다(언리얼 `UPackage::IsDirty` 처럼 판정이 하나다).
          */
-        void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction );
+        void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction, bool bUnsaved );
         /** @brief @p pScene 의 효과가 있으면 그 재생 수를 @p outStats 에 담고 true 를 돌려줍니다. */
         [[nodiscard]] static bool findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats );
         /** @brief @p pScene 의 효과를 처음부터 다시 재생합니다(효과가 없으면 아무것도 하지 않는다). */
@@ -177,7 +178,6 @@ namespace sw::editor
         optional<uint32>                 _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
         vector<VFXPreviewEmitterRow>     _listEmitterRow;
         string                           _previewEffectPath; ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
-        string                           _previewText;       ///< 미리보기에 건 편집 글(저장한 파일을 걸었으면 빈 글)
         string                           _status;
         DiskPath                         _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
         string                           _targetPrefabPath;    ///< 입력란의 타깃 프리팹 경로(Spawn 을 눌러야 적용한다)
@@ -189,6 +189,7 @@ namespace sw::editor
         int32                            _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)
         uint8                            _bTargetAttached : 1; ///< 효과 오브젝트가 지금 타깃에 붙어 있다
         uint8                            _bTargetPending  : 1; ///< 다음 `syncPlayback` 이 확정 경로로 타깃을 다시 놓는다(Spawn · 새 씬). 실패해도 내린다 — 매 프레임 다시 놓지 않는다
-        [[maybe_unused]] uint8           _reserved        : 6;
+        uint8                            _bPreviewStale   : 1; ///< 원문이 바뀌어 다음 `syncEffect` 가 효과를 다시 건다(놓은 뒤 — 끄는 동안은 미룬다)
+        [[maybe_unused]] uint8           _reserved        : 5;
     };
 } // namespace sw::editor
