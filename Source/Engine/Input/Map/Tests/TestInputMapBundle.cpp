@@ -7,6 +7,7 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Input/Map/CommonInputActions.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/Map/InputMapBundle.h"
@@ -26,7 +27,7 @@ namespace
             {
                 fixed_string<constant::buffer::kMax64> fileName;
                 formatstring( fileName.data(), fileName.capacity(), "%#.input.xml", pName );
-                listAsset.push_back( AssetID{ PathText::joinPath( "game/playground/input/bundletest", fileName ) } );
+                listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "game/playground/input/bundletest", fileName ) } );
             }
             return listAsset;
         }
@@ -317,7 +318,7 @@ SW_TEST_CASE( InputMapBundleTest, CommonActionTableMatchesTheCommonFiles )
     {
         fixed_string<constant::buffer::kMax64> fileName;
         formatstring( fileName.data(), fileName.capacity(), "%#.input.xml", pName );
-        listAsset.push_back( AssetID{ PathText::joinPath( "common/input", fileName ) } );
+        listAsset.push_back( AssetID{ AssetPaths::makeAssetID( "common/input", fileName ) } );
     }
     InputMap map;
     SW_REQUIRE_TRUE( map.loadBundle( listAsset ) );

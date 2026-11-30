@@ -76,7 +76,7 @@ namespace sw
                { return string_view( pack ) == domain; } );
         if ( firstSlash != string_view::npos && bPack )
             domain = assetID.substr( 0, assetID.find( '/', firstSlash + 1 ) ); // 팩 도메인은 두 마디다(`game/<팩>`) — 검색 순서의 "game" 이 활성 팩 뿌리다
-        return PathText::joinPath( domain, kFileName );
+        return AssetPaths::makeAssetID( domain, kFileName );
     }
 
     bool AssetRedirect::isTable( string_view assetID )

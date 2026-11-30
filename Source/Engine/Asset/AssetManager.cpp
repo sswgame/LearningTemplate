@@ -454,7 +454,7 @@ namespace sw
         {
             for ( const string& domain : listDomain )
             {
-                const string indexID = PathText::joinPath( domain, AssetPackIndex::kFileName );
+                const string indexID = AssetPaths::makeAssetID( domain, AssetPackIndex::kFileName );
                 string       text;
                 if ( _pPackManager->readTextFile( indexID, text ) == false )
                 {
@@ -472,7 +472,7 @@ namespace sw
                 layer._listEntry.reserve( index->_listEntry.size() );
                 for ( const AssetPackIndexEntry& entry : index->_listEntry )
                 {
-                    layer._listEntry.push_back( AssetRegistryEntry{ entry._guid, PathText::joinPath( domain, entry._path ) } );
+                    layer._listEntry.push_back( AssetRegistryEntry{ entry._guid, AssetPaths::makeAssetID( domain, entry._path ) } );
                 }
                 outListLayer.push_back( std::move( layer ) );
             }
