@@ -697,6 +697,39 @@ SW_TEST_CASE( RealtimeProbeTest, HistoryReportsAgainUntilTheFrameIsUpdated )
 }
 
 /**
+ * @brief [RealtimeProbeTest] 기록을 버린 뒤(`RealtimeProbeUpdater::discardHistory` — 뷰 기록 버리기)에는 서 있던 볼륨도 처음 든 볼륨과 같다. 용량을 다시 알려 버퍼 전체가 0 으로 채워지고 누적 프레임은 0 이다
+ * @details 변이: 버리기가 구간을 지키면 사진 앞 정착이 앞 단계에서 쌓은 GI 위에서 시작해, 같은 장면의 사진이 체인 위치에 따라 갈린다.
+ */
+SW_TEST_CASE( RealtimeProbeTest, DiscardedHistoryStartsLikeANewVolume )
+{
+    sw::vector<sw::RealtimeProbeRequest> listRequest( 2 );
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        listRequest[index]._volumeID   = 100u + index;
+        listRequest[index]._probeCount = 4;
+    }
+    sw::RealtimeProbeHistoryAllocator fresh;
+    SW_REQUIRE_TRUE( fresh.assign( listRequest ) );
+
+    sw::RealtimeProbeHistoryAllocator history;
+    SW_REQUIRE_TRUE( history.assign( listRequest ) );
+    history.advanceFrame();
+    history.advanceFrame();
+    SW_REQUIRE_FALSE( history.assign( listRequest ) );
+    SW_REQUIRE_EQUAL( 2u, history.getFramesSinceReset( 0 ) );
+
+    history.clear();
+    SW_EXPECT_TRUE( history.assign( listRequest ) ); // 용량을 다시 알린다 — `prepare` 가 버퍼 전체를 0 으로 올린다
+    SW_EXPECT_EQUAL( fresh.getCapacity(), history.getCapacity() );
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        SW_EXPECT_TRUE( history.isFresh( index ) );
+        SW_EXPECT_EQUAL( 0u, history.getFramesSinceReset( index ) );
+        SW_EXPECT_EQUAL( fresh.getOffset( index ), history.getOffset( index ) );
+    }
+}
+
+/**
  * @brief [RealtimeProbeTest] 한 색 하늘의 SH 투영은 L0 계수만 2√π × 색이다. 하늘이 없으면 0 이다(폴백 없음)
  */
 SW_TEST_CASE( RealtimeProbeTest, ProjectSkyConstantRadiance )

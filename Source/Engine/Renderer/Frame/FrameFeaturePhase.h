@@ -20,5 +20,6 @@ namespace sw
         BeginRenderFrame,       ///< 프레임 — GPU 씬을 올린 뒤, PSO 준비 앞(라이트 버퍼 · 볼륨 안개 · 실시간 프로브)
         PreRenderFrame,         ///< 프레임 — 이번 프레임의 PSO 가 정해진 뒤, 기록 앞(캔버스 · 입자)
         ReleaseDeviceResources, ///< 디바이스 자원 해제(백엔드 교체 · 종료)
+        DiscardHistory,         ///< 뷰 기록 버리기(`FrameRenderer::discardViewTargets`). 뷰 밖에서 프레임을 넘어 쌓는 시간 누적(실시간 GI)을 처음으로 되돌린다
     };
 } // namespace sw
