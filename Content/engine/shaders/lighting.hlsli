@@ -34,8 +34,7 @@ struct LightBuffer
 static LightData LightBuffer::loadElement( uint element )
 {
     const bool bValid = element < g_SwLightElementCount;
-    SW_GPU_CHECK( bValid, SW_GPU_ASSERT_ID_LIGHT_ELEMENT_RANGE, element );
-    LightData light;
+    LightData  light;
     light._positionRadius = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     light._colorIntensity = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     light._directionType  = float4( 0.0f, 0.0f, 0.0f, 0.0f );
@@ -632,8 +631,7 @@ static float4 LightProbe::readElement( uint elementIndex )
 {
     // 범위 밖이면 0 — 검사와 읽기가 한 곳이다(DX12 루트 SRV 는 경계 검사가 없다).
     const bool bValid = elementIndex < g_SwLightProbeElementCount;
-    SW_GPU_CHECK( bValid, SW_GPU_ASSERT_ID_LIGHT_PROBE_RANGE, elementIndex );
-    float4 value = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    float4     value  = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     if ( bValid )
         value = g_SwLightProbes[elementIndex];
     return value;

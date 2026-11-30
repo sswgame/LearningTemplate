@@ -257,10 +257,10 @@ bool isOccluded( uint viewIndex, float3 center, float3 extent )
  * @brief 가시 목록에 항목 하나를 적습니다 — 배치 @p batchIndex 의 자리 하나를 예약하고 그 자리에 @p entry(인스턴스 번호 + 크로스페이드 코드)를 씁니다.
  * @details 자리 번호는 배치 안에서의 순서라 배치의 가시 구간 시작을 더해야 전역 자리가 된다.
  */
-void appendVisible( uint viewIndex, uint batchIndex, uint entry )
+void appendVisible( GPUMessageContext message, uint viewIndex, uint batchIndex, uint entry )
 {
     // 배치 번호가 표 밖이면 아래 g_BatchInfo · g_IndirectArgs 가 범위 밖을 읽고 쓴다 — 여기서 알린다(막지는 않는다, 백엔드가 범위 밖을 다르게 다룬다).
-    SW_GPU_ASSERT( batchIndex < g_Cull._batchCount, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, batchIndex );
+    SW_GPU_ASSERT( message, batchIndex < g_Cull._batchCount, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, batchIndex );
     uint       slot         = 0;
     const uint countAddress = slotArgsAddress( viewIndex, batchIndex, kSceneDrawArgsInstanceCountOffset );
 #if defined( SW_NO_WAVE_OPS )
@@ -294,7 +294,7 @@ void appendVisible( uint viewIndex, uint batchIndex, uint entry )
 
     const uint writeAt = g_BatchInfo[batchIndex]._visibleBase + slot; // 슬롯 구간 안의 자리
     // 가시 구간은 배치의 개수만큼 잡혀 있어야 한다 — 넘으면 항목을 버린 것이다(그 인스턴스가 이번 프레임에 안 그려진다).
-    SW_GPU_ASSERT( writeAt < g_Cull._visibleSlotCount, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, writeAt );
+    SW_GPU_ASSERT( message, writeAt < g_Cull._visibleSlotCount, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, writeAt );
     if ( writeAt < g_Cull._visibleSlotCount )
         g_VisibleInstanceIDs[g_Cull._views[viewIndex]._segment.y + writeAt] = entry;
 }
@@ -464,7 +464,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
 SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID )
 {
-    SW_GPU_MESSAGE_THREAD( dispatchThreadID.x );
+    SW_GPU_MESSAGE_THREAD( message, dispatchThreadID.x );
     const uint viewIndex = groupID.y;
     if ( isViewInRange( viewIndex ) == false )
         return;
@@ -485,7 +485,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     const uint instanceId = g_InstanceOrder[orderIndex];
     if ( instanceId >= g_Cull._instanceSlotCount )
         return;
-    SW_GPU_ASSERT( instanceId <= kVisibleEntryIDMask, SW_GPU_ASSERT_ID_CULL_INSTANCE_ID, instanceId );
+    SW_GPU_ASSERT( message, instanceId <= kVisibleEntryIDMask, SW_GPU_ASSERT_ID_CULL_INSTANCE_ID, instanceId );
 
     const InstanceData instance  = g_Instances[instanceId];
     const uint         headBatch = instance._meshBatchIndex;
@@ -537,7 +537,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     // LOD 그룹이 아니면 머리 배치에 한 번 쓴다.
     if ( g_Cull._views[viewIndex]._lodControl.x == 0u || headInfo._lodLevelCount <= 1u )
     {
-        appendVisible( viewIndex, headBatch, visibleId );
+        appendVisible( message, viewIndex, headBatch, visibleId );
         return;
     }
 
@@ -552,22 +552,22 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     advanceLODFade( viewIndex, instanceId, instance._slotSerial, headBatch, headInfo._lodLevelCount, computeLODAllowedError( viewIndex, instance._boundsCenter, lodRadius, maxScale ),
                     instance._appearance, level, previous, fadeLevel );
     // LOD 단계 번호 — 그룹의 단계 수 안이어야 하고(배치 표의 머리 + 단계 행), 가시 항목의 3 비트 칸 · 크로스페이드 4 비트 칸에 들어가야 한다.
-    SW_GPU_ASSERT( level < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL, level );
-    SW_GPU_ASSERT( previous < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, previous );
-    SW_GPU_ASSERT( level <= kVisibleEntryLevelMask && previous <= kVisibleEntryLevelMask, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL_BITS, max( level, previous ) );
-    SW_GPU_ASSERT( fadeLevel <= 16u, SW_GPU_ASSERT_ID_CULL_FADE_LEVEL, fadeLevel );
+    SW_GPU_ASSERT( message, level < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL, level );
+    SW_GPU_ASSERT( message, previous < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, previous );
+    SW_GPU_ASSERT( message, level <= kVisibleEntryLevelMask && previous <= kVisibleEntryLevelMask, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL_BITS, max( level, previous ) );
+    SW_GPU_ASSERT( message, fadeLevel <= 16u, SW_GPU_ASSERT_ID_CULL_FADE_LEVEL, fadeLevel );
     if ( fadeLevel >= 16u )
     {
-        appendVisible( viewIndex, headBatch + level, instanceId | ( level << kVisibleEntryLevelShift ) );
+        appendVisible( message, viewIndex, headBatch + level, instanceId | ( level << kVisibleEntryLevelShift ) );
     }
     else if ( fadeLevel == 0u )
     {
-        appendVisible( viewIndex, headBatch + previous, instanceId | ( previous << kVisibleEntryLevelShift ) ); // 전환이 막 시작했다 — 직전 단계가 아직 다 보인다
+        appendVisible( message, viewIndex, headBatch + previous, instanceId | ( previous << kVisibleEntryLevelShift ) ); // 전환이 막 시작했다 — 직전 단계가 아직 다 보인다
     }
     else
     {
-        appendVisible( viewIndex, headBatch + level, instanceId | ( level << kVisibleEntryLevelShift ) | ( fadeLevel << kVisibleEntryFadeShift ) );
-        appendVisible( viewIndex, headBatch + previous, instanceId | ( previous << kVisibleEntryLevelShift ) | ( ( kLODFadeOutgoing | fadeLevel ) << kVisibleEntryFadeShift ) );
+        appendVisible( message, viewIndex, headBatch + level, instanceId | ( level << kVisibleEntryLevelShift ) | ( fadeLevel << kVisibleEntryFadeShift ) );
+        appendVisible( message, viewIndex, headBatch + previous, instanceId | ( previous << kVisibleEntryLevelShift ) | ( ( kLODFadeOutgoing | fadeLevel ) << kVisibleEntryFadeShift ) );
     }
 }
 #endif // SW_CULL_RESET_ARGS

@@ -81,8 +81,7 @@ uint resolveParticleIndex( ParticleDrawData draw, uint instanceId )
 // 이 방출기 구간의 입자 하나(@p local — 구간 기준 번호). 범위 밖이면 크기 0 입자다(넓이 없는 사각형) — 검사와 읽기가 한 곳이다(DX12 루트 SRV 는 경계 검사가 없다).
 GPUParticle loadParticle( ParticleDrawData draw, uint local )
 {
-    const bool bValid = local < draw._particleCount;
-    SW_GPU_CHECK( bValid, SW_GPU_ASSERT_ID_PARTICLE_RANGE, local );
+    const bool  bValid = local < draw._particleCount;
     GPUParticle particle;
     particle._positionSize = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     particle._color        = float4( 0.0f, 0.0f, 0.0f, 0.0f );

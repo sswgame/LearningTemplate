@@ -61,14 +61,14 @@ uint getMarkerInstanceCount()
 SW_NUMTHREADS( 64, 1, 1 )
 void CSMain( uint3 dispatchID : SV_DispatchThreadID )
 {
-    SW_GPU_MESSAGE_THREAD( dispatchID.x );
+    SW_GPU_MESSAGE_THREAD( message, dispatchID.x );
     const float4 cameraRow   = g_MarkerRows[kRowCamera];
     const uint   markerCount = asuint( cameraRow.w );
     const uint   index       = dispatchID.x;
     if ( index >= markerCount )
         return;
     const uint rowAt = kRowFirstMarker + index * kMarkerRowCount;
-    SW_GPU_ASSERT( rowAt + kMarkerRowCount <= getMarkerRowCount(), SW_GPU_ASSERT_ID_MARKER_ROW_RANGE, rowAt );
+    SW_GPU_ASSERT( message, rowAt + kMarkerRowCount <= getMarkerRowCount(), SW_GPU_ASSERT_ID_MARKER_ROW_RANGE, rowAt );
     const float4 rowA = g_MarkerRows[rowAt];
     const float4 rowB = g_MarkerRows[rowAt + 1u];
     const uint   bits = asuint( rowB.w );
@@ -84,9 +84,9 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
 
     // 인스턴스 칸이 있으면 GPUScene 인스턴스 변환의 위치(행 벡터 행렬의 4 번째 행) + 월드 오프셋이다 — GPU 가 옮기는 인스턴스도 따라간다. 없으면 게임 스레드가 보낸 월드 점이다.
     const uint instanceSlot = asuint( rowC.w );
-    SW_GPU_ASSERT( instanceSlot == kNoInstance || instanceSlot < getMarkerInstanceCount(), SW_GPU_ASSERT_ID_MARKER_INSTANCE_RANGE, instanceSlot );
+    SW_GPU_ASSERT( message, instanceSlot == kNoInstance || instanceSlot < getMarkerInstanceCount(), SW_GPU_ASSERT_ID_MARKER_INSTANCE_RANGE, instanceSlot );
     const float3 world = instanceSlot != kNoInstance ? g_MarkerInstances[instanceSlot]._world[3].xyz + rowC.xyz : rowA.xyz;
-    SW_GPU_ASSERT( GPUMessage::isFinite( world ), SW_GPU_ASSERT_ID_MARKER_WORLD_NAN, world.x );
+    SW_GPU_ASSERT( message, GPUMessage::isFinite( world ), SW_GPU_ASSERT_ID_MARKER_WORLD_NAN, world.x );
     const float dist    = length( cameraRow.xyz - world );
     float4      rect    = float4( 0.0f, 0.0f, 0.0f, 0.0f ); // 배율 0 = 접힘(그려지지 않는다)
     const bool  bTooFar = rowA.w > 0.0f && dist > rowA.w;
@@ -99,7 +99,7 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
         const float4 world4 = float4( world, 1.0f );
         const float4 clip   = world4.x * g_MarkerRows[kRowViewProjection] + world4.y * g_MarkerRows[kRowViewProjection + 1u] + world4.z * g_MarkerRows[kRowViewProjection + 2u] +
                             world4.w * g_MarkerRows[kRowViewProjection + 3u];
-        SW_GPU_ASSERT( GPUMessage::isFinite( clip ), SW_GPU_ASSERT_ID_MARKER_CLIP_NAN, clip.w );
+        SW_GPU_ASSERT( message, GPUMessage::isFinite( clip ), SW_GPU_ASSERT_ID_MARKER_CLIP_NAN, clip.w );
         const bool   bBehind = clip.w < limits.x;
         const float2 center  = viewSize * 0.5f;
         float2       screen  = float2( 0.0f, 0.0f );

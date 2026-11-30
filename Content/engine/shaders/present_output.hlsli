@@ -18,8 +18,8 @@ struct PresentOutput
 
 static float4 PresentOutput::write( float4 svPosition, float3 color )
 {
-    SW_GPU_MESSAGE_PIXEL( svPosition );
-    SW_GPU_PRINT( SW_GPU_MESSAGE_ID_PRESENT_PIXEL, color.r, color.g, color.b, 0u );
+    SW_GPU_MESSAGE_PIXEL( message, svPosition );
+    SW_GPU_PRINT( message, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, color.r, color.g, color.b, 0u );
     return float4( color, 1.0f );
 }
 
