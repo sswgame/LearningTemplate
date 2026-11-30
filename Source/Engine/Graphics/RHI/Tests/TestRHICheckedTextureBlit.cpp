@@ -161,6 +161,20 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, PresentCaptureIsNeverRejected )
 }
 
 /**
+ * @brief [RHICheckedTextureBlitTest] 채널 순서 쌍은 RGBA8 ↔ BGRA8 UNORM 둘뿐이다. sRGB 짝이 끼면 채널만 바꾼 복사가 색 공간까지 바꾼다
+ * @details 변이: 판정을 `RHIFormatInfo::toLinear` 로 넓히면 sRGB 단언이 진다.
+ */
+SW_TEST_CASE( RHICheckedTextureBlitTest, ChannelSwizzlePairIsUNORMOnly )
+{
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::isChannelSwizzlePair( RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM ) );
+    SW_EXPECT_TRUE( RHICheckedTextureBlit::isChannelSwizzlePair( RHIFormat::B8G8R8A8_UNORM, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::isChannelSwizzlePair( RHIFormat::R8G8B8A8_UNORM_SRGB, RHIFormat::B8G8R8A8_UNORM_SRGB ) );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::isChannelSwizzlePair( RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM_SRGB ) );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::isChannelSwizzlePair( RHIFormat::B8G8R8A8_UNORM_SRGB, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_EXPECT_FALSE( RHICheckedTextureBlit::isChannelSwizzlePair( RHIFormat::R8G8B8A8_UNORM, RHIFormat::R8G8B8A8_UNORM ) );
+}
+
+/**
  * @brief [RHICheckedTextureBlitTest] 캡처 형식은 채널 순서 쌍인 상대만 따르고, 다른 상대(HDR 형식)에는 계약 형식으로 남는다
  * @details 읽는 쪽은 RGBA8 · BGRA8 배치만 안다(`FrameCapture::readbackPresent`). 변이: 못 옮기는 상대를 모두 따르면 FP16 상대에서 캡처가 FP16 이 되어 진다.
  */
