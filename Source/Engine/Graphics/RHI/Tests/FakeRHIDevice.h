@@ -19,10 +19,12 @@
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace sw
 {
@@ -210,6 +212,17 @@ namespace sw::test
         uint8                          _bFailTextureUAV   : 1;                           /**< 텍스처 UAV 등록이 실패한다 */
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
+        /** @brief 가짜 PSO 하나가 기억하는 서술입니다. 렌더러가 고른 PSO 의 대상 포맷을 테스트가 본다. */
+        struct FakePipelineState
+        {
+            RHIPipelineStateHandle _handle{ 0 };
+            uint8                  _bCompute{ SW_FALSE };
+            uint32                 _numRenderTargets{ 0 };
+            RHIFormat              _arrRTVFormat[kMaxColorAttachments]{};
+            RHIFormat              _depthStencilFormat{ RHIFormat::Unknown };
+        };
+        vector<FakePipelineState> _listLivePipelineState;  /**< 만들고 아직 파괴하지 않은 PSO(만든 순서) */
+        uint64                    _nextPipelineState{ 1 }; /**< 다음에 낼 PSO 핸들의 packed 값 */
 
         uint64              _nextTexture{ 0 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
         uint32              _nextTextureView{ 1 };                             /**< 다음에 낼 텍스처 뷰 번호 */
@@ -424,11 +437,33 @@ namespace sw::test
             ++_textureReadbackCount;
             return RHITransferSubmit::rejected();
         }
-        AsyncLoadState         pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
-        bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
-        void                   discardTextureReadback( RHITransferTicket ) override {}
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
+        AsyncLoadState pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
+        bool           takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
+        void           discardTextureReadback( RHITransferTicket ) override {}
+        /** @brief 산 PSO @p pso 의 서술입니다. 이 장치가 만들지 않았거나 파괴했으면 nullptr 입니다. */
+        const FakePipelineState* findPipelineState( RHIPipelineStateHandle pso ) const
+        {
+            const auto it = std::find_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
+            { return state._handle == pso; } );
+            return it != _listLivePipelineState.end() ? &*it : nullptr;
+        }
+
+        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& ) override
+        {
+            FakePipelineState& state = _listLivePipelineState.emplace_back();
+            state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
+            state._numRenderTargets  = desc._numRenderTargets;
+            std::copy( std::begin( desc._arrRTVFormat ), std::end( desc._arrRTVFormat ), std::begin( state._arrRTVFormat ) );
+            state._depthStencilFormat = desc._depthStencilFormat;
+            return state._handle;
+        }
+        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override
+        {
+            FakePipelineState& state = _listLivePipelineState.emplace_back();
+            state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
+            state._bCompute          = SW_TRUE;
+            return state._handle;
+        }
         using IRHIDevice::createBufferNative; // 백엔드 구현 판(보호)을 테스트가 직접 부른다
         RHIBufferHandle createConstantBufferNative( uint32 ) override { return nullptr; }
         RHIBufferHandle createConstantBufferPageNative( uint32 ) override { return nullptr; }
@@ -493,6 +528,10 @@ namespace sw::test
         [[nodiscard]] bool destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& ) override
         {
             _listDestroyedPipelineState.push_back( pso );
+            // 손으로 지은 핸들(테스트의 고정 번호)도 받는다 — 산 목록에 있으면 뺀다.
+            _listLivePipelineState.erase( std::remove_if( _listLivePipelineState.begin(), _listLivePipelineState.end(), [pso]( const FakePipelineState& state )
+            { return state._handle == pso; } ),
+                                          _listLivePipelineState.end() );
             return true;
         }
     };
