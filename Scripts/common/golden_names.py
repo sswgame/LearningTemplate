@@ -21,7 +21,7 @@ PLATFORM_SUFFIX = {"Windows": "", "Linux": ".linux"}
 SCENARIO_NAME = re.compile(r"<Scenario\b[^>]*?\bname\s*=\s*[\"']([^\"']+)[\"']")
 # 판정기 실패 줄(`AutomationEvaluator::evaluateImage`)은 `differs from its golden: <찍은 파일> vs <골든 id>: …` 꼴이다. 골든 id 는 소문자에 공백이 없고
 # 찍은 파일 경로는 공백을 품을 수 있어 `vs` 앞은 짧게 잡는다. 이름 안의 `.ppm`(`ppmat_…`)에서 끊지 않게 `.ppm:` 까지 본다.
-MISMATCH_LINE = re.compile(r"differs from its golden: .+? vs (\S+\.ppm):")
+MISMATCH_LINE = re.compile(r"differs from its golden: (.+?) vs (\S+\.ppm):")
 RECORDED_LINE = re.compile(r"no golden (\S+\.ppm) yet - recorded it now")
 
 
@@ -83,7 +83,12 @@ def find_golden_scenario(golden_path: str, list_scenario_file: Sequence[str], ma
 
 def parse_mismatched_goldens(text: str) -> set[str]:
     """실행 출력 · 로그에서 허용치를 넘어 진 골든 id(Content 기준)."""
-    return set(MISMATCH_LINE.findall(text))
+    return {golden for _, golden in MISMATCH_LINE.findall(text)}
+
+
+def parse_mismatched_shots(text: str) -> dict[str, str]:
+    """실행 출력 · 로그에서 진 골든 id → 그때 찍은 그림 파일(시나리오의 `file`, 실행 폴더 기준)."""
+    return {golden: shot for shot, golden in MISMATCH_LINE.findall(text)}
 
 
 def parse_recorded_goldens(text: str) -> set[str]:
