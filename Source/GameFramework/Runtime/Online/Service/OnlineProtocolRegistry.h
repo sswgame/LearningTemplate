@@ -90,12 +90,19 @@ namespace sw
             }
         }
 
-        /** @brief 목록 순서대로 타입마다의 스키마 해시를 섞습니다. 코덱이 없는 타입이 있으면 이유와 함께 멈춥니다. */
+        /** @brief 목록 순서대로 타입마다의 스키마 해시를 섞습니다. 빈 목록은 0(메시지 없음)입니다. 코덱이 없는 타입이 있으면 이유와 함께 멈춥니다. */
         static uint64 computeSchemaHash()
         {
-            Hasher hasher;
-            ( hasher.add( LayoutSerializer::getSchemaHash<TMessage>() ), ... );
-            return hasher.finish();
+            if constexpr ( sizeof...( TMessage ) == 0 )
+            {
+                return 0; // 아무것도 넣지 않은 Hasher 는 FNV 시작값이라 0 이 아니다 — 빈 목록의 뜻(메시지 없음)을 값으로 지킨다
+            }
+            else
+            {
+                Hasher hasher;
+                ( hasher.add( LayoutSerializer::getSchemaHash<TMessage>() ), ... );
+                return hasher.finish();
+            }
         }
     };
 } // namespace sw
