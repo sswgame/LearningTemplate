@@ -148,7 +148,7 @@ namespace sw
         // 부르는 곳은 모두 플레이어 차례에 한 수를 둔 바로 뒤다(`isAwaitingCommand` · `updateGame` 의 차례 갈래) — 차례가 끝난 수에서 한 번만 여기를 지난다.
         if ( _battle.getPhase() == MatchResult::Ongoing )
             return;
-        endMatch( hashed_string( _battle.getPhase() == MatchResult::Win ? kWinResult : kLoseResult ) );
+        endMatch( _battle.getPhase() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( _battle.getPhase() == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", _battle.getPhase() == MatchResult::Win ? "victory" : "defeat", _battle.getTurn(), _battle.getPlayerHP() );
     }

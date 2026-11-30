@@ -211,12 +211,12 @@ namespace sw
                 SW_LOG_INFO_ID( "Fighting.RoundEnd", "[Fighting] round %# ends - winner %# (2 = draw)", _match.getRound(), event._value );
             if ( event._kind != FightingEvent::Kind::MatchEnd )
                 continue;
-            const utf8* pResult = kDrawResult;
+            MatchResult result = MatchResult::Draw;
             if ( event._value == kPlayer )
-                pResult = kWinResult;
+                result = MatchResult::Win;
             else if ( event._value == kOpponent )
-                pResult = kLoseResult;
-            endMatch( hashed_string( pResult ) );
+                result = MatchResult::Lose;
+            endMatch( result );
             getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound : _lostSound );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
         }
@@ -232,18 +232,6 @@ namespace sw
             _match.advanceFrame( playerInput, makeCPUInput( kOpponent ) );
         }
         settle();
-    }
-
-    MatchResult FightingGameModeComponent::getMatchResult() const
-    {
-        const int32 winner = getMatchWinner();
-        if ( winner == kPlayer )
-            return MatchResult::Win;
-        if ( winner == kOpponent )
-            return MatchResult::Lose;
-        if ( winner == FightingMatch::kDraw )
-            return MatchResult::Draw;
-        return MatchResult::Ongoing;
     }
 
     void FightingGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

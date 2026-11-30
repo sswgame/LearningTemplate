@@ -10,6 +10,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 
 namespace sw
 {
@@ -33,8 +34,10 @@ namespace sw
         void setVitals( float32 healthRatio, float32 staminaRatio, int32 flaskCount );
         /** @brief 가진 통화와 완료율(%)입니다. 보이는 완료율은 내린 정수다. */
         void setProgress( int32 currency, float32 completionPercent );
-        /** @brief 죽음 · 승리 글을 보이거나 숨깁니다. */
-        void setResult( bool bDead, bool bWon );
+        /** @brief 죽음 글을 보이거나 숨깁니다(죽어 되살아나기를 기다리는 동안). */
+        void setHints( bool bDead );
+        /** @brief 판의 결과에 맞춰 승리 글을 보이거나 숨깁니다. */
+        void setResult( MatchResult result );
 
     private:
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )

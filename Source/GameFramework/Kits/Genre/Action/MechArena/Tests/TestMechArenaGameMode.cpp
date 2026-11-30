@@ -181,7 +181,7 @@ SW_TEST_CASE( MechArenaGameModeTest, PlayerFireEmptiesTheEnemyGaugeAndReportsThe
         test._manager.update( kMechArenaGameModeFrame );
     }
     SW_REQUIRE_EQUAL( 1, test._pGameMode->getEnded() );
-    SW_EXPECT_TRUE( test._pGameMode->hasWon() );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Win );
     SW_EXPECT_TRUE( test._soundPlayer.countPosted( "RifleFire" ) >= 1 ); // 무기 표의 소리
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MechArenaHit" ) );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
@@ -196,7 +196,7 @@ SW_TEST_CASE( MechArenaGameModeTest, PlayerFireEmptiesTheEnemyGaugeAndReportsThe
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     test._pGameMode->restoreState( std::move( bytes ) );
-    SW_EXPECT_TRUE( test._pGameMode->hasWon() );
+    SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Win );
     Archive rewritten;
     test._pGameMode->writeState( rewritten );
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );

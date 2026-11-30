@@ -321,7 +321,7 @@ namespace sw
             _result = MatchResult::Win;
         if ( _result == MatchResult::Ongoing )
             return;
-        endMatch( hashed_string( _result == MatchResult::Win ? kWinResult : kLoseResult ) );
+        endMatch( _result == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", _result == MatchResult::Win ? "every room is lit" : "the hunter fell", getCoins() );
     }

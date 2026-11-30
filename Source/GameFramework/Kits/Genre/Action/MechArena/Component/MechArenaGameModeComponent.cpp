@@ -303,13 +303,13 @@ namespace sw
                 SW_LOG_INFO_ID( "MechArena.Respawned", "[MechArena] pilot %# launches again with '%#'", event._pilot.value(), event._id.c_str() );
             else if ( event._kind == MechArenaEvent::Kind::MatchEnded )
             {
-                const utf8* pResult = kDrawResult;
-                if ( hasWon() )
-                    pResult = kWinResult;
+                MatchResult result = MatchResult::Draw;
+                if ( _world.getMatch().getWinningTeam() == kPlayerTeam )
+                    result = MatchResult::Win;
                 else if ( _world.getMatch().getWinningTeam() == kEnemyTeam )
-                    pResult = kLoseResult;
-                endMatch( hashed_string( pResult ) );
-                getSoundQueue().queueEvent( hasWon() ? _wonSound : _lostSound );
+                    result = MatchResult::Lose;
+                endMatch( result );
+                getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
                 SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }
         }
@@ -333,7 +333,7 @@ namespace sw
 
     void MechArenaGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( hasWon() )
+        if ( getMatchResult() == MatchResult::Win )
             addMoneyResult( outListValue, _victoryMoney );
     }
 

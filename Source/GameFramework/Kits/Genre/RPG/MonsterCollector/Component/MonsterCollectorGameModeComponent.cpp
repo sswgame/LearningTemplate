@@ -322,7 +322,7 @@ namespace sw
     void MonsterCollectorGameModeComponent::finishGame( MonsterCollectorPhase phase )
     {
         _phase = phase;
-        endMatch( hashed_string( phase == MonsterCollectorPhase::Victory ? kWinResult : kLoseResult ) );
+        endMatch( phase == MonsterCollectorPhase::Victory ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( phase == MonsterCollectorPhase::Victory ? _wonSound : _lostSound );
         if ( phase == MonsterCollectorPhase::Victory )
             SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );

@@ -23,15 +23,13 @@ namespace sw
         const float3         segment       = to - from;
         const float32        lengthSquared = segment.getLengthSquared();
         const float32        reach         = _unitRadius + projectile._radius;
-        const bool           bFromPlayer   = projectile._team == kTeamPlayer;
         const ArenaUnitView* pView         = _listView.data(); // 같은 그룹의 다른 투사체 모습과 함께 읽으므로 첨자 대신 포인터로
         const ArenaUnitView* pHit          = nullptr;
         float32              hitRatio      = 2.0f;
         for ( size_t viewIndex = 0; viewIndex < _listView.size(); ++viewIndex )
         {
-            const ArenaUnitView& view      = pView[viewIndex];
-            const bool           bSameTeam = ( view._kind == ArenaUnitKind::Player ) == bFromPlayer;
-            if ( bSameTeam || view._bAlive == SW_FALSE || projectile.hasHit( ProjectileTargetID{ view._unitID } ) )
+            const ArenaUnitView& view = pView[viewIndex];
+            if ( isHostileTeam( projectile._team, view._team ) == false || view._bAlive == SW_FALSE || projectile.hasHit( ProjectileTargetID{ view._unitID } ) )
                 continue;
             const float32 ratio = lengthSquared > 0.0f ? MathUtil::clamp( ( view._position._value - from ).dot( segment ) / lengthSquared, 0.0f, 1.0f ) : 0.0f;
             const float3  point = from + segment * ratio;

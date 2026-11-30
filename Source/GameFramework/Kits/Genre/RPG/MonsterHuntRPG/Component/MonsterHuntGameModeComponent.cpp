@@ -544,7 +544,7 @@ namespace sw
     void MonsterHuntGameModeComponent::finishGame( MonsterHuntPhase phase )
     {
         _phase = phase;
-        endMatch( hashed_string( phase == MonsterHuntPhase::Victory ? kWinResult : kLoseResult ) );
+        endMatch( phase == MonsterHuntPhase::Victory ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( phase == MonsterHuntPhase::Victory ? _wonSound : _lostSound );
         if ( phase == MonsterHuntPhase::Victory )
             SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), _haggle.getFinalReward() );

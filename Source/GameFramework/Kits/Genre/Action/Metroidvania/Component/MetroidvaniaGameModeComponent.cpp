@@ -446,8 +446,7 @@ namespace sw
             interactWithSite();
         if ( _flags.hasFlag( _goalFlag ) == false )
             return;
-        _phase = MetroidvaniaPhase::Won;
-        endMatch( hashed_string( kWinResult ) );
+        endMatch( MatchResult::Win );
         getSoundQueue().queueEvent( _wonSound );
         SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.c_str(), getCurrency(), _mapState.computeCompletionPercent() );
     }
@@ -478,7 +477,7 @@ namespace sw
     {
         const float32 deltaTime = frameTime.count();
         const int32   stepCount = _timer.consume( frameTime );
-        for ( int32 step = 0; step < stepCount && _phase != MetroidvaniaPhase::Won; ++step )
+        for ( int32 step = 0; step < stepCount && isMatchEnded() == false; ++step )
         {
             if ( _phase == MetroidvaniaPhase::Explore )
                 stepExplore( _timer.getStep() );

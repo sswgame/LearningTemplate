@@ -11,6 +11,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 
 namespace sw
 {
@@ -40,8 +41,8 @@ namespace sw
         void setZoneSeconds( float32 seconds );
         /** @brief 뛰어내리기 안내 · 기절 글을 보이거나 숨깁니다. */
         void setHints( bool bDropHint, bool bDowned );
-        /** @brief 결과 글을 보이거나 숨깁니다(둘 다 false 면 진행 중). */
-        void setResult( bool bWon, bool bLost );
+        /** @brief 판의 결과에 맞춰 이긴 글 · 진 글을 보이거나 숨깁니다(`Ongoing` 이면 둘 다 숨긴다). */
+        void setResult( MatchResult result );
 
     private:
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
