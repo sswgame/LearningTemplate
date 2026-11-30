@@ -46,8 +46,9 @@ namespace sw
                 float32 _inputTextureWidth{ 0.0f }; ///< EASU: 원본 텍스처 전체 크기(게더 UV) — 입력 크기는 그 안의 뷰 사각형이다
                 float32 _inputTextureHeight{ 0.0f };
                 float32 _sharpness{ 0.0f };
+                uint32  _quarterTurns{ 0 }; ///< RCAS 가 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli). EASU 는 0
             };
-            static_assert( sizeof( RootConstants ) == 8 * sizeof( uint32 ), "fsr1.hlsl 의 루트 상수와 크기가 같아야 한다" );
+            static_assert( sizeof( RootConstants ) == 9 * sizeof( uint32 ), "fsr1.hlsl 의 루트 상수와 크기가 같아야 한다" );
         };
     } // namespace
 
@@ -143,8 +144,9 @@ namespace sw
         constants._outputWidth  = static_cast<float32>( view._upscaleIntermediate._width ); // 픽셀 = 정점 UV × 중간 RT 크기(SV_Position 은 GL 기본 프레임버퍼에서 원점이 다르다)
         constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._height );
         constants._sharpness    = _frameSettings._upscalerSharpness; // 사본을 뜰 때 0 아래를 잘랐다
+        // 픽셀은 uv × 중간 RT 크기라 RCAS 픽셀 단계는 회전을 모른다. 정점 단계만 클립 위치를 돌린다(fullscreen.hlsli).
+        constants._quarterTurns = quarterTurns;
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
-        // 미리 돌린 화면이면 회전 수를 시작 정점에 싣는다(fullscreen.hlsli). 픽셀은 uv × 중간 RT 크기라 RCAS 는 회전을 모른다.
-        cmd.draw( 3, 3 * quarterTurns );
+        cmd.draw( 3, 0 );
     }
 } // namespace sw

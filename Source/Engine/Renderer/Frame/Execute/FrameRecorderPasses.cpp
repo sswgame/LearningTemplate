@@ -1371,12 +1371,13 @@ namespace sw
                 textureIndex     = Texture2D::getMaterialTextureIndex( *_pDevice, pTexture->getSRV(), 0, pTexture );
             }
             context._passValues.setUint( passConstantNames().get( PassConstant::LensFlareTexture ), textureIndex );
+            context._passValues.setUint( passConstantNames().get( PassConstant::LensFlareFirst ), range._firstSprite );
             context.setPipeline( pso );
             if ( bindForDraw( context, pso, kInvalidDescriptorIndex, arrTextureSRV ) )
             {
                 context._pCmd->bindStructuredBuffer( sprites.getBuffer()._srv, shaderslot::kPassBuffer );
-                // 스프라이트 하나 = 모서리 여섯(정점 버퍼 없이 SV_VertexID 로 만든다 — lens_flare.hlsl). 시작 정점이 SV_VertexID 에 더해져 구간의 스프라이트를 읽는다.
-                context._pCmd->draw( range._spriteCount * 6u, range._firstSprite * 6u );
+                // 스프라이트 하나 = 모서리 여섯(정점 버퍼 없이 SV_VertexID 로 만든다 — lens_flare.hlsl). 구간의 시작은 g_LensFlareFirst 로 넘긴다(데칼의 g_DecalFirst 와 같은 까닭).
+                context._pCmd->draw( range._spriteCount * 6u, 0 );
             }
         }
         context.endRenderPass();

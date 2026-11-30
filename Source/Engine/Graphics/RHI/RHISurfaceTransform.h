@@ -47,7 +47,8 @@ namespace sw
         constexpr bool isAxisSwapped() const { return _transform == RHISurfaceTransform::Rotate90 || _transform == RHISurfaceTransform::Rotate270; }
         /**
          * @brief 시계 방향 90 도 회전 수(0..3)입니다. 셰이더 `CommonMath::rotateClipToSurface` 가 받는 값이다.
-         * @details 풀스크린 그리기는 `draw( 3, 3 × 이 값 )` 으로 시작 정점에 싣고(fullscreen.hlsli), 캔버스는 루트 상수로 넘긴다(canvas.hlsl).
+         * @details 풀스크린 그리기(fullscreen.hlsli `SurfaceRotation::getQuarterTurns`)와 캔버스(canvas.hlsl) 모두 루트 상수로 넘긴다.
+         *          시작 정점에는 싣지 않는다. D3D11 · D3D12 의 SV_VertexID 는 비색인 그리기의 StartVertexLocation 을 더하지 않는다(D3D11.3 기능 명세 8.16).
          */
         constexpr uint32 getQuarterTurns() const
         {

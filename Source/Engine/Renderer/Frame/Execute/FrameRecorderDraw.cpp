@@ -701,7 +701,7 @@ namespace sw
     }
 
     bool FrameRecorder::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
-                                     const RHITextureSRVIndex* pMaterialTexSRV )
+                                     const RHITextureSRVIndex* pMaterialTexSRV, uint32 surfaceQuarterTurns )
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return false;
@@ -724,7 +724,8 @@ namespace sw
         // 덮어쓸 수 없다. 그래서 PassCB 는 패스당 하나면 충분하다(PassCB 에 넣으면 드로우마다 버퍼를 새로 잡아야
         // 한다). 언리얼의 드로우별 느슨한 파라미터와 같은 자리다.
         // 그림자 타일 원소 · 첫 슬롯(binding.hlsli g_SwShadowTileEntry · g_SwShadowTileFirstSlot)은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`).
-        const uint32 arrDrawRootConstant[] = { context._drawMaterialCount, constant::invalid_index::kUint32, 0u };
+        // 끝 칸은 화면 회전 수(g_SwSurfaceQuarterTurns, fullscreen.hlsli)다. 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
+        const uint32 arrDrawRootConstant[] = { context._drawMaterialCount, constant::invalid_index::kUint32, 0u, surfaceQuarterTurns };
         context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrDrawRootConstant ) / sizeof( arrDrawRootConstant[0] ) ),
                                                  arrDrawRootConstant );
 
@@ -1265,12 +1266,11 @@ namespace sw
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );
-        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTexSRV ) == false )
+        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTexSRV, quarterTurns ) == false )
             return;
         // 패스 버퍼는 PSO · 공통 바인딩 뒤에 건다. setPipelineState 가 슬롯 상태를 비운다.
         if ( passBuffer != kInvalidDescriptorIndex )
             context._pCmd->bindStructuredBuffer( passBuffer, shaderslot::kPassBuffer );
-        // 회전은 시작 정점에 싣는다(fullscreen.hlsli 가 SV_VertexID / 3 으로 읽는다). 루트 상수를 늘리지 않아 풀스크린 셰이더마다 칸을 맞추지 않는다.
-        context._pCmd->draw( 3, 3 * quarterTurns );
+        context._pCmd->draw( 3, 0 );
     }
 } // namespace sw

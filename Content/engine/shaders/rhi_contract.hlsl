@@ -10,6 +10,11 @@ SW_ROOT_CONSTANTS_BEGIN
     float4 g_RHIContractColor;
 };
 SW_ROOT_CONSTANTS_END
+// 검사 텍스처에만 쓴다(화면에 쓰지 않는다).
+static uint SurfaceRotation::getQuarterTurns()
+{
+    return 0u;
+}
 
 float4 PSMain( PSInput input ) : SV_TARGET
 {
