@@ -44,11 +44,8 @@ namespace sw
                     else
                         SW_LOG_WARNING_ID( "AbilitySystemComponent.GameplayCuePrefabCould", "Gameplay cue '%#': prefab '%#' could not be spawned", cueDef._cueTag.getString(), cueDef._prefab.c_str() );
                 }
-                // 재생 id 는 쓰지 않는다(원샷). 오디오 서비스가 없는 구성(헤드리스)에서는 0 이다.
-                if ( cueDef._soundEvent.empty() == false && cueDef._bPositional == SW_TRUE )
-                    (void)GameSound::postEventAt( cueDef._soundEvent, position );
-                else if ( cueDef._soundEvent.empty() == false )
-                    (void)GameSound::postEvent( cueDef._soundEvent );
+                // 재생 id 는 쓰지 않는다(원샷). 빈 소리 칸과 오디오 서비스가 없는 구성(헤드리스)은 GameSound 가 거른다.
+                (void)GameSound::postEvent( cueDef._soundEvent, cueDef._bPositional == SW_TRUE ? optional<float3>{ position } : nullopt );
                 if ( cueDef._shake > 0.0f )
                 {
                     CameraShakeRequest shake;

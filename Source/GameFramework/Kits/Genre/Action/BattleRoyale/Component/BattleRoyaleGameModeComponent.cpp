@@ -645,7 +645,7 @@ namespace sw
     void BattleRoyaleGameModeComponent::queuePersonSound( const hashed_string& eventName, int32 person )
     {
         if ( const GameObjectManager* const pManager = getObjectManager() )
-            getSoundQueue().queueEventAt( eventName, pManager->getWorldOrigin().toLocal( getPersonPosition( person ) ) );
+            getSoundQueue().queueEvent( eventName, pManager->getWorldOrigin().toLocal( getPersonPosition( person ) ) );
     }
 
     void BattleRoyaleGameModeComponent::queueWeaponSound( int32 person )
@@ -675,7 +675,7 @@ namespace sw
                 _listGroundItem.insert( _listGroundItem.end(), listDropped.begin(), listDropped.end() );
                 ++_groundItemRevision;
                 if ( const GameObjectManager* const pManager = getObjectManager() )
-                    getSoundQueue().queueEventAt( _supplyDropSound, pManager->getWorldOrigin().toLocal( toAbsolute( event._position ) ) );
+                    getSoundQueue().queueEvent( _supplyDropSound, pManager->getWorldOrigin().toLocal( toAbsolute( event._position ) ) );
                 SW_LOG_INFO_ID( "BattleRoyale.SupplyDrop", "[BattleRoyale] a supply drop landed with %# item piles", listDropped.size() );
             }
             const bool bSquadLost = event._kind == BattleRoyaleEvent::Kind::TeamEliminated && event._team == kPlayerSquad;
