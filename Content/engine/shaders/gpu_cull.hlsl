@@ -253,6 +253,8 @@ bool isOccluded( uint viewIndex, float3 center, float3 extent )
     return minDepth > maxDepth + g_Cull._views[viewIndex]._hzbParams.x;
 }
 
+// 컬링 커널만 쓰는 도우미다. 간접 인자 되돌리기 · 압축 커널은 메시지 대상 패스가 아니라 메시지 문맥이 없다(gpu_message.hlsli).
+#if defined( SW_GPU_MESSAGE_TARGET )
 /**
  * @brief 가시 목록에 항목 하나를 적습니다 — 배치 @p batchIndex 의 자리 하나를 예약하고 그 자리에 @p entry(인스턴스 번호 + 크로스페이드 코드)를 씁니다.
  * @details 자리 번호는 배치 안에서의 순서라 배치의 가시 구간 시작을 더해야 전역 자리가 된다.
@@ -263,11 +265,11 @@ void appendVisible( GPUMessageContext message, uint viewIndex, uint batchIndex, 
     SW_GPU_ASSERT( message, batchIndex < g_Cull._batchCount, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, batchIndex );
     uint       slot         = 0;
     const uint countAddress = slotArgsAddress( viewIndex, batchIndex, kSceneDrawArgsInstanceCountOffset );
-#if defined( SW_NO_WAVE_OPS )
+    #if defined( SW_NO_WAVE_OPS )
     // 웨이브 인트린식이 없는 형식(DX11 SM5.0 · WebGPU 의 선택 기능 subgroups)은 컴파일러가 SW_NO_WAVE_OPS 를 정의한다. 스레드마다 원자 연산을 한다.
     // 다른 형식도 장치가 웨이브 능력을 알리지 않으면(RHICapabilities::_bWaveOperations) 런타임이 같은 매크로를 붙인 변형을 고른다(RenderPassKindInfo::appendWaveOperationDefine).
     g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
-#else
+    #else
     // 웨이브 안에서 먼저 모으고 **웨이브당 한 번만** 원자 연산을 한다. 같은 배치에 인스턴스가 많을수록
     // (인스턴스드 렌더링에서는 그게 정상이다) 같은 주소에 대한 경합이 스레드 수만큼 쌓이기 때문이다.
     // 언리얼의 인스턴스 컬링도 같은 이유로 웨이브 단위로 접는다.
@@ -290,7 +292,7 @@ void appendVisible( GPUMessageContext message, uint viewIndex, uint batchIndex, 
         // 첫 레인과 배치가 다른 레인들 — 드문 경우라 그냥 각자 원자 연산을 한다.
         g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
     }
-#endif
+    #endif
 
     const uint writeAt = g_BatchInfo[batchIndex]._visibleBase + slot; // 슬롯 구간 안의 자리
     // 가시 구간은 배치의 개수만큼 잡혀 있어야 한다 — 넘으면 항목을 버린 것이다(그 인스턴스가 이번 프레임에 안 그려진다).
@@ -298,6 +300,7 @@ void appendVisible( GPUMessageContext message, uint viewIndex, uint batchIndex, 
     if ( writeAt < g_Cull._visibleSlotCount )
         g_VisibleInstanceIDs[g_Cull._views[viewIndex]._segment.y + writeAt] = entry;
 }
+#endif // SW_GPU_MESSAGE_TARGET
 
 /**
  * @brief 앞 단계에서 가려진 차례 @p orderIndex 를 뒤 단계 목록 끝에 더합니다. 목록 길이가 그룹 크기의 배수를 넘는 자리마다 뒤 단계 그룹 수를 하나 올린다.
