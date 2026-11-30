@@ -96,12 +96,13 @@ namespace sw
          */
         void onMainWindowLifecycle( WindowLifecycleEvent event );
         /**
-         * @brief 화면 출력 요청 @p requested(패킷이 뜬 `-gv_displayOutput` · 사용자 설정)를 능력에 맞춰 적용하고 그 값을 돌려줍니다(게임 스레드, 패킷을 짓는 중).
-         * @details 바뀐 요청만 스왑체인을 다시 만든다 — 렌더 스레드를 세운 뒤 `IRHIDevice::setBackBufferColorSpace`(창 크기 바뀜과 같은 길). 장치를 다시 만들면(백엔드 교체 · 분실) 새 장치는 SDR 이라 다시 적용한다.
+         * @brief 화면 출력 요청 @p gameRequest(패킷이 뜬 `-gv_displayOutput` · 사용자 설정)를 능력에 맞춰 적용하고 그 값을 돌려줍니다(게임 스레드, 패킷을 짓는 중).
+         * @details 주 렌더러가 서지 않은 동안(`FrameRenderer::isReady` 가 거짓)은 SDR 로 적용한다. HDR 백버퍼에 내는 합성 · 인코딩이 렌더러에 있다.
+         *          바뀐 요청만 스왑체인을 다시 만든다 — 렌더 스레드를 세운 뒤 `IRHIDevice::setBackBufferColorSpace`(창 크기 바뀜과 같은 길). 장치를 다시 만들면(백엔드 교체 · 분실) 새 장치는 SDR 이라 다시 적용한다.
          *          요청이 그대로여도 주 창의 모니터 세대(`GenericWindow::getMonitorGeneration` — 다른 모니터로 옮김 · OS 의 HDR 켜고 끔)가 바뀌면 능력을 다시 묻고 맞춘다.
          *          @p bForcedHDROutput(`-gv_forceHDROutput`, 배포는 늘 거짓)은 능력을 묻기 전에 장치에 넘긴다(`IRHIDevice::setForcedHDROutput`). 바뀌면 요청이 그대로여도 다시 맞춘다.
          */
-        DisplayOutputDesc applyDisplayOutput( const DisplayOutputDesc& requested, bool bForcedHDROutput );
+        DisplayOutputDesc applyDisplayOutput( const DisplayOutputDesc& gameRequest, bool bForcedHDROutput );
 
     private:
         SubsystemCollection&    _startupScope;

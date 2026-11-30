@@ -190,12 +190,13 @@ namespace sw::editor
         };
 
         IRHIDevice*                                _pDevice{ nullptr };
-        const DrawSnapshotHandoff*                 _pDrawHandoff{ nullptr }; ///< 보조 창 스왑체인을 바꾸기 전에 낸 스냅샷이 다 그려지기를 기다린다
-        RHIPipelineState                           _pso{};                   ///< 백버퍼 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
-        RHIStructuredBuffer                        _wordBuffer{};            ///< 이번 프레임의 정점 · 인덱스(uint 칸)
-        vector<uint32>                             _listWord;                ///< 올릴 칸 모으기(프레임마다 비운다)
-        unordered_map<const ImDrawList*, ListBase> _mapListBase;             ///< 이번 프레임에 올린 목록의 시작 칸
-        vector<FrameTexture>                       _listFrameTexture;        ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
+        const DrawSnapshotHandoff*                 _pDrawHandoff{ nullptr };         ///< 보조 창 스왑체인을 바꾸기 전에 낸 스냅샷이 다 그려지기를 기다린다
+        RHIPipelineState                           _pso{};                           ///< UI 대상 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
+        RHIFormat                                  _psoFormat{ RHIFormat::Unknown }; ///< `_pso` 를 만든 포맷 — 스왑체인을 다시 만들어 UI 대상 포맷이 바뀌면 `prepareFrame` 이 다시 만든다
+        RHIStructuredBuffer                        _wordBuffer{};                    ///< 이번 프레임의 정점 · 인덱스(uint 칸)
+        vector<uint32>                             _listWord;                        ///< 올릴 칸 모으기(프레임마다 비운다)
+        unordered_map<const ImDrawList*, ListBase> _mapListBase;                     ///< 이번 프레임에 올린 목록의 시작 칸
+        vector<FrameTexture>                       _listFrameTexture;                ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
         /// @brief 패널이 등록한(이 렌더러가 만들지 않은) 텍스처마다 한 번 받은 bindless 번호입니다(렌더 스레드 전용). 번호는 텍스처 주인의 파괴가 놓는다 — 이 렌더러는
         ///        해제하지 않는다(늦은 해제가 다시 발급된 번호를 놓지 않게). 핸들은 세대가 있어 다시 쓰이지 않으므로 사라진 텍스처의 항목은 읽히지 않는다.
         unordered_map<RHITextureHandle, RHITextureSRVIndex> _mapForeignSRV;
@@ -216,6 +217,8 @@ namespace sw::editor
         }
 
         [[nodiscard]] bool initialize( ImGuiRenderer& owner, IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff );
+        /** @brief 지금 UI 대상 포맷(`IRHIDevice::getUITargetFormat`)으로 PSO 를 만듭니다. 그 포맷의 PSO 가 이미 있으면 할 일이 없다. 만들지 못하면 이유를 남기고 false 입니다. */
+        [[nodiscard]] bool ensurePSO( IRHIDevice& device );
         void               shutdown();
         void               queueTextureUpdates();
         void               prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData );
@@ -243,26 +246,12 @@ namespace sw::editor
 
     bool ImGuiRenderer::Impl::initialize( ImGuiRenderer& owner, IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff )
     {
-        using Internal = ImGuiRendererInternal;
         if ( pRHIDevice == nullptr )
             return false;
         _pDevice      = pRHIDevice;
         _pDrawHandoff = &drawHandoff;
-
-        // 곧은 알파(ImGui 의 규약 — 글꼴 아틀라스 · 색 모두 곱하지 않은 알파다), 깊이 · 컬링 없음. 캡처 텍스처와 보조 창도 백버퍼 포맷이라 PSO 는 하나다.
-        RHIPipelineStateDesc desc{};
-        desc._vertexShaderPath               = Internal::kShaderPath;
-        desc._pixelShaderPath                = Internal::kShaderPath;
-        desc._vertexEntryPoint               = "VSMain";
-        desc._pixelEntryPoint                = "PSMain";
-        desc._numRenderTargets               = 1;
-        desc._arrRTVFormat[0]                = pRHIDevice->getUITargetFormat(); // HDR 이면 UI RT, SDR 이면 백버퍼 — 둘 다 이 포맷이다
-        desc._depthStencilFormat             = RHIFormat::Unknown;
-        desc._renderState._bEnableDepthWrite = SW_FALSE;
-        desc._renderState.setAllBlendTargets( BlendTargetState::makeStraightAlpha() );
-        if ( _pso.createGraphics( *pRHIDevice, desc ) == false )
+        if ( ensurePSO( *pRHIDevice ) == false )
         {
-            SW_LOG_ERROR_ID( "ImGuiRenderer.PSOFailed", "The editor UI pipeline (%#) could not be created - see the shader error above", Internal::kShaderPath );
             _pDevice = nullptr;
             return false;
         }
@@ -279,6 +268,35 @@ namespace sw::editor
         platformIO.Renderer_SetWindowSize = &Impl::resizeWindowSwapChain;
         platformIO.Renderer_RenderWindow  = nullptr;
         platformIO.Renderer_SwapBuffers   = nullptr;
+        return true;
+    }
+
+    bool ImGuiRenderer::Impl::ensurePSO( IRHIDevice& device )
+    {
+        using Internal = ImGuiRendererInternal;
+        // HDR 이면 UI RT, SDR 이면 백버퍼 — 둘 다 이 포맷이다. 스왑체인을 다시 만들면(표면 상실 복원 · Android 표면 복귀) 표면이 다른 포맷을 줄 수 있다.
+        const RHIFormat format = device.getUITargetFormat();
+        if ( format == _psoFormat )
+            return _pso.isValid(); // 이 포맷으로 만들다 실패했으면 포맷이 바뀔 때까지 다시 짓지 않는다(프레임마다 같은 오류를 내지 않게)
+
+        // 곧은 알파(ImGui 의 규약 — 글꼴 아틀라스 · 색 모두 곱하지 않은 알파다), 깊이 · 컬링 없음. 캡처 텍스처와 보조 창도 이 포맷이라 PSO 는 하나다.
+        RHIPipelineStateDesc desc{};
+        desc._vertexShaderPath               = Internal::kShaderPath;
+        desc._pixelShaderPath                = Internal::kShaderPath;
+        desc._vertexEntryPoint               = "VSMain";
+        desc._pixelEntryPoint                = "PSMain";
+        desc._numRenderTargets               = 1;
+        desc._arrRTVFormat[0]                = format;
+        desc._depthStencilFormat             = RHIFormat::Unknown;
+        desc._renderState._bEnableDepthWrite = SW_FALSE;
+        desc._renderState.setAllBlendTargets( BlendTargetState::makeStraightAlpha() );
+        _pso.release( &device ); // 옛 포맷 PSO 는 그것을 쓴 프레임의 GPU 완료 뒤에 놓인다(`IRHIDevice::releaseHandle`)
+        _psoFormat = format;
+        if ( _pso.createGraphics( device, desc ) == false )
+        {
+            SW_LOG_ERROR_ID( "ImGuiRenderer.PSOFailed", "The editor UI pipeline (%#) could not be created - see the shader error above", Internal::kShaderPath );
+            return false;
+        }
         return true;
     }
 
@@ -324,6 +342,7 @@ namespace sw::editor
         _mapForeignSRV.clear();
         _wordBuffer.release( _pDevice );
         _pso.release( _pDevice );
+        _psoFormat = RHIFormat::Unknown;
 
         if ( ImGui::GetCurrentContext() != nullptr )
         {
@@ -343,6 +362,8 @@ namespace sw::editor
     {
         using Internal     = ImGuiRendererInternal;
         IRHIDevice& device = phase.getDevice();
+        // 0) PSO 를 지금 UI 대상 포맷에 맞춘다. 그리기(`render`)는 열린 패스 안이라 여기서 한다. 만들지 못하면 `render` 가 PSO 없이 건너뛴다.
+        (void)ensurePSO( device );
         // 1) UI 스레드가 낸 ImGui 동적 텍스처 연산(글꼴 아틀라스) — 낸 순서로, 그리기 전에 적용한다. 그 ID 를 그리는 스냅샷은 연산보다 늦게 나왔다.
         {
             ScopedLock<mutex> lock{ _textureMutex };

@@ -1250,12 +1250,11 @@ namespace sw
 
     void FrameRenderer::prepareDisplayEncode()
     {
-        // HDR 출력의 두 RT 는 화면의 논리 크기다(SDR 은 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고
-        // UI RT 에는 렌더 스레드 UI 만 쓰므로 스왑체인의 논리 크기로 둔다.
-        const bool             bScreenOutput = _state._outputRenderTarget == nullptr;
-        const RHILogicalExtent screenExtent  = bScreenOutput ? RHILogicalExtent{ _state._outputWidth, _state._outputHeight } : _pDevice->getBackBufferExtent();
-        const bool             bOwnsScreen   = _bOffscreenRenderer == SW_FALSE;
-        _displayEncode.prepare( bOwnsScreen ? screenExtent._width : 0u, bOwnsScreen ? screenExtent._height : 0u, _state._settings._displayOutput );
+        // HDR 출력의 두 RT 는 지금 스왑체인의 논리 크기다(SDR 은 놓기만 한다). 그린 프레임이 적은 출력 크기(`_state._outputWidth`)를 쓰면 그리지 않은 프레임이 크기 바뀜 앞의 RT 를 쓴다.
+        // 크기 0(최소화)도 1 로 둔다. RT 를 놓으면 장치는 HDR 인데 화면 대상이 백버퍼로 돌아가 SDR 형식 PSO 가 HDR 백버퍼에 그린다.
+        const RHILogicalExtent backBuffer  = _pDevice->getBackBufferExtent();
+        const bool             bOwnsScreen = _bOffscreenRenderer == SW_FALSE;
+        _displayEncode.prepare( bOwnsScreen ? MathUtil::max( backBuffer._width, 1u ) : 0u, bOwnsScreen ? MathUtil::max( backBuffer._height, 1u ) : 0u, _state._settings._displayOutput );
         // HDR 출력의 두 RT 는 풀과 따로 서고 놓인다(출력 장치를 바꾸면 풀은 그대로다) — 목록이 그 RT 를 잃지도 죽은 핸들을 들지도 않게 바뀔 때 다시 싣는다.
         if ( _displayEncode.getSceneTarget() != _publishedDisplaySceneTarget )
         {
