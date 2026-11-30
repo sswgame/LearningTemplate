@@ -1,7 +1,8 @@
 /**
  * @file FakeShaderBytecodeScope.h
  * @brief 엔진 셰이더 캐시(`ShaderCacheSubsystem`)의 공급자를 범위 동안 가짜로 바꿔, PSO 앞단(`IRHIDevice::createPipelineState`)을 컴파일러 없이 지나게 합니다.
- * @details 가짜는 모든 요청에 SPIR-V 머리(5 단어, 명령 없음)를 내고 리플렉션은 없다고 답한다. 앞단의 정점 리플렉션은 머리만으로 빈 결과를 내고, 바인딩 레이아웃은 비어 선다.
+ * @details 가짜는 모든 요청에 SPIR-V 머리(5 단어, 명령 없음)를 낸다. 리플렉션은 컴퓨트 스테이지에만 1×1×1 스레드 그룹을 주고 나머지는 없다고 답한다.
+ *          컴퓨트 PSO 앞단(`RHIShaderRequest::buildComputeStage`)은 그룹 크기가 없으면 PSO 를 만들지 않기 때문이다. 정점 리플렉션은 머리만으로 빈 결과를 내고, 바인딩 레이아웃은 비어 선다.
  *          대상 형식이 SPIR-V(`ShaderTargetFormat::SPIRV_Vulkan`)인 장치에서만 쓴다(DX 리플렉션은 진짜 바이트코드가 있어야 한다). 언리얼 `FNullDynamicRHI` 테스트가 셰이더 없이 PSO 경로를 도는 자리다.
  *          바꿀 때와 되돌릴 때 메모리 캐시를 비운다. 앞 테스트의 진짜 결과가 남거나 가짜 결과가 뒤 테스트로 새지 않게 한다.
  */
@@ -11,6 +12,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 namespace sw
 {
@@ -58,7 +60,14 @@ namespace sw::test
                 return result;
             }
             [[nodiscard]] bool isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-            [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc&, ShaderReflectionData& ) const override { return false; }
+            [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+            {
+                if ( desc._stage != ShaderStage::Compute )
+                    return false;
+                outReflection            = ShaderReflectionData{};
+                outReflection._groupSize = RHIThreadGroupSize{ 1, 1, 1 };
+                return true;
+            }
         };
 
         unique_ptr<IShaderBytecodeProvider> _pPrevious; ///< 범위 앞의 공급자 — 소멸자가 되돌린다
