@@ -1004,7 +1004,7 @@ namespace sw
         outSnapshot                = MechArenaSnapshot{};
         outSnapshot._tick          = _tick;
         outSnapshot._phase         = _match.getPhase();
-        outSnapshot._winningTeam   = _match.getWinningTeam().value_or( constant::invalid_index::kInt32 ); // 와이어 칸은 무승부를 -1 로 싣는다
+        outSnapshot._winningTeam   = _match.getWinningTeam().value_or( kNoTeam );
         outSnapshot._remainingTime = _match.getRemaining();
         outSnapshot._arenaHalfSize = _settings._arenaHalfSize;
         outSnapshot._ceiling       = _settings._ceiling;

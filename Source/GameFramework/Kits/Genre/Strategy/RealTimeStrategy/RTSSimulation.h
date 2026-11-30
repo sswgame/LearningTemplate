@@ -378,8 +378,8 @@ namespace sw
         bool isVisibleTo( int32 player, RTSUnitID unitID ) const;
         /** @brief 두 플레이어가 서로 적인지 반환합니다. 팀이 다르면 적이며(`isHostileTeam`), 주인 없음 같은 없는 플레이어는 누구와도 적이 아닙니다. */
         bool areEnemies( int32 playerA, int32 playerB ) const;
-        /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지면 없습니다(저장 칸 `_winningTeam` 의 -1). */
-        optional<int32> getWinningTeam() const { return _winningTeam >= 0 ? optional<int32>( _winningTeam ) : nullopt; }
+        /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지면 없습니다. */
+        optional<int32> getWinningTeam() const;
 
         const NavGrid&     getGrid() const { return _grid; }
         const RTSCatalog*  getCatalog() const { return _pCatalog; }
@@ -470,8 +470,8 @@ namespace sw
         RTSSettings                             _settings;
         FixedStepTimer                          _stepTimer;
         float32                                 _time;
-        LandBinding                             _land; ///< 빌린 공유 땅(없으면 단독 동작)
-        int32                                   _winningTeam;
+        LandBinding                             _land;         ///< 빌린 공유 땅(없으면 단독 동작)
+        int32                                   _winningTeam;  ///< 판이 이어지면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
         uint32                                  _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
     };
 } // namespace sw

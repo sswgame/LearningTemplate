@@ -3,12 +3,14 @@
  * @brief 서버가 월드에 알린 살아 있는 것(시퀀스 재생 · 짝 애니메이션 세션)과 이번 갱신에 월드에 들어온 연결을 함께 들고, 끝 → 늦은 참가 → 새 것 차례를 한 곳에서 지킵니다.
  * @details 언리얼 NetDriver 는 새 연결에 액터 채널을 열어 지금 상태를 처음부터 보낸다. 시작 · 끝 메시지만 주고받는 키트는 그 몫을 이 부품으로 한다.
  *          키트마다 들어온 연결 목록과 보내는 차례를 따로 두면 한 키트에서 고친 늦은 참가 결함이 다른 키트에 가지 않는다.
- *          연결마다 기준선을 든 복제(`ReplicationServer` · `MMOReplicator`, 파괴 복제의 스냅숏 요청 줄)는 들어옴 · 나감에 그 연결의 기준선을 비우는 것이 늦은 참가라 이 부품을 쓰지 않는다.
+ *          연결마다 기준선을 든 복제(`ReplicationServer` · `MMOReplicator`, 파괴 복제의 스냅숏 요청 줄)는 들어옴 · 나감에 그 연결의 기준선을 비우는 것이 늦은 참가라 이 목록을 쓰지 않고,
+ *          연결마다 상태는 `NetConnectionTable` 에 든다.
  *          앞 월드의 메시지를 버리는 일은 라우터가 표의 세대 바이트(`NetWorldMessageTable`)로 한다. 이 부품을 쓰는 표는 월드 범위여야 한다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 
@@ -43,6 +45,64 @@ namespace sw
 
     private:
         vector<int32> _listConnection{};
+    };
+
+    /**
+     * @class NetConnectionTable
+     * @brief 연결 번호(엔드포인트 슬롯이라 `NetEndpointConfig::_maxConnections` 아래)를 첨자로 연결마다 상태 @p TState 하나를 드는 표입니다.
+     * @details `ReplicationServer` 의 클라이언트와 `MMOReplicator` · `InterestReplicationPolicy` 의 관찰자가 쓴다. 범위 · 켜짐 검사와 늘리기를 이 한 곳에서 한다.
+     *          켤 때 채울 처음 값(판정 링 · 입력 버퍼 크기)은 `acquire` 의 @p activate 로 받고, 끌 때 할 일(보이던 엔티티 깨우기)은 부르는 쪽이 `reset` 앞에 `find` 로 한다.
+     *          @p TState 는 `uint8 _bActive` 칸을 두고, 꺼진 칸은 기본값이다. 언리얼 `UNetDriver::ClientConnections` 의 연결마다 상태 자리다.
+     */
+    template <typename TState>
+    class NetConnectionTable
+    {
+    public:
+        /** @brief 연결 @p connectionID 의 켜진 칸입니다. 범위 밖이거나 꺼졌으면 nullptr 입니다. */
+        [[nodiscard]] const TState* find( int32 connectionID ) const
+        {
+            const bool bInRange = 0 <= connectionID && connectionID < static_cast<int32>( _listSlot.size() );
+            if ( bInRange == false || _listSlot[static_cast<size_t>( connectionID )]._bActive == SW_FALSE )
+                return nullptr;
+            return &_listSlot[static_cast<size_t>( connectionID )];
+        }
+        [[nodiscard]] TState* find( int32 connectionID ) { return const_cast<TState*>( static_cast<const NetConnectionTable&>( *this ).find( connectionID ) ); }
+
+        /**
+         * @brief 칸을 켜서 돌려줍니다. 꺼져 있었으면 기본값에서 켜고 @p activate(`void( TState& )`)로 처음 값을 채웁니다.
+         * @return 음수 번호면 nullptr 입니다(연결이 아니다).
+         */
+        template <typename FActivate>
+        TState* acquire( int32 connectionID, FActivate&& activate )
+        {
+            if ( connectionID < 0 )
+                return nullptr;
+            if ( connectionID >= static_cast<int32>( _listSlot.size() ) )
+                _listSlot.resize( static_cast<size_t>( connectionID ) + 1 );
+            TState& slot = _listSlot[static_cast<size_t>( connectionID )];
+            if ( slot._bActive == SW_FALSE )
+            {
+                slot          = TState{};
+                slot._bActive = SW_TRUE;
+                activate( slot );
+            }
+            return &slot;
+        }
+
+        /** @brief 칸을 기본값으로 끕니다. 없으면 할 일이 없습니다. */
+        void reset( int32 connectionID )
+        {
+            if ( 0 <= connectionID && connectionID < static_cast<int32>( _listSlot.size() ) )
+                _listSlot[static_cast<size_t>( connectionID )] = TState{};
+        }
+        void clear() { _listSlot.clear(); }
+
+        /** @brief 모든 칸입니다(첨자가 연결 번호, 꺼진 칸 포함). 틱마다 훑기와 나눠 실행이 쓴다. 칸 수는 `acquire` 만 바꾼다. */
+        vector<TState>&       getSlots() { return _listSlot; }
+        const vector<TState>& getSlots() const { return _listSlot; }
+
+    private:
+        vector<TState> _listSlot{};
     };
 
     /**
