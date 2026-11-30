@@ -392,10 +392,9 @@ namespace sw::editor
         drawTagFilterPopup();
 
         ImGui::SameLine();
-        if ( ImGui::Button( SW_EDITOR_ICON( "Settings" ), ImVec2{ ImGui::GetFrameHeight(), ImGui::GetFrameHeight() } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##consoleOptions", false, SW_EDITOR_ICON( "Settings" ), SW_LOCKEY( "EditorConsole", "Options" ) } ) )
             EditorInputGUI::openPopup( "##ConsoleOptions" );
         EditorSelfTestMarks::record( "console.options" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Options" ) );
         drawOptionsPopup();
     }
 

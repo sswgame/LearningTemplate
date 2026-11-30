@@ -191,10 +191,8 @@ namespace sw::editor
 
             static void drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
-                const float32 side = ImGui::GetFrameHeight();
-                if ( ImGui::Button( SW_EDITOR_ICON( "Bookmark" ), ImVec2{ side, side } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
                     EditorInputGUI::openPopup( "##ViewportBookmarksPopup" );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CameraBookmarks" ) );
 
                 if ( ImGui::BeginPopup( "##ViewportBookmarksPopup" ) )
                 {
@@ -222,11 +220,10 @@ namespace sw::editor
                 // 정렬은 둘 이상 골랐을 때만 쓴다 — 단추는 늘 두고 막아 둔다(바 크기가 선택마다 바뀌지 않게).
                 const bool bCanAlign = state._selectedObjectCount >= 2;
                 nextItem( bVertical );
-                ImGui::BeginDisabled( bCanAlign == false );
-                if ( ImGui::Button( SW_EDITOR_ICON( "Align" ), ImVec2{ side, side } ) )
+                EditorButtonDesc alignButton{ EditorButtonShape::Icon, "##align", false, SW_EDITOR_ICON( "Align" ), SW_LOCKEY( "EdCommon", "AlignSelected" ) };
+                alignButton._pDisabledReason = bCanAlign ? nullptr : ""; // 막혀도 정렬이 무엇인지 툴팁은 보인다
+                if ( EditorWidgets::drawButton( alignButton ) )
                     EditorInputGUI::openPopup( "##ViewportAlignPopup" );
-                ImGui::EndDisabled();
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "AlignSelected" ) );
                 if ( ImGui::BeginPopup( "##ViewportAlignPopup" ) )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MultiObjectAlignment" ) );

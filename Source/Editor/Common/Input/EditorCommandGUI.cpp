@@ -10,7 +10,6 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -27,6 +26,13 @@ namespace sw::editor
         {
             /** @brief 명령 단추 하나(도구줄 아이콘 또는 아이콘 + 이름표). 정의는 `EditorCommandGUI::drawToolbarButton` 아래. */
             static bool drawCommandButton( string_view commandID, bool bIconOnly );
+
+            /** @brief 명령(@p pContext 는 `EditorCommandDesc`)의 단축키 글을 만듭니다. 단추가 툴팁을 띄울 때만 부른다. */
+            static void formatShortcut( const void* pContext, string& outLabel )
+            {
+                const EditorCommandDesc& desc = *static_cast<const EditorCommandDesc*>( pContext );
+                EditorInputActionSubsystem::getInEditorScope().getShortcuts().formatShortcutLabel( desc._inputAction, outLabel );
+            }
 
             // ------------------------------------------------------------------------------
             // 4) ImGui 연결 — 메뉴 항목. 단축키 글자는 에디터 입력 맵에서 만든다
@@ -127,47 +133,36 @@ namespace sw::editor
         EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorScope();
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
-        ImGui::PushID( pDesc->_id.c_str() );
-        ImGui::BeginDisabled( bEnabled == false );
-        bool bPressed = false;
+        // 툴팁은 이름 줄 아래에 설명을 잇는다. 단축키는 단추가 툴팁 끝에 흐리게 붙인다.
+        fixed_string<constant::buffer::kMax256> tooltip;
+        tooltip.append( pDesc->_label.c_str() );
+        if ( pDesc->_tooltip.empty() == false )
+        {
+            tooltip.append( "\n" );
+            tooltip.append( pDesc->_tooltip.c_str() );
+        }
+        EditorButtonDesc button{ EditorButtonShape::Icon, pDesc->_id.c_str(), false, nullptr, tooltip.c_str() };
+        button._pDisabledReason = bEnabled ? nullptr : ""; // 꺼진 명령은 까닭 글이 없어 툴팁을 그대로 보인다
+        button._shortcut        = { &EditorCommandGUIInternal::formatShortcut, pDesc };
+        bool bPressed           = false;
         if ( bIconOnly && pDesc->_iconName.empty() == false )
         {
-            // 도구줄 아이콘은 상자 없이 둔다(`EditorButtonShape::Icon` 과 같은 모양). 정사각 한 변은 줄 높이라 글꼴 · DPI 를 따른다.
-            const float32 side = ImGui::GetFrameHeight();
-            ImGui::PushStyleColor( ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-            ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );
-            bPressed = ImGui::Button( EditorIconGlyphTable::findGlyphByName( pDesc->_iconName.c_str() ), ImVec2{ side, side } );
-            ImGui::PopStyleVar();
-            ImGui::PopStyleColor();
+            // 아이콘 모양은 명령 id 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. 옛 ImGui id 와 같다.
+            button._pIcon = EditorIconGlyphTable::findGlyphByName( pDesc->_iconName.c_str() );
+            bPressed      = EditorWidgets::drawButton( button );
         }
         else
         {
             fixed_string<constant::buffer::kMax128> label;
             EditorCommandSubsystem::formatMenuLabel( *pDesc, label ); // 아이콘 + 이름표(메뉴와 같은 글)
-            bPressed = ImGui::Button( label.c_str() );
+            button._shape = EditorButtonShape::Text;
+            button._pID   = label.c_str();
+            ImGui::PushID( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
+            bPressed = EditorWidgets::drawButton( button );
+            ImGui::PopID();
         }
-        ImGui::EndDisabled();
-        ImGui::PopID();
 
         EditorSelfTestMarks::recordFormat( "toolbar.%#", pDesc->_id.c_str() );
-
-        if ( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayShort | ImGuiHoveredFlags_AllowWhenDisabled ) )
-        {
-            string shortcutLabel;
-            inputActions.getShortcuts().formatShortcutLabel( pDesc->_inputAction, shortcutLabel );
-            ImGui::BeginTooltip();
-            ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
-            ImGui::TextUnformatted( pDesc->_label.c_str() );
-            if ( shortcutLabel.empty() == false )
-            {
-                ImGui::SameLine();
-                ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
-            }
-            if ( pDesc->_tooltip.empty() == false )
-                ImGui::TextDisabled( "%s", pDesc->_tooltip.c_str() );
-            ImGui::PopTextWrapPos();
-            ImGui::EndTooltip();
-        }
 
         if ( bPressed )
             inputActions.queueCommand( pDesc->_id, EditorCommandTarget::none() );
