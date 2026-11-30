@@ -225,8 +225,8 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderChecksMaskBeforeFrustum )
     SW_EXPECT_TRUE( instanceText.find( "kInstanceFlagShadow   = SW_INSTANCE_FLAG_SHADOW;" ) != string::npos );
     SW_EXPECT_TRUE( instanceText.find( "kInstanceFlagDefault  = SW_INSTANCE_FLAG_DEFAULT;" ) != string::npos );
     const size_t emptyAt   = cullText.find( "( instance._instanceFlags & kInstanceFlagEmpty ) != 0u" );
-    const size_t maskAt    = cullText.find( "( instance._instanceFlags & g_Cull._views[s_viewIndex]._visibility.x ) == 0u || ( instance._instanceFlags & g_Cull._views[s_viewIndex]._visibility.y ) == 0u" );
-    const size_t frustumAt = cullText.find( "isVisible( instance._boundsCenter, instance._boundsRadius )" );
+    const size_t maskAt    = cullText.find( "( instance._instanceFlags & g_Cull._views[viewIndex]._visibility.x ) == 0u || ( instance._instanceFlags & g_Cull._views[viewIndex]._visibility.y ) == 0u" );
+    const size_t frustumAt = cullText.find( "isVisible( viewIndex, instance._boundsCenter, instance._boundsRadius )" );
     SW_REQUIRE_TRUE( emptyAt != string::npos && maskAt != string::npos && frustumAt != string::npos );
     SW_EXPECT_TRUE( emptyAt < maskAt );
     SW_EXPECT_TRUE( maskAt < frustumAt );
