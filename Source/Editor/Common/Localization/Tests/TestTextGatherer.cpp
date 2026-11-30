@@ -46,11 +46,11 @@ namespace
             return nullptr;
         }
 
-        static bool hasIssueContaining( const sw::vector<sw::TextGatherIssue>& listIssue, sw::string_view fragment, bool bError )
+        static bool hasIssueContaining( const sw::vector<sw::TextGatherIssue>& listIssue, sw::string_view fragment, sw::TextIssueSeverity severity )
         {
             for ( const sw::TextGatherIssue& issue : listIssue )
             {
-                const bool bMatches = issue._bError == bError && ( issue._message.find( sw::string( fragment ) ) != sw::string::npos || issue._location.find( sw::string( fragment ) ) != sw::string::npos );
+                const bool bMatches = issue._severity == severity && ( issue._message.find( sw::string( fragment ) ) != sw::string::npos || issue._location.find( sw::string( fragment ) ) != sw::string::npos );
                 if ( bMatches )
                     return true;
             }
@@ -109,7 +109,7 @@ SW_TEST_CASE( TextGathererTest, CodeScannerReadsLiteralMacroCalls )
     SW_EXPECT_NULL( TextGathererTestInternal::findText( gatherer, "String.Literal" ) );
 
     // 리터럴이 아닌 키는 오류로 알린다(줄 번호 포함) — 수집할 수 없는 글이 조용히 빠지지 않게.
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "Probe.cpp:10", true ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "Probe.cpp:10", sw::TextIssueSeverity::Error ) );
 }
 
 /**
@@ -159,9 +159,9 @@ SW_TEST_CASE( TextGathererTest, EnumeratorDisplayNamesAreGatheredUnderEnumKeys )
     SW_EXPECT_NOT_NULL( TextGathererTestInternal::findText( gatherer, "Enum.ProbePartial.Named" ) );
 
     // 한 열거자라도 글을 적었으면 나머지도 적어야 한다 — 빠진 줄을 짚는다(16 번째 줄). ENUM() 없는 열거형은 키를 만들 이름이 없어 오류다.
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "ProbePartial::Missing", true ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "ProbeTypes.h:16", true ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "'ProbeUnreflected' has ENUMERATOR( DisplayName ) but no ENUM()", true ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "ProbePartial::Missing", sw::TextIssueSeverity::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "ProbeTypes.h:16", sw::TextIssueSeverity::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "'ProbeUnreflected' has ENUMERATOR( DisplayName ) but no ENUM()", sw::TextIssueSeverity::Error ) );
     SW_EXPECT_NULL( TextGathererTestInternal::findText( gatherer, "Enum.ProbeUnreflected.Shown" ) );
     SW_EXPECT_EQUAL( size_t( 2 ), gatherer.getIssues().size() );
 }
@@ -187,8 +187,8 @@ SW_TEST_CASE( TextGathererTest, ConflictingOrBrokenSourceIsAnError )
     sw::TextGatherer gatherer;
     gatherer.gatherCodeText( R"(a = SW_LOCTEXT( "UI", "Ok", "OK" ); b = SW_LOCTEXT( "UI", "Ok", "Okay" ); c = SW_LOCTEXT( "UI", "Bad", "{n, plural, one {x}}" );)",
                              "Probe.cpp" );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "two different source texts", true ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "not a valid message pattern", true ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "two different source texts", sw::TextIssueSeverity::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "not a valid message pattern", sw::TextIssueSeverity::Error ) );
     const sw::GatheredText* pOk = TextGathererTestInternal::findText( gatherer, "UI.Ok" );
     SW_REQUIRE_NOT_NULL( pOk );
     SW_EXPECT_EQUAL( sw::string( "OK" ), pOk->_source );
@@ -235,7 +235,7 @@ SW_TEST_CASE( TextGathererTest, MergeReportsAddedChangedRemovedAndKeepsManualRow
     SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._listRemoved, "Menu.Gone" ) );
     SW_EXPECT_TRUE( report.hasTextChanges() );
     SW_EXPECT_TRUE( report.hasErrors() ); // settings.unknown
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "settings.unknown", true ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "settings.unknown", sw::TextIssueSeverity::Error ) );
 
     const sw::SourceTextEntry* pStart = gatherTable.findEntry( "Menu.Start" );
     SW_REQUIRE_NOT_NULL( pStart );
@@ -287,8 +287,8 @@ SW_TEST_CASE( TextGathererTest, KeyOnlyMacrosGatherReferencesAndNeverWriteSource
     const sw::TextGatherReport report = gatherer.mergeInto( table, {} );
     SW_EXPECT_TRUE( report._listAdded.empty() );
     SW_EXPECT_TRUE( report._listChanged.empty() );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "EditorTip.Missing", true ) );       // 표가 정의하지 않은 키
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "must be string literals", true ) ); // 동적 키
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "EditorTip.Missing", sw::TextIssueSeverity::Error ) );       // 표가 정의하지 않은 키
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "must be string literals", sw::TextIssueSeverity::Error ) ); // 동적 키
     const sw::SourceTextEntry* pEntry = table.findEntry( "EditorTip.Known" );
     SW_REQUIRE_NOT_NULL( pEntry );
     SW_EXPECT_EQUAL( sw::string( "Hand written text" ), pEntry->_source ); // 코드가 원문을 덮지 않는다

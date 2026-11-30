@@ -43,6 +43,13 @@ namespace sw::editor
         Reject, ///< 거절한다(행동 트리 — 링크를 끊으면 루트가 둘이 된다).
     };
 
+    /** @brief 핀이 링크를 받는 쪽인지 내는 쪽인지입니다(imgui-node-editor `PinKind` 의 자리). */
+    enum class EditorPinKind : uint8
+    {
+        Input = 0,
+        Output,
+    };
+
     /** @brief 캔버스가 이번 프레임에 받아들인 지우기 요청입니다(`EditorNodeGraph::collectRemovals`). 묻는 동안 그래프를 고치지 않도록 모은 뒤 패널이 지웁니다. */
     struct EditorGraphRemoval
     {
@@ -126,7 +133,7 @@ namespace sw::editor
         /** @brief beginNode() 와 짝입니다. */
         void endNode();
         /** @brief 핀을 엽니다(`ed::BeginPin`). 지금 연 노드의 핀으로 기억합니다. */
-        void beginPin( uint32 pinID, bool bInput );
+        void beginPin( uint32 pinID, EditorPinKind kind );
         /** @brief beginPin() 와 짝입니다. */
         void endPin();
         /**

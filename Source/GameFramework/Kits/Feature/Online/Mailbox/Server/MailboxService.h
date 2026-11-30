@@ -102,9 +102,9 @@ namespace sw
         void completeNotifications( ServiceStoreResult result, vector<ServiceMailNotification>& inoutListNotification );
         /** @brief 캠페인 다시 읽기의 완료입니다. 활성 캠페인과 곧 열릴 캠페인만 남겨 캐시를 바꿉니다. */
         void completeCampaignRefresh( ServiceStoreResult result, vector<ServiceMailCampaign>& inoutListCampaign, ServiceStoreCompletion completion );
-        /** @brief 요청 하나의 저장소 작업을 맡깁니다. 내려가는 중이면 일시 장애로 답합니다. */
+        /** @brief 요청 하나의 저장소 작업을 맡깁니다. 내려가는 중이면 일시 장애로 답합니다. 캠페인은 목록의 첫 페이지에만 싣습니다. */
         template <typename TMethod>
-        void submitCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request, bool bWithCampaigns );
+        void submitCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request );
         /** @brief 다른 서버에 있을 수 있는 계정을 찾은 답입니다. 붙어 있으면 중계하고, 아니면 기기 푸시를 보낸다. */
         void handleMailPresenceResult( const AccountPresenceResult& result, const MailboxNewMail& newMail );
         void sendOfflinePush( AccountID accountID );

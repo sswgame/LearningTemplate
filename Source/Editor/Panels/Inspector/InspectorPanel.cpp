@@ -163,7 +163,7 @@ namespace sw::editor
             const EditorPropertyGridTarget objectTarget = EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _state._objectID, 0 );
             _propertyGrid.drawProperties( objectTarget, "Reflected Properties", {} );
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
-            _propertyGrid.drawMethodsAndEvents( objectTarget, false );
+            _propertyGrid.drawMethodsAndEvents( objectTarget, PropertyGridMemberList::Methods );
         }
 
         drawComponentList();
@@ -618,7 +618,7 @@ namespace sw::editor
 
         _propertyGrid.drawProperties( componentTarget, "Properties", listDrawnName );
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
-        _propertyGrid.drawMethodsAndEvents( componentTarget, true );
+        _propertyGrid.drawMethodsAndEvents( componentTarget, PropertyGridMemberList::MethodsAndEvents );
 
         for ( IComponentInspector* pInspector : listInspector )
         {

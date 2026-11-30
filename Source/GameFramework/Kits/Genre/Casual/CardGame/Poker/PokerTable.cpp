@@ -234,7 +234,7 @@ namespace sw
         return pokerSeat._bActed == SW_FALSE || _currentBet - pokerSeat._committed >= _lastRaiseSize;
     }
 
-    optional<int32> PokerTable::findNextSeat( int32 fromSeat, bool bCanActOnly ) const
+    optional<int32> PokerTable::findNextSeat( int32 fromSeat, PokerSeatFilter filter ) const
     {
         const int32 seatCount = getSeatCount();
         for ( int32 offset = 1; offset <= seatCount; ++offset )
@@ -243,7 +243,7 @@ namespace sw
             const PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];
             if ( pokerSeat._bInHand == SW_FALSE || pokerSeat._bFolded == SW_TRUE )
                 continue;
-            if ( bCanActOnly == false || canAct( seat ) )
+            if ( filter == PokerSeatFilter::InHand || canAct( seat ) )
                 return seat;
         }
         return nullopt;
@@ -283,9 +283,9 @@ namespace sw
         _board.clear();
         _listLastPot.clear();
         // 아래 다음 자리 찾기는 핸드에 둘 이상이 있을 때다(위에서 셌다) — 비면 결함이라 value 가 단언한다.
-        _button                    = findNextSeat( _button, false ).value();
-        const int32 smallBlindSeat = playerCount == 2 ? _button : findNextSeat( _button, false ).value();
-        const int32 bigBlindSeat   = findNextSeat( smallBlindSeat, false ).value();
+        _button                    = findNextSeat( _button, PokerSeatFilter::InHand ).value();
+        const int32 smallBlindSeat = playerCount == 2 ? _button : findNextSeat( _button, PokerSeatFilter::InHand ).value();
+        const int32 bigBlindSeat   = findNextSeat( smallBlindSeat, PokerSeatFilter::InHand ).value();
         commitChips( smallBlindSeat, _settings._smallBlind );
         _eventBuffer.push( PokerEvent{ smallBlindSeat, _listSeat[static_cast<size_t>( smallBlindSeat )]._committed, PokerEvent::Kind::Blind } );
         commitChips( bigBlindSeat, _settings._bigBlind );
@@ -303,7 +303,7 @@ namespace sw
                 if ( _deck.draw( card ) == false )
                     return false;
                 _listSeat[static_cast<size_t>( seat )]._arrHole[holeIndex] = card;
-                seat                                                       = findNextSeat( seat, false ).value();
+                seat                                                       = findNextSeat( seat, PokerSeatFilter::InHand ).value();
             }
         }
         _street      = PokerStreet::Preflop;
@@ -438,7 +438,7 @@ namespace sw
             }
             if ( canActCount >= 2 )
             {
-                _currentSeat = findNextSeat( _button, true ).value(); // 행동할 수 있는 자리가 둘 이상이다(위에서 셌다)
+                _currentSeat = findNextSeat( _button, PokerSeatFilter::CanAct ).value(); // 행동할 수 있는 자리가 둘 이상이다(위에서 셌다)
                 return;
             }
         }
@@ -507,7 +507,7 @@ namespace sw
         }
         PokerPot::makePots( listContribution, listFolded, _listLastPot );
         vector<int32> listWon;
-        PokerPot::distributePots( _listLastPot, listScore, findNextSeat( _button, false ).value(), listWon ); // 쇼다운에는 핸드에 남은 자리가 있다
+        PokerPot::distributePots( _listLastPot, listScore, findNextSeat( _button, PokerSeatFilter::InHand ).value(), listWon ); // 쇼다운에는 핸드에 남은 자리가 있다
         for ( int32 seat = 0; seat < getSeatCount(); ++seat )
         {
             PokerSeat& pokerSeat = _listSeat[static_cast<size_t>( seat )];

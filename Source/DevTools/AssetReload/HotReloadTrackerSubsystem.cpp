@@ -119,7 +119,7 @@ namespace sw
                 }
                 if ( option.empty() == false && option != "stale" )
                     return false;
-                outReply = pTracker->formatReport( option == "stale" );
+                outReply = pTracker->formatReport( option == "stale" ? HotReloadReportFilter::StaleOnly : HotReloadReportFilter::All );
                 return true;
             }
         };
@@ -291,7 +291,7 @@ namespace sw
         return count;
     }
 
-    string HotReloadTrackerSubsystem::formatReport( bool bStaleOnly ) const
+    string HotReloadTrackerSubsystem::formatReport( HotReloadReportFilter filter ) const
     {
         const vector<HotReloadTrackerEntry> listEntry = copyEntries();
         uint32                              stale     = 0;
@@ -304,7 +304,7 @@ namespace sw
         text.appendFormat( "reload.status: %# path(s), %# stale (running on previous values)", static_cast<uint64>( listEntry.size() ), stale );
         for ( const HotReloadTrackerEntry& entry : listEntry )
         {
-            if ( bStaleOnly && entry.isStale() == false )
+            if ( filter == HotReloadReportFilter::StaleOnly && entry.isStale() == false )
                 continue;
             text.appendFormat( "\n  %#%#%# attempts=%# failures=%#", getSourceName( entry._source ), entry.isStale() ? " STALE " : " OK    ", entry._path, entry._attemptCount, entry._failureCount );
             if ( entry._appliedSequence == 0 )

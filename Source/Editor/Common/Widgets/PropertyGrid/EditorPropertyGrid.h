@@ -27,6 +27,13 @@ namespace sw
 
 namespace sw::editor
 {
+    /** @brief `EditorPropertyGrid::drawMethodsAndEvents` 가 그릴 멤버입니다. */
+    enum class PropertyGridMemberList : uint8
+    {
+        Methods = 0,     ///< 메서드만(인스펙터의 오브젝트 절)
+        MethodsAndEvents ///< 메서드 뒤에 이벤트까지(인스펙터의 컴포넌트 절)
+    };
+
     /**
      * @class EditorPropertyGrid
      * @brief 리플렉션 객체의 프로퍼티를 그리고 편집합니다. 상속한 프로퍼티, 카테고리, EditCondition, 컨테이너, enum, 중첩 구조체를 지원합니다.
@@ -73,8 +80,8 @@ namespace sw::editor
          * @param pSectionTitle 그릴 프로퍼티가 있을 때만 위에 두는 구분선의 제목입니다. nullptr 이면 구분선이 없습니다.
          */
         void drawProperties( const EditorPropertyGridTarget& target, const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName );
-        /** @brief 대상 타입의 메서드(FUNCTION)를 그립니다. @p bEvents 가 true 이면 이벤트도 그립니다. 인스펙터의 Methods 영역입니다. */
-        void drawMethodsAndEvents( const EditorPropertyGridTarget& target, bool bEvents );
+        /** @brief 대상 타입의 메서드(FUNCTION)를 그리고, @p list 가 `MethodsAndEvents` 면 이벤트도 그립니다. 인스펙터의 Methods 영역입니다. */
+        void drawMethodsAndEvents( const EditorPropertyGridTarget& target, PropertyGridMemberList list );
         /** @brief 목록에 오를 메서드가 있을 때만 "Methods" 머리와 메서드를 그립니다. 다중 선택의 공통 컴포넌트마다 부른다(메서드 없는 컴포넌트에 빈 절을 쌓지 않는다). */
         void drawListedMethods( const EditorPropertyGridTarget& target );
         /**

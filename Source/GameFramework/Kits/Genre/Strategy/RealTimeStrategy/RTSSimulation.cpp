@@ -429,7 +429,7 @@ namespace sw
                 return RTSUnitID{};
         }
         const int32 footprint = pDef->_footprint;
-        if ( pDef->_kind == RTSUnitKind::Building && _land.claimRect( cell._x, cell._y, cell._x + footprint - 1, cell._y + footprint - 1, true ) == false )
+        if ( pDef->_kind == RTSUnitKind::Building && _land.claimRect( cell._x, cell._y, cell._x + footprint - 1, cell._y + footprint - 1, LandClaim::Blocking ) == false )
             return RTSUnitID{};
 
         const RTSUnitID unitID = allocateUnit();

@@ -270,7 +270,7 @@ namespace sw::editor
             const RenderGraphSnapshotPass& pass = graph._listPass[node._pass];
             _nodeGraph.beginNode( RenderGraphLayout::getNodeID( node._pass ) );
             ImGui::TextUnformatted( pass._name.c_str() );
-            _nodeGraph.beginPin( RenderGraphLayout::getInputPinID( node._pass ), true );
+            _nodeGraph.beginPin( RenderGraphLayout::getInputPinID( node._pass ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             ImGui::SameLine();
@@ -280,7 +280,7 @@ namespace sw::editor
             else
                 ImGui::TextDisabled( "L%u", pass._level );
             ImGui::SameLine();
-            _nodeGraph.beginPin( RenderGraphLayout::getOutputPinID( node._pass ), false );
+            _nodeGraph.beginPin( RenderGraphLayout::getOutputPinID( node._pass ), EditorPinKind::Output );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             // 전이 수 · GPU 시간 겹쳐 보기(언리얼 RDG Insights 의 패스 줄) — 재지 않은 패스는 줄을 비운다.

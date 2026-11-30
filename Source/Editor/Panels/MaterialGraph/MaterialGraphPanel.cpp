@@ -217,7 +217,7 @@ namespace sw::editor
         const vector<MaterialGraphPinInfo>& listInput = _model.getInputPins( nodeIndex );
         for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
         {
-            _nodeGraph.beginPin( MaterialGraphViewModel::makeInputPinID( nodeIndex, slot ), true );
+            _nodeGraph.beginPin( MaterialGraphViewModel::makeInputPinID( nodeIndex, slot ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listInput[slot]._type ), node.findLink( listInput[slot]._name ) != nullptr );
             ImGui::SameLine();
             ImGui::TextUnformatted( listInput[slot]._name.c_str() );
@@ -229,7 +229,7 @@ namespace sw::editor
         const vector<MaterialGraphPinInfo>& listOutput = _model.getOutputPins( nodeIndex );
         for ( uint32 slot = 0; slot < static_cast<uint32>( listOutput.size() ); ++slot )
         {
-            _nodeGraph.beginPin( MaterialGraphViewModel::makeOutputPinID( nodeIndex, slot ), false );
+            _nodeGraph.beginPin( MaterialGraphViewModel::makeOutputPinID( nodeIndex, slot ), EditorPinKind::Output );
             ImGui::TextUnformatted( listOutput[slot]._name.c_str() );
             ImGui::SameLine();
             _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listOutput[slot]._type ), true );

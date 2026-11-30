@@ -292,7 +292,7 @@ namespace sw
         const int32 cost = _pCatalog != nullptr ? _pCatalog->getRoadCost() : 2;
         if ( _pWallet == nullptr || _pWallet->trySpend( _settings._currency, cost ) == false )
             return CityPlaceResult::NotEnoughMoney;
-        (void)_land.claimRect( x, y, x, y, false ); // 위에서 이미 확인했다
+        (void)_land.claimRect( x, y, x, y, LandClaim::Walkable ); // 위에서 이미 확인했다
         _listTile[static_cast<size_t>( _topology.toIndex( x, y ) )]._bRoad = SW_TRUE;
         _bRoadsDirty                                                       = SW_TRUE;
         return CityPlaceResult::Ok;
@@ -340,7 +340,7 @@ namespace sw
         }
         if ( _pWallet == nullptr || _pWallet->trySpend( _settings._currency, pDef->_cost ) == false )
             return CityPlaceResult::NotEnoughMoney;
-        (void)_land.claimRect( x, y, x + pDef->_size - 1, y + pDef->_size - 1, true ); // 위에서 타일마다 확인했다
+        (void)_land.claimRect( x, y, x + pDef->_size - 1, y + pDef->_size - 1, LandClaim::Blocking ); // 위에서 타일마다 확인했다
 
         // 허문 슬롯을 다시 쓴다. 타일이 가리키는 번호가 바뀌지 않도록 목록에서 지우지 않는다.
         int32 index = constant::invalid_index::kInt32;

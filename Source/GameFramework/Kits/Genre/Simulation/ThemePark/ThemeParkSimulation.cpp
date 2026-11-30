@@ -148,7 +148,7 @@ namespace sw
     int32 ThemeParkSimulation::buildRide( const ParkRide& ride, int32 buildCost )
     {
         const bool bClaimLand = _pLand != nullptr && _landOwner != LandRegistry::kNoOwner && ride._footprintSize._x > 0.0f && ride._footprintSize._z > 0.0f;
-        if ( bClaimLand && _pLand->claimWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize, true ) == false )
+        if ( bClaimLand && _pLand->claimWorldRect( _landOwner, AbsolutePosition{ ride._footprintCenter }, ride._footprintSize, LandClaim::Blocking ) == false )
             return constant::invalid_index::kInt32;
         if ( _pWallet->trySpend( _settings._currency, MathUtil::max( 0, buildCost ) ) == false )
         {

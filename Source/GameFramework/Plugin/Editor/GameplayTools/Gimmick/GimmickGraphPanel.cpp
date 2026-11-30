@@ -281,7 +281,7 @@ namespace sw::editor
             for ( size_t portIndex = 0; portIndex < pKind->_listInput.size(); ++portIndex )
             {
                 const uint32 pinID = GimmickGraphPanelInternal::makeInputPin( node._graphID, static_cast<uint32>( portIndex ) );
-                _nodeGraph.beginPin( pinID, true );
+                _nodeGraph.beginPin( pinID, EditorPinKind::Input );
                 _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
                 ImGui::SameLine();
                 ImGui::TextUnformatted( pKind->_listInput[portIndex].c_str() );
@@ -293,7 +293,7 @@ namespace sw::editor
             for ( size_t portIndex = 0; portIndex < pKind->_listOutput.size(); ++portIndex )
             {
                 const uint32 pinID = GimmickGraphPanelInternal::makeOutputPin( node._graphID, static_cast<uint32>( portIndex ) );
-                _nodeGraph.beginPin( pinID, false );
+                _nodeGraph.beginPin( pinID, EditorPinKind::Output );
                 ImGui::TextUnformatted( pKind->_listOutput[portIndex].c_str() );
                 ImGui::SameLine();
                 _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );

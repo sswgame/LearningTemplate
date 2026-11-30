@@ -46,12 +46,19 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 수집 문제의 심각도입니다(`TextGatherReport::hasErrors` 가 오류를 셉니다). */
+    enum class TextIssueSeverity : uint8
+    {
+        Warning = 0,
+        Error
+    };
+
     /** @brief 수집과 합치기에서 나온 문제입니다. */
     struct TextGatherIssue
     {
-        string _location; ///< `파일:줄` 또는 에셋 경로입니다.
-        string _message;
-        bool   _bError{ false };
+        string            _location; ///< `파일:줄` 또는 에셋 경로입니다.
+        string            _message;
+        TextIssueSeverity _severity{ TextIssueSeverity::Warning };
     };
 } // namespace sw
 
@@ -109,7 +116,7 @@ namespace sw
         void addKeyedText( string_view key, string_view source, string_view context, string_view origin, uint32 maxLength = 0 );
         void addTextOrKey( string_view textOrKey, string_view context, string_view origin, uint32 maxLength = 0 );
         void addKeyReference( string_view key, string_view origin );
-        void addIssue( string_view location, string_view message, bool bError );
+        void addIssue( string_view location, string_view message, TextIssueSeverity severity );
         /** @brief 훑은 파일 수를 셉니다(보고용). */
         void countFile() { ++_fileCount; }
 

@@ -181,6 +181,13 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `PokerTable` 이 다음 자리를 찾을 때 거르는 조건입니다. */
+    enum class PokerSeatFilter : uint8
+    {
+        InHand = 0, ///< 핸드에 남은(폴드하지 않은) 자리
+        CanAct      ///< 그중 지금 행동할 수 있는 자리
+    };
+
     /**
      * @class PokerTable
      * @brief 한 테이블을 진행합니다. 자리마다 칩을 가지고 시작하고, `startHand` 로 판을 열면 차례인 자리가 `act` 합니다.
@@ -237,8 +244,8 @@ namespace sw
 
     private:
         [[nodiscard]] bool openHand();
-        /** @brief @p fromSeat 다음(시계 방향)의 핸드에 남은 자리입니다(@p bCanActOnly 면 행동할 수 있는 자리만). 없으면 비어 있습니다. */
-        optional<int32> findNextSeat( int32 fromSeat, bool bCanActOnly ) const;
+        /** @brief @p fromSeat 다음(시계 방향)의 @p filter 에 맞는 자리입니다. 없으면 비어 있습니다. */
+        optional<int32> findNextSeat( int32 fromSeat, PokerSeatFilter filter ) const;
         bool            canAct( int32 seat ) const;
         bool            needsAction( int32 seat ) const;
         void            commitChips( int32 seat, int32 amount );

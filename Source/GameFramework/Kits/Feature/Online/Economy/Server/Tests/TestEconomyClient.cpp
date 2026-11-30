@@ -309,7 +309,7 @@ SW_TEST_CASE( EconomyClientTest, BalancePushOverwritesTheCache )
     client.applyBalances( {
                               LedgerBalance{ "cur.gold", 10 }
     },
-                          true );
+                          EconomyBalanceUpdate::Snapshot );
 
     EconomyBalanceChanged changed;
     changed._listBalance = {

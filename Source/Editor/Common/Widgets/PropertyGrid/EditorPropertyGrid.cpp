@@ -232,12 +232,12 @@ namespace sw::editor
         ImGui::PopID();
     }
 
-    void EditorPropertyGrid::drawMethodsAndEvents( const EditorPropertyGridTarget& target, bool bEvents )
+    void EditorPropertyGrid::drawMethodsAndEvents( const EditorPropertyGridTarget& target, PropertyGridMemberList list )
     {
         if ( _model.beginTarget( target ) == false )
             return;
         drawTypeMethods( _model.getType() );
-        if ( bEvents )
+        if ( list == PropertyGridMemberList::MethodsAndEvents )
             drawTypeEvents( _model.getType() );
         _model.endTarget();
     }

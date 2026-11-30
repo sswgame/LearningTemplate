@@ -296,13 +296,13 @@ namespace sw::editor
                 formatstring( nodeMark.data(), nodeMark.capacity(), "animationGraph.node.%#", node._name );
                 EditorSelfTestMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
             }
-            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), true );
+            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedIn, node._id ) );
             ImGui::SameLine();
             ImGui::TextUnformatted( "In" );
             _nodeGraph.endPin();
             ImGui::SameLine();
-            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), false );
+            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), EditorPinKind::Output );
             ImGui::TextUnformatted( "Out" );
             ImGui::SameLine();
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedOut, node._id ) );
