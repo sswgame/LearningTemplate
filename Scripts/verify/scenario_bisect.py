@@ -29,7 +29,7 @@ from common.paths import get_build_dir  # noqa: E402
 from common.cmake_build import build_preset_or_exit  # noqa: E402
 from verify.scenario_determinism import find_determinism_problems, make_runner  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, open_database, read_reports  # noqa: E402
-from verify.scenario_reports import REPO, bisect_stages, describe_code_change, describe_stage_failures, find_latest_per_backend_folder, make_run_report_folder, print_advance_steps, print_golden_coverage, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
+from verify.scenario_reports import REPO, bisect_stages, choose_split_chain_stages, describe_code_change, describe_stage_failures, find_latest_per_backend_folder, make_run_report_folder, print_advance_steps, print_golden_coverage, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
 
 
 class ScenarioBisectCommand(Command):
@@ -108,11 +108,14 @@ class ScenarioBisectCommand(Command):
                 print('  짐:', stage)
             return 1 if failed else 0
         if any('scenario-backend-split' in part for part in command):
-            # 나눠 주는 체인은 백엔드마다 다른 부분만 돌았다 — 그 백엔드의 체인 로그가 실제 순서의 정본이다(없으면 체인을 먼저 돌린다, 짐작하지 않는다).
+            # 나눠 주는 체인은 백엔드마다 다른 부분만 돌았다. 그 백엔드의 체인 로그가 실제 순서의 정본이고, 대상이 로그에 없으면 choose_split_chain_stages 가 정한다.
             backend_log = log_dir / f'Scenario.{args.chain}.{args.backend}.log'
-            if not backend_log.is_file():
-                self.parser.error(f'{backend_log} 가 없다 — 나눠 주는 체인은 그 백엔드로 체인을 한 번 돌려 실제 순서를 남긴 뒤 찾는다')
-            paths = read_backend_chain_order(backend_log.read_text(encoding='utf-8', errors='replace'))
+            if not backend_log.is_file() and not args.determinism:
+                self.parser.error(f'{backend_log} 가 없다. 나눠 주는 체인은 그 백엔드로 체인을 한 번 돌려 실제 순서를 남긴 뒤 찾는다')
+            backend_order = read_backend_chain_order(backend_log.read_text(encoding='utf-8', errors='replace')) if backend_log.is_file() else []
+            paths, note = choose_split_chain_stages(backend_order, paths, args.stage, args.determinism)
+            if note:
+                print(f'{args.backend}: {note}', flush=True)
         # 단계 이름은 시나리오 파일의 name 속성이 정본이다(로그 문구를 읽지 않는다 — 체인을 먼저 돌려 둘 필요도 없다).
         target_index, target_name = resolve_target({index: read_scenario_name(path) for index, path in enumerate(paths)}, args.stage)
         if args.determinism:
@@ -120,7 +123,8 @@ class ScenarioBisectCommand(Command):
             verdict = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / 'Saved' / 'Automation', runner)
             for problem in verdict.problems:
                 print(f'{args.backend} {target_name}: {problem}')
-            passed = verdict.note if verdict.note != '통과' else '대상 단계마다(혼자 · 두 번 이어 · 앞 단계 하나)의 사진이 바이트까지 같다'
+            runs = '혼자 · 두 번 이어 · 앞 단계 하나' if len(paths) > 1 else '혼자 · 두 번 이어'
+            passed = verdict.note if verdict.note != '통과' else f'대상 단계마다({runs})의 사진이 바이트까지 같다'
             print(f'{args.backend} {target_name}: {"앞 단계에 따라 다르다" if verdict.problems else passed}')
             return 1 if verdict.problems else 0
 
