@@ -267,11 +267,11 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerBlendTip" ) );
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
-        bool bLoop = inoutLayer._bLoop == SW_TRUE;
+        bool bLoop = inoutLayer._loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다(레이어는 왕복을 못 한다)
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##layerLoop", &bLoop } ) )
         {
-            inoutLayer._bLoop = bLoop ? SW_TRUE : SW_FALSE;
-            pInoutEdit        = "Edit Animation Layer";
+            inoutLayer._loopMode = bLoop ? LoopMode::Loop : LoopMode::Once;
+            pInoutEdit           = "Edit Animation Layer";
         }
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##layerHalfLife" ), &inoutLayer._halfLifeSeconds, 0.01f, 0.0f, 2.0f, inoutLayer._halfLifeSeconds > 0.0f ? "%.2f s" : "(immediate)",

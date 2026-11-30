@@ -37,8 +37,9 @@ namespace sw
         _bFresh = SW_TRUE;
     }
 
-    AnimationTimeStep AnimationClipCursor::advance( float32 deltaSeconds, float32 playLength, bool bLoop )
+    AnimationTimeStep AnimationClipCursor::advance( float32 deltaSeconds, float32 playLength, LoopMode loopMode )
     {
+        SW_ASSERT( loopMode != LoopMode::PingPong ); // 플레이어가 거절하므로 여기까지 오지 않는다
         AnimationTimeStep step{};
         step._previousTime   = _time;
         step._bIncludesStart = _bFresh;
@@ -50,7 +51,7 @@ namespace sw
         }
 
         float32 time = _time + MathUtil::max( deltaSeconds, 0.0f );
-        if ( bLoop )
+        if ( loopMode == LoopMode::Loop )
         {
             // 한 바퀴 안으로 감는다. 끝없이 키우면 10^6 초 근처에서 한 프레임을 더해도 값이 움직이지 않는다.
             if ( time >= playLength )

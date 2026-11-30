@@ -156,16 +156,16 @@ SW_TEST_CASE( SpriteClipAssetTest, FindFrameRange )
     SpriteClipAsset clip = SpriteClipTestUtil::makeClip( 5 );
     SW_REQUIRE_TRUE( clip.findFrameRange( "any", range ) );
     SW_EXPECT_EQUAL( 5, range._frameCount );
-    SW_EXPECT_TRUE( range._bLoop == SW_TRUE );
+    SW_EXPECT_TRUE( range._loopMode == LoopMode::Loop );
 
     SpriteClipAnimation run = SpriteClipTestUtil::makeAnimation( "run", 1, 3 );
-    run._bLoop              = SW_FALSE;
+    run._loopMode           = LoopMode::Once;
     clip._listAnimation.push_back( run );
     SW_EXPECT_FALSE( clip.findFrameRange( "any", range ) );
     SW_REQUIRE_TRUE( clip.findFrameRange( "run", range ) );
     SW_EXPECT_EQUAL( 1, range._firstFrame );
     SW_EXPECT_EQUAL( 3, range._frameCount );
-    SW_EXPECT_TRUE( range._bLoop == SW_FALSE );
+    SW_EXPECT_TRUE( range._loopMode == LoopMode::Once );
 }
 
 /** @brief [SpriteClipAssetTest] 트랜스폼 트랙: 순서 없는 키를 사이에서 보간하고 양 끝은 유지한다. 시각이 같은 키는 앞쪽을 쓴다. 키가 없으면 false */
@@ -202,9 +202,9 @@ SW_TEST_CASE( SpriteClipAssetTest, PlayableMapsTime )
     clip._listAnimation.push_back( run );
 
     SpriteClipPlayable playable;
-    SW_REQUIRE_TRUE( playable.configure( &clip, 1, 2, false, 0.5f ) );
+    SW_REQUIRE_TRUE( playable.configure( &clip, 1, 2, LoopMode::Once, 0.5f ) );
     SW_EXPECT_NEAR( 0.4f, playable.getPlayLength(), 1.0e-5f );
-    SW_EXPECT_FALSE( playable.isLoopingByDefault() );
+    SW_EXPECT_TRUE( playable.getDefaultLoopMode() == LoopMode::Once );
     SW_EXPECT_NEAR( 0.1f, playable.computeFrameStart( 1 ), 1.0e-5f );
     SW_EXPECT_EQUAL( 0, playable.findFrameAtTime( 0.05f ) );
     SW_EXPECT_EQUAL( 1, playable.findFrameAtTime( 0.2f ) );
@@ -214,10 +214,10 @@ SW_TEST_CASE( SpriteClipAssetTest, PlayableMapsTime )
     SW_REQUIRE_NOT_NULL( playable.findNotifyTrack() );
     SW_EXPECT_EQUAL( size_t( 1 ), playable.findNotifyTrack()->getEvents().size() );
 
-    SW_REQUIRE_TRUE( playable.configure( &clip, 0, 2, true, 0.5f ) ); // 같은 구간이 없으면 알림도 없다
+    SW_REQUIRE_TRUE( playable.configure( &clip, 0, 2, LoopMode::Loop, 0.5f ) ); // 같은 구간이 없으면 알림도 없다
     SW_EXPECT_NULL( playable.findNotifyTrack() );
 
-    SW_REQUIRE_TRUE( playable.configure( nullptr, 0, 3, true, 0.25f ) ); // 클립이 없으면 애니메이터 프레임 길이다
+    SW_REQUIRE_TRUE( playable.configure( nullptr, 0, 3, LoopMode::Loop, 0.25f ) ); // 클립이 없으면 애니메이터 프레임 길이다
     SW_EXPECT_NEAR( 0.75f, playable.getPlayLength(), 1.0e-5f );
 }
 
@@ -226,10 +226,10 @@ SW_TEST_CASE( SpriteClipAssetTest, PlayableRefusesBadRange )
 {
     SW_EXPECT_LOG( "SpriteClipPlayable.SpriteClipPlayableRefusedFirstFrame" );
     SpriteClipPlayable playable;
-    SW_REQUIRE_TRUE( playable.configure( nullptr, 2, 3, true, 0.25f ) );
-    SW_EXPECT_FALSE( playable.configure( nullptr, -1, 3, true, 0.25f ) );
-    SW_EXPECT_FALSE( playable.configure( nullptr, 0, 0, true, 0.25f ) );
-    SW_EXPECT_FALSE( playable.configure( nullptr, 0, 3, true, 0.0f ) );
+    SW_REQUIRE_TRUE( playable.configure( nullptr, 2, 3, LoopMode::Loop, 0.25f ) );
+    SW_EXPECT_FALSE( playable.configure( nullptr, -1, 3, LoopMode::Loop, 0.25f ) );
+    SW_EXPECT_FALSE( playable.configure( nullptr, 0, 0, LoopMode::Loop, 0.25f ) );
+    SW_EXPECT_FALSE( playable.configure( nullptr, 0, 3, LoopMode::Loop, 0.0f ) );
     SW_EXPECT_EQUAL( 2, playable.getFirstFrame() );
     SW_EXPECT_EQUAL( 3, playable.getFrameCount() );
 }

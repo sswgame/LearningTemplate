@@ -461,7 +461,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, PreviewPlaysTheSelectedRangeAndStopsWitho
     SW_REQUIRE_TRUE( pAnimation != nullptr );
     pAnimation->_firstFrame = 2;
     pAnimation->_frameCount = 2;
-    pAnimation->_bLoop      = SW_FALSE;
+    pAnimation->_loopMode   = LoopMode::Once;
 
     SW_EXPECT_EQUAL( 2, model.getPreviewFrame() );
     model.togglePreview();

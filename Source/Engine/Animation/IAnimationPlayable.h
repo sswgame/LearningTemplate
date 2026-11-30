@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Foundation/AnimationNotifyPhase.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -35,8 +36,8 @@ namespace sw
 
         /** @brief 한 바퀴 길이(초)를 반환합니다. 0 보다 커야 재생됩니다. */
         virtual float32 getPlayLength() const = 0;
-        /** @brief 데이터가 정한 기본 반복 여부입니다. */
-        virtual bool isLoopingByDefault() const = 0;
+        /** @brief 데이터가 정한 기본 반복 방식입니다(`PingPong` 은 재생하지 못하므로 데이터가 정할 수 없다). */
+        virtual LoopMode getDefaultLoopMode() const = 0;
         /** @brief 알림 트랙입니다. 없으면 nullptr 입니다. */
         virtual const AnimationNotifyTrack* findNotifyTrack() const { return nullptr; }
         /**
@@ -88,7 +89,7 @@ namespace sw
          * @brief @p deltaSeconds(0 이상)만큼 나아갑니다.
          * @param playLength 한 바퀴 길이(초). 0 이하면 움직이지 않습니다.
          */
-        AnimationTimeStep advance( float32 deltaSeconds, float32 playLength, bool bLoop );
+        AnimationTimeStep advance( float32 deltaSeconds, float32 playLength, LoopMode loopMode );
         /** @brief 지금 시각(초)입니다. */
         float32 getTime() const { return _time; }
         /** @brief 정규화 위치(0..1)입니다. */

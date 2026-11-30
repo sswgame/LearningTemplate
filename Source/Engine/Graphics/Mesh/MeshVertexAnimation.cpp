@@ -96,12 +96,12 @@ namespace sw
         const float32 framePosition = MathUtil::max( time, 0.0f ) * _framesPerSecond;
         const float32 frameCount    = static_cast<float32>( _frameCount );
         float32       wrapped       = framePosition;
-        if ( _bLoop == SW_TRUE )
+        if ( _loopMode == LoopMode::Loop )
             wrapped = framePosition - MathUtil::floor( framePosition / frameCount ) * frameCount;
         else
             wrapped = MathUtil::min( framePosition, frameCount - 1.0f );
         const uint32  firstFrame  = MathUtil::min( static_cast<uint32>( wrapped ), _frameCount - 1u );
-        const uint32  secondFrame = ( _bLoop == SW_TRUE ) ? ( firstFrame + 1u ) % _frameCount : MathUtil::min( firstFrame + 1u, _frameCount - 1u );
+        const uint32  secondFrame = ( _loopMode == LoopMode::Loop ) ? ( firstFrame + 1u ) % _frameCount : MathUtil::min( firstFrame + 1u, _frameCount - 1u );
         const float32 alpha       = wrapped - static_cast<float32>( firstFrame );
         const float3  first       = unpackPosition( _listFrameVertex[static_cast<size_t>( firstFrame ) * _vertexCount + vertexIndex] );
         const float3  second      = unpackPosition( _listFrameVertex[static_cast<size_t>( secondFrame ) * _vertexCount + vertexIndex] );
@@ -113,7 +113,7 @@ namespace sw
         outBytes.clear();
         outBytes.reserve( MeshVertexAnimationInternal::kHeaderSize + _listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
         kFormat.write( outBytes );
-        const uint32 flags = ( _bLoop == SW_TRUE ? MeshVertexAnimationInternal::kFlagLoop : 0u ) |
+        const uint32 flags = ( _loopMode == LoopMode::Loop ? MeshVertexAnimationInternal::kFlagLoop : 0u ) |
                              ( _bAnchorRootMotion == SW_TRUE ? MeshVertexAnimationInternal::kFlagAnchorRoot : 0u );
         MeshVertexAnimationInternal::appendValue( outBytes, _frameCount );
         MeshVertexAnimationInternal::appendValue( outBytes, _vertexCount );
@@ -167,7 +167,7 @@ namespace sw
         _vertexCount       = vertexCount;
         _framesPerSecond   = frameRate;
         _duration          = duration;
-        _bLoop             = ( flags & MeshVertexAnimationInternal::kFlagLoop ) != 0 ? SW_TRUE : SW_FALSE;
+        _loopMode          = ( flags & MeshVertexAnimationInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
         _bAnchorRootMotion = ( flags & MeshVertexAnimationInternal::kFlagAnchorRoot ) != 0 ? SW_TRUE : SW_FALSE;
         return true;
     }

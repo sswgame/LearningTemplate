@@ -641,13 +641,13 @@ namespace sw::editor
             AnimationGraphEditModel::renameState( pNode->_name, getGraphEditSession(), _nameEditBuffer );
         }
         const utf8* const arrLoop[] = { "Default", "Loop", "Once" };
-        int32             loopIndex = pNode->_loop.has_value() == false ? 0 : ( *pNode->_loop ? 1 : 2 );
+        int32             loopIndex = pNode->_loopMode.has_value() == false ? 0 : ( *pNode->_loopMode == LoopMode::Loop ? 1 : 2 );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
         if ( EditorWidgets::combo( SW_WIDGET_ID( "##stateLoop" ), &loopIndex, arrLoop, 3 ) )
         {
-            AnimationGraphEditModel::setStateLoop( pNode->_loop, getGraphEditSession(), loopIndex == 0 ? optional<bool>{} : optional<bool>( loopIndex == 1 ) );
+            AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getGraphEditSession(), loopIndex == 0 ? optional<LoopMode>{} : optional<LoopMode>( loopIndex == 1 ? LoopMode::Loop : LoopMode::Once ) );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateLoopTip" ) );
         if ( pNode->hasPoseNode() )

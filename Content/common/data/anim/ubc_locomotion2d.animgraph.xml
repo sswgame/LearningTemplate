@@ -4,7 +4,7 @@
      측정: game/playground/automation/load/locomotion2d.scenario.xml(500 명, -gv_stressTestCharacterBlend=1 이 두 파라미터를 캐릭터마다 흩는다). -->
 <AnimationGraphAsset>
 	<nodes>
-		<node id="1" name="Locomotion" x="40.0" y="40.0" loop="true">
+		<node id="1" name="Locomotion" x="40.0" y="40.0" loopMode="Loop">
 			<blend_space x="Speed" y="Posture" min_x="0" max_x="2.1" min_y="-1" max_y="1">
 				<samples>
 					<sample clip="crouch_idle_loop" x="0" y="-1" />

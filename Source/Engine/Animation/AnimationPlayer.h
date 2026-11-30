@@ -23,18 +23,18 @@ namespace sw
     public:
         AnimationPlayer();
 
-        /** @brief 즉시 재생합니다(페이드 없음). nullptr 이면 멈춥니다. */
-        void play( const IAnimationPlayable* pPlayable, bool bLoop );
+        /** @brief 즉시 재생합니다(페이드 없음). nullptr 이면 멈춥니다. `PingPong` 은 못 하므로 오류를 남기고 false 를 돌려주며 아무것도 바꾸지 않습니다(아래 셋도 같다). */
+        bool play( const IAnimationPlayable* pPlayable, LoopMode loopMode );
         /** @brief @p fadeSeconds 동안 섞으며 넘어갑니다. 현재 재생이 없거나 길이가 0 이면 즉시 재생합니다. */
-        void crossfade( const IAnimationPlayable* pPlayable, float32 fadeSeconds, bool bLoop );
+        bool crossfade( const IAnimationPlayable* pPlayable, float32 fadeSeconds, LoopMode loopMode );
         /**
          * @brief 섞지 않고 바로 넘어가되, 포즈를 내는 쪽이 끊긴 순간의 차이를 @p halfLifeSeconds 반감기로 풀어 내게 합니다(inertialization).
          * @details 플레이어는 포즈를 모르므로 요청 횟수와 반감기만 남긴다. 포즈를 내는 쪽(스켈레탈 애니메이터)은 `getInertializationCount` 가 오르면
          *          `PoseInertializer::begin` 으로 직전 포즈와 새 포즈의 차이를 잡는다. 페이드 중이었으면 섞이던 슬롯은 버린다(차이가 이어 준다).
          */
-        void inertialize( const IAnimationPlayable* pPlayable, float32 halfLifeSeconds, bool bLoop );
+        bool inertialize( const IAnimationPlayable* pPlayable, float32 halfLifeSeconds, LoopMode loopMode );
         /** @brief 멈추고 비웁니다. */
-        void stop() { play( nullptr, false ); }
+        void stop() { (void)play( nullptr, LoopMode::Once ); }
         /**
          * @brief 시간을 흘립니다(속도 배율 적용). 지나간 알림은 @p pOutListFired 에 덧붙입니다(선택).
          * @details 페이드 중이면 두 슬롯이 함께 흐르고, 각자 자기 가중치로 알림을 낸다.
@@ -55,8 +55,8 @@ namespace sw
 
         const IAnimationPlayable* getCurrentPlayable() const { return _arrSlot[0]._pPlayable; }
         const IAnimationPlayable* getNextPlayable() const { return _arrSlot[1]._pPlayable; }
-        bool                      isCurrentLooping() const { return _arrSlot[0]._bLoop == SW_TRUE; }
-        bool                      isNextLooping() const { return _arrSlot[1]._bLoop == SW_TRUE; }
+        LoopMode                  getCurrentLoopMode() const { return _arrSlot[0]._loopMode; }
+        LoopMode                  getNextLoopMode() const { return _arrSlot[1]._loopMode; }
         bool                      isCrossfading() const { return _arrSlot[1]._pPlayable != nullptr; }
         /** @brief 현재 슬롯이 반복 없이 끝까지 갔으면 true 입니다(재생할 것이 없어도 true). */
         bool hasFinished() const;
@@ -65,8 +65,8 @@ namespace sw
 
         float32 getCurrentTime() const { return _arrSlot[0]._cursor.getTime(); }
         float32 getNextTime() const { return _arrSlot[1]._cursor.getTime(); }
-        /** @brief 현재 슬롯의 반복 여부를 바꿉니다(재생 중에도 가능합니다). */
-        void setCurrentLooping( bool bLoop ) { _arrSlot[0]._bLoop = bLoop ? SW_TRUE : SW_FALSE; }
+        /** @brief 현재 슬롯의 반복 방식을 바꿉니다(재생 중에도 가능합니다). `PingPong` 은 거절합니다. */
+        bool setCurrentLoopMode( LoopMode loopMode );
         /** @brief 현재 슬롯의 시각을 옮깁니다(프레임 지정, 핫 리로드 복원). */
         void setCurrentTime( float32 time );
         /** @brief 현재 슬롯의 정규화 위치(0..1)를 반환합니다. */
@@ -85,7 +85,7 @@ namespace sw
             const IAnimationPlayable* _pPlayable{ nullptr };
             AnimationClipCursor       _cursor{};
             AnimationTimeStep         _lastStep{};
-            uint8                     _bLoop{ SW_FALSE };
+            LoopMode                  _loopMode{ LoopMode::Once };
         };
 
         Slot    _arrSlot[2];

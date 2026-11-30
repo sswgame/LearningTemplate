@@ -19,6 +19,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/CompareOp.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -47,7 +48,7 @@ namespace sw
     /**
      * @struct AnimationGraphLayerDef
      * @brief 그래프의 레이어 하나입니다(XML "layers" 항목). 상태 기계 결과 위에 클립 하나를 마스크 안의 본에 가중치만큼 얹습니다.
-     * @details XML 형식은 `<layer name="UpperBody" clip="Aim" mask="UpperBody" weight="1" blend="Override" loop="true" weight_param="AimWeight" />` 이다.
+     * @details XML 형식은 `<layer name="UpperBody" clip="Aim" mask="UpperBody" weight="1" blend="Override" loopMode="Loop" weight_param="AimWeight" />` 이다.
      *          name, weight, blend 는 필수이고 clip 과 slot 은 둘 중 하나만 적는다. "mask" 를 적지 않으면 모든 본이고, 적었는데 "bone_masks" 에 없으면 로드 오류다.
      *          `slot="UpperBody"` 는 클립 대신 다른 그래프의 포즈를 얹는 연결 레이어다(언리얼 Linked Anim Layers). 그래프는 슬롯만 적고, 쓰는 쪽(`SkeletalAnimatorComponent::_listLinkedLayer`)이
      *          그래프 파일로 채운다. 채우지 않은 슬롯은 얹지 않는다 — 무기가 없는 캐릭터처럼 비어 있는 것이 정상인 자리다.
@@ -65,7 +66,7 @@ namespace sw
         float32             _halfLifeSeconds{ 0.0f }; ///< XML "half_life"(선택, 0 보다 커야 함). 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기다. 적지 않으면 즉시 새 포즈다
         int32               _maxLODGrade{ -1 };       ///< XML "max_lod"(선택). 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(-1 = 항상 얹는다)
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
-        uint8               _bLoop{ SW_TRUE };
+        LoopMode            _loopMode{ LoopMode::Loop };
     };
 } // namespace sw
 
@@ -172,10 +173,10 @@ namespace sw
         /** @brief 포즈 노드 상태의 데이터입니다(XML "pose_node", 선택). 블렌드 스페이스와 함께 적으면 로드 오류입니다. */
         AnimationGraphPoseNodeDef _poseNode{};
         /**
-         * @brief 이 상태의 반복 여부입니다(XML "loop", 선택). 값이 없으면 적지 않았다는 뜻입니다 — 직접 재생은 호출한 쪽이 정하고, "끝나면 다음"으로 들어오면 반복하지 않습니다.
-         *        적지 않음 · 참 · 거짓 셋을 숫자 표지(-1)가 아니라 형식으로 든다.
+         * @brief 이 상태의 반복 방식입니다(XML "loopMode", 선택, `Once` · `Loop`). 값이 없으면 적지 않았다는 뜻입니다 — 직접 재생은 호출한 쪽이 정하고, "끝나면 다음"으로 들어오면 반복하지 않습니다.
+         *        `PingPong` 은 애니메이션 커서가 못 하므로 로드 오류다.
          */
-        optional<bool> _loop{};
+        optional<LoopMode> _loopMode{};
         /**
          * @brief 블렌드 스페이스 상태가 모든 표본을 섞는 가장 높은 LOD 등급입니다(XML "max_lod", 선택, 블렌드 스페이스 상태만 — 다른 상태에 적으면 로드 오류).
          * @details 등급이 넘으면 가장 무거운 표본 하나로 페이드해 접는다(섞는 표본 수만큼 샘플 비용이 준다). -1 이면 항상 섞는다.

@@ -7,6 +7,18 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 커서가 왕복을 못 하므로 `PingPong` 은 오류를 남기고 거절한다(언리얼 · 유니티 애니메이션 클립도 왕복은 재생 쪽이 아니라 상태 그래프가 한다). */
+        bool acceptLoopMode( LoopMode loopMode )
+        {
+            if ( loopMode != LoopMode::PingPong )
+                return true;
+            SW_LOG_ERROR_ID( "AnimationPlayer.PingPongUnsupported", "AnimationPlayer cannot ping-pong; use Once or Loop" );
+            return false;
+        }
+    } // namespace
+
     AnimationPlayer::AnimationPlayer()
         : _arrSlot{}
         , _fadeDuration{ 0.0f }
@@ -18,24 +30,26 @@ namespace sw
     {
     }
 
-    void AnimationPlayer::play( const IAnimationPlayable* pPlayable, bool bLoop )
+    bool AnimationPlayer::play( const IAnimationPlayable* pPlayable, LoopMode loopMode )
     {
+        if ( acceptLoopMode( loopMode ) == false )
+            return false;
         _arrSlot[0]            = Slot{};
         _arrSlot[0]._pPlayable = pPlayable;
-        _arrSlot[0]._bLoop     = bLoop ? SW_TRUE : SW_FALSE;
+        _arrSlot[0]._loopMode  = loopMode;
         _arrSlot[1]            = Slot{};
         _fadeDuration          = 0.0f;
         _fadeElapsed           = 0.0f;
+        return true;
     }
 
-    void AnimationPlayer::crossfade( const IAnimationPlayable* pPlayable, float32 fadeSeconds, bool bLoop )
+    bool AnimationPlayer::crossfade( const IAnimationPlayable* pPlayable, float32 fadeSeconds, LoopMode loopMode )
     {
         const bool bPlayWithoutCrossfade = pPlayable == nullptr || _arrSlot[0]._pPlayable == nullptr || fadeSeconds <= 0.0f;
         if ( bPlayWithoutCrossfade )
-        {
-            play( pPlayable, bLoop );
-            return;
-        }
+            return play( pPlayable, loopMode );
+        if ( acceptLoopMode( loopMode ) == false )
+            return false;
         // 페이드 중에 또 넘어가면 지금 섞이던 다음 슬롯이 새 출발점이다(가중치가 더 큰 쪽을 남긴다). 버린 슬롯만큼 포즈가 튀므로 끊긴 횟수를 센다.
         // 포즈를 내는 쪽(스켈레탈 애니메이터)이 직전 포즈에서 이어서 섞는다.
         if ( _arrSlot[1]._pPlayable != nullptr )
@@ -44,19 +58,30 @@ namespace sw
             _arrSlot[0] = _arrSlot[1];
         _arrSlot[1]            = Slot{};
         _arrSlot[1]._pPlayable = pPlayable;
-        _arrSlot[1]._bLoop     = bLoop ? SW_TRUE : SW_FALSE;
+        _arrSlot[1]._loopMode  = loopMode;
         _fadeDuration          = fadeSeconds;
         _fadeElapsed           = 0.0f;
+        return true;
     }
 
-    void AnimationPlayer::inertialize( const IAnimationPlayable* pPlayable, float32 halfLifeSeconds, bool bLoop )
+    bool AnimationPlayer::inertialize( const IAnimationPlayable* pPlayable, float32 halfLifeSeconds, LoopMode loopMode )
     {
-        play( pPlayable, bLoop );
+        if ( play( pPlayable, loopMode ) == false )
+            return false;
         // 재생할 것이 없거나 반감기가 없으면 풀어 낼 차이도 없다 — 그냥 바로 재생이다.
         if ( pPlayable == nullptr || halfLifeSeconds <= 0.0f )
-            return;
+            return true;
         _inertializationHalfLife = halfLifeSeconds;
         ++_inertializationCount;
+        return true;
+    }
+
+    bool AnimationPlayer::setCurrentLoopMode( LoopMode loopMode )
+    {
+        if ( acceptLoopMode( loopMode ) == false )
+            return false;
+        _arrSlot[0]._loopMode = loopMode;
+        return true;
     }
 
     void AnimationPlayer::update( float32 deltaSeconds, vector<AnimationFiredNotify>* pOutListFired )
@@ -68,7 +93,7 @@ namespace sw
             Slot& slot = _arrSlot[slotIndex];
             if ( slot._pPlayable == nullptr )
                 continue;
-            slot._lastStep = slot._cursor.advance( delta, slot._pPlayable->getPlayLength(), slot._bLoop == SW_TRUE );
+            slot._lastStep = slot._cursor.advance( delta, slot._pPlayable->getPlayLength(), slot._loopMode );
             if ( pOutListFired != nullptr )
                 slot._pPlayable->collectFiredNotifies( slot._lastStep, slotIndex == 0 ? 1.0f - alpha : alpha, *pOutListFired );
         }
@@ -89,7 +114,7 @@ namespace sw
         const Slot& current = _arrSlot[0];
         if ( current._pPlayable == nullptr )
             return true;
-        if ( current._bLoop == SW_TRUE || _arrSlot[1]._pPlayable != nullptr )
+        if ( current._loopMode == LoopMode::Loop || _arrSlot[1]._pPlayable != nullptr )
             return false;
         return current._cursor.getTime() >= current._pPlayable->getPlayLength();
     }

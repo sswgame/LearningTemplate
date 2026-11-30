@@ -12,7 +12,7 @@ namespace
     /** @brief 노드 · 블렌드 스페이스 · 포즈 노드 · 조건 링크 · inertialization 링크 · 마스크 · 레이어 · 주석을 모두 쓰는 그래프입니다. */
     constexpr sw::string_view kGraph = "<AnimationGraphAsset>"
                                        "<nodes>"
-                                       "<node id=\"1\" name=\"Idle\" x=\"40\" y=\"40\" loop=\"true\"/>"
+                                       "<node id=\"1\" name=\"Idle\" x=\"40\" y=\"40\" loopMode=\"Loop\"/>"
                                        "<node id=\"2\" name=\"Move\" sync_group=\"Feet\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"4\" min_y=\"0\" max_y=\"1\" notify=\"HighestWeight\"><samples>"
                                        "<sample clip=\"Walk\" x=\"1\"/><sample clip=\"Run\" x=\"4\" y=\"1\"/><sample clip=\"Strafe\" x=\"1\" y=\"1\"/></samples></blend_space></node>"
                                        "<node id=\"3\" name=\"Wave\"><pose_node type=\"BlendPoses\" weight=\"WaveWeight\"><inputs><item>Idle</item><item>Hello</item></inputs></pose_node></node>"
@@ -22,13 +22,13 @@ namespace
                                        "<link id=\"2\" from=\"2\" to=\"1\" blend_mode=\"Inertialization\" half_life=\"0.1\"><trigger param=\"Hit\"/></link>"
                                        "</links>"
                                        "<bone_masks><bone_mask name=\"Upper\"><roots><entry bone=\"spine\" weight=\"1\"/></roots></bone_mask></bone_masks>"
-                                       "<layers><layer name=\"Aim\" clip=\"AimPose\" mask=\"Upper\" weight=\"0.5\" blend=\"Additive\" loop=\"false\" weight_param=\"AimWeight\"/></layers>"
+                                       "<layers><layer name=\"Aim\" clip=\"AimPose\" mask=\"Upper\" weight=\"0.5\" blend=\"Additive\" loopMode=\"Once\" weight_param=\"AimWeight\"/></layers>"
                                        "<comments><comment id=\"1\" text=\"Locomotion\" x=\"10\" y=\"20\"/></comments>"
                                        "</AnimationGraphAsset>";
 
     /** @brief 차이 파일의 부모입니다. 상태 둘 · 전이 하나 · 레이어 둘(클립 · 슬롯)입니다. */
     constexpr sw::string_view kBaseGraph = "<AnimationGraphAsset>"
-                                           "<nodes><node id=\"1\" name=\"Idle\" loop=\"true\"/><node id=\"2\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes>"
+                                           "<nodes><node id=\"1\" name=\"Idle\" loopMode=\"Loop\"/><node id=\"2\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes>"
                                            "<links><link id=\"1\" from=\"1\" to=\"2\" blend=\"0.2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links>"
                                            "<layers><layer name=\"Breath\" clip=\"Breathe\" weight=\"0.5\" blend=\"Additive\"/><layer name=\"Upper\" slot=\"UpperBody\" weight=\"1\" blend=\"Override\"/></layers>"
                                            "</AnimationGraphAsset>";
@@ -55,8 +55,8 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
     sw::AnimationGraphAsset graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
-    SW_EXPECT_TRUE( graph._listNode[0]._loop == sw::optional<bool>( true ) );
-    SW_EXPECT_FALSE( graph._listNode[1]._loop.has_value() );                      // 적지 않음 — 값이 없다
+    SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) );
+    SW_EXPECT_FALSE( graph._listNode[1]._loopMode.has_value() );                  // 적지 않음 — 값이 없다
     SW_EXPECT_TRUE( graph._listNode[1]._position == sw::float2( 40.0f, 40.0f ) ); // 적지 않은 자리는 스키마 기본값
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._notifyMode == sw::AnimationBlendSpaceNotifyMode::HighestWeight );
     SW_EXPECT_EQUAL( uint32{ 3 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
@@ -70,7 +70,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
     SW_EXPECT_TRUE( graph._listLink[1]._blendMode == sw::AnimationBlendMode::Inertialization );
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listLayer.size() );
     SW_EXPECT_TRUE( graph._listLayer[0]._blend == sw::AnimationLayerBlend::Additive );
-    SW_EXPECT_EQUAL( uint8{ SW_FALSE }, graph._listLayer[0]._bLoop );
+    SW_EXPECT_TRUE( graph._listLayer[0]._loopMode == sw::LoopMode::Once );
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listComment.size() );
     SW_EXPECT_TRUE( graph._listComment[0]._size == sw::float2( 320.0f, 200.0f ) );
 }
@@ -108,6 +108,17 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsFieldErrors )
 }
 
 /**
+ * @brief [AnimationGraphAssetTest] 애니메이션 커서가 못 하는 왕복은 노드와 레이어 모두 읽을 때 거절한다
+ */
+SW_TEST_CASE( AnimationGraphAssetTest, RejectsPingPongLoopMode )
+{
+    SW_EXPECT_LOG( "AnimationGraphAsset.LoopModePingPong" );
+    sw::AnimationGraphAsset graph;
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"A\" loopMode=\"PingPong\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" weight=\"1\" blend=\"Override\" loopMode=\"PingPong\"/></layers></AnimationGraphAsset>" ) );
+}
+
+/**
  * @brief [AnimationGraphAssetTest] 차이 파일 — 상태는 이름, 전이는 id, 레이어는 이름으로 합친다. 적지 않은 칸은 물려받고 `blend_space` 는 통째로 바뀐다
  */
 SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
@@ -119,8 +130,8 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
                                                          "<links><link id=\"1\" blend=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
-    SW_EXPECT_TRUE( graph._listNode[0]._loop == sw::optional<bool>( true ) ); // 물려받음
-    SW_EXPECT_EQUAL( uint32{ 2 }, graph._listNode[1]._id );                   // 이름으로 짚었으니 id 는 물려받음
+    SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
+    SW_EXPECT_EQUAL( uint32{ 2 }, graph._listNode[1]._id );                                             // 이름으로 짚었으니 id 는 물려받음
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
     SW_REQUIRE_EQUAL( uint32{ 1 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._space.getSamples()[0]._clipName == sw::hashed_string( "Run" ) );

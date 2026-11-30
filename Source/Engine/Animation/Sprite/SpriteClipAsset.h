@@ -113,8 +113,8 @@ namespace sw
         int32 _firstFrame{ 0 };
         PROPERTY( Tooltip = "Frame count of the range" )
         int32 _frameCount{ 0 };
-        PROPERTY( Tooltip = "Loop the range" )
-        uint8 _bLoop{ SW_TRUE };
+        PROPERTY( Tooltip = "What the range does at its end (Once or Loop; PingPong is rejected on load)" )
+        LoopMode _loopMode{ LoopMode::Loop };
     };
 } // namespace sw
 

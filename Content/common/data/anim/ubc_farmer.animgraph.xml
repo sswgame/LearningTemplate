@@ -3,7 +3,7 @@
      트리거(Sow · Water · Harvest)를 걸고, 동작이 끝나면 이동으로 돌아간다. 클립 이름은 애니메이터의 셋(ubc_farmer.animset.xml — UAL1 위에 UAL2 농사 클립)에서 찾는다. 괭이질 클립이 없어 괭이는 씨앗 심기(Sow)를 쓴다. -->
 <AnimationGraphAsset>
 	<nodes>
-		<node id="1" name="Locomotion" x="40.0" y="40.0" loop="true">
+		<node id="1" name="Locomotion" x="40.0" y="40.0" loopMode="Loop">
 			<blend_space x="Speed" min_x="0" max_x="2.1">
 				<samples>
 					<sample clip="idle_loop" x="0" />
@@ -12,21 +12,21 @@
 				</samples>
 			</blend_space>
 		</node>
-		<node id="2" name="FarmPlantSeed" x="260.0" y="40.0" loop="false">
+		<node id="2" name="FarmPlantSeed" x="260.0" y="40.0" loopMode="Once">
 			<blend_space x="Speed" min_x="0" max_x="1">
 				<samples>
 					<sample clip="farm_plantseed" x="0" />
 				</samples>
 			</blend_space>
 		</node>
-		<node id="3" name="FarmWatering" x="260.0" y="200.0" loop="false">
+		<node id="3" name="FarmWatering" x="260.0" y="200.0" loopMode="Once">
 			<blend_space x="Speed" min_x="0" max_x="1">
 				<samples>
 					<sample clip="farm_watering" x="0" />
 				</samples>
 			</blend_space>
 		</node>
-		<node id="4" name="FarmHarvest" x="260.0" y="360.0" loop="false">
+		<node id="4" name="FarmHarvest" x="260.0" y="360.0" loopMode="Once">
 			<blend_space x="Speed" min_x="0" max_x="1">
 				<samples>
 					<sample clip="farm_harvest" x="0" />

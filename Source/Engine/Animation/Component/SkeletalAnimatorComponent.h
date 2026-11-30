@@ -51,7 +51,7 @@ namespace sw
         hashed_string       _maskRootBone;
         float32             _weight{ 1.0f };
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
-        uint8               _bLoop{ SW_TRUE };
+        LoopMode            _loopMode{ LoopMode::Loop }; ///< `PingPong` 은 `addLayer` 가 거절한다
         /** @brief 다시 시작(`restartLayer`)할 때 끊긴 레이어 포즈에서 이어 갈 inertialization 반감기(초)입니다. 0 이면 즉시 새 포즈입니다(뒤에 두어 기존 집합 초기화가 그대로 맞습니다). */
         float32 _halfLifeSeconds{ 0.0f };
     };
@@ -76,8 +76,8 @@ namespace sw
          */
         SkeletalBlendSpaceState( const hashed_string& stateName, const AnimationGraphBlendSpaceDef& def, vector<const AnimationClip*>&& listClip, int32 maxLODGrade );
 
-        float32 getPlayLength() const override { return _playLength; }
-        bool    isLoopingByDefault() const override { return true; }
+        float32  getPlayLength() const override { return _playLength; }
+        LoopMode getDefaultLoopMode() const override { return LoopMode::Loop; }
         /** @brief 알림을 내는 표본마다 걸음을 그 클립의 시각으로 옮겨 그 클립의 알림을 냅니다(가중치는 @p weight × 표본 가중치). */
         void collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const override;
         /** @brief 지금 알림을 내는 표본 클립을 @p inoutListPlayable 에 덧붙입니다(알림의 출처와 같은 집합). */
@@ -199,7 +199,7 @@ namespace sw
          * @details 시작 때 요청한 클립을 아직 읽는 중이면(`isWaitingForAnimationAssets`) 재생을 미루고 true 를 반환한다 — 다 읽히면 그때 재생하고, 클립이 없으면 그때 오류를 남긴다.
          */
         FUNCTION( Category = "Playback", Exec )
-        bool play( const hashed_string& stateName, bool bLoop = true, float32 blendSeconds = -1.0f );
+        bool play( const hashed_string& stateName, LoopMode loopMode = LoopMode::Loop, float32 blendSeconds = -1.0f );
         FUNCTION( Category = "Playback", DisplayName = "Stop", CallInEditor )
         void stop();
         /** @brief 애니메이션 셋(교체표)을 바꿉니다. 재생 중이던 상태 · 위상과 코드 레이어는 새 셋의 같은 이름 클립으로 잇습니다. 새 셋에 그 이름이 없으면 오류를 남깁니다. */
@@ -606,9 +606,10 @@ namespace sw
         };
 
         SW_TRANSIENT unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
-        SW_TRANSIENT vector<ClipLoad> _listClipLoad;      ///< 시작 때 요청해 아직 표에 넣지 않은 클립(`requestClipLoads`)
-        SW_TRANSIENT hashed_string    _deferredPlayState; ///< 클립을 기다리는 동안 미룬 `play` 의 상태
-        SW_TRANSIENT float32          _deferredPlayBlend; ///< 미룬 `play` 의 섞기 시간
+        SW_TRANSIENT vector<ClipLoad> _listClipLoad;         ///< 시작 때 요청해 아직 표에 넣지 않은 클립(`requestClipLoads`)
+        SW_TRANSIENT hashed_string    _deferredPlayState;    ///< 클립을 기다리는 동안 미룬 `play` 의 상태
+        SW_TRANSIENT float32          _deferredPlayBlend;    ///< 미룬 `play` 의 섞기 시간
+        SW_TRANSIENT LoopMode         _deferredPlayLoopMode; ///< 미룬 `play` 의 반복 방식
         SW_TRANSIENT unordered_map<const AnimationClip*, vector<optional<uint32>>> _mapTrackToBone;
         SW_TRANSIENT AssetReloadWatch<AnimationClip> _clipReload; ///< 클립을 빌린 것을 지은 때의 클립 캐시 다시 읽기 횟수(`refreshReloadedClips`)
         const Skeleton*                              _pTrackMapSkeleton;
@@ -662,7 +663,6 @@ namespace sw
         SW_TRANSIENT uint8     _bClipsPending                : 1; ///< 시작 때 요청한 클립을 읽는 중이다(`isWaitingForAnimationAssets`)
         SW_TRANSIENT uint8     _bStartPending                : 1; ///< 클립이 다 읽히면 시작 상태를 재생한다
         SW_TRANSIENT uint8     _bPlayDeferred                : 1; ///< 클립이 다 읽히면 미룬 play 를 한다
-        SW_TRANSIENT uint8     _bDeferredPlayLoop            : 1; ///< 미룬 `play` 의 반복 여부
-        [[maybe_unused]] uint8 _reserved                     : 6;
+        [[maybe_unused]] uint8 _reserved                     : 7;
     };
 } // namespace sw

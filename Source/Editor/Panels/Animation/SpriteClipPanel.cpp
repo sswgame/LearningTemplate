@@ -579,10 +579,10 @@ namespace sw::editor
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             (void)_model.commitAnimationRange(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationFrameCountTip" ) );
-        bool bLoop = pAnimation->_bLoop == SW_TRUE;
+        bool bLoop = pAnimation->_loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LoopAlt" ), &bLoop } ) )
         {
-            (void)_model.setSelectedAnimationLoop( bLoop );
+            (void)_model.setSelectedAnimationLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationLoopTip" ) );
     }

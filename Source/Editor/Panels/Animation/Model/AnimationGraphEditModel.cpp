@@ -58,9 +58,9 @@ namespace sw::editor
         session.recordDocumentEdit( "Rename Animation State" );
     }
 
-    void AnimationGraphEditModel::setStateLoop( optional<bool>& inoutLoop, const EditorGraphEditSession& session, const optional<bool>& loop )
+    void AnimationGraphEditModel::setStateLoopMode( optional<LoopMode>& inoutLoopMode, const EditorGraphEditSession& session, const optional<LoopMode>& loopMode )
     {
-        inoutLoop = loop;
+        inoutLoopMode = loopMode;
         session.recordDocumentEdit( "Edit Animation State" );
     }
 

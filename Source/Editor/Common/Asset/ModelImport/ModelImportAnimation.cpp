@@ -18,6 +18,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
@@ -304,15 +305,21 @@ namespace sw::editor
         for ( const string& clipName : clips.getMemberNames() )
         {
             const JSONValue clipValue = clips.get( clipName );
-            if ( JSONFields::hasOnlyKnownKeys( clipValue, { "loop", "notifies", "curves" }, clipDataPath.str() ) == false )
+            if ( JSONFields::hasOnlyKnownKeys( clipValue, { "loopMode", "notifies", "curves" }, clipDataPath.str() ) == false )
                 return false;
             ClipExtra extra{};
-            if ( clipValue.has( "loop" ) )
+            if ( clipValue.has( "loopMode" ) )
             {
-                const optional<bool> bLoop = clipValue.readRequired<bool>( "loop" );
-                if ( bLoop.has_value() == false )
+                const optional<string> loopText = clipValue.readRequired<string>( "loopMode" );
+                if ( loopText.has_value() == false )
                     return false;
-                extra._loop = bLoop;
+                extra._loopMode = tryParseEnum<LoopMode>( *loopText );
+                // 쿠킹된 클립은 반복 여부 한 비트만 담으므로 왕복은 받지 않는다.
+                if ( extra._loopMode.has_value() == false || *extra._loopMode == LoopMode::PingPong )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.ClipDataLoopModeNot", "Clip data '%#': loopMode '%#' of '%#' must be Once or Loop", clipDataPath.str(), *loopText, clipName );
+                    return false;
+                }
             }
             const JSONValue notifies = clipValue.get( "notifies" );
             for ( size_t notifyIndex = 0; notifies.isArray() && notifyIndex < notifies.size(); ++notifyIndex )

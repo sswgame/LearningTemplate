@@ -22,22 +22,22 @@ namespace sw::test
     class TestPlayable final : public sw::IAnimationPlayable
     {
     public:
-        TestPlayable( float32 playLength, bool bLoop )
+        TestPlayable( float32 playLength, sw::LoopMode loopMode )
             : _notifyTrack{}
             , _playLength{ playLength }
-            , _bLoop{ bLoop }
+            , _loopMode{ loopMode }
         {
         }
 
         float32                         getPlayLength() const override { return _playLength; }
-        bool                            isLoopingByDefault() const override { return _bLoop; }
+        sw::LoopMode                    getDefaultLoopMode() const override { return _loopMode; }
         const sw::AnimationNotifyTrack* findNotifyTrack() const override { return _notifyTrack.isEmpty() ? nullptr : &_notifyTrack; }
         void                            addNotify( const utf8* pName, float32 time ) { _notifyTrack.addEvent( sw::AnimationNotifyEvent{ sw::hashed_string( pName ), time, 0.0f } ); }
 
     private:
         sw::AnimationNotifyTrack _notifyTrack;
         float32                  _playLength;
-        uint8                    _bLoop : 1;
+        sw::LoopMode             _loopMode;
     };
 } // namespace sw::test
 

@@ -490,7 +490,7 @@ namespace sw
             return;
         if ( _flinchLayer.has_value() == false )
         {
-            const expected<uint32> layer = pAnimator->addLayer( AnimationLayerDef{ _flinchClip, hashed_string{}, 1.0f, AnimationLayerBlend::Additive, SW_FALSE } );
+            const expected<uint32> layer = pAnimator->addLayer( AnimationLayerDef{ _flinchClip, hashed_string{}, 1.0f, AnimationLayerBlend::Additive, LoopMode::Once } );
             if ( layer.has_value() == false )
                 return; // addLayer 가 오류를 남겼다 — 다음 맞음에서 다시 해 본다
             _flinchLayer = *layer;
@@ -517,7 +517,7 @@ namespace sw
         {
             _bGettingUp = false;
             if ( _getUpExitState.empty() == false )
-                (void)pAnimator->play( _getUpExitState, true, 0.2f );
+                (void)pAnimator->play( _getUpExitState, LoopMode::Loop, 0.2f );
         }
 
         const size_t bodyCount = _ragdoll._listBody.size();
@@ -703,7 +703,7 @@ namespace sw
         _blendBackElapsed = 0.0f;
         _state            = RagdollState::BlendingBack;
         _bGettingUp       = true;
-        (void)pAnimator->play( clipName, false, 0.0f );
+        (void)pAnimator->play( clipName, LoopMode::Once, 0.0f );
         _controllerSuspension.reset();
         _pUnit->markPoseDirty();
         return true;

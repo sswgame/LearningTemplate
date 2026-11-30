@@ -155,8 +155,8 @@ namespace sw::editor
         void commitFrameEdit() const;
         /** @brief 위젯이 고른 키의 칸(시간 · 위치 · 각도)을 다 고쳤습니다 — "Edit Sprite Key" 로 알립니다. */
         void commitKeyEdit() const;
-        /** @brief 고른 애니메이션의 반복을 정하고 "Edit Sprite Animation" 으로 알립니다. 고른 애니메이션이 없으면 false 입니다. */
-        bool setSelectedAnimationLoop( bool bLoop );
+        /** @brief 고른 애니메이션의 반복 방식을 정하고 "Edit Sprite Animation" 으로 알립니다. 고른 애니메이션이 없으면 false 입니다. */
+        bool setSelectedAnimationLoopMode( LoopMode loopMode );
         /**
          * @brief 고른 프레임의 가장자리 @p edge 를 uv @p position 으로 옮깁니다(픽셀 경계로 맞춘다). 맞은편 가장자리를 넘거나 같아지게는 옮기지 않습니다.
          * @details 좌우가 뒤집힌 프레임(폭 음수)은 뒤집힘을 지킨 채 같은 그림 영역의 가장자리를 옮긴다. 바뀌지 않았으면 false 입니다.
@@ -195,7 +195,7 @@ namespace sw::editor
         /** @brief 클립을 편집 상태로 받습니다. 아틀라스 칸도 그 클립의 것입니다(비었으면 비운다 — 앞 문서의 아틀라스가 이 문서에 저장되지 않는다). 고름은 범위 안으로 묶습니다. */
         void applyClip( SpriteClipAsset&& clip );
         /** @brief 미리보기가 도는 구간입니다. 고른 구간, 없으면 프레임 전체입니다. */
-        void findPreviewRange( int32& outFirstFrame, int32& outFrameCount, bool& outLoop ) const;
+        void findPreviewRange( int32& outFirstFrame, int32& outFrameCount, LoopMode& outLoopMode ) const;
         /** @brief 프레임 @p frameIndex 의 미리보기 시간(초)입니다. */
         float32 getPreviewFrameSeconds( int32 frameIndex ) const { return _clip.getFrameDurationSeconds( frameIndex, kPreviewFrameSeconds ); }
 

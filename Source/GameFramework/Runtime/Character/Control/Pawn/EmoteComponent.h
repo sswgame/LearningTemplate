@@ -8,6 +8,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -27,8 +28,8 @@ namespace sw
         hashed_string _button{};
         PROPERTY( Tooltip = "Animator state or clip name" )
         hashed_string _state{};
-        PROPERTY( Tooltip = "Loops until the body moves (dance); off: plays once and returns" )
-        bool _bLoop{ false };
+        PROPERTY( Tooltip = "Loop: repeats until the body moves (dance); Once: plays once and returns; PingPong is rejected at begin play" )
+        LoopMode _loopMode{ LoopMode::Once };
     };
 } // namespace sw
 
