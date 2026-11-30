@@ -14,9 +14,9 @@
 
 namespace sw
 {
-    int64 SystemMonotonicClock::nowNanoseconds() const noexcept
+    MonotonicNanoseconds SystemMonotonicClock::now() const noexcept
     {
-        return MonotonicClock::nowNanoseconds();
+        return MonotonicNanoseconds{ MonotonicClock::nowNanoseconds() };
     }
 
     const SystemMonotonicClock& SystemMonotonicClock::get() noexcept

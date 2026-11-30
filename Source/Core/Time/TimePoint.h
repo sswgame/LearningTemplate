@@ -21,9 +21,10 @@ namespace sw
 
     /**
      * @class TimePoint
-     * @brief 시계 @p TClockTag 의 시각(정수 밀리초)입니다. 같은 시계끼리만 비교하고, 길이(밀리초)를 더해 시한을 만들며, 둘의 차이는 길이다.
+     * @brief 시계 @p TClockTag 의 시각(정수 틱, 한 틱이 @p kTickNanoseconds 나노초)입니다. 같은 시계 · 같은 틱끼리만 비교하고, 길이를 더해 시한을 만들며, 둘의 차이는 `Duration` 이다.
+     * @details `std::chrono::time_point<Clock, Duration>` 처럼 시계와 해상도를 함께 형식에 든다. 바깥 시각(JWT · 서버 루프)은 밀리초, 시계 계약(`IClock::now`)은 나노초다.
      */
-    template <typename TClockTag>
+    template <typename TClockTag, int64 kTickNanoseconds>
     class TimePoint
     {
     public:
@@ -49,24 +50,32 @@ namespace sw
         friend constexpr bool      operator>=( TimePoint left, TimePoint right ) noexcept { return left._count >= right._count; }
         friend constexpr TimePoint operator+( TimePoint time, int64 deltaMs ) noexcept { return TimePoint{ time._count + deltaMs }; }
         friend constexpr TimePoint operator-( TimePoint time, int64 deltaMs ) noexcept { return TimePoint{ time._count - deltaMs }; }
-        /** @brief 길이 @p delta 뒤의 시각입니다. 이 시각은 밀리초라 밀리초 아래는 버린다. */
-        friend constexpr TimePoint operator+( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count + delta.toMilliseconds() }; }
-        friend constexpr TimePoint operator-( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count - delta.toMilliseconds() }; }
+        /** @brief 길이 @p delta 뒤의 시각입니다. 틱 아래는 버린다. */
+        friend constexpr TimePoint operator+( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count + delta.toNanoseconds() / kTickNanoseconds }; }
+        friend constexpr TimePoint operator-( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count - delta.toNanoseconds() / kTickNanoseconds }; }
         constexpr TimePoint&       operator+=( int64 deltaMs ) noexcept
         {
             _count += deltaMs;
             return *this;
         }
-        friend constexpr int64 operator-( TimePoint left, TimePoint right ) noexcept { return left._count - right._count; }
+        constexpr TimePoint& operator+=( Duration delta ) noexcept
+        {
+            _count += delta.toNanoseconds() / kTickNanoseconds;
+            return *this;
+        }
+        /** @brief 두 시각 사이의 길이입니다. 틱 수로 돌려주면 단위가 이름에만 남아 밀리초 · 나노초를 섞어 빼는 결함이 컴파일된다. */
+        friend constexpr Duration operator-( TimePoint left, TimePoint right ) noexcept { return Duration::fromNanoseconds( ( left._count - right._count ) * kTickNanoseconds ); }
 
     private:
         int64 _count;
     };
 
     /** @brief 유닉스 시각(UTC, 밀리초)입니다. 서버 루프의 `nowMs` 와 `WallClock` 이 이 시각입니다. */
-    using UnixMilliseconds = TimePoint<UnixClockTag>;
+    using UnixMilliseconds = TimePoint<UnixClockTag, constant::time::kNanosecondsPerMillisecond>;
     /** @brief 단조 시각(밀리초)입니다. 기준점이 없어 두 시각의 차이나 같은 시계로 만든 만료 시각과의 비교로만 씁니다. */
-    using MonotonicMilliseconds = TimePoint<MonotonicClockTag>;
+    using MonotonicMilliseconds = TimePoint<MonotonicClockTag, constant::time::kNanosecondsPerMillisecond>;
+    /** @brief 단조 시각(나노초)입니다. 시계 계약 `IClock::now` 가 돌려준다(`std::chrono::steady_clock::time_point` 자리). */
+    using MonotonicNanoseconds = TimePoint<MonotonicClockTag, 1>;
 
     static_assert( std::is_convertible_v<UnixMilliseconds, MonotonicMilliseconds> == false && std::is_convertible_v<MonotonicMilliseconds, UnixMilliseconds> == false,
                    "유닉스 시각과 단조 시각은 서로 바뀌지 않는다" );

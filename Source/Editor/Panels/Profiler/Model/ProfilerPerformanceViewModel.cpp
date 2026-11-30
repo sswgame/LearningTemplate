@@ -15,7 +15,7 @@ namespace sw::editor
         : _arrFrameTimeHistory{}
         , _historyOffset{ 0 }
         , _pClock{ &clock }
-        , _lastSampleNanoseconds{ clock.nowNanoseconds() }
+        , _lastSampleTime{ clock.now() }
         , _kindCountJob{}
         , _kindCounts{}
         , _bCatalogDirty{ SW_TRUE }
@@ -24,9 +24,9 @@ namespace sw::editor
 
     ProfilerFrameTimeStats ProfilerPerformanceViewModel::sampleFrame()
     {
-        const int64   nowNanoseconds = _pClock->nowNanoseconds();
-        const float32 dt             = static_cast<float32>( nowNanoseconds - _lastSampleNanoseconds ) / static_cast<float32>( constant::time::kNanosecondsPerSecond );
-        _lastSampleNanoseconds       = nowNanoseconds;
+        const MonotonicNanoseconds now = _pClock->now();
+        const float32              dt  = static_cast<float32>( ( now - _lastSampleTime ).toSeconds() );
+        _lastSampleTime                = now;
 
         ProfilerFrameTimeStats stats;
         stats._currentMs  = dt * constant::time::kMillisecondsPerSecond;

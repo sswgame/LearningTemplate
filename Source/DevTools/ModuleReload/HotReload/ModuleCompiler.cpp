@@ -108,7 +108,7 @@ namespace sw
         if ( _bIsCompiling.load( std::memory_order_relaxed ) == false )
             return _lastDurationSec.load( std::memory_order_relaxed );
 
-        return static_cast<float32>( _buildTimer.getElapsedSeconds() );
+        return static_cast<float32>( _buildTimer.getElapsed().toSeconds() );
     }
 
     string ModuleCompiler::getTargetName() const
@@ -168,7 +168,7 @@ namespace sw
             }
         }
 
-        const float64 durationSec = _buildTimer.getElapsedSeconds();
+        const float64 durationSec = _buildTimer.getElapsed().toSeconds();
 
         if ( waited.has_value() == false )
             SW_LOG_ERROR_ID( "ModuleCompiler.BuildWaitFailed", "Could not wait for the build process (target: %#): %# %#", targetDisplayName.c_str(), string( waited.error().message() ),

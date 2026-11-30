@@ -51,7 +51,7 @@ namespace sw
         , _listOperation{}
         , _transport{}
         , _tlsContext{}
-        , _subscribeActivityNanoseconds{ 0 }
+        , _subscribeActivityTime{ 0 }
         , _requestIDAllocator{}
         , _blockingRequestID{ 0 }
         , _bInitialized{ SW_FALSE }
@@ -255,7 +255,7 @@ namespace sw
         if ( _commandConnection.handleReceived( *_transport.get(), handle, pData, size ) )
             return;
         if ( _subscribeConnection.handleReceived( *_transport.get(), handle, pData, size ) )
-            _subscribeActivityNanoseconds = _clock.nowNanoseconds();
+            _subscribeActivityTime = _clock.now();
     }
 
     void RESPCacheStore::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
@@ -296,9 +296,9 @@ namespace sw
 
     void RESPCacheStore::sendOperation( Operation& operation )
     {
-        operation._bSent             = SW_TRUE;
-        operation._sentAtNanoseconds = _clock.nowNanoseconds();
-        bool bConnected              = false;
+        operation._bSent  = SW_TRUE;
+        operation._sentAt = _clock.now();
+        bool bConnected   = false;
         {
             ScopedLock<mutex> lock{ _mutex };
             bConnected = ensureCommandConnection();
@@ -666,7 +666,7 @@ namespace sw
         const bool        bAuth       = _settings->_password.empty() == false;
         if ( _subscribeConnection.beginConnect( *_transport.get(), _settings->_address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoffMs ) == false )
             return false;
-        _subscribeActivityNanoseconds = _clock.nowNanoseconds();
+        _subscribeActivityTime = _clock.now();
         // 새 연결에는 구독이 없으므로 채널을 모두 다시 구독한다. 끊긴 동안의 메시지는 받지 못하며, 배달은 최대 한 번이다.
         for ( const string& channel : _listChannel )
         {
@@ -679,7 +679,7 @@ namespace sw
     {
         if ( _subscribeConnection.getState() != RESPConnectionState::Closed )
         {
-            const int64 silentMs = ( _clock.nowNanoseconds() - _subscribeActivityNanoseconds ) / constant::time::kNanosecondsPerMillisecond;
+            const int64 silentMs = ( _clock.now() - _subscribeActivityTime ).toMilliseconds();
             if ( _subscribeConnection.getAwaitingCount() == 0 )
             {
                 if ( silentMs >= RESPCacheStoreInternal::kSubscribePingPeriodMs )
@@ -696,20 +696,20 @@ namespace sw
     void RESPCacheStore::sendSubscribeCommand( const RESPCommand& command )
     {
         if ( _subscribeConnection.getAwaitingCount() == 0 )
-            _subscribeActivityNanoseconds = _clock.nowNanoseconds(); // 답을 기다리기 시작한다
+            _subscribeActivityTime = _clock.now(); // 답을 기다리기 시작한다
         (void)_subscribeConnection.sendCommand( *_transport.get(), command, RESPCommandTag{} );
     }
 
     void RESPCacheStore::abortTimedOutRequests()
     {
-        const int64 timeoutNanoseconds = _settings->_timeoutMs * constant::time::kNanosecondsPerMillisecond;
-        const int64 nowNanoseconds     = _clock.nowNanoseconds();
-        bool        bExpired           = false;
+        const Duration             timeout  = Duration::fromMilliseconds( _settings->_timeoutMs );
+        const MonotonicNanoseconds now      = _clock.now();
+        bool                       bExpired = false;
         for ( const Operation& operation : _listOperation )
         {
             if ( operation._bDone == SW_TRUE || operation._bSent == SW_FALSE )
                 continue;
-            bExpired = nowNanoseconds - operation._sentAtNanoseconds > timeoutNanoseconds;
+            bExpired = now - operation._sentAt > timeout;
             break; // 답은 보낸 순서대로 오므로 가장 오래된 것만 보면 된다
         }
         if ( bExpired == false )

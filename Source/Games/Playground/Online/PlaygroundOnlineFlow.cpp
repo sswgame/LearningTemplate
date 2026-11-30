@@ -409,7 +409,7 @@ namespace sw
         if ( bInHub == false || netSession.getRole() != GameNetRole::Client )
             return;
         // 시간 초과는 세션이 되풀이해 시도한다 — 다시 붙는 길에는 한도가 있다(서버의 사본에 끝없이 세워 두지 않는다).
-        const bool bReconnectExpired = _reconnectDeadline != 0 && game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds() >= _reconnectDeadline;
+        const bool bReconnectExpired = _reconnectDeadline != 0 && game::getSubsystem<DeterministicRunSubsystem>().getClock().now().count() >= _reconnectDeadline;
         if ( netSession.getLostReason().has_value() == false && bReconnectExpired == false )
             return;
         const NetDisconnectReason    reason = netSession.getLostReason().value_or( NetDisconnectReason::Timeout );
@@ -448,7 +448,7 @@ namespace sw
             return;
         }
         if ( _reconnectDeadline == 0 )
-            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds() + Duration::fromSeconds( static_cast<float64>( session.getHubReconnectSeconds() ) ).toNanoseconds();
+            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().now().count() + Duration::fromSeconds( static_cast<float64>( session.getHubReconnectSeconds() ) ).toNanoseconds();
         if ( _bHubTicket == SW_TRUE )
         {
             _matchState = PlaygroundMatchState::HubTicket;

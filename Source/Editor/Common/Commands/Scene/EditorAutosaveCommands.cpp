@@ -481,7 +481,7 @@ namespace sw::editor
         const EditorAutosavePreferences& preferences = getPreferences<EditorAutosavePreferences>();
         const EditorWorkspaceSubsystem&  workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
         const bool                       bChanged    = workspace.isSceneDirty() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
-        const bool                       bDue        = static_cast<float64>( state._sinceSnapshot.getElapsedMilliseconds() ) >= static_cast<float64>( preferences._intervalSeconds ) * 1000.0;
+        const bool                       bDue        = static_cast<float64>( state._sinceSnapshot.getElapsed().toMilliseconds() ) >= static_cast<float64>( preferences._intervalSeconds ) * 1000.0;
         if ( preferences._bEnabled && bChanged && bDue )
             (void)EditorAutosaveCommandsInternal::writeSnapshot(); // 쓰지 못한 이유는 경고로 남는다(새 씬 · Play 중은 조용히 건너뛴다)
     }

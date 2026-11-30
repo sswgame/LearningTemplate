@@ -502,7 +502,7 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     vector<uint8>  buffer;
     SW_REQUIRE_TRUE( test::waitUntil( [&]()
     { return cluster.getServer().receiveMessage( connectionID, channel, buffer ); }, 5.0 ) );
-    const int64 milliseconds = stopwatch.getElapsedMilliseconds();
+    const int64 milliseconds = stopwatch.getElapsed().toMilliseconds();
     SW_EXPECT_TRUE( buffer == message );
     SW_EXPECT_TRUE_MSG( milliseconds >= 200, "the host thread does not send faster than the cap" );
 }

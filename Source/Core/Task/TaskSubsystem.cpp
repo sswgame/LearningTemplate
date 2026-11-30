@@ -1119,7 +1119,7 @@ namespace sw
         {
             if ( helpOrSpin( spinState, true ) )
                 continue;
-            const int64 elapsed = reportWatch.getElapsedMilliseconds();
+            const int64 elapsed = reportWatch.getElapsed().toMilliseconds();
             if ( elapsed >= static_cast<int64>( kStageWaitReportMs ) )
             {
                 // 진행 알림이다(정보) — 판정이 아니다. 고정 벽시계로 오류를 내면 느린 구성 · 부하에서 제때 끝난 긴 일(Debug 의 메시 LOD 짓기)도 실패가 됐다. 멈춤 판정은
@@ -1211,7 +1211,7 @@ namespace sw
         {
             if ( helpOrSpin( spinState, true ) )
                 continue;
-            const int64 elapsed = reportStopwatch.getElapsedMilliseconds();
+            const int64 elapsed = reportStopwatch.getElapsed().toMilliseconds();
             if ( elapsed >= static_cast<int64>( kStageWaitReportMs ) )
             {
                 SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, _activeTaskCount.load( std::memory_order_acquire ),
@@ -1689,7 +1689,7 @@ namespace sw
                 {
                     sw::cpuPause();
                 }
-                const int64 spentMicro = spinStopwatch.getElapsedMicroseconds();
+                const int64 spentMicro = spinStopwatch.getElapsed().toMicroseconds();
                 if ( spentMicro >= kWorkerIdleSpinMicro )
                     break;
             }

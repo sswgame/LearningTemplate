@@ -516,7 +516,7 @@ namespace sw
             const CookResult result = store.cookFile( sceneDesc, outputID, outputPath, [&]()
             { return SceneCookerInternal::cookScene( services, source, outputPath, featureCheck ); } );
             inoutPass.addOutput( result );
-            const int64 sceneNanoseconds = sceneStopwatch.getElapsedNanoseconds();
+            const int64 sceneNanoseconds = sceneStopwatch.getElapsed().toNanoseconds();
             if ( result == CookResult::Cooked )
                 cookedNanoseconds += sceneNanoseconds;
             if ( result == CookResult::Cooked && sceneNanoseconds > slowestNanoseconds )

@@ -2,6 +2,7 @@
  * @file Countdown.h
  * @brief 게임 시간 값 타입을 정의합니다.
  * @details 끝나면 알리는 남은 시간(`Countdown`)과, 초당 비율을 정수 발생으로 바꾸는 누적기(`RateAccumulator`)가 있다.
+ *          남은 시간은 `Duration` 이 아니라 게임 시간 float 초다(`TimeSeconds` 와 같은 까닭: 배율이 곱해지고 상태 바이트가 음수 늦음까지 그대로 적는다).
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"

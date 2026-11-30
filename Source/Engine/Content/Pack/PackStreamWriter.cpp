@@ -83,7 +83,7 @@ namespace sw
                 inoutSlot._listPayload.resize( bCompressed ? compressedSize : 0 );
             }
             inoutSlot._storedHash = Hash::compute( inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
-            inoutSlot._nanos      = stopwatch.getElapsedNanoseconds();
+            inoutSlot._nanos      = stopwatch.getElapsed().toNanoseconds();
         }
     };
 } // namespace sw
@@ -283,7 +283,7 @@ namespace sw
         const uint32    threshold = _pendingBytes >= PackWriterInternal::kMinParallelBytes ? PackWriterInternal::kMinParallelBlockCount : slotCount + 1;
         const Stopwatch compressWatch;
         engine::parallelFor( span<BlockSlot>( listSlot ), ParallelSchedule::serialBelow( threshold ), job );
-        _stats._compressWallNanos += compressWatch.getElapsedNanoseconds();
+        _stats._compressWallNanos += compressWatch.getElapsed().toNanoseconds();
 
         // 3. 받은 순서(경로 해시 순)로 쓴다. 블록 칸은 항목 순서 그대로 이어져 있다.
         size_t slotIndex = 0;
@@ -398,7 +398,7 @@ namespace sw
         }
         else
             written = _file.writeAt( offset, pData, size );
-        _stats._writeNanos += writeWatch.getElapsedNanoseconds();
+        _stats._writeNanos += writeWatch.getElapsed().toNanoseconds();
         return written;
     }
 
@@ -510,7 +510,7 @@ namespace sw
         result._contentHash = _contentHash; // 덧붙이기만 했을 때의 값 — 앞 자리를 덮어쓴 슬롯 배치는 `close` 가 다시 센다
         const Stopwatch      commitWatch;
         const expected<void> committed = _file.commit();
-        _stats._writeNanos += commitWatch.getElapsedNanoseconds();
+        _stats._writeNanos += commitWatch.getElapsed().toNanoseconds();
         if ( committed.has_value() == false )
             return unexpected( committed.error() );
         return result;

@@ -87,7 +87,7 @@ namespace sw::editor
             log.replaceIssues( makeSourceID( registration._pID ), report.getIssues() );
             count += static_cast<uint32>( report.getIssues().size() );
         }
-        SW_LOG_INFO_ID( "MapCheck.ChecksRan", "Map Check: %# registered check(s), %# issue(s) in %# ms", MapCheckRegistry::getCount(), count, stopwatch.getElapsedMilliseconds() );
+        SW_LOG_INFO_ID( "MapCheck.ChecksRan", "Map Check: %# registered check(s), %# issue(s) in %# ms", MapCheckRegistry::getCount(), count, stopwatch.getElapsed().toMilliseconds() );
         return count;
     }
 } // namespace sw::editor

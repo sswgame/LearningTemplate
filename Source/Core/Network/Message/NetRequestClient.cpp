@@ -131,7 +131,7 @@ namespace sw
         pending._onResponse          = std::move( onResponse );
         pending._handle              = handle;
         pending._method              = method;
-        pending._deadlineNanoseconds = _pClock->nowNanoseconds() + Duration::fromSeconds( options._timeoutSeconds ).toNanoseconds();
+        pending._deadlineNanoseconds = ( _pClock->now() + Duration::fromSeconds( options._timeoutSeconds ) ).count();
         NetRequestStatus failure     = NetRequestStatus::Ok;
         uint64           requestID   = 0;
         {
@@ -247,7 +247,7 @@ namespace sw
 
     void NetRequestClient::update()
     {
-        const int64                   now = _pClock->nowNanoseconds();
+        const int64                   now = _pClock->now().count();
         vector<pair<uint64, Pending>> listExpired;
         {
             ScopedLock<mutex> lock{ _mutex };

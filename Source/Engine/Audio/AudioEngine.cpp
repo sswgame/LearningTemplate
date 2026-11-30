@@ -1517,7 +1517,7 @@ namespace sw
                 listStatus.push_back( status );
             }
         } );
-        _lastPublishNanoseconds = static_cast<uint64>( publishStopwatch.getElapsedNanoseconds() );
+        _lastPublishNanoseconds = static_cast<uint64>( publishStopwatch.getElapsed().toNanoseconds() );
         _peakPublishNanoseconds = MathUtil::max( _peakPublishNanoseconds, _lastPublishNanoseconds );
     }
 

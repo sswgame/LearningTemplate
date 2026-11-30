@@ -10,13 +10,13 @@ using namespace sw;
 SW_TEST_CASE( BusyTimeAccumulatorTest, OverlappingJobsCountOnce )
 {
     BusyTimeAccumulator clock;
-    clock.begin( 0 );
-    clock.begin( 5 );
-    clock.end( 10 );
-    SW_EXPECT_EQUAL( int64{ 15 }, clock.getBusyNanoseconds( 15 ) ); // 아직 하나가 진행 중 — 지금까지 센다
-    clock.end( 20 );
-    SW_EXPECT_EQUAL( int64{ 20 }, clock.getBusyNanoseconds( 25 ) ); // 쉬는 동안은 늘지 않는다
-    clock.begin( 30 );
-    clock.end( 35 );
-    SW_EXPECT_EQUAL( int64{ 25 }, clock.getBusyNanoseconds( 100 ) );
+    clock.begin( MonotonicNanoseconds{ 0 } );
+    clock.begin( MonotonicNanoseconds{ 5 } );
+    clock.end( MonotonicNanoseconds{ 10 } );
+    SW_EXPECT_EQUAL( int64{ 15 }, clock.getBusy( MonotonicNanoseconds{ 15 } ).toNanoseconds() ); // 아직 하나가 진행 중 — 지금까지 센다
+    clock.end( MonotonicNanoseconds{ 20 } );
+    SW_EXPECT_EQUAL( int64{ 20 }, clock.getBusy( MonotonicNanoseconds{ 25 } ).toNanoseconds() ); // 쉬는 동안은 늘지 않는다
+    clock.begin( MonotonicNanoseconds{ 30 } );
+    clock.end( MonotonicNanoseconds{ 35 } );
+    SW_EXPECT_EQUAL( int64{ 25 }, clock.getBusy( MonotonicNanoseconds{ 100 } ).toNanoseconds() );
 }

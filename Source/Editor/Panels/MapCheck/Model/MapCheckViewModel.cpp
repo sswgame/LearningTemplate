@@ -247,7 +247,7 @@ namespace sw::editor
             (void)ObjectValidation::reportGameObject( *pObject, false ); // 결과는 그 씬의 표(SceneValidationIssuesSubsystem)에 남고 테이블이 읽는다
         }
         (void)EditorMapCheck::runAll( *pManager ); // 오브젝트 밖의 검사(카탈로그 · 키트) — 결과는 같은 표에 남는다
-        SW_LOG_INFO_ID( "MapCheckPanel.MapCheckObjectChecked", "Map Check: %# object(s) checked in %# ms", listObject.size(), stopwatch.getElapsedMilliseconds() );
+        SW_LOG_INFO_ID( "MapCheckPanel.MapCheckObjectChecked", "Map Check: %# object(s) checked in %# ms", listObject.size(), stopwatch.getElapsed().toMilliseconds() );
         return static_cast<uint32>( listObject.size() );
     }
 

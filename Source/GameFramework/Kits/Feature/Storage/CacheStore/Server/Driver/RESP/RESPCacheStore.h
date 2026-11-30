@@ -87,12 +87,12 @@ namespace sw
         /** @brief 맡은 요청 하나입니다. 명령 몇 개의 답이 모여 답 하나가 됩니다. */
         struct Operation
         {
-            CacheRequest _request{};
-            CacheReply   _reply{};
-            int64        _sentAtNanoseconds{ 0 };
-            int32        _awaitingReplyCount{ 0 };
-            uint8        _bSent{ SW_FALSE };
-            uint8        _bDone{ SW_FALSE };
+            CacheRequest         _request{};
+            CacheReply           _reply{};
+            MonotonicNanoseconds _sentAt{ 0 };
+            int32                _awaitingReplyCount{ 0 };
+            uint8                _bSent{ SW_FALSE };
+            uint8                _bDone{ SW_FALSE };
         };
 
         /** @brief 전송에 넘기는 처리기입니다. 저장소의 `onStream*` 로 넘깁니다. 저장소가 멤버로 들어 수명이 같다(전송보다 먼저 선언해 나중에 사라진다). */
@@ -150,21 +150,21 @@ namespace sw
         RESPCommand makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        const IClock&                          _clock;
-        StreamEvents                           _streamEvents; ///< 전송에 넘기는 처리기(`initialize`)
-        OnceInit<RESPStoreConfig>              _settings;
-        OnceInit<StreamTransportConfig>        _transportSettings;
-        mutable mutex                          _mutex; ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
-        RESPConnection _commandConnection      SW_GUARDED_BY( _mutex );
-        RESPConnection _subscribeConnection    SW_GUARDED_BY( _mutex );
-        EventBuffer<CacheMessage>              _messageBuffer;
-        vector<RESPReplyRecord>                _listRecordScratch;
-        vector<RESPValue>                      _listPushScratch;
-        vector<string> _listChannel            SW_GUARDED_BY( _mutex ); ///< 구독 중인 채널이다. 접두어가 없는 이름이며 다시 연결하면 다시 구독한다
-        deque<Operation>                       _listOperation;
-        OnceInit<unique_ptr<IStreamTransport>> _transport;
-        OnceInit<unique_ptr<ITLSContext>>      _tlsContext;
-        int64 _subscribeActivityNanoseconds    SW_GUARDED_BY( _mutex ); ///< 구독 연결이 마지막으로 받았거나, 기다리는 것 없이 명령을 보낸 시각
+        const IClock&                               _clock;
+        StreamEvents                                _streamEvents; ///< 전송에 넘기는 처리기(`initialize`)
+        OnceInit<RESPStoreConfig>                   _settings;
+        OnceInit<StreamTransportConfig>             _transportSettings;
+        mutable mutex                               _mutex; ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
+        RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );
+        RESPConnection _subscribeConnection         SW_GUARDED_BY( _mutex );
+        EventBuffer<CacheMessage>                   _messageBuffer;
+        vector<RESPReplyRecord>                     _listRecordScratch;
+        vector<RESPValue>                           _listPushScratch;
+        vector<string> _listChannel                 SW_GUARDED_BY( _mutex ); ///< 구독 중인 채널이다. 접두어가 없는 이름이며 다시 연결하면 다시 구독한다
+        deque<Operation>                            _listOperation;
+        OnceInit<unique_ptr<IStreamTransport>>      _transport;
+        OnceInit<unique_ptr<ITLSContext>>           _tlsContext;
+        MonotonicNanoseconds _subscribeActivityTime SW_GUARDED_BY( _mutex ); ///< 구독 연결이 마지막으로 받았거나, 기다리는 것 없이 명령을 보낸 시각
 
         IDAllocator<uint64> _requestIDAllocator;
         uint64              _blockingRequestID; ///< 비교 후 쓰기가 GET 답을 기다리는 요청이다. 0이면 없다

@@ -507,7 +507,7 @@ namespace sw
             applyLayerInstances( layerIndex, listLayerInstance[layerIndex] );
         }
         SW_LOG_INFO_ID( "FoliageComponent.FoliageRefreshedCellBatches", "Foliage: refreshed %# of %# cell batches after a terrain edit (%# instances, %# us)", _lastRebuiltBatchCount, static_cast<uint32>( _listCell.size() ),
-                        _instanceCount, stopwatch.getElapsedMicroseconds() );
+                        _instanceCount, stopwatch.getElapsed().toMicroseconds() );
     }
 
     bool FoliageComponent::computeStreamingBounds( AABB& outBox ) const
@@ -683,7 +683,7 @@ namespace sw
             applyLayerInstances( layerIndex, listLayerInstance[layerIndex] );
         }
         SW_LOG_INFO_ID( "FoliageComponent.FoliageInstancesCellBatches", "Foliage: %# instances in %# cell batches across %# layers (%# us, %#)", _instanceCount, static_cast<uint32>( _listCell.size() ),
-                        static_cast<uint32>( _listLayer.size() ), stopwatch.getElapsedMicroseconds(), _bBuiltOnTerrain == SW_TRUE ? "on terrain" : "flat" );
+                        static_cast<uint32>( _listLayer.size() ), stopwatch.getElapsed().toMicroseconds(), _bBuiltOnTerrain == SW_TRUE ? "on terrain" : "flat" );
     }
 
     bool FoliageComponent::hasStaleImpostor() const

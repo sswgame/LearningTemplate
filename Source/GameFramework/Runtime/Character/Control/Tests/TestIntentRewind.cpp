@@ -420,19 +420,19 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
         // 측정은 실제 경과라 운영 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).
         const SystemMonotonicClock& clock = SystemMonotonicClock::get();
         vector<uint8>               key;
-        const int64                 captureStart = clock.nowNanoseconds();
+        const MonotonicNanoseconds  captureStart = clock.now();
         for ( uint32 round = 0; round < kRounds; ++round )
         {
             SW_REQUIRE_TRUE( world.captureKey( key ) );
         }
-        const int64 captureNanos = clock.nowNanoseconds() - captureStart;
+        const int64 captureNanos = ( clock.now() - captureStart ).toNanoseconds();
 
-        const int64 restoreStart = clock.nowNanoseconds();
+        const MonotonicNanoseconds restoreStart = clock.now();
         for ( uint32 round = 0; round < kRounds; ++round )
         {
             SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
         }
-        const int64 restoreNanos = clock.nowNanoseconds() - restoreStart;
+        const int64 restoreNanos = ( clock.now() - restoreStart ).toNanoseconds();
 
         constexpr float64 kNanosPerMillisecond = 1.0e6;
         SW_LOG_INFO_ID( "IntentRewindTest.SceneKeyCost", "%# objects: key %# bytes, capture %# ms, restore %# ms (mean of %#)", objectCount, static_cast<uint64>( key.size() ),

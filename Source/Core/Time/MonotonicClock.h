@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -53,7 +54,7 @@ namespace sw
 {
     /**
      * @class Stopwatch
-     * @brief 만들 때(또는 `restart` · `lapSeconds` 때)부터 지난 시간을 잽니다. 구간 하나 · 구간마다의 길이(랩)를 잰다 — 프레임 시간 정책은 `FrameClock` 이다.
+     * @brief 만들 때(또는 `restart` · `lap` 때)부터 지난 시간을 잽니다. 구간 하나 · 구간마다의 길이(랩)를 잰다 — 프레임 시간 정책은 `FrameClock` 이다.
      */
     class Stopwatch
     {
@@ -67,21 +68,15 @@ namespace sw
         /** @brief 기준을 지금으로 옮깁니다. */
         void restart() noexcept { _startNanoseconds = MonotonicClock::nowNanoseconds(); }
 
-        /** @brief 지난 시간(나노초)입니다. */
-        int64 getElapsedNanoseconds() const noexcept { return MonotonicClock::nowNanoseconds() - _startNanoseconds; }
-        /** @brief 지난 시간(마이크로초)입니다. */
-        int64 getElapsedMicroseconds() const noexcept { return getElapsedNanoseconds() / constant::time::kNanosecondsPerMicrosecond; }
-        /** @brief 지난 시간(밀리초)입니다. */
-        int64 getElapsedMilliseconds() const noexcept { return getElapsedNanoseconds() / constant::time::kNanosecondsPerMillisecond; }
-        /** @brief 지난 시간(초)입니다. 읽기만 한다 — 몇 번 불러도 기준은 그대로다. */
-        float64 getElapsedSeconds() const noexcept { return static_cast<float64>( getElapsedNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
-        /** @brief 지난 시간(초)을 돌려주고 기준을 지금으로 옮깁니다 — 단계마다 · 프레임마다의 길이(랩)를 잰다. 음수는 없다. */
-        float64 lapSeconds() noexcept
+        /** @brief 지난 시간입니다. 읽기만 하므로 몇 번 불러도 기준은 그대로다. 단위는 부르는 쪽이 `Duration::to…` 로 고른다. */
+        [[nodiscard]] Duration getElapsed() const noexcept { return Duration::fromNanoseconds( MonotonicClock::nowNanoseconds() - _startNanoseconds ); }
+        /** @brief 지난 시간을 돌려주고 기준을 지금으로 옮깁니다. 단계마다 · 프레임마다의 길이(랩)를 잰다. 음수는 없다. */
+        Duration lap() noexcept
         {
             const int64 now     = MonotonicClock::nowNanoseconds();
             const int64 elapsed = now - _startNanoseconds;
             _startNanoseconds   = now;
-            return elapsed > 0 ? static_cast<float64>( elapsed ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ) : 0.0;
+            return Duration::fromNanoseconds( elapsed > 0 ? elapsed : 0 );
         }
 
     private:

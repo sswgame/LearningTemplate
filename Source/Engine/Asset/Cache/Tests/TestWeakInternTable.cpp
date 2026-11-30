@@ -39,7 +39,7 @@ SW_TEST_CASE( WeakInternTableTest, InsertIsNotQuadratic )
     const sw::Stopwatch watch;
     for ( int32 key = 0; key < kKeyCount; ++key )
         listHeld.push_back( table.insertOrGetLive( key, sw::make_shared<FakeValue>( FakeValue{ key } ) ) );
-    SW_EXPECT_TRUE( watch.getElapsedMilliseconds() < 2'000 );
+    SW_EXPECT_TRUE( watch.getElapsed().toMilliseconds() < 2'000 );
 
     SW_EXPECT_EQUAL( size_t( kKeyCount ), table.countLive() );
     SW_EXPECT_EQUAL( size_t( kKeyCount ), table.countSlots() );

@@ -473,7 +473,7 @@ namespace sw::editor
                 pCache->record( file._displayPath, file._fileStat, Internal::encodeContent( file._sidecarStat, read._content ) );
             insertEntry( outData, file._displayPath, file._fileStat, std::move( read._content ) );
         }
-        outData._scanMilliseconds = stopwatch.getElapsedMilliseconds();
+        outData._scanMilliseconds = stopwatch.getElapsed().toMilliseconds();
     }
 
     void EditorAssetIndex::assign( EditorAssetIndexData&& data )

@@ -1050,7 +1050,7 @@ namespace sw
             if ( VectorUtil::contains( listName, name ) == false )
                 _replicationServer.removeEntry( name );
         }
-        const int64 now           = game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds();
+        const int64 now           = game::getSubsystem<DeterministicRunSubsystem>().getClock().now().count();
         const int64 readyDeadline = now + Duration::fromSeconds( static_cast<float64>( game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds ) ).toNanoseconds();
         for ( const string& name : listName )
         {

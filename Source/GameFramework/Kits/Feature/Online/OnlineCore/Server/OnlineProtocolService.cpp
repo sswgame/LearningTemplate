@@ -25,6 +25,6 @@ namespace sw
 
     int64 OnlineServerCallTableBase::nowNanoseconds()
     {
-        return SystemMonotonicClock::get().nowNanoseconds(); // 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
+        return SystemMonotonicClock::get().now().count(); // 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
     }
 } // namespace sw

@@ -249,7 +249,7 @@ namespace sw
                     if ( entry._pReflection != nullptr )
                         outResult._violationCount += countRolesOutsideContract( *entry._pReflection, task._pRequest->_readableRoleMask, task._outPath.str() );
                     outResult._pReflection  = std::move( entry._pReflection );
-                    outResult._reflectNanos = reflectWatch.getElapsedNanoseconds();
+                    outResult._reflectNanos = reflectWatch.getElapsed().toNanoseconds();
                 }
             };
 
@@ -1032,11 +1032,11 @@ namespace sw
         vector<Internal::FormatResult> listResult;
         const Stopwatch                batchWatch;
         Internal::cookTasks( listTask, state, listResult );
-        state._summary._compileMs = static_cast<uint32>( batchWatch.getElapsedMilliseconds() );
+        state._summary._compileMs = static_cast<uint32>( batchWatch.getElapsed().toMilliseconds() );
         Internal::logVariantOverlap( listTask, listResult );
         Internal::mergeResults( listTask, listResult, state );
         Internal::writeManifests( state );
-        state._summary._totalMs = static_cast<uint32>( totalWatch.getElapsedMilliseconds() );
+        state._summary._totalMs = static_cast<uint32>( totalWatch.getElapsed().toMilliseconds() );
 
         const ShaderCookSummary& summary = state._summary;
         if ( summary._contractViolationCount > 0 )

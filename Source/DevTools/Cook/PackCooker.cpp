@@ -749,7 +749,7 @@ namespace sw
                 vector<uint8>&  bytes = outBytes;
                 const Stopwatch readWatch;
                 const bool      bRead = AssetIO::readBinaryFile( absPath, bytes );
-                ioTiming._readNanos += readWatch.getElapsedNanoseconds();
+                ioTiming._readNanos += readWatch.getElapsed().toNanoseconds();
                 if ( bRead == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.PackCookCouldNot", "Pack cook: could not read '%#'", absPath.str() );
@@ -771,7 +771,7 @@ namespace sw
                 vector<uint8>&  bytes = outBytes;
                 const Stopwatch readWatch;
                 const bool      bRead = AssetIO::readBinaryFile( absPath, bytes );
-                ioTiming._readNanos += readWatch.getElapsedNanoseconds();
+                ioTiming._readNanos += readWatch.getElapsed().toNanoseconds();
                 if ( bRead == false )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.PackCookCouldNot2", "Pack cook: could not read '%#'", absPath.str() );
@@ -1771,7 +1771,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._packOutputDir.str() );
             ++failedCount;
         }
-        PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsedNanoseconds(),
+        PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsed().toNanoseconds(),
                                         store.getOutputHashNanos() - outputHashStart, timing );
         return failedCount == 0;
     }

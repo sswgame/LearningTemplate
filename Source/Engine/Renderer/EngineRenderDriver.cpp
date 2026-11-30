@@ -220,7 +220,7 @@ namespace sw
         // 머티리얼을 다시 올리면 텍스처를 요청한다 — 캐시가 새 디바이스를 먼저 알아야 한다(SceneRHI 단계는 아래 `restartStopped` 에서야 다시 선다).
         SceneRHISubsystem::bindAssetCaches( &_pRHI->getDevice() );
         RHIRenderResource::initAllForDevice( &_pRHI->getDevice() );
-        const uint64 initMicroseconds = rebindWatch.getElapsedMicroseconds();
+        const uint64 initMicroseconds = rebindWatch.getElapsed().toMicroseconds();
 
         // 내렸던 단계를 기동과 같은 본문으로 다시 세운다: 렌더러(업로드 큐 · 배치 합치기 설정을 새 디바이스로) → 렌더 스레드 → 라이브 셰이더 →
         // 씬의 디바이스. 본문은 이미 있는 객체를 다시 쓰므로 렌더 스레드에 걸린 훅과 그것을 가리키는 포인터가 그대로다.
@@ -228,7 +228,7 @@ namespace sw
         if ( pOutTiming != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> outTimingBuilder;
-            outTimingBuilder.appendFormat( "re-init resources %#ms, restart stages %#ms", initMicroseconds / 1000, ( rebindWatch.getElapsedMicroseconds() - initMicroseconds ) / 1000 );
+            outTimingBuilder.appendFormat( "re-init resources %#ms, restart stages %#ms", initMicroseconds / 1000, ( rebindWatch.getElapsed().toMicroseconds() - initMicroseconds ) / 1000 );
             *pOutTiming = string( outTimingBuilder.view() );
         }
         if ( bRestarted == false )
@@ -430,7 +430,7 @@ namespace sw
             engine::getSubsystem<ShaderCacheSubsystem>().clearCache();
         }
 
-        const uint64 shutdownMicroseconds = swapWatch.getElapsedMicroseconds();
+        const uint64 shutdownMicroseconds = swapWatch.getElapsed().toMicroseconds();
         if ( _pRHI->recreateDevice( requested ) == false )
         {
             SW_LOG_ERROR_ID( "Engine.RecreateDeviceFailedRestoringPrevious", "recreateDevice failed; restoring previous backend %#",
@@ -450,7 +450,7 @@ namespace sw
 
         _bDeviceLostHandled               = SW_FALSE; // 새 장치다 — 다시 잃으면 정책을 다시 묻는다
         _bDisplayOutputApplied            = SW_FALSE; // 새 장치는 SDR 스왑체인으로 선다 — 다음 프레임이 화면 출력을 다시 적용한다
-        const uint64 recreateMicroseconds = swapWatch.getElapsedMicroseconds();
+        const uint64 recreateMicroseconds = swapWatch.getElapsed().toMicroseconds();
         string       rebindTiming;
         if ( rebindSceneAfterDeviceRecreate( &rebindTiming ) == false )
         {
@@ -462,7 +462,7 @@ namespace sw
             _deviceRecreateCount.add();
             SW_LOG_INFO_ID( "Render.DeviceRecreated", "The lost device was recreated on %# (recreate %#)", RHI::getBackendTypeName( _pRHI->getCommittedBackend() ), _deviceRecreateCount.get() );
         }
-        SW_LOG_INFO_ID( "Engine.BackendSwapTookMs", "Backend swap took %#ms (shut down %#ms, device %#ms, %#)", swapWatch.getElapsedMicroseconds() / 1000, shutdownMicroseconds / 1000,
+        SW_LOG_INFO_ID( "Engine.BackendSwapTookMs", "Backend swap took %#ms (shut down %#ms, device %#ms, %#)", swapWatch.getElapsed().toMicroseconds() / 1000, shutdownMicroseconds / 1000,
                         ( recreateMicroseconds - shutdownMicroseconds ) / 1000, rebindTiming.c_str() );
         // 교체 뒤 디바이스에 매인 설정이 새 디바이스를 따르는지 한 줄로 남긴다.
         SW_LOG_INFO_ID( "Engine.ActiveBackendNowMerge", "Active backend is now %# (merge batches across materials %#, native bindless sampling %#)", RHI::getBackendTypeName( _pRHI->getCommittedBackend() ),

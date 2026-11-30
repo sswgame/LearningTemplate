@@ -29,8 +29,8 @@ SW_TEST_CASE( MonotonicClockTest, ClockStopwatchAndDeadlineFollowRealTime )
     const sw::Stopwatch stopwatch;
     const sw::Deadline  deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 20 ) );
     sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 30 ) );
-    const int64 elapsedMilli = stopwatch.getElapsedMilliseconds(); // 밀리초를 먼저 읽는다 — 뒤에 읽은 마이크로초는 그보다 작을 수 없다
-    const int64 elapsedMicro = stopwatch.getElapsedMicroseconds();
+    const int64 elapsedMilli = stopwatch.getElapsed().toMilliseconds(); // 밀리초를 먼저 읽는다 — 뒤에 읽은 마이크로초는 그보다 작을 수 없다
+    const int64 elapsedMicro = stopwatch.getElapsed().toMicroseconds();
     SW_EXPECT_TRUE( elapsedMilli >= 25 );
     SW_EXPECT_TRUE( elapsedMicro >= elapsedMilli * 1000 );
     SW_EXPECT_TRUE( deadline.isExpired() );

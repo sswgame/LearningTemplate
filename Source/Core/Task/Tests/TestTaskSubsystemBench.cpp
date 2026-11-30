@@ -79,7 +79,7 @@ namespace sw
                 const Stopwatch watch;
                 listLink[0].submit();
                 manager.waitAll( "TaskSubsystemBenchTest" );
-                return watch.getElapsedNanoseconds();
+                return watch.getElapsed().toNanoseconds();
             }
 
             /** @brief 뿌리 하나 → 후속 `kFanOutWidth` 개를 `kFanOutRoundCount` 번 돈 시간(ns)입니다. 회차마다 끝까지 기다린다. */
@@ -105,7 +105,7 @@ namespace sw
                     const Stopwatch watch;
                     root.submit();
                     manager.waitAll( "TaskSubsystemBenchTest" );
-                    totalNanos += watch.getElapsedNanoseconds();
+                    totalNanos += watch.getElapsed().toNanoseconds();
                 }
                 return totalNanos;
             }
@@ -137,7 +137,7 @@ namespace sw
                     outer.submit();
                 }
                 manager.waitAll( "TaskSubsystemBenchTest" );
-                return watch.getElapsedNanoseconds();
+                return watch.getElapsed().toNanoseconds();
             }
         };
 

@@ -371,7 +371,7 @@ namespace sw::editor
         {
             const Stopwatch stopwatch; // 차이 저장의 판정 근거(편집당 1 ms) — 구간의 시작 · 단발 편집에서만 만든다
             string          text     = captureDocumentText();
-            _lastCaptureMicroseconds = static_cast<uint64>( stopwatch.getElapsedNanoseconds() / constant::time::kNanosecondsPerMicrosecond );
+            _lastCaptureMicroseconds = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() / constant::time::kNanosecondsPerMicrosecond );
             return text;
         } );
         syncStackInteraction();

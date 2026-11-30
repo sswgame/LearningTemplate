@@ -107,9 +107,9 @@ int32 main( int32 argc, utf8* argv[] )
         return 1;
 
     sw::ReflectionPipeline pipeline( options, session );
-    const int32            errorCount = pipeline.run( static_cast<float32>( timer.getElapsedSeconds() ) );
+    const int32            errorCount = pipeline.run( static_cast<float32>( timer.getElapsed().toSeconds() ) );
 
-    [[maybe_unused]] const float32 elapsedMs = static_cast<float32>( timer.getElapsedSeconds() ) * 1000.0f;
+    [[maybe_unused]] const float32 elapsedMs = static_cast<float32>( timer.getElapsed().toSeconds() ) * 1000.0f;
     if ( errorCount == 0 )
         SW_LOG_INFO_ID( "ReflectionParser.DoneMsAllFiles", "Done in %# ms. All files processed successfully.", elapsedMs );
     else

@@ -169,7 +169,7 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "TextureImporter.CompressedXMipsFormat", "Compressed %#x%# (%# mips, format %#) in %# bands on %# workers: %# ms", static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ),
                                 static_cast<uint32>( metadata.mipLevels ), static_cast<uint32>( format ), bandCount,
                                 pTaskManager != nullptr ? pTaskManager->getWorkerCount() : 0u,
-                                stopwatch.getElapsedMilliseconds() );
+                                stopwatch.getElapsed().toMilliseconds() );
 
                 for ( const Band& band : listBand )
                 {

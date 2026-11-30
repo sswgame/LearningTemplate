@@ -8,7 +8,7 @@ namespace sw
 {
     FrameClock::FrameClock()
         : _pClock{ &SystemMonotonicClock::get() }
-        , _prevNanoseconds{ 0 }
+        , _prevTime{ 0 }
         , _params{}
         , _stepTimer{}
     {
@@ -21,7 +21,7 @@ namespace sw
 
     FrameClock::FrameClock( const FrameClockParams& params, const IClock& clock )
         : _pClock{ &clock }
-        , _prevNanoseconds{ 0 }
+        , _prevTime{ 0 }
         , _params{}
         , _stepTimer{}
     {
@@ -45,15 +45,16 @@ namespace sw
     {
         SW_LOW_LEVEL_ASSERT( isConfigured(), "FrameClock::start before configure - read EngineConfig first" );
         _stepTimer.reset();
-        _prevNanoseconds = _pClock->nowNanoseconds();
+        _prevTime = _pClock->now();
     }
 
     FrameTime FrameClock::advance( float32 timeScale, float32 overrideFrameSeconds )
     {
-        const int64   nowNanoseconds = _pClock->nowNanoseconds();
-        const float32 realSeconds    = static_cast<float32>( MathUtil::max<int64>( nowNanoseconds - _prevNanoseconds, 0 ) ) / static_cast<float32>( constant::time::kNanosecondsPerSecond );
-        _prevNanoseconds             = nowNanoseconds;
-        const float32 elapsedSeconds = overrideFrameSeconds > 0.0f ? overrideFrameSeconds : realSeconds;
+        const MonotonicNanoseconds now         = _pClock->now();
+        const Duration             elapsed     = now - _prevTime;
+        const float32              realSeconds = elapsed > Duration::zero() ? static_cast<float32>( elapsed.toSeconds() ) : 0.0f;
+        _prevTime                              = now;
+        const float32 elapsedSeconds           = overrideFrameSeconds > 0.0f ? overrideFrameSeconds : realSeconds;
 
         FrameTime frameTime{};
         frameTime._unscaledDeltaTime = MathUtil::min( elapsedSeconds, _params._maxFrameDeltaTime );

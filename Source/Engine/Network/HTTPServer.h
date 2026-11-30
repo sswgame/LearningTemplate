@@ -89,8 +89,8 @@ namespace sw
         {
             unique_ptr<StreamPeer> _link{}; ///< 연결을 받은 자리에서 연다(`onStreamOpened`)
             HTTPMessageParser      _parser{};
-            SecretBuffer           _plainBytes{};             ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
-            int64                  _deadlineNanoseconds{ 0 }; ///< 이 시각(`_pClock`)까지 요청을 다 받지 못하면 408
+            SecretBuffer           _plainBytes{};  ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
+            MonotonicNanoseconds   _deadline{ 0 }; ///< 이 시각(`_pClock`)까지 요청을 다 받지 못하면 408
             uint8                  _bComplete{ SW_FALSE };
         };
 

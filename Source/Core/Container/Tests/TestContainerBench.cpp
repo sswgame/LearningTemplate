@@ -43,7 +43,7 @@ namespace sw
                 {
                     checksum += static_cast<uint64>( hasher( makeKey( index ) ) );
                 }
-                SW_LOG_INFO_ID( "ContainerBenchTest.DefaultHashCost", "DefaultHash %#: %# ns per 1000 (checksum %#)", pKeyName, toNanosPer1000( watch.getElapsedNanoseconds(), kHashCount ),
+                SW_LOG_INFO_ID( "ContainerBenchTest.DefaultHashCost", "DefaultHash %#: %# ns per 1000 (checksum %#)", pKeyName, toNanosPer1000( watch.getElapsed().toNanoseconds(), kHashCount ),
                                 checksum );
             }
 
@@ -59,7 +59,7 @@ namespace sw
                     {
                         mapValue.emplace( makeKey( index ), index );
                     }
-                    const int64 insertNanos = watch.getElapsedNanoseconds();
+                    const int64 insertNanos = watch.getElapsed().toNanoseconds();
 
                     const Stopwatch findWatch;
                     for ( uint32 index = 0; index < kKeyCount; ++index )
@@ -67,14 +67,14 @@ namespace sw
                         const auto iter = mapValue.find( makeKey( index ) );
                         checksum += iter != mapValue.end() ? iter->second : 0;
                     }
-                    const int64 findNanos = findWatch.getElapsedNanoseconds();
+                    const int64 findNanos = findWatch.getElapsed().toNanoseconds();
 
                     const Stopwatch eraseWatch;
                     for ( uint32 index = 0; index < kKeyCount; ++index )
                     {
                         checksum += mapValue.erase( makeKey( index ) );
                     }
-                    const int64 eraseNanos = eraseWatch.getElapsedNanoseconds();
+                    const int64 eraseNanos = eraseWatch.getElapsed().toNanoseconds();
                     SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> %# keys: insert %# / find %# / erase %# ns per 1000", pKeyName, kKeyCount,
                                     toNanosPer1000( insertNanos, kKeyCount ), toNanosPer1000( findNanos, kKeyCount ), toNanosPer1000( eraseNanos, kKeyCount ) );
                 }
@@ -92,7 +92,7 @@ namespace sw
                         checksum += mapValue.size();
                         mapValue.clear();
                     }
-                    const int64     refillNanos = watch.getElapsedNanoseconds();
+                    const int64     refillNanos = watch.getElapsed().toNanoseconds();
                     const Stopwatch emptyWatch;
                     for ( uint32 round = 0; round < kRepeatCount; ++round )
                     {
@@ -100,7 +100,7 @@ namespace sw
                         checksum += mapValue.size();
                     }
                     SW_LOG_INFO_ID( "ContainerBenchTest.HashTableCost", "unordered_map<%#> fill %# + clear: %# ns per 1000 rounds, empty clear: %# ns per 1000 (checksum %#)", pKeyName,
-                                    kSmallCount, toNanosPer1000( refillNanos, kRepeatCount / 10 ), toNanosPer1000( emptyWatch.getElapsedNanoseconds(), kRepeatCount ), checksum );
+                                    kSmallCount, toNanosPer1000( refillNanos, kRepeatCount / 10 ), toNanosPer1000( emptyWatch.getElapsed().toNanoseconds(), kRepeatCount ), checksum );
                 }
             }
 
@@ -120,7 +120,7 @@ namespace sw
                     const TVector copied( source );
                     checksum += copied[round % elementCount];
                 }
-                const int64     copyNanos = copyWatch.getElapsedNanoseconds();
+                const int64     copyNanos = copyWatch.getElapsed().toNanoseconds();
                 const Stopwatch moveWatch;
                 TVector         moving( source );
                 for ( uint32 round = 0; round < roundCount; ++round )
@@ -130,7 +130,7 @@ namespace sw
                     moving = std::move( moved );
                 }
                 SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "%# %# elements: copy %# / move %# ns per 1000 (checksum %#)", pName, elementCount,
-                                toNanosPer1000( copyNanos, roundCount ), toNanosPer1000( moveWatch.getElapsedNanoseconds(), roundCount ), checksum );
+                                toNanosPer1000( copyNanos, roundCount ), toNanosPer1000( moveWatch.getElapsed().toNanoseconds(), roundCount ), checksum );
                 return checksum;
             }
         };
@@ -195,7 +195,7 @@ SW_TEST_CASE( ContainerBenchTest, VectorCopyCost, ._tags = "bench", ._disabledRe
         listValue.erase( listValue.begin() + 512 );
     }
     SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "vector<uint32> 1024 elements: insert+erase middle %# ns per 1000 (checksum %#)",
-                    Internal::toNanosPer1000( watch.getElapsedNanoseconds(), Internal::kRepeatCount ), checksum );
+                    Internal::toNanosPer1000( watch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
     SW_EXPECT_EQUAL( listValue.size(), size_t( 1024 ) );
 }
 

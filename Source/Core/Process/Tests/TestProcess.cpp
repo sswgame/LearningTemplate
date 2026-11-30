@@ -160,7 +160,7 @@ SW_TEST_CASE( ProcessTest, TerminateEndsGrandchildren )
     {
     }
     (void)proc.waitForExit();
-    SW_EXPECT_TRUE( watch.getElapsedMicroseconds() < 5'000'000 ); // 손자가 남으면 20 초 가까이 막힌다
+    SW_EXPECT_TRUE( watch.getElapsed().toMicroseconds() < 5'000'000 ); // 손자가 남으면 20 초 가까이 막힌다
 }
 
 /**

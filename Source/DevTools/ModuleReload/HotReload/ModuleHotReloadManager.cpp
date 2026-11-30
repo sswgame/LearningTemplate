@@ -469,7 +469,7 @@ namespace sw
             if ( context._bMtimeDebouncing == false || bBuildInProgress )
                 continue;
 
-            const float64 elapsedSec = context._debounceTimer.getElapsedSeconds();
+            const float64 elapsedSec = context._debounceTimer.getElapsed().toSeconds();
             if ( elapsedSec < static_cast<float32>( kMtimeDebounceMs ) / constant::time::kMillisecondsPerSecond )
                 continue;
 

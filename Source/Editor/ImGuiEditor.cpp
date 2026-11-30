@@ -847,7 +847,7 @@ namespace sw::editor
         TaskSubsystem* const        pTaskManager = editor::findSubsystem<TaskSubsystem>();
         if ( pStore != nullptr && pTaskManager != nullptr )
             pTaskManager->waitStage( pStore->get<EditorBackgroundJobGroup>()._stage, "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
-        const int64 waitMilliseconds = waitWatch.getElapsedMilliseconds();
+        const int64 waitMilliseconds = waitWatch.getElapsed().toMilliseconds();
 
         LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 탑재와 같은 진입점
         if ( pLocalization != nullptr )

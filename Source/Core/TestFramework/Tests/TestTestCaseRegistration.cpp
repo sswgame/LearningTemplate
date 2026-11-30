@@ -98,7 +98,7 @@ SW_TEST_CASE( TestFrameworkTest, HangingChildIsKilledAtTheDeadline, ._tags = "sl
     SW_EXPECT_TRUE( child._bTimedOut );
     SW_REQUIRE_TRUE( child._exitCode.has_value() ); // 죽인 자식도 거둔다 — 종료 코드가 있다
     SW_EXPECT_NOT_EQUAL( 0, *child._exitCode );
-    SW_EXPECT_TRUE_MSG( stopwatch.getElapsedMilliseconds() < 30000, "the harness waited for a child past its 3 s deadline" );
+    SW_EXPECT_TRUE_MSG( stopwatch.getElapsed().toMilliseconds() < 30000, "the harness waited for a child past its 3 s deadline" );
 }
 
 namespace

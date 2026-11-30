@@ -1061,7 +1061,7 @@ SW_TEST_CASE( TaskManagerTest, WakeAllDoesNotChaseWorkersThatSleepAgain )
     for ( ; callCount < kWakeProbeCallCount && elapsedMilli < kWakeProbeLimitMilli; ++callCount )
     {
         manager.wakeSleepingWorkers();
-        elapsedMilli = stopwatch.getElapsedMilliseconds();
+        elapsedMilli = stopwatch.getElapsed().toMilliseconds();
     }
     sw::StringBuilder<sw::constant::buffer::kMax256> textBuilder;
     textBuilder.appendFormat( "%# wake-all calls took %# ms - it chases workers that went back to sleep", callCount, elapsedMilli );
@@ -1722,7 +1722,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostCoversEveryIndexOnLightAndHeavyB
                     if ( bHeavy )
                     {
                         const sw::Stopwatch spin;
-                        while ( spin.getElapsedMicroseconds() < 20 )
+                        while ( spin.getElapsed().toMicroseconds() < 20 )
                         {
                         }
                     }
@@ -1759,7 +1759,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsHeavyItemsAtTheFirstItem )
         for ( uint32 index = start; index < end; ++index )
         {
             const sw::Stopwatch spin;
-            while ( spin.getElapsedMicroseconds() < 100 )
+            while ( spin.getElapsed().toMicroseconds() < 100 )
             {
             }
         }
@@ -1859,7 +1859,7 @@ SW_TEST_CASE( TaskManagerTest, DescribeUnfinishedTaskNamesTheRunningTask )
       {
         bStarted.store( true, std::memory_order_release );
         const sw::Stopwatch stopwatch;
-        while ( bRelease.load( std::memory_order_acquire ) == false && stopwatch.getElapsedMilliseconds() < kWaitTimeoutMs )
+        while ( bRelease.load( std::memory_order_acquire ) == false && stopwatch.getElapsed().toMilliseconds() < kWaitTimeoutMs )
         {
             sw::ThreadUtil::yield();
         }
@@ -1867,7 +1867,7 @@ SW_TEST_CASE( TaskManagerTest, DescribeUnfinishedTaskNamesTheRunningTask )
     handle.submit();
 
     const sw::Stopwatch startWatch;
-    while ( bStarted.load( std::memory_order_acquire ) == false && startWatch.getElapsedMilliseconds() < kWaitTimeoutMs )
+    while ( bStarted.load( std::memory_order_acquire ) == false && startWatch.getElapsed().toMilliseconds() < kWaitTimeoutMs )
     {
         sw::ThreadUtil::yield();
     }

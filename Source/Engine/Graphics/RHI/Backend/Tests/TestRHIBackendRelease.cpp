@@ -433,7 +433,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DestroyDoesNotScanWholeTable )
         registry.releaseTexture( RHIBindlessReuse::Immediately, RHITextureHandle{ owner }, [&releasedCount]( RHIDescriptorIndex )
         { ++releasedCount; } );
     }
-    const int64 elapsed = stopwatch.getElapsedMilliseconds();
+    const int64 elapsed = stopwatch.getElapsed().toMilliseconds();
     SW_EXPECT_EQUAL( kOwnerCount * kIndexPerOwner, releasedCount );
     SW_EXPECT_TRUE( elapsed < kBudgetMilliseconds );
 }

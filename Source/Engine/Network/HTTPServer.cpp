@@ -103,11 +103,11 @@ namespace sw
 
     void HTTPServer::collectExpiredLocked( vector<ReadyRequest>& outListExpired )
     {
-        const int64 now = _pClock->nowNanoseconds();
+        const MonotonicNanoseconds now = _pClock->now();
         for ( auto& entry : _mapPeer )
         {
             Peer& peer = *entry.second;
-            if ( peer._bComplete == SW_TRUE || now < peer._deadlineNanoseconds )
+            if ( peer._bComplete == SW_TRUE || now < peer._deadline )
                 continue;
             peer._bComplete = SW_TRUE;
             ReadyRequest expired;
@@ -136,8 +136,8 @@ namespace sw
             return;
         }
         peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
-        peer->_deadlineNanoseconds = _pClock->nowNanoseconds() + _settings->_requestTimeoutMs * constant::time::kNanosecondsPerMillisecond;
-        _mapPeer[handle.packed()]  = std::move( peer );
+        peer->_deadline           = _pClock->now() + Duration::fromMilliseconds( _settings->_requestTimeoutMs );
+        _mapPeer[handle.packed()] = std::move( peer );
     }
 
     void HTTPServer::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -150,7 +150,7 @@ namespace sw
                 return;
             Peer& peer = *peerIt->second;
             // 조금씩 흘리는 연결은 바이트가 올 때마다 idle 시한을 되살리므로 받을 때도 마감을 본다(조용한 연결은 `update` 가 본다)
-            const bool     bExpired = _pClock->nowNanoseconds() >= peer._deadlineNanoseconds;
+            const bool     bExpired = _pClock->now() >= peer._deadline;
             HTTPParseState state    = HTTPParseState::Failed;
             if ( bExpired == false )
             {
