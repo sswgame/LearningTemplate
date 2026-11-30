@@ -32,16 +32,16 @@ namespace
     /** @brief 채보 파일을 가리키는 디렉터 하나입니다. */
     /** @brief 디렉터의 판 규칙입니다(`stage.scene.xml` 과 같은 값). */
     constexpr const utf8* kJudgeDataXML = R"(<_playSettings _failedRank="F" _missLifeDelta="-4" _maxLife="100" _initialLife="100" _comboBonusPerCombo="0" _comboBonusCap="100" _globalOffset="0" _scrollMode="ConstantSpeed"><_listWindow>
-<RhythmJudgeWindow _grade="Cool" _width="0.045" _score="300" _lifeDelta="1" _bBreaksCombo="false" />
-<RhythmJudgeWindow _grade="Good" _width="0.09" _score="150" _lifeDelta="0" _bBreaksCombo="false" />
-<RhythmJudgeWindow _grade="Bad" _width="0.14" _score="50" _lifeDelta="-2" _bBreaksCombo="true" />
+<RhythmJudgeWindow _lifeDelta="1"><_window _grade="Cool" early="0.045" late="0.045" _score="300" _bBreaksCombo="false" /></RhythmJudgeWindow>
+<RhythmJudgeWindow _lifeDelta="0"><_window _grade="Good" early="0.09" late="0.09" _score="150" _bBreaksCombo="false" /></RhythmJudgeWindow>
+<RhythmJudgeWindow _lifeDelta="-2"><_window _grade="Bad" early="0.14" late="0.14" _score="50" _bBreaksCombo="true" /></RhythmJudgeWindow>
 </_listWindow>
 <_listRank>
-<RhythmRankThreshold _rank="S" _minAccuracy="95" />
-<RhythmRankThreshold _rank="A" _minAccuracy="90" />
-<RhythmRankThreshold _rank="B" _minAccuracy="80" />
-<RhythmRankThreshold _rank="C" _minAccuracy="70" />
-<RhythmRankThreshold _rank="D" _minAccuracy="0" />
+<GradeThreshold id="S" min="95" />
+<GradeThreshold id="A" min="90" />
+<GradeThreshold id="B" min="80" />
+<GradeThreshold id="C" min="70" />
+<GradeThreshold id="D" min="0" />
 </_listRank></_playSettings>)";
     /** @brief 디렉터 원소입니다 — 차트 id, 판정 데이터. */
     constexpr const utf8* kDirectorXML = R"(<RhythmGameModeComponent _chart="%#" _resultHoldSeconds="0.5" _clearReward="25" _judgedSound="RhythmJudged" _missedSound="RhythmMissed" _emptyPressSound="RhythmEmptyPress">%#</RhythmGameModeComponent>)";

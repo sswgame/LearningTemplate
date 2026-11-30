@@ -269,7 +269,8 @@ namespace sw
         void updateAir( int32 player, StepSeconds step );
         void updateAirControl( TrampolinePlayer& body, float32 deltaTime ) const;
         void land( int32 player );
-        void launch( int32 player, bool bSuccess, const hashed_string& grade );
+        /** @brief 맞힌 판정 창으로 띄웁니다. nullptr 이거나 콤보를 끊는 창이면 콤보가 끊긴다. */
+        void launch( int32 player, const TimingWindow* pWindow );
         void updateAttacks();
         /** @brief 상대를 밀어냅니다. 방패가 있으면 방패만 깨고(`ShieldBlocked`) false 입니다. 돌진과 내려찍기가 같은 규칙을 씁니다. */
         [[nodiscard]] bool knockBack( int32 victim, int32 attacker, const float3& direction, float32 strength );

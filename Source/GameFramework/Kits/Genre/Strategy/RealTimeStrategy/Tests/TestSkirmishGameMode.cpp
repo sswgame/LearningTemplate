@@ -33,6 +33,6 @@ SW_TEST_CASE( SkirmishGameModeTest, MatchWithoutUnitDataDoesNotOpenAndTakesNoCom
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getMatchID() );
     SW_EXPECT_EQUAL( 0, pGameMode->submitCommand( RTSCommand{} ) );
-    SW_EXPECT_FALSE( pGameMode->submitTimeInput( true, false, false ) );
+    SW_EXPECT_FALSE( pGameMode->submitTimeInput( GameSpeedCommand::TogglePause ) );
     manager.endPlay();
 }

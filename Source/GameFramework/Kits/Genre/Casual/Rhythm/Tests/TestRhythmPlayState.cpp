@@ -98,9 +98,9 @@ namespace
         };
         for ( const auto& source : arrRank )
         {
-            sw::RhythmRankThreshold threshold;
-            threshold._rank        = sw::hashed_string( source._pRank );
-            threshold._minAccuracy = source._minAccuracy;
+            sw::GradeThreshold threshold;
+            threshold._grade = sw::hashed_string( source._pRank );
+            threshold._min   = source._minAccuracy;
             settings._listRank.push_back( threshold );
         }
         return settings;
@@ -336,9 +336,9 @@ SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
 
     // 아무것도 판정하지 않은 판의 정확도는 100 % 다 — 기본 표에서는 S, 문턱 하나짜리 표에서는 그 이름이다.
     SW_EXPECT_TRUE( _session.computeRank() == sw::hashed_string( "S" ) );
-    sw::RhythmRankThreshold only;
-    only._rank        = sw::hashed_string( "Gold" );
-    only._minAccuracy = 0.0f;
+    sw::GradeThreshold only;
+    only._grade = sw::hashed_string( "Gold" );
+    only._min   = 0.0f;
     settings._listRank.push_back( only );
     sw::RhythmPlaySession custom;
     SW_REQUIRE_TRUE( custom.initialize( _chart, _judge, settings, false ) );

@@ -24,6 +24,7 @@ namespace sw
 {
     class Archive;
     class TimingJudge;
+    struct TimingWindow;
 
     /** @brief 상호작용 하나의 규칙입니다. */
     struct SW_GF_API InteractionConfig
@@ -129,7 +130,8 @@ namespace sw
     private:
         void addProgress( float32 delta );
         void scheduleSkillCheck();
-        void resolveSkillCheck( bool bSuccess, const hashed_string& grade );
+        /** @brief 맞힌 판정 창으로 체크를 끝냅니다. nullptr 이면 창 밖이거나 응답이 없었던 실패입니다. */
+        void resolveSkillCheck( const TimingWindow* pWindow );
         void pushEvent( InteractionEvent::Kind kind, uint32 actorID, float32 value = 0.0f );
 
     private:

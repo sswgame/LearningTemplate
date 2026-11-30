@@ -37,7 +37,7 @@ namespace sw
         /** @brief 2 인 대전이면 다음 락스텝 입력에 싣고 -1(아직 적용 전), 아니면 바탕 그대로입니다. */
         int32 submitCommand( RTSCommand&& command ) override;
         /** @brief 2 인 대전이면 거절하고 알립니다 — 두 프로세스가 같은 걸음이어야 한다. */
-        bool                           submitTimeInput( bool bPauseTriggered, bool bFasterTriggered, bool bSlowerTriggered ) override;
+        bool                           submitTimeInput( GameSpeedCommand command ) override;
         const SkirmishLockstepSession& getLockstep() const { return _lockstep; }
 
     protected:

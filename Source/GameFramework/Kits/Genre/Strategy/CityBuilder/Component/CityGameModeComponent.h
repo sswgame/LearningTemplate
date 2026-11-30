@@ -45,7 +45,7 @@ namespace sw
         /** @brief 빨리 감기를 누르고 있는지 넘깁니다 — 다음 걸음이 쓴다(놓을 때까지 다시 넘기지 않아도 유지된다). 판이 열리기 전이면 false 입니다. */
         [[nodiscard]] bool submitFastForward( bool bHeld );
         /** @brief 시계는 빨리 감기(`submitFastForward`)로만 민다 — 일시정지 · 배속 입력은 거절합니다. */
-        [[nodiscard]] bool submitTimeInput( bool bPause, bool bFaster, bool bSlower ) override;
+        [[nodiscard]] bool submitTimeInput( GameSpeedCommand command ) override;
 
         /** @brief 도시 금고는 플레이어 지갑입니다. 없으면 nullptr 입니다. */
         const Wallet* findCityWallet() const override;

@@ -178,11 +178,11 @@ namespace sw
         return isStarted() ? _match.getWorld().applyCommand( getLocalPlayer(), command ) : 0;
     }
 
-    bool SkirmishGameModeComponent::submitTimeInput( bool bPauseTriggered, bool bFasterTriggered, bool bSlowerTriggered )
+    bool SkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         if ( isStarted() == false )
             return false;
-        _speed.applyInput( bPauseTriggered, bFasterTriggered, bSlowerTriggered );
+        _speed.applyCommand( command );
         return true;
     }
 } // namespace sw

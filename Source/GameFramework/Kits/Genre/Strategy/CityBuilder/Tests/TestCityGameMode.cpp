@@ -29,7 +29,7 @@ SW_TEST_CASE( CityGameModeTest, BuildCommandsBeforeTheTownOpensAreRefused )
     SW_EXPECT_TRUE( pGameMode->submitPlaceRoad( int2{ 0, 0 } ) == CityPlaceResult::OutOfBounds );
     SW_EXPECT_TRUE( pGameMode->submitPlaceBuilding( hashed_string( "house" ), int2{ 0, 0 } ) == CityPlaceResult::OutOfBounds );
     SW_EXPECT_FALSE( pGameMode->submitDemolish( int2{ 0, 0 } ) );
-    SW_EXPECT_FALSE( pGameMode->submitTimeInput( true, false, false ) );
+    SW_EXPECT_FALSE( pGameMode->submitTimeInput( GameSpeedCommand::TogglePause ) );
     SW_EXPECT_FALSE( pGameMode->submitAutoPlanToggle() );
     SW_EXPECT_EQUAL( 0u, pGameMode->getLayoutRevision() );
     SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getBuildCount().get() );

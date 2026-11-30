@@ -69,11 +69,11 @@ namespace sw
         return true;
     }
 
-    bool CityBuilderGameModeComponent::submitTimeInput( bool bPause, bool bFaster, bool bSlower )
+    bool CityBuilderGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         if ( isStarted() == false )
             return false;
-        _speed.applyInput( bPause, bFaster, bSlower );
+        _speed.applyCommand( command );
         return true;
     }
 

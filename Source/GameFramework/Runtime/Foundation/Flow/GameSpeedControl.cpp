@@ -28,18 +28,19 @@ namespace sw
         return true;
     }
 
-    void GameSpeedControl::applyInput( bool bPauseTriggered, bool bFasterTriggered, bool bSlowerTriggered )
+    void GameSpeedControl::applyCommand( GameSpeedCommand command )
     {
-        if ( bPauseTriggered )
+        if ( command == GameSpeedCommand::TogglePause )
         {
             _bPaused = _bPaused == SW_TRUE ? SW_FALSE : SW_TRUE;
             SW_LOG_INFO_ID( "GameSpeedControl.PauseToggled", "[Speed] %#", _bPaused == SW_TRUE ? "paused" : "running" );
+            return;
         }
-        if ( ( bFasterTriggered || bSlowerTriggered ) && _range.isValid() )
-        {
-            _timeScale = MathUtil::clamp( bFasterTriggered ? _timeScale * _range._stepFactor : _timeScale / _range._stepFactor, _range._minTimeScale, _range._maxTimeScale );
-            SW_LOG_INFO_ID( "GameSpeedControl.SpeedX", "[Speed] speed x%#", _timeScale );
-        }
+        if ( _range.isValid() == false )
+            return;
+        const bool bFaster = command == GameSpeedCommand::Faster;
+        _timeScale         = MathUtil::clamp( bFaster ? _timeScale * _range._stepFactor : _timeScale / _range._stepFactor, _range._minTimeScale, _range._maxTimeScale );
+        SW_LOG_INFO_ID( "GameSpeedControl.SpeedX", "[Speed] speed x%#", _timeScale );
     }
 
     bool GameSpeedControl::setTimeScale( float32 timeScale )
