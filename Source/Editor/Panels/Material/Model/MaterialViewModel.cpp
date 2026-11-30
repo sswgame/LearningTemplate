@@ -84,37 +84,39 @@ namespace sw::editor
     void MaterialViewModel::commitName()
     {
         _material->getDesc()._name = _name.c_str();
-        recordDocumentEdit( "Edit Material Name" );
+        getEditRecorder().notifyEdited( "Edit Material Name" );
     }
 
     void MaterialViewModel::setShaderPath( string_view shaderPath )
     {
         _shaderPath = shaderPath;
         _material->setShaderPath( _shaderPath.c_str() );
-        recordDocumentEdit( "Edit Material Shader" );
+        getEditRecorder().notifyEdited( "Edit Material Shader" );
     }
 
     bool MaterialViewModel::setProperty( const MaterialProperty& value )
     {
-        MaterialProperty* const pProp = _material->findProperty( hashed_string( value._name.c_str() ) );
-        if ( pProp == nullptr )
-            return false;
-        *pProp = value;
-        recordDocumentEdit( "Edit Material Property" );
-        return true;
+        return getEditRecorder().edit( "Edit Material Property", [&]
+        {
+            MaterialProperty* const pProp = _material->findProperty( hashed_string( value._name.c_str() ) );
+            if ( pProp == nullptr )
+                return false;
+            *pProp = value;
+            return true;
+        } );
     }
 
     bool MaterialViewModel::resetProperty( const hashed_string& name )
     {
-        MaterialProperty* const pProp = _material->findProperty( name );
-        if ( pProp == nullptr )
-            return false;
-        const bool bHadPath = pProp->_assetPath.empty() == false;
-        pProp->_assetPath.clear(); // 텍스처 칸은 경로가 값보다 앞선다 — 비워야 기본값 글이 보인다
-        const bool bReset = _material->resetParameterToDefault( name ) || bHadPath;
-        if ( bReset )
-            recordDocumentEdit( "Edit Material Property" );
-        return bReset;
+        return getEditRecorder().edit( "Edit Material Property", [&]
+        {
+            MaterialProperty* const pProp = _material->findProperty( name );
+            if ( pProp == nullptr )
+                return false;
+            const bool bHadPath = pProp->_assetPath.empty() == false;
+            pProp->_assetPath.clear(); // 텍스처 칸은 경로가 값보다 앞선다 — 비워야 기본값 글이 보인다
+            return _material->resetParameterToDefault( name ) || bHadPath;
+        } );
     }
 
     void MaterialViewModel::applyLivePreview( string_view path ) const
@@ -185,9 +187,9 @@ namespace sw::editor
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
     }
 
-    void MaterialViewModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& MaterialViewModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 } // namespace sw::editor
