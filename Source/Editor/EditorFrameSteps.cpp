@@ -168,7 +168,7 @@ namespace sw::editor
                 EditorNotificationView::draw( notificationManager.getNotifications() );
             }
 
-            /** @brief 4) 자체 테스트(-gv_editorSelfTest, Test Runner 창)의 한 단계를 돌립니다. 실행이 없으면 아무것도 하지 않는다. */
+            /** @brief 4) 자체 테스트(시나리오 `<EditorSelfTest>`, Test Runner 창)에서 실행기가 맡긴 케이스 본문 하나를 돌립니다. 실행이 없으면 아무것도 하지 않는다. */
             static void runSelfTest()
             {
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.selfTest" );

@@ -6,6 +6,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestRunner.h"
+#include "Core/TestFramework/TestStepContext.h"
 
 using namespace sw;
 using sw::test::TestRunner;
@@ -116,6 +117,31 @@ SW_TEST_CASE_F( ScratchFileFixture, BodySeesWhatTheConstructorPrepared )
 SW_TEST_CASE_EACH( TestRunnerTest, ShardIsBelowTheCount, kArrShardCount )
 {
     SW_EXPECT_TRUE( TestRunner::getShardOf( "Any.case", param ) < param );
+}
+
+namespace
+{
+    /** @brief 단계형 케이스가 단계 사이에 들고 가는 프로브 상태 예입니다. */
+    struct StepCallCounter
+    {
+        uint32 _callCount{ 0 };
+    };
+} // namespace
+
+/** @brief [TestRunnerTest] 단계형 케이스는 `Done` 까지 단계마다 한 번 불리고, 프로브 상태는 단계 사이에 남으며, 도는 동안 컨텍스트를 찾을 수 있다(프레임 구동기 없는 헤드리스 실행) */
+SW_TEST_CASE_STEPPED( TestRunnerTest, SteppedCaseRunsUntilDone )
+{
+    StepCallCounter& counter = context.getTestState<StepCallCounter>();
+    ++counter._callCount;
+    SW_EXPECT_EQUAL( context.getStepIndex() + 1u, counter._callCount );
+    SW_EXPECT_TRUE( test::findRunningStepContext() == &context );
+    return context.getStepIndex() < 2 ? test::TestStep::Continue : test::TestStep::Done;
+}
+
+/** @brief [TestRunnerTest] 단계형 케이스 밖(보통 케이스)에서는 단계 컨텍스트가 없다 */
+SW_TEST_CASE( TestRunnerTest, PlainCaseHasNoStepContext )
+{
+    SW_EXPECT_NULL( test::findRunningStepContext() );
 }
 
 /** @brief 자식 역할 — 환경이 없다고 건너뛴다(단언 없음). */

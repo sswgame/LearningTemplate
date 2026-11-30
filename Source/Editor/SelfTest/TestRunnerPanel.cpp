@@ -14,7 +14,6 @@
 #include "Core/TestFramework/TestRunner.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
-#include "Editor/Common/EditorExtensionRegistry.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -89,12 +88,12 @@ namespace sw::editor
         utf8                              _arrFilter[constant::buffer::kMax128];
         optional<int32>                   _externalExitCode;   ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
         uint32                            _externalErrorCount; ///< 출력의 `[Error]` 줄 수
-        uint32                            _selfTestGeneration; ///< `_selfTests` 를 맞춘 자체 테스트 등록 세대(0 은 등록이 한 번도 없었던 때라 빈 목록과 맞다)
         ExternalRunKind                   _externalRunKind;
         uint8                             _bScenarioListDirty : 1;
         uint8                             _bUnitTestListDirty : 1;
+        uint8                             _bSelfTestListDirty : 1; ///< 자체 테스트 목록을 실행기 등록표에서 다시 읽는다(창을 처음 그릴 때)
         uint8                             _bExternalLaunched  : 1;
-        [[maybe_unused]] uint8            _reserved           : 5;
+        [[maybe_unused]] uint8            _reserved           : 4;
     };
 
     namespace
@@ -146,10 +145,10 @@ namespace sw::editor
         , _arrFilter{}
         , _externalExitCode{}
         , _externalErrorCount{ 0 }
-        , _selfTestGeneration{ 0 }
         , _externalRunKind{ ExternalRunKind::None }
         , _bScenarioListDirty{ SW_TRUE }
         , _bUnitTestListDirty{ SW_TRUE }
+        , _bSelfTestListDirty{ SW_TRUE }
         , _bExternalLaunched{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -184,17 +183,10 @@ namespace sw::editor
 
     void TestRunnerPanel::drawSelfTestTab()
     {
-        using Registry          = EditorExtensionRegistry<EditorSelfTestRegistration>;
-        const uint32 generation = Registry::getList().getGeneration();
-        if ( generation != _selfTestGeneration )
+        if ( _bSelfTestListDirty == SW_TRUE )
         {
-            _selfTestGeneration = generation;
-            vector<string> listID;
-            for ( uint32 index = 0; index < Registry::getCount(); ++index )
-            {
-                listID.push_back( Registry::getAt( index )._pID );
-            }
-            _selfTests.setCases( std::move( listID ) );
+            _bSelfTestListDirty = SW_FALSE;
+            _selfTests.setCases( test::TestRunner::collectMatchingCaseNames( EditorSelfTestRunner::kDefaultFilter, EditorSelfTestRunner::kSourceFolder ) );
         }
 
         ImGui::SetNextItemWidth( 220.0f * EditorThemeUtil::getDPIScale() );
@@ -205,20 +197,20 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getSelectedPattern().empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
-                (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern(), false ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
+                (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern() ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
             EditorSelfTestMarks::record( "testRunner.runSelected" );
         }
         ImGui::SameLine();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getVisiblePattern().empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
-                (void)EditorSelfTestRunner::requestRun( _selfTests.getVisiblePattern(), false ); // 위와 같다
+                (void)EditorSelfTestRunner::requestRun( _selfTests.getVisiblePattern() ); // 위와 같다
         }
         ImGui::SameLine();
         if ( EditorSelfTestRunner::isRunning() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Running" ) );
         else
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( Registry::getCount() ) ) ).c_str() );
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( _selfTests.getCases().size() ) ) ).c_str() );
 
         const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )

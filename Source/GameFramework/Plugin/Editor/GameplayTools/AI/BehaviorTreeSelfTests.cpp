@@ -24,24 +24,24 @@ namespace sw::editor
         struct BehaviorTreeSelfTestsInternal
         {
             /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 바인더가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
-            static EditorSelfTestStep runPanelDraws( EditorSelfTestContext& context )
+            static test::TestStep runPanelDraws( test::TestStepContext& context )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( context.expect( bEditorActive, "no editor context" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 if ( context.getStepIndex() == 0 )
                 {
                     context.expect( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<BehaviorTreePanel>( true ), "behavior tree panel is not registered" );
-                    return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
+                    return test::TestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
                 const ImGuiWindow* pWindow = ImGui::FindWindowByName( BehaviorTreePanel::kPanelTitle );
                 context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "behavior tree panel drew nothing in the editor's ImGui context" );
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<BehaviorTreePanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             /** @brief 모델이 확장 이미지 안에서 트리를 읽고 같은 글로 되쓰는지 확인합니다(노드 이름표 표가 확장에서도 보여야 한다). */
-            static EditorSelfTestStep runModelRoundTrips( EditorSelfTestContext& context )
+            static test::TestStep runModelRoundTrips( test::TestStepContext& context )
             {
                 const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
                 BehaviorTreeEditModel      model;
@@ -50,7 +50,7 @@ namespace sw::editor
                 const expected<uint32> wait = root.has_value() ? model.addNode( *root, BehaviorNodeKind::Wait ) : root;
                 context.expect( wait.has_value(), "the model rejected a Selector with a Wait child" );
                 if ( root.has_value() == false || wait.has_value() == false )
-                    return EditorSelfTestStep::Done; // 위 expect 가 이미 알렸다
+                    return test::TestStep::Done; // 위 expect 가 이미 알렸다
                 string                text = model.write();
                 BehaviorTreeEditModel reread;
                 context.expect( reread.parse( text ).has_value(), "the model could not read what it wrote" );
@@ -82,11 +82,11 @@ namespace sw::editor
                 const uint32 nodeCount = model.getNodeCount();
                 context.expect( model.duplicateSubtree( *root ).has_value() == false && model.pasteSubtree( *wait, model.writeSubtree( *wait ), -1 ).has_value() == false && model.getNodeCount() == nodeCount,
                                 "duplicating the root or pasting under a leaf changed the tree" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( BehaviorTreePanel, "behaviorTree.panelDraws", 9220, &BehaviorTreeSelfTestsInternal::runPanelDraws );
-    SW_EDITOR_SELF_TEST( BehaviorTreeEditModel, "behaviorTree.modelRoundTrips", 9230, &BehaviorTreeSelfTestsInternal::runModelRoundTrips );
+    SW_EDITOR_SELF_TEST( behaviorTree, panelDraws, &BehaviorTreeSelfTestsInternal::runPanelDraws )
+    SW_EDITOR_SELF_TEST( behaviorTree, modelRoundTrips, &BehaviorTreeSelfTestsInternal::runModelRoundTrips )
 } // namespace sw::editor

@@ -69,7 +69,7 @@ namespace sw::editor
                     return FileUtil::writeFile( _folderAbs.join( pFileName ), "editor self test" ).has_value();
                 }
                 /** @brief 테스트 폴더를 지우고 상태를 비웁니다. */
-                void removeProbeFolder( EditorSelfTestContext& context )
+                void removeProbeFolder( test::TestStepContext& context )
                 {
                     if ( _folderAbs.empty() == false )
                         (void)context.expect( FileUtil::removeDirectory( _folderAbs ).has_value(), "could not remove the self test folder" );
@@ -86,7 +86,7 @@ namespace sw::editor
                 {
                     return stepIndex - _phaseStartStep > kMaxWaitStepCount;
                 }
-                static EditorSelfTestStep runDeleteRefreshesTheList( EditorSelfTestContext& context )
+                static test::TestStep runDeleteRefreshesTheList( test::TestStepContext& context )
                 {
                     constexpr uint32      kPhaseWaitListing = 1;
                     constexpr uint32      kPhaseWaitDeleted = 2;
@@ -106,11 +106,11 @@ namespace sw::editor
                         if ( context.expect( probe.makeProbeFolder( kDeletedFileName ), "could not write the self test folder" ) == false )
                         {
                             probe.removeProbeFolder( context );
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         }
                         pPanel->openFolder( probe._folderAbs );
                         probe.enterPhase( kPhaseWaitListing, stepIndex );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
 
                     switch ( probe._phase )
@@ -127,7 +127,7 @@ namespace sw::editor
                                     (void)context.expect( false, text.c_str() );
                                     probe.enterPhase( kPhaseCleanup, stepIndex );
                                 }
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             }
                             // 우클릭 Delete 와 같은 경로로 확인 모달을 열고 확인한다.
                             pPanel->requestDeleteAsset( probe._folderAbs.join( kDeletedFileName ) );
@@ -135,7 +135,7 @@ namespace sw::editor
                             // 파일 감시도 같은 변경을 알리지만 프레임이 지난 뒤다. 지운 직후 바로 다시 읽어야 한다.
                             (void)context.expect( pPanel->isFolderRefreshPending(), "deleting an asset did not refresh the folder listing" );
                             probe.enterPhase( kPhaseWaitDeleted, stepIndex );
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case kPhaseWaitDeleted:
                         {
@@ -146,13 +146,13 @@ namespace sw::editor
                                     (void)context.expect( false, "the deleted asset stayed in the list" );
                                     probe.enterPhase( kPhaseCleanup, stepIndex );
                                 }
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             }
                             // 에디터 밖(탐색기, git)의 변경을 흉내 낸다. 패널을 건드리지 않고 파일만 쓴다.
                             (void)context.expect( FileUtil::writeFile( probe._folderAbs.join( kAddedFileName ), "editor self test" ).has_value(),
                                                   "could not write the added file" );
                             probe.enterPhase( kPhaseWaitAdded, stepIndex );
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case kPhaseWaitAdded:
                         {
@@ -163,10 +163,10 @@ namespace sw::editor
                                     (void)context.expect( false, "a file added outside the editor did not show up (file watch)" );
                                     probe.enterPhase( kPhaseCleanup, stepIndex );
                                 }
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             }
                             probe.enterPhase( kPhaseCleanup, stepIndex );
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         default:
                         {
@@ -174,7 +174,7 @@ namespace sw::editor
                         }
                     }
                     probe.removeProbeFolder( context );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -184,7 +184,7 @@ namespace sw::editor
             };
 
             /** @brief 콘텐츠 브라우저를 열고 그 탭이 보이게 합니다. 도킹 탭이 가려져 있으면 그리기가 실행되지 않습니다. */
-            static ContentBrowserPanel* findVisibleContentBrowser( EditorSelfTestContext& context )
+            static ContentBrowserPanel* findVisibleContentBrowser( test::TestStepContext& context )
             {
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kContentBrowserPanelID, true );
                 ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<ContentBrowserPanel>();
@@ -204,7 +204,7 @@ namespace sw::editor
             /** @brief 폴더 트리 테스트의 진행 상태입니다. 앞 테스트가 지운 폴더의 파일 감시 이벤트가 캐시를 비울 수 있으므로 변경 번호가 멈출 때까지 기다립니다. */
             struct FolderTreeTestState
             {
-                static EditorSelfTestStep runTreeDoesNotReadTheDiskEveryFrame( EditorSelfTestContext& context )
+                static test::TestStep runTreeDoesNotReadTheDiskEveryFrame( test::TestStepContext& context )
                 {
                     constexpr uint32 kPhaseStability     = 0; ///< `Content/` 변경 번호가 멈추기를 기다린다
                     constexpr uint32 kPhaseWarmUp        = 1; ///< 캐시를 비우고 트리가 다시 그려지기를 기다린다(정지 대기)
@@ -217,11 +217,11 @@ namespace sw::editor
                     const uint32         stepIndex = context.getStepIndex();
                     ContentBrowserPanel* pPanel    = findVisibleContentBrowser( context );
                     if ( pPanel == nullptr )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     if ( stepIndex > kMaxTotalStepCount )
                     {
                         (void)context.expect( false, "the asset folder kept changing - could not measure the folder tree" );
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     }
 
                     // 변경 번호가 바뀌면 패널이 캐시를 비우므로 처음부터 다시 측정한다.
@@ -231,7 +231,7 @@ namespace sw::editor
                         probe._contentSerial  = contentSerial;
                         probe._phase          = kPhaseStability;
                         probe._phaseStartStep = stepIndex;
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
 
                     const uint32 phaseStepCount = stepIndex - probe._phaseStartStep;
@@ -240,29 +240,29 @@ namespace sw::editor
                         case kPhaseStability:
                         {
                             if ( phaseStepCount < kStabilityStepCount )
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             pPanel->clearFolderTreeCache();
                             probe._scanCountAtStart = EditorFolderListing::getChildFolderScanCount();
                             probe._phase            = kPhaseWarmUp;
                             probe._phaseStartStep   = stepIndex;
-                            return EditorSelfTestStep::WaitStable;
+                            return test::TestStep::WaitStable;
                         }
                         case kPhaseWarmUp:
                         {
                             probe._scanCountAfterWarmUp = EditorFolderListing::getChildFolderScanCount();
                             if ( context.expect( probe._scanCountAfterWarmUp > probe._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
-                                return EditorSelfTestStep::Done;
+                                return test::TestStep::Done;
                             probe._phase          = kPhaseSteady;
                             probe._phaseStartStep = stepIndex;
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         default:
                         {
                             if ( phaseStepCount < kSteadyStepCount )
-                                return EditorSelfTestStep::Continue;
+                                return test::TestStep::Continue;
                             (void)context.expect( EditorFolderListing::getChildFolderScanCount() == probe._scanCountAfterWarmUp,
                                                   "the folder tree read the disk again on later frames" );
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         }
                     }
                 }
@@ -280,15 +280,15 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             struct ActivePackTestState
             {
-                static EditorSelfTestStep runShowsActivePackOnly( EditorSelfTestContext& context )
+                static test::TestStep runShowsActivePackOnly( test::TestStepContext& context )
                 {
                     const ContentBrowserPanel* pPanel = findVisibleContentBrowser( context );
                     if ( pPanel == nullptr )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
                     (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
                     (void)context.expect( pPanel->getGameRootCount() == 1, "the content browser lists game packs other than the active one" );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
             };
 
@@ -297,7 +297,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             struct MapCheckTestState
             {
-                static EditorSelfTestStep runMapCheckSelectsIssueObject( EditorSelfTestContext& context )
+                static test::TestStep runMapCheckSelectsIssueObject( test::TestStepContext& context )
                 {
                     constexpr const utf8* kObjectName = "MapCheckSelfTestObject";
 
@@ -305,16 +305,16 @@ namespace sw::editor
                     MapCheckTestState& probe     = context.getTestState<MapCheckTestState>();
                     const uint32       stepIndex = context.getStepIndex();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     MapCheckPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<MapCheckPanel>();
                     if ( context.expect( pPanel != nullptr, "no map check panel" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
 
                     if ( stepIndex == 0 )
                     {
                         GameObject* pObject = pManager->createGameObject( hashed_string( kObjectName ) );
                         if ( context.expect( pObject != nullptr, "could not create the self test object" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         probe._objectID = pObject->getObjectID();
                         ValidationIssue issue{};
                         issue._message     = "self test issue";
@@ -325,7 +325,7 @@ namespace sw::editor
                         editor::getMainSceneSelection().clearObjectSelection();
                         (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanel<MapCheckPanel>();
-                        return EditorSelfTestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
+                        return test::TestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
                     }
 
                     // 오류가 먼저 나오고 이 테스트의 결과는 오류 하나다. 첫 오류 행들 중에서 이 오브젝트의 행을 누른다.
@@ -345,7 +345,7 @@ namespace sw::editor
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -356,17 +356,17 @@ namespace sw::editor
             // prefab.ignoresOtherFocusedAssets: 프리팹이 아닌 오브젝트의 오버라이드를 모을 때 포커스된 머티리얼을 프리팹으로 읽지 않는다.
             // 프리팹으로 읽으면 Prefab Editor 가 `Missing <Prefab> root` 와 `Prefab source could not be loaded` 두 [Error] 를 남긴다.
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runPrefabIgnoresOtherFocusedAssets( EditorSelfTestContext& context )
+            static test::TestStep runPrefabIgnoresOtherFocusedAssets( test::TestStepContext& context )
             {
                 constexpr const utf8* kFocusedMaterialPath = "engine/materials/defaultmaterial.material";
                 constexpr const utf8* kFocusedPrefabPath   = "game/playground/prefabs/testprop.prefab.xml";
 
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( context.expect( pManager != nullptr, "no active scene" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestNotAPrefab" ) );
                 if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
 
                 EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
                 const string              savedFocus = workspace.getFocusedAssetPath();
@@ -387,14 +387,14 @@ namespace sw::editor
 
                 workspace.setFocusedAssetPath( savedFocus.c_str() );
                 pManager->destroyGameObject( pObj );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
             // globalVariables.groupsStack: 모듈별 그룹 테이블은 자기 행 수만큼만 차지한다. 그룹 테이블이 혼자 스크롤하면 패널 높이를 다 차지해서
             // 다음 모듈이 바깥 스크롤 아래로 밀려난다. 이 프레임에 그려진 변수 테이블(Pin 에서 Reset 까지 다섯 열)이 둘 이상이고, 어느 것도 자기 스크롤 창이 없어야 한다.
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runGlobalVariableGroupsStack( EditorSelfTestContext& context )
+            static test::TestStep runGlobalVariableGroupsStack( test::TestStepContext& context )
             {
                 constexpr const utf8* kPanelID      = GlobalVariablesPanel::kPanelID;
                 constexpr uint32      kMaxStepCount = 30;
@@ -403,7 +403,7 @@ namespace sw::editor
                 if ( stepIndex == 0 )
                 {
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
 
                 ImGuiContext& imguiContext = *ImGui::GetCurrentContext();
@@ -424,11 +424,11 @@ namespace sw::editor
                         ++scrollingTableCount;
                 }
                 if ( tableCount < 2 && stepIndex < kMaxStepCount )
-                    return EditorSelfTestStep::Continue; // 패널이 처음 그려지기를 기다린다
+                    return test::TestStep::Continue; // 패널이 처음 그려지기를 기다린다
                 (void)context.expect( tableCount >= 2, "the global variables panel did not draw two module groups" );
                 (void)context.expect( scrollingTableCount == 0, "a module group table scrolls on its own and takes the whole panel height" );
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
@@ -451,7 +451,7 @@ namespace sw::editor
                 {
                 }
 
-                static EditorSelfTestStep runToolWindowsOpenAtAUsableSize( EditorSelfTestContext& context )
+                static test::TestStep runToolWindowsOpenAtAUsableSize( test::TestStepContext& context )
                 {
                     constexpr uint32  kPanelCount         = static_cast<uint32>( sizeof( kArrFloatingToolPanelID ) / sizeof( kArrFloatingToolPanelID[0] ) );
                     constexpr uint32  kStabilityStepCount = 3; ///< 연 뒤 창이 만들어지고 크기가 자리 잡기까지
@@ -463,7 +463,7 @@ namespace sw::editor
                     ToolWindowTestState& probe     = context.getTestState<ToolWindowTestState>();
                     const ImGuiViewport* pViewport = ImGui::GetMainViewport();
                     if ( context.expect( pViewport != nullptr, "no main viewport" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     EditorPanelRegistrySubsystem& panelManager = editor::getSubsystem<EditorPanelRegistrySubsystem>();
                     const uint32                  stepIndex    = context.getStepIndex();
 
@@ -483,24 +483,24 @@ namespace sw::editor
                     }
 
                     if ( probe._panelIndex >= kPanelCount )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
 
                     const utf8*  pPanelID = kArrFloatingToolPanelID[probe._panelIndex];
                     EditorPanel* pPanel   = panelManager.findPanelByID( pPanelID );
                     if ( pPanel == nullptr )
                     {
                         ++probe._panelIndex;
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
                     if ( probe._openStep == 0 )
                     {
                         probe._bWasOpen = pPanel->isOpen() ? SW_TRUE : SW_FALSE;
                         probe._openStep = stepIndex + 1; // 0 은 "아직 열지 않음" 이다
                         (void)panelManager.setPanelOpen( pPanelID, true );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
                     if ( stepIndex + 1 - probe._openStep < kStabilityStepCount )
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
 
                     const float32                           dpiScale  = EditorThemeUtil::getDPIScale();
                     const float32                           minWidth  = MathUtil::min( kMinUsableWidth * dpiScale, pViewport->WorkSize.x * kViewportRatio );
@@ -522,7 +522,7 @@ namespace sw::editor
                     (void)panelManager.setPanelOpen( pPanelID, probe._bWasOpen == SW_TRUE );
                     ++probe._panelIndex;
                     probe._openStep = 0;
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
 
             private:
@@ -561,7 +561,7 @@ namespace sw::editor
                 return false;
             }
 
-            static EditorSelfTestStep runOverlaysStayInsideTheCanvas( EditorSelfTestContext& context )
+            static test::TestStep runOverlaysStayInsideTheCanvas( test::TestStepContext& context )
             {
                 constexpr const utf8* kSceneViewTitle  = SceneViewPanel::kPanelTitle;
                 constexpr uint32      kMaxStepCount    = 30;
@@ -571,7 +571,7 @@ namespace sw::editor
                 if ( stepIndex == 0 )
                 {
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kSceneViewTitle ).c_str() ); // 가운데 탭이 게임 뷰나 다른 도구로 가려져 있으면 씬 뷰가 그려지지 않는다
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
 
                 const EditorViewTargetState& view         = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene );
@@ -594,9 +594,9 @@ namespace sw::editor
                 if ( pCanvasDrawList == nullptr )
                 {
                     if ( stepIndex < kMaxStepCount )
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     (void)context.expect( false, "the scene view image was not drawn" );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
                 // 이미지 다음 명령이 오버레이(격자부터)다. 캔버스와 같은 사각형으로 잘려 있어야 한다.
@@ -609,7 +609,7 @@ namespace sw::editor
                     bFoundCanvasClip = bFoundCanvasClip || bSame;
                 }
                 (void)context.expect( bFoundCanvasClip, "the viewport overlays are not clipped to the scene view canvas" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
         };
     } // namespace
@@ -617,12 +617,12 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_SELF_TEST( ContentBrowserDelete, "contentBrowser.deleteRefreshesTheList", 1100, &EditorSelfTestPanelCasesInternal::ContentBrowserTestState::runDeleteRefreshesTheList );
-    SW_EDITOR_SELF_TEST( ContentBrowserTree, "contentBrowser.treeDoesNotReadTheDiskEveryFrame", 1120, &EditorSelfTestPanelCasesInternal::FolderTreeTestState::runTreeDoesNotReadTheDiskEveryFrame );
-    SW_EDITOR_SELF_TEST( ContentBrowserActivePack, "contentBrowser.showsActivePackOnly", 1130, &EditorSelfTestPanelCasesInternal::ActivePackTestState::runShowsActivePackOnly );
-    SW_EDITOR_SELF_TEST( MapCheckSelect, "mapCheck.selectsIssueObject", 1140, &EditorSelfTestPanelCasesInternal::MapCheckTestState::runMapCheckSelectsIssueObject );
-    SW_EDITOR_SELF_TEST( PrefabOtherFocus, "prefab.ignoresOtherFocusedAssets", 1200, &EditorSelfTestPanelCasesInternal::runPrefabIgnoresOtherFocusedAssets );
-    SW_EDITOR_SELF_TEST( GlobalVariableGroups, "globalVariables.groupsStack", 1300, &EditorSelfTestPanelCasesInternal::runGlobalVariableGroupsStack );
-    SW_EDITOR_SELF_TEST( ToolWindowSize, "panels.toolWindowsOpenAtAUsableSize", 1400, &EditorSelfTestPanelCasesInternal::ToolWindowTestState::runToolWindowsOpenAtAUsableSize );
-    SW_EDITOR_SELF_TEST( SceneViewOverlayClip, "sceneView.overlaysStayInsideTheCanvas", 1500, &EditorSelfTestPanelCasesInternal::runOverlaysStayInsideTheCanvas );
+    SW_EDITOR_SELF_TEST( contentBrowser, deleteRefreshesTheList, &EditorSelfTestPanelCasesInternal::ContentBrowserTestState::runDeleteRefreshesTheList )
+    SW_EDITOR_SELF_TEST( contentBrowser, treeDoesNotReadTheDiskEveryFrame, &EditorSelfTestPanelCasesInternal::FolderTreeTestState::runTreeDoesNotReadTheDiskEveryFrame )
+    SW_EDITOR_SELF_TEST( contentBrowser, showsActivePackOnly, &EditorSelfTestPanelCasesInternal::ActivePackTestState::runShowsActivePackOnly )
+    SW_EDITOR_SELF_TEST( mapCheck, selectsIssueObject, &EditorSelfTestPanelCasesInternal::MapCheckTestState::runMapCheckSelectsIssueObject )
+    SW_EDITOR_SELF_TEST( prefab, ignoresOtherFocusedAssets, &EditorSelfTestPanelCasesInternal::runPrefabIgnoresOtherFocusedAssets )
+    SW_EDITOR_SELF_TEST( globalVariables, groupsStack, &EditorSelfTestPanelCasesInternal::runGlobalVariableGroupsStack )
+    SW_EDITOR_SELF_TEST( panels, toolWindowsOpenAtAUsableSize, &EditorSelfTestPanelCasesInternal::ToolWindowTestState::runToolWindowsOpenAtAUsableSize )
+    SW_EDITOR_SELF_TEST( sceneView, overlaysStayInsideTheCanvas, &EditorSelfTestPanelCasesInternal::runOverlaysStayInsideTheCanvas )
 } // namespace sw::editor

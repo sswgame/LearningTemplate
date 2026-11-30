@@ -64,7 +64,7 @@ namespace sw
         [[nodiscard]] bool validateAssetReferences();
         /**
          * @brief 창 · GPU 없이 에디터 인스턴스를 세워(`EditorAPI::initializeHeadless`) 에디터 단위 테스트를 돌립니다(`App --test-editor`). Shipping 에서는 실패합니다.
-         * @details 에디터 화면(활성 씬 · 프레임)이 필요한 케이스는 태그 `editorApp` 으로 빠져 에디터 자체 테스트 `editor.unitTests` 가 돈다.
+         * @details 에디터 화면(활성 씬 · 프레임)이 필요한 케이스는 태그 `editorApp` 으로 빠져 에디터 프레임 안의 자체 테스트 실행(`<EditorSelfTest>`)에서 돈다.
          * @return 하나도 지지 않았으면 true 를 반환합니다.
          */
         [[nodiscard]] bool runUnitTests( const CommandLine& commandLine );

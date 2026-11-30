@@ -23,31 +23,31 @@ namespace sw::editor
         struct GimmickGraphSelfTestsInternal
         {
             /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 바인더가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
-            static EditorSelfTestStep runPanelDraws( EditorSelfTestContext& context )
+            static test::TestStep runPanelDraws( test::TestStepContext& context )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( context.expect( bEditorActive, "no editor context" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 if ( context.getStepIndex() == 0 )
                 {
                     context.expect( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<GimmickGraphPanel>( true ), "gimmick graph panel is not registered" );
-                    return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
+                    return test::TestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
                 const ImGuiWindow* pWindow = ImGui::FindWindowByName( GimmickGraphPanel::kPanelTitle );
                 context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "gimmick graph panel drew nothing in the editor's ImGui context" );
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<GimmickGraphPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             /** @brief 모델이 확장 이미지 안에서 노드 · 배선을 만들고 내보내는지 확인합니다. 기본 노드 종류 레지스트리가 확장에서도 보여야 합니다. */
-            static EditorSelfTestStep runModelBuildsACircuit( EditorSelfTestContext& context )
+            static test::TestStep runModelBuildsACircuit( test::TestStepContext& context )
             {
                 GimmickGraphEditModel  model( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
                 const expected<uint32> plateID = model.addNode( hashed_string( "Signal" ) );
                 const expected<uint32> doorID  = model.addNode( hashed_string( "Door" ) );
                 context.expect( plateID.has_value() && doorID.has_value(), "the default node registry has no Signal or Door" );
                 if ( plateID.has_value() == false || doorID.has_value() == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 const uint32 plate = *plateID;
                 const uint32 door  = *doorID;
                 context.expect( model.addWire( plate, "Active", door, "Open" ).has_value(), "a Signal -> Door wire was rejected" );
@@ -74,11 +74,11 @@ namespace sw::editor
                 reloaded.populate( listNode, listTarget, listWire, listComment );
                 const bool bKept = reloaded.getNodes()[0]._position == float2{ 123.0f, -45.0f } && reloaded.getMutableComments().size() == 1 && reloaded.computeSignature() == signature;
                 context.expect( bKept, "node positions or comment boxes did not survive a component round trip" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( GimmickGraphPanel, "gimmick.panelDraws", 9200, &GimmickGraphSelfTestsInternal::runPanelDraws );
-    SW_EDITOR_SELF_TEST( GimmickGraphEditModel, "gimmick.modelBuildsACircuit", 9210, &GimmickGraphSelfTestsInternal::runModelBuildsACircuit );
+    SW_EDITOR_SELF_TEST( gimmick, panelDraws, &GimmickGraphSelfTestsInternal::runPanelDraws )
+    SW_EDITOR_SELF_TEST( gimmick, modelBuildsACircuit, &GimmickGraphSelfTestsInternal::runModelBuildsACircuit )
 } // namespace sw::editor

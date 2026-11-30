@@ -1,7 +1,7 @@
 /**
  * @file ScenarioFileCheck.h
  * @brief 시나리오 폴더 하나를 실행기와 같은 읽기 · 단계 검사에 넣는 테스트 도우미입니다(실행 없이). 엔진 · 편집기 단위 테스트가 함께 쓴다.
- * @details 편집기 단계(`EditorClick` …)는 편집기 모듈이 등록하므로 편집기 폴더는 편집기 단위 테스트(`editor.unitTests` 가 돌린다)가 검사한다.
+ * @details 편집기 단계(`EditorClick` …)는 편집기 모듈이 등록하므로 편집기 폴더는 편집기 단위 테스트(에디터 프레임 안의 `<EditorSelfTest>` 가 돌린다)가 검사한다.
  */
 #pragma once
 #include "Core/Container/string.h"
