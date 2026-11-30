@@ -131,7 +131,10 @@ namespace sw::editor
             (void)assetPath;
             return true;
         }
-        /** @brief 포커스 경로를 로드 경로로 확정하고 로드가 필요함을 표시합니다. */
+        /**
+         * @brief 포커스 경로를 읽을 문서로 받아들이고 로드가 필요함을 표시합니다.
+         * @details 열린 경로(`getLoadedAssetPath`)는 다음 `reloadDocument` 가 읽기에 성공한 뒤에야 바뀐다. 읽지 못하면 앞 문서의 경로가 그대로다.
+         */
         void acceptFocusedDocument();
         /**
          * @brief `loadDocument` 가 읽을 문서 경로입니다 - 열린 문서가 없으면 포커스 문서를 받아들인 뒤(`acceptFocusedDocument`) 그 경로다. 둘 다 없으면 빈 글(새 문서 없음)입니다.
@@ -181,7 +184,11 @@ namespace sw::editor
          *          패널이 "읽었다" 표시를 직접 호출하지 않는다. 읽기 결과를 버리고 항상 읽었다고 표시하는 일을 막기 위해서다.
          */
         virtual ToolAssetLoadResult loadDocument() = 0;
-        /** @brief 문서를 읽고 결과를 표시합니다. 첫 그리기(`ensureDocumentLoaded`)와 패널의 Load, Reload 버튼이 호출합니다. */
+        /**
+         * @brief 문서를 읽고 결과를 표시합니다. 첫 그리기(`ensureDocumentLoaded`)와 패널의 Load, Reload 버튼이 호출합니다.
+         * @details 받아들인 새 문서는 `loadDocument` 동안만 열린 경로에 올린다. `Malformed` 면 앞 문서의 경로와 작업 공간 포커스로 되돌리고 저장을 막는다
+         *          (파생이 읽기 앞에 상태를 비웠을 수 있어서다). 앞 문서가 없었으면 못 읽은 경로가 남아 Reload 가 그 파일을 다시 읽는다.
+         */
         void reloadDocument();
         /** @brief 아직 읽지 않았으면 읽습니다. 그리기 앞부분(`updateFocusedDocument` 다음)에서 호출합니다. */
         void ensureDocumentLoaded();
@@ -284,6 +291,7 @@ namespace sw::editor
         EditorAssetType                          _kind;
         string                                   _loadedAssetPath;
         string                                   _pendingFocusPath;
+        string                                   _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). 읽기에 성공해야 `_loadedAssetPath` 가 된다
         string                                   _lastSavedDocumentText;
         Subscription                             _assetsMovedSubscription; ///< 작업 공간의 에셋 옮김 알림 — 열린 문서의 경로를 새 id 로 고친다
         shared_ptr<EditorDocumentPanel*>         _pUndoTarget;             ///< 되돌리기 항목이 이 패널을 찾는 표지 — 패널이 사라지면 nullptr 이다

@@ -418,6 +418,8 @@ namespace sw::editor
     {
         AnimationGraphAsset       data;
         const ToolAssetLoadResult result = AnimationGraphEditModel::loadGraph( data, getLoadedAssetPath() );
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result; // 열린 그래프 · 미리보기 · 고름이 그대로다
         applyLoadedGraph( std::move( data ), result );
         _preview.resetForDocument();
         _layerEditor.clearSelection();

@@ -49,6 +49,7 @@ namespace sw::editor
         , _kind{ kind }
         , _loadedAssetPath{}
         , _pendingFocusPath{}
+        , _acceptedAssetPath{}
         , _lastSavedDocumentText{}
         , _assetsMovedSubscription{}
         , _pUndoTarget{ make_shared<EditorDocumentPanel*>( this ) }
@@ -172,7 +173,7 @@ namespace sw::editor
 
     bool EditorDocumentPanel::hasNewFocusedDocument() const
     {
-        return EditorDocumentPanel::isNewFocus( getMatchingFocusedPath(), _loadedAssetPath );
+        return EditorDocumentPanel::isNewFocus( getMatchingFocusedPath(), _acceptedAssetPath.empty() ? _loadedAssetPath : _acceptedAssetPath );
     }
 
     string_view EditorDocumentPanel::getMatchingFocusedPath() const
@@ -189,7 +190,15 @@ namespace sw::editor
     string EditorDocumentPanel::acceptDocumentToLoad()
     {
         if ( _loadedAssetPath.empty() )
+        {
             acceptFocusedDocument();
+            // `loadDocument` 안이다 — 앞 문서가 없으니 받아들인 경로를 바로 읽는다(실패해도 되돌릴 경로가 없다).
+            if ( _acceptedAssetPath.empty() == false )
+            {
+                _loadedAssetPath = std::move( _acceptedAssetPath );
+                _acceptedAssetPath.clear();
+            }
+        }
         return _loadedAssetPath;
     }
 
@@ -198,11 +207,10 @@ namespace sw::editor
         const string_view focused = EditorDocumentPanel::chooseDocumentToAccept( _pendingFocusPath, getMatchingFocusedPath() );
         if ( focused.empty() )
             return;
-        _loadedAssetPath = string{ focused };
+        _acceptedAssetPath = string{ focused }; // 열린 경로는 읽기에 성공해야 바뀐다(`reloadDocument`)
         _movedText.clear();
         _bMovedUnsaved = SW_FALSE;
         ++_documentSerial;
-        EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
         _pendingFocusPath.clear();
         _bLoaded        = SW_FALSE;
         _bConfirmSwitch = SW_FALSE;
@@ -289,11 +297,34 @@ namespace sw::editor
 
     void EditorDocumentPanel::reloadDocument()
     {
+        // 파생의 `loadDocument` 는 열린 경로를 읽으므로 받아들인 문서를 읽는 동안만 올리고, 못 읽으면 앞 문서로 되돌린다.
+        string     previousPath = _loadedAssetPath;
+        const auto takeAccepted = [this]()
+        {
+            if ( _acceptedAssetPath.empty() )
+                return;
+            _loadedAssetPath = std::move( _acceptedAssetPath );
+            _acceptedAssetPath.clear();
+        };
+        takeAccepted();
         const ToolAssetLoadResult result = loadDocument();
+        takeAccepted(); // 파생이 읽는 중에 포커스를 받아들였다(캐릭터 에디터)
         if ( result == ToolAssetLoadResult::Malformed )
+        {
             markDocumentLoadFailed( "malformed or newer format" );
-        else
-            markDocumentLoaded();
+            if ( previousPath.empty() == false && previousPath != _loadedAssetPath )
+            {
+                // 파생이 읽기 앞에 상태를 비웠을 수 있어 저장은 막은 채 둔다. Reload 가 앞 문서를 다시 읽으면 풀린다.
+                _loadedAssetPath = std::move( previousPath );
+                // 포커스도 되돌린다. 남기면 다음 그리기가 같은 파일을 새 포커스로 보고 다시 읽는다(작업 공간 없는 패널 테스트는 포커스도 없다).
+                if ( EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>() )
+                    EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
+            }
+            return;
+        }
+        if ( previousPath != _loadedAssetPath )
+            EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
+        markDocumentLoaded();
     }
 
     void EditorDocumentPanel::ensureDocumentLoaded()

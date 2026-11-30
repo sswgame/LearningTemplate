@@ -430,6 +430,8 @@ namespace sw::editor
     {
         DialogueGraphAsset        data;
         const ToolAssetLoadResult result = DialogueGraphEditModel::loadGraph( data, getLoadedAssetPath() );
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result; // 열린 그래프 · 미리보기가 그대로다
         applyLoadedGraph( std::move( data ), result );
         _preview.resetForDocument( getLoadedAssetPath() );
         return result;

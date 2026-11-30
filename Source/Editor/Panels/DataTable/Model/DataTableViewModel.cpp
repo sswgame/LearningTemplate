@@ -447,13 +447,11 @@ namespace sw::editor
 
     bool DataTableViewModel::openGameDataFile( const DiskPath& absolutePath )
     {
-        // 읽지 못하면 아무 파일도 열지 않는다 — 앞 파일의 글을 그대로 들고 열면, 저장할 때 앞 파일의 내용을 이 파일에 쓴다.
+        // 읽지 못하면 열린 파일의 경로와 표를 그대로 둔다. 경로와 글이 늘 같은 파일의 것이라 저장이 다른 파일에 쓰지 않는다.
         string text;
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", string( absolutePath.str() ).c_str() );
-            _gameDataPath = {};
-            openGameDataText( string{} ); // 읽은 것이 없다 - 테이블을 비운다
             return false;
         }
         _gameDataPath = absolutePath;

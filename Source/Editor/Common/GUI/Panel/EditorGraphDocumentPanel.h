@@ -197,11 +197,13 @@ namespace sw::editor
 
         /**
          * @brief 파일에서 읽은 그래프를 목록으로 받습니다. `loadDocument` 의 공통 절차입니다.
-         * @details 읽지 못한 파일이면 이전 문서의 그래프를 보관하지 않고 기본 그래프를 보여 주며 저장을 막는다. 읽지 못한 파일을 덮어쓰지 않기 위해서다.
-         *          레이아웃 동기화 플래그를 끄고 캔버스가 내용에 맞추게 한다. 미리보기 상태는 패널의 미리보기 모델이 정리한다.
+         * @details 읽지 못한 파일(`Malformed`)이면 열린 그래프를 그대로 둔다. 기반(`EditorDocumentPanel::reloadDocument`)이 앞 문서의 경로로 되돌리고 저장을 막는다.
+         *          `Missing` 은 기본 그래프로 시작한다. 레이아웃 동기화 플래그를 끄고 캔버스가 내용에 맞추게 한다. 미리보기 상태는 패널의 미리보기 모델이 정리한다.
          */
         void applyLoadedGraph( AssetType&& data, ToolAssetLoadResult result )
         {
+            if ( result == ToolAssetLoadResult::Malformed )
+                return;
             _graph = result == ToolAssetLoadResult::Loaded ? std::move( data ) : AssetType{};
             if ( _graph._listNode.empty() )
                 ensureDefaults();
