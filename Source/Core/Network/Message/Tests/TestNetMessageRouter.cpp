@@ -109,7 +109,7 @@ namespace
             test::LoopbackCluster pair( 78u );
             NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
             SW_REQUIRE_TRUE( pair.getServer().listen() );
-            SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+            SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
             pair.run( 0.3 );
             SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
@@ -147,7 +147,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
     test::LoopbackCluster pair( 77u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
@@ -295,7 +295,7 @@ SW_TEST_CASE( NetMessageRouterTest, MalformedMessageIsCountedNotForwarded )
     test::LoopbackCluster pair( 77u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     NetMessageRouterTestInternal::CountingHandler handler( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind1 );
     NetMessageRouter                              router;
@@ -353,7 +353,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
     test::LoopbackCluster pair( 77u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     ConnectionTracker      tracker;
     NetMessageRouter       router;
     const sw::Subscription subscription = router.registerHandler( &tracker );
@@ -382,7 +382,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     for ( int32 index = 0; index < 2; ++index )
     {
         SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), NetEndpointConfig{} ) );
-        SW_REQUIRE_TRUE( arrClient[index].connect( NetAddress::makeLoopback( 4000 ) ) );
+        SW_REQUIRE_TRUE( arrClient[index].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     }
     float64    time   = 0.0;
     const auto runAll = [&]( float64 seconds )
@@ -486,7 +486,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldGenerationReachesEveryClient )
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     serverRouter.openWorld( pair.getServer(), 0 ); // 아직 아무도 없다 — 붙을 때 받는다
     clientRouter.setLocalScene( pair.getClient( 0 ), 0 );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     const auto pollAll = [&]()
     {
         for ( int32 round = 0; round < 10; ++round )
@@ -588,7 +588,7 @@ SW_TEST_CASE( NetMessageRouterTest, RequestsOverTheLimitAreDroppedOrDisconnect )
     test::LoopbackCluster pair( 83u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
     NetMessageRouterTestInternal::CountingHandler up{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
@@ -650,7 +650,7 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
     test::LoopbackCluster pair( 79u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
     NetMessageRouterTestInternal::CountingHandler down{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToClient };
@@ -712,7 +712,7 @@ SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescripto
     test::LoopbackCluster pair( 80u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
@@ -742,7 +742,7 @@ SW_TEST_CASE( NetMessageRouterTest, HandWrittenTableMessagesTakeTheirChannelFrom
     test::LoopbackCluster pair( 81u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
@@ -838,7 +838,7 @@ namespace
             HoldTestClock::getNow() = 0;
             NetTestUtil::addServerAndClient( _pair, NetEndpointConfig{} );
             SW_REQUIRE_TRUE( _pair.getServer().listen() );
-            SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+            SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
             _serverRouter.setClock( &HoldTestClock::readNow );
             _clientRouter.setClock( &HoldTestClock::readNow );
             pollAll();
@@ -1169,7 +1169,7 @@ SW_TEST_CASE( NetMessageRouterTest, WorldGenerationWrapsAround )
 /** @brief [NetMessageRouterTest] 서버는 처리기가 없는 종류의 신뢰 메시지도 요청 상한으로 센다. 넘긴 연결만 끊고, 비신뢰는 세지 않는다 */
 SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLimit )
 {
-    test::FakeNetPeers peers( true );
+    test::FakeNetPeers peers( NetPeerRole::Server );
     peers.connect( 0 );
     peers.connect( 1 );
     NetMessageRouter router;
@@ -1196,7 +1196,7 @@ SW_TEST_CASE( NetMessageRouterTest, MissingHandlerReliableMessagesHaveARequestLi
  */
 SW_TEST_CASE( NetMessageRouterTest, HandlersReleasedDuringANoticeAreSkippedAndOthersAreNotified )
 {
-    test::FakeNetPeers                                peers( true );
+    test::FakeNetPeers                                peers( NetPeerRole::Server );
     NetMessageRouter                                  router;
     NetMessageRouterTestInternal::PollFinishedHandler first( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind0 );
     NetMessageRouterTestInternal::PollFinishedHandler second( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameKind1 );
@@ -1225,7 +1225,7 @@ SW_TEST_CASE( NetMessageRouterTest, HandlersReleasedDuringANoticeAreSkippedAndOt
 /** @brief [NetMessageRouterTest] 처리기를 기다리는 보류는 연결마다 따로 서고, 처리기가 서면 연결마다 온 순서대로 전해진다 */
 SW_TEST_CASE( NetMessageRouterTest, MessagesHeldForAHandlerAreKeptPerConnection )
 {
-    test::FakeNetPeers peers( true );
+    test::FakeNetPeers peers( NetPeerRole::Server );
     peers.connect( 0 );
     peers.connect( 1 );
     NetMessageRouter router;

@@ -204,7 +204,7 @@ namespace sw
         , _updateDepth{ 0 }
         , _clientIndex{}
         , _receiveCursor{ 0 }
-        , _bServer{ SW_FALSE }
+        , _role{ NetPeerRole::Client }
         , _bConnectPending{ SW_FALSE }
         , _bHasCredentials{ SW_FALSE }
         , _bDebugHold{ SW_FALSE }
@@ -244,7 +244,7 @@ namespace sw
             _replayRejectedCount        = 0;
             _mismatchLogCount           = 0;
             _clientIndex                = nullopt;
-            _bServer                    = SW_FALSE;
+            _role                       = NetPeerRole::Client;
             _bHasCredentials            = SW_FALSE;
             _bDebugHold                 = SW_FALSE;
             _lastUpdateTime             = -1.0;
@@ -280,7 +280,7 @@ namespace sw
         if ( isEncrypted() == false )
             return 0;
         // 토큰 결속은 서버에 인증기가 있을 때, 클라이언트가 자격을 제시할 때 켠다. 한쪽만 켜면 프로토콜 ID가 달라져 SecurityMismatch 가 된다.
-        const bool bTokenBound = _bServer == SW_TRUE ? _settings._security._pAuthenticator != nullptr : _bHasCredentials == SW_TRUE;
+        const bool bTokenBound = _role == NetPeerRole::Server ? _settings._security._pAuthenticator != nullptr : _bHasCredentials == SW_TRUE;
         return NetProtocolFeature::kEncrypted | ( bTokenBound ? NetProtocolFeature::kTokenBound : 0u );
     }
 
@@ -300,23 +300,13 @@ namespace sw
             SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointShippingServerMust", "NetEndpoint: a shipping server must bind encrypted connections to session tokens (set NetSecurityConfig::_pAuthenticator)" );
             return false;
         }
-        _bServer    = SW_TRUE;
+        _role       = NetPeerRole::Server;
         _protocolID = NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, computeFeatureMask() );
         resetSlots( MathUtil::max( 1, _settings._maxConnections ) );
         return true;
     }
 
-    bool NetEndpoint::connect( const NetAddress& serverAddress )
-    {
-        return connectLocked( serverAddress, nullptr );
-    }
-
-    bool NetEndpoint::connect( const NetAddress& serverAddress, const NetConnectCredentials& credentials )
-    {
-        return connectLocked( serverAddress, &credentials );
-    }
-
-    bool NetEndpoint::connectLocked( const NetAddress& serverAddress, const NetConnectCredentials* pCredentials )
+    bool NetEndpoint::connect( const NetConnectDesc& desc )
     {
         vector<FinishedConnect> listFinished;
         bool                    bStarted = false;
@@ -325,9 +315,7 @@ namespace sw
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
             finishConnect( NetDisconnectReason::Requested ); // 앞의 비동기 연결은 여기서 끝난다.
-            _credentials     = pCredentials != nullptr ? *pCredentials : NetConnectCredentials{};
-            _bHasCredentials = pCredentials != nullptr && pCredentials->_tokenSize > 0 ? SW_TRUE : SW_FALSE;
-            bStarted         = startConnect( serverAddress );
+            bStarted = startConnect( desc );
             listFinished.swap( _listFinished );
             pWake = consumeWakeRequest();
         }
@@ -336,17 +324,7 @@ namespace sw
         return bStarted;
     }
 
-    TaskFuture<NetConnectResult> NetEndpoint::connectAsync( const NetAddress& serverAddress )
-    {
-        return connectAsyncWith( serverAddress, nullptr );
-    }
-
-    TaskFuture<NetConnectResult> NetEndpoint::connectAsync( const NetAddress& serverAddress, const NetConnectCredentials& credentials )
-    {
-        return connectAsyncWith( serverAddress, &credentials );
-    }
-
-    TaskFuture<NetConnectResult> NetEndpoint::connectAsyncWith( const NetAddress& serverAddress, const NetConnectCredentials* pCredentials )
+    TaskFuture<NetConnectResult> NetEndpoint::connectAsync( const NetConnectDesc& desc )
     {
         vector<FinishedConnect>      listFinished;
         TaskFuture<NetConnectResult> future;
@@ -358,9 +336,7 @@ namespace sw
             _connectPromise  = TaskPromise<NetConnectResult>{};
             future           = _connectPromise.getFuture();
             _bConnectPending = SW_TRUE;
-            _credentials     = pCredentials != nullptr ? *pCredentials : NetConnectCredentials{};
-            _bHasCredentials = pCredentials != nullptr && pCredentials->_tokenSize > 0 ? SW_TRUE : SW_FALSE;
-            if ( startConnect( serverAddress ) == false )
+            if ( startConnect( desc ) == false )
                 finishConnect( NetDisconnectReason::Rejected );
             listFinished.swap( _listFinished );
             pWake = consumeWakeRequest();
@@ -370,8 +346,12 @@ namespace sw
         return future;
     }
 
-    bool NetEndpoint::startConnect( const NetAddress& serverAddress )
+    bool NetEndpoint::startConnect( const NetConnectDesc& desc )
     {
+        // 자격은 잠금 안에서 값으로 복사한다. 부른 쪽의 자격 객체는 이 호출 뒤에 없어져도 된다.
+        _credentials                    = desc._pCredentials != nullptr ? *desc._pCredentials : NetConnectCredentials{};
+        _bHasCredentials                = desc._pCredentials != nullptr && desc._pCredentials->_tokenSize > 0 ? SW_TRUE : SW_FALSE;
+        const NetAddress& serverAddress = desc._serverAddress;
         if ( _pTransport == nullptr || serverAddress.isValid() == false )
             return false;
         if ( _bHasCredentials == SW_TRUE && _credentials._tokenSize > NetSecurityConstant::kMaxTokenSize )
@@ -379,7 +359,7 @@ namespace sw
             SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointSessionTokenBytes", "NetEndpoint: session token of %# bytes exceeds the limit of %# bytes", _credentials._tokenSize, NetSecurityConstant::kMaxTokenSize );
             return false;
         }
-        _bServer    = SW_FALSE;
+        _role       = NetPeerRole::Client;
         _protocolID = NetProtocol::makeProtocolID( _settings._gameID, _settings._wireVersion, computeFeatureMask() );
         resetSlots( 1 );
         _slotTable.bindAddress( 0, serverAddress );
@@ -470,7 +450,7 @@ namespace sw
     void NetEndpoint::pushEvent( const NetEndpointEvent& event )
     {
         _listEvent.push_back( event );
-        if ( _bServer == SW_FALSE )
+        if ( _role == NetPeerRole::Client )
             finishConnect( event._kind == NetEndpointEvent::Kind::Connected ? NetDisconnectReason::None : event._reason );
     }
 
@@ -629,7 +609,7 @@ namespace sw
 
     bool NetEndpoint::writeSealed( NetEndpointSlot& slot, PacketKind type, const uint8* pPlain, int32 plainSize )
     {
-        return _sealer.seal( *slot._security, static_cast<uint8>( type ), static_cast<uint32>( slot.getConnectionToken() ), _protocolID, _bServer == SW_TRUE, pPlain, plainSize,
+        return _sealer.seal( *slot._security, static_cast<uint8>( type ), static_cast<uint32>( slot.getConnectionToken() ), _protocolID, _role, pPlain, plainSize,
                              _packetWriter );
     }
 
@@ -746,7 +726,7 @@ namespace sw
         return MathUtil::clamp( nextUpdateTime - nowSeconds, 0.0, MathUtil::max( 0.0, maxWaitSeconds ) );
     }
 
-    NetEndpoint::PayloadTokenResult NetEndpoint::classifyPayloadToken( bool bServer, PacketKind type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed )
+    NetEndpoint::PayloadTokenResult NetEndpoint::classifyPayloadToken( NetPeerRole role, PacketKind type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed )
     {
         const bool bSameToken = pSlot != nullptr && token == static_cast<uint32>( pSlot->getConnectionToken() );
         // 봉인 패킷은 키가 준비된 슬롯만, 평문 패킷은 암호 상태가 없는 슬롯만 받는다. 섞이면 봉인 방식 연결에 평문 데이터를 밀어 넣을 수 있다.
@@ -757,7 +737,7 @@ namespace sw
             return PayloadTokenResult::Drop;
         // 서버는 수락했지만 클라이언트가 Accepted 를 받지 못한 경우다. 수락에만 서버가 지정한 번호가 있어 데이터 패킷으로는 연결로 인정하지 않고,
         // 응답을 다시 보내 서버가 수락을 다시 보내게 한다.
-        const bool bClientAwaitingAccept = bServer == false && bSameToken && pSlot->_state == NetConnectionState::Connecting && pSlot->_serverSalt != 0;
+        const bool bClientAwaitingAccept = role == NetPeerRole::Client && bSameToken && pSlot->_state == NetConnectionState::Connecting && pSlot->_serverSalt != 0;
         return bClientAwaitingAccept ? PayloadTokenResult::ResendResponse : PayloadTokenResult::RespondClosing;
     }
 
@@ -1058,7 +1038,7 @@ namespace sw
     {
         const uint32     token = reader.readBits( 32 );
         NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
-        switch ( classifyPayloadToken( _bServer == SW_TRUE, PacketKind::Payload, pSlot, token, false ) )
+        switch ( classifyPayloadToken( _role, PacketKind::Payload, pSlot, token, false ) )
         {
             case PayloadTokenResult::Accept:
                 break;
@@ -1104,7 +1084,7 @@ namespace sw
             }
             case PacketKind::Challenge:
             {
-                if ( _bServer || slotIndex.has_value() == false )
+                if ( _role == NetPeerRole::Server || slotIndex.has_value() == false )
                     return;
                 NetEndpointSlot& slot = _slotTable.get( *slotIndex );
                 if ( slot._state != NetConnectionState::Connecting || packet._valueA != slot._clientSalt )
@@ -1121,7 +1101,7 @@ namespace sw
             }
             case PacketKind::Accepted:
             {
-                if ( _bServer || slotIndex.has_value() == false )
+                if ( _role == NetPeerRole::Server || slotIndex.has_value() == false )
                     return;
                 NetEndpointSlot& slot = _slotTable.get( *slotIndex );
                 if ( slot._state != NetConnectionState::Connecting || packet._valueB != slot._serverSalt )
@@ -1133,14 +1113,14 @@ namespace sw
                 slot._state           = NetConnectionState::Connected;
                 slot._lastReceiveTime = packet._nowSeconds;
                 slot._lastSendTime    = -1.0;
-                slot._connection->setFlowIdentity( slot.getConnectionToken(), false ); // 트레이스 흐름 id(`NetFlowLog`)의 연결 신원
+                slot._connection->setFlowIdentity( slot.getConnectionToken(), NetPeerRole::Client ); // 트레이스 흐름 id(`NetFlowLog`)의 연결 신원
                 _clientIndex = static_cast<int32>( packet._valueA );
                 pushEvent( NetEndpointEvent{ 0, NetDisconnectReason::None, NetEndpointEvent::Kind::Connected } );
                 return;
             }
             case PacketKind::Denied:
             {
-                if ( _bServer || slotIndex.has_value() == false )
+                if ( _role == NetPeerRole::Server || slotIndex.has_value() == false )
                     return;
                 const NetEndpointSlot& slot = _slotTable.get( *slotIndex );
                 if ( slot._state != NetConnectionState::Connecting || packet._valueB != slot._clientSalt )
@@ -1173,7 +1153,7 @@ namespace sw
 
     void NetEndpoint::handleConnectRequest( const ControlPacket& packet )
     {
-        if ( _bServer == SW_FALSE )
+        if ( _role == NetPeerRole::Client )
             return;
         const uint32 requestProtocolID = static_cast<uint32>( packet._valueB );
         if ( requestProtocolID != _protocolID )
@@ -1217,7 +1197,7 @@ namespace sw
 
     void NetEndpoint::handleChallengeResponse( const ControlPacket& packet, BitReader& reader )
     {
-        if ( _bServer == SW_FALSE )
+        if ( _role == NetPeerRole::Client )
             return;
         if ( packet._slotIndex.has_value() )
         {
@@ -1268,7 +1248,7 @@ namespace sw
         _slotTable.open( freeIndex, NetConnectionState::Connected );
         slot._lastReceiveTime = packet._nowSeconds;
         slot._lastSendTime    = -1.0;
-        slot._connection->setFlowIdentity( slot.getConnectionToken(), true ); // 트레이스 흐름 id(`NetFlowLog`)의 연결 신원
+        slot._connection->setFlowIdentity( slot.getConnectionToken(), NetPeerRole::Server ); // 트레이스 흐름 id(`NetFlowLog`)의 연결 신원
         slot._security = std::move( security );
         // 키 확인 태그는 서버에서 클라이언트로 가는 키로 빈 데이터를 봉인한 값이다. 수락을 다시 보낼 때도 같은 태그를 쓴다.
         if ( slot._security != nullptr )
@@ -1286,7 +1266,7 @@ namespace sw
         ByteReader   body( pBody, bodySize > 0 ? static_cast<size_t>( bodySize ) : 0 );
         const uint32 token = body.skipBytes( 1 ) ? body.readUint32() : 0u; // 모자라면 0 — 아래 연결 토큰과 맞지 않아 버린다
         // 주소의 슬롯이 이 연결이 아니면 연결 값으로 찾는다 — 상대의 주소가 바뀌었을 수 있다. 진짜인지는 여는 것이 가린다.
-        const bool bOtherAddress = _bServer == SW_TRUE && ( slotIndex.has_value() == false || static_cast<uint32>( _slotTable.get( *slotIndex ).getConnectionToken() ) != token );
+        const bool bOtherAddress = _role == NetPeerRole::Server && ( slotIndex.has_value() == false || static_cast<uint32>( _slotTable.get( *slotIndex ).getConnectionToken() ) != token );
         if ( bOtherAddress )
         {
             slotIndex = _slotTable.findByToken( token );
@@ -1294,7 +1274,7 @@ namespace sw
                 _slotTable.markDue( *slotIndex );
         }
         NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
-        switch ( classifyPayloadToken( _bServer == SW_TRUE, type, pSlot, token, true ) )
+        switch ( classifyPayloadToken( _role, type, pSlot, token, true ) )
         {
             case PayloadTokenResult::Accept:
                 break;
@@ -1394,7 +1374,7 @@ namespace sw
             slot._lastReceiveTime  = nowSeconds;
             slot._bRemoteDebugHold = bRemoteDebugHold;
         }
-        if ( _bServer == SW_TRUE && sealed._reply.getAddress() != slot._address )
+        if ( _role == NetPeerRole::Server && sealed._reply.getAddress() != slot._address )
             probePath( nowSeconds, slot, sealed._reply );
         if ( slot._connection->hasReceiveOverflowed() )
             closeSlot( slotIndex, NetDisconnectReason::ReceiveOverflow, true );
@@ -1426,7 +1406,7 @@ namespace sw
             ++_rejectedPacketCount;
             return;
         }
-        if ( _bServer == SW_FALSE )
+        if ( _role == NetPeerRole::Client )
         {
             uint8 arrToken[sizeof( uint64 )]{};
             std::memcpy( arrToken, pPlain, sizeof( arrToken ) ); // 봉인 스크래치가 평문 버퍼와 겹치지 않게
@@ -1506,7 +1486,7 @@ namespace sw
             }
             addClosingRecord( slot );
         }
-        const bool bWasVisible = slot.isEstablished() || _bServer == SW_FALSE;
+        const bool bWasVisible = slot.isEstablished() || _role == NetPeerRole::Client;
         addClosedReceiveCrypt( slotIndex, slot ); // 받는 키는 `update` 스레드가 지운다
         _slotTable.unbindAddress( slotIndex );
         _slotTable.close( slotIndex, bWasVisible ); // 보인 끊김은 게임 스레드가 사건을 꺼낼 때까지 번호를 다시 주지 않는다(`releaseDisconnectedSlots`)
@@ -1519,7 +1499,7 @@ namespace sw
         }
         if ( bWasVisible )
             pushEvent( NetEndpointEvent{ slotIndex, reason, NetEndpointEvent::Kind::Disconnected } );
-        if ( _bServer == SW_FALSE )
+        if ( _role == NetPeerRole::Client )
             _clientIndex = nullopt;
     }
 
@@ -1752,7 +1732,7 @@ namespace sw
     bool NetEndpoint::isServer() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _bServer != SW_FALSE;
+        return _role == NetPeerRole::Server;
     }
 
     optional<int32> NetEndpoint::getClientIndex() const
@@ -1770,7 +1750,7 @@ namespace sw
     uint64 NetEndpoint::getConnectionPrincipal( int32 connectionID ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( _bServer == SW_FALSE )
+        if ( _role == NetPeerRole::Client )
             return 0;
         const NetEndpointSlot* pSlot = _slotTable.findConnected( connectionID );
         return pSlot != nullptr && pSlot->_security != nullptr ? pSlot->_security->_principalID : 0;

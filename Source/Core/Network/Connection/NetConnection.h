@@ -160,11 +160,11 @@ namespace sw
         int32  getQueuedUnreliableCount() const { return static_cast<int32>( _listOutgoingUnreliable.size() ); }
         uint16 getNextPacketSequence() const { return _nextPacketSequence; }
         /**
-         * @brief 트레이스 흐름 id 를 만들 연결 신원(양쪽 솔트의 XOR 토큰, 이쪽이 서버인가)을 줍니다. `NetEndpoint` 가 연결이 맺어질 때 부릅니다. `reset` 이 지웁니다.
+         * @brief 트레이스 흐름 id 를 만들 연결 신원(양쪽 솔트의 XOR 토큰, 이쪽 역할)을 줍니다. `NetEndpoint` 가 연결이 맺어질 때 부릅니다. `reset` 이 지웁니다.
          * @details 신원이 있는 동안 모든 채널의 메시지가 흐름을 남긴다(`NetFlowLog` — 타임라인이 기록할 때만). 채널마다 양쪽이 같게 아는 번호가 다르다(`recordFlow`).
          *          비신뢰 · 순서만 · 신뢰 순서 없음은 보낸 곳 · 받은 곳을 선(패킷을 쓸 때 · 읽을 때)에서 찍고, 신뢰 순서는 넣을 때 · 꺼낼 때 찍는다.
          */
-        void setFlowIdentity( uint64 connectionToken, bool bLocalIsServer );
+        void setFlowIdentity( uint64 connectionToken, NetPeerRole localRole );
 
     private:
         struct SentPacket
@@ -347,7 +347,7 @@ namespace sw
         uint64                                                                                 _orderedReceivedCount; ///< 신뢰 순서 채널에서 꺼낸 메시지 수
         uint64                                                                                 _flowToken;            ///< 흐름 id 의 연결 토큰(`setFlowIdentity`)
         uint8                                                                                  _bFlowIdentity;        ///< 흐름 신원이 있다 — 없으면 흐름을 남기지 않는다
-        uint8                                                                                  _bFlowLocalServer;     ///< 이쪽이 서버다
+        NetPeerRole                                                                            _flowLocalRole;        ///< 이쪽 역할(흐름 id 의 보낸 쪽을 가른다)
         uint16                                                                                 _nextPacketSequence;
         uint16                                                                                 _nextReliableSendID;
         uint16                                                                                 _oldestUnackedReliableID;

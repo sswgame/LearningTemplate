@@ -20,7 +20,7 @@ namespace sw
     {
     public:
         SceneNetLinkTestBinding( GameObjectManager& manager, NetPeerRole role, bool bTicketRequired = false )
-            : _peers{ role == NetPeerRole::Server }
+            : _peers{ role }
             , _router{}
             , _manager{ manager }
         {

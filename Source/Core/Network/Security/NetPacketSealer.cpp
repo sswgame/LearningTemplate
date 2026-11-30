@@ -97,7 +97,7 @@ namespace sw
 
     NetPacketSealer::~NetPacketSealer() = default;
 
-    bool NetPacketSealer::seal( NetSlotSecurity& security, uint8 typeByte, uint32 connectionToken, uint32 protocolID, bool bServer, const uint8* pPlain, int32 plainSize,
+    bool NetPacketSealer::seal( NetSlotSecurity& security, uint8 typeByte, uint32 connectionToken, uint32 protocolID, NetPeerRole role, const uint8* pPlain, int32 plainSize,
                                 BitWriter& outWriter )
     {
         // 예약 번호(키 확인 태그의 nonce)에 닿으면 더 오르지 않고 봉인을 거절한다 — 오르면 0 으로 감겨 nonce 를 다시 쓴다.
@@ -114,7 +114,7 @@ namespace sw
         uint8 arrAad[kAadSize]{};
         NetPacketSealerInternal::makePacketAad( protocolID, arrHead, arrAad );
         uint8                   arrNonce[NetSecurityConstant::kAEADNonceSize]{};
-        const NetDirectionKeys& keys = bServer ? security._keys._serverToClient : security._keys._clientToServer;
+        const NetDirectionKeys& keys = role == NetPeerRole::Server ? security._keys._serverToClient : security._keys._clientToServer;
         NetSessionKeys::makeNonce( keys._arrIv, packetNumber, arrNonce );
         _listSealScratch.resize( static_cast<size_t>( plainSize + NetSecurityConstant::kAEADTagSize ) );
         if ( security._sendAEAD->seal( arrNonce, arrAad, kAadSize, pPlain, plainSize, _listSealScratch.data() ) == false )

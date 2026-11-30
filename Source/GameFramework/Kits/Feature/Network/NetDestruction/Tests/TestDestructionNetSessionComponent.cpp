@@ -71,7 +71,7 @@ using namespace sw;
  */
 SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFrameAfterTheTick )
 {
-    test::FakeNetPeers peers{ true };
+    test::FakeNetPeers peers{ NetPeerRole::Server };
     NetMessageRouter   router;
     GameObjectManager  manager;
     NetLinkValue       link;

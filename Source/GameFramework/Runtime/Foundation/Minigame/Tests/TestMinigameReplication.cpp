@@ -60,8 +60,8 @@ namespace
 /** @brief [MinigameReplicationTest] 월드에 들어온 연결은 목록이 비었어도 한 번 받고, 늦게 들어오면 이미 들어간 하위 레벨을 자리 · 짓기 여부까지 그대로 받는다 */
 SW_TEST_CASE( MinigameReplicationTest, JoiningPeersReceiveTheWholeList )
 {
-    test::FakeNetPeers        serverPeers{ true };
-    test::FakeNetPeers        clientPeers{ false };
+    test::FakeNetPeers        serverPeers{ NetPeerRole::Server };
+    test::FakeNetPeers        clientPeers{ NetPeerRole::Client };
     MinigameReplicationServer server;
     MinigameReplicationClient client;
     server.initialize( &serverPeers );
@@ -110,7 +110,7 @@ SW_TEST_CASE( MinigameReplicationTest, ServerWaitsForEveryPeerWithinTheLimit )
 {
     SW_EXPECT_LOG( "MinigameReplication.ClientNotLoaded" );
     SW_EXPECT_LOG( "MinigameReplication.NotEveryoneReady" );
-    test::FakeNetPeers        peers{ true };
+    test::FakeNetPeers        peers{ NetPeerRole::Server };
     MinigameReplicationServer server;
     server.initialize( &peers );
     for ( const int32 connectionID : { 0, 1, 2 } )
@@ -144,7 +144,7 @@ SW_TEST_CASE( MinigameReplicationTest, ServerWaitsForEveryPeerWithinTheLimit )
 /** @brief [MinigameReplicationTest] 기다리는 동안 들어온 연결도 함께 기다린다 */
 SW_TEST_CASE( MinigameReplicationTest, PeerJoiningDuringTheWaitIsAwaited )
 {
-    test::FakeNetPeers        peers{ true };
+    test::FakeNetPeers        peers{ NetPeerRole::Server };
     MinigameReplicationServer server;
     server.initialize( &peers );
     SW_REQUIRE_TRUE( server.addEntry( "cardtable", SubLevelPlacement{}, false, Util::kDeadline ) );
@@ -171,7 +171,7 @@ SW_TEST_CASE( MinigameReplicationTest, HostileListIsRefused )
     SW_REQUIRE_EQUAL( size_t( 1 ), client.getEntries().size() );
     SW_EXPECT_EQUAL( 1u, client.getEntries()[0]._entryID );
 
-    test::FakeNetPeers        peers{ true };
+    test::FakeNetPeers        peers{ NetPeerRole::Server };
     MinigameReplicationServer server;
     server.initialize( &peers );
     SW_EXPECT_FALSE( server.addEntry( "../secret", SubLevelPlacement{}, true, Util::kDeadline ) );

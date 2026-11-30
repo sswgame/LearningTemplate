@@ -147,7 +147,7 @@ namespace
         HubCardTableComponent* _pTable;
 
         explicit HubCardTestWorld( NetPeerRole role )
-            : _peers{ role == NetPeerRole::Server }
+            : _peers{ role }
             , _router{}
             , _manager{}
             , _pTable{ nullptr }

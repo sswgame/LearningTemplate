@@ -72,7 +72,7 @@ namespace sw
 
         /** @brief @p eyeHeight 는 플레이어의 눈 높이입니다. @p weaponTable 이 Present 면 무기 표를 올려 두 자리 모두 한 방 무기를 쥡니다. */
         explicit ShooterServerTestWorld( WeaponTable weaponTable, float32 eyeHeight = 1.5f )
-            : _peers{ true }
+            : _peers{ NetPeerRole::Server }
             , _router{}
             , _options{}
             , _weapons{}
@@ -188,7 +188,7 @@ namespace sw
         /** @brief 연결 @p connectionID 를 계정 @p accountID 로 붙입니다(서버의 상대 · 라우터 둘 다). */
         ShooterServerTestClient( ShooterServerTestWorld& world, int32 connectionID, uint64 accountID )
             : _world{ world }
-            , _upstream{ false }
+            , _upstream{ NetPeerRole::Client }
             , _connectionID{ connectionID }
             , _clock{}
             , _client{}

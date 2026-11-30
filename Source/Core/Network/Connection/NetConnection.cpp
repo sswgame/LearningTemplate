@@ -78,7 +78,7 @@ namespace sw
         , _orderedReceivedCount{ 0 }
         , _flowToken{ 0 }
         , _bFlowIdentity{ SW_FALSE }
-        , _bFlowLocalServer{ SW_FALSE }
+        , _flowLocalRole{ NetPeerRole::Client }
         , _nextPacketSequence{ 0 }
         , _nextReliableSendID{ 0 }
         , _oldestUnackedReliableID{ 0 }
@@ -114,7 +114,7 @@ namespace sw
         _orderedReceivedCount    = 0;
         _flowToken               = 0; // 끊긴 연결의 신원으로 새 연결의 흐름을 찍지 않는다
         _bFlowIdentity           = SW_FALSE;
-        _bFlowLocalServer        = SW_FALSE;
+        _flowLocalRole           = NetPeerRole::Client;
         _nextPacketSequence      = 0;
         _nextReliableSendID      = 0;
         _oldestUnackedReliableID = 0;
@@ -258,11 +258,11 @@ namespace sw
         return true;
     }
 
-    void NetConnection::setFlowIdentity( uint64 connectionToken, bool bLocalIsServer )
+    void NetConnection::setFlowIdentity( uint64 connectionToken, NetPeerRole localRole )
     {
-        _flowToken        = connectionToken;
-        _bFlowIdentity    = SW_TRUE;
-        _bFlowLocalServer = bLocalIsServer ? SW_TRUE : SW_FALSE;
+        _flowToken     = connectionToken;
+        _bFlowIdentity = SW_TRUE;
+        _flowLocalRole = localRole;
     }
 
     void NetConnection::recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, bool bReceive ) const
@@ -270,10 +270,10 @@ namespace sw
 #if !defined( SW_SHIPPING )
         if ( _bFlowIdentity == SW_FALSE )
             return;
-        // 보낸 쪽이 서버인가 — 보낼 때는 이쪽, 받을 때는 상대다.
-        const bool  bFromServer = ( _bFlowLocalServer != SW_FALSE ) != bReceive;
-        const uint8 kind        = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
-        NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, bFromServer, channel, wireIndex ), kind, bReceive );
+        // 보낸 쪽은 보낼 때 이쪽, 받을 때 상대다.
+        const NetPeerRole sender = bReceive == false ? _flowLocalRole : ( _flowLocalRole == NetPeerRole::Server ? NetPeerRole::Client : NetPeerRole::Server );
+        const uint8       kind   = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
+        NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, sender, channel, wireIndex ), kind, bReceive );
 #else
         (void)channel;
         (void)wireIndex;

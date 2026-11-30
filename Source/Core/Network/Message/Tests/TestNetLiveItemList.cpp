@@ -29,7 +29,7 @@ namespace
     /** @brief 항목이 `uint32` 번호인 서버 하나입니다. 살아 있는 항목은 `_listPlaying` 이 정하고, `_listNew` 는 다음 갱신에 시작할 항목입니다. */
     struct LiveTestServer
     {
-        test::FakeNetPeers      _peers{ true };
+        test::FakeNetPeers      _peers{ NetPeerRole::Server };
         NetMessageWriter        _writer{};
         NetLiveItemList<uint32> _live{};
         vector<uint32>          _listPlaying{};

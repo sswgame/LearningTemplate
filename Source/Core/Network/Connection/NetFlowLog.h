@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/NetConnectionState.h"
 #include "Core/Network/NetProtocol.h"
 
 #if !defined( SW_SHIPPING )
@@ -41,11 +42,11 @@ namespace sw
         static constexpr uint32 kCapacity = 4096;
 
         /**
-         * @brief 양쪽이 따로 계산해도 같은 흐름 id 입니다 — 연결 토큰(양쪽 솔트의 XOR) · 보낸 쪽이 서버인가 · 채널 · 그 채널에서 양쪽이 같게 아는 메시지 번호.
+         * @brief 양쪽이 따로 계산해도 같은 흐름 id 입니다. 연결 토큰(양쪽 솔트의 XOR), 보낸 쪽 역할, 채널, 그 채널에서 양쪽이 같게 아는 메시지 번호로 만든다.
          * @details 번호는 채널마다 다르다(`NetConnection::recordFlow`): 신뢰 순서는 넣은 · 꺼낸 순번, 신뢰 순서 없음은 신뢰 ID, 비신뢰 · 순서만은 (패킷 번호 << 8 | 패킷 안 자리).
          *          값은 53 비트 안이다(트레이스 뷰어가 JSON 수를 배정밀도로 읽는다). 위 27 비트가 연결과 방향, 2 비트가 채널, 아래 24 비트가 번호(돌면 겹친다 — 트레이스 한 판은 몇 초다).
          */
-        static uint64 makeFlowID( uint64 connectionToken, bool bFromServer, NetChannelKind channel, uint64 wireIndex );
+        static uint64 makeFlowID( uint64 connectionToken, NetPeerRole sender, NetChannelKind channel, uint64 wireIndex );
 
         /** @brief 사건 하나를 남깁니다(`NetEndpoint` 가 신뢰 순서 메시지를 큐에 넣을 때와 꺼낼 때). 기록하는 쪽이 없으면 원자 하나 읽고 돌아옵니다. */
         static void record( uint64 id, uint8 kind, bool bReceive );

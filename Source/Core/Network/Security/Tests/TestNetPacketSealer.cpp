@@ -84,7 +84,7 @@ SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
     BitWriter       writer;
     vector<uint8>   listPlain( 1, 0xEE ); // 연 평문은 뒤에 덧붙는다 — 앞의 바이트는 그대로
     const uint8     arrPlain[] = { 10, 20, 30, 40, 50 };
-    SW_REQUIRE_TRUE( clientSealer.seal( client, 5, 0xCAFEBABEu, NetPacketSealerTestInternal::kProtocolID, false, arrPlain, 5, writer ) );
+    SW_REQUIRE_TRUE( clientSealer.seal( client, 5, 0xCAFEBABEu, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 5, writer ) );
     SW_EXPECT_EQUAL( NetPacketSealer::kSecureHeadSize + 5 + NetSecurityConstant::kAEADTagSize, writer.getByteCount() );
     const vector<uint8> body( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
     SW_EXPECT_EQUAL( 5, static_cast<int32>( body[0] ) );    // 종류
@@ -121,7 +121,7 @@ SW_TEST_CASE( NetPacketSealerTest, TamperedOrForeignBodyFailsWithoutBurningThePa
     BitWriter       writer;
     vector<uint8>   listPlain;
     const uint8     arrPlain[] = { 1, 2, 3 };
-    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, false, arrPlain, 3, writer ) );
+    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 3, writer ) );
     vector<uint8> body( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
 
     vector<uint8> tampered = body;
@@ -152,13 +152,13 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
     const uint8     arrPlain[] = { 1, 2, 3 };
 
     client._sendPacketNumber = kReserved - 1;
-    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, false, arrPlain, 3, writer ) );
+    SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 3, writer ) );
     const vector<uint8> lastBody( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
     SW_REQUIRE_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, lastBody.data(), static_cast<int32>( lastBody.size() ), listPlain ) ==
                      NetPacketSealer::OpenResult::Opened );
 
     // 보내는 쪽 — 예약 번호에서 멈추고 0 으로 감기지 않는다(감기면 nonce 재사용).
-    SW_EXPECT_FALSE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, false, arrPlain, 3, writer ) );
+    SW_EXPECT_FALSE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 3, writer ) );
     SW_EXPECT_EQUAL( kReserved, client._sendPacketNumber );
 
     // 받는 쪽 — 진짜 키로 봉인한(태그가 맞는) 예약 번호 본문을 손으로 만들어도 거절한다.
@@ -252,7 +252,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
         vector<NetEndpointEvent> listEvent;
         cluster.getServer().pollEvents( listEvent );
         cluster.getClient( 0 ).pollEvents( listEvent );
-        SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+        SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
         cluster.run( 0.3 );
         SW_REQUIRE_TRUE( cluster.areClientsConnected() );
     }
@@ -282,7 +282,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     SW_REQUIRE_TRUE( server.initialize( pServerTransport, settings ) );
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( client.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     float64    time = 0.0;
     const auto run  = [&]( float64 seconds )
     {
@@ -349,7 +349,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( client.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     float64    time = 0.0;
     const auto run  = [&]( int32 frameCount )
     {

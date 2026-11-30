@@ -87,7 +87,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
     test::LoopbackCluster pair( 77u );
     NetTestUtil::addServerAndClient( pair, settings );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     SW_EXPECT_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connecting );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
@@ -166,7 +166,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
     test::LoopbackCluster pair( 91u );
     NetTestUtil::addServerAndClient( pair, settings );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
@@ -175,16 +175,16 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
         uint8          _kind;
         NetChannelKind _channel;
         int32          _count;
-        bool           _bFromServer;
+        NetPeerRole    _sender;
     };
     // 순서만은 같은 종류의 아직 나가지 않은 것을 새것으로 바꾸므로 하나만 보낸다.
     const FlowCase arrCase[] = {
-        {0xE1,     NetChannelKind::ReliableOrdered, 3, false},
-        {0xE3,          NetChannelKind::Unreliable, 2, false},
-        {0xE4, NetChannelKind::UnreliableSequenced, 1, false},
-        {0xE5,   NetChannelKind::ReliableUnordered, 2, false},
-        {0xE2,     NetChannelKind::ReliableOrdered, 1,  true},
-        {0xE6,          NetChannelKind::Unreliable, 1,  true},
+        {0xE1,     NetChannelKind::ReliableOrdered, 3, NetPeerRole::Client},
+        {0xE3,          NetChannelKind::Unreliable, 2, NetPeerRole::Client},
+        {0xE4, NetChannelKind::UnreliableSequenced, 1, NetPeerRole::Client},
+        {0xE5,   NetChannelKind::ReliableUnordered, 2, NetPeerRole::Client},
+        {0xE2,     NetChannelKind::ReliableOrdered, 1, NetPeerRole::Server},
+        {0xE6,          NetChannelKind::Unreliable, 1, NetPeerRole::Server},
     };
 
     // 흐름 링은 프로세스에 하나라 앞 케이스 · 앞 회차의 흐름이 남아 있다 — 이 케이스가 기록한 구간만 읽는다.
@@ -198,12 +198,12 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
         for ( int32 index = 0; index < flowCase._count; ++index )
         {
             const vector<uint8> message = NetTestUtil::makeMessage( flowCase._kind + ( index << 8 ) );
-            if ( flowCase._bFromServer )
+            if ( flowCase._sender == NetPeerRole::Server )
                 SW_EXPECT_EQUAL( 1, pair.getServer().send( NetSendTarget::all(), flowCase._channel, message.data(), static_cast<int32>( message.size() ) ) );
             else
                 SW_REQUIRE_TRUE( pair.getClient( 0 ).send( NetSendTarget::connection( 0 ), flowCase._channel, message ) );
         }
-        ( flowCase._bFromServer ? clientExpected : serverExpected ) += static_cast<size_t>( flowCase._count );
+        ( flowCase._sender == NetPeerRole::Server ? clientExpected : serverExpected ) += static_cast<size_t>( flowCase._count );
     }
     vector<vector<uint8>> listServerReceived;
     size_t                clientReceived = 0;
@@ -263,7 +263,7 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_REQUIRE_TRUE( foreign.initialize( network.createEndpoint( 5003 ), otherGame ) );
     SW_EXPECT_TRUE( network.createEndpoint( 4000 ) == nullptr );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( first.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     float64    time   = 0.0;
     const auto runAll = [&]( float64 seconds, bool bServer, bool bFirst )
     {
@@ -282,8 +282,8 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_REQUIRE_TRUE( first.getConnectionState( 0 ) == NetConnectionState::Connected );
 
     // 가득 찬 서버 · 다른 게임.
-    SW_REQUIRE_TRUE( second.connect( NetAddress::makeLoopback( 4000 ) ) );
-    SW_REQUIRE_TRUE( foreign.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( second.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+    SW_REQUIRE_TRUE( foreign.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     SW_EXPECT_LOG( "Net.ConnectionRefused" ); // 서버가 다른 게임의 요청을 거절하며 남긴다
     SW_EXPECT_LOG( "Net.ServerRefused" );     // 클라이언트가 거절을 받으며 남긴다
     runAll( 0.5, true, true );
@@ -308,7 +308,7 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_EXPECT_EQUAL( 0, server.getConnectedCount() );
 
     // 타임아웃 — 서버가 멈추면 클라이언트는 1 초 뒤 끊긴 것으로 안다.
-    SW_REQUIRE_TRUE( first.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     runAll( 0.3, true, true );
     SW_REQUIRE_TRUE( first.getConnectionState( 0 ) == NetConnectionState::Connected );
     first.pollEvents( listEvent );
@@ -338,7 +338,7 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
     SW_REQUIRE_TRUE( first.initialize( network.createEndpoint( 5101 ), settings ) );
     SW_REQUIRE_TRUE( second.initialize( network.createEndpoint( 5102 ), settings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( first.connect( NetAddress::makeLoopback( 4100 ) ) );
+    SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4100 ) } ) );
     float64    time   = 0.0;
     const auto runAll = [&]( float64 seconds )
     {
@@ -357,7 +357,7 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
 
     first.disconnect( 0, NetLinger::none() );
     runAll( 0.2 ); // 서버가 끊김을 처리했지만 게임 스레드는 아직 꺼내지 않았다
-    SW_REQUIRE_TRUE( second.connect( NetAddress::makeLoopback( 4100 ) ) );
+    SW_REQUIRE_TRUE( second.connect( NetConnectDesc{ NetAddress::makeLoopback( 4100 ) } ) );
     runAll( 0.5 );
     SW_EXPECT_TRUE( second.getConnectionState( 0 ) != NetConnectionState::Connected );
     const uint8 payload[] = { 1, 2, 3 };
@@ -366,7 +366,7 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
     listEvent.clear();
     server.pollEvents( listEvent ); // 게임 스레드가 A 의 끊김을 본다 — 이제 번호를 다시 준다
     SW_REQUIRE_TRUE( listEvent.empty() == false && listEvent.back()._kind == NetEndpointEvent::Kind::Disconnected );
-    SW_REQUIRE_TRUE( second.connect( NetAddress::makeLoopback( 4100 ) ) );
+    SW_REQUIRE_TRUE( second.connect( NetConnectDesc{ NetAddress::makeLoopback( 4100 ) } ) );
     runAll( 0.5 );
     SW_EXPECT_TRUE( second.getConnectionState( 0 ) == NetConnectionState::Connected );
 }
@@ -391,7 +391,7 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
     SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4000 ), serverSettings ) );
     SW_REQUIRE_TRUE( client.initialize( network.createEndpoint( 5000 ), clientSettings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( client.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     float64    time          = 0.0;
     const auto runForSeconds = [&]( float64 seconds, bool bServer, bool bClient )
     {
@@ -468,8 +468,8 @@ SW_TEST_CASE( NetEndpointTest, WireVersionMismatchIsRefusedWithReason )
     SW_REQUIRE_TRUE( outdated.initialize( network.createEndpoint( 5002 ), oldSettings ) );
     SW_EXPECT_TRUE( current.getProtocolID() != outdated.getProtocolID() );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( current.connect( NetAddress::makeLoopback( 4000 ) ) );
-    SW_REQUIRE_TRUE( outdated.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( current.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+    SW_REQUIRE_TRUE( outdated.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     float64 time = 0.0;
     SW_EXPECT_LOG( "Net.ConnectionRefused" ); // 서버가 다른 판의 요청을 이유와 함께 거절한다
     SW_EXPECT_LOG( "Net.ServerRefused" );     // 옛 판 클라이언트가 그 거절을 받는다
@@ -522,11 +522,11 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
         }
     };
     // 첫째가 자리 0 을 가져가 둘째의 번호는 1 이다(기본값 0 과 갈린다).
-    SW_REQUIRE_TRUE( first.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( first.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     runAll( 0.3 );
     SW_REQUIRE_EQUAL( 0, first.getClientIndex().value() );
     dropper._remaining = 1;
-    SW_REQUIRE_TRUE( second.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( second.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     runAll( 0.5 );
     SW_EXPECT_EQUAL( 1, dropper._droppedCount );
     SW_REQUIRE_TRUE( second.getConnectionState( 0 ) == NetConnectionState::Connected );
@@ -567,8 +567,8 @@ SW_TEST_CASE( NetEndpointTest, ExpiredChallengeIsRejected )
     SW_REQUIRE_TRUE( slowClient.initialize( &slowLink, settings ) );
     SW_REQUIRE_TRUE( fineClient.initialize( &fineLink, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( slowClient.connect( NetAddress::makeLoopback( 4000 ) ) );
-    SW_REQUIRE_TRUE( fineClient.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( slowClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+    SW_REQUIRE_TRUE( fineClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     float64 time = 0.0;
     for ( int32 frame = 0; frame < 60 * 40; ++frame )
     {
@@ -587,7 +587,7 @@ SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterv
     test::LoopbackCluster pair( 77u );
     NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
-    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.5 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
@@ -638,7 +638,7 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
     for ( int32 index = 0; index < kClientCount; ++index )
     {
         SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), settings ) );
-        SW_REQUIRE_TRUE( arrClient[index].connect( NetAddress::makeLoopback( 4000 ) ) );
+        SW_REQUIRE_TRUE( arrClient[index].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     }
     float64    time      = 0.0;
     const auto runSteady = [&]( int32 updateCount )
@@ -690,7 +690,7 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
     for ( int32 index = 0; index < kClientCount; ++index )
     {
         SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), settings ) );
-        SW_REQUIRE_TRUE( arrClient[index].connect( NetAddress::makeLoopback( 4000 ) ) );
+        SW_REQUIRE_TRUE( arrClient[index].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     }
     float64    time   = 0.0;
     const auto runAll = [&]( float64 seconds )
@@ -730,7 +730,7 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
     arrClient[7].disconnect( 0, NetLinger::none() );
     runAll( 0.2 );
     SW_EXPECT_EQUAL( kClientCount - 1, server.getConnectedCount() );
-    SW_REQUIRE_TRUE( arrClient[7].connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( arrClient[7].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     runAll( 0.5 );
     SW_REQUIRE_EQUAL( kClientCount, server.getConnectedCount() );
     SW_REQUIRE_TRUE( arrClient[7].send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, NetTestUtil::makeMessage( 7 ) ) );
@@ -807,7 +807,7 @@ SW_TEST_CASE( NetEndpointTest, DisconnectMidMessageLeavesNoFragmentsBehind )
     cluster.getClient( 0 ).disconnect( 0, NetLinger::none() );
     cluster.run( 0.5 );
     SW_REQUIRE_EQUAL( 0, cluster.getServer().getConnectedCount() );
-    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     cluster.run( 0.5 );
     SW_REQUIRE_TRUE( cluster.areClientsConnected() );
 
@@ -893,7 +893,7 @@ SW_TEST_CASE( NetEndpointTest, FullReliableWindowClosesInsteadOfDroppingMessages
     SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4200 ), settings ) );
     SW_REQUIRE_TRUE( client.initialize( network.createEndpoint( 5201 ), settings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( client.connect( NetAddress::makeLoopback( 4200 ) ) );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4200 ) } ) );
     float64 time = 0.0;
     for ( int32 step = 0; step < 20; ++step )
     {
@@ -966,7 +966,7 @@ SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
     sealed._security                    = make_unique<NetSlotSecurity>();
     sealed._security->_bKeysReady       = SW_TRUE;
     const NetConnectionState arrState[] = { NetConnectionState::Disconnected, NetConnectionState::Connecting, NetConnectionState::Connected, NetConnectionState::Disconnecting };
-    for ( const bool bServer : { false, true } )
+    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
     {
         for ( const NetConnectionState state : arrState )
         {
@@ -981,31 +981,31 @@ SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
                 const uint32 token = static_cast<uint32>( plain.getConnectionToken() );
                 for ( const uint32 sent : { token, token ^ 1u } )
                 {
-                    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( bServer, kPayload, &plain, sent, false ) ==
-                                    NetEndpoint::classifyPayloadToken( bServer, kPayload, &sealed, sent, true ) );
+                    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( role, kPayload, &plain, sent, false ) ==
+                                    NetEndpoint::classifyPayloadToken( role, kPayload, &sealed, sent, true ) );
                 }
             }
         }
-        SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( bServer, kPayload, nullptr, 7, false ) == Result::RespondClosing );
-        SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( bServer, kPayload, nullptr, 7, true ) == Result::RespondClosing );
+        SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( role, kPayload, nullptr, 7, false ) == Result::RespondClosing );
+        SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( role, kPayload, nullptr, 7, true ) == Result::RespondClosing );
     }
 
     plain._state       = NetConnectionState::Connected;
     const uint32 token = static_cast<uint32>( plain.getConnectionToken() );
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token, false ) == Result::Accept );
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token ^ 1u, false ) == Result::RespondClosing );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, kPayload, &plain, token, false ) == Result::Accept );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, kPayload, &plain, token ^ 1u, false ) == Result::RespondClosing );
     plain._state = NetConnectionState::Connecting; // 클라이언트가 Accepted 를 못 받았다 — 응답을 다시 보낸다. 서버 슬롯은 Connecting 을 거치지 않으므로 버린다.
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( false, kPayload, &plain, token, false ) == Result::ResendResponse );
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token, false ) == Result::RespondClosing );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Client, kPayload, &plain, token, false ) == Result::ResendResponse );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, kPayload, &plain, token, false ) == Result::RespondClosing );
 
     // 봉인 길만의 갈래: 데이터가 아닌 봉인 패킷은 끊김 알림 없이 버리고, 키가 준비되지 않았거나 암호 방식이 어긋나면 받지 않는다.
     sealed._state = NetConnectionState::Connected;
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, NetEndpoint::PacketKind::Disconnect, &sealed, token ^ 1u, true ) == Result::Drop );
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, NetEndpoint::PacketKind::Disconnect, &sealed, token, true ) == Result::Accept );
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &sealed, token, false ) == Result::RespondClosing );
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token, true ) == Result::RespondClosing );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, NetEndpoint::PacketKind::Disconnect, &sealed, token ^ 1u, true ) == Result::Drop );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, NetEndpoint::PacketKind::Disconnect, &sealed, token, true ) == Result::Accept );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, kPayload, &sealed, token, false ) == Result::RespondClosing );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, kPayload, &plain, token, true ) == Result::RespondClosing );
     sealed._security->_bKeysReady = SW_FALSE;
-    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &sealed, token, true ) == Result::RespondClosing );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( NetPeerRole::Server, kPayload, &sealed, token, true ) == Result::RespondClosing );
 }
 
 SW_TEST_CASE( NetEndpointTest, WaitSecondsRunToTheNextUpdateWithinTheCap )
@@ -1031,7 +1031,7 @@ SW_TEST_CASE( NetEndpointTest, ReconnectWaitsForHeldSlotInsteadOfServerFull )
     cluster.getServer().pollEvents( listEvent );
 
     cluster.getClient( 0 ).disconnect( 0, NetLinger::none() );
-    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     cluster.run( 0.5 ); // 서버는 끊김을 받았지만 사건을 아직 꺼내지 않았다 — 슬롯 0 은 붙잡혀 있다
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connecting );
     listEvent.clear();
@@ -1132,7 +1132,7 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
     SW_REQUIRE_TRUE( server.initialize( &serverTransport, settings ) );
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
-    SW_REQUIRE_TRUE( client.connect( NetAddress::makeLoopback( 4000 ) ) );
+    SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     float64    time = 0.0;
     const auto step = [&]()
     {
