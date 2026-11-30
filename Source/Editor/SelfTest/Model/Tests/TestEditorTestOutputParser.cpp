@@ -37,6 +37,9 @@ SW_TEST_CASE( EditorTestOutputParserTest, FindsTheLastResultLine )
     SW_EXPECT_TRUE( EditorTestOutputParser::findResultLine( { "[ RUN      ] A.b" } ).empty() );
     // 로그 머리가 붙은 줄도 읽는다(파이썬 `log_lines.read_last_result_line` 과 같은 규칙)
     SW_EXPECT_TRUE( EditorTestOutputParser::findResultLine( { "[Info] [Scenario] SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2\r" } ) == "SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2" );
+    // 에디터 자체 테스트의 끝 줄은 통째로 읽는다 — 안의 `TEST_RESULT=` 에서 자르지 않는다.
+    SW_EXPECT_TRUE( EditorTestOutputParser::findResultLine( { "[Info] [Editor] EDITOR_TEST_RESULT=PASSED run=2 failed=0 skipped=0" } ) ==
+                    "EDITOR_TEST_RESULT=PASSED run=2 failed=0 skipped=0" );
 }
 
 SW_TEST_CASE( EditorTestOutputParserTest, CollectsResultStates )

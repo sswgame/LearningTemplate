@@ -85,7 +85,7 @@ namespace sw::editor
                 ImGui::Begin( kProbeWindowName, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking );
             }
 
-            static GameObjectManager* getActiveManager( EditorSelfTestContext& context )
+            static GameObjectManager* getActiveManager( test::TestStepContext& context )
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 (void)context.expect( pManager != nullptr, "the editor has no active scene" );
@@ -105,7 +105,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // theme.palette: 아직 쓰는 곳이 없는 팔레트 아홉 개를 확인한다. 창, 패널, 테두리 색, 액센트와 흐린 글자 색, 액센트 버튼과 헤더 색이다
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runPaletteFollowsTheTheme( EditorSelfTestContext& context )
+            static test::TestStep runPaletteFollowsTheTheme( test::TestStepContext& context )
             {
                 const EditorThemeConfig savedTheme = EditorThemeUtil::getActiveTheme();
                 bool                    bAnyPresetDiffers{ false };
@@ -165,13 +165,13 @@ namespace sw::editor
                 ImGui::End();
 
                 EditorThemeUtil::applyTheme( savedTheme );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
             // theme.reapplyKeepsSizes: 1 이 아닌 DPI 에서 테마를 거듭 적용해도, 테마가 적지 않는 크기(도킹 구분선, 테두리 호버 여백)는 기본값에 배율을 한 번만 곱한 값이다
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runThemeReapplyKeepsSizes( EditorSelfTestContext& context )
+            static test::TestStep runThemeReapplyKeepsSizes( test::TestStepContext& context )
             {
                 const EditorThemeConfig savedTheme = EditorThemeUtil::getActiveTheme();
                 const float32           savedScale = EditorThemeUtil::getDPIScale();
@@ -193,7 +193,7 @@ namespace sw::editor
 
                 EditorThemeUtil::setDPIScale( savedScale );
                 EditorThemeUtil::applyTheme( savedTheme );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
@@ -212,18 +212,18 @@ namespace sw::editor
                 return codepoint;
             }
 
-            static EditorSelfTestStep runIconFontHasGlyphs( EditorSelfTestContext& context )
+            static test::TestStep runIconFontHasGlyphs( test::TestStepContext& context )
             {
                 ImFont* pFont = ImGui::GetFont();
                 (void)context.expect( hasGlyph( pFont, decodeFirstCodepoint( SW_EDITOR_ICON( "Save" ) ) ), "editor icon font glyph kSave is missing" );
                 (void)context.expect( hasGlyph( pFont, decodeFirstCodepoint( SW_EDITOR_ICON( "Missing" ) ) ), "editor icon font glyph kMissing is missing" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
             // quickOpen.columnIgnoresTheIndex: Quick Open 의 이름 열은 파일 색인이 오기 전과 뒤가 같다 — 늦게 온 에셋 배지로 다시 재면 칠 때 열이 밀렸다(두 번 재발)
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runQuickOpenColumnIgnoresTheIndex( EditorSelfTestContext& context )
+            static test::TestStep runQuickOpenColumnIgnoresTheIndex( test::TestStepContext& context )
             {
                 vector<EditorSearchItem> listTail;
                 EditorSearchItem::appendCommands( listTail );
@@ -243,23 +243,23 @@ namespace sw::editor
                 const float32 afterIndex  = QuickLauncherPopup::measureBadgeColumn( listIndexed, listTail );
                 (void)context.expect( beforeIndex > 0.0f, "the Quick Open badge column has no width" );
                 (void)context.expect( beforeIndex == afterIndex, "the Quick Open name column moves when the asset index arrives" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
             // widgets.*: 도움말 마커와 프로퍼티 행 라벨
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runHelpMarkerDrawsTheMarker( EditorSelfTestContext& context )
+            static test::TestStep runHelpMarkerDrawsTheMarker( test::TestStepContext& context )
             {
                 beginProbeWindow();
                 EditorWidgets::drawHelpMarker( "help text" );
                 const float32 markerWidth = ImGui::GetItemRectSize().x;
                 (void)context.expect( markerWidth > 0.0f && isNear( markerWidth, ImGui::CalcTextSize( "(?)" ).x, 0.5f ), "drawHelpMarker does not draw the (?) marker" );
                 ImGui::End();
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
-            static EditorSelfTestStep runPropertyRowPlacesTheValueColumn( EditorSelfTestContext& context )
+            static test::TestStep runPropertyRowPlacesTheValueColumn( test::TestStepContext& context )
             {
                 const float32 labelWidth = SW_THEME_METRIC( "Layout", "PropertyLabelWidth" ) * EditorThemeUtil::getDPIScale(); // 라벨 열은 테마 토큰이다
                 beginProbeWindow();
@@ -269,7 +269,7 @@ namespace sw::editor
                 (void)context.expect( isNear( ImGui::CalcItemWidth(), expectedWidth, 1.0f ), "the value does not fill the rest of the row" );
                 ImGui::TextUnformatted( "value" );
                 ImGui::End();
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
@@ -280,7 +280,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             struct EveryPanelTestState
             {
-                static EditorSelfTestStep runEveryPanelDraws( EditorSelfTestContext& context )
+                static test::TestStep runEveryPanelDraws( test::TestStepContext& context )
                 {
                     static constexpr uint32       kStepsPerPanel = 2; // 꺼내기 요청(뒤에 정지 대기) → 확인
                     EditorPanelRegistrySubsystem& panels         = editor::getSubsystem<EditorPanelRegistrySubsystem>();
@@ -293,17 +293,17 @@ namespace sw::editor
                                 probe._listItem.push_back( EveryPanelTestState::Item{ entry._id, entry._title, entry._pInstance->isOpen() } );
                         }
                         if ( context.expect( probe._listItem.empty() == false, "no editor panel is registered" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                     }
                     const uint32 itemIndex = context.getStepIndex() / kStepsPerPanel;
                     if ( itemIndex >= probe._listItem.size() )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
                     const EveryPanelTestState::Item& item  = probe._listItem[itemIndex];
                     const uint32                     phase = context.getStepIndex() % kStepsPerPanel;
                     if ( phase == 0 )
                     {
                         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( item._id );
-                        return EditorSelfTestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
+                        return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                     }
                     // 앞으로 꺼낸 뒤 정지한 화면에 그 창이 그려졌다(지난 프레임에 살아 있고 그린 정점이 있다) — 탭 뒤에 숨거나 바인더가 틀려 다른 ImGui 컨텍스트로 가면 없다.
                     const ImGuiWindow*                       pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( item._title.c_str() ).c_str() );
@@ -314,7 +314,7 @@ namespace sw::editor
                     (void)context.expect( bDrew, what.c_str() );
                     if ( item._bWasOpen == false )
                         (void)panels.setPanelOpen( item._id, false ); // 닫히지 않으면(닫기 확인) 다음 테스트가 그 창을 본다 — 빈 상태로 연 패널은 미저장 편집이 없다
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
 
             private:
@@ -330,7 +330,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // dock.corePanelsAreDocked: 영역을 밝힌 열린 패널(`EditorPanel::getDefaultDockSlot`)이 기본 배치에서 실제로 도킹됐는지 확인한다(열린 채 시작하는 도구 패널 포함)
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runCorePanelsAreDocked( EditorSelfTestContext& context )
+            static test::TestStep runCorePanelsAreDocked( test::TestStepContext& context )
             {
 
                 uint32 checkedCount{ 0 };
@@ -346,7 +346,7 @@ namespace sw::editor
                     ++checkedCount;
                 }
                 (void)context.expect( checkedCount > 0, "no docked panel was open" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
@@ -360,7 +360,7 @@ namespace sw::editor
                  * @brief 이번 프레임의 메인 뷰포트와 도크 노드를 검사합니다.
                  * @param bCompareShare false 이면 노드마다 창에 대한 비율을 기준으로 기록하고, true 이면 기록해 둔 기준과 비교합니다.
                  */
-                static void expectDockFitsViewport( EditorSelfTestContext& context, const GenericWindow& window, bool bCompareShare )
+                static void expectDockFitsViewport( test::TestStepContext& context, const GenericWindow& window, bool bCompareShare )
                 {
                     constexpr float32 kPixelTolerance = 1.0f;
                     constexpr float32 kShareTolerance = 0.03f;
@@ -400,7 +400,7 @@ namespace sw::editor
                         }
                     }
                 }
-                static EditorSelfTestStep runDockFollowsWindowSize( EditorSelfTestContext& context )
+                static test::TestStep runDockFollowsWindowSize( test::TestStepContext& context )
                 {
                     constexpr uint32 kMaxStabilitySteps = 60; // 크기 바꾸기가 닿기를 기다리는 시한(단계)
                     constexpr uint32 kWideWidth         = 1600;
@@ -410,7 +410,7 @@ namespace sw::editor
 
                     GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();
                     if ( context.expect( pWindow != nullptr, "no active window" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
 
                     DockResizeTestState& probe     = context.getTestState<DockResizeTestState>();
                     const uint32         stepIndex = context.getStepIndex();
@@ -419,11 +419,11 @@ namespace sw::editor
                         probe._originalWidth  = pWindow->getWidth();
                         probe._originalHeight = pWindow->getHeight();
                         (void)context.expect( pWindow->setDisplayMode( WindowDisplayMode::Windowed, kWideWidth, kWideHeight ), "this platform cannot resize the window" );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
                     // 단계마다 크기 바꾸기가 다 닿을 때까지 기다린다(프레임 수를 어림하지 않는다). 시한을 넘기면 실패로 적고 다음 단계로 간다.
                     if ( isWindowSizeApplied( *pWindow ) == false && stepIndex - probe._phaseStartStep < kMaxStabilitySteps )
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     (void)context.expect( isWindowSizeApplied( *pWindow ), "the window size did not reach the editor viewport and dockspace" );
                     probe._phaseStartStep = stepIndex;
                     ++probe._phase;
@@ -431,7 +431,7 @@ namespace sw::editor
                     {
                         expectDockFitsViewport( context, *pWindow, false );
                         (void)pWindow->setDisplayMode( WindowDisplayMode::Windowed, kNarrowWidth, kNarrowHeight );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
                     if ( probe._phase == 2 )
                     {
@@ -442,11 +442,11 @@ namespace sw::editor
                         (void)context.expect( minWidth > 0 && minHeight > 0, "the editor window has no minimum size" );
                         (void)context.expect( pWindow->getWidth() >= minWidth && pWindow->getHeight() >= minHeight, "the window shrank below the editor minimum size" );
                         (void)pWindow->setDisplayMode( WindowDisplayMode::Windowed, probe._originalWidth, probe._originalHeight );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
 
                     expectDockFitsViewport( context, *pWindow, true ); // 원래 크기로 돌려도 비율이 그대로여야 한다
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -477,7 +477,7 @@ namespace sw::editor
                        isNear( pRoot->Size.y, pMain->WorkSize.y, 1.0f );
             }
 
-            static void expectTransformBarStaysInSceneView( EditorSelfTestContext& context )
+            static void expectTransformBarStaysInSceneView( test::TestStepContext& context )
             {
                 constexpr float32  kPixelTolerance       = 1.0f;
                 const ImGuiWindow* pSceneView            = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( SceneViewPanel::kPanelTitle ).c_str() );
@@ -496,30 +496,30 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             struct InspectorTestState
             {
-                static EditorSelfTestStep runInspectorDrawLeavesTheObjectAlone( EditorSelfTestContext& context )
+                static test::TestStep runInspectorDrawLeavesTheObjectAlone( test::TestStepContext& context )
                 {
                     InspectorTestState& probe = context.getTestState<InspectorTestState>();
                     if ( context.getStepIndex() == 0 )
                     {
                         GameObjectManager* pManager = getActiveManager( context );
                         if ( pManager == nullptr )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestCamera" ) );
                         if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         CameraComponent* pCamera = pObj->addComponent<CameraComponent>();
                         if ( context.expect( pCamera != nullptr, "could not add a camera" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         pCamera->setRole( CameraRole::Custom );
                         pCamera->setOrthographic( true );
                         const expected<string> before = ObjectStateSerializer::save( pObj, SerializeFormat::XML, ObjectSaveOptions{ SerializePurpose::Snapshot } );
                         if ( context.expect( before.has_value(), "the probe object could not be saved" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         probe._objectID  = pObj->getObjectID();
                         probe._xmlBefore = *before;
                         (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<InspectorPanel>( true );
                         editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj );
-                        return EditorSelfTestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
+                        return test::TestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                     }
 
                     GameObjectManager* pManager = editor::getActiveObjectManager();
@@ -535,7 +535,7 @@ namespace sw::editor
                     const ImGuiWindow* pInspector = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( InspectorPanel::kPanelTitle ).c_str() );
                     (void)context.expect( pInspector != nullptr && pInspector->Hidden == false, "the inspector was not drawn" );
                     destroyProbeObject( probe._objectID );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -550,10 +550,8 @@ namespace sw::editor
             {
                 /** @brief 되돌리기 요청은 게임 단계가 적용한다. 적용될 때까지 프레임마다 보는 최대 단계 수입니다. */
                 static constexpr uint32 kMaxWaitSteps = 30;
-                /** @brief 실행 순서입니다(인스펙터 테스트 400 바로 뒤). */
-                static constexpr uint32 kRunOrder = 410;
 
-                static EditorSelfTestStep runResetToDefaultClearsTheModifiedMark( EditorSelfTestContext& context )
+                static test::TestStep runResetToDefaultClearsTheModifiedMark( test::TestStepContext& context )
                 {
                     ResetToDefaultTestState& probe = context.getTestState<ResetToDefaultTestState>();
                     CommandStack&            stack = editor::getSubsystem<CommandStack>();
@@ -561,11 +559,11 @@ namespace sw::editor
                     {
                         GameObjectManager* pManager = getActiveManager( context );
                         if ( pManager == nullptr )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         GameObject*      pObj    = pManager->createGameObject( hashed_string( "EditorSelfTestResetToDefault" ) );
                         CameraComponent* pCamera = pObj != nullptr ? pObj->addComponent<CameraComponent>() : nullptr;
                         if ( context.expect( pCamera != nullptr, "could not create the probe camera" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         probe._objectID              = pObj->getObjectID();
                         probe._componentID           = pCamera->getComponentID();
                         const PropertyValueRow* pRow = probe.gatherRow();
@@ -581,7 +579,7 @@ namespace sw::editor
                         probe._model.resetToDefault( pRow->_rowID );
                         probe._model.endFrame();
                         probe._model.endTarget();
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
 
                     GameObjectManager*     pManager = editor::getActiveObjectManager();
@@ -591,7 +589,7 @@ namespace sw::editor
                         return probe.finish();
                     const bool bApplied = pCamera->isOrthographic() == false && stack.getCurrentIndex() != probe._undoIndexBefore;
                     if ( bApplied == false && context.getStepIndex() < kMaxWaitSteps )
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     (void)context.expect( pCamera->isOrthographic() == false, "Reset to Default did not bring the value back" );
                     (void)context.expect( stack.getCurrentIndex() == probe._undoIndexBefore + 1, "Reset to Default did not leave exactly one undo step" );
                     const PropertyValueRow* pRow = probe.gatherRow();
@@ -620,11 +618,11 @@ namespace sw::editor
                 }
 
                 /** @brief 모델을 풀고 프로브 오브젝트를 지웁니다. */
-                EditorSelfTestStep finish()
+                test::TestStep finish()
                 {
                     _model.endTarget();
                     destroyProbeObject( _objectID );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -638,14 +636,14 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // preview.materialHoldsOneReference: 머티리얼 미리보기는 머티리얼 하나에 참조 하나만 가진다. acquire 와 release 가 짝이 맞아야 한다
             // ------------------------------------------------------------------------------
-            static EditorSelfTestStep runMaterialPreviewHoldsOneReference( EditorSelfTestContext& context )
+            static test::TestStep runMaterialPreviewHoldsOneReference( test::TestStepContext& context )
             {
                 constexpr const utf8* kFirstPath  = "engine/materials/benchtextured.material";
                 constexpr const utf8* kSecondPath = "engine/materials/sprite2d.material";
 
                 const MaterialCache& cache = editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
                 if ( context.expect( cache.isCached( kFirstPath ) == false, "the first probe material is already held by something else" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
 
                 EditorViewportPreview::applyMaterial( nullptr, kFirstPath );
                 EditorViewportPreview::applyMaterial( nullptr, kFirstPath );
@@ -653,7 +651,7 @@ namespace sw::editor
                 EditorViewportPreview::applyMaterial( nullptr, kSecondPath );
                 (void)context.expect( cache.isCached( kFirstPath ) == false, "switching the preview left a reference on the previous material" );
                 (void)context.expect( cache.isCached( kSecondPath ), "the preview did not acquire the second material" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             // ------------------------------------------------------------------------------
@@ -661,7 +659,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             struct HierarchyTestState
             {
-                static EditorSelfTestStep runHierarchyTagFilter( EditorSelfTestContext& context )
+                static test::TestStep runHierarchyTagFilter( test::TestStepContext& context )
                 {
                     // 단계마다 넣을 필터와, 그 필터를 넣은 앞 단계에서 그린 프레임에 보여야 할 루트 수다.
                     struct FilterCase
@@ -680,17 +678,17 @@ namespace sw::editor
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<HierarchyPanel>( true );
                     HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     if ( context.expect( pHierarchy != nullptr, "no hierarchy panel" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
 
                     const uint32 stepIndex = context.getStepIndex();
                     if ( stepIndex == 0 )
                     {
                         GameObjectManager* pManager = getActiveManager( context );
                         if ( pManager == nullptr )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestTagged" ) );
                         if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
-                            return EditorSelfTestStep::Done;
+                            return test::TestStep::Done;
                         pObj->addTag( TagID::request( "SwSelfTest.Child" ) );
                         probe._objectID = pObj->getObjectID();
                     }
@@ -705,12 +703,12 @@ namespace sw::editor
                     if ( stepIndex < kCaseCount )
                     {
                         pHierarchy->setFilterText( kArrFilterCase[stepIndex]._pFilter );
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     }
 
                     pHierarchy->setFilterText( "" );
                     destroyProbeObject( probe._objectID );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -722,7 +720,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             struct OffscreenRowTestState
             {
-                static EditorSelfTestStep runHierarchyOffscreenRootsKeepTheirPlace( EditorSelfTestContext& context )
+                static test::TestStep runHierarchyOffscreenRootsKeepTheirPlace( test::TestStepContext& context )
                 {
                     constexpr uint32 kRootCount = 300;
 
@@ -731,7 +729,7 @@ namespace sw::editor
                     HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<HierarchyPanel>();
                     GameObjectManager* pManager   = editor::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
-                        return EditorSelfTestStep::Done;
+                        return test::TestStep::Done;
 
                     const uint32 stepIndex = context.getStepIndex();
                     ImGuiWindow* pTree     = findHierarchyTreeWindow();
@@ -748,11 +746,11 @@ namespace sw::editor
                                     probe._listObjectID.push_back( pObj->getObjectID() );
                             }
                             (void)context.expect( probe._listObjectID.size() == kRootCount, "could not create the probe rows" );
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 1:
                         {
-                            return EditorSelfTestStep::Continue; // 행이 모두 그려진(빈 공간 포함) 크기로 스크롤 길이가 정해지게 한다
+                            return test::TestStep::Continue; // 행이 모두 그려진(빈 공간 포함) 크기로 스크롤 길이가 정해지게 한다
                         }
                         case 2:
                         {
@@ -764,11 +762,11 @@ namespace sw::editor
                             (void)context.expect( pHierarchy->getDrawnRootCount() < pHierarchy->getVisibleRootCount(), "offscreen roots were drawn anyway" );
                             probe._scrollMaxWithSkip = pTree->ScrollMax.y;
                             pHierarchy->setOffscreenRowSkipEnabled( false );
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 3:
                         {
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 4:
                         {
@@ -778,11 +776,11 @@ namespace sw::editor
                             pHierarchy->setOffscreenRowSkipEnabled( true );
                             if ( pTree != nullptr )
                                 ImGui::SetScrollY( pTree, pTree->ScrollMax.y ); // 맨 아래로 내린다. 다음 프레임에 반영된다
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         case 5:
                         {
-                            return EditorSelfTestStep::Continue;
+                            return test::TestStep::Continue;
                         }
                         default:
                         {
@@ -794,7 +792,7 @@ namespace sw::editor
                         }
                     }
                     if ( bDone == false )
-                        return EditorSelfTestStep::Continue;
+                        return test::TestStep::Continue;
                     pHierarchy->setOffscreenRowSkipEnabled( true );
                     if ( pTree != nullptr )
                         ImGui::SetScrollY( pTree, 0.0f );
@@ -802,7 +800,7 @@ namespace sw::editor
                     {
                         destroyProbeObject( objectID );
                     }
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
             private:
@@ -837,7 +835,7 @@ namespace sw::editor
                 uint32 _height{ 0 };
             };
 
-            static EditorSelfTestStep runSceneViewResizeEveryFrame( EditorSelfTestContext& context )
+            static test::TestStep runSceneViewResizeEveryFrame( test::TestStepContext& context )
             {
                 constexpr const utf8* kSceneViewPanelID = SceneViewPanel::kPanelID;
                 constexpr uint32      kResizeFrameCount = 90;
@@ -848,12 +846,12 @@ namespace sw::editor
                 if ( stepIndex == 0 )
                 {
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kSceneViewPanelID, false );
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
                 if ( stepIndex > kResizeFrameCount )
                 {
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kSceneViewPanelID, true );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
                 // 패널과 같은 길로 크기를 보낸 뒤(명령 — 게임 스레드가 이 UI 프레임 뒤에 적용한다) 이 프레임이 받은 텍스처를 그린다. 이 프레임에 놓인 텍스처는 앞 프레임의 스냅샷만 그렸다.
@@ -873,7 +871,7 @@ namespace sw::editor
                 if ( view._pTextureID != nullptr )
                     ImGui::Image( reinterpret_cast<ImTextureID>( view._pTextureID ), ImVec2{ static_cast<float32>( width ) * 0.5f, static_cast<float32>( height ) * 0.5f } );
                 ImGui::End();
-                return EditorSelfTestStep::Continue;
+                return test::TestStep::Continue;
             }
 
             // ------------------------------------------------------------------------------
@@ -919,19 +917,19 @@ namespace sw::editor
                 return false;
             }
 
-            static EditorSelfTestStep runProfilerGPUMemoryTabDrawsTheTracker( EditorSelfTestContext& context )
+            static test::TestStep runProfilerGPUMemoryTabDrawsTheTracker( test::TestStepContext& context )
             {
                 constexpr const utf8* kProfilerPanelID = ProfilerPanel::kPanelID;
                 constexpr uint32      kMaxStepCount    = 30;
 
                 if ( context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice() != nullptr, "no RHI device" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kProfilerPanelID, true );
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
 
                 // 탭은 선택한 다음 프레임에 그려진다. 테이블이 이 프레임에 그려졌으면 확인하고, 아니면 GPU Memory 탭을 다시 선택한다.
@@ -939,13 +937,13 @@ namespace sw::editor
                 if ( pTable == nullptr && stepIndex < kMaxStepCount )
                 {
                     (void)queueTabFocus( SW_LOCKEY( "EdSection", "GPUMemory" ) ); // 탭 글과 같은 키(문화권이 바뀌어도 같은 탭)
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
                 (void)context.expect( pTable != nullptr, "the profiler GPU Memory tab never drew its tracker table" );
                 const RHIMemoryTracker& tracker = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice()->getMemoryTracker();
                 (void)context.expect( tracker.getTrackedBytes() > 0, "the GPU memory tracker is empty in a running editor" );
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kProfilerPanelID, false );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             /**
@@ -978,13 +976,13 @@ namespace sw::editor
                 static float32 fakeWindowDPIScale( ImGuiViewport* pViewport )
                 {
                     (void)pViewport;
-                    EditorSelfTestContext* pContext = EditorSelfTestRunner::findRunningContext();
+                    test::TestStepContext* pContext = test::findRunningStepContext();
                     const DPITestState*    pProbe   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
                     if ( pProbe == nullptr ) // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
                         ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
                     return pProbe->_fakeScale;
                 }
-                static EditorSelfTestStep runDPIMonitorScaleFollows( EditorSelfTestContext& context )
+                static test::TestStep runDPIMonitorScaleFollows( test::TestStepContext& context )
                 {
                     // 단계: 가짜 DPI 걸기 → 배율 확인 · 창 메시지 → 창 크기 확인 · 되돌리기 → 되돌아온 배율 확인. 사이마다 정지를 기다린다 — NewFrame 이 DPI 를 읽고 테마가 따르고
                     // 창 메시지가 리사이즈를 거치는 데 드는 프레임을 세지 않는다.
@@ -997,11 +995,11 @@ namespace sw::editor
                     if ( stepIndex == 0 )
                     {
                         if ( ImGui::GetIO().ConfigDpiScaleFonts == false )
-                            return EditorSelfTestStep::Done; // 배율을 직접 정한 실행(gv_editorUiScale)은 모니터를 따르지 않으므로 확인할 것이 없다
+                            return test::TestStep::Done; // 배율을 직접 정한 실행(gv_editorUiScale)은 모니터를 따르지 않으므로 확인할 것이 없다
                         probe._baseScale = EditorThemeUtil::getDPIScale();
                         probe._fakeScale = probe._baseScale + 0.5f;
                         probe.installFake( platformIO, &fakeWindowDPIScale );
-                        return EditorSelfTestStep::WaitStable; // NewFrame 이 뷰포트 DPI 를 다시 읽고, 다음 프레임에 테마가 따른다
+                        return test::TestStep::WaitStable; // NewFrame 이 뷰포트 DPI 를 다시 읽고, 다음 프레임에 테마가 따른다
                     }
                     if ( stepIndex == kCheckScaleStep )
                     {
@@ -1029,7 +1027,7 @@ namespace sw::editor
                             SendMessageW( hWnd, WM_DPICHANGED, MAKEWPARAM( static_cast<WORD>( 96.0f * probe._fakeScale ), static_cast<WORD>( 96.0f * probe._fakeScale ) ), reinterpret_cast<LPARAM>( &probe._suggestedRect ) );
                         }
 #endif
-                        return EditorSelfTestStep::WaitStable;
+                        return test::TestStep::WaitStable;
                     }
                     if ( stepIndex == kCheckWindowStep )
                     {
@@ -1051,11 +1049,11 @@ namespace sw::editor
                             SendMessageW( hWnd, WM_DPICHANGED, MAKEWPARAM( static_cast<WORD>( 96.0f * probe._baseScale ), static_cast<WORD>( 96.0f * probe._baseScale ) ), reinterpret_cast<LPARAM>( &probe._originalRect ) );
                         }
 #endif
-                        return EditorSelfTestStep::WaitStable;
+                        return test::TestStep::WaitStable;
                     }
                     // 실제 DPI 로 돌아왔으므로 테마도 따라 돌아와야 한다. 모니터를 옮겼다가 돌아오는 것과 같다.
                     (void)context.expect( isNear( EditorThemeUtil::getDPIScale(), probe._baseScale, 0.001f ), "the theme scale did not follow the DPI back" );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
 
                 void installFake( ImGuiPlatformIO& platformIO, float32 ( *pfnFake )( ImGuiViewport* ) )
@@ -1085,18 +1083,18 @@ namespace sw::editor
                 uint8 _bFakeInstalled : 1; ///< 플랫폼 콜백을 `fakeWindowDPIScale` 로 바꿔 둔 동안 켜진다
             };
 
-            static EditorSelfTestStep runUserSettingsPanelDrawsEveryTab( EditorSelfTestContext& context )
+            static test::TestStep runUserSettingsPanelDrawsEveryTab( test::TestStepContext& context )
             {
                 constexpr const utf8*  kPanelID     = UserSettingsPanel::kPanelID;
                 UserSettingsSubsystem& userSettings = editor::getSubsystem<UserSettingsSubsystem>();
                 if ( context.expect( userSettings.getCategories().empty() == false, "no user settings categories" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
-                    return EditorSelfTestStep::WaitStable;
+                    return test::TestStep::WaitStable;
                 }
 
                 // 홀수 단계는 탭을 선택하고, 짝수 단계는 그 탭의 테이블이 이 프레임에 그려졌는지 확인한다.
@@ -1105,15 +1103,15 @@ namespace sw::editor
                 if ( categoryIndex >= static_cast<uint32>( listCategory.size() ) )
                 {
                     (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 }
                 if ( ( stepIndex % 2 ) == 1 )
                 {
                     (void)context.expect( queueTabFocus( UserSettingsPanel::getCategoryLabel( listCategory[categoryIndex] ) ), "a user settings category tab is missing" );
-                    return EditorSelfTestStep::Continue;
+                    return test::TestStep::Continue;
                 }
                 (void)context.expect( findActiveTable( "Setting", "Value", 2 ) != nullptr, "a user settings tab did not draw its table" );
-                return EditorSelfTestStep::Continue;
+                return test::TestStep::Continue;
             }
         };
     } // namespace
@@ -1121,23 +1119,22 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_SELF_TEST( Palette, "theme.palette", 100, &EditorSelfTestCasesInternal::runPaletteFollowsTheTheme );
-    SW_EDITOR_SELF_TEST( ThemeReapply, "theme.reapplyKeepsSizes", 110, &EditorSelfTestCasesInternal::runThemeReapplyKeepsSizes );
-    SW_EDITOR_SELF_TEST( IconFont, "font.iconGlyphs", 140, &EditorSelfTestCasesInternal::runIconFontHasGlyphs );
-    SW_EDITOR_SELF_TEST( QuickOpenColumn, "quickOpen.columnIgnoresTheIndex", 190, &EditorSelfTestCasesInternal::runQuickOpenColumnIgnoresTheIndex );
-    SW_EDITOR_SELF_TEST( HelpMarker, "widgets.helpMarker", 200, &EditorSelfTestCasesInternal::runHelpMarkerDrawsTheMarker );
-    SW_EDITOR_SELF_TEST( PropertyRow, "widgets.propertyRow", 210, &EditorSelfTestCasesInternal::runPropertyRowPlacesTheValueColumn );
-    SW_EDITOR_SELF_TEST( CoreDock, "dock.corePanelsAreDocked", 300, &EditorSelfTestCasesInternal::runCorePanelsAreDocked );
-    SW_EDITOR_SELF_TEST( EveryPanel, "panels.everyPanelDraws", 99000, &EditorSelfTestCasesInternal::EveryPanelTestState::runEveryPanelDraws );
-    SW_EDITOR_SELF_TEST( DockResize, "dock.followsWindowSize", 310, &EditorSelfTestCasesInternal::DockResizeTestState::runDockFollowsWindowSize );
-    SW_EDITOR_SELF_TEST( InspectorEnum, "inspector.drawLeavesTheObjectAlone", 400, &EditorSelfTestCasesInternal::InspectorTestState::runInspectorDrawLeavesTheObjectAlone );
-    SW_EDITOR_SELF_TEST( InspectorResetToDefault, "inspector.resetToDefault", EditorSelfTestCasesInternal::ResetToDefaultTestState::kRunOrder,
-                         &EditorSelfTestCasesInternal::ResetToDefaultTestState::runResetToDefaultClearsTheModifiedMark );
-    SW_EDITOR_SELF_TEST( MaterialPreview, "preview.materialHoldsOneReference", 500, &EditorSelfTestCasesInternal::runMaterialPreviewHoldsOneReference );
-    SW_EDITOR_SELF_TEST( HierarchyTag, "hierarchy.tagFilter", 600, &EditorSelfTestCasesInternal::HierarchyTestState::runHierarchyTagFilter );
-    SW_EDITOR_SELF_TEST( HierarchyOffscreenRows, "hierarchy.offscreenRootsKeepTheirPlace", 610, &EditorSelfTestCasesInternal::OffscreenRowTestState::runHierarchyOffscreenRootsKeepTheirPlace );
-    SW_EDITOR_SELF_TEST( SceneViewResize, "sceneView.resizeEveryFrame", 700, &EditorSelfTestCasesInternal::runSceneViewResizeEveryFrame );
-    SW_EDITOR_SELF_TEST( ProfilerGPUMemory, "profiler.gpuMemoryTab", 800, &EditorSelfTestCasesInternal::runProfilerGPUMemoryTabDrawsTheTracker );
-    SW_EDITOR_SELF_TEST( UserSettingsPanel, "userSettings.panelDrawsEveryTab", 900, &EditorSelfTestCasesInternal::runUserSettingsPanelDrawsEveryTab );
-    SW_EDITOR_SELF_TEST( DPIMonitorScale, "dpi.monitorScaleFollows", 950, &EditorSelfTestCasesInternal::DPITestState::runDPIMonitorScaleFollows );
+    SW_EDITOR_SELF_TEST( theme, palette, &EditorSelfTestCasesInternal::runPaletteFollowsTheTheme )
+    SW_EDITOR_SELF_TEST( theme, reapplyKeepsSizes, &EditorSelfTestCasesInternal::runThemeReapplyKeepsSizes )
+    SW_EDITOR_SELF_TEST( font, iconGlyphs, &EditorSelfTestCasesInternal::runIconFontHasGlyphs )
+    SW_EDITOR_SELF_TEST( quickOpen, columnIgnoresTheIndex, &EditorSelfTestCasesInternal::runQuickOpenColumnIgnoresTheIndex )
+    SW_EDITOR_SELF_TEST( widgets, helpMarker, &EditorSelfTestCasesInternal::runHelpMarkerDrawsTheMarker )
+    SW_EDITOR_SELF_TEST( widgets, propertyRow, &EditorSelfTestCasesInternal::runPropertyRowPlacesTheValueColumn )
+    SW_EDITOR_SELF_TEST( dock, corePanelsAreDocked, &EditorSelfTestCasesInternal::runCorePanelsAreDocked )
+    SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorSelfTestCasesInternal::EveryPanelTestState::runEveryPanelDraws )
+    SW_EDITOR_SELF_TEST( dock, followsWindowSize, &EditorSelfTestCasesInternal::DockResizeTestState::runDockFollowsWindowSize )
+    SW_EDITOR_SELF_TEST( inspector, drawLeavesTheObjectAlone, &EditorSelfTestCasesInternal::InspectorTestState::runInspectorDrawLeavesTheObjectAlone )
+    SW_EDITOR_SELF_TEST( inspector, resetToDefault, &EditorSelfTestCasesInternal::ResetToDefaultTestState::runResetToDefaultClearsTheModifiedMark )
+    SW_EDITOR_SELF_TEST( preview, materialHoldsOneReference, &EditorSelfTestCasesInternal::runMaterialPreviewHoldsOneReference )
+    SW_EDITOR_SELF_TEST( hierarchy, tagFilter, &EditorSelfTestCasesInternal::HierarchyTestState::runHierarchyTagFilter )
+    SW_EDITOR_SELF_TEST( hierarchy, offscreenRootsKeepTheirPlace, &EditorSelfTestCasesInternal::OffscreenRowTestState::runHierarchyOffscreenRootsKeepTheirPlace )
+    SW_EDITOR_SELF_TEST( sceneView, resizeEveryFrame, &EditorSelfTestCasesInternal::runSceneViewResizeEveryFrame )
+    SW_EDITOR_SELF_TEST( profiler, gpuMemoryTab, &EditorSelfTestCasesInternal::runProfilerGPUMemoryTabDrawsTheTracker )
+    SW_EDITOR_SELF_TEST( userSettings, panelDrawsEveryTab, &EditorSelfTestCasesInternal::runUserSettingsPanelDrawsEveryTab )
+    SW_EDITOR_SELF_TEST( dpi, monitorScaleFollows, &EditorSelfTestCasesInternal::DPITestState::runDPIMonitorScaleFollows )
 } // namespace sw::editor

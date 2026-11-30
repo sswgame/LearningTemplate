@@ -20,10 +20,11 @@ _ID = re.compile(r"\[id:([^\]]+)\] (.*)$")
 # (에디터 넷 시나리오들의 `<AllowLog id="Server.ServerBehindDroppedTicks">` 와 같은 까닭 — 병렬 ctest 에서 floor · mmo 가 이 경고로만 졌다).
 SERVER_ON_SHARED_HOST_LOG_IDS = frozenset({"Server.ServerBehindDroppedTicks"})
 
-# 실행기가 판정 값 하나에서 찍는 끝 줄. 단위 실행은 `TEST_RESULT=<결과> run=… failed=… skipped=…`(C++ `TestRunner`), 시나리오 부모는
-# `SCENARIO_RESULT=<결과> stages=… failed=… notRun=…`(`AutomationPerBackend::makeResultLine`) 이다. 로그 머리가 붙은 줄에서도 찾는다.
-_RESULT_LINE = re.compile(r"(TEST_RESULT|SCENARIO_RESULT)=(\w+)(?: \w+=\d+)*")
-_PASSED_RESULTS = frozenset({("TEST_RESULT", "PASSED"), ("SCENARIO_RESULT", "PASSED"), ("SCENARIO_RESULT", "SKIPPED")})
+# 실행기가 판정 값 하나에서 찍는 끝 줄(C++ 정본 `Core/TestFramework/TestResultLine.h`). 단위 실행은 `TEST_RESULT=<결과> run=… failed=… skipped=…`(`TestRunner`),
+# 시나리오 부모는 `SCENARIO_RESULT=<결과> stages=… failed=… notRun=…`(`AutomationPerBackend::makeResultLine`), 에디터 자체 테스트는
+# `EDITOR_TEST_RESULT=<결과> run=… failed=… skipped=…`(에디터 로그) 이다. 로그 머리가 붙은 줄에서도 찾는다. 앞말 앞에 대문자 · `_` 가 오면 다른 앞말의 꼬리라 건너뛴다.
+_RESULT_LINE = re.compile(r"(?<![A-Z_])(TEST_RESULT|SCENARIO_RESULT|EDITOR_TEST_RESULT)=(\w+)(?: \w+=\d+)*")
+_PASSED_RESULTS = frozenset({("TEST_RESULT", "PASSED"), ("SCENARIO_RESULT", "PASSED"), ("SCENARIO_RESULT", "SKIPPED"), ("EDITOR_TEST_RESULT", "PASSED")})
 
 
 def find_result_lines(text: str) -> list[str]:
@@ -32,7 +33,7 @@ def find_result_lines(text: str) -> list[str]:
 
 
 def read_last_result_line(text: str, kind: str = "") -> str | None:
-    """마지막 끝 줄(@p kind 가 `TEST_RESULT` · `SCENARIO_RESULT` 면 그 종류만). 없으면 None이고, 끝 줄 없이 끝난 실행(크래시)은 통과가 아니다."""
+    """마지막 끝 줄(@p kind 가 `TEST_RESULT` · `SCENARIO_RESULT` · `EDITOR_TEST_RESULT` 면 그 종류만). 없으면 None이고, 끝 줄 없이 끝난 실행(크래시)은 통과가 아니다."""
     found = [line for line in find_result_lines(text) if not kind or line.startswith(f"{kind}=")]
     return found[-1] if found else None
 
@@ -43,7 +44,7 @@ def read_result_value(line: str) -> str:
 
 
 def is_passed_result(line: str) -> bool:
-    """통과로 치는 끝 줄인가(단위는 `PASSED`, 시나리오는 `PASSED` · `SKIPPED`)."""
+    """통과로 치는 끝 줄인가(단위 · 에디터 자체 테스트는 `PASSED`, 시나리오는 `PASSED` · `SKIPPED`)."""
     return (line.partition("=")[0], read_result_value(line)) in _PASSED_RESULTS
 
 

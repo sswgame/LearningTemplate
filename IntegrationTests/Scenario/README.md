@@ -55,7 +55,7 @@
 - 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`holdUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
 - 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `Saved/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Saved/Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
-- `SW_EDITOR_SELF_TEST` 케이스는 `<EditorSelfTest pattern="*"/>`(`engine/automation/editor/selftests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `EditorSelfTestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만.
+- `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`engine/automation/editor/selftests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
 
 ## 이미지 골든
 

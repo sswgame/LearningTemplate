@@ -126,7 +126,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _pattern{};
+        string _filter{}; ///< `TestRunner` 거르개. 에디터 프레임이 있어야 하는 케이스 모두는 `[editorApp]`(`EditorSelfTestRunner::kDefaultFilter`)
     };
 
     /** @brief `EditorKey` 의 인자입니다. */

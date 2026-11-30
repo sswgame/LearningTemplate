@@ -25,15 +25,15 @@ namespace sw::editor
              * @brief 오브젝트 이름 바꾸기를 기록하고, 메인 스택을 바이트로 써서 새 스택에 읽은 뒤 그 스택으로 되돌리면 이름이 돌아오는지 봅니다.
              * @details 단계가 코드(델리게이트)였다면 새 스택에는 실행할 것이 없다. 데이터 단계라 이름 해시로 처리기를 찾아 같은 오브젝트에 쓴다.
              */
-            static EditorSelfTestStep runHistorySurvivesHandoff( EditorSelfTestContext& context )
+            static test::TestStep runHistorySurvivesHandoff( test::TestStepContext& context )
             {
                 Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 GameObjectManager& manager = *pScene->getObjectManager();
                 GameObject* const  pObject = manager.createGameObject( hashed_string( "UndoHandoffProbe" ) );
                 if ( context.expect( pObject != nullptr, "the probe object could not be created" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
 
                 {
                     // 기록은 거래가 닫힐 때 스택에 오른다 — 스택을 쓰기 전에 닫는다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다).
@@ -60,10 +60,10 @@ namespace sw::editor
 
                 stack.clear();
                 manager.destroyGameObject( pObject );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( UndoHandoff, "undo.historySurvivesHandoff", 1500, &EditorUndoSelfTestsInternal::runHistorySurvivesHandoff );
+    SW_EDITOR_SELF_TEST( undo, historySurvivesHandoff, &EditorUndoSelfTestsInternal::runHistorySurvivesHandoff )
 } // namespace sw::editor

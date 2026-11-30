@@ -48,25 +48,25 @@ namespace sw::editor
             }
 
             /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 결속기가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
-            static EditorSelfTestStep runPanelDraws( EditorSelfTestContext& context )
+            static test::TestStep runPanelDraws( test::TestStepContext& context )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( context.expect( bEditorActive, "no editor context" ) == false )
-                    return EditorSelfTestStep::Done;
+                    return test::TestStep::Done;
                 if ( context.getStepIndex() == 0 )
                 {
                     context.expect( findSubsystem<AdminToolSubsystem>() != nullptr, "the extension subsystem AdminToolSubsystem is not bound in the editor scope" );
                     context.expect( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( true ), "GM tool panel is not registered" );
-                    return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
+                    return test::TestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
                 const ImGuiWindow* pWindow = ImGui::FindWindowByName( AdminToolPanel::kPanelTitle );
                 context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "GM tool panel drew nothing in the editor's ImGui context" );
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             /** @brief 메모리 제공자로 한 바퀴를 돌립니다. 지급이 잔액에 반영되고, 메모가 없으면 거절되고, 잔액보다 큰 회수는 거절되고, 감사 줄이 쌓여야 합니다. */
-            static EditorSelfTestStep runFakeRoundTrip( EditorSelfTestContext& context )
+            static test::TestStep runFakeRoundTrip( test::TestStepContext& context )
             {
                 AdminToolSubsystem session; // 패널이 쓰는 세션과 따로 둔다
                 const AccountID    playerID = FakeAdminProvider::kSeedPlayerID;
@@ -91,14 +91,14 @@ namespace sw::editor
                 session.getFakeProvider().setActingRole( AdminRole::Viewer );
                 session.requestAdjust( playerID, "cur.gold", 1, false, "selftest" );
                 context.expect( session.getLastResult().hasError( OnlineError::kForbidden ), "a viewer must not be able to grant" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
 
             /**
              * @brief 이름 · 비밀번호 설정 화면의 규칙을 확인합니다 — 처리기가 없거나 이름 · 비밀번호가 비었거나 처리기가 거절하면 연결하지 않고(로그인한 척하지 않는다),
              *        받아들여지면 처리기가 받은 값이 입력 그대로이며 포트 없는 주소는 연결 단계에서 거절되어 메모리 제공자로 돌아온다(네트워크 없이 확인하려고 일부러 포트를 뺐다).
              */
-            static EditorSelfTestStep runCredentialsHandoff( EditorSelfTestContext& context )
+            static test::TestStep runCredentialsHandoff( test::TestStepContext& context )
             {
                 AdminToolSubsystem   session;
                 const expected<void> unbound = session.connectWithLogin( "nohost", "editor", "gm", "pw" );
@@ -117,12 +117,12 @@ namespace sw::editor
                 context.expect( bConnected == false && recorder._callCount == 2, "an address without a port is refused at the connection step, after the handler took the credentials" );
                 context.expect( recorder._loginName == "gm" && recorder._password == "pw", "the handler should receive the typed account name and password" );
                 context.expect( session.getProvider().isLive() == false, "a failed connection falls back to the in-memory provider" );
-                return EditorSelfTestStep::Done;
+                return test::TestStep::Done;
             }
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( AdminToolPanel, "admin.panelDraws", 9100, &AdminToolSelfTestsInternal::runPanelDraws );
-    SW_EDITOR_SELF_TEST( AdminToolFakeRoundTrip, "admin.fakeRoundTrip", 9110, &AdminToolSelfTestsInternal::runFakeRoundTrip );
-    SW_EDITOR_SELF_TEST( AdminToolCredentialsHandoff, "admin.credentialsHandoff", 9120, &AdminToolSelfTestsInternal::runCredentialsHandoff );
+    SW_EDITOR_SELF_TEST( admin, panelDraws, &AdminToolSelfTestsInternal::runPanelDraws )
+    SW_EDITOR_SELF_TEST( admin, fakeRoundTrip, &AdminToolSelfTestsInternal::runFakeRoundTrip )
+    SW_EDITOR_SELF_TEST( admin, credentialsHandoff, &AdminToolSelfTestsInternal::runCredentialsHandoff )
 } // namespace sw::editor
