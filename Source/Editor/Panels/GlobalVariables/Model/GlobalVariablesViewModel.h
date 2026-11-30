@@ -37,8 +37,8 @@ namespace sw::editor
     class GlobalVariablesViewModel
     {
     public:
-        /** @brief 편집 단계를 @p stack(패널 문서의 스택)에 올립니다. 스택은 모델보다 오래 산다. */
-        explicit GlobalVariablesViewModel( CommandStack& stack );
+        /** @brief 편집 단계를 @p history(패널의 상태 글 기록 — `EditorStateDocumentPanel::getStateHistory`)로 올립니다. 기록은 모델보다 오래 산다. */
+        explicit GlobalVariablesViewModel( EditorStateTextHistory& history );
         ~GlobalVariablesViewModel();
         GlobalVariablesViewModel( const GlobalVariablesViewModel& )            = delete;
         GlobalVariablesViewModel& operator=( const GlobalVariablesViewModel& ) = delete;
@@ -89,7 +89,7 @@ namespace sw::editor
         void recordEdited( EditInteraction interaction );
         /** @brief 쥔 편집이 있고 위젯이 풀렸으면 되돌리기 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
         void flushEdit( EditInteraction interaction );
-        /** @brief 편집 단계가 쌓이는 스택입니다(생성자가 받은 패널 문서의 스택). */
+        /** @brief 편집 단계가 쌓이는 스택입니다(생성자가 받은 기록의 스택 — 패널 문서의 스택). */
         CommandStack& getCommandStack();
         /** @brief 지난 호출 뒤에 되돌리기 · 다시 하기가 값을 움직였으면 true 입니다(패널이 세션을 저장 안 됨으로 둔다). */
         [[nodiscard]] bool takeUndoMoved();
@@ -122,8 +122,8 @@ namespace sw::editor
         void selectEdit( const vector<string>& listName );
 
     private:
-        unique_ptr<EditorStateTextHistory> _pHistory; ///< 편집 되돌리기
-        string                             _editName; ///< 쥔 편집의 변수(비면 쥐지 않았다)
+        EditorStateTextHistory& _history;  ///< 편집 되돌리기(패널이 든다)
+        string                  _editName; ///< 쥔 편집의 변수(비면 쥐지 않았다)
 
         unordered_set<string> _uniquePinnedVar;
         string                _pendingPinToggle; ///< 다음 목록 갱신에서 꽂거나 뽑을 변수 이름(비면 없음)

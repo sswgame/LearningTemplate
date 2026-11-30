@@ -24,7 +24,6 @@
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.h"
-#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsHistory.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 #include "Editor/Panels/ProjectSettings/ProjectSettingsTableView.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -98,8 +97,10 @@ namespace sw::editor
         void  drawPageDetail( Page& page );
         void  drawPageActions( Page& page );
         void  selectPage( Page& page );
-        /** @brief 되돌리기 단계가 @p page 의 문서를 움직인 뒤 초안 · 미저장 표시를 맞춥니다(`ProjectSettingsHistory`). */
+        /** @brief 되돌리기 단계가 @p page 의 문서를 움직인 뒤 초안 · 미저장 표시를 맞춥니다. */
         void onUndoMoved( Page& page );
+        /** @brief 형식 페이지 @p page 를 상태 글 기록의 대상으로 둡니다(지금 글이 기준이다). 표 페이지 · 열지 못한 페이지는 글 기록이 없다(표 문서는 자기 단계를 스택에 바로 올린다). */
+        void selectHistoryPage( Page& page );
         /** @brief 기록을 비우고 고른 페이지를 다시 기록 대상으로 둡니다(파일로 되돌린 뒤 — 단계가 페이지별로 섞여 있어 그 페이지 것만 뺄 수 없다). */
         void resetHistory();
 
@@ -109,7 +110,6 @@ namespace sw::editor
         ProjectSettingsTableView _tableView;
         Page*                    _pSelected;
         string                   _statusText;
-        ProjectSettingsHistory   _history; ///< 페이지 편집 단계(패널 문서의 스택에 쌓인다)
         uint8                    _bCatalogLoaded : 1;
     };
 
@@ -147,7 +147,6 @@ namespace sw::editor
         , _tableView{}
         , _pSelected{ nullptr }
         , _statusText{}
-        , _history{ getDocumentCommandStack() }
         , _bCatalogLoaded{ SW_FALSE }
     {
     }
@@ -173,7 +172,7 @@ namespace sw::editor
     {
         _bCatalogLoaded = SW_TRUE;
         _pSelected      = nullptr;
-        _history.clear(); // 단계가 가리키던 페이지가 사라진다(표 문서의 단계는 문서와 함께 스택에서 빠진다)
+        clearStateHistory(); // 단계가 가리키던 페이지가 사라진다(표 문서의 단계는 문서와 함께 스택에서 빠진다)
         ProjectSettingsPage::collectPages( getDocumentCommandStack(), _listPage );
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
@@ -192,18 +191,37 @@ namespace sw::editor
         refreshDirtyState();
     }
 
+    void ProjectSettingsPanel::selectHistoryPage( Page& page )
+    {
+        if ( page._entry.isTable() || page._document.isOpen() == false )
+        {
+            selectStateSource( Delegate<string()>{}, Delegate<void( string_view )>{} );
+            return;
+        }
+        Page* const pPage = &page;
+        selectStateSource( SW_DELEGATE_LAMBDA( Delegate<string()>, [pPage]()
+        { return pPage->_document.captureText(); } ),
+                           SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this, pPage]( string_view text )
+        {
+            if ( pPage->_document.applyText( text ) == false )
+                return;
+            pPage->refreshDirty(); // 단계의 페이지가 고른 페이지가 아닐 수 있다
+            onUndoMoved( *pPage );
+        } ) );
+    }
+
     void ProjectSettingsPanel::resetHistory()
     {
-        _history.clear();
+        clearStateHistory();
         if ( _pSelected != nullptr )
-            _history.selectPage( *_pSelected, SW_DELEGATE_METHOD( ProjectSettingsMovedDelegate, &ProjectSettingsPanel::onUndoMoved, this ) );
+            selectHistoryPage( *_pSelected );
     }
 
     void ProjectSettingsPanel::onPropertyEdited( const PropertyInfo& prop )
     {
         StringBuilder<constant::buffer::kMax256> label;
         label.appendFormat( "Edit %#", prop._name.c_str() );
-        _history.notifyEdited( label.view(), EditorWidgets::getEditInteraction() );
+        notifyStateEdited( label.view(), EditorWidgets::getEditInteraction() );
         refreshDirtyState();
     }
 
@@ -326,7 +344,7 @@ namespace sw::editor
         _tableView.resetDraft();
         if ( page._bOpened == false )
             page.open( getAssetWriter() );
-        _history.selectPage( page, SW_DELEGATE_METHOD( ProjectSettingsMovedDelegate, &ProjectSettingsPanel::onUndoMoved, this ) );
+        selectHistoryPage( page );
     }
 
     void ProjectSettingsPanel::drawPageDetail( Page& page )
@@ -428,7 +446,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
             {
                 page.resetToDefault();
-                _history.notifyEdited( "Reset to Default", EditInteraction::Commit );
+                notifyStateEdited( "Reset to Default", EditInteraction::Commit );
                 refreshDirtyState();
                 _statusText = "Reset to the default values - Save writes the file";
             }
@@ -484,7 +502,6 @@ namespace sw::editor
             else
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "PickASettingsFileOnTheLeft" ) );
         }
-        _history.flush( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
     }
 
     SW_EDITOR_PANEL( ProjectSettingsPanel, ProjectSettingsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );

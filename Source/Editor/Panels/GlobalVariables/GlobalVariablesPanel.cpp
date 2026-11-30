@@ -187,7 +187,7 @@ namespace sw::editor
 
     GlobalVariablesPanel::GlobalVariablesPanel()
         : EditorStateDocumentPanel()
-        , _model{ getDocumentCommandStack() }
+        , _model{ getStateHistory() }
         , _searchFilter{}
         , _presetNameBuf{}
         , _bGroupByModule{ true }
