@@ -2,8 +2,11 @@
 
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/set.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/CharUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -49,8 +52,21 @@ namespace sw
                 return nullopt;
             }
 
-            /** @brief 묶음 컴파일 결과 하나가 졌으면 1 입니다 — 데우기는 바이트코드를 쥐지 않고 진 수만 센다(워커에서 불린다). */
-            static uint8 isFailed( uint32 /*requestIndex*/, const ShaderCompileResult& result ) { return result._bSuccess ? 0 : 1; }
+            /** @brief 파일 줄에서 요청 줄과 의존 키 사이의 표지입니다. define 이름은 `#` 로 시작하지 않는다. */
+            static constexpr string_view kDependencyMark = "\t#";
+
+            /** @brief 데우기의 요청 하나의 결과입니다 — 바이트코드는 쥐지 않는다. */
+            struct WarmResult
+            {
+                uint64 _dependencyKey{ 0 }; ///< 결과의 `CookRecord::_key`(진 결과는 진 자리까지 읽은 입력의 키)
+                uint8  _bFailed{ 0 };
+            };
+
+            /** @brief 묶음 컴파일 결과 하나를 데우기 결과로 바꿉니다(워커에서 불린다). */
+            static WarmResult makeWarmResult( uint32 /*requestIndex*/, const ShaderCompileResult& result )
+            {
+                return WarmResult{ result._record._key, static_cast<uint8>( result._bSuccess ? 0 : 1 ) };
+            }
         };
     } // namespace
 } // namespace sw
@@ -99,57 +115,84 @@ namespace sw
         return desc;
     }
 
-    bool ShaderRequestLog::add( const ShaderCompileDesc& desc )
+    bool ShaderRequestLog::add( const ShaderCompileDesc& desc, uint64 dependencyKey )
     {
-        return _mapLine.try_emplace( makeLine( desc ), int64{ 0 } ).second;
+        const auto [iter, bNew] = _mapLine.try_emplace( makeLine( desc ) );
+        iter->second.clear();
+        iter->second.push_back( dependencyKey );
+        return bNew;
     }
 
     string ShaderRequestLog::makeText() const
     {
+        using Internal = ShaderRequestLogInternal;
         string text{ kHeaderLine };
         text += '\n';
         for ( const auto& entry : _mapLine )
         {
-            text += entry.first;
-            text += '\n';
+            for ( const uint64 dependencyKey : entry.second )
+            {
+                text += entry.first;
+                text += Internal::kDependencyMark;
+                HexUtil::appendUint64( text, dependencyKey );
+                text += '\n';
+            }
         }
         return text;
     }
 
-    expected<void> ShaderRequestLog::mergeText( string_view text, int64 recordTicks )
+    expected<void> ShaderRequestLog::mergeText( string_view text )
     {
+        using Internal = ShaderRequestLogInternal;
         vector<string> listLine;
+        vector<uint64> listDependencyKey;
         bool           bHeaderSeen = false;
+        bool           bLegacy     = false;
         expected<void> parsed      = {};
         StringUtil::forEachLine( text, [&]( string_view line )
         {
             if ( bHeaderSeen == false )
             {
                 bHeaderSeen = true;
-                if ( line != string_view( kHeaderLine ) )
+                bLegacy     = line == string_view( kLegacyHeaderLine );
+                if ( line != string_view( kHeaderLine ) && bLegacy == false )
                     parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request log starts with its header line", line } );
                 return parsed.has_value();
             }
             if ( line.empty() )
                 return true;
-            const expected<ShaderCompileDesc> desc = parseLine( line );
+            string_view requestLine   = line;
+            uint64      dependencyKey = 0; // 옛 형식은 의존 키를 모른다 — 진 컴파일은 낡은 요청이다
+            if ( bLegacy == false )
+            {
+                const size_t      mark   = line.rfind( Internal::kDependencyMark );
+                const string_view keyHex = mark == string_view::npos ? string_view{} : line.substr( mark + Internal::kDependencyMark.size() );
+                if ( keyHex.size() != CharUtil::kMaxHexDigitCount || CharUtil::tryParseHexFixed( keyHex, dependencyKey ) == false )
+                {
+                    parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line ends with \\t#<dependency key hex16>", line } );
+                    return false;
+                }
+                requestLine = line.substr( 0, mark );
+            }
+            const expected<ShaderCompileDesc> desc = parseLine( requestLine );
             if ( desc.has_value() == false )
             {
                 parsed = unexpected( desc.error() );
                 return false;
             }
             listLine.push_back( makeLine( *desc ) ); // 읽은 줄을 다시 적어 같은 요청은 같은 키가 된다
+            listDependencyKey.push_back( dependencyKey );
             return true;
         } );
         if ( parsed.has_value() && bHeaderSeen == false )
             parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request log is empty (no header line)" } );
         if ( parsed.has_value() == false )
             return parsed;
-        for ( string& line : listLine )
+        for ( size_t index = 0; index < listLine.size(); ++index )
         {
-            int64& lineTicks = _mapLine[std::move( line )];
-            if ( recordTicks > lineTicks )
-                lineTicks = recordTicks; // 늦은 기록 하나라도 지금 소스로 성공했으면 그 요청은 낡지 않았다
+            vector<uint64>& listKey = _mapLine[std::move( listLine[index] )];
+            if ( VectorUtil::contains( listKey, listDependencyKey[index] ) == false )
+                listKey.push_back( listDependencyKey[index] );
         }
         return {};
     }
@@ -178,10 +221,7 @@ namespace sw
             string text;
             if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a shader request log", path.str() } );
-            int64 writeTicks = 0;
-            if ( FileUtil::getFileWriteTime( path, writeTicks ) == false )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "could not read the write time of a shader request log", path.str() } );
-            expected<void> merged = requestLog.mergeText( text, writeTicks );
+            expected<void> merged = requestLog.mergeText( text );
             if ( merged.has_value() == false )
                 return unexpected( merged.error().prependDetail( ": " ).prependDetail( path.str() ) );
         }
@@ -204,16 +244,12 @@ namespace sw
         outListMissing.assign( setMissing.begin(), setMissing.end() );
     }
 
-    bool ShaderRequestLog::wasSourceChangedSinceRecord( const ShaderCompileDesc& desc, const ShaderSourceResolver& resolver ) const
+    bool ShaderRequestLog::isStale( const ShaderCompileDesc& desc, uint64 currentDependencyKey ) const
     {
         const auto it = _mapLine.find( makeLine( desc ) );
-        if ( it == _mapLine.end() || it->second == 0 )
+        if ( it == _mapLine.end() || currentDependencyKey == 0 )
             return false;
-        const expected<ShaderCompileInput> input       = resolver.resolve( desc._source );
-        int64                              sourceTicks = 0;
-        if ( input.has_value() == false || FileUtil::getFileWriteTime( input->_source, sourceTicks ) == false )
-            return false;
-        return sourceTicks > it->second;
+        return VectorUtil::contains( it->second, currentDependencyKey ) == false;
     }
 
     ShaderWarmSummary ShaderRequestLog::compileAll( const ShaderEnginePolicy& enginePolicy ) const
@@ -240,22 +276,23 @@ namespace sw
             desc._enginePolicy = enginePolicy;
         }
 
-        const vector<uint8> listFailed = ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &Internal::isFailed ) );
-        for ( size_t index = 0; index < listFailed.size(); ++index )
+        const vector<Internal::WarmResult> listWarmResult =
+            ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<Internal::WarmResult>, &Internal::makeWarmResult ) );
+        for ( size_t index = 0; index < listWarmResult.size(); ++index )
         {
-            if ( listFailed[index] == 0 )
+            if ( listWarmResult[index]._bFailed == 0 )
                 continue;
             const ShaderCompileDesc& desc       = listDesc[index];
             const string_view        formatName = ShaderCooker::getSubfolderForFormat( desc._targetFormat );
-            if ( wasSourceChangedSinceRecord( desc, *resolver ) )
+            if ( isStale( desc, listWarmResult[index]._dependencyKey ) )
             {
                 ++summary._staleCount;
-                SW_LOG_WARNING_ID( "ShaderRequestLog.SourceChanged", "A recorded shader request no longer compiles and its source changed after the record - skipped as stale: '%#' %# (%#)",
+                SW_LOG_WARNING_ID( "ShaderRequestLog.SourceChanged", "A recorded shader request no longer compiles and its source or includes changed after the record - skipped as stale: '%#' %# (%#)",
                                    desc._source.str(), desc._entryPoint, formatName );
                 continue;
             }
             ++summary._failedCount;
-            SW_LOG_ERROR_ID( "ShaderRequestLog.RequestFailed", "A recorded shader request fails on a source unchanged since the record: '%#' %# (%#)", desc._source.str(), desc._entryPoint,
+            SW_LOG_ERROR_ID( "ShaderRequestLog.RequestFailed", "A recorded shader request fails on a source and includes unchanged since the record: '%#' %# (%#)", desc._source.str(), desc._entryPoint,
                              formatName );
         }
         return summary;
@@ -275,7 +312,7 @@ namespace sw
             return true;
         }
         const ShaderWarmSummary summary = requestLog->compileAll( ShaderEnginePolicy::capture() );
-        SW_LOG_INFO_ID( "ShaderRequestLog.Warmed", "Shader warm-up from '%#': %# request(s), %# skipped (source gone), %# stale (source changed), %# failed", folder.str(), summary._requestCount,
+        SW_LOG_INFO_ID( "ShaderRequestLog.Warmed", "Shader warm-up from '%#': %# request(s), %# skipped (source gone), %# stale (source or include changed), %# failed", folder.str(), summary._requestCount,
                         summary._missingSourceCount, summary._staleCount, summary._failedCount );
         return summary._failedCount == 0;
     }

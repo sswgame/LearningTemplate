@@ -377,6 +377,7 @@ namespace sw
                     if ( outResult._errorMessage.empty() )
                         outResult._errorMessage = "Shader headers could not be checked for shadowing (see the error above).";
                     SW_LOG_ERROR_ID( "ShaderCompiler.HeaderShadowed", "%#", outResult._errorMessage );
+                    outResult._record = CookRecord::make( job, 0 );
                     return nullopt;
                 }
 
@@ -388,10 +389,14 @@ namespace sw
                     if ( runResult != ShaderBackendRunResult::Succeeded )
                     {
                         reportFailure( setup, runResult, outResult );
+                        outResult._record = CookRecord::make( job, 0 ); // 전처리가 #error 에서 멈춰도 그때까지 연 include 가 입력이다
                         return nullopt;
                     }
                     if ( acceptWarnings( setup, outResult ) == false ) // 전처리 경고(매크로 다시 정의 등)는 전처리한 글을 컴파일할 때 다시 나오지 않는다
+                    {
+                        outResult._record = CookRecord::make( job, 0 );
                         return nullopt;
+                    }
                     pending._sourceKey = makeSourceKey( setup, pending._text );
                     if ( setup._action._bUseCache && findBytecodeOfText( *setup._pCache, pending._sourceKey, outResult._bytecode ) )
                     {
@@ -413,6 +418,17 @@ namespace sw
                     job.recordInput( input );
                 }
                 writeRecord( pending._setup, job, bytecodeHash, inoutResult );
+            }
+
+            /** @brief 같은 글을 다른 요청이 컴파일하다 진 요청의 입력 기록입니다(바이트코드 해시 0). 받은 결과의 기록은 컴파일한 요청의 것이라 define 이 달라 키가 다르다. */
+            static CookRecord makeFailedRecord( const PendingCompile& pending )
+            {
+                CookJob job{ pending._setup._action._jobDesc };
+                for ( const CookInput& input : pending._listInput )
+                {
+                    job.recordInput( input );
+                }
+                return CookRecord::make( job, 0 );
             }
 
             /** @brief 요청을 컴파일해 바이트코드와 기록을 DDC 에 씁니다. */
@@ -438,10 +454,14 @@ namespace sw
                 if ( runResult != ShaderBackendRunResult::Succeeded )
                 {
                     reportFailure( setup, runResult, outResult );
+                    outResult._record = CookRecord::make( job, 0 );
                     return;
                 }
                 if ( acceptWarnings( setup, outResult ) == false )
+                {
+                    outResult._record = CookRecord::make( job, 0 );
                     return;
+                }
                 const uint64 bytecodeHash = ContentHash::computeBytes( outResult._bytecode );
                 const bool   bStored      = setup._action._bUseCache && outResult._bytecode.empty() == false && storeBytecode( *setup._pCache, pending._sourceKey, outResult._bytecode, bytecodeHash );
                 if ( setup._action._bUseCache && bStored == false )
@@ -768,6 +788,8 @@ namespace sw
                         ShaderCompileResult   result  = _slotResult[_slotFollower[follower]._resultIndex];
                         if ( result._bSuccess )
                             writeSharedRecord( pending, result._record._outputHash, result );
+                        else
+                            result._record = makeFailedRecord( pending );
                         deliver( _slotFollower[follower]._index, result );
                     }
                 }
