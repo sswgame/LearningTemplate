@@ -331,8 +331,8 @@ namespace sw
         [[nodiscard]] bool holdWhileWallWatchActive( const AutomationStep& step );
         /**
          * @brief 지금 붙잡은 `WaitUntil`(@p step, 순번 `_run._nextStepIndex`)을 그리지 않는 프레임으로 기다려도 되면 true 입니다. 붙잡은 첫 프레임에 한 번 정한다(`_run._bSimulationOnlyWait`).
-         * @details 감시 값이 `AutomationWatchSource::Simulation` 이어야 한다. 그리지 않은 프레임 뒤의 첫 그린 프레임은 뷰 기록(TAA · 노출)을 버리고 그 사이 렌더 값은 옛 값이라,
-         *          뒤 단계가 렌더 결과를 읽으면(렌더 감시 값, 정착을 기다리지 않는 사진 · 캡처) 그린다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면
+         * @details 감시 값이 `AutomationReadSource::Simulation` 이어야 한다. 그리지 않은 프레임 뒤의 첫 그린 프레임은 뷰 기록(TAA · 노출)을 버리고 그 사이 렌더 값은 옛 값이라,
+         *          뒤 단계가 렌더 결과를 읽으면(렌더 감시 값, 등록이 `AutomationReadSource::Render` 인 단계, 정착을 기다리지 않는 사진) 그린다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면
          *          그 정착이 기록을 새로 쌓은 뒤 읽으므로 그리지 않아도 된다. 측정 구간(`EndFrameStats`) · 값 이력(`ExpectVisited` 의 렌더 감시 값) · 부하 시나리오는 늘 그린다.
          */
         [[nodiscard]] bool canWaitWithoutDrawing( const AutomationStep& step ) const;

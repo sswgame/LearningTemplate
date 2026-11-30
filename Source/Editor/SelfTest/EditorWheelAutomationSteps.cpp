@@ -65,5 +65,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelStepInternal::run, &EditorWheelStepInternal::validate, AutomationStepOptions{}.withPrepare( &EditorWheelStepInternal::prepare ) );
+    SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelStepInternal::run, &EditorWheelStepInternal::validate, AutomationStepOptions{}.withPrepare( &EditorWheelStepInternal::prepare ), Render );
 } // namespace sw::editor

@@ -147,28 +147,19 @@ namespace sw
 #endif
             }
 
-            /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationWatchSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
+            /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationReadSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
             static bool usesRenderWatch( const AutomationStep& step )
             {
                 const string*                      pWatch        = step.findAttribute( "watch" );
                 const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
-                return pRegistration != nullptr && pRegistration->_source == AutomationWatchSource::Render;
+                return pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render;
             }
 
-            /**
-             * @brief 그린 화면 · 렌더 결과를 감시 값 없이 읽는 단계면 true 입니다(창 · 에디터 UI 캡처, 런타임 UI 배치 단언, 에디터 뷰포트 입력 — 뷰포트 고르기가 그린 결과를 읽을 수 있다).
-             * @details shortcut: 단계 등록이 렌더 필요 여부를 선언하지 않아 이름 표로 고른다. 새 단계가 그린 결과를 읽으면 여기에 더한다 — 단계 등록(`SW_AUTOMATION_STEP`)의 필수 인자로 옮길 때까지.
-             */
-            static bool usesRenderWithoutWatch( string_view kind )
+            /** @brief @p step 의 단계 구현이 렌더 결과를 읽으면(등록의 `AutomationReadSource::Render`) true 입니다. 등록이 없는 종류는 검사가 이미 거절했다 — false 입니다. */
+            static bool isRenderStep( const AutomationStep& step )
             {
-                static constexpr const utf8* kArrKind[] = { "CaptureWindow", "CaptureEditorUI", "EditorWaitStable", "EditorClick", "EditorDrag", "EditorHover",
-                                                            "EditorWheel", "EditorDropFiles", "ExpectUI", "UILayoutDump" };
-                for ( const utf8* pCandidate : kArrKind )
-                {
-                    if ( kind == string_view{ pCandidate } )
-                        return true;
-                }
-                return false;
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                return pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render;
             }
         };
     } // namespace
@@ -1210,7 +1201,7 @@ namespace sw
         using Internal                                   = AutomationRunnerInternal;
         const string*                      pWatch        = step.findAttribute( "watch" );
         const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
-        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationWatchSource::Simulation;
+        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
         if ( bReadsState == false || FrameTimeMode::current().getFixedFrameDelta() <= 0.0f || _scenario.getTestOptions()._load._bDeclared )
             return false;
@@ -1236,7 +1227,7 @@ namespace sw
                     return false;
                 bStable = true;
             }
-            else if ( Internal::usesRenderWithoutWatch( kind ) || Internal::usesRenderWatch( later ) )
+            else if ( Internal::isRenderStep( later ) || Internal::usesRenderWatch( later ) )
             {
                 return false;
             }

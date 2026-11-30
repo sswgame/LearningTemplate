@@ -4530,6 +4530,8 @@
     "WebGPURHIResourceFactory": "WebGPURHIDevice — 자원 몸은 WebGPURHIDeviceResources.cpp(2026-11-30)",
     "FakeRHIBufferFactory": "test::FakeRHIDevice — 가짜 장치가 자원 몸도 흉내 낸다(2026-11-30)",
     "RHIResourceFactoryInternal": "IRHIDeviceResourcesInternal(2026-11-30)",
+    "AutomationWatchSource": "AutomationReadSource — 감시 값과 단계 등록이 함께 쓰는 '무엇을 따라 읽는가' 열거라 감시 값 이름을 떼었다(2026-11-30)",
+    "usesRenderWithoutWatch": "AutomationRunnerInternal::isRenderStep — 렌더를 읽는 단계는 이름 표 대신 등록의 필수 인자(`SW_AUTOMATION_STEP` 의 `Render`)로 고른다(2026-11-30)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

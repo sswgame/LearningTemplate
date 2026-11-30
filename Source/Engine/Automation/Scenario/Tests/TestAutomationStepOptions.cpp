@@ -26,21 +26,24 @@ SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties
 {
     using Util = AutomationStepOptionsTestUtil;
 
-    const AutomationStepRegistration plain = AutomationStepRegistration::make( "Plain", &Util::run, nullptr, AutomationStepOptions{} );
+    const AutomationStepRegistration plain = AutomationStepRegistration::make( "Plain", &Util::run, nullptr, AutomationStepOptions{}, AutomationReadSource::Simulation );
     SW_EXPECT_TRUE( plain._pPrepare == nullptr );
     SW_EXPECT_TRUE( plain._pHold == nullptr );
     SW_EXPECT_FALSE( plain._bBeforeInput );
     SW_EXPECT_FALSE( plain._bUsesDesktop );
     SW_EXPECT_NEAR( 0.0f, plain._wallSeconds, 0.0f );
+    SW_EXPECT_TRUE( plain._source == AutomationReadSource::Simulation );
 
-    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepOptions{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( 7.0f ) );
+    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepOptions{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( 7.0f ),
+                                                                              AutomationReadSource::Render );
     SW_EXPECT_TRUE( full._pPrepare == &Util::prepare );
     SW_EXPECT_TRUE( full._pHold == &Util::hold );
     SW_EXPECT_TRUE( full._bBeforeInput );
     SW_EXPECT_TRUE( full._bUsesDesktop );
     SW_EXPECT_NEAR( 7.0f, full._wallSeconds, 0.0f );
+    SW_EXPECT_TRUE( full._source == AutomationReadSource::Render );
 
-    const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepOptions{}.withHold( &Util::hold ) );
+    const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepOptions{}.withHold( &Util::hold ), AutomationReadSource::Simulation );
     SW_EXPECT_TRUE( waitOnly.isWaitOnly() );
     SW_EXPECT_FALSE( full.isWaitOnly() );
 }

@@ -138,7 +138,7 @@ namespace sw
     }
 
     SW_AUTOMATION_STEP( reloadOverwriteConfig, "OverwriteConfig", &AutomationHotReloadStepsInternal::runOverwriteConfig, &AutomationHotReloadStepsInternal::validateOverwriteConfig,
-                        AutomationStepOptions{} );
+                        AutomationStepOptions{}, Simulation );
     SW_AUTOMATION_STEP( reloadRestoreOverwrites, "RestoreOverwrites", &AutomationHotReloadStepsInternal::runRestoreFiles, &AutomationStep::validateProperties<AutomationNoParams>,
-                        AutomationStepOptions{} );
+                        AutomationStepOptions{}, Simulation );
 } // namespace sw
