@@ -24,13 +24,24 @@ namespace sw
          * @details `const uint8*` 만 받는다. `addBytes( &floatValue, 4 )` 나 구조체 주소는 `const uint8*` 로 바뀌지 않아 컴파일되지 않으므로 -0 · NaN 이 비트째 접히지 않는다.
          */
         void addBytes( const uint8* pData, size_t byteCount ) { _hash = HashUtil::appendBytes64( _hash, pData, byteCount ); }
-        void addString( string_view text ) { addBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() ); }
+        /** @brief 글(문자열 상태 값)을 길이와 철자 그대로 접습니다. 길이를 앞에 두어 이웃 칸과 경계가 섞이지 않는다. */
+        void addText( string_view text )
+        {
+            addValue( static_cast<uint32>( text.size() ) );
+            addBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() );
+        }
         /**
-         * @brief 이름 하나를 접습니다. 글자 대신 이름 해시(`hashed_string::getHash`, 대소문자 무시 FNV-1a)를 접는다.
-         * @details 이름은 대소문자를 무시해 같다(2026-11-29 규칙). `c_str()` 은 먼저 intern 된 철자라서 실행 순서에 따라 같은 이름이 다른 글자로 접힌다.
-         *          getHash 는 글자에서 상수식으로 나와 실행 · 플랫폼마다 같다(intern 순서를 타는 언리얼 FName 비교 번호와 다르다).
+         * @brief 이름 하나를 정본 글자(ASCII 소문자로 맞춘 철자)의 바이트로 접습니다. 길이를 앞에 둔다.
+         * @details 이름은 대소문자를 무시해 같다(2026-11-29 규칙). `c_str()` 은 적은 철자라서 같은 이름이 대소문자만 달라도 다른 글자로 접히므로
+         *          소문자로 맞춘 바이트를 이 해시의 FNV 걸음에 그대로 잇는다. 이름 찾기용 해시(`hashed_string::getHash`)는 섞지 않는다(해시 규칙이 하나다).
          */
-        void addName( const hashed_string& name ) { addValue( name.getHash() ); }
+        void addName( const hashed_string& name ) { addNameText( name.view() ); }
+        /** @brief intern 하지 않은 글로 든 이름을 `addName` 과 같은 값으로 접습니다. */
+        void addNameText( string_view text )
+        {
+            addValue( static_cast<uint32>( text.size() ) );
+            _hash = HashUtil::computeStringHash64( text, true, _hash );
+        }
 
         /** @brief 정수 · 열거 · bool · 실수 값 하나를 접습니다. 구조체는 받지 않는다(패딩 바이트가 해시에 들어가므로 칸마다 넣는다). */
         template <typename T>

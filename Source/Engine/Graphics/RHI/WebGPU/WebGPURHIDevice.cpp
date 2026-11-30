@@ -125,18 +125,18 @@ namespace sw
 
     uint64 WebGPUBindGroupCache::makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry )
     {
-        // 칸마다 섞는다 — 구조체 통째로 해시하면 패딩 바이트(값이 정해지지 않은 자리)가 섞여 같은 항목이 다른 키가 된다.
-        const auto appendValue = []( uint64 hash, const auto& value )
-        { return HashUtil::appendBytes64( hash, &value, sizeof( value ) ); };
-        uint64 hash = appendValue( HashUtil::kFNVOffset64, layout );
+        // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`combine`). 칸마다 섞어 구조체의 패딩 바이트가 키에 들지 않게 한다.
+        const auto appendHandle = []( uint64 hash, const void* pHandle )
+        { return HashUtil::combine( hash, static_cast<uint64>( reinterpret_cast<uintptr_t>( pHandle ) ) ); };
+        uint64 hash = appendHandle( 0, layout );
         for ( const WGPUBindGroupEntry& entry : listEntry )
         {
-            hash = appendValue( hash, entry.binding );
-            hash = appendValue( hash, entry.buffer );
-            hash = appendValue( hash, entry.offset );
-            hash = appendValue( hash, entry.size );
-            hash = appendValue( hash, entry.sampler );
-            hash = appendValue( hash, entry.textureView );
+            hash = HashUtil::combine( hash, entry.binding );
+            hash = appendHandle( hash, entry.buffer );
+            hash = HashUtil::combine( hash, entry.offset );
+            hash = HashUtil::combine( hash, entry.size );
+            hash = appendHandle( hash, entry.sampler );
+            hash = appendHandle( hash, entry.textureView );
         }
         return hash;
     }

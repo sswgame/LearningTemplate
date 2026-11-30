@@ -77,7 +77,7 @@ namespace sw
         StateHashBuilder builder;
         for ( const SceneObjectHash& object : listObject )
         {
-            builder.addValue( hashed_string::computeHash( object._name ) ); // `addName` 과 같은 값 — 오브젝트 이름은 글로 들었다
+            builder.addNameText( object._name ); // `addName` 과 같은 값 — 오브젝트 이름은 글로 들었다
             builder.addValue( object._hash );
         }
         return builder.getHash();

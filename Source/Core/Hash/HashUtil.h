@@ -161,10 +161,13 @@ namespace sw
         /**
          * @brief FNV-1a 32 비트로 바이트열을 이어 섞습니다. 처음이면 @p hash 에 `kFNVOffset32` 를 넘기고, 이어 섞을 때는 앞 결과를 넘깁니다.
          * @details 바이트를 낮은 주소부터 하나씩 섞습니다. 패킷 체크섬 · 압축 체크섬이 쓰므로 순서와 상수를 바꾸지 않습니다.
+         *          실수 · 포인터 칸은 받지 않는다(`appendBytes64` 와 같은 규칙).
          */
-        [[nodiscard]] static uint32 appendBytes32( uint32 hash, const void* pData, const size_t byteCount ) noexcept
+        template <typename T>
+        [[nodiscard]] static uint32 appendBytes32( uint32 hash, const T* pData, const size_t byteCount ) noexcept
         {
-            const uint8* pByte = static_cast<const uint8*>( pData );
+            static_assert( kHasStableBytes<T>, "실수는 appendValue64 로 -0 · NaN 을 맞춰 섞고, 포인터 값은 프로세스마다 달라 바이트로 섞지 않는다" );
+            const uint8* pByte = static_cast<const uint8*>( static_cast<const void*>( pData ) );
             for ( size_t index = 0; index < byteCount; ++index )
             {
                 hash = fnvStep32( hash, pByte[index] );
@@ -176,15 +179,14 @@ namespace sw
          * @brief FNV-1a 64 비트로 바이트열을 이어 섞습니다. 처음이면 @p hash 에 `kFNVOffset64` 를 넘기고, 이어 섞을 때는 앞 결과를 넘깁니다.
          * @details 바이트를 낮은 주소부터 하나씩 `xor` 한 뒤 소수를 곱합니다. 저장 · 네트워크로 나가는 상태 해시가 쓰므로 순서와 상수를 바꾸지 않습니다.
          *          객체의 바이트가 곧 해시 입력이라 패딩이 있는 구조체에는 쓰지 않습니다.
+         *          `float32*` · `float64*` 와 포인터 칸의 주소(`T**`)는 컴파일되지 않는다. 실수 값은 `appendValue64` 가 -0 · NaN 을 맞춰 섞는다.
+         *          빈틈: 실수 성분 구조체(float3 같은)의 주소는 형식으로 가려내지 못해 받는다. 결정성 해시에는 성분마다 `appendValue64` 로 넣는다.
          */
-        [[nodiscard]] static uint64 appendBytes64( uint64 hash, const void* pData, const size_t byteCount ) noexcept
+        template <typename T>
+        [[nodiscard]] static uint64 appendBytes64( uint64 hash, const T* pData, const size_t byteCount ) noexcept
         {
-            const uint8* pByte = static_cast<const uint8*>( pData );
-            for ( size_t index = 0; index < byteCount; ++index )
-            {
-                hash = fnvStep64( hash, pByte[index] );
-            }
-            return hash;
+            static_assert( kHasStableBytes<T>, "실수는 appendValue64 로 -0 · NaN 을 맞춰 섞고, 포인터 값은 프로세스마다 달라 바이트로 섞지 않는다" );
+            return appendRawBytes64( hash, pData, byteCount );
         }
 
         /**
@@ -202,11 +204,12 @@ namespace sw
                 T normalized = value == T( 0 ) ? T( 0 ) : value;
                 if ( std::isnan( value ) )
                     normalized = std::numeric_limits<T>::quiet_NaN();
-                return appendBytes64( hash, &normalized, sizeof( T ) );
+                return appendRawBytes64( hash, &normalized, sizeof( T ) );
             }
             else
             {
-                return appendBytes64( hash, &value, sizeof( T ) );
+                static_assert( std::is_pointer_v<T> == false, "포인터 값은 프로세스마다 달라 섞지 않는다" );
+                return appendRawBytes64( hash, &value, sizeof( T ) );
             }
         }
 
@@ -293,6 +296,21 @@ namespace sw
 
     private:
         static constexpr CRC32Table kCRC32Table = CRC32Table::make();
+
+        /** @brief 바이트열로 섞어도 실행마다 같은 칸 형식인지입니다. 실수(-0 · NaN 비트)와 포인터(주소)는 아니다. */
+        template <typename T>
+        static constexpr bool kHasStableBytes = std::is_floating_point_v<std::remove_cv_t<T>> == false && std::is_pointer_v<std::remove_cv_t<T>> == false;
+
+        /** @brief 형식 검사를 마친 바이트열의 FNV-1a 64 걸음입니다(`appendBytes64` · `appendValue64` 의 몸통). */
+        [[nodiscard]] static uint64 appendRawBytes64( uint64 hash, const void* pData, const size_t byteCount ) noexcept
+        {
+            const uint8* pByte = static_cast<const uint8*>( pData );
+            for ( size_t index = 0; index < byteCount; ++index )
+            {
+                hash = fnvStep64( hash, pByte[index] );
+            }
+            return hash;
+        }
     };
 } // namespace sw
 

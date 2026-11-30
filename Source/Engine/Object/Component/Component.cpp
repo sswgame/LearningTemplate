@@ -67,13 +67,6 @@ namespace sw
                 }
             }
 
-            /** @brief 길이를 앞에 둔 글자입니다 — 이웃 칸과 경계가 섞이지 않는다. */
-            static void foldText( StateHashBuilder& inoutBuilder, const string_view text )
-            {
-                inoutBuilder.addUint32( static_cast<uint32>( text.size() ) );
-                inoutBuilder.addString( text );
-            }
-
             /**
              * @brief 잎 값 하나를 접습니다. 형식이 State 역할 밖이면 false 입니다(부르는 쪽이 멈춘다).
              * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다(`StateIO::reflected` 와 같은 칸). Layout 이 none 인 State 타입만 손으로 접는다.
@@ -106,7 +99,7 @@ namespace sw
                             inoutBuilder.addUint8( *static_cast<const bool*>( pValue ) ? 1 : 0 );
                             return true;
                         case ReflectBuiltinIndex::kstring:
-                            foldText( inoutBuilder, *static_cast<const string*>( pValue ) );
+                            inoutBuilder.addText( *static_cast<const string*>( pValue ) );
                             return true;
                         case ReflectBuiltinIndex::khashed_string:
                             inoutBuilder.addName( *static_cast<const hashed_string*>( pValue ) );
