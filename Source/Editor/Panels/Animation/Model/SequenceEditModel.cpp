@@ -151,37 +151,47 @@ namespace sw::editor
         fitView(); // 새 문서는 전체를 본다
     }
 
-    uint32 SequenceEditModel::applyAddBinding( string_view name )
+    // 편집 연산 — 본체가 바꿨으면(참 · 0 이 아닌 수 · 값) 모델이 정한 되돌리기 이름으로 알린다(`DocumentEditRecorder::edit`, 감사 E-16). View 는 연산만 부른다.
+    uint32 SequenceEditModel::addBinding( string_view name )
     {
-        if ( name.empty() )
-            return kSequenceNoBinding;
-        _selectedBinding = _asset.addBinding( name );
-        return _selectedBinding;
-    }
-
-    bool SequenceEditModel::applyRenameBinding( uint32 bindingID, string_view name )
-    {
-        if ( name.empty() )
-            return false;
-        for ( SequenceBinding& binding : _asset._listBinding )
+        return getEditRecorder().edit( "Add Sequence Binding", [&]() -> uint32
         {
-            if ( binding._id != bindingID )
-                continue;
-            binding._name = string{ name };
-            return true;
-        }
-        return false;
+            if ( name.empty() )
+                return kSequenceNoBinding;
+            _selectedBinding = _asset.addBinding( name );
+            return _selectedBinding;
+        } );
     }
 
-    bool SequenceEditModel::applyRemoveBinding( uint32 bindingID )
+    bool SequenceEditModel::renameBinding( uint32 bindingID, string_view name )
     {
-        if ( _asset.findBinding( bindingID ) == nullptr || _asset.countBindingUses( bindingID ) > 0 )
+        return getEditRecorder().edit( "Rename Sequence Binding", [&]()
+        {
+            if ( name.empty() )
+                return false;
+            for ( SequenceBinding& binding : _asset._listBinding )
+            {
+                if ( binding._id != bindingID )
+                    continue;
+                binding._name = string{ name };
+                return true;
+            }
             return false;
-        (void)VectorUtil::removeIf( _asset._listBinding, [bindingID]( const SequenceBinding& binding )
-        { return binding._id == bindingID; } );
-        if ( _selectedBinding == bindingID )
-            _selectedBinding = _asset._listBinding.empty() ? kSequenceNoBinding : _asset._listBinding[0]._id;
-        return true;
+        } );
+    }
+
+    bool SequenceEditModel::removeBinding( uint32 bindingID )
+    {
+        return getEditRecorder().edit( "Delete Sequence Binding", [&]()
+        {
+            if ( _asset.findBinding( bindingID ) == nullptr || _asset.countBindingUses( bindingID ) > 0 )
+                return false;
+            (void)VectorUtil::removeIf( _asset._listBinding, [bindingID]( const SequenceBinding& binding )
+            { return binding._id == bindingID; } );
+            if ( _selectedBinding == bindingID )
+                _selectedBinding = _asset._listBinding.empty() ? kSequenceNoBinding : _asset._listBinding[0]._id;
+            return true;
+        } );
     }
 
     bool SequenceEditModel::isItemAcceptable( const SequenceTrackItem& item ) const
@@ -222,14 +232,17 @@ namespace sw::editor
         return _bItemDraft == SW_TRUE;
     }
 
-    optional<int32> SequenceEditModel::applyCommitItemDraft()
+    optional<int32> SequenceEditModel::commitItemDraft()
     {
-        if ( isDraftingItem() == false || isItemAcceptable( _itemEdit ) == false )
-            return nullopt;
-        _asset._listItem.push_back( _itemEdit );
-        _bItemDraft   = SW_FALSE;
-        _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-        return _selectedItem;
+        return getEditRecorder().edit( "Add Sequence Item", [&]() -> optional<int32>
+        {
+            if ( isDraftingItem() == false || isItemAcceptable( _itemEdit ) == false )
+                return nullopt;
+            _asset._listItem.push_back( _itemEdit );
+            _bItemDraft   = SW_FALSE;
+            _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
+            return _selectedItem;
+        } );
     }
 
     void SequenceEditModel::cancelItemDraft()
@@ -248,29 +261,32 @@ namespace sw::editor
             _itemEdit = _asset._listItem[static_cast<size_t>( _selectedItem )];
     }
 
-    bool SequenceEditModel::applyCommitItemEdit()
+    bool SequenceEditModel::commitItemEdit()
     {
-        if ( isDraftingItem() || hasSelectedItem() == false )
-            return false;
-        SequenceTrackItem& item      = _asset._listItem[static_cast<size_t>( _selectedItem )];
-        SequenceTrackItem  candidate = item;
-        candidate._name              = _itemEdit._name;
-        candidate._binding           = _itemEdit._binding;
-        // 글 칸은 종류 표의 칸 목록 그대로 옮긴다(칸을 하나 더해도 여기를 고치지 않는다).
-        for ( uint32 fieldIndex = 0; fieldIndex < static_cast<uint32>( SequenceItemField::Count ); ++fieldIndex )
+        return getEditRecorder().edit( "Edit Sequence Item", [&]()
         {
-            const SequenceItemField field = static_cast<SequenceItemField>( fieldIndex );
-            (void)candidate.setFieldText( field, _itemEdit.getFieldText( field ) ); // 사본의 값은 이미 받아들인 값이다. 바인딩은 위에서 옮겼다
-        }
-        const SequenceTrackItem* pSpawnOwner = _asset.findSpawnItem( candidate._binding );
-        const bool               bSpawnClash = pSpawnOwner != nullptr && pSpawnOwner != &item && SequenceAsset::findItemKindInfo( candidate._kind )->_bSpawns;
-        if ( isItemAcceptable( candidate ) == false || bSpawnClash )
-        {
-            _itemEdit = item;
-            return false;
-        }
-        item = std::move( candidate );
-        return true;
+            if ( isDraftingItem() || hasSelectedItem() == false )
+                return false;
+            SequenceTrackItem& item      = _asset._listItem[static_cast<size_t>( _selectedItem )];
+            SequenceTrackItem  candidate = item;
+            candidate._name              = _itemEdit._name;
+            candidate._binding           = _itemEdit._binding;
+            // 글 칸은 종류 표의 칸 목록 그대로 옮긴다(칸을 하나 더해도 여기를 고치지 않는다).
+            for ( uint32 fieldIndex = 0; fieldIndex < static_cast<uint32>( SequenceItemField::Count ); ++fieldIndex )
+            {
+                const SequenceItemField field = static_cast<SequenceItemField>( fieldIndex );
+                (void)candidate.setFieldText( field, _itemEdit.getFieldText( field ) ); // 사본의 값은 이미 받아들인 값이다. 바인딩은 위에서 옮겼다
+            }
+            const SequenceTrackItem* pSpawnOwner = _asset.findSpawnItem( candidate._binding );
+            const bool               bSpawnClash = pSpawnOwner != nullptr && pSpawnOwner != &item && SequenceAsset::findItemKindInfo( candidate._kind )->_bSpawns;
+            if ( isItemAcceptable( candidate ) == false || bSpawnClash )
+            {
+                _itemEdit = item;
+                return false;
+            }
+            item = std::move( candidate );
+            return true;
+        } );
     }
 
     bool SequenceEditModel::removeItem( int32 itemIndex )
@@ -313,67 +329,76 @@ namespace sw::editor
         { return _asset._listItem[static_cast<size_t>( left )]._start < _asset._listItem[static_cast<size_t>( right )]._start; } );
     }
 
-    expected<int32> SequenceEditModel::applyAddCameraCut( int32 frame )
+    expected<int32> SequenceEditModel::addCameraCut( int32 frame )
     {
-        const bool bInvalid = _asset.findBinding( _selectedBinding ) == nullptr || frame < _asset._frameMin || frame > _asset._frameMax;
-        if ( bInvalid )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no binding is selected or the frame is outside the timeline" } );
-        vector<int32> listCut;
-        collectCutLane( listCut );
-        // 거절은 문서를 고치기 전에 한다 — 겹친 컷(파일에서 온 항목)이 있으면 앞 컷을 줄인 뒤에 거절해 되돌리기 없는 편집이 남았다.
-        for ( const int32 cutIndex : listCut )
+        return getEditRecorder().edit( "Add Camera Cut", [&]() -> expected<int32>
         {
-            if ( _asset._listItem[static_cast<size_t>( cutIndex )]._start == frame )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a cut already starts at this frame" } ); // 둘이 같은 프레임에서 시작할 수 없다
-        }
-        int32 end = _asset._frameMax;
-        for ( const int32 cutIndex : listCut )
-        {
-            SequenceTrackItem& cut = _asset._listItem[static_cast<size_t>( cutIndex )];
-            if ( cut._start > frame )
+            const bool bInvalid = _asset.findBinding( _selectedBinding ) == nullptr || frame < _asset._frameMin || frame > _asset._frameMax;
+            if ( bInvalid )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "no binding is selected or the frame is outside the timeline" } );
+            vector<int32> listCut;
+            collectCutLane( listCut );
+            // 거절은 문서를 고치기 전에 한다 — 겹친 컷(파일에서 온 항목)이 있으면 앞 컷을 줄인 뒤에 거절해 되돌리기 없는 편집이 남았다.
+            for ( const int32 cutIndex : listCut )
             {
-                end = MathUtil::min( end, cut._start - 1 );
-                continue;
+                if ( _asset._listItem[static_cast<size_t>( cutIndex )]._start == frame )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "a cut already starts at this frame" } ); // 둘이 같은 프레임에서 시작할 수 없다
             }
-            // 이 프레임을 덮던 컷은 여기 앞에서 끝난다.
-            if ( frame <= cut._end )
-                cut._end = frame - 1;
-        }
-        SequenceTrackItem item{};
-        item._kind    = SequenceItemKind::CameraCut;
-        item._binding = _selectedBinding;
-        item._start   = frame;
-        item._end     = MathUtil::max( end, frame );
-        item._color   = SequenceAsset::findItemKindInfo( SequenceItemKind::CameraCut )->_defaultColor;
-        item._name    = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
-        _asset._listItem.push_back( std::move( item ) );
-        _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-        return _selectedItem;
+            int32 end = _asset._frameMax;
+            for ( const int32 cutIndex : listCut )
+            {
+                SequenceTrackItem& cut = _asset._listItem[static_cast<size_t>( cutIndex )];
+                if ( cut._start > frame )
+                {
+                    end = MathUtil::min( end, cut._start - 1 );
+                    continue;
+                }
+                // 이 프레임을 덮던 컷은 여기 앞에서 끝난다.
+                if ( frame <= cut._end )
+                    cut._end = frame - 1;
+            }
+            SequenceTrackItem item{};
+            item._kind    = SequenceItemKind::CameraCut;
+            item._binding = _selectedBinding;
+            item._start   = frame;
+            item._end     = MathUtil::max( end, frame );
+            item._color   = SequenceAsset::findItemKindInfo( SequenceItemKind::CameraCut )->_defaultColor;
+            item._name    = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
+            _asset._listItem.push_back( std::move( item ) );
+            _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
+            return _selectedItem;
+        } );
     }
 
-    bool SequenceEditModel::applyAddTrack( SequenceTrackKind kind )
+    bool SequenceEditModel::addTrack( SequenceTrackKind kind )
     {
-        if ( _asset.findBinding( _selectedBinding ) == nullptr || SequenceKeyTrack::getChannelCount( kind ) == 0 )
-            return false;
-        SequenceKeyTrack track{};
-        track._kind    = kind;
-        track._binding = _selectedBinding;
-        track._name    = SequenceEditModelInternal::makeNumberedName( _asset._listTrack, SequenceEditModelInternal::getTrackNamePrefix( kind ) );
-        track.fitChannelsToKind();
-        _asset._listTrack.push_back( std::move( track ) );
-        _selectedTrack = static_cast<int32>( _asset._listTrack.size() ) - 1;
-        return true;
+        return getEditRecorder().edit( "Add Sequence Track", [&]()
+        {
+            if ( _asset.findBinding( _selectedBinding ) == nullptr || SequenceKeyTrack::getChannelCount( kind ) == 0 )
+                return false;
+            SequenceKeyTrack track{};
+            track._kind    = kind;
+            track._binding = _selectedBinding;
+            track._name    = SequenceEditModelInternal::makeNumberedName( _asset._listTrack, SequenceEditModelInternal::getTrackNamePrefix( kind ) );
+            track.fitChannelsToKind();
+            _asset._listTrack.push_back( std::move( track ) );
+            _selectedTrack = static_cast<int32>( _asset._listTrack.size() ) - 1;
+            return true;
+        } );
     }
 
-    bool SequenceEditModel::applyRemoveSelectedTrack()
+    bool SequenceEditModel::removeSelectedTrack()
     {
-        if ( findSelectedTrack() == nullptr )
-            return false;
-        _asset._listTrack.erase( _asset._listTrack.begin() + _selectedTrack );
-        _selectedTrack = -1;
-        _curveTrack    = -1;
-        _listSelectedKey.clear(); // 트랙 번호가 당겨졌다
-        return true;
+        return getEditRecorder().edit( "Delete Sequence Track", [&]()
+        {
+            if ( findSelectedTrack() == nullptr )
+                return false;
+            _asset._listTrack.erase( _asset._listTrack.begin() + _selectedTrack );
+            _selectedTrack = -1;
+            _curveTrack    = -1;
+            _listSelectedKey.clear(); // 트랙 번호가 당겨졌다
+            return true;
+        } );
     }
 
     SequenceKeyTrack* SequenceEditModel::findSelectedTrack()
@@ -446,43 +471,49 @@ namespace sw::editor
         return false;
     }
 
-    bool SequenceEditModel::applyMoveSelectedKeys( int32 frameDelta )
+    bool SequenceEditModel::moveSelectedKeys( int32 frameDelta )
     {
-        if ( frameDelta == 0 || _listSelectedKey.empty() )
-            return false;
-        const float32 delta = static_cast<float32>( frameDelta );
-        for ( const SequenceKeyRef& key : _listSelectedKey )
+        return getEditRecorder().edit( "Move Sequence Keys", [&]()
         {
-            const float32 target   = MathUtil::round( key._frame + delta );
-            const bool    bOutside = key._track < 0 || key._track >= static_cast<int32>( _asset._listTrack.size() ) || target < static_cast<float32>( _asset._frameMin ) ||
-                                  target > static_cast<float32>( _asset._frameMax );
-            if ( bOutside )
+            if ( frameDelta == 0 || _listSelectedKey.empty() )
                 return false;
-        }
-        // 옮기는 쪽 끝부터 — 앞의 키가 아직 옮기지 않은 고른 키를 덮지 않는다.
-        VectorUtil::sort( _listSelectedKey, [frameDelta]( const SequenceKeyRef& left, const SequenceKeyRef& right )
-        { return frameDelta > 0 ? left._frame > right._frame : left._frame < right._frame; } );
-        bool bMoved = false;
-        for ( SequenceKeyRef& key : _listSelectedKey )
-        {
-            const float32 target = MathUtil::round( key._frame + delta );
-            bMoved               = _asset._listTrack[static_cast<size_t>( key._track )].moveKeysAt( key._frame, target ) || bMoved;
-            key._frame           = target;
-        }
-        return bMoved;
+            const float32 delta = static_cast<float32>( frameDelta );
+            for ( const SequenceKeyRef& key : _listSelectedKey )
+            {
+                const float32 target   = MathUtil::round( key._frame + delta );
+                const bool    bOutside = key._track < 0 || key._track >= static_cast<int32>( _asset._listTrack.size() ) || target < static_cast<float32>( _asset._frameMin ) ||
+                                      target > static_cast<float32>( _asset._frameMax );
+                if ( bOutside )
+                    return false;
+            }
+            // 옮기는 쪽 끝부터 — 앞의 키가 아직 옮기지 않은 고른 키를 덮지 않는다.
+            VectorUtil::sort( _listSelectedKey, [frameDelta]( const SequenceKeyRef& left, const SequenceKeyRef& right )
+            { return frameDelta > 0 ? left._frame > right._frame : left._frame < right._frame; } );
+            bool bMoved = false;
+            for ( SequenceKeyRef& key : _listSelectedKey )
+            {
+                const float32 target = MathUtil::round( key._frame + delta );
+                bMoved               = _asset._listTrack[static_cast<size_t>( key._track )].moveKeysAt( key._frame, target ) || bMoved;
+                key._frame           = target;
+            }
+            return bMoved;
+        } );
     }
 
-    uint32 SequenceEditModel::applyRemoveSelectedKeys()
+    uint32 SequenceEditModel::removeSelectedKeys()
     {
-        uint32 removedCount = 0;
-        for ( const SequenceKeyRef& key : _listSelectedKey )
+        return getEditRecorder().edit( "Delete Sequence Keys", [&]()
         {
-            const bool bValidTrack = 0 <= key._track && key._track < static_cast<int32>( _asset._listTrack.size() );
-            if ( bValidTrack && _asset._listTrack[static_cast<size_t>( key._track )].removeKeysAt( key._frame ) )
-                ++removedCount;
-        }
-        _listSelectedKey.clear();
-        return removedCount;
+            uint32 removedCount = 0;
+            for ( const SequenceKeyRef& key : _listSelectedKey )
+            {
+                const bool bValidTrack = 0 <= key._track && key._track < static_cast<int32>( _asset._listTrack.size() );
+                if ( bValidTrack && _asset._listTrack[static_cast<size_t>( key._track )].removeKeysAt( key._frame ) )
+                    ++removedCount;
+            }
+            _listSelectedKey.clear();
+            return removedCount;
+        } );
     }
 
     optional<int32> SequenceEditModel::findPreviousKeyFrame( const vector<float32>& listKeyFrame, int32 frame ) const
@@ -580,76 +611,88 @@ namespace sw::editor
         _viewFirstFrame = getViewFirstFrame();
     }
 
-    expected<int32> SequenceEditModel::applySplitCameraCut( int32 frame )
+    expected<int32> SequenceEditModel::splitCameraCut( int32 frame )
     {
-        for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._listItem.size() ); ++itemIndex )
+        return getEditRecorder().edit( "Split Camera Cut", [&]() -> expected<int32>
         {
+            for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._listItem.size() ); ++itemIndex )
+            {
+                SequenceTrackItem&          cut   = _asset._listItem[static_cast<size_t>( itemIndex )];
+                const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( cut._kind );
+                const bool                  bHit  = pInfo != nullptr && pInfo->_bCutsCamera && cut._start < frame && frame <= cut._end;
+                if ( bHit == false )
+                    continue;
+                SequenceTrackItem tail = cut;
+                tail._start            = frame;
+                tail._name             = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
+                cut._end               = frame - 1;
+                _asset._listItem.push_back( std::move( tail ) );
+                _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
+                return _selectedItem;
+            }
+            return unexpected( Error{ ErrorKind::InvalidArgument, "no cut covers the frame past its first frame" } );
+        } );
+    }
+
+    bool SequenceEditModel::removeCameraCut( int32 itemIndex )
+    {
+        return getEditRecorder().edit( "Delete Camera Cut", [&]()
+        {
+            const bool bInRange = 0 <= itemIndex && itemIndex < static_cast<int32>( _asset._listItem.size() );
+            if ( bInRange == false )
+                return false;
+            const SequenceTrackItem     removed = _asset._listItem[static_cast<size_t>( itemIndex )];
+            const SequenceItemKindInfo* pInfo   = SequenceAsset::findItemKindInfo( removed._kind );
+            if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
+                return false;
+            // 바로 앞에 붙어 있던 컷이 빈 자리를 덮는다 — 앞 컷이 없으면(첫 컷) 다음 컷이 앞으로 늘지 않는다(그 구간은 게임 카메라다).
+            vector<int32> listCut;
+            collectCutLane( listCut );
+            for ( const int32 cutIndex : listCut )
+            {
+                SequenceTrackItem& cut = _asset._listItem[static_cast<size_t>( cutIndex )];
+                if ( cutIndex != itemIndex && cut._end == removed._start - 1 )
+                    cut._end = removed._end;
+            }
+            return removeItem( itemIndex );
+        } );
+    }
+
+    bool SequenceEditModel::setCutCamera( int32 itemIndex, uint32 bindingID )
+    {
+        return getEditRecorder().edit( "Set Camera Cut Camera", [&]()
+        {
+            const bool bInRange = 0 <= itemIndex && itemIndex < static_cast<int32>( _asset._listItem.size() );
+            if ( bInRange == false || _asset.findBinding( bindingID ) == nullptr )
+                return false;
             SequenceTrackItem&          cut   = _asset._listItem[static_cast<size_t>( itemIndex )];
             const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( cut._kind );
-            const bool                  bHit  = pInfo != nullptr && pInfo->_bCutsCamera && cut._start < frame && frame <= cut._end;
-            if ( bHit == false )
-                continue;
-            SequenceTrackItem tail = cut;
-            tail._start            = frame;
-            tail._name             = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
-            cut._end               = frame - 1;
-            _asset._listItem.push_back( std::move( tail ) );
-            _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-            return _selectedItem;
-        }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "no cut covers the frame past its first frame" } );
+            if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
+                return false;
+            cut._binding = bindingID;
+            return true;
+        } );
     }
 
-    bool SequenceEditModel::applyRemoveCameraCut( int32 itemIndex )
+    bool SequenceEditModel::moveTrack( int32 fromIndex, int32 toIndex )
     {
-        const bool bInRange = 0 <= itemIndex && itemIndex < static_cast<int32>( _asset._listItem.size() );
-        if ( bInRange == false )
-            return false;
-        const SequenceTrackItem     removed = _asset._listItem[static_cast<size_t>( itemIndex )];
-        const SequenceItemKindInfo* pInfo   = SequenceAsset::findItemKindInfo( removed._kind );
-        if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
-            return false;
-        // 바로 앞에 붙어 있던 컷이 빈 자리를 덮는다 — 앞 컷이 없으면(첫 컷) 다음 컷이 앞으로 늘지 않는다(그 구간은 게임 카메라다).
-        vector<int32> listCut;
-        collectCutLane( listCut );
-        for ( const int32 cutIndex : listCut )
+        return getEditRecorder().edit( "Move Sequence Track", [&]()
         {
-            SequenceTrackItem& cut = _asset._listItem[static_cast<size_t>( cutIndex )];
-            if ( cutIndex != itemIndex && cut._end == removed._start - 1 )
-                cut._end = removed._end;
-        }
-        return removeItem( itemIndex );
-    }
-
-    bool SequenceEditModel::applySetCutCamera( int32 itemIndex, uint32 bindingID )
-    {
-        const bool bInRange = 0 <= itemIndex && itemIndex < static_cast<int32>( _asset._listItem.size() );
-        if ( bInRange == false || _asset.findBinding( bindingID ) == nullptr )
-            return false;
-        SequenceTrackItem&          cut   = _asset._listItem[static_cast<size_t>( itemIndex )];
-        const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( cut._kind );
-        if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
-            return false;
-        cut._binding = bindingID;
-        return true;
-    }
-
-    bool SequenceEditModel::applyMoveTrack( int32 fromIndex, int32 toIndex )
-    {
-        const int32 count  = static_cast<int32>( _asset._listTrack.size() );
-        const bool  bValid = 0 <= fromIndex && fromIndex < count && 0 <= toIndex && toIndex < count && fromIndex != toIndex;
-        if ( bValid == false )
-            return false;
-        SequenceKeyTrack moved = std::move( _asset._listTrack[static_cast<size_t>( fromIndex )] );
-        _asset._listTrack.erase( _asset._listTrack.begin() + fromIndex );
-        _asset._listTrack.insert( _asset._listTrack.begin() + toIndex, std::move( moved ) );
-        _selectedTrack = SequenceEditModelInternal::remapMovedIndex( _selectedTrack, fromIndex, toIndex );
-        _curveTrack    = SequenceEditModelInternal::remapMovedIndex( _curveTrack, fromIndex, toIndex );
-        for ( SequenceKeyRef& key : _listSelectedKey )
-        {
-            key._track = SequenceEditModelInternal::remapMovedIndex( key._track, fromIndex, toIndex );
-        }
-        return true;
+            const int32 count  = static_cast<int32>( _asset._listTrack.size() );
+            const bool  bValid = 0 <= fromIndex && fromIndex < count && 0 <= toIndex && toIndex < count && fromIndex != toIndex;
+            if ( bValid == false )
+                return false;
+            SequenceKeyTrack moved = std::move( _asset._listTrack[static_cast<size_t>( fromIndex )] );
+            _asset._listTrack.erase( _asset._listTrack.begin() + fromIndex );
+            _asset._listTrack.insert( _asset._listTrack.begin() + toIndex, std::move( moved ) );
+            _selectedTrack = SequenceEditModelInternal::remapMovedIndex( _selectedTrack, fromIndex, toIndex );
+            _curveTrack    = SequenceEditModelInternal::remapMovedIndex( _curveTrack, fromIndex, toIndex );
+            for ( SequenceKeyRef& key : _listSelectedKey )
+            {
+                key._track = SequenceEditModelInternal::remapMovedIndex( key._track, fromIndex, toIndex );
+            }
+            return true;
+        } );
     }
 
     SequenceTrackIssue SequenceEditModel::findTrackIssue( int32 trackIndex ) const
@@ -726,31 +769,34 @@ namespace sw::editor
         return static_cast<uint32>( _listCopiedKey.size() );
     }
 
-    uint32 SequenceEditModel::applyPasteKeys( int32 frame )
+    uint32 SequenceEditModel::pasteKeys( int32 frame )
     {
-        if ( findSelectedTrack() == nullptr || _listCopiedKey.empty() )
-            return 0;
-        _listSelectedKey.clear();
-        uint32 pastedCount = 0;
-        for ( const SequenceCopiedKey& copied : _listCopiedKey )
+        return getEditRecorder().edit( "Paste Sequence Keys", [&]() -> uint32
         {
-            const int32 trackIndex = _selectedTrack + copied._trackOffset;
-            const int32 target     = frame + copied._frameOffset;
-            const bool  bTrack     = trackIndex < static_cast<int32>( _asset._listTrack.size() );
-            if ( bTrack == false || findTimelineFrame( static_cast<float32>( target ) ).has_value() == false )
-                continue;
-            SequenceKeyTrack& track = _asset._listTrack[static_cast<size_t>( trackIndex )];
-            if ( track._listChannel.size() != copied._channelCount )
-                continue; // 채널 수가 다른 종류에 붙이면 값의 뜻이 바뀐다(이동 X 가 화각이 된다)
-            for ( uint32 channelIndex = 0; channelIndex < copied._channelCount && channelIndex < kSequenceMaxChannelCount; ++channelIndex )
+            if ( findSelectedTrack() == nullptr || _listCopiedKey.empty() )
+                return 0;
+            _listSelectedKey.clear();
+            uint32 pastedCount = 0;
+            for ( const SequenceCopiedKey& copied : _listCopiedKey )
             {
-                if ( ( copied._channelMask & ( 1u << channelIndex ) ) != 0 )
-                    SequenceEditModelInternal::placeChannelKey( track._listChannel[channelIndex], static_cast<float32>( target ), copied._arrChannelKey[channelIndex] );
+                const int32 trackIndex = _selectedTrack + copied._trackOffset;
+                const int32 target     = frame + copied._frameOffset;
+                const bool  bTrack     = trackIndex < static_cast<int32>( _asset._listTrack.size() );
+                if ( bTrack == false || findTimelineFrame( static_cast<float32>( target ) ).has_value() == false )
+                    continue;
+                SequenceKeyTrack& track = _asset._listTrack[static_cast<size_t>( trackIndex )];
+                if ( track._listChannel.size() != copied._channelCount )
+                    continue; // 채널 수가 다른 종류에 붙이면 값의 뜻이 바뀐다(이동 X 가 화각이 된다)
+                for ( uint32 channelIndex = 0; channelIndex < copied._channelCount && channelIndex < kSequenceMaxChannelCount; ++channelIndex )
+                {
+                    if ( ( copied._channelMask & ( 1u << channelIndex ) ) != 0 )
+                        SequenceEditModelInternal::placeChannelKey( track._listChannel[channelIndex], static_cast<float32>( target ), copied._arrChannelKey[channelIndex] );
+                }
+                _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, static_cast<float32>( target ) } );
+                ++pastedCount;
             }
-            _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, static_cast<float32>( target ) } );
-            ++pastedCount;
-        }
-        return pastedCount;
+            return pastedCount;
+        } );
     }
 
     bool SequenceEditModel::copySelectedItem()
@@ -762,25 +808,28 @@ namespace sw::editor
         return true;
     }
 
-    expected<int32> SequenceEditModel::applyPasteItem( int32 frame )
+    expected<int32> SequenceEditModel::pasteItem( int32 frame )
     {
-        const bool bOutside = frame < _asset._frameMin || frame > _asset._frameMax;
-        if ( hasCopiedItem() == false || bOutside )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "nothing is copied or the frame is outside the timeline" } );
-        const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( _copiedItem._kind );
-        if ( pInfo == nullptr || pInfo->_bSpawns )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a spawn item cannot be pasted" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다(`duplicateItem` 과 같다)
-        SequenceTrackItem pasted = _copiedItem;
-        const int32       length = pasted._end - pasted._start;
-        pasted._start            = frame;
-        pasted._end              = MathUtil::min( frame + length, _asset._frameMax );
-        if ( SequenceEditModelInternal::isNameTaken( _asset._listItem, pasted._name ) )
-            pasted._name = SequenceEditModelInternal::makeNumberedName( _asset._listItem, pasted._name );
-        if ( isItemAcceptable( pasted ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
-        _asset._listItem.push_back( std::move( pasted ) );
-        _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-        return _selectedItem;
+        return getEditRecorder().edit( "Paste Sequence Item", [&]() -> expected<int32>
+        {
+            const bool bOutside = frame < _asset._frameMin || frame > _asset._frameMax;
+            if ( hasCopiedItem() == false || bOutside )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "nothing is copied or the frame is outside the timeline" } );
+            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( _copiedItem._kind );
+            if ( pInfo == nullptr || pInfo->_bSpawns )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "a spawn item cannot be pasted" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다(`duplicateItem` 과 같다)
+            SequenceTrackItem pasted = _copiedItem;
+            const int32       length = pasted._end - pasted._start;
+            pasted._start            = frame;
+            pasted._end              = MathUtil::min( frame + length, _asset._frameMax );
+            if ( SequenceEditModelInternal::isNameTaken( _asset._listItem, pasted._name ) )
+                pasted._name = SequenceEditModelInternal::makeNumberedName( _asset._listItem, pasted._name );
+            if ( isItemAcceptable( pasted ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
+            _asset._listItem.push_back( std::move( pasted ) );
+            _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
+            return _selectedItem;
+        } );
     }
 
     bool SequenceEditModel::isRotationChannel( const SequenceKeyTrack& track, uint32 channelIndex )
@@ -821,167 +870,54 @@ namespace sw::editor
         return 0 <= _selectedItem && _selectedItem < static_cast<int32>( _asset._listItem.size() );
     }
 
-    void SequenceEditModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& SequenceEditModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 
-    // 편집 연산 — 본문이 바꿨으면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). View 는 연산만 부른다.
-    uint32 SequenceEditModel::addBinding( string_view name )
+    // 위젯이 문서를 바로 고친 자리의 확정
+    void SequenceEditModel::commitTimelineEdit() const
     {
-        const uint32 result = applyAddBinding( name );
-        if ( result > 0 )
-            recordDocumentEdit( "Add Sequence Binding" );
-        return result;
+        getEditRecorder().notifyEdited( "Edit Sequence Timeline" );
     }
 
-    bool SequenceEditModel::renameBinding( uint32 bindingID, string_view name )
+    void SequenceEditModel::commitNote() const
     {
-        if ( applyRenameBinding( bindingID, name ) == false )
-            return false;
-        recordDocumentEdit( "Rename Sequence Binding" );
-        return true;
+        getEditRecorder().notifyEdited( "Edit Sequence Note" );
     }
 
-    bool SequenceEditModel::removeBinding( uint32 bindingID )
+    void SequenceEditModel::commitTrackEdit() const
     {
-        if ( applyRemoveBinding( bindingID ) == false )
-            return false;
-        recordDocumentEdit( "Delete Sequence Binding" );
-        return true;
-    }
-
-    optional<int32> SequenceEditModel::commitItemDraft()
-    {
-        auto result = applyCommitItemDraft();
-        if ( result.has_value() )
-            recordDocumentEdit( "Add Sequence Item" );
-        return result;
-    }
-
-    bool SequenceEditModel::commitItemEdit()
-    {
-        if ( applyCommitItemEdit() == false )
-            return false;
-        recordDocumentEdit( "Edit Sequence Item" );
-        return true;
-    }
-
-    expected<int32> SequenceEditModel::addCameraCut( int32 frame )
-    {
-        auto result = applyAddCameraCut( frame );
-        if ( result.has_value() )
-            recordDocumentEdit( "Add Camera Cut" );
-        return result;
-    }
-
-    expected<int32> SequenceEditModel::splitCameraCut( int32 frame )
-    {
-        auto result = applySplitCameraCut( frame );
-        if ( result.has_value() )
-            recordDocumentEdit( "Split Camera Cut" );
-        return result;
-    }
-
-    bool SequenceEditModel::removeCameraCut( int32 itemIndex )
-    {
-        if ( applyRemoveCameraCut( itemIndex ) == false )
-            return false;
-        recordDocumentEdit( "Delete Camera Cut" );
-        return true;
-    }
-
-    bool SequenceEditModel::setCutCamera( int32 itemIndex, uint32 bindingID )
-    {
-        if ( applySetCutCamera( itemIndex, bindingID ) == false )
-            return false;
-        recordDocumentEdit( "Set Camera Cut Camera" );
-        return true;
-    }
-
-    bool SequenceEditModel::addTrack( SequenceTrackKind kind )
-    {
-        if ( applyAddTrack( kind ) == false )
-            return false;
-        recordDocumentEdit( "Add Sequence Track" );
-        return true;
-    }
-
-    bool SequenceEditModel::removeSelectedTrack()
-    {
-        if ( applyRemoveSelectedTrack() == false )
-            return false;
-        recordDocumentEdit( "Delete Sequence Track" );
-        return true;
-    }
-
-    bool SequenceEditModel::moveTrack( int32 fromIndex, int32 toIndex )
-    {
-        if ( applyMoveTrack( fromIndex, toIndex ) == false )
-            return false;
-        recordDocumentEdit( "Move Sequence Track" );
-        return true;
-    }
-
-    bool SequenceEditModel::moveSelectedKeys( int32 frameDelta )
-    {
-        if ( applyMoveSelectedKeys( frameDelta ) == false )
-            return false;
-        recordDocumentEdit( "Move Sequence Keys" );
-        return true;
-    }
-
-    uint32 SequenceEditModel::removeSelectedKeys()
-    {
-        const uint32 result = applyRemoveSelectedKeys();
-        if ( result > 0 )
-            recordDocumentEdit( "Delete Sequence Keys" );
-        return result;
-    }
-
-    uint32 SequenceEditModel::pasteKeys( int32 frame )
-    {
-        const uint32 result = applyPasteKeys( frame );
-        if ( result > 0 )
-            recordDocumentEdit( "Paste Sequence Keys" );
-        return result;
-    }
-
-    expected<int32> SequenceEditModel::pasteItem( int32 frame )
-    {
-        auto result = applyPasteItem( frame );
-        if ( result.has_value() )
-            recordDocumentEdit( "Paste Sequence Item" );
-        return result;
+        getEditRecorder().notifyEdited( "Edit Sequence Track" );
     }
 
     void SequenceEditModel::addKey( SequenceKeyTrack& track, float32 frame, const float32* pArrValue, uint32 valueCount )
     {
         track.setKey( frame, pArrValue, valueCount );
-        recordDocumentEdit( "Add Sequence Key" );
+        getEditRecorder().notifyEdited( "Add Sequence Key" );
     }
 
     bool SequenceEditModel::removeKeysAt( SequenceKeyTrack& track, float32 frame )
     {
-        if ( track.removeKeysAt( frame ) == false )
-            return false;
-        clearKeySelection(); // 지운 키를 고른 채 두지 않는다
-        recordDocumentEdit( "Delete Sequence Key" );
-        return true;
+        return getEditRecorder().edit( "Delete Sequence Key", [&]()
+        {
+            if ( track.removeKeysAt( frame ) == false )
+                return false;
+            clearKeySelection(); // 지운 키를 고른 채 두지 않는다
+            return true;
+        } );
     }
 
     bool SequenceEditModel::setChannelValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue )
     {
-        if ( setChannelDisplayValue( track, channelIndex, frame, displayValue ) == false )
-            return false;
-        recordDocumentEdit( "Edit Sequence Key" );
-        return true;
+        return getEditRecorder().edit( "Edit Sequence Key", [&]()
+        { return setChannelDisplayValue( track, channelIndex, frame, displayValue ); } );
     }
 
     void SequenceEditModel::setCurveChannel( FloatCurve& inoutChannel, const FloatCurve& edited )
     {
         inoutChannel = edited;
-        recordDocumentEdit( "Edit Sequence Curve" );
+        getEditRecorder().notifyEdited( "Edit Sequence Curve" );
     }
 } // namespace sw::editor

@@ -85,11 +85,11 @@ namespace sw::editor
         void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         // 위젯이 문서를 바로 고친 자리의 확정 — 고쳤음을 모델이 정한 되돌리기 이름으로 알린다(감사 E-16)
         /** @brief 타임라인 위젯이 항목 배치(시작 · 끝 · 더하기 · 지우기)를 바꿨습니다 — "Edit Sequence Timeline" 으로 알립니다. */
-        void commitTimelineEdit() const { recordDocumentEdit( "Edit Sequence Timeline" ); }
+        void commitTimelineEdit() const;
         /** @brief 메모 칸(`_note`)을 다 고쳤습니다 — "Edit Sequence Note" 로 알립니다. */
-        void commitNote() const { recordDocumentEdit( "Edit Sequence Note" ); }
+        void commitNote() const;
         /** @brief 트랙 글 칸(프로퍼티 경로 · 리그 슬롯)을 다 고쳤습니다 — "Edit Sequence Track" 으로 알립니다. */
-        void commitTrackEdit() const { recordDocumentEdit( "Edit Sequence Track" ); }
+        void commitTrackEdit() const;
         /** @brief 트랙 @p track 의 @p frame 에 지금 값 @p pArrValue 로 키를 찍고 "Add Sequence Key" 로 알립니다. */
         void addKey( SequenceKeyTrack& track, float32 frame, const float32* pArrValue, uint32 valueCount );
         /** @brief 트랙 @p track 의 @p frame 키를 지우고(키 선택도 비운다) "Delete Sequence Key" 로 알립니다. 지운 키가 없으면 false 입니다. */
@@ -262,27 +262,11 @@ namespace sw::editor
 
     private:
         /**
-         * @brief 문서를 고쳤음을 알립니다 — 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 부른다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
+         * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
+         * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
+         *          무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고 View 는 연산만 부른다(감사 E-16).
          */
-        void recordDocumentEdit( string_view label ) const;
-        /** @brief 편집 연산의 본문입니다 — 알리지 않는다(공개 연산이 성공하면 알린다). */
-        [[nodiscard]] uint32          applyAddBinding( string_view name );
-        [[nodiscard]] bool            applyRenameBinding( uint32 bindingID, string_view name );
-        [[nodiscard]] bool            applyRemoveBinding( uint32 bindingID );
-        [[nodiscard]] optional<int32> applyCommitItemDraft();
-        [[nodiscard]] bool            applyCommitItemEdit();
-        [[nodiscard]] expected<int32> applyAddCameraCut( int32 frame );
-        [[nodiscard]] expected<int32> applySplitCameraCut( int32 frame );
-        [[nodiscard]] bool            applyRemoveCameraCut( int32 itemIndex );
-        [[nodiscard]] bool            applySetCutCamera( int32 itemIndex, uint32 bindingID );
-        [[nodiscard]] bool            applyAddTrack( SequenceTrackKind kind );
-        [[nodiscard]] bool            applyRemoveSelectedTrack();
-        [[nodiscard]] bool            applyMoveTrack( int32 fromIndex, int32 toIndex );
-        [[nodiscard]] bool            applyMoveSelectedKeys( int32 frameDelta );
-        [[nodiscard]] uint32          applyRemoveSelectedKeys();
-        [[nodiscard]] uint32          applyPasteKeys( int32 frame );
-        [[nodiscard]] expected<int32> applyPasteItem( int32 frame );
+        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 키의 프레임(가장 가까운 정수)입니다. 타임라인 밖이면 비어 있습니다. */
         [[nodiscard]] optional<int32> findTimelineFrame( float32 keyFrame ) const;
         /** @brief 타임라인 길이(프레임)입니다. 1 이상입니다. */

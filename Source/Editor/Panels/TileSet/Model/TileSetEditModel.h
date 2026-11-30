@@ -112,28 +112,13 @@ namespace sw::editor
 
     private:
         /**
-         * @brief 문서를 고쳤음을 알립니다 — 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 부른다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
+         * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
+         * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
+         *          무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고 View 는 연산만 부른다(감사 E-16).
          */
-        void recordDocumentEdit( string_view label ) const;
-        /** @brief 편집 연산의 본문입니다 — 알리지 않는다(공개 연산이 성공하면 알린다). */
-        [[nodiscard]] bool applySetAtlasPath( string_view path );
-        [[nodiscard]] bool applySetAtlasGrid( int32 columnCount, int32 rowCount );
-        [[nodiscard]] bool applySetTileSize( float32 tileSize );
-        [[nodiscard]] bool applyRemoveSelectedBrush();
-        [[nodiscard]] bool applyRenameSelectedBrush( string_view name );
-        [[nodiscard]] bool applySetSelectedSolid( bool bSolid );
-        [[nodiscard]] bool applySetSelectedNavCost( int32 navCost );
-        [[nodiscard]] bool applySetSelectedOutsideSame( bool bOutsideIsSame );
-        [[nodiscard]] bool applyAddRule();
-        [[nodiscard]] bool applyRemoveSelectedRule();
-        [[nodiscard]] bool applyMoveSelectedRule( int32 delta );
-        [[nodiscard]] bool applyCycleNeighbor( int32 neighbor );
-        [[nodiscard]] bool applyRemoveLastFrame();
-        [[nodiscard]] bool applySetFramesPerSecond( float32 framesPerSecond );
-        [[nodiscard]] bool applyPickCell( int32 cell, bool bAppendFrame );
-        TileBrush*         editSelectedBrush();
-        TileVisual*        editSelectedVisual();
+        const DocumentEditRecorder& getEditRecorder() const;
+        TileBrush*                  editSelectedBrush();
+        TileVisual*                 editSelectedVisual();
         /** @brief 고른 번호를 지금 목록 안으로 묶습니다. */
         void clampSelection();
 
