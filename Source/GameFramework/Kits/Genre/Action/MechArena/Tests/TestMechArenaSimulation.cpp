@@ -669,7 +669,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, TimeLimitComparesGauges )
     SW_EXPECT_FALSE( pEnded->_other.has_value() );
     MechArenaSnapshot snapshot;
     _world.makeSnapshot( snapshot );
-    SW_EXPECT_EQUAL( -1, snapshot._winningTeam );
+    SW_EXPECT_EQUAL( kNoTeam, snapshot._winningTeam );
 }
 
 /**
