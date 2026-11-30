@@ -1,6 +1,6 @@
 /**
  * @file SequencePlayer.h
- * @brief SequenceAsset 타임라인을 정수 틱으로 재생합니다 — 속도(음수 = 역방향) · 반복 방식 · 재생 범위 · 끝으로 건너뛰기.
+ * @brief SequenceAsset 타임라인을 정수 틱으로 재생합니다. 속도 · 방향 · 반복 방식 · 재생 범위 · 끝으로 건너뛰기를 다룬다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -8,6 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/PlaybackSegment.h"
 
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 namespace sw
@@ -65,18 +66,16 @@ namespace sw
         /** @brief 이미 파싱된 에셋을 설정합니다. 재생 범위는 그 시퀀스 전체로 돌아간다. */
         void setAsset( const SequenceAsset& asset );
 
-        /** @brief 진행 방향의 처음(정방향이면 범위 시작, 역방향이면 범위 끝)에서 틉니다. 왕복이 뒤집은 방향은 처음으로 돌아간다. */
-        void play();
-        /** @brief 속도를 음수로 두고(크기는 그대로) 범위 끝에서 거꾸로 틉니다(언리얼 `PlayReverse`). */
-        void playReverse();
-        /** @brief @p frame 으로 점프해 틉니다. 그 프레임의 이벤트는 쏘지 않는다(점프). */
-        void playFromFrame( int32 frame );
+        /** @brief @p direction 의 처음(정방향이면 범위 시작, 역방향이면 범위 끝)에서 틉니다(언리얼 `Play` · `PlayReverse`). 왕복이 뒤집은 방향은 처음으로 돌아간다. */
+        void play( PlayDirection direction = PlayDirection::Forward );
+        /** @brief @p frame 으로 점프해 @p direction 으로 틉니다. 그 프레임의 이벤트는 쏘지 않는다(점프). */
+        void playFromFrame( int32 frame, PlayDirection direction = PlayDirection::Forward );
         void stop();
         void pause();
         void resume();
         /** @brief 시간을 나아가게 하고 이번에 지난 구간을 돌려줍니다. 재생 중이 아니거나 일시정지면 빈 갱신입니다. 반복이 아닌데 끝에 닿으면 재생을 멈춘다. */
         [[nodiscard]] SequencePlaybackStep update( float32 deltaSeconds );
-        /** @brief `play` · `playReverse` 직후의 첫 적용이 볼 갱신입니다(처음 프레임의 이벤트까지 — 처음 프레임 하나 바깥에서 들어온 구간). */
+        /** @brief `play` 직후의 첫 적용이 볼 갱신입니다(처음 프레임의 이벤트까지 — 처음 프레임 하나 바깥에서 들어온 구간). */
         [[nodiscard]] SequencePlaybackStep getStartStep() const;
         /**
          * @brief 진행 방향의 끝 프레임으로 점프하고 재생을 멈춥니다(언리얼 `GoToEndAndStop`). 돌려준 갱신을 적용하면 끝 상태가 된다.
@@ -85,13 +84,13 @@ namespace sw
         [[nodiscard]] SequencePlaybackStep skipToEnd();
 
         void setFramesPerSecond( float32 fps );
-        /** @brief 재생 속도입니다. 부호가 방향이다(음수 = 역방향, 언리얼 `SetPlayRate`). 0 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
+        /** @brief 재생 속도의 크기입니다(언리얼 `SetPlayRate`). 방향은 `play` 의 `PlayDirection` 이 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
         [[nodiscard]] bool setPlayRate( float32 playRate );
         float32            getPlayRate() const { return _playRate; }
-        /** @brief 지금 거꾸로 진행하는지입니다(속도 부호와 왕복이 뒤집은 방향을 함께 본다). */
-        bool             isReversed() const;
-        void             setLoopMode( SequenceLoopMode loopMode ) { _loopMode = loopMode; }
-        SequenceLoopMode getLoopMode() const { return _loopMode; }
+        /** @brief 지금 거꾸로 진행하는지입니다(튼 방향과 왕복이 뒤집은 방향을 함께 본다). */
+        bool     isReversed() const;
+        void     setLoopMode( LoopMode loopMode ) { _loopMode = loopMode; }
+        LoopMode getLoopMode() const { return _loopMode; }
         /**
          * @brief 재생 범위를 정합니다(언리얼 `SetFrameRange`). 에셋의 `[_frameMin, _frameMax]` 안이고 @p startFrame < @p endFrame 이어야 한다 — 아니면 오류를 남기고 거절한다(false).
          * @details 위치가 범위 밖이면 범위 안으로 옮긴다. 에셋을 바꾸면 전체 범위로 돌아간다.
@@ -121,7 +120,8 @@ namespace sw
         float32                _playRate;
         int32                  _rangeStart;
         int32                  _rangeEnd;
-        SequenceLoopMode       _loopMode;
+        LoopMode               _loopMode;
+        PlayDirection          _direction;
         uint8                  _bPlaying          : 1;
         uint8                  _bPaused           : 1;
         uint8                  _bPingPongReversed : 1; ///< 왕복이 방향을 뒤집었다(속도 부호와 곱한다)

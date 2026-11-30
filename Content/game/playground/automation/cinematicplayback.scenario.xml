@@ -16,7 +16,7 @@
 	<AdvanceSimulation frames="1"/> <!-- 판정과 재생 시작을 다른 프레임에 둔다(프레임 경계) -->
 
 	<!-- ① 역재생 -->
-	<PlaySequence object="Director" rate="-1"/>
+	<PlaySequence object="Director" direction="Reverse"/>
 	<Expect watch="Sequence.Reversed" target="Director" equals="1"/>
 	<Expect watch="Sequence.Frame" target="Director" atLeast="98"/>
 	<WaitUntil watch="Camera.FrameObject" is="CutB" timeoutFrames="60"/>
