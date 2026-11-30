@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -382,12 +383,13 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "NameTip" ) );
         string shaderPath = _model.getShaderPath();
-        ImGui::BeginGroup(); // 슬롯은 항목 여럿이라 툴팁을 그룹 전체에 붙인다
-        if ( EditorWidgets::drawAssetSlot( SW_LOCKEY( "EdWidget", "Shader" ), shaderPath, ShaderSourceAsset::kFileSuffix ) )
         {
-            _model.setShaderPath( shaderPath );
+            const EditorChromeScope groupScope = EditorChrome::beginGroup(); // 슬롯은 항목 여럿이라 툴팁을 그룹 전체에 붙인다
+            if ( EditorWidgets::drawAssetSlot( SW_LOCKEY( "EdWidget", "Shader" ), shaderPath, ShaderSourceAsset::kFileSuffix ) )
+            {
+                _model.setShaderPath( shaderPath );
+            }
         }
-        ImGui::EndGroup();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "ShaderTip" ) );
 
         ImGui::Separator();

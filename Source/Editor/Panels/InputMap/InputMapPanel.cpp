@@ -291,10 +291,11 @@ namespace sw::editor
             drawTriggerCombo( action, bindIndex );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Rebind" ) ) );
-        ImGui::BeginDisabled( bRebindable == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Rebind" ) } ) )
-            _document.beginKeyCapture( bindIndex );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bRebindable == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Rebind" ) } ) )
+                _document.beginKeyCapture( bindIndex );
+        }
         if ( bRebindable == false )
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NotRebindableTip" ) );
         else
@@ -516,12 +517,13 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionTypeTip" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "CreateAction" ) ) );
-            ImGui::BeginDisabled( _document.canCreateAction( _newActionName ) == false ); // 빈 이름 · 있는 이름은 만들 수 없다 — 눌러도 아무 일이 없는 단추로 두지 않는다
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, static_cast<InputActionValueType>( _newActionValueType ) ) )
             {
-                _newActionName = "";
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.canCreateAction( _newActionName ) == false ); // 빈 이름 · 있는 이름은 만들 수 없다 — 눌러도 아무 일이 없는 단추로 두지 않는다
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, static_cast<InputActionValueType>( _newActionValueType ) ) )
+                {
+                    _newActionName = "";
+                }
             }
-            ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateActionTip" ) );
 
             EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewLayerName" ), "New Layer Name" ), _newLayerName, 200.0f );
@@ -531,12 +533,13 @@ namespace sw::editor
             EditorChrome::setNextItemWidthColumns( 8.0f );
             EditorWidgets::inputInt( SW_WIDGET_ID( "##LayerPriority" ), &_newLayerPriority );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "CreateLayer" ) ) );
-            ImGui::BeginDisabled( _document.canCreateLayer( _newLayerName ) == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateLayer" ) } ) && _document.createLayer( _newLayerName, _newLayerPriority ) )
             {
-                _newLayerName = "";
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.canCreateLayer( _newLayerName ) == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateLayer" ) } ) && _document.createLayer( _newLayerName, _newLayerPriority ) )
+                {
+                    _newLayerName = "";
+                }
             }
-            ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateLayerTip" ) );
         }
     }
@@ -688,12 +691,13 @@ namespace sw::editor
                 drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "RightStick" ), state._rightStick._x, state._rightStick._y, 0.15f );
 
                 ImGui::SameLine( 360.0f );
-                ImGui::BeginGroup();
-                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "LeftTrigger", TextArgumentList().addDecimal( "leftTrigger", static_cast<float64>( state._leftTrigger ), 2 ) ).c_str() );
-                ImGui::ProgressBar( state._leftTrigger, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) );
-                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RightTrigger", TextArgumentList().addDecimal( "rightTrigger", static_cast<float64>( state._rightTrigger ), 2 ) ).c_str() );
-                ImGui::ProgressBar( state._rightTrigger, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) );
-                ImGui::EndGroup();
+                {
+                    const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                    ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "LeftTrigger", TextArgumentList().addDecimal( "leftTrigger", static_cast<float64>( state._leftTrigger ), 2 ) ).c_str() );
+                    ImGui::ProgressBar( state._leftTrigger, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) );
+                    ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RightTrigger", TextArgumentList().addDecimal( "rightTrigger", static_cast<float64>( state._rightTrigger ), 2 ) ).c_str() );
+                    ImGui::ProgressBar( state._rightTrigger, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) );
+                }
 
                 ImGui::Separator();
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "HapticVibrationTest" ) );
@@ -724,23 +728,24 @@ namespace sw::editor
 
     void InputMapPanel::drawGamepadStickVisualizer( const utf8* pLabel, float32 stickX, float32 stickY, float32 deadzone )
     {
-        ImGui::BeginGroup();
-        ImGui::Text( "%s", pLabel );
-        const ImVec2  pos    = ImGui::GetCursorScreenPos();
-        const float32 radius = 50.0f * EditorThemeUtil::getDPIScale();
-        const ImVec2  center = ImVec2( pos.x + radius, pos.y + radius );
+        {
+            const EditorChromeScope groupScope = EditorChrome::beginGroup();
+            ImGui::Text( "%s", pLabel );
+            const ImVec2  pos    = ImGui::GetCursorScreenPos();
+            const float32 radius = 50.0f * EditorThemeUtil::getDPIScale();
+            const ImVec2  center = ImVec2( pos.x + radius, pos.y + radius );
 
-        ImDrawList* pDraw = ImGui::GetWindowDrawList();
-        pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickBg ) );
-        pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickRing ) );
-        pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
+            ImDrawList* pDraw = ImGui::GetWindowDrawList();
+            pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickBg ) );
+            pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickRing ) );
+            pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
 
-        const ImVec2 dotPos = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
-        pDraw->AddCircleFilled( dotPos, 6.0f * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
+            const ImVec2 dotPos = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
+            pDraw->AddCircleFilled( dotPos, 6.0f * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
 
-        ImGui::Dummy( ImVec2( radius * 2.0f, radius * 2.0f ) );
-        ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );
-        ImGui::EndGroup();
+            ImGui::Dummy( ImVec2( radius * 2.0f, radius * 2.0f ) );
+            ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );
+        }
     }
 
     void InputMapPanel::drawInputGraphTab()

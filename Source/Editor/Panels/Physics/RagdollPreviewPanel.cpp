@@ -248,9 +248,11 @@ namespace sw::editor
         EditorSelfTestMarks::record( "ragdoll.duplicateBody" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPhysicsAsset", "DuplicateBodyTip" ) );
         ImGui::SameLine();
-        ImGui::BeginDisabled( _model.getBodyRows().size() < 2 );
-        const bool bRemove = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveBody" ) } );
-        ImGui::EndDisabled();
+        bool bRemove = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.getBodyRows().size() < 2 );
+            bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveBody" ) } );
+        }
         EditorSelfTestMarks::record( "ragdoll.removeBody" );
         _grid.drawSearchBar( "ragdoll.search" );
         EditorPropertyGridTarget target{};

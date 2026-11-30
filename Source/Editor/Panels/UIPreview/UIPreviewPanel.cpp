@@ -533,9 +533,10 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "DocumentPathTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "uipreview", SW_LOCKEY( "EditorUIPreview", "ReloadTip" ) );
         const bool bCanSave = canSaveDocument() && isDocumentDirty();
-        ImGui::BeginDisabled( bCanSave == false );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "uipreview", SW_LOCKEY( "EdTip", "PreviewWriteBack" ) );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanSave == false );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "uipreview", SW_LOCKEY( "EdTip", "PreviewWriteBack" ) );
+        }
         // 도구 줄이 패널보다 길면 오른쪽 콤보(언어)가 패널 밖에 놓여 누를 수 없다 — 들어가지 않으면 줄을 바꾼다.
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 25.0f ) );
         EditorChrome::setNextItemWidthColumns( 25.0f );
@@ -662,10 +663,11 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) );
         const utf8* pPauseLabel = _model.isAnimationPaused() ? SW_LOCKEY( "EdText", "Resume" ) : SW_LOCKEY( "EdButton", "Pause" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPauseLabel ) );
-        ImGui::BeginDisabled( _model.isAnimationActive( player ) == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
-            _model.togglePauseAnimation( player );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.isAnimationActive( player ) == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
+                _model.togglePauseAnimation( player );
+        }
         EditorSelfTestMarks::record( "uipreview.animation.pause" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
@@ -703,18 +705,20 @@ namespace sw::editor
         _model.refreshPalette();
         Widget*    pSelected = screen.getTree().findWidgetByID( _model.getSelected() );
         const bool bCanAdd   = _model.getPaletteType().empty() == false;
-        ImGui::BeginDisabled( bCanAdd == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Add" ) } ) )
-            (void)_model.addWidget( screen, _model.getPaletteType(), pSelected );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Add" ) } ) )
+                (void)_model.addWidget( screen, _model.getPaletteType(), pSelected );
+        }
         EditorSelfTestMarks::record( "uipreview.palette.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "AddTheChosenWidgetTypeIntoThe" ) );
         ImGui::SameLine();
         const bool bCanDelete = _model.canDeleteSelected( screen.getTree() );
-        ImGui::BeginDisabled( bCanDelete == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
-            (void)_model.deleteSelected( screen ); // 루트나 없는 선택은 못 지우고, 그때는 단추가 꺼져 있다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanDelete == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
+                (void)_model.deleteSelected( screen ); // 루트나 없는 선택은 못 지우고, 그때는 단추가 꺼져 있다
+        }
         EditorSelfTestMarks::record( "uipreview.delete" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "RemoveTheSelectedWidgetAndItsChildren" ) );
         // 형제 사이 옮기기(UMG 계층 창의 위 · 아래 옮기기) — 끌기 손잡이가 없는 부모(겹침 · 캔버스)에서도 순서를 바꾼다.
@@ -732,13 +736,14 @@ namespace sw::editor
         for ( const MoveButton& button : arrMove )
         {
             ImGui::SameLine();
-            ImGui::BeginDisabled( _model.canMoveSelected( screen.getTree(), button._delta ) == false );
             {
-                const EditorIDScope idScope( button._pMark );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
-                    _model.moveSelected( screen.getTree(), button._delta );
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.canMoveSelected( screen.getTree(), button._delta ) == false );
+                {
+                    const EditorIDScope idScope( button._pMark );
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
+                        _model.moveSelected( screen.getTree(), button._delta );
+                }
             }
-            ImGui::EndDisabled();
             EditorSelfTestMarks::recordFormat( "uipreview.%#", button._pMark );
             EditorWidgets::drawTooltip( button._pTip );
         }
@@ -942,10 +947,11 @@ namespace sw::editor
             field( "sizerule", SW_LOCKEY( "EditorUIPreview", "SlotSizeRule" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return comboEnum( id, s._sizeRule, kArrSizeRule, 2 ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotSizeRuleTip" ) );
-            ImGui::BeginDisabled( _slot._sizeRule != UISizeRule::Fill );
-            field( "fillweight", SW_LOCKEY( "EditorUIPreview", "SlotFillWeight" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat( id, &s._fillWeight, 0.01f, 0.0f, 1000.0f ); } );
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _slot._sizeRule != UISizeRule::Fill );
+                field( "fillweight", SW_LOCKEY( "EditorUIPreview", "SlotFillWeight" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
+                { return EditorWidgets::dragFloat( id, &s._fillWeight, 0.01f, 0.0f, 1000.0f ); } );
+            }
         }
 
         void drawGrid()

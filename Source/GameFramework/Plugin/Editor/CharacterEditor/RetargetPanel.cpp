@@ -394,10 +394,11 @@ namespace sw::editor
         (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath.data(), _newDocumentPath.max_size(), "<asset id>.retarget.xml", "retarget.newPath" );
         ImGui::SameLine();
         const bool bPathValid = canAcceptDocumentPath( string_view( _newDocumentPath.c_str() ) );
-        ImGui::BeginDisabled( bPathValid == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
-            requestOpenDocument( string_view( _newDocumentPath.c_str() ) ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPathValid == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
+                requestOpenDocument( string_view( _newDocumentPath.c_str() ) ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
+        }
         EditorSelfTestMarks::record( "retarget.new" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StartAnEmptyProfileAtThisAsset" ) );
     }
@@ -597,15 +598,16 @@ namespace sw::editor
         RetargetChain newChain{};
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
         const bool bNewChainValid = RetargetProfileEdit::makeChain( listChain, _newChainName.c_str(), _newChainSource, _newChainTarget, newChain );
-        ImGui::BeginDisabled( bNewChainValid == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
         {
-            listChain.push_back( std::move( newChain ) );
-            _newChainSource.clear();
-            _newChainTarget.clear();
-            bChanged = true;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bNewChainValid == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
+            {
+                listChain.push_back( std::move( newChain ) );
+                _newChainSource.clear();
+                _newChainTarget.clear();
+                bChanged = true;
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "retarget.addChain" );
         if ( bChanged )
         {
@@ -654,13 +656,14 @@ namespace sw::editor
         ImGui::SameLine();
         const hashed_string newBone( _newPoseBone.c_str() );
         const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEdit::canAddPoseBone( listPose, newBone ); // 대상 스켈레톤에 있는 본만 받는다
-        ImGui::BeginDisabled( bBoneUsable == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
         {
-            listPose.push_back( RetargetPoseBone{ newBone, EulerAngles{} } );
-            bChanged = true;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBoneUsable == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
+            {
+                listPose.push_back( RetargetPoseBone{ newBone, EulerAngles{} } );
+                bChanged = true;
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "retarget.targetPose.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "TurnATargetBoneInItsParent" ) );
         // 끄는 값도 프로필에 넣는다 — 사본만 고치면 다음 프레임이 프로필에서 다시 복사해 끌기가 사라지고 미리보기도 앞 값을 그린다. 되돌리기 단계는 놓을 때 한 번(기준 글은 끌기 전 그대로다).
@@ -701,13 +704,14 @@ namespace sw::editor
         const hashed_string newTarget( _newPairTarget.c_str() );
         // 두 스켈레톤에 있는 본만 받는다. 없는 이름을 적어 두면 프로필이 묶이지 않아 저장되지 않는다.
         const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEdit::canAddBonePair( listPair, newSource, newTarget );
-        ImGui::BeginDisabled( bPairUsable == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
         {
-            listPair.push_back( RetargetBonePair{ newSource, newTarget } );
-            bChanged = true;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPairUsable == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
+            {
+                listPair.push_back( RetargetBonePair{ newSource, newTarget } );
+                bChanged = true;
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "retarget.addPair" );
         if ( bChanged )
         {

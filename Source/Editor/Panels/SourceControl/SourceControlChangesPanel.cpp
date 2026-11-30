@@ -229,13 +229,14 @@ namespace sw::editor
         EditorSelfTestMarks::record( "sourceControl.history" );
         ImGui::SameLine();
         const bool bCanRevert = GitChangeCommands::canRevert( *pSelected );
-        ImGui::BeginDisabled( bCanRevert == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
         {
-            _revertPath  = pSelected->_path;
-            _bOpenRevert = SW_TRUE;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanRevert == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
+            {
+                _revertPath  = pSelected->_path;
+                _bOpenRevert = SW_TRUE;
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "sourceControl.revert" );
         EditorWidgets::drawTooltip( bCanRevert ? SW_LOCKEY( "EditorSourceControlSubsystem", "RevertTooltip" ) : SW_LOCKEY( "EditorSourceControlSubsystem", "CannotRevertTooltip" ) );
         ImGui::Separator();
@@ -253,8 +254,8 @@ namespace sw::editor
             }
             else
             {
-                EditorFontSetup::pushMonoFont();
-                const bool bDiff = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
+                const EditorStyleScope monoFont( EditorFontSetup::getMonoFont() );
+                const bool             bDiff = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
                 for ( const string& line : sourceControl.getDetailLines() )
                 {
                     const bool bAdded   = bDiff && line.empty() == false && line.front() == '+' && StringUtil::startsWith( line, "+++" ) == false;
@@ -266,7 +267,6 @@ namespace sw::editor
                     else
                         ImGui::TextUnformatted( line.c_str() );
                 }
-                EditorFontSetup::popMonoFont();
             }
         }
     }

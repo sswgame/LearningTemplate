@@ -98,42 +98,45 @@ namespace sw::editor
     void MultiplayerSessionTab::drawPresets( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state )
     {
         const string& selectedName = state._selectedPresetName; // 모은 값 — 아래 명령이 고른 이름을 바꿔도 이 프레임에는 그대로다
-        ImGui::BeginDisabled( state._bRunning != SW_FALSE );
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Preset" ) );
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
-        if ( EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
         {
-            string pickedName;
-            for ( const string& presetName : state._listPresetName )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._bRunning != SW_FALSE );
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Preset" ) );
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
+            if ( EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
             {
-                if ( EditorWidgets::drawSelectable( { presetName.c_str(), presetName == selectedName } ) )
-                    pickedName = presetName;
+                string pickedName;
+                for ( const string& presetName : state._listPresetName )
+                {
+                    if ( EditorWidgets::drawSelectable( { presetName.c_str(), presetName == selectedName } ) )
+                        pickedName = presetName;
+                }
+                ImGui::EndCombo();
+                if ( pickedName.empty() == false )
+                    viewModel.selectPreset( pickedName );
             }
-            ImGui::EndCombo();
-            if ( pickedName.empty() == false )
-                viewModel.selectPreset( pickedName );
+            EditorSelfTestMarks::record( "multiplayer.preset" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Preset" ) );
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) );
+            EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NetPlayPresetName" ), SW_LOCKEY( "EditorMultiplayer", "PresetNameHint" ), _presetName.data(), _presetName.capacity() );
+            ImGui::SameLine();
+            const string saveName = _presetName.empty() ? selectedName : string( _presetName.c_str() );
+            {
+                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( saveName.empty() );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SavePreset" ) } ) && viewModel.savePreset( saveName ) )
+                    _presetName.clear(); // 실패 이유는 저장소가 오류로 남겼다 — 이름은 다시 누를 수 있게 둔다
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SavePreset" ) );
+            }
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "DeletePreset" ) ) );
+            {
+                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( selectedName.empty() );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DeletePreset" ) } ) )
+                    viewModel.removePreset( selectedName );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) );
+            }
         }
-        EditorSelfTestMarks::record( "multiplayer.preset" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Preset" ) );
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) );
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NetPlayPresetName" ), SW_LOCKEY( "EditorMultiplayer", "PresetNameHint" ), _presetName.data(), _presetName.capacity() );
-        ImGui::SameLine();
-        const string saveName = _presetName.empty() ? selectedName : string( _presetName.c_str() );
-        ImGui::BeginDisabled( saveName.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SavePreset" ) } ) && viewModel.savePreset( saveName ) )
-            _presetName.clear(); // 실패 이유는 저장소가 오류로 남겼다 — 이름은 다시 누를 수 있게 둔다
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SavePreset" ) );
-        ImGui::EndDisabled();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "DeletePreset" ) ) );
-        ImGui::BeginDisabled( selectedName.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DeletePreset" ) } ) )
-            viewModel.removePreset( selectedName );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) );
-        ImGui::EndDisabled();
-        ImGui::EndDisabled();
     }
 
     bool MultiplayerSessionTab::drawWindowLayout()
@@ -182,32 +185,34 @@ namespace sw::editor
         const bool            bRunning    = state._bRunning != SW_FALSE;
         bool                  bChanged    = EditorNetModeCombo::draw( playOptions, bRunning, "multiplayer.netMode" ); // 바뀐 구성은 다음 Play 에 쓰인다
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RecordTraces" ) ) );
-        ImGui::BeginDisabled( bRunning );
-        bChanged |= EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordTraces" ), &playOptions._bRecordTraces } );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "RecordTraces" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ) ) );
-        bChanged |= drawWindowLayout();
-        // 프리셋을 고르면 구성이 통째로 바뀐다 — 편집 칸은 늘 구성을 따른다(입력은 아래에서 곧바로 구성에 쓰므로 같은 글이다).
-        if ( ( _clientArguments == playOptions._clientArguments.c_str() ) == false )
-            _clientArguments = playOptions._clientArguments.c_str();
-        ImGui::SetNextItemWidth( -1.0f );
-        if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ClientArguments" ), SW_LOCKEY( "EditorMultiplayer", "ClientArgumentsHint" ), _clientArguments.data(), _clientArguments.capacity() ) )
         {
-            playOptions._clientArguments = _clientArguments.c_str();
-            bChanged                     = true;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bRunning );
+            bChanged |= EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordTraces" ), &playOptions._bRecordTraces } );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "RecordTraces" ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ) ) );
+            bChanged |= drawWindowLayout();
+            // 프리셋을 고르면 구성이 통째로 바뀐다 — 편집 칸은 늘 구성을 따른다(입력은 아래에서 곧바로 구성에 쓰므로 같은 글이다).
+            if ( ( _clientArguments == playOptions._clientArguments.c_str() ) == false )
+                _clientArguments = playOptions._clientArguments.c_str();
+            ImGui::SetNextItemWidth( -1.0f );
+            if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ClientArguments" ), SW_LOCKEY( "EditorMultiplayer", "ClientArgumentsHint" ), _clientArguments.data(), _clientArguments.capacity() ) )
+            {
+                playOptions._clientArguments = _clientArguments.c_str();
+                bChanged                     = true;
+            }
         }
-        ImGui::EndDisabled();
         if ( bChanged )
             viewModel.setPlayOptions( playOptions );
 
         if ( bRunning == false )
         {
-            ImGui::BeginDisabled( playOptions._mode == EditorNetMode::Standalone || state._bStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
-                viewModel.start(); // 실패 이유는 세션이 로그에 남긴다
-            EditorSelfTestMarks::record( "multiplayer.play" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Play" ) );
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( playOptions._mode == EditorNetMode::Standalone || state._bStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
+                    viewModel.start(); // 실패 이유는 세션이 로그에 남긴다
+                EditorSelfTestMarks::record( "multiplayer.play" );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Play" ) );
+            }
         }
         else
         {

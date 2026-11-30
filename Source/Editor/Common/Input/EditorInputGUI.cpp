@@ -11,6 +11,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -162,9 +163,8 @@ namespace sw::editor
             ImGui::SetMouseCursor( ImGuiMouseCursor_NotAllowed );
         if ( pPreviewLabel != nullptr )
         {
-            ImGui::BeginDisabled( bAcceptedLastFrame == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAcceptedLastFrame == false );
             ImGui::TextUnformatted( pPreviewLabel );
-            ImGui::EndDisabled();
         }
         ImGui::EndDragDropSource();
         return true;
@@ -222,8 +222,24 @@ namespace sw::editor
 
     EditorPopupScope::~EditorPopupScope()
     {
-        if ( _bOpen != 0 )
+        if ( _bOpen == 0 )
+            return;
+        if ( _bTooltip != 0 )
+            ImGui::EndTooltip();
+        else
             ImGui::EndPopup();
+    }
+
+    EditorPopupScope EditorInputGUI::beginItemTooltip()
+    {
+        // 막힌 항목에도 띄운다 — 막혔을 때 까닭이 가장 필요한 글이다(`EditorWidgets::drawTooltip` 과 같은 판정).
+        const bool bHovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
+        return EditorPopupScope( bHovered && ImGui::BeginTooltip(), true );
+    }
+
+    EditorPopupScope EditorInputGUI::beginTooltip()
+    {
+        return EditorPopupScope( ImGui::BeginTooltip(), true );
     }
 
     EditorPopupScope EditorInputGUI::beginItemContextMenu( const utf8* pPopupID )

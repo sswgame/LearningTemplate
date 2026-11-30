@@ -242,13 +242,14 @@ namespace sw::editor
         }
         if ( bHovered )
         {
-            ImGui::BeginTooltip();
-            for ( const int32 childIndex : element._listChild )
+            if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
             {
-                ImGui::TextUnformatted( document.getParsed().getElement( childIndex )._name.c_str() );
+                for ( const int32 childIndex : element._listChild )
+                {
+                    ImGui::TextUnformatted( document.getParsed().getElement( childIndex )._name.c_str() );
+                }
+                ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "EditNestedElementsInTheRawTextView" ) );
             }
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "EditNestedElementsInTheRawTextView" ) );
-            ImGui::EndTooltip();
         }
     }
 

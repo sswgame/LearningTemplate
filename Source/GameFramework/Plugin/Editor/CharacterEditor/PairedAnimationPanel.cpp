@@ -347,13 +347,14 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewNotify" ), _newNotifyName.data(), _newNotifyName.max_size() );
         ImGui::SameLine();
         const bool bCanAdd = content._listRole.empty() == false;
-        ImGui::BeginDisabled( bCanAdd == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
         {
-            // 새 알림은 첫 역할로 받는다 — 역할은 콤보로 바꾼다.
-            reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._listRole[0]._name, _model.getScrubTime() ) );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
+            {
+                // 새 알림은 첫 역할로 받는다 — 역할은 콤보로 바꾼다.
+                reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._listRole[0]._name, _model.getScrubTime() ) );
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "pairedanim.addNotify" );
     }
 

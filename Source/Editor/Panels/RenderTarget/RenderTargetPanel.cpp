@@ -9,6 +9,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -292,7 +293,9 @@ namespace sw::editor
         if ( _viewModel.probePixel( float2{ mouse.x - imageMin._x, mouse.y - imageMin._y }, imageSize, _probe ) == false )
             return;
 
-        ImGui::BeginTooltip();
+        const EditorPopupScope tooltip = EditorInputGUI::beginTooltip();
+        if ( tooltip.isOpen() == false )
+            return;
         ImGui::Text( "(%d, %d)", _probe._texel._x, _probe._texel._y );
         if ( _probe._bDepth != SW_FALSE )
         {
@@ -324,7 +327,6 @@ namespace sw::editor
                 ImGui::TextDisabled( "G-buffer layout v%u", GBufferLayout::kVersion );
             }
         }
-        ImGui::EndTooltip();
     }
 
     void RenderTargetPanel::drawPreview()

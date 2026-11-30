@@ -10,6 +10,7 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -213,29 +214,31 @@ namespace sw::editor
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         EditorThemeUtil::textMuted( node._kind.c_str() );
-        ImGui::BeginGroup();
-        const vector<MaterialGraphPinInfo>& listInput = _model.getInputPins( nodeIndex );
-        for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
         {
-            _nodeGraph.beginPin( MaterialGraphViewModel::makeInputPinID( nodeIndex, slot ), EditorPinKind::Input );
-            _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listInput[slot]._type ), node.findLink( listInput[slot]._name ) != nullptr );
-            ImGui::SameLine();
-            ImGui::TextUnformatted( listInput[slot]._name.c_str() );
-            _nodeGraph.endPin();
+            const EditorChromeScope             groupScope = EditorChrome::beginGroup();
+            const vector<MaterialGraphPinInfo>& listInput  = _model.getInputPins( nodeIndex );
+            for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
+            {
+                _nodeGraph.beginPin( MaterialGraphViewModel::makeInputPinID( nodeIndex, slot ), EditorPinKind::Input );
+                _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listInput[slot]._type ), node.findLink( listInput[slot]._name ) != nullptr );
+                ImGui::SameLine();
+                ImGui::TextUnformatted( listInput[slot]._name.c_str() );
+                _nodeGraph.endPin();
+            }
         }
-        ImGui::EndGroup();
         ImGui::SameLine();
-        ImGui::BeginGroup();
-        const vector<MaterialGraphPinInfo>& listOutput = _model.getOutputPins( nodeIndex );
-        for ( uint32 slot = 0; slot < static_cast<uint32>( listOutput.size() ); ++slot )
         {
-            _nodeGraph.beginPin( MaterialGraphViewModel::makeOutputPinID( nodeIndex, slot ), EditorPinKind::Output );
-            ImGui::TextUnformatted( listOutput[slot]._name.c_str() );
-            ImGui::SameLine();
-            _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listOutput[slot]._type ), true );
-            _nodeGraph.endPin();
+            const EditorChromeScope             groupScope = EditorChrome::beginGroup();
+            const vector<MaterialGraphPinInfo>& listOutput = _model.getOutputPins( nodeIndex );
+            for ( uint32 slot = 0; slot < static_cast<uint32>( listOutput.size() ); ++slot )
+            {
+                _nodeGraph.beginPin( MaterialGraphViewModel::makeOutputPinID( nodeIndex, slot ), EditorPinKind::Output );
+                ImGui::TextUnformatted( listOutput[slot]._name.c_str() );
+                ImGui::SameLine();
+                _nodeGraph.drawPinIcon( MaterialGraphPanelInternal::toPinColorIndex( listOutput[slot]._type ), true );
+                _nodeGraph.endPin();
+            }
         }
-        ImGui::EndGroup();
         _nodeGraph.endNode();
 
         if ( _nodeGraph.needsContentFit() || _model.isPlacingNode( nodeIndex ) )

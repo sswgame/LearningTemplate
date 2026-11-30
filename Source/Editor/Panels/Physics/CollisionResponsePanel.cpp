@@ -111,9 +111,10 @@ namespace sw::editor
         ensureDocumentLoaded();
         drawDocumentOpenBar( "collisionResponses" );
 
-        ImGui::BeginDisabled( isDocumentDirty() == false );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "collisionResponses", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "collisionResponses", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
+        }
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "collisionResponses", nullptr );
 
         if ( isDocumentLoaded() )

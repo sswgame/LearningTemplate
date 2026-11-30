@@ -54,7 +54,7 @@ namespace sw::editor
                 if ( ImGui::IsItemHovered() )
                 {
                     const string tooltipText = SW_LOCKEYFORMAT( "EditorMapCheck", "StatusTooltip", TextArgumentList().addInteger( "errorCount", counts._errorCount ).addInteger( "warningCount", counts._warningCount ) );
-                    ImGui::SetTooltip( "%s", tooltipText.c_str() );
+                    EditorWidgets::showTooltip( tooltipText );
                 }
             }
 
@@ -141,9 +141,11 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> fixAllLabel;
         formatstring( fixAllLabel.data(), fixAllLabel.capacity(), "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( fixAllLabel.c_str() ) );
-        ImGui::BeginDisabled( fixableCount == 0 );
-        const bool bFixAll = EditorWidgets::drawButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
-        ImGui::EndDisabled();
+        bool bFixAll = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
+            bFixAll                               = EditorWidgets::drawButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
+        }
         EditorSelfTestMarks::record( "mapCheck.fixAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) );
         if ( bFixAll )

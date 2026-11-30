@@ -9,6 +9,7 @@
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include <imgui.h>
 #include <imgui_freetype.h>
@@ -177,16 +178,11 @@ namespace sw::editor
         return emSize * ratio;
     }
 
-    void EditorFontSetup::pushMonoFont()
+    EditorStyleFont EditorFontSetup::getMonoFont()
     {
         const EditorFontSetup& fontState = getActive();
         SW_ASSERT( fontState._monoEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다
         // 지금 크기(본문 글꼴 단위)를 em 으로 되돌려 고정폭 글꼴 단위로 다시 곱한다 — 두 글꼴의 em 이 같아진다.
-        ImGui::PushFont( ImGui::GetIO().Fonts->Fonts[fontState._monoFontIndex], ImGui::GetStyle().FontSizeBase / fontState._baseEmRatio * fontState._monoEmRatio );
-    }
-
-    void EditorFontSetup::popMonoFont()
-    {
-        ImGui::PopFont();
+        return EditorStyleFont{ ImGui::GetIO().Fonts->Fonts[fontState._monoFontIndex], ImGui::GetStyle().FontSizeBase / fontState._baseEmRatio * fontState._monoEmRatio };
     }
 } // namespace sw::editor

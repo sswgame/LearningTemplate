@@ -310,12 +310,11 @@ namespace sw::editor
             if ( page._bDirty )
                 label += " *";
             const EditorIDScope idScope( static_cast<int32>( index ) );
-            if ( page._bTypeFound == false )
-                ImGui::BeginDisabled();
-            if ( EditorWidgets::drawSelectable( { label.c_str(), _pSelected == &page } ) )
-                selectPage( page );
-            if ( page._bTypeFound == false )
-                ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page._bTypeFound == false );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), _pSelected == &page } ) )
+                    selectPage( page );
+            }
             EditorSelfTestMarks::recordFormat( "projectsettings.page.%#", page._entry._page );
             EditorWidgets::drawTooltip( page._entry._relativePath.c_str() );
         }
@@ -392,34 +391,36 @@ namespace sw::editor
     {
         const bool bTable      = page._entry.isTable();
         const bool bLoadFailed = bTable == false && page._document.isLoadFailed();
-        ImGui::BeginDisabled( page._bDirty == false || bLoadFailed );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
         {
-            bool bApplied = false;
-            if ( page.saveDocument( getAssetWriter(), bApplied ) )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page._bDirty == false || bLoadFailed );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
             {
-                _statusText = bApplied ? "Saved - the running host reloaded the file" : ( bTable ? "Saved - read again by its tool or on the next start" : "Saved - applies on the next start" );
-                refreshDirtyState();
+                bool bApplied = false;
+                if ( page.saveDocument( getAssetWriter(), bApplied ) )
+                {
+                    _statusText = bApplied ? "Saved - the running host reloaded the file" : ( bTable ? "Saved - read again by its tool or on the next start" : "Saved - applies on the next start" );
+                    refreshDirtyState();
+                }
+                else
+                {
+                    _statusText = "Save failed - see the log";
+                }
             }
-            else
-            {
-                _statusText = "Save failed - see the log";
-            }
+            EditorSelfTestMarks::record( "projectsettings.save" );
         }
-        EditorSelfTestMarks::record( "projectsettings.save" );
-        ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) ) );
-        ImGui::BeginDisabled( page._bDirty == false && bLoadFailed == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
         {
-            _tableView.resetDraft();
-            page.revert( getAssetWriter() );
-            resetHistory(); // 다시 읽은 문서는 기록을 비웠다. 형식 페이지의 글 단계는 페이지별로 뺄 수 없어 다른 형식 페이지 것도 함께 버린다
-            refreshDirtyState();
-            _statusText = "Reverted to the file";
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page._bDirty == false && bLoadFailed == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
+            {
+                _tableView.resetDraft();
+                page.revert( getAssetWriter() );
+                resetHistory(); // 다시 읽은 문서는 기록을 비웠다. 형식 페이지의 글 단계는 페이지별로 뺄 수 없어 다른 형식 페이지 것도 함께 버린다
+                refreshDirtyState();
+                _statusText = "Reverted to the file";
+            }
+            EditorSelfTestMarks::record( "projectsettings.revert" );
         }
-        EditorSelfTestMarks::record( "projectsettings.revert" );
-        ImGui::EndDisabled();
         // 표는 형식이 없어 기본값을 모른다 — 단추를 두지 않는다(누를 수 없는 단추가 이유 없이 흐리게 남지 않게).
         if ( bTable == false )
         {

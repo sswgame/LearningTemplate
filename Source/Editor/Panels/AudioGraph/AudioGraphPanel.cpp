@@ -173,23 +173,26 @@ namespace sw::editor
 
     void AudioGraphPanel::drawToolbar()
     {
-        ImGui::BeginDisabled( isDocumentDirty() == false || canSaveDocument() == false );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorAudioGraph", "SaveTip" ) ); // 검사 실패는 그래프 저장이 오류로 알린다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false || canSaveDocument() == false );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorAudioGraph", "SaveTip" ) ); // 검사 실패는 그래프 저장이 오류로 알린다
+        }
 
         const bool bAudioReady = AudioGraphViewModel::isPreviewAudioReady();
         _model.refreshPreview();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "Preview" ) ) );
-        ImGui::BeginDisabled( bAudioReady == false || isDocumentDirty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ) } ) )
-            _model.playPreview( hashed_string( getLoadedAssetPath() ) );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ) } ) )
+                _model.playPreview( hashed_string( getLoadedAssetPath() ) );
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) ) );
-        ImGui::BeginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
-            _model.stopPreview();
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
+                _model.stopPreview();
+        }
         if ( isDocumentDirty() )
         {
             ImGui::SameLine();

@@ -93,10 +93,11 @@ namespace sw::editor
             if ( client._processIndex > 1 )
                 ImGui::SameLine();
             const bool bWaiting = client._arrWaiting[sourceIndex] != SW_FALSE;
-            ImGui::BeginDisabled( client._bRunning == SW_FALSE || bWaiting );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, client._label.c_str() } ) )
-                _viewModel.requestClientHistory( sourceIndex, client._processIndex );
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( client._bRunning == SW_FALSE || bWaiting );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, client._label.c_str() } ) )
+                    _viewModel.requestClientHistory( sourceIndex, client._processIndex );
+            }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncClient" ) );
         }
     }
@@ -133,13 +134,14 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
             _viewModel.loadFile( sourceIndex, _arrPath[sourceIndex].c_str() ); // 상대 경로는 이 실행의 산출물 폴더 아래다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        ImGui::BeginDisabled( source._sampleCount == 0 );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
-            _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
-            _viewModel.clearSource( sourceIndex );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( source._sampleCount == 0 );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
+                _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+                _viewModel.clearSource( sourceIndex );
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) );
     }
 
@@ -149,19 +151,21 @@ namespace sw::editor
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncReplayPath" ), "<name>.swreplay", _arrReplayPath.data(), _arrReplayPath.capacity() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ReplayServer" ) ) );
-        ImGui::BeginDisabled( bSessionRunning || _arrReplayPath.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
-            _viewModel.startReplayServer( _arrReplayPath.c_str() );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSessionRunning || _arrReplayPath.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
+                _viewModel.startReplayServer( _arrReplayPath.c_str() );
+        }
         // 한 틱씩 진행은 떠 있는 서버가 있을 때만 — 전용 서버는 멈춘 채 떠서 `step` 만큼만 돈다.
-        ImGui::BeginDisabled( bSessionRunning == false );
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldStepEm" ) );
-        EditorWidgets::inputInt( SW_WIDGET_ID( "##SyncReplayStep" ), &_replayStepCount, 1, 10 );
-        _replayStepCount = _replayStepCount < 1 ? 1 : _replayStepCount;
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Step" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
-            _viewModel.stepServer( _replayStepCount );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSessionRunning == false );
+            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldStepEm" ) );
+            EditorWidgets::inputInt( SW_WIDGET_ID( "##SyncReplayStep" ), &_replayStepCount, 1, 10 );
+            _replayStepCount = _replayStepCount < 1 ? 1 : _replayStepCount;
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Step" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
+                _viewModel.stepServer( _replayStepCount );
+        }
     }
 
     void MultiplayerSyncTab::drawTab( const MultiplayerTabContext& /*context*/ )

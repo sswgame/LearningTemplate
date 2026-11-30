@@ -292,16 +292,17 @@ namespace sw::editor
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), &_bClipLoop } );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Play##PreviewClip" ) );
         const hashed_string& clip = _document.getSelectedClip();
-        ImGui::BeginDisabled( clip.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
         {
-            if ( playPreviewClip() )
-                _document.clearStatus();
-            else
-                _document.setStatus( "The clip could not be played (see log)" );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( clip.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
+            {
+                if ( playPreviewClip() )
+                    _document.clearStatus();
+                else
+                    _document.setStatus( "The clip could not be played (see log)" );
+            }
+            EditorSelfTestMarks::record( "charactereditor.playClip" );
         }
-        EditorSelfTestMarks::record( "charactereditor.playClip" );
-        ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Stop##PreviewClip" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
             stopPreviewClip();
@@ -316,9 +317,10 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
             reloadDocument(); // 경로 칸의 소켓 파일을 다시 읽는다 — 읽음 · 못 읽음 표시와 미저장 기준은 문서 계약이 맞춘다
         EditorSelfTestMarks::record( "charactereditor.loadSockets" );
-        ImGui::BeginDisabled( canSaveDocument() == false );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "charactereditor", nullptr );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canSaveDocument() == false );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "charactereditor", nullptr );
+        }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "New" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
             _document.clearSockets();
@@ -484,10 +486,11 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPose" ) } ) )
             _document.loadReferencePose();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SavePose" ) ) );
-        ImGui::BeginDisabled( pose.isDirty() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
-            (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isDirty() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
+                (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
+        }
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isDirty() ? " (modified)" : "" ) ).c_str() );
 
@@ -574,13 +577,14 @@ namespace sw::editor
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pose.endContinuousEdit();
 
-        ImGui::BeginDisabled( pose.hasOverride( bone ) == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ResetBone" ) } ) )
-            _document.reportEdit( pose.clearBone( bone ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "MirrorBone" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "MirrorBone" ) } ) )
-            _document.mirrorSelectedBone();
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.hasOverride( bone ) == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ResetBone" ) } ) )
+                _document.reportEdit( pose.clearBone( bone ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "MirrorBone" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "MirrorBone" ) } ) )
+                _document.mirrorSelectedBone();
+        }
     }
 
     void CharacterEditorPanel::drawAppearanceTab()
@@ -655,10 +659,11 @@ namespace sw::editor
     void CharacterEditorPanel::drawBodyDataRow()
     {
         // 되돌리기는 창 위의 되돌리기 줄(`drawHistoryRow`)이 한다. 몸 데이터 세 파일의 편집도 창 스택에 고친 차례대로 오른다.
-        ImGui::BeginDisabled( _document.isBodyDataDirty() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
-            (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isBodyDataDirty() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
+                (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
+        }
         EditorSelfTestMarks::record( "charactereditor.body.dataSave" );
         if ( _document.isBodyDataDirty() )
         {
@@ -697,31 +702,32 @@ namespace sw::editor
             else
                 ImGui::TextDisabled( "%s", pMapping );
             ImGui::TableNextColumn();
-            ImGui::BeginDisabled( shapes.isOpen() == false );
-            const BodyDataElementKey arrAxis[] = {
-                BodyDataElementKey{ "Axis", "name", string( row._channel.c_str() ) }
-            };
-            if ( row._mapping == BodyChannelMapping::Missing )
             {
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelMap" ) } ) )
-                    (void)BodyCustomizationViewModel::addAxis( shapes, row._channel );
-                ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
-                    (void)BodyCustomizationViewModel::declareUnsupported( shapes, row._channel );
-            }
-            else if ( shapes.hasElement( arrAxis ) )
-            {
-                // 축 범위 — 슬라이더 값이 [min, max] 안에서 본 · 모프로 옮겨진다. 끄는 동안 한 되돌리기 단계.
-                float32 arrRange[2] = { Internal::readFloat( shapes.readAttribute( arrAxis, "min" ) ), Internal::readFloat( shapes.readAttribute( arrAxis, "max" ) ) };
-                if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), arrRange, Internal::kDragSpeed ) )
+                const EditorChromeScope  disabledScope = EditorChrome::beginDisabled( shapes.isOpen() == false );
+                const BodyDataElementKey arrAxis[]     = {
+                    BodyDataElementKey{ "Axis", "name", string( row._channel.c_str() ) }
+                };
+                if ( row._mapping == BodyChannelMapping::Missing )
                 {
-                    (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", arrRange[0], true );
-                    (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", arrRange[1], true );
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelMap" ) } ) )
+                        (void)BodyCustomizationViewModel::addAxis( shapes, row._channel );
+                    ImGui::SameLine();
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
+                        (void)BodyCustomizationViewModel::declareUnsupported( shapes, row._channel );
                 }
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    shapes.endContinuousEdit();
+                else if ( shapes.hasElement( arrAxis ) )
+                {
+                    // 축 범위 — 슬라이더 값이 [min, max] 안에서 본 · 모프로 옮겨진다. 끄는 동안 한 되돌리기 단계.
+                    float32 arrRange[2] = { Internal::readFloat( shapes.readAttribute( arrAxis, "min" ) ), Internal::readFloat( shapes.readAttribute( arrAxis, "max" ) ) };
+                    if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), arrRange, Internal::kDragSpeed ) )
+                    {
+                        (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", arrRange[0], true );
+                        (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", arrRange[1], true );
+                    }
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                        shapes.endContinuousEdit();
+                }
             }
-            ImGui::EndDisabled();
         }
         ImGui::EndTable();
         EditorSelfTestMarks::record( "charactereditor.body.channels" );
@@ -779,23 +785,24 @@ namespace sw::editor
             if ( EditorWidgets::drawSelectable( { row._section.c_str(), _bodySelectedSection == index || row._bHighlighted == SW_TRUE, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowOverlap } ) )
                 _bodySelectedSection = index;
             ImGui::TableNextColumn();
-            ImGui::BeginDisabled( visuals.isOpen() == false );
-            Internal::TextBuffer alias{ row._alias.c_str() };
-            ImGui::SetNextItemWidth( Internal::kFillWidth );
-            EditorWidgets::inputText( SW_WIDGET_ID( "##alias" ), alias.data(), alias.max_size() );
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-                (void)BodyCustomizationViewModel::setSectionAlias( visuals, row, alias.c_str() );
-            ImGui::TableNextColumn();
-            Internal::TextBuffer groups{ row._groups.c_str() };
-            ImGui::SetNextItemWidth( Internal::kFillWidth );
-            EditorWidgets::inputText( SW_WIDGET_ID( "##groups" ), groups.data(), groups.max_size() );
-            if ( ImGui::IsItemDeactivatedAfterEdit() )
-                (void)BodyCustomizationViewModel::setSectionGroups( visuals, row, StringUtil::replace( groups.c_str(), " ", "" ) );
-            ImGui::TableNextColumn();
-            bool bDyeable = row._bDyeable == SW_TRUE;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##dyeable", &bDyeable } ) )
-                (void)BodyCustomizationViewModel::setSectionDyeable( visuals, row, bDyeable );
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( visuals.isOpen() == false );
+                Internal::TextBuffer    alias{ row._alias.c_str() };
+                ImGui::SetNextItemWidth( Internal::kFillWidth );
+                EditorWidgets::inputText( SW_WIDGET_ID( "##alias" ), alias.data(), alias.max_size() );
+                if ( ImGui::IsItemDeactivatedAfterEdit() )
+                    (void)BodyCustomizationViewModel::setSectionAlias( visuals, row, alias.c_str() );
+                ImGui::TableNextColumn();
+                Internal::TextBuffer groups{ row._groups.c_str() };
+                ImGui::SetNextItemWidth( Internal::kFillWidth );
+                EditorWidgets::inputText( SW_WIDGET_ID( "##groups" ), groups.data(), groups.max_size() );
+                if ( ImGui::IsItemDeactivatedAfterEdit() )
+                    (void)BodyCustomizationViewModel::setSectionGroups( visuals, row, StringUtil::replace( groups.c_str(), " ", "" ) );
+                ImGui::TableNextColumn();
+                bool bDyeable = row._bDyeable == SW_TRUE;
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##dyeable", &bDyeable } ) )
+                    (void)BodyCustomizationViewModel::setSectionDyeable( visuals, row, bDyeable );
+            }
             ImGui::TableNextColumn();
             ImGui::Text( "%u", row._dyeCount );
         }
@@ -808,144 +815,146 @@ namespace sw::editor
         BodyDataEditModel& profiles = _document.getBodyProfilesModel();
         if ( state._bodyProfile.empty() )
             return;
-        ImGui::BeginDisabled( profiles.isOpen() == false );
-        // 지글 — 리그의 Jiggle 노드 묶음마다 물성. 파생 프로필에서 고치면 그 프로필에 덮어쓰기 원소가 생긴다(상속 표가 group 으로 합친다).
-        ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "JiggleGroups" ) );
-        for ( const BodyCustomizationViewState::JiggleRow& row : state._listJiggle )
         {
-            const RigJiggleGroupParams& params = row._params;
-            const EditorIDScope         idScope( params._group.c_str() );
-            ImGui::TextUnformatted( params._group.c_str() );
-            struct JiggleField
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( profiles.isOpen() == false );
+            // 지글 — 리그의 Jiggle 노드 묶음마다 물성. 파생 프로필에서 고치면 그 프로필에 덮어쓰기 원소가 생긴다(상속 표가 group 으로 합친다).
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "JiggleGroups" ) );
+            for ( const BodyCustomizationViewState::JiggleRow& row : state._listJiggle )
             {
-                const utf8* _pAttribute;
-                const utf8* _pProperty;
-                float32     _value;
-            };
-            const JiggleField arrField[] = {
-                {      "stiffness",    "_stiffness",          params._stiffness},
-                {        "damping",      "_damping",            params._damping},
-                {   "gravityScale", "_gravityScale",       params._gravityScale},
-                {"maxSwingDegrees",     "_maxSwing", params._maxSwing.degrees()},
-                {   "impulseScale", "_impulseScale",       params._impulseScale}
-            };
-            for ( const JiggleField& field : arrField )
-            {
-                const PropertyGridNumericRange range = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
-                float32                        value = field._value;
-                bool                           bChanged{};
+                const RigJiggleGroupParams& params = row._params;
+                const EditorIDScope         idScope( params._group.c_str() );
+                ImGui::TextUnformatted( params._group.c_str() );
+                struct JiggleField
                 {
-                    const EditorIDScope idScope2( field._pAttribute );
-                    EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 이름은 데이터 칸 이름이다(파일과 같은 철자)
-                    bChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &value, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
+                    const utf8* _pAttribute;
+                    const utf8* _pProperty;
+                    float32     _value;
+                };
+                const JiggleField arrField[] = {
+                    {      "stiffness",    "_stiffness",          params._stiffness},
+                    {        "damping",      "_damping",            params._damping},
+                    {   "gravityScale", "_gravityScale",       params._gravityScale},
+                    {"maxSwingDegrees",     "_maxSwing", params._maxSwing.degrees()},
+                    {   "impulseScale", "_impulseScale",       params._impulseScale}
+                };
+                for ( const JiggleField& field : arrField )
+                {
+                    const PropertyGridNumericRange range = Internal::getDataRange<RigJiggleGroupParams>( field._pProperty );
+                    float32                        value = field._value;
+                    bool                           bChanged{};
+                    {
+                        const EditorIDScope idScope2( field._pAttribute );
+                        EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 이름은 데이터 칸 이름이다(파일과 같은 철자)
+                        bChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &value, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
+                    }
+                    if ( bChanged )
+                        (void)BodyCustomizationViewModel::setJiggleValue( profiles, state._bodyProfile, params._group, field._pAttribute, value, true );
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                        profiles.endContinuousEdit();
+                }
+            }
+            EditorSelfTestMarks::record( "charactereditor.body.jiggle" );
+            ImGui::Separator();
+
+            // 주름 — 표정이 주름 마스크 채널을 얼마나 켜는지.
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "Wrinkles" ) );
+            const PropertyGridNumericRange intensityRange = Internal::getDataRange<CharacterBodyProfileDef>( "_wrinkleIntensity" );
+            const PropertyGridNumericRange maskRange      = Internal::getDataRange<WrinkleRegionDef>( "_mask" );
+            const PropertyGridNumericRange weightRange    = Internal::getDataRange<WrinkleSourceDef>( "_weight" );
+            float32                        intensity      = state._wrinkleIntensity;
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "WrinkleIntensity" ) );
+            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##wrinkleIntensity" ), &intensity, static_cast<float32>( intensityRange._clampMin ), static_cast<float32>( intensityRange._clampMax ) ) )
+                (void)BodyCustomizationViewModel::setWrinkleIntensity( profiles, state._bodyProfile, intensity, true );
+            if ( ImGui::IsItemDeactivatedAfterEdit() )
+                profiles.endContinuousEdit();
+            for ( const BodyCustomizationViewState::WrinkleRow& row : state._listWrinkle )
+            {
+                const WrinkleRegionDef& region = row._region;
+                const EditorIDScope     idScope( region._region.c_str() );
+                ImGui::TextUnformatted( region._region.c_str() );
+                ImGui::SameLine();
+                int32 mask = static_cast<int32>( region._mask );
+                EditorWidgets::drawInlineLabel( "mask" ); // 데이터 칸 이름
+                if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##mask" ), &mask, static_cast<int32>( maskRange._clampMin ), static_cast<int32>( maskRange._clampMax ) ) )
+                    (void)BodyCustomizationViewModel::setWrinkleMask( profiles, state._bodyProfile, region._region, static_cast<uint32>( mask ) );
+                for ( const WrinkleSourceDef& source : region._listSource )
+                {
+                    float32 weight = source._weight;
+                    bool    bWeightChanged{};
+                    {
+                        const EditorIDScope idScope2( source._expression.c_str() );
+                        EditorWidgets::drawPropertyRowLabel( source._expression.c_str() ); // 표정 이름은 데이터 이름이다
+                        bWeightChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &weight, static_cast<float32>( weightRange._clampMin ), static_cast<float32>( weightRange._clampMax ) );
+                    }
+                    if ( bWeightChanged )
+                        (void)BodyCustomizationViewModel::setWrinkleWeight( profiles, state._bodyProfile, region._region, source._expression, weight, true );
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                        profiles.endContinuousEdit();
+                }
+            }
+            ImGui::Separator();
+
+            // 체액 경로 — 얼굴 UV 위 흐름 길(점 둘 이상)과 흐름 값.
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "FluidPaths" ) );
+            for ( const BodyCustomizationViewState::FluidRow& row : state._listFluid )
+            {
+                const EditorIDScope idScope( row._name.c_str() );
+                ImGui::TextUnformatted( row._name.c_str() );
+                vector<float2> listPoint = row._listPathPoint;
+                bool           bChanged  = false;
+                for ( size_t point = 0; point < listPoint.size(); ++point )
+                {
+                    const EditorIDScope idScope2( static_cast<int32>( point ) );
+                    bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), &listPoint[point]._x, Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                        profiles.endContinuousEdit();
                 }
                 if ( bChanged )
-                    (void)BodyCustomizationViewModel::setJiggleValue( profiles, state._bodyProfile, params._group, field._pAttribute, value, true );
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    profiles.endContinuousEdit();
-            }
-        }
-        EditorSelfTestMarks::record( "charactereditor.body.jiggle" );
-        ImGui::Separator();
-
-        // 주름 — 표정이 주름 마스크 채널을 얼마나 켜는지.
-        ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "Wrinkles" ) );
-        const PropertyGridNumericRange intensityRange = Internal::getDataRange<CharacterBodyProfileDef>( "_wrinkleIntensity" );
-        const PropertyGridNumericRange maskRange      = Internal::getDataRange<WrinkleRegionDef>( "_mask" );
-        const PropertyGridNumericRange weightRange    = Internal::getDataRange<WrinkleSourceDef>( "_weight" );
-        float32                        intensity      = state._wrinkleIntensity;
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "WrinkleIntensity" ) );
-        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##wrinkleIntensity" ), &intensity, static_cast<float32>( intensityRange._clampMin ), static_cast<float32>( intensityRange._clampMax ) ) )
-            (void)BodyCustomizationViewModel::setWrinkleIntensity( profiles, state._bodyProfile, intensity, true );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
-            profiles.endContinuousEdit();
-        for ( const BodyCustomizationViewState::WrinkleRow& row : state._listWrinkle )
-        {
-            const WrinkleRegionDef& region = row._region;
-            const EditorIDScope     idScope( region._region.c_str() );
-            ImGui::TextUnformatted( region._region.c_str() );
-            ImGui::SameLine();
-            int32 mask = static_cast<int32>( region._mask );
-            EditorWidgets::drawInlineLabel( "mask" ); // 데이터 칸 이름
-            if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##mask" ), &mask, static_cast<int32>( maskRange._clampMin ), static_cast<int32>( maskRange._clampMax ) ) )
-                (void)BodyCustomizationViewModel::setWrinkleMask( profiles, state._bodyProfile, region._region, static_cast<uint32>( mask ) );
-            for ( const WrinkleSourceDef& source : region._listSource )
-            {
-                float32 weight = source._weight;
-                bool    bWeightChanged{};
+                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, true );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && listPoint.empty() == false )
                 {
-                    const EditorIDScope idScope2( source._expression.c_str() );
-                    EditorWidgets::drawPropertyRowLabel( source._expression.c_str() ); // 표정 이름은 데이터 이름이다
-                    bWeightChanged = EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &weight, static_cast<float32>( weightRange._clampMin ), static_cast<float32>( weightRange._clampMax ) );
+                    listPoint.push_back( listPoint.back() );
+                    (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, false );
                 }
-                if ( bWeightChanged )
-                    (void)BodyCustomizationViewModel::setWrinkleWeight( profiles, state._bodyProfile, region._region, source._expression, weight, true );
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    profiles.endContinuousEdit();
-            }
-        }
-        ImGui::Separator();
-
-        // 체액 경로 — 얼굴 UV 위 흐름 길(점 둘 이상)과 흐름 값.
-        ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "FluidPaths" ) );
-        for ( const BodyCustomizationViewState::FluidRow& row : state._listFluid )
-        {
-            const EditorIDScope idScope( row._name.c_str() );
-            ImGui::TextUnformatted( row._name.c_str() );
-            vector<float2> listPoint = row._listPathPoint;
-            bool           bChanged  = false;
-            for ( size_t point = 0; point < listPoint.size(); ++point )
-            {
-                const EditorIDScope idScope2( static_cast<int32>( point ) );
-                bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), &listPoint[point]._x, Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    profiles.endContinuousEdit();
-            }
-            if ( bChanged )
-                (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, true );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && listPoint.empty() == false )
-            {
-                listPoint.push_back( listPoint.back() );
-                (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, false );
-            }
-            ImGui::SameLine();
-            ImGui::BeginDisabled( listPoint.size() <= 2 );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) } ) )
-            {
-                listPoint.pop_back();
-                (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, false );
-            }
-            ImGui::EndDisabled();
-            struct FluidField
-            {
-                const utf8* _pAttribute;
-                const utf8* _pProperty;
-                float32     _value;
-                float32     _speed;
-            };
-            const FluidField arrField[] = {
-                {"ratePerSecond", "_ratePerSecond", row._ratePerSecond,   Internal::kDragSpeed},
-                {        "speed",         "_speed",         row._speed, Internal::kUVDragSpeed},
-                {       "radius",        "_radius",        row._radius, Internal::kUVDragSpeed}
-            };
-            for ( const FluidField& field : arrField )
-            {
-                const PropertyGridNumericRange range = Internal::getDataRange<BodyFluidDef>( field._pProperty );
-                float32                        value = field._value;
-                bool                           bValueChanged{};
+                ImGui::SameLine();
                 {
-                    const EditorIDScope idScope2( field._pAttribute );
-                    EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 데이터 칸 이름
-                    bValueChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, field._speed, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
+                    const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( listPoint.size() <= 2 );
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) } ) )
+                    {
+                        listPoint.pop_back();
+                        (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, false );
+                    }
                 }
-                if ( bValueChanged )
-                    (void)BodyCustomizationViewModel::setFluidValue( profiles, state._bodyProfile, row._name, field._pAttribute, value, true );
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    profiles.endContinuousEdit();
+                struct FluidField
+                {
+                    const utf8* _pAttribute;
+                    const utf8* _pProperty;
+                    float32     _value;
+                    float32     _speed;
+                };
+                const FluidField arrField[] = {
+                    {"ratePerSecond", "_ratePerSecond", row._ratePerSecond,   Internal::kDragSpeed},
+                    {        "speed",         "_speed",         row._speed, Internal::kUVDragSpeed},
+                    {       "radius",        "_radius",        row._radius, Internal::kUVDragSpeed}
+                };
+                for ( const FluidField& field : arrField )
+                {
+                    const PropertyGridNumericRange range = Internal::getDataRange<BodyFluidDef>( field._pProperty );
+                    float32                        value = field._value;
+                    bool                           bValueChanged{};
+                    {
+                        const EditorIDScope idScope2( field._pAttribute );
+                        EditorWidgets::drawPropertyRowLabel( field._pAttribute ); // 데이터 칸 이름
+                        bValueChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, field._speed, static_cast<float32>( range._clampMin ), static_cast<float32>( range._clampMax ) );
+                    }
+                    if ( bValueChanged )
+                        (void)BodyCustomizationViewModel::setFluidValue( profiles, state._bodyProfile, row._name, field._pAttribute, value, true );
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                        profiles.endContinuousEdit();
+                }
             }
+            EditorSelfTestMarks::record( "charactereditor.body.fluids" );
         }
-        EditorSelfTestMarks::record( "charactereditor.body.fluids" );
-        ImGui::EndDisabled();
     }
 
     void CharacterEditorPanel::drawBodyPickOverlay()
@@ -1465,20 +1474,22 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##PresetName" ), paths._presetName.data(), paths._presetName.max_size() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) ) );
-        ImGui::BeginDisabled( _document.isDatabaseLoaded() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
-            _document.savePreset();
-        EditorSelfTestMarks::record( "charactereditor.savePreset" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
+                _document.savePreset();
+            EditorSelfTestMarks::record( "charactereditor.savePreset" );
+        }
         if ( _document.getAppearanceModel().isDirty() )
         {
             ImGui::SameLine();
             ImGui::TextDisabled( "(unsaved)" );
         }
-        ImGui::BeginDisabled( _document.isDatabaseLoaded() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) } ) )
-            saveThumbnail();
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) } ) )
+                saveThumbnail();
+        }
         EditorSelfTestMarks::record( "charactereditor.saveThumbnail" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StoresThePreviewTabSPictureIn" ) );
 
@@ -1506,11 +1517,12 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportID" ), paths._exportID.data(), paths._exportID.max_size() );
         EditorSelfTestMarks::record( "charactereditor.exportID" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) ) );
-        ImGui::BeginDisabled( _document.isDatabaseLoaded() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
-            ++_published._exportCount;
-        EditorSelfTestMarks::record( "charactereditor.exportPreset" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
+                ++_published._exportCount;
+            EditorSelfTestMarks::record( "charactereditor.exportPreset" );
+        }
     }
 
 } // namespace sw::editor

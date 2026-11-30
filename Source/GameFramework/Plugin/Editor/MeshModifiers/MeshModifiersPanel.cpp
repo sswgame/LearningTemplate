@@ -89,9 +89,7 @@ namespace sw::editor
             /** @brief 직전 항목에 마우스가 있으면 툴팁을 보입니다. */
             static void drawItemTooltip( const utf8* pTooltip )
             {
-                const bool bTooltipVisible = pTooltip != nullptr && pTooltip[0] != '\0' && ImGui::IsItemHovered();
-                if ( bTooltipVisible )
-                    ImGui::SetTooltip( "%s", pTooltip );
+                EditorWidgets::drawTooltip( pTooltip );
             }
 
             /** @brief 목록 항목 한 줄의 위 · 아래 · 복제 · 삭제 단추입니다. 눌린 것은 @p inoutAction 에 담고 목록은 그린 뒤에 고친다(그리는 도중에 바꾸면 항목 번호가 어긋난다). */
@@ -321,12 +319,14 @@ namespace sw::editor
     void MeshModifiersPanel::drawTargetRow( MeshModifierEditorSubsystem& session )
     {
         // 저장하지 않은 스택이 있으면 대상을 바꾸지 않는다 — 바꾸면 세션이 스택을 비워 편집이 조용히 사라진다.
-        const bool bUnsaved = session.isStackUnsaved();
-        ImGui::BeginDisabled( bUnsaved );
-        const bool bUseSelection = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "UseSelection" ) } );
-        ImGui::EndDisabled();
-        if ( bUnsaved && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )
-            ImGui::SetTooltip( "%s", SW_LOCKEY( "EdPluginTip", "SaveStackBeforePickingMesh" ) );
+        const bool bUnsaved      = session.isStackUnsaved();
+        bool       bUseSelection = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bUnsaved );
+            bUseSelection                         = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "UseSelection" ) } );
+        }
+        if ( bUnsaved )
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SaveStackBeforePickingMesh" ) );
         EditorSelfTestMarks::record( "meshmodifiers.useSelection" );
         if ( bUseSelection )
         {
@@ -469,9 +469,11 @@ namespace sw::editor
         string& warpExportPath = _model.editWarpExportPath();
         (void)MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "WarpExportPath" ), warpExportPath, warpExportPath );
         EditorSelfTestMarks::record( "meshmodifiers.nested.warppath" );
-        ImGui::BeginDisabled( _model.canExportWarp( shown ) == false );
-        const bool bExport = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ExportWarp" ) } );
-        ImGui::EndDisabled();
+        bool bExport = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.canExportWarp( shown ) == false );
+            bExport                               = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ExportWarp" ) } );
+        }
         EditorSelfTestMarks::record( "meshmodifiers.nested.exportwarp" );
         if ( bExport )
             _model.exportWarp( shown );
@@ -1073,9 +1075,7 @@ namespace sw::editor
     {
         if ( ImGui::IsItemHovered() == false )
             return;
-        const string& description = _model.findDescription( registration );
-        if ( description.empty() == false )
-            ImGui::SetTooltip( "%s", description.c_str() );
+        EditorWidgets::showTooltip( _model.findDescription( registration ) );
     }
 
     void MeshModifiersPanel::drawLatticePoints( MeshModifierEditorSubsystem& session, LatticeModifier& lattice )

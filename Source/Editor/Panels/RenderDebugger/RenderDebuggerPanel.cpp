@@ -119,16 +119,17 @@ namespace sw::editor
             _viewModel.setFrameDebuggerEnabled( bEnabled );
         EditorSelfTestMarks::record( "renderDebugger.enable" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "EnableTip" ) );
-        ImGui::BeginDisabled( bEnabled == false || state._listEvent.empty() );
-        ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
-            _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepBackward );
-        EditorSelfTestMarks::record( "renderDebugger.prev" );
-        ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
-            _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepForward );
-        EditorSelfTestMarks::record( "renderDebugger.next" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEnabled == false || state._listEvent.empty() );
+            ImGui::SameLine();
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
+                _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepBackward );
+            EditorSelfTestMarks::record( "renderDebugger.prev" );
+            ImGui::SameLine();
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
+                _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepForward );
+            EditorSelfTestMarks::record( "renderDebugger.next" );
+        }
         ImGui::SameLine();
         if ( state._stopEvent.has_value() )
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorRenderDebug", "StopAt",
@@ -154,18 +155,17 @@ namespace sw::editor
                 const FrameDebugDrawEvent& event = state._listEvent[index];
                 const EditorIDScope        idScope( static_cast<int32>( index ) );
                 const bool                 bStop = state._stopEvent.has_value() && *state._stopEvent == index;
-                if ( event._bSkipped != SW_FALSE )
-                    ImGui::BeginDisabled();
-                if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
                 {
-                    _selectedEvent = index;
-                    _viewModel.selectEvent( index );
+                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( event._bSkipped != SW_FALSE );
+                    if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
+                    {
+                        _selectedEvent = index;
+                        _viewModel.selectEvent( index );
+                    }
+                    EditorSelfTestMarks::recordFormat( "renderDebugger.event.%#", index );
+                    ImGui::SameLine();
+                    ImGui::TextDisabled( "#%u  %u idx  x%u", event._drawIndex, event._indexCount, event._groupCount );
                 }
-                EditorSelfTestMarks::recordFormat( "renderDebugger.event.%#", index );
-                ImGui::SameLine();
-                ImGui::TextDisabled( "#%u  %u idx  x%u", event._drawIndex, event._indexCount, event._groupCount );
-                if ( event._bSkipped != SW_FALSE )
-                    ImGui::EndDisabled();
             }
         }
         ImGui::SameLine();
@@ -303,11 +303,12 @@ namespace sw::editor
             _viewModel.requestBufferList();
         EditorSelfTestMarks::record( "renderDebugger.bufferList" );
         ImGui::SameLine();
-        ImGui::BeginDisabled( state._selectedBuffer.has_value() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
-            _viewModel.refreshBuffer();
-        EditorSelfTestMarks::record( "renderDebugger.readBuffer" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._selectedBuffer.has_value() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
+                _viewModel.refreshBuffer();
+            EditorSelfTestMarks::record( "renderDebugger.readBuffer" );
+        }
         for ( uint32 scalar = 0; scalar < static_cast<uint32>( BufferViewScalar::Count ); ++scalar )
         {
             ImGui::SameLine();

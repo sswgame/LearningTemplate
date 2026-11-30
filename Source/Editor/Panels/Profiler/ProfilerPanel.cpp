@@ -372,29 +372,31 @@ namespace sw::editor
         else
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TracyOnPortViewer", TextArgumentList().addInteger( "tracyPort", static_cast<int64>( TracyProfilerBackend::getDataPort() ) ).addText( "viewerConnected", pBackend->isViewerConnected() ? "connected" : "waiting" ) ).c_str() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "OpenTracy" ) ) );
-        ImGui::BeginDisabled( TracyProfilerBackend::isCompiled() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenTracy" ) } ) )
         {
-            _viewModel.openTracyViewer();
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( TracyProfilerBackend::isCompiled() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenTracy" ) } ) )
+            {
+                _viewModel.openTracyViewer();
+            }
         }
-        ImGui::EndDisabled();
         if ( _viewModel.getTracyError().empty() == false )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", _viewModel.getTracyError().c_str() );
 
         // RenderDoc 으로 GPU 프레임을 캡처한다(네 백엔드 모두). 붙어 있지 않으면 버튼이 회색이고 이유를 툴팁으로 보여 준다.
         EditorWidgets::drawToolbarSeparator();
         const bool bRenderDoc = RenderDocCapture::isAvailable();
-        ImGui::BeginDisabled( bRenderDoc == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RenderDocCapture" ) } ) )
-            RenderDocCapture::triggerCapture();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocCapture" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "OpenUI" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenUI" ) } ) && RenderDocCapture::launchReplayUI() == false )
-            SW_LOG_WARNING_ID( "ProfilerPanel.RenderDocReplayUICould", "RenderDoc replay UI could not be started" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocOpenUI" ) );
-        ImGui::EndDisabled();
-        if ( bRenderDoc == false && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
-            ImGui::SetTooltip( "%s", SW_LOCKEY( "EditorProfiler", "RenderDocNotAttached" ) );
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bRenderDoc == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RenderDocCapture" ) } ) )
+                RenderDocCapture::triggerCapture();
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocCapture" ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "OpenUI" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenUI" ) } ) && RenderDocCapture::launchReplayUI() == false )
+                SW_LOG_WARNING_ID( "ProfilerPanel.RenderDocReplayUICould", "RenderDoc replay UI could not be started" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocOpenUI" ) );
+        }
+        if ( bRenderDoc == false )
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocNotAttached" ) );
     }
 
     void ProfilerPanel::drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording )
@@ -612,7 +614,9 @@ namespace sw::editor
         const FrameProfilerSubsystem* pProfiler = &ProfilerViewModel::getFrameProfiler(); // 필수 서비스: 없으면 버그
         const ProfilerTimelineEvent&  event     = listThread[hoveredRect._threadIndex]._listEvent[hoveredRect._eventIndex];
         const utf8*                   pName     = ProfilerTimelineViewModel::findSlotName( pProfiler, pLoadedSlotName, event._slot );
-        ImGui::BeginTooltip();
+        const EditorPopupScope        tooltip   = EditorInputGUI::beginTooltip();
+        if ( tooltip.isOpen() == false )
+            return;
         ImGui::TextUnformatted( pName != nullptr ? pName : "?" );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Depth", TextArgumentList().addDecimal( "endNanos", static_cast<float64>( static_cast<float64>( event._endNanos - event._beginNanos ) / constant::time::kNanosecondsPerMicrosecond ), 1 ).addInteger( "depth", static_cast<int64>( event._depth ) ) ).c_str() );
         ImGui::TextDisabled( "%s", listThread[hoveredRect._threadIndex]._name.c_str() );
@@ -630,7 +634,6 @@ namespace sw::editor
             sameMaxUs = MathUtil::max( sameMaxUs, micros );
         }
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "SameScopeHereX", TextArgumentList().addInteger( "sameCount", static_cast<int64>( sameCount ) ).addDecimal( "sameTotalUs", static_cast<float64>( sameTotalUs ), 1 ).addDecimal( "sameMaxUs", static_cast<float64>( sameMaxUs ), 1 ) ).c_str() );
-        ImGui::EndTooltip();
     }
 
     void ProfilerPanel::drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName )

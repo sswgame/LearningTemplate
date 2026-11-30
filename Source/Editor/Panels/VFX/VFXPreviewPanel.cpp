@@ -248,9 +248,11 @@ namespace sw::editor
         const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateEmitter" ) } );
         EditorSelfTestMarks::record( "vfx.duplicateEmitter" );
         ImGui::SameLine();
-        ImGui::BeginDisabled( _model.getEmitterRows().size() < 2 ); // 방출기 없는 효과는 로드 오류다
-        const bool bRemove = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveEmitter" ) } );
-        ImGui::EndDisabled();
+        bool bRemove = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.getEmitterRows().size() < 2 ); // 방출기 없는 효과는 로드 오류다
+            bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveEmitter" ) } );
+        }
         EditorSelfTestMarks::record( "vfx.removeEmitter" );
         _grid.drawSearchBar( "vfx.search" );
         EditorPropertyGridTarget target{};

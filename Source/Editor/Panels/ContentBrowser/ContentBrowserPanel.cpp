@@ -348,8 +348,7 @@ namespace sw::editor
         const ImU32  color    = bLocked ? EditorColorUtil::toImU32( ContentBrowserPanelInternal::kLockBadgeLocked ) : EditorColorUtil::toImU32( ContentBrowserPanelInternal::kLockBadgeReadOnly );
         const ImVec2 textSize = ImGui::CalcTextSize( SW_EDITOR_ICON( "Lock" ) );
         pDrawList->AddText( ImVec2( topRight._x - textSize.x, topRight._y ), color, SW_EDITOR_ICON( "Lock" ) );
-        if ( ImGui::IsItemHovered() )
-            ImGui::SetTooltip( "%s", statusText.c_str() );
+        EditorWidgets::drawTooltip( statusText.c_str() );
     }
 
     void ContentBrowserPanel::drawAssetContextMenu( const AssetEntry& entry )
@@ -469,14 +468,15 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoCollections" ) );
 
         const bool bSearchActive = EditorListFilter{ _searchBuffer.c_str() }.isActive();
-        ImGui::BeginDisabled( bSearchActive == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "SaveSearch" ) } ) )
         {
-            _collectionNameBuffer = _searchBuffer.c_str();
-            _bNewEntryShared      = SW_FALSE;
-            _bOpenSaveSearch      = SW_TRUE;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSearchActive == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "SaveSearch" ) } ) )
+            {
+                _collectionNameBuffer = _searchBuffer.c_str();
+                _bNewEntryShared      = SW_FALSE;
+                _bOpenSaveSearch      = SW_TRUE;
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "contentBrowser.saveSearch" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SaveSearchTooltip" ) );
         ImGui::SameLine();
@@ -520,9 +520,11 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SharedCollectionTooltip" ) );
             ImGui::Separator();
             const bool bNameValid = _collectionNameBuffer.empty() == false;
-            ImGui::BeginDisabled( bNameValid == false );
-            const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || ( bEntered && bNameValid );
-            ImGui::EndDisabled();
+            bool       bConfirmed = false;
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bNameValid == false );
+                bConfirmed                            = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || ( bEntered && bNameValid );
+            }
             EditorSelfTestMarks::record( "contentBrowser.collectionName.confirm" );
             if ( bConfirmed )
             {
@@ -751,9 +753,11 @@ namespace sw::editor
             }
         }
         ImGui::Separator();
-        ImGui::BeginDisabled( bCanMove == false );
-        const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Move" ) } );
-        ImGui::EndDisabled();
+        bool bConfirmed = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanMove == false );
+            bConfirmed                            = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Move" ) } );
+        }
         EditorSelfTestMarks::record( "contentBrowser.move.confirm" );
         if ( bConfirmed )
         {
@@ -945,23 +949,19 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawNavigationControls()
     {
-        const bool bCanBack = _model.canNavigateBack();
-        if ( bCanBack == false )
-            ImGui::BeginDisabled();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "<##cb_nav_back" } ) )
-            _model.navigateBack();
-        if ( bCanBack == false )
-            ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.canNavigateBack() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "<##cb_nav_back" } ) )
+                _model.navigateBack();
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NavigateBack" ) );
 
         ImGui::SameLine();
-        const bool bCanForward = _model.canNavigateForward();
-        if ( bCanForward == false )
-            ImGui::BeginDisabled();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, ">##cb_nav_forward" } ) )
-            _model.navigateForward();
-        if ( bCanForward == false )
-            ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.canNavigateForward() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, ">##cb_nav_forward" } ) )
+                _model.navigateForward();
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) ) );
@@ -974,10 +974,11 @@ namespace sw::editor
         _syncedAssetID                  = ContentBrowserViewModel::findMainSelectionAssetID(); // 메인 씬 칸만 따른다(미리보기 창의 선택은 아니다)
         const utf8* const pFindSelected = SW_LOCKEY( "EditorContentBrowser", "FindSelected" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pFindSelected ) );
-        ImGui::BeginDisabled( _syncedAssetID.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pFindSelected } ) && _model.revealAsset( _syncedAssetID ) == false )
-            SW_LOG_WARNING_ID( "ContentBrowser.FindSelectedNotOnDisk", "'%#' has no loose file to show (it lives only in a cooked pack)", _syncedAssetID.c_str() );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _syncedAssetID.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pFindSelected } ) && _model.revealAsset( _syncedAssetID ) == false )
+                SW_LOG_WARNING_ID( "ContentBrowser.FindSelectedNotOnDisk", "'%#' has no loose file to show (it lives only in a cooked pack)", _syncedAssetID.c_str() );
+        }
         EditorSelfTestMarks::record( "contentBrowser.findSelected" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) );
 
@@ -1029,19 +1030,13 @@ namespace sw::editor
     void ContentBrowserPanel::drawFileControls()
     {
         ImGui::SameLine();
-        const bool canImport = _model.canImport();
-        if ( canImport == false )
-            ImGui::BeginDisabled();
-        const bool importClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Import" ) } );
-        if ( canImport == false )
+        const bool canImport     = _model.canImport();
+        bool       importClicked = false;
         {
-            ImGui::EndDisabled();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "ImportNeedsFolder" ) );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canImport == false );
+            importClicked                         = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Import" ) } );
         }
-        else
-        {
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "Import" ) );
-        }
+        EditorWidgets::drawTooltip( canImport ? SW_LOCKEY( "EditorContentBrowser", "Import" ) : SW_LOCKEY( "EditorContentBrowser", "ImportNeedsFolder" ) );
         if ( importClicked )
             _model.importFilesFromDialog();
 
@@ -1344,40 +1339,41 @@ namespace sw::editor
                             {ImGuiCol_ButtonHovered,                                         accent.withAlpha( 0.60f )}
                         };
 
-                        ImGui::BeginGroup();
-                        const ImVec2 cursor = ImGui::GetCursorScreenPos();
-                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
-                            _model.selectAsset( entry );
-                        EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
-                        drawAssetContextMenu( entry );
-                        if ( EditorInputGUI::wasItemDoubleClicked() )
-                            _model.openAsset( entry );
-                        // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
-                        EditorWidgets::drawAssetDragSource( entry._relativePath.c_str(), true );
-                        if ( entry._bIsDirectory )
                         {
-                            recordFolderDropRect( entry );
-                            acceptAssetDrop( entry._absolutePath );
+                            const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                            const ImVec2            cursor     = ImGui::GetCursorScreenPos();
+                            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
+                                _model.selectAsset( entry );
+                            EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
+                            drawAssetContextMenu( entry );
+                            if ( EditorInputGUI::wasItemDoubleClicked() )
+                                _model.openAsset( entry );
+                            // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
+                            EditorWidgets::drawAssetDragSource( entry._relativePath.c_str(), true );
+                            if ( entry._bIsDirectory )
+                            {
+                                recordFolderDropRect( entry );
+                                acceptAssetDrop( entry._absolutePath );
+                            }
+
+                            ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
+                            constexpr float32 inset     = 6.0f;
+                            drawAssetThumbnail( pDrawList, float2{ cursor.x + inset, cursor.y + inset },
+                                                float2{ cursor.x + cell - inset, cursor.y + cell * 0.65f }, entry );
+
+                            drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
+                            // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
+                            if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
+                            {
+                                pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
+                                EditorSelfTestMarks::record( "contentBrowser.synced" );
+                            }
+
+                            if ( _model.isRenaming( entry ) )
+                                drawRenameField( cell );
+                            else
+                                EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
                         }
-
-                        ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
-                        constexpr float32 inset     = 6.0f;
-                        drawAssetThumbnail( pDrawList, float2{ cursor.x + inset, cursor.y + inset },
-                                            float2{ cursor.x + cell - inset, cursor.y + cell * 0.65f }, entry );
-
-                        drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
-                        // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                        if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
-                        {
-                            pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
-                            EditorSelfTestMarks::record( "contentBrowser.synced" );
-                        }
-
-                        if ( _model.isRenaming( entry ) )
-                            drawRenameField( cell );
-                        else
-                            EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
-                        ImGui::EndGroup();
                     }
                 }
             }
@@ -1427,8 +1423,7 @@ namespace sw::editor
                         if ( EditorInputGUI::wasItemDoubleClicked() )
                             _model.openAsset( entry );
                     }
-                    if ( statusText.empty() == false && ImGui::IsItemHovered() )
-                        ImGui::SetTooltip( "%s", statusText.c_str() );
+                    EditorWidgets::drawTooltip( statusText.c_str() );
                     EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                     drawAssetContextMenu( entry );
                     // 폴더도 끌기 원본이다(타일 보기와 같다)

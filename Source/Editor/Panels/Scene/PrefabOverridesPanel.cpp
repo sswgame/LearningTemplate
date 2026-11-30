@@ -115,17 +115,18 @@ namespace sw::editor
         const bool bEditsAllowed = EditorPanel::areSceneEditsAllowed();
         if ( bEditsAllowed == false )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorScene", "SceneEditsLocked" ) );
-        ImGui::BeginDisabled( bEditsAllowed == false || _model.hasInstance() == false );
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false || _model.hasInstance() == false );
 
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyAllOverridesToTemplate" ) } ) )
-            _model.applyAllToTemplate();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ApplyAllOverrides" ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyAllOverridesToTemplate" ) } ) )
+                _model.applyAllToTemplate();
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ApplyAllOverrides" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertAllOverrides" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ) } ) )
-            _model.revertAll();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) );
-        ImGui::EndDisabled();
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertAllOverrides" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ) } ) )
+                _model.revertAll();
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) );
+        }
     }
 
     void PrefabOverridesPanel::drawNestedPrefabSection()

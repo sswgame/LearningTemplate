@@ -113,22 +113,6 @@ namespace sw::editor
         other._bDisabled       = SW_FALSE;
     }
 
-    EditorChromeScope::~EditorChromeScope()
-    {
-        if ( _kind == Kind::Group )
-            ImGui::EndGroup();
-        if ( _kind == Kind::Window )
-        {
-            if ( _bDisabled != 0 )
-                ImGui::EndDisabled();
-            ImGui::End();
-        }
-        EditorStyleScope::Pushed pushed{};
-        pushed._colorCount = _styleColorCount;
-        pushed._varCount   = _styleVarCount;
-        EditorStyleScope::popDetached( pushed );
-    }
-
     EditorChromeScope EditorChrome::beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags )
     {
         if ( pTitle == nullptr )
@@ -313,9 +297,8 @@ namespace sw::editor
         const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
         },
                                                                                 { { ImGuiStyleVar_FrameRounding, 3.0f }, { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } } );
-        ImGui::BeginGroup();
-        EditorChromeScope scope{ EditorChromeScope::Kind::Group, true };
-        scope._styleVarCount = pushed._varCount;
+        EditorChromeScope              scope  = beginGroup();
+        scope._styleVarCount                  = pushed._varCount;
         return scope;
     }
 
@@ -353,10 +336,7 @@ namespace sw::editor
 
         EditorChromeScope scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, nullptr, flags ) };
         if ( scope._bVisible != 0 && desc._bEnabled == false )
-        {
-            ImGui::BeginDisabled();
-            scope._bDisabled = SW_TRUE;
-        }
+            scope.disable();
         return scope;
     }
 

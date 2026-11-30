@@ -6,6 +6,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Model/EditorMenuBarViewModel.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -145,9 +146,10 @@ namespace sw::editor
             return;
 
         ImGui::SameLine( statusStartX );
-        ImGui::BeginGroup();
-        drawStatusContent( pCompiler );
-        ImGui::EndGroup();
+        {
+            const EditorChromeScope groupScope = EditorChrome::beginGroup();
+            drawStatusContent( pCompiler );
+        }
         EditorMenuBarInternal::getState()._statusAreaWidth = ImGui::GetItemRectSize().x;
     }
 
@@ -223,11 +225,12 @@ namespace sw::editor
         {
             const int64  fps     = static_cast<int64>( ImGui::GetIO().Framerate + 0.5f );
             const string backend = SW_LOCKEYFORMAT( "EdCommon", "RHIBackend", TextArgumentList().addText( "backend", pBackend ).addInteger( "fps", fps ) );
-            ImGui::BeginTooltip();
-            ImGui::TextUnformatted( backend.c_str() );
-            ImGui::Separator();
-            ImGui::TextUnformatted( SW_LOCKEY( "EdCommon", "RHISwitch" ) );
-            ImGui::EndTooltip();
+            if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
+            {
+                ImGui::TextUnformatted( backend.c_str() );
+                ImGui::Separator();
+                ImGui::TextUnformatted( SW_LOCKEY( "EdCommon", "RHISwitch" ) );
+            }
         }
     }
 

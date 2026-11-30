@@ -188,10 +188,11 @@ namespace sw::editor
 
                     // 콘텐츠 브라우저에서 보기. 언리얼의 Browse to Asset 에 해당한다
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    ImGui::BeginDisabled( currentPath.empty() );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), kButtonWidth ) ) )
-                        revealInContentBrowser( currentPath );
-                    ImGui::EndDisabled();
+                    {
+                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( currentPath.empty() );
+                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), kButtonWidth ) ) )
+                            revealInContentBrowser( currentPath );
+                    }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
                     EditorChrome::sameLineIfFits( kButtonWidth );
@@ -317,13 +318,14 @@ namespace sw::editor
             bool bChanged = false;
             {
                 const EditorIDScope idScope( id.c_str() );
-                ImGui::BeginGroup();
-                for ( int32 rowIndex = 0; rowIndex < 4; ++rowIndex )
                 {
-                    const EditorIDScope idScope2( rowIndex );
-                    bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, 0.01f );
+                    const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                    for ( int32 rowIndex = 0; rowIndex < 4; ++rowIndex )
+                    {
+                        const EditorIDScope idScope2( rowIndex );
+                        bChanged |= EditorWidgets::dragFloat4( SW_WIDGET_ID( "##row" ), value.data() + rowIndex * 4, 0.01f );
+                    }
                 }
-                ImGui::EndGroup();
             }
             return bChanged;
         }

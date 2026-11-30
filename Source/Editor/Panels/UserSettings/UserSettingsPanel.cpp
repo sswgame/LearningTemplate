@@ -108,17 +108,16 @@ namespace sw::editor
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
         {
             const bool bPending = userSettings.hasPendingChanges();
-            if ( bPending == false )
-                ImGui::BeginDisabled();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
-                _lastRejectedCount = userSettings.applyPending()._failedCount; // 저장 실패 · 거절된 설정 이름은 매니저가 경고로 남긴다
-            EditorSelfTestMarks::record( "userSettings.apply" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
-                userSettings.revertPending();
-            EditorSelfTestMarks::record( "userSettings.revert" );
-            if ( bPending == false )
-                ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPending == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
+                    _lastRejectedCount = userSettings.applyPending()._failedCount; // 저장 실패 · 거절된 설정 이름은 매니저가 경고로 남긴다
+                EditorSelfTestMarks::record( "userSettings.apply" );
+                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+                    userSettings.revertPending();
+                EditorSelfTestMarks::record( "userSettings.revert" );
+            }
 
             ImGui::SameLine();
             const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
@@ -176,89 +175,88 @@ namespace sw::editor
         ImGui::TableNextColumn();
         const EditorIDScope idScope( def._id.c_str() );
         const bool          bEnabled = userSettings.isSettingEnabled( def._id );
-        if ( bEnabled == false )
-            ImGui::BeginDisabled();
-
-        const string value( userSettings.getValue( def._id ) );
-        ImGui::SetNextItemWidth( -1.0f );
-        switch ( def._type )
         {
-            // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의(`def`)로 풀어 언제나 풀린다 — 못 풀면 `resolveKey` 가 오류를 남기고 칸을 그리지 않는다.
-            case UserSettingKind::Bool:
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEnabled == false );
+
+            const string value( userSettings.getValue( def._id ) );
+            ImGui::SetNextItemWidth( -1.0f );
+            switch ( def._type )
             {
-                const optional<UserSettingKey<bool>> key = userSettings.resolveKey<bool>( def._id );
-                if ( key.has_value() == false )
-                    break;
-                bool bValue = userSettings.getBoolValue( *key );
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##value", &bValue } ) )
-                    (void)userSettings.setPendingBoolValue( def._id, bValue );
-                break;
-            }
-            case UserSettingKind::Int:
-            {
-                const optional<UserSettingKey<int32>> key = userSettings.resolveKey<int32>( def._id );
-                if ( key.has_value() == false )
-                    break;
-                int32 number = userSettings.getIntValue( *key );
-                if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##value" ), &number, static_cast<int32>( def._minValue ), static_cast<int32>( def._maxValue ) ) )
-                    (void)userSettings.setPendingIntValue( def._id, number );
-                break;
-            }
-            case UserSettingKind::Float:
-            {
-                const optional<UserSettingKey<float32>> key = userSettings.resolveKey<float32>( def._id );
-                if ( key.has_value() == false )
-                    break;
-                float32 number = userSettings.getFloatValue( *key );
-                if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, static_cast<float32>( def._minValue ), static_cast<float32>( def._maxValue ), "%.2f" ) )
-                    (void)userSettings.setPendingFloatValue( def._id, number );
-                break;
-            }
-            case UserSettingKind::Enum:
-            {
-                vector<UserSettingOption> listOption;
-                userSettings.collectOptions( def._id, listOption );
-                // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다 — 예전에는 저장 값(`borderless`)이었다. 저장 · 비교는 값으로 한다.
-                const utf8* pPreview = value.empty() ? "(default)" : value.c_str();
-                for ( const UserSettingOption& option : listOption )
+                // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의(`def`)로 풀어 언제나 풀린다 — 못 풀면 `resolveKey` 가 오류를 남기고 칸을 그리지 않는다.
+                case UserSettingKind::Bool:
                 {
-                    if ( option._value == value )
-                        pPreview = UserSettingsPanelInternal::resolveText( option._textKey, option._value );
+                    const optional<UserSettingKey<bool>> key = userSettings.resolveKey<bool>( def._id );
+                    if ( key.has_value() == false )
+                        break;
+                    bool bValue = userSettings.getBoolValue( *key );
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##value", &bValue } ) )
+                        (void)userSettings.setPendingBoolValue( def._id, bValue );
+                    break;
                 }
-                if ( EditorWidgets::beginCombo( "##value", pPreview ) )
+                case UserSettingKind::Int:
                 {
+                    const optional<UserSettingKey<int32>> key = userSettings.resolveKey<int32>( def._id );
+                    if ( key.has_value() == false )
+                        break;
+                    int32 number = userSettings.getIntValue( *key );
+                    if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##value" ), &number, static_cast<int32>( def._minValue ), static_cast<int32>( def._maxValue ) ) )
+                        (void)userSettings.setPendingIntValue( def._id, number );
+                    break;
+                }
+                case UserSettingKind::Float:
+                {
+                    const optional<UserSettingKey<float32>> key = userSettings.resolveKey<float32>( def._id );
+                    if ( key.has_value() == false )
+                        break;
+                    float32 number = userSettings.getFloatValue( *key );
+                    if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, static_cast<float32>( def._minValue ), static_cast<float32>( def._maxValue ), "%.2f" ) )
+                        (void)userSettings.setPendingFloatValue( def._id, number );
+                    break;
+                }
+                case UserSettingKind::Enum:
+                {
+                    vector<UserSettingOption> listOption;
+                    userSettings.collectOptions( def._id, listOption );
+                    // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다 — 예전에는 저장 값(`borderless`)이었다. 저장 · 비교는 값으로 한다.
+                    const utf8* pPreview = value.empty() ? "(default)" : value.c_str();
                     for ( const UserSettingOption& option : listOption )
                     {
-                        const EditorIDScope idScope2( option._value.c_str() );
-                        if ( EditorWidgets::drawSelectable( { UserSettingsPanelInternal::resolveText( option._textKey, option._value ), option._value == value } ) )
-                            (void)userSettings.setPendingValue( def._id, option._value );
+                        if ( option._value == value )
+                            pPreview = UserSettingsPanelInternal::resolveText( option._textKey, option._value );
                     }
-                    ImGui::EndCombo();
+                    if ( EditorWidgets::beginCombo( "##value", pPreview ) )
+                    {
+                        for ( const UserSettingOption& option : listOption )
+                        {
+                            const EditorIDScope idScope2( option._value.c_str() );
+                            if ( EditorWidgets::drawSelectable( { UserSettingsPanelInternal::resolveText( option._textKey, option._value ), option._value == value } ) )
+                                (void)userSettings.setPendingValue( def._id, option._value );
+                        }
+                        ImGui::EndCombo();
+                    }
+                    break;
                 }
-                break;
+                case UserSettingKind::KeyBinding:
+                {
+                    // 키를 눌러 받는 창은 게임 메뉴의 일이다. 여기서는 슬롯 글(`Key.Space`)을 적고 겹치면 맞바꾼다.
+                    const string glyph = userSettings.getBindingGlyph( def._id, InputGlyphStyle::KeyboardMouse );
+                    ImGui::TextUnformatted( glyph.c_str() );
+                    ImGui::SameLine();
+                    string text = value;
+                    if ( EditorWidgets::drawTextField( "##slot", text ) )
+                        (void)userSettings.setPendingBinding( def._id, text, UserSettingBindingPolicy::Swap );
+                    break;
+                }
+                case UserSettingKind::String:
+                {
+                    string text = value;
+                    if ( EditorWidgets::drawTextField( "##value", text ) )
+                        (void)userSettings.setPendingValue( def._id, text );
+                    break;
+                }
             }
-            case UserSettingKind::KeyBinding:
-            {
-                // 키를 눌러 받는 창은 게임 메뉴의 일이다. 여기서는 슬롯 글(`Key.Space`)을 적고 겹치면 맞바꾼다.
-                const string glyph = userSettings.getBindingGlyph( def._id, InputGlyphStyle::KeyboardMouse );
-                ImGui::TextUnformatted( glyph.c_str() );
-                ImGui::SameLine();
-                string text = value;
-                if ( EditorWidgets::drawTextField( "##slot", text ) )
-                    (void)userSettings.setPendingBinding( def._id, text, UserSettingBindingPolicy::Swap );
-                break;
-            }
-            case UserSettingKind::String:
-            {
-                string text = value;
-                if ( EditorWidgets::drawTextField( "##value", text ) )
-                    (void)userSettings.setPendingValue( def._id, text );
-                break;
-            }
-        }
 
-        EditorSelfTestMarks::recordFormat( "userSettings.value.%#", def._id.c_str() ); // 값 칸(종류별 위젯)의 자리
-        if ( bEnabled == false )
-            ImGui::EndDisabled();
+            EditorSelfTestMarks::recordFormat( "userSettings.value.%#", def._id.c_str() ); // 값 칸(종류별 위젯)의 자리
+        }
     }
 } // namespace sw::editor

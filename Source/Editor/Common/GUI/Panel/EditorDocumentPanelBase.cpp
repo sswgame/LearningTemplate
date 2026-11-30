@@ -68,22 +68,24 @@ namespace sw::editor
         // 패널마다 단추를 따로 적으면 글 키 · 표지 · 켜짐 조건이 패널마다 갈린다(글 키 넷 · 표지 꼴 다섯이었다).
         if ( bSameLineIfFits )
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
-        ImGui::BeginDisabled( canUndoDocument() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Undo" ) } ) )
         {
-            SW_LOG_INFO_ID( "EditorDocumentPanel.UndoButton", "%# undo", pMarkPrefix );
-            (void)undoDocument(); // 기록이 있을 때만 켜져 있다
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canUndoDocument() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Undo" ) } ) )
+            {
+                SW_LOG_INFO_ID( "EditorDocumentPanel.UndoButton", "%# undo", pMarkPrefix );
+                (void)undoDocument(); // 기록이 있을 때만 켜져 있다
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::recordFormat( "%#.undo", pMarkPrefix );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Redo" ) ) );
-        ImGui::BeginDisabled( canRedoDocument() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Redo" ) } ) )
         {
-            SW_LOG_INFO_ID( "EditorDocumentPanel.RedoButton", "%# redo", pMarkPrefix );
-            (void)redoDocument();
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canRedoDocument() == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Redo" ) } ) )
+            {
+                SW_LOG_INFO_ID( "EditorDocumentPanel.RedoButton", "%# redo", pMarkPrefix );
+                (void)redoDocument();
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::recordFormat( "%#.redo", pMarkPrefix );
     }
 

@@ -8,6 +8,7 @@
 #include "DevTools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Model/EditorPlayToolbarViewModel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -52,10 +53,11 @@ namespace sw::editor
                     return false;
                 if ( state._bNetRunning == SW_FALSE )
                 {
-                    ImGui::BeginDisabled( state._bNetStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
-                        getModel().startNetPlay();
-                    ImGui::EndDisabled();
+                    {
+                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._bNetStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
+                            getModel().startNetPlay();
+                    }
                     EditorSelfTestMarks::record( "toolbar.netPlay" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayStart" ) );
                     return true;
@@ -192,32 +194,28 @@ namespace sw::editor
             static void drawRenderDocButton()
             {
                 const bool bAvailable = RenderDocCapture::isAvailable();
-                ImGui::BeginDisabled( bAvailable == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "Renderdoc" ), "RenderDoc" ) } ) )
-                    RenderDocCapture::triggerCapture();
-                ImGui::EndDisabled();
-                EditorSelfTestMarks::record( "toolbar.renderDoc" );
-                if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
                 {
-                    const utf8* pTooltip = SW_LOCKEY( "EdCommon", "RenderDocCapture" );
-                    if ( bAvailable == false )
-                        pTooltip = SW_LOCKEY( "EdCommon", "RenderDocUnavailable" );
-                    ImGui::SetTooltip( "%s", pTooltip );
+                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAvailable == false );
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "Renderdoc" ), "RenderDoc" ) } ) )
+                        RenderDocCapture::triggerCapture();
                 }
+                EditorSelfTestMarks::record( "toolbar.renderDoc" );
+                EditorWidgets::drawTooltip( bAvailable ? SW_LOCKEY( "EdCommon", "RenderDocCapture" ) : SW_LOCKEY( "EdCommon", "RenderDocUnavailable" ) );
             }
 
             /** @brief 묶음 하나를 그리고 그 폭을 다음 프레임의 넘침 판정에 남깁니다. */
             static void drawSection( const EditorPlayToolbarViewState& state, Section section )
             {
-                ImGui::BeginGroup();
-                if ( section == Section::SessionOptions )
                 {
-                    drawSessionOptions( state );
-                    drawAutoplayButton();
+                    const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                    if ( section == Section::SessionOptions )
+                    {
+                        drawSessionOptions( state );
+                        drawAutoplayButton();
+                    }
+                    else
+                        drawRenderDocButton();
                 }
-                else
-                    drawRenderDocButton();
-                ImGui::EndGroup();
                 getState()._arrSectionWidth[section] = ImGui::GetItemRectSize().x;
             }
 

@@ -15,6 +15,7 @@
 
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -161,23 +162,24 @@ namespace sw::editor
         pollExternalRun();
         // 자체 테스트가 도는 동안은 이 창이 입력을 받지 않는다 — 테스트가 패널을 열고 닫고 누르므로 여기서 누르면 테스트 결과를 해친다.
         const bool bSelfTestRunning = EditorSelfTestRunner::isRunning();
-        ImGui::BeginDisabled( bSelfTestRunning );
-        if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
         {
-            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelfTestRunning );
+            if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "TestRunnerTabs" ) )
             {
-                drawSelfTestTab();
-            }
-            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
-            {
-                drawScenarioTab();
-            }
-            if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
-            {
-                drawUnitTestTab();
+                if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "EditorSelfTests" ) ) )
+                {
+                    drawSelfTestTab();
+                }
+                if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Scenarios" ) ) )
+                {
+                    drawScenarioTab();
+                }
+                if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "UnitTests" ) ) )
+                {
+                    drawUnitTestTab();
+                }
             }
         }
-        ImGui::EndDisabled();
     }
 
     void TestRunnerPanel::drawSelfTestTab()
@@ -200,16 +202,18 @@ namespace sw::editor
         _selfTests.setFilter( _arrFilter );
 
         ImGui::SameLine();
-        ImGui::BeginDisabled( _selfTests.getSelectedPattern().empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
-            (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern(), false ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
-        EditorSelfTestMarks::record( "testRunner.runSelected" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getSelectedPattern().empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
+                (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern(), false ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
+            EditorSelfTestMarks::record( "testRunner.runSelected" );
+        }
         ImGui::SameLine();
-        ImGui::BeginDisabled( _selfTests.getVisiblePattern().empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
-            (void)EditorSelfTestRunner::requestRun( _selfTests.getVisiblePattern(), false ); // 위와 같다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getVisiblePattern().empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
+                (void)EditorSelfTestRunner::requestRun( _selfTests.getVisiblePattern(), false ); // 위와 같다
+        }
         ImGui::SameLine();
         if ( EditorSelfTestRunner::isRunning() )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Running" ) );
@@ -262,21 +266,22 @@ namespace sw::editor
 
         const bool bBusy           = _pJob->isPending();
         const bool bScenarioChosen = _scenarios.getChosen().empty() == false;
-        ImGui::BeginDisabled( bBusy || bScenarioChosen == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
         {
-            const string& scenarioPath = _scenarios.getChosen();
-            // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateDirectory`).
-            const string         backendArgument = TestRunnerPanelInternal::makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
-            const ProcessCommand command         = ProcessCommand::forEngineChild(
-                editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), EditorTestOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
-            if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy || bScenarioChosen == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
             {
-                _externalRunKind = ExternalRunKind::Scenario;
-                _externalTitle   = scenarioPath;
+                const string& scenarioPath = _scenarios.getChosen();
+                // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateDirectory`).
+                const string         backendArgument = TestRunnerPanelInternal::makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
+                const ProcessCommand command         = ProcessCommand::forEngineChild(
+                    editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), EditorTestOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
+                if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
+                {
+                    _externalRunKind = ExternalRunKind::Scenario;
+                    _externalTitle   = scenarioPath;
+                }
             }
         }
-        ImGui::EndDisabled();
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _bScenarioListDirty = SW_TRUE;
@@ -298,21 +303,22 @@ namespace sw::editor
     void TestRunnerPanel::drawRunSelectedCasesButton( bool bBusy )
     {
         const string& filter = _unitTests.getSelectedPattern();
-        ImGui::BeginDisabled( bBusy || filter.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
         {
-            // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
-            // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
-            const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), EditorTestOutputParser::makeUnitTestArguments( filter ) );
-            if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy || filter.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
             {
-                _externalRunKind = ExternalRunKind::UnitTestRun;
-                StringBuilder<constant::buffer::kMax256> titleBuilder;
-                titleBuilder.appendFormat( "App -test -test-filter=%#", filter );
-                _externalTitle = string( titleBuilder.view() );
+                // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
+                // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
+                const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), EditorTestOutputParser::makeUnitTestArguments( filter ) );
+                if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
+                {
+                    _externalRunKind = ExternalRunKind::UnitTestRun;
+                    StringBuilder<constant::buffer::kMax256> titleBuilder;
+                    titleBuilder.appendFormat( "App -test -test-filter=%#", filter );
+                    _externalTitle = string( titleBuilder.view() );
+                }
             }
         }
-        ImGui::EndDisabled();
     }
 
     void TestRunnerPanel::drawUnitTestList()

@@ -29,6 +29,7 @@ namespace sw::editor
 {
     class EditorTreeNodeScope;
     class EditorIDScope;
+    class EditorChromeScope;
 
     /** @brief `EditorPropertyGrid::drawMethodsAndEvents` 가 그릴 멤버입니다. */
     enum class PropertyGridMemberList : uint8
@@ -223,6 +224,7 @@ namespace sw::editor
         PropertyGridViewState                                          _viewState;              ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
         vector<OpenRowScope>                                           _listOpenScope;          ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
         vector<EditorIDScope>                                          _listRowIDScope;         ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)
+        vector<EditorChromeScope>                                      _listRowDisabledScope;   ///< 열린 행마다 연 막힘 구간(`_listOpenScope` 와 같은 순서)
         string                                                         _pendingEditText;        ///< 미룬 편집의 글(붙여넣기 · 키 · 원소)
         PendingRowEdit                                                 _pendingEdit;            ///< 미룬 편집
         uint32                                                         _pendingEditRowID;       ///< 미룬 편집의 행(컨테이너 편집은 컨테이너 행)

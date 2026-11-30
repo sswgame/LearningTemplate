@@ -444,10 +444,11 @@ namespace sw::editor
             const utf8*  pModuleName     = info._moduleName.empty() ? "Core" : info._moduleName.c_str();
             const string descriptionLine = SW_LOCKEYFORMAT( "EditorSettings", "VariableDescription", TextArgumentList().addText( "description", pDescription ) );
             const string moduleLine      = SW_LOCKEYFORMAT( "EditorSettings", "VariableModule", TextArgumentList().addText( "module", pModuleName ) );
-            ImGui::BeginTooltip();
-            ImGui::TextUnformatted( descriptionLine.c_str() );
-            ImGui::TextUnformatted( moduleLine.c_str() );
-            ImGui::EndTooltip();
+            if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
+            {
+                ImGui::TextUnformatted( descriptionLine.c_str() );
+                ImGui::TextUnformatted( moduleLine.c_str() );
+            }
         }
 
         // Type 컬럼

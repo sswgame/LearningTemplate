@@ -232,13 +232,14 @@ namespace sw::editor
         if ( EditorWidgets::drawAssetPathField( "##AbilityCatalogPath", _pathInput, "game/<game>/data/abilities.xml", ".xml", "abilityCatalog.path" )._bDeactivatedAfterEdit )
             requestOpenDocument( _pathInput.c_str() ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 미저장을 묻고 연다
         const bool bOpen = getLoadedAssetPath().empty() == false;
-        ImGui::BeginDisabled( bOpen == false );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "abilityCatalog", nullptr );
-        drawUndoRedoButtons( "abilityCatalog", true ); // 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Revert" ) } ) )
-            revertToSavedText();
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bOpen == false );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "abilityCatalog", nullptr );
+            drawUndoRedoButtons( "abilityCatalog", true ); // 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Revert" ) } ) )
+                revertToSavedText();
+        }
         // 검증 결과는 상태다 — 통과는 Success, 실패는 Error 이고 문장으로 말한다(자세한 이유는 로그).
         if ( _validation == ValidationState::Passed )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", SW_LOCKEY( "EdAbilityCatalog", "ValidationPassed" ) );

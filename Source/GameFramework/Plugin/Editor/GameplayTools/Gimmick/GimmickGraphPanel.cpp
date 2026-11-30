@@ -273,29 +273,31 @@ namespace sw::editor
         }
         else
         {
-            ImGui::BeginGroup();
-            for ( size_t portIndex = 0; portIndex < pKind->_listInput.size(); ++portIndex )
             {
-                const uint32 pinID = GimmickGraphPanelInternal::makeInputPin( node._graphID, static_cast<uint32>( portIndex ) );
-                _nodeGraph.beginPin( pinID, EditorPinKind::Input );
-                _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
-                ImGui::SameLine();
-                ImGui::TextUnformatted( pKind->_listInput[portIndex].c_str() );
-                _nodeGraph.endPin();
+                const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                for ( size_t portIndex = 0; portIndex < pKind->_listInput.size(); ++portIndex )
+                {
+                    const uint32 pinID = GimmickGraphPanelInternal::makeInputPin( node._graphID, static_cast<uint32>( portIndex ) );
+                    _nodeGraph.beginPin( pinID, EditorPinKind::Input );
+                    _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
+                    ImGui::SameLine();
+                    ImGui::TextUnformatted( pKind->_listInput[portIndex].c_str() );
+                    _nodeGraph.endPin();
+                }
             }
-            ImGui::EndGroup();
             ImGui::SameLine();
-            ImGui::BeginGroup();
-            for ( size_t portIndex = 0; portIndex < pKind->_listOutput.size(); ++portIndex )
             {
-                const uint32 pinID = GimmickGraphPanelInternal::makeOutputPin( node._graphID, static_cast<uint32>( portIndex ) );
-                _nodeGraph.beginPin( pinID, EditorPinKind::Output );
-                ImGui::TextUnformatted( pKind->_listOutput[portIndex].c_str() );
-                ImGui::SameLine();
-                _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
-                _nodeGraph.endPin();
+                const EditorChromeScope groupScope = EditorChrome::beginGroup();
+                for ( size_t portIndex = 0; portIndex < pKind->_listOutput.size(); ++portIndex )
+                {
+                    const uint32 pinID = GimmickGraphPanelInternal::makeOutputPin( node._graphID, static_cast<uint32>( portIndex ) );
+                    _nodeGraph.beginPin( pinID, EditorPinKind::Output );
+                    ImGui::TextUnformatted( pKind->_listOutput[portIndex].c_str() );
+                    ImGui::SameLine();
+                    _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
+                    _nodeGraph.endPin();
+                }
             }
-            ImGui::EndGroup();
         }
         _nodeGraph.endNode();
     }
@@ -451,7 +453,7 @@ namespace sw::editor
             {
                 ImGui::TextUnformatted( paramInfo._name.c_str() );
                 if ( ImGui::IsItemHovered() )
-                    ImGui::SetTooltip( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", paramInfo._defaultText.empty() ? "no" : "yes" ).addText( "value", paramInfo._defaultText ) ).c_str() );
+                    EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EdPluginFormat", "ParamDefault", TextArgumentList().addText( "hasDefault", paramInfo._defaultText.empty() ? "no" : "yes" ).addText( "value", paramInfo._defaultText ) ).c_str() );
                 string                                  newValue;
                 const string                            current = GimmickGraphEditModel::readParam( node._params, paramInfo._name.c_str() );
                 fixed_string<constant::buffer::kMax128> paramID;
@@ -552,15 +554,15 @@ namespace sw::editor
             ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "gimmick.wire.to" );
-        ImGui::BeginDisabled( _formFrom._label.empty() || _formTo._label.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
         {
-            editConnect( _formFrom._nodeGraphID, _formFrom._port, _formTo._nodeGraphID, _formTo._port );
-            ImGui::EndDisabled();
-            return;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _formFrom._label.empty() || _formTo._label.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
+            {
+                editConnect( _formFrom._nodeGraphID, _formFrom._port, _formTo._nodeGraphID, _formTo._port );
+                return;
+            }
+            EditorSelfTestMarks::record( "gimmick.wire.connect" );
         }
-        EditorSelfTestMarks::record( "gimmick.wire.connect" );
-        ImGui::EndDisabled();
 
         uint32 removeWireID = 0;
         for ( const GimmickGraphWire& wire : _model.getWires() )

@@ -159,11 +159,12 @@ namespace sw::editor
             ImGui::EndCombo();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) ) );
-        ImGui::BeginDisabled( listEventName.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
-            _model.postSelectedEvent();
-        EditorSelfTestMarks::record( "audiomixer.postEvent" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( listEventName.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
+                _model.postSelectedEvent();
+            EditorSelfTestMarks::record( "audiomixer.postEvent" );
+        }
 
         ImGui::SameLine();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Clip" ) );
@@ -171,11 +172,12 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 32.0f );
         (void)EditorWidgets::drawAssetPathField( "##AudioMixerClip", _clipPath, "audio/sample.wav", ".wav,.ogg", "audiomixer.clipPath" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) ) );
-        ImGui::BeginDisabled( _clipPath.empty() );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
-            (void)_model.playClip( _clipPath.c_str() ); // 파일이 없으면 false 이고 엔진이 로그를 남긴다
-        EditorSelfTestMarks::record( "audiomixer.playClip" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _clipPath.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
+                (void)_model.playClip( _clipPath.c_str() ); // 파일이 없으면 false 이고 엔진이 로그를 남긴다
+            EditorSelfTestMarks::record( "audiomixer.playClip" );
+        }
     }
 
     void AudioMixerPanel::drawBusStrip( uint32 busIndex )
@@ -187,57 +189,58 @@ namespace sw::editor
 
         const float32 heldDb = _model.getHeldPeakDecibel( busIndex );
 
-        ImGui::BeginGroup();
-        // 띠는 앞 띠 옆(SameLine)에 놓여 그 줄의 글자 기준선(단추 높이)을 물려받는다 — 첫 띠만 기준선이 없어 6px 위에 그려졌다(uiaudit 26). 모든 띠를 단추 기준선에 맞춘다.
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted( name.c_str() );
-        if ( heldDb < AudioMixerViewModel::kMeterFloorDb )
-            ImGui::TextDisabled( "-inf dB" );
-        else
-            ImGui::Text( "%.1f dB", static_cast<float64>( heldDb ) );
-
-        float32 volume = status._userVolume;
-        if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), ImVec2{ 28.0f * dpi, Internal::kStripHeight * dpi }, &volume, 0.0f, 1.0f, "" ) )
-            _model.setBusVolume( busIndex, volume );
-        EditorSelfTestMarks::recordFormat( "audiomixer.volume.%#", name );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
-
-        ImGui::SameLine();
-        const ImVec2 meterMin  = ImGui::GetCursorScreenPos();
-        const ImVec2 meterSize = ImVec2{ 10.0f * dpi, Internal::kStripHeight * dpi };
-        ImGui::Dummy( meterSize );
-        ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
-        const ImVec2 meterMax{ meterMin.x + meterSize.x, meterMin.y + meterSize.y };
-        pDrawList->AddRectFilled( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
-        const float32 fill = AudioMixerViewModel::computeMeterFill( heldDb );
-        if ( fill > 0.0f )
         {
-            const ImVec2 fillMin{ meterMin.x, meterMax.y - meterSize.y * fill };
-            pDrawList->AddRectFilled( fillMin, meterMax, EditorColorUtil::toImU32( Internal::getMeterColor( heldDb ) ) );
-        }
-        pDrawList->AddRect( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ) );
+            const EditorChromeScope groupScope = EditorChrome::beginGroup();
+            // 띠는 앞 띠 옆(SameLine)에 놓여 그 줄의 글자 기준선(단추 높이)을 물려받는다 — 첫 띠만 기준선이 없어 6px 위에 그려졌다(uiaudit 26). 모든 띠를 단추 기준선에 맞춘다.
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted( name.c_str() );
+            if ( heldDb < AudioMixerViewModel::kMeterFloorDb )
+                ImGui::TextDisabled( "-inf dB" );
+            else
+                ImGui::Text( "%.1f dB", static_cast<float64>( heldDb ) );
 
-        const ImVec2 toggleSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) );
-        {
-            const EditorStyleScope colors{
-                { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
-            };
-            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
-                _model.setBusMuted( busIndex, status._bMuted == false );
+            float32 volume = status._userVolume;
+            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), ImVec2{ 28.0f * dpi, Internal::kStripHeight * dpi }, &volume, 0.0f, 1.0f, "" ) )
+                _model.setBusVolume( busIndex, volume );
+            EditorSelfTestMarks::recordFormat( "audiomixer.volume.%#", name );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
+
+            ImGui::SameLine();
+            const ImVec2 meterMin  = ImGui::GetCursorScreenPos();
+            const ImVec2 meterSize = ImVec2{ 10.0f * dpi, Internal::kStripHeight * dpi };
+            ImGui::Dummy( meterSize );
+            ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
+            const ImVec2 meterMax{ meterMin.x + meterSize.x, meterMin.y + meterSize.y };
+            pDrawList->AddRectFilled( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
+            const float32 fill = AudioMixerViewModel::computeMeterFill( heldDb );
+            if ( fill > 0.0f )
+            {
+                const ImVec2 fillMin{ meterMin.x, meterMax.y - meterSize.y * fill };
+                pDrawList->AddRectFilled( fillMin, meterMax, EditorColorUtil::toImU32( Internal::getMeterColor( heldDb ) ) );
+            }
+            pDrawList->AddRect( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ) );
+
+            const ImVec2 toggleSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 4.0f, 0.0f ) );
+            {
+                const EditorStyleScope colors{
+                    { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
+                };
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
+                    _model.setBusMuted( busIndex, status._bMuted == false );
+            }
+            EditorSelfTestMarks::recordFormat( "audiomixer.mute.%#", name );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "Mute" ) );
+            ImGui::SameLine();
+            {
+                const EditorStyleScope colors{
+                    { ImGuiCol_Button, status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
+                };
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
+                    _model.setBusSolo( busIndex, status._bSolo == false );
+            }
+            EditorSelfTestMarks::recordFormat( "audiomixer.solo.%#", name );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SoloOnlyThisBusItsAncestorsAnd" ) );
         }
-        EditorSelfTestMarks::recordFormat( "audiomixer.mute.%#", name );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "Mute" ) );
-        ImGui::SameLine();
-        {
-            const EditorStyleScope colors{
-                { ImGuiCol_Button, status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
-            };
-            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
-                _model.setBusSolo( busIndex, status._bSolo == false );
-        }
-        EditorSelfTestMarks::recordFormat( "audiomixer.solo.%#", name );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SoloOnlyThisBusItsAncestorsAnd" ) );
-        ImGui::EndGroup();
     }
 
     void AudioMixerPanel::drawContent()

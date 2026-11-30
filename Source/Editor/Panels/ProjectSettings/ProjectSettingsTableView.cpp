@@ -8,6 +8,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
@@ -71,22 +72,23 @@ namespace sw::editor
         _status  = {};
         if ( document.isOpen() == false )
             return false;
-        ImGui::BeginDisabled( document.isReadOnly() );
-        const ProjectSettingsJSONNode& root = document.getNode( ProjectSettingsJSONDocument::kRootNode );
-        // 루트 객체는 머리 행 없이 멤버를 바로 보인다(파일 하나가 곧 페이지다). 루트가 배열 · 말단이면 한 행으로 그린다.
-        if ( root._type == JSONType::Object )
         {
-            for ( size_t index = 0; index < root._listChild.size(); ++index )
+            const EditorChromeScope        disabledScope = EditorChrome::beginDisabled( document.isReadOnly() );
+            const ProjectSettingsJSONNode& root          = document.getNode( ProjectSettingsJSONDocument::kRootNode );
+            // 루트 객체는 머리 행 없이 멤버를 바로 보인다(파일 하나가 곧 페이지다). 루트가 배열 · 말단이면 한 행으로 그린다.
+            if ( root._type == JSONType::Object )
             {
-                const uint32 child = root._listChild[index];
-                drawNode( document, child, document.getNode( child )._key, document.getNode( child )._key, ProjectSettingsJSONDocument::kRootNode, index );
+                for ( size_t index = 0; index < root._listChild.size(); ++index )
+                {
+                    const uint32 child = root._listChild[index];
+                    drawNode( document, child, document.getNode( child )._key, document.getNode( child )._key, ProjectSettingsJSONDocument::kRootNode, index );
+                }
+            }
+            else
+            {
+                drawNode( document, ProjectSettingsJSONDocument::kRootNode, "(root)", {}, kNoNode, 0 );
             }
         }
-        else
-        {
-            drawNode( document, ProjectSettingsJSONDocument::kRootNode, "(root)", {}, kNoNode, 0 );
-        }
-        ImGui::EndDisabled();
         const bool bApplied = applyPendingEdit( document );
         if ( _status.empty() == false )
             outStatus = _status;
