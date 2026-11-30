@@ -231,7 +231,8 @@ namespace sw::test
         };
         vector<FakeConstantBuffer> _listLiveConstantBuffer; /**< 만들고 아직 놓지 않은 상수 버퍼(만든 순서) */
 
-        uint64              _nextTexture{ 0 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
+        uint64              _nextTexture{ 1 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값(placed 텍스처도 이 번호). 0 이면 텍스처를 만들지 못한다 */
+        uint64              _nextTransientHeap{ 1 };                           /**< 다음에 낼 트랜지언트 힙 핸들의 packed 값 */
         uint32              _nextTextureView{ 1 };                             /**< 다음에 낼 텍스처 뷰 번호 */
         uint32              _nextBufferView{ 1 };                              /**< 다음에 낼 버퍼 뷰 번호 */
         RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };         /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
@@ -516,14 +517,17 @@ namespace sw::test
             ++_readbackReadCount;
             return _bReadbackReadable != SW_FALSE;
         }
-        RHITextureHandle   createTexture2DNative( const RHITextureDesc& ) override { return RHITextureHandle{ _nextTexture != 0 ? _nextTexture++ : 0 }; }
-        RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle ) override { return RHITextureSRVIndex{ makeTextureView( false ) }; }
-        bool               rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
-        RHITextureSRVIndex reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }
-        bool               activateReservedBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
-        uint64             findAllocationBytesNative( RHIBufferHandle ) const override { return _allocationBytes; }
-        uint64             findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return _allocationBytes; }
-        bool               describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
+        RHITextureHandle createTexture2DNative( const RHITextureDesc& ) override { return RHITextureHandle{ _nextTexture != 0 ? _nextTexture++ : 0 }; }
+        /** @brief 메모리 없는 힙 번호를 냅니다. 그 위에 놓는 텍스처는 보통 텍스처와 같은 번호를 받는다. */
+        RHITransientHeapHandle createTransientHeapNative( uint64 ) override { return RHITransientHeapHandle{ _nextTransientHeap++ }; }
+        RHITextureHandle       createPlacedTexture2DNative( const RHITextureDesc& desc, RHITransientHeapHandle, uint64 ) override { return createTexture2DNative( desc ); }
+        RHITextureSRVIndex     registerBindlessTextureNative( RHITextureHandle ) override { return RHITextureSRVIndex{ makeTextureView( false ) }; }
+        bool                   rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
+        RHITextureSRVIndex     reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }
+        bool                   activateReservedBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
+        uint64                 findAllocationBytesNative( RHIBufferHandle ) const override { return _allocationBytes; }
+        uint64                 findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return _allocationBytes; }
+        bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
             return texture != nullptr;
@@ -564,6 +568,7 @@ namespace sw::test
             } );
             return true;
         }
+        [[nodiscard]] bool destroyTransientHeapNative( RHITransientHeapHandle ) override { return true; }
         [[nodiscard]] bool destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& ) override
         {
             _listDestroyedPipelineState.push_back( pso );

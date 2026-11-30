@@ -2,12 +2,17 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Config/OcclusionCullingConfig.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/Shader/Compile/Tests/FakeShaderBytecodeScope.h"
+#include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
+#include "Engine/Renderer/Frame/Tests/FrameRendererTestAccess.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Renderer/Pipeline/Tests/RenderPipelineTestUtil.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 
 using namespace sw;
@@ -19,7 +24,6 @@ using namespace sw;
 SW_TEST_CASE( FrameDisplayEncodeTest, StaleTargetsAreInactiveAfterBackBufferTurnsSDR )
 {
     test::FakeRHIDevice device;
-    device._nextTexture          = 1;
     device._displayOutputSupport = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
     IRHIDevice*         pDevice  = &device;
     RenderPipelineAsset pipeline;
@@ -95,7 +99,6 @@ SW_TEST_CASE( FrameDisplayEncodeTest, EncodePSOTargetsTheHDR10BackBufferFromStar
 SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBufferFormat )
 {
     test::FakeRHIDevice device;
-    device._nextTexture = 1;
     bindHDRCapableDevice( device );
     SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::HDR10ST2084, RHIDisplayMetadata{} ) );
     IRHIDevice*         pDevice = &device;
@@ -119,4 +122,36 @@ SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBuf
     SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( RenderPassKind::DisplayEncodeHDR10 ) ) != backBufferFormat );
     encode.release();
     psoManager.release();
+}
+
+/**
+ * @brief [FrameDisplayEncodeTest] HDR 로 선 렌더러가 그리지 않은 프레임에 SDR 로 돌아오면, 화면 쓰기 준비(`prepareScreenOutput`)가 인코딩을 끄고 지금 백버퍼 포맷의 출력 PSO 를 갖춘다
+ * @details HDR 인 동안 표면을 다시 만들어 SDR 포맷이 BGRA8 로 바뀐 경우다(Vulkan 표면이 BGRA8 만 줄 때). 셋업의 출력 포맷(UI · 오프스크린 · 캡처)은 모두 RGBA8 이라
+ *          화면 쓰기 앞의 `ensurePassResources` 가 BGRA8 변형을 더해야 한다. 변이: `prepareScreenOutput` 에서 `ensurePassResources` 를 빼거나 백버퍼 포맷 비교를 지우면 BGRA8 PSO 가 없어 진다.
+ */
+SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCurrentBackBufferFormat )
+{
+    test::FakeRHIDevice device;
+    bindHDRCapableDevice( device );
+    SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::HDR10ST2084, RHIDisplayMetadata{} ) );
+    const shared_ptr<RenderPipelineAsset> pPipeline = make_shared<RenderPipelineAsset>();
+    SW_REQUIRE_TRUE( test::RenderPipelineTestUtil::loadMeshState( *pPipeline, test::RenderPipelineTestUtil::kOpaqueState ) ); // 포워드 메시 패스 하나
+    RenderPipelineRequest request{};
+    request._path  = "test/minimalpipeline.xml";
+    request._asset = pPipeline;
+
+    const test::FakeShaderBytecodeScope shaders; // 렌더러보다 먼저 선다 — 렌더러가 먼저 내려가며 PSO 를 놓는다
+    FrameRenderer                       renderer;
+    SW_REQUIRE_TRUE( renderer.initialize( &device, nullptr, RenderFrameSettings{}, request, OcclusionCullingConfig{} ) );
+    SW_REQUIRE_TRUE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
+
+    device._sdrBackBufferFormatForTest = RHIFormat::B8G8R8A8_UNORM;
+    SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} ) );
+    test::FakeRHICommandList cmd{ 0 };
+    renderer.prepareScreenOutput( cmd );
+
+    SW_EXPECT_FALSE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
+    RHIPipelineStateHandle presentPSO{ 0 };
+    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().findOutputPSO( RenderPassKind::Present, RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
+    SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == RHIFormat::B8G8R8A8_UNORM );
 }
