@@ -14,6 +14,7 @@
 #include "Engine/Reflection/TextAddress.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
@@ -106,12 +107,12 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     saved._sessionScore = 99;
 
     sw::Archive writer;
-    SW_REQUIRE_TRUE( writer.serializeObject( saved, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( writer.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteOptions{}, makeSaveContext() ) );
 
     sw::PropertyRoleActor loaded;
     loaded._sessionScore = 5;
     sw::Archive reader( writer.getData(), writer.getSize() );
-    SW_REQUIRE_TRUE( reader.deserializeObject( loaded, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( reader.deserializeObject( loaded, sw::SerializeFormat::Binary, sw::SerializeReadOptions{}, makeSaveContext() ) );
     SW_EXPECT_EQUAL( 50, loaded._gold );
     SW_EXPECT_EQUAL( sw::string( "Aria" ), loaded._heroName );
     SW_EXPECT_EQUAL( 100, loaded._health );     // 쓰지 않았다
@@ -120,10 +121,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     // 스냅샷 문맥은 전부 쓴다
     const sw::SerializeContext& snapshotContext = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
     sw::Archive                 fullWriter;
-    SW_REQUIRE_TRUE( fullWriter.serializeObject( saved, snapshotContext ) );
+    SW_REQUIRE_TRUE( fullWriter.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteOptions{}, snapshotContext ) );
     sw::PropertyRoleActor fullLoaded;
     sw::Archive           fullReader( fullWriter.getData(), fullWriter.getSize() );
-    SW_REQUIRE_TRUE( fullReader.deserializeObject( fullLoaded, snapshotContext ) );
+    SW_REQUIRE_TRUE( fullReader.deserializeObject( fullLoaded, sw::SerializeFormat::Binary, sw::SerializeReadOptions{}, snapshotContext ) );
     SW_EXPECT_EQUAL( 10, fullLoaded._health );
     SW_EXPECT_EQUAL( 99, fullLoaded._sessionScore );
     SW_EXPECT_TRUE( fullWriter.getSize() > writer.getSize() );
@@ -185,10 +186,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, TypeWithoutSaveGameSavesEverything )
     saved._hp   = 7;
     saved._name = "Saved";
     sw::Archive writer;
-    SW_REQUIRE_TRUE( writer.serializeObject( saved, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( writer.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteOptions{}, makeSaveContext() ) );
     sw::SampleTestActor loaded;
     sw::Archive         reader( writer.getData(), writer.getSize() );
-    SW_REQUIRE_TRUE( reader.deserializeObject( loaded, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( reader.deserializeObject( loaded, sw::SerializeFormat::Binary, sw::SerializeReadOptions{}, makeSaveContext() ) );
     SW_EXPECT_EQUAL( 7, loaded._hp );
     SW_EXPECT_EQUAL( sw::string( "Saved" ), loaded._name );
 }

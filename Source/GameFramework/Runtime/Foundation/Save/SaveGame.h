@@ -10,6 +10,7 @@
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
@@ -41,7 +42,7 @@ namespace sw
         [[nodiscard]] static bool writeBytes( const T& saveObject, vector<uint8>& outBytes )
         {
             Archive archive;
-            if ( archive.serializeObject( saveObject, makeSaveContext() ) == false )
+            if ( archive.serializeObject( saveObject, SerializeFormat::Binary, SerializeWriteOptions{}, makeSaveContext() ) == false )
                 return false;
             outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
             return true;
@@ -52,7 +53,7 @@ namespace sw
         [[nodiscard]] static bool readBytes( T& outSaveObject, const uint8* pData, size_t size )
         {
             Archive archive( pData, static_cast<uint64>( size ) );
-            return archive.deserializeObject( outSaveObject, makeSaveContext() );
+            return archive.deserializeObject( outSaveObject, SerializeFormat::Binary, SerializeReadOptions{}, makeSaveContext() );
         }
     };
 } // namespace sw

@@ -21,7 +21,11 @@ namespace sw
     struct float4x4;
     struct TypeInfo;
 
+    enum class SerializeFormat : uint8; // 정의는 SerializePurpose.h — 널리 포함되는 아카이브 헤더가 정의 헤더를 끌어오지 않는다
+
     class SerializeContext;
+    class SerializeReadOptions;
+    class SerializeWriteOptions;
 
     /**
      * @brief 바이너리 아카이브를 읽고 씁니다. 리플렉션 직렬화는 선택입니다.
@@ -220,30 +224,43 @@ namespace sw
         Archive& operator>>( float4x4& outData );
 
         // ------------------------------------------------------------------------------
-        // 1) 기본 바이너리 직렬화/역직렬화 (BinarySerializer 연계)
+        // 1) 형식을 고르는 객체 섹션 (BinarySerializer · JSONSerializer · XMLSerializer 연계)
         // ------------------------------------------------------------------------------
         /**
-         * @brief 문맥을 주어 객체를 직렬화합니다. 아카이브는 세이브 · 스냅샷 · 네트워크가 함께 쓰므로 저장 목적(`SerializeContext::getPurpose`)을 늘 부르는 쪽이 정합니다.
+         * @brief 객체를 형식 @p format 으로 직렬화해 섹션 하나로 넣습니다. 바이너리는 크기 섹션, JSON · XML 은 길이를 앞에 둔 글입니다.
+         * @details 언리얼 `FArchive` 깃발 · `FJsonSerializer` 처럼 형식과 모드를 이름 대신 인자로 받는다. 버전 머리는 @p options(`SerializeWriteOptions::versioned`)가 정하고,
+         *          들여쓰기는 JSON 만 본다. 바이너리도 크기를 앞에 두어, 다른 판을 읽기 전에 거절해도 다음 값의 자리가 맞는다.
+         *          아카이브는 세이브 · 스냅샷 · 네트워크가 함께 쓰므로 저장 목적(`SerializeContext::getPurpose`)은 늘 부르는 쪽이 정합니다.
          */
-        [[nodiscard]] bool serializeObject( void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context );
-        /** @brief 문맥을 주어 객체를 역직렬화합니다. */
-        [[nodiscard]] bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context );
+        [[nodiscard]] bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteOptions& options,
+                                            const SerializeContext& context );
+        /**
+         * @brief 형식 @p format 의 섹션 하나에서 객체를 역직렬화합니다. 읽기 모드는 @p options 입니다.
+         * @details 버전 읽기(`SerializeReadOptions::versioned`)는 판이 정확히 같을 때만 읽고(이관하지 않는다), 다른 판은 읽기 전에 거절해 @p pInstance 를 건드리지 않는다
+         *          (`Schema.VersionMismatch` 로그가 판을 적는다).
+         */
+        [[nodiscard]] bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeReadOptions& options, const SerializeContext& context );
 
-        /** @brief 문맥을 주어 REFLECT 타입을 직렬화합니다. 타입이 등록되지 않았으면 false 입니다. */
+        /** @brief REFLECT 타입을 직렬화합니다. 타입이 등록되지 않았으면 false 입니다. */
         template <typename T>
-        [[nodiscard]] bool serializeObject( const T& instance, const SerializeContext& context )
+        [[nodiscard]] bool serializeObject( const T& instance, SerializeFormat format, const SerializeWriteOptions& options, const SerializeContext& context )
         {
             const TypeInfo* pTypeInfo = T::StaticType();
-            return pTypeInfo != nullptr && serializeObject( const_cast<T*>( &instance ), *pTypeInfo, context );
+            return pTypeInfo != nullptr && serializeObject( &instance, *pTypeInfo, format, options, context );
         }
 
-        /** @brief 문맥을 주어 REFLECT 타입을 역직렬화합니다. 타입이 등록되지 않았으면 false 입니다. */
+        /** @brief REFLECT 타입을 역직렬화합니다. 타입이 등록되지 않았으면 false 입니다. */
         template <typename T>
-        [[nodiscard]] bool deserializeObject( T& instance, const SerializeContext& context )
+        [[nodiscard]] bool deserializeObject( T& instance, SerializeFormat format, const SerializeReadOptions& options, const SerializeContext& context )
         {
             const TypeInfo* pTypeInfo = T::StaticType();
-            return pTypeInfo != nullptr && deserializeObject( &instance, *pTypeInfo, context );
+            return pTypeInfo != nullptr && deserializeObject( &instance, *pTypeInfo, format, options, context );
         }
+
+        /** @brief 글 형식 @p format(JSON · XML)의 @p text 를 콤팩트 바이너리로 바꿔 기록합니다. */
+        [[nodiscard]] bool convertToBinary( string_view text, SerializeFormat format, const TypeInfo& typeInfo );
+        /** @brief 아카이브의 바이너리 객체를 글 형식 @p format(JSON · XML)으로 바꿔 반환합니다. 들여쓰기는 @p options 가 정합니다(JSON 만). */
+        string convertFromBinary( const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteOptions& options );
 
         // ------------------------------------------------------------------------------
         // 2) 압축 섹션 및 압축 객체 직렬화 (CompressionStream / BinarySerializer 연계)
@@ -271,78 +288,7 @@ namespace sw
         }
 
         // ------------------------------------------------------------------------------
-        // 3) 버전 관리 객체 직렬화 (BinarySerializer, 판이 정확히 같을 때만 읽음)
-        // ------------------------------------------------------------------------------
-        /** @brief 버전 헤더를 붙여 객체를 직렬화합니다. */
-        [[nodiscard]] bool serializeVersionedObject( uint32 version, const void* pInstance, const TypeInfo& typeInfo );
-        /**
-         * @brief 버전 헤더가 @p currentVersion 과 정확히 같을 때만 객체를 역직렬화합니다(이관하지 않는다).
-         * @details 읽은 판을 출력 인자로 돌려주지 않는다 — 성공이면 @p currentVersion 이고, 다른 판은 읽기 전에 거절해 @p pInstance 를 건드리지 않는다(`Schema.VersionMismatch` 로그가 판을 적는다).
-         */
-        [[nodiscard]] bool deserializeVersionedObject( void* pInstance, const TypeInfo& typeInfo, uint32 currentVersion = 0 );
-
-        template <typename T>
-        [[nodiscard]] bool serializeVersionedObject( uint32 version, const T& instance )
-        {
-            return serializeVersionedObject( version, &instance, *T::StaticType() );
-        }
-
-        template <typename T>
-        [[nodiscard]] bool deserializeVersionedObject( T& instance, uint32 currentVersion = 0 )
-        {
-            return deserializeVersionedObject( &instance, *T::StaticType(), currentVersion );
-        }
-
-        // ------------------------------------------------------------------------------
-        // 4) JSON 임베딩 및 상호 변환 (JSONSerializer 연계)
-        // ------------------------------------------------------------------------------
-        /** @brief 객체를 JSON 문자열로 직렬화해 아카이브에 넣습니다. */
-        [[nodiscard]] bool serializeJSONObject( const void* pInstance, const TypeInfo& typeInfo, bool bPretty = false );
-        /** @brief 아카이브에 넣어 둔 JSON 문자열에서 객체를 역직렬화합니다. */
-        [[nodiscard]] bool deserializeJSONObject( void* pInstance, const TypeInfo& typeInfo );
-
-        template <typename T>
-        [[nodiscard]] bool serializeJSONObject( const T& instance, bool bPretty = false )
-        {
-            return serializeJSONObject( &instance, *T::StaticType(), bPretty );
-        }
-
-        template <typename T>
-        [[nodiscard]] bool deserializeJSONObject( T& instance )
-        {
-            return deserializeJSONObject( &instance, *T::StaticType() );
-        }
-
-        /** @brief JSON 문자열을 콤팩트 바이너리로 바꿔 기록합니다. */
-        [[nodiscard]] bool convertJSONToBinary( string_view jsonStr, const TypeInfo& typeInfo );
-        /** @brief 아카이브의 바이너리 객체를 JSON 문자열로 바꿔 반환합니다. */
-        string convertBinaryToJSON( const TypeInfo& typeInfo, bool bPretty = false );
-
-        // ------------------------------------------------------------------------------
-        // 5) XML 임베딩 및 상호 변환 (XMLSerializer 연계)
-        // ------------------------------------------------------------------------------
-        /** @brief 객체를 XML 문자열로 직렬화해 아카이브에 넣습니다. */
-        [[nodiscard]] bool serializeXMLObject( const void* pInstance, const TypeInfo& typeInfo );
-        /** @brief 아카이브에 넣어 둔 XML 문자열에서 객체를 역직렬화합니다. */
-        [[nodiscard]] bool deserializeXMLObject( void* pInstance, const TypeInfo& typeInfo );
-
-        template <typename T>
-        [[nodiscard]] bool serializeXMLObject( const T& instance )
-        {
-            return serializeXMLObject( &instance, *T::StaticType() );
-        }
-
-        template <typename T>
-        [[nodiscard]] bool deserializeXMLObject( T& instance )
-        {
-            return deserializeXMLObject( &instance, *T::StaticType() );
-        }
-
-        /** @brief XML 문자열을 콤팩트 바이너리로 바꿔 기록합니다. */
-        [[nodiscard]] bool convertXMLToBinary( string_view xmlStr, const TypeInfo& typeInfo );
-
-        // ------------------------------------------------------------------------------
-        // 6) 가변 길이 정수 (VarInt / ZigZag) 스트리밍
+        // 3) 가변 길이 정수 (VarInt / ZigZag) 스트리밍
         // ------------------------------------------------------------------------------
         /** @brief 64비트 부호 없는 정수를 LEB128 가변 길이 정수로 기록합니다. */
         void writeVarUint( uint64 value );
@@ -359,7 +305,7 @@ namespace sw
         [[nodiscard]] int32 readVarInt32();
 
         // ------------------------------------------------------------------------------
-        // 7) 문자열 풀링 (StringPool / Interning)
+        // 4) 문자열 풀링 (StringPool / Interning)
         // ------------------------------------------------------------------------------
         /** @brief 문자열을 풀에 등록하고 풀 인덱스(VarUInt)를 기록합니다. */
         void writePooledString( string_view str );
