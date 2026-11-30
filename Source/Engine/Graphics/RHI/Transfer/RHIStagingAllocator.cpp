@@ -67,29 +67,29 @@ namespace sw
         , _soloMaxBytes{ 0 }
         , _soloSizeBytes{ 0 }
         , _soloSerial{ 0 }
-        , _soloReservationMicroseconds{ 0 }
-        , _soloReservedUntilMicroseconds{ 0 }
+        , _soloReservation{}
+        , _soloReservedUntil{}
         , _liveCount{ 0 }
         , _generation{ 1 }
     {
     }
 
-    void RHIStagingAllocator::initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, int64 soloReservationMicroseconds )
+    void RHIStagingAllocator::initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation )
     {
         SW_ASSERT( MathUtil::isPowerOfTwo( alignmentBytes ) );
-        SW_ASSERT( soloReservationMicroseconds >= 0 );
+        SW_ASSERT( soloReservation >= Duration::zero() );
         const uint64 slotCount = capacityBytes / alignmentBytes;
         SW_ASSERT( slotCount < SpanAllocator::kInvalidOffset );
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( static_cast<uint32>( slotCount ) );
-        _capacityBytes                 = slotCount * alignmentBytes;
-        _alignmentBytes                = alignmentBytes;
-        _soloMaxBytes                  = soloMaxBytes;
-        _soloSizeBytes                 = 0;
-        _soloSerial                    = 0;
-        _soloReservationMicroseconds   = soloReservationMicroseconds;
-        _soloReservedUntilMicroseconds = 0;
-        _liveCount                     = 0;
+        _capacityBytes     = slotCount * alignmentBytes;
+        _alignmentBytes    = alignmentBytes;
+        _soloMaxBytes      = soloMaxBytes;
+        _soloSizeBytes     = 0;
+        _soloSerial        = 0;
+        _soloReservation   = soloReservation;
+        _soloReservedUntil = MonotonicNanoseconds{};
+        _liveCount         = 0;
         ++_generation;
     }
 
@@ -97,12 +97,12 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( 0 );
-        _capacityBytes                 = 0;
-        _soloMaxBytes                  = 0;
-        _soloSizeBytes                 = 0;
-        _soloSerial                    = 0;
-        _soloReservedUntilMicroseconds = 0;
-        _liveCount                     = 0;
+        _capacityBytes     = 0;
+        _soloMaxBytes      = 0;
+        _soloSizeBytes     = 0;
+        _soloSerial        = 0;
+        _soloReservedUntil = MonotonicNanoseconds{};
+        _liveCount         = 0;
         ++_generation;
     }
 
@@ -124,23 +124,23 @@ namespace sw
             if ( _liveCount != 0 )
             {
                 // 링이 비기를 기다린다. 예약이 링 요청을 막아 링이 비게 하고, 다시 올 때마다 연장된다.
-                if ( _soloReservationMicroseconds > 0 )
-                    _soloReservedUntilMicroseconds = MonotonicClock::nowMicroseconds() + _soloReservationMicroseconds;
+                if ( _soloReservation > Duration::zero() )
+                    _soloReservedUntil = MonotonicClock::now() + _soloReservation;
                 return RHIStagingAllocateResult::Full;
             }
-            _soloSizeBytes                 = sizeBytes;
-            _soloSerial                    = 0;
-            _soloReservedUntilMicroseconds = 0;
+            _soloSizeBytes     = sizeBytes;
+            _soloSerial        = 0;
+            _soloReservedUntil = MonotonicNanoseconds{};
             ++_liveCount;
             outSpan = RHIStagingSpan{ *this, _generation, 0, sizeBytes, true };
             return RHIStagingAllocateResult::Allocated;
         }
 
-        if ( _soloReservedUntilMicroseconds != 0 )
+        if ( _soloReservedUntil != MonotonicNanoseconds{} )
         {
-            if ( MonotonicClock::nowMicroseconds() < _soloReservedUntilMicroseconds )
+            if ( MonotonicClock::now() < _soloReservedUntil )
                 return RHIStagingAllocateResult::Full;
-            _soloReservedUntilMicroseconds = 0; // 단독 요청이 다시 오지 않았다(포기) — 링 요청을 다시 받는다
+            _soloReservedUntil = MonotonicNanoseconds{}; // 단독 요청이 다시 오지 않았다(포기) — 링 요청을 다시 받는다
         }
         const uint32 slot = _slots.allocate( toSlotCount( sizeBytes ) );
         if ( slot == SpanAllocator::kInvalidOffset )

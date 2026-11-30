@@ -16,6 +16,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/TimePoint.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"
@@ -150,13 +151,13 @@ namespace sw
         uint32 getCollectingInputFrame() const { return _collectingInputFrame.load( std::memory_order_acquire ); }
         uint32 getPendingRawEventCount() const { return _queueRawEvent.size(); }
 
-        /** @brief 단조 시계 마이크로초를 읽는 함수입니다. */
-        using ClockFunction = int64 ( * )();
+        /** @brief 단조 시계의 지금 시각을 읽는 함수입니다. */
+        using ClockFunction = MonotonicNanoseconds ( * )();
         /**
-         * @brief 이벤트 시각과 프레임 창을 측정하는 시계를 바꿉니다(테스트가 정해진 시각을 넣는다). 기본은 `MonotonicClock::nowMicroseconds` 입니다.
+         * @brief 이벤트 시각과 프레임 창을 측정하는 시계를 바꿉니다(테스트가 정해진 시각을 넣는다). 기본은 `MonotonicClock::now` 입니다.
          * @details 큐에 넣는 쪽(창 스레드)과 `beginFrame` 이 같은 시계를 본다. 이벤트가 큐에 있는 동안 바꾸지 않는다. nullptr 은 받지 않는다(어설트).
          */
-        void setClock( ClockFunction pfnNowMicroseconds );
+        void setClock( ClockFunction pfnNow );
         /**
          * @brief 이번 프레임에 @p slot 이 눌린 순간을 찾습니다. 이번 프레임에 눌리지 않았으면 false 입니다.
          * @details 이벤트로 눌렸으면 그 이벤트의 자리와 시선 누적이고, 폴링으로 눌렸으면(패드) 프레임 끝(1)과 프레임 전체의 시선 누적이다. 한 프레임에 여러 번 눌렸으면 첫 누름이다.
@@ -574,8 +575,8 @@ namespace sw
         float2                                    _frameLookDelta;          /**< 이번 프레임에 적용한 마우스 원시 이동량의 합입니다. */
         int2                                      _lastPlatformPointer;     /**< 버튼 이벤트에 좌표가 없는 창(Wayland `wl_pointer.button`)이 쓰는 포인터의 마지막 자리입니다. */
         [[maybe_unused]] optional<int2>           _lastRawMouseAbsolute;    /**< 직전 절대 원시 마우스 보고의 화면 픽셀 좌표입니다(Win32 원격 데스크톱 · 가상 머신 — `Win32RawMouseUtil::readMotion`). 등록을 바꾸면 비운다. */
-        ClockFunction                             _pfnNowMicroseconds;      /**< 이벤트 시각과 프레임 창을 측정하는 시계입니다(`setClock`). */
-        int64                                     _frameEndMicroseconds;    /**< 이번 `beginFrame` 의 시각입니다(폴링한 누름의 순간). */
+        ClockFunction                             _pfnNow;                  /**< 이벤트 시각과 프레임 창을 측정하는 시계입니다(`setClock`). */
+        int64                                     _frameEndMicroseconds;    /**< 이번 `beginFrame` 의 시각입니다(폴링한 누름의 순간). 녹화 파일에 저장하는 이벤트 시각(`RawInputEvent::_timeMicroseconds`)과 견주므로 그 단위로 든다. */
         vector<VirtualInputAttachment>            _listVirtualInput;        /**< 붙은 가상 입력입니다(뒤가 위). 비었으면 OS 입력만 받습니다. */
         VirtualCursor                             _virtualCursor;           /**< 패드 스틱으로 마우스 커서를 움직이는 가상 커서입니다. */
         InputViewRect                             _gameView;                ///< 게임 화면의 창 안 사각형(`setGameViewRect`)

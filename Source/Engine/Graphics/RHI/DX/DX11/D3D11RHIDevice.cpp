@@ -408,7 +408,7 @@ namespace sw
                 retireFinishedTransfers( context );
             }
             uint64 reservedBytes{ 0 };
-            if ( _uploadStagingBudget.tryReserve( bytes, MonotonicClock::nowMicroseconds(), reservedBytes ) )
+            if ( _uploadStagingBudget.tryReserve( bytes, MonotonicClock::now(), reservedBytes ) )
                 return UploadStaging{ *this, reservedBytes };
         }
         return UploadStaging{};

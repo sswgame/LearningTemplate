@@ -6,8 +6,10 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/SpanAllocator.h"
@@ -84,15 +86,15 @@ namespace sw
      *          링보다 큰 요청 한 장(단독 구간). `initialize` 의 단독 상한이 0 보다 크면, 링 용량보다 크고 상한 이하인 요청은 링에 산 구간이 하나도 없을 때만
      *          링 밖의 단독 구간(`_bSolo`)으로 받는다. 백엔드는 그 크기의 일회성 버퍼를 만들어 쓰고, 할당기가 구간을 돌려받은 뒤 지운다. 단독 구간이 살아 있는 동안
      *          다른 요청은 모두 `Full` 이다 — 그래서 스테이징 메모리 최고점은 max(링 용량, 가장 큰 한 장)이다. 상한을 넘으면 `TooLarge` 다.
-     *          링이 비지 않아 `Full` 을 받은 단독 요청은 예약을 남겨, 예약 시간(`soloReservationMicroseconds`) 동안 새 링 요청도 `Full` 로 돌려 링이 비게 한다
+     *          링이 비지 않아 `Full` 을 받은 단독 요청은 예약을 남겨, 예약 시간(`soloReservation`) 동안 새 링 요청도 `Full` 로 돌려 링이 비게 한다
      *          (작은 업로드가 끊이지 않아 큰 한 장이 굶는 것을 막는다). 단독 요청이 다시 올 때마다 예약이 연장되고, 다시 오지 않으면(호출자가 포기) 예약이 끝나 링 요청을 다시 받는다.
      */
     class SW_API RHIStagingAllocator
     {
     public:
-        /// @brief 단독 요청의 예약 시간 기본값(마이크로초)입니다. 측정값이 아니라 추정이다: 프레임마다 다시 내는 호출자(10 fps 이상)가 끊김 없이 예약을 이어 가고,
+        /// @brief 단독 요청의 예약 시간 기본값입니다. 측정값이 아니라 추정이다: 프레임마다 다시 내는 호출자(10 fps 이상)가 끊김 없이 예약을 이어 가고,
         /// 포기한 요청이 링 요청을 막는 시간은 짧게 둔다.
-        static constexpr int64 kSoloReservationMicroseconds = 250 * 1000;
+        static constexpr Duration kSoloReservation = Duration::fromMilliseconds( 250 );
 
         RHIStagingAllocator();
 
@@ -104,9 +106,9 @@ namespace sw
          * @param capacityBytes 링 전체 크기입니다. 정렬 단위의 배수로 내려 씁니다. 0 이면 모든 할당이 `TooLarge` 입니다.
          * @param alignmentBytes 구간 시작 오프셋의 정렬 단위이자 할당기의 한 칸입니다. 2 의 거듭제곱이어야 하고, 칸 수(`capacityBytes / alignmentBytes`)는 uint32 에 담겨야 합니다.
          * @param soloMaxBytes 링보다 큰 요청 한 장을 단독 구간으로 받을 상한입니다. 0 이면 단독 구간을 받지 않는다(백엔드가 일회성 버퍼를 만들 수 없을 때).
-         * @param soloReservationMicroseconds `Full` 을 받은 단독 요청이 링 요청을 막는 시간입니다. 0 이면 예약하지 않는다.
+         * @param soloReservation `Full` 을 받은 단독 요청이 링 요청을 막는 시간입니다. 0 이면 예약하지 않는다.
          */
-        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, int64 soloReservationMicroseconds = kSoloReservationMicroseconds );
+        void initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation = kSoloReservation );
         /** @brief 할당기를 비우고 용량을 0 으로 되돌립니다. 링 메모리를 놓기 전에 부릅니다. */
         void shutdown();
 
@@ -169,16 +171,16 @@ namespace sw
         [[nodiscard]] bool isCurrentLocked( const RHIStagingSpan& span ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                        _mutex;
-        SpanAllocator _slots                 SW_GUARDED_BY( _mutex ); ///< 한 칸 = `_alignmentBytes`. 시리얼을 붙인 구간은 시리얼을 번호로 미뤄 돌려받는다
-        uint64 _capacityBytes                SW_GUARDED_BY( _mutex );
-        uint64 _alignmentBytes               SW_GUARDED_BY( _mutex );
-        uint64 _soloMaxBytes                 SW_GUARDED_BY( _mutex ); ///< 단독 구간 한 장의 상한. 0 이면 단독 구간을 받지 않는다
-        uint64 _soloSizeBytes                SW_GUARDED_BY( _mutex ); ///< 살아 있는 단독 구간의 크기. 0 이면 없다
-        uint64 _soloSerial                   SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
-        int64 _soloReservationMicroseconds   SW_GUARDED_BY( _mutex ); ///< `Full` 을 받은 단독 요청이 링 요청을 막는 시간
-        int64 _soloReservedUntilMicroseconds SW_GUARDED_BY( _mutex ); ///< 이 시각(`MonotonicClock`) 전까지 링 요청은 `Full` 이다. 0 이면 예약이 없다
-        uint32 _liveCount                    SW_GUARDED_BY( _mutex );
-        uint32 _generation                   SW_GUARDED_BY( _mutex ); ///< `initialize` · `shutdown` 마다 오른다 — 그 앞에 잡은 구간은 돌려받지 않는다
+        mutable mutex                           _mutex;
+        SpanAllocator _slots                    SW_GUARDED_BY( _mutex ); ///< 한 칸 = `_alignmentBytes`. 시리얼을 붙인 구간은 시리얼을 번호로 미뤄 돌려받는다
+        uint64 _capacityBytes                   SW_GUARDED_BY( _mutex );
+        uint64 _alignmentBytes                  SW_GUARDED_BY( _mutex );
+        uint64 _soloMaxBytes                    SW_GUARDED_BY( _mutex ); ///< 단독 구간 한 장의 상한. 0 이면 단독 구간을 받지 않는다
+        uint64 _soloSizeBytes                   SW_GUARDED_BY( _mutex ); ///< 살아 있는 단독 구간의 크기. 0 이면 없다
+        uint64 _soloSerial                      SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
+        Duration _soloReservation               SW_GUARDED_BY( _mutex ); ///< `Full` 을 받은 단독 요청이 링 요청을 막는 시간
+        MonotonicNanoseconds _soloReservedUntil SW_GUARDED_BY( _mutex ); ///< 이 시각(`MonotonicClock::now`) 전까지 링 요청은 `Full` 이다. 기준점(틱 0)이면 예약이 없다
+        uint32 _liveCount                       SW_GUARDED_BY( _mutex );
+        uint32 _generation                      SW_GUARDED_BY( _mutex ); ///< `initialize` · `shutdown` 마다 오른다 — 그 앞에 잡은 구간은 돌려받지 않는다
     };
 } // namespace sw
