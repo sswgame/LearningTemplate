@@ -671,7 +671,7 @@ namespace sw
             }
 
             /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderCookDriver::cookShadersForPack`). */
-            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, ShaderTargetFormat targetFormat, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin )
+            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, ShaderTargetFormat targetFormat, unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin )
             {
                 outMapBinaryOrigin.clear();
                 for ( const ShaderCookRequest& request : listRequest )
@@ -680,9 +680,9 @@ namespace sw
                     if ( slot.has_value() == false )
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
-                    vector<vector<string>>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
-                    for ( const ShaderCookRequest::OriginAssets& pOrigin : request._listOrigin )
-                        listOrigin.push_back( *pOrigin );
+                    // 묶음은 요청과 같이 든다. 글 목록을 복사하면 바이너리 × 묶음마다 할당이 쌓인다.
+                    vector<ShaderCookRequest::OriginAssets>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
+                    listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
                 }
             }
         };
@@ -734,7 +734,7 @@ namespace sw
     }
 
     bool ShaderCookDriver::cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat targetFormat, const unordered_set<string>& setReachedAsset,
-                                               unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin, vector<string>& outListProblem )
+                                               unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin, vector<string>& outListProblem )
     {
         using Internal = ShaderCookDriverInternal;
         vector<ShaderCookRequest> listRequest;

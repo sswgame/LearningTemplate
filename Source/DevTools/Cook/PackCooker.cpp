@@ -1470,12 +1470,12 @@ namespace sw
         return listPart;
     }
 
-    bool PackCooker::isStrippedShaderVariant( const unordered_map<string, vector<vector<string>>>& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
+    bool PackCooker::isStrippedShaderVariant( const unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
     {
         return mapRequested.find( assetID ) != mapRequested.end() && isRequestedByReachedOrigin( mapRequested, setIncluded, assetID ) == false;
     }
 
-    bool PackCooker::isRequestedByReachedOrigin( const unordered_map<string, vector<vector<string>>>& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
+    bool PackCooker::isRequestedByReachedOrigin( const unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& mapRequested, const unordered_set<string>& setIncluded, const string& assetID )
     {
         const auto requestIt = mapRequested.find( assetID );
         return requestIt != mapRequested.end() && ShaderCookRequest::isAnyOriginReached( requestIt->second, setIncluded );
