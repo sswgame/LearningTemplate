@@ -7,8 +7,8 @@
 
 namespace sw::editor
 {
-    void EditorGraphEditSession::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& EditorGraphEditSession::getEditRecorder() const
     {
-        _pRecorder->notifyEdited( label );
+        return *_pRecorder;
     }
 } // namespace sw::editor
