@@ -234,13 +234,13 @@ namespace sw::editor
         {
             if ( &button != arrToolButton )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( button._pLabel ) );
-            if ( ImGui::RadioButton( button._pLabel, _document.getTool() == button._tool ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, button._pLabel, nullptr, _document.getTool() == button._tool } ) )
                 _document.setTool( button._tool );
             EditorSelfTestMarks::record( button._pMark );
             EditorWidgets::drawTooltip( button._pTooltip );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Erase" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Erase" ), &_document.editErase() );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &_document.editErase() } );
         EditorSelfTestMarks::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetView" ) ) );
@@ -664,7 +664,7 @@ namespace sw::editor
             }
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label.data(), label.capacity(), "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
-            if ( ImGui::RadioButton( label.c_str(), selectedBrushID == brushIndex ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
                 selectedBrushID = brushIndex;
             ImGui::PopID();
         }

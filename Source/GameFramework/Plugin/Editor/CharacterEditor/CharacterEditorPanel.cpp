@@ -227,7 +227,7 @@ namespace sw::editor
             drawAnimationControls();
         if ( _document.getPaths()._rigPath.empty() == false )
         {
-            ImGui::Checkbox( SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), &_bRigPreview );
+            EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), &_bRigPreview } );
             EditorSelfTestMarks::record( "charactereditor.rigPreview" );
         }
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
@@ -311,7 +311,7 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "charactereditor.clip" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Loop##PreviewClip" ) );
-        ImGui::Checkbox( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), &_bClipLoop );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), &_bClipLoop } );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Play##PreviewClip" ) );
         const hashed_string& clip = _document.getSelectedClip();
         ImGui::BeginDisabled( clip.empty() );
@@ -651,7 +651,7 @@ namespace sw::editor
         {
             bool bHidden = row._bHidden == SW_TRUE;
             ImGui::PushID( row._slot.c_str() );
-            if ( ImGui::Checkbox( "##hidden", &bHidden ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##hidden", &bHidden } ) )
                 (void)BodyCustomizationViewModel::setSlotHidden( appearance, row._slot, bHidden );
             if ( row._item.empty() == false )
                 EditorSelfTestMarks::record( "charactereditor.body.slot.equipped" ); // 입은 칸의 숨김 — 자동화가 누를 자리(같은 프레임의 첫 것이 남는다)
@@ -765,7 +765,7 @@ namespace sw::editor
             return;
         }
         bool bPickingSections = _bBodyPicking == SW_TRUE && _bodyPickLayer == constant::invalid_index::kUint32;
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdPlugin", "PickSection" ), &bPickingSections ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "PickSection" ), &bPickingSections } ) )
         {
             _bBodyPicking  = bPickingSections ? SW_TRUE : SW_FALSE;
             _bodyPickLayer = constant::invalid_index::kUint32;
@@ -819,7 +819,7 @@ namespace sw::editor
                 (void)BodyCustomizationViewModel::setSectionGroups( visuals, row, StringUtil::replace( groups.c_str(), " ", "" ) );
             ImGui::TableNextColumn();
             bool bDyeable = row._bDyeable == SW_TRUE;
-            if ( ImGui::Checkbox( "##dyeable", &bDyeable ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##dyeable", &bDyeable } ) )
                 (void)BodyCustomizationViewModel::setSectionDyeable( visuals, row, bDyeable );
             ImGui::EndDisabled();
             ImGui::TableNextColumn();
@@ -1052,7 +1052,7 @@ namespace sw::editor
             SkinLayerValue                              value = row._value;
             ImGui::PushID( static_cast<int32>( index ) );
             bool bVisible = value._bHidden == SW_FALSE;
-            if ( ImGui::Checkbox( "##visible", &bVisible ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##visible", &bVisible } ) )
             {
                 value._bHidden = bVisible ? SW_FALSE : SW_TRUE;
                 (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, false );
@@ -1118,7 +1118,7 @@ namespace sw::editor
                     bChanged        = true;
                 }
                 bool bMirror = value._bMirror == SW_TRUE;
-                if ( ImGui::Checkbox( SW_LOCKEY( "EdPlugin", "LayerMirror" ), &bMirror ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "LayerMirror" ), &bMirror } ) )
                 {
                     value._bMirror = bMirror ? SW_TRUE : SW_FALSE;
                     bChanged       = true;
@@ -1163,7 +1163,7 @@ namespace sw::editor
             ImGui::SameLine();
             ImGui::PushID( action._tag.c_str() );
             EditorWidgets::drawInlineLabel( action._tag.c_str() ); // 태그 이름은 데이터 이름이다
-            const bool bToggled = ImGui::Checkbox( "##tag", &bActive );
+            const bool bToggled = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##tag", &bActive } );
             ImGui::PopID();
             if ( bToggled )
                 postBodyPreview( { PreviewAction::ActionTag, action._tag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );

@@ -114,7 +114,7 @@ namespace sw::editor
                     return true;
                 }
                 bool       bValue   = *pValue;
-                const bool bChanged = ImGui::Checkbox( _pLabel, &bValue );
+                const bool bChanged = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, _pLabel, &bValue } );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ bValue } );
@@ -424,11 +424,11 @@ namespace sw::editor
             else if constexpr ( kWidget == PropertyGridValueWidget::Checkbox )
             {
                 if constexpr ( std::is_same_v<T, bool> )
-                    return ImGui::Checkbox( id.c_str(), &value );
+                    return EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, id.c_str(), &value } );
                 else
                 {
                     bool bValue = value.load( std::memory_order_relaxed );
-                    if ( ImGui::Checkbox( id.c_str(), &bValue ) == false )
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, id.c_str(), &bValue } ) == false )
                         return false;
                     value.store( bValue, std::memory_order_relaxed );
                     return true;

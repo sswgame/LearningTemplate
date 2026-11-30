@@ -402,11 +402,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoBodyYetEnterAPrefabPathAnd" ) );
         }
 
-        (void)ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Skeleton" ), &_model.editDrawSkeleton() );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ), &_model.editDrawSkeleton() } );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Bodies" ) ) );
-        (void)ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Bodies" ), &_model.editDrawBodies() );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Bodies" ), &_model.editDrawBodies() } );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Joints" ) ) );
-        (void)ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Joints" ), &_model.editDrawJoints() );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Joints" ), &_model.editDrawJoints() } );
         drawBodyTable();
 
         // 왼쪽은 미리보기, 오른쪽은 고른 바디의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.

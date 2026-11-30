@@ -149,7 +149,7 @@ namespace sw::editor
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorSelfTestMarks::record( "clip.restart" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-            if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Loop" ), &_model.editLoop() ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &_model.editLoop() } ) )
                 _model.requestReplay();
         }
 

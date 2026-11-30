@@ -500,7 +500,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "HowRootAndPelvisMovementIsCarried" ) );
         bool bMapSameNames = _model.getProfile().isMappingSameNames();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdPlugin", "MapSameNames" ), &bMapSameNames ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "MapSameNames" ), &bMapSameNames } ) )
         {
             _model.setMapSameNames( bMapSameNames );
             refreshAfterEdit();
@@ -568,7 +568,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
             bChanged     = drawChainBoneField( "##TargetBones", text._target, chain._listTargetBone ) || bChanged;
             bool bIKGoal = chain._bIKGoal == SW_TRUE;
-            if ( ImGui::Checkbox( SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
             {
                 chain._bIKGoal = bIKGoal ? SW_TRUE : SW_FALSE;
                 bChanged       = true;

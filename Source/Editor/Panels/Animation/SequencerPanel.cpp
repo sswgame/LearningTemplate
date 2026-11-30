@@ -917,7 +917,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "DeleteKeyTip" ) );
         track.collectKeyFrames( _listKeyFrame );
         EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-        if ( ImGui::ArrowButton( "##previousKey", ImGuiDir_Left ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##previousKey", ImGuiDir_Left ) ) )
         {
             const optional<int32> previousFrame = _document.findPreviousKeyFrame( _listKeyFrame, _currentFrame );
             if ( previousFrame.has_value() )
@@ -928,7 +928,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PreviousKeyTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-        if ( ImGui::ArrowButton( "##nextKey", ImGuiDir_Right ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##nextKey", ImGuiDir_Right ) ) )
         {
             const optional<int32> nextFrame = _document.findNextKeyFrame( _listKeyFrame, _currentFrame );
             if ( nextFrame.has_value() )

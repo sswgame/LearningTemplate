@@ -430,7 +430,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawPlayingInstances()
     {
-        (void)ImGui::Checkbox( SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ), &_bOnlySelectedEvent );
+        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ), &_bOnlySelectedEvent } );
         const hashed_string eventFilter = _bOnlySelectedEvent ? _selectedEvent : hashed_string{};
         AudioEventEditModel::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );
         if ( _listInstanceRow.empty() )

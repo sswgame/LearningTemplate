@@ -57,7 +57,7 @@ namespace sw::editor
         {
             bool bShown = DebugHUDSubsystem::isSectionShown( *pSection );
             ImGui::PushID( pSection->_pName );
-            if ( ImGui::Checkbox( pSection->_pTitle, &bShown ) && pHUD->setSectionShown( pSection->_pName, bShown ) == false )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pSection->_pTitle, &bShown } ) && pHUD->setSectionShown( pSection->_pName, bShown ) == false )
                 SW_LOG_WARNING_ID( "EditorDebugHUD.DebugHUDSectionNot", "Debug HUD section '%#' is not registered any more", pSection->_pName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDSection" ) );
             EditorSelfTestMarks::recordFormat( "debugHUD.section.%#", pSection->_pName );
@@ -103,7 +103,7 @@ namespace sw::editor
         }
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdCommon", "DebugHUDSavedIn" ) );
         bool bShown = pHUD->isShown();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "ShowDebugHUDCtrlF3" ), &bShown ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowDebugHUDCtrlF3" ), &bShown } ) )
             pHUD->setShown( bShown );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DebugHUDShow" ) );
         EditorSelfTestMarks::record( "preferences.debugHUD.shown" );

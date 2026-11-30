@@ -154,7 +154,7 @@ namespace sw::editor
         const MultiplayerSessionViewState& session = *context._pState;
         _viewModel.update();
         _viewModel.gather( context._targetProcessIndex, _bAllProcessKinds, _bSentKinds, _viewState );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "RecordWhileHidden" ), &_bRecordHidden );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordWhileHidden" ), &_bRecordHidden } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerRecordHidden" ) );
         if ( _viewState._bHasData == SW_FALSE )
         {
@@ -183,10 +183,10 @@ namespace sw::editor
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EditorMultiplayer", "ProfilerKinds" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AllProcesses" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "AllProcesses" ), &_bAllProcessKinds );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ), &_bAllProcessKinds } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsAllProcesses" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Sent" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Sent" ), &_bSentKinds );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Sent" ), &_bSentKinds } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsSent" ) );
         drawKindShares();
 

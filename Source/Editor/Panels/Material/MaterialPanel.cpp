@@ -126,7 +126,7 @@ namespace sw::editor
                         if ( StringUtil::tryParseBool( prop._value, bVal ) == false )
                             return drawUnreadableValue( pLabel, prop );
                         EditorWidgets::drawPropertyRowLabel( pLabel );
-                        if ( ImGui::Checkbox( pID, &bVal ) )
+                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, pID, &bVal } ) )
                         {
                             prop._value = bVal ? "true" : "false";
                             return true;

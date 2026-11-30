@@ -154,7 +154,7 @@ namespace sw::editor
         // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
         ImGui::BeginDisabled( bSelected == false || _selectedLayer == 0 );
         EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-        if ( ImGui::ArrowButton( "##layerUp", ImGuiDir_Up ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
         {
             _selectedLayer = AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer, -1 );
             pEdit          = "Reorder Animation Layers";
@@ -162,7 +162,7 @@ namespace sw::editor
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
         ImGui::BeginDisabled( bSelected == false || _selectedLayer + 1 >= layerCount );
-        if ( ImGui::ArrowButton( "##layerDown", ImGuiDir_Down ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
         {
             _selectedLayer = AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer, 1 );
             pEdit          = "Reorder Animation Layers";
@@ -267,7 +267,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerBlendTip" ) );
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
         bool bLoop = inoutLayer._bLoop == SW_TRUE;
-        if ( ImGui::Checkbox( "##layerLoop", &bLoop ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##layerLoop", &bLoop } ) )
         {
             inoutLayer._bLoop = bLoop ? SW_TRUE : SW_FALSE;
             pInoutEdit        = "Edit Animation Layer";
@@ -420,7 +420,7 @@ namespace sw::editor
                     pInoutEdit = "Edit Bone Mask";
                 ImGui::TableNextColumn();
                 bool bPropagate = entry._bPropagate == SW_TRUE;
-                if ( ImGui::Checkbox( "##children", &bPropagate ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##children", &bPropagate } ) )
                 {
                     entry._bPropagate = bPropagate ? SW_TRUE : SW_FALSE;
                     pInoutEdit        = "Edit Bone Mask";

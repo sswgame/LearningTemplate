@@ -152,7 +152,7 @@ namespace sw::editor
     void ScheduleDebugPanel::drawTimeline()
     {
         bool bFollowClock = _state._bFollowClock != SW_FALSE;
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdSchedule", "FollowClock" ), &bFollowClock ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdSchedule", "FollowClock" ), &bFollowClock } ) )
             _model.setFollowClock( bFollowClock );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -1.0f );

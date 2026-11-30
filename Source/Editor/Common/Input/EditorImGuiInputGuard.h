@@ -1,6 +1,6 @@
 /**
  * @file EditorImGuiInputGuard.h
- * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기 · 단추(아래 절)를 `[[deprecated]]` 로 다시 선언합니다.
+ * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기 · 단추 · 체크 상자 · 라디오(아래 절)를 `[[deprecated]]` 로 다시 선언합니다.
  * @details CMake 가 ImGui 의 사용자 헤더 자리(`IMGUI_INCLUDE_IMGUI_USER_H` + `IMGUI_USER_H_FILENAME`)에 이 파일을 두고 사용 중단 경고를 오류로 올린다
  *          (`sw_apply_editor_input_guard`, 끄는 옵션 없음). imgui.h 가 선언을 다 마친 뒤에 붙으므로 이 파일은 imgui.h 를 include 하지 않는다.
  *          에디터 코드가 아래 함수를 부르면 컴파일이 멈춘다. 대신 쓸 곳: 단축키 · 단추 · 몸짓은 에디터 입력 맵(`EditorInputActionSubsystem`, `editor.input.xml`),
@@ -148,14 +148,26 @@ namespace ImGui
     [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API void TableSetupColumn( const utf8* label, ImGuiTableColumnFlags flags, float init_width_or_weight, ImGuiID user_id );
 
     // 단추 — 막힌 단추의 까닭 툴팁 · 단축키 줄 · 토글 바탕을 단추마다 따로 맞추면 갈린다. `EditorWidgets::drawButton( EditorButtonDesc )` 만 연다.
-    // `ArrowButton` 은 모양(`EditorButtonShape`)이 없어 아직 막지 않는다. `InvisibleButton` 은 캔버스 맞힘 영역이라 단추가 아니다.
+    // `InvisibleButton` 은 캔버스 맞힘 영역이라 단추가 아니다.
     #define SW_EDITOR_BUTTON_GUARD_MESSAGE "editor code does not call ImGui buttons directly - use EditorWidgets::drawButton with an EditorButtonDesc (shape: EditorButtonShape)"
     [[deprecated( SW_EDITOR_BUTTON_GUARD_MESSAGE )]] IMGUI_API bool Button( const utf8* label, const ImVec2& size );
     [[deprecated( SW_EDITOR_BUTTON_GUARD_MESSAGE )]] IMGUI_API bool SmallButton( const utf8* label );
+    [[deprecated( SW_EDITOR_BUTTON_GUARD_MESSAGE )]] IMGUI_API bool ArrowButton( const utf8* str_id, ImGuiDir dir );
     [[deprecated( SW_EDITOR_BUTTON_GUARD_MESSAGE )]] IMGUI_API bool ImageButton( const utf8* str_id, ImTextureRef tex_ref, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col );
     // imgui_internal.h 의 단추 겹 — 공개 단추를 막아도 이 길로 같은 단추를 그릴 수 있다.
     [[deprecated( SW_EDITOR_BUTTON_GUARD_MESSAGE )]] IMGUI_API bool ButtonEx( const utf8* label, const ImVec2& size_arg, ImGuiButtonFlags flags );
     [[deprecated( SW_EDITOR_BUTTON_GUARD_MESSAGE )]] IMGUI_API bool ImageButtonEx( ImGuiID id, ImTextureRef tex_ref, const ImVec2& image_size, const ImVec2& uv0, const ImVec2& uv1, const ImVec4& bg_col, const ImVec4& tint_col, ImGuiButtonFlags flags );
+    [[deprecated( SW_EDITOR_BUTTON_GUARD_MESSAGE )]] IMGUI_API bool ArrowButtonEx( const utf8* str_id, ImGuiDir dir, ImVec2 size_arg, ImGuiButtonFlags flags );
+
+    // 체크 상자 · 라디오 — 툴팁 · 막힘 까닭을 단추와 같은 규칙으로 그리는 `EditorWidgets::drawToggle( EditorToggleDesc )` 만 연다.
+    #define SW_EDITOR_TOGGLE_GUARD_MESSAGE "editor code does not call ImGui checkboxes or radio buttons directly - use EditorWidgets::drawToggle with an EditorToggleDesc (shape: EditorToggleShape)"
+    [[deprecated( SW_EDITOR_TOGGLE_GUARD_MESSAGE )]] IMGUI_API bool Checkbox( const utf8* label, bool* v );
+    [[deprecated( SW_EDITOR_TOGGLE_GUARD_MESSAGE )]] IMGUI_API bool CheckboxFlags( const utf8* label, int* flags, int flags_value );
+    [[deprecated( SW_EDITOR_TOGGLE_GUARD_MESSAGE )]] IMGUI_API bool CheckboxFlags( const utf8* label, unsigned int* flags, unsigned int flags_value );
+    [[deprecated( SW_EDITOR_TOGGLE_GUARD_MESSAGE )]] IMGUI_API bool CheckboxFlags( const utf8* label, ImS64* flags, ImS64 flags_value );
+    [[deprecated( SW_EDITOR_TOGGLE_GUARD_MESSAGE )]] IMGUI_API bool CheckboxFlags( const utf8* label, ImU64* flags, ImU64 flags_value );
+    [[deprecated( SW_EDITOR_TOGGLE_GUARD_MESSAGE )]] IMGUI_API bool RadioButton( const utf8* label, bool active );
+    [[deprecated( SW_EDITOR_TOGGLE_GUARD_MESSAGE )]] IMGUI_API bool RadioButton( const utf8* label, int* v, int v_button );
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_WIDGET_ADAPTER == 0

@@ -178,7 +178,9 @@ namespace sw::editor
             return;
         }
 
-        ImGui::RadioButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), &_model.editLODChoice(), MeshPreviewViewModel::kAutoLOD );
+        int32& lodChoice = _model.editLODChoice();
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), nullptr, lodChoice == MeshPreviewViewModel::kAutoLOD } ) )
+            lodChoice = MeshPreviewViewModel::kAutoLOD;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PickTheLevelByTheScreenSize" ) );
         const uint32 lodCount = _lodState._lodCount;
         for ( uint32 lod = 0; lod < lodCount; ++lod )
@@ -186,7 +188,8 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "LOD %#", lod );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
-            ImGui::RadioButton( label.c_str(), &_model.editLODChoice(), static_cast<int32>( lod ) );
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
+                lodChoice = static_cast<int32>( lod );
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DrawingLOD", TextArgumentList().addInteger( "lod", static_cast<int64>( _lodState._drawnLOD ) ).addInteger( "count", lodCount ) ).c_str() );
 

@@ -100,7 +100,7 @@ namespace sw::editor
                 bool       bOn     = bActive;
                 const bool bLocked = ModulesViewModel::isLocked( kind );
                 ImGui::BeginDisabled( bLocked );
-                if ( ImGui::Checkbox( "##On", &bOn ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
                     requestToggle( manifest._name, bOn );
                 EditorSelfTestMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
                 ImGui::EndDisabled();

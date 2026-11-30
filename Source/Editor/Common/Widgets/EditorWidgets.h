@@ -62,6 +62,7 @@ namespace sw::editor
 
 struct ImVec2;
 struct ImGuiInputTextCallbackData;
+enum ImGuiDir : int; // imgui.h 도 같은 꼴로 앞서 선언한다(밑 형식이 정해진 열거라 칸 형식으로 쓸 수 있다)
 
 namespace sw
 {
@@ -98,6 +99,7 @@ namespace sw::editor
         StateIcon,    ///< 아이콘이 상태를 보이는 정사각 단추. 켜짐 `_pIcon` 과 꺼짐 `_pIconOff` 를 바꿔 그리고 바탕은 늘 없다
         RowStateIcon, ///< 목록 행 안의 `StateIcon`(눈 · 자물쇠). 기본 상태(`_bOn == _bDefaultOn`)면 흐린 글자색이라 바뀐 행만 드러난다
         Small,        ///< 행 끝 작은 단추(`ImGui::SmallButton`). 앞 항목과 같은 줄에 들어가면 붙인다(되돌리기 ↺)
+        Arrow,        ///< 화살표 정사각 단추(`ImGui::ArrowButton`). `_pID` 가 id 이고 방향은 `_arrowDir`(`EditorButtonDesc::arrow` 로 만든다)
     };
 
     /**
@@ -130,6 +132,7 @@ namespace sw::editor
         const utf8*          _pTooltipDetail = nullptr;  ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
         float32              _width          = 0.0f;     ///< `Text` 의 폭. 0 이면 이름표에 맞추고 음수면 오른쪽 끝에서 그만큼 뗀다(`ImGui::Button` 크기 규칙)
         float32              _height         = 0.0f;     ///< `Text` 의 높이. 0 이면 줄 높이
+        ImGuiDir             _arrowDir{};                ///< `Arrow` 의 방향
 
         /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
         static EditorButtonDesc sizedText( const utf8* pLabel, float32 width, float32 height = 0.0f )
@@ -139,6 +142,36 @@ namespace sw::editor
             desc._height = height;
             return desc;
         }
+        /** @brief 화살표 단추입니다. 방향 칸이 맨 뒤라 `sizedText` 처럼 따로 만든다. */
+        static EditorButtonDesc arrow( const utf8* pID, ImGuiDir dir, const utf8* pTooltip = nullptr )
+        {
+            EditorButtonDesc desc{ EditorButtonShape::Arrow, pID };
+            desc._pTooltip = pTooltip;
+            desc._arrowDir = dir;
+            return desc;
+        }
+    };
+
+    /**
+     * @brief 토글 모양입니다(`EditorToggleDesc::_shape`). 둘 다 이름표가 오른쪽에 붙고 이름표가 곧 ImGui id 다(`##` · `###` 규칙).
+     * @details 단추(`drawButton`)는 눌림만 알리고 상태는 부르는 쪽이 바꾸지만, 체크 상자는 값을 직접 뒤집는다. 언리얼 SCheckBox(라디오는 그 `ESlateCheckBoxType`)와
+     *          유니티 Toggle 처럼 단추와 입구를 나눈다.
+     */
+    enum class EditorToggleShape : uint8
+    {
+        Checkbox, ///< `ImGui::Checkbox`. 누르면 `*_pValue` 를 뒤집는다
+        Radio,    ///< `ImGui::RadioButton`. 골라졌는지는 `_bOn`, 눌리면 부르는 쪽이 고른 값을 쓴다
+    };
+
+    /** @brief `EditorWidgets::drawToggle` 이 그릴 토글입니다. 툴팁 · 막힘 까닭 규칙은 `EditorButtonDesc` 와 같다. */
+    struct EditorToggleDesc
+    {
+        EditorToggleShape _shape           = EditorToggleShape::Checkbox;
+        const utf8*       _pLabel          = nullptr; ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
+        bool*             _pValue          = nullptr; ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
+        bool              _bOn             = false;   ///< `Radio` 가 골라졌는지
+        const utf8*       _pTooltip        = nullptr; ///< 툴팁. 띄우는 프레임에만 그린다
+        const utf8*       _pDisabledReason = nullptr; ///< nullptr 가 아니면 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
     };
 
     // ------------------------------------------------------------------------------
@@ -498,6 +531,12 @@ namespace sw::editor
          * @brief 물음표 '(?)' 도움말 마커를 표시하고 호버 시 툴팁을 띄웁니다.
          */
         static void drawHelpMarker( const utf8* pDesc );
+
+        /**
+         * @brief 에디터 체크 상자 · 라디오 단추의 한 입구입니다. 체크 상자는 값이 바뀌었을 때, 라디오는 눌렸을 때 true 이고 막힌 토글은 늘 false 입니다.
+         * @details 툴팁 · 막힘 까닭은 `drawButton` 과 같은 길로 그린다. `EditorImGuiInputGuard.h` 가 원시 `Checkbox` · `RadioButton` 을 막는다.
+         */
+        static bool drawToggle( const EditorToggleDesc& desc );
 
     private:
         // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).

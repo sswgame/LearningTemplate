@@ -139,7 +139,7 @@ namespace sw::editor
     bool MultiplayerSessionTab::drawWindowLayout()
     {
         EditorNetPlayOptions& playOptions = _playOptions;
-        bool                  bChanged    = ImGui::Checkbox( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playOptions._bArrangeWindows );
+        bool                  bChanged    = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playOptions._bArrangeWindows } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindows" ) );
         if ( playOptions._bArrangeWindows == false )
             return bChanged;
@@ -183,7 +183,7 @@ namespace sw::editor
         bool                  bChanged    = EditorNetModeCombo::draw( playOptions, bRunning, "multiplayer.netMode" ); // 바뀐 구성은 다음 Play 에 쓰인다
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RecordTraces" ) ) );
         ImGui::BeginDisabled( bRunning );
-        bChanged |= ImGui::Checkbox( SW_LOCKEY( "EdLabel", "RecordTraces" ), &playOptions._bRecordTraces );
+        bChanged |= EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordTraces" ), &playOptions._bRecordTraces } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "RecordTraces" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ) ) );
         bChanged |= drawWindowLayout();
@@ -313,7 +313,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "LogSource" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Follow" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Follow" ), &_bFollowLog );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Follow" ), &_bFollowLog } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "FollowLog" ) );
         viewModel.gatherLog( _logSource, _listLogRow );
         if ( ImGui::BeginChild( "##NetPlayLog", ImVec2( 0.0f, 0.0f ), ImGuiChildFlags_Borders ) )

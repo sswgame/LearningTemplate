@@ -307,7 +307,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "BrushNameTip" ) );
         bool bSolid = brush._bSolid == SW_TRUE;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorTileSet", "Solid" ), SW_LOCKEY( "EditorTileSet", "SolidTip" ) );
-        if ( ImGui::Checkbox( "##TileSetSolid", &bSolid ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##TileSetSolid", &bSolid } ) )
             (void)_model.setSelectedSolid( bSolid ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorSelfTestMarks::record( "tileSet.solid" );
         int32 navCost = static_cast<int32>( brush._navCost );
@@ -319,7 +319,7 @@ namespace sw::editor
         {
             bool bOutsideSame = brush._bOutsideIsSame == SW_TRUE;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorTileSet", "OutsideSame" ), SW_LOCKEY( "EditorTileSet", "OutsideSameTip" ) );
-            if ( ImGui::Checkbox( "##TileSetOutside", &bOutsideSame ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##TileSetOutside", &bOutsideSame } ) )
                 (void)_model.setSelectedOutsideSame( bOutsideSame ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
     }
@@ -358,10 +358,10 @@ namespace sw::editor
                 (void)_model.removeSelectedRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorSelfTestMarks::record( "tileSet.removeRule" );
             EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-            if ( ImGui::ArrowButton( "##ruleUp", ImGuiDir_Up ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##ruleUp", ImGuiDir_Up ) ) )
                 (void)_model.moveSelectedRule( -1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-            if ( ImGui::ArrowButton( "##ruleDown", ImGuiDir_Down ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##ruleDown", ImGuiDir_Down ) ) )
                 (void)_model.moveSelectedRule( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "RuleOrderTip" ) );
