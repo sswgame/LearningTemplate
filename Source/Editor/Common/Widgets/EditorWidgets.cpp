@@ -472,17 +472,19 @@ namespace sw::editor
         // 막힌 단추도 툴팁을 띄운다. 까닭이 있으면 막혔을 때 가장 필요한 글이라 툴팁 대신 그것을 보인다.
         const bool  bShowReason = bDisabled && StringUtil::isNullOrEmpty( desc._pDisabledReason ) == false;
         const utf8* pText       = bShowReason ? desc._pDisabledReason : ( bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip );
-        const utf8* pShortcut   = bShowReason ? nullptr : desc._pShortcut;
         const bool  bHasText    = StringUtil::isNullOrEmpty( pText ) == false;
-        const bool  bHasKey     = StringUtil::isNullOrEmpty( pShortcut ) == false;
+        const bool  bHasKey     = bShowReason == false && desc._shortcut._pFormat != nullptr;
         if ( ( bHasText || bHasKey ) && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
         {
+            string shortcutLabel;
+            if ( bHasKey )
+                desc._shortcut._pFormat( desc._shortcut._pContext, shortcutLabel );
             ImGui::BeginTooltip();
             ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
             if ( bHasText )
                 ImGui::TextUnformatted( pText );
-            if ( bHasKey )
-                ImGui::TextDisabled( "%s", pShortcut );
+            if ( shortcutLabel.empty() == false )
+                ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
             ImGui::PopTextWrapPos();
             ImGui::EndTooltip();
         }

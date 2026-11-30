@@ -27,6 +27,13 @@ namespace sw::editor
             /** @brief 명령 단추 하나(도구줄 아이콘 또는 아이콘 + 이름표). 정의는 `EditorCommandGUI::drawToolbarButton` 아래. */
             static bool drawCommandButton( string_view commandID, bool bIconOnly );
 
+            /** @brief 명령(@p pContext 는 `EditorCommandDesc`)의 단축키 글을 만듭니다. 단추가 툴팁을 띄울 때만 부른다. */
+            static void formatShortcut( const void* pContext, string& outLabel )
+            {
+                const EditorCommandDesc& desc = *static_cast<const EditorCommandDesc*>( pContext );
+                EditorInputActionSubsystem::getInEditorScope().getShortcuts().formatShortcutLabel( desc._inputAction, outLabel );
+            }
+
             // ------------------------------------------------------------------------------
             // 4) ImGui 연결 — 메뉴 항목. 단축키 글자는 에디터 입력 맵에서 만든다
             // ------------------------------------------------------------------------------
@@ -134,12 +141,9 @@ namespace sw::editor
             tooltip.append( "\n" );
             tooltip.append( pDesc->_tooltip.c_str() );
         }
-        string shortcutLabel;
-        inputActions.getShortcuts().formatShortcutLabel( pDesc->_inputAction, shortcutLabel );
-
         EditorButtonDesc button{ EditorButtonShape::Icon, pDesc->_id.c_str(), false, nullptr, tooltip.c_str() };
         button._pDisabledReason = bEnabled ? nullptr : ""; // 꺼진 명령은 까닭 글이 없어 툴팁을 그대로 보인다
-        button._pShortcut       = shortcutLabel.c_str();
+        button._shortcut        = { &EditorCommandGUIInternal::formatShortcut, pDesc };
         bool bPressed           = false;
         if ( bIconOnly && pDesc->_iconName.empty() == false )
         {

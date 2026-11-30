@@ -100,21 +100,32 @@ namespace sw::editor
     };
 
     /**
+     * @brief 단추 툴팁에 붙일 단축키 글을 만드는 함수와 그 문맥입니다(`EditorButtonDesc::_shortcut`).
+     * @details 단축키 글은 툴팁을 띄우는 프레임에만 만든다. 도구줄 명령 단추마다 매 프레임 글을 짓지 않으려는 것이다.
+     */
+    struct EditorButtonShortcut
+    {
+        using FormatFn        = void ( * )( const void* pContext, string& outLabel );
+        FormatFn    _pFormat  = nullptr; ///< nullptr 면 단축키 줄이 없다
+        const void* _pContext = nullptr; ///< `_pFormat` 이 받는 문맥(명령 설명 등). 단추를 그리는 동안 살아 있어야 한다
+    };
+
+    /**
      * @brief `EditorWidgets::drawButton` 이 그릴 단추입니다. 칸은 자주 쓰는 순서라 뒤 칸은 대개 비워 둔다.
      * @details 아이콘 모양은 `_pID` 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. `StateIcon` 은 상태마다 아이콘이 달라 id 도 상태마다 다르다.
      */
     struct EditorButtonDesc
     {
-        EditorButtonShape _shape           = EditorButtonShape::Icon;
-        const utf8*       _pID             = nullptr; ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
-        bool              _bOn             = false;   ///< 토글 상태. 눌림만 있는 단추는 false
-        const utf8*       _pIcon           = nullptr; ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
-        const utf8*       _pTooltip        = nullptr; ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
-        const utf8*       _pIconOff        = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
-        const utf8*       _pTooltipOff     = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
-        bool              _bDefaultOn      = false;   ///< `RowStateIcon` 의 기본 상태
-        const utf8*       _pDisabledReason = nullptr; ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
-        const utf8*       _pShortcut       = nullptr; ///< 툴팁 아래에 흐리게 붙일 단축키 글(명령 단추). 까닭 툴팁에는 붙이지 않는다
+        EditorButtonShape    _shape           = EditorButtonShape::Icon;
+        const utf8*          _pID             = nullptr; ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
+        bool                 _bOn             = false;   ///< 토글 상태. 눌림만 있는 단추는 false
+        const utf8*          _pIcon           = nullptr; ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
+        const utf8*          _pTooltip        = nullptr; ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
+        const utf8*          _pIconOff        = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
+        const utf8*          _pTooltipOff     = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
+        bool                 _bDefaultOn      = false;   ///< `RowStateIcon` 의 기본 상태
+        const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
+        EditorButtonShortcut _shortcut{};                ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
     };
 
     // ------------------------------------------------------------------------------
