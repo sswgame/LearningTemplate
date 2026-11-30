@@ -23,7 +23,7 @@ from common.git import run_git_or_raise  # noqa: E402
 from common.stage_report import make_stage_report_path  # noqa: E402
 from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
 from verify.scenario_reports import (  # noqa: E402
-    bisect_stages, count_golden_coverage, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,
+    bisect_stages, choose_split_chain_stages, count_golden_coverage, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,
 )
 
 
@@ -136,6 +136,15 @@ class ScenarioRunsTest(unittest.TestCase):
         assert find_first_bad_step(stages, lambda prefix: False) is None
         sample_log = '\n'.join(['x loaded from engine/a.scenario.xml (3 step(s))', 'y loaded from engine/b.scenario.xml', 'z loaded from engine/a.scenario.xml'])
         assert read_backend_chain_order(sample_log) == ['engine/a.scenario.xml', 'engine/b.scenario.xml']
+        # 나눠 주는 체인: 대상이 로그에 있으면 로그 순서, ctest 목록에만 있으면 결정성은 대상 하나만 돌고 이분 탐색은 멈춘다.
+        name_of = {'a.xml': 'g.a', 'b.xml': 'g.b', 'new.xml': 'g.new'}.__getitem__
+        assert choose_split_chain_stages(['a.xml', 'b.xml'], ['a.xml', 'new.xml', 'b.xml'], 'b', True, name_of) == (['a.xml', 'b.xml'], '')
+        paths, note = choose_split_chain_stages(['a.xml', 'b.xml'], ['a.xml', 'new.xml', 'b.xml'], 'new', True, name_of)
+        assert paths == ['new.xml'] and 'new.xml' in note, (paths, note)
+        assert choose_split_chain_stages([], ['a.xml', 'new.xml'], 'new', True, name_of)[0] == ['new.xml'], '로그가 없어도 결정성은 돈다'
+        with self.assertRaises(SystemExit):
+            choose_split_chain_stages(['a.xml'], ['a.xml', 'new.xml'], 'new', False, name_of)
+        assert choose_split_chain_stages(['a.xml'], ['a.xml'], 'zzz', True, name_of) == (['a.xml'], ''), '어디에도 없으면 resolve_target 몫'
         assert minimize_stages(stages, lambda prefix: 's0' in prefix and 's4' in prefix and 's7' in prefix) == ['s0', 's4', 's7']
         # Windows · Linux 공용 뒤쪽: 시작 단계 혼자로 지면 거기서 멈추고, 아니면 최소 묶음까지 간다. 재현 안 되면 1.
         with contextlib.redirect_stdout(io.StringIO()) as output:

@@ -32,10 +32,33 @@ def record_rerun(run_dir: pathlib.Path) -> None:
 
 def resolve_target(names: dict[int, str], target: str) -> tuple[int, str]:
     """@p target 은 전체 이름(`game.playground.surfacefootprint`)이나 끝 조각(`surfacefootprint`)."""
-    matches = sorted({(index, name) for index, name in names.items() if name == target or name.endswith('.' + target)})
+    matches = match_target(names, target)
     if len(matches) != 1:
         sys.exit(f'단계 {target!r} 를 체인 목록에서 {"찾지 못했다" if not matches else "하나로 정하지 못했다: " + ", ".join(n for _, n in matches)}')
     return matches[0]
+
+
+def match_target(names: dict[int, str], target: str) -> list[tuple[int, str]]:
+    """@p target 에 맞는 (번호, 이름)들. 전체 이름이나 끝 조각이 같은 것이다."""
+    return sorted({(index, name) for index, name in names.items() if name == target or name.endswith('.' + target)})
+
+
+def choose_split_chain_stages(backend_order: list[str], chain_paths: list[str], target: str, determinism: bool,
+                              read_name: Callable[[str], str] | None = None) -> tuple[list[str], str]:
+    """나눠 주는 체인(`-scenario-backend-split`)에서 돌릴 단계 순서와 출력에 적을 말. 순서의 정본은 그 백엔드의 체인 로그(@p backend_order)다.
+    대상이 로그에 없고 ctest 명령(@p chain_paths)에만 있으면 로그가 그 시나리오보다 오래됐거나 다른 백엔드 몫이다. 이웃 단계는 짐작하지 않으므로
+    결정성 판정(@p determinism)은 대상 하나만 넘겨 혼자 · 두 번 이어만 돌고, 이분 탐색은 앞 단계를 몰라 멈춘다."""
+    read_name = read_name or read_scenario_name
+    if match_target({index: read_name(path) for index, path in enumerate(backend_order)}, target):
+        return backend_order, ''
+    matches = match_target({index: read_name(path) for index, path in enumerate(chain_paths)}, target)
+    if len(matches) != 1:
+        return backend_order, ''   # 어디에도 없거나 여럿이면 resolve_target 이 까닭을 내고 멈춘다
+    name, path = matches[0][1], chain_paths[matches[0][0]]
+    missing = f'{name} 이 백엔드 체인 로그에 없다(ctest 단계 목록에는 있다. 로그가 이 시나리오보다 오래됐거나 다른 백엔드 몫이다)'
+    if not determinism:
+        sys.exit(f'{missing}. 그 백엔드로 체인을 다시 돌려 실제 순서를 남긴 뒤 찾는다')
+    return [path], f'{missing}. ctest 단계 목록의 {path} 하나로 혼자 · 두 번 이어만 돈다(앞 단계는 짐작하지 않는다)'
 
 
 
