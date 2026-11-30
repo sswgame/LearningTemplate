@@ -63,7 +63,7 @@ namespace sw::editor
         {
             EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType kind, const utf8* pTitle )
             {
-                if ( ImGui::MenuItem( pTitle ) )
+                if ( EditorWidgets::drawMenuItem( { pTitle } ) )
                     EditorMenuBarViewModel::requestOpenDocumentPanel( kind );
             } );
             ImGui::EndMenu();
@@ -80,7 +80,7 @@ namespace sw::editor
                 if ( entry._pInstance == nullptr || entry._category != EditorPanelCategory::Core )
                     continue;
                 const bool bOpen = entry._pInstance->isOpen();
-                if ( ImGui::MenuItem( entry._title.c_str(), nullptr, bOpen ) )
+                if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
                     entry._pInstance->setOpen( bOpen == false );
             }
 
@@ -90,12 +90,12 @@ namespace sw::editor
                 if ( entry._pInstance == nullptr || entry._category == EditorPanelCategory::Core )
                     continue;
                 const bool bOpen = entry._pInstance->isOpen();
-                if ( ImGui::MenuItem( entry._title.c_str(), nullptr, bOpen ) )
+                if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
                     entry._pInstance->setOpen( bOpen == false );
             }
 
             ImGui::Separator();
-            if ( ImGui::MenuItem( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "ResetDefaultLayout" ), "Reset Default Layout" ) ) )
+            if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "ResetDefaultLayout" ), "Reset Default Layout" ) } ) )
                 dockLayout.requestResetDefault();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ResetLayout" ) );
             drawNamedLayoutMenu( dockLayout );
@@ -124,7 +124,7 @@ namespace sw::editor
         for ( const string& name : listName )
         {
             ImGui::PushID( name.c_str() );
-            if ( ImGui::MenuItem( name.c_str() ) )
+            if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
             ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) && EditorMenuBarViewModel::removeLayout( name ) == false )

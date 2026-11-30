@@ -273,7 +273,7 @@ namespace sw::editor
         {
             for ( const AudioEventDef& candidate : _edit.getLibrary()._listEvent )
             {
-                if ( ImGui::Selectable( candidate._name.c_str(), candidate._name == _edit.getEventName() ) )
+                if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._name == _edit.getEventName() } ) )
                     _edit.selectEvent( candidate._name );
             }
             ImGui::EndCombo();
@@ -340,7 +340,7 @@ namespace sw::editor
         }
         for ( const hashed_string& name : _listVisibleEvent )
         {
-            if ( ImGui::Selectable( name.c_str(), name == _selectedEvent ) )
+            if ( EditorWidgets::drawSelectable( { name.c_str(), name == _selectedEvent } ) )
                 _selectedEvent = name;
             EditorSelfTestMarks::recordFormat( "audioevents.event.%#", name.c_str() ); // 시나리오가 이벤트를 고른다
         }

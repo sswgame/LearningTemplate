@@ -131,7 +131,7 @@ namespace sw::editor
             for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
             {
                 ImGui::PushID( index );
-                if ( ImGui::Selectable( _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._currentIndex ) )
+                if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._currentIndex } ) )
                     _viewModel.selectSnapshot( index );
                 ImGui::PopID();
             }
@@ -145,14 +145,14 @@ namespace sw::editor
         ImGui::SetNextItemWidth( MemoryPanelInternal::kComboWidth * dpiScale );
         if ( EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
         {
-            if ( ImGui::Selectable( pNoComparison, _viewState._compareIndex < 0 ) )
+            if ( EditorWidgets::drawSelectable( { pNoComparison, _viewState._compareIndex < 0 } ) )
                 _viewModel.setCompareIndex( kMemoryNoSnapshot );
             for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
             {
                 if ( index == _viewState._currentIndex )
                     continue;
                 ImGui::PushID( index );
-                if ( ImGui::Selectable( _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._compareIndex ) )
+                if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._compareIndex } ) )
                     _viewModel.setCompareIndex( index );
                 ImGui::PopID();
             }
@@ -306,7 +306,7 @@ namespace sw::editor
                 for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listFilterOption.size() ); ++index )
                 {
                     ImGui::PushID( static_cast<int32>( index ) );
-                    if ( ImGui::Selectable( _viewState._listFilterOption[index].c_str(), index == _viewState._filterIndex ) )
+                    if ( EditorWidgets::drawSelectable( { _viewState._listFilterOption[index].c_str(), index == _viewState._filterIndex } ) )
                         _viewModel.setFilterIndex( index );
                     ImGui::PopID();
                 }
@@ -381,7 +381,7 @@ namespace sw::editor
                     {
                         // 줄 고르기 — 첫 칸의 고르기 칸이 줄 전체에 걸친다(고른 줄만 강조색).
                         const bool bSelected = row._assetPath.empty() == false && row._assetPath == _selectedAssetPath;
-                        if ( ImGui::Selectable( row._listCell[column].c_str(), bSelected, ImGuiSelectableFlags_SpanAllColumns ) && row._assetPath.empty() == false )
+                        if ( EditorWidgets::drawSelectable( { row._listCell[column].c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && row._assetPath.empty() == false )
                             _selectedAssetPath = row._assetPath;
                         continue;
                     }

@@ -174,7 +174,7 @@ namespace sw::editor
                 {
                     if ( kind._category != category )
                         continue;
-                    if ( ImGui::Selectable( kind._name.c_str() ) )
+                    if ( EditorWidgets::drawSelectable( { kind._name.c_str() } ) )
                     {
                         const float2 position = _model.computeNewNodePosition();
                         editAddNode( kind._name, &position );
@@ -526,7 +526,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax128> labelBuilder;
                     labelBuilder.appendFormat( "%#.%#", node._id.c_str(), port.c_str() );
                     const string label( labelBuilder.view() );
-                    if ( ImGui::Selectable( label.c_str(), label == _formFrom._label ) )
+                    if ( EditorWidgets::drawSelectable( { label.c_str(), label == _formFrom._label } ) )
                         _formFrom = PortChoice{ label, port.c_str(), node._graphID };
                     if ( EditorSelfTestMarks::isEnabled() )
                         EditorSelfTestMarks::recordFormat( "gimmick.wire.from.%#", label );
@@ -547,7 +547,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax128> labelBuilder;
                     labelBuilder.appendFormat( "%#.%#", node._id.c_str(), port.c_str() );
                     const string label( labelBuilder.view() );
-                    if ( ImGui::Selectable( label.c_str(), label == _formTo._label ) )
+                    if ( EditorWidgets::drawSelectable( { label.c_str(), label == _formTo._label } ) )
                         _formTo = PortChoice{ label, port.c_str(), node._graphID };
                     if ( EditorSelfTestMarks::isEnabled() )
                         EditorSelfTestMarks::recordFormat( "gimmick.wire.to.%#", label );

@@ -450,7 +450,7 @@ namespace sw::editor
                 for ( const EditorThemeConfig& theme : EditorThemeInternal::availableThemes() )
                 {
                     const bool bSelected = theme._name == editorConfig._name;
-                    if ( ImGui::Selectable( theme._displayName.c_str(), bSelected ) )
+                    if ( EditorWidgets::drawSelectable( { theme._displayName.c_str(), bSelected } ) )
                     {
                         applyTheme( theme );
                         saveToConfig();

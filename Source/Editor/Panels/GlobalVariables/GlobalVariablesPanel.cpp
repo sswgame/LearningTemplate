@@ -127,7 +127,7 @@ namespace sw::editor
                         const int32 val32     = static_cast<int32>( enumerator._value );
                         const utf8* name      = display._displayName.empty() ? enumerator._name.toString().data() : LocalizedText::findEnum( pEnumInfo, enumerator._value );
                         const bool  bSelected = ( val32 == currentVal );
-                        if ( ImGui::Selectable( name, bSelected ) )
+                        if ( EditorWidgets::drawSelectable( { name, bSelected } ) )
                         {
                             model.beginEdit( info._name );
                             info.setValueAsInt( val32 );
@@ -309,7 +309,7 @@ namespace sw::editor
             for ( const DiskPath& presetFile : _model.getPresetFiles() )
             {
                 const string displayName = GlobalVariablesViewModel::makePresetDisplayName( presetFile.str() );
-                if ( ImGui::MenuItem( displayName.c_str() ) && _model.loadPreset( presetFile ) )
+                if ( EditorWidgets::drawMenuItem( { displayName.c_str() } ) && _model.loadPreset( presetFile ) )
                     markSessionDirty();
             }
         }

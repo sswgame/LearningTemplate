@@ -312,7 +312,7 @@ namespace sw::editor
             ImGui::PushID( static_cast<int32>( index ) );
             if ( page._bTypeFound == false )
                 ImGui::BeginDisabled();
-            if ( ImGui::Selectable( label.c_str(), _pSelected == &page ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _pSelected == &page } ) )
                 selectPage( page );
             if ( page._bTypeFound == false )
                 ImGui::EndDisabled();

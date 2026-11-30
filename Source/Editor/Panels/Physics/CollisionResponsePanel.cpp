@@ -158,7 +158,7 @@ namespace sw::editor
                 const bool bDefault = _model.isDefaultResponse( profileIndex, channelIndex ); // 채널 기본은 흐리게 — 적힌 줄만 진하다
                 if ( bDefault )
                     ImGui::PushStyleColor( ImGuiCol_Text, mutedColor );
-                const bool bClicked = ImGui::Selectable( LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) );
+                const bool bClicked = EditorWidgets::drawSelectable( { LocalizedText::findEnum( _model.getResponse( profileIndex, channelIndex ) ) } );
                 const bool bReset   = bDefault == false && EditorInputGUI::wasItemResetRequested(); // R10 — 휠클릭은 채널 기본으로
                 const bool bHovered = ImGui::IsItemHovered();
                 EditorSelfTestMarks::recordFormat( "collisionResponses.cell.%#.%#", profileIndex, channelIndex );

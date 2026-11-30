@@ -7,12 +7,15 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
+
+#include "Engine/Reflection/ReflectionEnumMacros.h"
 
 #include <cstddef>
 #include <initializer_list>
@@ -109,6 +112,53 @@ namespace sw::editor
         using FormatFn        = void ( * )( const void* pContext, string& outLabel );
         FormatFn    _pFormat  = nullptr; ///< nullptr 면 단축키 줄이 없다
         const void* _pContext = nullptr; ///< `_pFormat` 이 받는 문맥(명령 설명 등). 단추를 그리는 동안 살아 있어야 한다
+
+        /** @brief 이미 있는 글(리터럴이나 부르는 쪽이 지은 단축키 글)을 단축키로 씁니다. nullptr 이나 빈 글이면 단축키가 없습니다. 글은 그리는 동안 살아 있어야 합니다. */
+        static EditorButtonShortcut ofText( const utf8* pText )
+        {
+            if ( pText == nullptr || pText[0] == '\0' )
+                return {};
+            return { &formatText, pText };
+        }
+
+    private:
+        static void formatText( const void* pContext, string& outLabel ) { outLabel = static_cast<const utf8*>( pContext ); }
+    };
+
+    /** @brief 선택 행의 동작 플래그입니다(`EditorSelectableDesc::_flags`). ImGui `ImGuiSelectableFlags_` 가운데 에디터가 쓰는 것만 둔다. */
+    ENUM( Flags )
+    enum class EditorSelectableFlags : uint8
+    {
+        None             = 0,
+        SpanAllColumns   = BitUtil::bit( 0 ), ///< 표 안이면 행의 모든 열을 덮는다
+        AllowDoubleClick = BitUtil::bit( 1 ), ///< 두 번 누름의 둘째 누름도 눌림으로 낸다
+        AllowOverlap     = BitUtil::bit( 2 ), ///< 행 위에 겹쳐 그린 항목(행 안 단추)이 먼저 눌린다
+    };
+
+    /**
+     * @brief `EditorWidgets::drawSelectable` 이 그릴 선택 행입니다. 앞 칸은 ImGui `Selectable` 인자 순서와 같다.
+     * @details `_pLabel` 이 보이는 이름표이자 ImGui id 다(`##` · `###` 규칙 그대로). 막힘 까닭과 단축키는 `EditorButtonDesc` 와 같은 규칙이다.
+     */
+    struct EditorSelectableDesc
+    {
+        const utf8*           _pLabel          = nullptr;
+        bool                  _bSelected       = false;
+        EditorSelectableFlags _flags           = EditorSelectableFlags::None;
+        float32               _width           = 0.0f;    ///< 0 이면 남은 폭 전부(ImGui 규칙). 높이는 늘 글 줄 높이다
+        const utf8*           _pDisabledReason = nullptr; ///< nullptr 가 아니면 행을 막는다. 글이 있으면 툴팁으로 보인다
+        EditorButtonShortcut  _shortcut{};                ///< 툴팁에 흐리게 붙일 단축키. 툴팁을 띄울 때만 글을 짓는다
+    };
+
+    /**
+     * @brief `EditorWidgets::drawMenuItem` 이 그릴 메뉴 항목입니다. 명령 메뉴(`EditorCommandGUI::drawCommandMenuItem`)도 이것으로 그린다.
+     * @details `_pLabel` 이 보이는 이름표이자 ImGui id 다. 단축키 글은 메뉴가 열려 항목을 그리는 프레임에만 짓는다.
+     */
+    struct EditorMenuItemDesc
+    {
+        const utf8*          _pLabel          = nullptr;
+        bool                 _bChecked        = false;   ///< 켜고 끄는 항목의 체크 표시
+        const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 항목을 막는다. 글이 있으면 툴팁으로 보인다
+        EditorButtonShortcut _shortcut{};                ///< 오른쪽 칸에 보일 단축키
     };
 
     /**
@@ -498,6 +548,17 @@ namespace sw::editor
          * @brief 물음표 '(?)' 도움말 마커를 표시하고 호버 시 툴팁을 띄웁니다.
          */
         static void drawHelpMarker( const utf8* pDesc );
+
+        /**
+         * @brief 목록 · 콤보 · 표의 선택 행 하나의 입구입니다. 눌렸으면 true 이고, 막힌 행(`_pDisabledReason`)은 늘 false 입니다. 선택 상태는 부르는 쪽이 바꿉니다.
+         * @details 언리얼 SListView 의 행, Godot ItemList 항목 자리다. 막힘 까닭과 단축키 툴팁은 `drawButton` 과 같은 규칙이라 행마다 따로 맞추지 않는다.
+         */
+        static bool drawSelectable( const EditorSelectableDesc& desc );
+        /**
+         * @brief 메뉴 · 팝업 안의 항목 하나의 입구입니다. 눌렸으면 true 이고, 막힌 항목은 늘 false 입니다. 체크 상태는 부르는 쪽이 바꿉니다.
+         * @details 명령 메뉴는 `EditorCommandGUI::drawCommandMenuItem` 이 이름표 · 켜짐 · 단축키를 명령에서 읽어 이것을 부른다.
+         */
+        static bool drawMenuItem( const EditorMenuItemDesc& desc );
 
     private:
         // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).

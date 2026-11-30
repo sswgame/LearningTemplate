@@ -331,7 +331,7 @@ namespace sw::editor
             {
                 for ( const PairedAnimationRoleDef& role : content._listRole )
                 {
-                    if ( ImGui::Selectable( role._name.c_str(), role._name == notify._role ) )
+                    if ( EditorWidgets::drawSelectable( { role._name.c_str(), role._name == notify._role } ) )
                         reportEdit( _model.setNotifyRole( notifyIndex, role._name ) );
                 }
                 ImGui::EndCombo();

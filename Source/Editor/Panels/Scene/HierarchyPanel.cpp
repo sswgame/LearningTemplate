@@ -136,7 +136,7 @@ namespace sw::editor
                 {
                     if ( itemIndex == menu._typeCount )
                         ImGui::Separator(); // 종류와 태그 사이
-                    if ( ImGui::MenuItem( menu._listLabel[itemIndex].c_str() ) )
+                    if ( EditorWidgets::drawMenuItem( { menu._listLabel[itemIndex].c_str() } ) )
                         viewModel.selectAllWith( objectID, itemIndex );
                 }
             }
@@ -271,7 +271,7 @@ namespace sw::editor
             EditorSelfTestMarks::record( "hierarchy.typeFilter" );
             if ( ImGui::BeginPopup( "##HierarchyTypeFilter" ) )
             {
-                if ( ImGui::MenuItem( SW_LOCKEY( "EditorScene", "HierarchyAllTypes" ), nullptr, activeType.empty() ) )
+                if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EditorScene", "HierarchyAllTypes" ), activeType.empty() } ) )
                     _filterBuffer.clear();
                 EditorSelfTestMarks::record( "hierarchy.typeFilter.all" );
                 ImGui::Separator();
@@ -279,7 +279,7 @@ namespace sw::editor
                 viewModel.collectTypeFilterNames( listTypeName );
                 for ( const string& typeName : listTypeName )
                 {
-                    if ( ImGui::MenuItem( typeName.c_str(), nullptr, StringUtil::equals( activeType, typeName ) ) )
+                    if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) )
                         formatstring( _filterBuffer.data(), _filterBuffer.capacity(), "t:%#", typeName );
                     EditorSelfTestMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
@@ -452,7 +452,7 @@ namespace sw::editor
     void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry ) const
     {
         ImGui::PushID( static_cast<int32>( entry._id ) );
-        if ( ImGui::Selectable( entry._label.c_str(), entry._bSelected != 0 ) )
+        if ( EditorWidgets::drawSelectable( { entry._label.c_str(), entry._bSelected != 0 } ) )
             HierarchyViewModel::get().selectComponent( entry._objectID, entry._id );
         HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
         ImGui::PopID();

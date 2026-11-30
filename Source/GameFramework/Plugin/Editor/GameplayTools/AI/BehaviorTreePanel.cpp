@@ -233,7 +233,7 @@ namespace sw::editor
                     for ( uint32 index = 0; index < BehaviorTreePanelInternal::kNodeTypeCount; ++index )
                     {
                         const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( index );
-                        if ( ImGui::Selectable( BehaviorTreeNames::toString( type ) ) )
+                        if ( EditorWidgets::drawSelectable( { BehaviorTreeNames::toString( type ) } ) )
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
                     ImGui::EndCombo();
@@ -469,9 +469,9 @@ namespace sw::editor
         }
         if ( ImGui::BeginPopup( "BehaviorNodeContext" ) )
         {
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdPlugin", "Duplicate" ) ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdPlugin", "Duplicate" ) } ) )
                 duplicateID = _selectedID;
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdPlugin", "Delete" ) ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdPlugin", "Delete" ) } ) )
                 _nodeGraph.requestNodeDeletion( _selectedID );
             ImGui::EndPopup();
         }
@@ -620,7 +620,7 @@ namespace sw::editor
                 ActionRegistry::collectNames( _listTaskName );
                 for ( const string& name : _listTaskName )
                 {
-                    if ( ImGui::Selectable( name.c_str(), name == pTask->_task ) )
+                    if ( EditorWidgets::drawSelectable( { name.c_str(), name == pTask->_task } ) )
                         bEdited = _model.selectNodeTask( node._id, name ) || bEdited;
                 }
                 ImGui::EndCombo();

@@ -107,7 +107,7 @@ namespace sw::editor
                 if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
                     ImGui::SetTooltip( "%s", bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
                 ImGui::TableSetColumnIndex( 1 );
-                if ( ImGui::Selectable( manifest._name.c_str(), _model.getSelectedModule() == manifest._name ) )
+                if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
                     _model.selectModule( manifest._name );
                 EditorSelfTestMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다
                 EditorWidgets::drawTooltip( manifest._description.c_str() );
@@ -187,11 +187,11 @@ namespace sw::editor
         const utf8* pKindPreview = kindFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleKindAll" ) : LocalizedText::findEnum( static_cast<ModuleKind>( kindFilter ) );
         if ( EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
         {
-            if ( ImGui::Selectable( SW_LOCKEY( "EditorSettings", "ModuleKindAll" ), kindFilter < 0 ) )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleKindAll" ), kindFilter < 0 } ) )
                 _model.setKindFilter( -1 );
             for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
             {
-                if ( ImGui::Selectable( LocalizedText::findEnum( kind ), kindFilter == static_cast<int32>( kind ) ) )
+                if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( kind ), kindFilter == static_cast<int32>( kind ) } ) )
                     _model.setKindFilter( static_cast<int32>( kind ) );
             }
             ImGui::EndCombo();
@@ -206,7 +206,7 @@ namespace sw::editor
         {
             for ( uint32 index = 0; index < static_cast<uint32>( ModuleStateFilter::Count ); ++index )
             {
-                if ( ImGui::Selectable( arrStateName[index], stateFilter == index ) )
+                if ( EditorWidgets::drawSelectable( { arrStateName[index], stateFilter == index } ) )
                     _model.setStateFilter( static_cast<ModuleStateFilter>( index ) );
             }
             ImGui::EndCombo();
@@ -248,7 +248,7 @@ namespace sw::editor
             for ( const string& name : detail._listDependency )
             {
                 const bool bActive = _model.getResolution().isActive( name );
-                if ( ImGui::Selectable( name.c_str(), false ) )
+                if ( EditorWidgets::drawSelectable( { name.c_str() } ) )
                     jumpTo = name;
                 ImGui::SameLine();
                 ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );
@@ -261,7 +261,7 @@ namespace sw::editor
             for ( const string& name : detail._listDependent )
             {
                 const bool bActive = _model.getResolution().isActive( name );
-                if ( ImGui::Selectable( name.c_str(), false ) )
+                if ( EditorWidgets::drawSelectable( { name.c_str() } ) )
                     jumpTo = name;
                 ImGui::SameLine();
                 ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );

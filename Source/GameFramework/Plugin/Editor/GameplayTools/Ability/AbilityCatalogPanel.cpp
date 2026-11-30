@@ -367,7 +367,7 @@ namespace sw::editor
                     // 문제가 있는 항목은 빨간 글 하나다(까닭은 오른쪽 상세의 문장).
                     if ( bIssue )
                         ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
-                    if ( ImGui::Selectable( entry._id.empty() ? "(no id)" : entry._id.c_str(), _selectedEntry == entryIndex ) )
+                    if ( EditorWidgets::drawSelectable( { entry._id.empty() ? "(no id)" : entry._id.c_str(), _selectedEntry == entryIndex } ) )
                         _selectedEntry = entryIndex;
                     if ( bIssue )
                         ImGui::PopStyleColor();
@@ -418,7 +418,7 @@ namespace sw::editor
             for ( size_t index = 0; index < _listScratchID.size(); ++index )
             {
                 const string& id = _listScratchID[index];
-                if ( ImGui::Selectable( id.c_str(), string_view( id ) == current ) )
+                if ( EditorWidgets::drawSelectable( { id.c_str(), string_view( id ) == current } ) )
                 {
                     outID   = id;
                     bPicked = true;
@@ -536,7 +536,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  (%#)", user._id, ref._label );
             const string label{ labelBuilder.view() };
-            if ( ImGui::Selectable( label.c_str(), false ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 _selectedEntry = ref._from;
             Internal::recordIndexedMark( "abilityCatalog.usedBy", reference );
             ImGui::PopID();

@@ -51,7 +51,7 @@ namespace sw::editor
             previousGroup     = group;
             const string leaf = string( slash == string_view::npos ? path : path.substr( slash + 1 ) );
             ImGui::PushID( pRegistration->_pLabel );
-            if ( ImGui::Selectable( leaf.c_str(), _model.getSelected() == pRegistration ) )
+            if ( EditorWidgets::drawSelectable( { leaf.c_str(), _model.getSelected() == pRegistration } ) )
                 _model.selectSection( *pRegistration );
             ImGui::PopID();
         }

@@ -272,7 +272,7 @@ namespace sw::editor
             ImGui::PushID( frameIndex );
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "Frame %#", frameIndex );
-            if ( ImGui::Selectable( label.c_str(), _model.getSelectedFrame() == frameIndex ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedFrame() == frameIndex } ) )
                 _model.selectFrame( frameIndex );
             EditorSelfTestMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다
             ImGui::PopID();
@@ -357,7 +357,7 @@ namespace sw::editor
             ImGui::PushID( 1000 + keyIndex );
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "Key %#", keyIndex );
-            if ( ImGui::Selectable( label.c_str(), _model.getSelectedKey() == keyIndex ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedKey() == keyIndex } ) )
                 _model.selectKey( keyIndex );
             ImGui::PopID();
         }
@@ -557,7 +557,7 @@ namespace sw::editor
         for ( int32 animationIndex = 0; animationIndex < animationCount; ++animationIndex )
         {
             ImGui::PushID( 2000 + animationIndex );
-            if ( ImGui::Selectable( listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex ) )
+            if ( EditorWidgets::drawSelectable( { listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
                 _model.selectAnimation( animationIndex );
             ImGui::PopID();
         }

@@ -111,7 +111,7 @@ namespace sw::editor
         {
             for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
             {
-                if ( ImGui::Selectable( _viewState._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), processIndex == _targetProcessIndex ) )
+                if ( EditorWidgets::drawSelectable( { _viewState._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), processIndex == _targetProcessIndex } ) )
                     _targetProcessIndex = processIndex;
             }
             ImGui::EndCombo();

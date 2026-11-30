@@ -204,7 +204,7 @@ namespace sw::editor
                     const bool bClipState = kind._kindID < SW_COUNT_OF( AnimationGraphPanelInternal::kArrClipStateName );
                     if ( bClipState == false && kind._kindID == SW_COUNT_OF( AnimationGraphPanelInternal::kArrClipStateName ) )
                         ImGui::SeparatorText( SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeSection" ) );
-                    if ( ImGui::MenuItem( kind._pName ) && addNodeOfKind( kind._kindID ) != 0 )
+                    if ( EditorWidgets::drawMenuItem( { kind._pName } ) && addNodeOfKind( kind._kindID ) != 0 )
                         AnimationGraphEditModel::commitNodeAdded( getGraphEditSession() );
                     EditorSelfTestMarks::recordFormat( "animationGraph.add.%#", kind._pName );
                     EditorWidgets::drawTooltip( bClipState ? arrClipTip[kind._kindID] : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
@@ -342,9 +342,9 @@ namespace sw::editor
         }
         if ( ImGui::BeginPopup( "AnimationNodeContext" ) )
         {
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "Duplicate" ) ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "Duplicate" ) } ) )
                 duplicateGraphNodes( vector<uint32>{ _selectedNodeID }, &AnimationGraphPanelInternal::linkNodes, &AnimationGraphPanelInternal::remapLink, "Duplicate Animation Graph Node" );
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdVerb", "Delete" ) ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                 requestNodeDeletion( _selectedNodeID );
             ImGui::EndPopup();
         }
@@ -720,7 +720,7 @@ namespace sw::editor
             {
                 for ( const AnimationMirrorAxis axis : { AnimationMirrorAxis::X, AnimationMirrorAxis::Y, AnimationMirrorAxis::Z } )
                 {
-                    if ( ImGui::Selectable( getEnumName( axis ), axis == edited._mirrorAxis ) && axis != edited._mirrorAxis )
+                    if ( EditorWidgets::drawSelectable( { getEnumName( axis ), axis == edited._mirrorAxis } ) && axis != edited._mirrorAxis )
                     {
                         edited._mirrorAxis = axis;
                         bEdited            = true;
@@ -813,7 +813,7 @@ namespace sw::editor
             formatstring( label.data(), label.capacity(), "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
                           link._condition != AnimationConditionKind::None ? "  [if]" : "" );
             ImGui::PushID( static_cast<int32>( link._id ) );
-            if ( ImGui::Selectable( label.c_str(), link._id == _selectedLinkID ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
             {
                 _selectedLinkID = link._id;
                 _selectedNodeID = 0;
@@ -871,7 +871,7 @@ namespace sw::editor
         {
             for ( int32 choice = 0; choice <= kTriggerChoice; ++choice )
             {
-                if ( ImGui::Selectable( getChoiceName( choice ), choice == choiceIndex ) )
+                if ( EditorWidgets::drawSelectable( { getChoiceName( choice ), choice == choiceIndex } ) )
                 {
                     pLink->_condition = choice == 0 ? AnimationConditionKind::None : choice == kTriggerChoice ? AnimationConditionKind::Trigger
                                                                                                               : AnimationConditionKind::Compare;

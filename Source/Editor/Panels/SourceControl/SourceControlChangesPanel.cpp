@@ -191,7 +191,7 @@ namespace sw::editor
                 ImGui::PushID( static_cast<int32>( rowIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
-                if ( ImGui::Selectable( LocalizedText::findEnum( change._kind ), change._path == _selectedPath, ImGuiSelectableFlags_SpanAllColumns ) )
+                if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._kind ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
                 {
                     _selectedPath = change._path;
                     (void)sourceControl.requestDiff( change._path );

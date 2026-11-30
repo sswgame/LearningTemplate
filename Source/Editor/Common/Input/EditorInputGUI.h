@@ -88,12 +88,6 @@ namespace sw::editor
         static bool beginItemContextMenu( const utf8* pPopupID );
         /** @brief 창의 빈 곳(어느 항목 밖) 우클릭에 @p pPopupID 팝업을 엽니다. 나머지는 `beginItemContextMenu` 와 같습니다. */
         static bool beginWindowContextMenu( const utf8* pPopupID );
-        /**
-         * @brief 행 메뉴(`beginItemContextMenu` 안)에 명령 하나를 대상 @p target 의 항목으로 그립니다. 눌렸으면 다음 프레임 첫머리에 그 대상으로 실행하고(`queueCommand`) true 입니다.
-         * @details 라벨 · 켜짐(그 대상의 활성 조건) · 단축키 글자는 명령이 정한다(R4) — `drawContextMenu` 와 같은 판정이다. 표식은 맥락 메뉴와 같은 `menu.<명령 id>` 다.
-         *          행에만 뜻이 있는 메뉴(속성 행)가 대상 종류 메뉴의 명령(에셋 칸의 Find References)을 빌릴 때 쓴다. 등록되지 않은 명령 id 는 멈춘다.
-         */
-        static bool drawCommandMenuItem( string_view commandID, const EditorCommandTarget& target );
 
         // ------------------------------------------------------------------------------
         // 2) 끌어 놓기 — {종류, id} 한 형식. 이름(에셋 경로 · 위젯 타입)은 id 표로 바꾼다

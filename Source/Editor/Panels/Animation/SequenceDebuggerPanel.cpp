@@ -102,7 +102,7 @@ namespace sw::editor
             {
                 const SequenceDebuggerPlayerRow& row = _viewState._listPlayer[index];
                 ImGui::PushID( static_cast<int32>( row._objectID ) );
-                if ( ImGui::Selectable( row._name.c_str(), index == _viewState._watchedIndex ) )
+                if ( EditorWidgets::drawSelectable( { row._name.c_str(), index == _viewState._watchedIndex } ) )
                     _viewModel.watchPlayer( row._handle );
                 ImGui::PopID();
             }

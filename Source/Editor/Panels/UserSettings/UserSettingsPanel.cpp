@@ -232,7 +232,7 @@ namespace sw::editor
                     for ( const UserSettingOption& option : listOption )
                     {
                         ImGui::PushID( option._value.c_str() );
-                        if ( ImGui::Selectable( UserSettingsPanelInternal::resolveText( option._textKey, option._value ), option._value == value ) )
+                        if ( EditorWidgets::drawSelectable( { UserSettingsPanelInternal::resolveText( option._textKey, option._value ), option._value == value } ) )
                             (void)userSettings.setPendingValue( def._id, option._value );
                         ImGui::PopID();
                     }

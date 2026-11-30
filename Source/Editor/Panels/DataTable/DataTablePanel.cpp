@@ -291,7 +291,7 @@ namespace sw::editor
                 {
                     const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
                     const string label     = PathText::getFileNamePart( listProject[projectIndex] );
-                    if ( ImGui::Selectable( label.c_str(), bSelected ) && bSelected == false )
+                    if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                         _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                 }
                 ImGui::EndCombo();
@@ -522,7 +522,7 @@ namespace sw::editor
                 const bool bSelected = PathText::isSameDiskPath( entry._absolutePath.str(), _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
                 const bool bBlocked  = _model.isGameDataDirty() && bSelected == false;                                  // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
                 ImGui::BeginDisabled( bBlocked );
-                if ( ImGui::Selectable( entry._fileName.c_str(), bSelected ) && bSelected == false )
+                if ( EditorWidgets::drawSelectable( { entry._fileName.c_str(), bSelected } ) && bSelected == false )
                 {
                     // 콘텐츠 브라우저와 같은 길 — 에셋 id 로 바꿔 문서 열기(포커스)로 넘기고, 다음 그리기의 `updateFocusedDocument` 가 연다.
                     const string assetID = DataTableViewModel::makeGameDataAssetID( entry._absolutePath );

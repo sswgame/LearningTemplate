@@ -94,7 +94,7 @@ namespace sw::editor
                         ImGui::TextUnformatted( "" );
                     ImGui::TableNextColumn();
                     const bool bZeroSelected = ( currIndex == 0 );
-                    if ( ImGui::Selectable( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorScene", "HistoryInitialState" ), "entry0" ), bZeroSelected, ImGuiSelectableFlags_SpanAllColumns ) )
+                    if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorScene", "HistoryInitialState" ), "entry0" ), bZeroSelected, EditorSelectableFlags::SpanAllColumns } ) )
                         viewModel.jumpTo( 0 );
                     EditorSelfTestMarks::record( "history.step.0" );
 
@@ -130,7 +130,7 @@ namespace sw::editor
                                 ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( HistoryPanelInternal::getUndoneText() ) );
 
                             ImGui::PushID( static_cast<int32>( stepNum ) );
-                            if ( ImGui::Selectable( "##step", bIsActiveHead, ImGuiSelectableFlags_SpanAllColumns ) )
+                            if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
                                 viewModel.jumpTo( stepNum );
                             EditorSelfTestMarks::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
                             ImGui::SameLine( 0.0f, 0.0f );

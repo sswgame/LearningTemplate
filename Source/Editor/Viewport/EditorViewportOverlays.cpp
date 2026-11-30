@@ -118,7 +118,7 @@ namespace sw::editor
                             // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
                             const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
                             ImGui::BeginDisabled( bSupported == false );
-                            if ( ImGui::Selectable( EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode ) && bHasRenderer )
+                            if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode } ) && bHasRenderer )
                                 overlayBars._requestedViewMode = mode;
                             ImGui::EndDisabled();
                             EditorSelfTestMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
@@ -203,7 +203,7 @@ namespace sw::editor
                         const EditorViewportOverlayViewState::BookmarkRow& bookmark = state._arrBookmark[slot];
                         fixed_string<constant::buffer::kMax64>             arrLabel;
                         formatstring( arrLabel.data(), arrLabel.capacity(), "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
-                        if ( ImGui::Selectable( arrLabel.c_str(), false ) && bookmark._bValid )
+                        if ( EditorWidgets::drawSelectable( { arrLabel.c_str() } ) && bookmark._bValid )
                             overlayBars._requestedBookmarkSlot = static_cast<uint32>( slot );
                         if ( ImGui::IsItemHovered() && bookmark._bValid )
                         {
@@ -295,11 +295,11 @@ namespace sw::editor
         for ( const SceneViewOverlayBarDesc& desc : SceneViewOverlayLayoutSubsystem::kArrBar )
         {
             const EditorOverlayBarState* pState = VectorUtil::findBy<&EditorOverlayBarState::_id>( _listBarState, string_view{ desc._pID } );
-            if ( pState != nullptr && ImGui::MenuItem( desc._pTitle, nullptr, pState->_bVisible ) )
+            if ( pState != nullptr && EditorWidgets::drawMenuItem( { desc._pTitle, pState->_bVisible } ) )
                 EditorViewportOverlaysViewModel::setBarVisible( desc._pID, pState->_bVisible == false );
         }
         ImGui::Separator();
-        if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "ResetOverlays" ) ) )
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ResetOverlays" ) } ) )
             EditorViewportOverlaysViewModel::resetToDefault();
     }
 

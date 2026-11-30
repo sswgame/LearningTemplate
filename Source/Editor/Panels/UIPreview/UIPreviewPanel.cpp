@@ -511,7 +511,7 @@ namespace sw::editor
             string        label = code.empty() ? string( SW_LOCKEY( "EditorUIPreview", "GameLanguage" ) ) : code;
             if ( UIPreviewLogic::isPseudoLanguage( code ) )
                 label = SW_LOCKEYFORMAT( "EditorUIPreview", "PseudoLanguage", TextArgumentList().addText( "code", code ) );
-            if ( ImGui::Selectable( label.c_str(), code == language ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), code == language } ) )
                 _model.selectLanguage( index );
             EditorSelfTestMarks::recordFormat( "uipreview.language.%#", code.empty() ? "game" : code.c_str() );
         }
@@ -547,7 +547,7 @@ namespace sw::editor
             const vector<UIResolutionPreset>& listResolution = _model.getResolutionTable()._listResolution;
             for ( uint32 index = 0; index < static_cast<uint32>( listResolution.size() ); ++index )
             {
-                if ( ImGui::Selectable( listResolution[index]._name.c_str(), index == _model.getResolutionIndex() ) )
+                if ( EditorWidgets::drawSelectable( { listResolution[index]._name.c_str(), index == _model.getResolutionIndex() } ) )
                     _model.setResolutionIndex( index );
             }
             ImGui::EndCombo();
@@ -559,11 +559,11 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ThemeTip" ) );
         if ( bThemeOpen )
         {
-            if ( ImGui::Selectable( SW_LOCKEY( "EditorUIPreview", "GameTheme" ), chosenTheme.empty() ) )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorUIPreview", "GameTheme" ), chosenTheme.empty() } ) )
                 _model.setTheme( hashed_string{} );
             for ( const UIThemeDef& theme : themes.getCatalog()._listTheme )
             {
-                if ( ImGui::Selectable( theme._name.c_str(), theme._name == chosenTheme ) )
+                if ( EditorWidgets::drawSelectable( { theme._name.c_str(), theme._name == chosenTheme } ) )
                     _model.setTheme( theme._name );
             }
             ImGui::EndCombo();
@@ -649,7 +649,7 @@ namespace sw::editor
         {
             for ( const UIAnimation& animation : listAnimation )
             {
-                if ( ImGui::Selectable( animation._name.c_str(), animation._name == chosen ) )
+                if ( EditorWidgets::drawSelectable( { animation._name.c_str(), animation._name == chosen } ) )
                     _model.chooseAnimation( player, animation._name );
                 EditorSelfTestMarks::recordFormat( "uipreview.animation.%#", animation._name.c_str() );
             }
@@ -756,7 +756,7 @@ namespace sw::editor
                 continue;
             ++shownCount;
             const bool bChosen = _model.getPaletteType() == pType->_name;
-            if ( ImGui::Selectable( pName, bChosen, ImGuiSelectableFlags_AllowDoubleClick ) )
+            if ( EditorWidgets::drawSelectable( { pName, bChosen, EditorSelectableFlags::AllowDoubleClick } ) )
             {
                 _model.setPaletteType( pType->_name );
                 if ( EditorInputGUI::wasItemDoubleClicked() )
@@ -1066,7 +1066,7 @@ namespace sw::editor
             const UIPreviewWidgetRow& row = listRow[ordinal];
             ImGui::PushID( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
             ImGui::Indent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
-            if ( ImGui::Selectable( row._label.c_str(), row._widget == _model.getSelected() ) )
+            if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                 _model.select( row._widget, ordinal );
             if ( EditorSelfTestMarks::isEnabled() )
             {

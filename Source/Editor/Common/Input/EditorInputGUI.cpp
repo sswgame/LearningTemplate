@@ -11,6 +11,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -81,10 +82,9 @@ namespace sw::editor
 {
     bool EditorInputGUI::drawContextMenu( const EditorContextMenuSubject& subject )
     {
-        EditorCommandSubsystem&                   registry     = editor::getSubsystem<EditorCommandSubsystem>();
-        const EditorInputActionSubsystem&         inputActions = editor::getSubsystem<EditorInputActionSubsystem>();
-        EditorInputGUIInternal::ContextMenuState& state        = getEditorState<EditorInputGUIInternal::ContextMenuState>();
-        const ImGuiID                             popupKey     = ImGui::GetID( subject._pPopupID );
+        EditorCommandSubsystem&                   registry = editor::getSubsystem<EditorCommandSubsystem>();
+        EditorInputGUIInternal::ContextMenuState& state    = getEditorState<EditorInputGUIInternal::ContextMenuState>();
+        const ImGuiID                             popupKey = ImGui::GetID( subject._pPopupID );
         EditorContextMenuState                    menuState; // 항목과 켜짐 — Model 이 모은 값만 읽는다(판정을 부르지 않는다)
 
         const bool bOpenRequested = subject._bCallerDecidesOpen
@@ -112,19 +112,18 @@ namespace sw::editor
         // 팝업이 열려 있는 동안 항목은 연 순간의 대상 종류로 다시 모은다 — 모듈 리로드로 등록부가 바뀌어도 낡은 인덱스를 읽지 않는다.
         registry.gatherContextMenu( state._target, menuState );
         string chosenCommandID;
-        string shortcutLabel;
         for ( size_t itemIndex = 0; itemIndex < menuState._listItem.size(); ++itemIndex )
         {
             const EditorMenuItem&    item = menuState._listItem[itemIndex];
             const EditorCommandDesc& desc = registry.getCommands()[item._commandIndex];
             if ( item._bSeparatorBefore )
                 ImGui::Separator();
-            fixed_string<constant::buffer::kMax128> menuLabel;
-            EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
             const bool bEnabled = menuState._listEnabled[itemIndex] != 0;
             // 시나리오가 누를 표식은 `menu.<명령 id>` 다 — 어느 창의 메뉴든 같은 명령은 같은 표식이다.
             if ( desc._submenu.isBound() )
             {
+                fixed_string<constant::buffer::kMax128> menuLabel;
+                EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
                 // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
                 const bool bSubmenuOpen = ImGui::BeginMenu( menuLabel.c_str(), bEnabled );
                 EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
@@ -135,9 +134,7 @@ namespace sw::editor
                 }
                 continue;
             }
-            inputActions.getShortcuts().formatShortcutLabel( desc._inputAction, shortcutLabel );
-            const utf8* pShortcut = shortcutLabel.empty() ? nullptr : shortcutLabel.c_str();
-            if ( ImGui::MenuItem( menuLabel.c_str(), pShortcut, false, bEnabled ) )
+            if ( EditorCommandGUI::drawCommandMenuItem( desc, bEnabled ) )
                 chosenCommandID = desc._id;
             EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
         }
@@ -234,25 +231,6 @@ namespace sw::editor
         if ( bOverEmpty && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
         return ImGui::BeginPopup( pPopupID );
-    }
-
-    bool EditorInputGUI::drawCommandMenuItem( string_view commandID, const EditorCommandTarget& target )
-    {
-        const EditorCommandSubsystem& registry     = editor::getSubsystem<EditorCommandSubsystem>();
-        EditorInputActionSubsystem&   inputActions = editor::getSubsystem<EditorInputActionSubsystem>();
-        const EditorCommandDesc*      pDesc        = registry.find( commandID );
-        if ( pDesc == nullptr )
-            reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
-        fixed_string<constant::buffer::kMax128> menuLabel;
-        EditorCommandSubsystem::formatMenuLabel( *pDesc, menuLabel );
-        string shortcutLabel;
-        inputActions.getShortcuts().formatShortcutLabel( pDesc->_inputAction, shortcutLabel );
-        const utf8* pShortcut = shortcutLabel.empty() ? nullptr : shortcutLabel.c_str();
-        const bool  bPressed  = ImGui::MenuItem( menuLabel.c_str(), pShortcut, false, EditorCommandSubsystem::isEnabled( *pDesc, target ) );
-        EditorSelfTestMarks::recordFormat( "menu.%#", pDesc->_id.c_str() );
-        if ( bPressed )
-            inputActions.queueCommand( pDesc->_id, target );
-        return bPressed;
     }
 
     bool EditorInputGUI::wasItemClicked( EditorMouseButton button )

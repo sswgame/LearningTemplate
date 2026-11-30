@@ -322,7 +322,7 @@ namespace sw::editor
             const bool   bIsolatedOut = _model.getSoloEmitter() != VFXPreviewViewModel::kNoSolo && bSolo == false;
             if ( bIsolatedOut )
                 ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ) ); // 격리로 꺼진 방출기는 흐리게
-            const bool bPicked = ImGui::Selectable( text.c_str(), getSelectedEmitter() == static_cast<int32>( rowIndex ) );
+            const bool bPicked = EditorWidgets::drawSelectable( { text.c_str(), getSelectedEmitter() == static_cast<int32>( rowIndex ) } );
             if ( bIsolatedOut )
                 ImGui::PopStyleColor();
             EditorSelfTestMarks::recordFormat( "vfx.emitter.%#", rowIndex );

@@ -9,6 +9,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -115,7 +116,7 @@ namespace sw::editor
                 for ( const PropertyEnumChoice& choice : row._listChoice )
                 {
                     const bool bSelected = ( choice._value == row._enumValue );
-                    if ( ImGui::Selectable( choice._label.c_str(), bSelected ) )
+                    if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bSelected } ) )
                         outEditedValue = choice._value;
                     if ( choice._tooltip.empty() == false && ImGui::IsItemHovered() )
                         ImGui::SetTooltip( "%s", choice._tooltip.c_str() );
@@ -153,7 +154,7 @@ namespace sw::editor
         , _bFavoritesOnly{ SW_FALSE }
         , _bShowAllMethods{ SW_FALSE }
         , _bTableOpen{ SW_FALSE }
-        , _bShowModifiedOnly{ false }
+        , _bShowModifiedOnly{ SW_FALSE }
         , _countFrame{ -1 }
         , _methodRowCount{ 0 }
         , _hiddenMethodCount{ 0 }
@@ -175,23 +176,24 @@ namespace sw::editor
             EditorWidgets::drawTooltip( pFieldTooltip );
         ImGui::SameLine();
         // 거르는 중이면 단추가 켜진 바탕으로 그려진다 — 꺼진 줄 모르고 프로퍼티가 사라졌다고 여기지 않게 한다(예전 아이콘 토글은 켜도 모양이 같았다).
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##InspectorViewOptions", _bShowModifiedOnly, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorInspector", "ViewOptions" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##InspectorViewOptions", _bShowModifiedOnly == SW_TRUE, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorInspector", "ViewOptions" ) } ) )
             EditorInputGUI::openPopup( "##InspectorViewOptions" );
         EditorSelfTestMarks::record( "inspector.viewOptions" );
         if ( ImGui::BeginPopup( "##InspectorViewOptions" ) )
         {
-            ImGui::MenuItem( SW_LOCKEY( "EdLabel", "ShowOnlyModifiedProperties" ), nullptr, &_bShowModifiedOnly );
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowOnlyModifiedProperties" ), _bShowModifiedOnly == SW_TRUE } ) )
+                _bShowModifiedOnly = _bShowModifiedOnly == SW_TRUE ? SW_FALSE : SW_TRUE;
             EditorSelfTestMarks::record( "inspector.viewOptions.modifiedOnly" );
             ImGui::Separator();
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "ExpandAll" ) ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ExpandAll" ) } ) )
                 _openAllRequest = OpenAllRequest::ExpandAll;
             EditorSelfTestMarks::record( "inspector.viewOptions.expandAll" );
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "CollapseAll" ) ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CollapseAll" ) } ) )
                 _openAllRequest = OpenAllRequest::CollapseAll;
             EditorSelfTestMarks::record( "inspector.viewOptions.collapseAll" );
             ImGui::Separator();
             // 진단 보기 — CallInEditor 가 없는 FUNCTION 도 호출할 수 있게 한다. 실행 안전성을 선언하지 않은 함수라 기본 목록에서 뺀다.
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "ShowAllFunctions" ), nullptr, _bShowAllMethods == SW_TRUE ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowAllFunctions" ), _bShowAllMethods == SW_TRUE } ) )
                 _bShowAllMethods = _bShowAllMethods == SW_TRUE ? SW_FALSE : SW_TRUE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowAllFunctionsTooltip" ) );
             EditorSelfTestMarks::record( "inspector.viewOptions.allFunctions" );
@@ -498,28 +500,28 @@ namespace sw::editor
         // 언리얼 Details 의 행 메뉴 Add to Favorites · Remove from Favorites 에 해당한다. 바꾸면 바로 저장한다.
         if ( row._bFavoriteTarget != SW_FALSE )
         {
-            if ( ImGui::MenuItem( row._bFavorite != SW_FALSE ? SW_LOCKEY( "EditorInspector", "RemoveFromFavorites" ) : SW_LOCKEY( "EditorInspector", "AddToFavorites" ) ) )
+            if ( EditorWidgets::drawMenuItem( { row._bFavorite != SW_FALSE ? SW_LOCKEY( "EditorInspector", "RemoveFromFavorites" ) : SW_LOCKEY( "EditorInspector", "AddToFavorites" ) } ) )
                 _model.toggleFavorite( row._favoriteKey );
             ImGui::Separator();
         }
         // 기본값 · 붙여넣기는 값을 통째로 바꾼다(컨테이너면 원소 자리도) — 이 행의 자식을 다 그린 뒤에 부른다.
-        if ( row._bCanReset != SW_FALSE && ImGui::MenuItem( SW_LOCKEY( "EdLabel", "ResetToDefault" ) ) )
+        if ( row._bCanReset != SW_FALSE && EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ResetToDefault" ) } ) )
         {
             _pendingEdit      = PendingRowEdit::ResetToDefault;
             _pendingEditRowID = row._rowID;
         }
         const string copyShortcut = findShortcutLabel( kActionCopyValue );
-        if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "CopyValue" ), copyShortcut.empty() ? nullptr : copyShortcut.c_str() ) )
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyValue" ), false, nullptr, EditorButtonShortcut::ofText( copyShortcut.c_str() ) } ) )
             copyRowValue( row );
         EditorSelfTestMarks::record( "inspector.menu.copyValue" );
         // 타입 핸들은 선택기만이 입력 길이다. 그 밖은 클립보드 글이 그 칸 타입으로 읽힐 때만 켠다(R13 — 눌러도 아무 일 없는 항목을 켜 두지 않는다).
         const utf8*  pClipboard    = ImGui::GetClipboardText();
         const bool   bPasteAllowed = isPasteAllowed( row, pClipboard );
         const string pasteShortcut = findShortcutLabel( kActionPasteValue );
-        if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "PasteValue" ), pasteShortcut.empty() ? nullptr : pasteShortcut.c_str(), false, bPasteAllowed ) )
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "PasteValue" ), false, bPasteAllowed ? nullptr : "", EditorButtonShortcut::ofText( pasteShortcut.c_str() ) } ) )
             requestPaste( row, pClipboard );
         EditorSelfTestMarks::record( "inspector.menu.pasteValue" );
-        if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "CopyPropertyName" ) ) )
+        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyPropertyName" ) } ) )
             ImGui::SetClipboardText( row._propName.c_str() );
         drawAssetRowMenuItems( row );
         ImGui::EndPopup();
@@ -540,8 +542,8 @@ namespace sw::editor
             target._listSelectedID.push_back( target._hoveredID );
         }
         ImGui::Separator();
-        (void)EditorInputGUI::drawCommandMenuItem( "asset.browseTo", target );       // 눌렀는지는 쓰지 않는다 — 다음 프레임에 돈다
-        (void)EditorInputGUI::drawCommandMenuItem( "asset.findReferences", target ); // 위와 같다
+        (void)EditorCommandGUI::drawCommandMenuItem( "asset.browseTo", target );       // 눌렀는지는 쓰지 않는다 — 다음 프레임에 돈다
+        (void)EditorCommandGUI::drawCommandMenuItem( "asset.findReferences", target ); // 위와 같다
     }
 
     bool EditorPropertyGrid::canResetRow( const PropertyValueRow& row )

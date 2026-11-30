@@ -153,7 +153,7 @@ namespace sw::editor
                 const bool                              bSelected = static_cast<int32>( index ) == _model.getSelectedIndex();
                 fixed_string<constant::buffer::kMax128> label;
                 formatstring( label.data(), label.capacity(), "%#  [%#]", preset._id.c_str(), getEnumName( preset._view._mode ) );
-                if ( ImGui::Selectable( label.c_str(), bSelected ) )
+                if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) )
                     _model.selectPreset( index );
                 EditorSelfTestMarks::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camerapresets)
             }
