@@ -31,11 +31,11 @@ namespace
             , _stack{ kTestLimit }
             , _model{ _stack }
         {
-            SW_REQUIRE_TRUE( _database.loadSectionFromXMLText( R"(<SkinLayerCatalog>
+            SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( R"(<SkinLayerCatalog>
                 <SkinLayer id="lipstick" category="Makeup" mask="lips.dds" defaultColor="0.7 0.1 0.1 1" defaultOpacity="0.8"/>
                 <SkinLayer id="rose" category="Tattoo" mask="rose.dds" placeable="true" smearResistance="1"/>
             </SkinLayerCatalog>)",
-                                                               "test" ) );
+                                                                    "test" ) );
             AppearanceSelection   selection;
             AppearanceSlotRequest head;
             head._slot   = hashed_string( "Head" );

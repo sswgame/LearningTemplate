@@ -120,7 +120,7 @@ namespace sw
         return false;
     }
 
-    bool UserSettingsSubsystem::loadSchemaFromXMLText( string_view xmlText, string_view sourceName )
+    bool UserSettingsSubsystem::loadSchemaFromDetachedText( string_view xmlText, string_view sourceName )
     {
         const UserSettingsSchema backup  = _schema;
         const bool               bLoaded = _schema.loadFromDetachedText( xmlText, sourceName );
@@ -211,7 +211,7 @@ namespace sw
         // 오류를 남긴다 — 다음 저장이 새 파일을 만들고, 사용자는 치운 파일로 무엇이 있었는지 볼 수 있다.
         // 새 빌드가 쓴 파일(어느 주인의 판이 이 빌드보다 큼)도 `.newer` 로 옮긴다 — 읽은 값을 옛 판 번호로 다시 쓰면 새 빌드가 멱등이 아닌 올림(`Scale`)을 또 돌린다.
         string                           text;
-        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ).has_value() ? loadUserJSON( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
+        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ).has_value() ? loadUserFromDetachedText( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
         if ( result == UserSettingsFileReadResult::Read )
             return true;
         const bool                               bNewer      = result == UserSettingsFileReadResult::NewerThanBuild;
@@ -229,7 +229,7 @@ namespace sw
         return false;
     }
 
-    UserSettingsFileReadResult UserSettingsSubsystem::loadUserJSON( string_view jsonText, string_view sourceName )
+    UserSettingsFileReadResult UserSettingsSubsystem::loadUserFromDetachedText( string_view jsonText, string_view sourceName )
     {
         UserSettingsFileContent          content;
         const UserSettingsFileReadResult result = UserSettingsFileEntry::parseJSON( jsonText, sourceName, _schema, content );

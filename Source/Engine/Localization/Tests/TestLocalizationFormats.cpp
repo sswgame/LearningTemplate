@@ -535,7 +535,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, ManagerCooksAndLoadsWithoutAuthoringF
     SW_EXPECT_FALSE( cooker.cookBinaryTable( "fr", none ) ); // 글이 없는 문화권
 
     sw::LocalizationSubsystem runtime; // 프로젝트를 올리지 않은 배포본
-    SW_REQUIRE_TRUE( runtime.loadBinaryTable( bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( runtime.loadCookedTable( bytes.data(), bytes.size() ) );
     SW_REQUIRE_TRUE( runtime.setCurrentLanguage( "ko" ) );
     SW_REQUIRE_NOT_NULL( runtime.findStringByText( "ui.start" ) );
     SW_EXPECT_EQUAL( sw::string( "시작" ), sw::string( runtime.findStringByText( "ui.start" ) ) );
@@ -545,7 +545,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, ManagerCooksAndLoadsWithoutAuthoringF
     sw::vector<uint8> broken = bytes;
     broken[broken.size() - 1] ^= 0xFFu;
     SW_EXPECT_LOG( "Localization.BinaryTableRejected" );
-    SW_EXPECT_FALSE( runtime.loadBinaryTable( broken.data(), broken.size() ) );
+    SW_EXPECT_FALSE( runtime.loadCookedTable( broken.data(), broken.size() ) );
     SW_EXPECT_EQUAL( sw::string( "시작" ), sw::string( runtime.findStringByText( "ui.start" ) ) );
 
     runtime.unloadLanguage( "ko" );
@@ -572,7 +572,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
     sw::vector<uint8> bytes;
     table.toBytes( bytes );
     sw::LocalizationSubsystem runtime;
-    SW_REQUIRE_TRUE( runtime.loadBinaryTable( bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( runtime.loadCookedTable( bytes.data(), bytes.size() ) );
     SW_REQUIRE_TRUE( runtime.setCurrentLanguage( "ko" ) );
     SW_REQUIRE_NOT_NULL( runtime.findStringByText( kKeyA ) );
     SW_REQUIRE_NOT_NULL( runtime.findStringByText( kKeyB ) );
@@ -727,7 +727,7 @@ SW_TEST_CASE( LocalizationKeyIndexTest, ManagerRefusesCollidingKeys )
     SW_EXPECT_NULL( manager.findString( sw::hashed_string( "ui.quit" ) ) );
 
     const sw::string xml = R"(<TranslationTable culture="en"><entries><entry key="ui.other" text="Other" /></entries></TranslationTable>)";
-    SW_EXPECT_FALSE( manager.loadLanguageXML( "en", xml ) );
+    SW_EXPECT_FALSE( manager.loadLanguageFromDetachedText( "en", xml ) );
     SW_EXPECT_NULL( manager.findString( sw::hashed_string( "ui.other" ) ) );
 }
 

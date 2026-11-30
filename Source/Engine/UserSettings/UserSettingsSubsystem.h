@@ -194,7 +194,7 @@ namespace sw
         /** @brief 스키마 XML 을 덧붙이고 검사합니다. 실패하면 덧붙인 것을 버리고 false 입니다. 새 설정은 기본값으로 시작합니다. */
         [[nodiscard]] bool loadSchema( const AssetID& assetID );
         /** @brief 위와 같되 XML 글에서 읽습니다. */
-        [[nodiscard]] bool loadSchemaFromXMLText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] bool loadSchemaFromDetachedText( string_view xmlText, string_view sourceName );
         /**
          * @brief 팩 설정의 기본값 덮어쓰기(`PackEngineSettings::_mapUserSettingDefault`)를 등록합니다. 아직 바꾸지 않은 값(기본값)도 따라 바뀝니다.
          * @return 모르는 설정이거나 받을 수 없는 값이면 오류를 알리고 false 입니다.
@@ -213,7 +213,7 @@ namespace sw
          */
         [[nodiscard]] bool loadUserFile( const AbsolutePath& filePath );
         /** @brief 위와 같되 JSON 글에서 읽습니다. `Read` 가 아니면 상태를 바꾸지 않습니다. */
-        [[nodiscard]] UserSettingsFileReadResult loadUserJSON( string_view jsonText, string_view sourceName );
+        [[nodiscard]] UserSettingsFileReadResult loadUserFromDetachedText( string_view jsonText, string_view sourceName );
         /** @brief 기본값과 다른 확정 값만 사용자 파일에 씁니다. 확인 대기 중인 설정은 되돌릴 값(옛 값)을 씁니다. */
         [[nodiscard]] bool saveUserFile( const AbsolutePath& filePath ) const;
         /** @brief `saveUserFile` 이 쓰는 JSON 글입니다. 값에 잘못된 UTF-8 이 있으면 오류입니다(`UserSettingsFileEntry::makeJSON`). */
@@ -390,7 +390,7 @@ namespace sw
         UserSettingSetResult normalizeForSetting( uint32 settingIndex, string_view value, string& outNormalized ) const;
         void                 refreshScalabilityGroup( const ScalabilityGroupDef& group, bool bCommitted );
         void                 applyScalabilityPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, bool bCommitted );
-        /** @brief 파일에 없던(@p listInFile 이 0) 묶인 설정의 확정 값을 프리셋 @p presetName 의 값으로 둡니다(옛 파일 — `loadUserJSON`). 프리셋이 아니면(custom) 그대로다. */
+        /** @brief 파일에 없던(@p listInFile 이 0) 묶인 설정의 확정 값을 프리셋 @p presetName 의 값으로 둡니다(옛 파일 — `loadUserFromDetachedText`). 프리셋이 아니면(custom) 그대로다. */
         void               fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& listInFile );
         [[nodiscard]] bool findEffectiveSlot( uint32 settingIndex, InputSlot& outSlot ) const;
         hashed_string      findBindingContext( uint32 settingIndex ) const;

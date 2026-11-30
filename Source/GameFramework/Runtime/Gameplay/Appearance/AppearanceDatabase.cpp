@@ -207,7 +207,7 @@ namespace sw
         return _content._presets.loadPresetFromNode( doc.getRoot(), _content._loadIssues, path );
     }
 
-    bool AppearanceDatabase::loadSectionFromXMLText( string_view xmlText, string_view sourceName )
+    bool AppearanceDatabase::loadSectionFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
         if ( doc.parseData( xmlText, sourceName ) == false )

@@ -56,7 +56,7 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
     SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
 
-    SW_REQUIRE_TRUE( manager.loadConfigFromJSON<EngineConfig>( makeEngineConfigJSON( 1600, 900 ), "test" ) );
+    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( makeEngineConfigJSON( 1600, 900 ), "test" ) );
 
     EngineConfig* pEngineConfig = manager.getConfig<EngineConfig>();
     SW_REQUIRE_NOT_NULL( pEngineConfig );
@@ -66,7 +66,7 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
     SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
 
     // 다시 읽으면 덮어쓴다(같은 객체에).
-    SW_REQUIRE_TRUE( manager.loadConfigFromJSON<EngineConfig>( makeEngineConfigJSON( 800, 600 ), "test" ) );
+    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( makeEngineConfigJSON( 800, 600 ), "test" ) );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pEngineConfig );
     SW_EXPECT_EQUAL( 800u, pEngineConfig->_window._width );
 }
@@ -113,7 +113,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
     SW_EXPECT_LOG( "Serialization.NotRead" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_FALSE( manager.loadConfigFromJSON<EngineConfig>( string( "{ this is not json" ), "test" ) );
+        SW_EXPECT_FALSE( manager.loadConfigFromDetachedText<EngineConfig>( string( "{ this is not json" ), "test" ) );
         SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
     }
 }
@@ -235,7 +235,7 @@ SW_TEST_CASE( ConfigManagerTest, CaseVariantKeyReadsTheFieldWithWarning )
     SW_EXPECT_TRUE( text->find( "\"_maxFrameDeltaTime\"" ) == string::npos );
 
     ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadConfigFromJSON<EngineConfig>( *text, "test" ) );
+    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( *text, "test" ) );
     SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_NEAR( 0.2, manager.getConfig<EngineConfig>()->_maxFrameDeltaTime, 1e-6 );
 }
@@ -252,7 +252,7 @@ SW_TEST_CASE( ConfigManagerTest, ValidFileWithNestedStructLoads )
     document.getRoot().set( "_fixedDeltaTime" ).setFloat( 0.02 );
     const expected<string> text = document.dump();
     SW_REQUIRE_TRUE( text.has_value() );
-    SW_REQUIRE_TRUE( manager.loadConfigFromJSON<EngineConfig>( *text, "test" ) );
+    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( *text, "test" ) );
     SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_EQUAL( 800u, manager.getConfig<EngineConfig>()->_window._width );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>()->_window._defaultRHI == RHIBackend::Vulkan );

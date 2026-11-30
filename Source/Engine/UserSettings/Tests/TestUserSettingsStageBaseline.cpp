@@ -44,7 +44,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
     UserSettingsHandlerProbe probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kStageSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreStageBaseline() ); // 기준이 없으면 아무 일도 없다
     manager.captureStageBaseline();
 
@@ -72,7 +72,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
     UserSettingsHandlerProbe probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kStageSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     manager.captureStageBaseline();
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
     SW_EXPECT_TRUE( manager.isPending( hashed_string( "test.plain" ) ) );
@@ -95,7 +95,7 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLangua
     UserSettingsTargets   targets;
     targets._pLocalizationManager = &localization;
     manager.initialize( targets );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kLanguageSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kLanguageSchemaXML, "test" ) );
 
     const hashed_string settingID( "language.text" );
     SW_EXPECT_TRUE( manager.setPendingValue( settingID, "fr" ) == UserSettingSetResult::Accepted );
@@ -116,7 +116,7 @@ SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
     UserSettingsHandlerProbe probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
                                                                                    SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
-    SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kStageSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
 
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Accepted );

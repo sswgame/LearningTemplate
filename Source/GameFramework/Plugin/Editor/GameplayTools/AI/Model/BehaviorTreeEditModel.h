@@ -143,7 +143,7 @@ namespace sw::editor
         void                           collectSubtree( uint32 id, vector<uint32>& outListID ) const;
         /** @brief @p source 의 노드 @p sourceID 와 그 아래를 새 번호로 이 모델에 더하고(부모 목록에는 넣지 않는다) 새 번호를 돌려줍니다. 자리 검사는 부르는 쪽이 했다. */
         uint32                         graftSubtree( const BehaviorTreeEditModel& source, uint32 sourceID, uint32 parentID );
-        [[nodiscard]] expected<uint32> loadNodeFromXML( const XMLNode& node, uint32 parentID, uint32 depth );
+        [[nodiscard]] expected<uint32> loadNode( const XMLNode& node, uint32 parentID, uint32 depth );
         void                           writeNode( uint32 id, const XMLNode& parentXML ) const;
 
     private:

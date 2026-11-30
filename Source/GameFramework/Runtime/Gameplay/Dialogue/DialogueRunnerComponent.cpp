@@ -146,7 +146,7 @@ namespace sw
         return _graph.loadFromAsset( assetID ) && compileGraph();
     }
 
-    bool DialogueRunnerComponent::loadGraphXML( string_view xmlContent )
+    bool DialogueRunnerComponent::loadGraphFromDetachedText( string_view xmlContent )
     {
         return _graph.loadFromDetachedText( xmlContent ) && compileGraph();
     }

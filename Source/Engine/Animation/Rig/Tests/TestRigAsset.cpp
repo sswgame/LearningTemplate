@@ -55,7 +55,7 @@ SW_TEST_CASE( RigAssetTest, ReadsNodePropertiesAndItems )
 namespace
 {
     /** @brief 노드 한 줄을 리그로 읽습니다(대상 `Grip` 은 늘 있다). */
-    bool loadNodeFromXML( const utf8* pNodeLine )
+    bool loadNode( const utf8* pNodeLine )
     {
         RigAsset                                 asset;
         StringBuilder<constant::buffer::kMax256> xml;
@@ -68,7 +68,7 @@ namespace
 SW_TEST_CASE( RigAssetTest, RejectsUnknownKey )
 {
     SW_EXPECT_LOG( "Rig.Rig" );
-    SW_EXPECT_FALSE( loadNodeFromXML( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" end="c" target="Grip" typo="1" />)" ) );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" end="c" target="Grip" typo="1" />)" ) );
 }
 
 /** @brief [RigAssetTest] 데이터가 종류를 다른 대소문자로 적어도 노드의 종류 이름은 등록 이름이다 — 종류로 노드를 고르는 쪽(지글 그룹 검증 · 몸 흔들림)이 빠뜨리지 않는다 */
@@ -84,21 +84,21 @@ SW_TEST_CASE( RigAssetTest, NodeTypeNameIsTheRegisteredName )
 SW_TEST_CASE( RigAssetTest, RejectsWeightOutOfRange )
 {
     SW_EXPECT_LOG( "Rig.Rig" );
-    SW_EXPECT_FALSE( loadNodeFromXML( R"(<item type="TwoBoneIK" name="Arm" weight="1.5" root="a" mid="b" end="c" target="Grip" />)" ) );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" weight="1.5" root="a" mid="b" end="c" target="Grip" />)" ) );
 }
 
 /** @brief [RigAssetTest] 필수 칸이 빠지면 실패다 */
 SW_TEST_CASE( RigAssetTest, RejectsMissingRequiredField )
 {
     SW_EXPECT_LOG( "Rig.Rig" );
-    SW_EXPECT_FALSE( loadNodeFromXML( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" target="Grip" />)" ) );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="TwoBoneIK" name="Arm" root="a" mid="b" target="Grip" />)" ) );
 }
 
 /** @brief [RigAssetTest] 위치 제약은 변환 복사의 `position` 키를 받지 않는다(모드에 없는 키) */
 SW_TEST_CASE( RigAssetTest, RejectsKeyOutsideMode )
 {
     SW_EXPECT_LOG( "Rig.Rig" );
-    SW_EXPECT_FALSE( loadNodeFromXML( R"(<item type="Position" name="Follow" bone="weapon" target="Grip" position="false" />)" ) );
+    SW_EXPECT_FALSE( loadNode( R"(<item type="Position" name="Follow" bone="weapon" target="Grip" position="false" />)" ) );
 }
 
 /** @brief [RigAssetTest] 열거 칸은 이름으로 읽는다 — 모르는 이름은 실패다 */
@@ -106,7 +106,7 @@ SW_TEST_CASE( RigAssetTest, RejectsUnknownEnumName )
 {
     SW_EXPECT_LOG( "Rig.Rig" );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
-    SW_EXPECT_FALSE( loadNodeFromXML( R"(<item type="SpringChain" name="Cape"><bones><item>a</item><item>b</item></bones>
+    SW_EXPECT_FALSE( loadNode( R"(<item type="SpringChain" name="Cape"><bones><item>a</item><item>b</item></bones>
         <colliders><item bone="spine" shape="Box" radius="0.1" /></colliders></item>)" ) );
 }
 

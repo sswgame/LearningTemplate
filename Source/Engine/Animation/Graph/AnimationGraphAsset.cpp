@@ -319,7 +319,7 @@ namespace sw
             return false;
         }
         bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "nodes", "links", "bone_masks", "layers", "comments" }, context );
-        bValid      = loadNodesFromXML( root, context ) && bValid;
+        bValid      = loadNodes( root, context ) && bValid;
         bValid      = parseLinks( root, context ) && bValid;
         bValid      = parseComments( root, context ) && bValid;
         if ( parseLayers( root, context ) == false )
@@ -354,7 +354,7 @@ namespace sw
         return bValid;
     }
 
-    bool AnimationGraphAsset::loadNodesFromXML( const XMLNode& root, ValidationContext& context )
+    bool AnimationGraphAsset::loadNodes( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
