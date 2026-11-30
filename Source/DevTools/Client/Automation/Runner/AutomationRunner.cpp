@@ -732,7 +732,8 @@ namespace sw
 
     void AutomationRunner::reportOngoingWait()
     {
-        const bool bClockHeld = _run._bClockHeld == SW_TRUE;
+        // 시계 잡기 조건이 붙잡은 대기만 시작 시각이 있다. 사진을 패킷에 싣는 한 프레임(`holdClockForScreenshot`)은 시각을 적지 않아 보고하지 않는다.
+        const bool bClockHeld = _run._bClockHeld == SW_TRUE && _run._clockHoldFrameCount > 0;
         if ( bClockHeld == false && _run._holdFrameCount == 0 )
         {
             _run._waitReportedSeconds = 0.0;
