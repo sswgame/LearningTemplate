@@ -9,6 +9,7 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Input/SelectionMode.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -323,12 +324,12 @@ namespace sw
         {
             const RTSUnitID pickedID = world.pickUnit( end );
             if ( pickedID.isValid() )
-                _selection.selectUnit( world, pickedID, bShift );
+                _selection.selectUnit( world, pickedID, bShift ? SelectionMode::Toggle : SelectionMode::Replace );
             else if ( bShift == false )
                 _selection.clear();
         }
         else
-            _selection.selectInRect( world, _dragStart, end, bShift );
+            _selection.selectInRect( world, _dragStart, end, bShift ? SelectionMode::Add : SelectionMode::Replace );
         const RTSUnit* pPrimary = world.findUnit( _selection.getPrimary() );
         if ( pPrimary != nullptr )
         {
@@ -580,7 +581,7 @@ namespace sw
         _listSelected.push_back( unitID );
     }
 
-    void RTSSelection::selectInRect( const RTSSimulation& world, const float3& cornerA, const float3& cornerB, bool bAdd )
+    void RTSSelection::selectInRect( const RTSSimulation& world, const float3& cornerA, const float3& cornerB, SelectionMode mode )
     {
         float3 minCorner{};
         float3 maxCorner{};
@@ -601,7 +602,7 @@ namespace sw
                 otherUnit = unit._id;
         } );
         // 추가 선택은 내 움직이는 유닛끼리만 한다. 건물과 남의 유닛은 혼자만 고른다.
-        const bool bExtendSelection = bAdd && listMobile.empty() == false && isCommandable( world );
+        const bool bExtendSelection = mode != SelectionMode::Replace && listMobile.empty() == false && isCommandable( world );
         if ( bExtendSelection )
         {
             const RTSUnit* pPrimary = world.findUnit( getPrimary() );
@@ -631,15 +632,17 @@ namespace sw
         }
     }
 
-    void RTSSelection::selectUnit( const RTSSimulation& world, RTSUnitID unitID, bool bToggle )
+    void RTSSelection::selectUnit( const RTSSimulation& world, RTSUnitID unitID, SelectionMode mode )
     {
         const RTSUnit* pUnit = world.findUnit( unitID );
         if ( pUnit == nullptr )
             return;
-        const bool bToggleSelection = bToggle && pUnit->_owner == _player && pUnit->isMobile() && isCommandable( world );
-        if ( bToggleSelection )
+        const bool bMerge = mode != SelectionMode::Replace && pUnit->_owner == _player && pUnit->isMobile() && isCommandable( world );
+        if ( bMerge )
         {
-            if ( VectorUtil::removeFirst( _listSelected, unitID ) == 0 )
+            const bool bRemoving = mode == SelectionMode::Remove || mode == SelectionMode::Toggle;
+            const bool bRemoved  = bRemoving && VectorUtil::removeFirst( _listSelected, unitID ) != 0;
+            if ( bRemoved == false && mode != SelectionMode::Remove )
                 addUnit( unitID );
             return;
         }
@@ -654,7 +657,7 @@ namespace sw
             return;
         if ( pUnit->_owner != _player )
         {
-            selectUnit( world, unitID, false );
+            selectUnit( world, unitID, SelectionMode::Replace );
             return;
         }
         float3 minCorner{};

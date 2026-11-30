@@ -324,7 +324,7 @@ namespace sw
             struct WalkContext
             {
                 string                _directory; ///< `/` 구분, 끝에 구분자 없음
-                bool                  _bRecursive{ SW_FALSE };
+                ScanDepth             _depth{ ScanDepth::TopOnly };
                 DirectoryEntryVisitFn _visit{ nullptr };
                 void*                 _pContext{ nullptr };
                 bool                  _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
@@ -470,13 +470,13 @@ namespace sw
                     walk._bStopped = SW_TRUE;
                     return false;
                 }
-                if ( walk._bRecursive && bDirectory && status._bLink == false )
+                if ( walk._depth == ScanDepth::Recursive && bDirectory && status._bLink == false )
                 {
                     WalkContext child;
-                    child._directory  = path;
-                    child._bRecursive = SW_TRUE;
-                    child._visit      = walk._visit;
-                    child._pContext   = walk._pContext;
+                    child._directory = path;
+                    child._depth     = ScanDepth::Recursive;
+                    child._visit     = walk._visit;
+                    child._pContext  = walk._pContext;
                     // 들어갈 수 없는 하위 폴더는 멈추지 않고 건너뛴다(권한 없음).
                     (void)walkSorted( child );
                     if ( child._bStopped )
@@ -1127,10 +1127,10 @@ namespace sw
             return false;
 
         FileUtilInternal::WalkContext walk;
-        walk._directory  = PathText::trimTrailingSlashes( directory.str() );
-        walk._bRecursive = depth == ScanDepth::Recursive;
-        walk._visit      = visit;
-        walk._pContext   = pContext;
+        walk._directory = PathText::trimTrailingSlashes( directory.str() );
+        walk._depth     = depth;
+        walk._visit     = visit;
+        walk._pContext  = pContext;
         return FileUtilInternal::walkSorted( walk );
     }
 } // namespace sw

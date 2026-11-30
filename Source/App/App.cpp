@@ -332,7 +332,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            _app._uiPlatformBinding.install( _app._pWindow, _app._hostKind == HostKind::Editor );
+            _app._uiPlatformBinding.install( _app._pWindow, _app._hostKind );
             return SubsystemInitResult::Succeeded;
         }
         void        shutdownSubsystem() override { _app._uiPlatformBinding.remove(); }

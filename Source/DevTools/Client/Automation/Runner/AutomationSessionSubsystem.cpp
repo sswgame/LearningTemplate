@@ -230,7 +230,7 @@ namespace sw
             pWindow->showWindow( bPresentSkipped == false );
     }
 
-    bool AutomationSessionSubsystem::begin( string_view scenarioArgument, const AbsolutePath& reportPath, bool bKeepGoing )
+    bool AutomationSessionSubsystem::begin( string_view scenarioArgument, const AbsolutePath& reportPath, ScenarioFailurePolicy failurePolicy )
     {
         if ( gv_scenarioPresentInterval < 1 )
         {
@@ -252,7 +252,7 @@ namespace sw
         _reproduceInput._game             = GameSelection::getName();
         _reproduceInput._backendName      = AutomationRunner::findBackendName();
         _reproduceInput._scenarioArgument = string( scenarioArgument );
-        _reproduceInput._bKeepGoing       = bKeepGoing;
+        _reproduceInput._failurePolicy    = failurePolicy;
         if ( engine::areEngineSubsystemsBound() )
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
@@ -273,7 +273,7 @@ namespace sw
         if ( scenarioList.has_value() == false && _runPolicyError.empty() )
             _runPolicyError = AutomationStep::describeReason( scenarioList.error() );
         _pChain = make_unique<AutomationScenarioChain>();
-        _pChain->begin( AutomationScenarioChain::splitList( scenarioArgument ), bKeepGoing, runPolicy.has_value() ? runPolicy->_repeatedFailureLimit : 1u );
+        _pChain->begin( AutomationScenarioChain::splitList( scenarioArgument ), failurePolicy, runPolicy.has_value() ? runPolicy->_repeatedFailureLimit : 1u );
         if ( _pChain->isActive() == false )
         {
             _pChain.reset();
@@ -653,12 +653,13 @@ namespace sw
         string       scenarioPath;
         AbsolutePath reportPath;
         (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, reportPath ); // 없으면 보고 파일을 쓰지 않는다
-        IEngineRenderDriver* const pRenderDriver = engine.getRenderDriver();
-        const bool                 bKeepGoing    = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING );
-        _owner._bUnattended                      = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
-        const bool bScenario                     = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
-        const bool bStarted                      = bScenario && _owner.begin( scenarioPath, reportPath, bKeepGoing );
-        _owner._pRenderDriver                    = pRenderDriver;
+        IEngineRenderDriver* const  pRenderDriver = engine.getRenderDriver();
+        const ScenarioFailurePolicy failurePolicy = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
+                                                                                                                               : ScenarioFailurePolicy::StopAtFailure;
+        _owner._bUnattended                       = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
+        const bool bScenario                      = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
+        const bool bStarted                       = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
+        _owner._pRenderDriver                     = pRenderDriver;
         if ( bStarted )
             _owner.applyPresentPolicy(); // 첫 단계는 렌더 스레드를 받기 전에 시작했다 — 다음 단계는 시작할 때 다시 정한다
 

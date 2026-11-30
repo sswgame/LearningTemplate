@@ -15,6 +15,8 @@ namespace sw
 {
     struct AutomationReproduceInput;
 
+    enum class ScenarioFailurePolicy : uint8; // AutomationScenarioChain.h, 값으로만 들어 헤더를 끌어오지 않는다
+
     /** @struct AutomationRunTitleInput @brief 실행 정보 한 줄을 만들 재료입니다. */
     struct SW_DEVTOOLS_API AutomationRunTitleInput
     {
@@ -63,12 +65,12 @@ namespace sw
     {
         vector<string> _listOriginalArgument{}; ///< 프로그램 이름을 뺀 원본 인자(앞의 `-` 까지 든 글)
 
-        string         _game{};              ///< 게임 이름(`GameSelection::getName` — 보고 · 멈춤 기록의 칸, 재현 명령에는 적지 않는다)
-        string         _backendName{};       ///< RHI 백엔드 이름(`DirectX12` · `Vulkan` …, `-gv_rhiBackend=` 값). 비면 적지 않는다(창 없는 호스트)
-        string         _scenarioArgument{};  ///< `-scenario=` 값(쉼표 목록 그대로). 비면 재현 명령을 만들지 않는다
-        vector<string> _listExtraArgument{}; ///< `-gv_name=value` 처럼 앞의 `-` 까지 든 인자
-        bool           _bEditor{ false };
-        bool           _bKeepGoing{ SW_FALSE };
+        string                _game{};              ///< 게임 이름(`GameSelection::getName` — 보고 · 멈춤 기록의 칸, 재현 명령에는 적지 않는다)
+        string                _backendName{};       ///< RHI 백엔드 이름(`DirectX12` · `Vulkan` …, `-gv_rhiBackend=` 값). 비면 적지 않는다(창 없는 호스트)
+        string                _scenarioArgument{};  ///< `-scenario=` 값(쉼표 목록 그대로). 비면 재현 명령을 만들지 않는다
+        vector<string>        _listExtraArgument{}; ///< `-gv_name=value` 처럼 앞의 `-` 까지 든 인자
+        bool                  _bEditor{ false };
+        ScenarioFailurePolicy _failurePolicy{}; ///< `KeepGoing` 이면 `-scenario-keep-going` 을 붙인다(값 초기화는 `StopAtFailure`)
     };
 } // namespace sw
 

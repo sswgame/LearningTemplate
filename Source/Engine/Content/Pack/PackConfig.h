@@ -23,6 +23,8 @@
 
 namespace sw
 {
+    enum class ScanDepth : uint8; // Core/File/FileUtil.h, 값으로만 넘겨 헤더를 끌어오지 않는다
+
     /**
      * @struct PackEntryStorageRule
      * @brief 팩 항목의 저장 방식(`PackEntryStorage`)을 고르는 한 곳입니다 — 쿠커(`PackCooker`) · 모드 팩 빌더(`ModPackBuilder`)가 함께 부른다(패치 빌더는 새 빌드 팩이 고른 방식을 옮긴다).
@@ -154,7 +156,10 @@ namespace sw
         vector<string> _listExcludePattern; ///< 뺄 파일 패턴(빈 목록이면 패턴 제외 없음)
 
         PROPERTY( Required )
-        bool _bRecursive{ SW_FALSE }; ///< 참이면 어느 깊이의 폴더든, 거짓이면 도메인 바로 아래 폴더만 뺀다
+        bool _bRecursive{ SW_FALSE }; ///< 참이면 어느 깊이의 폴더든, 거짓이면 도메인 바로 아래 폴더만 뺀다. 코드는 `getDepth` 로 읽는다
+
+        /** @brief 제외 폴더를 찾는 깊이입니다. 설정 칸이 bool 인 것은 `ScanDepth` 가 리플렉션이 보지 않는 Core 열거라서다 — 이 읽기 경계에서 한 번 바꾼다. */
+        [[nodiscard]] ScanDepth getDepth() const;
     };
 } // namespace sw
 

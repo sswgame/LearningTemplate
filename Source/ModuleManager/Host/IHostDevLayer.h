@@ -15,6 +15,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Foundation/EngineSubsystemHost.h"
+
 #include "ModuleManager/Host/IServerDebugControl.h"
 #include "ModuleManager/ModuleManagerAPI.h"
 
@@ -32,16 +34,6 @@ namespace sw
 
     /** @brief 리로드 묶음을 시작하기 전에 부르는 델리게이트입니다(바꿀 모듈 이름들). false 면 이번 묶음을 미룬다. */
     using BeforeReloadBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
-
-    /**
-     * @brief 호스트가 에디터를 띄우는지입니다(`-EnableEditor`). 명령줄을 읽는 호스트(App)가 한 번 정하고 개발 계층 · 모듈 관리자 · 개발 콘솔이 그대로 받는다.
-     * @details 전용 서버는 늘 Runtime 이다. 유니티의 Runtime · Editor 구분, 언리얼 `GIsEditor` 자리다.
-     */
-    enum class HostKind : uint8
-    {
-        Runtime, ///< 에디터 없이 게임 · 서버만 돈다
-        Editor,  ///< 에디터 인스턴스를 든다(`EditorGameModuleManager`)
-    };
 
     /** @brief 호스트 서비스가 선 뒤 한 번 하고 끝나는 작업(`IHostDevLayer::runAfterHostSubsystems`)의 결과입니다. */
     enum class HostTaskResult : uint8

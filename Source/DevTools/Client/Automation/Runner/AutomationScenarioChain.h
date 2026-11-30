@@ -22,6 +22,13 @@ namespace sw
      */
     inline constexpr const utf8* kScenarioSkipFileVariable = "SW_SCENARIO_SKIP_FILE";
 
+    /** @brief 체인이 진 단계 뒤에 멈출지 이어 돌릴지입니다(`-scenario-keep-going`, make `--keep-going` · ctest `--stop-on-failure` 의 자리). 명령줄 경계에서 한 번 정한다. */
+    enum class ScenarioFailurePolicy : uint8
+    {
+        StopAtFailure = 0, ///< 첫 실패에서 멈춘다(기본)
+        KeepGoing,         ///< 실패해도 다음 단계를 돌려 한 번에 모든 실패를 모은다
+    };
+
     /**
      * @class AutomationScenarioChain
      * @brief 시나리오 목록과 지금 단계를 들고, 한 단계가 끝날 때마다 이어 갈지 정합니다. 실행은 `Engine` 가 단계마다 `AutomationRunner` 를 새로 만들어 합니다.
@@ -55,10 +62,10 @@ namespace sw
         [[nodiscard]] static expected<string> applyPassedStageFile( string_view scenarioList );
 
         /**
-         * @brief 목록으로 시작합니다. 빈 목록이면 끝난 것으로 봅니다. @p bKeepGoing 이면 실패한 단계 뒤에도 다음 단계를 돌립니다.
+         * @brief 목록으로 시작합니다. 빈 목록이면 끝난 것으로 봅니다. @p failurePolicy 가 `KeepGoing` 이면 실패한 단계 뒤에도 다음 단계를 돌립니다.
          * @param repeatedFailureLimit 같은 대기 실패가 이만큼 나오면 체인을 멈춘다(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`, 1 이상)
          */
-        void begin( vector<string> listPath, bool bKeepGoing, uint32 repeatedFailureLimit );
+        void begin( vector<string> listPath, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit );
 
         /** @brief 아직 돌릴 단계가 있습니다(시작했고 끝나지 않았다). */
         bool   isActive() const { return _bBegun && _bFinished == false; }
@@ -106,19 +113,19 @@ namespace sw
         [[nodiscard]] bool countRepeat( const AutomationRunResult& runResult );
 
     private:
-        vector<string>      _listPath;
-        vector<string>      _listFailedStageLine; ///< 진 단계의 끝 표 줄(`describeFailedStages`)
-        vector<RepeatCount> _listRepeatCount;     ///< 대기 실패의 열쇠별 수(한 체인에 몇 개뿐이라 선형으로 찾는다)
-        string              _repeatedFailureLine; ///< 반복 실패로 멈춘 까닭(`getRepeatedFailureLine`)
-        uint32              _repeatedFailureLimit;
-        size_t              _stageIndex;
-        size_t              _skippedStageCount;
-        size_t              _failedStageCount;
-        size_t              _skippedResultCount;
-        AutomationResult    _firstNonPassResult; ///< 처음 통과하지 못한 단계의 결과(없으면 Passed)
-        AutomationResult    _finalResult;
-        uint8               _bKeepGoing : 1;
-        uint8               _bBegun     : 1;
-        uint8               _bFinished  : 1;
+        vector<string>        _listPath;
+        vector<string>        _listFailedStageLine; ///< 진 단계의 끝 표 줄(`describeFailedStages`)
+        vector<RepeatCount>   _listRepeatCount;     ///< 대기 실패의 열쇠별 수(한 체인에 몇 개뿐이라 선형으로 찾는다)
+        string                _repeatedFailureLine; ///< 반복 실패로 멈춘 까닭(`getRepeatedFailureLine`)
+        uint32                _repeatedFailureLimit;
+        size_t                _stageIndex;
+        size_t                _skippedStageCount;
+        size_t                _failedStageCount;
+        size_t                _skippedResultCount;
+        AutomationResult      _firstNonPassResult; ///< 처음 통과하지 못한 단계의 결과(없으면 Passed)
+        AutomationResult      _finalResult;
+        ScenarioFailurePolicy _failurePolicy;
+        uint8                 _bBegun    : 1;
+        uint8                 _bFinished : 1;
     };
 } // namespace sw

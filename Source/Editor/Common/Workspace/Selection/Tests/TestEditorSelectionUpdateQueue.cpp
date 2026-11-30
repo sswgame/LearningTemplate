@@ -33,9 +33,9 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, SelectionIsOutsideUndoHistory )
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
 
-    selection.selectObject( pFirst, sw::editor::SelectionMode::Replace );
-    selection.selectObject( pSecond, sw::editor::SelectionMode::Add );
-    selection.selectObject( pFirst, sw::editor::SelectionMode::Remove );
+    selection.selectObject( pFirst, sw::SelectionMode::Replace );
+    selection.selectObject( pSecond, sw::SelectionMode::Add );
+    selection.selectObject( pFirst, sw::SelectionMode::Remove );
     SW_EXPECT_TRUE( selection.getPrimaryObject() == pSecond );
     SW_EXPECT_EQUAL( size_t{ 0 }, stack.getCommandCount() );
     SW_EXPECT_FALSE( stack.canUndo() );
@@ -60,7 +60,7 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
     SW_REQUIRE_NOT_NULL( pKept );
     SW_REQUIRE_NOT_NULL( pRemoved );
     SW_REQUIRE_NOT_NULL( pRestored );
-    selection.selectObjects( { pKept, pRemoved }, sw::editor::SelectionMode::Replace );
+    selection.selectObjects( { pKept, pRemoved }, sw::SelectionMode::Replace );
 
     sw::editor::EditorSelectionUpdateQueue updates;
     updates.push( sw::CommandStack::ObjectEditEvent{ pKept->getObjectID(), sw::ObjectEditKind::Modified } );

@@ -1512,7 +1512,7 @@ namespace sw
             for ( const string& directory : rule._listExcludeDirectory )
             {
                 const bool bTopMatches = listDirectory.empty() == false && StringUtil::equals( listDirectory.front(), directory, TextCase::IgnoreCase );
-                const bool bExcluded   = rule._bRecursive ? PackCookerInternal::containsDirectory( listDirectory, directory ) : bTopMatches;
+                const bool bExcluded   = rule.getDepth() == ScanDepth::Recursive ? PackCookerInternal::containsDirectory( listDirectory, directory ) : bTopMatches;
                 if ( bExcluded )
                     return false;
             }

@@ -28,6 +28,8 @@
 
 namespace sw
 {
+    enum class SelectionMode : uint8; // Engine/Input/SelectionMode.h, 값으로만 넘겨 헤더를 끌어오지 않는다
+
     /**
      * @class RTSSelection
      * @brief 이 화면의 플레이어가 선택한 유닛과 부대를 관리합니다. 화면 좌표를 월드 위치로 바꾸는 일은 쓰는 쪽(`RTSCommandInputComponent`)이 합니다.
@@ -45,10 +47,10 @@ namespace sw
         void setMaxCount( int32 maxCount ) { _maxCount = maxCount; }
         void setPlayer( int32 player ) { _player = player; }
 
-        /** @brief XZ 평면의 사각형(두 모서리) 안을 고릅니다. @p bAdd 가 true 이면 지금 고른 것에 더합니다(쉬프트). */
-        void selectInRect( const RTSSimulation& world, const float3& cornerA, const float3& cornerB, bool bAdd );
-        /** @brief 유닛 하나를 고릅니다. @p bToggle 이 true 이고 이미 골랐으면 선택에서 뺍니다. */
-        void selectUnit( const RTSSimulation& world, RTSUnitID unitID, bool bToggle );
+        /** @brief XZ 평면의 사각형(두 모서리) 안을 고릅니다. @p mode 가 `Replace` 가 아니면 지금 고른 것에 더합니다(쉬프트, 사각형은 빼지 않는다). */
+        void selectInRect( const RTSSimulation& world, const float3& cornerA, const float3& cornerB, SelectionMode mode );
+        /** @brief 유닛 하나를 고릅니다. `Toggle` 은 이미 골랐으면 빼고 아니면 더한다. 넣고 빼기는 내 움직이는 유닛끼리만이고, 그 밖이면 `Replace` 처럼 그 유닛만 고른다. */
+        void selectUnit( const RTSSimulation& world, RTSUnitID unitID, SelectionMode mode );
         /** @brief 사각형 안에서 @p unitID 와 같은 종류인 내 유닛을 고릅니다(더블 클릭). */
         void selectSameType( const RTSSimulation& world, RTSUnitID unitID, const float3& cornerA, const float3& cornerB );
         void clear() { _listSelected.clear(); }

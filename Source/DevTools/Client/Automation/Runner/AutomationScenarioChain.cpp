@@ -36,7 +36,7 @@ namespace sw
         , _skippedResultCount{ 0 }
         , _firstNonPassResult{ AutomationResult::Passed }
         , _finalResult{ AutomationResult::Running }
-        , _bKeepGoing{ SW_FALSE }
+        , _failurePolicy{ ScenarioFailurePolicy::StopAtFailure }
         , _bBegun{ SW_FALSE }
         , _bFinished{ SW_FALSE }
     {
@@ -104,13 +104,13 @@ namespace sw
         return kept;
     }
 
-    void AutomationScenarioChain::begin( vector<string> listPath, bool bKeepGoing, uint32 repeatedFailureLimit )
+    void AutomationScenarioChain::begin( vector<string> listPath, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit )
     {
         SW_ASSERT( repeatedFailureLimit > 0 ); // 정책 읽기(`AutomationRunPolicy::parse`)가 1 이상을 보장한다
         *this                 = AutomationScenarioChain{};
         _listPath             = std::move( listPath );
         _repeatedFailureLimit = repeatedFailureLimit;
-        _bKeepGoing           = bKeepGoing;
+        _failurePolicy        = failurePolicy;
         _bBegun               = SW_TRUE;
         _bFinished            = _listPath.empty();
         _finalResult          = _listPath.empty() ? AutomationResult::Passed : AutomationResult::Running;
@@ -132,9 +132,10 @@ namespace sw
             line.appendFormat( "%#/%# %#: %#", static_cast<uint64>( _stageIndex + 1 ), static_cast<uint64>( _listPath.size() ), scenarioName, runResult.describe() );
             _listFailedStageLine.emplace_back( line.view() );
         }
-        const bool bHasNext      = _stageIndex + 1 < _listPath.size();
-        const bool bRepeatedStop = runResult.isFailure() && countRepeat( runResult );
-        if ( _bKeepGoing && result == AutomationResult::Skipped )
+        const bool bHasNext              = _stageIndex + 1 < _listPath.size();
+        const bool bRepeatedStop         = runResult.isFailure() && countRepeat( runResult );
+        const bool bContinueAfterFailure = _failurePolicy == ScenarioFailurePolicy::KeepGoing;
+        if ( bContinueAfterFailure && result == AutomationResult::Skipped )
         {
             ++_skippedResultCount; // 이 단계만 못 돈 것이다 — 실패가 아니고 뒤 단계는 돈다
         }
@@ -143,7 +144,7 @@ namespace sw
             ++_failedStageCount;
             if ( _firstNonPassResult == AutomationResult::Passed )
                 _firstNonPassResult = result;
-            if ( _bKeepGoing == false || bHasNext == false || bRepeatedStop )
+            if ( bContinueAfterFailure == false || bHasNext == false || bRepeatedStop )
             {
                 _bFinished         = SW_TRUE;
                 _finalResult       = _firstNonPassResult;

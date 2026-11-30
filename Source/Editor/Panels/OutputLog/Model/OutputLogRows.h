@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
+#include "Engine/Input/SelectionMode.h"
 
 namespace sw::editor
 {

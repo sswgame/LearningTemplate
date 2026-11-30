@@ -27,6 +27,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
@@ -197,10 +198,10 @@ namespace sw
         int64                  _statusTickMaxNanoseconds; ///< 틱 본문 시간 최대
         uint32                 _statusTickSampleCount;
         uint32                 _droppedTickCount; ///< 밀려 버린 틱 수(누적)
-        uint8                  _bReady           : 1;
-        uint8                  _bDraining        : 1; ///< 종료 요청을 받아 드레인 중이다(`beginDrain`)
-        uint8                  _bConfigCheckOnly : 1; ///< `--check-config` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
-        [[maybe_unused]] uint8 _reserved         : 5;
+        WriteMode              _configMode;       ///< `--check-config` 면 `CheckOnly` — 설정을 읽고 검사한 뒤 서비스를 세우지 않고 끝낸다
+        uint8                  _bReady    : 1;
+        uint8                  _bDraining : 1; ///< 종료 요청을 받아 드레인 중이다(`beginDrain`)
+        [[maybe_unused]] uint8 _reserved  : 6;
     };
 } // namespace sw
 
@@ -465,9 +466,9 @@ namespace sw
         , _statusTickMaxNanoseconds{ 0 }
         , _statusTickSampleCount{ 0 }
         , _droppedTickCount{ 0 }
+        , _configMode{ WriteMode::Apply }
         , _bReady{ SW_FALSE }
         , _bDraining{ SW_FALSE }
-        , _bConfigCheckOnly{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -480,7 +481,7 @@ namespace sw
         ConsoleLogOutput::setFlushEveryLine( true );
         ServerApp  server{};
         const bool bStarted   = server.initialize( argc, pArgv );
-        const bool bCheckOnly = server._bConfigCheckOnly == SW_TRUE;
+        const bool bCheckOnly = server._configMode == WriteMode::CheckOnly;
         if ( bStarted && bCheckOnly == false )
         {
             if ( pfnOnReady != nullptr )
@@ -517,7 +518,7 @@ namespace sw
         if ( loadServerConfig() == false )
             return false;
         const bool bConfigValid = validateServerConfig( *_pServerConfig );
-        if ( bConfigValid == false || _bConfigCheckOnly == SW_TRUE )
+        if ( bConfigValid == false || _configMode == WriteMode::CheckOnly )
             return bConfigValid; // 검사만이면 여기서 끝난다(서비스 · 포트를 열지 않는다)
         _tickNanoseconds = constant::time::kNanosecondsPerSecond / static_cast<int64>( _pServerConfig->_tickRateHz );
         // 호스트 서브시스템(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 개발 콘솔 · 디버그 채널 · 표준 입력)를 의존 순서로 세운다. 순서는 각 서비스 형식의 의존 선언이 정하고,
@@ -571,7 +572,7 @@ namespace sw
                 path = overridePath;
             bool bCheckOnly = false;
             (void)pCommandLine->getArgument( CommandLineArgument::CHECK_CONFIG, bCheckOnly ); // 없으면 기본값(false) 그대로다
-            _bConfigCheckOnly = bCheckOnly ? SW_TRUE : SW_FALSE;
+            _configMode = bCheckOnly ? WriteMode::CheckOnly : WriteMode::Apply;
         }
         if ( pConfigManager == nullptr )
             return false;
