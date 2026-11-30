@@ -446,7 +446,7 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::PushID( static_cast<int>( rowIndex ) );
                 const bool bSelected = _model.getSelectedBody() == static_cast<int32>( rowIndex );
-                if ( ImGui::Selectable( row._bone.c_str(), bSelected, ImGuiSelectableFlags_SpanAllColumns ) )
+                if ( EditorWidgets::drawSelectable( { row._bone.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) )
                     _model.toggleSelectedBody( static_cast<int32>( rowIndex ) );
                 EditorSelfTestMarks::recordFormat( "ragdoll.body.%#", rowIndex );
                 ImGui::PopID();

@@ -77,7 +77,7 @@ namespace sw::editor
         {
             for ( int32 option = 0; option < static_cast<int32>( DebugHUDCorner::Count ); ++option )
             {
-                if ( ImGui::Selectable( DebugHUDSubsystem::getCornerName( static_cast<DebugHUDCorner>( option ) ), option == corner ) )
+                if ( EditorWidgets::drawSelectable( { DebugHUDSubsystem::getCornerName( static_cast<DebugHUDCorner>( option ) ), option == corner } ) )
                     pHUD->setCorner( static_cast<DebugHUDCorner>( option ) );
             }
             ImGui::EndCombo();

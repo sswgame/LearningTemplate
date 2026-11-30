@@ -142,7 +142,7 @@ namespace sw::editor
             const string& npcID     = _state._listNPC[npcIndex];
             const bool    bSelected = _state._selectedNPC.has_value() && *_state._selectedNPC == static_cast<int32>( npcIndex );
             ImGui::PushID( static_cast<int32>( npcIndex ) );
-            if ( ImGui::Selectable( npcID.c_str(), bSelected ) )
+            if ( EditorWidgets::drawSelectable( { npcID.c_str(), bSelected } ) )
                 _model.selectNPC( npcID );
             EditorSelfTestMarks::recordFormat( "schedule.npc.%#", npcID ); // 자동화가 NPC 를 고를 자리
             ImGui::PopID();

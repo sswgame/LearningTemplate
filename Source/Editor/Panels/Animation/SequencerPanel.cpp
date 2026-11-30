@@ -235,7 +235,7 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label.data(), label.capacity(), "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
-            if ( ImGui::Selectable( label.c_str(), row == document._selectedTrack, ImGuiSelectableFlags_None, ImVec2( labelWidth, 0.0f ) ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document._selectedTrack, EditorSelectableFlags::None, labelWidth } ) )
                 document._selectedTrack = row;
             EditorSelfTestMarks::recordFormat( "sequencer.track.%#", row );
         }
@@ -436,7 +436,7 @@ namespace sw::editor
         {
             const SequenceBinding& binding = _document._asset._listBinding[bindingIndex];
             ImGui::PushID( static_cast<int32>( binding._id ) );
-            if ( ImGui::Selectable( binding._name.c_str(), binding._id == _document._selectedBinding, ImGuiSelectableFlags_None, ImVec2( labelWidth, 0.0f ) ) )
+            if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document._selectedBinding, EditorSelectableFlags::None, labelWidth } ) )
                 _document._selectedBinding = binding._id;
             EditorSelfTestMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
             ImGui::SameLine();
@@ -575,7 +575,7 @@ namespace sw::editor
             ImGui::TableNextColumn();
             ImGui::PushID( cutIndex );
             // 줄을 누르면 그 컷을 고르고 첫 프레임으로 간다(쇼트 목록에서 쇼트로 가기).
-            if ( ImGui::Selectable( findBindingName( cut._binding ), cutIndex == _document._selectedItem, ImGuiSelectableFlags_SpanAllColumns ) )
+            if ( EditorWidgets::drawSelectable( { findBindingName( cut._binding ), cutIndex == _document._selectedItem, EditorSelectableFlags::SpanAllColumns } ) )
             {
                 _document._selectedItem = cutIndex;
                 _currentFrame           = cut._start;
@@ -671,7 +671,7 @@ namespace sw::editor
         const utf8* pPreview  = edit._binding == kSequenceNoBinding ? SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ) : findBindingName( edit._binding );
         if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "BindingLabel" ), "Binding" ), pPreview ) )
         {
-            if ( bRequired == false && ImGui::Selectable( SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ), edit._binding == kSequenceNoBinding ) )
+            if ( bRequired == false && EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSequencer", "NoBindingChoice" ), edit._binding == kSequenceNoBinding } ) )
             {
                 edit._binding = kSequenceNoBinding;
                 bEdited       = true;
@@ -679,7 +679,7 @@ namespace sw::editor
             for ( const SequenceBinding& binding : _document._asset._listBinding )
             {
                 ImGui::PushID( static_cast<int32>( binding._id ) );
-                if ( ImGui::Selectable( binding._name.c_str(), binding._id == edit._binding ) )
+                if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == edit._binding } ) )
                 {
                     edit._binding = binding._id;
                     bEdited       = true;

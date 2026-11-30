@@ -109,7 +109,7 @@ namespace sw::editor
             {
                 for ( const AdminRole role : kArrRole )
                 {
-                    if ( ImGui::Selectable( toString( role ), role == fake.getActingRole() ) )
+                    if ( EditorWidgets::drawSelectable( { toString( role ), role == fake.getActingRole() } ) )
                         fake.setActingRole( role );
                 }
                 ImGui::EndCombo();
@@ -244,7 +244,7 @@ namespace sw::editor
         {
             for ( const ServiceSanctionKind kind : kArrKind )
             {
-                if ( ImGui::Selectable( getEnumName( kind ), kind == _sanctionKind ) )
+                if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == _sanctionKind } ) )
                     _sanctionKind = kind;
             }
             ImGui::EndCombo();

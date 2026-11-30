@@ -217,7 +217,7 @@ namespace sw::editor
                             for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
                             {
                                 const bool bSelected = ( static_cast<int32>( entry._value ) == selected );
-                                if ( ImGui::Selectable( entry._name.c_str(), bSelected ) )
+                                if ( EditorWidgets::drawSelectable( { entry._name.c_str(), bSelected } ) )
                                 {
                                     prop._value = to_string( entry._value );
                                     bChanged    = true;

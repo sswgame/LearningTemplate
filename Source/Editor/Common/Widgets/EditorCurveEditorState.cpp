@@ -184,7 +184,7 @@ namespace sw::editor
                 if ( state._menuKey < curve._listKey.size() )
                 {
                     FloatCurveKey& key = curve._listKey[state._menuKey];
-                    if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "DeleteKey" ) ) )
+                    if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "DeleteKey" ) } ) )
                     {
                         curve._listKey.erase( curve._listKey.begin() + static_cast<ptrdiff_t>( state._menuKey ) );
                         state._selectedKey = constant::invalid_index::kUint32;
@@ -193,7 +193,7 @@ namespace sw::editor
                     for ( int32 modeIndex = 0; modeIndex < kInterpolationCount && bEdited == false; ++modeIndex )
                     {
                         const CurveInterpolation mode = static_cast<CurveInterpolation>( modeIndex );
-                        if ( ImGui::MenuItem( kArrInterpolationName[modeIndex], nullptr, key._interpolation == mode ) )
+                        if ( EditorWidgets::drawMenuItem( { kArrInterpolationName[modeIndex], key._interpolation == mode } ) )
                         {
                             key._interpolation = mode;
                             bEdited            = true;
@@ -206,7 +206,7 @@ namespace sw::editor
                         {
                             const BlendCurve easing   = static_cast<BlendCurve>( easingIndex );
                             const bool       bCurrent = key._interpolation == CurveInterpolation::Eased && key._easing == easing;
-                            if ( ImGui::MenuItem( kArrEasingName[easingIndex], nullptr, bCurrent ) )
+                            if ( EditorWidgets::drawMenuItem( { kArrEasingName[easingIndex], bCurrent } ) )
                             {
                                 key._interpolation = CurveInterpolation::Eased;
                                 key._easing        = easing;
@@ -215,7 +215,7 @@ namespace sw::editor
                         }
                         ImGui::EndMenu();
                     }
-                    if ( bEdited == false && ImGui::MenuItem( SW_LOCKEY( "EdLabel", "AutoTangent" ), nullptr, key._bAutoTangent ) )
+                    if ( bEdited == false && EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AutoTangent" ), key._bAutoTangent } ) )
                     {
                         key._bAutoTangent = key._bAutoTangent == false;
                         bEdited           = true;
@@ -223,13 +223,13 @@ namespace sw::editor
                 }
                 else
                 {
-                    if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "AddKey" ) ) )
+                    if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AddKey" ) } ) )
                     {
                         state._selectedKey = curve.addKey( state._menuTime, state._menuValue );
                         bEdited            = true;
                     }
                     EditorSelfTestMarks::recordFormat( "%#.menu.addKey", pMarkScope );
-                    if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "FitView" ), "F" ) )
+                    if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "FitView" ), false, nullptr, EditorButtonShortcut::ofText( "F" ) } ) )
                         state._bFitPending = true;
                 }
                 if ( bEdited )

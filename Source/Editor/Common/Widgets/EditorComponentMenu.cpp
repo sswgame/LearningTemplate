@@ -51,7 +51,7 @@ namespace sw::editor
         auto                drawItem = [&]( const hashed_string& typeName, const TypeInfo* pTypeInfo )
         {
             const utf8* pDisplayName = ( pTypeInfo != nullptr ) ? pTypeInfo->getDisplayName() : typeName.c_str();
-            if ( ImGui::MenuItem( pDisplayName ) )
+            if ( EditorWidgets::drawMenuItem( { pDisplayName } ) )
                 picked = typeName;
             // 자동화 시나리오가 타입 이름으로 누른다(EditorClick mark="<머리>.<타입>")
             EditorSelfTestMarks::recordFormat( "%#.%#", markPrefix, typeName.c_str() );

@@ -123,7 +123,7 @@ namespace sw::editor
             ImGui::PushID( static_cast<int32>( rowIndex ) );
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
-            if ( ImGui::Selectable( violation._fromName.c_str(), false, ImGuiSelectableFlags_SpanAllColumns ) )
+            if ( EditorWidgets::drawSelectable( { violation._fromName.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
                 _viewModel.selectViolationObjects( rowIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "ViolationTip" ) );
             ImGui::TableSetColumnIndex( 1 );
@@ -161,7 +161,7 @@ namespace sw::editor
             ImGui::TableSetColumnIndex( 0 );
             fixed_string<constant::buffer::kMax64> label;
             formatstring( label.data(), label.capacity(), "%#, %#", cell._cellX, cell._cellZ );
-            if ( ImGui::Selectable( label.c_str(), false, ImGuiSelectableFlags_SpanAllColumns ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
                 _viewModel.selectCellObjects( rowIndex );
             EditorSelfTestMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
             ImGui::TableSetColumnIndex( 1 );

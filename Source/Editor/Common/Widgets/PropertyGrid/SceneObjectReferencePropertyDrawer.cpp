@@ -44,7 +44,7 @@ namespace sw::editor
 
                 const string* pPickedText = nullptr;
                 const bool    bSet        = _choices._currentText != _choices._noneText;
-                if ( ImGui::Selectable( "(none)", bSet == false ) && bSet )
+                if ( EditorWidgets::drawSelectable( { "(none)", bSet == false } ) && bSet )
                     pPickedText = &_choices._noneText;
                 EditorSelfTestMarks::record( "inspector.sceneref.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
                 SceneObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
@@ -91,7 +91,7 @@ namespace sw::editor
                 {
                     ImGui::PushID( static_cast<int32>( choice._objectID ) );
                     const bool bCurrent = choice._valueText == currentText;
-                    if ( ImGui::Selectable( choice._label.c_str(), bCurrent ) && bCurrent == false )
+                    if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bCurrent } ) && bCurrent == false )
                         pPickedText = &choice._valueText;
                     ImGui::PopID();
                     EditorSelfTestMarks::recordFormat( "inspector.sceneref.choice.%#", choice._label );

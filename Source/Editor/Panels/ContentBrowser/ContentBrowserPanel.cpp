@@ -422,7 +422,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label.data(), label.capacity(), "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
-            if ( ImGui::Selectable( label.c_str(), false ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 pApplySearch = &search;
             EditorWidgets::drawTooltip( search._searchText.c_str() );
             EditorSelfTestMarks::recordFormat( "contentBrowser.savedSearch.%#", search._name );
@@ -450,7 +450,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  %# (%#)%#", SW_EDITOR_ICON( "Bookmark" ), collection.getName(), collection.getAssetCount(), collection.isShared() ? "  shared" : "" );
             const string label{ labelBuilder.view() };
-            if ( ImGui::Selectable( label.c_str(), bActive ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), bActive } ) )
             {
                 _activeCollectionName    = collection.getName();
                 _bActiveCollectionShared = collection.isShared() ? SW_TRUE : SW_FALSE;
@@ -592,7 +592,7 @@ namespace sw::editor
                 if ( bExists )
                 {
                     // 줄이 폭 전체를 받는다 — 겹침을 허락하지 않으면 줄 위의 Remove 단추가 마우스를 받지 못한다.
-                    ImGui::Selectable( assetID.c_str(), false, ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_AllowOverlap );
+                    EditorWidgets::drawSelectable( { assetID.c_str(), false, EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } );
                     if ( EditorInputGUI::wasItemDoubleClicked() )
                         (void)ContentBrowserViewModel::openAsset( assetID ); // 실패는 openPath 가 알린다
                     EditorWidgets::drawAssetDragSource( assetID.c_str() );
@@ -798,7 +798,7 @@ namespace sw::editor
     {
         if ( ImGui::BeginPopup( "##cb_add" ) == false )
             return;
-        if ( ImGui::MenuItem( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Folder" ), SW_LOCKEY( "EdButton", "NewFolder" ), "New Folder" ) ) )
+        if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Folder" ), SW_LOCKEY( "EdButton", "NewFolder" ), "New Folder" ) } ) )
             (void)_model.createNewFolder(); // 실패는 createFolder 가 알린다
         EditorSelfTestMarks::record( "contentBrowser.add.folder" );
         ImGui::Separator();
@@ -806,7 +806,7 @@ namespace sw::editor
         EditorAssetTypeRegistry::collectNewAssetTemplates( listTemplate );
         for ( const EditorNewAssetTemplate* pTemplate : listTemplate )
         {
-            if ( ImGui::MenuItem( pTemplate->_pLabel ) )
+            if ( EditorWidgets::drawMenuItem( { pTemplate->_pLabel } ) )
                 (void)_model.createNewAsset( *pTemplate ); // 실패는 createAsset 이 알린다
             EditorSelfTestMarks::recordFormat( "contentBrowser.add.%#", pTemplate->_pID );
         }
@@ -867,7 +867,7 @@ namespace sw::editor
                 ImGui::PushID( static_cast<int32>( rowIndex ) );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
-                ImGui::Selectable( shownPath.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick );
+                EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
                 if ( EditorInputGUI::wasItemDoubleClicked() )
                     openPath = shownPath;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
@@ -1002,7 +1002,7 @@ namespace sw::editor
             for ( uint32 filterIdx = 0; filterIdx < static_cast<uint32>( listFilter.size() ); ++filterIdx )
             {
                 const bool bSelected = ( typeFilter.getSelectedIndex() == filterIdx );
-                if ( ImGui::Selectable( listFilter[filterIdx]._pLabel, bSelected ) )
+                if ( EditorWidgets::drawSelectable( { listFilter[filterIdx]._pLabel, bSelected } ) )
                     typeFilter.select( filterIdx );
                 if ( bSelected )
                     ImGui::SetItemDefaultFocus();
@@ -1074,7 +1074,7 @@ namespace sw::editor
             const bool                    bSelected    = PathText::isSameDiskPath( favoritePath.str(), _model.getSelectedFolderPath().str() );
 
             ImGui::PushID( static_cast<int32>( favoriteIndex ) );
-            if ( ImGui::Selectable( favorite._label.c_str(), bSelected ) )
+            if ( EditorWidgets::drawSelectable( { favorite._label.c_str(), bSelected } ) )
             {
                 vector<ContentBrowserBreadcrumb> listBreadcrumb;
                 ContentBrowserBreadcrumb::makeFavoriteTrail( favorite._label, favoritePath, listBreadcrumb );
@@ -1422,7 +1422,7 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax256> nameWithIcon;
                     formatstring( nameWithIcon.data(), nameWithIcon.capacity(), "%#  %#%#%#", pAssetIcon, entry._name, statusText.empty() ? "" : "  ", statusText.empty() ? "" : SW_EDITOR_ICON( "Lock" ) );
                     ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( assetColor ) );
-                    const bool bSelected = ImGui::Selectable( nameWithIcon.c_str(), selected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick );
+                    const bool bSelected = EditorWidgets::drawSelectable( { nameWithIcon.c_str(), selected, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
                     ImGui::PopStyleColor();
                     if ( bSelected )
                     {

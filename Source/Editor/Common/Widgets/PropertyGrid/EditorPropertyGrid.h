@@ -222,10 +222,10 @@ namespace sw::editor
         uint32                                                         _measureRowID;           ///< 높이를 재는 중인 깊이 0 행. `constant::invalid_index::kUint32` 면 없다
         float32                                                        _measureStartY;          ///< 그 행이 시작한 높이(칸 여백 안)
         OpenAllRequest                                                 _openAllRequest;         ///< 이번 프레임의 모두 펼치기 · 접기 요청
-        uint8                                                          _bFavoritesOnly  : 1;    ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다
-        uint8                                                          _bShowAllMethods : 1;    ///< 진단 보기: `CallInEditor` 가 없는 메서드도 그린다(보기 옵션). 기본은 꺼져 있다
-        uint8                                                          _bTableOpen      : 1;    ///< 카테고리 표가 열려 있다
-        bool                                                           _bShowModifiedOnly;      ///< 기본값과 다른 프로퍼티만 그린다(언리얼 Show Only Modified Properties) NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                                                          _bFavoritesOnly    : 1;  ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다
+        uint8                                                          _bShowAllMethods   : 1;  ///< 진단 보기: `CallInEditor` 가 없는 메서드도 그린다(보기 옵션). 기본은 꺼져 있다
+        uint8                                                          _bTableOpen        : 1;  ///< 카테고리 표가 열려 있다
+        uint8                                                          _bShowModifiedOnly : 1;  ///< 기본값과 다른 프로퍼티만 그린다(언리얼 Show Only Modified Properties)
         int32                                                          _countFrame;             ///< 아래 수를 센 ImGui 프레임 번호. 프레임이 바뀌면 처음 그릴 때 다시 센다
         uint32                                                         _methodRowCount;         ///< 그 프레임에 그린 메서드 행 수
         uint32                                                         _hiddenMethodCount;      ///< 그 프레임에 숨긴(`CallInEditor` 없는) 메서드 수

@@ -173,7 +173,7 @@ namespace sw::editor
                             continue;
                         const bool bFirst = shownCount == 0;
                         ++shownCount;
-                        if ( ImGui::Selectable( entry._path.c_str(), entry._path == currentPath ) || ( bFirst && bEnter ) )
+                        if ( EditorWidgets::drawSelectable( { entry._path.c_str(), entry._path == currentPath } ) || ( bFirst && bEnter ) )
                         {
                             outDroppedPath = entry._path;
                             action         = AssetFieldAction::Dropped;
@@ -667,14 +667,14 @@ namespace sw::editor
                 model.collectComponentChoices( targetTypeName, inoutListChoice );
                 ComponentHandle picked{};
                 bool            bPicked = false;
-                if ( ImGui::Selectable( "(none)", current.isValid() == false ) )
+                if ( EditorWidgets::drawSelectable( { "(none)", current.isValid() == false } ) )
                     bPicked = true;
                 EditorSelfTestMarks::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
                 if ( inoutListChoice.empty() )
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NoneInScene", TextArgumentList().addText( "type", targetTypeName.c_str() ) ).c_str() );
                 for ( const PropertyGridComponentChoice& choice : inoutListChoice )
                 {
-                    if ( ImGui::Selectable( choice._label.c_str(), choice._handle == current ) )
+                    if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._handle == current } ) )
                     {
                         picked  = choice._handle;
                         bPicked = true;
@@ -807,13 +807,13 @@ namespace sw::editor
                         _openRowID = row._rowID;
                         _bListed   = model.collectCatalogKeyEntries( row._rowID, _listID );
                     }
-                    if ( ImGui::Selectable( "(none)", row._valueText.empty() ) && row._valueText.empty() == false )
+                    if ( EditorWidgets::drawSelectable( { "(none)", row._valueText.empty() } ) && row._valueText.empty() == false )
                         model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
                     if ( _bListed == false )
                         ImGui::TextDisabled( "(no catalog row for this key in %s)", DataCatalogReferenceRules::kTableAssetID );
                     for ( const string& id : _listID )
                     {
-                        if ( ImGui::Selectable( id.c_str(), id == row._valueText ) && id != row._valueText )
+                        if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
                             model.setPropertyText( row._rowID, id, undoLabel.c_str() );
                         EditorSelfTestMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
                     }

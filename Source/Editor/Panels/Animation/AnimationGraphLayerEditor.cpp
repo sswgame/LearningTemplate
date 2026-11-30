@@ -127,7 +127,7 @@ namespace sw::editor
             formatstring( label.data(), label.capacity(), "%#  (%#, %#)", layer._name.c_str(), layer._slotName.empty() ? layer._clipName.c_str() : layer._slotName.c_str(),
                           layer._maskName.empty() ? "all bones" : layer._maskName.c_str() );
             ImGui::PushID( static_cast<int32>( index ) );
-            if ( ImGui::Selectable( label.c_str(), _selectedLayer == static_cast<int32>( index ) ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedLayer == static_cast<int32>( index ) } ) )
                 _selectedLayer = static_cast<int32>( index );
             EditorSelfTestMarks::recordFormat( "animationGraph.layer.%#", static_cast<uint64>( index ) );
             ImGui::PopID();
@@ -217,14 +217,14 @@ namespace sw::editor
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
         if ( EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
         {
-            if ( ImGui::Selectable( "(all bones)", inoutLayer._maskName.empty() ) )
+            if ( EditorWidgets::drawSelectable( { "(all bones)", inoutLayer._maskName.empty() } ) )
             {
                 inoutLayer._maskName = hashed_string{};
                 pInoutEdit           = "Edit Animation Layer";
             }
             for ( const AnimationBoneMaskDef& mask : inoutGraph._listBoneMask )
             {
-                if ( ImGui::Selectable( mask._name.c_str(), inoutLayer._maskName == mask._name ) )
+                if ( EditorWidgets::drawSelectable( { mask._name.c_str(), inoutLayer._maskName == mask._name } ) )
                 {
                     inoutLayer._maskName = mask._name;
                     pInoutEdit           = "Edit Animation Layer";
@@ -256,7 +256,7 @@ namespace sw::editor
         {
             for ( const AnimationLayerBlend blend : { AnimationLayerBlend::Override, AnimationLayerBlend::Additive, AnimationLayerBlend::OverrideMeshSpace } )
             {
-                if ( ImGui::Selectable( getEnumName( blend ), inoutLayer._blend == blend ) )
+                if ( EditorWidgets::drawSelectable( { getEnumName( blend ), inoutLayer._blend == blend } ) )
                 {
                     inoutLayer._blend = blend;
                     pInoutEdit        = "Edit Animation Layer";
@@ -310,7 +310,7 @@ namespace sw::editor
             formatstring( label.data(), label.capacity(), "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._listEntry.size() ),
                           mask._filePath.empty() ? "" : ", preset" );
             ImGui::PushID( static_cast<int32>( index ) );
-            if ( ImGui::Selectable( label.c_str(), _selectedMask == static_cast<int32>( index ) ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMask == static_cast<int32>( index ) } ) )
                 _selectedMask = static_cast<int32>( index );
             EditorSelfTestMarks::recordFormat( "animationGraph.mask.%#", static_cast<uint64>( index ) );
             ImGui::PopID();
@@ -481,7 +481,7 @@ namespace sw::editor
         ImGui::SetCursorScreenPos( ImVec2( start.x + barWidth + ImGui::GetStyle().ItemSpacing.x + indent, start.y ) );
         if ( bExplicit == false )
             ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ) );
-        if ( ImGui::Selectable( label.c_str(), _selectedBone == row._bone ) )
+        if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedBone == row._bone } ) )
             _selectedBone = row._bone;
         if ( bExplicit == false )
             ImGui::PopStyleColor();

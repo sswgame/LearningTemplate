@@ -86,7 +86,7 @@ namespace sw::editor
             {
                 for ( size_t index = 0; index < listGame.size(); ++index )
                 {
-                    if ( ImGui::Selectable( listGame[index].c_str(), static_cast<int32>( index ) == _gameIndex ) )
+                    if ( EditorWidgets::drawSelectable( { listGame[index].c_str(), static_cast<int32>( index ) == _gameIndex } ) )
                         _gameIndex = static_cast<int32>( index );
                     EditorSelfTestMarks::recordFormat( "multiplayer.inprocess.game.%#", listGame[index].c_str() );
                 }

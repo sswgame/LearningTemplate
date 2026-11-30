@@ -63,7 +63,7 @@ namespace sw::editor
                     {
                         fixed_string<constant::buffer::kMax32> label;
                         formatstring( label.data(), label.capacity(), "%#%#", resolution, resolution == current ? " (current)" : "" );
-                        if ( ImGui::Selectable( label.c_str(), resolution == state._resizeResolution ) )
+                        if ( EditorWidgets::drawSelectable( { label.c_str(), resolution == state._resizeResolution } ) )
                             TerrainBrushViewModel::setResizeResolution( resolution );
                     }
                     ImGui::EndCombo();
@@ -102,7 +102,7 @@ namespace sw::editor
                 for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
                 {
                     ImGui::BeginDisabled( foliage._densityLayerIndex.has_value() == false );
-                    if ( ImGui::Selectable( foliage._label.c_str(), foliage._densityLayerIndex == options._layerIndex ) && foliage._densityLayerIndex.has_value() )
+                    if ( EditorWidgets::drawSelectable( { foliage._label.c_str(), foliage._densityLayerIndex == options._layerIndex } ) && foliage._densityLayerIndex.has_value() )
                         options._layerIndex = *foliage._densityLayerIndex;
                     ImGui::EndDisabled();
                     if ( foliage._densityLayerIndex.has_value() == false )

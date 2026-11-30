@@ -87,7 +87,7 @@ namespace sw::editor
                     return;
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    if ( ImGui::Selectable( getName( index ), index == inoutIndex ) )
+                    if ( EditorWidgets::drawSelectable( { getName( index ), index == inoutIndex } ) )
                         inoutIndex = index;
                 }
                 ImGui::EndCombo();

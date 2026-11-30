@@ -93,7 +93,7 @@ namespace sw::editor
 
             ImGui::TableNextColumn();
             const bool bSelected = _viewState._selectedNode == nodeIndex;
-            if ( ImGui::Selectable( node._name.c_str(), bSelected ) )
+            if ( EditorWidgets::drawSelectable( { node._name.c_str(), bSelected } ) )
                 _viewModel.toggleNodeSelection( nodeIndex );
 
             ImGui::TableNextColumn();

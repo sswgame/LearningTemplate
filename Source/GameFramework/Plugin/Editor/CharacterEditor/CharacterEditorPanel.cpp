@@ -91,7 +91,7 @@ namespace sw::editor
                 bool bChanged = false;
                 if ( EditorWidgets::beginCombo( pLabel, current.empty() ? "(none)" : current.c_str() ) )
                 {
-                    if ( ImGui::Selectable( "(none)", current.empty() ) )
+                    if ( EditorWidgets::drawSelectable( { "(none)", current.empty() } ) )
                     {
                         outName  = hashed_string{};
                         bChanged = true;
@@ -100,7 +100,7 @@ namespace sw::editor
                     for ( const hashed_string& name : listName )
                     {
                         const bool bSelected = name == current;
-                        if ( ImGui::Selectable( name.c_str(), bSelected ) )
+                        if ( EditorWidgets::drawSelectable( { name.c_str(), bSelected } ) )
                         {
                             outName  = name;
                             bChanged = true;
@@ -301,7 +301,7 @@ namespace sw::editor
             bool bFirst = true;
             for ( const hashed_string& name : listClipName )
             {
-                if ( ImGui::Selectable( name.c_str(), name == selectedClip ) )
+                if ( EditorWidgets::drawSelectable( { name.c_str(), name == selectedClip } ) )
                     _document.selectClip( name );
                 if ( bFirst )
                     EditorSelfTestMarks::record( "charactereditor.clip.first" ); // 자동화가 첫 클립을 누를 자리
@@ -412,7 +412,7 @@ namespace sw::editor
             for ( const SocketDef& socket : _document.getSocketModel().getSockets().getSockets() )
             {
                 const bool bSelected = socket._name == _document.getSelectedSocket();
-                if ( ImGui::Selectable( socket._name.c_str(), bSelected ) )
+                if ( EditorWidgets::drawSelectable( { socket._name.c_str(), bSelected } ) )
                 {
                     _document.selectSocket( socket._name );
                     _renameBuffer = socket._name.c_str();
@@ -775,11 +775,11 @@ namespace sw::editor
         const utf8* pDriveLabel = _bodyHighlightDrive < state._listDrive.size() ? state._listDrive[_bodyHighlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
         if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
         {
-            if ( ImGui::Selectable( SW_LOCKEY( "EdPlugin", "HighlightNone" ), _bodyHighlightDrive >= state._listDrive.size() ) )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), _bodyHighlightDrive >= state._listDrive.size() } ) )
                 _bodyHighlightDrive = constant::invalid_index::kUint32;
             for ( uint32 drive = 0; drive < static_cast<uint32>( state._listDrive.size() ); ++drive )
             {
-                if ( ImGui::Selectable( state._listDrive[drive]._label.c_str(), drive == _bodyHighlightDrive ) )
+                if ( EditorWidgets::drawSelectable( { state._listDrive[drive]._label.c_str(), drive == _bodyHighlightDrive } ) )
                     _bodyHighlightDrive = drive;
                 if ( drive == 0 )
                     EditorSelfTestMarks::record( "charactereditor.body.highlight.first" );
@@ -802,7 +802,7 @@ namespace sw::editor
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             // 강조는 데이터 선택이다 — 강조색은 고른 줄 · 드라이브가 고른 구간에만(앱 화면 규칙).
-            if ( ImGui::Selectable( row._section.c_str(), _bodySelectedSection == index || row._bHighlighted == SW_TRUE, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap ) )
+            if ( EditorWidgets::drawSelectable( { row._section.c_str(), _bodySelectedSection == index || row._bHighlighted == SW_TRUE, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowOverlap } ) )
                 _bodySelectedSection = index;
             ImGui::TableNextColumn();
             ImGui::BeginDisabled( visuals.isOpen() == false );
@@ -1025,7 +1025,7 @@ namespace sw::editor
             for ( size_t index = 0; index < state._listAvailableLayer.size(); ++index )
             {
                 const hashed_string& layer = state._listAvailableLayer[index];
-                if ( ImGui::Selectable( layer.c_str() ) )
+                if ( EditorWidgets::drawSelectable( { layer.c_str() } ) )
                     (void)BodyCustomizationViewModel::addSkinLayer( appearance, database, layer );
                 if ( index == 0 )
                     EditorSelfTestMarks::record( "charactereditor.body.addLayer.first" );
@@ -1099,7 +1099,7 @@ namespace sw::editor
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
                 const bool bPlacing = _bBodyPicking == SW_TRUE && _bodyPickLayer == index;
-                if ( ImGui::Selectable( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, ImGuiSelectableFlags_None, ImVec2( ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x, 0.0f ) ) )
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x } ) )
                 {
                     _bBodyPicking  = bPlacing ? SW_FALSE : SW_TRUE;
                     _bodyPickLayer = bPlacing ? constant::invalid_index::kUint32 : index;
@@ -1396,7 +1396,7 @@ namespace sw::editor
                     {
                         for ( const CustomizationOptionDef& option : param._listOption )
                         {
-                            if ( ImGui::Selectable( option._name.empty() ? "(none)" : option._name.c_str(), option._name == current ) )
+                            if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
                                 (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다
                         }
                         ImGui::EndCombo();
@@ -1511,7 +1511,7 @@ namespace sw::editor
         {
             for ( const UserAppearancePresetRecord& preset : _document.getPresetStore().getPresets() )
             {
-                if ( ImGui::Selectable( preset._name.c_str() ) )
+                if ( EditorWidgets::drawSelectable( { preset._name.c_str() } ) )
                     _document.applyPreset( string_view( preset._name ) );
             }
         }

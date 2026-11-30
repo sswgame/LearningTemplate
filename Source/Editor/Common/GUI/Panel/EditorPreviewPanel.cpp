@@ -103,7 +103,7 @@ namespace sw::editor
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelViewInternal::kArrPreviewSpeed ) ); ++index )
                 {
-                    if ( ImGui::Selectable( EditorPreviewPanelViewInternal::kArrSpeedLabel[index], index == _speedIndex ) )
+                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelViewInternal::kArrSpeedLabel[index], index == _speedIndex } ) )
                         _speedIndex = index;
                 }
                 ImGui::EndCombo();

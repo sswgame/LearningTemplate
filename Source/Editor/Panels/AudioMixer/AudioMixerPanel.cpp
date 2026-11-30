@@ -153,7 +153,7 @@ namespace sw::editor
         {
             for ( uint32 index = 0; index < listEventName.size(); ++index )
             {
-                if ( ImGui::Selectable( listEventName[index].c_str(), index == _model.getSelectedEvent() ) )
+                if ( EditorWidgets::drawSelectable( { listEventName[index].c_str(), index == _model.getSelectedEvent() } ) )
                     _model.selectEvent( index );
             }
             ImGui::EndCombo();

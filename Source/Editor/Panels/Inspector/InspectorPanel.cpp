@@ -532,7 +532,7 @@ namespace sw::editor
         _viewModel.gatherPresets( target, _listPreset );
         for ( const InspectorPresetRow& preset : _listPreset )
         {
-            if ( ImGui::MenuItem( preset._displayName.c_str() ) )
+            if ( EditorWidgets::drawMenuItem( { preset._displayName.c_str() } ) )
                 _viewModel.loadComponentPreset( target, preset._file );
         }
         if ( _listPreset.empty() )

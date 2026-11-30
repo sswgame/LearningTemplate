@@ -206,7 +206,7 @@ namespace sw::editor
             ImGui::PushID( actionName.c_str() );
             if ( bConflict )
                 EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Error" ) );
-            if ( ImGui::Selectable( actionName.c_str(), _document.getSelectedAction() == actionName.view() ) )
+            if ( EditorWidgets::drawSelectable( { actionName.c_str(), _document.getSelectedAction() == actionName.view() } ) )
                 _document.selectAction( actionName.view() );
             if ( bConflict )
                 EditorThemeUtil::popTextColor();
@@ -325,7 +325,7 @@ namespace sw::editor
             return;
         for ( const hashed_string& layer : inputMap.getLayerNames() )
         {
-            if ( ImGui::Selectable( layer.c_str(), layer == current ) && layer != current )
+            if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == current } ) && layer != current )
                 (void)_document.setBindingLayer( action, bindIndex, layer );
         }
         ImGui::EndCombo();
@@ -346,7 +346,7 @@ namespace sw::editor
         for ( uint32 option = 0; option < static_cast<uint32>( ActionTrigger::Count ); ++option )
         {
             const ActionTrigger value = static_cast<ActionTrigger>( option );
-            if ( ImGui::Selectable( getEnumName( value ), value == trigger ) )
+            if ( EditorWidgets::drawSelectable( { getEnumName( value ), value == trigger } ) )
                 (void)_document.setBindingTrigger( action, bindIndex, value );
             EditorSelfTestMarks::recordFormat( "inputMap.trigger.%#", static_cast<uint64>( option ) );
         }

@@ -128,7 +128,7 @@ namespace sw::editor
             const float32 indent = PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth );
             ImGui::PushID( static_cast<int32>( row._objectID ) );
             ImGui::Indent( indent );
-            if ( ImGui::Selectable( row._name.c_str(), row._bSelected != SW_FALSE ) )
+            if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
                 _viewModel.selectObject( getPreviewScene(), getPreviewSelection(), row._objectID );
             EditorSelfTestMarks::recordFormat( "prefabwindow.child.%#", row._name );
             ImGui::Unindent( indent );

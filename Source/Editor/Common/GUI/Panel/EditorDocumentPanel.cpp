@@ -68,7 +68,7 @@ namespace sw::editor
             string openPath;
             for ( const string& path : _listRecentPath )
             {
-                if ( ImGui::Selectable( path.c_str(), path == _loadedAssetPath ) )
+                if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                     openPath = path;
             }
             ImGui::EndCombo();
@@ -132,7 +132,7 @@ namespace sw::editor
             if ( filter.matchesAny( { string_view{ path } } ) == false )
                 continue;
             ++shownCount;
-            if ( ImGui::Selectable( path.c_str(), path == _loadedAssetPath ) )
+            if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                 openPath = path;
             EditorSelfTestMarks::recordFormat( "%#%#", markPrefix, PathText::getFileNamePart( path ) );
         }

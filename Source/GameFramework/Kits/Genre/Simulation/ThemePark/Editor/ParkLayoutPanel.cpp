@@ -169,7 +169,7 @@ namespace sw::editor
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
                 ImGui::PushID( static_cast<int32>( rideIndex ) );
-                if ( ImGui::Selectable( ride._name.c_str(), rideIndex == model.getSelectedRide(), ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick ) )
+                if ( EditorWidgets::drawSelectable( { ride._name.c_str(), rideIndex == model.getSelectedRide(), EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } ) )
                     model.selectRide( rideIndex );
                 if ( EditorInputGUI::wasItemDoubleClicked() )
                     (void)SceneViewModel::requestFocus( ride.computeFocusCenter(), ride.computeFocusRadius() ); // 씬 뷰가 닫혀 있으면 할 일이 없다

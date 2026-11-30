@@ -198,8 +198,7 @@ namespace sw::editor
                 ImGui::TextColored( EditorColorUtil::toImVec4( color ), "%s", bError ? SW_EDITOR_ICON( "Error" ) : SW_EDITOR_ICON( "Warning" ) );
 
                 ImGui::TableSetColumnIndex( 1 );
-                if ( ImGui::Selectable( issue._sourceLabel.empty() ? "(unnamed)" : issue._sourceLabel.c_str(), row._bSelected != SW_FALSE,
-                                        ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick | ImGuiSelectableFlags_AllowOverlap ) ) // 줄 끝 Fix 단추가 클릭을 받는다
+                if ( EditorWidgets::drawSelectable( { issue._sourceLabel.empty() ? "(unnamed)" : issue._sourceLabel.c_str(), row._bSelected != SW_FALSE, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } ) ) // 줄 끝 Fix 단추가 클릭을 받는다
                 {
                     (void)MapCheckViewModel::selectObject( issue._sourceID ); // 활성 씬에 없는 오브젝트(지운 것)면 고를 것이 없다
                     if ( EditorInputGUI::wasItemDoubleClicked() )

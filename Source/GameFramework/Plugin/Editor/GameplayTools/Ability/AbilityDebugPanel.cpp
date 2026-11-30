@@ -123,7 +123,7 @@ namespace sw::editor
         for ( const AbilityDebugCandidate& candidate : _listCandidate )
         {
             ImGui::PushID( static_cast<int32>( candidate._objectID ) );
-            if ( ImGui::Selectable( candidate._name.c_str(), candidate._bCurrent != SW_FALSE ) )
+            if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._bCurrent != SW_FALSE } ) )
                 _viewModel.pickTarget( candidate._handle );
             ImGui::PopID();
             EditorSelfTestMarks::recordFormat( "abilityDebug.candidate.%#", candidate._name ); // 시나리오가 대상을 고른다(펼칠 때만 그려진다)

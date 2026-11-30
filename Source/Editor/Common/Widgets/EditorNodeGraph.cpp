@@ -675,7 +675,7 @@ namespace sw::editor
         const uint32 selectedCount = static_cast<uint32>( _uniqueSelectedNode.size() );
         for ( const AlignItem& item : arrItem )
         {
-            if ( ImGui::MenuItem( EditorThemeUtil::makeStableLabel( item._pLabel, item._pMark ), nullptr, false, selectedCount >= item._minCount ) )
+            if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeStableLabel( item._pLabel, item._pMark ), false, ( selectedCount >= item._minCount ) ? nullptr : "" } ) )
                 _pendingAlign = item._align;
             EditorSelfTestMarks::recordFormat( "%#%#", _markScope, item._pMark );
             if ( selectedCount < item._minCount )
@@ -783,7 +783,7 @@ namespace sw::editor
                     ImGui::SeparatorText( pCategory );
                     pLastCategory = pCategory;
                 }
-                if ( ImGui::Selectable( kind._pName ) && bPicked == false )
+                if ( EditorWidgets::drawSelectable( { kind._pName } ) && bPicked == false )
                 {
                     outKindID = kind._kindID;
                     bPicked   = true;

@@ -38,44 +38,21 @@ namespace sw::editor
             // 4) ImGui 연결 — 메뉴 항목. 단축키 글자는 에디터 입력 맵에서 만든다
             // ------------------------------------------------------------------------------
             /** @brief 커맨드 @p commandIndex 를 메뉴 항목으로 그립니다. 켜짐은 프레임 앞에서 Model 이 낸 값 묶음에서 읽는다(View 는 씬 · 세션을 읽지 않는다). 눌렸으면 커맨드를 요청합니다. */
-            static void drawCommandItem( const EditorCommandSubsystem& registry, const EditorInputActionSubsystem& inputActions, uint32 commandIndex )
+            static void drawCommandItem( const EditorCommandSubsystem& registry, uint32 commandIndex )
             {
-                const EditorCommandDesc&                desc = registry.getCommands()[commandIndex];
-                fixed_string<constant::buffer::kMax128> menuLabel;
-                EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
-
-                string shortcutLabel;
-                inputActions.getShortcuts().formatShortcutLabel( desc._inputAction, shortcutLabel );
-
-                const utf8* pShortcut = shortcutLabel.empty() ? nullptr : shortcutLabel.c_str();
-                const bool  bEnabled  = registry.isEnabledInSnapshot( commandIndex );
-
-                if ( ImGui::MenuItem( menuLabel.c_str(), pShortcut, false, bEnabled ) )
-                    (void)EditorCommandSubsystem::getInEditorScope().request( desc._id, EditorCommandTarget::none() ); // 꺼진 항목은 그려질 때 이미 회색이다 — 씬 편집은 게임 스레드가 실행한다
-
-                if ( desc._tooltip.empty() == false )
-                {
-                    fixed_string<constant::buffer::kMax256> tooltip;
-                    tooltip.append( desc._tooltip.c_str() );
-                    if ( shortcutLabel.empty() == false )
-                    {
-                        tooltip.append( " (" );
-                        tooltip.append( shortcutLabel.c_str() );
-                        tooltip.append( ")" );
-                    }
-                    EditorWidgets::drawTooltip( tooltip.c_str() );
-                }
+                const EditorCommandDesc& desc = registry.getCommands()[commandIndex];
+                if ( EditorCommandGUI::drawCommandMenuItem( desc, registry.isEnabledInSnapshot( commandIndex ) ) )
+                    (void)EditorCommandSubsystem::getInEditorScope().request( desc._id, EditorCommandTarget::none() ); // 씬 편집은 게임 스레드가 실행한다
             }
 
             /** @brief 메뉴 하나의 항목을 구분선과 함께 그립니다. */
             static void drawMenu( const EditorCommandSubsystem& registry, const EditorMenu& menu )
             {
-                const EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorScope();
                 for ( const EditorMenuItem& item : menu._listItem )
                 {
                     if ( item._bSeparatorBefore )
                         ImGui::Separator();
-                    drawCommandItem( registry, inputActions, item._commandIndex );
+                    drawCommandItem( registry, item._commandIndex );
                 }
             }
         };
@@ -109,6 +86,32 @@ namespace sw::editor
         const EditorMenu*             pMenu    = registry.findMenu( menuPath );
         if ( pMenu != nullptr )
             EditorCommandGUIInternal::drawMenu( registry, *pMenu );
+    }
+
+    bool EditorCommandGUI::drawCommandMenuItem( const EditorCommandDesc& desc, bool bEnabled )
+    {
+        fixed_string<constant::buffer::kMax128> menuLabel;
+        EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
+        const bool bPressed = EditorWidgets::drawMenuItem( {
+            menuLabel.c_str(),
+            false,
+            bEnabled ? nullptr : "",
+            { &EditorCommandGUIInternal::formatShortcut, &desc }
+        } );
+        EditorWidgets::drawTooltip( desc._tooltip.c_str() );
+        return bPressed;
+    }
+
+    bool EditorCommandGUI::drawCommandMenuItem( string_view commandID, const EditorCommandTarget& target )
+    {
+        const EditorCommandDesc* pDesc = EditorCommandSubsystem::getInEditorScope().find( commandID );
+        if ( pDesc == nullptr )
+            reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
+        const bool bPressed = drawCommandMenuItem( *pDesc, EditorCommandSubsystem::isEnabled( *pDesc, target ) );
+        EditorSelfTestMarks::recordFormat( "menu.%#", pDesc->_id.c_str() );
+        if ( bPressed )
+            EditorInputActionSubsystem::getInEditorScope().queueCommand( pDesc->_id, target );
+        return bPressed;
     }
 
     bool EditorCommandGUI::drawToolbarButton( string_view commandID )

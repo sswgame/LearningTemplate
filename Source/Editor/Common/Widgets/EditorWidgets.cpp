@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/VectorMath.h"
@@ -373,7 +374,7 @@ namespace sw::editor
 
         if ( ImGui::BeginPopup( "ComponentSettings" ) )
         {
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "RemoveComponent" ) ) && pBRemoveRequested != nullptr )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "RemoveComponent" ) } ) && pBRemoveRequested != nullptr )
                 *pBRemoveRequested = true;
             ImGui::EndPopup();
         }
@@ -1223,5 +1224,63 @@ namespace sw::editor
     bool EditorWidgets::beginListBox( EditorWidgetID id, const ImVec2& size )
     {
         return ImGui::BeginListBox( id.c_str(), size );
+    }
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct EditorSelectableInternal
+        {
+            /** @brief 직전 항목 위에 막힘 까닭(글이 있으면)이나 단축키를 툴팁으로 띄웁니다. 막힌 항목에도 뜬다(`drawButton` 과 같은 규칙). */
+            static void drawReasonOrShortcutTooltip( const utf8* pDisabledReason, const EditorButtonShortcut& shortcut )
+            {
+                const bool bShowReason = StringUtil::isNullOrEmpty( pDisabledReason ) == false;
+                const bool bHasKey     = pDisabledReason == nullptr && shortcut._pFormat != nullptr;
+                if ( ( bShowReason == false && bHasKey == false ) || ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) == false )
+                    return;
+                string shortcutLabel;
+                if ( bHasKey )
+                    shortcut._pFormat( shortcut._pContext, shortcutLabel );
+                if ( bShowReason == false && shortcutLabel.empty() )
+                    return;
+                ImGui::BeginTooltip();
+                ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
+                if ( bShowReason )
+                    ImGui::TextUnformatted( pDisabledReason );
+                else
+                    ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
+                ImGui::PopTextWrapPos();
+                ImGui::EndTooltip();
+            }
+        };
+    } // namespace
+
+    bool EditorWidgets::drawSelectable( const EditorSelectableDesc& desc )
+    {
+        const bool           bDisabled = desc._pDisabledReason != nullptr;
+        ImGuiSelectableFlags flags     = bDisabled ? ImGuiSelectableFlags_Disabled : ImGuiSelectableFlags_None;
+        if ( EnumUtil::hasFlag( desc._flags, EditorSelectableFlags::SpanAllColumns ) )
+            flags |= ImGuiSelectableFlags_SpanAllColumns;
+        if ( EnumUtil::hasFlag( desc._flags, EditorSelectableFlags::AllowDoubleClick ) )
+            flags |= ImGuiSelectableFlags_AllowDoubleClick;
+        if ( EnumUtil::hasFlag( desc._flags, EditorSelectableFlags::AllowOverlap ) )
+            flags |= ImGuiSelectableFlags_AllowOverlap;
+        const bool bPressed = ImGui::Selectable( desc._pLabel, desc._bSelected, flags, ImVec2{ desc._width, 0.0f } );
+        EditorSelectableInternal::drawReasonOrShortcutTooltip( desc._pDisabledReason, desc._shortcut );
+        return bPressed && bDisabled == false;
+    }
+
+    bool EditorWidgets::drawMenuItem( const EditorMenuItemDesc& desc )
+    {
+        const bool bDisabled = desc._pDisabledReason != nullptr;
+        string     shortcutLabel;
+        if ( desc._shortcut._pFormat != nullptr )
+            desc._shortcut._pFormat( desc._shortcut._pContext, shortcutLabel );
+        const bool bPressed = ImGui::MenuItem( desc._pLabel, shortcutLabel.empty() ? nullptr : shortcutLabel.c_str(), desc._bChecked, bDisabled == false );
+        // 단축키는 메뉴 오른쪽 칸에 이미 보이므로 툴팁은 까닭만 띄운다.
+        EditorSelectableInternal::drawReasonOrShortcutTooltip( desc._pDisabledReason, EditorButtonShortcut{} );
+        return bPressed && bDisabled == false;
     }
 } // namespace sw::editor

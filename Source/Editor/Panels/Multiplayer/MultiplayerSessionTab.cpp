@@ -108,7 +108,7 @@ namespace sw::editor
             string pickedName;
             for ( const string& presetName : state._listPresetName )
             {
-                if ( ImGui::Selectable( presetName.c_str(), presetName == selectedName ) )
+                if ( EditorWidgets::drawSelectable( { presetName.c_str(), presetName == selectedName } ) )
                     pickedName = presetName;
             }
             ImGui::EndCombo();
@@ -302,11 +302,11 @@ namespace sw::editor
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
         if ( EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
-            if ( ImGui::Selectable( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 ) )
+            if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )
                 _logSource = -1;
             for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
             {
-                if ( ImGui::Selectable( state._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex ) )
+                if ( EditorWidgets::drawSelectable( { state._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )
                     _logSource = processIndex;
             }
             ImGui::EndCombo();

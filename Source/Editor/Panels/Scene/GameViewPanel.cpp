@@ -179,7 +179,7 @@ namespace sw::editor
                 for ( uint32 aspectIndex = 0; aspectIndex < static_cast<uint32>( EditorGameViewAspect::Count ); ++aspectIndex )
                 {
                     const EditorGameViewAspect aspect = static_cast<EditorGameViewAspect>( aspectIndex );
-                    if ( ImGui::Selectable( LocalizedText::findEnum( aspect ), aspect == _model.getAspect() ) )
+                    if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( aspect ), aspect == _model.getAspect() } ) )
                         _model.setAspect( aspect );
                 }
                 ImGui::EndCombo();

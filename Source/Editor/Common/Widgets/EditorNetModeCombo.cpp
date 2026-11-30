@@ -28,7 +28,7 @@ namespace sw::editor
             constexpr EditorNetMode kArrMode[] = { EditorNetMode::Standalone, EditorNetMode::DedicatedServer, EditorNetMode::ListenHost };
             for ( const EditorNetMode mode : kArrMode )
             {
-                if ( ImGui::Selectable( EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), getEnumName( mode ) ), playOptions._mode == mode ) )
+                if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), getEnumName( mode ) ), playOptions._mode == mode } ) )
                 {
                     playOptions._mode = mode;
                     bChanged          = true;

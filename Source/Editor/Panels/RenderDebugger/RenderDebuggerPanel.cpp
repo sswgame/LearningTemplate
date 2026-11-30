@@ -170,7 +170,7 @@ namespace sw::editor
             const bool bStop = state._stopEvent.has_value() && *state._stopEvent == index;
             if ( event._bSkipped != SW_FALSE )
                 ImGui::BeginDisabled();
-            if ( ImGui::Selectable( event._passName.c_str(), bStop || _selectedEvent == index ) )
+            if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
             {
                 _selectedEvent = index;
                 _viewModel.selectEvent( index );
@@ -342,7 +342,7 @@ namespace sw::editor
         {
             const RenderBufferEntry& entry = state._listBuffer[index];
             ImGui::PushID( static_cast<int32>( index ) );
-            if ( ImGui::Selectable( entry._name.c_str(), state._selectedBuffer == optional<uint32>{ index } ) )
+            if ( EditorWidgets::drawSelectable( { entry._name.c_str(), state._selectedBuffer == optional<uint32>{ index } } ) )
                 _viewModel.selectBuffer( index );
             EditorSelfTestMarks::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
             ImGui::SameLine();

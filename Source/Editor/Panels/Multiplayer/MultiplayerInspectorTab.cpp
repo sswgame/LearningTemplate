@@ -164,7 +164,7 @@ namespace sw::editor
                     ImGui::PushID( static_cast<int32>( row._objectID ) );
                     if ( row._bActive == SW_FALSE )
                         ImGui::PushStyleColor( ImGuiCol_Text, ImGui::GetStyleColorVec4( ImGuiCol_TextDisabled ) );
-                    if ( ImGui::Selectable( row._name.c_str(), bSelected, ImGuiSelectableFlags_SpanAllColumns ) && bNamed )
+                    if ( EditorWidgets::drawSelectable( { row._name.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) && bNamed )
                         pickedName = row._name;
                     if ( row._bActive == SW_FALSE )
                         ImGui::PopStyleColor();

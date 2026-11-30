@@ -279,7 +279,7 @@ namespace sw::editor
                 // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
                 if ( bIssue )
                     ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
-                if ( ImGui::Selectable( label.c_str(), _model.getSelectedBrush() == brushIndex ) )
+                if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedBrush() == brushIndex } ) )
                     _model.selectBrush( brushIndex );
                 if ( bIssue )
                     ImGui::PopStyleColor();
@@ -329,7 +329,7 @@ namespace sw::editor
         using Internal = TileSetPanelInternal;
         ImGui::SeparatorText( SW_LOCKEY( "EditorTileSet", "Look" ) );
         // 기본 모습은 그냥 타일의 모습이고, 규칙 타일에서는 어느 규칙도 맞지 않을 때의 모습이다.
-        if ( ImGui::Selectable( SW_LOCKEY( "EditorTileSet", "DefaultLook" ), _model.getSelectedRule().has_value() == false ) )
+        if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorTileSet", "DefaultLook" ), _model.getSelectedRule().has_value() == false } ) )
             _model.selectRule( nullopt );
         EditorSelfTestMarks::record( "tileSet.defaultLook" );
         drawIssues( _model.getSelectedBrush(), nullopt ); // 기본 모습
@@ -342,7 +342,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label.data(), label.capacity(), "%#  %#", SW_LOCKEYFORMAT( "EditorTileSet", "RuleLabel", TextArgumentList().addInteger( "index", static_cast<int64>( ruleIndex + 1 ) ) ).c_str(),
                               rule._visual._listFrameCell.empty() ? -1 : rule._visual._listFrameCell.front() );
-                if ( ImGui::Selectable( label.c_str(), _model.getSelectedRule() == ruleIndex ) )
+                if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedRule() == ruleIndex } ) )
                     _model.selectRule( ruleIndex );
                 EditorSelfTestMarks::recordFormat( "tileSet.rule.%#", ruleIndex );
                 ImGui::PopID();

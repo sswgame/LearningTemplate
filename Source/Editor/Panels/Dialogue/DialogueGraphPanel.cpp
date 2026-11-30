@@ -240,7 +240,7 @@ namespace sw::editor
                 {
                     if ( info._bAddable == false )
                         continue;
-                    if ( ImGui::MenuItem( info._pName ) )
+                    if ( EditorWidgets::drawMenuItem( { info._pName } ) )
                     {
                         addNode( info._type );
                         DialogueGraphEditModel::commitNodeAdded( getGraphEditSession() );
@@ -687,7 +687,7 @@ namespace sw::editor
             ActionRegistry::collectNames( _listActionName );
             for ( const string& name : _listActionName )
             {
-                if ( ImGui::Selectable( name.c_str(), string_view{ name } == currentName ) )
+                if ( EditorWidgets::drawSelectable( { name.c_str(), string_view{ name } == currentName } ) )
                 {
                     DialogueGraphEditModel::setNodeActionCommand( node, getGraphEditSession(), name );
                 }
@@ -725,14 +725,14 @@ namespace sw::editor
             const utf8*            pPreview = pCurrent != nullptr ? pCurrent->_name.c_str() : SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" );
             if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Speaker" ), "Speaker" ), pPreview ) )
             {
-                if ( ImGui::Selectable( SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" ), node._speaker == kDialogueNoSpeaker ) && node._speaker != kDialogueNoSpeaker )
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorDialogueGraph", "NoSpeaker" ), node._speaker == kDialogueNoSpeaker } ) && node._speaker != kDialogueNoSpeaker )
                 {
                     DialogueGraphEditModel::setNodeSpeaker( node, getGraphEditSession(), kDialogueNoSpeaker );
                 }
                 for ( const DialogueSpeaker& speaker : _graph._listSpeaker )
                 {
                     ImGui::PushID( static_cast<int32>( speaker._id ) );
-                    if ( ImGui::Selectable( speaker._name.c_str(), node._speaker == speaker._id ) && node._speaker != speaker._id )
+                    if ( EditorWidgets::drawSelectable( { speaker._name.c_str(), node._speaker == speaker._id } ) && node._speaker != speaker._id )
                     {
                         DialogueGraphEditModel::setNodeSpeaker( node, getGraphEditSession(), speaker._id );
                     }

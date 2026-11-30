@@ -212,7 +212,7 @@ namespace sw::editor
                 const string                            fileName  = PathText::getFileNamePart( file._assetID );
                 fixed_string<constant::buffer::kMax512> label;
                 formatstring( label.data(), label.capacity(), "%###%#", fileName, file._assetID );
-                if ( ImGui::Selectable( label.c_str(), bSelected ) && bSelected == false )
+                if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                 {
                     if ( _session.getDocument().isDirty() )
                         _session.setStatus( SW_LOCKEY( "EditorCatalog", "SaveOrRevertFirst" ) );

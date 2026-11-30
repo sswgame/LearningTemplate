@@ -280,7 +280,7 @@ namespace sw::editor
 
         if ( pValue != nullptr && EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
         {
-            if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "UnsetAttribute" ) ) )
+            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
             ImGui::EndPopup();
         }
@@ -512,7 +512,7 @@ namespace sw::editor
                 inoutbFirstCell = false;
                 if ( cell._bWritten && cell._bKey == false && EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
                 {
-                    if ( ImGui::MenuItem( SW_LOCKEY( "EdLabel", "UnsetAttribute" ) ) )
+                    if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
                         _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
                     ImGui::EndPopup();
                 }

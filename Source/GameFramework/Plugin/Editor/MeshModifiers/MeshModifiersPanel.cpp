@@ -122,7 +122,7 @@ namespace sw::editor
                 const utf8* pPreview = current.empty() ? SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ) : current.c_str();
                 if ( EditorWidgets::beginCombo( pLabel, pPreview ) )
                 {
-                    if ( ImGui::Selectable( SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ), current.empty() ) )
+                    if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ), current.empty() } ) )
                     {
                         outPicked = string();
                         bPicked   = true;
@@ -136,7 +136,7 @@ namespace sw::editor
                     {
                         const string& name = listName[nameIndex];
                         ImGui::PushID( static_cast<int32>( nameIndex ) );
-                        if ( ImGui::Selectable( name.c_str(), string_view( current ) == string_view( name ) ) )
+                        if ( EditorWidgets::drawSelectable( { name.c_str(), string_view( current ) == string_view( name ) } ) )
                         {
                             outPicked = name;
                             bPicked   = true;
@@ -368,7 +368,7 @@ namespace sw::editor
                 { pModifier->setEnabled( bEnabled ); } );
             }
             ImGui::SameLine();
-            if ( ImGui::Selectable( pModifier->getName().c_str(), selected == index, ImGuiSelectableFlags_None, ImVec2{ ImGui::GetContentRegionAvail().x - buttonWidth, 0.0f } ) )
+            if ( EditorWidgets::drawSelectable( { pModifier->getName().c_str(), selected == index, EditorSelectableFlags::None, ImGui::GetContentRegionAvail().x - buttonWidth } ) )
                 selected = index;
             MeshModifiersPanelInternal::recordMark( pMarkPrefix, static_cast<size_t>( index ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "^" ) );
@@ -505,7 +505,7 @@ namespace sw::editor
             {
                 for ( size_t item = index; item < end; ++item )
                 {
-                    const bool bClicked = ImGui::MenuItem( listRegistration[item]->_pDisplayName );
+                    const bool bClicked = EditorWidgets::drawMenuItem( { listRegistration[item]->_pDisplayName } );
                     EditorSelfTestMarks::recordFormat( "%#.item.%#", pMarkPrefix, listRegistration[item]->_pID );
                     drawRegistrationTooltip( *listRegistration[item] );
                     if ( bClicked == false )

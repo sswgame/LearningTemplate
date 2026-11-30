@@ -377,7 +377,7 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax256> labelBuf;
                     formatstring( labelBuf.data(), labelBuf.capacity(), "[%#] %#", item._category.c_str(), item._title.c_str() );
 
-                    if ( ImGui::Selectable( labelBuf.c_str(), bSelected ) || ( bSelected && bEnterPressed ) )
+                    if ( EditorWidgets::drawSelectable( { labelBuf.c_str(), bSelected } ) || ( bSelected && bEnterPressed ) )
                     {
                         _selectedIndex = itemIndex;
                         bChosen        = true;

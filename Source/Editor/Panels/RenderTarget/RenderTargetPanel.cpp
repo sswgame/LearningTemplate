@@ -111,7 +111,7 @@ namespace sw::editor
 
             ++shownCount;
             const bool bSelected = ( info._name == _viewState._selectedName );
-            if ( ImGui::Selectable( info._name.c_str(), bSelected ) )
+            if ( EditorWidgets::drawSelectable( { info._name.c_str(), bSelected } ) )
                 _viewModel.selectTarget( info._name );
             EditorSelfTestMarks::recordFormat( "renderTargets.row.%#", info._name );
 
@@ -269,14 +269,14 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kStopComboColumns );
         if ( EditorWidgets::beginCombo( "##FrameUpTo", stopLabel.c_str() ) )
         {
-            if ( ImGui::Selectable( SW_LOCKEY( "EditorRenderTarget", "WholeFrame" ), bStopped == false ) )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorRenderTarget", "WholeFrame" ), bStopped == false } ) )
                 _viewModel.setStopAfterPass( string{} );
             for ( const string& producer : selected._listProducer )
             {
                 // 깊이로 붙인 패스는 이름 끝에 " (depth)" 가 있다 — 멈춤은 패스 이름으로 듣는다.
                 const size_t suffix   = producer.find( " (" );
                 const string passName = suffix == string::npos ? producer : producer.substr( 0, suffix );
-                if ( ImGui::Selectable( producer.c_str(), bStopped && stop._stopPass == passName ) )
+                if ( EditorWidgets::drawSelectable( { producer.c_str(), bStopped && stop._stopPass == passName } ) )
                     _viewModel.setStopAfterPass( passName );
             }
             ImGui::EndCombo();

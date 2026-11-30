@@ -292,7 +292,7 @@ namespace sw::editor
         {
             for ( const string& path : _scenarios.getPaths() )
             {
-                if ( ImGui::Selectable( path.c_str(), _scenarios.getChosen() == path ) )
+                if ( EditorWidgets::drawSelectable( { path.c_str(), _scenarios.getChosen() == path } ) )
                     _scenarios.choose( path );
             }
         }
