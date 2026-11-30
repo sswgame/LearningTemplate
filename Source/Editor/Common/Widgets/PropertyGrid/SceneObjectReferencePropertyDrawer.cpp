@@ -43,7 +43,7 @@ namespace sw::editor
                     // 씬 오브젝트 목록은 길다(기본 높이는 8 줄이라 이름 순으로 뒤에 있는 오브젝트가 스크롤 아래로 가려져 눌 수 없다) — 큰 높이로 연다.
                     const EditorMenuScope combo = EditorWidgets::beginCombo( "##sceneObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge );
                     EditorStyleScope::popDetached( textColor );
-                    acceptObjectDrop( row, model );
+                    acceptReferenceDrop( row, model );
                     if ( combo.isOpen() == false )
                         return true;
 
@@ -69,15 +69,16 @@ namespace sw::editor
              * @brief 계층 행(`GameObject` 페이로드)을 콤보에 놓으면 그 오브젝트를 가리키게 씁니다(유니티 · 언리얼의 오브젝트 칸 끌어 놓기).
              * @details 참조를 만들 수 없는 오브젝트(저장한 적 없는 씬)는 놓을 자리를 열지 않는다(R11). 참조는 놓은 순간에만 만든다 — 끄는 동안 지나간 오브젝트에 파일 id 를 주지 않는다.
              */
-            void acceptObjectDrop( const PropertyValueRow& row, PropertyGridViewModel& model ) const
+            void acceptReferenceDrop( const PropertyValueRow& row, PropertyGridViewModel& model ) const
             {
-                EditorDragPayload dragged{};
-                uint64            droppedObjectID{ 0 };
-                if ( EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::GameObject }, dragged ) == false ||
-                     SceneObjectReferencePickerState::canReferenceObject( dragged._id ) == false || EditorWidgets::acceptObjectDrop( droppedObjectID ) == false )
+                const EditorPayloadKindSet kinds{ EditorPayloadKind::GameObject };
+                EditorDragPayload          dragged{};
+                EditorDropResult           drop{};
+                if ( EditorInputGUI::peekPayload( kinds, dragged ) == false || SceneObjectReferencePickerState::canReferenceObject( dragged._id ) == false ||
+                     EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop ) == false )
                     return;
                 string valueText;
-                if ( SceneObjectReferencePickerState::makeObjectValueText( model, row._rowID, droppedObjectID, valueText ) && valueText != _choices._currentText )
+                if ( SceneObjectReferencePickerState::makeObjectValueText( model, row._rowID, drop._payload._id, valueText ) && valueText != _choices._currentText )
                     model.setPropertyText( row._rowID, valueText, "Pick Scene Object" );
             }
 

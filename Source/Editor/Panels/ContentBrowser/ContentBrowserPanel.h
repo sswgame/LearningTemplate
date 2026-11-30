@@ -198,7 +198,7 @@ namespace sw::editor
         /** @brief 이름을 바꾸는 중인 항목의 입력란을 그립니다. Enter 를 누르거나 다른 곳을 클릭하면 확정하고, Escape 를 누르면 취소합니다. */
         void drawRenameField( float32 width );
         /** @brief 바로 앞 위젯을 에셋 드롭 대상으로 만듭니다. 에셋을 놓으면 @p folderAbs 로 옮깁니다. */
-        void acceptAssetDrop( const AbsolutePath& folderAbs );
+        void acceptMoveDrop( const AbsolutePath& folderAbs );
         /** @brief 애셋 항목의 썸네일이나 아이콘을 그립니다. */
         void drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos,
                                  const AssetEntry& entry );

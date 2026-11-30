@@ -326,7 +326,7 @@ namespace sw::editor
         if ( _nodeGraph.drawAddNodePopup( _listMenu, kindID, canvasPosition ) )
             (void)_model.addNode( _listKind[kindID]->getName(), canvasPosition );
         string droppedAssetPath;
-        if ( _nodeGraph.acceptAssetDrop( _listAssetNodeRule, kindID, droppedAssetPath, canvasPosition ) )
+        if ( _nodeGraph.acceptAssetNodeDrop( _listAssetNodeRule, kindID, droppedAssetPath, canvasPosition ) )
             (void)_model.addAssetNode( _listKind[kindID]->getName(), canvasPosition, droppedAssetPath );
 
         applyCanvasDeletions();

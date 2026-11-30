@@ -60,12 +60,17 @@ namespace sw::editor
             return;
         }
 
-        string       assetPath;
-        bool         bDelivered = false;
-        const float2 canvasMax{ canvasPos._x + canvasSize._x, canvasPos._y + canvasSize._y };
         // 캔버스 사각형 전체가 타깃이다 — 캔버스 위에 그린 오버레이 · 기즈모 · HUD 아이템이 "마지막 아이템" 이 되어 놓은 것을 가로채지 않는다.
-        if ( EditorWidgets::previewAssetDropInRect( canvasPos, canvasMax, "##ViewportAssetDrop", assetPath, bDelivered ) == false )
+        EditorDropTargetDesc desc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } };
+        desc._phase   = EditorDropPhase::Hover;
+        desc._pRectID = "##ViewportAssetDrop";
+        desc._rectMin = canvasPos;
+        desc._rectMax = float2{ canvasPos._x + canvasSize._x, canvasPos._y + canvasSize._y };
+        EditorDropResult drop{};
+        if ( EditorInputGUI::acceptDrop( desc, drop ) == false )
             return;
+        const string& assetPath  = drop._name;
+        const bool    bDelivered = drop._bDelivered;
 
         // 판정 · 놓기(Model) — 커서 레이와 스냅 간격만 넘긴다.
         Ray                  mouseRay{};

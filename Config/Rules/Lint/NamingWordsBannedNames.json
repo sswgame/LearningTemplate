@@ -1,6 +1,13 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "previewDrop": "EditorInputGUI::acceptDrop( EditorDropTargetDesc{ …, EditorDropPhase::Hover } ) — 놓을 자리는 입구 하나에 단계 인자다(2026-12-01)",
+    "previewDropInRect": "EditorInputGUI::acceptDrop( EditorDropTargetDesc ) 의 _pRectID · _rectMin · _rectMax — 놓을 자리는 입구 하나에 인자 칸이다(2026-12-01)",
+    "previewAssetDropInRect": "EditorInputGUI::acceptDrop( EditorDropTargetDesc ) 의 _pRectID 와 EditorDropResult::_name — 놓을 자리는 입구 하나다(2026-12-01)",
+    "acceptAssetDrop": "EditorInputGUI::acceptDrop( EditorDropTargetDesc{ { Asset }, 확장자 } ) 와 EditorDropResult::_name — 놓을 자리는 입구 하나다(2026-12-01)",
+    "acceptObjectDrop": "EditorInputGUI::acceptDrop( EditorDropTargetDesc{ { GameObject } } ) 의 EditorDropResult::_payload._id — 놓을 자리는 입구 하나다(2026-12-01)",
+    "acceptPaletteType": "EditorInputGUI::acceptDrop( EditorDropTargetDesc{ { WidgetType } } ) 의 EditorDropResult::_name — 놓을 자리는 입구 하나다(2026-12-01)",
+    "EditorAssetFilter": "EditorDropTargetDesc::_pAssetExtensions — 확장자 거르개는 놓을 자리 입구 안에 있다(2026-12-01)",
     "pushRevealable": "EditorNotificationSubsystem::push( EditorNotificationDesc ) 의 _revealPath — 알림은 입구 하나에 인자 칸이다(2026-12-01)",
     "pushPersistent": "EditorNotificationSubsystem::push( EditorNotificationDesc ) 의 _key · _bReloadShaders — 알림은 입구 하나에 인자 칸이다(2026-12-01)",
     "shouldIncludeStagedFile": "PackCooker::shouldIncludeFile( path, PackItemSource::Staged, … ) — 출처만 다른 팩 판정은 입구 하나에 모드 인자다(2026-12-01)",

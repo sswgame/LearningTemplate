@@ -66,22 +66,21 @@ namespace sw::editor
                 // 끌기는 `{GameObject, id}` 한 형식이다 — 씬 뷰 · 인스펙터 칸도 같은 종류로 받는다.
                 (void)EditorInputGUI::beginDragSource( EditorDragPayload{ EditorPayloadKind::GameObject, entry._id }, entry._name.c_str() ); // 시작했는지는 쓰지 않는다
 
-                EditorDragPayload payload{};
-                bool              bDelivered = false;
-                if ( EditorInputGUI::previewDrop( EditorPayloadKindSet{ EditorPayloadKind::GameObject }, payload, bDelivered ) )
+                EditorDropResult objectDrop{};
+                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::GameObject }, nullptr, EditorDropPhase::Hover }, objectDrop ) )
                 {
                     const ImVec2            rowMin = ImGui::GetItemRectMin();
                     const ImVec2            rowMax = ImGui::GetItemRectMax();
                     const HierarchyDropZone zone   = HierarchyViewModel::computeDropZone( EditorInputGUI::readPointer()._position._y, rowMin.y, rowMax.y );
                     drawDropIndicator( zone, rowMin, rowMax );
-                    if ( bDelivered )
-                        viewModel.dropObject( payload._id, entry._id, zone );
+                    if ( objectDrop._bDelivered )
+                        viewModel.dropObject( objectDrop._payload._id, entry._id, zone );
                 }
 
                 // 프리팹만 스폰한다 — 다른 에셋은 놓을 자리를 열지 않는다(R11, 확장자 거르개는 놓기 전에 본다).
-                string droppedAssetPath;
-                if ( EditorWidgets::acceptAssetDrop( droppedAssetPath, HierarchyPanelInternal::kPrefabAssetExtension ) )
-                    viewModel.spawnPrefab( droppedAssetPath.c_str(), entry._id );
+                EditorDropResult assetDrop{};
+                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, HierarchyPanelInternal::kPrefabAssetExtension }, assetDrop ) )
+                    viewModel.spawnPrefab( assetDrop._name.c_str(), entry._id );
             }
 
             /** @brief 컴포넌트 행의 맥락 메뉴입니다(명령 등록부의 컴포넌트 메뉴 — `EditorSceneObjectCommands.cpp`). */
@@ -478,12 +477,12 @@ namespace sw::editor
     {
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
         // 빈 영역에 오브젝트를 놓으면 루트로 떼고, 에셋을 놓으면 루트에 스폰한다(끌기는 `{종류, id}` 한 형식).
-        EditorDragPayload objectPayload{};
-        if ( EditorInputGUI::acceptDrop( EditorPayloadKindSet{ EditorPayloadKind::GameObject }, objectPayload ) )
-            viewModel.detachToRoot( objectPayload._id );
-        string droppedAssetPath;
-        if ( EditorWidgets::acceptAssetDrop( droppedAssetPath, HierarchyPanelInternal::kPrefabAssetExtension ) )
-            viewModel.spawnPrefab( droppedAssetPath.c_str(), 0 );
+        EditorDropResult objectDrop{};
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::GameObject } }, objectDrop ) )
+            viewModel.detachToRoot( objectDrop._payload._id );
+        EditorDropResult assetDrop{};
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, HierarchyPanelInternal::kPrefabAssetExtension }, assetDrop ) )
+            viewModel.spawnPrefab( assetDrop._name.c_str(), 0 );
 
         handleHierarchyShortcuts();
         // 빈 곳 메뉴 — 같은 오브젝트 메뉴를 선택 그대로 연다(R2: 빈 곳은 선택을 바꾸지 않는다, R3: 대상은 선택 전체). 만들기 · 붙여 넣기는 선택이 없어도 켜진다.
