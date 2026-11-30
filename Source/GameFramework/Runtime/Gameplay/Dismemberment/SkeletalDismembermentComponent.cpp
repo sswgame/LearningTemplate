@@ -332,12 +332,14 @@ namespace sw
         destroyPieces();
         GameObject*            pOwner = getOwner();
         SkeletalMeshComponent* pUnit  = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
-        if ( _pIntactMesh != nullptr && pUnit != nullptr )
-            pUnit->setMesh( std::move( _pIntactMesh ) );
+        shared_ptr<Mesh>       intact = std::move( _pIntactMesh );
+        // 목록을 먼저 비운다. 온전한 메시를 걸면 메시 사건(`handleSkinnedMeshResolved`)이 남은 영역으로 그 자리에서 다시 자른다.
         _pIntactMesh.reset();
         _pSeveredMesh.reset();
         _listSeveredRegion.clear();
         _bRestorePending = false;
+        if ( intact != nullptr && pUnit != nullptr )
+            pUnit->setMesh( std::move( intact ) );
         return SpawnStateReset::Reset;
     }
 
