@@ -132,7 +132,7 @@ namespace sw::editor
         bool bPressed = false;
         if ( bIconOnly && pDesc->_iconName.empty() == false )
         {
-            // 도구줄 아이콘은 상자 없이 둔다(drawIconToggle 과 같은 모양) — 정사각 한 변은 줄 높이라 글꼴 · DPI 를 따른다.
+            // 도구줄 아이콘은 상자 없이 둔다(`EditorButtonShape::Icon` 과 같은 모양). 정사각 한 변은 줄 높이라 글꼴 · DPI 를 따른다.
             const float32 side = ImGui::GetFrameHeight();
             ImGui::PushStyleColor( ImGuiCol_Button, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
             ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );

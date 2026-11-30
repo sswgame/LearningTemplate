@@ -221,7 +221,7 @@ namespace sw::editor
         [[nodiscard]] static float32 measureStepperInput( float32 digitColumns );
         /** @brief 단추(`ImGui::SmallButton` · `ImGui::Button` 은 좌우 안쪽 여백이 같다)의 폭입니다(글자 + 좌우 안쪽 여백) — `sameLineIfFits` 의 인자로 쓴다. 수를 미리 모르는 단추 줄(선택지마다 하나)이 창 밖으로 나가지 않게 한다. */
         [[nodiscard]] static float32 measureSmallButton( const utf8* pLabel );
-        /** @brief `ImGui::ArrowButton` 의 폭입니다(정사각 — 프레임 높이). 토글 단추(`EditorWidgets::drawToggleButton`)는 `ImGui::Button` 이므로 `measureSmallButton` 으로 잰다. */
+        /** @brief `ImGui::ArrowButton` 의 폭입니다(정사각 — 프레임 높이). 글자 칩(`EditorButtonShape::Chip`)은 `ImGui::Button` 이므로 `measureSmallButton` 으로 잰다. */
         [[nodiscard]] static float32 measureArrowButton();
         /** @brief `ImGui::Checkbox` · `ImGui::RadioButton` 의 폭입니다(네모 칸 + 글자가 있으면 안쪽 간격 + 글자) — `sameLineIfFits` 의 인자로 쓴다. */
         [[nodiscard]] static float32 measureCheckbox( const utf8* pLabel );

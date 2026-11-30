@@ -84,7 +84,6 @@ Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작�
 SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내려다본다"
 "Common/GUI/EditorAutomationStageReset.cpp" = "자동화 단계 사이에 작업 공간을 되돌리는 등록 줄"
 "Common/GUI/EditorChrome.cpp" = "패널 틀 그리기. 알림 · 작업 공간 상태를 아직 직접 읽는다"
-"Common/GUI/EditorCompactControls.cpp" = "공용 작은 컨트롤. 아직 ViewModel 로 나누지 않았다"
 "Common/GUI/EditorThumbnailCache.cpp" = "썸네일 캐시라 에셋 · 텍스처 서비스를 쥔다"
 "Common/GUI/EditorUIContextBinder.cpp" = "ImGui 컨텍스트 결속과 감시 값 등록 줄"
 "Common/GUI/Panel/EditorDocumentPanelBase.cpp" = "문서 패널 기반 클래스라 문서 · 되돌리기 상태를 쥔다"

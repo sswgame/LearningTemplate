@@ -85,6 +85,36 @@ namespace sw::editor
         float32     _measuredWidth = 0.0f; ///< 글 · 단추 너비로 이미 화면 픽셀로 잰 고정 폭. 0 이 아니면 `_width` 대신 배율 없이 쓴다
     };
 
+    /**
+     * @brief 단추 모양입니다(`EditorButtonDesc::_shape`). 모양마다 ImGui id 를 만드는 길이 달라 시나리오 · 자체 테스트 표지가 그 id 에 묶여 있다.
+     * @details 언리얼 SButton 의 ButtonStyle, Godot Button 의 `flat` · `toggle_mode` 자리다. 켜짐은 강조색 대신 중립 단계 바탕(`ToggleActive`)이다.
+     */
+    enum class EditorButtonShape : uint8
+    {
+        Chip,         ///< 글자 칩(`ImGui::Button`). `_pID` 가 보이는 이름표이자 id 다(`###` 뒤가 id). 켜짐 · 꺼짐 바탕이 `ToggleActive` · `ToggleInactive`
+        Icon,         ///< 정사각 아이콘(한 변이 줄 높이), 테두리 · 바탕 없음. 켜졌을 때만 `ToggleActive` 바탕
+        StateIcon,    ///< 아이콘이 상태를 보이는 정사각 단추. 켜짐 `_pIcon` 과 꺼짐 `_pIconOff` 를 바꿔 그리고 바탕은 늘 없다
+        RowStateIcon, ///< 목록 행 안의 `StateIcon`(눈 · 자물쇠). 기본 상태(`_bOn == _bDefaultOn`)면 흐린 글자색이라 바뀐 행만 드러난다
+        Small,        ///< 행 끝 작은 단추(`ImGui::SmallButton`). 앞 항목과 같은 줄에 들어가면 붙인다(되돌리기 ↺)
+    };
+
+    /**
+     * @brief `EditorWidgets::drawButton` 이 그릴 단추입니다. 칸은 자주 쓰는 순서라 뒤 칸은 대개 비워 둔다.
+     * @details 아이콘 모양은 `_pID` 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. `StateIcon` 은 상태마다 아이콘이 달라 id 도 상태마다 다르다.
+     */
+    struct EditorButtonDesc
+    {
+        EditorButtonShape _shape           = EditorButtonShape::Icon;
+        const utf8*       _pID             = nullptr; ///< 아이콘 · Small 은 숨은 id(`##…`), Chip 은 보이는 이름표
+        bool              _bOn             = false;   ///< 토글 상태. 눌림만 있는 단추는 false
+        const utf8*       _pIcon           = nullptr; ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
+        const utf8*       _pTooltip        = nullptr; ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
+        const utf8*       _pIconOff        = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
+        const utf8*       _pTooltipOff     = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
+        bool              _bDefaultOn      = false;   ///< `RowStateIcon` 의 기본 상태
+        const utf8*       _pDisabledReason = nullptr; ///< nullptr 가 아니면 단추를 막고 툴팁 대신 이 까닭을 보인다
+    };
+
     // ------------------------------------------------------------------------------
     // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
     // ------------------------------------------------------------------------------
@@ -128,29 +158,12 @@ namespace sw::editor
         [[nodiscard]] static optional<GizmoToolState> drawGizmoOperationControls( const utf8* pMarkScope, const GizmoToolState& current, bool bVertical = false );
 
         /**
-         * @brief 토글 · 필터 칩 버튼을 그립니다. 클릭되면 true 를 반환합니다.
-         * @details 켜짐은 중립 한 단계(`_toggleActive`)다 — 단추마다 색을 받던 겹쳐 쓰기를 없앴다(초록 "Collapse" · 빨간 "Error Pause" 처럼 크롬이 신호색을 띠어
-         *          진짜 신호(오류 수)와 구분되지 않았다). 뜻이 있는 색은 글자(데이터)에 둔다.
+         * @brief 에디터 단추 · 토글의 한 입구입니다. 눌렸으면 true 이고, 막힌 단추(`_pDisabledReason`)는 늘 false 입니다. 토글 상태는 부르는 쪽이 바꿉니다.
+         * @details 모양(`EditorButtonShape`)이 글자 칩 · 아이콘 · 행 아이콘 · 작은 단추를 가른다. 언리얼 SButton, 유니티 GUILayout.Button 처럼 입구는 하나이고 모양은 인자다.
+         *          아이콘 한 변은 `GetFrameHeight()` 라 글꼴 · DPI 배율을 따른다. 막힌 단추도 까닭 툴팁은 뜬다(막혔을 때 가장 필요한 글이다).
+         *          행 아이콘이 기본 상태에서 흐린 것은 행 이름이 먼저 읽히게 하려는 것이다(언리얼 Outliner · 유니티 Hierarchy 도 바뀐 행에서만 보인다).
          */
-        static bool drawToggleButton( const utf8* pLabel, bool bActive );
-        /**
-         * @brief 켬/끔 아이콘 버튼(정사각, 한 줄 높이)을 그립니다. 눌렸으면 true 입니다. 툴팁은 상태에 따라 @p pTooltipOn 과 @p pTooltipOff 중 하나입니다.
-         * @details 한 변이 `GetFrameHeight()` 이므로 글꼴과 DPI 배율이 함께 반영된다. 픽셀 상수로 폭을 주면 150 % 배율에서 글자가 잘린다.
-         */
-        static bool drawToggleIconButton( const utf8* pID, bool bOn, const utf8* pIconOn, const utf8* pIconOff, const utf8* pTooltipOn,
-                                          const utf8* pTooltipOff );
-        /**
-         * @brief 목록 행 안의 켬/끔 아이콘(눈 · 자물쇠)입니다 — 테두리 · 바탕 없이 아이콘만, 호버에만 옅은 바탕이 보인다. 눌렸으면 true 입니다.
-         * @details 기본 상태(@p bOn == @p bDefaultOn)이면 흐린 글자색이라 행 이름이 먼저 읽히고, 기본에서 벗어난 행(숨김 · 잠금)만 본문 색으로 드러난다
-         *          (앱 화면 규칙: 행마다 상자에 든 아이콘을 되풀이하지 않는다 — 언리얼 Outliner · 유니티 Hierarchy 도 호버 · 바뀐 행에서만 보인다).
-         */
-        static bool drawRowIconToggle( const utf8* pID, bool bOn, bool bDefaultOn, const utf8* pIconOn, const utf8* pIconOff, const utf8* pTooltipOn,
-                                       const utf8* pTooltipOff );
-        /**
-         * @brief 켜진 상태를 색으로 보여 주는 아이콘 버튼(정사각, 한 줄 높이)을 그립니다. 눌렸으면 true 입니다. 상태는 호출하는 쪽이 바꿉니다.
-         * @details 기즈모 모드나 뷰포트 토글처럼 켜졌는지가 색으로 보여야 할 때 쓴다. 툴팁은 @p pTooltip 이다.
-         */
-        static bool drawIconToggle( const utf8* pID, const utf8* pIcon, bool bActive, const utf8* pTooltip );
+        static bool drawButton( const EditorButtonDesc& desc );
         /**
          * @brief @p width 안에 이름을 최대 @p maxLineCount 줄로 그립니다. 넘치면 마지막 줄 끝을 말줄임표로 줄이고 툴팁에 전체를 보여 줍니다.
          * @details 줄 바꿈은 공백, '_', '-', '.' 뒤에서 먼저 찾고, 없을 때만 글자 단위로 나눈다(`EditorLabelLayoutUtil::breakLines`).

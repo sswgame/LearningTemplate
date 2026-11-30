@@ -110,7 +110,7 @@ namespace sw::editor
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
                 if ( pSignalColor != nullptr )
                     EditorThemeUtil::pushTextColor( *pSignalColor );
-                const bool bClicked = EditorWidgets::drawToggleButton( label.c_str(), inoutEnabled );
+                const bool bClicked = EditorWidgets::drawButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
                 if ( pSignalColor != nullptr )
                     EditorThemeUtil::popTextColor();
                 if ( bClicked )
@@ -347,7 +347,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Clear" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Collapse" ) );
-        if ( EditorWidgets::drawToggleButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
             _bCollapse = _bCollapse == SW_TRUE ? SW_FALSE : SW_TRUE;
         EditorSelfTestMarks::record( "console.collapse" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Collapse" ) );

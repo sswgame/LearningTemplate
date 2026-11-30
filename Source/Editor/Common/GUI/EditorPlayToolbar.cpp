@@ -152,7 +152,7 @@ namespace sw::editor
             static void drawSessionOptions( const EditorPlayToolbarViewState& state )
             {
                 // 예전 "Cam" 체크 상자 — 빈 상자와 줄임말만 보였다. 카메라 아이콘 토글(켜면 중립 바탕)로 두고 뜻은 툴팁이 말한다.
-                if ( EditorWidgets::drawIconToggle( "##startAtCamera", SW_EDITOR_ICON( "Camera" ), getState()._bStartAtCamera != SW_FALSE, SW_LOCKEY( "EdCommon", "PlayStartAtCamera" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##startAtCamera", getState()._bStartAtCamera != SW_FALSE, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EdCommon", "PlayStartAtCamera" ) } ) )
                     getState()._bStartAtCamera = getState()._bStartAtCamera != SW_FALSE ? SW_FALSE : SW_TRUE;
 
                 ImGui::SameLine();
@@ -179,7 +179,7 @@ namespace sw::editor
                     return;
                 ImGui::SameLine();
                 const bool bOn = GameAutoplay::isOn();
-                if ( EditorWidgets::drawToggleButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), bOn ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), bOn } ) )
                     (void)GameAutoplay::setOn( bOn == false ); // 등록은 위에서 확인했다
                 const string tooltip = SW_LOCKEYFORMAT( "EdCommon", "AutoplayToggle", TextArgumentList().addText( "game", pActive->_pGameName ).addText( "description", pActive->_pDescription ).addText( "variable", pActive->_pVariableName ) );
                 EditorWidgets::drawTooltip( tooltip.c_str() );

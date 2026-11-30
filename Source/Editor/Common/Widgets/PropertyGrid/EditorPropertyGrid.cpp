@@ -8,7 +8,6 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -176,7 +175,10 @@ namespace sw::editor
             EditorWidgets::drawTooltip( pFieldTooltip );
         ImGui::SameLine();
         // 거르는 중이면 단추가 켜진 바탕으로 그려진다 — 꺼진 줄 모르고 프로퍼티가 사라졌다고 여기지 않게 한다(예전 아이콘 토글은 켜도 모양이 같았다).
-        if ( EditorCompactControls::beginViewOptions( "##InspectorViewOptions", _bShowModifiedOnly, SW_LOCKEY( "EditorInspector", "ViewOptions" ), "inspector.viewOptions" ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##InspectorViewOptions", _bShowModifiedOnly, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorInspector", "ViewOptions" ) } ) )
+            EditorInputGUI::openPopup( "##InspectorViewOptions" );
+        EditorSelfTestMarks::record( "inspector.viewOptions" );
+        if ( ImGui::BeginPopup( "##InspectorViewOptions" ) )
         {
             ImGui::MenuItem( SW_LOCKEY( "EdLabel", "ShowOnlyModifiedProperties" ), nullptr, &_bShowModifiedOnly );
             EditorSelfTestMarks::record( "inspector.viewOptions.modifiedOnly" );
@@ -193,7 +195,7 @@ namespace sw::editor
                 _bShowAllMethods = _bShowAllMethods == SW_TRUE ? SW_FALSE : SW_TRUE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowAllFunctionsTooltip" ) );
             EditorSelfTestMarks::record( "inspector.viewOptions.allFunctions" );
-            EditorCompactControls::endViewOptions();
+            ImGui::EndPopup();
         }
     }
 
@@ -471,7 +473,7 @@ namespace sw::editor
         // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 모델이 고른다(`PropertyGridViewModel::findDefaultInstance` — 프리팹 원형, CDO, 메타 텍스트 차례).
         if ( row._bModified != SW_FALSE )
         {
-            if ( EditorCompactControls::drawResetButton( "##reset", SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } ) )
             {
                 // 값을 통째로 바꾼다(컨테이너면 원소 자리도) — 이 행의 자식을 다 그린 뒤에 부른다.
                 _pendingEdit      = PendingRowEdit::ResetToDefault;
@@ -895,10 +897,10 @@ namespace sw::editor
     {
         if ( _model.hasActionFavorites() == false )
             return;
-        // 행마다 같은 아이콘이라 꺼진 별은 흐린 글자색, 켜진 별만 본문 색이다(`drawRowIconToggle` — 강조색은 쓰지 않는다).
+        // 행마다 같은 아이콘이라 꺼진 별은 흐린 글자색, 켜진 별만 본문 색이다(`EditorButtonShape::RowStateIcon`, 강조색은 쓰지 않는다).
         const bool bFavorite = _model.isActionFavorite( *pTypeInfo, method );
-        if ( EditorWidgets::drawRowIconToggle( "##actionFavorite", bFavorite, false, SW_EDITOR_ICON( "Star" ), SW_EDITOR_ICON( "Star" ),
-                                               SW_LOCKEY( "EditorInspector", "RemoveFromActions" ), SW_LOCKEY( "EditorInspector", "AddToActions" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##actionFavorite", bFavorite, SW_EDITOR_ICON( "Star" ), SW_LOCKEY( "EditorInspector", "RemoveFromActions" ),
+                                          SW_EDITOR_ICON( "Star" ), SW_LOCKEY( "EditorInspector", "AddToActions" ), false } ) )
             _model.toggleActionFavorite( *pTypeInfo, method );
         EditorSelfTestMarks::recordFormat( "inspector.method.favorite.%#", method._name.c_str() );
         ImGui::SameLine();

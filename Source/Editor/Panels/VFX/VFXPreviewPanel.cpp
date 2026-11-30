@@ -313,7 +313,7 @@ namespace sw::editor
             const VFXPreviewEmitterRow& row = listRow[rowIndex];
             ImGui::PushID( static_cast<int32>( rowIndex ) );
             const bool bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
-            if ( EditorWidgets::drawToggleButton( SW_LOCKEY( "EdVFX", "Solo" ), bSolo ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
                 _model.toggleSolo( static_cast<int32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
             EditorSelfTestMarks::recordFormat( "vfx.solo.%#", rowIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "SoloTip" ) );

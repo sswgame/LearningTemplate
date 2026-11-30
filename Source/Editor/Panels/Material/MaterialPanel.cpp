@@ -8,7 +8,6 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -363,7 +362,7 @@ namespace sw::editor
         (void)drawDocumentFileIconButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ) );
         (void)drawDocumentFileIconButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ) );
         ImGui::SameLine();
-        if ( EditorCompactControls::drawIconButton( "##materialApply", SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##materialApply", false, SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) } ) )
             applyLivePreview();
         drawPreview();
         // 렌더러가 그리는 미리보기 씬의 구 — 메인 뷰포트의 선택 오브젝트를 빌리지 않는다.
@@ -428,7 +427,7 @@ namespace sw::editor
             // 기본값과 다른 행만 되돌리기 단추를 둔다 — 인스펙터와 같은 공용 단추라 모양 · 툴팁이 같다.
             if ( bModified )
             {
-                const bool bResetPressed = EditorCompactControls::drawResetButton( "##reset", SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) );
+                const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonShape::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } );
                 if ( ( bResetPressed || bResetByWheel ) && _model.resetProperty( hashed_string( pProp->_name.c_str() ) ) )
                 {
                     applyLivePreview();

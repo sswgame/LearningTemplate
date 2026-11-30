@@ -11,7 +11,6 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
@@ -267,7 +266,10 @@ namespace sw::editor
             // 검색 칸이 남은 너비를 다 쓰므로 단추는 그 앞에 둔다.
             ImGui::SameLine();
             const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() );
-            if ( EditorCompactControls::beginViewOptions( "##HierarchyTypeFilter", activeType.empty() == false, SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ), "hierarchy.typeFilter" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
+                EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
+            EditorSelfTestMarks::record( "hierarchy.typeFilter" );
+            if ( ImGui::BeginPopup( "##HierarchyTypeFilter" ) )
             {
                 if ( ImGui::MenuItem( SW_LOCKEY( "EditorScene", "HierarchyAllTypes" ), nullptr, activeType.empty() ) )
                     _filterBuffer.clear();
@@ -281,7 +283,7 @@ namespace sw::editor
                         formatstring( _filterBuffer.data(), _filterBuffer.capacity(), "t:%#", typeName );
                     EditorSelfTestMarks::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
-                EditorCompactControls::endViewOptions();
+                ImGui::EndPopup();
             }
 
             ImGui::SameLine();
@@ -391,16 +393,16 @@ namespace sw::editor
         ImGui::PushID( static_cast<int32>( entry._id ) );
         // 1) 눈 아이콘은 에디터에서만 숨긴다. 저장, 되돌리기, 게임 동작에 남지 않는다(언리얼과 유니티). 활성 비트는 인스펙터의 Active 체크박스다.
         const bool bVisible = entry._bHiddenInEditor == 0;
-        if ( EditorWidgets::drawRowIconToggle( "##visible", bVisible, true, SW_EDITOR_ICON( "Eye" ), SW_EDITOR_ICON( "EyeSlash" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
-                                               SW_LOCKEY( "EditorScene", "HiddenInEditor" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
+                                          SW_EDITOR_ICON( "EyeSlash" ), SW_LOCKEY( "EditorScene", "HiddenInEditor" ), true } ) )
             viewModel.setHiddenInEditor( entry._id, bVisible );
         EditorSelfTestMarks::record( "hierarchy.activeToggle" );
         EditorSelfTestMarks::recordFormat( "hierarchy.toggle.%#", entry._name.c_str() );
         ImGui::SameLine();
         // 2) 자물쇠 아이콘은 뷰포트에서 선택하지 못하게 한다. Hierarchy 에서는 선택할 수 있다. 저장하지 않는다.
         const bool bLocked = entry._bLocked != 0;
-        if ( EditorWidgets::drawRowIconToggle( "##lock", bLocked, false, SW_EDITOR_ICON( "Lock" ), SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
-                                               SW_LOCKEY( "EditorScene", "PickableInViewport" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
+                                          SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorScene", "PickableInViewport" ), false } ) )
             viewModel.setObjectLocked( entry._id, bLocked == false );
         EditorSelfTestMarks::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
         ImGui::SameLine();
