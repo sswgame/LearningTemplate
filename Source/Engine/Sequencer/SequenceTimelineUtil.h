@@ -179,7 +179,7 @@ namespace sw
         GameObject*              _pTarget{ nullptr };
         SequenceSpanState*       _pState{ nullptr };
         float32                  _framesPerSecond{ 30.0f };
-        float32                  _playRate{ 1.0f }; ///< 재생 속도(음수 = 역방향) — 벽시계 길이(자막이 보이는 시간)는 시퀀스 길이 ÷ |속도|
+        float32                  _playRate{ 1.0f }; ///< 재생 속도의 크기 — 벽시계 길이(자막이 보이는 시간)는 시퀀스 길이 ÷ 속도
         int32                    _frame{ 0 };
     };
 

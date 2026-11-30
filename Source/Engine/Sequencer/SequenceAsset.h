@@ -153,18 +153,6 @@ namespace sw
         RestoreState = 0, /**< 재생을 시작하기 전의 활성 상태 · 트랜스폼 · 프로퍼티 · 리그 가중치 · 렌즈로 되돌립니다(언리얼 기본값과 같다). */
         KeepState    = 1, /**< 마지막 프레임의 상태를 그대로 둡니다(문이 열린 채 남는 연출). */
     };
-
-    /**
-     * @brief 재생 범위의 끝에 닿았을 때 무엇을 할지입니다(언리얼 `FMovieSceneSequencePlaybackSettings` 의 Loop Count · `bPingPongPlayback`, 유니티 `PlayableDirector.extrapolationMode`).
-     * @details 씬 파일에는 열거자 이름으로 적힌다(`SequencePlayerComponent::_loopMode`).
-     */
-    ENUM()
-    enum class SequenceLoopMode : int32
-    {
-        None     = 0, /**< 끝에서 멈추고 재생을 끝냅니다(`SequenceFinishPolicy` 를 따른다). */
-        Loop     = 1, /**< 끝을 지나면 반대쪽 끝에서 같은 방향으로 이어 갑니다. */
-        PingPong = 2, /**< 끝에서 방향을 뒤집어 돌아옵니다(속도 값은 그대로 — 방향 표지만 뒤집는다). */
-    };
 } // namespace sw
 
 namespace sw

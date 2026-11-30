@@ -152,7 +152,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, ReverseGoesBack )
     const ScopedMotion motion( false );
     AnimationRig       rig;
     rig.player().setAnimations( { AnimationRig::makeFade() } );
-    SW_REQUIRE_TRUE( rig.player().playReverse( "fade" ) );
+    SW_REQUIRE_TRUE( rig.player().play( "fade", 1.0f, 1, PlayDirection::Reverse ) );
     SW_EXPECT_NEAR( 1.0f, rig.opacity(), kTolerance );
     rig.player().update( 0.25f );
     SW_EXPECT_NEAR( 0.75f, rig.opacity(), kTolerance );
@@ -215,7 +215,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, CurveEventsFollowDirection )
     SW_EXPECT_EQUAL( size_t( 1 ), rig._log._listCommand.size() );
 
     rig._log._listCommand.clear();
-    SW_REQUIRE_TRUE( rig.player().playReverse( "fade" ) );
+    SW_REQUIRE_TRUE( rig.player().play( "fade", 1.0f, 1, PlayDirection::Reverse ) );
     rig.player().update( 1.5f );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._log._listCommand.size() );
     SW_EXPECT_EQUAL( string( "down" ), rig._log._listCommand[0] );

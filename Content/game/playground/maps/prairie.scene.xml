@@ -1294,7 +1294,7 @@
 					                         _bActive="true"
 					                         _sequencePath="guid:5ec3543fa0c6a47cba9bd401430c206b"
 					                         _framesPerSecond="30"
-					                         _loopMode="None"
+					                         _loopMode="Once"
 					                         _playerMovement="Blocked"
 					                         _confineTarget="4"
 					                         _confineCenter="113"
