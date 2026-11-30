@@ -1628,6 +1628,8 @@ namespace sw
         // 멤버를 하나씩 되돌리지 않는다: 그 목록은 새 기록 멤버를 빠뜨린다(지터 순번이 그랬다 — 골든이 체인 위치에 따라 1.8 % 갈렸다).
         mainView.~FrameViewTarget();
         sw_placement_new( &mainView ) FrameViewTarget{};
+        // 뷰 밖의 시간 누적(실시간 GI 프로브)도 버린다. 남기면 사진이 앞 단계 · 앞 실행에서 쌓인 GI 에 따라 갈린다. 무엇을 버릴지는 기능 표의 한 칸이 정한다.
+        runFeaturePhase( FrameFeaturePhase::DiscardHistory, _pDevice );
     }
 
     void FrameRenderer::releaseExtraViews()

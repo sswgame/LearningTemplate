@@ -599,10 +599,18 @@ namespace sw
         _paramBuffer.release( pDevice );
         _listPainted.clear();
         _listPendingCopy.clear();
+        discardHistory();
+        _bPaintPending = SW_FALSE;
+    }
+
+    void RealtimeProbeUpdater::discardHistory()
+    {
+        // 구간을 비우면 다음 `assign` 이 용량을 새로 늘려 알리고, `prepare` 가 기록 버퍼 전체를 0 으로 올린다(버퍼는 놓지 않는다).
         _historyAllocator.clear();
         _accumulation = RealtimeProbeAccumulation{};
         _listInputRow.clear();
-        _bActive       = SW_FALSE;
-        _bPaintPending = SW_FALSE;
+        _frameCounter = 0;
+        _error        = 0.0f;
+        _bActive      = SW_FALSE;
     }
 } // namespace sw

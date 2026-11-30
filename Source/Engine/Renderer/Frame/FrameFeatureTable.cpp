@@ -71,6 +71,7 @@ namespace sw
             UploadFn     _pBeginRenderFrame;
             UploadFn     _pPreRenderFrame;
             ReleaseFn    _pReleaseDeviceResources;
+            ReleaseFn    _pDiscardHistory; ///< 프레임을 넘어 쌓는 시간 누적을 버린다. 누적이 없는 기능은 nullptr
         };
 
         // --- 라이트 버퍼 · 볼륨 안개 · 실시간 프로브: 프로브는 라이트 버퍼(프로브 버퍼의 UAV)가 올라간 뒤에 갖춘다 ---
@@ -82,6 +83,7 @@ namespace sw
         static void releaseVolumetricFog( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._localFogVolumeBuffer.release( pDevice ); }
         static void beginRealtimeProbes( FrameRenderer& renderer, const RHIUploadPhase& phase ) { renderer.prepareRealtimeProbes( phase ); }
         static void releaseRealtimeProbes( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._probeUpdater.release( pDevice ); }
+        static void discardRealtimeProbeHistory( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._state._probeUpdater.discardHistory(); }
 
         // --- 디바이스 자원만 쥔 기능 ---
         static void releaseLensFlare( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._lensFlare.release( pDevice ); }
@@ -150,21 +152,21 @@ namespace sw
 
         // clang-format off
         static constexpr Row kArrRow[] = {
-            { FrameFeature::LightBuffer,          0,                                  nullptr,                    nullptr,              &beginLightBuffer,    nullptr,             &releaseLightBuffer },
-            { FrameFeature::RainOcclusion,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseRainOcclusion },
-            { FrameFeature::VolumetricFog,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseVolumetricFog },
-            { FrameFeature::RealtimeProbes,       FrameFeatureTableInternal::computeFeatureBit( FrameFeature::LightBuffer ), nullptr,                    nullptr,              &beginRealtimeProbes, nullptr,             &releaseRealtimeProbes },
-            { FrameFeature::LensFlare,            0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseLensFlare },
-            { FrameFeature::DecalBuffer,          0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseDecalBuffer },
-            { FrameFeature::LightCookieAtlas,     0,                                  nullptr,                    &warmLightCookieAtlas, nullptr,             nullptr,             &releaseLightCookieAtlas },
-            { FrameFeature::PathTextures,         0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releasePathTextures },
-            { FrameFeature::PostProcessMaterials, 0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releasePostProcessMaterials },
-            { FrameFeature::ShadowCache,          0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseShadowCache },
-            { FrameFeature::ShadowTileViews,      0,                                  nullptr,                    nullptr,              &beginShadowTileViews, nullptr,            &releaseShadowTileViews },
-            { FrameFeature::DeferredTileLighting, 0,                                  &createDeferredTileLighting, nullptr,             nullptr,              nullptr,             nullptr },
-            { FrameFeature::TextureLayerBake,     0,                                  nullptr,                    &warmTextureLayerBake, nullptr,             nullptr,             nullptr },
-            { FrameFeature::Canvas,               0,                                  nullptr,                    nullptr,              nullptr,              &preRenderCanvas,    &releaseCanvas },
-            { FrameFeature::Particles,            0,                                  nullptr,                    &warmParticles,       nullptr,              &preRenderParticles, &releaseParticles },
+            { FrameFeature::LightBuffer,          0,                                  nullptr,                    nullptr,              &beginLightBuffer,    nullptr,             &releaseLightBuffer, nullptr },
+            { FrameFeature::RainOcclusion,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseRainOcclusion, nullptr },
+            { FrameFeature::VolumetricFog,        0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseVolumetricFog, nullptr },
+            { FrameFeature::RealtimeProbes,       FrameFeatureTableInternal::computeFeatureBit( FrameFeature::LightBuffer ), nullptr,                    nullptr,              &beginRealtimeProbes, nullptr,             &releaseRealtimeProbes, &discardRealtimeProbeHistory },
+            { FrameFeature::LensFlare,            0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseLensFlare, nullptr },
+            { FrameFeature::DecalBuffer,          0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseDecalBuffer, nullptr },
+            { FrameFeature::LightCookieAtlas,     0,                                  nullptr,                    &warmLightCookieAtlas, nullptr,             nullptr,             &releaseLightCookieAtlas, nullptr },
+            { FrameFeature::PathTextures,         0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releasePathTextures, nullptr },
+            { FrameFeature::PostProcessMaterials, 0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releasePostProcessMaterials, nullptr },
+            { FrameFeature::ShadowCache,          0,                                  nullptr,                    nullptr,              nullptr,              nullptr,             &releaseShadowCache, nullptr },
+            { FrameFeature::ShadowTileViews,      0,                                  nullptr,                    nullptr,              &beginShadowTileViews, nullptr,            &releaseShadowTileViews, nullptr },
+            { FrameFeature::DeferredTileLighting, 0,                                  &createDeferredTileLighting, nullptr,             nullptr,              nullptr,             nullptr, nullptr },
+            { FrameFeature::TextureLayerBake,     0,                                  nullptr,                    &warmTextureLayerBake, nullptr,             nullptr,             nullptr, nullptr },
+            { FrameFeature::Canvas,               0,                                  nullptr,                    nullptr,              nullptr,              &preRenderCanvas,    &releaseCanvas, nullptr },
+            { FrameFeature::Particles,            0,                                  nullptr,                    &warmParticles,       nullptr,              &preRenderParticles, &releaseParticles, nullptr },
         };
         // clang-format on
 
@@ -189,12 +191,13 @@ namespace sw
     void FrameRenderer::runFeaturePhase( FrameFeaturePhase phase, IRHIDevice* pDevice )
     {
         static_assert( FeatureHooks::isOrderValid(), "렌더러 기능 표는 기능마다 한 줄이고, 차례 의존(_afterMask)은 앞 줄이어야 한다" );
-        if ( phase == FrameFeaturePhase::ReleaseDeviceResources )
+        if ( phase == FrameFeaturePhase::ReleaseDeviceResources || phase == FrameFeaturePhase::DiscardHistory )
         {
             for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
             {
-                if ( row._pReleaseDeviceResources != nullptr )
-                    row._pReleaseDeviceResources( *this, pDevice );
+                const FeatureHooks::ReleaseFn pHook = phase == FrameFeaturePhase::DiscardHistory ? row._pDiscardHistory : row._pReleaseDeviceResources;
+                if ( pHook != nullptr )
+                    pHook( *this, pDevice );
             }
             return;
         }

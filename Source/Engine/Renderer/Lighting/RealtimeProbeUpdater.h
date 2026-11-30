@@ -208,6 +208,12 @@ namespace sw
         [[nodiscard]] static float32 computeError( const vector<RealtimeProbeRequest>& listRequest, uint32 accumulatedFrames );
         /** @brief 컴퓨트를 기록합니다(라이트 업로드 뒤 · 조명 패스 앞). @p placeholderSRV 는 라이트가 없는 프레임에 t0 에 거는 자리표입니다. */
         void dispatch( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const GPULightBuffer& lightBuffer, RHIBufferSRVIndex placeholderSRV ) const;
+        /**
+         * @brief 시간 누적을 처음으로 되돌립니다(뷰 기록 버리기 — `FrameRenderer::discardViewTargets`). 다음 `prepare` 가 기록 버퍼 전체를 0 으로 채우고 정착을 처음부터 셉니다.
+         * @details 기록 구간 · 정착 진척 · 앞 프레임 입력 · 프레임 번호(광선 회전 · 갱신 주기의 위상)를 모두 되돌린다. 하나라도 남기면 같은 장면의 사진이 앞서 그린 프레임 수에 따라 갈린다.
+         *          복셀 버퍼는 장면의 모양이라 기록이 아니다. 그대로 둔다.
+         */
+        void discardHistory();
         /** @brief 버퍼를 놓습니다. */
         void release( IRHIDevice* pDevice );
 
