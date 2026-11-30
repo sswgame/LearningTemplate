@@ -183,8 +183,8 @@ namespace sw::editor
                     keptCount += EditorPlaySessionSubsystem::keepObjectState( *pData, pObject ) ? 1u : 0u;
                 }
                 if ( keptCount > 0 )
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyKeepSimulationTitle" ),
-                                                                              SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationKind::Info );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyKeepSimulationTitle" ),
+                                                                                SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationKind::Info } );
             }
 
             static void fitViewTarget( const EditorUICommand& command )

@@ -159,8 +159,8 @@ namespace sw::editor
                 const bool bWarnUnsavedBeforePlay = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() && EditorPlaySessionSubsystem::getUIState().isStopped();
                 if ( bWarnUnsavedBeforePlay )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
-                                                                              NotificationKind::Warning );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
+                                                                                NotificationKind::Warning } );
                     return;
                 }
                 // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약). 단축키 Play 는 카메라에서 시작을 쓰지 않으므로 앞 툴바 세션이 남긴 시작 위치를 지운다(언리얼 Play 도 "Play From Here" 가 아니면 기본 시작점).
@@ -188,7 +188,7 @@ namespace sw::editor
 
             static void warn( const utf8* pTitle, const utf8* pDetail )
             {
-                editor::getSubsystem<EditorNotificationSubsystem>().push( pTitle, pDetail, NotificationKind::Warning );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { pTitle, pDetail, NotificationKind::Warning } );
             }
 
             static void commandPasteComponentValues( EditorTransaction& /*transaction*/ )

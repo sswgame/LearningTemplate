@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "pushRevealable": "EditorNotificationSubsystem::push( EditorNotificationDesc ) 의 _revealPath — 알림은 입구 하나에 인자 칸이다(2026-12-01)",
+    "pushPersistent": "EditorNotificationSubsystem::push( EditorNotificationDesc ) 의 _key · _bReloadShaders — 알림은 입구 하나에 인자 칸이다(2026-12-01)",
     "shouldIncludeStagedFile": "PackCooker::shouldIncludeFile( path, PackItemSource::Staged, … ) — 출처만 다른 팩 판정은 입구 하나에 모드 인자다(2026-12-01)",
     "writeLinesIfChanged": "GeneratedFileUtil::writeIfChanged( path, listLine ) — 내용 형식만 다른 쓰기는 오버로드다(2026-12-01)",
     "loadSlot": "SaveGameSubsystem::load( slot, onApplied ) — 완료 콜백은 같은 입구의 인자다(2026-12-01)",

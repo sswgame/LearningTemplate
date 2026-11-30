@@ -55,7 +55,7 @@ namespace sw::editor
         const RHITextureHandle renderTarget = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene )._renderTarget;
         if ( renderTarget == nullptr )
         {
-            editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning } );
             return;
         }
         EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), renderTarget );
@@ -86,8 +86,12 @@ namespace sw::editor
 
         const string path = std::move( captureState._waitPath );
         if ( state != ScreenshotTicketState::Written )
-            editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationKind::Error );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationKind::Error } );
         else
-            editor::getSubsystem<EditorNotificationSubsystem>().pushRevealable( SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationKind::Success, path );
+        {
+            EditorNotificationDesc desc{ SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationKind::Success };
+            desc._revealPath = path;
+            editor::getSubsystem<EditorNotificationSubsystem>().push( desc );
+        }
     }
 } // namespace sw::editor
