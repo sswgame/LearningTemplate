@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 
@@ -271,12 +272,12 @@ namespace sw
             return bReady ? it->second._pso : nullptr;
         }
 
-        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, bool bUrgent, bool bAsync )
+        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const TaskPriority priority, const ExecutionPlacement placement )
         {
-            _materialPSOBuilder.submit( pDevice, MaterialPSOBuilder::Job{ key, std::move( desc ) }, bUrgent, bAsync );
+            _materialPSOBuilder.submit( pDevice, MaterialPSOBuilder::Job{ key, std::move( desc ) }, priority, placement );
         }
 
-        uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, bool bAsync, uint32 budgetMicroseconds )
+        uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, const ExecutionPlacement placement, uint32 budgetMicroseconds )
         {
             if ( pDevice == nullptr )
                 return 0;
@@ -286,7 +287,7 @@ namespace sw
                 _buildBudget     = FrameTimeBudget::fromMicroseconds( static_cast<int64>( budgetMicroseconds ) );
                 SW_PROFILE_COUNT( "RT.PSO.pendingBuilds", getPendingMaterialPSOBuilds() ); // 카운터는 프레임 합이라 프레임에 한 번 낸다(앞 프레임까지 밀린 수)
             }
-            if ( bAsync == false && _buildBudget.isExhausted() == false )
+            if ( placement == ExecutionPlacement::CallingThread && _buildBudget.isExhausted() == false )
                 (void)_materialPSOBuilder.buildOnCaller( _buildBudget );
             vector<MaterialPSOBuilder::Result> listResult;
             _materialPSOBuilder.takeResults( listResult );
@@ -641,14 +642,14 @@ namespace sw
         return _impl->findMaterialPSO( key );
     }
 
-    void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, bool bUrgent, bool bAsync )
+    void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const TaskPriority priority, const ExecutionPlacement placement )
     {
-        _impl->requestMaterialPSO( pDevice, key, std::move( desc ), bUrgent, bAsync );
+        _impl->requestMaterialPSO( pDevice, key, std::move( desc ), priority, placement );
     }
 
-    uint32 RenderPSOCache::pollMaterialPSOBuilds( IRHIDevice* pDevice, bool bAsync, uint32 budgetMicroseconds )
+    uint32 RenderPSOCache::pollMaterialPSOBuilds( IRHIDevice* pDevice, const ExecutionPlacement placement, uint32 budgetMicroseconds )
     {
-        return _impl->pollMaterialPSOBuilds( pDevice, bAsync, budgetMicroseconds );
+        return _impl->pollMaterialPSOBuilds( pDevice, placement, budgetMicroseconds );
     }
 
     uint32 RenderPSOCache::getPendingMaterialPSOBuilds() const

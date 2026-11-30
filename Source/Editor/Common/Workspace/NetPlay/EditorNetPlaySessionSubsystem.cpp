@@ -598,7 +598,7 @@ namespace sw::editor
         {
             pollChildLines( *_listStoppingProcess[processIndex], static_cast<int32>( processIndex ) );
         }
-        advanceStop( false );
+        advanceStop( ExecutionPlacement::Worker );
         if ( _listLogLine.size() > kMaxLogLine )
             _listLogLine.erase( _listLogLine.begin(), _listLogLine.begin() + static_cast<ptrdiff_t>( _listLogLine.size() - kMaxLogLine ) );
     }
@@ -755,7 +755,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }
 
-    void EditorNetPlaySessionSubsystem::advanceStop( bool bInline )
+    void EditorNetPlaySessionSubsystem::advanceStop( const ExecutionPlacement placement )
     {
         switch ( _stopPhase )
         {
@@ -782,7 +782,7 @@ namespace sw::editor
                     input._listTraceSource.push_back( EditorNetPlayTraceSource{ pChild->_label, pChild->_tracePath } );
                 }
                 input._traceDirectory = _traceDirectory;
-                if ( bInline )
+                if ( placement == ExecutionPlacement::CallingThread )
                 {
                     finishStop( EditorNetPlayStopJob::runSessionJob( input )._mergedTracePath );
                     return;
@@ -804,14 +804,14 @@ namespace sw::editor
     void EditorNetPlaySessionSubsystem::stopAndWait()
     {
         requestStop();
-        // 기다리는 동안에도 줄을 옮긴다(`update`). 끝남 기다리기는 이 스레드에서 끝까지 하고(@p bInline), 이미 낸 합치기 잡이 있으면 그 결과를 기다린다.
+        // 기다리는 동안에도 줄을 옮긴다(`update`). 끝남 기다리기는 이 스레드에서 끝까지 하고(`CallingThread`), 이미 낸 합치기 잡이 있으면 그 결과를 기다린다.
         while ( _stopPhase == StopPhase::WaitingForExit )
         {
             for ( size_t processIndex = 0; processIndex < _listStoppingProcess.size(); ++processIndex )
             {
                 pollChildLines( *_listStoppingProcess[processIndex], static_cast<int32>( processIndex ) );
             }
-            advanceStop( true );
+            advanceStop( ExecutionPlacement::CallingThread );
             if ( _stopPhase == StopPhase::WaitingForExit )
                 ThreadUtil::sleepForMilliseconds( kUpdatePollMilliseconds );
         }

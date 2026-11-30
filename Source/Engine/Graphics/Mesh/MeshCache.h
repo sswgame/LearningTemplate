@@ -91,7 +91,7 @@ namespace sw
         static MeshHandle request( string_view path, MeshCPUAccess cpuAccess );
 
         /**
-         * @brief 경로의 메시를 공유받습니다. `request` 와 같은 로드 작업을 기다립니다 — 아직 아무도 읽지 않았으면 이 스레드가 읽습니다(`AssetLoadStart::OnCallingThread`).
+         * @brief 경로의 메시를 공유받습니다. `request` 와 같은 로드 작업을 기다립니다 — 아직 아무도 읽지 않았으면 이 스레드가 읽습니다(`ExecutionPlacement::CallingThread`).
          * @param cpuAccess `request` 와 같다
          * @return 읽을 수 없으면 nullptr 입니다.
          */
@@ -125,8 +125,8 @@ namespace sw
         AssetPin pinAsset( string_view relativePath ) override;
 
     private:
-        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p start 대로 시작합니다(동기 API 는 이 자리에서 읽는다 — `AssetLoadStart`). */
-        static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, AssetLoadStart start );
+        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `ExecutionPlacement`). */
+        static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, ExecutionPlacement placement );
         /** @brief 지금 누가 쥔 @p path 의 메시입니다(없으면 nullptr). 핫 리로드(`MeshCache.cpp`)가 같은 표를 본다. */
         static shared_ptr<Mesh> findLiveMesh( string_view path );
         /** @brief 메시에서 기하를 만든 위 층 캐시(엔진 범위의 `IMeshDerivedCache`)를 비웁니다. 걸린 것이 없으면(물리 없는 실행) 할 일이 없다. */

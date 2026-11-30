@@ -138,12 +138,12 @@ namespace sw
          *          크기 변경도 같은 번호를 다시 묶는다(언리얼 `FD3D12BindlessDescriptorManager` 도 번호 할당은 스레드 안전이고 디스크립터 갱신은 렌더 스레드가 나중에 한다).
          *          자리 텍스처(엔진 기본 에셋의 로드 중 텍스처 · 누락 체커)는 처음 비동기 요청이 동기로 올려 둔다. 엔진 서비스가 없으면(도구 · 테스트) 예약하지 않는다.
          *          같은 경로를 읽는 중인 로드를 받으면 그 로드가 올릴 디바이스를 @p pDevice 로 바꾼다 — 앞서 요청한 디바이스는 이미 내려갔을 수 있다.
-         * @param start 새 로드의 로드 단계(디스크 읽기)를 어디서 시작하는가입니다. `OnCallingThread` 여도 업로드는 `wait()` 나 펌프가 한다.
+         * @param placement 새 로드의 로드 단계(디스크 읽기)를 어디서 시작하는가입니다. `CallingThread` 여도 업로드는 `wait()` 나 펌프가 한다.
          * @details 디바이스는 받지 않는다 — 엔진이 붙인 디바이스(`bindDevice`)에 올린다. 게임 스레드 · 에디터는 RHI 를 모른다(언리얼 `UTexture` 게임 스레드 API 와 같다).
          *          예전에는 디바이스를 인자로 받아 에디터 패널 · 인스펙터 · 게임 인터페이스까지 디바이스가 관통했다.
          */
         /// @param group 밉 스트리밍을 받는가(`TextureStreamingGroup`) — 메시 머티리얼만 `Streamable` 이다. 같은 텍스처를 `NeverStream` 으로 요청하면 그것이 이긴다.
-        TextureHandle request( string_view relativePath, AssetLoadStart start, TextureStreamingGroup group );
+        TextureHandle request( string_view relativePath, ExecutionPlacement placement, TextureStreamingGroup group );
         /** @brief 올릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). 붙은 디바이스가 없으면 `request` 는 실패 핸들을 돌려준다. */
         void bindDevice( IRHIDevice* pDevice );
         /**
@@ -342,8 +342,8 @@ namespace sw
          * @details 내리기로 한 키를 @p outMapDemotionKey 에 담는다 — `updateStreaming` 이 줄에서 먼저 낸다. 바꾸는 중인 항목은 바이트만 세고 결정에서 뺀다.
          */
         void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& mapFrameDemand, const TextureStreamingBudget& budget, unordered_map<string, uint8>& outMapDemotionKey );
-        /** @brief `completePendingLoads` · `finishPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p bBlocking 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
-        uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, bool bBlocking );
+        /** @brief `completePendingLoads` · `finishPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
+        uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
 
     private:
         shared_ptr<Impl> _impl; ///< 로드 작업이 약한 참조로 가리킨다 — 캐시가 먼저 사라지면 로드 작업은 놓을 것이 없다
@@ -399,9 +399,9 @@ namespace sw
         [[nodiscard]] expected<uint64> readHeadAndTail();
         bool                           hasCompletion() const override { return true; }
         /** @brief 완료 1단계 — 텍스처를 만들고 업로드를 제출합니다(`Texture2D::beginUploadFromImage`). 블로킹이면 이어서 끝까지 기다립니다. */
-        [[nodiscard]] expected<AssetCompletionStep> beginCompletion( bool bBlocking ) override;
+        [[nodiscard]] expected<AssetCompletionStep> beginCompletion( AsyncWait asyncWait ) override;
         /** @brief 완료 2단계 — 업로드가 끝났는지 보고 bindless 에 등록해 항목을 공개합니다(`Texture2D::finishUpload`). */
-        [[nodiscard]] expected<AssetCompletionStep> pollCompletion( bool bBlocking ) override;
+        [[nodiscard]] expected<AssetCompletionStep> pollCompletion( AsyncWait asyncWait ) override;
         void                                        onAwaitingCompletion() override;
         void                                        onUploadSubmitted() override;
         /** @brief 두 대기 목록에서 이 로드 작업을 뺍니다(다른 스레드가 먼저 집었거나 끝났을 때). */

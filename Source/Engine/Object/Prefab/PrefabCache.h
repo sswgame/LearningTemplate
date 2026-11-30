@@ -165,8 +165,8 @@ namespace sw
     private:
         friend class PrefabLoadOperation;
 
-        /** @brief `request` 와 `loadPrefab` 의 본문입니다. 새 로드를 @p start 대로 시작합니다(동기 API 는 이 자리에서 읽는다 — `AssetLoadStart`). */
-        PrefabHandle requestWith( string_view assetRelativePath, AssetLoadStart start );
+        /** @brief `request` 와 `loadPrefab` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `ExecutionPlacement`). */
+        PrefabHandle requestWith( string_view assetRelativePath, ExecutionPlacement placement );
 
         /**
          * @brief 캐시를 보고 없으면 이 스레드에서 읽어 넣습니다(로드 단계 본문 · 중첩 원본). 읽지 못하면 nullptr 입니다.

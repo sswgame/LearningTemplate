@@ -219,8 +219,8 @@ namespace sw
         void runOnLoadThread( const Delegate<void()>& body );
         /** @brief 인메모리 캐시의 키입니다(경로 · 진입점 · 스테이지 · 대상 · 코드젠 · define). */
         static string makeCacheKey( const ShaderCompileDesc& desc );
-        /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p start 대로 시작합니다(`AssetLoadStart`). */
-        ShaderHandle requestWith( const ShaderCompileDesc& desc, AssetLoadStart start );
+        /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`ExecutionPlacement`). */
+        ShaderHandle requestWith( const ShaderCompileDesc& desc, ExecutionPlacement placement );
         /** @brief 로드 단계 본문입니다 — 인메모리 캐시 다음, 쿠킹본 정책은 팩의 쿠킹본만, 소스 정책은 컴파일(셰이더 DDC 를 먼저 본다)입니다(이 스레드). */
         ShaderCompileResult loadOrCompile( const ShaderCompileDesc& desc, const string& cacheKey, uint64 replaceCountAtStart );
         /** @brief 실패 @p failed 를 걸린 창에 묻고, 다시 컴파일을 고를 때마다 @p provider 로 다시 얻습니다. 창이 없거나 건너뛰면 마지막 실패를 돌려준다. */

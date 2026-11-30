@@ -283,7 +283,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 로드 한 번
     // ------------------------------------------------------------------------------
-    AssetLoadScope::AssetLoadScope( const utf8* pKind, string_view path, bool bAsync )
+    AssetLoadScope::AssetLoadScope( const utf8* pKind, string_view path )
         : _pProfiler{ engine::findSubsystem<AssetLoadProfilerSubsystem>() }
         , _record{}
         , _phaseStartNanos{ 0 }
@@ -295,7 +295,7 @@ namespace sw
         _record._kind       = hashed_string( pKind );
         _record._path       = string( path );
         const bool bWorker  = engine::areEngineSubsystemsBound() && engine::getSubsystem<TaskSubsystem>().isMainThread() == false;
-        _record._bAsync     = ( bAsync || bWorker ) ? SW_TRUE : SW_FALSE;
+        _record._bAsync     = bWorker ? SW_TRUE : SW_FALSE;
         _record._bSucceeded = SW_FALSE;
         _phaseStartNanos    = MonotonicClock::nowNanoseconds();
         _bActive            = SW_TRUE;

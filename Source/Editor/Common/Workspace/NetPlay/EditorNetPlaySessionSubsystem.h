@@ -33,6 +33,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
@@ -265,10 +266,10 @@ namespace sw::editor
         /** @brief 프로세스 하나의 쌓인 줄을 꺼내 에디터 로그 · 패널 줄로 옮깁니다(`update`). */
         void pollChildLines( ChildProcess& child, int32 processIndex );
         /**
-         * @brief 멈춤 단계를 하나 진행합니다. 모두 끝났으면(또는 시한을 넘겨 강제 종료했으면) 합치기를 백그라운드 잡에 넘기고(@p bInline 이면 이 스레드에서 한다),
+         * @brief 멈춤 단계를 하나 진행합니다. 모두 끝났으면(또는 시한을 넘겨 강제 종료했으면) 합치기를 백그라운드 잡에 넘기고(@p placement 가 `CallingThread` 면 이 스레드에서 한다),
          *        잡의 결과가 왔으면 마무리합니다.
          */
-        void advanceStop( bool bInline );
+        void advanceStop( ExecutionPlacement placement );
         /** @brief 멈춤을 끝까지 이 스레드에서 기다립니다(소멸 · 자동화 단계 되돌리기 - 다음 일이 새 세션과 같은 자리를 바란다). */
         void stopAndWait();
         /** @brief 거둔 프로세스의 남은 줄 · 종료 코드를 로그로 남기고 합친 경로를 받아 멈춤을 끝냅니다. */

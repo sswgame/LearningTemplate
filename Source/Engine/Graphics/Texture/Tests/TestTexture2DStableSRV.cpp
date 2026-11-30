@@ -202,10 +202,10 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     layout.getRange( firstMip, static_cast<uint32>( layout._listMip.size() ) - firstMip, offset, size );
     vector<uint8> mipBytes;
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
-    SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, firstMip, mipBytes, 0, true ) == Texture2DUploadStep::Submitted );
+    SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, firstMip, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     SW_EXPECT_EQUAL( static_cast<size_t>( size ), mipBytes.size() ); // 바이트는 부른 쪽에 돌아온다
     Texture2DRetiredResource retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
@@ -302,7 +302,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     TextureCache          cache;
     cache.bindDevice( &device );
     cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
-    TextureHandle load = cache.request( kPath, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     SW_REQUIRE_FALSE( load.isReady() );
     Texture2D* const pTexture = load.getOperation()->getTexture();
@@ -330,7 +330,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
     constexpr string_view kPath = "rendertarget/test_color_space";
     TextureCache          cache;
     cache.bindDevice( &device );
-    TextureHandle load = cache.request( kPath, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream ); // 알리기 전에 빌린다(머티리얼이 먼저)
+    TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream ); // 알리기 전에 빌린다(머티리얼이 먼저)
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     Texture2D* const pTexture = load.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pTexture );
@@ -359,8 +359,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     constexpr uint32      kIndex  = 7u; // 에뮬 장치의 칸 서수
     TextureCache          cache;
     cache.bindDevice( &device );
-    TextureHandle linearLoad = cache.request( kLinear, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
-    TextureHandle signalLoad = cache.request( kSignal, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle linearLoad = cache.request( kLinear, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle signalLoad = cache.request( kSignal, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) ); // 렌더 타깃 둘을 만들어 낸다
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) ); // 끝남을 보고 번호를 등록한다(자리 텍스처가 없는 동기 요청은 미리 예약한 번호가 없다)
     SW_REQUIRE_TRUE( linearLoad.isReady() && signalLoad.isReady() );
@@ -426,9 +426,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
     layout.getRange( target, 1u, offset, size );
     vector<uint8> mipBytes;
     mipBytes.assign( image._bytes.begin() + static_cast<ptrdiff_t>( offset ), image._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
-    SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, target, mipBytes, 0, true ) == Texture2DUploadStep::Submitted );
+    SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, target, mipBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     Texture2DRetiredResource retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
@@ -462,17 +462,17 @@ SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
 
     vector<uint8> tailBytes = copyMipRange( tailMip, mipCount - tailMip );
     Texture2D     texture;
-    SW_REQUIRE_TRUE( texture.beginUploadTail( &device, "textures/tail.dds", layout, tailMip, tailBytes, 0, true ) == Texture2DUploadStep::Submitted );
-    SW_REQUIRE_TRUE( texture.finishUpload( &device, true ) == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( texture.beginUploadTail( &device, "textures/tail.dds", layout, tailMip, tailBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
+    SW_REQUIRE_TRUE( texture.finishUpload( &device, AsyncWait::Block ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( mipCount - tailMip, texture.getMipCount() );
     SW_EXPECT_EQUAL( tailMip, texture.getStreamedMipCount() );
     SW_EXPECT_FALSE( texture.isFullyResident() );
     const RHITextureSRVIndex srv = texture.getSRV();
 
     vector<uint8> topBytes = copyMipRange( 0, mipCount );
-    SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, 0, topBytes, 0, true ) == Texture2DUploadStep::Submitted );
+    SW_REQUIRE_TRUE( texture.beginUploadMips( &device, layout, 0, topBytes, 0, AsyncWait::Block ) == Texture2DUploadStep::Submitted );
     Texture2DRetiredResource retired{};
-    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, AsyncWait::Block, retired ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_TRUE( texture.isFullyResident() );
     SW_EXPECT_EQUAL( mipCount, texture.getMipCount() );

@@ -34,7 +34,7 @@
 
 namespace sw
 {
-    enum class AssetLoadStart : uint8;
+    enum class ExecutionPlacement : uint8;
 
     /**
      * @class AssetLoadTable
@@ -67,12 +67,12 @@ namespace sw
         AssetLoadTable& operator=( const AssetLoadTable& ) = delete;
 
         /**
-         * @brief 경로의 로드 작업을 받습니다. 표의 값을 줄 수 있으면 준비된 로드 작업, 누가 읽는 중이면 그 로드 작업(적중), 아니면 새 로드 작업을 @p start 대로 시작합니다(실패).
+         * @brief 경로의 로드 작업을 받습니다. 표의 값을 줄 수 있으면 준비된 로드 작업, 누가 읽는 중이면 그 로드 작업(적중), 아니면 새 로드 작업을 @p placement 에서 시작합니다(실패).
          * @details 빈 경로는 조회가 아니다(세지 않고 실패한 로드 작업). 셈은 잠금 밖에서 @p stats 에 적는다.
          * @param args 정책의 요청 인자(`makeOperation` · `joinLoading` · `acceptLive` 에 그대로 넘긴다)
          */
         template <typename... TArgs>
-        shared_ptr<LoadOperation> request( string_view path, AssetLoadStart start, const CacheStatsHandle& stats, const TArgs&... args )
+        shared_ptr<LoadOperation> request( string_view path, ExecutionPlacement placement, const CacheStatsHandle& stats, const TArgs&... args )
         {
             if ( path.empty() )
             {
@@ -125,7 +125,7 @@ namespace sw
                 return pOperation;
             }
             stats.recordMiss();
-            LoadOperation::startLoad( pOperation, start );
+            LoadOperation::startLoad( pOperation, placement );
             return pOperation;
         }
 

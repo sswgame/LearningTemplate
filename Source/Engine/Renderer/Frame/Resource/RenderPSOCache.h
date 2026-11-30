@@ -189,17 +189,17 @@ namespace sw
         RHIPipelineStateHandle findMaterialPSO( const MaterialPSOKey& key ) const;
         /**
          * @brief `Building` 키 하나의 생성을 빌더 줄에 넣습니다(`beginMaterialPSO` 가 true 를 준 쪽이 부릅니다). 렌더 스레드만 부릅니다.
-         * @param bUrgent 이번 프레임 배치가 필요한 키면 true, 미리 만들기면 false 입니다.
-         * @param bAsync true 이면 빌더 스레드가, false 이면 `pollMaterialPSOBuilds` 를 부른 스레드가 만듭니다.
+         * @param priority 이번 프레임 배치가 필요한 키면 `High`, 미리 만들기면 `Low` 입니다.
+         * @param placement `Worker` 면 빌더 스레드가, `CallingThread` 면 `pollMaterialPSOBuilds` 를 부른 스레드가 만듭니다.
          */
-        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, bool bUrgent, bool bAsync );
+        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, TaskPriority priority, ExecutionPlacement placement );
         /**
          * @brief 빌더가 끝낸 결과를 캐시에 합칩니다(`Building` → `Ready` · `Failed`, 레이아웃 등록 포함). 렌더 스레드가 셋업 구간(기록 전)에만 부릅니다.
          * @details 저장소는 렌더러(주 화면 · 미리보기)가 함께 쓰고 렌더러마다 두 번 부른다 — 예산은 장치 프레임에 하나라 부른 횟수만큼 늘지 않는다(`IRHIDevice::getFrameNumber`).
-         * @param bAsync false 이면 먼저 줄의 작업을 이 프레임에 남은 예산(@p budgetMicroseconds — 0 이거나 결정적 실행이면 전부, `FrameTimeBudget`) 안에서 이 스레드가 만듭니다.
+         * @param placement `CallingThread` 면 먼저 줄의 작업을 이 프레임에 남은 예산(@p budgetMicroseconds — 0 이거나 결정적 실행이면 전부, `FrameTimeBudget`) 안에서 이 스레드가 만듭니다.
          * @return 이번에 `Ready` 로 합친 항목 수입니다. 레이아웃을 보는 쪽은 이 수가 아니라 `getLayoutSerial` 로 안다 — 다른 렌더러의 호출이 먼저 합쳤을 수 있다.
          */
-        uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, bool bAsync, uint32 budgetMicroseconds );
+        uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, ExecutionPlacement placement, uint32 budgetMicroseconds );
         /** @brief 레이아웃을 등록할 때마다 오르는 번호입니다. 저장소를 함께 쓰는 렌더러마다 자기가 본 번호와 견줘 새 레이아웃을 안다(`FramePSOManager` 의 폴백 원소). */
         [[nodiscard]] uint64 getLayoutSerial() const;
         /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */

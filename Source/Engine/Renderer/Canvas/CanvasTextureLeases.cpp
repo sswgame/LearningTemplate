@@ -55,7 +55,7 @@ namespace sw
             if ( pState->_load.isValid() == false )
             {
                 textures.declareRenderTarget( target._targetPath.view(), width, height, RenderTargetColorSpace::DisplaySignal ); // Canvas 는 감마 공간에 그린다
-                pState->_load = textures.request( target._targetPath.view(), AssetLoadStart::Async, TextureStreamingGroup::NeverStream );
+                pState->_load = textures.request( target._targetPath.view(), ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
             }
             if ( pState->_load.isReady() == false )
                 continue; // 만드는 중이거나 만들지 못했다(이유는 캐시가 남겼다 — 실패한 핸들을 쥐어 다시 묻지 않는다)

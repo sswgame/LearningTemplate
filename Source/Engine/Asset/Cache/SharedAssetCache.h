@@ -45,7 +45,7 @@ namespace sw
     class SharedAssetLoadOperation; // 정의는 SharedAssetLoadOperation.h — 핸들을 들거나 `request` 를 부르는 TU 가 읽는다
     template <typename TOperation>
     class AssetHandle;
-    enum class AssetLoadStart : uint8;
+    enum class ExecutionPlacement : uint8;
     template <typename TPolicy>
     class AssetLoadTable;
     template <typename TAsset>
@@ -151,8 +151,8 @@ namespace sw
         static SharedAssetCache& getCache();
         /** @brief @p table 의 @p path 를 다시 읽어 떼어 냅니다(`reloadShared` · `reload` 의 본문). */
         [[nodiscard]] static bool reloadIn( Table& table, string_view path );
-        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p start 대로 시작합니다(동기 API 는 이 자리에서 읽는다 — `AssetLoadStart`). */
-        static SharedAssetHandle<AssetType> requestWith( string_view path, AssetLoadStart start );
+        /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `ExecutionPlacement`). */
+        static SharedAssetHandle<AssetType> requestWith( string_view path, ExecutionPlacement placement );
         /** @brief 로드 단계 본문입니다. 종류의 읽는 함수로 읽어 표에 넣습니다(메모리 태그를 겁니다). */
         [[nodiscard]] static bool loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset );
 

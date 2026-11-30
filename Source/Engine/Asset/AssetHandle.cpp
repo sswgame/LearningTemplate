@@ -51,13 +51,13 @@ namespace sw
             }
             if ( phase == kPhaseAwaitingCompletion && _phase.compare_exchange_strong( phase, kPhaseCompleting, std::memory_order_acq_rel ) )
             {
-                executeCompletion( true );
+                executeCompletion( AsyncWait::Block );
                 continue;
             }
             // 펌프가 일을 내 둔 로드다 — 기다리는 쪽이 끝남 확인을 집어 끝날 때까지 기다린다(블로킹 헬퍼: 제출 → 대기 → 끝내기).
             if ( phase == kPhaseUploading && _phase.compare_exchange_strong( phase, kPhaseCompleting, std::memory_order_acq_rel ) )
             {
-                executeUploadPoll( true );
+                executeUploadPoll( AsyncWait::Block );
                 continue;
             }
             // 다른 스레드가 이 단계를 실행 중이다 — 그 스레드는 일하는 중이므로 끝나면 단계 워드를 바꾸고 깨운다.
@@ -79,16 +79,16 @@ namespace sw
         uint32 expected = kPhaseAwaitingCompletion;
         if ( _phase.compare_exchange_strong( expected, kPhaseCompleting, std::memory_order_acq_rel ) == false )
             return false;
-        executeCompletion( false );
+        executeCompletion( AsyncWait::Poll );
         return true;
     }
 
-    bool AssetLoadOperation::runUploadPollIfPending( const bool bBlocking )
+    bool AssetLoadOperation::runUploadPollIfPending( const AsyncWait asyncWait )
     {
         uint32 expected = kPhaseUploading;
         if ( _phase.compare_exchange_strong( expected, kPhaseCompleting, std::memory_order_acq_rel ) == false )
             return false;
-        executeUploadPoll( bBlocking );
+        executeUploadPoll( asyncWait );
         return true;
     }
 
@@ -98,21 +98,21 @@ namespace sw
         return engine::areEngineSubsystemsBound() && CookJob::requiresCallingThreadRead() == false;
     }
 
-    void AssetLoadOperation::startLoad( const shared_ptr<AssetLoadOperation>& pOperation, AssetLoadStart start )
+    void AssetLoadOperation::startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement )
     {
         SW_ASSERT( pOperation != nullptr );
         if ( pOperation->_phase.load( std::memory_order_acquire ) != kPhaseQueued )
             return; // 캐시 적중 · 틀린 요청으로 이미 끝난 로드 작업이다
-        if ( start == AssetLoadStart::OnCallingThread || canLoadOnWorker() == false )
+        if ( placement == ExecutionPlacement::CallingThread || canLoadOnWorker() == false )
         {
-            // 동기 로드 공용 진입점이다(프리팹 · 머티리얼 · 텍스처 · 메시 · 셰이더의 `OnCallingThread` 요청이 모두 여기를 지난다).
+            // 동기 로드 공용 진입점이다(프리팹 · 머티리얼 · 텍스처 · 메시 · 셰이더의 `CallingThread` 요청이 모두 여기를 지난다).
             // 서비스가 묶이기 전(도구 · 테스트)에는 프로파일러가 없어 계측 없이 읽는다.
             if ( engine::areEngineSubsystemsBound() )
             {
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
                 const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
-                if ( AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>(); pLoadProfiler != nullptr && start == AssetLoadStart::OnCallingThread )
+                if ( AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>(); pLoadProfiler != nullptr && placement == ExecutionPlacement::CallingThread )
                     pLoadProfiler->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsedNanoseconds() ) );
                 return;
             }
@@ -125,12 +125,12 @@ namespace sw
         } ) );
     }
 
-    expected<AssetCompletionStep> AssetLoadOperation::beginCompletion( bool /*bBlocking*/ )
+    expected<AssetCompletionStep> AssetLoadOperation::beginCompletion( AsyncWait /*asyncWait*/ )
     {
         return unexpected( Error{ ErrorKind::Unsupported, "the asset kind has no completion step", _pKindName }.appendDetail( " " ).appendDetail( _path ) );
     }
 
-    expected<AssetCompletionStep> AssetLoadOperation::pollCompletion( bool /*bBlocking*/ )
+    expected<AssetCompletionStep> AssetLoadOperation::pollCompletion( AsyncWait /*asyncWait*/ )
     {
         return AssetCompletionStep::Done;
     }
@@ -166,16 +166,16 @@ namespace sw
         onAwaitingCompletion();
     }
 
-    void AssetLoadOperation::executeCompletion( bool bBlocking )
+    void AssetLoadOperation::executeCompletion( AsyncWait asyncWait )
     {
         const ScopedMemoryTag memoryScope{ _memoryTag };
-        advanceCompletionStep( beginCompletion( bBlocking ) );
+        advanceCompletionStep( beginCompletion( asyncWait ) );
     }
 
-    void AssetLoadOperation::executeUploadPoll( bool bBlocking )
+    void AssetLoadOperation::executeUploadPoll( AsyncWait asyncWait )
     {
         const ScopedMemoryTag memoryScope{ _memoryTag };
-        advanceCompletionStep( pollCompletion( bBlocking ) );
+        advanceCompletionStep( pollCompletion( asyncWait ) );
     }
 
     void AssetLoadOperation::advanceCompletionStep( const expected<AssetCompletionStep>& step )

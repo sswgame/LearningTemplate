@@ -96,7 +96,7 @@ namespace sw
          */
         void setSceneUpdateActive( bool bActive );
         /**
-         * @brief 부른 스레드에서 끝난 동기 로드(`AssetLoadStart::OnCallingThread`) 하나를 받습니다. 게임 스레드의 씬 갱신 안이면 세고, 경로마다 처음 한 번
+         * @brief 부른 스레드에서 끝난 동기 로드(`ExecutionPlacement::CallingThread`) 하나를 받습니다. 게임 스레드의 씬 갱신 안이면 세고, 경로마다 처음 한 번
          *        `kSyncLoadLogNanoseconds` 이상 걸린 것을 로그(`AssetLoad.SyncInSceneUpdate`)로 알립니다.
          * @details 언리얼이 게임 스레드의 동기 로드(`FlushAsyncLoading`)를 로그로 알리는 자리다(기억). 정보 로그인 까닭은 씬의 첫 프레임(BeginPlay)이 늘 얼마쯤 동기로 읽기 때문이다.
          */
@@ -157,7 +157,7 @@ namespace sw
     class SW_API AssetLoadScope
     {
     public:
-        AssetLoadScope( const utf8* pKind, string_view path, bool bAsync = false );
+        AssetLoadScope( const utf8* pKind, string_view path );
         ~AssetLoadScope();
 
         AssetLoadScope( const AssetLoadScope& )            = delete;

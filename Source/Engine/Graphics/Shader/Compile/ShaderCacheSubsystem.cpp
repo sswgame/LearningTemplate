@@ -213,10 +213,10 @@ namespace sw
 
     ShaderHandle ShaderCacheSubsystem::request( const ShaderCompileDesc& desc )
     {
-        return requestWith( desc, AssetLoadStart::Async );
+        return requestWith( desc, ExecutionPlacement::Worker );
     }
 
-    ShaderHandle ShaderCacheSubsystem::requestWith( const ShaderCompileDesc& desc, AssetLoadStart start )
+    ShaderHandle ShaderCacheSubsystem::requestWith( const ShaderCompileDesc& desc, ExecutionPlacement placement )
     {
         string                          cacheKey = makeCacheKey( desc );
         shared_ptr<ShaderLoadOperation> pOperation;
@@ -235,7 +235,7 @@ namespace sw
             pOperation            = sw::make_shared<ShaderLoadOperation>( this, loadDesc, cacheKey, _replaceCount );
             _mapLoading[cacheKey] = pOperation;
         }
-        AssetLoadOperation::startLoad( pOperation, start );
+        AssetLoadOperation::startLoad( pOperation, placement );
         return ShaderHandle{ std::move( pOperation ) };
     }
 
@@ -265,7 +265,7 @@ namespace sw
             { result = getOrCompile( desc ); } ) );
             return result;
         }
-        const ShaderHandle handle = requestWith( desc, AssetLoadStart::OnCallingThread );
+        const ShaderHandle handle = requestWith( desc, ExecutionPlacement::CallingThread );
         handle.getOperation()->wait();
         // 실패도 결과를 돌려준다 — 부르는 쪽이 컴파일 오류 문구를 드러낸다.
         const shared_ptr<const ShaderCompileResult>& pResult = handle.getOperation()->getResult();
