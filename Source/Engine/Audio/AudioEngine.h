@@ -44,6 +44,7 @@
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioVoice.h"
 #include "Engine/Audio/AudioVoicePool.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -62,7 +63,7 @@ namespace sw
         float32          _fadeInSeconds{ 0.0f };  ///< 0 에서 오르는 시간(초)
         int32            _priority{ 50 };         ///< 보이스가 모자랄 때 우선순위가 높은 쪽이 남는다.
         AudioVirtualMode _virtual{ AudioVirtualMode::Virtualize };
-        bool             _bLoop{ SW_FALSE }; ///< 끝에서 처음으로 돌아간다.
+        LoopMode         _loopMode{ LoopMode::Once }; ///< `Loop` 는 끝에서 처음으로 돌아간다(`PingPong` 은 재생하지 못한다).
     };
 } // namespace sw
 

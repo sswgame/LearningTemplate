@@ -197,6 +197,27 @@ SW_TEST_CASE( AudioDataVariantTest, PresetWithMissingParentIsNotSaved )
     SW_EXPECT_TRUE( library.saveToXMLText().empty() );
 }
 
+/** @brief [AudioDataVariantTest] 오디오는 PingPong 을 재생하지 못한다 — 이벤트도 음악 구간도 검사가 거른다 */
+SW_TEST_CASE( AudioDataVariantTest, PingPongLoopModeIsRejected )
+{
+    SW_EXPECT_LOG( "AudioEventLibrary.EventLoopModePingPong" );
+    SW_EXPECT_LOG( "AudioMusic.SegmentLoopModePingPong" );
+    AudioEventLibrary library;
+    SW_REQUIRE_TRUE( library.loadFromDetachedText( Util::kLibrary ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( library, "loop" ) );
+    library.findEvent( hashed_string( "Step" ) )->_loopMode = LoopMode::PingPong;
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( library, "loop" ) );
+
+    AudioMusicDef music;
+    SW_REQUIRE_TRUE( music.loadFromDetachedText( R"(<AudioMusicDef _bus="music" _startSegment="A"><_listSegment>
+        <AudioMusicSegmentDef _name="A"><_listLayer><AudioMusicLayerDef _path="a.ogg" /></_listLayer></AudioMusicSegmentDef>
+    </_listSegment></AudioMusicDef>)",
+                                                 "loop.music.xml" ) );
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( music, "loop" ) );
+    music._listSegment[0]._loopMode = LoopMode::PingPong;
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( music, "loop" ) );
+}
+
 /** @brief [AudioDataVariantTest] 음악 변형은 구간을 이름으로 합친다 — 적은 칸만 바뀌고 레이어는 물려받으며 새 구간은 더한다 */
 SW_TEST_CASE( AudioDataVariantTest, MusicVariantMergesSegmentsByName )
 {

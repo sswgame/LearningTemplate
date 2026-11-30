@@ -16,6 +16,7 @@
 #include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioVoice.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -43,7 +44,7 @@ namespace sw
         float32          _musicGain{ 1.0f };                               ///< 파라미터로 페이드하는 레이어 게인이다.
         uint64           _startFrame{ 0 };                                 ///< 음악에서 소리가 시작할 음악 시계의 프레임이다. 클립이 늦게 와도 박을 지킨다.
         AudioVirtualMode _virtualMode{ AudioVirtualMode::Virtualize };
-        bool             _bLoop{ SW_FALSE };
+        LoopMode         _loopMode{ LoopMode::Once };
         bool             _bInUse{ false };
         bool             _bWaitingForClip{ false };   ///< 클립 디코드를 기다린다
         bool             _bPausedRequest{ false };    ///< 클립을 기다리는 동안 들어온 일시정지 요청이다.

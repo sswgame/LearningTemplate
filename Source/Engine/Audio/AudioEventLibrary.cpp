@@ -287,6 +287,10 @@ namespace sw
             {
                 context.addError( "AudioEventLibrary.EventNamesSubtitleSpeaker", "event '%#' names a subtitle speaker but no clip has a subtitle key", pName );
             }
+            if ( event._loopMode == LoopMode::PingPong )
+            {
+                context.addError( "AudioEventLibrary.EventLoopModePingPong", "event '%#' uses PingPong, which audio cannot play", pName );
+            }
             if ( event._volumeDbMax < event._volumeDbMin || event._pitchMax < event._pitchMin )
             {
                 context.addError( "AudioEventLibrary.EventVolumePitchRange", "event '%#' has a volume or pitch range with max below min", pName );

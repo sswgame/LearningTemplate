@@ -491,7 +491,7 @@ namespace sw
         }
 
         AudioClipPlayParams params;
-        params._bLoop         = SW_TRUE;
+        params._loopMode      = LoopMode::Loop;
         params._fadeInSeconds = bCrossfade ? _musicCrossfadeSeconds : 0.0f;
         _musicPath            = string( path );
         _musicPlayingID       = _pEngine->playClip( hashed_string( path ), hashed_string( AudioMixerDef::kBusMusic ), params );

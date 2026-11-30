@@ -17,6 +17,7 @@
 #include "Engine/Audio/AudioPanDirection.h"
 #include "Engine/Audio/AudioStreamSource.h"
 #include "Engine/Audio/DSP/AudioBiquadFilter.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -37,12 +38,13 @@ namespace sw
 
         /**
          * @brief 클립으로 재생을 시작합니다. 게인은 0 에서 첫 블록의 목표로 램프합니다(클릭 없음).
+         * @param loopMode `Once` 나 `Loop` 다. `PingPong` 은 읽는 경계가 거절하므로 여기서는 어서션이다.
          * @param startDelayFrames 이 블록의 시작에서 몇 프레임 뒤에 소리를 낼지 정합니다(박자에 맞춘 시작). 그동안 위치는 진행하지 않습니다.
          * @param bRampIn false 면 첫 블록에서 게인을 0 에서 램프하지 않고 바로 적용합니다. 박에 맞춰 시작하는 음악 레이어는 첫 샘플이 정확해야 하기 때문입니다.
          * @param graphSeed 소리 그래프 클립의 잡음 · 그래뉼러 난수 시드입니다(파일 클립은 쓰지 않는다). 엔진이 자기 난수에서 뽑아 결정성을 지킵니다.
          * @details 소리 그래프 클립은 여기서 실행 상태(`AudioGraphInstance`)를 만들어 스트리밍 창에 디코더로 연다 — 스트리밍 클립이 디코더를 여는 것과 같은 자리의 할당이다.
          */
-        void start( shared_ptr<const AudioClipData> pClip, bool bLoop, uint32 startDelayFrames, bool bRampIn, uint64 graphSeed );
+        void start( shared_ptr<const AudioClipData> pClip, LoopMode loopMode, uint32 startDelayFrames, bool bRampIn, uint64 graphSeed );
         /** @brief 보이스를 비웁니다(클립을 놓습니다). */
         void reset();
 
@@ -124,7 +126,7 @@ namespace sw
         float32                         _fadeStep;                                                 /**< 프레임마다 페이드 게인이 움직이는 양입니다(절댓값). */
         uint32                          _fadeDelayFrames;                                          /**< 페이드가 시작되기까지 남은 프레임입니다. */
         uint32                          _startDelayFrames;                                         /**< 소리가 시작되기까지 남은 프레임입니다. */
-        uint8                           _bLoop         : 1;                                        /**< 끝에서 처음으로 돌아갑니다. */
+        LoopMode                        _loopMode;                                                 /**< 끝에서 멈추거나(`Once`) 처음으로 돌아갑니다(`Loop`). */
         uint8                           _bFinished     : 1;                                        /**< 재생이 끝났습니다. */
         uint8                           _bPaused       : 1;                                        /**< 일시정지 중입니다. */
         uint8                           _bStopAtFade   : 1;                                        /**< 페이드가 목표에 닿으면 끝냅니다. */

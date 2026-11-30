@@ -160,7 +160,7 @@ namespace sw
             request._layer         = static_cast<int32>( layerIndex );
             request._gain          = computeLayerGain( voices, segmentIndex, static_cast<int32>( layerIndex ) );
             request._fadeInSeconds = fadeInSeconds;
-            request._bLoop         = segment._bLoop;
+            request._loopMode      = segment._loopMode;
             // 풀이 차 자리를 얻지 못하면 레이어를 빼고 간다 — 오디오 스레드는 로그를 남기지 않고, 버린 수는 게시 상태(`AudioEngineStats::_droppedVoiceCount`)로 나간다.
             if ( voices.startMusicVoice( request ) == false )
                 return;
@@ -200,7 +200,7 @@ namespace sw
         if ( _playback._segment.has_value() && _playback._pendingSegment.has_value() == false )
         {
             const AudioMusicSegmentDef& segment = _playback._pDesc->_listSegment[static_cast<size_t>( *_playback._segment )];
-            if ( segment._bLoop == false )
+            if ( segment._loopMode == LoopMode::Once )
             {
                 if ( segment._next.empty() == false )
                     scheduleTransition( voices, segment._next, true );

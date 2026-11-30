@@ -34,7 +34,7 @@
 		<AudioAttenuationDef _name="PartyArenaStage" _curve="Linear" _minDistance="26" _maxDistance="80" _bOcclusion="false" />
 	</_listAttenuation>
 	<_listEvent>
-		<AudioEventDef _name="Weather.Rain" _bus="ambient" _priority="40" _fadeInSeconds="1" _fadeOutSeconds="1.5" _maxInstances="1" _steal="Oldest" _bLoop="true">
+		<AudioEventDef _name="Weather.Rain" _bus="ambient" _priority="40" _fadeInSeconds="1" _fadeOutSeconds="1.5" _maxInstances="1" _steal="Oldest" _loopMode="Loop">
 			<_listClip>
 				<AudioClipEntry _path="guid:5a0c7be1f2e84d8f9b3a6c2d417e90f3" />
 			</_listClip>
@@ -60,7 +60,7 @@
 				</AudioParameterMapping>
 			</_listParameterMap>
 		</AudioEventDef>
-		<AudioEventDef _name="Weather.Wind" _bus="ambient" _priority="40" _fadeInSeconds="1" _fadeOutSeconds="1.5" _maxInstances="1" _steal="Oldest" _bLoop="true">
+		<AudioEventDef _name="Weather.Wind" _bus="ambient" _priority="40" _fadeInSeconds="1" _fadeOutSeconds="1.5" _maxInstances="1" _steal="Oldest" _loopMode="Loop">
 			<_listClip>
 				<AudioClipEntry _path="guid:e41d6b92c07f4f31a85be9d3720c16ab" />
 			</_listClip>
@@ -1046,7 +1046,7 @@
 		                _steal="Farthest"
 		                _volumeDbMin="-16"
 		                _volumeDbMax="-16"
-		                _bLoop="true">
+		                _loopMode="Loop">
 			<_listClip>
 				<AudioClipEntry _path="guid:19cb72af72b42184213684d5c394d2ad" />
 			</_listClip>
@@ -1071,7 +1071,7 @@
 				<AudioClipEntry _path="guid:d0214dcfd7ffd52b3962cf2f7de16cf4" />
 			</_listClip>
 		</AudioEventDef>
-		<AudioEventDef _name="Slide.Scrape" _bus="sfx" _attenuation="Default" _priority="30" _fadeInSeconds="0.05" _fadeOutSeconds="0.15" _maxInstances="8" _steal="Farthest" _bLoop="true">
+		<AudioEventDef _name="Slide.Scrape" _bus="sfx" _attenuation="Default" _priority="30" _fadeInSeconds="0.05" _fadeOutSeconds="0.15" _maxInstances="8" _steal="Farthest" _loopMode="Loop">
 			<_listClip>
 				<AudioClipEntry _path="guid:e41d6b92c07f4f31a85be9d3720c16ab" />
 			</_listClip>
@@ -1091,7 +1091,7 @@
 				</AudioParameterMapping>
 			</_listParameterMap>
 		</AudioEventDef>
-		<AudioEventDef _name="Roll.Rumble" _bus="sfx" _attenuation="Default" _priority="30" _fadeInSeconds="0.05" _fadeOutSeconds="0.15" _maxInstances="8" _steal="Farthest" _bLoop="true">
+		<AudioEventDef _name="Roll.Rumble" _bus="sfx" _attenuation="Default" _priority="30" _fadeInSeconds="0.05" _fadeOutSeconds="0.15" _maxInstances="8" _steal="Farthest" _loopMode="Loop">
 			<_listClip>
 				<AudioClipEntry _path="guid:19cb72af72b42184213684d5c394d2ad" />
 			</_listClip>
