@@ -143,7 +143,7 @@ namespace sw
         string       token;
         int64        expiresInSec = 0;
         const bool   bGranted     = response.isSuccess() && document.tryParse( response.getBodyText() ) && Internal::readText( document.getRoot(), "access_token", token ) &&
-                              document.getRoot().readOptionalInto( "expires_in", expiresInSec ) && expiresInSec > 0;
+                              document.getRoot().readMember( "expires_in", Requirement::Optional, expiresInSec ) && expiresInSec > 0;
         document.wipe(); // 응답 DOM 의 액세스 토큰 사본을 지운다
         if ( bGranted )
         {

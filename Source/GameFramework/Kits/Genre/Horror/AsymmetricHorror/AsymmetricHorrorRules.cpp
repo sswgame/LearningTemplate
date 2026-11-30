@@ -94,8 +94,8 @@ namespace sw
         {
             hashed_string     grade;
             optional<float32> bonus;
-            const bool        bGrade = XMLReadUtil::readAttribute( window, "grade", XMLRequirement::Required, context, grade );
-            const bool        bBonus = window.readAttribute( "bonus", XMLRequirement::Optional, bonus, context );
+            const bool        bGrade = XMLReadUtil::readAttribute( window, "grade", Requirement::Required, context, grade );
+            const bool        bBonus = window.readAttribute( "bonus", Requirement::Optional, bonus, context );
             if ( bGrade == false || bBonus == false )
             {
                 bValid = false;

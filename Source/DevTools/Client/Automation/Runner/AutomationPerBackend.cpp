@@ -170,13 +170,14 @@ namespace sw
                 const JSONValue items = root.get( AutomationReportKey::kItems );
                 if ( root.get( AutomationReportKey::kKind ).asString() != TestReportWriter::getKindName( TestReportKind::Scenario ) || items.isArray() == false || items.size() != 1 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
-                const optional<int32> exitCode = root.get( AutomationReportKey::kRun ).readRequired<int32>( AutomationReportKey::kExitCode );
-                const JSONValue       item     = items.at( 0 );
-                const JSONValue       records  = item.get( AutomationReportKey::kRecords );
-                if ( exitCode.has_value() == false || records.isArray() == false )
+                int32           exitCode = 0;
+                const bool      bExit    = root.get( AutomationReportKey::kRun ).readMember( AutomationReportKey::kExitCode, Requirement::Required, exitCode );
+                const JSONValue item     = items.at( 0 );
+                const JSONValue records  = item.get( AutomationReportKey::kRecords );
+                if ( bExit == false || records.isArray() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no run.exitCode or records[]", reportPath.str() } );
                 StageReportResult runResult;
-                runResult._exitCode = *exitCode;
+                runResult._exitCode = exitCode;
                 runResult._name     = item.get( AutomationReportKey::kName ).asString();
                 runResult._kind     = item.get( AutomationReportKey::kFailureKind ).asString();
                 runResult._reason   = item.get( AutomationReportKey::kReason ).asString();

@@ -168,19 +168,19 @@ namespace sw
         // 비율은 `pick` 의 자식에만 있고 거기서는 필수다 — 비율을 코드 기본값으로 두지 않는다
         if ( value.has( "_weight" ) != bWeighted )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_weight is required on every child of pick and allowed nowhere else", actionName } );
-        if ( bWeighted && ( value.readOptionalInto( "_weight", outStep._weight ) == false || outStep._weight <= 0 ) )
+        if ( bWeighted && ( value.readMember( "_weight", Requirement::Optional, outStep._weight ) == false || outStep._weight <= 0 ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_weight must be a positive integer", actionName } );
 
         // 적지 않은 시간 · 횟수는 단계의 초기값이고, `_maxMs` 는 없으면 `_minMs` 와 같다(고정 대기). 정수가 아니면 거절한다.
         const bool bRepeat     = outStep._action == LoadBotAction::Repeat;
         const bool bPick       = outStep._action == LoadBotAction::Pick;
-        bool       bTimingRead = value.readOptionalInto( "_minMs", outStep._minMs );
+        bool       bTimingRead = value.readMember( "_minMs", Requirement::Optional, outStep._minMs );
         outStep._maxMs         = outStep._minMs;
-        bTimingRead            = bTimingRead && value.readOptionalInto( "_maxMs", outStep._maxMs ) && value.readOptionalInto( "_count", outStep._count ) &&
-                      value.readOptionalInto( "_amount", outStep._amount );
+        bTimingRead            = bTimingRead && value.readMember( "_maxMs", Requirement::Optional, outStep._maxMs ) && value.readMember( "_count", Requirement::Optional, outStep._count ) &&
+                      value.readMember( "_amount", Requirement::Optional, outStep._amount );
         if ( outStep._action == LoadBotAction::WaitMatch || outStep._action == LoadBotAction::Trade )
         {
-            bTimingRead    = bTimingRead && value.readOptionalInto( "_timeoutMs", outStep._minMs );
+            bTimingRead    = bTimingRead && value.readMember( "_timeoutMs", Requirement::Optional, outStep._minMs );
             outStep._maxMs = outStep._minMs;
         }
         if ( bTimingRead == false )
@@ -222,8 +222,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "_arrivalRatePerSecond and _gracefulStopMs belong to constant_arrival_rate", executor } );
             return {};
         }
-        const bool bRead = root.has( "_arrivalRatePerSecond" ) && root.has( "_gracefulStopMs" ) && root.readOptionalInto( "_arrivalRatePerSecond", inoutScenario._arrivalRatePerSecond ) &&
-                           root.readOptionalInto( "_gracefulStopMs", inoutScenario._gracefulStopMs );
+        const bool bRead = root.has( "_arrivalRatePerSecond" ) && root.has( "_gracefulStopMs" ) && root.readMember( "_arrivalRatePerSecond", Requirement::Optional, inoutScenario._arrivalRatePerSecond ) &&
+                           root.readMember( "_gracefulStopMs", Requirement::Optional, inoutScenario._gracefulStopMs );
         if ( bRead == false || inoutScenario._arrivalRatePerSecond <= 0 || inoutScenario._gracefulStopMs < 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _arrivalRatePerSecond > 0 and _gracefulStopMs >= 0 (integers)", executor } );
         return {};
@@ -258,7 +258,7 @@ namespace sw
         // 적지 않은 칸은 시나리오의 초기값이다. 정수가 아니면 거절한다.
         LoadBotScenario scenario;
         scenario._name = root.get( "_name" ).asString();
-        if ( root.readOptionalInto( "_seed", scenario._seed ) == false )
+        if ( root.readMember( "_seed", Requirement::Optional, scenario._seed ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_seed must be an integer" } );
         if ( root.has( "_region" ) )
             scenario._region = root.get( "_region" ).asString();

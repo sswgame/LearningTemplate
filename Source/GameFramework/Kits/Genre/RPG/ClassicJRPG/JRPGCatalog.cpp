@@ -29,7 +29,7 @@ namespace sw
                 bool bValid = true;
                 for ( int32 index = 0; index < kJRPGStatCount; ++index )
                 {
-                    bValid = node.readAttributeInRange( arrName[index], XMLRequirement::Optional, 0, MathUtil::kMaxInt32, inoutArrValue[index], context ) && bValid;
+                    bValid = node.readAttributeInRange( arrName[index], Requirement::Optional, 0, MathUtil::kMaxInt32, inoutArrValue[index], context ) && bValid;
                 }
                 return bValid;
             }

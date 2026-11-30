@@ -76,7 +76,7 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     SW_EXPECT_EQUAL( string( "turnip" ), string( first.getAttributeText( "id" ) ) );
     ValidationContext context( "cooked" );
     optional<int32>   days;
-    SW_EXPECT_TRUE( first.readAttribute( "days", XMLRequirement::Required, days, context ) );
+    SW_EXPECT_TRUE( first.readAttribute( "days", Requirement::Required, days, context ) );
     SW_EXPECT_EQUAL( 4, days.value_or( 0 ) );
     SW_EXPECT_TRUE( context.getIssues().empty() );
     SW_EXPECT_EQUAL( string( "a <b> & c" ), string( first.findChildText( "Note" ) ) );

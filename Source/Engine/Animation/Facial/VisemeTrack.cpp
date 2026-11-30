@@ -338,7 +338,7 @@ namespace sw
         const XMLNode     visemes = root.findChild( "_listViseme" );
         const XMLNode     frames  = root.findChild( "_listFrame" );
         optional<float32> frameRate;
-        const bool        bFrameRate               = root.readAttribute( "_frameRate", XMLRequirement::Required, frameRate, context );
+        const bool        bFrameRate               = root.readAttribute( "_frameRate", Requirement::Required, frameRate, context );
         const bool        bMissingVisemeProperties = bFrameRate == false || visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
         if ( bMissingVisemeProperties )
         {

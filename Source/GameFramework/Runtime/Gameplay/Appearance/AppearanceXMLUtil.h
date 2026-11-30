@@ -20,7 +20,7 @@ namespace sw
     class TagContainer;
     class XMLNode;
     struct TypeInfo;
-    enum class XMLRequirement : uint8;
+    enum class Requirement : uint8;
 
     /**
      * @struct AppearanceXMLUtil
@@ -58,13 +58,13 @@ namespace sw
          *          이름(`hashed_string`)은 비었거나 글 `none` 이면 오류이고 값은 그대로다. 걸러 넣지 않는 것은 부르는 쪽 몫이다(`name.empty()`).
          *          `float3` · `float4` 는 정확히 세 · 네 실수다(모자란 성분을 메우지 않는다).
          */
-        static void readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, hashed_string& inoutValue, ValidationContext& context, string_view sourceName );
-        static void readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float3& inoutValue, ValidationContext& context, string_view sourceName );
-        static void readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float4& inoutValue, ValidationContext& context, string_view sourceName );
+        static void readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, hashed_string& inoutValue, ValidationContext& context, string_view sourceName );
+        static void readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float3& inoutValue, ValidationContext& context, string_view sourceName );
+        static void readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float4& inoutValue, ValidationContext& context, string_view sourceName );
         /** @brief 숫자 속성을 [@p minValue, @p maxValue] 안에서 읽습니다(`XMLNode::readAttributeInRange` — 범위 밖은 자르지 않고 오류). 오류 글 머리는 `readAttribute` 와 같습니다. */
-        static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float32 minValue, float32 maxValue, float32& inoutValue,
+        static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float32 minValue, float32 maxValue, float32& inoutValue,
                                           ValidationContext& context, string_view sourceName );
-        static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, int32 minValue, int32 maxValue, int32& inoutValue,
+        static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, int32 minValue, int32 maxValue, int32& inoutValue,
                                           ValidationContext& context, string_view sourceName );
         /** @brief 쉼표나 세미콜론으로 나뉜 이름 목록을 읽어 @p outListName 에 추가합니다. */
         static void readNameList( const XMLNode& node, const utf8* pAttribute, vector<hashed_string>& outListName, ValidationContext& context );

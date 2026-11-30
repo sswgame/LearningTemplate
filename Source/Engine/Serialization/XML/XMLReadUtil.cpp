@@ -31,9 +31,9 @@ namespace sw
             static const utf8* getElementName( const XMLNode& node ) { return node.getName() != nullptr ? node.getName() : "?"; }
 
             /** @brief 없는 속성의 판정입니다. 선택이면 true, 필수면 `Xml.MissingRequired`(`XMLNode::readAttribute` 와 같은 글)와 false 입니다. */
-            [[nodiscard]] static bool acceptMissing( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context )
+            [[nodiscard]] static bool acceptMissing( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context )
             {
-                if ( requirement == XMLRequirement::Optional )
+                if ( requirement == Requirement::Optional )
                     return true;
                 context.addError( "Xml.MissingRequired", "<%#> has no required attribute '%#'", getElementName( node ), pAttribute );
                 return false;
@@ -68,7 +68,7 @@ namespace sw
 
             /** @brief 실수 묶음 속성을 읽습니다. 모양이 틀리면 `Xml.AttributeShapeMismatch` 오류와 false 이고 값은 그대로입니다. */
             template <typename TVector>
-            [[nodiscard]] static bool readVector( const XMLNode& node, const utf8* pAttribute, const utf8* pShape, XMLRequirement requirement, ValidationContext& context,
+            [[nodiscard]] static bool readVector( const XMLNode& node, const utf8* pAttribute, const utf8* pShape, Requirement requirement, ValidationContext& context,
                                                   TVector& inoutValue )
             {
                 const utf8* const pText = node.findAttribute( pAttribute );
@@ -76,12 +76,16 @@ namespace sw
                     return acceptMissing( node, pAttribute, requirement, context );
                 TVector parsed{};
                 if ( parseVector( string_view( pText ), parsed ) == false )
-                {
-                    context.addError( "Xml.AttributeShapeMismatch", "<%#> %#=\"%#\" must be numbers shaped \"%#\"", getElementName( node ), pAttribute, pText, pShape );
-                    return false;
-                }
+                    return reportShapeMismatch( node, pAttribute, string_view( pText ), pShape, context );
                 inoutValue = parsed;
                 return true;
+            }
+
+            /** @brief 모양이 틀린 속성 글을 `Xml.AttributeShapeMismatch` 로 적고 false 입니다. 실수 묶음과 정수 배열(`readIntArray`)이 같은 글을 쓴다. */
+            [[nodiscard]] static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )
+            {
+                context.addError( "Xml.AttributeShapeMismatch", "<%#> %#=\"%#\" must be numbers shaped \"%#\"", getElementName( node ), pAttribute, text, pShape );
+                return false;
             }
         };
     } // namespace
@@ -115,7 +119,7 @@ namespace sw
     }
 
     template <typename T>
-    bool XMLReadUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, T& inoutValue )
+    bool XMLReadUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, T& inoutValue )
     {
         using Internal = XMLReadUtilInternal;
         if constexpr ( std::is_same_v<T, hashed_string> || std::is_same_v<T, vector<hashed_string>> )
@@ -170,24 +174,34 @@ namespace sw
         }
     }
 
-    template SW_API bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, int32& );
-    template SW_API bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, uint32& );
-    template SW_API bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float32& );
-    template SW_API bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, bool& );
-    template SW_API bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float2& );
-    template SW_API bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float3& );
-    template SW_API bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float4& );
-    template SW_API bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, quaternion& );
-    template SW_API bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, hashed_string& );
-    template SW_API bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, vector<hashed_string>& );
+    template SW_API bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, int32& );
+    template SW_API bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, uint32& );
+    template SW_API bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float32& );
+    template SW_API bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, ValidationContext&, bool& );
+    template SW_API bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float2& );
+    template SW_API bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float3& );
+    template SW_API bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float4& );
+    template SW_API bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, ValidationContext&, quaternion& );
+    template SW_API bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, ValidationContext&, hashed_string& );
+    template SW_API bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, ValidationContext&, vector<hashed_string>& );
 
-    bool XMLReadUtil::readFlag( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, uint8& inoutFlag )
+    bool XMLReadUtil::readFlag( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, uint8& inoutFlag )
     {
         bool bValue = inoutFlag != SW_FALSE;
         if ( readAttribute( node, pAttribute, requirement, context, bValue ) == false )
             return false;
         inoutFlag = bValue ? SW_TRUE : SW_FALSE;
         return true;
+    }
+
+    bool XMLReadUtil::acceptMissingAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context )
+    {
+        return XMLReadUtilInternal::acceptMissing( node, pAttribute, requirement, context );
+    }
+
+    bool XMLReadUtil::reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context )
+    {
+        return XMLReadUtilInternal::reportShapeMismatch( node, pAttribute, text, pShape, context );
     }
 
     bool XMLReadUtil::hasOnlyKnownNames( const XMLNode& node, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild,

@@ -310,14 +310,14 @@ namespace sw::editor
             ClipExtra extra{};
             if ( clipValue.has( "loopMode" ) )
             {
-                const optional<string> loopText = clipValue.readRequired<string>( "loopMode" );
-                if ( loopText.has_value() == false )
+                string loopText;
+                if ( clipValue.readMember( "loopMode", Requirement::Required, loopText ) == false )
                     return false;
-                extra._loopMode = tryParseEnum<LoopMode>( *loopText );
+                extra._loopMode = tryParseEnum<LoopMode>( loopText );
                 // 쿠킹된 클립은 반복 여부 한 비트만 담으므로 왕복은 받지 않는다.
                 if ( extra._loopMode.has_value() == false || *extra._loopMode == LoopMode::PingPong )
                 {
-                    SW_LOG_ERROR_ID( "ModelImporter.ClipDataLoopModeNot", "Clip data '%#': loopMode '%#' of '%#' must be Once or Loop", clipDataPath.str(), *loopText, clipName );
+                    SW_LOG_ERROR_ID( "ModelImporter.ClipDataLoopModeNot", "Clip data '%#': loopMode '%#' of '%#' must be Once or Loop", clipDataPath.str(), loopText, clipName );
                     return false;
                 }
             }

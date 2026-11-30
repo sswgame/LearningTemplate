@@ -209,8 +209,8 @@ namespace sw
                     return {};
                 outMeta._processName = other.get( "processName" ).asString();
                 outMeta._hostName    = other.get( "hostName" ).asString();
-                const bool bMetaRead = other.readOptionalInto( "processID", outMeta._processID ) && other.readOptionalInto( "wallUnixMilliseconds", outMeta._wallUnixMilliseconds ) &&
-                                       other.readOptionalInto( "monotonicNanoseconds", outMeta._monotonicNanoseconds ) && other.readOptionalInto( "truncated", outMeta._bTruncated );
+                const bool bMetaRead = other.readMember( "processID", Requirement::Optional, outMeta._processID ) && other.readMember( "wallUnixMilliseconds", Requirement::Optional, outMeta._wallUnixMilliseconds ) &&
+                                       other.readMember( "monotonicNanoseconds", Requirement::Optional, outMeta._monotonicNanoseconds ) && other.readMember( "truncated", Requirement::Optional, outMeta._bTruncated );
                 if ( bMetaRead == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "otherData has a value of the wrong type" } );
                 return {};
@@ -242,17 +242,17 @@ namespace sw
                     // pid · tid 는 없으면 0 번 프로세스 · 스레드다(Trace Event 사양). 정수가 아니면 파일을 거절한다.
                     int64 pid{ 0 };
                     int64 tid{ 0 };
-                    if ( event.readOptionalInto( "pid", pid ) == false || event.readOptionalInto( "tid", tid ) == false )
+                    if ( event.readMember( "pid", Requirement::Optional, pid ) == false || event.readMember( "tid", Requirement::Optional, tid ) == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "an event has a pid or tid that is not an integer", to_string( index ) } );
                     if ( phase == "X" )
                     {
-                        const optional<float64> begin    = event.readRequired<float64>( "ts" );
-                        const optional<float64> duration = event.readRequired<float64>( "dur" );
-                        if ( begin.has_value() == false || duration.has_value() == false )
+                        float64 begin    = 0.0;
+                        float64 duration = 0.0;
+                        if ( event.readMember( "ts", Requirement::Required, begin ) == false || event.readMember( "dur", Requirement::Required, duration ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a complete event needs numeric ts and dur", to_string( index ) } );
                         ProfilerTimelineEvent loaded;
-                        loaded._beginNanos = static_cast<uint64>( *begin * constant::time::kNanosecondsPerMicrosecond + 0.5 );
-                        loaded._endNanos   = loaded._beginNanos + static_cast<uint64>( *duration * constant::time::kNanosecondsPerMicrosecond + 0.5 );
+                        loaded._beginNanos = static_cast<uint64>( begin * constant::time::kNanosecondsPerMicrosecond + 0.5 );
+                        loaded._endNanos   = loaded._beginNanos + static_cast<uint64>( duration * constant::time::kNanosecondsPerMicrosecond + 0.5 );
                         loaded._slot       = findSlot( inoutTrace, event.get( "name" ).asString() );
                         inoutTrace._listThread[inoutState.findThread( inoutTrace, pid, tid )]._listEvent.push_back( loaded );
                         ++eventCount;
@@ -267,10 +267,10 @@ namespace sw
                     }
                     else if ( phase == "i" && event.get( "name" ).asString() == "Frame" )
                     {
-                        const optional<float64> frameBegin = event.readRequired<float64>( "ts" );
-                        if ( frameBegin.has_value() == false )
+                        float64 frameBegin = 0.0;
+                        if ( event.readMember( "ts", Requirement::Required, frameBegin ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a frame marker needs a numeric ts", to_string( index ) } );
-                        inoutTrace._listFrameBegin.push_back( static_cast<uint64>( *frameBegin * constant::time::kNanosecondsPerMicrosecond + 0.5 ) );
+                        inoutTrace._listFrameBegin.push_back( static_cast<uint64>( frameBegin * constant::time::kNanosecondsPerMicrosecond + 0.5 ) );
                     }
                 }
                 if ( eventCount == 0 )
@@ -326,16 +326,18 @@ namespace sw
                 const bool      bHasClockData = other.isObject() && other.has( "wallUnixMilliseconds" ) && other.has( "monotonicNanoseconds" );
                 if ( bHasClockData )
                 {
-                    const optional<int64> wallMilliseconds     = other.readRequired<int64>( "wallUnixMilliseconds" );
-                    const optional<int64> monotonicNanoseconds = other.readRequired<int64>( "monotonicNanoseconds" );
-                    if ( wallMilliseconds.has_value() == false || monotonicNanoseconds.has_value() == false )
+                    int64      wallMilliseconds     = 0;
+                    int64      monotonicNanoseconds = 0;
+                    const bool bClockRead           = other.readMember( "wallUnixMilliseconds", Requirement::Required, wallMilliseconds ) &&
+                                            other.readMember( "monotonicNanoseconds", Requirement::Required, monotonicNanoseconds );
+                    if ( bClockRead == false )
                     {
                         return unexpected( Error{ ErrorKind::InvalidArgument, "has a clock header that is not integers" } );
                     }
                     outSource._bHasClock            = true;
                     outSource._hostName             = other.get( "hostName" ).asString();
-                    outSource._wallUnixMilliseconds = *wallMilliseconds;
-                    outSource._monotonicNanoseconds = *monotonicNanoseconds;
+                    outSource._wallUnixMilliseconds = wallMilliseconds;
+                    outSource._monotonicNanoseconds = monotonicNanoseconds;
                 }
                 outSource._label = input._label;
                 if ( outSource._label.empty() && other.isObject() )

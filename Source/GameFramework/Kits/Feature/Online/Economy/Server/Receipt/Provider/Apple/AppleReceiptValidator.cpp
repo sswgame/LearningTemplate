@@ -253,7 +253,7 @@ namespace sw
         }
         bool       bHasMore = false;
         string     paginationToken;
-        const bool bMoreRead = root.readOptionalInto( "hasMore", bHasMore ) && root.readOptionalInto( "paginationToken", paginationToken );
+        const bool bMoreRead = root.readMember( "hasMore", Requirement::Optional, bHasMore ) && root.readMember( "paginationToken", Requirement::Optional, paginationToken );
         if ( bMoreRead == false || ( bHasMore && paginationToken.empty() ) )
         {
             outPage._bIncomplete = SW_TRUE; // 쪽이 더 있다는데 이을 수 없다

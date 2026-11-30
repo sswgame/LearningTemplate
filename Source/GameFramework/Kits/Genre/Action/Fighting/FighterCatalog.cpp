@@ -90,8 +90,8 @@ namespace sw
                 move._frame._id   = hashed_string( pMoveID );
                 bValid            = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
                 move._command._id = move._frame._id;
-                bValid            = node.readAttributeInRange( "priority", XMLRequirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
-                bValid            = node.readAttributeInRange( "maxGap", XMLRequirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
+                bValid            = node.readAttributeInRange( "priority", Requirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
+                bValid            = node.readAttributeInRange( "maxGap", Requirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
                 if ( move._stance.empty() == false )
                     move._postureMask = static_cast<uint8>( 1u << static_cast<uint32>( FighterPosture::Stance ) );
                 else
