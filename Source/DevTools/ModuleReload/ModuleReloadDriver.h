@@ -64,7 +64,7 @@ namespace sw
          * @brief 리로드 단축키가 이번 프레임에 눌렸으면 리로드를 요청합니다(Ctrl+F7 게임, 에디터 모드의 Ctrl+F6 에디터).
          * @details 디버그 키 갱신은 개발 계층(`HostDevLayer::pollShellActions`)이 한다 — 정적 모듈 구성에도 콘솔 키가 살아야 해서 이 구동기 밖으로 뺐다.
          */
-        void pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, bool bEnableEditor );
+        void pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind );
         /** @brief 요청된 모듈 교체를 실행합니다. 틱 직전(게임 업데이트 뒤, 씬 틱 앞)에 부릅니다. 여기서 DLL 이 바뀌고 인스턴스가 새로 만들어집니다. */
         void update();
 

@@ -9,6 +9,8 @@
 
 #include "Engine/Console/StandardInputCommands.h"
 
+#include "ModuleManager/Host/IHostDevLayer.h"
+
 namespace sw
 {
     class DevConsoleController;
@@ -28,7 +30,7 @@ namespace sw
         ~DevConsoleHost();
 
         /** @brief 콘솔 오버레이를 만들고 시작 명령(`-gv_devConsoleExec`)을 등록해 둡니다. 엔진이 선 뒤 · 루프에 들어가기 전에 부릅니다. */
-        void initialize( bool bEnableEditor );
+        void initialize( HostKind hostKind );
         /**
          * @brief 콘솔과 표준 입력 읽기 스레드를 내립니다.
          * @details 콘솔은 입력 관리자에 글자 콜백을 등록하고 키보드 포커스를 잡으며 UI 화면을 열므로 엔진보다 먼저 부릅니다.
@@ -54,8 +56,8 @@ namespace sw
         unique_ptr<DevConsoleController> _devConsoleController;
         StandardInputCommands            _standardInput; ///< `-gv_standardInputCommands=1` 일 때만 시작한다. 부모 프로세스의 명령 채널이다.
 
-        uint8                  _bEnableEditor : 1;
-        uint8                  _bExecPending  : 1; ///< `-gv_devConsoleExec` 를 아직 돌리지 않았다.
-        [[maybe_unused]] uint8 _reserved      : 6;
+        HostKind               _hostKind;
+        uint8                  _bExecPending : 1; ///< `-gv_devConsoleExec` 를 아직 돌리지 않았다.
+        [[maybe_unused]] uint8 _reserved     : 7;
     };
 } // namespace sw

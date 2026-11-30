@@ -132,12 +132,12 @@ namespace sw
 
 namespace sw
 {
-    bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, bool bCheckOnly )
+    bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, WriteMode mode )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
-        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset importing", [kind, bCheckOnly]( const EditorAPI& api, const ISubsystemLocator& service )
+        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset importing", [kind, mode]( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return api.importAssets( static_cast<uint32>( kind ), bCheckOnly ? 1u : 0u, &service ) == 0;
+            return api.importAssets( static_cast<uint32>( kind ), static_cast<uint32>( mode ), &service ) == 0;
         } );
     }
 
@@ -330,9 +330,10 @@ namespace sw
                 }
                 else
                 {
+                    const WriteMode mode = bCheck ? WriteMode::CheckOnly : WriteMode::Apply; // 명령줄 경계에서 한 번 바꾼다
                     // 변경 없는 임포트 · 대조가 원본과 산출물을 다시 읽지 않는다(git 색인처럼 크기 · 시각이 그대로인 파일만 건너뛴다 — 판정은 여전히 내용 해시다).
-                    const LocalContentHashCacheScope hashCacheScope{ bCheck ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
-                    return editorModule.importAssets( kKind, bCheck );
+                    const LocalContentHashCacheScope hashCacheScope{ mode == WriteMode::CheckOnly ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
+                    return editorModule.importAssets( kKind, mode );
                 }
             }
 

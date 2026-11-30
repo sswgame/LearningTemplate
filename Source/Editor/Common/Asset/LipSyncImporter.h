@@ -6,6 +6,7 @@
  *          언리얼의 오디오 임포트 후처리(사운드 웨이브에서 립싱크 시퀀스를 굽는 플러그인)와 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -15,18 +16,16 @@ namespace sw
 
 namespace sw::editor
 {
-    enum class AssetImportMode : uint8;
-
     struct AssetImportSummary;
 
     /** @struct LipSyncImporter @brief 음성 → 비즘 트랙 임포트입니다. */
     struct LipSyncImporter
     {
         /**
-         * @brief 콘텐츠 트리의 모든 `voice/` 를 스탬프와 대조하고, @p mode 가 ImportStale 이면 어긋난 것을 임포트합니다.
+         * @brief 콘텐츠 트리의 모든 `voice/` 를 스탬프와 대조하고, @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
          * @details 분석 표(`EngineDefaultAssets::_lipSyncSettings`)는 부른 스레드에서 한 번 읽어 넘긴다. 표 · 음성 디코더(`IVoiceDecoder`)가 없으면 문제 한 줄로 멈춘다
          *          (오디오를 짓지 않는 서버 구성은 디코더가 없다).
          */
-        [[nodiscard]] static AssetImportSummary importAllLipSync( const AssetPaths& assetPaths, AssetImportMode mode );
+        [[nodiscard]] static AssetImportSummary importAllLipSync( const AssetPaths& assetPaths, WriteMode mode );
     };
 } // namespace sw::editor

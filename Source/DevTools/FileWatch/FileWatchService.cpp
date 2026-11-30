@@ -38,9 +38,9 @@ namespace sw
         };
 
         // 만들 때 정하고 바꾸지 않는다.
-        DiskPath _rootFolder;
-        string   _rootPath;
-        bool     _bRecursive{ true }; ///< NOLINT(sw-bool-flag): 집합체다
+        DiskPath  _rootFolder;
+        string    _rootPath;
+        ScanDepth _depth{ ScanDepth::Recursive };
 
         // 잡이 도는 동안 워커만 만진다.
         unordered_map<string, Entry> _mapEntry; ///< 키는 비교용 상대 경로(`makeComparableDiskPath` — Windows 는 대소문자를 접는다)
@@ -88,7 +88,7 @@ namespace sw
             {
                 case FileWatcherAction::Removed:
                 case FileWatcherAction::RenamedOldName:
-                    if ( _mapEntry.erase( key ) == 0 && _bRecursive )
+                    if ( _mapEntry.erase( key ) == 0 && _depth == ScanDepth::Recursive )
                         outUniqueSetRemovedFolderKey.insert( key ); // 파일로 모르는 경로 — 폴더였을 수 있다
                     return;
                 case FileWatcherAction::Added:
@@ -99,7 +99,7 @@ namespace sw
                     if ( FileUtil::isDirectory( path ) )
                     {
                         // 폴더 안의 내용 변경(Modified)은 안의 파일 사건이 따로 온다. 생기거나 옮겨 온 폴더는 안을 훑는다(inotify 는 watch 를 걸기 전에 생긴 파일을 알리지 못한다).
-                        if ( _bRecursive && changeEvent._action != FileWatcherAction::Modified )
+                        if ( _depth == ScanDepth::Recursive && changeEvent._action != FileWatcherAction::Modified )
                             outListAddedFolder.push_back( changeEvent._filename );
                         return;
                     }
@@ -164,7 +164,7 @@ namespace sw
             const DiskPath folderPath = folder.empty() ? _rootFolder : _rootFolder.join( folder );
             if ( FileUtil::isDirectory( folderPath ) == false )
                 return true;
-            const bool bComplete = FileUtil::forEachDirectoryEntry( folderPath, _bRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly, [this, pOutListEvent]( const DirectoryEntry& directoryEntry )
+            const bool bComplete = FileUtil::forEachDirectoryEntry( folderPath, _depth, [this, pOutListEvent]( const DirectoryEntry& directoryEntry )
             {
                 if ( _bCancel.load( std::memory_order_relaxed ) )
                     return false;
@@ -331,7 +331,7 @@ namespace sw
             pTaskManager->waitStage( _scanStage, "FileWatchService::~FileWatchService" );
     }
 
-    Subscription FileWatchService::watch( const DiskPath& folder, FileWatchDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch )
+    Subscription FileWatchService::watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch )
     {
         const DiskPath normalizedFolder = folder.join( {} );
         if ( normalizedFolder.empty() )
@@ -370,13 +370,13 @@ namespace sw
         return true;
     }
 
-    optional<uint64> FileWatchService::acquireRoot( const DiskPath& folder, FileWatchDepth depth )
+    optional<uint64> FileWatchService::acquireRoot( const DiskPath& folder, ScanDepth depth )
     {
         const ComparableDiskPath comparableFolder = PathText::makeComparableDiskPath( folder.str() );
         for ( const Root& root : _listRoot )
         {
-            const bool bSameFolder = root._comparablePath == comparableFolder && ( root._depth == FileWatchDepth::Tree || depth == FileWatchDepth::Folder );
-            const bool bInsideTree = root._depth == FileWatchDepth::Tree && comparableFolder.isAtOrUnderComponent( root._comparablePath );
+            const bool bSameFolder = root._comparablePath == comparableFolder && ( root._depth == ScanDepth::Recursive || depth == ScanDepth::TopOnly );
+            const bool bInsideTree = root._depth == ScanDepth::Recursive && comparableFolder.isAtOrUnderComponent( root._comparablePath );
             if ( bSameFolder || bInsideTree )
                 return root._id;
         }
@@ -389,7 +389,7 @@ namespace sw
             SW_LOG_INFO_ID( "FileWatchService.NoNativeWatcher", "File watch: this platform has no OS file watcher - '%#' is not watched", folder.str() );
             return nullopt;
         }
-        if ( pWatcher->startWatching( folder, depth == FileWatchDepth::Tree ) == false )
+        if ( pWatcher->startWatching( folder, depth ) == false )
         {
             SW_LOG_ERROR_ID( "FileWatchService.FailedStartWatching", "File watch: failed to start watching %#", folder.str() );
             return nullopt;
@@ -403,7 +403,7 @@ namespace sw
         root._pScan              = make_shared<RootScan>();
         root._pScan->_rootFolder = folder;
         root._pScan->_rootPath   = folder.str();
-        root._pScan->_bRecursive = depth == FileWatchDepth::Tree;
+        root._pScan->_depth      = depth;
         // 첫 스냅숏은 다음 `update` 가 워커에 낸다. 감시는 서브시스템 초기화에서도 걸려, 여기서 작업 시스템을 찾으면 그 서브시스템마다 Task 의존이 숨은 규칙이 된다.
         root._bBuildPending = true;
         const uint64 id     = root._id;
@@ -545,7 +545,7 @@ namespace sw
                 for ( const size_t watchIndex : it->second )
                 {
                     const WatchEntry& entry = _listWatch[watchIndex];
-                    if ( ( entry._depth == FileWatchDepth::Tree || bParent ) && isExtensionAllowed( entry, changeEvent._filename ) )
+                    if ( ( entry._depth == ScanDepth::Recursive || bParent ) && isExtensionAllowed( entry, changeEvent._filename ) )
                         listMatched[watchIndex].push_back( changeEvent );
                 }
             }

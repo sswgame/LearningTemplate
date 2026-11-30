@@ -31,13 +31,6 @@ namespace sw
 {
     class ValidationContext;
 
-    /** @brief 감시가 보는 깊이입니다. */
-    enum class FileWatchDepth : uint8
-    {
-        Folder, ///< 그 폴더 바로 아래 파일만
-        Tree,   ///< 하위 폴더까지
-    };
-
     /**
      * @brief `Config/Dev/DevConfig.json:_fileWatch` 의 칸입니다. 칸이 하나라도 없으면 읽기가 오류이고 감시를 걸지 않는다(기본값이 없다).
      * @details 브랜치 전환 · 쿠킹 · 대량 임포트는 몇 초 동안 파일을 쓴다. 쓰는 도중에 받는 쪽이 다시 읽으면 반쯤 쓴 파일을 읽으므로, 루트마다 마지막 사건 뒤
@@ -85,7 +78,7 @@ namespace sw
          * @return OS 감시를 걸지 못했거나 정책을 읽지 못하면 빈 구독입니다(이유를 로그에 남긴다).
          * @details 작업 시스템을 쓰지 않는다(첫 스냅숏은 다음 `update` 가 낸다) — 서브시스템 초기화에서 불러도 Task 의존이 생기지 않는다.
          */
-        [[nodiscard]] Subscription watch( const DiskPath& folder, FileWatchDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch );
+        [[nodiscard]] Subscription watch( const DiskPath& folder, ScanDepth depth, const vector<string>& listExtension, const FileChangeDelegate& onMatch );
 
         /**
          * @brief 프레임에 한 번. 감시자의 변경을 루트마다 모으고, 잠잠해진 루트의 묶음을 워커에 넘기고, 워커가 끝낸 묶음을 나눠 줍니다.
@@ -116,7 +109,7 @@ namespace sw
             uint64                  _id{ 0 };
             string                  _path;
             ComparableDiskPath      _comparablePath;
-            FileWatchDepth          _depth{ FileWatchDepth::Tree };
+            ScanDepth               _depth{ ScanDepth::Recursive };
             unique_ptr<FileWatcher> _pWatcher;                     ///< 감시를 잃었으면 비어 있다(다시 걸어도 같은 실패라 두지 않는다)
             shared_ptr<RootScan>    _pScan;                        ///< 스냅숏과 일감(잡이 함께 든다 — 루트가 먼저 사라져도 잡은 유효한 메모리에 쓰고 끝난다)
             vector<FileChangeEvent> _listPending;                  ///< 조용해지기를 기다리는 사건
@@ -133,13 +126,13 @@ namespace sw
             uint64             _rootID{ 0 }; ///< 사건을 받을 루트 — 루트 둘이 겹쳐도 한 번만 받는다
             DiskPath           _folder;
             ComparableDiskPath _comparableFolder; ///< 등록할 때 한 번 접는다 — 사건마다 다시 만들지 않는다
-            FileWatchDepth     _depth{ FileWatchDepth::Tree };
+            ScanDepth          _depth{ ScanDepth::Recursive };
             vector<string>     _listExtension;
             FileChangeDelegate _onMatch;
         };
 
         /** @brief @p folder 를 이미 보는 루트의 번호입니다. 없으면 감시자를 띄워 새 루트를 만들고, 첫 스냅숏은 다음 `update` 가 워커에서 짓는다. 못 만들면 빈 값입니다. */
-        [[nodiscard]] optional<uint64> acquireRoot( const DiskPath& folder, FileWatchDepth depth );
+        [[nodiscard]] optional<uint64> acquireRoot( const DiskPath& folder, ScanDepth depth );
         /** @brief 정책을 처음 한 번 읽습니다. 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool ensurePolicy();
         /** @brief 루트 감시자의 큐를 비워 `_listPending` 에 더합니다. */

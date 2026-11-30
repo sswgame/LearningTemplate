@@ -563,7 +563,7 @@ namespace sw::editor
         return meshFile.removeExtension().join( nameBuilder.view() );
     }
 
-    AssetImportSummary OutfitAtlasDef::importAllAtlases( const AssetPaths& assetPaths, const AssetImportMode mode )
+    AssetImportSummary OutfitAtlasDef::importAllAtlases( const AssetPaths& assetPaths, const WriteMode mode )
     {
         TextureImportConfig         textureConfig{};
         vector<TextureFormatFamily> listCookFamily;

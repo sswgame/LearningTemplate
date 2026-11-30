@@ -13,6 +13,16 @@
 
 namespace sw
 {
+    /**
+     * @brief 도구 실행(임포트 · 글 수집)이 결과를 쓸지, 쓰지 않고 어긋남만 보고할지입니다(`--import-*` · `--gather-text` 와 `--check-*`).
+     * @details 명령줄 · C ABI(uint32 로 건넨다) 경계에서 한 번 이 값으로 바꾸고, 안쪽은 bool 로 다시 바꾸지 않는다. 언리얼 커맨드릿의 `-check` 인자 자리다.
+     */
+    enum class WriteMode : uint8
+    {
+        Apply     = 0, ///< 어긋난 결과를 다시 만들어 쓴다
+        CheckOnly = 1, ///< 아무 파일도 쓰지 않고 어긋난 것만 보고한다(테스트 · CI)
+    };
+
     /** @brief 파일을 바꾸는 입구의 쓰기 정책입니다. 규칙은 여러 스레드에서 불립니다. */
     struct SW_API FileWritePolicy
     {

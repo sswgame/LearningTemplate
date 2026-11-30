@@ -42,17 +42,16 @@ namespace sw
         public:
             static constexpr const utf8* kSubsystemName = "DevConsole";
 
-            DevConsoleHostSubsystem( DevToolsHostBinding& devTools, const utf8* pGameServiceName, bool bEnableEditor )
+            DevConsoleHostSubsystem( DevToolsHostBinding& devTools, const utf8* pGameServiceName, HostKind hostKind )
                 : _devTools{ devTools }
                 , _arrDependency{ pGameServiceName }
-                , _bEnableEditor{ bEnableEditor ? SW_TRUE : SW_FALSE }
-                , _reserved{ 0 }
+                , _hostKind{ hostKind }
             {
             }
 
             SubsystemInitResult initializeSubsystem() override
             {
-                _devTools.startConsole( _bEnableEditor == SW_TRUE );
+                _devTools.startConsole( _hostKind );
                 return SubsystemInitResult::Succeeded;
             }
             void                    shutdownSubsystem() override { _devTools.stopConsole(); }
@@ -60,10 +59,9 @@ namespace sw
             span<const utf8* const> getSubsystemDependencies() const override { return _arrDependency; }
 
         private:
-            DevToolsHostBinding&   _devTools;
-            const utf8*            _arrDependency[1]; ///< 게임 호스트 서비스 이름(프로그램 내내 사는 글)
-            uint8                  _bEnableEditor : 1;
-            [[maybe_unused]] uint8 _reserved      : 7;
+            DevToolsHostBinding& _devTools;
+            const utf8*          _arrDependency[1]; ///< 게임 호스트 서비스 이름(프로그램 내내 사는 글)
+            HostKind             _hostKind;
         };
 
         /**
@@ -88,15 +86,15 @@ namespace sw
                 _devTools.addToHostScope( host, engine, _fileWatch );
             }
 
-            void pollShellActions( float32 deltaTime, bool bEnableEditor ) override
+            void pollShellActions( float32 deltaTime, HostKind hostKind ) override
             {
                 // 디버그 키(개발 콘솔 키 · 리로드 단축키)는 구성과 상관없이 이번 프레임 것으로 갱신한다 — 리로드 단축키를 요청으로 바꾸는 것만 동적 모듈 구성의 일이다.
                 DebugKeyActionsSubsystem& debugKeys = engine::getSubsystem<DebugKeyActionsSubsystem>();
                 debugKeys.update( engine::getSubsystem<InputSubsystem>(), deltaTime );
 #if SW_WITH_DYNAMIC_MODULES
-                _moduleReload.pollReloadActions( debugKeys, bEnableEditor );
+                _moduleReload.pollReloadActions( debugKeys, hostKind );
 #else
-                (void)bEnableEditor;
+                (void)hostKind;
 #endif
             }
 
@@ -107,7 +105,7 @@ namespace sw
                 return _moduleReload.initialize( targetMask, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
-            unique_ptr<GameModuleManager> makeModuleManager( bool bEnableEditor ) override
+            unique_ptr<GameModuleManager> makeModuleManager( HostKind hostKind ) override
             {
                 ModuleHotReloadManager* const pReloadManager = _moduleReload.getModuleHotReloadManager();
                 if ( pReloadManager == nullptr )
@@ -115,7 +113,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "HostDevLayer.ModuleReloadNotStarted", "The module manager needs the module reload manager - initializeModuleReload has not run" );
                     return nullptr;
                 }
-                if ( bEnableEditor == false )
+                if ( hostKind == HostKind::Runtime )
                     return make_unique<DynamicGameModuleManager>( *pReloadManager );
                 // 에디터 관리자는 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
                 IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find();
@@ -132,10 +130,10 @@ namespace sw
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 모듈 관리자는 공통 `GameModuleManager` 가 정적 표를 쓴다.
             bool                          initializeModuleReload( uint8, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
-            unique_ptr<GameModuleManager> makeModuleManager( bool bEnableEditor ) override
+            unique_ptr<GameModuleManager> makeModuleManager( HostKind hostKind ) override
             {
                 // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다.
-                if ( bEnableEditor )
+                if ( hostKind == HostKind::Editor )
                 {
                     SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsEditorModule",
                                      "-EnableEditor needs the editor module, which a build with statically linked modules (Web, Android) does not have - run it from a desktop Dev build." );
@@ -153,9 +151,9 @@ namespace sw
 
             bool runEditorModuleCommandlets( const CommandLine& commandLine ) override { return EditorModuleCommandlet::runRequested( commandLine ); }
             void attachFrameHooks( Engine& engine ) override { _devTools.attachFrameHooks( engine ); }
-            void addConsoleHostService( HostLaunch& launch, const utf8* pGameServiceName, bool bEnableEditor ) override
+            void addConsoleHostService( HostLaunch& launch, const utf8* pGameServiceName, HostKind hostKind ) override
             {
-                launch.addHostSubsystem<DevConsoleHostSubsystem>( _devTools, pGameServiceName, bEnableEditor );
+                launch.addHostSubsystem<DevConsoleHostSubsystem>( _devTools, pGameServiceName, hostKind );
             }
             unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return createServerDebugControl( tickCount ); }
             void                            detach() override

@@ -3,6 +3,8 @@
   "_bannedNames": {
     "pickWeightedIndexInt": "GameRandom::pickWeightedIndex — 가중치 형식(정수 · 실수)이 계산을 고르는 고르기 하나다(2026-12-01)",
     "pickModel": "GameRandom::pickWeightedIndex — 흩뿌리기 모델도 공통 가중치 고르기를 쓴다(2026-12-01)",
+    "FileWatchDepth": "ScanDepth(Core/File/FileUtil.h) — 감시 깊이와 폴더 훑기 깊이는 같은 열거 하나다(FileWatcher::startWatching 도 받는다, 2026-12-01)",
+    "AssetImportMode": "WriteMode(Core/File/FileWritePolicy.h) — 임포트 · 글 수집의 쓰기 / 검사 전용은 열거 하나다(ImportStale → Apply, 2026-12-01)",
     "trySendMessage": "INetPeers::send( NetSendTarget::connection( id ), channel, bytes, NetSendMode::failOnFull() ) · NetMessageWriter::send( peers, target, NetSendMode::failOnFull() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendMessageToPeers": "NetMessageWriter::send( peers, NetSendTarget::peers() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendToPeers": "NetMessageWriter::sendRaw( peers, NetSendTarget::peers(), channel ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",

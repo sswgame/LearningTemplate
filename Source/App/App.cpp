@@ -183,12 +183,12 @@ namespace sw
         Subscription _modalLoopUpdateSubscription; ///< 주 창 모달 루프 틱 칸 구독(`onWindowModalLoopUpdate`)
         /// @brief 메인 루프가 쓰는 페이서입니다(`beginMainLoop` 이 주 창 서비스에서 받는다). 루프 밖이면 nullptr 입니다.
         FramePacer*            _pFramePacer;
-        uint8                  _bEnableEditor        : 1; ///< `-EnableEditor` 를 받았다(`loadModuleLibraries` — 개발 계층의 에디터 관리자를 쓴다)
+        HostKind               _hostKind;                 ///< `-EnableEditor` 면 Editor(`loadModuleLibraries` — 개발 계층의 에디터 관리자를 쓴다)
         uint8                  _bQuitAfterInitialize : 1; ///< 한 번 하고 끝나는 작업(`--render-portraits`)을 마쳤다. 루프에 들어가지 않는다.
         uint8                  _bRenderPaused        : 1; ///< 지난 틱에 표면이 없거나 앱이 멈춰 프레임을 돌지 않았다. 다시 돌 때 시계를 새로 잡는다
         uint8                  _bShowWindowPending   : 1; ///< 첫 그림이 나오면 스플래시를 닫고 주 창을 띄운다(`onStartupFrameEnded`)
         uint8                  _bActiveSceneSeen     : 1; ///< 지난 프레임 끝에 활성 씬이 있었다 — 다음 프레임 끝에 그 씬의 첫 그림이 나와 있다
-        [[maybe_unused]] uint8 _reserved             : 2;
+        [[maybe_unused]] uint8 _reserved             : 4;
     };
 } // namespace sw
 
@@ -285,7 +285,7 @@ namespace sw
         , _appLifecycleSubscription{}
         , _modalLoopUpdateSubscription{}
         , _pFramePacer{ nullptr }
-        , _bEnableEditor{ SW_FALSE }
+        , _hostKind{ HostKind::Runtime }
         , _bQuitAfterInitialize{ SW_FALSE }
         , _bRenderPaused{ SW_FALSE }
         , _bShowWindowPending{ SW_FALSE }
@@ -332,7 +332,7 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            _app._uiPlatformBinding.install( _app._pWindow, _app._bEnableEditor == SW_TRUE );
+            _app._uiPlatformBinding.install( _app._pWindow, _app._hostKind == HostKind::Editor );
             return SubsystemInitResult::Succeeded;
         }
         void        shutdownSubsystem() override { _app._uiPlatformBinding.remove(); }
@@ -431,7 +431,7 @@ namespace sw
         _launch.addHostSubsystem<UserSettingsHostSubsystem>( *this );
         _launch.addHostSubsystem<RuntimeUIHooksHostSubsystem>( *this );
         if ( pRunningDevLayer != nullptr )
-            pRunningDevLayer->addConsoleHostService( _launch, HostLaunch::kGameHostSubsystemName, _bEnableEditor == SW_TRUE );
+            pRunningDevLayer->addConsoleHostService( _launch, HostLaunch::kGameHostSubsystemName, _hostKind );
         if ( _launch.startHostSubsystems() == false )
         {
             splash.dismiss();
@@ -516,11 +516,11 @@ namespace sw
         }
         bool bEnableEditor = false;
         pCommandLine->getArgument( CommandLineArgument::ENABLE_EDITOR, bEnableEditor );
-        _bEnableEditor = bEnableEditor ? SW_TRUE : SW_FALSE;
+        _hostKind = bEnableEditor ? HostKind::Editor : HostKind::Runtime; // 명령줄 경계에서 한 번 바꾼다
 
         // App 은 빌드가 담은 모든 대상을 로드한다(Game 은 클라이언트와 리슨 서버용 서버 모듈, Client 는 클라이언트). 전용 서버는 Server 실행 파일이 Server 대상으로 같은 해석을 한다.
         // 에디터를 켰으면 개발 계층이 에디터 관리자를 만든다 — 백엔드가 에디터를 지원하는지는 에디터가 안다(못 하면 에디터 초기화가 실패한다).
-        return _launch.loadModuleLibraries( ModuleCatalog::getBuildTargetMask(), _bEnableEditor == SW_TRUE );
+        return _launch.loadModuleLibraries( ModuleCatalog::getBuildTargetMask(), _hostKind );
     }
 
     void App::onAppLifecycle( const WindowLifecycleEvent event )
@@ -553,7 +553,7 @@ namespace sw
         // 연결 대상이 프레임마다 바뀌지 않으므로 루프 안이 아니라 여기서 한 번만 연결한다.
         // 에디터 뷰 카메라는 에디터 모드에서만 연결한다. 비어 있다는 사실이 곧 "씬 카메라를 쓴다"는 뜻이므로 루프에서 모드를
         // 나눌 필요가 없다.
-        if ( _bEnableEditor == SW_TRUE )
+        if ( _hostKind == HostKind::Editor )
         {
             // 모듈 매니저는 루프가 도는 동안 산다(호스트 서비스 `Game` 이 세우고 루프 뒤 `shutdown` 이 내린다) — App 이 중계하지 않고 바로 묶는다.
             _sceneViewCameraProvider = SW_DELEGATE_METHOD( ViewCameraProviderDelegate, &GameModuleManager::getSceneViewCamera, static_cast<const GameModuleManager*>( getModuleManager() ) );
@@ -635,7 +635,7 @@ namespace sw
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
         if ( _launch.getDevLayer() != nullptr )
-            _launch.getDevLayer()->pollShellActions( frameTime._deltaTime, _bEnableEditor == SW_TRUE );
+            _launch.getDevLayer()->pollShellActions( frameTime._deltaTime, _hostKind );
 
         getModuleManager()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 

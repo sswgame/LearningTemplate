@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -86,22 +87,22 @@ namespace sw
          */
         static void collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames = false );
         /**
-         * @brief 프로젝트 하나를 수집합니다. @p bWrite 이면 바뀐 원문 테이블과 번역 테이블을 쓰고, 아니면 다르다는 것만 기록합니다(`_bOutOfDate`).
+         * @brief 프로젝트 하나를 수집합니다. @p mode 가 Apply 면 바뀐 원문 테이블과 번역 테이블을 쓰고, CheckOnly 면 다르다는 것만 기록합니다(`_bOutOfDate`).
          * @return 프로젝트나 테이블을 읽지 못했으면 false 입니다. 수집 오류는 결과의 보고에 있습니다.
          */
-        [[nodiscard]] static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, bool bWrite, LocalizationGatherResult& outResult );
+        [[nodiscard]] static bool gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult );
         /** @brief 에셋 파일 하나를 프로젝트 규칙으로 스캔합니다. 대화, 규칙 XML, 리플렉션 XML 이 대상입니다. */
         static void gatherAssetFile( const LocalizationProject& project, TextGatherer& gatherer, string_view fileText, string_view origin );
         /** @brief 결과를 로그로 남깁니다. 사람이 읽는 보고입니다. */
         static void logGatherResult( const LocalizationGatherResult& result );
         /**
-         * @brief `--gather-text` 와 `--check-text` 의 본문입니다. @p projectArgument 가 비어 있으면 기본 대상을 모두 처리합니다.
+         * @brief `--gather-text`(Apply) 와 `--check-text`(CheckOnly) 의 본문입니다. @p projectArgument 가 비어 있으면 기본 대상을 모두 처리합니다.
          * @return 오류가 없고 모든 프로젝트를 읽었으면 true 입니다. 프로세스 종료 코드가 됩니다.
          * @details 확인 모드(`--check-text`, CI 에서는 nogpu 의 `LocalizationGatherTest.RepositoryProjectsAreUpToDate`)는 더 엄격하다. 원문 테이블 · 번역 테이블 · 번역 메모리가 수집 결과와 같아야 하고,
          *          경고 수준 문제(자리 표시자 · 태그 · 길이)도 없어야 하며, 출시 문화권(`stagedCultures`)은 빠지거나 낡은 번역이 없어야 한다.
          *          새 키를 번역 없이 넣거나 수집을 다시 돌리지 않은 변경은 여기서 걸린다. 목록 밖 문화권(번역가에게 PO 만 낸 것)은 개수만 보고한다.
          */
-        static bool runGatherCommand( bool bCheckOnly, string_view projectArgument );
+        static bool runGatherCommand( WriteMode mode, string_view projectArgument );
         /** @brief 확인 모드의 통과 조건입니다. 테이블이 최신이고, 문제(경고 포함)가 없고, 출시 문화권의 번역이 모두 최신이면 true 입니다. 실패 이유는 오류로 남깁니다. */
         static bool isCheckClean( const LocalizationGatherResult& result );
 

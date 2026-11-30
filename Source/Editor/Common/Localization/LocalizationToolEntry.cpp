@@ -24,9 +24,9 @@ namespace sw::editor
             switch ( task )
             {
                 case EditorLocalizationTask::GatherText:
-                    return LocalizationTools::runGatherCommand( false, projectArgument );
+                    return LocalizationTools::runGatherCommand( WriteMode::Apply, projectArgument );
                 case EditorLocalizationTask::CheckText:
-                    return LocalizationTools::runGatherCommand( true, projectArgument );
+                    return LocalizationTools::runGatherCommand( WriteMode::CheckOnly, projectArgument );
                 case EditorLocalizationTask::ImportPo:
                     return LocalizationTools::runImportCommand( poPath, projectArgument );
                 case EditorLocalizationTask::ExportPo:

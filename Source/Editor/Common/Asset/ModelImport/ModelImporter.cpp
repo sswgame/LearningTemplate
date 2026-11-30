@@ -1267,7 +1267,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.SharedResultsNotSwept", "%#", problem.c_str() );
     }
 
-    AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, AssetImportMode mode )
+    AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode )
     {
         TextureImportConfig textureConfig{};
         if ( textureConfig.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
@@ -1290,7 +1290,7 @@ namespace sw::editor
             if ( uniqueDomain.insert( domain.str() ).second )
                 listDomain.push_back( std::move( domain ) );
         }
-        if ( mode == AssetImportMode::ImportStale )
+        if ( mode == WriteMode::Apply )
         {
             // 원본을 고치면 옛 키의 공유 파일이 남는다. 모델 원본이 모두 사라진 도메인의 저장소도 거둔다.
             if ( ImportedAssetStore::collectDomainFolders( contentRoot, listDomain ) == false )
@@ -1307,7 +1307,7 @@ namespace sw::editor
         return summary;
     }
 
-    void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, AssetImportMode mode, AssetImportSummary& inoutSummary )
+    void ModelImporter::bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary )
     {
         // 손으로 쓴 셋(가져오기 산출물 `models/` 밖)의 `<clip … retarget="…"/>` 줄이 대상이다. 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
         vector<AbsolutePath> listSetFile;
@@ -1338,7 +1338,7 @@ namespace sw::editor
                 }
                 const optional<BakeStageList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
                 const DiskPath                                digestFile = outFile->appendSuffix( ".stamp" );
-                if ( mode == AssetImportMode::CheckOnly )
+                if ( mode == WriteMode::CheckOnly )
                 {
                     // 결과가 있는지만 보면 옛 판 · 옛 원본으로 구운 클립도 지난다. 모델 스탬프와 같이 원본 · 판 · 결과 해시를 대조한다.
                     string     digestText;

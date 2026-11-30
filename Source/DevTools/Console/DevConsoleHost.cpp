@@ -30,7 +30,7 @@ namespace sw
     DevConsoleHost::DevConsoleHost()
         : _devConsoleController{ nullptr }
         , _standardInput{}
-        , _bEnableEditor{ SW_FALSE }
+        , _hostKind{ HostKind::Runtime }
         , _bExecPending{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -38,12 +38,12 @@ namespace sw
 
     DevConsoleHost::~DevConsoleHost() = default;
 
-    void DevConsoleHost::initialize( bool bEnableEditor )
+    void DevConsoleHost::initialize( HostKind hostKind )
     {
-        _bEnableEditor        = bEnableEditor ? SW_TRUE : SW_FALSE;
+        _hostKind             = hostKind;
         _devConsoleController = make_unique<DevConsoleController>();
         // 에디터가 있으면 입력을 받지 않는다(Output Log 입력 줄이 같은 콘솔이다). 시작 명령만 실행한다.
-        if ( bEnableEditor == false && engine::areEngineSubsystemsBound() )
+        if ( hostKind == HostKind::Runtime && engine::areEngineSubsystemsBound() )
         {
             // 그리는 쪽은 런타임 UI 오버레이다(클라이언트 전용 부분) — 전용 서버는 그 소스를 짓지 않아 그리는 쪽 없이 입력과 시작 명령만 돈다.
             IDevToolsClientPart* const  pClientPart = IDevToolsClientPart::find();
@@ -51,7 +51,7 @@ namespace sw
             (void)_devConsoleController->initialize( &engine::getSubsystem<InputSubsystem>(), std::move( view ) ); // UI 가 없어도 입력과 시작 명령은 돈다
         }
         _bExecPending = gv_devConsoleExec.get().empty() ? SW_FALSE : SW_TRUE;
-        if ( gv_devConsoleOpen != 0 && bEnableEditor == false )
+        if ( gv_devConsoleOpen != 0 && hostKind == HostKind::Runtime )
             _devConsoleController->setOpen( true );
         if ( gv_standardInputCommands != 0 )
         {
@@ -85,7 +85,7 @@ namespace sw
 
     void DevConsoleHost::update( InputMap* pShellMap )
     {
-        const bool bUpdateHeadlessConsole = _bEnableEditor == SW_FALSE && _devConsoleController != nullptr && pShellMap != nullptr;
+        const bool bUpdateHeadlessConsole = _hostKind == HostKind::Runtime && _devConsoleController != nullptr && pShellMap != nullptr;
         if ( bUpdateHeadlessConsole )
             _devConsoleController->update( *pShellMap );
     }

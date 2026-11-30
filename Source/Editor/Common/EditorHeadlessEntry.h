@@ -21,11 +21,11 @@ namespace sw::editor
     struct EditorHeadlessEntry
     {
         /**
-         * @brief 콘텐츠 트리의 @p kind(`EditorImportKind`) 원본을 그 폴더의 `import.stamp` 와 대조하고, @p checkOnly 가 0 이면 어긋난 것을 임포트합니다.
+         * @brief 콘텐츠 트리의 @p kind(`EditorImportKind`) 원본을 그 폴더의 `import.stamp` 와 대조하고, @p writeMode(`WriteMode`)가 Apply 면 어긋난 것을 임포트합니다.
          * @details @p pService 가 있으면 텍스처 압축이 작업 시스템(`TaskSubsystem`)으로 나뉜다. 없으면 한 스레드로 돈다.
-         * @return 남은 문제 수입니다. 설정을 읽지 못하거나 모르는 종류면 음수입니다.
+         * @return 남은 문제 수입니다. 설정을 읽지 못하거나 모르는 종류 · 모드면 음수입니다.
          */
-        static int32 importAssets( uint32 kind, uint32 checkOnly, const ISubsystemLocator* pService );
+        static int32 importAssets( uint32 kind, uint32 writeMode, const ISubsystemLocator* pService );
         /**
          * @brief 로컬라이제이션 작업 @p task(`EditorLocalizationTask`) 하나를 돌립니다. 소스 트리 · 콘텐츠 트리가 있어야 합니다.
          * @details @p pPoPath 는 `ImportPo` 에서만 읽고, @p pProjectArgument 가 비면(nullptr 포함) 엔진 프로젝트와 활성 게임 팩의 프로젝트 전부입니다.
