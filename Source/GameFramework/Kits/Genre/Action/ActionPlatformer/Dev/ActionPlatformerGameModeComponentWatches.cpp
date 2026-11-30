@@ -76,6 +76,8 @@ namespace sw
                           &ActionPlatformerGameModeComponentWatchesInternal::runKill );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerState, "ActionPlatformer.State", "ActionStageState name of the action platformer run",
                                 ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getRunState, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( actionPlatformerResult, "ActionPlatformer.Result", "MatchResult name of the action platformer run (Win cleared, Lose game over)",
+                                ActionPlatformerGameModeComponent, &ActionPlatformerGameModeComponent::getRunResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerCheckpoint, "ActionPlatformer.Checkpoint", "Last checkpoint index passed (-1 = the stage start)", ActionPlatformerGameModeComponent,
                                 &ActionPlatformerGameModeComponent::getCheckpointIndex, Simulation );
     SW_AUTOMATION_GETTER_WATCH( actionPlatformerSecrets, "ActionPlatformer.Secrets", "Secrets picked up (committed and carried)", ActionPlatformerGameModeComponent,

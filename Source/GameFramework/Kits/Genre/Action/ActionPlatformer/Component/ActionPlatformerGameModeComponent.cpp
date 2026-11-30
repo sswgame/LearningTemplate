@@ -181,7 +181,7 @@ namespace sw
             return false;
         const float2        position   = _body.getPosition();
         const hashed_string checkpoint = _run.die();
-        if ( _run.getState() == ActionStageState::GameOver )
+        if ( _run.getResult() == MatchResult::Lose )
         {
             SW_LOG_INFO_ID( "ActionPlatformer.GameOver", "[ActionPlatformer] game over" );
             return true;

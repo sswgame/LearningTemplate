@@ -9,7 +9,7 @@
 #include "GameFramework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/CheckpointState.h"
 
-// ActionStageRunTest — 스테이지 한 판: 시간 · 피격 · 수집 점수와 등급 경계, 체크포인트 순서, 죽으면 다시 놓이는 비밀, 게임 오버 뒤 멈춤, 깨진 상태 바이트 거절(스테이지 없는 진행 판 · 겹친 비밀).
+// ActionStageRunTest — 스테이지 한 판: 시간 · 피격 · 수집 점수와 등급 경계, 체크포인트 순서, 죽으면 다시 놓이는 비밀, 게임 오버 뒤 멈춤, 깨진 상태 바이트 거절(스테이지 없는 진행 판 · 겹친 비밀 · 상태와 어긋난 결과).
 // ActionPlatformerCatalogTest — 카탈로그 거절: 등급표 없음 · 가중치 0 · 겹친 이름 · 모르는 상태. 키트 GF_ActionPlatformer(nogpu).
 
 namespace
@@ -57,8 +57,8 @@ namespace
          * @brief `ActionStageRun::writeState` 와 같은 모양의 바이트를 씁니다. 정상 경로로 만들 수 없는 판을 읽기에 넣을 때 씁니다.
          * @details 리플렉션 머리(타입 판 + 칸 배치 해시)는 정상 `writeState` 바이트에서 그대로 가져온다 — 손으로 짜면 머리가 달라 다른 이유로 거절되어 거짓 통과한다.
          */
-        static void writeRunBytes( sw::Archive& outArchive, const sw::hashed_string& stageID, sw::ActionStageState state, int32 checkpointIndex, const sw::vector<sw::hashed_string>& listCommitted,
-                                   const sw::vector<sw::hashed_string>& listPending )
+        static void writeRunBytes( sw::Archive& outArchive, const sw::hashed_string& stageID, sw::ActionStageState state, sw::MatchResult result, int32 checkpointIndex,
+                                   const sw::vector<sw::hashed_string>& listCommitted, const sw::vector<sw::hashed_string>& listPending )
         {
             sw::ActionStageRun blank;
             sw::Archive        blankBytes;
@@ -70,6 +70,7 @@ namespace
             outArchive << static_cast<int32>( 0 );     // 피격
             outArchive << static_cast<int32>( 0 );     // 죽은 수
             outArchive << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
+            outArchive << static_cast<int64>( result );
             sw::StateIO::writeName( outArchive, stageID );
             outArchive << static_cast<uint32>( listCommitted.size() );
             for ( const sw::hashed_string& secretID : listCommitted )
@@ -131,7 +132,8 @@ SW_TEST_CASE( ActionStageRunTest, ClearCommitsPendingSecretsAndFreezesTheRun )
     SW_EXPECT_EQUAL( 0, run.computeResult()._secretFound ); // 지닌 것은 아직 세지 않는다
 
     SW_REQUIRE_TRUE( run.clearStage() );
-    SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::Cleared );
+    SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::Finished );
+    SW_EXPECT_TRUE( run.getResult() == sw::MatchResult::Win );
     SW_EXPECT_EQUAL( 0, run.getSecretPendingCount() );
     const sw::ActionStageResult result = run.computeResult();
     SW_EXPECT_EQUAL( 2, result._secretFound );
@@ -229,7 +231,8 @@ SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
     SW_EXPECT_EQUAL( 1, run.getLives() );
     SW_EXPECT_TRUE( run.die().empty() ); // 체크포인트가 있어도 게임 오버에는 돌아갈 곳이 없다
     SW_EXPECT_EQUAL( 0, run.getLives() );
-    SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::GameOver );
+    SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::Finished );
+    SW_EXPECT_TRUE( run.getResult() == sw::MatchResult::Lose );
 
     SW_EXPECT_TRUE( run.die().empty() );
     SW_EXPECT_EQUAL( 0, run.getLives() );
@@ -241,6 +244,7 @@ SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
 
     run.restartStage();
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::Playing );
+    SW_EXPECT_TRUE( run.getResult() == sw::MatchResult::Ongoing );
     SW_EXPECT_EQUAL( 2, run.getLives() );
     SW_EXPECT_EQUAL( -1, run.getCheckpointIndex() );
     SW_EXPECT_EQUAL( 0, run.getSecretCommittedCount() );
@@ -323,11 +327,20 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
 {
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
-    const sw::ActionStageState arrState[] = { sw::ActionStageState::Playing, sw::ActionStageState::Cleared, sw::ActionStageState::GameOver };
-    for ( const sw::ActionStageState state : arrState )
+    struct RunPair
+    {
+        sw::ActionStageState _state;
+        sw::MatchResult      _result;
+    };
+    const RunPair arrPair[] = {
+        { sw::ActionStageState::Playing, sw::MatchResult::Ongoing},
+        {sw::ActionStageState::Finished,     sw::MatchResult::Win},
+        {sw::ActionStageState::Finished,    sw::MatchResult::Lose}
+    };
+    for ( const RunPair& pair : arrPair )
     {
         sw::Archive written;
-        ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, state, -1, {}, {} );
+        ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, pair._state, pair._result, -1, {}, {} );
         sw::ActionStageRun target;
         target.bindCatalog( catalog );
         sw::Archive reading( written.getData(), written.getSize() );
@@ -336,7 +349,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
     }
 
     sw::Archive written;
-    ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, sw::ActionStageState::NotStarted, -1, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, sw::ActionStageState::NotStarted, sw::MatchResult::Ongoing, -1, {}, {} );
     sw::ActionStageRun target;
     target.bindCatalog( catalog );
     sw::Archive reading( written.getData(), written.getSize() );
@@ -364,39 +377,65 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsInconsistentBytes )
 
     // 대조: 같은 도우미로 짠 맞는 판은 읽힌다(아래 거절이 바이트 모양 탓이 아님을 본다).
     sw::Archive consistent;
-    ActionStageRunTestUtil::writeRunBytes( consistent, kStage1, sw::ActionStageState::Playing, -1, { kSecret1 }, { kSecret2 } );
+    ActionStageRunTestUtil::writeRunBytes( consistent, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1 }, { kSecret2 } );
     sw::ActionStageRun consistentTarget;
     consistentTarget.bindCatalog( catalog );
     sw::Archive consistentReading( consistent.getData(), consistent.getSize() );
     SW_EXPECT_TRUE( consistentTarget.readState( consistentReading ) );
 
     sw::Archive twiceCommitted;
-    ActionStageRunTestUtil::writeRunBytes( twiceCommitted, kStage1, sw::ActionStageState::Playing, -1, { kSecret1, kSecret1 }, {} );
+    ActionStageRunTestUtil::writeRunBytes( twiceCommitted, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1, kSecret1 }, {} );
     expectRejected( twiceCommitted );
 
     sw::Archive inBothLists;
-    ActionStageRunTestUtil::writeRunBytes( inBothLists, kStage1, sw::ActionStageState::Playing, -1, { kSecret1 }, { kSecret1 } );
+    ActionStageRunTestUtil::writeRunBytes( inBothLists, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1 }, { kSecret1 } );
     expectRejected( inBothLists );
 
     sw::Archive foreignSecret;
-    ActionStageRunTestUtil::writeRunBytes( foreignSecret, kStage1, sw::ActionStageState::Playing, -1, { sw::hashed_string( "other" ) }, {} );
+    ActionStageRunTestUtil::writeRunBytes( foreignSecret, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { sw::hashed_string( "other" ) }, {} );
     expectRejected( foreignSecret );
 
     sw::Archive checkpointOutOfRange;
-    ActionStageRunTestUtil::writeRunBytes( checkpointOutOfRange, kStage1, sw::ActionStageState::Playing, 2, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( checkpointOutOfRange, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, 2, {}, {} );
     expectRejected( checkpointOutOfRange );
 
     sw::Archive checkpointBelowStart;
-    ActionStageRunTestUtil::writeRunBytes( checkpointBelowStart, kStage1, sw::ActionStageState::Playing, -2, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( checkpointBelowStart, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -2, {}, {} );
     expectRejected( checkpointBelowStart );
 
     sw::Archive unknownStage;
-    ActionStageRunTestUtil::writeRunBytes( unknownStage, sw::hashed_string( "nowhere" ), sw::ActionStageState::Playing, -1, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( unknownStage, sw::hashed_string( "nowhere" ), sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, {}, {} );
     expectRejected( unknownStage );
 
     sw::Archive unknownState;
-    ActionStageRunTestUtil::writeRunBytes( unknownState, kStage1, static_cast<sw::ActionStageState>( 200 ), -1, {}, {} );
+    ActionStageRunTestUtil::writeRunBytes( unknownState, kStage1, static_cast<sw::ActionStageState>( 200 ), sw::MatchResult::Ongoing, -1, {}, {} );
     expectRejected( unknownState );
+}
+
+/**
+ * @brief [ActionStageRunTest] 진행 상태와 결과가 어긋난 바이트(끝나지 않은 판의 결과 · 결과 없이 끝난 판 · 이 판에 없는 결과)를 거절하고, 깨고 끝난 판은 읽는다
+ */
+SW_TEST_CASE( ActionStageRunTest, ReadRejectsResultThatDisagreesWithState )
+{
+    sw::ActionPlatformerCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
+
+    const auto readRun = [&catalog]( sw::ActionStageState state, sw::MatchResult result )
+    {
+        sw::Archive written;
+        ActionStageRunTestUtil::writeRunBytes( written, kStage1, state, result, -1, {}, {} );
+        sw::ActionStageRun target;
+        target.bindCatalog( catalog );
+        sw::Archive reading( written.getData(), written.getSize() );
+        return target.readState( reading );
+    };
+
+    SW_EXPECT_TRUE( readRun( sw::ActionStageState::Finished, sw::MatchResult::Win ) );
+    SW_EXPECT_TRUE( readRun( sw::ActionStageState::Finished, sw::MatchResult::Lose ) );
+    SW_EXPECT_FALSE( readRun( sw::ActionStageState::Playing, sw::MatchResult::Win ) );
+    SW_EXPECT_FALSE( readRun( sw::ActionStageState::NotStarted, sw::MatchResult::Lose ) );
+    SW_EXPECT_FALSE( readRun( sw::ActionStageState::Finished, sw::MatchResult::Ongoing ) );
+    SW_EXPECT_FALSE( readRun( sw::ActionStageState::Finished, sw::MatchResult::Draw ) );
 }
 
 /**
