@@ -253,16 +253,16 @@ void PixelContext::readMaterial( MaterialInterpolants input )
  * @details 지난 위치가 카메라 뒤(w ≤ 0)면 속도를 0 으로 둔다 — 재투영할 자리가 없다(읽는 쪽은 이번 자리의 기록을 쓴다). UV 의 y 는 NDC 와 반대다(motion_blur.hlsl 과 같은 식).
  *          이번 위치는 TAA 지터를 실은 래스터 행렬의 것이라 지터(g_TemporalJitter.xy)를 뺀다 — 지난 위치(g_PrevViewProj)는 지터가 없다. 빼지 않으면 서 있는 화면도 속도가 흔들린다.
  */
-void MaterialInterpolants::storeSurfaceVelocity()
+float2 MaterialInterpolants::computeSurfaceVelocity()
 {
     const float2 currentNdc  = _velocityClip.xy / _velocityClip.w - g_TemporalJitter.xy;
     const float2 previousNdc = _velocityPrevClip.xy / max( _velocityPrevClip.w, 1e-5f );
-    g_SurfaceVelocity        = ( _velocityPrevClip.w > 0.0f ) ? ( currentNdc - previousNdc ) * float2( 0.5f, -0.5f ) : float2( 0.0f, 0.0f );
+    return ( _velocityPrevClip.w > 0.0f ) ? ( currentNdc - previousNdc ) * float2( 0.5f, -0.5f ) : float2( 0.0f, 0.0f );
 }
     #else
-void MaterialInterpolants::storeSurfaceVelocity()
+float2 MaterialInterpolants::computeSurfaceVelocity()
 {
-    // 화면 속도를 쓰지 않는 패스다.
+    return float2( 0.0f, 0.0f ); // 화면 속도를 쓰지 않는 패스다.
 }
     #endif
 
@@ -270,18 +270,24 @@ void MaterialInterpolants::storeSurfaceVelocity()
 static PixelContext PixelContext::make( MaterialInterpolants input, bool bFrontFace )
 {
     PixelContext context;
-    SW_LODDEBUG_READ( input )
-    input.storeSurfaceVelocity();
-    context._position      = input._position;
-    context._color         = input._color;
-    context._uv            = input._uv;
-    context._normal        = PixelContext::faceNormal( normalize( input._normal ), bFrontFace );
-    context._worldPosition = input._worldPosition;
+    context._lodEntry        = SW_LODDEBUG_READ( input );
+    context._surfaceVelocity = input.computeSurfaceVelocity();
+    context._position        = input._position;
+    context._color           = input._color;
+    context._uv              = input._uv;
+    context._normal          = PixelContext::faceNormal( normalize( input._normal ), bFrontFace );
+    context._worldPosition   = input._worldPosition;
     context.copyTangent( input );
     context._user             = input._user;
     context._lightingChannels = input._instanceWords.y;
     context.readMaterial( input );
     return context;
+}
+
+void PixelContext::fillPixelValues( inout SurfaceShading inoutShading )
+{
+    inoutShading._velocity = _surfaceVelocity;
+    inoutShading._lodEntry = _lodEntry;
 }
 
     // 자체 발광 — 포워드 조명은 빛에 더하고, G버퍼는 셰이딩 값에 싣는다(장면 색에 미리 적힌다). G버퍼에 발광 칸이 있어 발광 머티리얼도 디퍼드로 그린다.
@@ -412,28 +418,32 @@ SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
     SurfaceShading shading = makeShading( surface );
     shading._occlusion *= surface.getOcclusion(); // 디퍼드 조명이 화면 공간 가림과 곱해 앰비언트 · 프로브에만 쓴다
     addEmissive( shading._emissive );
+    fillPixelValues( shading );
     return SurfaceOutput::store( float4( 0.0f, 0.0f, 0.0f, 0.0f ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
 }
     #elif defined( SW_PASS_DISTORTION )
 /** @brief 왜곡 누적 패스 — 조명 없이 왜곡 훅의 화면 UV 오프셋만 낸다. 보기 모드는 받지 않는다(패스가 값 보기에서 돌지 않는다). */
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
-    g_SurfaceDistortion = computeMaterialDistortion( this, surface );
-    return SurfaceOutput::pack( float4( 0.0f, 0.0f, 0.0f, 0.0f ), surface._albedo, surface._normal, surface._roughness, surface._metallic,
-                                SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels ) );
+    SurfaceShading shading = SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels );
+    shading._distortion    = computeMaterialDistortion( this, surface );
+    return SurfaceOutput::pack( float4( 0.0f, 0.0f, 0.0f, 0.0f ), surface._albedo, surface._normal, surface._roughness, surface._metallic, shading );
 }
     #elif defined( MATERIAL_BLEND_TRANSLUCENT )
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
-    return SurfaceOutput::store( computeSelectedLighting( surface ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic,
-                                 SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels ) );
+    SurfaceShading shading = SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels );
+    fillPixelValues( shading );
+    return SurfaceOutput::store( computeSelectedLighting( surface ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
 }
     #else
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
-    float4 lit = computeSelectedLighting( surface );
-    lit.a      = 1.0f;
-    return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels ) );
+    float4 lit             = computeSelectedLighting( surface );
+    lit.a                  = 1.0f;
+    SurfaceShading shading = SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels );
+    fillPixelValues( shading );
+    return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, shading );
 }
     #endif
 

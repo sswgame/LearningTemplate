@@ -257,7 +257,7 @@ struct MaterialInterpolants
     void storeMaterialIndex( VertexContext context );
     void storeUserVaryings( VertexContext context, float4 vertexClipPosition );
     void storeVelocity( VertexContext context, uint instanceSlot, float4 restWorldPosition, float4 vertexWorldPosition, float4 vertexClipPosition ); // 화면 속도의 이번 · 지난 클립 위치
-    void storeSurfaceVelocity();                                                                                                                     // 픽셀 단계 — 보간한 두 위치로 g_SurfaceVelocity 를 정한다
+    float2 computeSurfaceVelocity();                                                                                                                 // 픽셀 단계 — 보간한 두 위치로 구한 화면 속도(PixelContext::_surfaceVelocity)
     SurfaceOutput shadePixel( bool bFrontFace );                                                                                                     // 본 패스 · G버퍼
     void shadeDepthPixel( bool bFrontFace );                                                                                                         // 깊이 패스
 };
@@ -335,9 +335,12 @@ struct PixelContext
 #if !defined( SW_MATERIAL_READ_IN_VERTEX ) && !defined( SW_MATERIAL_NONE )
     MaterialData _material; ///< 머티리얼을 픽셀에서 읽는 셰이더에만 있다
 #endif
-    uint _lightingChannels; ///< 이 인스턴스의 조명 채널 비트. 조명 고리(LightCursor)와 G버퍼(SurfaceShading)가 받는 쪽 조명 채널로 넘긴다
+    uint   _lightingChannels; ///< 이 인스턴스의 조명 채널 비트. 조명 고리(LightCursor)와 G버퍼(SurfaceShading)가 받는 쪽 조명 채널로 넘긴다
+    float2 _surfaceVelocity;  ///< 화면 속도(속도를 쓰지 않는 패스는 0). storeSurface 가 SurfaceShading::_velocity 로 넘긴다
+    uint   _lodEntry;         ///< 보기 모드 LODLevel · LODFade 의 가시 항목(SW_LODDEBUG_READ). storeSurface 가 SurfaceShading::_lodEntry 로 넘긴다
 
     static PixelContext make( MaterialInterpolants input, bool bFrontFace );
+    void fillPixelValues( inout SurfaceShading inoutShading );  // 픽셀 값(화면 속도 · LOD 항목)을 출력에 실을 셰이딩 값에 옮긴다
     static float3 faceNormal( float3 normal, bool bFrontFace ); // 양면 머티리얼의 뒷면은 노멀을 뒤집는다
     void copyTangent( MaterialInterpolants input );
     void readMaterial( MaterialInterpolants input );           // 픽셀에서 읽는 셰이더만 읽는다
