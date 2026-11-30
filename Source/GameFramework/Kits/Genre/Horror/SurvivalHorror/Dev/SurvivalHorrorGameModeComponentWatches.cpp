@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( survivalHorrorResult, "SurvivalHorror.Result", "MatchResult name of the game", SurvivalHorrorGameModeComponent, &SurvivalHorrorGameModeComponent::getResult, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( survivalHorrorResult, "SurvivalHorror.Result", "MatchResult name of the game", SurvivalHorrorGameModeComponent, &SurvivalHorrorGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( survivalHorrorPlayerX, "SurvivalHorror.PlayerX", "Absolute X of the player (m)", SurvivalHorrorGameModeComponent, &SurvivalHorrorGameModeComponent::getPlayerX, Simulation );
     SW_AUTOMATION_GETTER_WATCH( survivalHorrorItems, "SurvivalHorror.Items", "Stacks in the bag", SurvivalHorrorGameModeComponent, &SurvivalHorrorGameModeComponent::getItemCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( survivalHorrorSanity, "SurvivalHorror.Sanity", "Sanity of the player", SurvivalHorrorGameModeComponent, &SurvivalHorrorGameModeComponent::getSanity, Simulation );

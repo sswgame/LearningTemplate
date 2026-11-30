@@ -17,7 +17,7 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorResult, "AsymmetricHorror.Result", "MatchResult name of the match for the survivors", AsymmetricHorrorGameModeComponent,
-                                &AsymmetricHorrorGameModeComponent::getResult, Simulation );
+                                &AsymmetricHorrorGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorGenerators, "AsymmetricHorror.Generators", "Generators repaired", AsymmetricHorrorGameModeComponent,
                                 &AsymmetricHorrorGameModeComponent::getCompletedGenerators, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorPowered, "AsymmetricHorror.GatesPowered", "1 when the exit gates have power", AsymmetricHorrorGameModeComponent,

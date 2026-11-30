@@ -52,7 +52,6 @@ namespace sw
         , _playerPosition{ 0.0f, 0.0f }
         , _encounterSpot{ constant::invalid_index::kInt32 }
         , _bArmed{ SW_FALSE }
-        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -370,20 +369,17 @@ namespace sw
             else if ( event._kind == Kind::Saved )
                 SW_LOG_INFO_ID( "SurvivalHorror.Saved", "[SurvivalHorror] save point used %# times", event._value );
         }
-        if ( _session.isDead() )
-            _result = MatchResult::Lose;
-        else if ( _session.getCurrentArea() == _stage._goalArea )
-            _result = MatchResult::Win;
-        if ( _result == MatchResult::Ongoing )
+        const bool bLost = _session.isDead();
+        if ( bLost == false && _session.getCurrentArea() != _stage._goalArea )
             return;
-        endMatch( _result == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
-        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", _result == MatchResult::Win ? "got out" : "died", getHealth(), getSanity() );
+        endMatch( bLost ? MatchResult::Lose : MatchResult::Win );
+        getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
+        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
     }
 
     void SurvivalHorrorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _result == MatchResult::Win )
+        if ( getMatchResult() == MatchResult::Win )
             addMoneyResult( outListValue, _winReward );
     }
 

@@ -91,7 +91,7 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const GhostCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && _result == MatchResult::Ongoing; }
+        bool isAcceptingInput() const override { return isMatchInProgress(); }
         /** @brief 플레이어의 절대 자리입니다. */
         AbsolutePosition getPlayerPosition() const { return toAbsolute( _playerPosition ); }
         /** @brief 바라보는 쪽(XZ 단위 벡터)입니다. */
@@ -104,11 +104,9 @@ namespace sw
             float3{ mapPosition._x, 0.0f, mapPosition._y }
  }; }
         /** @brief 가구 @p furniture 의 지도 자리입니다 — 방의 안쪽 벽(+Z)을 따라 카탈로그 순서로 놓인다. 방이 없으면 원점입니다. */
-        float2      computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
-        MatchResult getHuntResult() const { return _result; }
-        MatchResult getResult() const { return _result; }
-        int32       getRemainingGhosts() const { return _mansion.getEncounter().countRemaining(); }
-        int32       getCaughtBoos() const { return _mansion.countCaughtBoos(); }
+        float2 computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
+        int32  getRemainingGhosts() const { return _mansion.getEncounter().countRemaining(); }
+        int32  getCaughtBoos() const { return _mansion.countCaughtBoos(); }
         /** @brief 유령이 정해진 방(카탈로그의 방) 가운데 불이 켜진 수입니다. */
         int32   countLitRooms() const;
         int32   countRooms() const;
@@ -200,7 +198,5 @@ namespace sw
         float32 _health;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bStrobeHeld; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
-        PROPERTY( RuntimeState )
-        MatchResult _result;
     };
 } // namespace sw
