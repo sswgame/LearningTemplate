@@ -241,10 +241,10 @@ namespace sw
         _targetSkeletonPath           = rootParams._targetSkeleton.path();
         _translationMode              = rootParams._translation;
 
-        const XMLNode    arrPair[2] = { reader.readObject( "root", false ), reader.readObject( "pelvis", false ) }; // 없으면 아직 고르지 않은 쌍이다(새 문서)
-        const RigXMLList chains     = reader.readArray( "chains", true );
-        const RigXMLList boneMap    = reader.readArray( "bone_map", false );
-        const RigXMLList targetPose = reader.readArray( "target_pose", false );
+        const XMLNode    arrPair[2] = { reader.readObject( "root", XMLRequirement::Optional ), reader.readObject( "pelvis", XMLRequirement::Optional ) }; // 없으면 아직 고르지 않은 쌍이다(새 문서)
+        const RigXMLList chains     = reader.readArray( "chains", XMLRequirement::Required );
+        const RigXMLList boneMap    = reader.readArray( "bone_map", XMLRequirement::Optional );
+        const RigXMLList targetPose = reader.readArray( "target_pose", XMLRequirement::Optional );
         bOk                         = reader.finish() && bOk;
         if ( bOk == false )
             return false;
@@ -301,8 +301,8 @@ namespace sw
             RetargetChain       chain{};
             RetargetChainParams chainParams;
             bOk            = chainReader.readProperties( chainParams );
-            bOk            = chainReader.readNameList( "source", chain._listSourceBone, true ) && bOk;
-            bOk            = chainReader.readNameList( "target", chain._listTargetBone, true ) && bOk;
+            bOk            = chainReader.readNameList( "source", XMLRequirement::Required, chain._listSourceBone ) && bOk;
+            bOk            = chainReader.readNameList( "target", XMLRequirement::Required, chain._listTargetBone ) && bOk;
             chain._name    = chainParams._name;
             chain._bIKGoal = chainParams._bIKGoal ? SW_TRUE : SW_FALSE;
             if ( ( chainReader.finish() && bOk ) == false )

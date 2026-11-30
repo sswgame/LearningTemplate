@@ -68,30 +68,38 @@ namespace sw
         _bOk = SW_FALSE;
     }
 
-    const utf8* RigXMLReader::readAttribute( string_view key, bool bRequired )
+    template <typename T>
+    bool RigXMLReader::readAttribute( string_view key, XMLRequirement requirement, T& inoutValue )
     {
         _listUsedKey.push_back( string{ key } );
         if ( _element.isValid() == false )
-            return nullptr;
+            return false; // 생성자가 이미 실패로 두었다
         const string      keyText{ key };
-        const utf8* const pValue = _element.findAttribute( keyText.c_str() );
-        if ( pValue == nullptr && bRequired )
+        ValidationContext issues;
+        const bool        bRead = XMLReadUtil::readAttribute( _element, keyText.c_str(), requirement, issues, inoutValue );
+        for ( const ValidationIssue& issue : issues.getIssues() )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "missing required key '%#'", key );
-            fail( message );
+            fail( issue._message );
         }
-        return pValue;
+        return bRead;
     }
 
-    XMLNode RigXMLReader::readChild( string_view key, bool bRequired )
+    template SW_API bool RigXMLReader::readAttribute<int32>( string_view, XMLRequirement, int32& );
+    template SW_API bool RigXMLReader::readAttribute<uint32>( string_view, XMLRequirement, uint32& );
+    template SW_API bool RigXMLReader::readAttribute<float32>( string_view, XMLRequirement, float32& );
+    template SW_API bool RigXMLReader::readAttribute<bool>( string_view, XMLRequirement, bool& );
+    template SW_API bool RigXMLReader::readAttribute<float3>( string_view, XMLRequirement, float3& );
+    template SW_API bool RigXMLReader::readAttribute<quaternion>( string_view, XMLRequirement, quaternion& );
+    template SW_API bool RigXMLReader::readAttribute<hashed_string>( string_view, XMLRequirement, hashed_string& );
+
+    XMLNode RigXMLReader::readChild( string_view key, XMLRequirement requirement )
     {
         _listUsedKey.push_back( string{ key } );
         if ( _element.isValid() == false )
             return XMLNode{};
         const string  keyText{ key };
         const XMLNode child = _element.findChild( keyText.c_str() );
-        if ( child.isValid() == false && bRequired )
+        if ( child.isValid() == false && requirement == XMLRequirement::Required )
         {
             fixed_string<constant::buffer::kMax256> message;
             formatstring( message.data(), message.capacity(), "missing required key '%#'", key );
@@ -100,129 +108,35 @@ namespace sw
         return child;
     }
 
-    bool RigXMLReader::readName( string_view key, hashed_string& outValue, bool bRequired )
+    bool RigXMLReader::readNameList( string_view key, XMLRequirement requirement, vector<hashed_string>& outListValue )
     {
-        const utf8* const pValue = readAttribute( key, bRequired );
-        if ( pValue == nullptr )
-            return bRequired == false;
-        if ( string_view{ pValue }.empty() )
-        {
-            fail( makeKeyMessage( key, "must be a non-empty string" ) );
-            return false;
-        }
-        const hashed_string name( string_view{ pValue } );
-        // 빈 이름의 철자(`none`, 대소문자 무시)는 이름이 될 수 없다 — 담으면 빈 이름이 되어 필수 이름이 조용히 비게 된다(`XMLReadUtil::readOptionalName` 과 같은 규칙).
-        if ( name.empty() )
-        {
-            fail( makeKeyMessage( key, "must not spell the empty name (none)" ) );
-            return false;
-        }
-        outValue = name;
-        return true;
-    }
-
-    bool RigXMLReader::readFloat( string_view key, float32& outValue, bool bRequired )
-    {
-        const utf8* const pValue = readAttribute( key, bRequired );
-        if ( pValue == nullptr )
-            return bRequired == false;
-        float32 number{ 0.0f };
-        if ( StringUtil::parseFloat( string_view{ pValue }, number ) == false )
-        {
-            fail( makeKeyMessage( key, "must be a number" ) );
-            return false;
-        }
-        outValue = number;
-        return true;
-    }
-
-    bool RigXMLReader::readUint( string_view key, uint32& outValue, bool bRequired )
-    {
-        float32 number = 0.0f;
-        if ( readFloat( key, number, bRequired ) == false )
-            return false;
-        const string keyText{ key };
-        if ( _element.findAttribute( keyText.c_str() ) == nullptr )
-            return true;
-        if ( number < 0.0f || MathUtil::floor( number ) != number )
-        {
-            fail( makeKeyMessage( key, "must be a non-negative integer" ) );
-            return false;
-        }
-        outValue = static_cast<uint32>( number );
-        return true;
-    }
-
-    bool RigXMLReader::readBool( string_view key, bool& outValue, bool bRequired )
-    {
-        const utf8* const pValue = readAttribute( key, bRequired );
-        if ( pValue == nullptr )
-            return bRequired == false;
-        // 쓰는 쪽(`XMLNode::appendAttribute( bool )` 의 1/0)과 같은 문법 하나로 읽는다 — 리그만의 true/false 문법을 두면 엔진이 쓴 파일을 못 읽는다.
-        if ( StringUtil::tryParseBool( string_view{ pValue }, outValue ) == false )
-        {
-            fail( makeKeyMessage( key, "must be a boolean (true/false/1/0)" ) );
-            return false;
-        }
-        return true;
-    }
-
-    bool RigXMLReader::readFloat3( string_view key, float3& outValue, bool bRequired )
-    {
-        const utf8* const pValue = readAttribute( key, bRequired );
-        if ( pValue == nullptr )
-            return bRequired == false;
-        float32 arrValue[3]{};
-        if ( XMLReadUtil::readFloatList( string_view{ pValue }, arrValue, 3 ) == false )
-        {
-            fail( makeKeyMessage( key, "must be 3 numbers (x,y,z)" ) );
-            return false;
-        }
-        outValue = float3{ arrValue[0], arrValue[1], arrValue[2] };
-        return true;
-    }
-
-    bool RigXMLReader::readRotationDegrees( string_view key, quaternion& outValue, bool bRequired )
-    {
-        float3 degrees{};
-        if ( readFloat3( key, degrees, bRequired ) == false )
-            return false;
-        outValue = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian );
-        return true;
-    }
-
-    bool RigXMLReader::readNameList( string_view key, vector<hashed_string>& outListValue, bool bRequired )
-    {
-        const XMLNode listNode = readChild( key, bRequired );
+        const XMLNode listNode = readChild( key, requirement );
         if ( listNode.isValid() == false )
-            return bRequired == false;
+            return requirement == XMLRequirement::Optional;
         if ( listNode.findChild().isValid() == false )
         {
             fail( makeKeyMessage( key, "must be a non-empty list of names" ) );
             return false;
         }
-        outListValue.clear();
+        vector<hashed_string> listValue;
         for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
         {
-            if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false || string_view{ element.getText() }.empty() )
+            const hashed_string name( StringUtil::trim( string_view{ element.getText() } ) );
+            // 빈 글과 빈 이름의 철자(`none`)를 함께 막는다 — 속성 이름(`XMLReadUtil::readAttribute<hashed_string>`)과 같은 규칙이다.
+            if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false || name.empty() )
             {
-                fail( makeKeyMessage( key, "must hold only non-empty <item> names" ) );
+                fail( makeKeyMessage( key, "must hold only <item> names that are not empty or 'none'" ) );
                 return false;
             }
-            const hashed_string name( string_view{ element.getText() } );
-            if ( name.empty() )
-            {
-                fail( makeKeyMessage( key, "must not hold the empty name (none)" ) );
-                return false;
-            }
-            outListValue.push_back( name );
+            listValue.push_back( name );
         }
+        outListValue = std::move( listValue );
         return true;
     }
 
-    RigXMLList RigXMLReader::readArray( string_view key, bool bRequired )
+    RigXMLList RigXMLReader::readArray( string_view key, XMLRequirement requirement )
     {
-        const XMLNode listNode = readChild( key, bRequired );
+        const XMLNode listNode = readChild( key, requirement );
         for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
         {
             if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false )
@@ -234,9 +148,9 @@ namespace sw
         return RigXMLList{ listNode };
     }
 
-    XMLNode RigXMLReader::readObject( string_view key, bool bRequired )
+    XMLNode RigXMLReader::readObject( string_view key, XMLRequirement requirement )
     {
-        return readChild( key, bRequired );
+        return readChild( key, requirement );
     }
 
     bool RigXMLReader::readProperties( void* pInstance, const TypeInfo& typeInfo )

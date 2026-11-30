@@ -255,7 +255,7 @@ namespace sw
                 // 적지 않으면 스킨 파츠만 변형하고, 부서지는 단계를 적은 파츠만 떨어진다(이 파츠의 데이터에서 온 값).
                 part._bDeforms   = part._kind == AppearancePartKind::Skinned ? SW_TRUE : SW_FALSE;
                 part._bBreakable = part._breakStage.empty() == false ? SW_TRUE : SW_FALSE;
-                if ( XMLReadUtil::readOptionalFlag( node, "deforms", context, part._bDeforms ) == false || XMLReadUtil::readOptionalFlag( node, "breakable", context, part._bBreakable ) == false )
+                if ( XMLReadUtil::readFlag( node, "deforms", XMLRequirement::Optional, context, part._bDeforms ) == false || XMLReadUtil::readFlag( node, "breakable", XMLRequirement::Optional, context, part._bBreakable ) == false )
                     context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' has an invalid deforms / breakable", sourceName, inoutVisual._id.c_str(), part._name.c_str() );
                 // 휘는 것은 스킨드 메시뿐이다(2D 스프라이트 스키닝 · 프리팹 변형은 없다). 휘지 않는 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 조각이라
                 // 몸 스켈레톤으로 피팅 · 리그하지 않는다 — 언리얼 소켓에 붙인 Static Mesh, 유니티 본 아래 둔 MeshRenderer 의 자리.

@@ -19,27 +19,18 @@ namespace sw
         struct AppearanceXMLUtilInternal
         {
             /**
-             * @brief 벡터 속성 하나를 @p pParse 로 읽어 @p inoutValue 에 담습니다. 선택 속성(@p bRequired = false)은 없으면 값을 그대로 둡니다.
-             * @details 있는데 읽히지 않거나 필수인데 없으면 @p context 에 오류를 더하고 값을 그대로 둡니다.
+             * @brief 벡터 속성 하나를 공용 읽기(`XMLReadUtil::readAttribute`)로 읽고, 오류에 파일 이름을 머리로 달아 @p context 에 옮깁니다.
+             * @details 외형 문맥 하나가 여러 파일을 모으므로 글마다 파일 이름이 있어야 한다. 실패하면 값은 그대로다.
              */
             template <typename TVector>
-            static void readVector( const XMLNode& node, const utf8* pAttribute, bool bRequired, const utf8* pShape, TVector& inoutValue, bool ( *pParse )( string_view, TVector& ),
-                                    ValidationContext& context, string_view sourceName )
+            static void readVector( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, TVector& inoutValue, ValidationContext& context, string_view sourceName )
             {
-                const utf8* pText = node.findAttribute( pAttribute );
-                if ( pText == nullptr )
+                ValidationContext issues;
+                (void)XMLReadUtil::readAttribute( node, pAttribute, requirement, issues, inoutValue ); // 실패는 아래 문맥 옮기기가 알린다
+                for ( const ValidationIssue& issue : issues.getIssues() )
                 {
-                    if ( bRequired )
-                        context.addError( "Appearance.AttributeMissing", "%#: <%#> needs %#=\"%#\"", sourceName, node.getName(), pAttribute, pShape );
-                    return;
+                    context.addError( issue._pLogID, "%#: %#", sourceName, string_view( issue._message.c_str(), issue._message.size() ) );
                 }
-                TVector parsed{};
-                if ( pParse( string_view( pText ), parsed ) == false )
-                {
-                    context.addError( "Appearance.VectorShape", "%#: <%#> %#=\"%#\" must be numbers shaped \"%#\"", sourceName, node.getName(), pAttribute, pText, pShape );
-                    return;
-                }
-                inoutValue = parsed;
             }
 
             /** @brief 셰이더 파라미터 값 "x" · "x y" · "x y z" · "x y z w" 를 읽습니다. 파라미터가 스칼라인지 색인지는 읽는 때 알 수 없어 1~4 개를 받고, 모자란 성분은 0 입니다. */
@@ -94,8 +85,8 @@ namespace sw
 
     hashed_string AppearanceXMLUtil::readRequiredName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, string_view sourceName )
     {
-        const hashed_string name = XMLReadUtil::readOptionalName( node, pAttribute, context );
-        if ( name.empty() )
+        hashed_string name;
+        if ( XMLReadUtil::readAttribute( node, pAttribute, XMLRequirement::Optional, context, name ) && name.empty() )
             context.addError( "Appearance.NameEmpty", "%#: <%#> needs a non-empty name attribute '%#'", sourceName, node.getName() != nullptr ? node.getName() : "?", pAttribute );
         return name;
     }
@@ -107,36 +98,41 @@ namespace sw
 
     void AppearanceXMLUtil::readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, float3& inoutValue, ValidationContext& context, string_view sourceName )
     {
-        AppearanceXMLUtilInternal::readVector( node, pAttribute, false, "x y z", inoutValue, &XMLReadUtil::parseFloat3, context, sourceName );
+        AppearanceXMLUtilInternal::readVector( node, pAttribute, XMLRequirement::Optional, inoutValue, context, sourceName );
     }
 
     void AppearanceXMLUtil::readOptionalFloat4( const XMLNode& node, const utf8* pAttribute, float4& inoutValue, ValidationContext& context, string_view sourceName )
     {
-        AppearanceXMLUtilInternal::readVector( node, pAttribute, false, "r g b a", inoutValue, &XMLReadUtil::parseFloat4, context, sourceName );
+        AppearanceXMLUtilInternal::readVector( node, pAttribute, XMLRequirement::Optional, inoutValue, context, sourceName );
     }
 
     void AppearanceXMLUtil::readOptionalFloat( const XMLNode& node, const utf8* pAttribute, float32 minValue, float32 maxValue, float32& inoutValue, ValidationContext& context,
                                                string_view sourceName )
     {
-        if ( XMLReadUtil::readOptionalNumber( node, pAttribute, context, minValue, maxValue, inoutValue ) == false )
+        if ( XMLReadUtil::readAttributeInRange( node, pAttribute, XMLRequirement::Optional, context, minValue, maxValue, inoutValue ) == false )
             context.addError( "Appearance.ValueInvalid", "%#: <%#> has an invalid %#", sourceName, node.getName(), pAttribute );
     }
 
     void AppearanceXMLUtil::readOptionalInt( const XMLNode& node, const utf8* pAttribute, int32 minValue, int32 maxValue, int32& inoutValue, ValidationContext& context,
                                              string_view sourceName )
     {
-        if ( XMLReadUtil::readOptionalNumber( node, pAttribute, context, minValue, maxValue, inoutValue ) == false )
+        if ( XMLReadUtil::readAttributeInRange( node, pAttribute, XMLRequirement::Optional, context, minValue, maxValue, inoutValue ) == false )
             context.addError( "Appearance.ValueInvalid", "%#: <%#> has an invalid %#", sourceName, node.getName(), pAttribute );
     }
 
     void AppearanceXMLUtil::readRequiredFloat4( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, string_view sourceName )
     {
-        AppearanceXMLUtilInternal::readVector( node, pAttribute, true, "r g b a", outValue, &XMLReadUtil::parseFloat4, context, sourceName );
+        AppearanceXMLUtilInternal::readVector( node, pAttribute, XMLRequirement::Required, outValue, context, sourceName );
     }
 
     void AppearanceXMLUtil::readRequiredShaderValue( const XMLNode& node, const utf8* pAttribute, float4& outValue, ValidationContext& context, string_view sourceName )
     {
-        AppearanceXMLUtilInternal::readVector( node, pAttribute, true, "x [y [z [w]]]", outValue, &AppearanceXMLUtilInternal::parseShaderValue, context, sourceName );
+        // 성분 수가 1~4 로 열려 있어 공용 읽기의 정확한 개수 규칙을 쓰지 못한다 — 빠짐 · 모양 오류 id 만 공용 읽기와 맞춘다.
+        const utf8* const pText = node.findAttribute( pAttribute );
+        if ( pText == nullptr )
+            context.addError( "Xml.MissingRequired", "%#: <%#> has no required attribute '%#'", sourceName, node.getName(), pAttribute );
+        else if ( AppearanceXMLUtilInternal::parseShaderValue( string_view( pText ), outValue ) == false )
+            context.addError( "Xml.AttributeShapeMismatch", "%#: <%#> %#=\"%#\" must be numbers shaped \"x [y [z [w]]]\"", sourceName, node.getName(), pAttribute, pText );
     }
 
     void AppearanceXMLUtil::readPlacement( const XMLNode& node, const utf8* pSocketAttribute, AppearancePlacement& outPlacement, ValidationContext& context, string_view sourceName )

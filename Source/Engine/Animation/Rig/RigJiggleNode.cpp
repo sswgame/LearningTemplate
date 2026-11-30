@@ -8,6 +8,7 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {
@@ -42,9 +43,9 @@ namespace sw
     bool RigJiggleNode::parse( RigXMLReader& reader )
     {
         bool bShared         = false;
-        bool bOk             = reader.readNameList( "bones", _listBoneName, true );
-        bOk                  = reader.readName( "group", _group, true ) && bOk;
-        bOk                  = reader.readBool( "use_shared_colliders", bShared, false ) && bOk;
+        bool bOk             = reader.readNameList( "bones", XMLRequirement::Required, _listBoneName );
+        bOk                  = reader.readAttribute( "group", XMLRequirement::Required, _group ) && bOk;
+        bOk                  = reader.readAttribute( "use_shared_colliders", XMLRequirement::Optional, bShared ) && bOk;
         _bUseSharedColliders = bShared ? SW_TRUE : SW_FALSE;
         if ( bOk && _listBoneName.size() < 2 )
         {

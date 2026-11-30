@@ -23,6 +23,7 @@ namespace sw
     class AssetReadOrigin;
     class ValidationContext;
     class XMLDocument;
+    struct quaternion;
     class XMLNode;
 
     /**
@@ -34,6 +35,16 @@ namespace sw
         Found,       ///< 루트 원소를 찾았다
         NotLoaded,   ///< 읽지 못했거나 구문 오류다 — 이유는 `XMLDocument::getLastError`
         RootMissing, ///< 문서는 읽었지만 그 이름의 루트 원소가 없다
+    };
+
+    /**
+     * @enum XMLRequirement
+     * @brief 속성 · 자식 하나를 읽을 때 없어도 되는지입니다. 데이터 XML 읽기(`XMLReadUtil::readAttribute` · `RigXMLReader` · `CharacterDataReader`)가 모두 이것으로 고른다.
+     */
+    enum class XMLRequirement : uint8
+    {
+        Optional, ///< 없으면 넣어 둔 값(정의의 초기값) 그대로이고 성공이다
+        Required, ///< 없으면 `Xml.MissingRequired` 오류다
     };
 } // namespace sw
 
@@ -67,14 +78,6 @@ namespace sw
         [[nodiscard]] static XMLRootStatus parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot );
 
         /**
-         * @brief 선택 이름 속성을 앞뒤 공백을 뺀 이름으로 읽습니다. 없거나 비었으면(공백뿐이어도) 빈 이름입니다.
-         * @details 필수 이름은 이 함수로 읽지 않는다 — 빈 이름이 "적지 않음"과 "잘못 적음"을 가르지 못해, 부르는 쪽이 비었는지 보는 것을 잊으면 조용히 지나간다.
-         *          필수는 오류를 남기는 읽기(`readRequiredName` · `AppearanceXMLUtil::readRequiredName` · `CharacterDataReader::readName( …, true )`)를 쓴다.
-         *          글이 빈 이름의 철자(`none`, 대소문자 무시)이면 @p context 에 오류를 적고 빈 이름을 돌려준다 — 이름은 "적지 않음"과 값 "none" 을 가를 수 없다.
-         *          그 글이 뜻을 가지는 속성(열거형 · 경로)은 이름이 아니라 글(`XMLNode::findAttribute`)로 읽는다.
-         */
-        static hashed_string readOptionalName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context );
-        /**
          * @brief 요소의 속성과 자식 요소 이름이 모두 @p listAttribute · @p listChild 안에 있는지 봅니다(대소문자까지 맞아야 한다). 모르는 것마다 원소와 이름을 @p context 에 오류로 적고 false 를 반환합니다.
          * @details 데이터가 조용히 기본값이 되지 않게 한다. 철자가 틀린 속성 · 자식은 읽히지 않은 채 지나가기 때문이다(JSON 을 읽는 모델 임포트의 `JSONFields::hasOnlyKnownKeys` 와 같다).
          */
@@ -107,15 +110,35 @@ namespace sw
         [[nodiscard]] static bool isElement( string_view name, const utf8* pElement ) { return hashed_string::matchesWrittenName( name, pElement ); }
         /** @brief `id` 속성을 반환합니다. 없거나 비면 "<원소> without an id - skipped" 를 @p context 에 경고로 적고 nullptr 를 반환합니다. */
         static const utf8* findRequiredID( const XMLNode& node, ValidationContext& context );
+
         /**
-         * @brief 필수 이름 속성 @p pAttribute 를 읽어 @p outName 에 넣습니다. 속성이 없거나 비었거나 글 `none` 이면 원소 · 속성 이름과 함께 오류를 적고 false 입니다.
-         * @details 반환값을 버릴 수 없다(`[[nodiscard]]`) — 호출부가 "이 원소를 넣을지"를 정한다. @p outName 은 실패하면 빈 이름이다.
+         * @brief 속성 @p pAttribute 하나를 형식 @p T 로 읽어 @p inoutValue 에 넣습니다. 데이터 XML 의 손 읽기는 모두 이 한 입구를 거친다.
+         * @details 없으면 @p requirement 가 정한다: `Optional` 은 @p inoutValue 를 두고 true(기본값은 정의의 초기값이고 여기서 정하지 않는다),
+         *          `Required` 는 `Xml.MissingRequired` 오류와 false 다. 있는데 읽히지 않으면 원소 · 속성 이름과 함께 오류를 적고 false 이며 @p inoutValue 는 그대로다.
+         *          @p T 는 다음 중 하나다(그 밖은 링크 오류).
+         *          - `int32` · `uint32` · `float32` · `bool`: `XMLNode::readOptionalAttribute` 의 문법.
+         *          - `float2` · `float3` · `float4`: `kListSeparators` 로 가른 정확히 2 · 3 · 4 개의 실수(`parseFloat2` · `parseFloat3` · `parseFloat4`).
+         *          - `quaternion`: 도 단위 "피치 요 롤" 세 수(`quaternion::makeFromYawPitchRoll` 과 같은 배치).
+         *          - `hashed_string`: 앞뒤 공백을 뺀 이름. 비었으면(공백뿐이어도) 없는 것이다. 빈 이름의 철자(`none`, 대소문자 무시)는 오류다 —
+         *            이름은 "적지 않음"과 값 "none" 을 가를 수 없다. 그 글이 뜻을 가지는 속성(열거형 · 경로)은 글(`XMLNode::findAttribute`)로 읽는다.
+         *          - `vector<hashed_string>`: `kListSeparators` 로 가른 이름 목록(비우고 채운다). 빈 이름의 철자는 오류이고 목록은 그대로다.
          */
-        [[nodiscard]] static bool readRequiredName( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, hashed_string& outName );
+        template <typename T>
+        [[nodiscard]] static bool readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, T& inoutValue );
+        /**
+         * @brief `readAttribute` 에 [@p minValue, @p maxValue] 범위 검사를 더한 숫자 읽기입니다(@p T 는 `int32` · `float32`). 범위 밖 값은 오류이고 자르지 않는다.
+         * @details 좁은 칸은 `static_cast` 로 감지 말고 이것으로 의미의 범위를 준다(`XMLNode::readOptionalAttributeInRange` 와 같은 규칙).
+         */
+        template <typename T>
+        [[nodiscard]] static bool readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, T minValue, T maxValue,
+                                                        T& inoutValue );
+        /** @brief `readAttribute<bool>` 의 `uint8` 표시(`SW_TRUE` · `SW_FALSE`) 판입니다. */
+        [[nodiscard]] static bool readFlag( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, uint8& inoutFlag );
 
         /**
          * @brief `kListSeparators` 로 나뉜 이름 목록을 @p outListName 에 채웁니다. 먼저 목록을 비웁니다.
          * @details 기존 항목을 두고 덧붙이려면 `appendNameList` 를 쓴다. 빈 이름의 철자(`none`)는 @p context 에 오류로 적고 넣지 않는다.
+         *          속성 하나를 목록으로 읽을 때는 `readAttribute<vector<hashed_string>>` 다(없을 때 · 오류일 때 목록을 두는 규칙이 같다).
          */
         static void parseNameList( string_view text, ValidationContext& context, vector<hashed_string>& outListName );
         /** @brief `parseNameList` 와 같지만 목록을 비우지 않고 뒤에 덧붙입니다. */
@@ -135,30 +158,6 @@ namespace sw
         [[nodiscard]] static bool parseFloat3( string_view text, float3& outValue );
         /** @brief "r g b a" 처럼 정확히 네 실수를 읽습니다. 규칙은 `parseFloat2` 와 같습니다. */
         [[nodiscard]] static bool parseFloat4( string_view text, float4& outValue );
-
-        /**
-         * @brief 선택 속성 @p pAttribute 를 "x y" 두 실수로 읽습니다. 속성이 없으면 @p inoutValue 를 그대로 두고 true 입니다(호출부가 초기값을 정한다).
-         * @details 속성이 있는데 정확히 두 실수가 아니면 속성 이름과 함께 오류를 적고 false 이며 @p inoutValue 는 그대로입니다. `readOptionalFloat3` 도 같다.
-         */
-        [[nodiscard]] static bool readOptionalFloat2( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float2& inoutValue );
-        /** @brief 선택 속성 @p pAttribute 를 "x y z" 세 실수로 읽습니다. 규칙은 `readOptionalFloat2` 와 같습니다. */
-        [[nodiscard]] static bool readOptionalFloat3( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float3& inoutValue );
-        /** @brief 필수 속성 @p pAttribute 를 "x y z" 세 실수로 읽습니다. 속성이 없거나 정확히 세 실수가 아니면 오류를 적고 false 입니다. */
-        [[nodiscard]] static bool readRequiredFloat3( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float3& outValue );
-
-        /**
-         * @brief 선택 숫자 속성을 손으로 읽습니다(스키마 구조체가 없는 손 읽기용 — 카탈로그 원소는 `XMLFields::readProperties`).
-         * @details 없으면 @p inoutValue 를 두고 true 다 — 기본값은 부르는 쪽 Def 의 초기값이고 여기서 정하지 않는다.
-         *          깨진 값이나 [@p minValue, @p maxValue] 밖 값은 원소 · 속성 이름과 함께 오류이고 false 이며 @p inoutValue 는 그대로다(자르지 않는다).
-         */
-        [[nodiscard]] static bool readOptionalNumber( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, int32 minValue, int32 maxValue, int32& inoutValue );
-        /** @brief `readOptionalNumber` 의 실수 버전입니다. */
-        [[nodiscard]] static bool readOptionalNumber( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, float32 minValue, float32 maxValue,
-                                                      float32& inoutValue );
-        /** @brief 선택 불리언 속성을 손으로 읽습니다. 없으면 @p inoutValue 를 두고 true, 깨졌으면 @p context 에 오류를 적고 false 입니다. */
-        [[nodiscard]] static bool readOptionalBool( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, bool& inoutValue );
-        /** @brief `readOptionalBool` 의 `uint8` 표시(`SW_TRUE` · `SW_FALSE`) 버전입니다. */
-        [[nodiscard]] static bool readOptionalFlag( const XMLNode& node, const utf8* pAttribute, ValidationContext& context, uint8& inoutFlag );
 
         /** @brief `forEachNamedNumber` 에서 토큰에 콜론(`:값`)이 없을 때의 처리입니다. */
         enum class MissingValue : uint8
@@ -199,4 +198,18 @@ namespace sw
             } );
         }
     };
+
+    // `readAttribute` · `readAttributeInRange` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, int32& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, uint32& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float32& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, bool& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float2& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float3& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float4& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, quaternion& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, hashed_string& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, vector<hashed_string>& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttributeInRange<int32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, int32, int32, int32& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttributeInRange<float32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float32, float32, float32& );
 } // namespace sw

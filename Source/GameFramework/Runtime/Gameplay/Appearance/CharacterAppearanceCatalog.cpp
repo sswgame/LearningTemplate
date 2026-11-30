@@ -121,7 +121,8 @@ namespace sw
             static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, string_view sourceName )
             {
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrEquipAttribute, context, sourceName );
-                const hashed_string setID = XMLReadUtil::readOptionalName( node, "set", context ); // 세트 또는 슬롯 중 하나라 아래에서 확인한다
+                hashed_string setID;
+                (void)XMLReadUtil::readAttribute( node, "set", XMLRequirement::Optional, context, setID ); // 세트 또는 슬롯 중 하나라 아래에서 확인한다(오류는 문맥에 남는다)
                 if ( setID.empty() == false )
                 {
                     if ( node.findAttribute( "slot" ) != nullptr )
@@ -130,12 +131,12 @@ namespace sw
                     return;
                 }
                 CharacterAppearanceSlotDef slot;
-                slot._slot = XMLReadUtil::readOptionalName( node, "slot", context ); // 세트가 없으면 필수 — 아래에서 확인한다
+                (void)XMLReadUtil::readAttribute( node, "slot", XMLRequirement::Optional, context, slot._slot ); // 세트가 없으면 필수 — 아래에서 확인한다
                 AppearanceXMLUtil::readNameList( node, "item", slot._listItem, context );
                 AppearanceXMLUtil::readNameList( node, "items", slot._listItem, context );
-                slot._bClear        = node.findAttribute( "item" ) != nullptr && slot._listItem.empty() ? SW_TRUE : SW_FALSE;
-                slot._visibleVisual = XMLReadUtil::readOptionalName( node, "visible", context );
-                slot._state         = XMLReadUtil::readOptionalName( node, "state", context );
+                slot._bClear = node.findAttribute( "item" ) != nullptr && slot._listItem.empty() ? SW_TRUE : SW_FALSE;
+                (void)XMLReadUtil::readAttribute( node, "visible", XMLRequirement::Optional, context, slot._visibleVisual );
+                (void)XMLReadUtil::readAttribute( node, "state", XMLRequirement::Optional, context, slot._state );
                 AppearanceXMLUtil::readOptionalFloat( node, "damage", 0.0f, 1.0f, slot._damage, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {

@@ -106,164 +106,21 @@ namespace sw
         addError( "Character.ElementUnknown", node, "is not a known element here" );
     }
 
-    const utf8* CharacterDataReader::findRequiredText( const XMLNode& node, const utf8* pName )
-    {
-        const utf8* pText = node.findAttribute( pName );
-        if ( pText == nullptr )
-        {
-            fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "needs attribute '%#'", pName );
-            addError( "Character.AttributeMissing", node, message );
-        }
-        return pText;
-    }
-
-    float32 CharacterDataReader::parseFloatText( const XMLNode& node, const utf8* pName, const utf8* pText )
-    {
-        float32 value = 0.0f;
-        if ( StringUtil::parseFloat( StringUtil::trim( string_view( pText ) ), value ) == false )
-        {
-            fixed_string<constant::buffer::kMax512> message;
-            formatstring( message.data(), message.capacity(), "attribute '%#' is not a number: '%#'", pName, pText );
-            addError( "Character.NumberInvalid", node, message );
-        }
-        return value;
-    }
-
-    int32 CharacterDataReader::parseIntText( const XMLNode& node, const utf8* pName, const utf8* pText )
-    {
-        int32 value = 0;
-        if ( StringUtil::parseInt( StringUtil::trim( string_view( pText ) ), value ) == false )
-        {
-            fixed_string<constant::buffer::kMax512> message;
-            formatstring( message.data(), message.capacity(), "attribute '%#' is not an integer: '%#'", pName, pText );
-            addError( "Character.IntegerInvalid", node, message );
-        }
-        return value;
-    }
-
-    bool CharacterDataReader::parseBoolText( const XMLNode& node, const utf8* pName, const utf8* pText )
-    {
-        bool value = false;
-        if ( StringUtil::tryParseBool( StringUtil::trim( string_view( pText ) ), value ) == false )
-        {
-            fixed_string<constant::buffer::kMax512> message;
-            formatstring( message.data(), message.capacity(), "attribute '%#' is not a boolean: '%#'", pName, pText );
-            addError( "Character.BooleanInvalid", node, message );
-        }
-        return value;
-    }
-
-    float3 CharacterDataReader::parseFloat3Text( const XMLNode& node, const utf8* pName, const utf8* pText )
-    {
-        float3 value{};
-        if ( StringUtil::parseExactFloats( string_view( pText ), XMLReadUtil::kListSeparators, value.data(), 3 ) == false )
-        {
-            fixed_string<constant::buffer::kMax512> message;
-            formatstring( message.data(), message.capacity(), "attribute '%#' is not three numbers: '%#'", pName, pText );
-            addError( "Character.Vector3Invalid", node, message );
-        }
-        return value;
-    }
-
-    quaternion CharacterDataReader::parseRotationText( const XMLNode& node, const utf8* pName, const utf8* pText )
-    {
-        return quaternion::makeFromYawPitchRoll( parseFloat3Text( node, pName, pText ) * MathUtil::kDegreeToRadian );
-    }
-
-    float32 CharacterDataReader::readFloat( const XMLNode& node, const utf8* pName )
-    {
-        const utf8* pText = findRequiredText( node, pName );
-        return pText != nullptr ? parseFloatText( node, pName, pText ) : 0.0f;
-    }
-
-    int32 CharacterDataReader::readInt( const XMLNode& node, const utf8* pName )
-    {
-        const utf8* pText = findRequiredText( node, pName );
-        return pText != nullptr ? parseIntText( node, pName, pText ) : 0;
-    }
-
-    bool CharacterDataReader::readBool( const XMLNode& node, const utf8* pName )
-    {
-        const utf8* pText = findRequiredText( node, pName );
-        return pText != nullptr && parseBoolText( node, pName, pText );
-    }
-
-    float3 CharacterDataReader::readFloat3( const XMLNode& node, const utf8* pName )
-    {
-        const utf8* pText = findRequiredText( node, pName );
-        return pText != nullptr ? parseFloat3Text( node, pName, pText ) : float3{};
-    }
-
-    quaternion CharacterDataReader::readRotation( const XMLNode& node, const utf8* pName )
-    {
-        const utf8* pText = findRequiredText( node, pName );
-        return pText != nullptr ? parseRotationText( node, pName, pText ) : quaternion::Identity;
-    }
-
-    // 선택 필드: 없으면 넣어 둔 값 그대로, 깨졌으면 오류만 남기고 값은 그대로다(로드는 `finish` 에서 실패한다).
     template <typename T>
-    void CharacterDataReader::readOptionalValue( const XMLNode& node, const utf8* pName, T& inoutValue,
-                                                 T ( CharacterDataReader::*parseText )( const XMLNode&, const utf8*, const utf8* ) )
+    void CharacterDataReader::readAttribute( const XMLNode& node, const utf8* pName, XMLRequirement requirement, T& inoutValue )
     {
-        const utf8* pText = node.findAttribute( pName );
-        if ( pText == nullptr )
-            return;
-        const size_t errorCountBefore = _issues.getIssues().size();
-        const T      value            = ( this->*parseText )( node, pName, pText );
-        if ( _issues.getIssues().size() == errorCountBefore )
-            inoutValue = value;
+        ValidationContext issues;
+        (void)XMLReadUtil::readAttribute( node, pName, requirement, issues, inoutValue ); // 실패는 아래에서 이 읽개의 오류로 옮기고 `finish` 가 낸다
+        addIssues( issues );
     }
 
-    void CharacterDataReader::readOptionalFloat( const XMLNode& node, const utf8* pName, float32& inoutValue )
-    {
-        readOptionalValue( node, pName, inoutValue, &CharacterDataReader::parseFloatText );
-    }
-
-    void CharacterDataReader::readOptionalInt( const XMLNode& node, const utf8* pName, int32& inoutValue )
-    {
-        readOptionalValue( node, pName, inoutValue, &CharacterDataReader::parseIntText );
-    }
-
-    void CharacterDataReader::readOptionalBool( const XMLNode& node, const utf8* pName, bool& inoutValue )
-    {
-        readOptionalValue( node, pName, inoutValue, &CharacterDataReader::parseBoolText );
-    }
-
-    void CharacterDataReader::readOptionalFloat3( const XMLNode& node, const utf8* pName, float3& inoutValue )
-    {
-        readOptionalValue( node, pName, inoutValue, &CharacterDataReader::parseFloat3Text );
-    }
-
-    hashed_string CharacterDataReader::readName( const XMLNode& node, const utf8* pName, bool bRequired )
-    {
-        const hashed_string name = XMLReadUtil::readOptionalName( node, pName, _issues );
-        if ( name.empty() && bRequired )
-        {
-            fixed_string<constant::buffer::kMax256> message;
-            formatstring( message.data(), message.capacity(), "needs attribute '%#'", pName );
-            addError( "Character.AttributeMissing", node, message );
-        }
-        return name;
-    }
-
-    void CharacterDataReader::readNameList( const XMLNode& node, const utf8* pName, vector<hashed_string>& outListName )
-    {
-        outListName.clear();
-        for ( const string_view token : StringUtil::split( node.getAttributeText( pName ), XMLReadUtil::kListSeparators, { ._bDropEmpty = true } ) )
-        {
-            const hashed_string name( token );
-            // 빈 이름의 철자(`none`)는 이름이 될 수 없다 — 목록에 빈 이름이 조용히 들어가지 않게 오류로 남긴다.
-            if ( name.empty() )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                formatstring( message.data(), message.capacity(), "attribute '%#' lists the empty name (none)", pName );
-                addError( "Character.NameEmpty", node, message );
-                continue;
-            }
-            outListName.push_back( name );
-        }
-    }
+    template SW_API void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, int32& );
+    template SW_API void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, float32& );
+    template SW_API void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, XMLRequirement, bool& );
+    template SW_API void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, XMLRequirement, float3& );
+    template SW_API void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, quaternion& );
+    template SW_API void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, hashed_string& );
+    template SW_API void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, vector<hashed_string>& );
 
     bool CharacterDataReader::finish() const
     {

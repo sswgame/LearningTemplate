@@ -31,7 +31,7 @@ namespace sw
         // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
         const auto readWindow = [&]( const XMLNode& child, TimingWindow& outWindow )
         {
-            const bool bWidth    = XMLReadUtil::readOptionalNumber( child, "width", context, 0.0f, MathUtil::kMaxFloat, outWindow._earlyWidth );
+            const bool bWidth    = XMLReadUtil::readAttributeInRange( child, "width", XMLRequirement::Optional, context, 0.0f, MathUtil::kMaxFloat, outWindow._earlyWidth );
             outWindow._lateWidth = outWindow._earlyWidth;
             return XMLFields::readProperties( child, outWindow, context, { "width" }, pfnHandRead ) && bWidth;
         };

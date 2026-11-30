@@ -19,6 +19,7 @@
 namespace sw
 {
     enum class XMLRootStatus : uint8;
+    enum class XMLRequirement : uint8;
     struct TypeInfo;
 
     struct float3;
@@ -29,9 +30,8 @@ namespace sw
 
     /**
      * @brief 파일 하나를 읽는 동안의 오류 모음과 필드 읽기 도우미입니다.
-     * @details 필드 읽기는 둘로 나뉜다. `readXxx` 는 필수 필드라 없으면 오류이고, `readOptionalXxx` 는 선택 필드라 없으면 넣어 둔 값(정의의 초기값) 그대로다.
-     *          어느 쪽이든 숫자가 아닌 글은 오류다 — 오류가 하나라도 있으면 `finish` 가 실패해 로드가 멈추므로, 오류 뒤에 돌려주는 값은 쓰이지 않는다.
-     *          벡터는 공백이나 쉼표로 나눈 세 수이고, 회전은 도 단위 오일러(피치, 요, 롤)다. `quaternion::makeFromYawPitchRoll( float3 )` 과 같은 배치다.
+     * @details 손으로 읽는 필드는 `readAttribute` 하나이고 형식 · 문법 · 필수 여부는 `XMLReadUtil::readAttribute` 를 따른다. 오류는 이 읽개의 목록에 쌓이고,
+     *          하나라도 있으면 `finish` 가 실패해 로드가 멈춘다.
      */
     class SW_API CharacterDataReader
     {
@@ -78,27 +78,12 @@ namespace sw
         /** @brief 모르는 자식 원소 하나를 오류로 남깁니다. */
         void reportUnknownElement( const XMLNode& node );
 
-        /** @brief 필수 필드를 읽습니다. 없거나 읽지 못하면 오류입니다. */
-        float32            readFloat( const XMLNode& node, const utf8* pName );
-        int32              readInt( const XMLNode& node, const utf8* pName );
-        [[nodiscard]] bool readBool( const XMLNode& node, const utf8* pName );
-        /** @brief 세 수 필드를 읽습니다("x y z"). 필수입니다. */
-        float3 readFloat3( const XMLNode& node, const utf8* pName );
-        /** @brief 회전 필드를 읽습니다(도 단위 "피치 요 롤"). 필수입니다. */
-        quaternion readRotation( const XMLNode& node, const utf8* pName );
-
         /**
-         * @brief 선택 필드를 읽어 @p inoutValue 에 넣습니다. 없으면 그대로 두고(정의의 초기값), 있는데 읽지 못하면 오류입니다(값은 그대로).
-         * @details 없을 때의 값을 인자로 받지 않는다 — 기본값의 원본은 정의 구조체의 초기값 하나다(데이터 주도 계획 7.4).
+         * @brief 속성 @p pName 을 @p T 로 읽어 @p inoutValue 에 넣습니다(`XMLReadUtil::readAttribute` 가 받는 형식). 오류는 이 읽개에 쌓이고 값은 그대로입니다.
+         * @details 없을 때의 값을 인자로 받지 않는다. 기본값의 원본은 정의 구조체의 초기값 하나다(데이터 주도 계획 7.4).
          */
-        void readOptionalFloat( const XMLNode& node, const utf8* pName, float32& inoutValue );
-        void readOptionalInt( const XMLNode& node, const utf8* pName, int32& inoutValue );
-        void readOptionalBool( const XMLNode& node, const utf8* pName, bool& inoutValue );
-        void readOptionalFloat3( const XMLNode& node, const utf8* pName, float3& inoutValue );
-        /** @brief 이름 필드를 읽습니다. @p bRequired 인데 비어 있으면 오류입니다. */
-        hashed_string readName( const XMLNode& node, const utf8* pName, bool bRequired );
-        /** @brief 공백이나 쉼표로 나눈 이름 목록 필드를 읽습니다(비우고 채웁니다). */
-        void readNameList( const XMLNode& node, const utf8* pName, vector<hashed_string>& outListName );
+        template <typename T>
+        void readAttribute( const XMLNode& node, const utf8* pName, XMLRequirement requirement, T& inoutValue );
 
         /** @brief 오류가 하나라도 있으면 true 입니다. */
         bool hasError() const { return _issues.hasError(); }
@@ -117,18 +102,6 @@ namespace sw
         static string formatNameList( const vector<hashed_string>& listName );
 
     private:
-        /** @brief 필수 필드의 글입니다. 없으면 오류를 남기고 nullptr 입니다. */
-        const utf8* findRequiredText( const XMLNode& node, const utf8* pName );
-        /** @brief 글을 종류대로 풉니다. 풀지 못하면 오류를 남기고 형식의 0 값입니다(로드는 `finish` 에서 실패한다). */
-        float32            parseFloatText( const XMLNode& node, const utf8* pName, const utf8* pText );
-        int32              parseIntText( const XMLNode& node, const utf8* pName, const utf8* pText );
-        [[nodiscard]] bool parseBoolText( const XMLNode& node, const utf8* pName, const utf8* pText );
-        float3             parseFloat3Text( const XMLNode& node, const utf8* pName, const utf8* pText );
-        quaternion         parseRotationText( const XMLNode& node, const utf8* pName, const utf8* pText );
-        /** @brief 선택 필드 하나를 @p parseText 로 풉니다. 없으면 @p inoutValue 그대로, 깨졌으면 오류만 남기고 값은 그대로입니다(`readOptionalXxx` 의 몸통). */
-        template <typename T>
-        void readOptionalValue( const XMLNode& node, const utf8* pName, T& inoutValue, T ( CharacterDataReader::*parseText )( const XMLNode&, const utf8*, const utf8* ) );
-
         void reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnown, size_t knownCount );
         /** @brief 루트 찾기 결과가 실패면 이유를 오류로 남깁니다. 찾았으면 true 입니다. */
         bool reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName );
@@ -137,4 +110,13 @@ namespace sw
         string            _sourceName;
         ValidationContext _issues; ///< 모은 오류(글은 파일 · 원소 이름을 이미 담아 출처 이름을 따로 두지 않는다)
     };
+
+    // `readAttribute` 가 받는 형식이다(CharacterDataReader.cpp 가 인스턴스화한다).
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, int32& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, float32& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, XMLRequirement, bool& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, XMLRequirement, float3& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, quaternion& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, hashed_string& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, vector<hashed_string>& );
 } // namespace sw
