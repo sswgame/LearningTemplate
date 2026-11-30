@@ -770,12 +770,13 @@ namespace sw
         // 언리얼 FInstanceCullingManager 가 뷰들을 한 번에 거르는 자리. 묶음은 표의 상한(`kMaxCullViewsPerDispatch`)에서 끊는다.
         uint32 groupFirst = 0;
         uint32 groupCount = 0;
+        bool   bAllRan    = true; // 한 묶음이라도 못 돌면 그리기가 갱신되지 않은 목록을 읽지 않게 이번 프레임 GPU 컬링을 끈다
         for ( uint32 jobIndex = 0; jobIndex < static_cast<uint32>( _listCullJob.size() ); ++jobIndex )
         {
             const CullJob& job = _listCullJob[jobIndex];
             if ( job._pView != nullptr && HZBOcclusion::usesOcclusion( *job._pView ) )
             {
-                dispatchCullGroup( graphContext, jobIndex, 1u, instanceCount );
+                bAllRan = dispatchCullGroup( graphContext, jobIndex, 1u, instanceCount ) && bAllRan;
                 continue;
             }
             if ( groupCount == 0 )
@@ -783,20 +784,20 @@ namespace sw
             // 묶음의 슬롯은 이어져 있어야 한다 — 가림을 보는 슬롯이 사이에 끼면 앞 묶음을 먼저 낸다.
             if ( groupCount > 0 && groupFirst + groupCount != jobIndex )
             {
-                dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount );
+                bAllRan    = dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount ) && bAllRan;
                 groupFirst = jobIndex;
                 groupCount = 0;
             }
             ++groupCount;
             if ( groupCount == FrameRendererUtil::kMaxCullViewsPerDispatch )
             {
-                dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount );
+                bAllRan    = dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount ) && bAllRan;
                 groupCount = 0;
             }
         }
         if ( groupCount > 0 )
-            dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount );
-        _bGPUCullingActive = _bCullJobsCoverAllViews;
+            bAllRan = dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount ) && bAllRan;
+        _bGPUCullingActive = bAllRan ? _bCullJobsCoverAllViews : 0;
     }
 
     void FramePassRecorder::dispatchLightGrid( const RenderGraphPassContext& graphContext )
@@ -995,7 +996,7 @@ namespace sw
         return true;
     }
 
-    void FramePassRecorder::dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount )
+    bool FramePassRecorder::dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount )
     {
         SW_ASSERT( jobCount > 0 && jobCount <= FrameRendererUtil::kMaxCullViewsPerDispatch && firstJob + jobCount <= _listCullJob.size() );
         // 묶음의 슬롯마다 뷰 표의 한 행이다. 가림을 보는 슬롯은 혼자 돈다(`dispatchCullAndSort`) — 피라미드 · 차례 표시는 그 한 행의 것이다.
@@ -1044,8 +1045,10 @@ namespace sw
         // 앞 단계 행이 있으면 가려진 차례 목록의 머리도 비운다(목록 길이 · 뒤 단계 그룹 수).
         const RHIUnorderedAccessIndex ordersUAV = bEarly ? _occludedOrders._uav : _occludedOrdersPlaceholder._uav;
         resetParameters.set( GPUCullShader::OccludedOrders, ordersUAV );
-        if ( resetParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) )
-            _pCmd->dispatchThreads( cullParams._batchCount, jobCount, 1 );
+        // 되돌리기를 걸지 못하면(PSO 가 아직 없는 첫 프레임들) 컬링도 돌리지 않는다 — 돌리면 지난 프레임 개수 위에 더해 가시 목록이 넘친다(DX12 gpumessages).
+        if ( resetParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) == false )
+            return false;
+        _pCmd->dispatchThreads( cullParams._batchCount, jobCount, 1 );
         graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 ); // 되돌린 개수 위에서 컬링이 InterlockedAdd 로 센다
         if ( bEarly )
             graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::occludedOrders() }, 0 );
@@ -1081,6 +1084,7 @@ namespace sw
             dispatchInstanceSort( graphContext, job, instanceCount, cullParams._batchCount );
         }
         dispatchArgsCompact( *_pCmd, cullCb, cullParams._batchCount, jobCount );
+        return true;
     }
 
     void FramePassRecorder::dispatchInstanceSort( const RenderGraphPassContext& graphContext, const CullJob& job, uint32 instanceCount, uint32 batchCount )

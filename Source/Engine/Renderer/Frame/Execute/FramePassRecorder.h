@@ -178,8 +178,9 @@ namespace sw
          * @brief 일감 [@p firstJob, +@p jobCount) 를 디스패치 한 벌(되돌리기 → 컬링 → 정렬 → 인자 압축)로 거릅니다. 스레드 = 차례 × 슬롯이고 슬롯마다 뷰 표의 한 행이다.
          * @details 상수 버퍼는 머리 일감의 것을 쓴다(슬롯은 한 묶음에만 든다). 버퍼는 이미 UAV 상태다 — 앞 · 뒤 전이는 그래프가 낸다. 단계 사이는 선언한 UAV 핸들의 `uavBarrier` 다.
          *          가림을 보는 슬롯은 자기 피라미드를 걸어야 해 혼자(@p jobCount 1) 온다.
+         * @return 개수 되돌리기를 걸지 못해(PSO 가 아직 없다) 컬링을 돌리지 않았으면 false 입니다.
          */
-        void dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount );
+        [[nodiscard]] bool dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount );
         /** @brief 일감 @p job 의 슬롯 구간에서 투명 배치를 정렬합니다(instance_sort.hlsl). 정렬 상수 버퍼가 없는 슬롯(그림자)은 건너뛴다. 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈다. */
         void dispatchInstanceSort( const RenderGraphPassContext& graphContext, const CullJob& job, uint32 instanceCount, uint32 batchCount );
         /** @brief 뷰 표 @p cullConstants 의 슬롯 @p viewCount 개의 간접 인자를 구간마다 모읍니다(`GPUScene::collectCompactSegments`). 구간이 없으면 아무것도 하지 않습니다. */
