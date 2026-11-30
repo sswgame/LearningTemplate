@@ -139,6 +139,14 @@ def stage_failed_in_reports(list_report: Sequence[dict], stage_name: str) -> boo
     return not list_result or any(result not in PASSED_RESULTS for result in list_result)
 
 
+def describe_stage_skip(list_report: Sequence[dict], stage_name: str) -> str:
+    """그 단계 보고가 모두 건너뜀이면 그 까닭(중복 없이 `; ` 로 이음), 하나라도 돌았거나 보고가 없으면 빈 글."""
+    list_stage = [report for report in list_report if report.get(ReportKey.name) == stage_name]
+    if not list_stage or any(report.get(ReportKey.result) != 'Skipped' for report in list_stage):
+        return ''
+    return '; '.join(dict.fromkeys(str(report.get(ReportKey.reason) or 'Skipped') for report in list_stage))
+
+
 # ------------------------------------------------------------------------------
 # 진 단계 다시 돌기(--rerun-failed) · 단계부터 끝까지(--from-stage) · 진행 목록(--advances)
 # ------------------------------------------------------------------------------

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from typing import Callable, Iterable, Sequence
+from typing import Callable, Iterable, NamedTuple, Sequence
 
 from common.time_limits import read_script_time_limit  # noqa: E402
 
@@ -19,8 +19,21 @@ from common.time_limits import read_script_time_limit  # noqa: E402
 SEQUENCE_TIMEOUT_SECONDS = int(read_script_time_limit("_sequenceCtestSeconds"))
 IMAGE_SUFFIXES = frozenset({".ppm", ".png"})
 
-#: (돌릴 단계 경로들) → 실행. 진 실행이면 그 까닭, 통과면 빈 글.
-SequenceRunner = Callable[[Sequence[str]], str]
+
+class SequenceResult(NamedTuple):
+    """묶음 실행 하나의 판정. `problem` 은 진 까닭(통과면 빈 글), `skip_reason` 은 대상 단계가 모두 건너뛴 까닭(`<SkipUnless>` · 백엔드 없음, 돌았으면 빈 글)."""
+    problem: str = ""
+    skip_reason: str = ""
+
+
+class DeterminismResult(NamedTuple):
+    """시나리오 하나의 결정성 판정. `problems` 가 비면 통과이고, `note` 는 통과 줄에 적을 말이다(건너뛰었으면 그 까닭)."""
+    problems: list[str]
+    note: str = "통과"
+
+
+#: (돌릴 단계 경로들) → 실행 판정.
+SequenceRunner = Callable[[Sequence[str]], SequenceResult]
 
 
 def make_stage_runs(list_path: Sequence[str], target_index: int) -> tuple[list[str], list[str]]:
@@ -77,29 +90,36 @@ def make_runner(chain_command: Sequence[str], target_name: str, backend: str, bu
     """실제 앱으로 묶음을 돌리는 실행기 — 판정은 실행마다 비운 보고 폴더의 단계 보고다(`scenario_bisect` 와 같다)."""
     from common.run_process import run_process
     from verify.history_store import read_reports
-    from verify.scenario_reports import describe_stage_failures, make_run_report_folder, stage_failed_in_reports
+    from verify.scenario_reports import describe_stage_failures, describe_stage_skip, make_run_report_folder, stage_failed_in_reports
 
-    def run(list_stage: Sequence[str]) -> str:
+    def run(list_stage: Sequence[str]) -> SequenceResult:
         run_dir = make_run_report_folder(build_dir, len(list_stage))
         command = make_sequence_command(chain_command, list_stage, backend, run_dir / "report.json", run_dir / "parent.log")
         run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS * ((len(list_stage) + 1) // 2))   # 시한은 두 단계 몫이다
         list_report = read_reports([run_dir])
-        return describe_stage_failures(list_report, target_name) if stage_failed_in_reports(list_report, target_name) else ""
+        if stage_failed_in_reports(list_report, target_name):
+            return SequenceResult(problem=describe_stage_failures(list_report, target_name))
+        return SequenceResult(skip_reason=describe_stage_skip(list_report, target_name))
 
     return run
 
 
-def find_determinism_problems(list_path: Sequence[str], target_index: int, scenario_name: str, automation_dir: Path, run: SequenceRunner) -> list[str]:
-    """시나리오 하나의 문제 목록(없으면 통과). 진 실행 · 사진이 하나도 없는 시나리오도 문제다 — 견줄 것이 없는 통과는 통과가 아니다."""
+def find_determinism_problems(list_path: Sequence[str], target_index: int, scenario_name: str, automation_dir: Path, run: SequenceRunner) -> DeterminismResult:
+    """
+    시나리오 하나의 판정. 진 실행은 문제다. 대상 단계가 모두 건너뛰었으면(이 기기 · 백엔드가 받지 않는다) 견줄 것이 없어 통과로 두고 까닭을 남긴다.
+    돌았는데 사진이 하나도 없으면 문제다 — 사진 단계가 있는 시나리오만 여기 오므로(`run_new_scenario_determinism`) 사진이 빠진 것은 거짓 통과다.
+    """
     list_stage, list_name = make_stage_runs(list_path, target_index)
     before = list_output_folders(automation_dir, scenario_name)
-    problem = run(list_stage)
-    if problem:
-        return [f"'{' → '.join(list_name)}' 실행이 졌다: {problem}"]
+    result = run(list_stage)
+    if result.problem:
+        return DeterminismResult([f"'{' → '.join(list_name)}' 실행이 졌다: {result.problem}"])
+    if result.skip_reason:
+        return DeterminismResult([], f"건너뜀(견줄 사진 없음): {result.skip_reason}")
     list_folder = sorted(list_output_folders(automation_dir, scenario_name) - before, key=lambda path: (path.stat().st_mtime_ns, len(path.name), path.name))
     if len(list_folder) != len(list_name):
-        return [f"실행의 산출물 폴더가 {len(list_folder)} 개다(대상 단계 {len(list_name)} 번, {automation_dir / scenario_name})"]
+        return DeterminismResult([f"실행의 산출물 폴더가 {len(list_folder)} 개다(대상 단계 {len(list_name)} 번, {automation_dir / scenario_name})"])
     list_run = [(name, read_images(folder)) for name, folder in zip(list_name, list_folder)]
     if not any(images for _, images in list_run):
-        return ["사진을 찍지 않는 시나리오다 — 견줄 것이 없다"]
-    return describe_differences(list_run)
+        return DeterminismResult(["돌았는데 사진을 하나도 남기지 않았다 — 견줄 것이 없다"])
+    return DeterminismResult(describe_differences(list_run))

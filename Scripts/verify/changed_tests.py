@@ -652,9 +652,9 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
         working = Path(item.working_directory) if item.working_directory else build_dir
         runner = make_runner(item.command, name, DETERMINISM_BACKEND, build_dir, working)
         print(f"[Changed] run {scenario}: determinism ({DETERMINISM_BACKEND})", flush=True)
-        list_problem = find_determinism_problems(list_path, list_path.index(scenario), name, working / "Saved" / "Automation", runner)
-        list_row.append(ChangedRow(f"{scenario} (결정성)", describe_change(list_changed), "Determinism" if list_problem else "",
-                                   "; ".join(list_problem) or "통과", find_branch(list_changed[0].path)))
+        verdict = find_determinism_problems(list_path, list_path.index(scenario), name, working / "Saved" / "Automation", runner)
+        list_row.append(ChangedRow(f"{scenario} (결정성)", describe_change(list_changed), "Determinism" if verdict.problems else "",
+                                   "; ".join(verdict.problems) or verdict.note, find_branch(list_changed[0].path)))
     return list_row
 
 
