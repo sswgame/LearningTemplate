@@ -344,7 +344,7 @@ namespace sw
         return static_cast<uint64>( _listEntry[*entryIndex]._uncompressedSize );
     }
 
-    ReadResult PackReader::makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
+    ReadResult PackReader::makeReadPlan( uint64 pathHash, ByteRange range, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
     {
         ScopedLock<mutex> lock{ _fileMutex };
         if ( _file.isValid() == false )
@@ -353,10 +353,10 @@ namespace sw
         if ( entryIndex.has_value() == false )
             return ReadResult::Missing;
 
-        const PackFileEntryOnDisk& entry   = _listEntry[*entryIndex];
-        const uint64               rawSize = entry._uncompressedSize;
-        const uint64               length  = size == kToEntryEnd && offset <= rawSize ? rawSize - offset : size;
-        if ( offset > rawSize || length > rawSize - offset )
+        const PackFileEntryOnDisk& entry  = _listEntry[*entryIndex];
+        const uint64               offset = range._offset;
+        uint64                     length = 0;
+        if ( range.resolveSize( entry._uncompressedSize, length ) == false )
             return ReadResult::Invalid;
 
         // 걸친 블록 [first, last] 만 읽는다. 열 때 항목의 블록 줄이 표 안이고 누적 끝이 오르는 것을 확인했다.
@@ -489,7 +489,7 @@ namespace sw
         outBytes.clear();
         PackReadPlan     plan{};
         AsyncFileHandle  file;
-        const ReadResult planned = makeReadPlan( pathHash, range._offset, range._size, plan, file );
+        const ReadResult planned = makeReadPlan( pathHash, range, plan, file );
         if ( planned == ReadResult::Invalid )
             SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", range._offset, range._size, pathHash );
         if ( planned != ReadResult::Read )
@@ -506,15 +506,15 @@ namespace sw
         return decodeStoredBytes( plan, file.getPath(), storedBytes, outBytes );
     }
 
-    bool PackReader::readFile( string_view relativePath, vector<uint8>& outBytes ) const
+    bool PackReader::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const
     {
-        return readFile( Hash::compute( relativePath, TextCase::IgnoreCase ), ByteRange::whole(), outBytes );
+        return readFile( Hash::compute( relativePath, TextCase::IgnoreCase ), range, outBytes );
     }
 
     bool PackReader::readTextFile( string_view relativePath, string& outText ) const
     {
         vector<uint8> bytes;
-        if ( readFile( relativePath, bytes ) == false )
+        if ( readFile( relativePath, ByteRange::whole(), bytes ) == false )
             return false;
 
         const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
@@ -526,7 +526,7 @@ namespace sw
     {
         PackReadPlan     plan{};
         AsyncFileHandle  file;
-        const ReadResult planned = makeReadPlan( pathHash, range._offset, range._size, plan, file );
+        const ReadResult planned = makeReadPlan( pathHash, range, plan, file );
         if ( planned == ReadResult::Invalid )
             SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", range._offset, range._size, pathHash );
         if ( planned != ReadResult::Read )

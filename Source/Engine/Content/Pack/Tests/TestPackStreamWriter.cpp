@@ -66,7 +66,7 @@ SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
     for ( const std::pair<string, vector<uint8>>& entry : listEntry )
     {
         vector<uint8> bytes;
-        SW_REQUIRE_TRUE( reader.readFile( entry.first, bytes ) );
+        SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == entry.second );
     }
     reader.close();
@@ -108,7 +108,7 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
     {
         vector<uint8> bytes;
         PackFileEntry fileEntry;
-        SW_REQUIRE_TRUE( reader.readFile( entry.first, bytes ) );
+        SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == entry.second );
         SW_REQUIRE_TRUE( reader.getFileEntry( entry.first, fileEntry ) );
         uniqueOffset.insert( fileEntry._dataOffset );
@@ -241,7 +241,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath ) );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( reader.readFile( keptPath, bytes ) );
+    SW_REQUIRE_TRUE( reader.readFile( keptPath, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == vector<uint8>( 3 * kPackSectorAlignment, uint8{ 3 } ) );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );

@@ -56,7 +56,7 @@ namespace sw
             static bool isModIndexOwnContent( const PackReader& reader, string_view packPath, string_view contentPrefix, const unordered_set<string>& uniqueEntryPath )
             {
                 vector<uint8> bytes;
-                if ( reader.readFile( AssetPackIndex::kFileName, bytes ) == false )
+                if ( reader.readFile( AssetPackIndex::kFileName, ByteRange::whole(), bytes ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModSession.IndexUnreadable", "Mod pack '%#': '%#' could not be read", packPath, AssetPackIndex::kFileName );
                     return false;
@@ -93,7 +93,7 @@ namespace sw
                                                       const unordered_set<string>& uniqueOverride )
             {
                 vector<uint8> bytes;
-                if ( reader.readFile( MaterialTagIndex::kFileName, bytes ) == false )
+                if ( reader.readFile( MaterialTagIndex::kFileName, ByteRange::whole(), bytes ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModSession.MaterialIndexUnreadable", "Mod pack '%#': '%#' could not be read", packPath, MaterialTagIndex::kFileName );
                     return false;
@@ -107,7 +107,7 @@ namespace sw
                 // 이 팩의 자기 에셋 GUID(참조 글) — 에셋 색인은 위 `isModIndexOwnContent` 가 따로 본다.
                 unordered_set<string> uniqueOwnReference;
                 vector<uint8>         identityBytes;
-                if ( reader.hasFile( AssetPackIndex::kFileName ) && reader.readFile( AssetPackIndex::kFileName, identityBytes ) )
+                if ( reader.hasFile( AssetPackIndex::kFileName ) && reader.readFile( AssetPackIndex::kFileName, ByteRange::whole(), identityBytes ) )
                 {
                     const expected<AssetPackIndex> identity =
                         AssetPackIndex::parseText( string_view( reinterpret_cast<const utf8*>( identityBytes.data() ), identityBytes.size() ), packPath );

@@ -124,8 +124,8 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
         ( entry._dataOffset == 0 ? tamperedPath : intactPath ) = path;
     }
     vector<uint8> bytes;
-    SW_EXPECT_FALSE( reader.readFile( tamperedPath, bytes ) );
-    SW_EXPECT_TRUE( reader.readFile( intactPath, bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( tamperedPath, ByteRange::whole(), bytes ) );
+    SW_EXPECT_TRUE( reader.readFile( intactPath, ByteRange::whole(), bytes ) );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -220,7 +220,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath, &trust ) );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( reader.readFile( entryPath, bytes ) );
+    SW_REQUIRE_TRUE( reader.readFile( entryPath, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) == payload );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );

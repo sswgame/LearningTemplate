@@ -95,14 +95,15 @@ namespace sw
         /**
          * @brief 팩 안의 파일 데이터를 읽어 블록마다 압축을 풀고 CRC32 를 검증해 반환합니다.
          * @param pathHash 64비트 경로 해시
-         * @param range 읽을 항목 원본 구간(전체는 `ByteRange::whole()`). 구간만 읽으면 걸친 블록만 디스크에서 읽어 풀고 CRC 를 맞춘다
+         * @param range 읽을 항목 원본 구간(전체는 `ByteRange::whole()`). 구간만 읽으면 걸친 블록만 디스크에서 읽어 풀고 CRC 를 맞춘다.
+         *              저장 방식(`Stored` · `Blocks`)은 모두 블록 단위라 압축 항목도 구간을 읽는다(걸친 블록을 풀고 자른다)
          * @param outBytes 압축을 푼 원본 데이터 버퍼
          * @return 파일(구간)을 읽고 CRC32 무결성 검증에 성공하면 true 입니다. 항목이 없거나 구간이 항목 밖이면(오류 로그) false 이고, 결과는 같은 구간을 통째 읽기에서 자른 것과 같다.
          */
         [[nodiscard]] bool readFile( uint64 pathHash, ByteRange range, vector<uint8>& outBytes ) const;
 
-        /** @brief 가상 상대 경로로 파일을 읽습니다. */
-        [[nodiscard]] bool readFile( string_view relativePath, vector<uint8>& outBytes ) const;
+        /** @brief 가상 상대 경로로 파일(구간)을 읽습니다. 경로 해시를 세어 위 입구로 넘긴다. */
+        [[nodiscard]] bool readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const;
 
         /** @brief 가상 상대 경로로 텍스트 파일(UTF-8)을 읽습니다. */
         [[nodiscard]] bool readTextFile( string_view relativePath, string& outText ) const;
@@ -163,18 +164,15 @@ namespace sw
             uint32 getStoredSize() const { return _listBlock.empty() ? 0 : _listBlock.back()._compressedEnd - _storedBegin; }
         };
 
-        /** @brief `makeReadPlan` 의 크기로 주면 @p offset 부터 항목 끝까지입니다. 비동기 입구가 `ByteRange` 의 크기를 그대로 넘기므로 같은 값이다. */
-        static constexpr uint64 kToEntryEnd = ByteRange::kToEnd;
-
         /** @brief @p pathHash 를 이진 탐색합니다. 없으면 nullopt 입니다. */
         optional<EntryIndex> findEntryIndex( uint64 pathHash ) const SW_REQUIRES_LOCK( _fileMutex );
         /** @brief 항목 @p entryIndex 의 경로(스트링 풀 안)입니다. 열 때 풀 안의 종결자를 확인했다. */
         string_view getEntryPath( EntryIndex entryIndex ) const SW_REQUIRES_LOCK( _fileMutex );
         /**
-         * @brief @p pathHash 항목의 원본 [@p offset, @p offset + @p size) 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다.
-         * @return 항목이 없거나 닫혔으면 `Missing`, 범위가 항목 밖이면 `Invalid` 입니다. 잠금 안이라 로그는 부른 쪽이 남긴다.
+         * @brief @p pathHash 항목의 원본 @p range 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다. 구간 판정은 `ByteRange::resolveSize` 하나다.
+         * @return 항목이 없거나 닫혔으면 `Missing`, 구간이 항목 밖이면 `Invalid` 입니다. 잠금 안이라 로그는 부른 쪽이 남긴다.
          */
-        ReadResult makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;
+        ReadResult makeReadPlan( uint64 pathHash, ByteRange range, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;
         /**
          * @brief 디스크에서 읽은 걸친 블록의 저장 바이트(@p storedBytes)를 블록마다 풀고 CRC 를 맞춘 뒤 계획의 범위를 @p outBytes 에 담습니다. 동기 · 비동기 읽기가 같은 길을 씁니다.
          * @param packPath 실패 로그에 적을 팩 경로
