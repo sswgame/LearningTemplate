@@ -220,7 +220,7 @@ namespace sw
         if ( _race.getPhase() != MatchPhase::Ended )
             return;
         const bool bWon = getPlayerFinishPlace() == KartGameModeComponentInternal::kFirstPlace;
-        endMatch( hashed_string( bWon ? kWinResult : kLoseResult ) );
+        endMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }
 
     void KartGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

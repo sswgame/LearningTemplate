@@ -4,7 +4,7 @@
   메트로배니아 미니게임(metroidvania — GF_Metroidvania 키트)의 한 판 — 쉬기 → 보통 적 → 능력 줍기 → 저장 · 불러오기 → 2단 점프로 문턱 넘기 → 보스 → 결과 보고 → 허브.
   플레이어와 같은 입력(키 · 입력 맵 액션 Metroidvania.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.
   자리: 시작 · 쉬는 곳 2.5, 허물 9, 날개 18, 문턱 벽 24(높이 4 m — 한 번 점프 3.2 m 로 못 넘는다), 파수꾼 33. 달리기 7 m/s, 사거리 2.2 m. 허물은 두 번(50 씩), 파수꾼은 다섯 번(받는 피해 0.4 배).
-  감시 값: Metroidvania.Phase(0 탐험, 1 죽음, 2 승리) · .PlayerX · .Abilities · .Currency · .VisitedAreas.
+  감시 값: Metroidvania.Phase(0 탐험, 1 죽음) · .Result(MatchResult) · .PlayerX · .Abilities · .Currency · .VisitedAreas.
   실행: ctest -R Scenario.playground · App -scenario=game/playground/automation/metroidvania_slice.scenario.xml -unattended
 -->
 <Scenario name="game.playground.metroidvania_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -67,7 +67,7 @@
 	<Action name="Metroidvania.Attack"/>
 	<AdvanceSimulation frames="30"/>
 	<Action name="Metroidvania.Attack"/>
-	<WaitUntil watch="Metroidvania.Phase" is="Won" timeoutFrames="60"/>
+	<WaitUntil watch="Metroidvania.Result" is="Win" timeoutFrames="60"/>
 	<Expect watch="Metroidvania.Currency" equals="65"/>
 	<ExpectLog id="Metroidvania.Won" count="1"/>
 	<!-- 결과를 3 초 보인 뒤 스스로 끝나 허브(입구 씬)로 간다 -->

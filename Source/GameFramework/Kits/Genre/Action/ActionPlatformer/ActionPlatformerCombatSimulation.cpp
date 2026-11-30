@@ -69,7 +69,7 @@ namespace sw
         _projectiles.setPlaneNormal( float3{ 0.0f, 0.0f, 1.0f } ); // 화면 평면(XY)
     }
 
-    ProjectileState ActionPlatformerCombatSimulation::makeProjectile( const float2& position, const float2& velocity, ActionTeam team, float32 damage, float32 lifetime )
+    ProjectileState ActionPlatformerCombatSimulation::makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, float32 lifetime )
     {
         ProjectileState projectile;
         projectile._position         = float3{ position._x, position._y, 0.0f };
@@ -77,7 +77,7 @@ namespace sw
         projectile._velocity         = float3{ velocity._x, velocity._y, 0.0f };
         projectile._damage           = damage;
         projectile._lifetime         = lifetime;
-        projectile._team             = static_cast<int32>( team );
+        projectile._team             = team;
         return projectile;
     }
 
@@ -157,7 +157,7 @@ namespace sw
             pelletDirection      = length > MathUtil::kLooseEpsilon ? pelletDirection * ( 1.0f / length ) : direction;
             ProjectileState projectile =
                 ProjectileState::launch( _gun.getShot(), float3{ origin._x, origin._y, 0.0f }, float3{ pelletDirection._x, pelletDirection._y, 0.0f }, 0.0f );
-            projectile._team = static_cast<int32>( ActionTeam::Player );
+            projectile._team = kPlayerTeam;
             (void)spawnProjectile( projectile ); // 투사체 id 는 쓰지 않는다
         }
         pushEvent( ActionPlatformerCombatEventKind::GunFired, _gun.getDef()._id, static_cast<int32>( shot._listRay.size() ) );
@@ -224,10 +224,10 @@ namespace sw
             bool                    bReflected = false;
             for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
             {
-                const bool bEnemy = projectile._team == static_cast<int32>( ActionTeam::Enemy );
+                const bool bEnemy = projectile._team == kEnemyTeam;
                 if ( bEnemy == false || float3::getDistanceSquared( projectile._position, player ) > rules._radius * rules._radius )
                     continue;
-                projectile.deflect( static_cast<int32>( ActionTeam::Player ), rules._reflectSpeedScale, rules._reflectDamageScale );
+                projectile.deflect( kPlayerTeam, rules._reflectSpeedScale, rules._reflectDamageScale );
                 bReflected = true;
                 pushEvent( ActionPlatformerCombatEventKind::ProjectileReflected, hashed_string{}, static_cast<int32>( projectile._id ) );
             }
@@ -241,7 +241,7 @@ namespace sw
         (void)_projectiles.step( kFrameTime, query ); // 사건은 쓰지 않는다
     }
 
-    int32 ActionPlatformerCombatSimulation::takeProjectileHits( ActionTeam team, const float2& center, float32 radius, vector<ProjectileState>& outListHit )
+    int32 ActionPlatformerCombatSimulation::takeProjectileHits( int32 team, const float2& center, float32 radius, vector<ProjectileState>& outListHit )
     {
         outListHit.clear();
         if ( radius < 0.0f )
@@ -249,7 +249,7 @@ namespace sw
         const float3 point = float3{ center._x, center._y, 0.0f };
         for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
         {
-            if ( projectile._team == static_cast<int32>( team ) && float3::getDistanceSquared( projectile._position, point ) <= radius * radius )
+            if ( projectile._team == team && float3::getDistanceSquared( projectile._position, point ) <= radius * radius )
             {
                 outListHit.push_back( projectile );
                 projectile._bAlive = SW_FALSE;
@@ -311,7 +311,7 @@ namespace sw
             return;
         for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
         {
-            const bool bTeamValid = projectile._team == static_cast<int32>( ActionTeam::Player ) || projectile._team == static_cast<int32>( ActionTeam::Enemy );
+            const bool bTeamValid = projectile._team == kPlayerTeam || projectile._team == kEnemyTeam;
             io.check( bTeamValid && projectile._position._z == 0.0f && projectile._velocity._z == 0.0f );
         }
         _eventBuffer.clear();

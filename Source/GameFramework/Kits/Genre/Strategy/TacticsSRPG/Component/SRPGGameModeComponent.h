@@ -25,7 +25,7 @@
 #include "GameFramework/Kits/Genre/Strategy/TacticsSRPG/SRPGCommanderAI.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
-#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Progression/GrowthLog.h"
 
 namespace sw

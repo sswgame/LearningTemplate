@@ -174,7 +174,7 @@ namespace sw
             hashed_string     _projectileID{};
             float3            _origin{}; ///< 쏜 유닛의 발 위치(탄은 몸 밖에서 나간다)
             float3            _direction{};
-            uint8             _bFromPlayer{ SW_FALSE };
+            int32             _team{ kNoTeam }; ///< 쏜 유닛의 팀(`ArenaUnitView::_team`)
         };
 
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */

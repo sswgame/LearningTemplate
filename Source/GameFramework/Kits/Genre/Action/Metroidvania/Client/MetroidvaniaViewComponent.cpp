@@ -186,7 +186,8 @@ namespace sw
         const HealthStateMachine& health = director.getPlayer().getHealthMachine();
         _hudViewModel->setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getDeathRest().getFlaskCharges() );
         _hudViewModel->setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
-        _hudViewModel->setResult( director.getExplorePhase() == MetroidvaniaPhase::Dead, director.getExplorePhase() == MetroidvaniaPhase::Won );
+        _hudViewModel->setHints( director.getExplorePhase() == MetroidvaniaPhase::Dead );
+        _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw
 

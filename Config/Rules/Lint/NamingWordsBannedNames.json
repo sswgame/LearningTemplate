@@ -26,6 +26,8 @@
     "parseFloat3Text": "XMLReadUtil::readAttribute<float3> — 캐릭터 읽개는 공용 XML 읽기를 부른다(2026-12-01)",
     "parseRotationText": "XMLReadUtil::readAttribute<quaternion> — 캐릭터 읽개는 공용 XML 읽기를 부른다(2026-12-01)",
     "readFloatAttribute": "XMLReadUtil::readAttribute<float2 · float3 · float4> — XML 속성 읽기는 형식 템플릿 하나다(2026-12-01)",
+    "ActionTeam": "ActionPlatformerCombatSimulation::kPlayerTeam · kEnemyTeam — 팀은 int32 팀 번호 하나이고 적대는 isHostileTeam 이 판정한다(2026-12-01)",
+    "getEndResult": "MatchGameModeComponent::getMatchResult — 판의 끝은 MatchResult 열거 하나이고 이름은 findResultName 이 만든다(2026-12-01)",
     "trySendMessage": "INetPeers::send( NetSendTarget::connection( id ), channel, bytes, NetSendMode::failOnFull() ) · NetMessageWriter::send( peers, target, NetSendMode::failOnFull() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendMessageToPeers": "NetMessageWriter::send( peers, NetSendTarget::peers() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendToPeers": "NetMessageWriter::sendRaw( peers, NetSendTarget::peers(), channel ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",

@@ -4,7 +4,7 @@
  *        패리 반사(창 안의 적 탄을 되받아침), 히트스톱(맞힌 순간 세상이 멈춤)을 다룹니다.
  * @details 한 번 호출할 때 한 프레임(`advanceFrame`)씩 진행한다. 시간 단위가 프레임이므로 결정적이다. 히트스톱 동안은 탄, 패리 창, 공격 기억이 모두 멈추고, 기술은 자기 히트스톱만 줄인다.
  *          맞았는지(히트박스 겹침)는 게임이 확인해서 `registerMeleeContact` 로 알려 준다.
- *          탄은 단일 발사체 시뮬레이션(`ProjectileSimulation`)을 화면 평면(XY, z = 0)에 묶어 돌린다. 2D 를 따로 두지 않는 까닭은 그 헤더에 있다. 편은 `ProjectileState::_team`(= `ActionTeam`)이다.
+ *          탄은 단일 발사체 시뮬레이션(`ProjectileSimulation`)을 화면 평면(XY, z = 0)에 묶어 돌린다. 2D 를 따로 두지 않는 까닭은 그 헤더에 있다. 편은 `ProjectileState::_team`(`kPlayerTeam` · `kEnemyTeam`)이다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -29,13 +29,6 @@ namespace sw
     class ActionPlatformerCatalog;
     class Archive;
     class PlatformTileMap;
-
-    /** @brief 진영(편)입니다. 탄의 `ProjectileState::_team` 에 그 값을 넣습니다. */
-    enum class ActionTeam : uint8
-    {
-        Player = 0,
-        Enemy
-    };
 } // namespace sw
 
 namespace sw
@@ -72,12 +65,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr float32 kFrameTime = 1.0f / 60.0f; ///< 한 프레임의 시간(탄과 총에 쓴다)
+        static constexpr float32 kFrameTime  = 1.0f / 60.0f; ///< 한 프레임의 시간(탄과 총에 쓴다)
+        static constexpr int32   kPlayerTeam = 0;            ///< 플레이어 편 팀 번호(`TeamAttitude` 규칙의 팀)
+        static constexpr int32   kEnemyTeam  = 1;            ///< 적 편 팀 번호
 
         ActionPlatformerCombatSimulation();
 
-        /** @brief 화면 평면 위의 탄 하나입니다(적의 탄 · 테스트). 수명 @p lifetime 초가 지나면 사라집니다. */
-        [[nodiscard]] static ProjectileState makeProjectile( const float2& position, const float2& velocity, ActionTeam team, float32 damage, float32 lifetime );
+        /** @brief 화면 평면 위의 탄 하나입니다(적의 탄 · 테스트). 수명 @p lifetime 초가 지나면 사라집니다. @p team 은 `kPlayerTeam` · `kEnemyTeam` 입니다. */
+        [[nodiscard]] static ProjectileState makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, float32 lifetime );
 
         /** @brief 규칙, 기술 테이블, 사용할 콤보를 설정합니다. 모르는 콤보이거나 콤보가 기술 테이블에 없는 기술을 들면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
         [[nodiscard]] bool initialize( const ActionPlatformerCatalog& catalog, const MoveCatalog& moves, const hashed_string& comboID );
@@ -106,7 +101,7 @@ namespace sw
          */
         void advanceFrame( const PlatformTileMap& map, const float2& playerPosition );
         /** @brief @p team 편의 투사체 중 @p center 를 중심으로 반경 @p radius 안에 있는 것을 꺼내고(맞은 것), 꺼낸 수를 반환합니다. */
-        int32 takeProjectileHits( ActionTeam team, const float2& center, float32 radius, vector<ProjectileState>& outListHit );
+        int32 takeProjectileHits( int32 team, const float2& center, float32 radius, vector<ProjectileState>& outListHit );
         void  pollEvents( vector<ActionPlatformerCombatEvent>& outListEvent );
 
         bool                           isFrozen() const { return _hitstopFrames > 0; }

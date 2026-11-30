@@ -25,15 +25,13 @@
 
 namespace sw
 {
-    /** @brief 액션 컴뱃 판의 단계입니다(감시 값 `ActionCombat.Phase` 의 수). */
+    /** @brief 액션 컴뱃 판의 진행 단계입니다(감시 값 `ActionCombat.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `ActionCombat.Result`)다. */
     ENUM()
     enum class ActionCombatPhase : uint8
     {
         Hall = 0, ///< 홀 전투 중
         BossWait, ///< 홀을 깨고 보스 룸이 열리기를 기다린다
-        Boss,     ///< 보스 전투 중
-        Victory,  ///< 보스를 쓰러뜨렸다
-        Defeat    ///< 플레이어 HP 가 0 이 되었다
+        Boss      ///< 보스 전투 중(보스를 쓰러뜨리면 Win, 플레이어 HP 가 0 이면 Lose 로 끝난다)
     };
 } // namespace sw
 

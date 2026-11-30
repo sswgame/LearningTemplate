@@ -46,9 +46,10 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _destroyedVisibility, toHUDVisibility( bDestroyed ) );
     }
 
-    void MechArenaHUDViewModel::setResult( bool bWon, bool bLost )
+    void MechArenaHUDViewModel::setResult( MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( bWon ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( bLost ) );
+        // 비김은 따로 글이 없어 진 글을 보인다(이기지 못한 끝).
+        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( result != MatchResult::Ongoing && result != MatchResult::Win ) );
     }
 } // namespace sw

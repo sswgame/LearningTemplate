@@ -29,12 +29,30 @@ namespace sw
 
     MatchGameModeComponent::MatchGameModeComponent( float32 resultHoldSeconds )
         : _resultHoldSeconds{ resultHoldSeconds }
-        , _endResult{}
+        , _matchResult{ MatchResult::Ongoing }
         , _resultHoldLeft{ 0.0f }
     {
     }
 
     MatchGameModeComponent::~MatchGameModeComponent() = default;
+
+    const utf8* MatchGameModeComponent::findResultName( MatchResult result )
+    {
+        switch ( result )
+        {
+            case MatchResult::Win:
+                return kWinResult;
+            case MatchResult::Lose:
+                return kLoseResult;
+            case MatchResult::Draw:
+                return kDrawResult;
+            case MatchResult::Fled:
+                return kFledResult;
+            case MatchResult::Ongoing:
+                break;
+        }
+        return "";
+    }
 
     void MatchGameModeComponent::updateGame( GameSeconds frameTime )
     {
@@ -53,10 +71,10 @@ namespace sw
             finishMinigame();
     }
 
-    void MatchGameModeComponent::endMatch( const hashed_string& resultName )
+    void MatchGameModeComponent::endMatch( MatchResult result )
     {
-        SW_ASSERT( resultName.empty() == false && isMatchEnded() == false );
-        _endResult      = resultName;
+        SW_ASSERT( result != MatchResult::Ongoing && isMatchEnded() == false );
+        _matchResult    = result;
         _resultHoldLeft = _resultHoldSeconds;
         if ( _resultHoldSeconds <= 0.0f )
             finishMinigame();
@@ -70,11 +88,11 @@ namespace sw
         if ( pFlow == nullptr || pFlow->findActiveDefinition() == nullptr )
         {
             SW_LOG_ERROR_ID( "GameMode.FinishWithoutMinigame", "GameMode '%#' finishes with result '%#' but no minigame is active - only a minigame director ends a minigame",
-                             getTypeName().c_str(), _endResult.c_str() );
+                             getTypeName().c_str(), findResultName( _matchResult ) );
             return;
         }
         vector<MinigameResultValue> listValue;
         collectMinigameResult( listValue );
-        pFlow->requestLeave( _endResult, std::move( listValue ) );
+        pFlow->requestLeave( hashed_string( findResultName( _matchResult ) ), std::move( listValue ) );
     }
 } // namespace sw
