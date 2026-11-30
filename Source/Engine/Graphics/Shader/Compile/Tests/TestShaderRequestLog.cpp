@@ -6,6 +6,8 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/ContentHash.h"
+#include "Engine/Content/CookJob.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Compile/ShaderRequestLog.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
@@ -14,6 +16,9 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 의존 키를 보지 않는 케이스가 적는 키입니다. */
+    constexpr uint64 kDependencyKey = 0x1234;
+
     ShaderCompileDesc makeRequestDesc( const utf8* pSource, ShaderTargetFormat format )
     {
         ShaderCompileDesc desc;
@@ -28,6 +33,23 @@ namespace
     {
         return ShaderMacroDefine{ string( pName ), string( pValue ) };
     }
+
+    /** @brief 주 소스와 include 하나를 읽은 셰이더 컴파일의 의존 키입니다(`CookRecord::_key` 와 같은 계산 — `CookJob::computeKey`). */
+    uint64 makeDependencyKey( string_view sourceText, string_view includeText )
+    {
+        CookJobDesc jobDesc;
+        jobDesc._cookerName = "Shader";
+        jobDesc._codeDigest = 1;
+        jobDesc._target     = "dx12";
+        CookInput source;
+        source._kind         = CookInputKind::Asset;
+        source._source       = "engine/shaders/forward_lit.hlsl";
+        source._contentHash  = ContentHash::computeBytes( reinterpret_cast<const uint8*>( sourceText.data() ), sourceText.size() );
+        CookInput include    = source;
+        include._source      = "engine/shaders/include/gpu_message.hlsli";
+        include._contentHash = ContentHash::computeBytes( reinterpret_cast<const uint8*>( includeText.data() ), includeText.size() );
+        return CookJob::computeKey( jobDesc, { source, include } );
+    }
 } // namespace
 
 /**
@@ -37,16 +59,16 @@ namespace
 SW_TEST_CASE( ShaderRequestLogTest, DedupesPerFormatAndKeepsDefineOrder )
 {
     ShaderRequestLog requestLog;
-    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ) ) );
-    SW_EXPECT_FALSE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ) ) );
-    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXBC_D3D11 ) ) );
+    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey ) );
+    SW_EXPECT_FALSE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey ) );
+    SW_EXPECT_TRUE( requestLog.add( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey ) );
 
     ShaderCompileDesc first   = makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXBC_D3D11 );
     first._listDefine         = { makeDefine( "SW_A", "1" ), makeDefine( "SW_B", "2" ) };
     ShaderCompileDesc swapped = first;
     swapped._listDefine       = { makeDefine( "SW_B", "2" ), makeDefine( "SW_A", "1" ) };
-    SW_EXPECT_TRUE( requestLog.add( first ) );
-    SW_EXPECT_TRUE( requestLog.add( swapped ) );
+    SW_EXPECT_TRUE( requestLog.add( first, kDependencyKey ) );
+    SW_EXPECT_TRUE( requestLog.add( swapped, kDependencyKey ) );
     SW_EXPECT_EQUAL( size_t( 4 ), requestLog.size() );
 }
 
@@ -61,18 +83,18 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
     withDefine._listDefine       = { makeDefine( "SW_SKINNED", "1" ), makeDefine( "SW_LAYERS", "4" ) };
 
     ShaderRequestLog first;
-    (void)first.add( withDefine );
-    (void)first.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_OpenGL ) );
+    (void)first.add( withDefine, kDependencyKey );
+    (void)first.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_OpenGL ), kDependencyKey );
     const string text = first.makeText();
 
     ShaderRequestLog reread;
-    SW_REQUIRE_TRUE( reread.mergeText( text, 0 ).has_value() );
+    SW_REQUIRE_TRUE( reread.mergeText( text ).has_value() );
     SW_EXPECT_EQUAL( text, reread.makeText() );
 
     ShaderRequestLog other;
-    (void)other.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_OpenGL ) );
-    (void)other.add( makeRequestDesc( "engine/shaders/canvas.hlsl", ShaderTargetFormat::DXBC_D3D11 ) );
-    SW_REQUIRE_TRUE( other.mergeText( text, 0 ).has_value() );
+    (void)other.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_OpenGL ), kDependencyKey );
+    (void)other.add( makeRequestDesc( "engine/shaders/canvas.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey );
+    SW_REQUIRE_TRUE( other.mergeText( text ).has_value() );
     SW_EXPECT_EQUAL( size_t( 3 ), other.size() );
 
     bool bFound = false;
@@ -93,19 +115,22 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
 }
 
 /**
- * @brief [ShaderRequestLogTest] 머리 줄이 다르거나 줄 하나가 틀리면 오류이고, 그 글의 다른 줄도 더하지 않는다
+ * @brief [ShaderRequestLogTest] 머리 줄이 다르거나 줄 하나가 틀리면(의존 키가 없는 새 형식 줄 포함) 오류이고, 그 글의 다른 줄도 더하지 않는다
  * @details 판이 다른 기록을 일부만 읽으면 데우기가 무엇을 빠뜨렸는지 알 수 없다.
  */
 SW_TEST_CASE( ShaderRequestLogTest, RejectsWrongHeaderOrBadLineWithoutPartialAdd )
 {
     ShaderRequestLog requestLog;
-    (void)requestLog.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ) );
+    (void)requestLog.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey );
 
     string badLine{ ShaderRequestLog::kHeaderLine };
-    badLine += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\nnot-a-format\tps\tengine/shaders/canvas.hlsl\tPSMain\n";
-    SW_EXPECT_FALSE( requestLog.mergeText( badLine, 0 ).has_value() );
-    SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 0\n", 0 ).has_value() );
-    SW_EXPECT_FALSE( requestLog.mergeText( "", 0 ).has_value() );
+    badLine += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\t#0000000000001234\nnot-a-format\tps\tengine/shaders/canvas.hlsl\tPSMain\t#0000000000001234\n";
+    SW_EXPECT_FALSE( requestLog.mergeText( badLine ).has_value() );
+    string noKey{ ShaderRequestLog::kHeaderLine };
+    noKey += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\n";
+    SW_EXPECT_FALSE( requestLog.mergeText( noKey ).has_value() );
+    SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 0\n" ).has_value() );
+    SW_EXPECT_FALSE( requestLog.mergeText( "" ).has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), requestLog.size() );
 }
 
@@ -120,10 +145,10 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     SW_EXPECT_EQUAL( size_t( 0 ), missing->size() );
 
     ShaderRequestLog dx11Child;
-    (void)dx11Child.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ) );
+    (void)dx11Child.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey );
     ShaderRequestLog vkChild;
-    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ) );
-    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ) ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
+    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), kDependencyKey );
+    (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", ShaderTargetFormat::DXBC_D3D11 ), kDependencyKey ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
@@ -155,38 +180,36 @@ SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
 }
 
 /**
- * @brief [ShaderRequestLogTest] 주 소스가 기록 파일보다 늦게 쓰였을 때만 그 요청은 기록 뒤에 소스가 바뀐 낡은 요청이다
- * @details 같은 요청을 적은 파일이 여럿이면 가장 늦은 파일로 판정한다. 시각을 모르는 줄(실행 중 모은 기록)은 바뀌지 않았다고 본다(진 컴파일이 오류로 남는다).
+ * @brief [ShaderRequestLogTest] 주 소스는 그대로이고 include 만 바뀐 뒤 진 요청은 낡은 요청이고, 의존 입력이 기록 때와 같은데 진 요청은 실패다
+ * @details 의존 키는 주 소스와 연 include 의 내용 해시로 셈한다(`CookRecord::_key`). 주 소스만 보던 판정은 include 를 바꾼 묶음의 옛 define 조합을 실패로 셌다.
+ *          같은 요청을 여러 파일이 다른 키로 적었으면 하나라도 맞으면 낡지 않았다. 옛 형식(키 없음)의 요청은 진 컴파일이 모두 낡음이다.
  */
-SW_TEST_CASE( ShaderRequestLogTest, SourceChangedOnlyWhenSourceIsNewerThanEveryRecord )
+SW_TEST_CASE( ShaderRequestLogTest, IncludeOnlyChangeIsStale )
 {
-    const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
-    SW_REQUIRE_TRUE( resolver.has_value() );
-    const ShaderCompileDesc            desc  = makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", ShaderTargetFormat::DXIL_D3D12 );
-    const expected<ShaderCompileInput> input = resolver->resolve( desc._source );
-    SW_REQUIRE_TRUE( input.has_value() );
-    FileStat sourceStat{};
-    SW_REQUIRE_TRUE( FileUtil::getFileStat( input->_source, sourceStat ) );
-    const int64 sourceTicks = static_cast<int64>( sourceStat._writeTime );
+    const ShaderCompileDesc desc        = makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::DXIL_D3D12 );
+    const uint64            recordedKey = makeDependencyKey( "#include \"gpu_message.hlsli\"\n", "// old header\n" );
+    const uint64            includeKey  = makeDependencyKey( "#include \"gpu_message.hlsli\"\n", "#error \"new check\"\n" );
+    SW_REQUIRE_TRUE( recordedKey != includeKey );
 
-    ShaderRequestLog inMemory;
-    (void)inMemory.add( desc );
-    SW_EXPECT_FALSE( inMemory.wasSourceChangedSinceRecord( desc, *resolver ) );
+    ShaderRequestLog recorded;
+    (void)recorded.add( desc, recordedKey );
+    ShaderRequestLog reread;
+    SW_REQUIRE_TRUE( reread.mergeText( recorded.makeText() ).has_value() );
+    SW_EXPECT_TRUE( reread.isStale( desc, includeKey ) );
+    SW_EXPECT_FALSE( reread.isStale( desc, recordedKey ) );
+    SW_EXPECT_FALSE( reread.isStale( desc, 0 ) );                                                                                            // 입력을 풀기 전에 진 컴파일
+    SW_EXPECT_FALSE( reread.isStale( makeRequestDesc( "engine/shaders/forward_lit.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), includeKey ) ); // 기록에 없는 요청
 
-    const AbsolutePath folder = sw::test::makeScratchPath( "ShaderRequestsStale" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
-    const AbsolutePath older = folder.join( "Scenario.older.dx12.shaderrequests" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( older, inMemory.makeText() ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( older, sourceTicks - FileUtil::kFileTimeTicksPerSecond ).has_value() );
-    const expected<ShaderRequestLog> olderOnly = ShaderRequestLog::readFolder( folder );
-    SW_REQUIRE_TRUE( olderOnly.has_value() );
-    SW_EXPECT_TRUE( olderOnly->wasSourceChangedSinceRecord( desc, *resolver ) );
-    SW_EXPECT_FALSE( olderOnly->wasSourceChangedSinceRecord( makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", ShaderTargetFormat::SPIRV_Vulkan ), *resolver ) ); // 기록에 없는 요청
+    ShaderRequestLog newer;
+    (void)newer.add( desc, includeKey );
+    SW_REQUIRE_TRUE( reread.mergeText( newer.makeText() ).has_value() );
+    SW_EXPECT_FALSE( reread.isStale( desc, includeKey ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), reread.size() );
 
-    const AbsolutePath newer = folder.join( "Scenario.newer.dx12.shaderrequests" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( newer, inMemory.makeText() ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( newer, sourceTicks + FileUtil::kFileTimeTicksPerSecond ).has_value() );
-    const expected<ShaderRequestLog> withNewer = ShaderRequestLog::readFolder( folder );
-    SW_REQUIRE_TRUE( withNewer.has_value() );
-    SW_EXPECT_FALSE( withNewer->wasSourceChangedSinceRecord( desc, *resolver ) );
+    string legacy{ ShaderRequestLog::kLegacyHeaderLine };
+    legacy += "\ndx12\tps\tengine/shaders/forward_lit.hlsl\tPSMain\n";
+    ShaderRequestLog legacyLog;
+    SW_REQUIRE_TRUE( legacyLog.mergeText( legacy ).has_value() );
+    SW_EXPECT_EQUAL( size_t( 1 ), legacyLog.size() );
+    SW_EXPECT_TRUE( legacyLog.isStale( desc, recordedKey ) );
 }

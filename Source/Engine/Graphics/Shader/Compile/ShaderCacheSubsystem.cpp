@@ -365,7 +365,7 @@ namespace sw
             if ( iter != _mapCache.end() && iter->second._replaceSerial > replaceCountAtStart )
                 return result;
             if ( _requestLogPath.empty() == false )
-                (void)_requestLog.add( desc ); // 이미 적은 요청이면 할 일이 없다
+                (void)_requestLog.add( desc, result._record._key ); // 이미 적은 요청이면 의존 키만 바꾼다
             _mapCache.insert_or_assign( std::move( cacheKey ), std::move( entry ) );
             return result;
         }
@@ -455,7 +455,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutexCache };
         entry._replaceSerial = ++_replaceCount;
         if ( _requestLogPath.empty() == false )
-            (void)_requestLog.add( desc ); // 이미 적은 요청이면 할 일이 없다
+            (void)_requestLog.add( desc, result._record._key ); // 이미 적은 요청이면 의존 키만 바꾼다
         _mapCache.insert_or_assign( std::move( cacheKey ), std::move( entry ) );
         return true;
     }

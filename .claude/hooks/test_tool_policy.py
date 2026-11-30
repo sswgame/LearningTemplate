@@ -96,6 +96,17 @@ class ToolPolicyTest(unittest.TestCase):
         for command in ("git show HEAD:Scripts/verify/preflight.sh", "git log --oneline -- Scripts/verify/linux_verify.py"):
             self.assertIsNone(self.pre("Bash", {"command": command}))
 
+    def test_pipe_after_preflight_is_refused(self):
+        """파이프로 띄운 preflight 는 작업을 멈춰도 본체 · App.exe 가 남는다 — 스킬을 불렀어도 거절하고, 리다이렉트는 둔다."""
+        self.post("Skill", {"skill": "preflight"})
+        for command in ("bash Scripts/verify/preflight.sh --no-linux | tail -40", "bash Scripts/verify/preflight.sh --no-linux 2>&1 | tee build/p.log",
+                        "cd D:/P && bash Scripts/verify/preflight.sh --dry-run |& tail", "bash Scripts/verify/preflight.sh --dry-run 2>&1|grep OK"):
+            self.assertIn("no-piped-preflight", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
+        for command in ("bash Scripts/verify/preflight.sh --no-linux > build/p.log 2>&1", "bash Scripts/verify/preflight.sh --dry-run &> build/p.log",
+                        "bash Scripts/verify/preflight.sh --dry-run || echo failed", "git show HEAD:Scripts/verify/preflight.sh | head -3",
+                        "bash Scripts/verify/preflight.sh --dry-run > a.log 2>&1; tail -3 a.log | grep OK"):
+            self.assertIsNone(self.pre("Bash", {"command": command}), command)
+
     def test_shell_code_exploration_is_refused(self):
         """셸로 파일을 읽거나 찾는 명령은 거절하고, 실행 결과를 거르는 파이프 · Git 하위 명령 · 코드 인텔리전스 CLI 는 둔다(사용자 결정 2026-11-27)."""
         for tool, command in (("Bash", "grep -rn foo Source"), ("Bash", "cd x && cat a.h"), ("Bash", "git grep -n foo"), ("Bash", "git -C D:/P grep foo"),

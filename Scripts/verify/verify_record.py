@@ -22,7 +22,7 @@ Scripts/verify/verify_record.py
   쓴 데까지 읽힌다(Buildkite annotation · GitHub Actions 의 job summary 자리). 읽기는 `verify-history failures [--new]`.
 - 진행 줄 `[HH:MM:SS] [이름 n/전체] …`(`format_progress_line`) — 묶음 검증 출력과 `changed` 로그가 같은 꼴을 쓴다.
 
-명령은 `verify-history` 의 skip · pass · ok · failed · pre-push · failures 다(검증 기록과 테스트 이력을 한 명령에 둔다).
+명령은 `verify-history` 의 skip · pass · clear · ok · failed · pre-push · failures 다(검증 기록과 테스트 이력을 한 명령에 둔다).
 """
 
 from __future__ import annotations
@@ -339,6 +339,12 @@ def run_skip(project_root: Path, stage: str, sha: str) -> int:
 
 def write_stage(project_root: Path, stage: str, sha: str) -> int:
     update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.__setitem__(stage, sha))
+    return ExitCode.PASSED
+
+
+def clear_stage(project_root: Path, stage: str) -> int:
+    """단계 통과 기록을 지운다 — 다시 돌기 시작한 하위 일(preflight_run `_is_step_covered`)이 지거나 끊겨도 옛 기록으로 건너뛰지 않게."""
+    update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.pop(stage, None))
     return ExitCode.PASSED
 
 

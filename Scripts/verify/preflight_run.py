@@ -378,6 +378,8 @@ class StageContext:
 class Prerequisite(abc.ABC):
     """단계가 도는 데 있어야 하는 것 — 이것을 만드는 단계를 건너뛰면 실행기가 뒤 단계에 필요한 것만 다시 마련한다."""
 
+    record: str | None = None   # 단계 차례(`Stage.steps`)에서 따로 적는 하위 통과 기록(`<단계 기록>.<이것>`). 없으면 단계 기록만 따른다
+
     @abc.abstractmethod
     def prepare(self, shell: StageContext) -> None:
         """마련한다 — 지면 `StageFailedError`."""
@@ -387,6 +389,7 @@ class Job(abc.ABC):
     """한 단계 안에서 겹쳐 도는 갈래."""
 
     name: str
+    record: str | None = None   # Prerequisite.record 와 같다
 
     @abc.abstractmethod
     def run(self, shell: StageContext) -> bool:
@@ -531,10 +534,16 @@ class PreflightRun:
             if stage.record is not None:
                 self._current = (stage.record, time.monotonic())
             for step in stage.steps:
+                record = f"{stage.record}.{step.record}" if stage.record and step.record else None
+                if record is not None and self._is_step_covered(record):
+                    if not isinstance(step, Job):
+                        self._add_prepared(step)
+                    continue
                 if isinstance(step, Job):
-                    self._start_job(step)
+                    self._start_job(step, record)
                 else:
                     self._prepare(step)
+                    self._pass_step(record)
             stage.run(self.shell)
             self._join_jobs()
         except StageFailedError as failed:
@@ -626,26 +635,48 @@ class PreflightRun:
 
     # --- 겹침
 
+    def _is_step_covered(self, record: str) -> bool:
+        """
+        하위 일의 통과 기록이 이 sha 를 덮나(`verify-history skip` 이 통과 sha 와 까닭을 찍는다). 단계 하나가 져도 통과한 하위 일은 다시 돌지 않는다
+        (2026-11-30 lint 기준선 한 줄로 진 build 를 다시 부르자 통과한 빌드 여섯 · shipping-check 까지 45 분을 다시 돌았다). 덮지 않으면 돌기 전에 기록을 지운다 —
+        지거나 끊긴 빌드가 폴더를 그 커밋으로 반쯤 바꿔 두므로, 옛 기록이 남으면 되돌린 커밋에서 그 폴더를 검증 없이 건너뛴다.
+        """
+        if self.shell.run_record_command("verify-history", "skip", record, self.shell.sha):
+            self.shell.write_line(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)")
+            return True
+        if not self._dry and not self.shell.run_record_command("verify-history", "clear", record):
+            raise StageFailedError(f"{record} 통과 기록 지우기")
+        return False
+
+    def _pass_step(self, record: str | None) -> None:
+        if record is not None and not self._dry and not self.shell.run_record_command("verify-history", "pass", record, self.shell.sha):
+            raise StageFailedError(f"{record} 통과 기록")
+
     def _prepare(self, item: Prerequisite) -> None:
         item.prepare(self.shell)
+        self._add_prepared(item)
+
+    def _add_prepared(self, item: Prerequisite) -> None:
+        """마련된 것으로 친다 — 입력이 모두 마련된 떼어 띄울 단계를 띄운다."""
         self._prepared.add(item)
         for stage in self._selected:
             if isinstance(stage, BackgroundStage) and stage.name not in self._background and self._prepared.issuperset(stage.inputs):
                 self._start_background(stage)
 
-    def _start_job(self, job: Job) -> None:
+    def _start_job(self, job: Job, record: str | None = None) -> None:
         if self._dry:   # 차례로 찍는다(출력이 섞이지 않게)
             self.shell.write_line(f"[dry] -- 갈래 {job.name} (겹쳐 돈다)")
             job.run(self.shell)
             return
-        self._jobs.append((job, self._executor.submit(self._run_job, job, self.shell.stage_scope)))
+        self._jobs.append((job, self._executor.submit(self._run_job, job, self.shell.stage_scope, record)))
 
-    def _run_job(self, job: Job, scope: tuple[str, str, str]) -> bool:
-        """갈래 스레드 — 줄 머리 · 실패의 단계는 띄운 단계의 것이다. 갈래가 아무것도 적지 않고 지면 갈래를 한 줄로 적는다."""
+    def _run_job(self, job: Job, scope: tuple[str, str, str], record: str | None) -> bool:
+        """갈래 스레드 — 줄 머리 · 실패의 단계는 띄운 단계의 것이다. 통과하면 하위 기록(@p record)을 적는다. 갈래가 아무것도 적지 않고 지면 갈래를 한 줄로 적는다."""
         self.shell.enter_stage(*scope)
         reason = "갈래가 졌다 - 위 줄"
         try:
             if job.run(self.shell):
+                self._pass_step(record)
                 return True
         except StageFailedError as failed:
             reason = str(failed)

@@ -164,6 +164,18 @@
       "hint": "묶음 검증 · push 전에 `Skill` 로 preflight 를 부른다."
     },
     {
+      "name": "no-piped-preflight",
+      "tools": [
+        "Bash",
+        "PowerShell"
+      ],
+      "shell": "(?m)(^|[;&|(]\\s*)(bash|sh)\\s+\\S*preflight\\.sh(?:[^|;&\\n]|[<>]&|&>)*\\|(?!\\|)",
+      "requiresAny": [
+        "never"
+      ],
+      "hint": "preflight.sh 를 파이프(`preflight.sh … | tail`)로 띄우지 않는다 — 백그라운드 작업을 멈추면 파이프 끝만 죽고 preflight 본체와 자식 App.exe 가 남는다. 출력은 `bash Scripts/verify/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 run_in_background 로 띄운다."
+    },
+    {
       "name": "review-before-integrating-worker",
       "tools": [
         "Bash",

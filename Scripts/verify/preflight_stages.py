@@ -36,6 +36,10 @@ class PresetBuild(Prerequisite):
 
     preset: str
 
+    @property
+    def record(self) -> str:
+        return self.preset
+
     def prepare(self, shell: StageContext) -> None:
         shell.build(self.preset)
 
@@ -44,6 +48,8 @@ class PresetBuild(Prerequisite):
 class ImportedAssets(Prerequisite):
     """임포트 산출물 — 낡은 산출물을 Content 에 다시 쓰는 일이라 배포 빌드의 쿠킹이 그 파일을 읽는 동안 돌지 않게 먼저 끝낸다(ctest 의 고정 단계 ImportedAssets 는 그 뒤 곧바로
     끝난다). 최적화 App 으로 임포트한다 — Debug 의 BC7 · BC6H 압축기는 큰 텍스처 하나에 몇 분이다(AssetImportEntry.TextureImportDebugBuild). 산출물은 구성과 무관하게 Content 하나다."""
+
+    record = "import"
 
     def prepare(self, shell: StageContext) -> None:
         if not shell.run_tests(RELEASE.preset, "import", "-L", "import"):
@@ -77,6 +83,7 @@ class ShippingBuildJob(Job):
     """배포 프리셋 둘(shipping-check 가 띄우는 것과 같은 목록, 플레이어 Client 와 전용 Server). 쿠킹이 Content 를 읽으므로 임포트 뒤에 띄운다."""
 
     name = "shipping build"
+    record = "shipping"   # 배포 빌드와 shipping-check 를 한 기록으로 — 기동 확인은 그 빌드 산출물만 띄운다
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 다른 갈래가 동시에 짓지 않게
     # 서버 개발 빌드도 이 갈래가 서버 배포 앞에서 짓는다(Ninja-Release 는 이 갈래보다 먼저 끝났다).
     presets = (SHIPPING_CLIENT_PRESET, SERVER.preset, SHIPPING_SERVER_PRESET)
@@ -93,6 +100,7 @@ class StdContainerBuildJob(Job):
 
     name = "std container build"
     preset = "Ninja-Release-STL"
+    record = preset
 
     def run(self, shell: StageContext) -> bool:
         shell.build(self.preset)
@@ -182,7 +190,8 @@ class ShaderWarmJob(Job):
 class BuildStage(Stage):
     """lint --all(뒤에서) ‖ Release 빌드 → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check ‖ std 컨테이너 빌드).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
-    --from 의 cpu 단계 shipping-check 가 직접 짓는다."""
+    --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.import` · `build.shipping`)을 남기고,
+    다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
     last_start = "build"

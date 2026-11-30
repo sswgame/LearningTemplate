@@ -5,8 +5,9 @@
 # 소스가 없어진 요청을 건너뛰는 규칙은 단위 테스트(`ShaderRequestLogTest`)가 본다 — 여기서 경고 줄을 내지 않는다.
 # 입력: APP · DDC_DIR · REQUEST_DIR · LOG_DIR(모두 절대 경로).
 file(REMOVE_RECURSE "${DDC_DIR}" "${REQUEST_DIR}")
-# 머리 줄 + 요청 한 줄(형식 폴더 · 스테이지 태그 · 소스 · 진입점 — 탭으로 가른다). 형식은 ShaderRequestLog.h 의 설명이다.
-file(WRITE "${REQUEST_DIR}/warm.shaderrequests" "SW shader request log 1\ndx12\tcs\tengine/shaders/gpu_nan_check.hlsl\tCSMain\n")
+# 머리 줄 + 요청 한 줄(형식 폴더 · 스테이지 태그 · 소스 · 진입점 · 의존 키 — 탭으로 가른다). 형식은 ShaderRequestLog.h 의 설명이다.
+# 의존 키는 진 컴파일을 낡음으로 가를 때만 쓴다. 이 요청은 컴파일이 이겨야 하므로 모르는 키(0)를 적는다.
+file(WRITE "${REQUEST_DIR}/warm.shaderrequests" "SW shader request log 2\ndx12\tcs\tengine/shaders/gpu_nan_check.hlsl\tCSMain\t#0000000000000000\n")
 foreach(pass first second)
 	set(log_path "${LOG_DIR}/ShaderCacheSubsystem.warm.${pass}.log")
 	execute_process(
