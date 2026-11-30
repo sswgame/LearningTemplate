@@ -26,7 +26,13 @@
  * 언리얼 ShaderPrint 도 쓰기 자리를 줄이려 셰이더마다 출력 지점을 한정한다. BEGIN 과 END 는 블록 괄호의 짝이라 END 를 빠뜨리면 컴파일되지 않고,
  * checks 는 그 블록 안에만 있어 블록 밖에서 검사를 기억할 수 없다. 블록 안에서 return 하면 기억한 검사가 버려지므로 묶음 안에는 return 을 두지 않는다.
  *
- * **퍼뮤테이션이다.** 셰이더에 `SW_GPU_MESSAGES_ENABLED` 가 정의될 때만 버퍼를 선언하고 기록을 낸다. 아니면 기록 매크로가 비어 코드도 바인딩(u4)도 없다. Shipping 은 그 define 을
+ * **메시지 대상 패스에서만 쓴다.** 패스 표의 `kGPUMessageTarget` 패스는 늘 `SW_GPU_MESSAGE_TARGET` 을 받는다(`RenderPassKindInfo::selectShader`, 쿠커와 런타임이 같은 함수).
+ * 그 define 이 없으면 문맥 형식(GPUMessageContext · GPUMessageChecks)을 선언하지 않고 매크로는 선언되지 않은 이름 `SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS` 로 펼친다.
+ * 그래서 대상이 아닌 패스 셰이더가 메시지를 쓰면 쿡이 컴파일 오류로 멈춘다.
+ * 대상이 아닌 패스는 메시지 변형으로 컴파일되는 일이 없어 매크로가 늘 비고, 그 검사는 조용히 사라진다. 같은 파일을 대상 밖에서도 쓰면(fullscreen_blit 의 빛 쿠키 아틀라스,
+ * gpu_cull 의 간접 인자 커널) 그 자리만 `#if defined( SW_GPU_MESSAGE_TARGET )` 로 가둔다.
+ *
+ * **퍼뮤테이션이다.** 대상 패스 셰이더에 `SW_GPU_MESSAGES_ENABLED` 까지 정의될 때만 버퍼를 선언하고 기록을 낸다. 아니면 기록 매크로가 비어 코드도 바인딩(u4)도 없다. Shipping 은 그 define 을
  * 붙이지 않는다(`GPUMessageChannel::isRequested`). 조건 · 인자 식도 평가하지 않으므로 부작용 있는 식을 넣지 않는다. 문맥 값과 그 인자는 두 구성 모두 있지만
  * 메시지 변형이 아니면 읽는 곳이 없어 컴파일러가 지운다(셰이더 함수는 모두 인라인된다).
  */
@@ -35,6 +41,12 @@
 #define SW_ENGINE_GPUMESSAGE_HLSLI
 
 #include "gpu_message_ids.hlsli"
+
+#if defined( SW_GPU_MESSAGES_ENABLED ) && !defined( SW_GPU_MESSAGE_TARGET )
+    #error "SW_GPU_MESSAGES_ENABLED without SW_GPU_MESSAGE_TARGET - only kGPUMessageTarget passes get the message variant (RenderPassKindInfo::selectShader)"
+#endif
+
+#if defined( SW_GPU_MESSAGE_TARGET )
 
 /** @brief 기록을 내는 호출(픽셀 또는 컴퓨트 스레드)입니다. 진입점이 SW_GPU_MESSAGE_THREAD · SW_GPU_MESSAGE_PIXEL 로 만든다. */
 struct GPUMessageContext
@@ -81,10 +93,10 @@ static GPUMessageChecks GPUMessageChecks::start( GPUMessageContext context )
     return checks;
 }
 
-#define SW_GPU_MESSAGE_THREAD( message, thread )    const GPUMessageContext message = GPUMessageContext::forThread( thread )
-#define SW_GPU_MESSAGE_PIXEL( message, svPosition ) const GPUMessageContext message = GPUMessageContext::forPixel( svPosition )
+    #define SW_GPU_MESSAGE_THREAD( message, thread )    const GPUMessageContext message = GPUMessageContext::forThread( thread )
+    #define SW_GPU_MESSAGE_PIXEL( message, svPosition ) const GPUMessageContext message = GPUMessageContext::forPixel( svPosition )
 
-#if defined( SW_GPU_MESSAGES_ENABLED )
+    #if defined( SW_GPU_MESSAGES_ENABLED )
 
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_GPUMessageRW, SW_SLOT_GPU_MESSAGE_UAV );
 
@@ -188,47 +200,64 @@ static bool GPUMessage::isFinite( float4 value )
     return GPUMessage::isFinite( value.xyz ) && GPUMessage::isFinite( value.w );
 }
 
-    #define SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) uint4( GPUMessage::toBits( a0 ), GPUMessage::toBits( a1 ), GPUMessage::toBits( a2 ), GPUMessage::toBits( a3 ) )
-    #define SW_GPU_PRINT( message, messageID, a0, a1, a2, a3 )                              \
-        if ( GPUMessage::isSelected( message ) )                                            \
-        {                                                                                   \
-            GPUMessage::write( message, messageID, SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) ); \
-        }
-    #define SW_GPU_LOG( message, messageID, a0, a1, a2, a3 )                                \
-        if ( GPUMessage::takeLogBudget( messageID ) )                                       \
-        {                                                                                   \
-            GPUMessage::write( message, messageID, SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) ); \
-        }
-    #define SW_GPU_ASSERT_ARGS( message, condition, conditionID, a0, a1, a2, a3 )             \
-        if ( ( condition ) == false )                                                         \
-        {                                                                                     \
-            GPUMessage::write( message, conditionID, SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) ); \
-        }
-    #define SW_GPU_ASSERT( message, condition, conditionID, value ) SW_GPU_ASSERT_ARGS( message, condition, conditionID, value, 0u, 0u, 0u )
-    #define SW_GPU_CHECK( checks, condition, conditionID, value ) \
-        if ( ( condition ) == false )                             \
-        {                                                         \
-            GPUMessage::noteCheck( checks, conditionID, value );  \
-        }
+        #define SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) uint4( GPUMessage::toBits( a0 ), GPUMessage::toBits( a1 ), GPUMessage::toBits( a2 ), GPUMessage::toBits( a3 ) )
+        #define SW_GPU_PRINT( message, messageID, a0, a1, a2, a3 )                              \
+            if ( GPUMessage::isSelected( message ) )                                            \
+            {                                                                                   \
+                GPUMessage::write( message, messageID, SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) ); \
+            }
+        #define SW_GPU_LOG( message, messageID, a0, a1, a2, a3 )                                \
+            if ( GPUMessage::takeLogBudget( messageID ) )                                       \
+            {                                                                                   \
+                GPUMessage::write( message, messageID, SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) ); \
+            }
+        #define SW_GPU_ASSERT_ARGS( message, condition, conditionID, a0, a1, a2, a3 )             \
+            if ( ( condition ) == false )                                                         \
+            {                                                                                     \
+                GPUMessage::write( message, conditionID, SW_GPU_MESSAGE_ARGS( a0, a1, a2, a3 ) ); \
+            }
+        #define SW_GPU_ASSERT( message, condition, conditionID, value ) SW_GPU_ASSERT_ARGS( message, condition, conditionID, value, 0u, 0u, 0u )
+        #define SW_GPU_CHECK( checks, condition, conditionID, value ) \
+            if ( ( condition ) == false )                             \
+            {                                                         \
+                GPUMessage::noteCheck( checks, conditionID, value );  \
+            }
+        #define SW_GPU_CHECKS_BEGIN( checks, message ) \
+            {                                          \
+                GPUMessageChecks checks = GPUMessageChecks::start( message );
+        #define SW_GPU_CHECKS_END( checks )    \
+            GPUMessage::flushChecks( checks ); \
+            }
+
+    #else // !SW_GPU_MESSAGES_ENABLED
+
+        #define SW_GPU_PRINT( message, messageID, a0, a1, a2, a3 )
+        #define SW_GPU_LOG( message, messageID, a0, a1, a2, a3 )
+        #define SW_GPU_ASSERT_ARGS( message, condition, conditionID, a0, a1, a2, a3 )
+        #define SW_GPU_ASSERT( message, condition, conditionID, value )
+        #define SW_GPU_CHECK( checks, condition, conditionID, value )
+        #define SW_GPU_CHECKS_BEGIN( checks, message ) \
+            {                                          \
+                GPUMessageChecks checks = GPUMessageChecks::start( message );
+        #define SW_GPU_CHECKS_END( checks ) }
+
+    #endif // SW_GPU_MESSAGES_ENABLED
+
+#else // !SW_GPU_MESSAGE_TARGET
+
+    // 대상이 아닌 패스에서 쓰면 오류 줄에 까닭이 보이도록 선언되지 않은 이름으로 펼친다.
+    #define SW_GPU_MESSAGE_THREAD( message, thread )                              SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS
+    #define SW_GPU_MESSAGE_PIXEL( message, svPosition )                           SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS
+    #define SW_GPU_PRINT( message, messageID, a0, a1, a2, a3 )                    SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS;
+    #define SW_GPU_LOG( message, messageID, a0, a1, a2, a3 )                      SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS;
+    #define SW_GPU_ASSERT_ARGS( message, condition, conditionID, a0, a1, a2, a3 ) SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS;
+    #define SW_GPU_ASSERT( message, condition, conditionID, value )               SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS;
+    #define SW_GPU_CHECK( checks, condition, conditionID, value )                 SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS;
     #define SW_GPU_CHECKS_BEGIN( checks, message ) \
         {                                          \
-            GPUMessageChecks checks = GPUMessageChecks::start( message );
-    #define SW_GPU_CHECKS_END( checks )    \
-        GPUMessage::flushChecks( checks ); \
-        }
-
-#else // !SW_GPU_MESSAGES_ENABLED
-
-    #define SW_GPU_PRINT( message, messageID, a0, a1, a2, a3 )
-    #define SW_GPU_LOG( message, messageID, a0, a1, a2, a3 )
-    #define SW_GPU_ASSERT_ARGS( message, condition, conditionID, a0, a1, a2, a3 )
-    #define SW_GPU_ASSERT( message, condition, conditionID, value )
-    #define SW_GPU_CHECK( checks, condition, conditionID, value )
-    #define SW_GPU_CHECKS_BEGIN( checks, message ) \
-        {                                          \
-            GPUMessageChecks checks = GPUMessageChecks::start( message );
+            SW_GPU_MESSAGE_NEEDS_kGPUMessageTarget_PASS;
     #define SW_GPU_CHECKS_END( checks ) }
 
-#endif // SW_GPU_MESSAGES_ENABLED
+#endif // SW_GPU_MESSAGE_TARGET
 
 #endif // SW_ENGINE_GPUMESSAGE_HLSLI

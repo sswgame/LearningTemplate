@@ -72,9 +72,13 @@ namespace sw
         // 화면 속도 — 출력 선언(데이터)이 정한다. 내부 슬롯은 대신 그리는 패스의 선언을 본다(컬러 포맷과 같은 근거).
         if ( RenderPassKindInfo::writesVelocityTo( type, pTargetDesc ) )
             selection._listDefine.push_back( kPassVelocityDefine );
-        // 셰이더 메시지 변형 — 요구되지 않으면(Shipping 은 늘) define 도 PSO 변형도 없다.
-        if ( info.isGPUMessageTarget() && GPUMessageChannel::isRequested() )
-            selection._listDefine.push_back( kGPUMessagesDefine );
+        // 셰이더 메시지 — 대상 표지는 늘 붙어 대상 밖의 메시지가 컴파일 오류가 된다. 메시지 변형은 요구될 때만이다(Shipping 은 늘 없다).
+        if ( info.isGPUMessageTarget() )
+        {
+            selection._listDefine.push_back( kGPUMessageTargetDefine );
+            if ( GPUMessageChannel::isRequested() )
+                selection._listDefine.push_back( kGPUMessagesDefine );
+        }
         return selection;
     }
 

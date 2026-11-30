@@ -471,6 +471,10 @@ namespace sw
                     appendRequestUnique( outListRequest, path, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listNoMaterialDefine, {} );
                     appendRequestUnique( outListRequest, path, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listNoMaterialDefine, {} );
                 }
+                // 빛 쿠키 아틀라스 칸 복사(`LightCookieAtlas::makeCellPSODesc`)는 define 없는 fullscreen_blit 이다. Present 는 같은 파일을 메시지 대상 define 으로 굽고,
+                // 6) 은 이미 요청된 원본을 건너뛰므로 여기 적지 않으면 배포에 그 변형이 없다.
+                appendRequestUnique( outListRequest, engineDefaultAssets._shaderFullscreenBlit.get(), ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, {}, {} );
+                appendRequestUnique( outListRequest, engineDefaultAssets._shaderFullscreenBlit.get(), ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, {}, {} );
 
                 const vector<string> listEngineComputeShader = {
                     engineDefaultAssets._shaderProbeSampleCompute.get(),

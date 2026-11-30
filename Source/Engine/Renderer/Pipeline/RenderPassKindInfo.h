@@ -129,6 +129,11 @@ namespace sw
     /** @brief 톤맵 없는 후처리 체인(2D · 툰 Present)이 선형 장면 색을 표시 신호로 부호화만 하게 하는 퍼뮤테이션 이름입니다. 이 체인도 보기 모드의 화면 버퍼를 합성한다(`RenderGraphPassDesc::supportsScreenBufferView`). */
     inline constexpr const utf8* kPostDisplayEncodeDefine = "SW_POST_DISPLAY_ENCODE";
 
+    /**
+     * @brief 셰이더 메시지 대상 패스의 define 입니다(`gpu_message.hlsli`). `kGPUMessageTarget` 패스는 Shipping 에서도 늘 받는다.
+     * @details 없으면 셰이더가 메시지 문맥 형식과 매크로를 선언하지 않는다. 대상이 아닌 패스가 SW_GPU_ASSERT 를 쓰면 쿡이 컴파일 오류로 멈춘다(늘 빈 매크로로 사라지지 않는다).
+     */
+    inline constexpr const utf8* kGPUMessageTargetDefine = "SW_GPU_MESSAGE_TARGET";
     /** @brief 셰이더 메시지를 켠 변형의 define 입니다(`gpu_message.hlsli`). `-gv_gpuMessages` 가 켜진 개발 빌드에서 `kGPUMessageTarget` 패스에만 붙는다. */
     inline constexpr const utf8* kGPUMessagesDefine = "SW_GPU_MESSAGES_ENABLED";
 
@@ -212,6 +217,7 @@ namespace sw
         /**
          * @brief 셰이더가 메시지(`SW_GPU_ASSERT` · `SW_GPU_PRINT` · `SW_GPU_LOG`)를 가진 패스다 — 컴퓨트(gpu_cull · mesh_morph · canvas_marker)와 그래픽스(Present 의 fullscreen_blit). `-gv_gpuMessages` 가 켜지면 PSO 가 `kGPUMessagesDefine` 변형으로 만들어지고 렌더러가 그 패스 앞에서 메시지 버퍼를 u4 에 건다(컴퓨트는 매개변수 구조체의 `getComputeUAV`, 그래픽스 `bindGraphics`).
          * @details define 은 `RenderPassKindInfo::selectShader` 가 붙인다 — 쿠커와 런타임이 같은 함수를 부르므로 어긋나지 않고, Shipping 은 `GPUMessageChannel::isRequested` 가 거짓이라 변형이 생기지 않는다.
+         *          대상 표지 `kGPUMessageTargetDefine` 은 요청과 상관없이 늘 붙는다. 이 깃발이 없는 패스의 셰이더에서 메시지를 쓰면 컴파일되지 않는다.
          */
         static constexpr uint32 kGPUMessageTarget = BitUtil::bit( 20 );
         /**

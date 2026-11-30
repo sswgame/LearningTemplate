@@ -1650,6 +1650,20 @@ SW_TEST_CASE( RenderPipelineAssetTest, InputRoleOverridesAttachmentRolePerPass )
     }
 }
 
+/** @brief [RenderPipelineAssetTest] 셰이더 메시지 대상 패스만 대상 표지 define 을 받는다. 대상이 아닌 패스 셰이더는 메시지 문맥이 없어 SW_GPU_ASSERT 가 컴파일되지 않는다(gpu_message.hlsli) */
+SW_TEST_CASE( RenderPipelineAssetTest, OnlyGPUMessageTargetsGetTheTargetDefine )
+{
+    const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
+    const string               target{ kGPUMessageTargetDefine };
+    for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
+    {
+        const RenderPassKind type = static_cast<RenderPassKind>( typeIndex );
+        if ( RenderPassKindInfo::find( type ).getDefaultShader() == nullptr )
+            continue;
+        SW_EXPECT_EQUAL( RenderPassKindInfo::find( type ).isGPUMessageTarget(), VectorUtil::contains( RenderPassKindInfo::selectShader( type, nullptr, nullptr, assets )._listDefine, target ) );
+    }
+}
+
 /** @brief [RenderPipelineAssetTest] 화면 왜곡 누적은 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치만 왜곡 퍼뮤테이션으로 그리고, 적용은 사본 · 왜곡 · 깊이를 읽는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
 {

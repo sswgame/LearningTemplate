@@ -18,8 +18,11 @@ struct PresentOutput
 
 static float4 PresentOutput::write( float4 svPosition, float3 color )
 {
+    // fullscreen_blit 은 Present 밖(빛 쿠키 아틀라스 칸 복사, `LightCookieAtlas::makeCellPSODesc`)에서도 그리므로 메시지 대상 변형에서만 적는다.
+#if defined( SW_GPU_MESSAGE_TARGET )
     SW_GPU_MESSAGE_PIXEL( message, svPosition );
     SW_GPU_PRINT( message, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, color.r, color.g, color.b, 0u );
+#endif
     return float4( color, 1.0f );
 }
 
