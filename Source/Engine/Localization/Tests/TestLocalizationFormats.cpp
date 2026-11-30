@@ -2,6 +2,7 @@
 // 문화권은 엔진 표(`engine/localization/engine.cultures.xml`)에서 읽는다. 복수형 · select · 숫자의 기본 해석은 `TextFormatterTest` 가 본다.
 #include "pch.h"
 
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -521,7 +522,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, ManagerCooksAndLoadsWithoutAuthoringF
     const sw::AbsolutePath              folder  = domain.getFolder();
     const sw::AbsolutePath              project = LocalizationTestUtil::writeProject( folder, "en", R"([ "ko" ])" );
     LocalizationTestUtil::writeSourceTable( folder, "en", R"("ui.start": { "source": "Start" }, "ui.quit": { "source": "Quit" })" );
-    const sw::string                                 staleHash = sw::SourceTextEntry::formatSourceHash( sw::SourceTextEntry::computeSourceHash( "Begin" ) );
+    const sw::string                                 staleHash = sw::HexUtil::encodeUint64( sw::SourceTextEntry::computeSourceHash( "Begin" ) );
     sw::StringBuilder<sw::constant::buffer::kMax256> koEntries;
     koEntries.appendFormat( "\"ui.start\": { \"text\": \"시작\" }, \"ui.quit\": { \"text\": \"종료\", \"sourceHash\": \"%#\" }", staleHash );
     LocalizationTestUtil::writeTranslation( folder, "ko", koEntries.view() );
@@ -619,7 +620,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
     const sw::AbsolutePath              folder  = domain.getFolder();
     const sw::AbsolutePath              project = LocalizationTestUtil::writeProject( folder, "en", R"([ "ko", "ja" ])", R"("stagedCultures": [ "ko" ])" );
     LocalizationTestUtil::writeSourceTable( folder, "en", R"("ui.start": { "source": "Start" }, "ui.quit": { "source": "Quit" })" );
-    const sw::string                                 staleHash = sw::SourceTextEntry::formatSourceHash( sw::SourceTextEntry::computeSourceHash( "Begin" ) );
+    const sw::string                                 staleHash = sw::HexUtil::encodeUint64( sw::SourceTextEntry::computeSourceHash( "Begin" ) );
     sw::StringBuilder<sw::constant::buffer::kMax256> koEntries;
     koEntries.appendFormat( "\"ui.start\": { \"text\": \"시작\" }, \"ui.quit\": { \"text\": \"종료\", \"sourceHash\": \"%#\" }", staleHash );
     LocalizationTestUtil::writeTranslation( folder, "ko", koEntries.view() );

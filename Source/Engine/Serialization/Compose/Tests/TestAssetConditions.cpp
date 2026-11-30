@@ -4,6 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/AssetID.h"
@@ -445,10 +446,10 @@ SW_TEST_CASE( AssetCompositionTest, DigestMismatchComparesOnlyKnownCompositions 
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
 
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), AssetComposition::hashText( flatText ) } ) );
+    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ flatText }, TextCase::Exact ) } ) );
     // 상대가 품질 high 로 합성했다 — 같은 파일이 다른 값이다.
     const string highText = XTestUtil::resolve( kText, AssetTagTiming::Load, XTestUtil::makeTags( { "region.kr" } ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), AssetComposition::hashText( highText ) } ) );
+    SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ highText }, TextCase::Exact ) } ) );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ "testproject/data/never-composed.xml", 1 } ) );
 }
 
@@ -459,8 +460,8 @@ SW_TEST_CASE( AssetCompositionTest, DigestComparesPlainCompositionsToo )
     string        flatText;
     bool          bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), AssetComposition::hashText( R"(<Doc a="1" />)" ) } ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), AssetComposition::hashText( R"(<Doc a="layer" />)" ) } ) );
+    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="1" />)" }, TextCase::Exact ) } ) );
+    SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="layer" />)" }, TextCase::Exact ) } ) );
 }
 
 /** @brief [AssetCompositionTest] 번호 뒤의 합성만 나온다 — 접속 뒤에 새로 읽은 에셋과 태그로 바뀐 결과가 서버에 간다. 기대지 않은 합성은 보낼 줄이 아니다 */
@@ -494,7 +495,7 @@ SW_TEST_CASE( AssetCompositionTest, ChangesSinceARevisionAreCollected )
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, varying.view(), AssetComposeContext::forDocument().withAsset( varying ), flatText, bComposed ) );
     engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, listEntry );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEntry.size() );
-    SW_EXPECT_EQUAL( AssetComposition::hashText( flatText ), listEntry[0]._hash );
+    SW_EXPECT_EQUAL( Hash::compute( string_view{ flatText }, TextCase::Exact ), listEntry[0]._hash );
 }
 
 /** @brief [AssetDigestComparerTest] 상대 줄이 먼저 오고 서버가 나중에 읽어도 만난다 — 접속 뒤에 합성한 에셋의 어긋남을 유예가 지난 뒤 알린다 */
@@ -529,7 +530,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     string                flatText;
     bool                  bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
-    const uint64 lowHash = AssetComposition::hashText( flatText );
+    const uint64 lowHash = Hash::compute( string_view{ flatText }, TextCase::Exact );
 
     AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
     SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), lowHash }, 0 ) );
@@ -545,7 +546,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     SW_EXPECT_TRUE( listMismatch.empty() );
 
     // 연결 1 은 유예 안에 따라왔고, 연결 2 는 닫혔다.
-    SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), AssetComposition::hashText( flatText ) }, 20 ) );
+    SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), Hash::compute( string_view{ flatText }, TextCase::Exact ) }, 20 ) );
     comparer.removePeer( 2 );
     comparer.update( 1000, 100, listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );

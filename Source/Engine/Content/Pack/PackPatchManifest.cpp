@@ -10,7 +10,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -23,27 +22,12 @@ namespace sw
     {
         struct PackPatchInternal
         {
-            static constexpr const utf8* kRootName      = "PackPatch";
-            static constexpr const utf8* kRemovedName   = "Removed";
-            static constexpr const utf8* kRecordRoot    = "PackBuild";
-            static constexpr const utf8* kEntryName     = "Entry";
-            static constexpr const utf8* kPatchingChain = "chain";
-            static constexpr const utf8* kPatchingNone  = "none";
-            static constexpr int32       kHashDigits    = 16; ///< 내용 해시의 16 진수 자리 수(64 비트)
-
-            /** @brief 16 자리 16 진수 글을 64 비트 값으로 읽습니다. 자리 수나 글자가 틀리면 false 입니다. */
-            [[nodiscard]] static bool parseHash( string_view text, uint64& outHash )
-            {
-                return text.size() == static_cast<size_t>( kHashDigits ) && StringUtil::parseUint64( text, outHash, 16 );
-            }
-
-            static string makeHashText( uint64 hash )
-            {
-                string text;
-                HexUtil::appendUint64( text, hash, kHashDigits );
-                return text;
-            }
-
+            static constexpr const utf8* kRootName           = "PackPatch";
+            static constexpr const utf8* kRemovedName        = "Removed";
+            static constexpr const utf8* kRecordRoot         = "PackBuild";
+            static constexpr const utf8* kEntryName          = "Entry";
+            static constexpr const utf8* kPatchingChain      = "chain";
+            static constexpr const utf8* kPatchingNone       = "none";
             static constexpr const utf8* kPayloadMagic       = "SWPackPatch2";
             static constexpr size_t      kSHA256HexDigits    = static_cast<size_t>( NetSecurityConstant::kSHA256Size ) * 2;
             static constexpr size_t      kSignatureSize      = 64; ///< ES256 은 r ‖ s(각 32 바이트)
@@ -210,11 +194,6 @@ namespace sw
         return document.saveToString();
     }
 
-    uint64 PackContentEntry::computeHash( const vector<uint8>& bytes )
-    {
-        return Hash::compute( bytes.data(), bytes.size() );
-    }
-
     bool PackBuildRecord::parse( string_view xmlText, string_view sourceName, PackBuildRecord& outRecord )
     {
         outRecord = PackBuildRecord{};
@@ -265,10 +244,10 @@ namespace sw
                 return false;
             PackContentEntry content;
             content._path = entryParams._path;
-            if ( PackPatchInternal::parseHash( entryParams._hash, content._contentHash ) == false )
+            if ( Hash::tryParseText( entryParams._hash, content._contentHash ) == false )
             {
                 SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordHash", "Pack build record %#: '%#' has hash '%#' - need %# hex digits", sourceName, entryParams._path, entryParams._hash,
-                                 PackPatchInternal::kHashDigits );
+                                 Hash::kTextDigitCount );
                 return false;
             }
             if ( mapPathToHash.emplace( content._path, content._contentHash ).second == false )
@@ -304,7 +283,7 @@ namespace sw
         {
             PackPathFields entryParams;
             entryParams._path = pEntry->_path;
-            entryParams._hash = PackPatchInternal::makeHashText( pEntry->_contentHash );
+            entryParams._hash = HexUtil::encodeUint64( pEntry->_contentHash );
             XMLFields::writeProperties( root.appendChild( PackPatchInternal::kEntryName ), entryParams );
         }
         return document.saveToString();

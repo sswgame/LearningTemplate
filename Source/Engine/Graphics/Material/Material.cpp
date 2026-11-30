@@ -1054,7 +1054,9 @@ namespace sw
 
     uint64 Material::computePermutationHash( const vector<string>& listDefine ) const
     {
-        const uint64 defineHash           = MaterialPermutation::hashDefines( listDefine );
+        Hasher defineHasher;
+        defineHasher.addEach( listDefine, TextCase::Exact );
+        const uint64 defineHash           = defineHasher.finish();
         const uint64 renderPropertiesHash = getRenderPropertiesHash();
         return renderPropertiesHash != 0 ? LocalHash::combine( defineHash, renderPropertiesHash ) : defineHash;
     }

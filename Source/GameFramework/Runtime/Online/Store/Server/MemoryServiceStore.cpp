@@ -21,11 +21,6 @@ namespace sw
                 return expectedVersion == ServiceRecord::kAnyVersion || expectedVersion == currentVersion;
             }
 
-            static uint64 mixHash( uint64 hash, const void* pData, size_t size )
-            {
-                return Hash::compute( static_cast<const utf8*>( pData ), size, hash );
-            }
-
             /** @brief 종료하는 중인 앞의 연결 — 모든 호출이 Unavailable 입니다. */
             class ClosedConnection final : public IServiceStoreConnection
             {
@@ -228,17 +223,19 @@ namespace sw
                 listTable.push_back( table );
         }
         VectorUtil::sort( listTable, HashedStringLexicalLess{} );
-        uint64 hash = Hash::kSeed64;
+        // 칸마다 길이를 앞에 둔다. 이어 붙이기만 하면 키 "ab" + 값 "c" 와 키 "a" + 값 "bc" 가 같은 해시가 된다.
+        Hasher hasher;
         for ( const hashed_string& table : listTable )
         {
-            hash = MemoryServiceStoreInternal::mixHash( hash, table.c_str(), table.size() );
+            hasher.add( table );
             for ( const auto& [key, entry] : _mapTable.find( table )->second )
             {
-                hash = MemoryServiceStoreInternal::mixHash( hash, key.data(), key.size() );
-                hash = MemoryServiceStoreInternal::mixHash( hash, entry._bytes.data(), entry._bytes.size() );
+                hasher.add( key, TextCase::Exact );
+                hasher.add( static_cast<uint64>( entry._bytes.size() ) );
+                hasher.add( entry._bytes.data(), entry._bytes.size() );
             }
         }
-        return hash;
+        return hasher.finish();
     }
 
     bool MemoryServiceDatabase::consumeFault( ServiceStoreFault fault )

@@ -97,13 +97,6 @@ namespace sw::editor
                 return false;
             }
 
-            static string formatHash( uint64 hash )
-            {
-                StringBuilder<constant::buffer::kMax32> text;
-                text.appendFormat( "%#", Fmt( hash, Format( 16, Format::Padding::Zero ).hex() ) );
-                return string( text.c_str(), text.size() );
-            }
-
             /** @brief 스탬프를 읽습니다. 없거나 머리 줄이 다르면 빈 표입니다(= 모든 원본이 어긋남). @p header 가 비면 머리 줄을 견주지 않는다(입력 역참조). 형식이 아닌 줄은 건너뜁니다. */
             static void readDigest( const AbsolutePath& digestPath, string_view header, map<string, DigestEntry>& outMapEntry )
             {
@@ -136,8 +129,8 @@ namespace sw::editor
                         return true;
 
                     DigestEntry entry;
-                    const bool  bSourceParsed   = StringUtil::parseUint64( line.substr( 0, firstSpace ), entry._sourceHash, 16 );
-                    const bool  bImportedParsed = StringUtil::parseUint64( line.substr( firstSpace + 1, secondSpace - firstSpace - 1 ), entry._importedHash, 16 );
+                    const bool  bSourceParsed   = Hash::tryParseText( line.substr( 0, firstSpace ), entry._sourceHash );
+                    const bool  bImportedParsed = Hash::tryParseText( line.substr( firstSpace + 1, secondSpace - firstSpace - 1 ), entry._importedHash );
                     if ( bSourceParsed && bImportedParsed )
                     {
                         DigestEntry& stored = outMapEntry[string( line.substr( secondSpace + 1 ) )];
@@ -155,7 +148,7 @@ namespace sw::editor
                 text.appendFormat( "%#\n", header );
                 for ( const auto& [relativePath, entry] : mapEntry )
                 {
-                    text.appendFormat( "%# %# %#\n", formatHash( entry._sourceHash ), formatHash( entry._importedHash ), relativePath );
+                    text.appendFormat( "%# %# %#\n", HexUtil::encodeUint64( entry._sourceHash ), HexUtil::encodeUint64( entry._importedHash ), relativePath );
                     for ( const string& input : entry._listInput )
                     {
                         text.appendFormat( "%#%#\n", kInputLinePrefix, input );
@@ -248,7 +241,7 @@ namespace sw::editor
             static string makeCacheKeyDescription( const IRawAssetImporter& importer, const SourceFile& file, uint64 sourceHash, uint64 codeDigest )
             {
                 string text( "import=" );
-                text.append( importer.getDigestHeader() ).append( "\ncode=" ).append( formatHash( codeDigest ) ).append( "\nsource=" ).append( formatHash( sourceHash ) );
+                text.append( importer.getDigestHeader() ).append( "\ncode=" ).append( HexUtil::encodeUint64( codeDigest ) ).append( "\nsource=" ).append( HexUtil::encodeUint64( sourceHash ) );
                 if ( importer.isImportedPathEmbedded() )
                     text.append( "\npath=" ).append( file._assetPath );
                 else

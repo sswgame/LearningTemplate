@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -360,7 +361,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     AssetWriter        writer;
     const AbsolutePath folder      = test::makeScratchPath( "SwDataTableConfirm" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
-    const string       oldHash     = SourceTextEntry::formatSourceHash( SourceTextEntry::computeSourceHash( "Older" ) );
+    const string       oldHash     = HexUtil::encodeUint64( SourceTextEntry::computeSourceHash( "Older" ) );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );

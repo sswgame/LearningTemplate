@@ -175,7 +175,7 @@ namespace sw
     {
         State&            state = *_pState;
         const string      key{ assetID };
-        const uint64      hash = hashText( composedText ); // 기대지 않은 합성도 든다 - 상대가 층을 얹어 읽은 표와 맞댄다(파싱에 견주면 값싸다)
+        const uint64      hash = Hash::compute( composedText, TextCase::Exact ); // 기대지 않은 합성도 든다 - 상대가 층을 얹어 읽은 표와 맞댄다(파싱에 견주면 값싸다)
         ScopedLock<mutex> lock{ state._mutex };
         const auto [itRecord, bInserted] = state._mapRecord.try_emplace( key );
         AssetCompositionRecord& record   = itRecord->second;
@@ -320,11 +320,6 @@ namespace sw
         ScopedLock<mutex> lock{ state._mutex };
         const auto        it = ContainerUtil::find( state._mapRecord, assetID );
         return it != state._mapRecord.end() && it->second._bLayered == SW_TRUE;
-    }
-
-    uint64 AssetComposition::hashText( string_view text )
-    {
-        return Hash::compute( text.data(), text.size(), TextCase::Exact );
     }
 
     void AssetComposition::clear()

@@ -30,12 +30,8 @@ namespace sw
         uint32         _maxLength{ 0 }; ///< 번역의 최대 글자 수(UTF-8 글자, 0 = 제한 없음)
 
         // 원문 해시와 키 규칙처럼 저작 파일 세트가 함께 쓰는 유틸리티입니다.
-        /** @brief 원문 해시입니다(대소문자 구분 64 비트 FNV-1a). 0 은 "해시 없음" 이라 쓰지 않습니다. */
+        /** @brief 원문 해시입니다(대소문자 구분 64 비트 FNV-1a). 0 은 "해시 없음" 이라 쓰지 않습니다. 글로는 `HexUtil::encodeUint64` · `Hash::tryParseText` 로 쓰고 읽는다. */
         static uint64 computeSourceHash( string_view sourceText );
-        /** @brief 16 자리 소문자 16 진수입니다. */
-        static string formatSourceHash( uint64 sourceHash );
-        /** @brief 16 진수를 읽습니다. 틀린 글이면 false 입니다. */
-        [[nodiscard]] static bool tryParseSourceHash( string_view text, uint64& outSourceHash );
         /** @brief 코드의 키(`SW_LOCTEXT( "Namespace", "Key", … )`)를 표의 키(`Namespace.Key`)로 잇습니다. 이름공간이 비면 키 그대로입니다. */
         static string makeFullKey( string_view textNamespace, string_view key );
     };
@@ -123,7 +119,7 @@ namespace sw
         PROPERTY( Required )
         string _text;
         PROPERTY()
-        string _sourceHash; ///< 16 자리 16 진수(읽은 뒤 `SourceTextEntry::tryParseSourceHash`)
+        string _sourceHash; ///< 16 자리 16 진수(읽은 뒤 `Hash::tryParseText`)
         PROPERTY( Name = "review" )
         bool _bReview{ false }; ///< NOLINT(sw-bool-flag): 스키마 집합체다(XMLFields 가 칸마다 쓴다)
         PROPERTY()

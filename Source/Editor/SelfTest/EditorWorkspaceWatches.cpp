@@ -182,14 +182,6 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 64 비트 값을 16 자리 16 진 글로 씁니다(수 감시 값의 float 비교에서 뭉개지지 않게 글로 낸다). */
-        string formatHash( uint64 hash )
-        {
-            string text;
-            HexUtil::appendUint64( text, hash );
-            return text;
-        }
-
         /** @brief 고른 오브젝트 이름(이름 순, 쉼표로 이음). 아무것도 고르지 않았으면 `(none)` 입니다. */
         bool makeSelectedNames( string& outText )
         {
@@ -243,7 +235,7 @@ namespace sw::editor
                 outValue.setText( "no edited scene" );
                 return false;
             }
-            outValue.setText( formatHash( hash ) );
+            outValue.setText( HexUtil::encodeUint64( hash ) );
             return true;
         }
 
@@ -287,7 +279,7 @@ namespace sw::editor
             uint64 hash = LocalHash::combine( sceneHash, Hash::compute( selected, TextCase::Exact ) );
             hash        = LocalHash::combine( hash, Hash::compute( undoState, TextCase::Exact ) );
             hash        = LocalHash::combine( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
-            outValue.setText( formatHash( hash ) );
+            outValue.setText( HexUtil::encodeUint64( hash ) );
             return true;
         }
 
@@ -400,7 +392,7 @@ namespace sw::editor
             hash = LocalHash::combine( hash, Hash::compute( entry.first, TextCase::Exact ) );
             hash = LocalHash::combine( hash, entry.second );
             if ( bDump )
-                SW_LOG_INFO_ID( "EditorWorkspaceWatches.SceneHashItem", "[Scenario] scene hash item %# %#", entry.first.c_str(), formatHash( entry.second ).c_str() );
+                SW_LOG_INFO_ID( "EditorWorkspaceWatches.SceneHashItem", "[Scenario] scene hash item %# %#", entry.first.c_str(), HexUtil::encodeUint64( entry.second ).c_str() );
         }
         outHash = hash;
         return true;

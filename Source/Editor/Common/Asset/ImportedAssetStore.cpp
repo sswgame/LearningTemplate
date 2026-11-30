@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -43,11 +44,12 @@ namespace sw::editor
 
     string ImportedAssetStore::makeKey( const void* pBytes, size_t byteCount, string_view optionsText )
     {
-        uint64 hash = Hash::compute( static_cast<const utf8*>( pBytes ), byteCount, TextCase::Exact );
-        hash        = Hash::compute( optionsText.data(), optionsText.size(), TextCase::Exact, hash );
-        StringBuilder<constant::buffer::kMax32> text;
-        text.appendFormat( "%#", Fmt( hash, Format( 16, Format::Padding::Zero ).hex() ) );
-        return string( text.c_str(), text.size() );
+        // 칸마다 길이를 앞에 둔다. 이어 붙이기만 하면 바이트 "ab" + 설정 "c" 와 "a" + "bc" 가 같은 키가 된다.
+        Hasher hasher;
+        hasher.add( static_cast<uint64>( byteCount ) );
+        hasher.add( static_cast<const uint8*>( pBytes ), byteCount );
+        hasher.add( optionsText, TextCase::Exact );
+        return HexUtil::encodeUint64( hasher.finish() );
     }
 
     bool ImportedAssetStore::writeResultText( const AbsolutePath& diskPath, string_view text )

@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Material/MaterialInstance.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -647,7 +648,9 @@ namespace sw
             else
             {
                 _listCachedDefine.clear();
-                _cachedPermutationHash = MaterialPermutation::hashDefines( _listCachedDefine );
+                Hasher defineHasher;
+                defineHasher.addEach( _listCachedDefine, TextCase::Exact );
+                _cachedPermutationHash = defineHasher.finish();
             }
             _bDefinesDirty = SW_FALSE;
         }

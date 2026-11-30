@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/PackPatchBuilder.h"
@@ -74,7 +75,7 @@ SW_TEST_CASE( PackPatchBuilderTest, CollectsFullPathsInOrder )
     SW_EXPECT_EQUAL( string( "game/a.txt" ), listEntry[1]._path );
     SW_EXPECT_EQUAL( string( "game/z.txt" ), listEntry[2]._path );
     const string text = "bb";
-    SW_EXPECT_EQUAL( PackContentEntry::computeHash( vector<uint8>( text.begin(), text.end() ) ), listEntry[0]._contentHash );
+    SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size() ), listEntry[0]._contentHash );
 }
 
 /** @brief [PackPatchBuilderTest] 같은 전체 경로가 두 팩에 있으면 어느 쪽이 배포되는지 정할 수 없어 오류다 */

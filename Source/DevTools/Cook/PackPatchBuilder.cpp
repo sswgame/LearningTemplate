@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -87,7 +88,7 @@ namespace sw
                         StringBuilder<constant::buffer::kMax256> fullPath;
                         fullPath.appendFormat( "%#/%#", domain, pathInPack );
                         source._fullPath    = string( fullPath.view() );
-                        source._contentHash = PackContentEntry::computeHash( bytes );
+                        source._contentHash = Hash::compute( bytes.data(), bytes.size() );
                         source._packIndex   = packIndex;
                         source._pathInPack  = pathInPack;
                         if ( mapFullPathToPack.emplace( source._fullPath, packIndex ).second == false )

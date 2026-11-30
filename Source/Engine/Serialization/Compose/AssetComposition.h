@@ -98,8 +98,6 @@ namespace sw
         [[nodiscard]] bool isDigestMismatch( const AssetDigestEntry& entry ) const;
         /** @brief @p assetID 를 덮어쓰기 층을 얹어 합성했으면 true 입니다(저장이 층 값을 원본에 박지 않게 묻는다). */
         [[nodiscard]] bool isLayered( string_view assetID ) const;
-        /** @brief 합성 결과의 해시입니다(대조 양쪽이 같은 함수를 쓴다). */
-        [[nodiscard]] static uint64 hashText( string_view text );
         /** @brief 기록을 모두 지웁니다(테스트). */
         void clear();
 

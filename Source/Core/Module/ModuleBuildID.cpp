@@ -194,11 +194,8 @@ namespace sw
         listKey.erase( std::unique( listKey.begin(), listKey.end() ), listKey.end() );
         if ( listKey.front().empty() )
             return nullopt;
-        uint64 hash = Hash::kSeed64;
-        for ( const string& key : listKey )
-        {
-            hash = Hash::compute( key, TextCase::Exact, hash );
-        }
-        return hash;
+        Hasher hasher;
+        hasher.addEach( listKey, TextCase::Exact );
+        return hasher.finish();
     }
 } // namespace sw

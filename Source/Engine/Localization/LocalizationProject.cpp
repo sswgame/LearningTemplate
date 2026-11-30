@@ -3,10 +3,10 @@
 #include "Engine/Localization/LocalizationProject.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Localization/CultureInfo.h"
@@ -174,23 +174,6 @@ namespace sw
         return hash == 0 ? 1u : hash;
     }
 
-    string SourceTextEntry::formatSourceHash( uint64 sourceHash )
-    {
-        utf8         arrBuffer[constant::buffer::kMax32]{};
-        const uint32 length = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, sourceHash, 16 );
-        string       text( arrBuffer, length );
-        while ( text.size() < 16 )
-        {
-            text.insert( text.begin(), '0' );
-        }
-        return text;
-    }
-
-    bool SourceTextEntry::tryParseSourceHash( string_view text, uint64& outSourceHash )
-    {
-        return text.size() == 16 && StringUtil::parseUint64( text, outSourceHash, 16 );
-    }
-
     string SourceTextEntry::makeFullKey( string_view textNamespace, string_view key )
     {
         if ( textNamespace.empty() )
@@ -321,7 +304,7 @@ namespace sw
             entry._text              = std::move( def._text );
             entry._translatorComment = std::move( def._translatorComment );
             entry._bReview           = def._bReview;
-            if ( def._sourceHash.empty() == false && SourceTextEntry::tryParseSourceHash( def._sourceHash, entry._sourceHash ) == false )
+            if ( def._sourceHash.empty() == false && Hash::tryParseText( def._sourceHash, entry._sourceHash ) == false )
                 return unexpected( Internal::atEntry( sourceName, key, "sourceHash must be 16 hex digits" ) );
             mapEntry[key] = std::move( entry );
         }
@@ -349,7 +332,7 @@ namespace sw
             value.appendAttribute( "key", string_view{ key } );
             value.appendAttribute( "text", string_view{ entry._text } );
             if ( entry._sourceHash != 0 )
-                value.appendAttribute( "sourceHash", string_view{ SourceTextEntry::formatSourceHash( entry._sourceHash ) } );
+                value.appendAttribute( "sourceHash", string_view{ HexUtil::encodeUint64( entry._sourceHash ) } );
             if ( entry._bReview )
                 value.appendAttribute( "review", string_view{ "true" } );
             if ( entry._translatorComment.empty() == false )
