@@ -739,7 +739,7 @@ namespace sw
         deviceDesc._stagingSoloMaxBytes              = static_cast<uint64>( rhiConfig._stagingSingleMaxMegabytes ) * constant::memory::kBytesPerMegabyte;
         deviceDesc._uploadStagingBytes               = static_cast<uint64>( rhiConfig._uploadStagingMegabytes ) * constant::memory::kBytesPerMegabyte;
         deviceDesc._uploadStagingIdleFrames          = rhiConfig._uploadStagingIdleFrames;
-        deviceDesc._pipelineCacheSaveIntervalSeconds = rhiConfig._pipelineCacheSaveIntervalSeconds;
+        deviceDesc._pipelineCacheSaveIntervalSeconds = rhiConfig._pipelineCacheSaveIntervalSeconds.toSeconds();
         deviceDesc._bGPUBasedValidation              = rhiConfig._bGPUBasedValidation;
         deviceDesc._bSynchronizationValidation       = rhiConfig._bSynchronizationValidation;
         {

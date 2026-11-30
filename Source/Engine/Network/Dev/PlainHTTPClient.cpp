@@ -106,7 +106,7 @@ namespace sw
         string target;
         if ( splitURL( request._url.str(), hostAndPort, target ) == false ) // 평문 주소는 `SecureURL` 이 개발 빌드의 루프백으로만 만든다
             return Internal::fail( "malformed URL (http:// only, printable ASCII, no userinfo or fragment)" );
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( _settings._requestTimeoutMs ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), _settings._requestTimeoutMs );
         NetAddress     address{};
         if ( PlatformSocketUtil::resolveAddress( hostAndPort, Internal::kDefaultPort, address ) == false )
             return Internal::fail( "could not resolve the host" );

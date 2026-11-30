@@ -26,9 +26,9 @@ namespace
             config._slideMinSpeed         = 0.3f;
             config._rollMinSpeed          = 0.3f;
             config._rollMaxSlipRatio      = 0.2f;
-            config._repeatIntervalSeconds = 0.1f;
+            config._repeatIntervalSeconds = Duration::fromSeconds( 0.1 );
             config._maxLoopVoices         = maxLoopVoices;
-            config._loopFadeSeconds       = 0.1f;
+            config._loopFadeSeconds       = Duration::fromSeconds( 0.1 );
             config._speedParameter        = hashed_string( "Speed" );
             config._maxDecals             = 4;
             config._decalDepth            = 0.2f;
