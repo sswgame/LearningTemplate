@@ -7,6 +7,7 @@
 폴더 틀(`docs/agents/FolderLayout.md` 의 키트 줄): `Source/GameFramework/Kits/<묶음>/<이름>/`
   `<이름>Catalog`              데이터 카탈로그(`<팩>/data/<이름 소문자>.xml`) — 카탈로그 창이 등록 줄만으로 열고 검증한다
   Component/`<이름>Component`  카탈로그 항목 하나를 가리키는 컴포넌트(`CatalogKey` 칸)
+  Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletingValue` 를 이미 쓴다
   `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
   Editor/                      에디터 확장 `GF_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
   Tests/                       카탈로그 읽기 테스트
@@ -47,6 +48,126 @@ def make_manifest(name: str, kind: str, description: str, dependencies: list[str
 def make_cmake(path: str, brief: str, call: str) -> str:
     line = "# " + "=" * 78
     return f"{line}\n# @file {path}/CMakeLists.txt\n# @brief {brief}\n{line}\n\n{call}\n"
+
+
+def make_game_mode_files(name: str, include: str) -> dict[str, str]:
+    """
+    판을 돌리는 디렉터 틀. 이웃 키트를 베껴 시작하면 팀 · 결과 · 체력을 저마다 다시 짜게 되므로, 틀이 정본을 이미 쓴다:
+    결과는 베이스의 `MatchResult`(`endMatch` · `getMatchResult`), 팀은 번호 + `isHostileTeam`, 체력은 칸 + `DepletingValue`(실드 · 기절이 필요하면 `HealthStateMachine`).
+    """
+    format_tag = (name.upper() + "GMGM")[:4]
+    files: dict[str, str] = {}
+    files[f"Component/{name}GameModeComponent.h"] = f'''/**
+ * @file {name}GameModeComponent.h
+ * @brief {name} 키트의 디렉터 — 판 한 번을 돌리고 결과로 미니게임을 끝냅니다.
+ * @details 팀 · 결과 · 체력은 런타임 정본을 쓴다(언리얼 Lyra 의 `ULyraHealthComponent` · 팀 서브시스템 · `AGameModeBase::HasMatchEnded` 자리):
+ *          결과는 베이스의 `MatchResult` 하나(키트 Phase 에 승패를 섞지 않는다), 팀은 판이 매긴 번호와 `isHostileTeam`, 체력은 칸 + `DepletingValue::take`.
+ */
+#pragma once
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimeSeconds.h"
+
+#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+
+namespace sw
+{{
+    /**
+     * @class {name}GameModeComponent
+     * @brief 파일 머리말 참고.
+     */
+    REFLECT( Category = "{name}", DisplayName = "{name} Game Mode", Tooltip = "Runs one {name} match and finishes the minigame with its result" )
+    class SW_KIT_API {name}GameModeComponent : public MatchGameModeComponent
+    {{
+    public:
+        REFLECT_BODY();
+
+        {name}GameModeComponent();
+        ~{name}GameModeComponent() override;
+
+        bool isAcceptingInput() const override {{ return isStarted() && isMatchEnded() == false; }}
+        /** @brief 팀 @p attackerTeam 의 공격이 플레이어를 @p amount 만큼 깎습니다. 같은 편이면 깎지 않습니다. 체력이 다하면 진다. */
+        void    applyPlayerDamage( int32 attackerTeam, float32 amount );
+        float32 getPlayerHealthRatio() const;
+
+    protected:
+        [[nodiscard]] bool startGame() override;
+        void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
+
+    private:
+        PROPERTY( Category = "Player", DisplayName = "Max Health", Min = 1.0 )
+        float32 _maxHealth;
+        PROPERTY( Category = "Player", DisplayName = "Team", Min = 0 )
+        int32 _playerTeam;
+
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _playerHealth;
+    }};
+}} // namespace sw
+'''
+    files[f"Component/{name}GameModeComponent.cpp"] = f'''#include "pch.h"
+
+#include "{include}/Component/{name}GameModeComponent.h"
+
+#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
+
+namespace sw
+{{
+    namespace
+    {{
+        struct {name}GameModeComponentInternal
+        {{
+            static constexpr FormatDesc kStateFormat{{ "{format_tag}" }};
+        }};
+    }} // namespace
+
+    {name}GameModeComponent::{name}GameModeComponent()
+        : _maxHealth{{ 100.0f }}
+        , _playerTeam{{ 0 }}
+        , _playerHealth{{ 0.0f }}
+    {{
+    }}
+
+    {name}GameModeComponent::~{name}GameModeComponent() = default;
+
+    bool {name}GameModeComponent::startGame()
+    {{
+        _playerHealth = _maxHealth;
+        return true;
+    }}
+
+    void {name}GameModeComponent::updateMatch( GameSeconds frameTime )
+    {{
+        (void)frameTime; // 키트 규칙의 걸음 — 이기는 조건이 서면 `endMatch( MatchResult::Win )`
+    }}
+
+    void {name}GameModeComponent::applyPlayerDamage( int32 attackerTeam, float32 amount )
+    {{
+        if ( isAcceptingInput() == false || isHostileTeam( attackerTeam, _playerTeam ) == false )
+            return;
+        if ( DepletingValue::take( _playerHealth, amount )._bDepleted == SW_TRUE )
+            endMatch( MatchResult::Lose );
+    }}
+
+    float32 {name}GameModeComponent::getPlayerHealthRatio() const
+    {{
+        return DepletingValue::ratio( _playerHealth, _maxHealth );
+    }}
+
+    void {name}GameModeComponent::serializeGameState( StateIO& io )
+    {{
+        io.header( {name}GameModeComponentInternal::kStateFormat ); // 체력 · 결과는 상태 칸(`PROPERTY( RuntimeState )`)이 싣는다
+    }}
+}} // namespace sw
+'''
+    return files
 
 
 def make_files(name: str, group: str) -> dict[str, str]:
@@ -226,6 +347,7 @@ namespace sw
     }}
 }} // namespace sw
 '''
+    files.update(make_game_mode_files(name, include))
     files[f"{name}GameFeature.cpp"] = f'''#include "pch.h"
 
 #include "{include}/Component/{name}Component.h"
