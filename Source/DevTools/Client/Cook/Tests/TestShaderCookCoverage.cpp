@@ -17,7 +17,7 @@
 using namespace sw;
 
 /**
- * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아(ASan 에서 17 초) 두 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
+ * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아 두 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
  * @details 1) 파이프라인 XML 이 낸 요청은 그 파이프라인의 에셋 id(콘텐츠 루트 기준)를 출처로, 패스 종류 표의 요청은 빈 출처(늘 필요)를 든다.
  *             팩 쿠커는 출처가 닿은 요청만 "버리면 안 되는" 바이너리로 본다(`PackCooker::isRequestedByReachedOrigin`) — 개발용 GI 파이프라인의 GTAO 는 출처가 닿지 않으면 버려도 된다.
  *          2) `EngineDefaultAssets` 의 `_shader*` 칸(DataPath)이 가리키는 셰이더는 모두 쿠킹 요청에 있다. 빠지면 개발 빌드(런타임 컴파일)는 지나가고 Shipping 만
@@ -33,17 +33,22 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     const AbsolutePath engineRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "engine" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( engineRoot, listRequest ) );
 
-    bool bGTAOFromPipeline     = false;
-    bool bTableRequest         = false;
-    bool bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
+    bool                 bGTAOFromPipeline     = false;
+    bool                 bTableRequest         = false;
+    bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
+    const vector<string> listGIPipeline{ "engine/pipeline/deferredpipeline_gi.xml" };
+    const vector<string> listDefaultAssets{ "engine/data/enginedefaultassets.xml" };
+    const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
+    { return VectorUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
+      { return *pOrigin == listAsset; } ); };
     for ( const ShaderCookRequest& request : listRequest )
     {
         SW_EXPECT_FALSE( request._listOrigin.empty() );
         if ( request._shaderPath == "engine/shaders/gtao.hlsl" )
-            bGTAOFromPipeline = bGTAOFromPipeline || VectorUtil::contains( request._listOrigin, vector<string>{ "engine/pipeline/deferredpipeline_gi.xml" } );
+            bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
         if ( request._shaderPath == "engine/shaders/particle.hlsl" )
-            bParticleFromReferrer = bParticleFromReferrer || VectorUtil::contains( request._listOrigin, vector<string>{ "engine/data/enginedefaultassets.xml" } );
-        bTableRequest = bTableRequest || VectorUtil::contains( request._listOrigin, vector<string>{} );
+            bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAssets );
+        bTableRequest = bTableRequest || hasOrigin( request, {} );
     }
     SW_EXPECT_TRUE( bGTAOFromPipeline );
     SW_EXPECT_TRUE( bTableRequest );
