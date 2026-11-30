@@ -174,9 +174,24 @@ msgid "RHI backends"
 msgstr "RHI 백엔드"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.AmbientOcclusion"
+msgid "Ambient Occlusion"
+msgstr "앰비언트 오클루전"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.BaseColor"
+msgid "Base Color"
+msgstr "베이스 컬러"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Depth"
 msgid "Depth"
 msgstr "깊이"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ExposureFalseColor"
+msgid "Exposure False Color"
+msgstr "노출 폴스 컬러"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.LODFadeCode"
@@ -229,6 +244,11 @@ msgid "Overdraw"
 msgstr "오버드로"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.PreTonemapHDRColor"
+msgid "Pre-Tonemap HDR Color"
+msgstr "톤 매핑 전 HDR 색"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Roughness"
 msgid "Roughness"
 msgstr "거칠기"
@@ -252,6 +272,11 @@ msgstr "그림자 캐스케이드"
 msgctxt "Enum.RenderViewMode.Unlit"
 msgid "Unlit"
 msgstr "조명 없음"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Velocity"
+msgid "Velocity"
+msgstr "속도"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Wireframe"
@@ -962,6 +987,27 @@ msgstr "걸음 흔들림"
 msgctxt "settings.gameplay.showTutorials"
 msgid "Show Tutorials"
 msgstr "튜토리얼 표시"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing"
+msgid "Anti-Aliasing"
+msgstr "안티에일리어싱"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing.fxaa"
+msgid "FXAA"
+msgstr "FXAA"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing.taa"
+msgid "TAA"
+msgstr "TAA"
 
 #. Context: Options menu label
 #. Max length: 32

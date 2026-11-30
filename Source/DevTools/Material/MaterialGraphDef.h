@@ -63,7 +63,7 @@ namespace sw
 
         PROPERTY( InheritKey, Tooltip = "Setting or input pin name the node kind declares" )
         string _name{};
-        PROPERTY( Tooltip = "Text of the value: numbers split by spaces or commas, or a name" )
+        PROPERTY( Meta = "NotLocalizable", Tooltip = "Text of the value: numbers split by spaces or commas, or a name" )
         string _value{};
     };
 } // namespace sw

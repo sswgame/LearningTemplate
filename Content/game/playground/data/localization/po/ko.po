@@ -38,11 +38,23 @@ msgctxt "Allied strength broken - you lose"
 msgid "Allied strength broken - you lose"
 msgstr "아군 전력이 바닥났습니다 - 패배"
 
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Amber Tonic"
+msgid "Amber Tonic"
+msgstr "호박빛 토닉"
+
 #. Context: TextWidget._text
 #: game/playground/partyarena/ui/hud.ui.xml
 msgctxt "Another player wins"
 msgid "Another player wins"
 msgstr "다른 사람이 우승했다"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Anvil"
+msgid "Anvil"
+msgstr "모루"
 
 #. Context: SequenceBinding._name
 #: game/playground/wildwest/data/arrival.seq.xml
@@ -88,6 +100,12 @@ msgstr "연고"
 
 #. Context: Item name
 #: common/data/items.xml
+msgctxt "Banana"
+msgid "Banana"
+msgstr "바나나"
+
+#. Context: Item name
+#: common/data/items.xml
 msgctxt "Bone Axe"
 msgid "Bone Axe"
 msgstr "뼈 도끼"
@@ -104,6 +122,12 @@ msgctxt "Boost overheated"
 msgid "Boost overheated"
 msgstr "부스트 과열"
 
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Booster"
+msgid "Booster"
+msgstr "부스터"
+
 #. Context: JRPG name
 #: game/playground/data/jrpg.xml
 msgctxt "Bramble Sprite"
@@ -111,6 +135,7 @@ msgid "Bramble Sprite"
 msgstr "가시덤불 정령"
 
 #. Context: Dish name
+#: common/data/items.xml
 #: game/playground/data/restaurant.xml
 msgctxt "Broth Bowl"
 msgid "Broth Bowl"
@@ -121,6 +146,12 @@ msgstr "맑은국수"
 msgctxt "Broth Noodles"
 msgid "Broth Noodles"
 msgstr "국수 사리"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Bubble"
+msgid "Bubble"
+msgstr "버블"
 
 #. Context: TextWidget._text
 #: game/playground/restaurantsim/ui/hud.ui.xml
@@ -147,6 +178,7 @@ msgid "Caught"
 msgstr "포획"
 
 #. Context: Dish name
+#: common/data/items.xml
 #: game/playground/data/restaurant.xml
 msgctxt "Charred Fish"
 msgid "Charred Fish"
@@ -254,6 +286,12 @@ msgstr "뽑을 더미"
 msgctxt "Dusk Moth"
 msgid "Dusk Moth"
 msgstr "땅거미 나방"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Duster Coat"
+msgid "Duster Coat"
+msgstr "더스터 코트"
 
 #. Context: Dialogue speaker name
 #: game/playground/pixeltown/dialogue/elder.dialogue.xml
@@ -413,6 +451,18 @@ msgctxt "Gold"
 msgid "Gold"
 msgstr "금"
 
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Green Herb"
+msgid "Green Herb"
+msgstr "녹색 허브"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Green Shell"
+msgid "Green Shell"
+msgstr "초록 껍데기"
+
 #. Context: TextWidget._text
 #: game/playground/classicjrpg/ui/hud.ui.xml
 #: game/playground/monstercollector/ui/hud.ui.xml
@@ -420,6 +470,12 @@ msgstr "금"
 msgctxt "HP"
 msgid "HP"
 msgstr "체력"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Handgun Bullets"
+msgid "Handgun Bullets"
+msgstr "권총 탄약"
 
 #. Context: Item name
 #: common/data/items.xml
@@ -457,6 +513,12 @@ msgstr "텅 빈 수사슴"
 msgctxt "Hour"
 msgid "Hour"
 msgstr "시각"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Howler Oil"
+msgid "Howler Oil"
+msgstr "하울러 오일"
 
 #: Source/Games/Playground/Hub/HubCardHUDViewModel.cpp
 msgctxt "HubCard.Blue"
@@ -508,11 +570,23 @@ msgctxt "HubCard.Yellow"
 msgid "Y"
 msgstr "노랑"
 
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Hunting Rifle"
+msgid "Hunting Rifle"
+msgstr "사냥용 소총"
+
 #. Context: TextWidget._text
 #: game/playground/coopscavenger/ui/hud.ui.xml
 msgctxt "In orbit - Move and Use buy from the terminal, the lever lands"
 msgid "In orbit - Move and Use buy from the terminal, the lever lands"
 msgstr "궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Ink Ribbon"
+msgid "Ink Ribbon"
+msgstr "잉크 리본"
 
 #. Context: TextWidget._text
 #: game/playground/survivalhorror/ui/hud.ui.xml
@@ -531,6 +605,12 @@ msgstr "아이템 있음"
 msgctxt "Items"
 msgid "Items"
 msgstr "물건"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Jerky"
+msgid "Jerky"
+msgstr "육포"
 
 #. Context: TextWidget._text
 #: game/playground/fighting/ui/hud.ui.xml
@@ -694,6 +774,12 @@ msgctxt "Mire Fat"
 msgid "Mire Fat"
 msgstr "늪 기름"
 
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Mixed Herbs"
+msgid "Mixed Herbs"
+msgstr "조합 허브"
+
 #. Context: TextWidget._text
 #: game/playground/monsterhuntrpg/ui/hud.ui.xml
 msgctxt "Monster"
@@ -729,6 +815,12 @@ msgstr "이 빠진 칼"
 msgctxt "Nudge"
 msgid "Nudge"
 msgstr "툭 치기"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Oats"
+msgid "Oats"
+msgstr "귀리"
 
 #. Context: TextWidget._text
 #: game/playground/monsterhuntrpg/ui/hud.ui.xml
@@ -831,6 +923,18 @@ msgstr "할당량을 채웠습니다"
 msgctxt "Quota missed"
 msgid "Quota missed"
 msgstr "할당량을 채우지 못했습니다"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Red Key"
+msgid "Red Key"
+msgstr "빨간 열쇠"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Red Shell"
+msgid "Red Shell"
+msgstr "빨간 껍데기"
 
 #. Context: TextWidget._text
 #: game/playground/restaurantsim/ui/hud.ui.xml
@@ -960,6 +1064,12 @@ msgstr "계산"
 
 #. Context: Item name
 #: common/data/items.xml
+msgctxt "Shield"
+msgid "Shield"
+msgstr "방패"
+
+#. Context: Item name
+#: common/data/items.xml
 msgctxt "Shotgun Shells"
 msgid "Shotgun Shells"
 msgstr "산탄"
@@ -1035,6 +1145,12 @@ msgstr "속도(km/h)"
 msgctxt "Splash Jab"
 msgid "Splash Jab"
 msgstr "물보라 찌르기"
+
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Spring"
+msgid "Spring"
+msgstr "스프링"
 
 #. Context: TextWidget._text
 #: game/playground/sidescrollconquest/ui/hud.ui.xml

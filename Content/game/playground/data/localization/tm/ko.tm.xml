@@ -9,7 +9,9 @@
 		<entry source="All sites" text="모든 거점" />
 		<entry source="Allied strength" text="아군 전력" />
 		<entry source="Allied strength broken - you lose" text="아군 전력이 바닥났습니다 - 패배" />
+		<entry source="Amber Tonic" text="호박빛 토닉" />
 		<entry source="Another player wins" text="다른 사람이 우승했다" />
+		<entry source="Anvil" text="모루" />
 		<entry source="ArrivalCutA" text="도착 컷 A" />
 		<entry source="ArrivalCutB" text="도착 컷 B" />
 		<entry source="Assault Rifle" text="돌격 소총" />
@@ -19,12 +21,15 @@
 		<entry source="B" text="파랑" />
 		<entry source="Balls" text="볼" />
 		<entry source="Balm" text="연고" />
+		<entry source="Banana" text="바나나" />
 		<entry source="Bone Axe" text="뼈 도끼" />
 		<entry source="Bone Shield" text="뼈 방패" />
 		<entry source="Boost overheated" text="부스트 과열" />
+		<entry source="Booster" text="부스터" />
 		<entry source="Bramble Sprite" text="가시덤불 정령" />
 		<entry source="Broth Bowl" text="맑은국수" />
 		<entry source="Broth Noodles" text="국수 사리" />
+		<entry source="Bubble" text="버블" />
 		<entry source="Buy (J)   Price up (K)   Price down (L)   Add station (F)   Open (Enter)"
 		       text="사기 (J)   가격 올리기 (K)   가격 내리기 (L)   스테이션 들이기 (F)   열기 (Enter)" />
 		<entry source="Buy more while open (J)" text="영업 중에도 살 수 있습니다 (J)" />
@@ -49,6 +54,7 @@
 		<entry source="Double K.O. - the bout is a draw" text="더블 K.O. 시합이 무승부입니다" />
 		<entry source="Draw pile" text="뽑을 더미" />
 		<entry source="Dusk Moth" text="땅거미 나방" />
+		<entry source="Duster Coat" text="더스터 코트" />
 		<entry source="Elder" text="장로" />
 		<entry source="Ember Sage" text="잉걸현자" />
 		<entry source="Ember Tome" text="잉걸의 책" />
@@ -82,20 +88,27 @@
 		<entry source="Glintbug" text="반짝벌레" />
 		<entry source="Gloom" text="어스름" />
 		<entry source="Gold" text="금" />
+		<entry source="Green Herb" text="녹색 허브" />
+		<entry source="Green Shell" text="초록 껍데기" />
 		<entry source="Guide" text="안내인" />
 		<entry source="HP" text="체력" />
+		<entry source="Handgun Bullets" text="권총 탄약" />
 		<entry source="Harbor Fish" text="항구 생선" />
 		<entry source="Health Potion" text="체력 물약" />
 		<entry source="Heraldic Cape" text="문장 망토" />
 		<entry source="High Heels" text="하이힐" />
 		<entry source="Hollow Stag" text="텅 빈 수사슴" />
 		<entry source="Hour" text="시각" />
+		<entry source="Howler Oil" text="하울러 오일" />
+		<entry source="Hunting Rifle" text="사냥용 소총" />
 		<entry source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
+		<entry source="Ink Ribbon" text="잉크 리본" />
 		<entry source="It is too dark to see" text="너무 어두워 보이지 않습니다" />
 		<entry source="Item ready" text="아이템 있음" />
 		<entry source="Items" text="물건" />
+		<entry source="Jerky" text="육포" />
 		<entry source="K.O. - you lose the bout" text="K.O. 시합에서 졌습니다" />
 		<entry source="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" />
 		<entry source="Karts" text="달리는 차" />
@@ -128,6 +141,7 @@
 		<entry source="Mind the pond - nobody swims in it."
 		       text="연못을 조심하게 - 아무도 거기서 헤엄치지 않는다네." />
 		<entry source="Mire Fat" text="늪 기름" />
+		<entry source="Mixed Herbs" text="조합 허브" />
 		<entry source="Monster" text="괴물" />
 		<entry source="Move" text="기술" />
 		<entry source="Movement on the ridge. Stay low." text="능선에 움직임이 있다. 몸을 낮춰." />
@@ -135,6 +149,7 @@
 		<entry source="No one wins" text="비겼습니다" />
 		<entry source="Notched Blade" text="이 빠진 칼" />
 		<entry source="Nudge" text="툭 치기" />
+		<entry source="Oats" text="귀리" />
 		<entry source="Oil" text="오일" />
 		<entry source="People left" text="남은 인원" />
 		<entry source="Pistol" text="권총" />
@@ -158,6 +173,8 @@
 		<entry source="Recon Helmet" text="정찰 헬멧" />
 		<entry source="Recon Patch" text="정찰 패치" />
 		<entry source="Recon Vest" text="정찰 조끼" />
+		<entry source="Red Key" text="빨간 열쇠" />
+		<entry source="Red Shell" text="빨간 껍데기" />
 		<entry source="Reputation" text="평판" />
 		<entry source="Rest at the camp (E)" text="야영지에서 쉬기 (E)" />
 		<entry source="Rest at the inn (E)   Change class (F)" text="여관에서 쉬기 (E)   전직 (F)" />
@@ -181,6 +198,7 @@
 		<entry source="Seated" text="착석" />
 		<entry source="Seconds to start" text="출발까지(초)" />
 		<entry source="Served" text="계산" />
+		<entry source="Shield" text="방패" />
 		<entry source="Shotgun Shells" text="산탄" />
 		<entry source="Sign power" text="표식 위력" />
 		<entry source="Sites held" text="내 거점" />
@@ -194,6 +212,7 @@
 		<entry source="Spark" text="불씨" />
 		<entry source="Speed (km/h)" text="속도(km/h)" />
 		<entry source="Splash Jab" text="물보라 찌르기" />
+		<entry source="Spring" text="스프링" />
 		<entry source="Squad" text="부대" />
 		<entry source="Stamina" text="기력" />
 		<entry source="Stock" text="재고" />

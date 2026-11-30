@@ -233,8 +233,7 @@ namespace sw::editor
         const bool bOpen = getLoadedAssetPath().empty() == false;
         ImGui::BeginDisabled( bOpen == false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "abilityCatalog", nullptr );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
-        drawUndoRedoButtons( "abilityCatalog" ); // 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
+        drawUndoRedoButtons( "abilityCatalog", true ); // 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) )
             revertToSavedText();

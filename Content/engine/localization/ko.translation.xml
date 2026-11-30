@@ -46,7 +46,10 @@
 		<entry key="Enum.ModuleKind.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
 		<entry key="Enum.ModuleKind.Kit" text="키트" sourceHash="708d8cde3abc020c" />
 		<entry key="Enum.ModuleKind.RHI" text="RHI 백엔드" sourceHash="46dd3ed1d542d6e3" />
+		<entry key="Enum.RenderViewMode.AmbientOcclusion" text="앰비언트 오클루전" sourceHash="6175d4e854c7001e" />
+		<entry key="Enum.RenderViewMode.BaseColor" text="베이스 컬러" sourceHash="c04feb18d4414f3f" />
 		<entry key="Enum.RenderViewMode.Depth" text="깊이" sourceHash="3231d0dc6fe30d4a" />
+		<entry key="Enum.RenderViewMode.ExposureFalseColor" text="노출 폴스 컬러" sourceHash="9026796e102bf60c" />
 		<entry key="Enum.RenderViewMode.LODFadeCode" text="LOD 페이드 코드" sourceHash="e3471516cca1f937" />
 		<entry key="Enum.RenderViewMode.LODLevel" text="LOD 단계" sourceHash="97d43934e8aeb89e" />
 		<entry key="Enum.RenderViewMode.LightComplexity" text="조명 복잡도" sourceHash="85d63f586b24a321" />
@@ -57,11 +60,13 @@
 		<entry key="Enum.RenderViewMode.Mipmaps" text="밉맵" sourceHash="afe2a32db0622b02" />
 		<entry key="Enum.RenderViewMode.Normals" text="노멀" sourceHash="c294e89a3657cf13" />
 		<entry key="Enum.RenderViewMode.Overdraw" text="오버드로" sourceHash="a88c71117100df4d" />
+		<entry key="Enum.RenderViewMode.PreTonemapHDRColor" text="톤 매핑 전 HDR 색" sourceHash="138c37444361d820" />
 		<entry key="Enum.RenderViewMode.Roughness" text="거칠기" sourceHash="dea02d9fafe208b5" />
 		<entry key="Enum.RenderViewMode.ShadedWireframe" text="셰이드 와이어프레임" sourceHash="eedf8d2e1a0c0f80" />
 		<entry key="Enum.RenderViewMode.ShadingPath" text="셰이딩 경로" sourceHash="42c1cd79e1cd0620" />
 		<entry key="Enum.RenderViewMode.ShadowCascades" text="그림자 캐스케이드" sourceHash="5ef7f216bb37d510" />
 		<entry key="Enum.RenderViewMode.Unlit" text="조명 없음" sourceHash="2435a2b51ac7281f" />
+		<entry key="Enum.RenderViewMode.Velocity" text="속도" sourceHash="da19653ea580e9b2" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="와이어프레임" sourceHash="96f013195da95865" />
 		<entry key="Enum.SequenceCameraSignalKind.CinematicBegin" text="블렌드 인" sourceHash="32e8d27078f977a7" />
 		<entry key="Enum.SequenceCameraSignalKind.CinematicEnd" text="블렌드 아웃" sourceHash="b0c4581daeca75ac" />

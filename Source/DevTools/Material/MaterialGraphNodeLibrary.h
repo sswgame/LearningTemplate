@@ -41,11 +41,11 @@ namespace sw
         string _name{};
         PROPERTY( Tooltip = "Node menu group" )
         string _category{};
-        PROPERTY( Tooltip = "Input pins 'Name:type' with '!' for required or '=default', split by '|'" )
+        PROPERTY( Meta = "NotLocalizable", Tooltip = "Input pins 'Name:type' with '!' for required or '=default', split by '|'" )
         string _inputs{};
-        PROPERTY( Tooltip = "Output pins 'Name:type=HLSL expression', split by '|'" )
+        PROPERTY( Meta = "NotLocalizable", Tooltip = "Output pins 'Name:type=HLSL expression', split by '|'" )
         string _outputs{};
-        PROPERTY( Tooltip = "Settings 'Name:type=default', split by '|'" )
+        PROPERTY( Meta = "NotLocalizable", Tooltip = "Settings 'Name:type=default', split by '|'" )
         string _settings{};
         PROPERTY( Tooltip = "Shader header (.hlsli under a shaders folder) whose functions the expressions call; pasted once into each material that uses the kind" )
         string _include{};

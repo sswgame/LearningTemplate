@@ -39,6 +39,7 @@
 		<entry source="Aim" text="エイム" />
 		<entry source="Alias" text="エイリアス" />
 		<entry source="Already used by" text="使用中:" />
+		<entry source="Ambient Occlusion" text="アンビエントオクルージョン" />
 		<entry source="Ambient Volume" text="環境音の音量" />
 		<entry source="Amount" text="量" />
 		<entry source="An entry other entries use is not removed. Change those references first."
@@ -50,6 +51,7 @@
 		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
 		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。" />
+		<entry source="Anti-Aliasing" text="アンチエイリアス" />
 		<entry source="Appearance" text="外見" />
 		<entry source="Apply" text="適用" />
 		<entry source="Apply sanction" text="制裁を適用" />
@@ -65,6 +67,7 @@
 		<entry source="Axis" text="軸" />
 		<entry source="Bake" text="ベイク" />
 		<entry source="Base" text="基本値" />
+		<entry source="Base Color" text="ベースカラー" />
 		<entry source="Base preset" text="基準プリセット" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="バインド: ターゲットボーン {targetBoneCount} 個中 {mappedTargetBoneCount} 個がソースに追従、身長比 {heightRatio}" />
@@ -194,6 +197,8 @@
 		<entry source="Event id" text="イベント id" />
 		<entry source="Export as World Warp" text="ワールドワープとして書き出す" />
 		<entry source="Export data preset" text="データプリセットを書き出す" />
+		<entry source="Exposure False Color" text="露出フォールスカラー" />
+		<entry source="FXAA" text="FXAA" />
 		<entry source="Face" text="顔" />
 		<entry source="Field of View" text="視野角" />
 		<entry source="File" text="ファイル" />
@@ -423,6 +428,7 @@
 		<entry source="Position" text="位置" />
 		<entry source="Post notice" text="お知らせを掲示" />
 		<entry source="Post-Processing Quality" text="ポストプロセス品質" />
+		<entry source="Pre-Tonemap HDR Color" text="トーンマッピング前 HDR カラー" />
 		<entry source="Prefab" text="プレハブ" />
 		<entry source="Prefab spawned for this span. Type its asset id or drop it from the content browser."
 		       text="この区間にスポーンするプレハブです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。" />
@@ -615,6 +621,7 @@
 		<entry source="Subtitle Size" text="字幕のサイズ" />
 		<entry source="Subtitles" text="字幕" />
 		<entry source="Swap" text="入れ替え" />
+		<entry source="TAA" text="TAA" />
 		<entry source="Tag" text="タグ" />
 		<entry source="Target bones" text="ターゲットボーン" />
 		<entry source="Target object" text="対象オブジェクト" />
@@ -702,6 +709,7 @@
 		<entry source="Uses" text="使うもの" />
 		<entry source="Uses no other entry." text="他の項目を使いません。" />
 		<entry source="Value" text="値" />
+		<entry source="Velocity" text="速度" />
 		<entry source="Vertical Sync" text="垂直同期" />
 		<entry source="View Distance" text="描画距離" />
 		<entry source="Viewport gizmo editing needs the preview scene (EditorMultiWorld)."

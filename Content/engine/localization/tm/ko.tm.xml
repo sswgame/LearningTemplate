@@ -41,6 +41,7 @@
 		<entry source="Aim" text="조준" />
 		<entry source="Alias" text="별칭" />
 		<entry source="Already used by" text="이미 사용 중:" />
+		<entry source="Ambient Occlusion" text="앰비언트 오클루전" />
 		<entry source="Ambient Volume" text="환경음 음량" />
 		<entry source="Amount" text="양" />
 		<entry source="An entry other entries use is not removed. Change those references first."
@@ -52,6 +53,7 @@
 		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
 		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
+		<entry source="Anti-Aliasing" text="안티에일리어싱" />
 		<entry source="Appearance" text="외형" />
 		<entry source="Apply" text="적용" />
 		<entry source="Apply sanction" text="제재 적용" />
@@ -69,6 +71,7 @@
 		       text="디버그 HUD 패널의 배경 불투명도입니다." />
 		<entry source="Bake" text="굽기" />
 		<entry source="Base" text="기본값" />
+		<entry source="Base Color" text="베이스 컬러" />
 		<entry source="Base preset" text="기준 프리셋" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="묶음: 대상 본 {targetBoneCount}개 중 {mappedTargetBoneCount}개가 원본을 따름, 키 비율 {heightRatio}" />
@@ -197,6 +200,8 @@
 		<entry source="Event id" text="이벤트 id" />
 		<entry source="Export as World Warp" text="월드 워프로 내보내기" />
 		<entry source="Export data preset" text="데이터 프리셋 내보내기" />
+		<entry source="Exposure False Color" text="노출 폴스 컬러" />
+		<entry source="FXAA" text="FXAA" />
 		<entry source="Face" text="얼굴" />
 		<entry source="Farthest distance the camera draws. Geometry beyond this is clipped."
 		       text="카메라가 그리는 가장 먼 거리입니다. 이보다 먼 지오메트리는 잘려 나갑니다." />
@@ -431,6 +436,7 @@
 		<entry source="Position" text="위치" />
 		<entry source="Post notice" text="공지 올리기" />
 		<entry source="Post-Processing Quality" text="후처리 품질" />
+		<entry source="Pre-Tonemap HDR Color" text="톤 매핑 전 HDR 색" />
 		<entry source="Prefab" text="프리팹" />
 		<entry source="Prefab spawned for this span. Type its asset id or drop it from the content browser."
 		       text="이 구간 동안 스폰할 프리팹입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
@@ -623,6 +629,7 @@
 		<entry source="Subtitle Size" text="자막 크기" />
 		<entry source="Subtitles" text="자막" />
 		<entry source="Swap" text="맞바꾸기" />
+		<entry source="TAA" text="TAA" />
 		<entry source="Tag" text="태그" />
 		<entry source="Target bones" text="대상 뼈" />
 		<entry source="Target object" text="대상 오브젝트" />
@@ -713,6 +720,7 @@
 		<entry source="Uses" text="쓰는 것" />
 		<entry source="Uses no other entry." text="다른 항목을 쓰지 않습니다." />
 		<entry source="Value" text="값" />
+		<entry source="Velocity" text="속도" />
 		<entry source="Vertical Sync" text="수직 동기화" />
 		<entry source="Vertical field of view in degrees. Larger values show more of the scene and stretch the edges."
 		       text="세로 시야각(도)입니다. 값이 클수록 장면이 넓게 보이고 가장자리가 늘어나 보입니다." />

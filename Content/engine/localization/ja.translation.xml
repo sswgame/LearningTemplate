@@ -50,7 +50,14 @@
 		<entry key="Enum.ModuleKind.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
 		<entry key="Enum.ModuleKind.Kit" text="キット" sourceHash="708d8cde3abc020c" />
 		<entry key="Enum.ModuleKind.RHI" text="RHI バックエンド" sourceHash="46dd3ed1d542d6e3" />
+		<entry key="Enum.RenderViewMode.AmbientOcclusion"
+		       text="アンビエントオクルージョン"
+		       sourceHash="6175d4e854c7001e" />
+		<entry key="Enum.RenderViewMode.BaseColor" text="ベースカラー" sourceHash="c04feb18d4414f3f" />
 		<entry key="Enum.RenderViewMode.Depth" text="深さ" sourceHash="3231d0dc6fe30d4a" />
+		<entry key="Enum.RenderViewMode.ExposureFalseColor"
+		       text="露出フォールスカラー"
+		       sourceHash="9026796e102bf60c" />
 		<entry key="Enum.RenderViewMode.LODFadeCode" text="LOD フェードコード" sourceHash="e3471516cca1f937" />
 		<entry key="Enum.RenderViewMode.LODLevel" text="LOD レベル" sourceHash="97d43934e8aeb89e" />
 		<entry key="Enum.RenderViewMode.LightComplexity" text="ライトの複雑さ" sourceHash="85d63f586b24a321" />
@@ -61,6 +68,9 @@
 		<entry key="Enum.RenderViewMode.Mipmaps" text="ミップマップ" sourceHash="afe2a32db0622b02" />
 		<entry key="Enum.RenderViewMode.Normals" text="法線" sourceHash="c294e89a3657cf13" />
 		<entry key="Enum.RenderViewMode.Overdraw" text="オーバードロー" sourceHash="a88c71117100df4d" />
+		<entry key="Enum.RenderViewMode.PreTonemapHDRColor"
+		       text="トーンマッピング前 HDR カラー"
+		       sourceHash="138c37444361d820" />
 		<entry key="Enum.RenderViewMode.Roughness" text="ラフネス" sourceHash="dea02d9fafe208b5" />
 		<entry key="Enum.RenderViewMode.ShadedWireframe"
 		       text="シェーディング + ワイヤーフレーム"
@@ -68,6 +78,7 @@
 		<entry key="Enum.RenderViewMode.ShadingPath" text="シェーディングパス" sourceHash="42c1cd79e1cd0620" />
 		<entry key="Enum.RenderViewMode.ShadowCascades" text="シャドウカスケード" sourceHash="5ef7f216bb37d510" />
 		<entry key="Enum.RenderViewMode.Unlit" text="ライティングなし" sourceHash="2435a2b51ac7281f" />
+		<entry key="Enum.RenderViewMode.Velocity" text="速度" sourceHash="da19653ea580e9b2" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="ワイヤーフレーム" sourceHash="96f013195da95865" />
 		<entry key="Enum.SequenceCameraSignalKind.CinematicBegin" text="ブレンドイン" sourceHash="32e8d27078f977a7" />
 		<entry key="Enum.SequenceCameraSignalKind.CinematicEnd" text="ブレンドアウト" sourceHash="b0c4581daeca75ac" />

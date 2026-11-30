@@ -144,10 +144,11 @@ namespace sw::editor
         bool undoDocument();
         bool redoDocument();
         /**
-         * @brief 창의 Undo · Redo 단추 한 쌍을 그립니다. Undo 는 지금 자리에, Redo 는 자리가 있으면 그 옆에 놓인다. 앞 항목 옆에 붙이려면 부르는 쪽이 먼저 `sameLineIfFits` 한다.
+         * @brief 창의 Undo · Redo 단추 한 쌍을 그립니다. Undo 는 @p bSameLineIfFits 면 자리가 있을 때 앞 항목 옆에, 아니면 새 줄에 놓이고 Redo 는 자리가 있으면 그 옆이다.
          * @details 레이블은 `<pMarkPrefix>.undo` · `<pMarkPrefix>.redo` 이고 기록이 없으면 단추가 꺼진다. 언리얼 에셋 편집기 도구 줄의 Undo · Redo 자리다.
+         *          단추 글(`EdVerb.Undo` · `EdVerb.Redo`)은 이 함수만 읽는다 — 플러그인 패널이 자리를 재려고 에디터 글 키를 직접 쓰면 그 프로젝트의 글 모으기가 정의 없는 키로 진다.
          */
-        void drawUndoRedoButtons( const utf8* pMarkPrefix );
+        void drawUndoRedoButtons( const utf8* pMarkPrefix, bool bSameLineIfFits = false );
         /**
          * @brief 문서 스택에 아직 단계로 올리지 않은 미저장 편집이 있으면 true 입니다. 그동안은 판 번호가 저장 지점이어도 미저장이다. 기본은 false 다.
          * @details 쥔 끌기 · 글 칸 구간(`EditorDocumentPanel`)과 자기 기록을 따로 든 편집 모델(캐릭터 편집 창)이 답한다. 그동안 저장 지점을 잃게 하면(`markDocumentDirty`)

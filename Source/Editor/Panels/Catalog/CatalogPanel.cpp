@@ -167,8 +167,7 @@ namespace sw::editor
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Revert" ) ) )
             revertToSavedText();
         EditorSelfTestMarks::record( "catalog.revert" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
-        drawUndoRedoButtons( "catalog" ); // 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
+        drawUndoRedoButtons( "catalog", true ); // 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "Validate" ) ) )
             validateCurrentFile();

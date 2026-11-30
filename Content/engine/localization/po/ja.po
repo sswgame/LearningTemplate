@@ -174,9 +174,24 @@ msgid "RHI backends"
 msgstr "RHI バックエンド"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.AmbientOcclusion"
+msgid "Ambient Occlusion"
+msgstr "アンビエントオクルージョン"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.BaseColor"
+msgid "Base Color"
+msgstr "ベースカラー"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Depth"
 msgid "Depth"
 msgstr "深さ"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ExposureFalseColor"
+msgid "Exposure False Color"
+msgstr "露出フォールスカラー"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.LODFadeCode"
@@ -229,6 +244,11 @@ msgid "Overdraw"
 msgstr "オーバードロー"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.PreTonemapHDRColor"
+msgid "Pre-Tonemap HDR Color"
+msgstr "トーンマッピング前 HDR カラー"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Roughness"
 msgid "Roughness"
 msgstr "ラフネス"
@@ -252,6 +272,11 @@ msgstr "シャドウカスケード"
 msgctxt "Enum.RenderViewMode.Unlit"
 msgid "Unlit"
 msgstr "ライティングなし"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.Velocity"
+msgid "Velocity"
+msgstr "速度"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Wireframe"
@@ -962,6 +987,27 @@ msgstr "頭の揺れ"
 msgctxt "settings.gameplay.showTutorials"
 msgid "Show Tutorials"
 msgstr "チュートリアルを表示"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing"
+msgid "Anti-Aliasing"
+msgstr "アンチエイリアス"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing.fxaa"
+msgid "FXAA"
+msgstr "FXAA"
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
+msgctxt "settings.graphics.antiAliasing.taa"
+msgid "TAA"
+msgstr "TAA"
 
 #. Context: Options menu label
 #. Max length: 32

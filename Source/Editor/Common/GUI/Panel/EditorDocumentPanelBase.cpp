@@ -63,9 +63,11 @@ namespace sw::editor
         return getEditorDocument().getStack().redo();
     }
 
-    void EditorDocumentPanelBase::drawUndoRedoButtons( const utf8* pMarkPrefix )
+    void EditorDocumentPanelBase::drawUndoRedoButtons( const utf8* pMarkPrefix, bool bSameLineIfFits )
     {
         // 패널마다 단추를 따로 적으면 글 키 · 표지 · 켜짐 조건이 패널마다 갈린다(글 키 넷 · 표지 꼴 다섯이었다).
+        if ( bSameLineIfFits )
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
         ImGui::BeginDisabled( canUndoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Undo" ) ) )
         {

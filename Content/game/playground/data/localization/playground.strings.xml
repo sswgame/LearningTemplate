@@ -26,9 +26,19 @@
 				<item>game/playground/mecharena/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Amber Tonic" source="Amber Tonic" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Another player wins" source="Another player wins" context="TextWidget._text">
 			<origins>
 				<item>game/playground/partyarena/ui/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Anvil" source="Anvil" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="ArrivalCutA" source="ArrivalCutA" context="SequenceBinding._name">
@@ -68,6 +78,11 @@
 				<item>game/playground/data/jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Banana" source="Banana" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bone Axe" source="Bone Axe" context="Item name">
 			<origins>
 				<item>common/data/items.xml</item>
@@ -83,6 +98,11 @@
 				<item>game/playground/mecharena/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Booster" source="Booster" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bramble Sprite" source="Bramble Sprite" context="JRPG name">
 			<origins>
 				<item>game/playground/data/jrpg.xml</item>
@@ -90,10 +110,16 @@
 		</entry>
 		<entry key="Broth Bowl" source="Broth Bowl" context="Dish name">
 			<origins>
+				<item>common/data/items.xml</item>
 				<item>game/playground/data/restaurant.xml</item>
 			</origins>
 		</entry>
 		<entry key="Broth Noodles" source="Broth Noodles" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bubble" source="Bubble" context="Item name">
 			<origins>
 				<item>common/data/items.xml</item>
 			</origins>
@@ -122,6 +148,7 @@
 		</entry>
 		<entry key="Charred Fish" source="Charred Fish" context="Dish name">
 			<origins>
+				<item>common/data/items.xml</item>
 				<item>game/playground/data/restaurant.xml</item>
 			</origins>
 		</entry>
@@ -209,6 +236,11 @@
 		<entry key="Dusk Moth" source="Dusk Moth" context="JRPG name">
 			<origins>
 				<item>game/playground/data/jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Duster Coat" source="Duster Coat" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Elder" source="Elder" context="Dialogue speaker name">
@@ -347,11 +379,26 @@
 				<item>game/playground/sidescrollconquest/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Green Herb" source="Green Herb" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Green Shell" source="Green Shell" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="HP" source="HP" context="TextWidget._text">
 			<origins>
 				<item>game/playground/classicjrpg/ui/hud.ui.xml</item>
 				<item>game/playground/monstercollector/ui/hud.ui.xml</item>
 				<item>game/playground/monsterhuntrpg/ui/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Handgun Bullets" source="Handgun Bullets" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Harbor Fish" source="Harbor Fish" context="Item name">
@@ -383,6 +430,11 @@
 			<origins>
 				<item>game/playground/coopscavenger/ui/hud.ui.xml</item>
 				<item>game/playground/restaurantsim/ui/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Howler Oil" source="Howler Oil" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Blue" source="B">
@@ -435,11 +487,21 @@
 				<item>Source/Games/Playground/Hub/HubCardHUDViewModel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Hunting Rifle" source="Hunting Rifle" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       context="TextWidget._text">
 			<origins>
 				<item>game/playground/coopscavenger/ui/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ink Ribbon" source="Ink Ribbon" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="It is too dark to see" source="It is too dark to see" context="TextWidget._text">
@@ -455,6 +517,11 @@
 		<entry key="Items" source="Items" context="TextWidget._text">
 			<origins>
 				<item>game/playground/survivalhorror/ui/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Jerky" source="Jerky" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="K.O. - you lose the bout" source="K.O. - you lose the bout" context="TextWidget._text">
@@ -596,6 +663,11 @@
 				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Mixed Herbs" source="Mixed Herbs" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Monster" source="Monster" context="TextWidget._text">
 			<origins>
 				<item>game/playground/monsterhuntrpg/ui/hud.ui.xml</item>
@@ -624,6 +696,11 @@
 		<entry key="Nudge" source="Nudge" context="Monster name">
 			<origins>
 				<item>game/playground/data/monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Oats" source="Oats" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Oil" source="Oil" context="TextWidget._text">
@@ -713,6 +790,16 @@
 		<entry key="Quota missed" source="Quota missed" context="TextWidget._text">
 			<origins>
 				<item>game/playground/coopscavenger/ui/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Red Key" source="Red Key" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Red Shell" source="Red Shell" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Reputation" source="Reputation" context="TextWidget._text">
@@ -822,6 +909,11 @@
 				<item>game/playground/restaurantsim/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Shield" source="Shield" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Shotgun Shells" source="Shotgun Shells" context="Item name">
 			<origins>
 				<item>common/data/items.xml</item>
@@ -885,6 +977,11 @@
 		<entry key="Splash Jab" source="Splash Jab" context="Monster name">
 			<origins>
 				<item>game/playground/data/monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Spring" source="Spring" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Squad" source="Squad" context="TextWidget._text">
