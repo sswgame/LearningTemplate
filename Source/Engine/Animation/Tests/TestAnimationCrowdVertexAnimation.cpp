@@ -1,4 +1,5 @@
-// AnimationCrowdVertexAnimationTest — 군중 VAT 는 게임 스레드를 멈추지 않는다: 처음 청한 프레임에는 없고(유닛은 묶음으로 그린다) 워커가 굽고, 결정적 실행은 그 자리에서 끝낸다. nogpu.
+// AnimationCrowdVertexAnimationTest — 군중 VAT 는 게임 스레드를 멈추지 않는다: 처음 청한 프레임에는 없고(유닛은 묶음으로 그린다) 워커가 굽고, 결정적 실행은 그 자리에서 끝낸다.
+// 같은 스킨 메시로 군중 판정의 입력(스킨 원본)이 메시 지정 순서에 기대지 않는지도 본다. nogpu.
 #include "pch.h"
 
 #include "Core/Memory/Memory.h"
@@ -6,12 +7,15 @@
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Tests/TestPlayable.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 
 using namespace sw;
 
@@ -110,4 +114,37 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, FreeRunNeverBakesOnTheCaller )
         SW_EXPECT_TRUE( rig.find( crowd ) == nullptr );
     }
     // 소멸자도 기다린다
+}
+
+/**
+ * @brief [AnimationCrowdVertexAnimationTest] 해석 뒤에 따로 건 스킨 메시도 스킨 원본이 되어 군중 판정에 든다. 메시를 떼면 원본도 놓고, 판정은 공유 깃발을 끄지 않는다
+ * @details 외형이 머티리얼을 먼저 걸고 메시 id 를 나중에 걸면, 캐시에 있던 메시는 다시 해석(`resolveRenderAssets`) 없이 바로 붙는다. 그 길에서 원본이 비어 적이 모두 Own 에 머물렀다.
+ */
+SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSkinSource )
+{
+    const AnimationCrowdVertexAnimationRig rig;
+    GameObjectManager                      manager;
+    GameObject*                            pActor = manager.createGameObject( hashed_string( "CrowdEnemy" ) );
+    SW_REQUIRE_NOT_NULL( pActor );
+    SkeletalMeshComponent* pMesh = pActor->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( rig._skeleton );
+    pMesh->setShareCrowdPose( true );
+    AnimationCrowd crowd;
+    pMesh->updateCrowdMembership( crowd );
+    SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own ); // 아직 메시가 없다
+
+    pMesh->setMesh( rig._mesh );
+    SW_EXPECT_TRUE( pMesh->getSkinSourceMesh() == rig._mesh );
+    pMesh->updateCrowdMembership( crowd );
+    SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 나눌 포즈 작업이 없어 혼자지만 공유 판정에 들었다
+
+    pMesh->setMesh( nullptr );
+    SW_EXPECT_TRUE( pMesh->getSkinSourceMesh() == nullptr );
+    SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own );
+    pMesh->updateCrowdMembership( crowd );
+    SW_EXPECT_TRUE( pMesh->isShareCrowdPose() );
+    pMesh->setMesh( rig._mesh );
+    pMesh->updateCrowdMembership( crowd );
+    SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 메시가 다시 오면 다시 판정에 든다
 }
