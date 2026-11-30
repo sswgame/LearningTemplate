@@ -191,7 +191,7 @@ namespace sw
         const string path = OnlineServerConfig::makeConfigPath( context._serverConfigPath );
         // 설정 타입이 이 모듈에 있다 — 엔진의 ConfigSubsystem 는 모듈보다 오래 살므로 테이블에 등록하지 않고 이 서비스가 직접 소유한다.
         OnlineServerConfig  onlineConfig;
-        const ReadResult    result       = ConfigSubsystem::readConfigFileInto( path, onlineConfig );
+        const ReadResult    result       = ConfigSubsystem::readConfigFile( onlineConfig, ConfigSubsystem::resolveConfigPath( path ) );
         const ServerConfig& serverConfig = *context._pServerConfig;
         // 켜고 끄는 것은 서버 설정의 칸이다. 파일은 그 칸과 맞아야 한다(맞지 않으면 어느 쪽이 맞는지 모른다).
         if ( serverConfig._bOnlineServices == false )

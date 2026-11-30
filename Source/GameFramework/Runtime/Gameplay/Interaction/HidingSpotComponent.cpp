@@ -73,7 +73,7 @@ namespace sw
 
     bool HidingSpotComponent::isHidden( const GameObject& object )
     {
-        return object.hasTag( HidingSpotComponentInternal::getHiddenTag(), true );
+        return object.hasTag( HidingSpotComponentInternal::getHiddenTag(), TagMatch::Exact );
     }
 
     void HidingSpotComponent::onBeginPlay()

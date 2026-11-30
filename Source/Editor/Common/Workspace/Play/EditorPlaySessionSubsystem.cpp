@@ -527,7 +527,7 @@ namespace sw::editor
         GameObject* pTagged   = nullptr;
         manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pObj )
         {
-            const bool bFirstTaggedPlayer = pTagged == nullptr && pObj != nullptr && pObj->isPendingDestroy() == false && pObj->hasTag( playerTag, true );
+            const bool bFirstTaggedPlayer = pTagged == nullptr && pObj != nullptr && pObj->isPendingDestroy() == false && pObj->hasTag( playerTag, TagMatch::Exact );
             if ( bFirstTaggedPlayer )
                 pTagged = pObj;
         } );

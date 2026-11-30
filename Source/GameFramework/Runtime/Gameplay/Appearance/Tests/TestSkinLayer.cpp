@@ -73,7 +73,7 @@ namespace
             const uint32  crc   = Hash::compute<HashAlgorithm::CRC32>( bytes.data(), bytes.size() );
             for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
                 bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
-            return Base64Util::encodeURL( bytes.data(), bytes.size() );
+            return Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
         }
     };
 } // namespace

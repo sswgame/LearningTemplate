@@ -39,7 +39,7 @@ namespace sw
         void removeTag( TagID tag );
         /** @brief 태그를 모두 지웁니다. 틱 중이면 `addTag` 처럼 미룹니다. */
         void clearTags();
-        bool hasTag( TagID tag, bool bExactMatch = false ) const;
+        bool hasTag( TagID tag, TagMatch match = TagMatch::Hierarchy ) const;
         bool matchesTags( const TagContainer& required, const TagContainer& forbidden ) const;
         bool matchesQuery( const TagQuery& query ) const;
 

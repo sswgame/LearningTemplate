@@ -10,16 +10,19 @@
 
 namespace sw
 {
+    /** @brief Base64 알파벳입니다. 쓸 때의 채움도 이것이 정한다(표준은 `=` 로 채우고 URL 안전은 채우지 않는다). */
+    enum class Base64Alphabet : uint8
+    {
+        Standard, ///< `+/`, 채움 `=`
+        URLSafe,  ///< `-_`, 채움 없음(RFC 4648 5)
+    };
+
     /** @brief Base64 도우미입니다. */
     struct SW_API Base64Util
     {
-        /** @brief 표준 알파벳 · `=` 채움으로 씁니다. */
-        static string encode( const uint8* pData, size_t size );
-        /** @brief URL 안전 알파벳 · 채움 없이 씁니다. */
-        static string encodeURL( const uint8* pData, size_t size );
-        /** @brief 표준 알파벳을 읽습니다(끝의 `=` 채움은 있어도 없어도 된다). 알파벳 밖 글자 · 남는 비트가 0 이 아니면 false 입니다. */
-        [[nodiscard]] static bool decode( string_view text, vector<uint8>& outBytes );
-        /** @brief URL 안전 알파벳을 읽습니다(채움 없이 · 있어도 된다). 알파벳 밖 글자 · 남는 비트가 0 이 아니면 false 입니다. */
-        [[nodiscard]] static bool decodeURL( string_view text, vector<uint8>& outBytes );
+        /** @brief @p alphabet 으로 씁니다. 채움은 알파벳이 정한다. */
+        static string encode( const uint8* pData, size_t size, Base64Alphabet alphabet = Base64Alphabet::Standard );
+        /** @brief @p alphabet 을 읽습니다(끝의 `=` 채움은 있어도 없어도 된다). 알파벳 밖 글자 · 남는 비트가 0 이 아니면 false 입니다. */
+        [[nodiscard]] static bool decode( string_view text, vector<uint8>& outBytes, Base64Alphabet alphabet = Base64Alphabet::Standard );
     };
 } // namespace sw

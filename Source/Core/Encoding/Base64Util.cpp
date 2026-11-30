@@ -14,6 +14,8 @@ namespace sw
             static constexpr utf8  kURLAlphabet[]      = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
             static constexpr int32 kInvalidDigit       = constant::invalid_index::kInt32;
 
+            static const utf8* getAlphabet( Base64Alphabet alphabet ) { return alphabet == Base64Alphabet::Standard ? kStandardAlphabet : kURLAlphabet; }
+
             static string encode( const uint8* pData, size_t size, const utf8* pAlphabet, bool bPad )
             {
                 string text;
@@ -90,23 +92,14 @@ namespace sw
 
 namespace sw
 {
-    string Base64Util::encode( const uint8* pData, size_t size )
+    string Base64Util::encode( const uint8* pData, size_t size, Base64Alphabet alphabet )
     {
-        return Base64UtilInternal::encode( pData, size, Base64UtilInternal::kStandardAlphabet, true );
+        const bool bPad = alphabet == Base64Alphabet::Standard;
+        return Base64UtilInternal::encode( pData, size, Base64UtilInternal::getAlphabet( alphabet ), bPad );
     }
 
-    string Base64Util::encodeURL( const uint8* pData, size_t size )
+    bool Base64Util::decode( string_view text, vector<uint8>& outBytes, Base64Alphabet alphabet )
     {
-        return Base64UtilInternal::encode( pData, size, Base64UtilInternal::kURLAlphabet, false );
-    }
-
-    bool Base64Util::decode( string_view text, vector<uint8>& outBytes )
-    {
-        return Base64UtilInternal::decode( text, Base64UtilInternal::kStandardAlphabet, outBytes );
-    }
-
-    bool Base64Util::decodeURL( string_view text, vector<uint8>& outBytes )
-    {
-        return Base64UtilInternal::decode( text, Base64UtilInternal::kURLAlphabet, outBytes );
+        return Base64UtilInternal::decode( text, Base64UtilInternal::getAlphabet( alphabet ), outBytes );
     }
 } // namespace sw

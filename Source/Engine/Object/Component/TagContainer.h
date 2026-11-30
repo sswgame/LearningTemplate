@@ -39,8 +39,8 @@ namespace sw
         /** @brief 태그를 제거합니다. */
         void removeTag( TagID tag );
 
-        /** @brief 태그를 포함하는지 반환합니다. bExactMatch 면 같은 ID 만, 아니면 하위 태그도 인정합니다. */
-        bool hasTag( TagID tag, bool bExactMatch = false ) const;
+        /** @brief 태그를 포함하는지 반환합니다. @p match 가 `Exact` 면 같은 ID 만, `Hierarchy` 면 하위 태그도 인정합니다. */
+        bool hasTag( TagID tag, TagMatch match = TagMatch::Hierarchy ) const;
 
         /** @brief required 의 태그를 모두 포함하는지 검사합니다. */
         bool hasAllTags( const TagContainer& required ) const;

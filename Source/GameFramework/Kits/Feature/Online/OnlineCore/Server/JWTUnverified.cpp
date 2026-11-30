@@ -36,18 +36,18 @@ namespace sw
             [[nodiscard]] static bool decodeJSON( string_view encoded, JSONDocument& outDocument )
             {
                 vector<uint8> bytes;
-                if ( Base64Util::decodeURL( encoded, bytes ) == false )
+                if ( Base64Util::decode( encoded, bytes, Base64Alphabet::URLSafe ) == false )
                     return false;
                 const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
                 return outDocument.tryParse( text ) && outDocument.getRoot().isObject();
             }
 
-            static string encodeText( string_view text ) { return Base64Util::encodeURL( reinterpret_cast<const uint8*>( text.data() ), text.size() ); }
+            static string encodeText( string_view text ) { return Base64Util::encode( reinterpret_cast<const uint8*>( text.data() ), text.size(), Base64Alphabet::URLSafe ); }
 
             [[nodiscard]] static bool decodeField( const JSONValue& key, const utf8* pName, vector<uint8>& outBytes )
             {
                 const JSONValue field = key.get( pName );
-                return field.isString() && Base64Util::decodeURL( field.asString(), outBytes ) && outBytes.empty() == false;
+                return field.isString() && Base64Util::decode( field.asString(), outBytes, Base64Alphabet::URLSafe ) && outBytes.empty() == false;
             }
         };
     } // namespace
@@ -91,7 +91,7 @@ namespace sw
             return false;
         if ( Internal::decodeJSON( compact.substr( firstDot + 1, secondDot - firstDot - 1 ), *_payload ) == false )
             return false;
-        if ( Base64Util::decodeURL( compact.substr( secondDot + 1 ), _signatureBytes ) == false || _signatureBytes.empty() )
+        if ( Base64Util::decode( compact.substr( secondDot + 1 ), _signatureBytes, Base64Alphabet::URLSafe ) == false || _signatureBytes.empty() )
             return false;
         const JSONValue algorithm = header.getRoot().get( "alg" );
         if ( algorithm.isString() == false )
@@ -250,7 +250,7 @@ namespace sw
              false )
             return false;
         StringBuilder<constant::buffer::kMax2048> compact;
-        compact.appendFormat( "%#.%#", signingInput, Base64Util::encodeURL( signature.data(), signature.size() ) );
+        compact.appendFormat( "%#.%#", signingInput, Base64Util::encode( signature.data(), signature.size(), Base64Alphabet::URLSafe ) );
         outCompact = string( compact.view() );
         return true;
     }
@@ -271,9 +271,9 @@ namespace sw
             writer.key( "alg" );
             writer.valueString( "RS256" );
             writer.key( "n" );
-            writer.valueString( Base64Util::encodeURL( publicKey._modulus.data(), publicKey._modulus.size() ) );
+            writer.valueString( Base64Util::encode( publicKey._modulus.data(), publicKey._modulus.size(), Base64Alphabet::URLSafe ) );
             writer.key( "e" );
-            writer.valueString( Base64Util::encodeURL( publicKey._exponent.data(), publicKey._exponent.size() ) );
+            writer.valueString( Base64Util::encode( publicKey._exponent.data(), publicKey._exponent.size(), Base64Alphabet::URLSafe ) );
         }
         else
         {
@@ -284,9 +284,9 @@ namespace sw
             writer.key( "crv" );
             writer.valueString( "P-256" );
             writer.key( "x" );
-            writer.valueString( Base64Util::encodeURL( publicKey._x.data(), publicKey._x.size() ) );
+            writer.valueString( Base64Util::encode( publicKey._x.data(), publicKey._x.size(), Base64Alphabet::URLSafe ) );
             writer.key( "y" );
-            writer.valueString( Base64Util::encodeURL( publicKey._y.data(), publicKey._y.size() ) );
+            writer.valueString( Base64Util::encode( publicKey._y.data(), publicKey._y.size(), Base64Alphabet::URLSafe ) );
         }
         writer.endObject();
         return jwk;

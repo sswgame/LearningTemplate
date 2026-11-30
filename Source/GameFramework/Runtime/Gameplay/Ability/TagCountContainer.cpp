@@ -20,7 +20,7 @@ namespace sw
 
     bool TagCountContainer::hasMatchingTag( TagID tag ) const
     {
-        return tag.isValid() && _tags.hasTag( tag, false );
+        return tag.isValid() && _tags.hasTag( tag, TagMatch::Hierarchy );
     }
 
     bool TagCountContainer::hasAllMatchingTags( const TagContainer& tags ) const
@@ -37,7 +37,7 @@ namespace sw
     {
         for ( const TagID& tag : tags.getTags() )
         {
-            if ( _tags.hasTag( tag, false ) )
+            if ( _tags.hasTag( tag, TagMatch::Hierarchy ) )
                 return true;
         }
         return false;

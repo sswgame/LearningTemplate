@@ -114,7 +114,7 @@ namespace
             {
                 bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
             }
-            return Base64Util::encodeURL( bytes.data(), bytes.size() );
+            return Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
         }
 
         /** @brief 공유 코드는 색을 성분마다 8 비트로 싣는다. */

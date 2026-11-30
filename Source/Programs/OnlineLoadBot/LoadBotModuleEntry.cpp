@@ -202,7 +202,7 @@ namespace sw
                 {
                     LoadBotLocalServerSettings serverSettings;
                     // 전용 서버의 `<이름>.online.json` 과 같은 로더로 읽는다(모르는 키 · 범위 밖 값은 오류).
-                    const ReadResult configRead = ConfigSubsystem::readConfigFileInto( options._onlineConfigPath.str(), serverSettings._config );
+                    const ReadResult configRead = ConfigSubsystem::readConfigFile( serverSettings._config, options._onlineConfigPath );
                     if ( configRead != ReadResult::Read )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", options._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );
@@ -211,7 +211,7 @@ namespace sw
                     if ( options._storeConfigPath.empty() == false )
                     {
                         // 전용 서버의 `<이름>.json` 과 같은 로더로 읽는다 — 저장소 · 캐시 항목과 비밀 환경 변수 이름만 쓴다
-                        const ReadResult storeRead = ConfigSubsystem::readConfigFileInto( options._storeConfigPath.str(), storeConfig );
+                        const ReadResult storeRead = ConfigSubsystem::readConfigFile( storeConfig, options._storeConfigPath );
                         if ( storeRead != ReadResult::Read )
                         {
                             SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", options._storeConfigPath.str(), storeRead == ReadResult::Missing ? "missing" : "invalid" );

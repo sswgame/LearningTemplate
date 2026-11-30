@@ -210,7 +210,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, ExchangesTheCodeWithTheVerifier )
     SW_EXPECT_EQUAL( size_t( 43 ), verifier.size() ); // RFC 7636 4.1 — 43~128 자
     uint8 arrDigest[NetSecurityConstant::kSHA256Size];
     test::FakeNetSecurityProvider::computeFakeDigest( reinterpret_cast<const uint8*>( verifier.data() ), static_cast<int32>( verifier.size() ), arrDigest );
-    SW_EXPECT_EQUAL( Base64Util::encodeURL( arrDigest, sizeof( arrDigest ) ), PkceTestUtil::find( listQuery, "code_challenge" ) );
+    SW_EXPECT_EQUAL( Base64Util::encode( arrDigest, sizeof( arrDigest ), Base64Alphabet::URLSafe ), PkceTestUtil::find( listQuery, "code_challenge" ) );
 
     const vector<PlatformLoginClientResult> listResult = rig.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
