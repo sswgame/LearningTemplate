@@ -257,7 +257,6 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 연 파일이 없다 — 모델도 비어 있어 저장할 것이 없다
-        _pathInput                            = string{ path }.c_str();
         const optional<DiskPath> absolutePath = toDocumentDiskPath( path );
         string                   text;
         // 읽지 못하면 저장을 막는다(`Malformed`) — 앞 파일의 글을 이 경로에 저장하지 않는다.
@@ -266,8 +265,9 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "Could not read '%#'", path );
             _status = string( statusBuilder.view() );
-            return ToolAssetLoadResult::Malformed;
+            return ToolAssetLoadResult::Malformed; // 경로 칸 · 열린 카탈로그는 앞 문서 그대로다
         }
+        _pathInput = string{ path }.c_str();
         if ( _model.load( text, &_inheritanceSource ) == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder2;

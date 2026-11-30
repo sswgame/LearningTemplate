@@ -113,10 +113,7 @@ namespace sw::editor
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
-        _model.clear();
-        _selectedID     = BehaviorTreeEditModel::kNoNode;
-        _bLayoutPending = SW_TRUE;
-        _nodeGraph.requestContentFit();
+        // 읽지 못하면 열린 트리 · 고름이 그대로다. `parse` 는 새 값에 읽고 다 읽었을 때만 넘겨받는다.
         const auto diskPath = toDocumentDiskPath( path );
         string     text;
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
@@ -132,6 +129,9 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %# (%#)", path, parsed.error().message(), parsed.error().detail() );
             return ToolAssetLoadResult::Malformed;
         }
+        _selectedID     = BehaviorTreeEditModel::kNoNode;
+        _bLayoutPending = SW_TRUE;
+        _nodeGraph.requestContentFit();
         _statusText = "Loaded";
         return ToolAssetLoadResult::Loaded;
     }
