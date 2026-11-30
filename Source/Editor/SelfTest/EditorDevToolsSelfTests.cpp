@@ -160,6 +160,8 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
+                    // 스냅숏은 패널을 그릴 때 채운다 — 케이스 순서가 섞이면 앞 케이스가 같은 도크의 다른 탭을 앞에 둘 수 있어 이 패널을 앞으로 띄운다.
+                    ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() );
                     pConsole->getTagFilter().setTagVisible( kProbeTag, false );
                     SW_LOG_INFO_ID( "SelfTestDevTools.Probe", "%#", kProbeMessage );
                     return test::TestStep::Continue;
@@ -222,6 +224,7 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
+                    ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() ); // 스냅숏은 패널을 그릴 때 채운다
                     (void)context.expect( editor::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "select.tag" ) != nullptr, "the editor module did not register its dev commands" );
                     (void)context.expect( pConsole->getDevConsole().submit( "timescale 0.75" ) == DevConsoleResult::Ok, "timescale failed in the editor console" );
                     // 정한 배율을 본다 — 멈춘 편집기는 첫 Play 까지 로딩 화면의 정지 요청이 남아 실효 배율(`get`)이 0 이다.
