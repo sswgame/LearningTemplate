@@ -3,6 +3,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
@@ -121,6 +122,24 @@ namespace sw
                 return RHI::getShaderTargetFormat( backend );
             }
 
+            /**
+             * @brief 명령줄 백엔드 플래그(`-dx12 -vk` …, 여럿 줄 수 있다)가 고른 셰이더 형식을 쿠킹 표 순서로 @p outListFormat 에 담습니다. 플래그가 없으면 `-gv_rhiBackend` 하나, 그것도 없으면 false 입니다.
+             * @details 셰이더 굽기 · 판정은 형식 여럿을 한 프로세스에서 요청 열거 한 번으로 돈다(`IShaderCookService::cookAllShaders`). 백엔드 하나를 고르는 기동(`RHI::findCommandLineBackend`)과 같은 플래그다.
+             */
+            static bool collectShaderTargets( const CommandLine& commandLine, vector<ShaderTargetFormat>& outListFormat )
+            {
+                outListFormat.clear();
+#define SW_COOK_SHADER_TARGET_ROW( Backend, ShaderFolder, ShaderTarget, Argument, ... ) \
+    if ( isFlagGiven( commandLine, CommandLineArgument::Argument ) )                    \
+        outListFormat.push_back( ShaderTargetFormat::ShaderTarget );
+                SW_RHI_BACKEND_TABLE( SW_COOK_SHADER_TARGET_ROW )
+#undef SW_COOK_SHADER_TARGET_ROW
+                RHIBackend commandLineBackend{};
+                if ( outListFormat.empty() && RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
+                    outListFormat.push_back( RHI::getShaderTargetFormat( commandLineBackend ) );
+                return outListFormat.empty() == false;
+            }
+
             /** @brief 셰이더 쿠킹 창구입니다(렌더러). 렌더러를 짓지 않는 구성(전용 서버)에서 셰이더 작업을 청했으면 오류를 남기고 nullptr 입니다. */
             static IShaderCookService* requireShaderCookService( const utf8* pTask )
             {
@@ -166,9 +185,10 @@ namespace sw
                 IShaderCookService* const pService = IShaderCookService::find();
                 if ( pService == nullptr )
                     return true;
-                const ShaderTargetFormat shaderTarget = resolveShaderTarget( commandLine );
-                if ( pService->cookAllShaders( cookedDir, shaderTarget, ShaderCookScope::All, &setReachedAsset ) == false ||
-                     pService->verifyCookedShaders( cookedDir, shaderTarget, &setReachedAsset ) == false )
+                const ShaderTargetFormat         shaderTarget = resolveShaderTarget( commandLine );
+                const vector<ShaderTargetFormat> listFormat{ shaderTarget };
+                if ( pService->cookAllShaders( cookedDir, listFormat, ShaderCookScope::All, &setReachedAsset ) == false ||
+                     pService->verifyCookedShaders( cookedDir, listFormat, &setReachedAsset ) == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.CookedShadersDoNot", "Cooked shaders do not match their sources - a Shipping build has no runtime compiler, so packing stops" );
                     return false;
@@ -260,17 +280,16 @@ namespace sw
                     return pPlanService != nullptr && pPlanService->writeCompilePlan( planFile );
                 }
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCookShaders", "Starting Headless (CookShaders) -> '%#'...", cookedDir.str() );
-                // 명령줄 백엔드(`-vulkan` …)를 주면 그 형식만, 주지 않으면 네 형식을 모두 굽는다(`ShaderTargetFormat::Count`).
-                ShaderTargetFormat shaderTarget = ShaderTargetFormat::Count;
-                RHIBackend         commandLineBackend{};
-                if ( RHI::findCommandLineBackend( commandLine, commandLineBackend ) )
-                    shaderTarget = RHI::getShaderTargetFormat( commandLineBackend );
+                // 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 네 형식(DXBC · DXIL · Vulkan · GL SPIR-V)을 굽는다.
+                vector<ShaderTargetFormat> listFormat;
+                if ( collectShaderTargets( commandLine, listFormat ) == false )
+                    listFormat = { ShaderTargetFormat::DXBC_D3D11, ShaderTargetFormat::DXIL_D3D12, ShaderTargetFormat::SPIRV_Vulkan, ShaderTargetFormat::SPIRV_OpenGL };
                 // `-cook-shaders-sample` 은 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample`)이 고른 요청만 빈 스테이징에 굽는다(빈 캐시에서 다시 굽는 길의 테스트).
                 bool bSample = false;
                 (void)commandLine.getArgument( CommandLineArgument::COOK_SHADERS_SAMPLE, bSample );
                 const ShaderCookScope     scope    = bSample ? ShaderCookScope::Sample : ShaderCookScope::All;
                 IShaderCookService* const pService = requireShaderCookService( "--cook-shaders" );
-                return pService != nullptr && pService->cookAllShaders( cookedDir, shaderTarget, scope, nullptr ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
+                return pService != nullptr && pService->cookAllShaders( cookedDir, listFormat, scope, nullptr ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
             }
 
             /** @brief 쿠킹 인자(씬 · 팩 · 전부) 중 하나라도 주어졌는지입니다. */
@@ -292,19 +311,18 @@ namespace sw
                 const CommandLine& commandLine = context._commandLine;
                 AbsolutePath       cookedDir;
                 commandLine.getArgument( CommandLineArgument::COOKED_DIR, cookedDir );
-                // 굽기와 같은 규칙 — 명령줄 백엔드(`-dx12` …)를 주면 그 형식만, 주지 않으면 네 형식 모두를 본다(그 형식만 구운 폴더를 다른 형식으로 판정하지 않는다).
-                RHIBackend                commandLineBackend{};
-                const bool                bOneBackend = RHI::findCommandLineBackend( commandLine, commandLineBackend );
-                IShaderCookService* const pService    = requireShaderCookService( "--verify-shaders" );
-                bool                      bAllCurrent = pService != nullptr;
-                for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+                // 굽기와 같은 규칙 — 명령줄 백엔드(`-dx12 -vk` …)를 주면 그 형식들만, 주지 않으면 모든 백엔드를 본다(그 형식만 구운 폴더를 다른 형식으로 판정하지 않는다).
+                vector<ShaderTargetFormat> listFormat;
+                const bool                 bCommandLineBackend = collectShaderTargets( commandLine, listFormat );
+                if ( bCommandLineBackend == false )
                 {
-                    if ( bOneBackend && info._shaderTarget != RHI::getShaderTargetFormat( commandLineBackend ) )
-                        continue;
-                    bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, info._shaderTarget, nullptr ) && bAllCurrent; // `--cook-shaders` 처럼 모두
+                    for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+                        listFormat.push_back( info._shaderTarget );
                 }
+                IShaderCookService* const pService    = requireShaderCookService( "--verify-shaders" );
+                const bool                bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat, nullptr );
                 if ( bAllCurrent )
-                    SW_LOG_INFO_ID( "Headless.CookedShaderBinariesMatch", "Cooked shader binaries in '%#' match their sources for %#", cookedDir.str(), bOneBackend ? "the command-line backend" : "every backend" );
+                    SW_LOG_INFO_ID( "Headless.CookedShaderBinariesMatch", "Cooked shader binaries in '%#' match their sources for %#", cookedDir.str(), bCommandLineBackend ? "the command-line backends" : "every backend" );
                 return bAllCurrent;
             }
 
