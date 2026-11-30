@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -56,6 +55,8 @@ namespace sw
         void showWorld( GameObjectManager& manager, const ConquestGameModeComponent& director );
         /** @brief HUD 뷰모델을 채웁니다. HUD 가 없는 씬이면 값만 듭니다. */
         void updateHUD( const ConquestGameModeComponent& director );
+        /** @brief 팀 번호(`kNoTeam` 은 중립)의 색입니다. */
+        const float4& findTeamColor( int32 team ) const;
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: left/right moves the commander (required)" )
@@ -76,8 +77,12 @@ namespace sw
         AssetRef<PrefabAsset> _commanderPrefab;
         PROPERTY( Category = "View", DisplayName = "Shown Resource", Tooltip = "Resource id the HUD counts" )
         hashed_string _shownResource;
-        PROPERTY( Required, Category = "View", DisplayName = "Team Colors", Tooltip = "Colour per team for sites, soldiers and the commander (every key must be written)" )
-        EnumArray<ConquestTeam, float4> _arrTeamColor;
+        PROPERTY( Required, Category = "View", DisplayName = "Neutral Color", Tooltip = "Colour of sites no team holds" )
+        float4 _neutralColor;
+        PROPERTY( Required, Category = "View", DisplayName = "Player Color", Tooltip = "Colour of player sites, soldiers and the commander" )
+        float4 _playerColor;
+        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color", Tooltip = "Colour of enemy sites and soldiers" )
+        float4 _enemyColor;
 
         SW_TRANSIENT PrefabViewBatch _siteViews;
         SW_TRANSIENT PrefabViewBatch _soldierViews;
@@ -112,7 +117,9 @@ namespace sw
         , _soldierPrefab{}
         , _commanderPrefab{}
         , _shownResource{}
-        , _arrTeamColor{}
+        , _neutralColor{}
+        , _playerColor{}
+        , _enemyColor{}
         , _siteViews{}
         , _soldierViews{}
         , _commanderViews{}
@@ -166,7 +173,7 @@ namespace sw
         for ( const ConquestSite& site : world.getSites() )
         {
             const ConquestSiteDef& def    = *site._pDef;
-            const float4&          color  = _arrTeamColor[site._owner];
+            const float4&          color  = findTeamColor( site._owner );
             const AbsolutePosition center = ConquestGameModeComponent::makePosition( def._x );
             (void)_siteViews.show( manager, _sitePrefab, center + float3{ 0.0f, -Internal::kSiteHeight * 0.5f, 0.0f }, float3{ def._captureRadius * 2.0f, Internal::kSiteHeight, Internal::kSiteDepth }, 0.0f,
                                    color );
@@ -185,14 +192,21 @@ namespace sw
         {
             const int32   row = static_cast<int32>( unit._unitID % static_cast<uint32>( Internal::kSoldierRows ) );
             const float32 z   = static_cast<float32>( row - Internal::kSoldierRows / 2 ) * Internal::kSoldierZStep;
-            (void)_soldierViews.show( manager, _soldierPrefab, ConquestGameModeComponent::makePosition( unit._x ) + float3{ 0.0f, 0.0f, z }, unitScale, 0.0f, _arrTeamColor[unit._team] );
+            (void)_soldierViews.show( manager, _soldierPrefab, ConquestGameModeComponent::makePosition( unit._x ) + float3{ 0.0f, 0.0f, z }, unitScale, 0.0f, findTeamColor( unit._team ) );
         }
         _soldierViews.end( manager );
 
         _commanderViews.begin();
         if ( world.getCommander()._bAlive == SW_TRUE )
-            (void)_commanderViews.show( manager, _commanderPrefab, ConquestGameModeComponent::makePosition( director.getCommanderX() ), unitScale, 0.0f, _arrTeamColor[ConquestTeam::Player] );
+            (void)_commanderViews.show( manager, _commanderPrefab, ConquestGameModeComponent::makePosition( director.getCommanderX() ), unitScale, 0.0f, _playerColor );
         _commanderViews.end( manager );
+    }
+
+    const float4& ConquestViewComponent::findTeamColor( int32 team ) const
+    {
+        if ( team == kConquestPlayerTeam )
+            return _playerColor;
+        return team == kConquestEnemyTeam ? _enemyColor : _neutralColor;
     }
 
     void ConquestViewComponent::updateHUD( const ConquestGameModeComponent& director )

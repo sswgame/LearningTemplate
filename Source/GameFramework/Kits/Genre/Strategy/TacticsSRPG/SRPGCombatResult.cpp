@@ -5,6 +5,8 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
+
 namespace sw
 {
     namespace
@@ -227,7 +229,7 @@ namespace sw
         const SRPGUnit* pAttacker = findUnit( attackerIndex );
         const SRPGUnit* pDefender = findUnit( defenderIndex );
         const bool      bTargetOk = pAttacker != nullptr && pDefender != nullptr && pAttacker->_bAlive == SW_TRUE && pDefender->_bAlive == SW_TRUE &&
-                               SRPGBattlefield::isHostile( pAttacker->_team, pDefender->_team );
+                               isHostileTeam( pAttacker->_team, pDefender->_team );
         if ( bTargetOk == false )
             return outForecast._status = SRPGWeaponStatus::InvalidTarget;
         outForecast._status = computeWeaponStatus( *pAttacker, weaponIndex, bAfterMove );
@@ -343,7 +345,7 @@ namespace sw
             const optional<int32> targetIndex = findUnitAt( cell );
             if ( targetIndex.has_value() == false || targetIndex == attackerIndex )
                 continue;
-            if ( bFriendlyFire == false && SRPGBattlefield::isHostile( pAttacker->_team, findUnit( *targetIndex )->_team ) == false )
+            if ( bFriendlyFire == false && isHostileTeam( pAttacker->_team, findUnit( *targetIndex )->_team ) == false )
                 continue;
             listStrike.push_back( computeStrike( attackerIndex, pAttacker->_cell, weaponIndex, *targetIndex, cell ) );
         }

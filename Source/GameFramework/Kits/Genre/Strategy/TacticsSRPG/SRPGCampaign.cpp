@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        bool isCommanderLost( const SRPGBattlefield& field, SRPGTeam team, bool& outHasCommander )
+        bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& outHasCommander )
         {
             outHasCommander = false;
             bool bLost      = false;
@@ -39,10 +39,10 @@ namespace sw
     {
         if ( field.getTurn() <= 0 )
             return MatchResult::Ongoing;
-        if ( field.countAlive( SRPGTeam::Player ) == 0 )
+        if ( field.countAlive( kSRPGPlayerTeam ) == 0 )
             return MatchResult::Lose;
         bool bPlayerHasCommander = false;
-        if ( rule._bLoseOnCommander == SW_TRUE && isCommanderLost( field, SRPGTeam::Player, bPlayerHasCommander ) )
+        if ( rule._bLoseOnCommander == SW_TRUE && isCommanderLost( field, kSRPGPlayerTeam, bPlayerHasCommander ) )
             return MatchResult::Lose;
         const bool bOverTurnLimit = rule._turnLimit > 0 && field.getTurn() > rule._turnLimit;
         if ( bOverTurnLimit && rule._objective != SRPGObjective::SurviveTurns )
@@ -52,21 +52,21 @@ namespace sw
         {
             case SRPGObjective::DefeatAll:
             {
-                return field.countAlive( SRPGTeam::Enemy ) == 0 ? MatchResult::Win : MatchResult::Ongoing;
+                return field.countAlive( kSRPGEnemyTeam ) == 0 ? MatchResult::Win : MatchResult::Ongoing;
             }
             case SRPGObjective::DefeatCommander:
             {
                 bool       bEnemyHasCommander = false;
-                const bool bLost              = isCommanderLost( field, SRPGTeam::Enemy, bEnemyHasCommander );
+                const bool bLost              = isCommanderLost( field, kSRPGEnemyTeam, bEnemyHasCommander );
                 if ( bEnemyHasCommander == false )
-                    return field.countAlive( SRPGTeam::Enemy ) == 0 ? MatchResult::Win : MatchResult::Ongoing; // 지휘관이 없으면 전멸로 판정한다
+                    return field.countAlive( kSRPGEnemyTeam ) == 0 ? MatchResult::Win : MatchResult::Ongoing; // 지휘관이 없으면 전멸로 판정한다
                 return bLost ? MatchResult::Win : MatchResult::Ongoing;
             }
             case SRPGObjective::ReachCell:
             {
                 for ( const SRPGUnit& unit : field.getUnits() )
                 {
-                    if ( unit._team != SRPGTeam::Player || unit._bAlive == SW_FALSE )
+                    if ( unit._team != kSRPGPlayerTeam || unit._bAlive == SW_FALSE )
                         continue;
                     for ( const int2& goal : rule._listGoalCell )
                     {
@@ -89,7 +89,7 @@ namespace sw
         , _listRoster{}
         , _seed{ 0 }
         , _bInMission{ SW_FALSE }
-        , _bFailed{ SW_FALSE }
+        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -100,7 +100,7 @@ namespace sw
         _seed = seed;
         _listRoster.clear();
         _bInMission = SW_FALSE;
-        _bFailed    = SW_FALSE;
+        _result     = MatchResult::Ongoing;
         return true;
     }
 
@@ -119,7 +119,7 @@ namespace sw
 
     bool SRPGCampaign::beginMission( int32 nodeIndex )
     {
-        const bool bCannotBeginMission = _bFailed == SW_TRUE || _bInMission == SW_TRUE || _runMap.moveTo( nodeIndex ) == false;
+        const bool bCannotBeginMission = _result != MatchResult::Ongoing || _bInMission == SW_TRUE || _runMap.moveTo( nodeIndex ) == false;
         if ( bCannotBeginMission )
             return false;
         _bInMission = SW_TRUE;
@@ -135,7 +135,7 @@ namespace sw
             const SRPGRosterEntry& entry = _listRoster[rosterIndex];
             if ( entry._bLost == SW_TRUE )
                 continue;
-            const expected<int32> unitIndex = field.addUnit( entry._unitID, entry._pilotID, SRPGTeam::Player, listCell[cellIndex], entry._pilotLevel.getLevel() );
+            const expected<int32> unitIndex = field.addUnit( entry._unitID, entry._pilotID, kSRPGPlayerTeam, listCell[cellIndex], entry._pilotLevel.getLevel() );
             ++cellIndex;
             if ( unitIndex.has_value() == false )
                 continue;
@@ -172,7 +172,9 @@ namespace sw
         }
         _bInMission = SW_FALSE;
         if ( result == MatchResult::Lose || bAnyLeft == false )
-            _bFailed = SW_TRUE;
+            _result = MatchResult::Lose;
+        else if ( _runMap.isFinished() )
+            _result = MatchResult::Win; // 마지막 노드(보스)의 작전을 이겼다
     }
 
     hashed_string SRPGCampaign::getMissionKind() const
@@ -191,6 +193,10 @@ namespace sw
         io.value( _runMap ); // 지도는 제 본문(리플렉션 칸 + 칸 사이 검사)으로 싣는다
         io.reflected( *this );
         if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 끝난 판은 임무 중일 수 없고, 이긴 판은 지도 끝에 있다
+        const bool bResultValid = _result == MatchResult::Ongoing || ( _bInMission == SW_FALSE && ( _result == MatchResult::Lose || ( _result == MatchResult::Win && _runMap.isFinished() ) ) );
+        if ( io.check( bResultValid ) == false )
             return;
         // 레벨은 안쪽 구조체 칸이라 그 형식의 칸 사이 검사(xp ≤ 총 xp)를 여기서 한다
         for ( const SRPGRosterEntry& entry : _listRoster )

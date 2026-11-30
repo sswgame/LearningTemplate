@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( srpgPhaseTeam, "SRPG.PhaseTeam", "SRPGTeam name of the team whose phase it is", SRPGGameModeComponent, &SRPGGameModeComponent::getPhaseTeam, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( srpgPhaseTeam, "SRPG.PhaseTeam", "Team number whose phase it is (0 player, 1 enemy, 2 third)", SRPGGameModeComponent, &SRPGGameModeComponent::getPhaseTeam, Simulation );
     SW_AUTOMATION_GETTER_WATCH( srpgTurn, "SRPG.Turn", "Battle turn (1 = first)", SRPGGameModeComponent, &SRPGGameModeComponent::getTurn, Simulation );
     SW_AUTOMATION_GETTER_WATCH( srpgResult, "SRPG.Result", "MatchResult name of the battle", SRPGGameModeComponent, &SRPGGameModeComponent::getResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( srpgSelected, "SRPG.Selected", "Selected unit slot (-1 = none)", SRPGGameModeComponent, &SRPGGameModeComponent::getSelectedUnit, Simulation );
