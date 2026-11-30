@@ -66,7 +66,8 @@ namespace sw
         uint8                           _bFinishWaiting      : 1;     ///< 이 프레임에 `<Pass/>` 가 뒤의 일을 기다린다 - 시나리오 시한에 세지 않는다(그 대기는 `kMaxFinishWaitFrames` 가 따로 묶는다)
         uint8                           _bClockHeld          : 1;     ///< 이 프레임을 시계 잡기 조건이 붙잡았다(`onFrameBegin` 이 정하고 `onFrameEnd` 가 단계를 건너뛴다)
         uint8                           _bSimulationOnlyWait : 1;     ///< 붙잡은 `WaitUntil` 이 그리지 않는 프레임으로 기다린다(`AutomationRunner::canWaitWithoutDrawing`). 놓거나 포기하면 지운다
-        [[maybe_unused]] uint8          _reserved            : 6;
+        uint8                           _bDrawnProbe         : 1;     ///< 그리지 않고 시한에 닿은 `WaitUntil` 이 한 프레임을 그려 감시 값을 다시 읽는 중이다(`startDrawnProbe`)
+        [[maybe_unused]] uint8          _reserved            : 5;
         uint32                          _assetStableFrameCount; ///< `<Screenshot>` 앞에서 에셋 일이 0 인 채로 지난 프레임 수입니다
         /// `<Screenshot stability="Render">` 의 렌더 정착(에셋 일 + 정착 조건)이 선 때의 `_holdFrameCount`(서지 않았으면 `kNotStable`) — 그다음 프레임부터 화면 덮개 · 뒤 프레임을 센다
         uint32               _stableHoldFrame;
@@ -74,14 +75,16 @@ namespace sw
         uint64               _stabilityPresentedFrames; ///< 정지 시한을 마지막으로 센 때의 그린 프레임 수(`RenderPresentCounter`) — 그리지 않은 프레임은 세지 않는다
         /// 렌더 정착 대기가 뷰 기록을 새로 시작했으면, 새 기록의 첫 프레임까지 그렸을 때의 그린 프레임 수(`RenderPresentCounter`)입니다. 이 대기에서 아직 새로 시작하지 않았으면 비어 있다
         optional<uint64>                 _historyRestartPresentedFrames;
-        unique_ptr<IAutomationStepState> _pHeldStepState;      ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
-        const AutomationStep*            _pHeldStateStep;      ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
-        uint32                           _holdFrameCount;      ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
-        float64                          _holdStartSeconds;    ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시계 초(`readNowSecondsWithoutCompile`, `<WaitUntil timeoutWallSeconds>` 의 시한 기준)
-        AutomationWallStallClock         _wallStallClock;      ///< `<WaitUntil timeoutWallSeconds>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 와 견준다)
-        uint32                           _clockHoldFrameCount; ///< 시계 잡기 조건이 이어서 붙잡은 프레임
-        uint32                           _seenFrameCount;      ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
-        float64                          _waitReportedSeconds; ///< 지금 대기를 마지막으로 로그에 찍은 단조 시계 초(아직 찍지 않았으면 0 — `reportOngoingWait`)
+        unique_ptr<IAutomationStepState> _pHeldStepState;       ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
+        const AutomationStep*            _pHeldStateStep;       ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
+        uint32                           _holdFrameCount;       ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
+        float64                          _holdStartSeconds;     ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시계 초(`readNowSecondsWithoutCompile`, `<WaitUntil timeoutWallSeconds>` 의 시한 기준)
+        AutomationWallStallClock         _wallStallClock;       ///< `<WaitUntil timeoutWallSeconds>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 와 견준다)
+        uint32                           _clockHoldFrameCount;  ///< 시계 잡기 조건이 이어서 붙잡은 프레임
+        uint32                           _seenFrameCount;       ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
+        float64                          _waitReportedSeconds;  ///< 지금 대기를 마지막으로 로그에 찍은 단조 시계 초(아직 찍지 않았으면 0 — `reportOngoingWait`)
+        string                           _drawnProbeValue;      ///< 그려 보기 전 감시 값의 글(`startDrawnProbe`)
+        uint32                           _drawnProbeHeldFrames; ///< 그려 보기 전까지 붙잡은 프레임 수(실패 줄에 적는다)
         /** @brief `_stableHoldFrame` 의 "아직 서지 않았다" 입니다. */
         static constexpr uint32 kNotStable = 0xFFFFFFFFu;
 
@@ -104,6 +107,28 @@ namespace sw
             _pHeldStateStep = nullptr;
             _waitingFor.clear();
             _wallStallClock.reset();
+        }
+        /**
+         * @brief 그리지 않는 프레임만으로 시한에 닿은 `WaitUntil` 의 감시 값 글 @p valueText 를 적고, 다음 프레임을 그리게 합니다(`_bSimulationOnlyWait` 를 지운다).
+         * @details 실패 길에서만 부른다. 다음 프레임의 `finishDrawnProbe` 가 등록 오류인지 정한다.
+         */
+        void startDrawnProbe( string valueText, uint32 heldFrameCount )
+        {
+            _drawnProbeValue      = std::move( valueText );
+            _drawnProbeHeldFrames = heldFrameCount;
+            _bDrawnProbe          = SW_TRUE;
+            _bSimulationOnlyWait  = SW_FALSE;
+        }
+        /**
+         * @brief 그린 프레임 뒤의 판정입니다. 조건이 맞았거나(@p bReadyAfterDraw) 값 글(@p valueTextAfter)이 바뀌었으면 `WatchSourceMismatch`, 아니면 `WaitTimeout` 입니다.
+         * @details 그린 프레임에서만 바뀐 값은 렌더 스레드가 쓴다. `Simulation` 등록은 그리기 없이 시한을 다 써 버려 대기가 시한 탓으로 진다(5ac8a7ba12 `Log.Count`).
+         */
+        [[nodiscard]] AutomationFailureKind finishDrawnProbe( bool bReadyAfterDraw, string_view valueTextAfter )
+        {
+            const bool bChanged = bReadyAfterDraw || string_view{ _drawnProbeValue } != valueTextAfter;
+            _drawnProbeValue.clear();
+            _bDrawnProbe = SW_FALSE;
+            return bChanged ? AutomationFailureKind::WatchSourceMismatch : AutomationFailureKind::WaitTimeout;
         }
         /** @brief 아직 렌더 패킷에 싣지 않은 사진 하나를 꺼냅니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<PacketScreenshotRequest> takePendingScreenshot();
@@ -318,6 +343,7 @@ namespace sw
         /**
          * @brief `WaitUntil` 이 아직 시나리오 시계를 붙잡아야 하면 true 입니다(이 프레임은 세지 않고 뒤의 입력 이벤트를 한 프레임 밉니다).
          * @details 조건이 참이면 false 이고 그 단계는 끝난다. 시한을 넘으면 시나리오를 `WaitTimeout` 으로 끝낸다(`giveUpWait` — 포기는 끝이다).
+         *          그리지 않는 프레임만으로 시한에 닿았으면 한 프레임을 그려 다시 읽고, 그 사이 값이 바뀌었으면 `WatchSourceMismatch` 로 끝낸다(`AutomationStepTimeline::startDrawnProbe`).
          */
         [[nodiscard]] bool shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input );
         /**
