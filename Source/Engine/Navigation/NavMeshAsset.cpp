@@ -47,7 +47,7 @@ namespace sw
                 const vector<NavConvexVolume>* _pExtraVolume{ nullptr };
                 int32                          _tileCountX{ 0 };
 
-                /** @brief 타일 @p tileIndex 를 구워 제 칸 @p outBake 에 씁니다(`runParallelInto` 본문 — 타일 저장소 · 지오메트리는 읽기만 한다). */
+                /** @brief 타일 @p tileIndex 를 구워 제 칸 @p outBake 에 씁니다(`parallelFor` 본문 — 타일 저장소 · 지오메트리는 읽기만 한다). */
                 void operator()( uint32 tileIndex, TileBake& outBake ) const
                 {
                     const int32 tileX   = static_cast<int32>( tileIndex ) % _tileCountX;
@@ -297,7 +297,7 @@ namespace sw
         job._pGeometry    = &geometry;
         job._pExtraVolume = pExtraVolume;
         job._tileCountX   = MathUtil::max( 1, grid._tileCountX );
-        engine::runParallelInto<NavMeshAssetInternal::TileBake>( listBake, 2, job );
+        engine::parallelFor( span<NavMeshAssetInternal::TileBake>( listBake ), ParallelSchedule::serialBelow( 2 ), job );
 
         uint32 failedCount = 0;
         uint32 filledCount = 0;

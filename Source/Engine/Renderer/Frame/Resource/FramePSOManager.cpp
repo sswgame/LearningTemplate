@@ -516,7 +516,7 @@ namespace sw
             ShaderWarmJob warmJob{};
             warmJob._pShader  = listShader.data();
             warmJob._pShaders = &engine::getSubsystem<ShaderCacheSubsystem>();
-            engine::runParallelByCost( static_cast<uint32>( listShader.size() ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &ShaderWarmJob::run, &warmJob ) );
+            engine::parallelFor( static_cast<uint32>( listShader.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &ShaderWarmJob::run, &warmJob ) );
         }
 
         void collectOutputPSOJobs( vector<PassPSOJob>& inoutListJob )

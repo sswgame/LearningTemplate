@@ -738,11 +738,11 @@ namespace sw
         }
         // 포크-조인이다 — 스테이지를 만들고 레이어마다 태스크를 내어 기다리는 대신 병렬 for 하나로 낸다(부르는 스레드도 함께 돈다, 언리얼 ParallelFor).
         // 레이어 안의 후보 판정도 병렬 for 라 겹쳐 돈다(`PlacementRule::sampleCandidates`). 작업 시스템이 없으면(테스트) 이 스레드에서 차례로 돈다.
-        // 결과 칸은 `runParallelInto` 가 레이어마다 건넨다. 이 레이어의 후보 목록은 부르는 스레드에서 집은 포인터로 받는다(워커가 바깥 목록에 쓰기 접근을 하지 않게),
+        // 결과 칸은 `parallelFor` 가 레이어마다 건넨다. 이 레이어의 후보 목록은 부르는 스레드에서 집은 포인터로 받는다(워커가 바깥 목록에 쓰기 접근을 하지 않게),
         // 오너는 const 로 받는다(워커는 멤버를 읽기만 한다 — 경합 감지기는 비-const 접근을 쓰기로 센다).
         const FoliageComponent* const     pSelf        = this;
         vector<PlacementCandidate>* const arrCandidate = _listLayerCandidate.data();
-        engine::runParallelIntoByCost<vector<PlacementInstance>>( outListLayerInstance, [pSelf, pTerrain, pDirtyArea, arrCandidate]( uint32 layerIndex, vector<PlacementInstance>& outListInstance )
+        engine::parallelFor( span<vector<PlacementInstance>>( outListLayerInstance ), ParallelSchedule::byCost(), [pSelf, pTerrain, pDirtyArea, arrCandidate]( uint32 layerIndex, vector<PlacementInstance>& outListInstance )
         { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, &arrCandidate[layerIndex], outListInstance ); } );
     }
 

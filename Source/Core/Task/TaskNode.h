@@ -168,7 +168,7 @@ namespace sw
         ParallelTaskDelegate  _indexBody; ///< `emplaceParallel` 용 사본
         /**
          * @brief 청크마다 부를 블록 본문입니다. null 이면 `_indexBody` 를 인덱스마다 부릅니다.
-         * @details `runParallel` 은 호출하는 쪽의 델리게이트(호출이 끝날 때까지 살아 있다)를, `emplaceParallelBlock` 은 자기
+         * @details `parallelFor` 은 호출하는 쪽의 델리게이트(호출이 끝날 때까지 살아 있다)를, `emplaceParallelBlock` 은 자기
          *          사본(`_blockBody`)을 가리킵니다. 그래서 청크 실행의 분기가 블록 · 인덱스 둘뿐입니다. 청크를 가져간 뒤에만 읽습니다 — 늦은 티켓이
          *          나올 때는 호출한 쪽의 델리게이트가 이미 없습니다.
          */
@@ -178,8 +178,8 @@ namespace sw
         uint32                       _chunkCount{ 0 };
         TaskPriority                 _priority{ TaskPriority::Normal }; ///< 티켓이 서는 줄(만든 태스크의 우선순위 — 언리얼 `ETaskPriority::Inherit`)
         MemoryTag                    _memoryTag{ MemoryTag::Unknown };  ///< 그룹을 만든 스레드의 할당 태그. 청크를 실행하는 동안 그 스레드의 태그가 된다
-        TaskNode*                    _pParent{ nullptr };               ///< `emplaceParallel*`: 청크가 모두 끝나면 의존성을 풀 부모(참조를 하나 잡는다). `runParallel` 은 null
-        atomic<uint32>               _refCount{ 0 };                    ///< 큐에 든 티켓 수 + (`runParallel` 이면) 호출 스레드
+        TaskNode*                    _pParent{ nullptr };               ///< `emplaceParallel*`: 청크가 모두 끝나면 의존성을 풀 부모(참조를 하나 잡는다). `parallelFor` 은 null
+        atomic<uint32>               _refCount{ 0 };                    ///< 큐에 든 티켓 수 + (`parallelFor` 이면) 호출 스레드
         /** @brief 다음에 가져갈 청크의 시작입니다. 64비트인 이유: 티켓마다 끝을 지나서 한 번 더 더하므로 32비트는 넘칠 수 있습니다. */
         alignas( 64 ) atomic<uint64> _nextChunkStart{ 0 };
         alignas( 64 ) JoinCounter _join; ///< 아직 끝나지 않은 청크 수 + 기다리는 스레드

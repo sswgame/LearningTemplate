@@ -647,7 +647,7 @@ namespace sw
         buffer._listState.resize( count );
 
         // 구간마다 백엔드 한 번(잠그지 않는 일괄 읽기) + 강체 칸 쓰기다 — 워커는 컨테이너를 만지지 않고, 입력은 const 포인터로 읽고, 상태 출력은
-        // `runParallelRangeInto` 가 건넨 제 구간 조각에만 쓴다. 컴포넌트를 거치지 않는다.
+        // `parallelFor` 가 건넨 제 구간 조각에만 쓴다. 컴포넌트를 거치지 않는다.
         struct PoseReadJob
         {
             const IPhysicsScene<TDimension>* _pScene{ nullptr };
@@ -672,7 +672,7 @@ namespace sw
         job._pBody     = buffer._listBody.data();
         job._pPoseSlot = buffer._listPoseSlot.data();
         job._stepCount = _stepCount;
-        engine::runParallelRangeIntoByCost( count, job, span<PhysicsBodyState<TDimension>>( buffer._listState ) );
+        engine::parallelFor( count, ParallelSchedule::byCost(), job, span<PhysicsBodyState<TDimension>>( buffer._listState ) );
     }
 
     void ScenePhysicsSubsystem::queuePoseWrite( PhysicsComponent& writer, const float3& position, const quaternion& rotation, const float3& scale )

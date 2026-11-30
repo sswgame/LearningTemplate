@@ -254,7 +254,7 @@ namespace sw::editor
         const IMeshModifierInputs* _pInputs{ nullptr }; ///< 없으면 외부 입력을 쓰는 모디파이어는 항등입니다
         /**
          * @brief 모디파이어 적용을 병렬로 돌릴 작업 관리자입니다. nullptr 이면 현재 스레드가 한 번에 돕니다(테스트 · 서비스 연결 전의 직렬 실행이며 결과는 같다).
-         * @details 엔진 내부 전용 도우미(`engine::runParallel`)는 확장 모듈이 쓸 수 없어서, 세션이 에디터 서비스에서 얻은 관리자를 평가마다 싣는다.
+         * @details 엔진 내부 전용 도우미(`engine::parallelFor`)는 확장 모듈이 쓸 수 없어서, 세션이 에디터 서비스에서 얻은 관리자를 평가마다 싣는다.
          *          전에는 이 모듈의 전역 설정 함수(`setMeshModifierTaskManager`)로 건 정적 포인터였다 - 평가가 소유자를 정하므로 호출마다 명시되고 테스트끼리 섞이지 않는다.
          */
         TaskSubsystem* _pTaskManager{ nullptr };

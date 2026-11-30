@@ -984,7 +984,7 @@ namespace sw
                 }
             }
             FrameSystemParallelJob job{ this, &_structuralChangeBuffer, _listParallelJob.data(), deltaTime };
-            engine::runParallel( static_cast<uint32>( _listParallelJob.size() ), 2, SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
+            engine::parallelFor( static_cast<uint32>( _listParallelJob.size() ), ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
         }
         _bRunningFrameSystems = SW_FALSE;
         if ( _listRetiredFrameSystem.empty() )

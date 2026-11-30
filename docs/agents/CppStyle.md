@@ -168,9 +168,9 @@ Pick by the shape of the work (N 비례 독립 · 사슬 · N²), not today's co
 
 | Work | Tool |
 | --- | --- |
-| N independent items in one step | `engine::runParallelByCost` — body writes only `out[index]`, shared writes afterwards in list order |
-| One or several output slots per item | `runParallelIntoByCost<T>` · `runParallelRangeInto` — never capture the output container |
-| Sum, min, max, count | `runParallelReduce` — same bits for any worker count, not atomics |
+| N independent items in one step | `engine::parallelFor( count, ParallelSchedule::byCost(), body )` (`serialBelow( n )` when the item cost is known). Body writes only `out[index]`, shared writes afterwards in list order |
+| One or several output slots per item | `engine::parallelFor( span<T>( list ), schedule, body )` · `engine::parallelFor( count, schedule, body, span<T0>, … )`. Never capture the output container |
+| Sum, min, max, count | `TaskSubsystem::parallelReduce` — same bits for any worker count, not atomics |
 | Work outliving its frame | `emplaceTask` + `addToStage( ownerStage )`, owner waits with `waitStage`; never `waitAll` |
 | B needs A | `whenAll` / `then`, not polling `isCompleted`; a site needing the result waits on the stage, never `take` + sleep |
 | Every N ms | The frame loop submits one task when the interval passed and the previous finished |

@@ -155,7 +155,7 @@ namespace sw
             }
 
             /**
-             * @brief 거르기의 병렬 본문입니다 — 항목 하나가 단계 1 부터의 텍셀 하나이고 제 칸(`runParallelInto` 가 건넨다)에만 쓴다. 원본(`_pSource`)은 읽기만 한다.
+             * @brief 거르기의 병렬 본문입니다 — 항목 하나가 단계 1 부터의 텍셀 하나이고 제 칸(`parallelFor` 가 건넨다)에만 쓴다. 원본(`_pSource`)은 읽기만 한다.
              * @details 출력 칸을 인자로 받으므로 텍셀 벡터를 본문이 잡지 않는다(벡터의 쓰기 검사를 작업자마다 열면 다른 칸이어도 경합으로 잡힌다).
              */
             struct FilterJob
@@ -251,7 +251,7 @@ namespace sw
         job._sampleCount = sampleCount;
         // 출력은 단계 1 부터의 텍셀이다(단계 0 은 거르기의 입력). 행 하나가 텍셀 `_resolution` 개 × 표본 `sampleCount` 개라 디스패치 비용보다 크다 — 행이 둘이면 나눈다.
         const vector_reference<float3> listFiltered = vector_reference<float3>( _listTexel ).subspan( computeTexelIndex( 1u, 0, 0 ) );
-        engine::runParallelInto<float3>( listFiltered, 2u * _resolution, job );
+        engine::parallelFor( span<float3>( listFiltered ), ParallelSchedule::serialBelow( 2u * _resolution ), job );
         return {};
     }
 

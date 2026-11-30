@@ -26,12 +26,12 @@ namespace sw
         {
             /**
              * @brief 병렬 분배 임계값입니다: 항목이 이 수보다 적으면 나누지 않고 이 스레드가 돕니다.
-             * @details 잰 비용으로 고르는 분배(`runParallelByCost`)도 재 봤으나 실제 게임 여덟 개 중 이득은 한 곳뿐이고 일곱 곳은 같거나 느렸다 — 상용 엔진(언리얼 틱 태스크)도 정적 그레인 크기다.
+             * @details 잰 비용으로 고르는 분배(`ParallelSchedule::byCost`)도 재 봤으나 실제 게임 여덟 개 중 이득은 한 곳뿐이고 일곱 곳은 같거나 느렸다 — 상용 엔진(언리얼 틱 태스크)도 정적 그레인 크기다.
              */
             static constexpr uint32 kParallelThreshold = 16;
 
             /** @brief [0, count) 를 고정 임계값으로 병렬 분배합니다. */
-            static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { engine::runParallel( count, kParallelThreshold, body ); }
+            static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
 
             /** @brief 항목 하나를 돌립니다. 주 틱이면 `onTick`, 서브틱이면 `onSubTick` 입니다. 살아 있고 켜져 있는지는 부르는 쪽이 이미 봤습니다. */
             static void runTickItem( const TickFrameTime& time, const TickItem& item )
@@ -88,7 +88,7 @@ namespace sw
 
             /**
              * @brief 청크 하나의 틱 상태 구간입니다 — 이 스레드의 틱 상태에 대기 칸 목록 · 디스패치 순번을 넣고, 끝날 때 들어올 때의 상태로 되돌립니다.
-             * @details 틱 본문 안의 중첩 `runParallel` 이 기다리며 다른 틱 청크를 도울 수 있다. 예전에는 그 청크의 끝이 상태를 비워, 돌아온 바깥 틱의 남은
+             * @details 틱 본문 안의 중첩 `parallelFor` 이 기다리며 다른 틱 청크를 도울 수 있다. 예전에는 그 청크의 끝이 상태를 비워, 돌아온 바깥 틱의 남은
              *          세터가 주인 없는 쓰기(writerID 0)가 되어 순서 키가 틀어졌다. 되돌리기로 중첩이 바깥 상태를 지우는 모양 자체를 없앤다.
              */
             struct TickThreadScope
@@ -226,7 +226,7 @@ namespace sw
         _pHierarchy->beginTickWrites();
         const StructuralFreezeScope freeze{ *_pStructuralChangeBuffer, StructuralFreezeKind::ParallelTick };
         {
-            // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `runParallel` 이 합류까지, Task 모드는 자기 스테이지(`waitStage`)를 기다린다.
+            // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `parallelFor` 이 합류까지, Task 모드는 자기 스테이지(`waitStage`)를 기다린다.
             // 주의: `TaskSubsystem::waitAll()` 은 엔진 전체의 태스크(렌더 스레드의 패스 기록, 에셋 스트리밍, 비동기 씬 로드, 오디오 재생)가 빌 때까지
             // 게임 스레드를 세운다. onTick 이 낸 태스크가 틱 뒤 단계 전에 끝나야 하면 자기 스테이지를 만들어 `waitStage` 로 기다린다.
             // 두 단계가 같은 구간에 쌓여 프레임 합이 된다 — 감시 값 `Scene.ComponentTickMs` 의 재료(`kComponentTickScopeName`).

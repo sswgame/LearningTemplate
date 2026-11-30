@@ -182,7 +182,7 @@ namespace sw::editor
                 const ScanFile* _pFile{ nullptr };
                 StopToken       _stopToken{};
 
-                /** @brief 파일 @p index 의 글을 읽어 제 칸 @p outRead 에 씁니다(`runParallelInto` 본문). 캐시가 채운 칸은 그대로 둡니다. */
+                /** @brief 파일 @p index 의 글을 읽어 제 칸 @p outRead 에 씁니다(`parallelFor` 본문). 캐시가 채운 칸은 그대로 둡니다. */
                 void operator()( uint32 index, FileRead& outRead ) const
                 {
                     if ( outRead._bCached == SW_TRUE || _stopToken.isStopRequested() )
@@ -451,8 +451,8 @@ namespace sw::editor
         job._stopToken   = stopToken;
         if ( pTaskManager != nullptr )
         {
-            // 호출 스레드가 워커여도 된다: `runParallel` 은 호출 스레드가 첫 청크부터 직접 돌고, 합류를 기다리는 동안 다른 일을 돕는다.
-            pTaskManager->runParallelInto<Internal::FileRead>( listRead, Internal::kSerialFileThreshold, job );
+            // 호출 스레드가 워커여도 된다: `parallelFor` 은 호출 스레드가 첫 청크부터 직접 돌고, 합류를 기다리는 동안 다른 일을 돕는다.
+            TaskSubsystem::parallelFor( pTaskManager, span<Internal::FileRead>( listRead ), ParallelSchedule::serialBelow( Internal::kSerialFileThreshold ), job );
         }
         else
         {

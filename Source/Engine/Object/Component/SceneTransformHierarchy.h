@@ -89,7 +89,7 @@ namespace sw
      * @details 언리얼의 `UpdateComponentToWorld` 계층, 유니티의 `TransformHierarchy` 에 해당한다. 값 자체는 전역
      *          `SceneTransformStorageSubsystem` 의 슬롯에 있고, 이 타입은 한 씬에서 "무엇을 언제 다시 합성하나"를 맡는다. 매니저의 tick 은
      *          `beginTickWrites`, `applyTickWrites`, `flush` 를 차례로 부를 뿐 그 안의 알고리즘을 모른다. **"상태를 가진 시스템 타입
-     *          하나, `engine::runParallel`, 매니저 tick 의 단계 한 줄"** 이 병렬 시스템 하나의 구조이고, 이 타입이 그 첫 예다.
+     *          하나, `engine::parallelFor`, 매니저 tick 의 단계 한 줄"** 이 병렬 시스템 하나의 구조이고, 이 타입이 그 첫 예다.
      *
      *          틱 중 쓰기는 두 경로가 있다. 자기 오브젝트를 틱하는 스레드의 세터는 슬롯의 대기 위치에 바로 쓰고 슬롯 번호만 스레드 목록에
      *          올린다(`findPendingSlotList`). 다른 오브젝트의 컴포넌트에 쓰는 것은 두 스레드가 한 슬롯에 쓸 수 있으므로 쓰기 큐로 보낸다

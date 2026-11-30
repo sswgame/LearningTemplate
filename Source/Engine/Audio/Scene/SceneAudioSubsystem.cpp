@@ -299,7 +299,7 @@ namespace sw
         _listEmitterMotion.resize( count );
         AudioEmitterComponent* const* const arrEmitter = _listEmitterSnapshot.data();
         const float3                        listener   = _primaryListenerPosition;
-        engine::runParallelIntoByCost<EmitterMotion>( _listEmitterMotion, [arrEmitter, listener, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
+        engine::parallelFor( span<EmitterMotion>( _listEmitterMotion ), ParallelSchedule::byCost(), [arrEmitter, listener, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
         {
             AudioEmitterComponent& emitter  = *arrEmitter[index];
             const uint32           version  = emitter.getWorldTransformVersion();

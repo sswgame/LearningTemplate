@@ -70,7 +70,7 @@ namespace
     }
 
     /**
-     * @brief `runParallelByCost` 가 본문을 부른 구간 [start, end) 를 부른 차례대로 적습니다.
+     * @brief `parallelFor` 가 본문을 부른 구간 [start, end) 를 부른 차례대로 적습니다.
      * @details 가벼운 일의 비용을 측정하는 시계(3 us 임계값)를 기록이 늘리지 않게 잠금 없이 고정 칸에 쓴다(`fetch_add` 한 번 + 저장 한 번). 나뉜 부분은 여러 스레드가 부른다.
      */
     struct CostCallRecorder
@@ -883,7 +883,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
 }
 
 /**
- * @brief 워커 태스크 안의 runParallel 도 구간을 빠짐없이 한 번씩 덮고 돌아온다
+ * @brief 워커 태스크 안의 parallelFor 도 구간을 빠짐없이 한 번씩 덮고 돌아온다
  * @details 워커 안에서 부르면 티켓이 그 워커의 덱에 들어가고, 조인은 그 워커의 슬롯에 잠든다 — 메인에서 부를 때와
  *          다른 길이다. 워커가 하나뿐이어도(남이 훔쳐 갈 수 없어도) 자기 티켓을 스스로 집어 끝나야 한다.
  */
@@ -901,7 +901,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideWorkerTaskCoversEveryIndex )
 
         sw::TaskHandle outer = manager.emplaceTask( "NestedParallel", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pHit, &bReturned]()
         {
-            manager.runParallel( kCount, 1, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit]( uint32 start, uint32 end )
+            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit]( uint32 start, uint32 end )
             {
                 for ( uint32 index = start; index < end; ++index )
                 {
@@ -929,7 +929,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideWorkerTaskCoversEveryIndex )
 }
 
 /**
- * @brief `runParallel` 의 합류를 기다리는 스레드는 Low 줄(백그라운드 I/O)을 돕지 않는다
+ * @brief `parallelFor` 의 합류를 기다리는 스레드는 Low 줄(백그라운드 I/O)을 돕지 않는다
  * @details 합류가 기다리는 것은 자기 티켓(Normal 줄)과 다른 스레드가 돌고 있는 청크뿐이다. 그 사이 Low 태스크(에셋 파싱 · 파일 완료, 수 ms)를 집으면
  *          그 태스크가 끝날 때까지 합류가 늦어진다 — 로딩 중 게임 스레드의 병렬 틱이 그만큼 는다.
  *          Low 태스크는 워커의 첫 청크 안에서 넣는다. 먼저 넣으면 깨어난 워커가 그것부터 집어 티켓을 가져갈 워커가 없다(호출 스레드가 자기 티켓을 다 가져가
@@ -953,7 +953,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
         sw::atomic<bool> bLowSubmitted{ false };
         s_startedZoneKindMask.store( 0, std::memory_order_relaxed );
         bJoining.store( true, std::memory_order_release );
-        manager.runParallel( kChunkCount, 1, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&manager, &bLowSubmitted, &bJoining, &lowOnJoiningThreadCount]( uint32, uint32 )
+        sw::TaskSubsystem::parallelFor( &manager, kChunkCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&manager, &bLowSubmitted, &bJoining, &lowOnJoiningThreadCount]( uint32, uint32 )
         {
             if ( manager.isMainThread() )
             {
@@ -1621,7 +1621,7 @@ SW_TEST_CASE( TaskManagerTest, HelperSlotIsRecycledWhenThreadEnds )
  * @brief 태스크 · 병렬 청크는 만든 쪽의 할당 태그로 실행된다
  * @details 태그는 스레드 로컬이라 그대로 두면 워커에서 하는 할당(비동기 씬 로드 · 에셋 스트리밍)이 모두 Unknown 으로 샌다. 태스크 노드와 병렬
  *          그룹이 만든 스레드의 태그를 담아 실행하는 동안 그 태그를 쓴다. 기다리는 스레드가 대신 실행하는 경우도 본다 — 그 스레드의 태그(Mesh)가
- *          아니라 만든 쪽의 태그(Texture)여야 한다. `runParallel` 은 호출 스레드의 첫 청크가 워커의 청크를 기다려, 워커 경로를 반드시 지난다.
+ *          아니라 만든 쪽의 태그(Texture)여야 한다. `parallelFor` 은 호출 스레드의 첫 청크가 워커의 청크를 기다려, 워커 경로를 반드시 지난다.
  */
 SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
 {
@@ -1671,7 +1671,7 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
     const std::thread::id callerID = std::this_thread::get_id();
     {
         const sw::ScopedMemoryTag materialScope{ sw::MemoryTag::Material };
-        manager.runParallel( kCount, 1, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&stackRunCount, &stackWrongTagCount, &workerChunkCount, callerID]( uint32 start, uint32 end )
+        sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&stackRunCount, &stackWrongTagCount, &workerChunkCount, callerID]( uint32 start, uint32 end )
         {
             if ( std::this_thread::get_id() == callerID )
             {
@@ -1699,7 +1699,7 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
 }
 
 /**
- * @brief `runParallelByCost` 는 가벼운 일도 무거운 일도 구간을 빠짐없이 한 번씩 덮는다
+ * @brief `parallelFor` 는 가벼운 일도 무거운 일도 구간을 빠짐없이 한 번씩 덮는다
  * @details 앞 항목을 호출 스레드가 1, 2, 4, … 개씩 직접 돌고 나머지만 나누므로, 직렬로 끝나는 길과 나뉘는 길 모두 덮개가 정확해야 한다.
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelByCostCoversEveryIndexOnLightAndHeavyBodies )
@@ -1714,7 +1714,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostCoversEveryIndexOnLightAndHeavyB
             const uint32                  heavyCount = bHeavy ? sw::MathUtil::min( count, 256u ) : count;
             sw::vector<sw::atomic<int32>> listHit( heavyCount );
             sw::atomic<int32>*            pHit = listHit.data();
-            manager.runParallelByCost( heavyCount, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit, bHeavy]( uint32 start, uint32 end )
+            sw::TaskSubsystem::parallelFor( &manager, heavyCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit, bHeavy]( uint32 start, uint32 end )
             {
                 for ( uint32 index = start; index < end; ++index )
                 {
@@ -1741,7 +1741,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostCoversEveryIndexOnLightAndHeavyB
 }
 
 /**
- * @brief `runParallelByCost`: 무거운 항목은 첫 항목에서 바로 나뉜다
+ * @brief `parallelFor`: 무거운 항목은 첫 항목에서 바로 나뉜다
  * @details 항목 하나가 100 us 의 바쁜 대기라 첫 호출만으로 경과가 비용 임계값(3 us)을 넘고, 남은 63 개의 예상 시간(6 ms 이상)이 직렬 예산을 넘는다. 이 판단은 시계가 단조라는 것에만 기대므로
  *          스레드가 실제로 깨어나는지(스케줄러)와 무관하게 결정적이다. 나뉘었다는 것은 호출 기록으로 본다: 첫 호출은 (0, 1) 이고, 남은 구간이 한 덩이 (1, 64) 로 직렬로 끝나지 않고
  *          여러 청크로 쪼개져 불린다. 고정 개수만큼 먼저 직렬로 돌았다면(앞 16 개) 첫 호출이 (0, 1) 이 아니거나 나머지가 한 덩이가 된다.
@@ -1753,7 +1753,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsHeavyItemsAtTheFirstItem )
 
     CostCallRecorder  recorder;
     CostCallRecorder* pRecorder = &recorder;
-    manager.runParallelByCost( 64, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
+    sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
     {
         pRecorder->record( start, end );
         for ( uint32 index = start; index < end; ++index )
@@ -1781,7 +1781,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsHeavyItemsAtTheFirstItem )
 }
 
 /**
- * @brief `runParallelByCost`: 아주 가벼운 일은 깨우지 않고 호출 스레드가 직렬로 끝낸다
+ * @brief `parallelFor`: 아주 가벼운 일은 깨우지 않고 호출 스레드가 직렬로 끝낸다
  * @details 가짜 시계가 부를 때마다 1 ns 만 가므로 경과는 비용 임계값(3 us)에 닿지 않는다. 직렬 길은 구간을 1, 2, 4, … 개씩 차례로 부르므로 호출 기록이 정확히 그 열이면 나뉘지 않은 것이다.
  *          실제 시계를 쓰지 않아 호출 스레드 선점 잡음에 흔들리지 않는다.
  */
@@ -1803,17 +1803,16 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
     CostCallRecorder* pRecorder = &recorder;
     gFakeClockNanos             = 0;
     gFakeClockStepNanos         = 1;
-    manager.runParallelByCostWithClock( kCount, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
+    sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::byCost( &readFakeClock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
     {
         pRecorder->record( start, end );
-    } ),
-                                        &readFakeClock );
+    } ) );
     SW_EXPECT_TRUE( recorder.list() == listExpected );
     manager.shutdown();
 }
 
 /**
- * @brief `runParallelByCost`: 시계가 첫 항목에서 임계값을 넘겼다고 하면 나머지를 나눈다
+ * @brief `parallelFor`: 시계가 첫 항목에서 임계값을 넘겼다고 하면 나머지를 나눈다
  * @details 가짜 시계가 부를 때마다 5 us 가므로 첫 호출 (0, 1) 뒤 경과 5 us, 남은 예상이 직렬 예산을 넘어 나머지가 한 덩이 (1, 4000) 으로 끝나지 않는다.
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
@@ -1825,11 +1824,10 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
     CostCallRecorder* pRecorder = &recorder;
     gFakeClockNanos             = 0;
     gFakeClockStepNanos         = 5000;
-    manager.runParallelByCostWithClock( 4000, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
+    sw::TaskSubsystem::parallelFor( &manager, 4000, sw::ParallelSchedule::byCost( &readFakeClock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
     {
         pRecorder->record( start, end );
-    } ),
-                                        &readFakeClock );
+    } ) );
 
     const sw::vector<std::pair<uint32, uint32>> listCall = recorder.list();
     SW_REQUIRE_TRUE( listCall.empty() == false );
@@ -1932,7 +1930,7 @@ SW_TEST_CASE( TaskManagerTest, SubmitBatchPastQueueCapacityFinishes )
 }
 
 /**
- * @brief `runParallel` 의 합류는 아무도 집지 않은 티켓을 기다리지 않는다 — 워커가 모두 다른 일에 붙들려 있어도 호출 스레드가 혼자 끝내고, 줄 앞에 선 남의 태스크를 대신 돌지 않는다
+ * @brief `parallelFor` 의 합류는 아무도 집지 않은 티켓을 기다리지 않는다 — 워커가 모두 다른 일에 붙들려 있어도 호출 스레드가 혼자 끝내고, 줄 앞에 선 남의 태스크를 대신 돌지 않는다
  * @details 예전에는 합류가 티켓을 세어, 호출 스레드가 자기 티켓이 나올 때까지 앞에 선 태스크(여기서는 표식을 켜는 태스크)를 돌았다. 워커는 합류가 돌아온 뒤에야 놓아준다.
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
@@ -1964,7 +1962,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
     queued.submit(); // 티켓보다 앞에 선다
 
     sw::atomic<uint32> coveredCount{ 0 };
-    manager.runParallel( 64, 1, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&coveredCount]( uint32 start, uint32 end )
+    sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&coveredCount]( uint32 start, uint32 end )
     {
         coveredCount.fetch_add( end - start, std::memory_order_relaxed );
     } ) );
@@ -1979,7 +1977,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
 }
 
 /**
- * @brief High 태스크 안의 `runParallel` 은 자기 티켓을 같은 스레드에서 겹쳐 집지 않는다 — 워커가 많고 모두 붙들려 있어도 병렬 본문의 겹침이 한 겹이다
+ * @brief High 태스크 안의 `parallelFor` 은 자기 티켓을 같은 스레드에서 겹쳐 집지 않는다 — 워커가 많고 모두 붙들려 있어도 병렬 본문의 겹침이 한 겹이다
  * @details 예전에는 High 그룹의 청크 사이에서 High 줄을 비워, 아무도 집지 않은 자기 티켓을 본문 안에서 하나씩 겹쳐 돌았다(워커 수만큼 — 겹침 상한 단언 16). 워커 하나만 남기고
  *          모두 붙든 뒤 남은 하나가 High 태스크를 돈다. 겹침은 본문이 자기 스레드에서 다시 불린 수로 잰다.
  */
@@ -2014,7 +2012,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInHighTaskDoesNotNestItsOwnTickets )
     sw::atomic<bool>   bHighDone{ false };
     sw::TaskHandle     high = manager.emplaceTask( "HighParallel", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &coveredCount, &depth, &maxDepth, &bHighDone]()
         {
-        manager.runParallel( 1024, 1, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&coveredCount, &depth, &maxDepth]( uint32 start, uint32 end )
+        sw::TaskSubsystem::parallelFor( &manager, 1024, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&coveredCount, &depth, &maxDepth]( uint32 start, uint32 end )
             {
             // 남은 워커는 하나라 본문은 이 스레드에서만 돈다 — 동시에 둘이면 겹친 것이다.
             const int32 now = depth.fetch_add( 1, std::memory_order_acq_rel ) + 1;
@@ -2041,7 +2039,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInHighTaskDoesNotNestItsOwnTickets )
 }
 
 /**
- * @brief 어느 우선순위의 태스크 안에서 부른 `runParallel` 이든 구간을 빠짐없이 한 번씩 덮고 돌아온다(티켓은 그 태스크의 줄에 선다 — 세 줄 모두 다른 길이다)
+ * @brief 어느 우선순위의 태스크 안에서 부른 `parallelFor` 이든 구간을 빠짐없이 한 번씩 덮고 돌아온다(티켓은 그 태스크의 줄에 선다 — 세 줄 모두 다른 길이다)
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelInsideEachPriorityCoversEveryIndex )
 {
@@ -2056,7 +2054,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideEachPriorityCoversEveryIndex )
     {
         sw::TaskHandle outer = manager.emplaceTask( "PriorityParallel", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pHit]()
         {
-            manager.runParallel( kCount, 1, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit]( uint32 start, uint32 end )
+            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pHit]( uint32 start, uint32 end )
             {
                 for ( uint32 index = start; index < end; ++index )
                 {
@@ -2078,7 +2076,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideEachPriorityCoversEveryIndex )
 }
 
 /**
- * @brief `runParallelInto` 는 항목마다 제 칸 하나를 건넨다 — 모든 칸이 한 번씩, 자기 번호로 채워진다(고정 임계 · 비용 측정 둘 다)
+ * @brief `parallelFor` 는 항목마다 제 칸 하나를 건넨다 — 모든 칸이 한 번씩, 자기 번호로 채워진다(고정 임계 · 비용 측정 둘 다)
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
 {
@@ -2089,8 +2087,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
     sw::vector<uint32> listByCost( kCount, 0u );
     auto               fill = []( uint32 index, uint32& outSlot )
     { outSlot += index * 3u + 1u; };
-    manager.runParallelInto<uint32>( listFixed, 1, fill );
-    manager.runParallelIntoByCost<uint32>( listByCost, fill );
+    sw::TaskSubsystem::parallelFor( &manager, sw::span<uint32>( listFixed ), sw::ParallelSchedule::serialBelow( 1 ), fill );
+    sw::TaskSubsystem::parallelFor( &manager, sw::span<uint32>( listByCost ), sw::ParallelSchedule::byCost(), fill );
     uint32 wrongCount = 0;
     for ( uint32 index = 0; index < kCount; ++index )
     {
@@ -2102,7 +2100,47 @@ SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
 }
 
 /**
- * @brief `runParallelReduce` 는 워커 수와 무관하게 같은 비트를 돌려준다 — 블록을 번호 순서로 접고 블록 순서로 합친 직렬 계산과 부동소수 합이 정확히 같다
+ * @brief 풀이 없으면(nullptr) `parallelFor` 는 세 본문 모양 모두 부른 스레드에서 [0, count) 를 한 구간으로 돈다
+ * @details 엔진 · 에디터 · 넷 키트가 저마다 두던 "관리자가 없으면 직렬" 을 입구 한 곳으로 옮겼다. 구간이 하나인지 · 칸이 모두 채워지는지 · 리듀스가 직렬과 같은지를 본다.
+ */
+SW_TEST_CASE( TaskManagerTest, ParallelForWithoutPoolRunsWholeRangeOnCaller )
+{
+    constexpr uint32                      kCount = 100;
+    sw::vector<std::pair<uint32, uint32>> listCall;
+    sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&listCall]( uint32 start, uint32 end )
+    { listCall.emplace_back( start, end ); } ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCall.size() );
+    SW_EXPECT_EQUAL( 0u, listCall[0].first );
+    SW_EXPECT_EQUAL( kCount, listCall[0].second );
+
+    sw::vector<uint32> listSlot( kCount, 0u );
+    sw::vector<uint32> listRange( kCount, 0u );
+    sw::TaskSubsystem::parallelFor( nullptr, sw::span<uint32>( listSlot ), sw::ParallelSchedule::serialBelow( 1 ), []( uint32 index, uint32& outSlot )
+    { outSlot = index + 1u; } );
+    sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::serialBelow( 1 ), []( uint32 start, uint32 end, sw::span<uint32> outRange )
+    {
+        for ( uint32 index = start; index < end; ++index )
+        {
+            outRange[index - start] = index + 1u;
+        }
+    }, sw::span<uint32>( listRange ) );
+    uint32 wrongCount = 0;
+    for ( uint32 index = 0; index < kCount; ++index )
+    {
+        if ( listSlot[index] != index + 1u || listRange[index] != index + 1u )
+            ++wrongCount;
+    }
+    SW_EXPECT_EQUAL( 0u, wrongCount );
+
+    const auto addItem = []( uint32 index, uint32& inoutPartial )
+    { inoutPartial += index; };
+    const auto combine = []( uint32 left, uint32 right )
+    { return left + right; };
+    SW_EXPECT_EQUAL( kCount * ( kCount - 1u ) / 2u, sw::TaskSubsystem::parallelReduce( nullptr, kCount, 16u, 0u, addItem, combine ) );
+}
+
+/**
+ * @brief `parallelReduce` 는 워커 수와 무관하게 같은 비트를 돌려준다 — 블록을 번호 순서로 접고 블록 순서로 합친 직렬 계산과 부동소수 합이 정확히 같다
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelReduceMatchesTheSerialBlockOrderBitForBit )
 {
@@ -2130,10 +2168,10 @@ SW_TEST_CASE( TaskManagerTest, RunParallelReduceMatchesTheSerialBlockOrderBitFor
         SW_REQUIRE_TRUE( manager.initialize( workerCount ) );
         for ( uint32 round = 0; round < 4; ++round )
         {
-            const float32 actual = manager.runParallelReduce( kCount, kBlockSize, 0.0f, addItem, combine );
+            const float32 actual = sw::TaskSubsystem::parallelReduce( &manager, kCount, kBlockSize, 0.0f, addItem, combine );
             SW_EXPECT_TRUE( actual == expected );
         }
-        SW_EXPECT_TRUE( manager.runParallelReduce( 0u, kBlockSize, 7.0f, addItem, combine ) == 7.0f ); // 빈 범위는 항등원
+        SW_EXPECT_TRUE( sw::TaskSubsystem::parallelReduce( &manager, 0u, kBlockSize, 7.0f, addItem, combine ) == 7.0f ); // 빈 범위는 항등원
         manager.shutdown();
     }
 }
@@ -2155,7 +2193,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
 
     sw::atomic<int32>     workerChunkCount{ 0 };
     const std::thread::id callerID = std::this_thread::get_id();
-    manager.runParallel( 64, 1, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&workerChunkCount, callerID]( uint32, uint32 )
+    sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&workerChunkCount, callerID]( uint32, uint32 )
     {
         if ( std::this_thread::get_id() != callerID )
         {
@@ -2184,7 +2222,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
 }
 
 /**
- * @brief `runParallelRangeInto` 는 구간마다 출력 여럿의 같은 구간 조각을 건넨다 — 모든 칸이 한 번씩 자기 번호로 채워지고, 빈 출력은 빈 조각으로 온다(고정 임계 · 비용 측정 둘 다)
+ * @brief `parallelFor` 는 구간마다 출력 여럿의 같은 구간 조각을 건넨다 — 모든 칸이 한 번씩 자기 번호로 채워지고, 빈 출력은 빈 조각으로 온다(고정 임계 · 비용 측정 둘 다)
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelRangeIntoHandsEachRangeItsOwnSlices )
 {
@@ -2213,9 +2251,9 @@ SW_TEST_CASE( TaskManagerTest, RunParallelRangeIntoHandsEachRangeItsOwnSlices )
         sw::vector<uint32>  listIndex( kCount, 0u );
         sw::vector<float32> listHalf( kCount, 0.0f );
         if ( round == 0 )
-            manager.runParallelRangeInto( kCount, 1, fill, sw::span<uint32>( listIndex ), sw::span<float32>( listHalf ), sw::span<uint8>{} );
+            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), fill, sw::span<uint32>( listIndex ), sw::span<float32>( listHalf ), sw::span<uint8>{} );
         else
-            manager.runParallelRangeIntoByCost( kCount, fill, sw::span<uint32>( listIndex ), sw::span<float32>( listHalf ), sw::span<uint8>{} );
+            sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::byCost(), fill, sw::span<uint32>( listIndex ), sw::span<float32>( listHalf ), sw::span<uint8>{} );
         uint32 wrongCount = 0;
         for ( uint32 index = 0; index < kCount; ++index )
         {

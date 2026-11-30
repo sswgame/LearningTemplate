@@ -2109,7 +2109,7 @@ namespace sw
         {
             _listCharacterChunkAllocator.push_back( make_unique<JoltTempAllocator>( _settings._characterChunkTempBytes ) );
         }
-        engine::runParallel( _characterMoveChunkCount, JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold,
+        engine::parallelFor( _characterMoveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
                              SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltPhysicsScene::runCharacterChunks, this ) );
         for ( const CharacterMoveJob& job : _listCharacterMoveJob )
         {

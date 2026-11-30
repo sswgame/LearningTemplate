@@ -64,7 +64,7 @@ namespace sw
     public:
         // 내비메시 하나를 통째로 베이크거나 쿠킹본에서 채우는 도우미입니다.
         /**
-         * @brief 타일 격자의 모든 타일을 워커로 나눠 베이크하고(`engine::runParallel`) 끼웁니다. @p geometry 의 색인은 여기서 짓습니다.
+         * @brief 타일 격자의 모든 타일을 워커로 나눠 베이크하고(`engine::parallelFor`) 끼웁니다. @p geometry 의 색인은 여기서 짓습니다.
          * @return 실패한 타일이 하나라도 있으면 false 입니다(나머지 타일은 끼운다).
          */
         static bool bakeAllTiles( INavMesh& navMesh, NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume = nullptr,

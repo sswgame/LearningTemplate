@@ -1,7 +1,7 @@
 /**
  * @file NetParallel.h
  * @brief 서버 키트가 연결(관찰자)마다의 일을 작업 스레드에 나눠 돌리는 도구 — `NetParallelFor`(나누기) · `NetParallelScratch<T>`(스레드마다 하나씩 쓰는 작업 슬롯)입니다.
- * @details 권위 서버의 스냅샷 만들기 · MMO 관심 영역 계산은 연결 수에 비례하고 연결끼리 서로 건드리지 않습니다. 그 몸을 `TaskSubsystem::runParallel`
+ * @details 권위 서버의 스냅샷 만들기 · MMO 관심 영역 계산은 연결 수에 비례하고 연결끼리 서로 건드리지 않습니다. 그 몸을 `TaskSubsystem::parallelFor`
  *          로 나누면 코어 수만큼 빨라집니다. 보내기는 `NetEndpoint` 가 잠금으로 지키므로 여러 스레드가 동시에 `sendMessage` 해도 된다.
  *          `TaskSubsystem` 를 주지 않으면(테스트 · 도구 · 작은 서버) 지금 스레드가 한 번에 돈다 — 결과는 같다(연결마다 독립이라 순서가 바뀌어도 같다).
  *          게임은 `setTaskManager( &engine::getSubsystem<TaskSubsystem>() )` 를 넘깁니다.
@@ -37,17 +37,7 @@ namespace sw
         }
 
         /** @brief 본문은 (start, end) 구간을 받습니다. 스레드마다의 작업 슬롯은 `getCurrentSlot` 으로 찾는다. */
-        void run( uint32 count, const ParallelBlockDelegate& body ) const
-        {
-            if ( count == 0 || body.isBound() == false )
-                return;
-            if ( _pTaskManager == nullptr || _pTaskManager->getWorkerCount() == 0 )
-            {
-                body( 0, count );
-                return;
-            }
-            _pTaskManager->runParallel( count, _serialThreshold, body );
-        }
+        void run( uint32 count, const ParallelBlockDelegate& body ) const { TaskSubsystem::parallelFor( _pTaskManager, count, ParallelSchedule::serialBelow( _serialThreshold ), body ); }
 
         /** @brief 작업 슬롯 수 — 워커 수 + 기다리며 돕는 스레드 하나(매니저가 없으면 1). */
         uint32 getSlotCount() const { return _pTaskManager != nullptr ? _pTaskManager->getScratchSlotCount() : 1; }
@@ -80,7 +70,7 @@ namespace sw
 
         /**
          * @brief 슬롯 수를 맞추고 슬롯 배열의 포인터를 받아 둡니다 — 나누기 전에 지금 스레드에서 부른다(나누는 중에는 크기를 바꾸지 않는다).
-         * @details 워커는 컨테이너를 만지지 않고 이 포인터로만 자기 슬롯을 찾는다(`engine::runParallel` 의 규칙). 컨테이너의 `operator[]` 는
+         * @details 워커는 컨테이너를 만지지 않고 이 포인터로만 자기 슬롯을 찾는다(`engine::parallelFor` 의 규칙). 컨테이너의 `operator[]` 는
          *          컨테이너 전체의 쓰기로 세어져, 다른 슬롯을 쓰는 워커 둘이 경합으로 잡힌다.
          */
         void prepare( const NetParallelFor& parallel )

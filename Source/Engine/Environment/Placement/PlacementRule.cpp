@@ -155,7 +155,7 @@ namespace sw
                 outCandidate._bPassed = SW_TRUE;
             }
 
-            /** @brief 후보 구간 하나를 판정합니다(`sampleCandidates` · `resampleCandidates` 가 `runParallelByCost` 로 나눈다). `_pDirtyArea` 가 있으면 그 안의 후보만. */
+            /** @brief 후보 구간 하나를 판정합니다(`sampleCandidates` · `resampleCandidates` 가 `parallelFor` 로 나눈다). `_pDirtyArea` 가 있으면 그 안의 후보만. */
             struct SampleJob
             {
                 const PlacementRule*              _pRule{ nullptr };
@@ -164,7 +164,7 @@ namespace sw
                 const vector<PlacementExclusion>* _pExclusion{ nullptr };
                 const PlacementRegion*            _pDirtyArea{ nullptr };
 
-                /** @brief 후보 @p candidateIndex 를 판정해 제 칸 @p outCandidate 에 씁니다(`runParallelInto` 본문). 더티 영역 밖이면 칸을 그대로 둔다. */
+                /** @brief 후보 @p candidateIndex 를 판정해 제 칸 @p outCandidate 에 씁니다(`parallelFor` 본문). 더티 영역 밖이면 칸을 그대로 둔다. */
                 void operator()( uint32 candidateIndex, PlacementCandidate& outCandidate ) const
                 {
                     const float2 position = computeCandidatePosition( *_pRule, *_pRegion, candidateIndex );
@@ -274,9 +274,9 @@ namespace sw
             SW_LOG_WARNING_ID( "PlacementScatter.PlacementAsksMoreCandidates", "Placement asks for more than %# candidates (density %# over the region) - clamped", kMaxCandidateCount, rule._density );
         outListCandidate.resize( candidateCount );
         // 후보마다 독립이다(위치는 (시드, 번호) 해시, 판정은 읽기 전용 표면 · 제외 영역) - 구간으로 나눠 워커에 돌린다. 풀 레이어(후보 약 6 만)가 Debug 에서 0.2 초였다.
-        // 결과 칸은 `runParallelInto` 가 후보마다 건넨다(워커가 목록에 쓰기 접근을 하지 않는다 - 경합 감지기는 다른 칸이어도 쓰기로 본다).
+        // 결과 칸은 `parallelFor` 가 후보마다 건넨다(워커가 목록에 쓰기 접근을 하지 않는다 - 경합 감지기는 다른 칸이어도 쓰기로 본다).
         const Internal::SampleJob job{ &rule, &region, pSurface, &listExclusion, nullptr };
-        engine::runParallelIntoByCost<PlacementCandidate>( outListCandidate, job );
+        engine::parallelFor( span<PlacementCandidate>( outListCandidate ), ParallelSchedule::byCost(), job );
     }
 
     bool PlacementScatter::resampleCandidates( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
@@ -289,7 +289,7 @@ namespace sw
         if ( inoutListCandidate.size() != candidateCount )
             return false;
         const Internal::SampleJob job{ &rule, &region, pSurface, &listExclusion, &dirtyArea };
-        engine::runParallelIntoByCost<PlacementCandidate>( inoutListCandidate, job );
+        engine::parallelFor( span<PlacementCandidate>( inoutListCandidate ), ParallelSchedule::byCost(), job );
         return true;
     }
 

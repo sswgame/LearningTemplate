@@ -640,7 +640,7 @@ namespace sw
             job._pCounterSlot = s_arrCounterSlot;
             job._bTiming      = engine::getSubsystem<FrameProfilerSubsystem>().isEnabled();
             // 성분 하나가 항목 하나다 — 항목마다 비용이 다르지만(성분 크기) 앞 항목을 직접 돌아 잰 값으로 나눌지 정한다. 독립 유닛만 있으면 크기 1 의 성분 N 개라 예전과 같은 모양이다.
-            engine::runParallelByCost( _componentActive.getComponentCount(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::PoseJob::runRange, &job ) );
+            engine::parallelFor( _componentActive.getComponentCount(), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::PoseJob::runRange, &job ) );
         }
         _poseEvaluatedMeshCount = poseMeshCount;
         _poseEvaluatedBoneCount = poseBoneCount;
@@ -716,7 +716,7 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Animation.phaseTime" );
             AnimationSystemInternal::TimeJob job{};
             job._ppSkeletalMesh = listActive.data();
-            engine::runParallelByCost( static_cast<uint32>( listActive.size() ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::TimeJob::runRange, &job ) );
+            engine::parallelFor( static_cast<uint32>( listActive.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::TimeJob::runRange, &job ) );
         }
         synchronizeGroups();
         updateCrowd();

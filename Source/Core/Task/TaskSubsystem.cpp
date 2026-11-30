@@ -32,7 +32,7 @@ namespace sw
             uint32                                    _helperSlotOwnerID = 0;                    ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
             uint32                                    _parallelBodyDepth = 0;                    ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ParallelTaskScope`)의 겹침 깊이. 0 이면 병렬 본문 밖
             uint32                                    _helpDepth         = 0;                    ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`HelpDepthScope`). 0 이면 돕는 중이 아님
-            TaskPriority                              _runningPriority   = TaskPriority::Normal; ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `runParallel` 티켓이 물려받는다
+            TaskPriority                              _runningPriority   = TaskPriority::Normal; ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
             shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                          ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
             ThreadTaskState()                                    = default;
@@ -65,7 +65,7 @@ namespace sw
         ObserverSlot<const TaskProfileHook> s_profileHookSlot; // 상수 초기화라 정적 초기화 순서를 타지 않는다
 #endif
 
-        /// @brief 대기 함수(waitStage/waitAll/runParallel)가 잠들기 전에 도는 `cpuPause` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
+        /// @brief 대기 함수(waitStage/waitAll/parallelFor)가 잠들기 전에 도는 `cpuPause` 횟수(약 2 us)입니다. 기다리는 동안에는 다른 일을 돕습니다.
         constexpr uint32 kIdleSpinCount = 64;
         /**
          * @brief 워커가 잠들기 전에 작업을 기다리며 스핀하는 시간(마이크로초)입니다. 짧게 둡니다(측정해 본 결과입니다).
@@ -89,7 +89,7 @@ namespace sw
          *          라인 하나(`_nextChunkStart`)가 코어 사이를 오갑니다. 4개가 균형점입니다.
          */
         constexpr uint32 kChunksPerThread = 4;
-        /** @brief 줄에 워커마다 이만큼 넘게 쌓였으면 `runParallel` 이 티켓을 더 내지 않는다(`limitTicketCount`). 짧은 태스크가 잠깐 몰린 것과 구별할 만큼 넉넉하다. */
+        /** @brief 줄에 워커마다 이만큼 넘게 쌓였으면 `parallelFor` 이 티켓을 더 내지 않는다(`limitTicketCount`). 짧은 태스크가 잠깐 몰린 것과 구별할 만큼 넉넉하다. */
         constexpr uint32 kMaxQueuedItemPerWorker = 8;
         /** @brief 같은 스테이지를 두 번째로 기다리는 스레드가 브로드캐스트를 기다리며 잠들 때의 폴링 간격(밀리초)입니다. 드문 경로입니다. */
         constexpr uint32 kSecondWaiterPollMilli = 1;
@@ -97,7 +97,7 @@ namespace sw
         constexpr uintptr_t kTicketTagBit = 1;
 
         /**
-         * @brief 한 스레드에서 병렬 본문이 겹칠 수 있는 깊이의 상한입니다(중첩 `runParallel` + 합류 대기 중 돕는 본문).
+         * @brief 한 스레드에서 병렬 본문이 겹칠 수 있는 깊이의 상한입니다(중첩 `parallelFor` + 합류 대기 중 돕는 본문).
          * @details 워커 스레드의 스택 크기는 따로 지정하지 않아(플랫폼 기본) 본문 한 겹이 쓰는 스택에 비례한 상한을 정할 근거가 없다. 합법적인 중첩은
          *          2 ~ 3 겹이라 넉넉히 잡았고, 넘으면 Debug 에서 멈춰 호출 모양을 고치게 한다(스택 소진은 원인이 안 남는 크래시다).
          */
@@ -121,7 +121,7 @@ namespace sw
          *
          *          겹침 깊이(`_parallelBodyDepth`)를 센다. 용도는 둘이다 — ① `TaskSubsystem::isInParallelBody` 로 병렬 단계 중 쓰면 안 되는 전역(`AssetPaths` 의
          *          검색 목록 · 루트)의 쓰기를 Debug 에서 단언한다. 틱 중 구조 변경은 단언이 아니라 구조 변경 큐로 미룬다(`GameObjectManager::deferStructuralChange`).
-         *          ② 중첩 `runParallel` 이 한도(`kMaxParallelBodyDepth`)를 넘으면 Debug 에서 단언한다 — 본문이 다시 병렬 for 를 부르고, 합류를 기다리며 돕는 스레드가
+         *          ② 중첩 `parallelFor` 이 한도(`kMaxParallelBodyDepth`)를 넘으면 Debug 에서 단언한다 — 본문이 다시 병렬 for 를 부르고, 합류를 기다리며 돕는 스레드가
          *          다른 그룹의 본문을 그 위에 쌓으므로 워커 스택 깊이가 호출 모양에 묶인다.
          */
         struct ParallelTaskScope
@@ -129,7 +129,7 @@ namespace sw
 
             TaskNode*    _pPreviousRunningTask;
             TaskPriority _previousPriority;
-            /** @param priority 본문의 우선순위(그룹의 줄) — 본문 안의 `runParallel` 이 물려받는다. */
+            /** @param priority 본문의 우선순위(그룹의 줄) — 본문 안의 `parallelFor` 이 물려받는다. */
             explicit ParallelTaskScope( TaskPriority priority )
                 : _pPreviousRunningTask{ t_pCurrentRunningTask }
                 , _previousPriority{ t_threadState._runningPriority }
@@ -138,7 +138,7 @@ namespace sw
                 t_threadState._runningPriority = priority;
                 ++t_threadState._parallelBodyDepth;
                 SW_LOG_ASSERT( t_threadState._parallelBodyDepth <= kMaxParallelBodyDepth,
-                               "Nested parallel bodies exceed %# - worker stack depth is unbounded (runParallel inside runParallel ...)", kMaxParallelBodyDepth );
+                               "Nested parallel bodies exceed %# - worker stack depth is unbounded (parallelFor inside parallelFor ...)", kMaxParallelBodyDepth );
             }
             ~ParallelTaskScope()
             {
@@ -202,7 +202,7 @@ namespace sw
             void operator()( ParallelGroupLaunch& ) const {}
         };
 
-        /** @brief `runParallelByCost` 가 직렬로 앞 항목을 도는 동안 경과가 이만큼 되면 비용을 믿고 고른다(ns). 항목 하나의 잡음(캐시 미스)을 거를 만큼 길게 잡았다. */
+        /** @brief `ParallelSchedule::byCost` 가 직렬로 앞 항목을 도는 동안 경과가 이만큼 되면 비용을 믿고 고른다(ns). 항목 하나의 잡음(캐시 미스)을 거를 만큼 길게 잡았다. */
         constexpr int64 kCostProbeNanos = 3000;
         /**
          * @brief 남은 일의 예상 직렬 시간이 이보다 짧으면 나누지 않는다(ns). 디스패치 최소 비용(잠든 풀 ~34 us, 깨어 있으면 ~7 us)을 넘는 일만 병렬이 이긴다.
@@ -224,7 +224,7 @@ namespace sw
 
             /**
              * @brief @p count 개를 워커 @p workerCount 개(+ 호출 스레드)가 나눠 갖도록 자릅니다.
-             * @param bCallerRuns 호출 스레드가 바로 함께 실행하는지 여부(`runParallel`). 그렇다면 티켓은 나머지 참여자 분만 넣습니다.
+             * @param bCallerRuns 호출 스레드가 바로 함께 실행하는지 여부(`parallelFor`). 그렇다면 티켓은 나머지 참여자 분만 넣습니다.
              */
             static ParallelSplit compute( uint32 count, uint32 workerCount, bool bCallerRuns )
             {
@@ -739,10 +739,24 @@ namespace sw
         return parentTask;
     }
 
-    void TaskSubsystem::runParallel( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
+    void TaskSubsystem::parallelFor( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const ParallelBlockDelegate& body )
     {
         if ( count == 0 || body.isBound() == false )
             return;
+        // 풀이 없으면 이 스레드가 한 번에 돈다. 엔진 · 에디터 · 넷 키트가 저마다 감싸던 "관리자가 없으면 직렬" 을 여기 한 곳에 둔다.
+        if ( pTasks == nullptr )
+        {
+            body( 0, count );
+            return;
+        }
+        if ( schedule._split == ParallelSchedule::Split::ByCost )
+            pTasks->runByCost( count, body, schedule._pClock != nullptr ? schedule._pClock : &MonotonicClock::nowNanoseconds );
+        else
+            pTasks->runBelowThreshold( count, schedule._serialThreshold, body );
+    }
+
+    void TaskSubsystem::runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
+    {
         // 임계값 아래이거나 워커가 없으면 이 스레드가 한 번에 실행한다. 나누는 비용이 일보다 크다.
         // 그래도 병렬 본문이다 — 본문에서 만든 태스크가 최상위인 것이 개수 · 워커 수에 따라 달라지지 않게 한다.
         const uint32 workerCount  = getWorkerCount();
@@ -757,15 +771,8 @@ namespace sw
         runParallelRange( 0, count, body );
     }
 
-    void TaskSubsystem::runParallelByCost( uint32 count, const ParallelBlockDelegate& body )
+    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, ParallelSchedule::NanosecondClock pClock )
     {
-        runParallelByCostWithClock( count, body, &MonotonicClock::nowNanoseconds );
-    }
-
-    void TaskSubsystem::runParallelByCostWithClock( uint32 count, const ParallelBlockDelegate& body, NanosecondClock pClock )
-    {
-        if ( count == 0 || body.isBound() == false )
-            return;
         if ( _bInitialized == false || getWorkerCount() == 0 )
         {
             const ParallelTaskScope bodyScope{ t_threadState._runningPriority };
@@ -843,7 +850,7 @@ namespace sw
         // 제 청크를 다 돌고도 남의 청크가 남았을 때만 합류 대기다 — 그때만 시계를 읽고 구간을 연다(곧 스핀 · 잠들 자리라 비용이 묻힌다).
         if ( pGroup->_join.getPending() > 0 )
         {
-            const TaskProfileZone zone      = TaskProfileHook::beginZone( "runParallel", TaskProfileZoneKind::WaitJoin );
+            const TaskProfileZone zone      = TaskProfileHook::beginZone( "parallelFor", TaskProfileZoneKind::WaitJoin );
             const int64           waitStart = MonotonicClock::nowNanoseconds();
             // Low 줄(백그라운드 I/O)은 돕지 않는다 — 합류는 남이 도는 청크만 기다린다. Low 하나를 집으면 그 태스크만큼 합류가 늦어진다.
             waitForJoin( pGroup->_join, false );
@@ -1376,7 +1383,7 @@ namespace sw
                 TaskNode* pPrevRunningTask      = t_pCurrentRunningTask;
                 t_pCurrentRunningTask           = pNode;
                 const TaskPriority prevPriority = t_threadState._runningPriority;
-                t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `runParallel` 이 물려받는다
+                t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
                 const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
                 const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
                 const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->getName(), TaskProfileZoneKind::Execute );

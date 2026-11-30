@@ -42,7 +42,7 @@ def to_owner_key(relative: str) -> str:
 
 
 def find_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    list_problem = [f"{path}:{list_line[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `engine::runParallelByCost` · 태스크 · 스테이지로,"
+    list_problem = [f"{path}:{list_line[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지로,"
                     f" OS 를 막고 기다려야 하면 `sw::thread`(주인은 `ThreadCreationKey` 의 친구)로 만든다(그래도 표준 형식이 꼭 있어야 하면 {table.hint('_owners')})"
                     for path, list_line in found.items() if not table.allows("_owners", to_owner_key(path))]
     return list_problem + table.list_problems(whole_repo)

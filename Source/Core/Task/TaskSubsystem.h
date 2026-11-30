@@ -32,6 +32,35 @@ namespace sw
     class TaskNodePool;
 
     /**
+     * @struct ParallelSchedule
+     * @brief 병렬 for(`TaskSubsystem::parallelFor`)가 일을 나눌지 정하는 방식입니다. 입구는 하나이고, 나누는 방식은 이 값으로 받습니다.
+     * @details `serialBelow( n )` 은 일의 수가 n 보다 적으면 나누지 않습니다(호출처가 항목 비용을 알 때). `byCost()` 는 호출 스레드가 앞 항목을 1, 2, 4, … 개씩
+     *          직접 돌며 비용을 재고, 남은 일의 예상 직렬 시간으로 정합니다(항목 비용을 모를 때, 대부분의 시스템). 테스트는 `byCost( 가짜 시계 )` 로 판정을 결정적으로 만든다.
+     *          언리얼 `ParallelFor( Num, Body, EParallelForFlags )` 의 플래그 자리다. 방식은 호출마다 한 번만 갈리고 디스패치(7~34 us)에 견줘 작아 템플릿 인자로 올리지 않았다.
+     */
+    struct ParallelSchedule
+    {
+        /** @brief 지금 시각을 ns 로 돌려주는 시계입니다. 단조 증가해야 하고 절대 값은 뜻이 없습니다(차이만 쓴다). 청크마다 한 번(로그 번)만 불려 함수 포인터로 충분하다. */
+        using NanosecondClock = int64 ( * )() noexcept;
+
+        /** @brief 나눌지 정하는 기준입니다. */
+        enum class Split : uint8
+        {
+            BelowCount, ///< 일의 수가 `_serialThreshold` 보다 적으면 직렬
+            ByCost,     ///< 앞 항목을 직접 돌며 잰 비용으로 정한다
+        };
+
+        Split           _split;
+        uint32          _serialThreshold; ///< `BelowCount` 의 경계
+        NanosecondClock _pClock;          ///< `ByCost` 의 시계. nullptr 은 단조 시계(`MonotonicClock::nowNanoseconds`)이고, 이 헤더가 시계 헤더를 끌어오지 않게 .cpp 에서 고른다
+
+        /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
+        static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, nullptr }; }
+        /** @brief 잰 비용으로 나눌지 정합니다. 제품은 인자 없이(단조 시계), 테스트는 가짜 시계를 넣습니다. */
+        static constexpr ParallelSchedule byCost( NanosecondClock pClock = nullptr ) { return ParallelSchedule{ Split::ByCost, 0, pClock }; }
+    };
+
+    /**
      * @class TaskSubsystem
      * @brief 워커 스레드 풀을 만들어 관리하고, 큐에 등록된 태스크를 나눠 비동기로 실행합니다.
      * @details
@@ -43,7 +72,7 @@ namespace sw
      * - 주소 대기: 할 일이 없는 워커와 대기자는 잠깐 스핀한 뒤 자기 워드 하나에서 잠들고(`Futex`), 제출 · 완료하는 쪽은
      *   그 주소만 깨웁니다. 뮤텍스도 조건 변수도 없습니다. 워커 n 개를 깨우는 일이 서로 독립적인 n 번의 깨우기이고, 깨어난 쪽이
      *   다시 잡아야 할 잠금도 없습니다.
-     * - 병렬 그룹은 티켓 방식: `runParallel` · `emplaceParallel*` 은 청크마다 노드를 만들지 않습니다. 그룹 하나에 티켓 몇
+     * - 병렬 그룹은 티켓 방식: `parallelFor` · `emplaceParallel*` 은 청크마다 노드를 만들지 않습니다. 그룹 하나에 티켓 몇
      *   장을 큐에 넣고, 티켓을 가져간 스레드는 원자 카운터로 남은 청크를 계속 가져와 실행합니다. 호출 스레드도 바로 함께
      *   실행합니다.
      */
@@ -141,37 +170,23 @@ namespace sw
         TaskHandle emplaceParallelBlock( uint32 start, uint32 end, const ParallelBlockDelegate& delegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
-         * @brief 포크-조인 병렬 for 입니다. [0, count) 를 청크로 나눠 실행하고 끝날 때까지 기다립니다(상용 엔진의 ParallelFor).
-         * @details `count` 가 `serialThreshold` 보다 작거나 워커가 없으면 현재 스레드가 한 번에 실행합니다. 그 이상이면 풀에서 꺼낸
-         *          그룹 하나와 티켓 몇 장만 큐에 넣습니다. 노드도 스테이지도 쓰지 않습니다. 호출 스레드는
-         *          워커가 깨어나기를 기다리지 않고 바로 첫 청크를 가져가고, 합류는 남이 돌고 있는 청크만 기다립니다(아무도 집지 않은 티켓은 기다리지 않는다).
-         *          티켓은 지금 실행 중인 태스크의 우선순위 줄에 섭니다(태스크 밖이면 Normal). 엔진 코드는 서비스 바인딩까지 감싼
-         *          `engine::runParallel` 을 쓰십시오.
+         * @brief 포크-조인 병렬 for 의 입구입니다. [0, count) 를 청크로 나눠 실행하고 끝날 때까지 기다립니다(언리얼 `ParallelFor`).
+         * @details 본문 모양은 오버로드 셋이고 나누는 방식은 @p schedule 하나로 받는다.
+         *          - `parallelFor( pTasks, count, schedule, body )`: 본문은 `( start, end )` 구간.
+         *          - `parallelFor( pTasks, count, schedule, body, span<T0>, span<T1>, … )`: 본문은 `( start, end, span<T0>, … )` 이고 각 출력의 제 구간 조각만 받는다.
+         *          - `parallelFor( pTasks, span<T>( list ), schedule, body )`: 본문은 `( uint32 index, T& slot )` 이고 제 칸 하나만 받는다.
+         *          @p pTasks 가 nullptr(서비스가 없는 테스트 · 도구 · 작은 서버)이면 현재 스레드가 한 번에 돈다. 워커가 없거나 `serialBelow` 경계보다 일이 적어도 그렇다.
+         *          나누면 풀에서 꺼낸 그룹 하나와 티켓 몇 장만 큐에 넣는다(노드도 스테이지도 쓰지 않는다). 호출 스레드는 워커가 깨어나기를 기다리지 않고 바로 첫 청크를
+         *          가져가고, 합류는 남이 돌고 있는 청크만 기다린다(아무도 집지 않은 티켓은 기다리지 않는다). 티켓은 지금 실행 중인 태스크의 우선순위 줄에 선다(태스크 밖이면 Normal).
+         *          `byCost` 는 경과가 `kCostProbeNanos` 를 넘으면 남은 일의 예상 직렬 시간을 `kSerialBudgetNanos`(디스패치 손익분기)와 견줘, 짧으면 이어서 직렬로 돌고
+         *          아니면 남은 구간만 나눈다. 앞에서 직접 돈 일은 버리지 않는 실제 일이고, 저장하는 추정이 없어 낡을 일도 없다. 본문은 임의 구간 순서로 불려도 되어야 한다.
+         *          엔진 코드는 엔진의 풀을 넣어 주는 `engine::parallelFor` 를 쓰십시오.
          */
-        void runParallel( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
-
-        /**
-         * @brief 포크-조인 병렬 for 입니다. 일의 수가 아니라 측정한 비용으로 나눌지 정합니다(`runParallel` 은 호출처가 고른 수 `serialThreshold` 를 따른다).
-         * @details 항목당 비용은 호출처가 알기 어렵다(무버 틱 ~25 ns, 애니메이션 평가는 수 us). 그래서 호출 스레드가 앞 항목을 1, 2, 4, … 개씩 늘려 가며
-         *          직접 돌고(이 일은 버려지지 않는 실제 일이다), 경과가 `kCostProbeNanos` 를 넘으면 남은 일의 예상 직렬 시간으로 고른다 — `kSerialBudgetNanos`
-         *          (디스패치 손익분기) 보다 짧으면 이어서 직렬로, 아니면 나머지 구간만 나눈다. 무거운 항목은 첫 항목에서 바로 나뉘고, 가벼운 일은 깨우는 비용을
-         *          치르지 않는다. 저장하는 추정이 없어 낡을 일도 없다. 본문은 `runParallel` 과 같이 임의 구간 순서로 불려도 되어야 한다. 엔진 코드는
-         *          서비스 바인딩까지 감싼 `engine::runParallelByCost` 를 쓰십시오.
-         */
-        void runParallelByCost( uint32 count, const ParallelBlockDelegate& body );
-
-        /** @brief 지금 시각을 ns 로 돌려주는 시계입니다. 값은 단조 증가해야 하고 절대 값은 뜻이 없습니다(차이만 쓴다). */
-        using NanosecondClock = int64 ( * )() noexcept;
-
-        /**
-         * @brief `runParallelByCost` 의 비용 측정하는 시계를 바꿀 수 있는 형태입니다. 제품은 `MonotonicClock::nowNanoseconds` 로 부르고(`runParallelByCost`),
-         *        테스트는 가짜 시계를 넣어 호출 스레드 선점 잡음 없이 판단을 결정적으로 만듭니다. 시계는 청크마다 한 번(1, 2, 4, … 개씩이라 로그 번)만 불리므로 함수 포인터로 충분합니다.
-         */
-        void runParallelByCostWithClock( uint32 count, const ParallelBlockDelegate& body, NanosecondClock pClock );
+        static void parallelFor( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const ParallelBlockDelegate& body );
 
         /**
          * @struct ParallelIntoJob
-         * @brief `runParallelInto` 의 본문 어댑터입니다. 출력 칸의 시작 포인터를 호출 스레드에서 한 번 집고, 구간의 항목마다 `body( index, slot )` 을 부릅니다.
+         * @brief `parallelFor` 의 본문 어댑터입니다. 출력 칸의 시작 포인터를 호출 스레드에서 한 번 집고, 구간의 항목마다 `body( index, slot )` 을 부릅니다.
          */
         template <typename T, typename Body>
         struct ParallelIntoJob
@@ -191,7 +206,7 @@ namespace sw
 
         /**
          * @struct ParallelReduceJob
-         * @brief `runParallelReduce` 의 블록 본문입니다. 블록 하나의 항목을 번호 순서로 그 블록의 부분값 칸에 접습니다.
+         * @brief `parallelReduce` 의 블록 본문입니다. 블록 하나의 항목을 번호 순서로 그 블록의 부분값 칸에 접습니다.
          * @details 블록 경계는 항목 수와 블록 크기로만 정해진다(워커 수 · 도착 순서와 무관) — 그래서 부분값과 그 합치기 순서가 직렬과 같다.
          */
         template <typename T, typename Body>
@@ -229,34 +244,23 @@ namespace sw
         };
 
         /**
-         * @brief 항목 하나가 출력 칸 하나를 쓰는 포크-조인 병렬 for 입니다(Taskflow `for_each_index` + 결과 배열, 언리얼 `ParallelFor` 의 결과 배열 모양).
-         * @details 본문은 `body( uint32 index, T& slot )` 이고 @p output 의 제 칸만 받습니다. 칸을 형식으로 건네므로 본문이 출력 컨테이너를 잡을 일이 없다 —
+         * @brief 항목 하나가 출력 칸 하나를 쓰는 병렬 for 입니다(Taskflow `for_each_index` + 결과 배열, 언리얼 `ParallelFor` 의 결과 배열 모양).
+         * @details 본문은 `body( uint32 index, T& slot )` 이고 @p output 의 제 칸만 받습니다. 칸을 형식으로 건네므로 본문이 출력 컨테이너를 잡을 일이 없다.
          *          벡터를 람다로 잡으면 다른 칸이라도 컨테이너 쓰기 접근이라 경합 감지기에 걸리고(반사 프로브 거르기), 호출부마다 `.data()` 포인터를 손으로 받던 모양이
-         *          여기 한 곳으로 모인다. 공유 쓰기는 끝난 뒤 호출 스레드가 목록 순서로 한다. 나누기 규칙은 `runParallel`. 엔진 코드는 `engine::runParallelInto`.
-         *          원소 타입을 적어 부르면(`runParallelInto<float32>( list, … )`) 컨테이너가 span 으로 바뀐다.
+         *          여기 한 곳으로 모인다. 공유 쓰기는 끝난 뒤 호출 스레드가 목록 순서로 한다. 출력은 `span<T>( list )` 로 넘긴다.
          */
         template <typename T, typename Body>
-        void runParallelInto( span<T> output, uint32 serialThreshold, const Body& body )
+        static void parallelFor( TaskSubsystem* pTasks, span<T> output, const ParallelSchedule& schedule, const Body& body )
         {
             using Job = ParallelIntoJob<T, Body>;
             SW_ASSERT( output.size() == static_cast<uint32>( output.size() ) );
             const Job job{ output.data(), &body };
-            runParallel( static_cast<uint32>( output.size() ), serialThreshold, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
-        }
-
-        /** @brief `runParallelInto` 와 같되 나눌지를 측정한 비용으로 정합니다(`runParallelByCost`). 항목당 비용을 모르면 이쪽입니다. */
-        template <typename T, typename Body>
-        void runParallelIntoByCost( span<T> output, const Body& body )
-        {
-            using Job = ParallelIntoJob<T, Body>;
-            SW_ASSERT( output.size() == static_cast<uint32>( output.size() ) );
-            const Job job{ output.data(), &body };
-            runParallelByCost( static_cast<uint32>( output.size() ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
+            parallelFor( pTasks, static_cast<uint32>( output.size() ), schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
         }
 
         /**
          * @struct ParallelRangeIntoJob
-         * @brief `runParallelRangeInto` 의 본문 어댑터입니다. 구간 [start, end) 마다 출력 span 들을 그 구간으로 잘라 `body( start, end, span<T0>, span<T1>, … )` 에 건넵니다.
+         * @brief `parallelFor` 의 본문 어댑터입니다. 구간 [start, end) 마다 출력 span 들을 그 구간으로 잘라 `body( start, end, span<T0>, span<T1>, … )` 에 건넵니다.
          * @details 빈 출력은 "그 스트림이 없다" 는 뜻이라 빈 채로 건넵니다(법선 · UV 처럼 고를 수 있는 SoA 스트림).
          */
         template <typename Body, typename... Ts>
@@ -284,46 +288,37 @@ namespace sw
         };
 
         /**
-         * @brief 출력 칸이 여럿인 포크-조인 병렬 for 입니다 — 본문은 `body( start, end, span<T0> out0, span<T1> out1, … )` 이고 각 출력의 [start, end) 조각만 받습니다.
+         * @brief 출력 칸이 여럿이거나 본문이 구간째 도는 병렬 for 입니다. 본문은 `body( start, end, span<T0> out0, span<T1> out1, … )` 이고 각 출력의 [start, end) 조각만 받습니다.
          * @details 항목 하나가 칸 여럿을 쓰거나(후보 + 표시), 구간째 일괄 처리하는 백엔드 호출(바디 상태 묶음 읽기)이나 SoA 스트림(위치 · 법선)처럼 구간이 일의 모양인 곳에 씁니다.
-         *          출력 시작 포인터를 호출부마다 손으로 받던 모양을 형식으로 막는다 — 본문은 제 구간 밖의 칸을 볼 수 없다. 출력은 길이가 @p count 이거나 비어야 하고(빈 것은
-         *          "없는 스트림"), 원소 타입은 span 으로 넘겨 정해진다(`vector_reference<float3>( list )`). 읽기 입력은 지금처럼 const 포인터로 잡습니다. 나누기 규칙은 `runParallel`.
+         *          출력 시작 포인터를 호출부마다 손으로 받던 모양을 형식으로 막는다(본문은 제 구간 밖의 칸을 볼 수 없다). 출력은 길이가 @p count 이거나 비어야 하고(빈 것은
+         *          "없는 스트림"), 원소 타입은 span 으로 넘겨 정해진다(`vector_reference<float3>( list )`). 읽기 입력은 지금처럼 const 포인터로 잡습니다.
+         *          출력이 없고 본문이 델리게이트면 위의 델리게이트 오버로드가 골라진다. 람다 본문은 이 오버로드가 델리게이트로 감싼다.
          */
         template <typename Body, typename... Ts>
-        void runParallelRangeInto( uint32 count, uint32 serialThreshold, const Body& body, span<Ts>... outputs )
+        static void parallelFor( TaskSubsystem* pTasks, uint32 count, const ParallelSchedule& schedule, const Body& body, span<Ts>... outputs )
         {
             using Job = ParallelRangeIntoJob<Body, Ts...>;
             SW_ASSERT( Job::hasItemCount( count, outputs... ) );
             const Job job{ std::tuple<span<Ts>...>{ outputs... }, &body };
-            runParallel( count, serialThreshold, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
-        }
-
-        /** @brief `runParallelRangeInto` 와 같되 나눌지를 측정한 비용으로 정합니다(`runParallelByCost`). */
-        template <typename Body, typename... Ts>
-        void runParallelRangeIntoByCost( uint32 count, const Body& body, span<Ts>... outputs )
-        {
-            using Job = ParallelRangeIntoJob<Body, Ts...>;
-            SW_ASSERT( Job::hasItemCount( count, outputs... ) );
-            const Job job{ std::tuple<span<Ts>...>{ outputs... }, &body };
-            runParallelByCost( count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
+            parallelFor( pTasks, count, schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::runRange, &job ) );
         }
 
         /**
          * @brief 결정적 병렬 리듀스입니다(Taskflow `reduce` · `transform_reduce`). [0, count) 를 @p blockSize 씩 블록으로 자르고, 블록마다 @p identity 에서 시작해
          *        `body( index, T& partial )` 로 항목을 번호 순서로 접은 뒤, 부분값을 블록 순서로 `combine( T, T )` 해 돌려줍니다.
-         * @details 블록 경계가 항목 수와 블록 크기로만 정해지므로 워커 수 · 스케줄과 무관하게 결과가 같다(부동소수 합도 같은 비트 — 원자 더하기나 스레드별 칸은
-         *          도착 순서 · 스레드 수에 따라 합 순서가 바뀐다). 직렬로 돌아도 같은 블록 · 같은 순서다. 블록은 비용을 재어 나눈다(`runParallelIntoByCost`).
-         *          부분값 칸은 블록 수만큼 한 번 잡는다 — 블록 크기는 항목 수가 아니라 블록 하나가 디스패치 비용보다 커지게 고른다.
+         * @details 블록 경계가 항목 수와 블록 크기로만 정해지므로 워커 수 · 스케줄 · 풀 유무와 무관하게 결과가 같다(부동소수 합도 같은 비트. 원자 더하기나 스레드별 칸은
+         *          도착 순서 · 스레드 수에 따라 합 순서가 바뀐다). 직렬로 돌아도 같은 블록 · 같은 순서다. 블록은 비용을 재어 나눈다(`ParallelSchedule::byCost`).
+         *          부분값 칸은 블록 수만큼 한 번 잡는다. 블록 크기는 블록 하나가 디스패치 비용보다 커지게 고른다.
          */
         template <typename T, typename Body, typename Combine>
-        [[nodiscard]] T runParallelReduce( uint32 count, uint32 blockSize, const T& identity, const Body& body, const Combine& combine )
+        [[nodiscard]] static T parallelReduce( TaskSubsystem* pTasks, uint32 count, uint32 blockSize, const T& identity, const Body& body, const Combine& combine )
         {
             using Job = ParallelReduceJob<T, Body>;
             SW_ASSERT( blockSize > 0 );
             if ( count == 0 )
                 return identity;
             vector<T> listPartial( Job::computeBlockCount( count, blockSize ), identity );
-            runParallelIntoByCost<T>( listPartial, Job{ count, blockSize, &body } );
+            parallelFor( pTasks, span<T>( listPartial ), ParallelSchedule::byCost(), Job{ count, blockSize, &body } );
             return Job::combineInOrder( listPartial, combine );
         }
 
@@ -333,7 +328,7 @@ namespace sw
          */
         struct WaitStats
         {
-            uint64 _joinWaitCount{ 0 }; ///< `runParallel` 계열에서 호출 스레드가 제 청크를 다 돌고도 남의 청크를 기다린 횟수
+            uint64 _joinWaitCount{ 0 }; ///< `parallelFor` 계열에서 호출 스레드가 제 청크를 다 돌고도 남의 청크를 기다린 횟수
             uint64 _joinWaitNanos{ 0 }; ///< 그 합류 대기 구간의 합(ns, 기다리며 도운 시간 포함)
             uint64 _joinParkCount{ 0 }; ///< 합류 · 스테이지 대기 중 스핀으로 못 끝나 잠든(futex) 횟수
             uint64 _idleParkCount{ 0 }; ///< 할 일이 없어 워커가 잠든 횟수
@@ -486,7 +481,7 @@ namespace sw
          */
         static bool isOnPoolWorkerThread();
         /**
-         * @brief 현재 스레드가 병렬 본문(`runParallel` · `runParallelByCost` · `emplaceParallel*` 의 본문)을 실행 중인지 확인합니다.
+         * @brief 현재 스레드가 병렬 본문(`parallelFor` · `emplaceParallel*` 의 본문)을 실행 중인지 확인합니다.
          * @details 병렬 단계 중에는 락 없는 전역(`AssetPaths` 의 검색 목록 · 루트)을 바꾸지 않는다는 계약의 Debug 가드가 읽는다.
          */
         static bool isInParallelBody();
@@ -494,7 +489,7 @@ namespace sw
         /**
          * @brief 태스크 본문을 실행할 수 있는 스레드의 최대 수입니다. 워커 수 + 기다리는 동안 다른 일을 돕는 스레드 분(`kMaxHelperThreadCount`).
          * @details 스레드마다 하나씩 쓰는 스크래치(플러시 DFS 스택 · 더티 루트 · 트랜스폼 쓰기 큐) 배열의 크기입니다. **워커가 아닌
-         *          스레드도 태스크를 실행합니다.** `waitStage` · `waitAll` · `runParallel` 이 기다리는 동안 `helpOrSpin` 으로 준비된
+         *          스레드도 태스크를 실행합니다.** `waitStage` · `waitAll` · `parallelFor` 이 기다리는 동안 `helpOrSpin` 으로 준비된
          *          잡을 아무거나 돕는데, 메인 스레드뿐 아니라 렌더 스레드(패스 기록 대기) · 로더 스레드(스트리밍 대기)도 그 경로를
          *          지납니다. 그래서 그 스레드들도 각자 슬롯을 받습니다. 한 슬롯을 나눠 쓰면 메인과 렌더가 같은 프레임에 같은 슬롯 벡터에
          *          push 해 벡터가 깨집니다(틱 중 트랜스폼 쓰기 큐에서 세그폴트).
@@ -585,15 +580,19 @@ namespace sw
         /** @brief 그룹의 참조 하나(티켓 · 호출 스레드)를 놓습니다. 마지막이면 그룹을 돌려줍니다(끝나지 못한 그룹이면 부모의 참조도 놓는다). */
         void releaseGroupReference( ParallelGroup* pGroup );
         /**
-         * @brief `runParallel` 이 낼 티켓 수입니다 — 그룹의 줄에 이미 쌓인 일이 워커마다 `kMaxQueuedItemPerWorker` 개를 넘으면 0 입니다.
+         * @brief `parallelFor` 이 낼 티켓 수입니다 — 그룹의 줄에 이미 쌓인 일이 워커마다 `kMaxQueuedItemPerWorker` 개를 넘으면 0 입니다.
          * @details 워커가 모두 긴 일을 하는 동안 호출마다 티켓을 내면 나올 때까지 큐에 쌓인다(합류는 기다리지 않는다). 그때 낸 티켓은 줄 끝에 서므로 어차피 이 그룹을 돕지 못한다.
          */
         [[nodiscard]] uint32 limitTicketCount( TaskPriority priority, uint32 ticketCount ) const;
-        /** @brief 이 워커의 데크 위쪽에 남은 그룹의 티켓을 거둬들입니다 — 합류 뒤에는 쓸모가 없고, 긴 태스크가 `runParallel` 을 되풀이하면 데크가 찬다. */
+        /** @brief 이 워커의 데크 위쪽에 남은 그룹의 티켓을 거둬들입니다 — 합류 뒤에는 쓸모가 없고, 긴 태스크가 `parallelFor` 을 되풀이하면 데크가 찬다. */
         void withdrawLocalTickets( ParallelGroup* pGroup, uint32 ticketCount );
         /** @brief 잠든 워커 중 @p requestedCount 개만 깨우고 세대를 올립니다. 넣은 일의 수만큼 부릅니다. */
         void wakeSleepingWorkers( uint32 requestedCount );
-        /** @brief [start, end) 를 워커와 나눠 돌고 합류까지 기다립니다(`runParallel` · `runParallelByCost` 의 병렬 부분). 워커가 있어야 합니다. */
+        /** @brief `ParallelSchedule::serialBelow` 의 몸입니다. 일이 @p serialThreshold 보다 적거나 워커가 없으면 이 스레드가 한 번에 돈다. */
+        void runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
+        /** @brief `ParallelSchedule::byCost` 의 몸입니다. 앞 항목을 직접 돌며 @p pClock 으로 잰 비용으로 나눌지 정한다. */
+        void runByCost( uint32 count, const ParallelBlockDelegate& body, ParallelSchedule::NanosecondClock pClock );
+        /** @brief [start, end) 를 워커와 나눠 돌고 합류까지 기다립니다(`parallelFor` 의 병렬 부분). 워커가 있어야 합니다. */
         void runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body );
         /** @brief 청크 사이에 High 큐를 비웁니다. 그룹을 실행하는 동안에도 렌더 패스 기록이 줄을 서지 않게 하기 위해서입니다. */
         void runHighQueueBetweenChunks();
@@ -614,7 +613,7 @@ namespace sw
         };
         /**
          * @brief 기다리는 동안의 한 걸음입니다. 메인이면 메인 작업을 돌리고, 세대가 바뀌었으면 준비된 일을 하나 돕고, 아니면 잠깐 스핀합니다.
-         * @param bHelpLowQueue false 면 Low 줄(백그라운드 I/O)은 돕지 않습니다(`runParallel` 의 합류 대기 — 그 줄은 합류를 앞당기지 않는다).
+         * @param bHelpLowQueue false 면 Low 줄(백그라운드 I/O)은 돕지 않습니다(`parallelFor` 의 합류 대기 — 그 줄은 합류를 앞당기지 않는다).
          * @return 계속 돌아야 하면 true, 스핀 예산을 다 써서 이제 잠들 차례면 false(예산은 다시 채우고, 깬 뒤 첫 걸음에 큐를 보게 해 둡니다)
          * @details `waitForJoin` 과 `waitAll` 이 함께 씁니다. 둘이 다른 것은 잠드는 방법뿐입니다. 큐에 넣는 쪽은 모두 세대를 올립니다(`submit` ·
          *          티켓 · 배치 끝의 `wakeSleepingWorkers`). 아직 닫히지 않은 `SubmitBatch` 의 일은 대기자도 깨우기 전까지 보지 않습니다 — 워커와 같습니다.
@@ -664,7 +663,7 @@ namespace sw
     private:
         /**
          * @brief 대기자 하나가 잠드는 워드입니다. 스레드마다 하나이고, 캐시 라인 하나를 혼자 씁니다.
-         * @details `waitStage` · `runParallel` · 워커의 유휴 잠들기가 모두 이 방식입니다. 잠드는 쪽은 자기 워드에서 잠들고, 깨우는
+         * @details `waitStage` · `parallelFor` · 워커의 유휴 잠들기가 모두 이 방식입니다. 잠드는 쪽은 자기 워드에서 잠들고, 깨우는
          *          쪽은 그 주소로 깨웁니다. 조건 변수 하나에 게임 · 렌더 · 로더 스레드를 함께 재우면 어떤 완료든 모두를 깨우고,
          *          깨어난 쪽은 뮤텍스를 다시 잡아야 돌아옵니다.
          */

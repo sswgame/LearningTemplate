@@ -60,7 +60,7 @@ namespace sw
     };
 
     /**
-     * @brief 블록들의 압축 · CRC 를 돕니다(`runParallelInto` 본문). 블록 `i` 는 건네받은 제 칸에만 씁니다.
+     * @brief 블록들의 압축 · CRC 를 돕니다(`parallelFor` 본문). 블록 `i` 는 건네받은 제 칸에만 씁니다.
      * @details 코덱은 `open` 에서 한 번 찾는다 — 병렬 구간은 레지스트리를 만지지 않는다. 코덱의 `compress` 는 호출마다 지역 상태를 쓰는 구현이라
      *          한 인스턴스를 여러 스레드가 불러도 된다(`ICompressionCodec` 머리말).
      */
@@ -276,13 +276,13 @@ namespace sw
         if ( _listBlock.size() + listSlot.size() > MathUtil::kMaxUInt32 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block count does not fit the 32-bit entry fields", _packPath.str() } );
 
-        // 2. 압축 · CRC 는 블록마다 독립이라 병렬이다. 작은 창은 나누지 않는다 — 서비스가 없거나 워커가 없으면 `runParallel` 이 이 스레드에서 차례로 돈다.
+        // 2. 압축 · CRC 는 블록마다 독립이라 병렬이다. 작은 창은 나누지 않는다 — 서비스가 없거나 워커가 없으면 `parallelFor` 이 이 스레드에서 차례로 돈다.
         CompressJob job;
         job._compressionLevel     = _desc._compressionLevel;
         const uint32    slotCount = static_cast<uint32>( listSlot.size() );
         const uint32    threshold = _pendingBytes >= PackWriterInternal::kMinParallelBytes ? PackWriterInternal::kMinParallelBlockCount : slotCount + 1;
         const Stopwatch compressWatch;
-        engine::runParallelInto<BlockSlot>( listSlot, threshold, job );
+        engine::parallelFor( span<BlockSlot>( listSlot ), ParallelSchedule::serialBelow( threshold ), job );
         _stats._compressWallNanos += compressWatch.getElapsedNanoseconds();
 
         // 3. 받은 순서(경로 해시 순)로 쓴다. 블록 칸은 항목 순서 그대로 이어져 있다.

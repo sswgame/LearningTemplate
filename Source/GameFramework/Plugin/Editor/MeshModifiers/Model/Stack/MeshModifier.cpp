@@ -15,31 +15,6 @@ namespace sw::editor
     {
         struct MeshModifierInternal
         {
-            /** @brief [0, count) 를 작업 관리자로 나눠 돌립니다. 관리자가 없으면 현재 스레드가 한 번에 돕니다(`engine::runParallel` 과 같은 규칙). */
-            static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
-            {
-                if ( pTaskManager != nullptr )
-                {
-                    pTaskManager->runParallel( count, serialThreshold, body );
-                    return;
-                }
-                if ( count > 0 && body.isBound() )
-                    body( 0, count );
-            }
-
-            /** @brief 정점 [0, count) 를 구간으로 나눠 돌리고 출력 스트림의 제 구간 조각만 건넵니다(`TaskSubsystem::runParallelRangeInto`). 관리자가 없으면 현재 스레드가 한 번에 돕니다. */
-            template <typename Body, typename... Ts>
-            static void runRanges( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const Body& body, span<Ts>... outputs )
-            {
-                if ( pTaskManager != nullptr )
-                {
-                    pTaskManager->runParallelRangeInto( count, serialThreshold, body, outputs... );
-                    return;
-                }
-                if ( count > 0 )
-                    body( 0, count, outputs... );
-            }
-
             static float3 rotateX( const float3& value, float32 radian )
             {
                 const float32 cosValue = MathUtil::cos( radian );
@@ -87,7 +62,7 @@ namespace sw::editor
 
             /**
              * @brief 정점마다 `deformPoint` 를 걸고 가중치로 섞고 법선을 야코비안으로 옮기는 병렬 일입니다. 정점끼리 서로 읽지 않으므로 제자리에서 쓴다.
-             * @details 구간마다 다른 워커가 돈다 — 쓰는 위치 · 법선은 `runParallelRangeInto` 가 건넨 제 구간 조각으로만, 읽기 전용 채널은 일을 만들 때 받은 const 포인터로만
+             * @details 구간마다 다른 워커가 돈다 — 쓰는 위치 · 법선은 `parallelFor` 가 건넨 제 구간 조각으로만, 읽기 전용 채널은 일을 만들 때 받은 const 포인터로만
              *          만진다. `vector` 의 비const 인덱싱은 Debug 레이스 검출기가 쓰기로 세어 두 워커가 같은 배열을 동시에 만지는 순간 멈춘다(`MeshModifierParallelTest`).
              */
             struct DeformJob
@@ -145,8 +120,8 @@ namespace sw::editor
             {
                 const TransformJob job{ pointMatrix, normalMatrix };
                 // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다.
-                runRanges( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), MeshModifier::kChunkVertexCount, job, span<float3>( inoutMesh._listPosition ),
-                           inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
+                TaskSubsystem::parallelFor( pTaskManager, static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job, span<float3>( inoutMesh._listPosition ),
+                                            inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
             }
 
             static bool isScalarKind( MeshModifierParamKind kind )
@@ -329,8 +304,8 @@ namespace sw::editor
         job._pOriginalPosition = context._pListOriginalPosition != nullptr ? context._pListOriginalPosition->data() : nullptr;
         job._step              = MeshModifier::computeJacobianStep( context._bounds );
         // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다. 위치 · 법선은 출력 조각으로, 나머지 채널은 읽기 전용 포인터로 건넨다.
-        MeshModifierInternal::runRanges( context.getTaskManager(), static_cast<uint32>( inoutMesh.getVertexCount() ), MeshModifier::kChunkVertexCount, job,
-                                         span<float3>( inoutMesh._listPosition ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
+        TaskSubsystem::parallelFor( context.getTaskManager(), static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job,
+                                    span<float3>( inoutMesh._listPosition ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
     }
 
     void MeshModifier::fitToBounds( const MeshModifierBounds& localBounds )
@@ -631,7 +606,7 @@ namespace sw::editor
 
     void MeshModifier::runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
     {
-        MeshModifierInternal::runBlocks( pTaskManager, count, serialThreshold, body );
+        TaskSubsystem::parallelFor( pTaskManager, count, ParallelSchedule::serialBelow( serialThreshold ), body );
     }
 
     float32 MeshModifier::computeJacobianStep( const MeshModifierBounds& bounds )

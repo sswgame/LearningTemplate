@@ -626,7 +626,7 @@ namespace sw
                     LoadedRecord _source;
                 };
 
-                static void runStage( size_t count, const ParallelBlockDelegate& body ) { engine::runParallel( static_cast<uint32>( count ), 1, body ); }
+                static void runStage( size_t count, const ParallelBlockDelegate& body ) { engine::parallelFor( static_cast<uint32>( count ), ParallelSchedule::serialBelow( 1 ), body ); }
 
                 /** @brief 요청을 풉니다. 풀지 못한 요청은 여기서 끝난다. */
                 void openRange( uint32 start, uint32 end )
@@ -992,7 +992,7 @@ namespace sw
             return listHash;
         vector<optional<Internal::CompileAction>> listAction( listDesc.size() );
         const Internal::ActionJob                 actionJob{ &listDesc, &session };
-        engine::runParallelInto<optional<Internal::CompileAction>>( listAction, 1, actionJob );
+        engine::parallelFor( span<optional<Internal::CompileAction>>( listAction ), ParallelSchedule::serialBelow( 1 ), actionJob );
         const vector<uint32> listOrder = Internal::makeGroupedOrder( listDesc );
         for ( size_t begin = 0; begin < listOrder.size(); )
         {
