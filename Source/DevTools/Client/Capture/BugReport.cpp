@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/BuildConfig.h"
@@ -83,7 +84,7 @@ namespace sw
                 const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
                 if ( bRead == false )
                     return string{};
-                return BugReport::formatHash( Hash::compute( bytes.data(), bytes.size(), Hash::kSeed64 ) );
+                return HexUtil::encodeUint64( Hash::compute( bytes.data(), bytes.size(), Hash::kSeed64 ) );
             }
 
             /** @brief 호스트 설정 폴더의 해시입니다. 못 읽으면 빈 값. */
@@ -92,7 +93,7 @@ namespace sw
                 uint64 hash = 0;
                 if ( BugReport::computeFolderHash( ProcessRoots::get()._project.join( config::kDirConfig ), hash ) == false )
                     return string{};
-                return BugReport::formatHash( hash );
+                return HexUtil::encodeUint64( hash );
             }
 
             /** @brief 값 셋을 공백으로 나눈 글로 씁니다. 소수 다섯 자리(C 로캘)입니다. */
@@ -345,31 +346,25 @@ namespace sw
         return float3{ MathUtil::sin( yaw ) * MathUtil::cos( pitch ), -MathUtil::sin( pitch ), MathUtil::cos( yaw ) * MathUtil::cos( pitch ) };
     }
 
-    string BugReport::formatHash( uint64 hash )
-    {
-        StringBuilder<constant::buffer::kMax32> text;
-        text.appendFormat( "%016llx", static_cast<unsigned long long>( hash ) );
-        return string( text.c_str() );
-    }
-
     bool BugReport::computeFolderHash( const AbsolutePath& directory, uint64& outHash )
     {
         vector<AbsolutePath> listFile;
         if ( FileUtil::collectFiles( directory, {}, listFile, true ) == false )
             return false;
         VectorUtil::sort( listFile );
-        uint64        hash = Hash::kSeed64;
+        Hasher        hasher;
         vector<uint8> bytes;
         for ( const AbsolutePath& filePath : listFile )
         {
-            // 상대 경로를 같이 접는다 — 같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다.
+            // 상대 경로를 같이 접는다(같은 바이트의 파일이 이름만 바뀌어도 다른 설정이다). 칸마다 길이를 앞에 두어 경로 "a" + 내용 "bc" 와 "ab" + "c" 를 가른다.
             const string_view relative = string_view( filePath.str() ).substr( MathUtil::min( filePath.str().size(), directory.str().size() ) );
-            hash                       = Hash::compute( relative.data(), relative.size(), hash );
+            hasher.add( relative, TextCase::Exact );
             if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
                 return false;
-            hash = Hash::compute( bytes.data(), bytes.size(), hash );
+            hasher.add( static_cast<uint64>( bytes.size() ) );
+            hasher.add( bytes.data(), bytes.size() );
         }
-        outHash = hash;
+        outHash = hasher.finish();
         return true;
     }
 

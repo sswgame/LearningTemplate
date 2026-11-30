@@ -3,6 +3,8 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
 #include "Core/Hash/RandomMix.h"
@@ -224,4 +226,43 @@ SW_TEST_CASE( HashTest, CRC32MatchesKnownValue )
 {
     SW_EXPECT_EQUAL( uint32{ 0xCBF43926u }, Hash::compute<HashAlgorithm::CRC32>( "123456789", 9 ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, Hash::compute<HashAlgorithm::CRC32>( static_cast<const uint8*>( nullptr ), 0 ) );
+}
+
+/**
+ * @brief [HashTest] 해시 글은 16 자리 소문자로 쓰고 같은 값으로 돌아온다. 대문자는 받고, 자리 수가 16 이 아니거나 16 진이 아닌 글은 거절하며 값을 건드리지 않는다
+ */
+SW_TEST_CASE( HashTest, TextRoundTripsAndRejectsWrongLength )
+{
+    const uint64 value = 0x0123456789abcdefull;
+    const string text  = HexUtil::encodeUint64( value );
+    SW_EXPECT_EQUAL( string( "0123456789abcdef" ), text );
+    uint64 parsed = 0;
+    SW_REQUIRE_TRUE( Hash::tryParseText( text, parsed ) );
+    SW_EXPECT_EQUAL( value, parsed );
+    SW_EXPECT_EQUAL( string( "000000000000002a" ), HexUtil::encodeUint64( 42 ) );
+    SW_REQUIRE_TRUE( Hash::tryParseText( "0123456789ABCDEF", parsed ) );
+    SW_EXPECT_EQUAL( value, parsed );
+
+    uint64 untouched = 7;
+    SW_EXPECT_FALSE( Hash::tryParseText( "2a", untouched ) );
+    SW_EXPECT_FALSE( Hash::tryParseText( "0123456789abcdef0", untouched ) );
+    SW_EXPECT_FALSE( Hash::tryParseText( "", untouched ) );
+    SW_EXPECT_FALSE( Hash::tryParseText( "0123456789abcdeg", untouched ) );
+    SW_EXPECT_EQUAL( uint64{ 7 }, untouched );
+}
+
+/**
+ * @brief [HashTest] 글 목록 해시는 글의 경계를 센다 — 이어 붙이면 같은 바이트인 {"AB","C"} 와 {"A","BC"}, 빈 글이 하나 더 있는 목록이 다른 값이다
+ */
+SW_TEST_CASE( HashTest, TextListHashKeepsBoundaries )
+{
+    const auto hashList = []( const vector<string>& listText )
+    {
+        Hasher hasher;
+        hasher.addEach( listText, TextCase::Exact );
+        return hasher.finish();
+    };
+    SW_EXPECT_NOT_EQUAL( hashList( { "AB", "C" } ), hashList( { "A", "BC" } ) );
+    SW_EXPECT_NOT_EQUAL( hashList( { "A" } ), hashList( { "A", "" } ) );
+    SW_EXPECT_EQUAL( hashList( { "A", "BC" } ), hashList( { "A", "BC" } ) );
 }

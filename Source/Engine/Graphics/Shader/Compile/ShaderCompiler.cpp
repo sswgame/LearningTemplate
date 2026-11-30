@@ -955,12 +955,13 @@ namespace sw
 
     uint64 ShaderWarningPolicy::computeHash() const
     {
-        uint64 hash = Hash::kSeed64;
+        Hasher hasher;
+        hasher.add( static_cast<uint32>( _listAllowed.size() ) );
         for ( const ShaderAllowedWarning& allowed : _listAllowed )
         {
-            hash = Hash::compute( allowed._pattern, TextCase::Exact, hash );
+            hasher.add( allowed._pattern, TextCase::Exact );
         }
-        return hash;
+        return hasher.finish();
     }
 
     void ShaderWarningPolicy::validate( ValidationContext& context ) const
@@ -977,9 +978,12 @@ namespace sw
 
     uint64 ShaderCompiler::makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion )
     {
-        uint64 hash = Hash::compute( to_string( compilerCodeDigest ), TextCase::Exact );
-        hash        = Hash::compute( to_string( vulkanTargetVersion ), TextCase::Exact, hash );
-        return Hash::compute( string( compilerVersion ), TextCase::Exact, hash );
+        // 칸마다 길이를 앞에 둔다. 십진 글을 이어 붙이기만 하면 "12" + "34" 와 "1" + "234" 가 같은 값이 된다.
+        Hasher hasher;
+        hasher.add( compilerCodeDigest );
+        hasher.add( vulkanTargetVersion );
+        hasher.add( compilerVersion, TextCase::Exact );
+        return hasher.finish();
     }
 
     vector<optional<uint64>> ShaderCompiler::findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& listDesc )

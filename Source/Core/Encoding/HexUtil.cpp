@@ -29,6 +29,13 @@ namespace sw
         CharUtil::writeHexDigits( inoutText.data() + begin, value, digitCount, hexCase );
     }
 
+    string HexUtil::encodeUint64( uint64 value )
+    {
+        string text;
+        appendUint64( text, value );
+        return text;
+    }
+
     void HexUtil::appendUint64Minimal( string& inoutText, uint64 value, uint32 minDigits, HexCase hexCase )
     {
         uint32 digitCount = 1;

@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
@@ -1487,10 +1488,9 @@ namespace sw
     string PackCooker::makeRecordID( string_view target, string_view cookedDir, string_view packName )
     {
         // 기록 자리는 프리셋(Debug · Release · Shipping)이 함께 쓰고 팩의 입력(스테이징)은 프리셋마다 다르다 — 스테이징 경로의 해시로 기록을 가른다(헤더 주석).
-        const string                            normalizedCookedDir = PathText::normalizePath( cookedDir ).str();
-        StringBuilder<constant::buffer::kMax32> stagingKey;
-        stagingKey.appendFormat( "%016llx", static_cast<unsigned long long>( Hash::compute( normalizedCookedDir.c_str(), normalizedCookedDir.size(), TextCase::Exact ) ) );
-        return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey.view() ), packName );
+        const string normalizedCookedDir = PathText::normalizePath( cookedDir ).str();
+        const string stagingKey          = HexUtil::encodeUint64( Hash::compute( normalizedCookedDir, TextCase::Exact ) );
+        return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey ), packName );
     }
 
     bool PackCooker::shouldIncludeFile( string_view relativePath, const PackConfig& config, string_view shaderFolder, string_view buildTarget )

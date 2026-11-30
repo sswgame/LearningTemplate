@@ -165,6 +165,18 @@ namespace sw
             return hash;
         }
 
+        /** @brief 64 비트 해시 글의 자리 수입니다. 쓰는 쪽은 `HexUtil::encodeUint64`(소문자, 접두어 없음)다. */
+        static constexpr size_t kTextDigitCount = 16;
+
+        /**
+         * @brief 16 자리 16 진 글을 해시 값으로 읽습니다. 자리 수가 16 이 아니거나 16 진이 아닌 글자가 있으면 false 이고 @p outHash 는 그대로입니다. 대문자도 받는다.
+         * @details 글을 만드는 쪽은 `string` 을 돌려주므로 이 층(문자열 형식보다 아래) 대신 `HexUtil::encodeUint64` 에 있다.
+         */
+        [[nodiscard]] static constexpr bool tryParseText( const string_view text, uint64& outHash ) noexcept
+        {
+            return text.size() == kTextDigitCount && CharUtil::tryParseHexFixed( text, outHash );
+        }
+
     private:
         friend class Hasher;
 
@@ -227,6 +239,20 @@ namespace sw
         {
             add( static_cast<uint32>( text.size() ) );
             _hash = Hash::compute( text, textCase, _hash );
+        }
+
+        /**
+         * @brief 글 목록(define 목록 같은)을 개수와 함께, 글마다 길이를 앞에 두고 받은 차례로 접습니다. 글 목록의 해시는 이것 하나로 센다.
+         * @details 구분 없이 이어 붙이면 {"AB","C"} 와 {"A","BC"} 가 같은 값이 된다. 차례를 정하는(정렬 · 정규화) 것은 부르는 쪽이다.
+         */
+        template <typename ListType>
+        void addEach( const ListType& listText, const TextCase textCase )
+        {
+            add( static_cast<uint32>( listText.size() ) );
+            for ( const auto& text : listText )
+            {
+                add( text, textCase );
+            }
         }
 
         /**

@@ -3,7 +3,6 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Config/MaterialQualityLevel.h"
@@ -177,16 +176,5 @@ namespace sw
     bool MaterialPermutation::isForwardOnlySurfaceModel( MaterialSurfaceModel model )
     {
         return model == MaterialSurfaceModel::Toon || model == MaterialSurfaceModel::Hair || model == MaterialSurfaceModel::CustomLit;
-    }
-
-    uint64 MaterialPermutation::hashDefines( const vector<string>& listDefine )
-    {
-        uint64 hash = Hash::kSeed64;
-        for ( const string& defineStr : listDefine )
-        {
-            hash = Hash::compute( defineStr, TextCase::Exact, hash );
-            hash = Hash::compute( uint8{ 0xFF }, hash ); // 정의 사이 구분 바이트
-        }
-        return hash;
     }
 } // namespace sw

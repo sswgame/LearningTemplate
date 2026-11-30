@@ -27,14 +27,6 @@ namespace sw
 {
     namespace
     {
-        uint64 hashText( const string& text )
-        {
-            return static_cast<uint64>( hashed_string::computeHash( text ) ); // 같은 값이다 — 프레임마다 서명을 만들 뿐이라 글을 표에 넣지 않는다(빈 글은 0)
-        }
-    } // namespace
-
-    namespace
-    {
         struct FrameExtensionHostInternal
         {
             /** @brief 두 선언이 검사 결과가 같은 선언인지(검사가 읽는 칸이 모두 같은지) 봅니다. */
@@ -267,16 +259,17 @@ namespace sw
         graphName.appendFormat( "Extension.%#", params._name );
         check._graphName       = hashed_string( graphName.c_str() );
         check._declarationHash = LocalHash::combine( LocalHash::combine( uint64{ 0 }, check._graphName.getHash() ), static_cast<uint64>( params._stage ) );
+        // 글은 이름 표에 넣지 않고 해시만 섞는다. 프레임마다 서명을 만들 뿐이다(빈 글은 0).
         for ( const ExtensionPassRead& read : params._listRead )
         {
-            check._declarationHash = LocalHash::combine( check._declarationHash, hashText( read._attachment ) );
+            check._declarationHash = LocalHash::combine( check._declarationHash, static_cast<uint64>( hashed_string::computeHash( read._attachment ) ) );
             check._declarationHash = LocalHash::combine( check._declarationHash, static_cast<uint64>( read._role ) );
         }
         for ( const string& write : params._listWrite )
         {
-            check._declarationHash = LocalHash::combine( check._declarationHash, hashText( write ) );
+            check._declarationHash = LocalHash::combine( check._declarationHash, static_cast<uint64>( hashed_string::computeHash( write ) ) );
         }
-        check._declarationHash = LocalHash::combine( check._declarationHash, hashText( params._depthAttachment ) );
+        check._declarationHash = LocalHash::combine( check._declarationHash, static_cast<uint64>( hashed_string::computeHash( params._depthAttachment ) ) );
 
         if ( params._listWrite.empty() )
         {

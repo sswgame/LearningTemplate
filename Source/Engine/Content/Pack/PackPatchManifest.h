@@ -23,14 +23,11 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 빌드 하나의 팩 내용 항목입니다. 경로는 가상 상대 경로이고 해시는 압축 전 내용의 해시입니다(쿠커가 채운다). */
+    /** @brief 빌드 하나의 팩 내용 항목입니다. 경로는 가상 상대 경로이고 해시는 압축 전 바이트 그대로의 `Hash::compute` 값입니다(쿠커가 채운다, CR 도 센다). */
     struct SW_API PackContentEntry
     {
         string _path{};
         uint64 _contentHash{ 0 };
-
-        /** @brief 내용 해시 하나를 팩 항목의 바이트에서 셉니다(크기 · 경로 순서와 무관, 바이트 그대로 — CR 도 센다). */
-        static uint64 computeHash( const vector<uint8>& bytes );
     };
 } // namespace sw
 

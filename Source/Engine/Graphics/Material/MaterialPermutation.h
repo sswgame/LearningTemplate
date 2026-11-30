@@ -195,7 +195,5 @@ namespace sw
         static void appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outListDefine );
         /** @brief G버퍼에 칸이 없어 포워드로만 그리는 표면 모델이면 true 입니다(`Toon` · `Hair` · `CustomLit`). */
         [[nodiscard]] static bool isForwardOnlySurfaceModel( MaterialSurfaceModel model );
-
-        static uint64 hashDefines( const vector<string>& listDefine );
     };
 } // namespace sw

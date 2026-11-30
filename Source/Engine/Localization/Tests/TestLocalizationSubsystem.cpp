@@ -2,6 +2,7 @@
 // 프로젝트는 케이스 폴더에 쓰고 `ScopedScratchDomain` 이 붙인 도메인의 id 로 올린다.
 #include "pch.h"
 
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
@@ -35,8 +36,8 @@ namespace
             LocalizationTestUtil::writeSourceTable( folder, "en", R"("ui.title": { "source": "Mystery Island", "maxLength": 20 },
                                                                 "ui.start": { "source": "Start Game" },
                                                                 "ui.quit": { "source": "Quit" })" );
-            const sw::string                                 titleHash = sw::SourceTextEntry::formatSourceHash( sw::SourceTextEntry::computeSourceHash( "Mystery Island" ) );
-            const sw::string                                 staleHash = sw::SourceTextEntry::formatSourceHash( sw::SourceTextEntry::computeSourceHash( "Begin" ) );
+            const sw::string                                 titleHash = sw::HexUtil::encodeUint64( sw::SourceTextEntry::computeSourceHash( "Mystery Island" ) );
+            const sw::string                                 staleHash = sw::HexUtil::encodeUint64( sw::SourceTextEntry::computeSourceHash( "Begin" ) );
             sw::StringBuilder<sw::constant::buffer::kMax256> koEntries;
             koEntries.appendFormat( "\"ui.title\": { \"text\": \"신비의 섬\", \"sourceHash\": \"%#\" }, \"ui.start\": { \"text\": \"시작\", \"sourceHash\": \"%#\" }", titleHash, staleHash );
             LocalizationTestUtil::writeTranslation( folder, "ko", koEntries.view() );

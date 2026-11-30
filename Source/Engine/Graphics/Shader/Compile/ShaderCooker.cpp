@@ -90,12 +90,9 @@ namespace sw
         if ( listSorted.empty() )
             return 0;
 
-        uint64 hash{ Hash::kSeed64 }; // FNV-1a 64비트 오프셋 기저값
-        for ( const string& define : listSorted )
-        {
-            hash = Hash::compute( define, TextCase::Exact, hash );
-        }
-        return hash;
+        Hasher hasher;
+        hasher.addEach( listSorted, TextCase::Exact );
+        return hasher.finish();
     }
 
     vector<string> ShaderCooker::makeCanonicalDefines( const vector<string>& listPermutation )

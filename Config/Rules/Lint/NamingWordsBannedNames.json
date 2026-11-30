@@ -1,6 +1,13 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "hashText": "Hash::compute( text, TextCase::Exact ) — 해시 입구 한 번뿐인 래퍼를 지웠다(2026-11-30)",
+    "formatHash": "HexUtil::encodeUint64 — 해시 글(16 자리 소문자)은 하나로 쓴다(2026-11-30)",
+    "makeHashText": "HexUtil::encodeUint64 — 해시 글(16 자리 소문자)은 하나로 쓴다(2026-11-30)",
+    "formatSourceHash": "HexUtil::encodeUint64 — 해시 글(16 자리 소문자)은 하나로 쓴다(2026-11-30)",
+    "parseHash": "Hash::tryParseText — 16 자리 해시 글 읽기는 하나다(2026-11-30)",
+    "tryParseSourceHash": "Hash::tryParseText — 16 자리 해시 글 읽기는 하나다(2026-11-30)",
+    "hashDefines": "Hasher::addEach( listDefine, TextCase::Exact ) — 글 목록 해시는 글마다 길이를 앞에 두는 하나로 센다(2026-11-30)",
     "getOpenPassSurfaceTransform": "IRHICommandContext::getOpenPassSurfaceRotation — 회전과 논리 크기를 열린 패스에서 함께 준다. 그리는 쪽이 든 화면 크기 사본은 크기가 바뀐 프레임에 대상과 어긋났다(2026-11-30)",
     "computeCRC32": "Hash::compute<HashAlgorithm::CRC32> — 깨짐 검사 CRC 는 해시 입구의 알고리즘 인자다(2026-11-30)",
     "kFNVOffset64": "Hash::kSeed64 — FNV 상수는 Hash 안에 둔다(2026-11-30)",

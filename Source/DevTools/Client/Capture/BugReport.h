@@ -85,10 +85,8 @@ namespace sw
         static float3 computeRotationDegrees( const float3& forward );
         /** @brief pitch 와 yaw(도)를 시선 벡터로 바꿉니다. */
         static float3 computeForward( const float3& rotationDegrees );
-        /** @brief 바이트의 FNV-1a 64 를 16 자리 16 진 글로 씁니다(재현 환경 해시의 한 모양). */
-        static string formatHash( uint64 hash );
         /**
-         * @brief @p directory 아래 파일 전부(하위 폴더 포함)를 상대 경로 순으로 정렬해 "상대 경로 + 바이트" 를 FNV-1a 64 로 접습니다.
+         * @brief @p directory 아래 파일 전부(하위 폴더 포함)를 상대 경로 순으로 정렬해 "상대 경로 + 바이트" 를 칸마다 길이와 함께 `Hasher` 로 접습니다(16 자리 글은 `HexUtil::encodeUint64`).
          * @details 순서를 정렬로 고정해 파일 시스템의 열거 순서가 해시를 바꾸지 않는다. 한 파일이라도 못 읽으면 false(부분 해시를 같은 설정으로 믿지 않는다).
          */
         [[nodiscard]] static bool computeFolderHash( const AbsolutePath& directory, uint64& outHash );

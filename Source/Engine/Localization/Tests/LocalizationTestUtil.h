@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
@@ -125,7 +126,7 @@ namespace sw::test
                 entry._translatorComment = value.get( "translatorComment" ).asString();
                 (void)value.readOptionalInto( "review", entry._bReview ); // 없으면 검토 표시 없음이다
                 const JSONValue hash = value.get( "sourceHash" );
-                if ( hash.isValid() && SourceTextEntry::tryParseSourceHash( hash.asString(), entry._sourceHash ) == false )
+                if ( hash.isValid() && Hash::tryParseText( hash.asString(), entry._sourceHash ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
                     formatstring( message.data(), message.capacity(), "test translation has a bad sourceHash: %#", hash.asString() );

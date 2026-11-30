@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -23,8 +24,8 @@ SW_TEST_CASE( BugReportTest, EnvironmentAndInputPropertiesRoundTrip )
     written._note            = "env";
     written._platform        = "Windows";
     written._target          = "App";
-    written._sceneHash       = BugReport::formatHash( 0x0123456789abcdefull );
-    written._configHash      = BugReport::formatHash( 42 );
+    written._sceneHash       = HexUtil::encodeUint64( 0x0123456789abcdefull );
+    written._configHash      = HexUtil::encodeUint64( 42 );
     written._inputFrameCount = 120;
     written._inputSeconds    = 2.0f;
     SW_REQUIRE_TRUE( written.writeInfo( directory ) );
