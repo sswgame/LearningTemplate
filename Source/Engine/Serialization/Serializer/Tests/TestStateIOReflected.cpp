@@ -367,9 +367,9 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     state._listCooldown  = { sw::Countdown{ 3.0f } };
 
     sw::vector<uint8> bytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &state, *pType, bytes, context ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &state, *pType, bytes, {}, context ) );
     sw::StateIOReflectedTestValues fromBinary;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size(), context ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size(), {}, context ).isRead() );
     SW_EXPECT_EQUAL( 1.25f, fromBinary._cooldown._remaining );
     SW_EXPECT_EQUAL( state._random.getState(), fromBinary._random.getState() );
     SW_EXPECT_EQUAL( uint32{ 6 }, fromBinary._ticket._value );
@@ -386,9 +386,9 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     sw::StateIOReflectedTestValues odd = state;
     odd._ticket._value                 = 7;
     sw::vector<uint8> oddBytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *pType, oddBytes, context ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *pType, oddBytes, {}, context ) );
     sw::StateIOReflectedTestValues target;
-    SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &target, *pType, oddBytes.data(), oddBytes.size(), context ) );
+    SW_EXPECT_FALSE( sw::BinarySerializer::deserialize( &target, *pType, oddBytes.data(), oddBytes.size(), {}, context ).isRead() );
 }
 
 // 생성 코드가 칸마다 묶는 코덱 판정(`StateIO::findStateValue`) — 값 형식과 그 시퀀스는 코덱이 있고, 반사 구조체 · 열거 · 수는 표와 칸 목록이 싣는다.

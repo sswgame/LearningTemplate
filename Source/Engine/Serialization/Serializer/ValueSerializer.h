@@ -81,7 +81,7 @@ namespace sw
          *          바이너리 처리기 · 열거형 · 구조체 · 텍스트 처리기 어디에도 없는 타입이면 바이트를 건너뛰지 않고 false 를 반환한다.
          *          여기서는 알리지 않는다. 엄격 읽기는 실패로, 소프트 읽기는 orphan 으로 부른 쪽이 다룬다(프로세스 정적 "한 번만" 로그는 테스트 순서에 따라 결과가 달라진다).
          * @return 위의 실패는 모두 `FieldFailed` 입니다. 값 구조체 안에 객체째 실패여야 할 것(저작 파일의 금지된 필드, 되돌리지 못한 필드)이 있으면
-         *         `ObjectRejected` 입니다(`BinarySerializer::deserializeNested`) — 부른 쪽이 그 필드만 넘기면 안의 금지된 필드가 orphan 으로 넘어간다.
+         *         `ObjectRejected` 입니다(`NestedObjectCodec::readBinary`) — 부른 쪽이 그 필드만 넘기면 안의 금지된 필드가 orphan 으로 넘어간다.
          */
         [[nodiscard]] SW_API static FieldReadResult deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName,
                                                                             const uint8* pData, size_t dataSize, size_t& offset,

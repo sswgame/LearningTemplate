@@ -113,7 +113,7 @@ SW_TEST_CASE( SoftReadRestoredFieldTest, BinaryUnknownTagInStructFieldIsOneOrpha
 
     RenderConfig              fresh{};
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( BinarySerializer::deserializeSoft( &fresh, *RenderConfig::StaticType(), bytes.data(), bytes.size(), &listOrphan ) == SoftReadResult::Read );
+    SW_EXPECT_TRUE( BinarySerializer::deserialize( &fresh, *RenderConfig::StaticType(), bytes.data(), bytes.size(), BinaryReadOptions::soft( listOrphan ) )._result == BinaryReadResult::Read );
     SW_EXPECT_EQUAL( size_t{ 1 }, listOrphan.size() );
     SW_EXPECT_EQUAL( 0u, fresh._textureStreaming._poolMegabytes ); // 칸째 읽기 전 값(새 객체)으로 남았다
 }

@@ -740,7 +740,7 @@ namespace sw
 
         const size_t                                                bodyStart = writer.getByteCount();
         const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
-        if ( BinarySerializer::serializeVersioned( kObjectReflectedSchemaVersion, pGameObject, *pTypeInfo, outBuffer, writeContext.getContext() ) == false )
+        if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, BinaryWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
             return false;
         writer.writePodAt( sizeHeaderPos, static_cast<uint32>( writer.getByteCount() - bodyStart ) );
 
@@ -765,8 +765,7 @@ namespace sw
 
         const bool bLoaded = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return BinarySerializer::deserializeVersioned( pGameObject, *pTypeInfo, pBody, bodySize,
-                                                           kObjectReflectedSchemaVersion, serializeContext );
+            return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, BinaryReadOptions::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
         } );
         return bLoaded ? reader.getOffset() : 0;
     }

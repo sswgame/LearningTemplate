@@ -45,7 +45,7 @@ namespace sw
         hashed_string     _name;
         uint32            _nameHash{ 0 };
         uint32            _wireTypeHash{ 0 };                        ///< 바이너리에 적힌 프로퍼티 타입 해시(없으면 0)
-        BinaryWireVersion _wireVersion{ kCurrentBinaryWireVersion }; ///< 바이너리 값을 적은 버전이다. 그대로 다시 쓸 때(`serializeKeepingUnknown`) 같은 버전으로 읽는다
+        BinaryWireVersion _wireVersion{ kCurrentBinaryWireVersion }; ///< 바이너리 값을 적은 버전이다. 그대로 다시 쓸 때(`BinaryWriteOptions::withUnknown`) 같은 버전으로 읽는다
         vector<uint8>     _listBinary;
         string            _text;
         /**
@@ -73,7 +73,7 @@ namespace sw
 
     /**
      * @enum SoftReadResult
-     * @brief 소프트 읽기(`JSONSerializer` · `XMLSerializer` · `BinarySerializer` 의 `deserializeSoft`)의 결과입니다. 실패를 둘로 가릅니다.
+     * @brief 소프트 읽기(`JSONSerializer` · `XMLSerializer` 의 `deserializeSoft`)의 결과입니다. 바이너리는 버전 판정까지 든 `BinaryReadResult` 입니다. 실패를 둘로 가릅니다.
      * @details 예전에는 `bool` 하나라 "본문을 못 읽음"과 "읽었지만 범위 밖 값"이 같았다. 그래서 호출부가 실패에서 바로 돌아가며 이미 모은 orphan
      *          (모르는 키 · 읽지 못한 값)을 알리지 않았고, 범위 밖 값을 "JSON 이 아니다"로 알렸다(C-60).
      *          부르는 쪽의 한 모양: `NotParsed` 만 바로 돌아간다(모은 것이 없다). `Rejected` 는 orphan 을 모두 알린 뒤 실패로 돌려준다.
@@ -83,6 +83,18 @@ namespace sw
         NotParsed, ///< 본문을 읽지 못했다(문서 구문 · 루트 · 스트림 머리). orphan 은 모이지 않았다.
         Rejected,  ///< 본문은 읽었으나 값이 계약을 어겼다(`Min` · `Max` 밖 — 읽기 공통 끝이 칸마다 알렸다 · 읽지 못한 칸). orphan 은 끝까지 모였다.
         Read,      ///< 읽었다. orphan 이 있으면 그 판단은 부르는 쪽이 한다.
+    };
+
+    /**
+     * @enum ReadStrictness
+     * @brief 리플렉션 읽기가 기록과 타입의 어긋남을 어떻게 다룰지입니다. 형식마다 이름을 나누지 않고 읽기 입구의 인자로 고릅니다.
+     * @details 언리얼은 같은 태그 직렬화 안에서 `FPropertyTag` 를 못 맞추면 건너뛰는 한 길이고, 유니티 `JsonUtility.FromJsonOverwrite` 도 모르는 칸을 버리는 한 길이다.
+     *          여기는 저작 파일 · 혼합 빌드 메시지(엄격)와 영속 레코드 · 설정 층(소프트)이 함께 있어 둘을 인자로 가른다.
+     */
+    enum class ReadStrictness : uint8
+    {
+        Strict, ///< 모르는 · 읽지 못한 칸은 실패다. 컨텍스트의 건너뛰기 깃발(`setSkipUnknownProperties` · `setSkipUnreadableProperties`)이 넘기라는 것만 넘긴다
+        Soft,   ///< 기록 타입이 다르면 바꿔 읽고(`tryCoerceBinaryPayload`), 모르는 · 읽지 못한 칸은 orphan 으로 모은다
     };
 } // namespace sw
 
