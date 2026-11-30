@@ -27,5 +27,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( demoGold, "Demo.Gold", "Shop currency balance of the inventory shop demo wallet", &InventoryShopDemoWatchInternal::readGold, true, false );
+    SW_AUTOMATION_QUERY_WATCH( demoGold, "Demo.Gold", "Shop currency balance of the inventory shop demo wallet", &InventoryShopDemoWatchInternal::readGold, true, false, Simulation );
 } // namespace sw

@@ -377,35 +377,35 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( appearancePreset, "Appearance.Preset", "Preset id the object's CharacterAppearanceComponent last assembled",
-                               &AppearanceWatchesInternal::readPreset, true, false );
+                               &AppearanceWatchesInternal::readPreset, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceMergedSections, "Appearance.MergedSections",
                                "Sections of the merged body mesh (the body's own plus one per merged part); 0 when the parts are not merged",
-                               &AppearanceWatchesInternal::readMergedSections, true, false );
+                               &AppearanceWatchesInternal::readMergedSections, true, false, Simulation );
     SW_AUTOMATION_SCENE_WATCH( appearanceMergedCharacters, "Appearance.MergedCharacters", "Appearances in the scene whose parts are merged into the body mesh",
-                               &AppearanceWatchesInternal::readMergedCharacters );
+                               &AppearanceWatchesInternal::readMergedCharacters, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSlotItem, "Appearance.SlotItem", "Item the assembled appearance wears in the slot named by key ('(empty)' when the slot is empty)",
-                               &AppearanceWatchesInternal::readSlotItem, true, true );
+                               &AppearanceWatchesInternal::readSlotItem, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceIdle, "Appearance.Idle", "1 when the appearance has assembled and no assembly or mesh build is scheduled or in flight",
-                               &AppearanceWatchesInternal::readIdle, true, false );
+                               &AppearanceWatchesInternal::readIdle, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceAssembleCount, "Appearance.AssembleCount", "Times the appearance assembled (cumulative)", &AppearanceWatchesInternal::readAssembleCount, true,
-                               false );
+                               false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearancePartCount, "Appearance.PartCount", "Resolved parts whose owner (slot or customization parameter) is key - parts a rule hid are not counted",
-                               &AppearanceWatchesInternal::readPartCount, true, true );
+                               &AppearanceWatchesInternal::readPartCount, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceHiddenBy, "Appearance.HiddenBy", "Rule that hid the part named by key '<owner>.<part>' ('(visible)' when shown, '(absent)' when not worn)",
-                               &AppearanceWatchesInternal::readHiddenBy, true, true );
+                               &AppearanceWatchesInternal::readHiddenBy, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceValue, "Appearance.Value", "Normalized customization value named key (a colour takes '<name>.<r|g|b|a>'); options read as text",
-                               &AppearanceWatchesInternal::readValue, true, true );
+                               &AppearanceWatchesInternal::readValue, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSocketOffset, "Appearance.SocketOffset", "World offset from the character to the socket named by key '<socket>.<x|y|z>' (last frame's pose)",
-                               &AppearanceWatchesInternal::readSocketOffset, true, true );
+                               &AppearanceWatchesInternal::readSocketOffset, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSlotPartOffset, "Appearance.SlotPartOffset", "World offset from the character to the first socket part of the slot named by key '<slot>.<x|y|z>'",
-                               &AppearanceWatchesInternal::readSlotPartOffset, true, true );
+                               &AppearanceWatchesInternal::readSlotPartOffset, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearancePartRigOutput, "Appearance.PartRigOutput", "Rig node output of the spawned part named in key '<part>.<node>.<output>' (spring hair: Hair.Hair.speed)",
-                               &AppearanceWatchesInternal::readPartRigOutput, true, true );
+                               &AppearanceWatchesInternal::readPartRigOutput, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearancePartMaterial, "Appearance.PartMaterial", "Material instance parameter of the slot's first socket part, key '<slot>.<parameter>' (as text)",
-                               &AppearanceWatchesInternal::readPartMaterial, true, true );
+                               &AppearanceWatchesInternal::readPartMaterial, true, true, Simulation );
     SW_AUTOMATION_WATCH( appearanceBakedMeshHits, "Appearance.BakedMeshHits", "Baked or merged appearance mesh lookups the cache served (cumulative)",
-                         &AppearanceWatchesInternal::readBakedMeshHits );
-    SW_AUTOMATION_WATCH( appearanceBakedMeshEntries, "Appearance.BakedMeshEntries", "Outfits the baked appearance mesh cache holds now", &AppearanceWatchesInternal::readBakedMeshEntries );
+                         &AppearanceWatchesInternal::readBakedMeshHits, Simulation );
+    SW_AUTOMATION_WATCH( appearanceBakedMeshEntries, "Appearance.BakedMeshEntries", "Outfits the baked appearance mesh cache holds now", &AppearanceWatchesInternal::readBakedMeshEntries, Simulation );
     SW_AUTOMATION_QUERY_WATCH( appearanceSurfaceChannel, "Appearance.SurfaceChannel", "Largest value of the body surface channel named key (Wet, Dirt, Blood...) over all regions",
-                               &AppearanceWatchesInternal::readSurfaceChannel, true, true );
+                               &AppearanceWatchesInternal::readSurfaceChannel, true, true, Simulation );
 } // namespace sw

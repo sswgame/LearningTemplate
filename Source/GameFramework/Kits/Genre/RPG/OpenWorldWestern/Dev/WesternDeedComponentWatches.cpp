@@ -102,13 +102,13 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( westernHonor, "Western.Honor", "Honor of the western game mode on target", &WesternDeedComponentWatchesInternal::readHonor, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernBounty, "Western.Bounty", "Bounty in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::readBounty, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernWanted, "Western.Wanted", "Wanted level in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::readWanted, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernPendingReports, "Western.PendingReports", "Witnesses waiting to report on the western game mode on target", &WesternDeedComponentWatchesInternal::readPendingReports, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernMoney, "Western.Money", "Money in the catalog currency of the western game mode on target", &WesternDeedComponentWatchesInternal::readMoney, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernCarcasses, "Western.Carcasses", "Carcasses held by the western game mode on target", &WesternDeedComponentWatchesInternal::readCarcasses, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernPelts, "Western.Pelts", "Pelts held by the western game mode on target", &WesternDeedComponentWatchesInternal::readPelts, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernStaminaCore, "Western.StaminaCore", "Stamina core (0..100) of the western game mode on target", &WesternDeedComponentWatchesInternal::readStaminaCore, true, false );
-    SW_AUTOMATION_QUERY_WATCH( westernWarmth, "Western.Warmth", "Warmth of the clothes worn on the western game mode on target", &WesternDeedComponentWatchesInternal::readWarmth, true, false );
+    SW_AUTOMATION_QUERY_WATCH( westernHonor, "Western.Honor", "Honor of the western game mode on target", &WesternDeedComponentWatchesInternal::readHonor, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernBounty, "Western.Bounty", "Bounty in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::readBounty, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernWanted, "Western.Wanted", "Wanted level in the region of the western game mode on target", &WesternDeedComponentWatchesInternal::readWanted, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernPendingReports, "Western.PendingReports", "Witnesses waiting to report on the western game mode on target", &WesternDeedComponentWatchesInternal::readPendingReports, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernMoney, "Western.Money", "Money in the catalog currency of the western game mode on target", &WesternDeedComponentWatchesInternal::readMoney, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernCarcasses, "Western.Carcasses", "Carcasses held by the western game mode on target", &WesternDeedComponentWatchesInternal::readCarcasses, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernPelts, "Western.Pelts", "Pelts held by the western game mode on target", &WesternDeedComponentWatchesInternal::readPelts, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernStaminaCore, "Western.StaminaCore", "Stamina core (0..100) of the western game mode on target", &WesternDeedComponentWatchesInternal::readStaminaCore, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( westernWarmth, "Western.Warmth", "Warmth of the clothes worn on the western game mode on target", &WesternDeedComponentWatchesInternal::readWarmth, true, false, Simulation );
 } // namespace sw

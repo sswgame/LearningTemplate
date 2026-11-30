@@ -35,7 +35,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( logCount, "Log.Count", "Log lines whose log id is key, collected since the scenario started (the same lines <ExpectLog> counts)", &AutomationLogCaptureInternal::readLogCount,
-                               false, true );
+                               false, true, Simulation );
 } // namespace sw
 
 namespace sw

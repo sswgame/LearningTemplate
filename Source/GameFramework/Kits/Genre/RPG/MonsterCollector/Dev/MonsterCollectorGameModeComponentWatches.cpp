@@ -20,18 +20,18 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorPhase, "MonsterCollector.Phase", "MonsterCollectorPhase name of the monster collector game", MonsterCollectorGameModeComponent,
-                                &MonsterCollectorGameModeComponent::getPhase );
+                                &MonsterCollectorGameModeComponent::getPhase, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorFoeHP, "MonsterCollector.FoeHP", "HP of the wild monster (0 outside a battle)", MonsterCollectorGameModeComponent,
-                                &MonsterCollectorGameModeComponent::getFoeHP );
-    SW_AUTOMATION_GETTER_WATCH( monsterCollectorBallCount, "MonsterCollector.BallCount", "Balls left", MonsterCollectorGameModeComponent, &MonsterCollectorGameModeComponent::getRemainingBallCount );
+                                &MonsterCollectorGameModeComponent::getFoeHP, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterCollectorBallCount, "MonsterCollector.BallCount", "Balls left", MonsterCollectorGameModeComponent, &MonsterCollectorGameModeComponent::getRemainingBallCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorCaptures, "MonsterCollector.CaptureCount", "Monsters captured in this outing", MonsterCollectorGameModeComponent,
-                                &MonsterCollectorGameModeComponent::getCaptureCount );
+                                &MonsterCollectorGameModeComponent::getCaptureCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorBattleCount, "MonsterCollector.BattleCount", "Battles opened in this outing", MonsterCollectorGameModeComponent,
-                                &MonsterCollectorGameModeComponent::getBattleCount );
+                                &MonsterCollectorGameModeComponent::getBattleCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorPartySize, "MonsterCollector.PartySize", "Monsters in the party", MonsterCollectorGameModeComponent,
-                                &MonsterCollectorGameModeComponent::getPartySize );
+                                &MonsterCollectorGameModeComponent::getPartySize, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorLeaderXP, "MonsterCollector.LeaderXP", "Total experience of the first party monster", MonsterCollectorGameModeComponent,
-                                &MonsterCollectorGameModeComponent::getLeaderXP );
+                                &MonsterCollectorGameModeComponent::getLeaderXP, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorPlayerX, "MonsterCollector.PlayerX", "Absolute ground-plane X (m) of the player", MonsterCollectorGameModeComponent,
-                                &MonsterCollectorGameModeComponent::getPlayerX );
+                                &MonsterCollectorGameModeComponent::getPlayerX, Simulation );
 } // namespace sw

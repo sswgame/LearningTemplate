@@ -218,12 +218,12 @@ namespace sw::editor
     SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, 9040 );
 
     SW_AUTOMATION_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
-                         &RetargetPanelInternal::readTargetPoseCount );
+                         &RetargetPanelInternal::readTargetPoseCount, Simulation );
     SW_AUTOMATION_WATCH( editorRetargetPreviewSegments, "Editor.RetargetPreviewSegments", "Skeleton line segments the Retarget Profile window's 3D preview drew last frame",
-                         &RetargetPanelInternal::readPreviewSegmentCount );
-    SW_AUTOMATION_WATCH( editorRetargetChainCount, "Editor.RetargetChainCount", "Chains in the profile the Retarget Profile window has open", &RetargetPanelInternal::readChainCount );
+                         &RetargetPanelInternal::readPreviewSegmentCount, Render );
+    SW_AUTOMATION_WATCH( editorRetargetChainCount, "Editor.RetargetChainCount", "Chains in the profile the Retarget Profile window has open", &RetargetPanelInternal::readChainCount, Simulation );
     SW_AUTOMATION_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
-                         &RetargetPanelInternal::readPoseTurnDegrees );
+                         &RetargetPanelInternal::readPoseTurnDegrees, Simulation );
 
     RetargetPanel::RetargetPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }

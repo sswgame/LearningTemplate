@@ -130,5 +130,5 @@ namespace sw
 
     SW_DEV_COMMAND( SharedConditionsRun, "sharedconditions.run", "sharedconditions.run <folder>", "Run a behavior tree, a schedule and a dialogue from the folder on one flag table (shared conditions and actions)",
                     &SharedConditionsRunResultInternal::run );
-    SW_AUTOMATION_QUERY_WATCH( sharedConditionsFlag, "SharedConditions.Flag", "Flag key after the last sharedconditions.run", &SharedConditionsRunResultInternal::readFlag, false, true );
+    SW_AUTOMATION_QUERY_WATCH( sharedConditionsFlag, "SharedConditions.Flag", "Flag key after the last sharedconditions.run", &SharedConditionsRunResultInternal::readFlag, false, true, Simulation );
 } // namespace sw

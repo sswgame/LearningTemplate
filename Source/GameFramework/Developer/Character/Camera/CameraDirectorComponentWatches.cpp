@@ -106,13 +106,13 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorActivePreset, "CameraDirector.ActivePreset", "Preset the target's camera director shows (selected preset with contexts applied); none without one",
-                               &CameraDirectorWatchDevInternal::readActivePreset, true, false );
+                               &CameraDirectorWatchDevInternal::readActivePreset, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorSelectedPreset, "CameraDirector.SelectedPreset", "Preset the player or code chose on the target's camera director (before contexts); none without one",
-                               &CameraDirectorWatchDevInternal::readSelectedPreset, true, false );
+                               &CameraDirectorWatchDevInternal::readSelectedPreset, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorBlendWeight, "CameraDirector.BlendWeight", "Blend weight of the target's camera director toward its active preset (1 when not blending)",
-                               &CameraDirectorWatchDevInternal::readBlendWeight, true, false );
+                               &CameraDirectorWatchDevInternal::readBlendWeight, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorFieldOfView, "CameraDirector.FieldOfView", "Vertical field of view of the target's camera director pose in degrees (blended)",
-                               &CameraDirectorWatchDevInternal::readFieldOfView, true, false );
+                               &CameraDirectorWatchDevInternal::readFieldOfView, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraDirectorTargetDistance, "CameraDirector.TargetDistance", "Distance in m from the target's camera director pose to the object it follows (0 in first person, the arm in third person)",
-                               &CameraDirectorWatchDevInternal::readTargetDistance, true, false );
+                               &CameraDirectorWatchDevInternal::readTargetDistance, true, false, Simulation );
 } // namespace sw

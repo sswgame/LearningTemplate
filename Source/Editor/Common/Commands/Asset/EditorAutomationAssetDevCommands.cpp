@@ -777,7 +777,7 @@ namespace sw::editor
     SW_DEV_COMMAND( RemoveImportFolder, "asset.removeImportFolder", "asset.removeImportFolder <scratch/import/...folder>",
                     "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetCommandsInternal::runRemoveImportFolder );
     SW_AUTOMATION_WATCH( editorTempAssetExists, "Editor.TempAssetExists", "1 when the file of the last asset.open exists on disk",
-                         &EditorAutomationAssetCommandsInternal::readTempAssetExists );
+                         &EditorAutomationAssetCommandsInternal::readTempAssetExists, Simulation );
     SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Saved/Automation/...prefab.xml>",
                     "Save the selected object as a temp prefab under Saved/Automation/ and link the object to it as an instance", &EditorAutomationAssetCommandsInternal::runCreatePrefab );
     SW_DEV_COMMAND( SpawnPrefab, "prefab.spawn", "prefab.spawn <path.prefab.xml>", "Spawn a prefab instance at the scene root and select it (one undo step)",

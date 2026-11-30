@@ -107,14 +107,14 @@ namespace sw
                     &ModuleReloadDriverInternal::runReloadModule );
     // 활동 수 없음(둘 다): 리로드는 원본이 조용해지기(디바운스)를 기다린 뒤 `update` 한 번에 섀도 복사 · 로드 · 재생성을 동기로 끝낸다 — 프레임 사이에 보일 중간 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( moduleReloadCount, "Module.ReloadCount", "Hot reload cascades that finished successfully since the process started",
-                              &ModuleReloadDriverInternal::readReloadCount, nullptr );
+                              &ModuleReloadDriverInternal::readReloadCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( moduleReloadPending, "Module.ReloadPending", "1 while a reload queued by module.reload has not finished (0 once it finished, or the graph broke)",
-                              &ModuleReloadDriverInternal::readReloadPending, nullptr );
+                              &ModuleReloadDriverInternal::readReloadPending, nullptr, Simulation );
     SW_AUTOMATION_CLOCK_HOLDER( moduleReloadPending, "ModuleReload", &ModuleReloadDriverInternal::readReloadReadiness );
     SW_AUTOMATION_WATCH( moduleGraphBroken, "Module.GraphBroken", "1 when a failed reload blocked the module graph (restart needed), else 0",
-                         &ModuleReloadDriverInternal::readGraphBroken );
+                         &ModuleReloadDriverInternal::readGraphBroken, Simulation );
     SW_AUTOMATION_WATCH( moduleBindingsOk, "Module.BindingsOk", "1 when every loaded module is bound to the dependency images the manager holds now, else 0",
-                         &ModuleReloadDriverInternal::readBindingsOk );
+                         &ModuleReloadDriverInternal::readBindingsOk, Simulation );
 } // namespace sw
 
 namespace sw

@@ -61,9 +61,9 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( profileCount, "Profile.Count", "Last folded frame's sum of the profile counter named key (0 while the profiler is off - gpu.timings on)", &ProfileCounterWatchesInternal::readCount, false, true );
+    SW_AUTOMATION_QUERY_WATCH( profileCount, "Profile.Count", "Last folded frame's sum of the profile counter named key (0 while the profiler is off - gpu.timings on)", &ProfileCounterWatchesInternal::readCount, false, true, Render );
     SW_AUTOMATION_QUERY_WATCH( profileScopeMicros, "Profile.ScopeMicros", "Last folded frame's total microseconds of the profile time scope named key (0 while the profiler is off - gpu.timings on)",
-                               &ProfileCounterWatchesInternal::readScopeMicros, false, true );
+                               &ProfileCounterWatchesInternal::readScopeMicros, false, true, Render );
     SW_AUTOMATION_QUERY_WATCH( profileScopeCalls, "Profile.ScopeCalls", "Last folded frame's number of times the profile time scope named key opened (0 while the profiler is off - gpu.timings on)",
-                               &ProfileCounterWatchesInternal::readScopeCalls, false, true );
+                               &ProfileCounterWatchesInternal::readScopeCalls, false, true, Render );
 } // namespace sw

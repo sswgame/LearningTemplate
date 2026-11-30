@@ -483,15 +483,15 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorPanelDrawUs, "Editor.PanelDrawUs", "Microseconds the panel named by gv_editorWatchPanel took to draw last frame (gather included)",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::DrawMicroseconds> );
+                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::DrawMicroseconds>, Simulation );
     SW_AUTOMATION_WATCH( editorPanelGatherUs, "Editor.PanelGatherUs", "Microseconds the panel named by gv_editorWatchPanel spent in gather last frame (0 when it does not gather through gatherViewState)",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::GatherMicroseconds> );
+                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::GatherMicroseconds>, Simulation );
     SW_AUTOMATION_WATCH( editorGatherSkipCount, "Editor.GatherSkipCount", "Gathers the panel named by gv_editorWatchPanel skipped because its view model generation did not change",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::SkippedGatherCount> );
+                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::SkippedGatherCount>, Simulation );
     SW_AUTOMATION_WATCH( editorPanelCreateMs, "Editor.PanelCreateMs", "Milliseconds the editor spent creating every registered panel (closed ones included) the last time it synced the panel list",
-                         &EditorPanelTimeWatchInternal::readPanelCreate );
+                         &EditorPanelTimeWatchInternal::readPanelCreate, Simulation );
     SW_AUTOMATION_WATCH( editorPanelsDrawUs, "Editor.PanelsDrawUs", "Microseconds every open editor panel took to draw last frame (measured while gv_editorWatchPanel is set)",
-                         &EditorPanelTimeWatchInternal::readPanelsDraw );
+                         &EditorPanelTimeWatchInternal::readPanelsDraw, Simulation );
 } // namespace sw::editor
 
 namespace sw::editor
@@ -535,7 +535,7 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorAutosaveDocumentCopyCount, "Editor.AutosaveDocumentCopyCount", "Document autosave copies the writer finished this session",
-                         &EditorDocumentAutosaveSchedulerInternal::readCopyCount );
+                         &EditorDocumentAutosaveSchedulerInternal::readCopyCount, Simulation );
     SW_DEV_COMMAND( AutosaveDocumentsNow, "autosave.documentsNow", "autosave.documentsNow",
                     "Write autosave copies of the dirty document panels on the next frame (ignores the interval)", &EditorDocumentAutosaveSchedulerInternal::runNow );
 

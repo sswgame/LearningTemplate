@@ -214,24 +214,24 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( ContentBrowserPanel, ContentBrowserPanel::kPanelID, EditorPanelCategory::Core, 600 );
     SW_AUTOMATION_WATCH( editorContentGameRootCount, "Editor.ContentGameRootCount", "Game pack roots the Content Browser lists (1 = active pack only)",
-                         &ContentBrowserPanelInternal::readGameRootCount );
+                         &ContentBrowserPanelInternal::readGameRootCount, Simulation );
     // 활동 수 없음: 역색인 스캔은 워커 잡 하나(`EditorAssetIndexScanJob`)가 다 읽은 색인을 끝에 넘긴다 — 읽은 파일 수(`getScannedFileCount`)도 그때에야 보인다.
     SW_AUTOMATION_WALL_WATCH( editorReferenceIndexReady, "Editor.ReferenceIndexReady",
                               "1 when the editor reference index reflects the last Content/ change the editor saw (built, no scan in flight)",
-                              &ContentBrowserPanelInternal::readReferenceIndexReady, nullptr );
+                              &ContentBrowserPanelInternal::readReferenceIndexReady, nullptr, Simulation );
     SW_AUTOMATION_CLOCK_HOLDER( contentBrowserReferenceIndex, "ContentBrowserReferenceIndex", &ContentBrowserPanelInternal::readReferenceIndexReadiness );
     SW_AUTOMATION_WATCH( editorReferenceResultCount, "Editor.ReferenceResultCount", "Rows of the last Find References or Show Dependencies query",
-                         &ContentBrowserPanelInternal::readReferenceResultCount );
+                         &ContentBrowserPanelInternal::readReferenceResultCount, Simulation );
     SW_AUTOMATION_WATCH( editorThumbnailCacheCount, "Editor.ThumbnailCacheCount", "Texture thumbnails the Content Browser holds as ImGui textures",
-                         &ContentBrowserPanelInternal::readThumbnailCacheCount );
+                         &ContentBrowserPanelInternal::readThumbnailCacheCount, Render );
     SW_AUTOMATION_WATCH( editorThumbnailFallbackGlyphCount, "Editor.ThumbnailFallbackGlyphCount",
-                         "Content Browser tiles drawn last frame with the kind icon (kinds without a drawn thumbnail)", &ContentBrowserPanelInternal::readFallbackGlyphCount );
+                         "Content Browser tiles drawn last frame with the kind icon (kinds without a drawn thumbnail)", &ContentBrowserPanelInternal::readFallbackGlyphCount, Render );
     SW_AUTOMATION_WATCH( editorContentSavedSearchCount, "Editor.ContentSavedSearchCount", "Content Browser saved searches (local and shared)",
-                         &ContentBrowserPanelInternal::readSavedSearchCount );
+                         &ContentBrowserPanelInternal::readSavedSearchCount, Simulation );
     SW_AUTOMATION_WATCH( editorContentCollectionItemCount, "Editor.ContentCollectionItemCount", "Assets of the collection the Content Browser shows (-1 when it shows a folder)",
-                         &ContentBrowserPanelInternal::readCollectionItemCount );
+                         &ContentBrowserPanelInternal::readCollectionItemCount, Simulation );
     SW_AUTOMATION_WATCH( editorReferenceCount, "Editor.ReferenceCount", "Text assets that name gv_editorWatchAsset (the reference index)",
-                         &ContentBrowserPanelInternal::readReferenceCount );
+                         &ContentBrowserPanelInternal::readReferenceCount, Simulation );
 
     void ContentBrowserPanel::drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos,
                                                   const AssetEntry& entry )

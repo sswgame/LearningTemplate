@@ -65,7 +65,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( cameraManagerBlending, "CameraManager.Blending", "1 while the target's camera manager blends between views", &CameraManagerComponentWatchesInternal::readBlending, true, false );
+    SW_AUTOMATION_QUERY_WATCH( cameraManagerBlending, "CameraManager.Blending", "1 while the target's camera manager blends between views", &CameraManagerComponentWatchesInternal::readBlending, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraManagerPendingCamera, "CameraManager.PendingCamera", "Name of the object the target's camera manager is about to look through; none without a pending view",
-                               &CameraManagerComponentWatchesInternal::readPendingCamera, true, false );
+                               &CameraManagerComponentWatchesInternal::readPendingCamera, true, false, Simulation );
 } // namespace sw

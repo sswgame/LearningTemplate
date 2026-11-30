@@ -337,29 +337,29 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( devToolsReloadAssetCount, "DevTools.ReloadAssetCount", "Asset paths whose reload result the reload tracker holds (reload.status)",
-                         &HotReloadTrackerSubsystemInternal::readAssetCount );
+                         &HotReloadTrackerSubsystemInternal::readAssetCount, Simulation );
     // 결과 수 · 낡은 수는 바깥 일(파일 감시 · 빌드 프로세스 · 셰이더 컴파일러)을 따른다 — 벽시계 감시 값이라 `<WaitUntil … timeoutWallSeconds>` 로 기다린다. 활동 수는 없다(결과 하나가 곧 끝이다).
     SW_AUTOMATION_WALL_WATCH( reloadStaleCount, "Reload.StaleCount", "Paths whose last config / asset / shader / module reload failed (they run on the previous values)",
-                              &HotReloadTrackerSubsystemInternal::readStaleCount, nullptr );
-    SW_AUTOMATION_WALL_WATCH( reloadFailedCount, "Reload.FailedCount", "Reload failures recorded in this run (config, asset, shader and module together)", &HotReloadTrackerSubsystemInternal::readFailedCount, nullptr );
+                              &HotReloadTrackerSubsystemInternal::readStaleCount, nullptr, Simulation );
+    SW_AUTOMATION_WALL_WATCH( reloadFailedCount, "Reload.FailedCount", "Reload failures recorded in this run (config, asset, shader and module together)", &HotReloadTrackerSubsystemInternal::readFailedCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( reloadCountConfig, "Reload.Count.Config", "Config file reload results recorded in this run (reloaded or failed)",
-                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Config>, nullptr );
-    SW_AUTOMATION_WALL_WATCH( reloadCountAsset, "Reload.Count.Asset", "Asset reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Asset>, nullptr );
-    SW_AUTOMATION_WALL_WATCH( reloadCountShader, "Reload.Count.Shader", "Shader reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Shader>, nullptr );
+                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Config>, nullptr, Simulation );
+    SW_AUTOMATION_WALL_WATCH( reloadCountAsset, "Reload.Count.Asset", "Asset reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Asset>, nullptr, Simulation );
+    SW_AUTOMATION_WALL_WATCH( reloadCountShader, "Reload.Count.Shader", "Shader reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Shader>, nullptr, Render );
     SW_AUTOMATION_WALL_WATCH( reloadCountModule, "Reload.Count.Module", "Module reload results recorded in this run (swapped or failed builds and cascades)",
-                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Module>, nullptr );
-    SW_AUTOMATION_WATCH( reloadLastMsConfig, "Reload.LastMs.Config", "Milliseconds the last config file reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Config> );
-    SW_AUTOMATION_WATCH( reloadLastMsAsset, "Reload.LastMs.Asset", "Milliseconds the last asset reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Asset> );
-    SW_AUTOMATION_WATCH( reloadLastMsShader, "Reload.LastMs.Shader", "Milliseconds the last shader recompile pass took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Shader> );
-    SW_AUTOMATION_WATCH( reloadLastMsModule, "Reload.LastMs.Module", "Milliseconds the last module reload cascade took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Module> );
+                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Module>, nullptr, Simulation );
+    SW_AUTOMATION_WATCH( reloadLastMsConfig, "Reload.LastMs.Config", "Milliseconds the last config file reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Config>, Simulation );
+    SW_AUTOMATION_WATCH( reloadLastMsAsset, "Reload.LastMs.Asset", "Milliseconds the last asset reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Asset>, Simulation );
+    SW_AUTOMATION_WATCH( reloadLastMsShader, "Reload.LastMs.Shader", "Milliseconds the last shader recompile pass took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Shader>, Render );
+    SW_AUTOMATION_WATCH( reloadLastMsModule, "Reload.LastMs.Module", "Milliseconds the last module reload cascade took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Module>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastWaitMsModule, "Reload.LastWaitMs.Module", "Milliseconds from the detected build end to the last module cascade start (debounce, reload hold; 0 when unknown)",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_waitMs> );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_waitMs>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastPrepareMsModule, "Reload.LastPrepareMs.Module", "Milliseconds the last module cascade spent copying and loading the new images",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_prepareMs> );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_prepareMs>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastSuspendMsModule, "Reload.LastSuspendMs.Module", "Milliseconds the last module cascade spent handing over game state before the swap",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_suspendMs> );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_suspendMs>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastCommitMsModule, "Reload.LastCommitMs.Module", "Milliseconds the last module cascade spent swapping images and starting the new instances",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_commitMs> );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_commitMs>, Simulation );
     SW_DEV_COMMAND( ReloadStatus, "reload.status", "reload.status [stale|clear]",
                     "List the last config / asset / shader reload result per file (STALE = the last reload failed and the previous values run)",
                     &HotReloadTrackerSubsystemInternal::runStatus );

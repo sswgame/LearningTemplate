@@ -64,8 +64,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( abilityAttribute, "Ability.Attribute", "Current value of the target's ability attribute (key = attribute name)", &AbilityWatchesInternal::readAttribute, true, true );
-    SW_AUTOMATION_QUERY_WATCH( abilityHasTag, "Ability.HasTag", "1 when the target owns the tag (key, child tags match), else 0", &AbilityWatchesInternal::readHasTag, true, true );
+    SW_AUTOMATION_QUERY_WATCH( abilityAttribute, "Ability.Attribute", "Current value of the target's ability attribute (key = attribute name)", &AbilityWatchesInternal::readAttribute, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( abilityHasTag, "Ability.HasTag", "1 when the target owns the tag (key, child tags match), else 0", &AbilityWatchesInternal::readHasTag, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( abilityStackCount, "Ability.StackCount", "Stacks of the active effect (key = effect id) on the target; 0 when it is not applied", &AbilityWatchesInternal::readStackCount,
-                               true, true );
+                               true, true, Simulation );
 } // namespace sw

@@ -94,8 +94,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( dismembermentSeveredCount, "SkeletalDismemberment.SeveredCount", "Body regions severed from the target", &SkeletalDismembermentComponentDevInternal::readSeveredCount, true, false );
+    SW_AUTOMATION_QUERY_WATCH( dismembermentSeveredCount, "SkeletalDismemberment.SeveredCount", "Body regions severed from the target", &SkeletalDismembermentComponentDevInternal::readSeveredCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( dismembermentMeshLODCount, "SkeletalDismemberment.MeshLODCount", "LOD levels of the target's body mesh (LOD 0 included); a cut keeps the count", &SkeletalDismembermentComponentDevInternal::readMeshLODCount, true,
-                               false );
-    SW_AUTOMATION_QUERY_WATCH( dismembermentRegionSurfaceValue, "SkeletalDismemberment.RegionSurfaceValue", "Severed surface channel value of the target's body region named key", &SkeletalDismembermentComponentDevInternal::readRegionSurfaceValue, true, true );
+                               false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( dismembermentRegionSurfaceValue, "SkeletalDismemberment.RegionSurfaceValue", "Severed surface channel value of the target's body region named key", &SkeletalDismembermentComponentDevInternal::readRegionSurfaceValue, true, true, Simulation );
 } // namespace sw

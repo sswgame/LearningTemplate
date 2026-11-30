@@ -225,6 +225,19 @@ namespace sw
     /** @brief 질의 감시 값 함수입니다. 값을 낼 수 없으면 false 이며 @p outValue 의 글에 이유를 적을 수 있습니다(실패 보고에 실린다). 게임 스레드에서 부릅니다. */
     using AutomationQueryWatchFunction = bool ( * )( const AutomationWatchQuery& query, AutomationWatchValue& outValue );
 
+    /**
+     * @brief 감시 값이 무엇을 따라 바뀌는가입니다. 등록 매크로의 마지막 인자(`Simulation` · `Render`)로 꼭 적는다. 빠뜨리면 매크로 인자 수가 맞지 않아 컴파일되지 않는다.
+     * @details `<WaitUntil>` 은 `Simulation` 값을 그리지 않는 프레임(`SimulationOnlyFrameCounterSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` 값만 그리며 기다린다.
+     *          그리지 않는 프레임에도 게임 스레드 프레임(입력 · 씬 틱 · UI 레이아웃 · 패킷 짓기의 LOD · 그려진 화면비)은 그대로 돈다. 렌더 스레드가 패스를 기록하거나 GPU 가 돌아야
+     *          바뀌는 값(GPU 판독 · 시간 · 정착 · 그린 프레임 수 · 컬링 통계 · 글리프 배치 · 미리보기 장면 · 굽기)은 `Render` 다.
+     *          언리얼 Automation 의 latent command 는 모두 그리는 틱에서 돌고 Gauntlet · 기능 테스트는 `-nullrhi` 로 통째로 그리지 않는다. 여기서는 값마다 고른다.
+     */
+    enum class AutomationWatchSource : uint8
+    {
+        Simulation, ///< 게임 상태 · 컴포넌트 값 · 이벤트 · 바깥 일(파일 · 프로세스)
+        Render,     ///< 렌더 스레드 · GPU 가 낸 값
+    };
+
     /** @struct AutomationWatchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. 세 함수 중 하나만 있습니다. */
     struct AutomationWatchRegistration
     {
@@ -240,6 +253,8 @@ namespace sw
         AutomationWatchActivityFunction _pActivityFunction{ nullptr };
         /// 측정값(시간 · 메모리)이라 실행마다 · 백엔드마다 다르다. `<Record>` 줄에 `kMeasuredRecordTag` 가 붙고 백엔드 비교(`findRecordMismatches`)에서 빠진다.
         bool _bMeasured{ false };
+        /// 값이 무엇을 따라 바뀌는가 — 등록 매크로가 꼭 받는 인자라 기본값이 없다(`AutomationWatchSource`)
+        AutomationWatchSource _source;
 
         static constexpr const utf8* kEntryKind = "Automation watch";
         /** @brief 측정 감시 값의 기록 줄에서 이름 뒤, ` = ` 앞에 붙는 표지입니다(`frame 300 Save.CaptureMs [measured] = 1.2`). */
@@ -282,26 +297,27 @@ namespace sw
      * @brief 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자, @p pName 은 시나리오가 쓰는 이름입니다.
      * @details 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에 둔다. 배포 구성에서 이 매크로는 컴파일 오류다(배포가 짓는 TU 에 감시 값 본문을 둘 수 없다).
      *          @p pName 은 글자 리터럴만 받는다(`"" pName` — 감시 매크로 넷이 같다). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
+     *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationWatchSource` — 감시 매크로 모두의 마지막 인자).
      */
-    #define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction ) \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WATCH" );  \
-        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, false, nullptr )
+    #define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction, source ) \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WATCH" );          \
+        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, false, nullptr, nullptr, false, ::sw::AutomationWatchSource::source )
 
     /**
      * @brief 측정 감시 값(시간 · 메모리 바이트처럼 실행마다 · 백엔드마다 다른 값)을 등록합니다. 인자는 `SW_AUTOMATION_WATCH` 와 같습니다.
      * @details `<Record>` 는 백엔드 사이에 같아야 하는 값의 계약이다. 이 값의 기록 줄은 비교에서 빠지고 보고 · 이력에만 남는다(언리얼 Gauntlet 도 성능 수치는 판정하지 않고 보고로 낸다).
      */
-    #define SW_AUTOMATION_MEASURED_WATCH( id, pName, pTooltip, pFunction ) \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_MEASURED_WATCH" );  \
-        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, false, nullptr, nullptr, true )
+    #define SW_AUTOMATION_MEASURED_WATCH( id, pName, pTooltip, pFunction, source ) \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_MEASURED_WATCH" );          \
+        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, false, nullptr, nullptr, true, ::sw::AutomationWatchSource::source )
 
     /**
      * @brief 씬 전체를 도는 감시 값을 등록합니다. @p pSceneFunction 은 `bool( SceneIterationKey, const GameObjectManager*, float64& )` 입니다 — 레지스트리가 순회 열쇠를 넘긴다.
      * @details 찾을 컴포넌트가 등록 목록(`ComponentRegistry`)에 있으면 열쇠 없는 `SW_AUTOMATION_WATCH` 로 그 목록을 돈다. 이것은 등록 목록이 없는 타입을 고르는 틀(`AutomationComponentWatch`)의 자리다.
      */
-    #define SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, pSceneFunction ) \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENE_WATCH" );       \
-        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, nullptr, nullptr, false, false, false, (&::sw::AutomationWatchValue::readSceneWatch<pSceneFunction>))
+    #define SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, pSceneFunction, source ) \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_SCENE_WATCH" );               \
+        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, nullptr, nullptr, false, false, false, (&::sw::AutomationWatchValue::readSceneWatch<pSceneFunction>), nullptr, false, ::sw::AutomationWatchSource::source )
 
     /**
      * @brief 바깥 일(자식 프로세스 · 컴파일러 · OS 파일 감시 · 워커 비동기 로드 · GPU 회수)을 따라 바뀌는 감시 값을 등록합니다. 인자는 `SW_AUTOMATION_WATCH` 와 같습니다.
@@ -310,25 +326,25 @@ namespace sw
      *          @p pActivity(`AutomationWatchActivityFunction`)는 필수 인자다 — 활동 수가 정지 시한(`_stallWallSeconds`) 동안 그대로면 대기는 시한을 기다리지 않고 `WaitStalled` 로 진다
      *          (Gauntlet 하트비트 · 프로세스 층의 `kProcessStallSeconds` 와 같은 생각). 낼 진척이 없는 일(사건 하나 — OS 파일 감시 알림)만 nullptr 을 주고 그 자리에 까닭을 적는다.
      */
-    #define SW_AUTOMATION_WALL_WATCH( id, pName, pTooltip, pFunction, pActivity ) \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WALL_WATCH" );             \
-        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, true, nullptr, pActivity )
+    #define SW_AUTOMATION_WALL_WATCH( id, pName, pTooltip, pFunction, pActivity, source ) \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_WALL_WATCH" );                     \
+        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, (&::sw::AutomationWatchValue::readManagerWatch<pFunction>), nullptr, false, false, true, nullptr, pActivity, false, ::sw::AutomationWatchSource::source )
 
     /**
      * @brief 질의 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 단계의 `target`(오브젝트 이름 · NPC id) · `key`(블랙보드 키 · 장소 id)를 받고 수나 글을 냅니다.
      * @details 시나리오: `<Expect watch="AI.State" target="AutoFarmer" is="Harvest"/>`, `<WaitUntil watch="Object.DistanceTo" target="Farmer" key="Bin" atMost="1"/>`.
      */
-    #define SW_AUTOMATION_QUERY_WATCH( id, pName, pTooltip, pQueryFunction, bNeedsTarget, bNeedsKey ) \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_QUERY_WATCH" );                                \
-        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, nullptr, pQueryFunction, bNeedsTarget, bNeedsKey, false, nullptr )
+    #define SW_AUTOMATION_QUERY_WATCH( id, pName, pTooltip, pQueryFunction, bNeedsTarget, bNeedsKey, source ) \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_QUERY_WATCH" );                                        \
+        SW_STATIC_REGISTRATION( automationWatch, ::sw::AutomationWatchRegistration, ::sw::AutomationWatchRegistrar, id, "" pName, pTooltip, nullptr, pQueryFunction, bNeedsTarget, bNeedsKey, false, nullptr, nullptr, false, ::sw::AutomationWatchSource::source )
 
 #else
 
 // 자동화를 뺀 배포본(`SW_SHIPPING`): 감시 값은 개발 전용 소스에만 둔다 — 배포가 짓는 TU 에 두면 컴파일되지 않는다.
-    #define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction )                                     static_assert( false, "SW_AUTOMATION_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_MEASURED_WATCH( id, pName, pTooltip, pFunction )                            static_assert( false, "SW_AUTOMATION_MEASURED_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_WALL_WATCH( id, pName, pTooltip, pFunction, pActivity )                     static_assert( false, "SW_AUTOMATION_WALL_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, pSceneFunction )                          static_assert( false, "SW_AUTOMATION_SCENE_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_QUERY_WATCH( id, pName, pTooltip, pQueryFunction, bNeedsTarget, bNeedsKey ) static_assert( false, "SW_AUTOMATION_QUERY_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction, source )                                     static_assert( false, "SW_AUTOMATION_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_AUTOMATION_MEASURED_WATCH( id, pName, pTooltip, pFunction, source )                            static_assert( false, "SW_AUTOMATION_MEASURED_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_AUTOMATION_WALL_WATCH( id, pName, pTooltip, pFunction, pActivity, source )                     static_assert( false, "SW_AUTOMATION_WALL_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_AUTOMATION_SCENE_WATCH( id, pName, pTooltip, pSceneFunction, source )                          static_assert( false, "SW_AUTOMATION_SCENE_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_AUTOMATION_QUERY_WATCH( id, pName, pTooltip, pQueryFunction, bNeedsTarget, bNeedsKey, source ) static_assert( false, "SW_AUTOMATION_QUERY_WATCH is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
 
 #endif // !SW_SHIPPING

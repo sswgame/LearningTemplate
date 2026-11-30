@@ -130,9 +130,9 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, 2050 );
     SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "PackagingState name of the Packaging window",
-                              &PackagingPanelInternal::readPackagingState, &PackagingPanelInternal::readPackagingActivity );
+                              &PackagingPanelInternal::readPackagingState, &PackagingPanelInternal::readPackagingActivity, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorPackagingLiveLineCount, "Editor.PackagingLiveLineCount", "Packaging window: output lines received this run before the packaging finished",
-                              &PackagingPanelInternal::readPackagingLiveLineCount, &PackagingPanelInternal::readPackagingActivity );
+                              &PackagingPanelInternal::readPackagingLiveLineCount, &PackagingPanelInternal::readPackagingActivity, Simulation );
 
     PackagingPanel::PackagingPanel()
         : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다

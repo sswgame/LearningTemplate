@@ -103,11 +103,11 @@ namespace sw::editor
     SW_EDITOR_GAME_STEP( LightProbeBake, "lightProbeBake", EditorGameStepOrder::kBake, &EditorLightProbeBakeSubsystemInternal::runFrame );
 
     SW_AUTOMATION_WATCH( editorLightProbeBakeCount, "Editor.LightProbeBakeCount", "Times a lighting.bakeProbes run finished (or was canceled) in the active scene",
-                         &EditorLightProbeBakeSubsystemInternal::readBakeRunCount );
+                         &EditorLightProbeBakeSubsystemInternal::readBakeRunCount, Render );
     SW_AUTOMATION_WATCH( editorLightProbeBakeRunning, "Editor.LightProbeBakeRunning", "1 while a light probe bake is running over editor frames",
-                         &EditorLightProbeBakeSubsystemInternal::readBakeRunning );
+                         &EditorLightProbeBakeSubsystemInternal::readBakeRunning, Render );
     SW_AUTOMATION_WATCH( editorBakedLightProbeVolumeCount, "Editor.BakedLightProbeVolumeCount", "Light probe volumes of the active scene with usable baked data",
-                         &EditorLightProbeBakeSubsystemInternal::readBakedVolumeCount );
+                         &EditorLightProbeBakeSubsystemInternal::readBakedVolumeCount, Render );
 
     EditorLightProbeBakeSubsystem::EditorLightProbeBakeSubsystem()
         : _listObjectID{}

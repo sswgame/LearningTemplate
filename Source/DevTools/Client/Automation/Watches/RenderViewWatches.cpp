@@ -84,9 +84,9 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",
-                         &readOverflowViewCount );
+                         &readOverflowViewCount, Render );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
-                         &readHiddenViewCount );
+                         &readHiddenViewCount, Render );
 } // namespace sw
 
 // Engine/Renderer/EngineRenderDriver.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -109,7 +109,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( displaySDRFallback, "Display.SDRFallback", "1 when the requested HDR display output (-gv_displayOutput, display.hdr) fell back to SDR because the backend or monitor does not take it",
-                         &EngineRenderDriverWatchesInternal::readDisplaySDRFallback );
+                         &EngineRenderDriverWatchesInternal::readDisplaySDRFallback, Render );
 } // namespace sw
 
 // Engine/Renderer/RHISubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -214,19 +214,19 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( rhiGPUIdleWaits, "RHI.GPUIdleWaits", "Times waitIdle stalled for the whole GPU (cumulative) - scene activation and asset hot reload must not raise it", &RHISubsystemWatchesInternal::readGPUIdleWaits );
+    SW_AUTOMATION_WATCH( rhiGPUIdleWaits, "RHI.GPUIdleWaits", "Times waitIdle stalled for the whole GPU (cumulative) - scene activation and asset hot reload must not raise it", &RHISubsystemWatchesInternal::readGPUIdleWaits, Render );
     SW_AUTOMATION_WATCH( rhiForcedSurfaceTransform, "RHI.ForcedSurfaceTransform",
-                         "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12, OpenGL) - 0 on Vulkan and WebGPU", &RHISubsystemWatchesInternal::readForcedSurfaceTransform );
+                         "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12, OpenGL) - 0 on Vulkan and WebGPU", &RHISubsystemWatchesInternal::readForcedSurfaceTransform, Render );
     SW_AUTOMATION_WATCH( rhiForcedHDROutput, "RHI.ForcedHDROutput", "1 when this device takes the development HDR output (-gv_forceHDROutput: DX11, DX12) - 0 on Vulkan, OpenGL and WebGPU",
-                         &RHISubsystemWatchesInternal::readForcedHDROutput );
+                         &RHISubsystemWatchesInternal::readForcedHDROutput, Render );
     SW_AUTOMATION_WATCH( displayHDROutput, "Display.HDROutput", "1 when the main swap chain is in an HDR color space (HDR10, scRGB) and the HDR encode pass writes the screen",
-                         &RHISubsystemWatchesInternal::readHDROutput );
-    SW_AUTOMATION_WATCH( rhiSupportsBC7, "RHI.SupportsBC7", "1 when this device can sample BC7 textures", &RHISubsystemWatchesInternal::readSupportsBC7 );
+                         &RHISubsystemWatchesInternal::readHDROutput, Render );
+    SW_AUTOMATION_WATCH( rhiSupportsBC7, "RHI.SupportsBC7", "1 when this device can sample BC7 textures", &RHISubsystemWatchesInternal::readSupportsBC7, Render );
     SW_AUTOMATION_WATCH( rhiMaterialTessellation, "RHI.MaterialTessellation", "1 when this device draws displaced materials (hull and domain stages on material shaders) - 0 on OpenGL and WebGPU",
-                         &RHISubsystemWatchesInternal::readMaterialTessellation );
+                         &RHISubsystemWatchesInternal::readMaterialTessellation, Render );
     SW_AUTOMATION_WATCH( rhiGeometryStage, "RHI.GeometryStage", "1 when pipeline passes can add a geometry stage - 0 on WebGPU and on Vulkan devices without geometryShader",
-                         &RHISubsystemWatchesInternal::readGeometryStage );
+                         &RHISubsystemWatchesInternal::readGeometryStage, Render );
     SW_AUTOMATION_WATCH( rhiTessellationStages, "RHI.TessellationStages", "1 when pipeline passes can add hull and domain stages - 0 on WebGPU and on Vulkan devices without tessellationShader (dzn)",
-                         &RHISubsystemWatchesInternal::readTessellationStages );
-    SW_AUTOMATION_WATCH( textureFormatVariantActive, "Texture.FormatVariantActive", "1 when textures read a cooked format variant instead of the imported DDS (0 on the desktop target)", &RHISubsystemWatchesInternal::readFormatVariantActive );
+                         &RHISubsystemWatchesInternal::readTessellationStages, Render );
+    SW_AUTOMATION_WATCH( textureFormatVariantActive, "Texture.FormatVariantActive", "1 when textures read a cooked format variant instead of the imported DDS (0 on the desktop target)", &RHISubsystemWatchesInternal::readFormatVariantActive, Render );
 } // namespace sw

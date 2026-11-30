@@ -49,7 +49,7 @@ namespace sw
 
     SW_AUTOMATION_WATCH( engineFramePacingState, "Engine.FramePacingState",
                          "FramePacingState name of the app loop pacing this frame (Background follows gv_backgroundFrameRate, FullSpeed gv_framePacing)",
-                         &WindowWatchesInternal::readFramePacingState );
-    SW_AUTOMATION_WATCH( windowRenderPausedTicks, "Window.RenderPausedTicks", "Main loop ticks that ran no frame because the surface was lost or the app was suspended", &WindowWatchesInternal::readWindowRenderPausedTicks );
-    SW_AUTOMATION_WATCH( windowMinimized, "Window.Minimized", "1 while the main window is minimized (as the platform reported it)", &WindowWatchesInternal::readWindowMinimized );
+                         &WindowWatchesInternal::readFramePacingState, Render );
+    SW_AUTOMATION_WATCH( windowRenderPausedTicks, "Window.RenderPausedTicks", "Main loop ticks that ran no frame because the surface was lost or the app was suspended", &WindowWatchesInternal::readWindowRenderPausedTicks, Render );
+    SW_AUTOMATION_WATCH( windowMinimized, "Window.Minimized", "1 while the main window is minimized (as the platform reported it)", &WindowWatchesInternal::readWindowMinimized, Simulation );
 } // namespace sw

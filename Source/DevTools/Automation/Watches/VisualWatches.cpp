@@ -146,8 +146,8 @@ namespace sw
 
     SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
                     "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &MeshLODDiagnosticsInternal::runExplain );
-    SW_AUTOMATION_QUERY_WATCH( meshLOD, "Mesh.LOD", "LOD pick of the target's meshes: level, screen size, thresholds and who picks", &MeshLODDiagnosticsInternal::readLOD, true, false );
-    SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::readLODIndex, true, false );
+    SW_AUTOMATION_QUERY_WATCH( meshLOD, "Mesh.LOD", "LOD pick of the target's meshes: level, screen size, thresholds and who picks", &MeshLODDiagnosticsInternal::readLOD, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::readLODIndex, true, false, Simulation );
 } // namespace sw
 
 // Engine/Visual/Component/LightComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -169,7 +169,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::readIntensity, true, false );
+    SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::readIntensity, true, false, Simulation );
 } // namespace sw
 
 // Engine/VFX/VFXEffectPoolSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -200,8 +200,8 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VFXEffectPoolWatchesInternal::readPlayed, false,
-                               true );
-    SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VFXEffectPoolWatchesInternal::readPoolSize, false, true );
+                               true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VFXEffectPoolWatchesInternal::readPoolSize, false, true, Simulation );
 } // namespace sw
 
 // Engine/VFX/VFXComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -249,7 +249,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
-                               &VFXComponentWatchesInternal::readParticlesInBox, true, true );
+                               &VFXComponentWatchesInternal::readParticlesInBox, true, true, Render );
 } // namespace sw
 
 // Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
@@ -275,5 +275,5 @@ namespace sw
 {
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
-                         &readTextureStreamingQueueCount );
+                         &readTextureStreamingQueueCount, Render );
 } // namespace sw

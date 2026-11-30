@@ -220,11 +220,11 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayResentMessages, "Editor.NetPlayResentMessages",
                          "Reliable messages the multiplayer session's processes resent, as last reported (netplay.stats asks again)",
-                         &MultiplayerConditionsViewModelInternal::readResentMessages );
+                         &MultiplayerConditionsViewModelInternal::readResentMessages, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlayEmulationDroppedPackets, "Editor.NetPlayEmulationDroppedPackets",
-                         "Packets the multiplayer session's line emulation dropped, as last reported", &MultiplayerConditionsViewModelInternal::readDroppedPackets );
+                         "Packets the multiplayer session's line emulation dropped, as last reported", &MultiplayerConditionsViewModelInternal::readDroppedPackets, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlayMeasuredLossPercent, "Editor.NetPlayMeasuredLossPercent",
-                         "Highest packet loss (%) a connection of the multiplayer session measured, as last reported", &MultiplayerConditionsViewModelInternal::readMeasuredLoss );
+                         "Highest packet loss (%) a connection of the multiplayer session measured, as last reported", &MultiplayerConditionsViewModelInternal::readMeasuredLoss, Simulation );
     SW_DEV_COMMAND( NetPlayCommand, "netplay.command", "netplay.command <server|client<N>|clients|all> <command>",
                     "Send a console line (net.emulation, net.disconnect, dev commands) to processes of the multiplayer session", &MultiplayerConditionsViewModelInternal::runCommand );
     SW_DEV_COMMAND( NetPlayStats, "netplay.stats", "netplay.stats [<seconds>]", "Ask every process of the multiplayer session for its net emulation stats and wait for the answers",

@@ -145,13 +145,13 @@ namespace sw::editor
     } // namespace
 
     SW_EDITOR_PANEL( TileSetPanel, TileSetPanel::kPanelID, EditorPanelCategory::Tool, 1510 );
-    SW_AUTOMATION_WATCH( editorTileSetBrushCount, "Editor.TileSetBrushCount", "Brushes of the tile set the Tile Set Editor holds", &TileSetPanelInternal::readBrushCount );
-    SW_AUTOMATION_WATCH( editorTileSetRuleCount, "Editor.TileSetRuleCount", "Rules of the brush selected in the Tile Set Editor", &TileSetPanelInternal::readRuleCount );
+    SW_AUTOMATION_WATCH( editorTileSetBrushCount, "Editor.TileSetBrushCount", "Brushes of the tile set the Tile Set Editor holds", &TileSetPanelInternal::readBrushCount, Simulation );
+    SW_AUTOMATION_WATCH( editorTileSetRuleCount, "Editor.TileSetRuleCount", "Rules of the brush selected in the Tile Set Editor", &TileSetPanelInternal::readRuleCount, Simulation );
     SW_AUTOMATION_WATCH( editorTileSetFrameCount, "Editor.TileSetFrameCount", "Frames of the visual the Tile Set Editor edits (the selected rule, else the brush default)",
-                         &TileSetPanelInternal::readFrameCount );
-    SW_AUTOMATION_WATCH( editorTileSetFirstCell, "Editor.TileSetFirstCell", "First atlas cell of the visual the Tile Set Editor edits", &TileSetPanelInternal::readFirstCell );
+                         &TileSetPanelInternal::readFrameCount, Simulation );
+    SW_AUTOMATION_WATCH( editorTileSetFirstCell, "Editor.TileSetFirstCell", "First atlas cell of the visual the Tile Set Editor edits", &TileSetPanelInternal::readFirstCell, Simulation );
     SW_AUTOMATION_WATCH( editorTileSetIssueCount, "Editor.TileSetIssueCount", "Rule violations in the tile set the Tile Set Editor holds (saving is refused while above 0)",
-                         &TileSetPanelInternal::readIssueCount );
+                         &TileSetPanelInternal::readIssueCount, Simulation );
 
     TileSetPanel::TileSetPanel()
         : EditorDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, false }

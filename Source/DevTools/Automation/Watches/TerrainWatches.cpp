@@ -30,5 +30,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( terrainWrittenEditCount, "Terrain.WrittenEditCount", "Terrains whose heights or splat were written since they were last read from disk",
-                         &readTerrainWrittenEditCount );
+                         &readTerrainWrittenEditCount, Simulation );
 } // namespace sw

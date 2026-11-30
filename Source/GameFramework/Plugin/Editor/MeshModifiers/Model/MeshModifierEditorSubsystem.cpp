@@ -920,18 +920,18 @@ namespace sw::editor
     SW_EDITOR_SUBSYSTEM( MeshModifierEditorSubsystem, 9400 );
 
     SW_AUTOMATION_WATCH( meshModifierCount, "MeshModifiers.ModifierCount", "Modifiers in the mesh modifier stack (0 without a target)",
-                         &MeshModifierEditorSubsystemWatches::readModifierCount );
+                         &MeshModifierEditorSubsystemWatches::readModifierCount, Simulation );
     SW_AUTOMATION_WATCH( meshModifierGPUPreview, "MeshModifiers.GPUPreviewActive", "1 when the target mesh is drawn by the GPU modifier program",
-                         &MeshModifierEditorSubsystemWatches::readGPUPreviewActive );
+                         &MeshModifierEditorSubsystemWatches::readGPUPreviewActive, Render );
     SW_AUTOMATION_WATCH( meshModifierCenterOffset, "MeshModifiers.SelectedCenterOffset", "Distance of the selected modifier's gizmo center from the source bounds center",
-                         &MeshModifierEditorSubsystemWatches::readSelectedCenterOffset );
+                         &MeshModifierEditorSubsystemWatches::readSelectedCenterOffset, Simulation );
     SW_AUTOMATION_WATCH( meshModifierFirstParam, "MeshModifiers.SelectedFirstParam", "First (scalar) parameter of the selected modifier",
-                         &MeshModifierEditorSubsystemWatches::readSelectedFirstParam );
-    SW_AUTOMATION_WATCH( meshModifierNestedCount, "MeshModifiers.NestedCount", "Nested modifiers of the selected Deformable", &MeshModifierEditorSubsystemWatches::readNestedCount );
+                         &MeshModifierEditorSubsystemWatches::readSelectedFirstParam, Simulation );
+    SW_AUTOMATION_WATCH( meshModifierNestedCount, "MeshModifiers.NestedCount", "Nested modifiers of the selected Deformable", &MeshModifierEditorSubsystemWatches::readNestedCount, Simulation );
     SW_AUTOMATION_WATCH( meshModifierCurveListItems, "MeshModifiers.CurveListItemCount", "Items of the selected modifier's first curve list",
-                         &MeshModifierEditorSubsystemWatches::readCurveListItemCount );
+                         &MeshModifierEditorSubsystemWatches::readCurveListItemCount, Simulation );
     SW_AUTOMATION_WATCH( meshModifierCurveListKeys, "MeshModifiers.CurveListKeyCount", "Keys over all items of the selected modifier's first curve list",
-                         &MeshModifierEditorSubsystemWatches::readCurveListKeyCount );
+                         &MeshModifierEditorSubsystemWatches::readCurveListKeyCount, Simulation );
     SW_AUTOMATION_WATCH( meshModifierReferenceList, "MeshModifiers.ReferenceListCount", "Named items of the selected modifier's first reference list",
-                         &MeshModifierEditorSubsystemWatches::readReferenceListCount );
+                         &MeshModifierEditorSubsystemWatches::readReferenceListCount, Simulation );
 } // namespace sw::editor

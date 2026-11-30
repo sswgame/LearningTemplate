@@ -99,11 +99,11 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorAnimationRewindTrackCount, "Editor.AnimationRewindTrackCount", "Animation rewind tracks of the active scene (fails while there is no active scene)",
-                         &AnimationRewindViewModelInternal::readTrackCount );
+                         &AnimationRewindViewModelInternal::readTrackCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationRewindHistorySeconds, "Editor.AnimationRewindHistorySeconds", "Seconds of animation history the active scene's rewind holds",
-                         &AnimationRewindViewModelInternal::readHistorySeconds );
+                         &AnimationRewindViewModelInternal::readHistorySeconds, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationRewindScrubbing, "Editor.AnimationRewindScrubbing", "1 while the active scene's animation rewind shows a past time",
-                         &AnimationRewindViewModelInternal::readScrubbing );
+                         &AnimationRewindViewModelInternal::readScrubbing, Simulation );
 
     AnimationRewindViewModel::AnimationRewindViewModel()
         : _listScratchPosition{}

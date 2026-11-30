@@ -61,13 +61,13 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorHierarchyVisibleRoots, "Editor.HierarchyVisibleRoots", "Root rows the Hierarchy showed in the last frame (after its filter)",
-                         &readHierarchyVisibleRoots );
+                         &readHierarchyVisibleRoots, Simulation );
     SW_AUTOMATION_WATCH( editorHierarchyRowIndex, "Editor.HierarchyRowIndex",
                          "Row index (from 0) among the Hierarchy object rows (expanded, after the filter) of the object named by gv_editorWatchHierarchyObject (-1 when not listed)",
-                         &readHierarchyRowIndex );
+                         &readHierarchyRowIndex, Simulation );
     SW_AUTOMATION_WATCH( editorHierarchyRowRebuildCount, "Editor.HierarchyRowRebuildCount",
                          "Times the Hierarchy row model was rebuilt (roots and filter matches); rises only when the scene structure, tags or filter text change",
-                         &readHierarchyRowRebuildCount );
+                         &readHierarchyRowRebuildCount, Simulation );
     SW_AUTOMATION_WATCH( editorHierarchyRowIcon, "Editor.HierarchyRowIcon", "Icon code point of the Hierarchy row of the object named by gv_editorWatchObject",
-                         &readHierarchyRowIcon );
+                         &readHierarchyRowIcon, Simulation );
 } // namespace sw::editor

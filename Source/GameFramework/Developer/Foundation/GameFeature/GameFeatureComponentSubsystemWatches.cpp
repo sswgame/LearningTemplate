@@ -29,5 +29,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( gameFeatureAddedComponents, "GameFeature.AddedComponents", "Components the active game features added to their receivers", &GameFeatureComponentSubsystemDevInternal::readAddedComponents );
+    SW_AUTOMATION_WATCH( gameFeatureAddedComponents, "GameFeature.AddedComponents", "Components the active game features added to their receivers", &GameFeatureComponentSubsystemDevInternal::readAddedComponents, Simulation );
 } // namespace sw

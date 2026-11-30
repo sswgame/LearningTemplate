@@ -62,8 +62,8 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorMemorySnapshotCount, "Editor.MemorySnapshotCount", "Snapshots the Memory panel holds", &MemoryWatchesInternal::readSnapshotCount );
-    SW_AUTOMATION_WATCH( editorMemoryTableRows, "Editor.MemoryTableRows", "Rows of the Memory panel table drawn last (after filters)", &MemoryWatchesInternal::readTableRows );
-    SW_AUTOMATION_WATCH( editorMemoryExportCount, "Editor.MemoryExportCount", "Finished CSV exports of the Memory panel (written or failed)", &MemoryWatchesInternal::readFinishedExportCount );
-    SW_AUTOMATION_WATCH( editorMemoryCompareMode, "Editor.MemoryCompareMode", "1 while the Memory panel compares two snapshots", &MemoryWatchesInternal::readCompareMode );
+    SW_AUTOMATION_WATCH( editorMemorySnapshotCount, "Editor.MemorySnapshotCount", "Snapshots the Memory panel holds", &MemoryWatchesInternal::readSnapshotCount, Simulation );
+    SW_AUTOMATION_WATCH( editorMemoryTableRows, "Editor.MemoryTableRows", "Rows of the Memory panel table drawn last (after filters)", &MemoryWatchesInternal::readTableRows, Simulation );
+    SW_AUTOMATION_WATCH( editorMemoryExportCount, "Editor.MemoryExportCount", "Finished CSV exports of the Memory panel (written or failed)", &MemoryWatchesInternal::readFinishedExportCount, Simulation );
+    SW_AUTOMATION_WATCH( editorMemoryCompareMode, "Editor.MemoryCompareMode", "1 while the Memory panel compares two snapshots", &MemoryWatchesInternal::readCompareMode, Simulation );
 } // namespace sw::editor

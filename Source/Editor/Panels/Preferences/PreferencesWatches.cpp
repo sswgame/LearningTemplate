@@ -48,11 +48,11 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorPreferencesVisibleSections, "Editor.PreferencesVisibleSections", "Sections the Preferences window listed in the last frame (after its search)",
-                         &readPreferencesVisibleSections );
+                         &readPreferencesVisibleSections, Simulation );
     SW_AUTOMATION_WATCH( editorPreferencesSavedKeyCount, "Editor.PreferencesSavedKeyCount", "Keys saved in EditorPreferences.json (only values that differ from the defaults)",
-                         &readPreferencesSavedKeyCount );
+                         &readPreferencesSavedKeyCount, Simulation );
     SW_AUTOMATION_WATCH( editorShortcutConflictCount, "Editor.ShortcutConflictCount", "Conflicts the Keyboard Shortcuts window is asking about",
-                         &readShortcutConflictCount );
+                         &readShortcutConflictCount, Simulation );
     SW_AUTOMATION_WATCH( editorShortcutOverrideCount, "Editor.ShortcutOverrideCount", "Commands whose shortcut the user changed",
-                         &readShortcutOverrideCount );
+                         &readShortcutOverrideCount, Simulation );
 } // namespace sw::editor

@@ -216,10 +216,10 @@ namespace sw
     }
 
     SW_AUTOMATION_QUERY_WATCH( playgroundNavTestPathLength, "PlaygroundNav.TestPathLength", "Length (m) of the last async navmesh path the probe on target received; absent before the first",
-                               &NavPathTestInternal::readPathLength, true, false );
-    SW_AUTOMATION_QUERY_WATCH( playgroundNavTestResultCount, "PlaygroundNav.TestResultCount", "Async path results the probe on target received", &NavPathTestInternal::readResultCount, true, false );
+                               &NavPathTestInternal::readPathLength, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( playgroundNavTestResultCount, "PlaygroundNav.TestResultCount", "Async path results the probe on target received", &NavPathTestInternal::readResultCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( playgroundNavTestCancelLeaks, "PlaygroundNav.TestCancelLeaks", "Cancelled async path queries of the probe on target that still delivered a result (must stay 0)",
-                               &NavPathTestInternal::readCancelLeaks, true, false );
+                               &NavPathTestInternal::readCancelLeaks, true, false, Simulation );
 } // namespace sw
 
 #include "NavPathTestComponent.cpp.gen.inl"

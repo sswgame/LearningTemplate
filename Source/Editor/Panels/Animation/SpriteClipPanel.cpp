@@ -171,13 +171,13 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( SpriteClipPanel, SpriteClipPanel::kPanelID, EditorPanelCategory::Tool, 1600 );
     SW_AUTOMATION_WATCH( editorSpriteClipFrameCount, "Editor.SpriteClipFrameCount", "Frames of the document the Sprite Clip window holds (fails while it is closed or has no document)",
-                         &SpriteClipPanelInternal::readFrameCount );
+                         &SpriteClipPanelInternal::readFrameCount, Simulation );
     SW_AUTOMATION_WATCH( editorSpriteClipSelectedFrameWidth, "Editor.SpriteClipSelectedFrameWidthPx", "Width in atlas pixels of the frame selected in the Sprite Clip window",
-                         &SpriteClipPanelInternal::readSelectedFrameWidthPixels );
+                         &SpriteClipPanelInternal::readSelectedFrameWidthPixels, Simulation );
     SW_AUTOMATION_WATCH( editorSpriteClipSelectedFrameOnPixels, "Editor.SpriteClipSelectedFrameOnPixels", "1 when every edge of the selected sprite frame sits on an atlas pixel boundary",
-                         &SpriteClipPanelInternal::readSelectedFrameOnPixels );
+                         &SpriteClipPanelInternal::readSelectedFrameOnPixels, Render );
     SW_AUTOMATION_WATCH( editorSpriteClipAnimationCount, "Editor.SpriteClipAnimationCount", "Named animations of the document the Sprite Clip window holds",
-                         &SpriteClipPanelInternal::readAnimationCount );
+                         &SpriteClipPanelInternal::readAnimationCount, Simulation );
 
     SpriteClipPanel::SpriteClipPanel()
         : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, false }

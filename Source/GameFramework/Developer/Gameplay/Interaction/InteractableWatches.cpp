@@ -91,12 +91,12 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( interactionFocus, "Interaction.Focus", "Name of the object the interactor on target focuses, none without one", &InteractableWatchesInternal::readFocus, true, false );
-    SW_AUTOMATION_QUERY_WATCH( interactionStepMode, "Interaction.StepMode", "Input mode of the interaction step the interactor on target is in, none when idle", &InteractableWatchesInternal::readStepMode, true, false );
+    SW_AUTOMATION_QUERY_WATCH( interactionFocus, "Interaction.Focus", "Name of the object the interactor on target focuses, none without one", &InteractableWatchesInternal::readFocus, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( interactionStepMode, "Interaction.StepMode", "Input mode of the interaction step the interactor on target is in, none when idle", &InteractableWatchesInternal::readStepMode, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionReactionOpen, "Interaction.ReactionOpen", "1 while the reaction step of the interactor on target is open (press now)",
-                               &InteractableWatchesInternal::readReactionOpen, true, false );
+                               &InteractableWatchesInternal::readReactionOpen, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionHeldMaxDistance, "Interaction.HeldMaxDistance", "Max distance (m) of the interaction definition the interactable on target holds",
-                               &InteractableWatchesInternal::readHeldMaxDistance, true, false );
+                               &InteractableWatchesInternal::readHeldMaxDistance, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( interactionHeldDefinition, "Interaction.HeldDefinition", "Address of the interaction definition the interactable on target holds (equal on two holders = one shared copy)",
-                               &InteractableWatchesInternal::readHeldDefinition, true, false );
+                               &InteractableWatchesInternal::readHeldDefinition, true, false, Simulation );
 } // namespace sw

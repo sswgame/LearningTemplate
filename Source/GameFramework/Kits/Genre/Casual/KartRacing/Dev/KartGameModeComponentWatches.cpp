@@ -17,9 +17,9 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( kartRacingPhase, "KartRacing.Phase", "MatchPhase name of the race (Warmup is the countdown)", KartGameModeComponent, &KartGameModeComponent::getPhase );
+    SW_AUTOMATION_GETTER_WATCH( kartRacingPhase, "KartRacing.Phase", "MatchPhase name of the race (Warmup is the countdown)", KartGameModeComponent, &KartGameModeComponent::getPhase, Simulation );
     SW_AUTOMATION_GETTER_WATCH( kartRacingFinishPlace, "KartRacing.PlayerFinishPlace", "Final place of the player kart (0 = not decided)", KartGameModeComponent,
-                                &KartGameModeComponent::getPlayerFinishPlace );
-    SW_AUTOMATION_GETTER_WATCH( kartRacingSpeed, "KartRacing.PlayerSpeed", "Forward speed of the player kart (m/s)", KartGameModeComponent, &KartGameModeComponent::getPlayerSpeed );
-    SW_AUTOMATION_GETTER_WATCH( kartRacingFinished, "KartRacing.FinishedCount", "Karts with a final place", KartGameModeComponent, &KartGameModeComponent::getFinishedCount );
+                                &KartGameModeComponent::getPlayerFinishPlace, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( kartRacingSpeed, "KartRacing.PlayerSpeed", "Forward speed of the player kart (m/s)", KartGameModeComponent, &KartGameModeComponent::getPlayerSpeed, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( kartRacingFinished, "KartRacing.FinishedCount", "Karts with a final place", KartGameModeComponent, &KartGameModeComponent::getFinishedCount, Simulation );
 } // namespace sw

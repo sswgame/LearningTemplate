@@ -278,7 +278,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( appAssertDialogInstalled, "App.AssertDialogInstalled", "1 when the interactive assert dialog is installed (editor runs a person watches; never in automated runs)",
-                         &AssertDialogInternal::readAssertDialogInstalled );
+                         &AssertDialogInternal::readAssertDialogInstalled, Simulation );
 
     namespace
     {

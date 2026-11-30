@@ -35,7 +35,7 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( editorThemeName, "Editor.ThemeName", "Active theme token set name (dark, light, highcontrast, ...)", &readThemeName,
-                               false, false );
-    SW_AUTOMATION_WATCH( editorAccentColor, "Editor.AccentColor", "Accent color as 0xRRGGBB", &readAccentColor );
-    SW_AUTOMATION_WATCH( editorUIScale, "Editor.UIScale", "Editor UI scale (1 = 96 DPI)", &readUIScale );
+                               false, false, Simulation );
+    SW_AUTOMATION_WATCH( editorAccentColor, "Editor.AccentColor", "Accent color as 0xRRGGBB", &readAccentColor, Simulation );
+    SW_AUTOMATION_WATCH( editorUIScale, "Editor.UIScale", "Editor UI scale (1 = 96 DPI)", &readUIScale, Simulation );
 } // namespace sw::editor

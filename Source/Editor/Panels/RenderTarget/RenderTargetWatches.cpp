@@ -120,20 +120,20 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WALL_WATCH( editorRenderTargetSnapshotReady, "Editor.RenderTargetSnapshotReady", "1 when the Render Targets panel holds a CPU snapshot of the picked target",
-                              &readRenderTargetSnapshotReady, &readRenderTargetActivity );
+                              &readRenderTargetSnapshotReady, &readRenderTargetActivity, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetSelectedDepth, "Editor.RenderTargetSelectedDepth", "1 when the Render Targets panel shows a depth attachment",
-                         &readRenderTargetSelectedDepth );
+                         &readRenderTargetSelectedDepth, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetChannel, "Editor.RenderTargetChannel", "RenderTargetChannel name of the channel the Render Targets panel shows",
-                         &readRenderTargetChannel );
+                         &readRenderTargetChannel, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetLinearized, "Editor.RenderTargetLinearized", "1 when the Render Targets panel linearizes depth",
-                         &readRenderTargetLinearized );
+                         &readRenderTargetLinearized, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetPixelRed, "Editor.RenderTargetPixelRed",
                          "First channel (depth for a depth target) of the pixel last read under the mouse in the Render Targets panel; no value before one is read",
-                         &readRenderTargetPixelRed );
+                         &readRenderTargetPixelRed, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetPassUses, "Editor.RenderTargetPassUses", "Passes that write plus passes that read the target the Render Targets panel shows (producers and consumers)",
-                         &readRenderTargetPassUses );
+                         &readRenderTargetPassUses, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetHistogramCount, "Editor.RenderTargetHistogramCount", "Values counted in the histogram of the Render Targets panel snapshot (0 without one)",
-                         &readRenderTargetHistogramCount );
+                         &readRenderTargetHistogramCount, Render );
     SW_AUTOMATION_WATCH( editorRenderTargetFixedRange, "Editor.RenderTargetFixedRange", "1 when the Render Targets panel shows a fixed value range",
-                         &readRenderTargetFixedRange );
+                         &readRenderTargetFixedRange, Render );
 } // namespace sw::editor

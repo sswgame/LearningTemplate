@@ -42,8 +42,8 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( socketPartPoolTakeHits, "SocketPartPoolSubsystem.TakeHits", "Appearance parts the socket part pool handed out from rest (cumulative)",
-                         &SocketPartPoolWatchesInternal::readTakeHitCount );
+                         &SocketPartPoolWatchesInternal::readTakeHitCount, Simulation );
     SW_AUTOMATION_WATCH( socketPartPoolTakeMisses, "SocketPartPoolSubsystem.TakeMisses", "Appearance part requests the socket part pool could not serve (the part was spawned new, cumulative)",
-                         &SocketPartPoolWatchesInternal::readTakeMissCount );
-    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &SocketPartPoolWatchesInternal::readStoredCount );
+                         &SocketPartPoolWatchesInternal::readTakeMissCount, Simulation );
+    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &SocketPartPoolWatchesInternal::readStoredCount, Simulation );
 } // namespace sw

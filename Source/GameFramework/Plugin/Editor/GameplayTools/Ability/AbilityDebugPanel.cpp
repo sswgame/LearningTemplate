@@ -289,10 +289,10 @@ namespace sw::editor
     SW_EDITOR_PANEL( AbilityDebugPanel, AbilityDebugPanel::kPanelID, EditorPanelCategory::Custom, 9310 );
     SW_AUTOMATION_WATCH( editorAbilityDebugAttributeCount, "Editor.AbilityDebugAttributeCount",
                          "Attributes of the Ability Debugger's target as it last drew (fails while closed, stopped or without a target)",
-                         &AbilityDebugPanelInternal::readAttributeCount );
+                         &AbilityDebugPanelInternal::readAttributeCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityDebugLogCount, "Editor.AbilityDebugLogCount",
                          "Recent effect log rows (applied, rejected with the reason, removed with the cause) of the Ability Debugger's target as it last drew",
-                         &AbilityDebugPanelInternal::readLogCount );
+                         &AbilityDebugPanelInternal::readLogCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityDebugAbilityCount, "Editor.AbilityDebugAbilityCount", "Granted abilities of the Ability Debugger's target as it last drew",
-                         &AbilityDebugPanelInternal::readAbilityCount );
+                         &AbilityDebugPanelInternal::readAbilityCount, Simulation );
 } // namespace sw::editor

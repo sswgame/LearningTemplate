@@ -984,12 +984,12 @@ namespace sw::editor
 
     // 원본 임포트는 워커에서 돈다 — 시나리오가 원본을 쓴 뒤 결과를 읽으려면 임포트가 끝난 것을 알아야 한다. `Busy` 는 0 이 될 때까지, `FinishedCount` 는 시작 값보다 커질 때까지 기다린다.
     SW_AUTOMATION_WALL_WATCH( editorAssetImportBusy, "Editor.AssetImportBusy", "1 while a changed source (model, texture, heightfield) is being imported or waits for the import",
-                              &AssetHotReloadSubsystemInternal::readImportBusy, &AssetHotReloadSubsystemInternal::readImportActivity );
+                              &AssetHotReloadSubsystemInternal::readImportBusy, &AssetHotReloadSubsystemInternal::readImportActivity, Simulation );
     // 활동 수 없음: 기다리는 값이 끝난 수 그 자체다 — 임포터는 워커에서 원본 하나를 한 번에 돌아 그 사이의 진척을 내지 않는다.
     SW_AUTOMATION_WALL_WATCH( editorAssetImportFinishedCount, "Editor.AssetImportFinishedCount", "Changed sources whose import finished (success or failure) in this editor session",
-                              &AssetHotReloadSubsystemInternal::readImportFinishedCount, nullptr );
+                              &AssetHotReloadSubsystemInternal::readImportFinishedCount, nullptr, Simulation );
     // 연쇄 리로드는 파일 감시가 부모 저장을 알린 뒤에 돈다 — 감시는 바깥 일(OS 파일 감시)이라 벽시계로 기다린다(`SW_AUTOMATION_WALL_WATCH`).
     // 활동 수 없음: OS 파일 감시 알림 하나를 기다린다 — 알림 앞에 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorAssetCascadeReloadCount, "Editor.AssetCascadeReloadCount", "Assets reloaded because an asset they inline at load (a _base parent) changed",
-                              &AssetHotReloadSubsystemInternal::readCascadeReloadCount, nullptr );
+                              &AssetHotReloadSubsystemInternal::readCascadeReloadCount, nullptr, Simulation );
 } // namespace sw::editor

@@ -139,9 +139,9 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorPlatformWindows, "Editor.PlatformWindows", "Editor floating windows (OS windows outside the main window) that have an RHI swap chain",
-                         &ImGuiRendererInternal::readPlatformWindows );
+                         &ImGuiRendererInternal::readPlatformWindows, Render );
     SW_AUTOMATION_WATCH( editorPlatformWindowFrames, "Editor.PlatformWindowFrames", "Times the editor drew a floating window into its own swap chain (cumulative)",
-                         &ImGuiRendererInternal::readPlatformWindowFrames );
+                         &ImGuiRendererInternal::readPlatformWindowFrames, Render );
 } // namespace sw::editor
 
 namespace sw::editor

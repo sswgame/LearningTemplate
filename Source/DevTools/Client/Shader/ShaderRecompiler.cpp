@@ -51,9 +51,9 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( shaderHotReload, "Shader.HotReload", "1 when this run has the shader hot reload recompiler (Ctrl+F8 - gv_shaderHotReload), else 0",
-                         &ShaderRecompilerInternal::readLiveCompiler );
+                         &ShaderRecompilerInternal::readLiveCompiler, Render );
     SW_AUTOMATION_WATCH( shaderRecompilePassCount, "Shader.RecompilePassCount", "Shader recompile passes (Ctrl+F8) that finished in this run",
-                         &ShaderRecompilerInternal::readCompilePassCount );
+                         &ShaderRecompilerInternal::readCompilePassCount, Render );
 
     ShaderRecompiler::ShaderRecompiler() = default;
 

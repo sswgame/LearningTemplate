@@ -62,6 +62,6 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( surfaceSubmersion, "Surface.Submersion", "Submerged fraction (0..1) the target's CharacterWetnessComponent measured last", &CharacterWetnessWatchesInternal::readSubmersion, true,
-                               false );
-    SW_AUTOMATION_QUERY_WATCH( surfaceRainExposure, "Surface.RainExposure", "Rain strength on the target (weather value; 0 under a roof)", &CharacterWetnessWatchesInternal::readRainExposure, true, false );
+                               false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceRainExposure, "Surface.RainExposure", "Rain strength on the target (weather value; 0 under a roof)", &CharacterWetnessWatchesInternal::readRainExposure, true, false, Simulation );
 } // namespace sw

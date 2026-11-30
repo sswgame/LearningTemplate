@@ -54,13 +54,13 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorNoSearchResultHintShown, "Editor.NoSearchResultHintShown", "1 when a panel drew its zero-results hint for a search this or last frame",
-                         &readNoSearchResultHintShown );
+                         &readNoSearchResultHintShown, Simulation );
     SW_AUTOMATION_WATCH( editorGraphNodeCount, "Editor.GraphNodeCount", "Nodes of the node graph canvas drawn most recently (dialogue, animation, extension graphs)",
-                         &readGraphNodeCount );
+                         &readGraphNodeCount, Simulation );
     SW_AUTOMATION_WATCH( editorGraphAutoLinkCount, "Editor.GraphAutoLinkCount", "Links the node graph canvas made from a pin dragged to empty space to the node picked there (running total)",
-                         &readGraphAutoLinkCount );
+                         &readGraphAutoLinkCount, Simulation );
     SW_AUTOMATION_WATCH( editorGraphAlignedNodeCount, "Editor.GraphAlignedNodeCount", "Nodes the last Align command of a node graph canvas moved (0 when too few were selected)",
-                         &readGraphAlignedNodeCount );
-    SW_AUTOMATION_WATCH( editorGraphCommentCount, "Editor.GraphCommentCount", "Comment boxes of the node graph canvas drawn most recently", &readGraphCommentCount );
-    SW_AUTOMATION_WATCH( editorGraphMinimapShown, "Editor.GraphMinimapShown", "1 when the node graph canvas drawn most recently showed its minimap", &readGraphMinimapShown );
+                         &readGraphAlignedNodeCount, Simulation );
+    SW_AUTOMATION_WATCH( editorGraphCommentCount, "Editor.GraphCommentCount", "Comment boxes of the node graph canvas drawn most recently", &readGraphCommentCount, Simulation );
+    SW_AUTOMATION_WATCH( editorGraphMinimapShown, "Editor.GraphMinimapShown", "1 when the node graph canvas drawn most recently showed its minimap", &readGraphMinimapShown, Simulation );
 } // namespace sw::editor

@@ -107,19 +107,19 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorInspectorLayoutRebuildCount, "Editor.InspectorLayoutRebuildCount",
                          "Times the Inspector property grid rebuilt a category layout (grows only when the type, search text or type registry generation change)",
-                         &readInspectorLayoutRebuildCount );
+                         &readInspectorLayoutRebuildCount, Simulation );
     SW_AUTOMATION_WATCH( editorInspectorMethodRows, "Editor.InspectorMethodRows",
-                         "FUNCTION rows the Inspector drew in its last frame (CallInEditor only unless the diagnostic view is on)", &readInspectorMethodRows );
+                         "FUNCTION rows the Inspector drew in its last frame (CallInEditor only unless the diagnostic view is on)", &readInspectorMethodRows, Simulation );
     SW_AUTOMATION_WATCH( editorInspectorHiddenMethods, "Editor.InspectorHiddenMethods",
-                         "FUNCTIONs without CallInEditor the Inspector hid in its last frame (0 while the diagnostic view shows all)", &readInspectorHiddenMethods );
+                         "FUNCTIONs without CallInEditor the Inspector hid in its last frame (0 while the diagnostic view shows all)", &readInspectorHiddenMethods, Simulation );
     SW_AUTOMATION_WATCH( editorInspectorFavoriteMethodRows, "Editor.InspectorFavoriteMethodRows",
-                         "Starred FUNCTION rows the Inspector drew at the top of the method list in its last frame (the repeat-action list)", &readInspectorFavoriteMethodRows );
+                         "Starred FUNCTION rows the Inspector drew at the top of the method list in its last frame (the repeat-action list)", &readInspectorFavoriteMethodRows, Simulation );
     SW_AUTOMATION_WATCH( editorInspectorCallTargets, "Editor.InspectorCallTargets",
-                         "Objects the Inspector's last FUNCTION call reached (every selected object in a multi-selection)", &readInspectorCallTargets );
+                         "Objects the Inspector's last FUNCTION call reached (every selected object in a multi-selection)", &readInspectorCallTargets, Simulation );
     SW_AUTOMATION_WATCH( editorInspectorCallFailures, "Editor.InspectorCallFailures",
-                         "Objects on which the Inspector's last FUNCTION call failed (missing or unconvertible argument, function gone)", &readInspectorCallFailures );
+                         "Objects on which the Inspector's last FUNCTION call failed (missing or unconvertible argument, function gone)", &readInspectorCallFailures, Simulation );
     SW_AUTOMATION_WATCH( editorInspectorFilledRows, "Editor.InspectorFilledRows",
-                         "Property rows the Inspector filled with values in its last frame (rows outside the visible area are not filled)", &readInspectorFilledRows );
+                         "Property rows the Inspector filled with values in its last frame (rows outside the visible area are not filled)", &readInspectorFilledRows, Simulation );
     SW_AUTOMATION_WATCH( editorInspectorSkippedRows, "Editor.InspectorSkippedRows",
-                         "Top-level property rows the Inspector kept as height only in its last frame because they were outside the visible area", &readInspectorSkippedRows );
+                         "Top-level property rows the Inspector kept as height only in its last frame because they were outside the visible area", &readInspectorSkippedRows, Simulation );
 } // namespace sw::editor

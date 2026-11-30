@@ -52,6 +52,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( onlineSessionState, "Online.SessionState", "OnlineClientState name of the online session", &OnlineSessionSubsystemWatchesInternal::readState );
-    SW_AUTOMATION_WATCH( onlineSessionClientCount, "Online.SessionClientCount", "Kit clients the online session built from the loaded kits", &OnlineSessionSubsystemWatchesInternal::readClientCount );
+    SW_AUTOMATION_WATCH( onlineSessionState, "Online.SessionState", "OnlineClientState name of the online session", &OnlineSessionSubsystemWatchesInternal::readState, Simulation );
+    SW_AUTOMATION_WATCH( onlineSessionClientCount, "Online.SessionClientCount", "Kit clients the online session built from the loaded kits", &OnlineSessionSubsystemWatchesInternal::readClientCount, Simulation );
 } // namespace sw

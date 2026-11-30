@@ -86,14 +86,14 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( inputOSDeviceInputBlocked, "Input.OSDeviceInputBlocked", "1 while unattended automation drops the person's mouse and keyboard window events",
-                         &readOSDeviceInputBlocked );
+                         &readOSDeviceInputBlocked, Simulation );
     SW_AUTOMATION_WATCH( inputVirtualCursorEnabled, "Input.VirtualCursorEnabled", "1 while the gamepad virtual cursor is on (command directors turn it on for play)",
-                         &readVirtualCursorEnabled );
-    SW_AUTOMATION_WATCH( inputMouseX, "Input.MouseX", "Mouse pointer X in window client pixels (the gamepad virtual cursor moves it too)", &readMouseX );
-    SW_AUTOMATION_WATCH( inputMouseY, "Input.MouseY", "Mouse pointer Y in window client pixels (the gamepad virtual cursor moves it too)", &readMouseY );
+                         &readVirtualCursorEnabled, Simulation );
+    SW_AUTOMATION_WATCH( inputMouseX, "Input.MouseX", "Mouse pointer X in window client pixels (the gamepad virtual cursor moves it too)", &readMouseX, Simulation );
+    SW_AUTOMATION_WATCH( inputMouseY, "Input.MouseY", "Mouse pointer Y in window client pixels (the gamepad virtual cursor moves it too)", &readMouseY, Simulation );
     SW_AUTOMATION_WATCH( inputRawMouseEvents, "Input.RawMouseEvents", "Raw mouse motion reports the OS delivered so far (Win32 WM_INPUT, registered only while the cursor is locked); only grows",
-                         &readRawMouseEvents );
+                         &readRawMouseEvents, Simulation );
     SW_AUTOMATION_WATCH( inputMouseLockActive, "Input.MouseLockActive", "1 while the engine wants the OS mouse lock on (a lock mode is requested and the game owns the pointer)",
-                         &readMouseLockActive );
-    SW_AUTOMATION_WATCH( inputWindowFocused, "Input.WindowFocused", "1 while the input manager holds window focus (updated by focus messages; true without a window)", &readWindowFocused );
+                         &readMouseLockActive, Simulation );
+    SW_AUTOMATION_WATCH( inputWindowFocused, "Input.WindowFocused", "1 while the input manager holds window focus (updated by focus messages; true without a window)", &readWindowFocused, Simulation );
 } // namespace sw

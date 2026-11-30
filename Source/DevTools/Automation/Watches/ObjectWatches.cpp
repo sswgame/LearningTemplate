@@ -223,21 +223,21 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &readObjectX, true, false );
-    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", &readObjectY, true, false );
-    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", &readObjectZ, true, false );
-    SW_AUTOMATION_QUERY_WATCH( objectExists, "Object.Exists", "1 when the active scene has an object named target", &readObjectExists, true, false );
+    SW_AUTOMATION_QUERY_WATCH( objectX, "Object.X", "World X of the target object (m)", &readObjectX, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectY, "Object.Y", "World Y of the target object (m)", &readObjectY, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectZ, "Object.Z", "World Z of the target object (m)", &readObjectZ, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectExists, "Object.Exists", "1 when the active scene has an object named target", &readObjectExists, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectProperty, "Object.Property", "Component property of the target object (key = <ComponentType>.<property>; numbers and strings)",
-                               &readObjectProperty, true, true );
-    SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &readObjectDistanceTo, true, true );
-    SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &readCameraDrawnAspect, true, false );
+                               &readObjectProperty, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectDistanceTo, "Object.DistanceTo", "World distance from the target object to the object named key (m)", &readObjectDistanceTo, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraDrawnAspect, "Camera.DrawnAspect", "Width over height of the view the target object's camera drew last (0 = never drawn)", &readCameraDrawnAspect, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraObjectInFrustum, "Camera.ObjectInFrustum",
                                "1 when the target object's render bounds touch the frustum of the camera drawing this frame (geometry only - occlusion is not checked)",
-                               &readCameraObjectInFrustum, true, false );
+                               &readCameraObjectInFrustum, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraObjectScreenSize, "Camera.ObjectScreenSize",
                                "On-screen size (bounds diameter / screen height, as LOD uses) of the target object for the camera drawing this frame; 0 outside the frustum",
-                               &readCameraObjectScreenSize, true, false );
-    SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &readFrameCameraObject, false, false );
+                               &readCameraObjectScreenSize, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraFrameObject, "Camera.FrameObject", "Name of the object whose camera draws this frame (a sequencer cut camera while one covers the frame)", &readFrameCameraObject, false, false, Simulation );
 } // namespace sw
 
 // Engine/Behavior/ActionRegistry.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).

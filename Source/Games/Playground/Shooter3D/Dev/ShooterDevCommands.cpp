@@ -372,17 +372,17 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_GETTER_WATCH( shooterWeaponIndex, "Shooter.WeaponIndex", "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)", ShooterPlayerComponent, &ShooterPlayerComponent::getWeaponIndex );
-    SW_AUTOMATION_GETTER_WATCH( shooterPlayerAlive, "Shooter.PlayerAlive", "1 while the first shooter player is alive", ShooterPlayerComponent, &ShooterPlayerComponent::isAlive );
-    SW_AUTOMATION_GETTER_WATCH( shooterShotCount, "Shooter.ShotCount", "Shots the first shooter player fired", ShooterPlayerComponent, &ShooterPlayerComponent::getShotCount );
+    SW_AUTOMATION_GETTER_WATCH( shooterWeaponIndex, "Shooter.WeaponIndex", "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)", ShooterPlayerComponent, &ShooterPlayerComponent::getWeaponIndex, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterPlayerAlive, "Shooter.PlayerAlive", "1 while the first shooter player is alive", ShooterPlayerComponent, &ShooterPlayerComponent::isAlive, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterShotCount, "Shooter.ShotCount", "Shots the first shooter player fired", ShooterPlayerComponent, &ShooterPlayerComponent::getShotCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( shooterFireReady, "Shooter.FireReady", "1 while the first shooter player's weapon can fire its next shot (cooldown and reload over, ammo in the magazine)", ShooterPlayerComponent,
-                                &ShooterPlayerComponent::isFireReady );
-    SW_AUTOMATION_GETTER_WATCH( shooterOnGround, "Shooter.OnGround", "1 while the first shooter player stands on the ground", ShooterPlayerComponent, &ShooterPlayerComponent::isOnGround );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterShotDamage, "Shooter.ShotDamage", "Damage of one pellet of the projectile loaded in the first shooter player's weapon", ShooterPlayerComponent, &ShooterDevCommandsInternal::readShotDamage );
-    SW_AUTOMATION_GETTER_WATCH( shooterTracerWidth, "Shooter.TracerWidth", "Width of the last tracer the first shooter player drew (the projectile's trail)", ShooterPlayerComponent, &ShooterPlayerComponent::getLastTracerWidth );
+                                &ShooterPlayerComponent::isFireReady, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterOnGround, "Shooter.OnGround", "1 while the first shooter player stands on the ground", ShooterPlayerComponent, &ShooterPlayerComponent::isOnGround, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterShotDamage, "Shooter.ShotDamage", "Damage of one pellet of the projectile loaded in the first shooter player's weapon", ShooterPlayerComponent, &ShooterDevCommandsInternal::readShotDamage, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterTracerWidth, "Shooter.TracerWidth", "Width of the last tracer the first shooter player drew (the projectile's trail)", ShooterPlayerComponent, &ShooterPlayerComponent::getLastTracerWidth, Simulation );
     SW_AUTOMATION_GETTER_WATCH( shooterTracerStartAhead, "Shooter.TracerStartAhead",
                                 "How far ahead of the eye along the aim the last tracer started (m; in first person the muzzle of the view gun, in front of the gun)", ShooterPlayerComponent,
-                                &ShooterPlayerComponent::getLastTracerStartAhead );
+                                &ShooterPlayerComponent::getLastTracerStartAhead, Simulation );
     // 등록 줄은 기능 파일로 옮길 때(165e16647c) 빠졌다 — 함수만 남아 명령이 없었다.
     SW_DEV_COMMAND( CheatAmmo, "cheat.ammo", "cheat.ammo", "Add two magazines of reserve ammo to every weapon of every shooter player", &ShooterDevCommandsInternal::runAmmo );
     SW_DEV_COMMAND( CheatShooterHeal, "cheat.shooter.heal", "cheat.shooter.heal", "Fill the health of every living shooter player", &ShooterDevCommandsInternal::runHeal );
@@ -393,16 +393,16 @@ namespace sw
                     "Turn every shooter player toward a named object (plus height m), or toward the chest of the nearest enemy", &ShooterDevCommandsInternal::runAim );
     SW_DEV_COMMAND( ShooterProjectile, "cheat.shooter.projectile", "cheat.shooter.projectile [projectile id]",
                     "Load a projectile into the current weapon of every shooter player (no id: the weapon's own projectile)", &ShooterDevCommandsInternal::runProjectile );
-    SW_AUTOMATION_GETTER_WATCH( shooterEnemyHitCount, "Shooter.EnemyHitCount", "Shots of the first shooter player that hit an enemy", ShooterPlayerComponent, &ShooterPlayerComponent::getHitCount );
-    SW_AUTOMATION_GETTER_WATCH( shooterServerHealth, "Shooter.ServerHealth", "Health the match server last reported to the first shooter player (-1 before the first report)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerHealth );
-    SW_AUTOMATION_GETTER_WATCH( shooterServerKillCount, "Shooter.ServerKillCount", "Kills the match server last reported to the first shooter player (0 without a server)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerKillCount );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterPlayerControllerKind, "Shooter.PlayerControllerKind", "PawnControllerKind name of who possesses the first shooter player", ShooterPlayerComponent, &ShooterDevCommandsInternal::readControllerKind );
+    SW_AUTOMATION_GETTER_WATCH( shooterEnemyHitCount, "Shooter.EnemyHitCount", "Shots of the first shooter player that hit an enemy", ShooterPlayerComponent, &ShooterPlayerComponent::getHitCount, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterServerHealth, "Shooter.ServerHealth", "Health the match server last reported to the first shooter player (-1 before the first report)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerHealth, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterServerKillCount, "Shooter.ServerKillCount", "Kills the match server last reported to the first shooter player (0 without a server)", ShooterPlayerComponent, &ShooterPlayerComponent::getServerKillCount, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterPlayerControllerKind, "Shooter.PlayerControllerKind", "PawnControllerKind name of who possesses the first shooter player", ShooterPlayerComponent, &ShooterDevCommandsInternal::readControllerKind, Simulation );
     SW_AUTOMATION_WATCH( shooterEffectCreatedCount, "Shooter.EffectCreatedCount", "Instances the effect pools of the shooter game mode created so far (reuse does not count)",
-                         &ShooterEffectWatchInternal::readEffectCreatedCount );
+                         &ShooterEffectWatchInternal::readEffectCreatedCount, Simulation );
     SW_AUTOMATION_SCENE_WATCH( shooterEffectsShowing, "Shooter.EffectsShowing", "Hit and flash spheres and tracers showing now (pool instances whose lifetime ran out are hidden)",
-                               &ShooterEffectWatchInternal::readEffectsShowing );
+                               &ShooterEffectWatchInternal::readEffectsShowing, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance (m) from the first shooter player's eye to the nearest enemy chest; no value without enemies",
-                                   ShooterPlayerComponent, &ShooterEffectWatchInternal::readNearestEnemyDistance );
+                                   ShooterPlayerComponent, &ShooterEffectWatchInternal::readNearestEnemyDistance, Simulation );
 } // namespace sw
 
 namespace sw
@@ -435,13 +435,13 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( shooterFloorX, "Shooter.FloorX", "Own body's X on the moving floor it stands on (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readFloorX );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterFloorZ, "Shooter.FloorZ", "Own body's Z on the moving floor it stands on (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readFloorZ );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterRemoteFloorX, "Shooter.RemoteFloorX", "Another player's shown X on the moving floor (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readRemoteFloorX );
-    SW_AUTOMATION_COMPONENT_WATCH( shooterRemoteFloorZ, "Shooter.RemoteFloorZ", "Another player's shown Z on the moving floor (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readRemoteFloorZ );
-    SW_AUTOMATION_GETTER_WATCH( shooterFloorNumber, "Shooter.FloorNumber", "Number of the moving floor the own body stands on (0 none)", ShooterNetPawnComponent, &ShooterNetPawnComponent::getFloorNumber );
-    SW_AUTOMATION_GETTER_WATCH( shooterRemoteFloorNumber, "Shooter.RemoteFloorNumber", "Number of the moving floor another player is shown standing on (0 none)", ShooterNetPawnComponent, &ShooterNetPawnComponent::getRemoteFloorNumber );
-    SW_AUTOMATION_GETTER_WATCH( shooterRemotePawnCount, "Shooter.RemotePawnCount", "Other players' bodies this client sees", ShooterNetPawnComponent, &ShooterNetPawnComponent::getRemotePawnCount );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterFloorX, "Shooter.FloorX", "Own body's X on the moving floor it stands on (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readFloorX, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterFloorZ, "Shooter.FloorZ", "Own body's Z on the moving floor it stands on (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readFloorZ, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterRemoteFloorX, "Shooter.RemoteFloorX", "Another player's shown X on the moving floor (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readRemoteFloorX, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterRemoteFloorZ, "Shooter.RemoteFloorZ", "Another player's shown Z on the moving floor (floor space; no value off the floor)", ShooterNetPawnComponent, &ShooterNetPawnWatches::readRemoteFloorZ, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterFloorNumber, "Shooter.FloorNumber", "Number of the moving floor the own body stands on (0 none)", ShooterNetPawnComponent, &ShooterNetPawnComponent::getFloorNumber, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterRemoteFloorNumber, "Shooter.RemoteFloorNumber", "Number of the moving floor another player is shown standing on (0 none)", ShooterNetPawnComponent, &ShooterNetPawnComponent::getRemoteFloorNumber, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterRemotePawnCount, "Shooter.RemotePawnCount", "Other players' bodies this client sees", ShooterNetPawnComponent, &ShooterNetPawnComponent::getRemotePawnCount, Simulation );
 } // namespace sw
 
 namespace sw
@@ -465,7 +465,7 @@ namespace sw
     } // namespace
 
     // 슈터 몸은 물리 바디 없이 운동학으로 걷는다 — 엔진 `Object.Speed`(강체 · 캐릭터 컨트롤러)가 보지 못한다(shooter3d actions · cctvmonitor).
-    SW_AUTOMATION_QUERY_WATCH( shooterBodySpeed, "Shooter.BodySpeed", "Speed of the shooter body on target (walk plus vertical, m/s)", &ShooterBodyMovementWatchInternal::readBodySpeed, true, false );
+    SW_AUTOMATION_QUERY_WATCH( shooterBodySpeed, "Shooter.BodySpeed", "Speed of the shooter body on target (walk plus vertical, m/s)", &ShooterBodyMovementWatchInternal::readBodySpeed, true, false, Simulation );
 } // namespace sw
 
 namespace sw
@@ -507,11 +507,11 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( shooterStrideScale, "Shooter.StrideScale", "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound", ShooterAvatarComponent, &ShooterAvatarWatchInternal::readStrideScale );
+    SW_AUTOMATION_COMPONENT_WATCH( shooterStrideScale, "Shooter.StrideScale", "Stride scale the first shooter body last gave its StrideWarping node (1 = clip as is); absent until the rig is bound", ShooterAvatarComponent, &ShooterAvatarWatchInternal::readStrideScale, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( shooterHandReachError, "Shooter.HandReachError",
                                    "Largest reach error of the first shooter body's active two-bone IK hand nodes (m; 0 = every hand reaches its gun grip or support), absent until the rig is bound",
-                                   ShooterAvatarComponent, &ShooterAvatarWatchInternal::readHandReachError );
+                                   ShooterAvatarComponent, &ShooterAvatarWatchInternal::readHandReachError, Simulation );
     SW_AUTOMATION_GETTER_WATCH( shooterGunJerkMax, "Shooter.GunJerkMax", "Largest frame-to-frame second difference of the first shooter body's weapon position in body space during the current walk (m; 0 while standing)",
-                                ShooterAvatarComponent, &ShooterAvatarComponent::getGunJerkMax );
-    SW_AUTOMATION_GETTER_WATCH( shooterStrideAppliedCount, "Shooter.StrideAppliedCount", "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)", ShooterAvatarComponent, &ShooterAvatarComponent::getStrideAppliedCount );
+                                ShooterAvatarComponent, &ShooterAvatarComponent::getGunJerkMax, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( shooterStrideAppliedCount, "Shooter.StrideAppliedCount", "Frames the first shooter body gave its StrideWarping node a value (0 while the rig is not bound to the mesh)", ShooterAvatarComponent, &ShooterAvatarComponent::getStrideAppliedCount, Simulation );
 } // namespace sw

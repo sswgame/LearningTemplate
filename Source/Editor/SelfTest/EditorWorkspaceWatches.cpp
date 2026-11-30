@@ -405,45 +405,45 @@ namespace sw::editor
         return true;
     }
 
-    SW_AUTOMATION_WATCH( editorPlayState, "Editor.PlayState", "PlaySessionState name of the play session", &readPlayState );
+    SW_AUTOMATION_WATCH( editorPlayState, "Editor.PlayState", "PlaySessionState name of the play session", &readPlayState, Simulation );
     SW_AUTOMATION_WATCH( editorPlaySimulating, "Editor.PlaySimulating", "While a session runs: 1 simulating (ejected or Simulate), 0 the player is possessed",
-                         &readPlaySimulating );
-    SW_AUTOMATION_WATCH( editorSceneDirty, "Editor.SceneDirty", "1 while the edited scene has unsaved changes", &readSceneDirty );
+                         &readPlaySimulating, Simulation );
+    SW_AUTOMATION_WATCH( editorSceneDirty, "Editor.SceneDirty", "1 while the edited scene has unsaved changes", &readSceneDirty, Simulation );
     SW_AUTOMATION_WATCH( editorWindowTitleDirty, "Editor.WindowTitleDirty", "1 when the editor window title carries the unsaved mark (*)",
-                         &readWindowTitleDirty );
+                         &readWindowTitleDirty, Simulation );
     SW_AUTOMATION_WATCH( editorRenderDocAvailable, "Editor.RenderDocAvailable", "1 when RenderDoc is attached (-renderdoc or launched from RenderDoc)",
-                         &readRenderDocAvailable );
-    SW_AUTOMATION_WATCH( editorObjectCount, "Editor.ObjectCount", "Objects in the active scene", &readObjectCount );
-    SW_AUTOMATION_WATCH( editorSelectionCount, "Editor.SelectionCount", "Selected objects", &readSelectionCount );
+                         &readRenderDocAvailable, Render );
+    SW_AUTOMATION_WATCH( editorObjectCount, "Editor.ObjectCount", "Objects in the active scene", &readObjectCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSelectionCount, "Editor.SelectionCount", "Selected objects", &readSelectionCount, Simulation );
     SW_AUTOMATION_WATCH( editorDebugTargetFollowsSelection, "Editor.DebugTargetFollowsSelection",
                          "AutomationObjectMatch name of the debug target (debug.target) against the main scene's primary selection (None without a selection)",
-                         &readDebugTargetFollowsSelection );
+                         &readDebugTargetFollowsSelection, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedIsEditorCamera, "Editor.SelectedIsEditorCamera", "1 when the primary selection is the viewport's editor camera",
-                         &readSelectedIsEditorCamera );
-    SW_AUTOMATION_WATCH( editorUndoCount, "Editor.UndoCount", "Commands on the undo stack Ctrl+Z goes to (the focused document panel's stack, else the main stack)", &readUndoCount );
-    SW_AUTOMATION_WATCH( editorUndoIndex, "Editor.UndoIndex", "Position on the undo stack Ctrl+Z goes to (commands not undone)", &readUndoIndex );
-    SW_AUTOMATION_WATCH( editorLastUndoBytes, "Editor.LastUndoBytes", "Bytes the command Ctrl+Z would undo holds (name and steps; 0 when there is nothing to undo)", &readLastUndoBytes );
+                         &readSelectedIsEditorCamera, Simulation );
+    SW_AUTOMATION_WATCH( editorUndoCount, "Editor.UndoCount", "Commands on the undo stack Ctrl+Z goes to (the focused document panel's stack, else the main stack)", &readUndoCount, Simulation );
+    SW_AUTOMATION_WATCH( editorUndoIndex, "Editor.UndoIndex", "Position on the undo stack Ctrl+Z goes to (commands not undone)", &readUndoIndex, Simulation );
+    SW_AUTOMATION_WATCH( editorLastUndoBytes, "Editor.LastUndoBytes", "Bytes the command Ctrl+Z would undo holds (name and steps; 0 when there is nothing to undo)", &readLastUndoBytes, Simulation );
     SW_AUTOMATION_WATCH( editorToolFocusIsMain, "Editor.ToolFocusIsMain", "1 when the scene and undo stack tools aim at are the main scene's (0 while a preview window holds the focus)",
-                         &readToolFocusIsMain );
+                         &readToolFocusIsMain, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorSceneHash, "Editor.SceneHash", "Hash of the edited scene content (every object's name, parent and saved state; the scene view camera is left out)",
-                               &readSceneHash, false, false );
+                               &readSceneHash, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorSelectedNames, "Editor.SelectedNames", "Selected object names, sorted and comma separated ('(none)' when nothing is selected)",
-                               &readSelectedNames, false, false );
+                               &readSelectedNames, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorUndoState, "Editor.UndoState", "Undo stack as '<index>/<count>:<label>|<label>...' from the oldest command",
-                               &readUndoState, false, false );
+                               &readUndoState, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorStateHash, "Editor.StateHash", "Hash of the edited scene content, the selection, the undo stack and the unsaved flag",
-                               &readEditorStateHash, false, false );
+                               &readEditorStateHash, false, false, Simulation );
     // 활동 수 없음: 로딩 화면은 비동기 씬 로드를 따른다 — `Scene.Transitioning` 과 같은 까닭(워커 잡 하나가 끝에 넘긴다)으로 낼 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorLoadingScreenShown, "Editor.LoadingScreenShown", "1 while the runtime UI shows its loading screen",
-                              &readLoadingScreenShown, nullptr );
-    SW_AUTOMATION_WATCH( editorObjectActive, "Editor.ObjectActive", "Own active bit of the object named by gv_editorWatchObject", &readObjectActive );
+                              &readLoadingScreenShown, nullptr, Simulation );
+    SW_AUTOMATION_WATCH( editorObjectActive, "Editor.ObjectActive", "Own active bit of the object named by gv_editorWatchObject", &readObjectActive, Simulation );
     SW_AUTOMATION_WATCH( editorObjectHiddenInEditor, "Editor.ObjectHiddenInEditor", "1 when the object named by gv_editorWatchObject is hidden in the editor only",
-                         &readObjectHiddenInEditor );
+                         &readObjectHiddenInEditor, Simulation );
     SW_AUTOMATION_WATCH( editorDebugHUDEnabled, "Editor.DebugHUDEnabled", "1 when the game debug HUD is switched on (debug.hud), even while stopped",
-                         &readDebugHUDEnabled );
+                         &readDebugHUDEnabled, Simulation );
     SW_AUTOMATION_WATCH( editorDebugHUDShownSections, "Editor.DebugHUDShownSections", "Debug HUD sections switched on (debug.hudSections plus defaults)",
-                         &readDebugHUDShownSections );
+                         &readDebugHUDShownSections, Simulation );
     SW_AUTOMATION_WATCH( editorScenePreviewRenderers, "Editor.ScenePreviewRenderers",
                          "Scene preview renderers alive on the render thread (one per open preview window, retired the render frame after it closes)",
-                         &readScenePreviewRenderers );
+                         &readScenePreviewRenderers, Render );
 } // namespace sw::editor

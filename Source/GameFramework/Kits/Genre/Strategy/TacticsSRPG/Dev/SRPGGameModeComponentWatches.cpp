@@ -18,11 +18,11 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( srpgPhaseTeam, "SRPG.PhaseTeam", "SRPGTeam name of the team whose phase it is", SRPGGameModeComponent, &SRPGGameModeComponent::getPhaseTeam );
-    SW_AUTOMATION_GETTER_WATCH( srpgTurn, "SRPG.Turn", "Battle turn (1 = first)", SRPGGameModeComponent, &SRPGGameModeComponent::getTurn );
-    SW_AUTOMATION_GETTER_WATCH( srpgResult, "SRPG.Result", "MatchResult name of the battle", SRPGGameModeComponent, &SRPGGameModeComponent::getResult );
-    SW_AUTOMATION_GETTER_WATCH( srpgSelected, "SRPG.Selected", "Selected unit slot (-1 = none)", SRPGGameModeComponent, &SRPGGameModeComponent::getSelectedUnit );
-    SW_AUTOMATION_GETTER_WATCH( srpgEnemies, "SRPG.EnemiesAlive", "Living enemy units", SRPGGameModeComponent, &SRPGGameModeComponent::getEnemiesAlive );
-    SW_AUTOMATION_GETTER_WATCH( srpgPlayers, "SRPG.PlayersAlive", "Living player units", SRPGGameModeComponent, &SRPGGameModeComponent::getPlayersAlive );
-    SW_AUTOMATION_GETTER_WATCH( srpgLevelUps, "SRPG.LevelUps", "Level-ups left in the battle growth log (pilot and unit)", SRPGGameModeComponent, &SRPGGameModeComponent::getLevelUps );
+    SW_AUTOMATION_GETTER_WATCH( srpgPhaseTeam, "SRPG.PhaseTeam", "SRPGTeam name of the team whose phase it is", SRPGGameModeComponent, &SRPGGameModeComponent::getPhaseTeam, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( srpgTurn, "SRPG.Turn", "Battle turn (1 = first)", SRPGGameModeComponent, &SRPGGameModeComponent::getTurn, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( srpgResult, "SRPG.Result", "MatchResult name of the battle", SRPGGameModeComponent, &SRPGGameModeComponent::getResult, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( srpgSelected, "SRPG.Selected", "Selected unit slot (-1 = none)", SRPGGameModeComponent, &SRPGGameModeComponent::getSelectedUnit, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( srpgEnemies, "SRPG.EnemiesAlive", "Living enemy units", SRPGGameModeComponent, &SRPGGameModeComponent::getEnemiesAlive, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( srpgPlayers, "SRPG.PlayersAlive", "Living player units", SRPGGameModeComponent, &SRPGGameModeComponent::getPlayersAlive, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( srpgLevelUps, "SRPG.LevelUps", "Level-ups left in the battle growth log (pilot and unit)", SRPGGameModeComponent, &SRPGGameModeComponent::getLevelUps, Simulation );
 } // namespace sw

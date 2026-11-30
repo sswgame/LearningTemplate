@@ -84,10 +84,10 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorAssertDialogShown, "Editor.AssertDialogShown",
                          "1 when an installed assert dialog asks (preference Editor/Diagnostics), 0 when asserts stop without asking",
-                         &EditorAssertControlInternal::readAssertDialogShown );
+                         &EditorAssertControlInternal::readAssertDialogShown, Simulation );
     SW_AUTOMATION_WATCH( editorAssertIgnoreRemembered, "Editor.AssertIgnoreRemembered",
                          "1 when Cancel in the assert dialog ignores that site for the rest of the run (preference Editor/Diagnostics)",
-                         &EditorAssertControlInternal::readAssertIgnoreRemembered );
+                         &EditorAssertControlInternal::readAssertIgnoreRemembered, Simulation );
     SW_AUTOMATION_WATCH( editorAssertIgnoredSites, "Editor.AssertIgnoredSites", "Assert sites the dialog remembers to ignore for the rest of the run",
-                         &EditorAssertControlInternal::readAssertIgnoredSites );
+                         &EditorAssertControlInternal::readAssertIgnoredSites, Simulation );
 } // namespace sw::editor

@@ -120,12 +120,12 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( inventoryHeldSlot, "Inventory.HeldSlot", "Bag slot the open inventory screen holds (picked, waiting for a place); -1 without one",
-                               &InventoryScreenWatchInternal::readHeldSlot, false, false );
+                               &InventoryScreenWatchInternal::readHeldSlot, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inventoryMenuSlot, "Inventory.MenuSlot", "Bag slot whose action menu the open inventory screen shows; -1 when closed", &InventoryScreenWatchInternal::readMenuSlot, false,
-                               false );
+                               false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inventoryLastResult, "Inventory.LastResult", "Result name of the last command of the open inventory screen (InventoryCommandResult); none before the first",
-                               &InventoryScreenWatchInternal::readLastResult, false, false );
+                               &InventoryScreenWatchInternal::readLastResult, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inventoryCommandCount, "Inventory.CommandCount", "Commands the open inventory screen ran (succeeded or failed)", &InventoryScreenWatchInternal::readCommandCount, false,
-                               false );
-    SW_AUTOMATION_QUERY_WATCH( inventoryFilter, "Inventory.Filter", "Item category the open inventory screen filters by; all when none", &InventoryScreenWatchInternal::readFilter, false, false );
+                               false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( inventoryFilter, "Inventory.Filter", "Item category the open inventory screen filters by; all when none", &InventoryScreenWatchInternal::readFilter, false, false, Simulation );
 } // namespace sw

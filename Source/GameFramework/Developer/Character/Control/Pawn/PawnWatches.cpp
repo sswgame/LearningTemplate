@@ -30,5 +30,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( pawnController, "Pawn.Controller", "Name of the object whose controller possesses the pawn on target, none when free", &readPawnController, true,
-                               false );
+                               false, Simulation );
 } // namespace sw

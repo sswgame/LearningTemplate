@@ -165,11 +165,11 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, 1500 );
     SW_AUTOMATION_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
-                         &TileMapPanelInternal::readFlagCells );
-    SW_AUTOMATION_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", &TileMapPanelInternal::readDataLayerCount );
+                         &TileMapPanelInternal::readFlagCells, Simulation );
+    SW_AUTOMATION_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", &TileMapPanelInternal::readDataLayerCount, Simulation );
     SW_AUTOMATION_WATCH( editorTileMapDataCells, "Editor.TileMapDataCells", "Cells that differ from the layer default, summed over all data layers of the Tile Map Tool's map",
-                         &TileMapPanelInternal::readDataCells );
-    SW_AUTOMATION_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", &TileMapPanelInternal::readPaintTool );
+                         &TileMapPanelInternal::readDataCells, Simulation );
+    SW_AUTOMATION_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", &TileMapPanelInternal::readPaintTool, Simulation );
 
     TileMapPanel::TileMapPanel()
         : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, false }

@@ -43,5 +43,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( rigOutput, "Rig.Output", "Output named key ('<node>.<output>') of the rig node on target, from the last evaluation", &PoseModifierWatchesInternal::readRigOutput, true,
-                               true );
+                               true, Simulation );
 } // namespace sw

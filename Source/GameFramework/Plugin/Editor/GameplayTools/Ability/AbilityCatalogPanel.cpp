@@ -165,11 +165,11 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, 9305 );
     SW_AUTOMATION_WATCH( editorAbilityCatalogEntryCount, "Editor.AbilityCatalogEntryCount", "Entries (effects, abilities, sets, presentations) of the file open in the Ability Catalog window",
-                         &AbilityCatalogPanelInternal::readEntryCount );
+                         &AbilityCatalogPanelInternal::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",
-                         &AbilityCatalogPanelInternal::readIssueCount );
+                         &AbilityCatalogPanelInternal::readIssueCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "AbilityCatalogValidation name of the last runtime-loader check of the Ability Catalog window",
-                         &AbilityCatalogPanelInternal::readValidation );
+                         &AbilityCatalogPanelInternal::readValidation, Simulation );
 
     AbilityCatalogPanel::AbilityCatalogPanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, false )

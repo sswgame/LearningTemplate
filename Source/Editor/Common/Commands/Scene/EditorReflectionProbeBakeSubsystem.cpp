@@ -183,11 +183,11 @@ namespace sw::editor
     SW_EDITOR_GAME_STEP( ReflectionProbeBake, "reflectionProbeBake", EditorGameStepOrder::kBake + 1, &EditorReflectionProbeBakeSubsystemInternal::runFrame );
 
     SW_AUTOMATION_WATCH( editorReflectionProbeBakeCount, "Editor.ReflectionProbeBakeCount",
-                         "Times a lighting.bakeReflectionProbes run finished (or was canceled) in the active scene", &EditorReflectionProbeBakeSubsystemInternal::readBakeRunCount );
+                         "Times a lighting.bakeReflectionProbes run finished (or was canceled) in the active scene", &EditorReflectionProbeBakeSubsystemInternal::readBakeRunCount, Render );
     SW_AUTOMATION_WATCH( editorReflectionProbeBakeRunning, "Editor.ReflectionProbeBakeRunning", "1 while a reflection probe bake is running over editor frames",
-                         &EditorReflectionProbeBakeSubsystemInternal::readBakeRunning );
+                         &EditorReflectionProbeBakeSubsystemInternal::readBakeRunning, Render );
     SW_AUTOMATION_WATCH( editorBakedReflectionProbeCount, "Editor.BakedReflectionProbeCount", "Reflection probes of the active scene with usable baked data",
-                         &EditorReflectionProbeBakeSubsystemInternal::readBakedProbeCount );
+                         &EditorReflectionProbeBakeSubsystemInternal::readBakedProbeCount, Render );
 
     EditorReflectionProbeBakeSubsystem::EditorReflectionProbeBakeSubsystem()
         : _listObjectID{}

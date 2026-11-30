@@ -193,16 +193,16 @@ namespace sw::editor
     SW_EDITOR_PANEL( RagdollPreviewPanel, RagdollPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1340 );
     SW_AUTOMATION_WATCH( editorRagdollPreviewDocumentBodies, "Editor.RagdollPreviewDocumentBodies",
                          "Bodies of the physics asset open in the Ragdoll Preview panel (fails while the panel is closed or the asset was not read)",
-                         &RagdollPreviewPanelInternal::readDocumentBodies );
+                         &RagdollPreviewPanelInternal::readDocumentBodies, Simulation );
     SW_AUTOMATION_WATCH( editorRagdollPreviewBuiltBodies, "Editor.RagdollPreviewBuiltBodies",
                          "Bodies the preview body's ragdoll built (fails while the panel is closed, there is no body or the ragdoll is not up yet)",
-                         &RagdollPreviewPanelInternal::readBuiltBodies );
+                         &RagdollPreviewPanelInternal::readBuiltBodies, Simulation );
     SW_AUTOMATION_WATCH( editorRagdollShapeHandleCount, "Editor.RagdollShapeHandleCount", "Shape size handles of the body picked in the Ragdoll Preview panel (fails while the panel is closed)",
-                         &RagdollPreviewPanelInternal::readShapeHandleCount );
+                         &RagdollPreviewPanelInternal::readShapeHandleCount, Simulation );
     SW_AUTOMATION_WATCH( editorRagdollPreviewState, "Editor.RagdollPreviewState", "RagdollState name of the preview body (fails while there is no body)",
-                         &RagdollPreviewPanelInternal::readRagdollState );
+                         &RagdollPreviewPanelInternal::readRagdollState, Simulation );
     SW_AUTOMATION_WATCH( editorRagdollPreviewSceneFrames, "Editor.RagdollPreviewSceneFrames", "Frames the Ragdoll Preview panel asked the renderer to draw its preview scene",
-                         &RagdollPreviewPanelInternal::readPreviewSceneFrames );
+                         &RagdollPreviewPanelInternal::readPreviewSceneFrames, Render );
 
     RagdollPreviewPanel::RagdollPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }

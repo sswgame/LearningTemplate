@@ -58,7 +58,7 @@ namespace sw::editor
 
     SW_DEV_COMMAND( NotifyPush, "notify.push", "notify.push <seconds> <text>", "Show a toast notification for the given seconds (scenarios check that it goes away)",
                     &EditorNotificationSubsystemInternal::runPush );
-    SW_AUTOMATION_WATCH( editorNotificationCount, "Editor.NotificationCount", "Toast notifications on screen now", &EditorNotificationSubsystemInternal::readNotificationCount );
+    SW_AUTOMATION_WATCH( editorNotificationCount, "Editor.NotificationCount", "Toast notifications on screen now", &EditorNotificationSubsystemInternal::readNotificationCount, Simulation );
 
     void EditorNotificationSubsystem::push( string_view title, string_view message, NotificationKind type,
                                             float32 durationSec, float32 progress )

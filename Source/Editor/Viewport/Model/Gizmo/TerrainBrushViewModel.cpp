@@ -859,13 +859,13 @@ namespace sw::editor
     }
 
     SW_AUTOMATION_WATCH( editorTerrainBrushStrokeCount, "Editor.TerrainBrushStrokeCount", "Terrain brush drags that finished and left an undo entry",
-                         &TerrainBrushToolState::readStrokeCount );
+                         &TerrainBrushToolState::readStrokeCount, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainBrushHit, "Editor.TerrainBrushHit", "1 when the mouse ray hit a terrain in the last terrain tool frame",
-                         &TerrainBrushToolState::readHit );
+                         &TerrainBrushToolState::readHit, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainFoliageInstances, "Editor.TerrainFoliageInstances", "Foliage instances of the active scene (painting the density layer plants and erases them)",
-                         &TerrainBrushToolState::readFoliageInstances );
+                         &TerrainBrushToolState::readFoliageInstances, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainResolution, "Editor.TerrainResolution", "Height samples per side of the terrain the resize control targets (0 when there is none)",
-                         &TerrainBrushToolState::readResolution );
+                         &TerrainBrushToolState::readResolution, Simulation );
     SW_DEV_COMMAND( TerrainBrush, "terrain.brush", "terrain.brush <raise|lower|flatten|paint|smooth|hole|fill|erase> [radius] [strength] [layer]",
                     "Set the terrain brush of the scene view terrain tool", &TerrainBrushToolState::runBrush );
     SW_DEV_COMMAND( TerrainResize, "terrain.resize", "terrain.resize <resolution>", "Resample the last edited (or hovered) terrain to a new resolution, undoable",

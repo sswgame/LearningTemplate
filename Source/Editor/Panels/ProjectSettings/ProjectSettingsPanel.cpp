@@ -489,9 +489,9 @@ namespace sw::editor
     SW_EDITOR_PANEL_OPEN_COMMAND( ProjectSettingsOpen, "editor.projectSettings", ProjectSettingsPanel );
 
     SW_AUTOMATION_WATCH( editorProjectSettingsPageCount, "Editor.ProjectSettingsPageCount", "Settings files the Project Settings window lists",
-                         &ProjectSettingsPanelInternal::readPageCount );
+                         &ProjectSettingsPanelInternal::readPageCount, Simulation );
     SW_AUTOMATION_WATCH( editorProjectSettingsKeyCount, "Editor.ProjectSettingsKeyCount", "Keys of the picked settings file that differ from the defaults (in memory)",
-                         &ProjectSettingsPanelInternal::readSelectedKeyCount );
+                         &ProjectSettingsPanelInternal::readSelectedKeyCount, Simulation );
     SW_AUTOMATION_WATCH( editorProjectSettingsDirtyPageCount, "Editor.ProjectSettingsDirtyPageCount", "Settings files with edits that are not saved yet",
-                         &ProjectSettingsPanelInternal::readDirtyPageCount );
+                         &ProjectSettingsPanelInternal::readDirtyPageCount, Simulation );
 } // namespace sw::editor

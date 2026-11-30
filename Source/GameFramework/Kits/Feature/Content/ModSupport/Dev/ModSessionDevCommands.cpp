@@ -127,5 +127,5 @@ namespace sw
                     &ModSessionDevCommandsInternal::runRead );
     SW_DEV_COMMAND( ModPack, "mod.pack", "mod.pack <mod id>", "Pack the source mod <id> from the Mods folder into Saved/ModPacks/<id> (mod.xml + content.pack) for a shipping package",
                     &ModSessionDevCommandsInternal::runPack );
-    SW_AUTOMATION_WATCH( modActiveCount, "Mods.ActiveCount", "Mods mounted for this game session", &ModSessionDevCommandsInternal::readActiveCount );
+    SW_AUTOMATION_WATCH( modActiveCount, "Mods.ActiveCount", "Mods mounted for this game session", &ModSessionDevCommandsInternal::readActiveCount, Simulation );
 } // namespace sw

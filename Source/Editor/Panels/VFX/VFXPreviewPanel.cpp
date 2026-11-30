@@ -189,19 +189,19 @@ namespace sw::editor
     SW_EDITOR_PANEL( VFXPreviewPanel, VFXPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1310 );
     SW_AUTOMATION_WATCH( editorVFXPreviewParticleCount, "Editor.VFXPreviewParticleCount",
                          "Particles the effect in the VFX Preview panel spawned this run, CPU and GPU emitters alike (fails while the panel is closed or has no preview scene)",
-                         &VFXPreviewPanelInternal::readParticleCount );
+                         &VFXPreviewPanelInternal::readParticleCount, Render );
     SW_AUTOMATION_WATCH( editorVFXPreviewDocumentIsWatchAsset, "Editor.VFXPreviewDocumentIsWatchAsset",
-                         "1 when the effect open in the VFX Preview panel is gv_editorWatchAsset and it loaded", &VFXPreviewPanelInternal::readDocumentIsWatchAsset );
+                         "1 when the effect open in the VFX Preview panel is gv_editorWatchAsset and it loaded", &VFXPreviewPanelInternal::readDocumentIsWatchAsset, Simulation );
     SW_AUTOMATION_WATCH( editorVFXPreviewAutoReloadCount, "Editor.VFXPreviewAutoReloadCount", "Times the VFX Preview panel re-read its effect because the file changed on disk",
-                         &VFXPreviewPanelInternal::readAutoReloadCount );
+                         &VFXPreviewPanelInternal::readAutoReloadCount, Simulation );
     SW_AUTOMATION_WATCH( editorVFXPreviewSceneFrames, "Editor.VFXPreviewSceneFrames", "Frames the VFX Preview panel asked the renderer to draw its preview scene",
-                         &VFXPreviewPanelInternal::readPreviewSceneFrames );
-    SW_AUTOMATION_WATCH( editorVFXEmitterCount, "Editor.VFXEmitterCount", "Emitters of the effect text the VFX Preview panel edits (fails while the panel is closed)", &VFXPreviewPanelInternal::readEmitterCount );
-    SW_AUTOMATION_WATCH( editorVFXSelectedEmitter, "Editor.VFXSelectedEmitter", "Emitter the VFX Preview panel edits (-1: none)", &VFXPreviewPanelInternal::readSelectedEmitter );
-    SW_AUTOMATION_WATCH( editorVFXPreviewSoloEmitter, "Editor.VFXPreviewSoloEmitter", "Emitter the VFX Preview panel isolates (-1: none)", &VFXPreviewPanelInternal::readSoloEmitter );
+                         &VFXPreviewPanelInternal::readPreviewSceneFrames, Render );
+    SW_AUTOMATION_WATCH( editorVFXEmitterCount, "Editor.VFXEmitterCount", "Emitters of the effect text the VFX Preview panel edits (fails while the panel is closed)", &VFXPreviewPanelInternal::readEmitterCount, Simulation );
+    SW_AUTOMATION_WATCH( editorVFXSelectedEmitter, "Editor.VFXSelectedEmitter", "Emitter the VFX Preview panel edits (-1: none)", &VFXPreviewPanelInternal::readSelectedEmitter, Simulation );
+    SW_AUTOMATION_WATCH( editorVFXPreviewSoloEmitter, "Editor.VFXPreviewSoloEmitter", "Emitter the VFX Preview panel isolates (-1: none)", &VFXPreviewPanelInternal::readSoloEmitter, Simulation );
     SW_AUTOMATION_WATCH( editorVFXPreviewEnabledEmitterCount, "Editor.VFXPreviewEnabledEmitterCount", "Emitters of the VFX Preview effect that are enabled (isolation turns the others off)",
-                         &VFXPreviewPanelInternal::readEnabledEmitterCount );
-    SW_AUTOMATION_WATCH( editorVFXPreviewHasTarget, "Editor.VFXPreviewHasTarget", "1 when the VFX Preview scene has a character target the effect rides on", &VFXPreviewPanelInternal::readHasTarget );
+                         &VFXPreviewPanelInternal::readEnabledEmitterCount, Simulation );
+    SW_AUTOMATION_WATCH( editorVFXPreviewHasTarget, "Editor.VFXPreviewHasTarget", "1 when the VFX Preview scene has a character target the effect rides on", &VFXPreviewPanelInternal::readHasTarget, Simulation );
 
     VFXPreviewPanel::VFXPreviewPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }

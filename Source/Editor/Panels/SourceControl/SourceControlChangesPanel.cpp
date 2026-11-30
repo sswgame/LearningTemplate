@@ -113,11 +113,11 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( SourceControlChangesPanel, SourceControlChangesPanel::kPanelID, EditorPanelCategory::Tool, 2047 );
     SW_AUTOMATION_WATCH( editorSourceControlChangeCount, "Editor.SourceControlChangeCount", "Files the Changes window lists (-1 before the first listing)",
-                         &SourceControlChangesPanelInternal::readChangeCount );
+                         &SourceControlChangesPanelInternal::readChangeCount, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlTracksChanges, "Editor.SourceControlTracksChanges", "1 when the source control provider lists changes (git found)",
-                         &SourceControlChangesPanelInternal::readTracksChanges );
+                         &SourceControlChangesPanelInternal::readTracksChanges, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlDetailLines, "Editor.SourceControlDetailLines", "Lines of the last diff or history the Changes window read",
-                         &SourceControlChangesPanelInternal::readDetailLines );
+                         &SourceControlChangesPanelInternal::readDetailLines, Simulation );
 
     SourceControlChangesPanel::SourceControlChangesPanel()
         : EditorPanel( false )

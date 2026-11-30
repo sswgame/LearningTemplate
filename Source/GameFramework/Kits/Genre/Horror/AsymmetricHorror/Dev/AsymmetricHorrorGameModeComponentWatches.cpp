@@ -17,17 +17,17 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorResult, "AsymmetricHorror.Result", "MatchResult name of the match for the survivors", AsymmetricHorrorGameModeComponent,
-                                &AsymmetricHorrorGameModeComponent::getResult );
+                                &AsymmetricHorrorGameModeComponent::getResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorGenerators, "AsymmetricHorror.Generators", "Generators repaired", AsymmetricHorrorGameModeComponent,
-                                &AsymmetricHorrorGameModeComponent::getCompletedGenerators );
+                                &AsymmetricHorrorGameModeComponent::getCompletedGenerators, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorPowered, "AsymmetricHorror.GatesPowered", "1 when the exit gates have power", AsymmetricHorrorGameModeComponent,
-                                &AsymmetricHorrorGameModeComponent::areGatesPowered );
+                                &AsymmetricHorrorGameModeComponent::areGatesPowered, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorOpenGates, "AsymmetricHorror.OpenGates", "Exit gates that stand open", AsymmetricHorrorGameModeComponent,
-                                &AsymmetricHorrorGameModeComponent::countOpenGates );
-    SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorEscaped, "AsymmetricHorror.Escaped", "Survivors who escaped", AsymmetricHorrorGameModeComponent, &AsymmetricHorrorGameModeComponent::countEscaped );
+                                &AsymmetricHorrorGameModeComponent::countOpenGates, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorEscaped, "AsymmetricHorror.Escaped", "Survivors who escaped", AsymmetricHorrorGameModeComponent, &AsymmetricHorrorGameModeComponent::countEscaped, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorSacrificed, "AsymmetricHorror.Sacrificed", "Survivors who were sacrificed", AsymmetricHorrorGameModeComponent,
-                                &AsymmetricHorrorGameModeComponent::countSacrificed );
-    SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorPlayerX, "AsymmetricHorror.PlayerX", "Absolute X of survivor 0 (m)", AsymmetricHorrorGameModeComponent, &AsymmetricHorrorGameModeComponent::getPlayerX );
+                                &AsymmetricHorrorGameModeComponent::countSacrificed, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorPlayerX, "AsymmetricHorror.PlayerX", "Absolute X of survivor 0 (m)", AsymmetricHorrorGameModeComponent, &AsymmetricHorrorGameModeComponent::getPlayerX, Simulation );
     SW_AUTOMATION_GETTER_WATCH( asymmetricHorrorActivity, "AsymmetricHorror.PlayerActivity", "SurvivorActivity name of what the first survivor does",
-                                AsymmetricHorrorGameModeComponent, &AsymmetricHorrorGameModeComponent::getPlayerActivity );
+                                AsymmetricHorrorGameModeComponent, &AsymmetricHorrorGameModeComponent::getPlayerActivity, Simulation );
 } // namespace sw

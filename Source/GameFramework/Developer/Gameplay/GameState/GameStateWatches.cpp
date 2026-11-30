@@ -101,10 +101,10 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( clockHour, "Clock.Hour", "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)", &readClockHour );
-    SW_AUTOMATION_WATCH( clockDay, "Clock.Day", "Day counted from 0 of the active scene's game clock (GameStateComponent)", &readClockDay );
-    SW_AUTOMATION_WATCH( sessionMoney, "Session.Money", "Default-currency balance of the active scene's player wallet (WalletComponent)", &readSessionMoney );
-    SW_AUTOMATION_QUERY_WATCH( sessionFlag, "Session.Flag", "Value of the flag named by key in the active scene's shared flags (0 when never set)", &readSessionFlag, false, true );
+    SW_AUTOMATION_WATCH( clockHour, "Clock.Hour", "Hour of day (0..24, fractional) of the active scene's game clock (GameStateComponent)", &readClockHour, Simulation );
+    SW_AUTOMATION_WATCH( clockDay, "Clock.Day", "Day counted from 0 of the active scene's game clock (GameStateComponent)", &readClockDay, Simulation );
+    SW_AUTOMATION_WATCH( sessionMoney, "Session.Money", "Default-currency balance of the active scene's player wallet (WalletComponent)", &readSessionMoney, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sessionFlag, "Session.Flag", "Value of the flag named by key in the active scene's shared flags (0 when never set)", &readSessionFlag, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( questStatus, "Quest.Status", "NotStarted, Active, Completed or Failed for quest id target in the active scene's player quest log", &readQuestStatus, true,
-                               false );
+                               false, Simulation );
 } // namespace sw

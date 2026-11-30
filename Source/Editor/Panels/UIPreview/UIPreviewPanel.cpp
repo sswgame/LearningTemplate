@@ -367,44 +367,44 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
-                         &UIPreviewPanelInternal::readWidgetCount );
+                         &UIPreviewPanelInternal::readWidgetCount, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewFirstTextBytes, "Editor.UIPreviewFirstTextBytes",
                          "UTF-8 bytes of the displayed text of the first text widget in the UI Preview (longer in an expanding pseudo-language)",
-                         &UIPreviewPanelInternal::readFirstTextBytes );
+                         &UIPreviewPanelInternal::readFirstTextBytes, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewRightToLeft, "Editor.UIPreviewRightToLeft", "1 when the UI Preview root lays out right to left (qps-plocm)",
-                         &UIPreviewPanelInternal::readRightToLeft );
+                         &UIPreviewPanelInternal::readRightToLeft, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewHoveredOrdinal, "Editor.UIPreviewHoveredOrdinal",
-                         "Document-order index of the widget under the simulated pointer in the UI Preview, -1 when none", &UIPreviewPanelInternal::readHoveredOrdinal );
+                         "Document-order index of the widget under the simulated pointer in the UI Preview, -1 when none", &UIPreviewPanelInternal::readHoveredOrdinal, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewHoveredFocusable, "Editor.UIPreviewHoveredFocusable", "1 when the widget under the simulated pointer can take focus (a button)",
-                         &UIPreviewPanelInternal::readHoveredFocusable );
+                         &UIPreviewPanelInternal::readHoveredFocusable, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewFocusedOrdinal, "Editor.UIPreviewFocusedOrdinal",
-                         "Document-order index of the focused widget in the UI Preview (set by the navigation buttons), -1 when none", &UIPreviewPanelInternal::readFocusedOrdinal );
+                         "Document-order index of the focused widget in the UI Preview (set by the navigation buttons), -1 when none", &UIPreviewPanelInternal::readFocusedOrdinal, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewSelectedOpacity, "Editor.UIPreviewSelectedOpacity", "Opacity of the widget selected in the UI Preview (no value without a selection)",
-                         &UIPreviewPanelInternal::readSelectedOpacity );
+                         &UIPreviewPanelInternal::readSelectedOpacity, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewDirty, "Editor.UIPreviewDirty", "1 when the UI Preview has edits not yet written to the document",
-                         &UIPreviewPanelInternal::readDirty );
+                         &UIPreviewPanelInternal::readDirty, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewAnimationTime, "Editor.UIPreviewAnimationTime", "Playback time (seconds) of the animation chosen in the UI Preview, 0 when it is not playing",
-                         &UIPreviewPanelInternal::readAnimationTime );
+                         &UIPreviewPanelInternal::readAnimationTime, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewAnimationPlaying, "Editor.UIPreviewAnimationPlaying", "1 while the animation chosen in the UI Preview is playing (a paused one counts as stopped)",
-                         &UIPreviewPanelInternal::readAnimationPlaying );
+                         &UIPreviewPanelInternal::readAnimationPlaying, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewTextureReady, "Editor.UIPreviewTextureReady", "1 once the UI Preview render texture is registered with ImGui and the picture is drawn",
-                         &UIPreviewPanelInternal::readTextureReady );
+                         &UIPreviewPanelInternal::readTextureReady, Render );
     // 활동 수 없음: 저장한 파일의 OS 파일 감시 알림 하나를 기다린다 — 알림 앞에 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorUIPreviewReloadedAfterSave, "Editor.UIPreviewReloadedAfterSave",
                               "1 once the UI Preview rebuilt its tree from the file after the last Save (proves the write reached the document)",
-                              &UIPreviewPanelInternal::readReloadedAfterSave, nullptr );
+                              &UIPreviewPanelInternal::readReloadedAfterSave, nullptr, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewSlotEditable, "Editor.UIPreviewSlotEditable",
                          "1 when the selected widget's slot can be dragged by handles (its parent is a canvas panel); no value without a selection",
-                         &UIPreviewPanelInternal::readSlotEditable );
+                         &UIPreviewPanelInternal::readSlotEditable, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewSelectedOffsetMinX, "Editor.UIPreviewSelectedOffsetMinX", "Slot _offsetMin._x of the selected widget (a handle drag changes it)",
-                         &UIPreviewPanelInternal::readSelectedOffsetMinX );
+                         &UIPreviewPanelInternal::readSelectedOffsetMinX, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewPaletteCount, "Editor.UIPreviewPaletteCount", "Widget types the UI Preview palette lists (every constructible Widget subclass)",
-                         &UIPreviewPanelInternal::readPaletteCount );
+                         &UIPreviewPanelInternal::readPaletteCount, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewSlotEditCount, "Editor.UIPreviewSlotEditCount",
                          "Slot edits applied in the UI Preview (canvas handles, Slot fields, box order and grid cell handles; one undo entry each)",
-                         &UIPreviewPanelInternal::readSlotEditCount );
+                         &UIPreviewPanelInternal::readSlotEditCount, Simulation );
     SW_AUTOMATION_WATCH( editorUIPreviewLanguageIndex, "Editor.UIPreviewLanguageIndex", "Row of the UI Preview language combo (0 = the game language)",
-                         &UIPreviewPanelInternal::readLanguageIndex );
+                         &UIPreviewPanelInternal::readLanguageIndex, Simulation );
 
     UIPreviewPanel::UIPreviewPanel()
         : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, true )   // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다

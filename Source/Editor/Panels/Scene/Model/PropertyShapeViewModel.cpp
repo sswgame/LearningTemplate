@@ -883,13 +883,13 @@ namespace sw::editor
     }
 
     SW_AUTOMATION_WATCH( editorPropertyShapeCommitCount, "Editor.PropertyShapeCommitCount", "Declared property shape handle drags that finished and left an undo entry",
-                         &PropertyShapeViewModelInternal::readCommitCount );
+                         &PropertyShapeViewModelInternal::readCommitCount, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeHandleCount, "Editor.PropertyShapeHandleCount", "Declared property shape handles drawn in the last frame",
-                         &PropertyShapeViewModelInternal::readDrawnHandleCount );
+                         &PropertyShapeViewModelInternal::readDrawnHandleCount, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeNumber, "Editor.PropertyShapeNumber", "First float32 declared shape value (radius, half angle) of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::readFirstNumber );
+                         &PropertyShapeViewModelInternal::readFirstNumber, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeVectorX, "Editor.PropertyShapeVectorX", "Stored x of the first float3 declared shape value (box half size, cylinder radius) of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::readFirstVectorX );
+                         &PropertyShapeViewModelInternal::readFirstVectorX, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapePointSum, "Editor.PropertyShapePointSum", "Sum of the stored components of the first declared point list of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::readFirstPointSum );
+                         &PropertyShapeViewModelInternal::readFirstPointSum, Simulation );
 } // namespace sw::editor

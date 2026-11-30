@@ -187,15 +187,15 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorNetPlayProcessCount, "Editor.NetPlayProcessCount", "Processes of the running multiplayer session (server and clients, 0 when stopped)",
-                         &MultiplayerSessionViewModelInternal::readProcessCount );
+                         &MultiplayerSessionViewModelInternal::readProcessCount, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorNetPlayStopping, "Editor.NetPlayStopping", "1 while a stopped multiplayer session is still reaping its processes and merging traces",
-                              &MultiplayerSessionViewModelInternal::readStopping, &MultiplayerSessionViewModelInternal::readStoppingActivity );
+                              &MultiplayerSessionViewModelInternal::readStopping, &MultiplayerSessionViewModelInternal::readStoppingActivity, Simulation );
     // 활동 수 없음: 답 하나(`state.objectline`)가 오는 사건을 기다린다 — 묻고 답이 올 때까지 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorNetPlayObjectHashReports, "Editor.NetPlayObjectHashReports",
                               "state.objectline replies received from the session's processes so far (remember it, send the command, wait until it differs)",
-                              &MultiplayerSessionViewModelInternal::readObjectHashReports, nullptr );
+                              &MultiplayerSessionViewModelInternal::readObjectHashReports, nullptr, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlayConnectedClients, "Editor.NetPlayConnectedClients", "Clients of the multiplayer session that logged a connection to the server and have not lost it since",
-                         &MultiplayerSessionViewModelInternal::readConnectedClients );
+                         &MultiplayerSessionViewModelInternal::readConnectedClients, Simulation );
     SW_DEV_COMMAND( NetPlayStart, "netplay.start", "netplay.start [dedicated|listen] [<players>] [scene=<asset path>]", "Start the editor's multi-process play session",
                     &MultiplayerSessionViewModelInternal::runStart );
     SW_DEV_COMMAND( NetPlayStop, "netplay.stop", "netplay.stop", "Stop every process of the multi-process play session and merge their traces",

@@ -131,15 +131,15 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorSelectedEnumValue, "Editor.SelectedEnumValue",
-                         "Enumerator value of gv_editorWatchProperty (<ComponentType>.<property>, an enum) on the primary selection", &EditorSelfTestWatchesInternal::readSelectedEnumValue );
-    SW_AUTOMATION_WATCH( editorObjectDepth, "Editor.ObjectDepth", "Parent levels above the object named by gv_editorWatchObject (0 = a root)", &EditorSelfTestWatchesInternal::readObjectDepth );
+                         "Enumerator value of gv_editorWatchProperty (<ComponentType>.<property>, an enum) on the primary selection", &EditorSelfTestWatchesInternal::readSelectedEnumValue, Simulation );
+    SW_AUTOMATION_WATCH( editorObjectDepth, "Editor.ObjectDepth", "Parent levels above the object named by gv_editorWatchObject (0 = a root)", &EditorSelfTestWatchesInternal::readObjectDepth, Simulation );
     SW_AUTOMATION_WATCH( editorPanelContentLines, "Editor.PanelContentLines",
                          "Text lines (content height / text line height) the panel named by gv_editorWatchPanel fit in its content area in the last draw",
-                         &EditorSelfTestWatchesInternal::readPanelContentLines );
+                         &EditorSelfTestWatchesInternal::readPanelContentLines, Simulation );
     SW_AUTOMATION_WATCH( editorPanelContentColumns, "Editor.PanelContentColumns",
                          "Digit widths (content width / width of '0') the panel named by gv_editorWatchPanel fit in its content area in the last draw",
-                         &EditorSelfTestWatchesInternal::readPanelContentColumns );
-    SW_AUTOMATION_WATCH( editorDirtyDocumentCount, "Editor.DirtyDocumentCount", "Document panels that hold edits not yet saved", &EditorSelfTestWatchesInternal::readDirtyDocumentCount );
+                         &EditorSelfTestWatchesInternal::readPanelContentColumns, Simulation );
+    SW_AUTOMATION_WATCH( editorDirtyDocumentCount, "Editor.DirtyDocumentCount", "Document panels that hold edits not yet saved", &EditorSelfTestWatchesInternal::readDirtyDocumentCount, Simulation );
     SW_AUTOMATION_WATCH( editorTestRunnerPassCount, "Editor.TestRunnerPassCount", "Editor self tests that passed in the last (or current) self test run",
-                         &EditorSelfTestWatchesInternal::readTestRunnerPassCount );
+                         &EditorSelfTestWatchesInternal::readTestRunnerPassCount, Simulation );
 } // namespace sw::editor

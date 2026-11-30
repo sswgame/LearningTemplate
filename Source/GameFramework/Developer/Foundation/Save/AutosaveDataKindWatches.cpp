@@ -45,6 +45,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveWatchesDevInternal::readSaveCount );
-    SW_AUTOMATION_QUERY_WATCH( autosaveLastCheckpoint, "Autosave.LastCheckpoint", "Name of the last checkpoint reached", &AutosaveWatchesDevInternal::readLastCheckpoint, false, false );
+    SW_AUTOMATION_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveWatchesDevInternal::readSaveCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( autosaveLastCheckpoint, "Autosave.LastCheckpoint", "Name of the last checkpoint reached", &AutosaveWatchesDevInternal::readLastCheckpoint, false, false, Simulation );
 } // namespace sw

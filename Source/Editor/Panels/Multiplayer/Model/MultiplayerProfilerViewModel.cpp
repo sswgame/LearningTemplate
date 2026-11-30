@@ -73,10 +73,10 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayProfilerSamples, "Editor.NetPlayProfilerSamples",
                          "Samples the multiplayer Profiler tab collected from net.stats reports (every process, netplay.profile collects too)",
-                         &MultiplayerProfilerViewModelInternal::readSampleCount );
+                         &MultiplayerProfilerViewModelInternal::readSampleCount, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlayProfilerPeakSentBytesPerSecond, "Editor.NetPlayProfilerPeakSentBytesPerSecond",
                          "Highest bytes per second one process of the multiplayer session sent, over the Profiler tab's history",
-                         &MultiplayerProfilerViewModelInternal::readPeakSentBytes );
+                         &MultiplayerProfilerViewModelInternal::readPeakSentBytes, Simulation );
     SW_DEV_COMMAND( NetPlayProfile, "netplay.profile", "netplay.profile [<seconds>]",
                     "Collect the multiplayer Profiler tab's net.stats history for that many seconds (what the tab does while it is shown)",
                     &MultiplayerProfilerViewModelInternal::runProfile );

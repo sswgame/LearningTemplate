@@ -116,9 +116,9 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( CameraPresetPanel, CameraPresetPanel::kPanelID, EditorPanelCategory::Tool, 1330 );
     SW_AUTOMATION_WATCH( editorCameraPresetCount, "Editor.CameraPresetCount", "Presets in the file the Camera Presets panel has open (fails while the panel is closed)",
-                         &CameraPresetPanelInternal::readPresetCount );
+                         &CameraPresetPanelInternal::readPresetCount, Simulation );
     SW_AUTOMATION_WATCH( editorCameraPresetSelected, "Editor.CameraPresetSelected", "Index of the preset selected in the Camera Presets panel (-1 = none, fails while the panel is closed)",
-                         &CameraPresetPanelInternal::readSelectedIndex );
+                         &CameraPresetPanelInternal::readSelectedIndex, Simulation );
 
     CameraPresetPanel::CameraPresetPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }

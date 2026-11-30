@@ -44,11 +44,11 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_COMPONENT_WATCH( skirmishLockstepPlayer, "Skirmish.LockstepPlayer", "Player this process runs in the network match (0 host, 1 client; no value outside one)", LockstepSkirmishGameModeComponent,
-                                   &LockstepSkirmishGameModeComponentInternal::readPlayer );
-    SW_AUTOMATION_COMPONENT_WATCH( skirmishLockstepTick, "Skirmish.LockstepTick", "Lockstep tick the network match reached", LockstepSkirmishGameModeComponent, &LockstepSkirmishGameModeComponentInternal::readTick );
+                                   &LockstepSkirmishGameModeComponentInternal::readPlayer, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( skirmishLockstepTick, "Skirmish.LockstepTick", "Lockstep tick the network match reached", LockstepSkirmishGameModeComponent, &LockstepSkirmishGameModeComponentInternal::readTick, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( skirmishLockstepDesynced, "Skirmish.LockstepDesynced", "1 when the checksums of the two processes differed", LockstepSkirmishGameModeComponent,
-                                   &LockstepSkirmishGameModeComponentInternal::readDesynced );
+                                   &LockstepSkirmishGameModeComponentInternal::readDesynced, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( skirmishLockstepClientCommands, "Skirmish.LockstepClientCommands", "Commands of player 1 (the joining client) applied by this process", LockstepSkirmishGameModeComponent,
-                                   &LockstepSkirmishGameModeComponentInternal::readClientCommands );
-    SW_AUTOMATION_COMPONENT_WATCH( skirmishLocalArmy, "Skirmish.LocalArmy", "Army units of this screen's player", LockstepSkirmishGameModeComponent, &LockstepSkirmishGameModeComponentInternal::readLocalArmy );
+                                   &LockstepSkirmishGameModeComponentInternal::readClientCommands, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( skirmishLocalArmy, "Skirmish.LocalArmy", "Army units of this screen's player", LockstepSkirmishGameModeComponent, &LockstepSkirmishGameModeComponentInternal::readLocalArmy, Simulation );
 } // namespace sw

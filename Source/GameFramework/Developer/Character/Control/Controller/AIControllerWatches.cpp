@@ -127,10 +127,10 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( aiState, "AI.State", "State name the AI controller on target reports (setStateName), none when unset", &readAIState, true, false );
-    SW_AUTOMATION_QUERY_WATCH( aiBehaviorTask, "AI.BehaviorTask", "Active leaf of the behavior tree the AI controller on target runs", &readAIBehaviorTask, true, false );
-    SW_AUTOMATION_QUERY_WATCH( aiMoveStatus, "AI.MoveStatus", "Idle, Moving, Arrived or Failed for the AI controller on target", &readAIMoveStatus, true, false );
+    SW_AUTOMATION_QUERY_WATCH( aiState, "AI.State", "State name the AI controller on target reports (setStateName), none when unset", &readAIState, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( aiBehaviorTask, "AI.BehaviorTask", "Active leaf of the behavior tree the AI controller on target runs", &readAIBehaviorTask, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( aiMoveStatus, "AI.MoveStatus", "Idle, Moving, Arrived or Failed for the AI controller on target", &readAIMoveStatus, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( aiDistanceToDestination, "AI.DistanceToDestination", "Metres from the controlled pawn to the AI destination (0 without one)",
-                               &readAIDistanceToDestination, true, false );
-    SW_AUTOMATION_QUERY_WATCH( aiBlackboard, "AI.Blackboard", "Numeric value of blackboard key on the AI controller on target (vector: length)", &readAIBlackboard, true, true );
+                               &readAIDistanceToDestination, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( aiBlackboard, "AI.Blackboard", "Numeric value of blackboard key on the AI controller on target (vector: length)", &readAIBlackboard, true, true, Simulation );
 } // namespace sw

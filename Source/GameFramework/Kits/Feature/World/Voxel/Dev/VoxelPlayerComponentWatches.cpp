@@ -87,11 +87,11 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( voxelWalkedDistance, "Voxel.WalkedDistance", "Horizontal distance of the player body from where it was first placed", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readWalkedDistance );
-    SW_AUTOMATION_COMPONENT_WATCH( voxelHotbarSlot, "Voxel.HotbarSlot", "Selected hotbar slot (0-based)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readHotbarSlot );
-    SW_AUTOMATION_GETTER_WATCH( voxelBrokenCount, "Voxel.BrokenCount", "Blocks the player has broken", VoxelPlayerComponent, &VoxelPlayerComponent::getBrokenCount );
-    SW_AUTOMATION_COMPONENT_WATCH( voxelControlPitch, "Voxel.ControlPitch", "Control pitch of the player pawn (radians, up is +)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControlPitch );
-    SW_AUTOMATION_COMPONENT_WATCH( voxelOnGround, "Voxel.OnGround", "1 while the player body stands on ground (it has landed after being placed)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readOnGround );
-    SW_AUTOMATION_COMPONENT_WATCH( voxelControlYaw, "Voxel.ControlYaw", "Control yaw of the player pawn (radians)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControlYaw );
-    SW_AUTOMATION_COMPONENT_WATCH( voxelControllerKind, "Voxel.ControllerKind", "PawnControllerKind name of who possesses the player pawn (AI is the auto play controller)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControllerKind );
+    SW_AUTOMATION_COMPONENT_WATCH( voxelWalkedDistance, "Voxel.WalkedDistance", "Horizontal distance of the player body from where it was first placed", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readWalkedDistance, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( voxelHotbarSlot, "Voxel.HotbarSlot", "Selected hotbar slot (0-based)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readHotbarSlot, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( voxelBrokenCount, "Voxel.BrokenCount", "Blocks the player has broken", VoxelPlayerComponent, &VoxelPlayerComponent::getBrokenCount, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( voxelControlPitch, "Voxel.ControlPitch", "Control pitch of the player pawn (radians, up is +)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControlPitch, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( voxelOnGround, "Voxel.OnGround", "1 while the player body stands on ground (it has landed after being placed)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readOnGround, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( voxelControlYaw, "Voxel.ControlYaw", "Control yaw of the player pawn (radians)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControlYaw, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( voxelControllerKind, "Voxel.ControllerKind", "PawnControllerKind name of who possesses the player pawn (AI is the auto play controller)", VoxelPlayerComponent, &VoxelPlayerComponentWatchesInternal::readControllerKind, Simulation );
 } // namespace sw

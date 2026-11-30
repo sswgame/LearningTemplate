@@ -237,13 +237,13 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorNetPlaySyncCommonTicks, "Editor.NetPlaySyncCommonTicks", "Ticks both state hash histories of the multiplayer Sync tab held at the last comparison",
-                         &MultiplayerSyncViewModelInternal::readCommonTicks );
+                         &MultiplayerSyncViewModelInternal::readCommonTicks, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncDiverged, "Editor.NetPlaySyncDiverged", "1 when the multiplayer Sync tab's last comparison found a divergent tick",
-                         &MultiplayerSyncViewModelInternal::readDiverged );
+                         &MultiplayerSyncViewModelInternal::readDiverged, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncObjectsCompared, "Editor.NetPlaySyncObjectsCompared", "1 when the Sync tab's last 'Which objects differ' compared the two object hash lists",
-                         &MultiplayerSyncViewModelInternal::readObjectsCompared );
+                         &MultiplayerSyncViewModelInternal::readObjectsCompared, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlaySyncDifferingObjects, "Editor.NetPlaySyncDifferingObjects", "Objects the Sync tab's last 'Which objects differ' found different",
-                         &MultiplayerSyncViewModelInternal::readDifferingObjects );
+                         &MultiplayerSyncViewModelInternal::readDifferingObjects, Simulation );
     SW_DEV_COMMAND( NetPlaySync, "netplay.sync", "netplay.sync save|compare <path> | netplay.sync objects server|client | netplay.sync channel <name>",
                     "Save the session server's per-tick state hash history to a file, or compare it with a saved one (first divergent tick), or list the objects that differ (Which objects differ), or pick the hash line to read (scene, or a kit's such as destruction · rollback)",
                     &MultiplayerSyncViewModelInternal::runSync );

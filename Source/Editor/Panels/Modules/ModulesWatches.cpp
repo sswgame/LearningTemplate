@@ -22,5 +22,5 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorModulePreviewNewlyInactive, "Editor.ModulePreviewNewlyInactive", "Modules the Modules window's preview would turn off (0 when not asking)",
-                         &readModulePreviewNewlyInactive );
+                         &readModulePreviewNewlyInactive, Simulation );
 } // namespace sw::editor
