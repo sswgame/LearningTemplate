@@ -37,7 +37,6 @@ namespace sw
         : _pServerConfig{ nullptr }
         , _metricRegistry{ nullptr }
         , _healthRegistry{ nullptr }
-        , _opsTransport{ nullptr }
         , _opsEndpoint{ nullptr }
         , _processMetrics{ nullptr }
         , _pTickHistogram{ nullptr }
@@ -93,8 +92,8 @@ namespace sw
         opsSettings._bindAddress._port = static_cast<uint16>( config._opsPort ); // 포트는 `_opsPort` 가 기준이다(주소 필드에 포트를 적어도 무시한다).
         // 토큰은 환경에서만 읽는다(관리 채널과 같다). 없으면 인증 없이 열고, 그때 엔드포인트가 루프백 · 사설 밖 바인드를 거절한다.
         (void)SecretText::tryReadEnvironmentNonEmpty( config._opsTokenEnvironment, opsSettings._bearerToken );
-        _opsTransport = StreamTransportFactory::createPlatformTransport();
-        if ( _opsTransport == nullptr )
+        unique_ptr<IStreamTransport> opsTransport = StreamTransportFactory::createPlatformTransport();
+        if ( opsTransport == nullptr )
         {
             SW_LOG_ERROR_ID( "Server.OpsHTTPEndpointNeeds", "Ops HTTP endpoint needs a stream transport and this platform has none" );
             return false;
@@ -104,10 +103,9 @@ namespace sw
         transportSettings._maxConnections     = config._ops._maxConnections;
         transportSettings._idleTimeoutSeconds = static_cast<float64>( config._ops._idleTimeoutSeconds );
         _opsEndpoint                          = make_unique<OpsHTTPEndpoint>();
-        if ( _opsEndpoint->initialize( _opsTransport.get(), transportSettings, opsSettings, _metricRegistry.get(), _healthRegistry.get() ) == false )
+        if ( _opsEndpoint->initialize( std::move( opsTransport ), transportSettings, opsSettings, _metricRegistry.get(), _healthRegistry.get() ) == false )
         {
             _opsEndpoint.reset();
-            _opsTransport.reset();
             return false; // 운영자가 켠 엔드포인트를 열지 못하면 서버를 시작하지 않는다. 감시자가 볼 수 없는 서버이기 때문이다.
         }
         return true;
@@ -118,7 +116,6 @@ namespace sw
         if ( _opsEndpoint != nullptr )
             _opsEndpoint->shutdown();
         _opsEndpoint.reset();
-        _opsTransport.reset();
         _processMetrics.reset();
         _pTickHistogram          = nullptr;
         _pDroppedTickCounter     = nullptr;

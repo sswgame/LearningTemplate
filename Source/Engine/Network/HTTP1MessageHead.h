@@ -1,8 +1,8 @@
 /**
  * @file HTTP1MessageHead.h
- * @brief HTTP/1.1 메시지 머리(시작 줄 + 머리 줄)를 읽고 몸 길이를 정하는 파서입니다. 받은 바이트를 믿지 않는 세 곳이 함께 쓴다.
- * @details 쓰는 곳: 개발 전용 평문 GET(`PlainHTTPClient`), 바깥 HTTPS 호출 · 루프백 서버의 증분 파서(GameFramework `HTTPMessageParser`), 운영 엔드포인트(`OpsHTTPEndpoint`).
- *          몸을 모으는 방식(통째로 다시 읽기 · 증분)은 쓰는 쪽마다 다르지만, 앞단과 길이를 다르게 고르게 되는 규칙(요청 밀반입)은 여기 한 곳에서 지킨다.
+ * @brief HTTP/1.1 메시지 머리(시작 줄 + 머리 줄)를 읽고 몸 길이를 정하는 파서입니다.
+ * @details 쓰는 곳은 증분 메시지 파서 `HTTPMessageParser` 하나다(그 위에 바깥 HTTPS 호출 · 개발 전용 평문 GET · HTTP 서버 · 운영 엔드포인트).
+ *          앞단과 길이를 다르게 고르게 되는 규칙(요청 밀반입)은 여기 한 곳에서 지킨다.
  *          - 머리 줄 문법(RFC 9110 5.1 · 5.5, RFC 9112 5): 이름은 tchar 만(앞 공백 = 접힌 줄 obs-fold, 이름 뒤 공백 모두 거절), 값에 CR · LF · NUL 이 없다. 이름은 대소문자를 가리지 않는다.
  *          - 몸 길이(RFC 9112 6.1 · 6.3): Content-Length 와 Transfer-Encoding 이 함께 오면 거절, 값이 다른 Content-Length 여럿 · 목록 · 숫자 아닌 값 거절,
  *            Transfer-Encoding 은 `chunked` 하나만 받는다(chunked 가 마지막이 아니거나 다른 코딩이 겹치면 거절 — 압축 해제기가 없다).

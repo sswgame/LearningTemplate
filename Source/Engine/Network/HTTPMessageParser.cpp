@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTPMessageParser.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/HexUtil.h"
@@ -263,7 +263,11 @@ namespace sw
         , _failureText{}
         , _remainingBytes{ 0 }
         , _maxBodyBytes{ HTTPConstant::kDefaultMaxBodyBytes }
+        , _maxHeadBytes{ HTTPConstant::kMaxHeaderBytes }
+        , _rawBytes{ 0 }
+        , _trailerBytes{ 0 }
         , _statusCode{ 0 }
+        , _failureStatus{ 0 }
         , _method{ HTTPMethod::Get }
         , _kind{ HTTPMessageKind::Response }
         , _state{ HTTPParseState::NeedMore }
@@ -271,7 +275,7 @@ namespace sw
     {
     }
 
-    void HTTPMessageParser::reset( HTTPMessageKind kind, int32 maxBodyBytes )
+    void HTTPMessageParser::reset( HTTPMessageKind kind, int64 maxBodyBytes, int64 maxHeadBytes )
     {
         _listHeader.clear();
         _buffer.wipe();
@@ -279,8 +283,12 @@ namespace sw
         _target.clear();
         _failureText.clear();
         _remainingBytes = 0;
-        _maxBodyBytes   = maxBodyBytes;
+        _maxBodyBytes   = MathUtil::max( maxBodyBytes, int64{ 0 } );
+        _maxHeadBytes   = MathUtil::max( maxHeadBytes, int64{ 0 } );
+        _rawBytes       = 0;
+        _trailerBytes   = 0;
         _statusCode     = 0;
+        _failureStatus  = 0;
         _method         = HTTPMethod::Get;
         _kind           = kind;
         _state          = HTTPParseState::NeedMore;
@@ -291,8 +299,24 @@ namespace sw
     {
         if ( _state != HTTPParseState::NeedMore )
             return _state;
+        _rawBytes += static_cast<int64>( size );
         _buffer.append( pData, size );
-        return advance();
+        const HTTPParseState state = advance();
+        // 머리 상한(431)을 먼저 보고, 끝난 메시지도 원시 상한을 넘었으면 거절한다 — 청크 틀 · 확장으로 몸보다 훨씬 많이 보내 메모리를 채우지 못하게.
+        if ( state != HTTPParseState::Failed && _rawBytes > _maxHeadBytes + _maxBodyBytes * 2 )
+            return fail( "message exceeds the raw size limit", HTTPConstant::kStatusContentTooLarge );
+        return state;
+    }
+
+    bool HTTPMessageParser::takeRequest( HTTPServerRequest& outRequest )
+    {
+        SW_ASSERT( _kind == HTTPMessageKind::Request && _state == HTTPParseState::Complete );
+        const size_t question  = _target.find( '?' );
+        outRequest._method     = _method;
+        outRequest._path       = _target.substr( 0, question );
+        outRequest._listHeader = _listHeader;
+        outRequest._bodyBytes  = std::move( _bodyBytes );
+        return question == string::npos || HTTPHeader::decodeForm( string_view( _target ).substr( question + 1 ), outRequest._listQuery );
     }
 
     HTTPParseState HTTPMessageParser::finishOnClose()
@@ -308,10 +332,11 @@ namespace sw
         return fail( "connection closed before the message ended" );
     }
 
-    HTTPParseState HTTPMessageParser::fail( const utf8* pReason )
+    HTTPParseState HTTPMessageParser::fail( const utf8* pReason, int32 failureStatus )
     {
-        _failureText = pReason;
-        _state       = HTTPParseState::Failed;
+        _failureText   = pReason;
+        _failureStatus = failureStatus;
+        _state         = HTTPParseState::Failed;
         _buffer.wipe();
         return _state;
     }
@@ -319,7 +344,14 @@ namespace sw
     bool HTTPMessageParser::takeHead( const HTTP1MessageHead& head )
     {
         if ( _kind == HTTPMessageKind::Response )
+        {
+            if ( head._statusCode < HTTPConstant::kStatusOk ) // 요청에 `Expect` 를 싣지 않으니 서버가 1xx 를 보낼 까닭이 없다
+            {
+                fail( "interim (1xx) responses are not supported" );
+                return false;
+            }
             _statusCode = head._statusCode;
+        }
         else
         {
             if ( head._method == "GET" )
@@ -328,7 +360,7 @@ namespace sw
                 _method = HTTPMethod::Post;
             else
             {
-                fail( "unsupported method" );
+                fail( "unsupported method", HTTPConstant::kStatusMethodNotAllowed );
                 return false;
             }
             if ( static_cast<int32>( head._target.size() ) > HTTPMessageParserInternal::kMaxTargetBytes )
@@ -357,9 +389,9 @@ namespace sw
                 break;
             case HTTPBodyFraming::ContentLength:
             {
-                if ( head._contentLength > static_cast<uint64>( MathUtil::max( _maxBodyBytes, 0 ) ) )
+                if ( head._contentLength > static_cast<uint64>( _maxBodyBytes ) )
                 {
-                    fail( "body is too large" );
+                    fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
                     return false;
                 }
                 _remainingBytes = static_cast<int64>( head._contentLength );
@@ -374,10 +406,10 @@ namespace sw
     {
         size_t             headEnd = 0;
         const string_view  bytes   = _buffer.view();
-        const HTTPHeadScan scan    = HTTP1MessageHead::findEnd( bytes, static_cast<size_t>( HTTPConstant::kMaxHeaderBytes ), headEnd );
+        const HTTPHeadScan scan    = HTTP1MessageHead::findEnd( bytes, static_cast<size_t>( _maxHeadBytes ), headEnd );
         if ( scan == HTTPHeadScan::TooLarge )
         {
-            fail( "header is too large" );
+            fail( "header is too large", HTTPConstant::kStatusHeaderTooLarge );
             return false;
         }
         if ( scan == HTTPHeadScan::NeedMore )
@@ -417,8 +449,9 @@ namespace sw
                 fail( "malformed chunk size" );
             return false;
         }
-        uint64 chunkSize = 0;
-        if ( HTTP1MessageHead::parseChunkSize( _buffer.view().substr( 0, lineEnd ), chunkSize ) == false || chunkSize > static_cast<uint64>( Internal::kMaxChunkSize ) )
+        uint64     chunkSize    = 0;
+        const bool bLineTooLong = static_cast<int32>( lineEnd ) > Internal::kMaxChunkLine; // 확장(`;이름=값`)을 길게 붙여도 줄 상한은 같다
+        if ( bLineTooLong || HTTP1MessageHead::parseChunkSize( _buffer.view().substr( 0, lineEnd ), chunkSize ) == false || chunkSize > static_cast<uint64>( Internal::kMaxChunkSize ) )
         {
             fail( "malformed chunk size" );
             return false;
@@ -427,7 +460,7 @@ namespace sw
         _buffer.consumeFront( lineEnd + 2 );
         if ( static_cast<int64>( _bodyBytes.size() ) + _remainingBytes > _maxBodyBytes )
         {
-            fail( "body is too large" );
+            fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
             return false;
         }
         _phase = _remainingBytes == 0 ? Phase::Trailer : Phase::ChunkData;
@@ -476,14 +509,17 @@ namespace sw
                 }
                 case Phase::Trailer:
                 {
+                    // 트레일러는 줄마다가 아니라 합으로 머리 상한을 본다 — 줄마다만 보면 짧은 줄을 끝없이 보내도 지나간다.
                     const size_t lineEnd = HTTPMessageParserInternal::findLineEnd( _buffer, 0 );
+                    const int64  seen    = _trailerBytes + static_cast<int64>( lineEnd == string::npos ? _buffer.size() : lineEnd + 2 );
+                    if ( seen > _maxHeadBytes )
+                        return fail( "trailer is too large", HTTPConstant::kStatusHeaderTooLarge );
                     if ( lineEnd == string::npos )
                     {
-                        if ( static_cast<int32>( _buffer.size() ) > HTTPConstant::kMaxHeaderBytes )
-                            return fail( "trailer is too large" );
                         bProgress = false;
                         break;
                     }
+                    _trailerBytes = seen;
                     _buffer.consumeFront( lineEnd + 2 );
                     if ( lineEnd == 0 )
                         _phase = Phase::Done;
@@ -492,7 +528,7 @@ namespace sw
                 case Phase::UntilClose:
                 {
                     if ( static_cast<int64>( _bodyBytes.size() + _buffer.size() ) > _maxBodyBytes )
-                        return fail( "body is too large" );
+                        return fail( "body is too large", HTTPConstant::kStatusContentTooLarge );
                     _bodyBytes.append( _buffer.data(), _buffer.size() );
                     _buffer.wipe();
                     bProgress = false;

@@ -21,11 +21,11 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

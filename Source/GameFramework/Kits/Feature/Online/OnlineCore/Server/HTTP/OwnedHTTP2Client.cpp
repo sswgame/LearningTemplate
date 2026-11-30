@@ -5,8 +5,9 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
+
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 
 namespace sw

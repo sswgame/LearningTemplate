@@ -15,11 +15,11 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 #include "GameFramework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw

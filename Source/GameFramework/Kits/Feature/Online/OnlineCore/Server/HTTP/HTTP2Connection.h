@@ -18,10 +18,11 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Network/HTTPMessageParser.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HPACKDecoder.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
 namespace sw
 {

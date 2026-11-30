@@ -14,10 +14,11 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 
+#include "Engine/Network/HTTPServer.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 #include "GameFramework/Runtime/Online/Service/PendingRequestTable.h"
 
 namespace sw

@@ -10,6 +10,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Network/HTTPServer.h"
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
@@ -18,7 +19,6 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 
 using namespace sw;
 

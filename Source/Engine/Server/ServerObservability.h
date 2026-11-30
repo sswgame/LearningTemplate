@@ -15,7 +15,6 @@ namespace sw
 {
     struct ServerConfig;
 
-    class IStreamTransport;
     class MetricCounter;
     class MetricGauge;
     class MetricHistogram;
@@ -79,7 +78,6 @@ namespace sw
         const ServerConfig*               _pServerConfig; ///< ConfigSubsystem 가 소유한다
         unique_ptr<MetricRegistry>        _metricRegistry;
         unique_ptr<ServiceHealthRegistry> _healthRegistry;
-        unique_ptr<IStreamTransport>      _opsTransport; ///< 운영 HTTP 의 스트림 전송(엔드포인트가 빌려 쓰므로 엔드포인트를 종료한 뒤 지운다).
         unique_ptr<OpsHTTPEndpoint>       _opsEndpoint;
         unique_ptr<ProcessMetrics>        _processMetrics;
         MetricHistogram*                  _pTickHistogram;             ///< server_tick_seconds. 틱 본문 시간.
