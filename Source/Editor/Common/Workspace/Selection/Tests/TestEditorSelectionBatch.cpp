@@ -76,13 +76,13 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectManyNotifiesOnce )
     sw::vector<sw::GameObject*> listPicked = listObject;
     listPicked.push_back( listObject[3] ); // 겹친 칸
     listPicked.push_back( nullptr );       // 빈 칸은 버린다
-    selection.selectObjects( listPicked, sw::editor::SelectionMode::Replace );
+    selection.selectObjects( listPicked, sw::SelectionMode::Replace );
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( Internal::matchesInOrder( selection, listObject ) );
     SW_EXPECT_TRUE( selection.getPrimaryObject() == listObject[0] );
 
     // 이미 든 것을 더하면 그대로다
-    selection.selectObjects( { listObject[5], listObject[6] }, sw::editor::SelectionMode::Add );
+    selection.selectObjects( { listObject[5], listObject[6] }, sw::SelectionMode::Add );
     SW_EXPECT_EQUAL( notifyCount, 2u );
     SW_EXPECT_TRUE( Internal::matchesInOrder( selection, listObject ) );
 }
@@ -106,7 +106,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemoveAndToggleKeepIndexInSync )
     {
         SW_REQUIRE_NOT_NULL( pObject );
     }
-    selection.selectObjects( listObject, sw::editor::SelectionMode::Replace );
+    selection.selectObjects( listObject, sw::SelectionMode::Replace );
 
     // 짝수 칸을 뺀다
     sw::vector<sw::GameObject*> listEven;
@@ -115,19 +115,19 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemoveAndToggleKeepIndexInSync )
     {
         ( index % 2 == 0 ? listEven : listOdd ).push_back( listObject[index] );
     }
-    selection.selectObjects( listEven, sw::editor::SelectionMode::Remove );
+    selection.selectObjects( listEven, sw::SelectionMode::Remove );
     SW_EXPECT_TRUE( Internal::matchesInOrder( selection, listOdd ) );
     SW_EXPECT_FALSE( selection.hasObject( listObject[0] ) );
 
     // 뒤집기: 0 은 들어가 끝에 붙고, 1 은 빠진다. 3 을 두 번 뒤집으면 제자리다.
-    selection.selectObjects( { listObject[0], listObject[1], listObject[3], listObject[3] }, sw::editor::SelectionMode::Toggle );
+    selection.selectObjects( { listObject[0], listObject[1], listObject[3], listObject[3] }, sw::SelectionMode::Toggle );
     SW_EXPECT_TRUE( Internal::matchesInOrder( selection, { listObject[3], listObject[5], listObject[7], listObject[0] } ) );
     SW_EXPECT_FALSE( selection.hasObject( listObject[1] ) );
 
     // 한 개 고르기도 같은 색인을 쓴다
-    selection.selectObject( listObject[7], sw::editor::SelectionMode::Remove );
+    selection.selectObject( listObject[7], sw::SelectionMode::Remove );
     SW_EXPECT_FALSE( selection.hasObject( listObject[7] ) );
-    selection.selectObject( listObject[2], sw::editor::SelectionMode::Replace );
+    selection.selectObject( listObject[2], sw::SelectionMode::Replace );
     SW_EXPECT_TRUE( Internal::matchesInOrder( selection, { listObject[2] } ) );
     SW_EXPECT_FALSE( selection.hasObject( listObject[3] ) );
 
@@ -161,22 +161,22 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectAssetsKeepsIndexInSync )
     sw::vector<sw::string> listPicked = listPath;
     listPicked.push_back( listPath[3] ); // 겹친 칸
     listPicked.push_back( "" );          // 빈 칸은 버린다
-    selection.selectAssets( listPicked, sw::editor::SelectionMode::Replace );
+    selection.selectAssets( listPicked, sw::SelectionMode::Replace );
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( selection.getSelectedAssets() == listPath );
     SW_EXPECT_TRUE( selection.getPrimaryAsset() == listPath[0] );
     SW_EXPECT_TRUE( selection.hasAsset( listPath[63] ) );
 
     // 뒤집기: 0 은 빠지고 3 은 두 번 뒤집어 제자리, 뺐다 다시 넣은 칸은 원래 자리다
-    selection.selectAssets( { listPath[0], listPath[3], listPath[3] }, sw::editor::SelectionMode::Toggle );
+    selection.selectAssets( { listPath[0], listPath[3], listPath[3] }, sw::SelectionMode::Toggle );
     SW_EXPECT_FALSE( selection.hasAsset( listPath[0] ) );
     SW_EXPECT_TRUE( selection.hasAsset( listPath[3] ) );
     SW_EXPECT_EQUAL( selection.getSelectedAssets().size(), size_t{ 63 } );
     SW_EXPECT_TRUE( selection.getSelectedAssets()[2] == listPath[3] );
 
-    selection.selectAsset( listPath[1], sw::editor::SelectionMode::Remove );
+    selection.selectAsset( listPath[1], sw::SelectionMode::Remove );
     SW_EXPECT_FALSE( selection.hasAsset( listPath[1] ) );
-    selection.selectAsset( listPath[5], sw::editor::SelectionMode::Replace );
+    selection.selectAsset( listPath[5], sw::SelectionMode::Replace );
     SW_EXPECT_TRUE( selection.getSelectedAssets() == sw::vector<sw::string>{ listPath[5] } );
     SW_EXPECT_FALSE( selection.hasAsset( listPath[3] ) );
 
@@ -196,7 +196,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
     sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
 
-    selection.selectAssets( { "A", "B", "D", "E" }, sw::editor::SelectionMode::Replace );
+    selection.selectAssets( { "A", "B", "D", "E" }, sw::SelectionMode::Replace );
     uint32 notifyCount             = 0;
     selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()
     { ++notifyCount; } );
@@ -231,7 +231,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
     };
     sw::editor::EditorSelectionSubsystem selection;
     selection.bindPreviewScope( scene, stack );
-    selection.selectAssets( { "scratch/p04/old.material", "scratch/p04/keep.material" }, sw::editor::SelectionMode::Replace );
+    selection.selectAssets( { "scratch/p04/old.material", "scratch/p04/keep.material" }, sw::SelectionMode::Replace );
 
     sw::editor::EditorWorkspaceSubsystem workspace{
         nullptr, sw::UndoBufferLimit{ 128u, 1ull << 20 }

@@ -10,8 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
-
+#include "Engine/Input/SelectionMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 

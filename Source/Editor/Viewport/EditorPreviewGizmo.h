@@ -4,10 +4,11 @@
  */
 #pragma once
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 #include "Editor/Viewport/EditorViewportGizmo.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
+
+#include "Engine/Input/SelectionMode.h"
 
 namespace sw
 {

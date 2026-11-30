@@ -64,7 +64,7 @@ SW_TEST_CASE( AutomationRunResultTest, UnhandledLogsBecomeTheReason )
 SW_TEST_CASE( AutomationRunResultTest, ChainStageLineCarriesTheResult )
 {
     AutomationScenarioChain chain;
-    chain.begin( { "game/a.scenario.xml", "game/b.scenario.xml", "game/c.scenario.xml" }, false, 3 );
+    chain.begin( { "game/a.scenario.xml", "game/b.scenario.xml", "game/c.scenario.xml" }, ScenarioFailurePolicy::StopAtFailure, 3 );
     SW_EXPECT_TRUE( chain.onStageEnded( AutomationRunResult::passed(), "game.a" ) );
     SW_EXPECT_EQUAL( string( "chain stage 1/3 Passed (game.a)" ), chain.describeStageEnd( 0, AutomationRunResult::passed(), "game.a" ) );
     const AutomationRunResult failed = AutomationRunResult::passed().concludeWithFailures( "frame 9 <ExpectImage> #4: differs from its golden: 2.1%", AutomationFailureKind::GoldenMismatch );
@@ -84,7 +84,7 @@ SW_TEST_CASE( AutomationRunResultTest, ChainStageLineCarriesTheResult )
 SW_TEST_CASE( AutomationRunResultTest, RepeatedWaitFailureStopsTheChain )
 {
     AutomationScenarioChain chain;
-    chain.begin( { "a", "b", "c", "d", "e", "f" }, true, 2 );
+    chain.begin( { "a", "b", "c", "d", "e", "f" }, ScenarioFailurePolicy::KeepGoing, 2 );
     const AutomationRunResult stalled   = AutomationRunResult::failed( AutomationFailureKind::WaitStalled, "no progress", "<Screenshot> #2" ).withRepeatKey( "Screenshot RenderTemporalAccumulation" );
     const AutomationRunResult timedOut  = AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "too long", "<Screenshot> #2" ).withRepeatKey( "Screenshot RenderTemporalAccumulation" );
     const AutomationRunResult assertion = AutomationRunResult::failed( AutomationFailureKind::Assertion, "x", "<Expect> #1" );

@@ -30,6 +30,8 @@ namespace sw
     class IEngineRenderDriver;
     class ScenarioPlayer;
 
+    enum class ScenarioFailurePolicy : uint8; // AutomationScenarioChain.h
+
     /**
      * @class AutomationSessionSubsystem
      * @brief 엔진 루프에 프레임 훅(`EngineFrameHooks`, `makeFrameHooks`)으로 붙는 시나리오 구동기입니다. 루프는 관찰자 목록만 알고, 세션 · 실행기 · 체인 · 단계 전환은 모릅니다.
@@ -67,11 +69,10 @@ namespace sw
          * @brief 시나리오 목록(`a,b,c` 또는 하나)으로 시작하고 첫 단계를 엽니다.
          * @param scenarioArgument `-scenario=` 값(쉼표로 가른다)
          * @param reportPath `-scenario-report=` 값(비면 보고 파일을 쓰지 않는다. 단계가 여럿이면 단계마다 번호가 붙는다)
-         * @param bKeepGoing `-scenario-keep-going` — 실패한 단계 뒤에도 이어 돌린다
-         * @param completedScreenshotCount 지금까지 렌더 스레드가 쓴 시나리오 스크린샷 수
+         * @param failurePolicy `-scenario-keep-going` 이면 `KeepGoing` — 실패한 단계 뒤에도 이어 돌린다
          * @return 돌릴 시나리오가 하나라도 있으면 true 입니다(없으면 아무것도 하지 않고 체인도 남기지 않는다).
          */
-        [[nodiscard]] bool begin( string_view scenarioArgument, const AbsolutePath& reportPath, bool bKeepGoing );
+        [[nodiscard]] bool begin( string_view scenarioArgument, const AbsolutePath& reportPath, ScenarioFailurePolicy failurePolicy );
         /** @brief 지금 시나리오가 그린 프레임을 화면에 내보낼지 정합니다 — 무인 실행은 시나리오가 `present="true"` 일 때만 내보낸다. 렌더 스레드가 없으면(헤드리스) 할 일이 없다. */
         void applyPresentPolicy();
         /**
