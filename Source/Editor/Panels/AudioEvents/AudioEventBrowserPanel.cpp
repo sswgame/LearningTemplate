@@ -53,17 +53,13 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "audioevents";
-        /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
-        static constexpr float32 kInitialTextWidth  = 109.0f;
-        static constexpr float32 kInitialTextHeight = 27.0f;
 
         AudioEventBrowserPanel();
 
         const utf8* getPanelTitle() const override { return "Audio Events"; }
 
-        EditorDockSlot   getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
-        void             drawDocumentContent() override;
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialTextWidth, kInitialTextHeight ); }
+        EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
+        void           drawDocumentContent() override;
         /** @brief 고치는 라이브러리 사본을 파일에 씁니다(닫기 · 종료 확인의 Save). 검사를 통과하지 못하면 쓰지 않고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 읽은 라이브러리를 고치는 중일 때만 저장합니다("고치기 그만" 뒤에는 쓸 사본이 없다). */
@@ -192,8 +188,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     AudioEventBrowserPanel::AudioEventBrowserPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, false )
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
         , _edit{ getDocumentEditRecorder() }
         , _grid{}
         , _libraryGrid{}

@@ -42,7 +42,6 @@ namespace sw::editor
         BehaviorTreePanel();
 
         const utf8*        getPanelTitle() const override { return kPanelTitle; }
-        EditorTextExtent   getInitialPanelSize() const override { return EditorTextExtent::ofText( 147.0f, 37.0f ); }
         void               shutdown() override;
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;

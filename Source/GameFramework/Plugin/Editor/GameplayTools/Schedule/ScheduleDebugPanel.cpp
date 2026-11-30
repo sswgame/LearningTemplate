@@ -37,14 +37,11 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "npc_schedule";
-        /** @brief 처음 열 때의 크기(글자 수)입니다. */
-        static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 120.0f, 33.0f );
 
         ScheduleDebugPanel();
 
-        const utf8*      getPanelTitle() const override { return "NPC Schedule"; }
-        EditorTextExtent getInitialPanelSize() const override { return kInitialPanelSize; }
-        void             drawContent() override;
+        const utf8* getPanelTitle() const override { return "NPC Schedule"; }
+        void        drawContent() override;
 
         /** @brief 자동화 감시 값이 읽는 값입니다(모델이 그리기마다 게시한다). */
         const ScheduleDebugPublished& getPublished() const { return _model.getPublished(); }
@@ -88,8 +85,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     ScheduleDebugPanel::ScheduleDebugPanel()
-        : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _model{}
         , _state{}
     {

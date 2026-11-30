@@ -180,7 +180,7 @@ namespace sw::editor
                          &SpriteClipPanelInternal::readAnimationCount, Simulation );
 
     SpriteClipPanel::SpriteClipPanel()
-        : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, false }
+        : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _atlasThumbnail{}
         , _dragStartUV{}

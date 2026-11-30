@@ -123,8 +123,8 @@ namespace sw::editor
         friend class EditorDocumentPanel;      // 에셋 파일 하나(워크스페이스 포커스로 연다)
         friend class EditorStateDocumentPanel; // 연 문서 경로가 없는 상태 · 설정 묶음
 
-        /** @brief 기본 열림 상태로 문서 패널을 만듭니다. 두 기반(`EditorDocumentPanel` · `EditorStateDocumentPanel`)만 부른다. */
-        explicit EditorDocumentPanelBase( bool bOpenByDefault );
+        /** @brief 닫힌 채 문서 패널을 만듭니다(문서는 열 때 읽는다). 두 기반(`EditorDocumentPanel` · `EditorStateDocumentPanel`)만 부른다. */
+        explicit EditorDocumentPanelBase( EditorPanelSize initialSize );
 
     protected:
         /**

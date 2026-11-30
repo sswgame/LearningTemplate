@@ -166,23 +166,37 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorInputGUI::beginDragSource( const EditorDragPayload& payload, const utf8* pPreviewLabel, bool bAllowNullItem )
+    EditorDragSourceDesc EditorDragSourceDesc::ofAsset( const utf8* pAssetPath, EditorDragItemID itemID )
     {
-        const ImGuiDragDropFlags flags = bAllowNullItem ? ImGuiDragDropFlags_SourceAllowNullID : ImGuiDragDropFlags_None;
+        EditorDragSourceDesc desc{};
+        desc._bEnabled = StringUtil::isNullOrEmpty( pAssetPath ) == false;
+        if ( desc._bEnabled == false )
+            return desc;
+        // 경로 문자열을 싣지 않는다 — 끌기는 `{Asset, id}` 한 형식이고 경로는 id 표가 든다(받는 쪽이 이름을 비교하지 않는다).
+        desc._payload       = EditorDragPayload{ EditorPayloadKind::Asset, EditorDragPayload::registerAssetID( pAssetPath ) };
+        desc._pPreviewLabel = pAssetPath;
+        desc._itemID        = itemID;
+        return desc;
+    }
+
+    void EditorInputGUI::beginDragSource( const EditorDragSourceDesc& desc )
+    {
+        if ( desc._bEnabled == false )
+            return;
+        const ImGuiDragDropFlags flags = desc._itemID == EditorDragItemID::AllowNull ? ImGuiDragDropFlags_SourceAllowNullID : ImGuiDragDropFlags_None;
         const EditorPopupScope   source( ImGui::BeginDragDropSource( flags ), EditorPopupScope::Kind::DragSource );
         if ( source.isOpen() == false )
-            return false;
-        (void)ImGui::SetDragDropPayload( kPayloadTypeName, &payload, sizeof( payload ) ); // 처음 실은 프레임인지는 쓰지 않는다
+            return;
+        (void)ImGui::SetDragDropPayload( kPayloadTypeName, &desc._payload, sizeof( desc._payload ) ); // 처음 실은 프레임인지는 쓰지 않는다
         // 받은 자리는 지난 프레임 값이다 — 원본은 놓을 자리보다 먼저 그려져 이번 프레임의 받음을 아직 모른다.
         const bool bAcceptedLastFrame = ImGui::GetCurrentContext()->DragDropAcceptIdPrev != 0;
         if ( bAcceptedLastFrame == false )
             ImGui::SetMouseCursor( ImGuiMouseCursor_NotAllowed );
-        if ( pPreviewLabel != nullptr )
+        if ( desc._pPreviewLabel != nullptr )
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAcceptedLastFrame == false );
-            ImGui::TextUnformatted( pPreviewLabel );
+            ImGui::TextUnformatted( desc._pPreviewLabel );
         }
-        return true;
     }
 
     bool EditorInputGUI::acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult )

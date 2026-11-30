@@ -83,6 +83,8 @@ namespace sw::editor
         static constexpr float32 kMinCanvasExtent = 16.0f;
         /** @brief 복제가 원본에서 비켜 놓는 거리(캔버스 좌표)입니다. 노드 머리줄 하나쯤이라 원본과 사본이 함께 보인다(언리얼 Ctrl+W · 유니티 Ctrl+D 의 비켜 놓기). */
         static constexpr float32 kDuplicateOffset = 40.0f;
+        /** @brief 캔버스가 옆 인스펙터와 나란히 설 때 캔버스가 차지하는 폭의 비율입니다(나머지는 인스펙터 · 미리보기). 오디오 그래프(0.66)와 머티리얼 그래프(0.68)가 따로 두던 것을 합쳤다. */
+        static constexpr float32 kSplitCanvasWidthRatio = 0.68f;
         EditorNodeGraph();
         ~EditorNodeGraph();
         EditorNodeGraph( const EditorNodeGraph& )            = delete;

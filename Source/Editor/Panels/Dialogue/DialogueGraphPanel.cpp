@@ -215,7 +215,7 @@ namespace sw::editor
 
         // 노드를 선택하면 오른쪽에 인스펙터가 붙으므로 캔버스가 그만큼 좁아진다.
         const float32 availWidth  = ImGui::GetContentRegionAvail().x;
-        const float32 canvasWidth = _selectedNodeID > 0 ? availWidth * 0.72f : availWidth;
+        const float32 canvasWidth = _selectedNodeID > 0 ? availWidth * EditorNodeGraph::kSplitCanvasWidthRatio : availWidth;
         drawGraphCanvas( canvasWidth );
 
         if ( _selectedNodeID > 0 )

@@ -80,8 +80,6 @@ namespace sw::editor
         {
             /// @brief 메시를 읽기 전 카메라가 담을 반지름(미터)입니다 — 읽힌 뒤 메시 경계로 다시 맞춘다.
             static constexpr float32 kDefaultFrameRadius = 1.0f;
-            /// @brief 뷰포트의 최소 높이(96 DPI 기준 픽셀)입니다. 창이 낮아도 이만큼은 그린다.
-            static constexpr float32 kMinViewportHeight = 200.0f;
 
             /** @brief 열린 메시 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const MeshPreviewPanel* findOpenPanel()
@@ -133,7 +131,7 @@ namespace sw::editor
                          &MeshPreviewPanelInternal::readPreviewSceneFrames, Render );
 
     MeshPreviewPanel::MeshPreviewPanel()
-        : EditorPreviewPanel{ EditorAssetType{ MeshAssetFormat::kAssetType }, false }
+        : EditorPreviewPanel{ EditorAssetType{ MeshAssetFormat::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _frameCenter{}
         , _frameRadius{ MeshPreviewPanelInternal::kDefaultFrameRadius }
@@ -164,7 +162,7 @@ namespace sw::editor
             drawLODTable();
         _model.applyLODChoice( getPreviewScene() );
 
-        const float2 viewSize = computeViewportFillSize( MeshPreviewPanelInternal::kMinViewportHeight * EditorThemeUtil::getDPIScale() );
+        const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
         EditorSelfTestMarks::record( "mesh.previewScene" );
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );

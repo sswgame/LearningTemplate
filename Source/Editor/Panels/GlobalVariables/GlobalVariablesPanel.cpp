@@ -185,8 +185,13 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, 800 );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 91.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     GlobalVariablesPanel::GlobalVariablesPanel()
-        : EditorStateDocumentPanel()
+        : EditorStateDocumentPanel( kInitialSize )
         , _model{ getDocumentCommandStack() }
         , _searchFilter{}
         , _presetNameBuf{}

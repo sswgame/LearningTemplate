@@ -85,15 +85,11 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "ui_preview";
-        /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
-        static constexpr float32 kInitialTextWidth  = 147.0f;
-        static constexpr float32 kInitialTextHeight = 36.0f;
 
         UIPreviewPanel();
         ~UIPreviewPanel() override;
 
-        void             drawDocumentContent() override;
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialTextWidth, kInitialTextHeight ); }
+        void drawDocumentContent() override;
         /** @brief 미리보기 화면을 닫고 ImGui 텍스처를 놓습니다. */
         void shutdown() override;
 
@@ -397,9 +393,14 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorUIPreviewLanguageIndex, "Editor.UIPreviewLanguageIndex", "Row of the UI Preview language combo (0 = the game language)",
                          &UIPreviewPanelInternal::readLanguageIndex, Simulation );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     UIPreviewPanel::UIPreviewPanel()
-        : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, true )   // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
-        , _model{ UIPreviewViewModel::getDefaultDocument(), getDocumentCommandStack() } // 기반이 먼저 섰다 — 문서의 스택이 있다
+        : EditorDocumentPanel( EditorAssetType{ UIDocumentAsset::kAssetType }, EditorDocumentLoadPolicy::OnOpen, kInitialSize ) // 열면 포커스가 없어도 처음 문서(에디터 도구 기본값)를 짓는다
+        , _model{ UIPreviewViewModel::getDefaultDocument(), getDocumentCommandStack() }                                         // 기반이 먼저 섰다 — 문서의 스택이 있다
         , _grid{}
         , _paletteFilter{}
         , _listTreeRow{}
@@ -765,7 +766,7 @@ namespace sw::editor
             EditorSelfTestMarks::recordFormat( "uipreview.palette.%#", pName );
             // 끌어서 트리 줄이나 이미지에 놓는다 — 놓는 쪽이 받는 패널을 고른다(`UIPreviewLogic::findDropContainer`). 페이로드는 {WidgetType, 타입 이름 id} 다.
             const EditorDragPayload payload{ EditorPayloadKind::WidgetType, EditorDragPayload::registerName( EditorPayloadKind::WidgetType, pName ) };
-            (void)EditorInputGUI::beginDragSource( payload, pName ); // 끌기를 시작했는지는 쓰지 않는다
+            EditorInputGUI::beginDragSource( { payload, pName } );
         }
         if ( shownCount == 0 && paletteFilter.isActive() )
             EditorWidgets::drawNoSearchResultHint( paletteFilter.getText() );

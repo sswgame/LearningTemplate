@@ -19,7 +19,7 @@ namespace
     {
     public:
         StackProbePanel()
-            : EditorDocumentPanel{ EditorAssetType{}, false }
+            : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
             , _bLossyApply{ SW_FALSE }
         {
         }

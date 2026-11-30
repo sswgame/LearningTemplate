@@ -38,9 +38,6 @@ namespace sw::editor
          */
         [[nodiscard]] static bool openWindow( string_view prefabPath );
 
-        /** @brief 창 제목은 종류 등록(`EditorAssetTypeRegistry`)의 프리팹 패널 제목이다 — 콘텐츠 브라우저가 이 제목으로 연다. 오버라이드 도구(`PrefabOverridesPanel`)는 따로 둔 제목을 쓴다. */
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 75.0f, 27.0f ); }
-
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 저장하지 않고 닫을 때 쓴다 — 디스크의 프리팹으로 문서 루트를 다시 만들어 편집을 버린다. */

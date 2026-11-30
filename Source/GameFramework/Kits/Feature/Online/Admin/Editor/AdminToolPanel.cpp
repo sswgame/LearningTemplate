@@ -41,8 +41,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     AdminToolPanel::AdminToolPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _gmAddressText{}
         , _loginNameText{}
         , _arrPassword{}

@@ -927,15 +927,6 @@ namespace sw::editor
         };
     }
 
-    void EditorWidgets::drawAssetDragSource( const utf8* pRelativePath, bool bAllowNullID )
-    {
-        if ( StringUtil::isNullOrEmpty( pRelativePath ) )
-            return;
-        // 경로 문자열을 싣지 않는다 — 끌기는 `{Asset, id}` 한 형식이고 경로는 id 표가 든다(받는 쪽이 이름을 비교하지 않는다).
-        const EditorDragPayload payload{ EditorPayloadKind::Asset, EditorDragPayload::registerAssetID( pRelativePath ) };
-        (void)EditorInputGUI::beginDragSource( payload, pRelativePath, bAllowNullID ); // 끌기가 시작됐는지는 쓰지 않는다
-    }
-
     bool EditorWidgets::peekAssetDrag( string& outPath )
     {
         EditorDragPayload payload{};

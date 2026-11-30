@@ -44,16 +44,12 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "ability_catalog";
-        /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
-        static constexpr float32 kInitialTextWidth  = 110.0f;
-        static constexpr float32 kInitialTextHeight = 36.0f;
 
         using ValidationState = AbilityCatalogValidation;
 
         AbilityCatalogPanel();
 
-        const utf8*      getPanelTitle() const override { return "Ability Catalog"; }
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialTextWidth, kInitialTextHeight ); }
+        const utf8* getPanelTitle() const override { return "Ability Catalog"; }
         /** @brief 떠 있는 도구 창입니다(문서 기반의 기본인 가운데 탭이 아니다 — 옮기기 전 자리를 지킨다). */
         EditorDockSlot     getDefaultDockSlot() const override { return EditorDockSlot::Floating; }
         void               drawDocumentContent() override;
@@ -172,8 +168,13 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorAbilityCatalogValidation, "Editor.AbilityCatalogValidation", "AbilityCatalogValidation name of the last runtime-loader check of the Ability Catalog window",
                          &AbilityCatalogPanelInternal::readValidation, Simulation );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     AbilityCatalogPanel::AbilityCatalogPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, false )
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _inheritanceSource{}
         , _pathInput{}

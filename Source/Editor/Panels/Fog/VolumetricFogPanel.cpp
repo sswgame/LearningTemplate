@@ -35,14 +35,11 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "volumetric_fog";
-        /** @brief 처음 열 때의 크기(글자 수)입니다. */
-        static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 60.0f, 20.0f );
 
         VolumetricFogPanel();
 
-        const utf8*      getPanelTitle() const override { return "Volumetric Fog"; }
-        EditorTextExtent getInitialPanelSize() const override { return kInitialPanelSize; }
-        void             drawContent() override;
+        const utf8* getPanelTitle() const override { return "Volumetric Fog"; }
+        void        drawContent() override;
 
     private:
         /** @brief 진단 보기 단추 줄과 단면 조각 슬라이더입니다. 볼륨이 꺼졌으면 단면 단추는 끈다(읽을 볼륨이 없다). */
@@ -57,8 +54,13 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( VolumetricFogPanel, VolumetricFogPanel::kPanelID, EditorPanelCategory::Tool, 910 );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 60.0f, 20.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     VolumetricFogPanel::VolumetricFogPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _viewModel{}
         , _viewState{}
     {

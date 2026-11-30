@@ -21,7 +21,7 @@
 namespace sw::editor
 {
     PreferencesPanel::PreferencesPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed )
         , _grid{}
         , _model{}
         , _listHidden{}

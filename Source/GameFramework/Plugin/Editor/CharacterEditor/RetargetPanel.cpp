@@ -49,9 +49,6 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "charactereditor.retarget";
-        /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
-        static constexpr float32 kInitialTextWidth  = 120.0f;
-        static constexpr float32 kInitialTextHeight = 47.0f;
 
         /** @brief 자동화 감시 값이 읽는 값입니다. 패널이 그릴 때마다 게시합니다(게임 스레드). 값은 이 패널 인스턴스의 것이라 에디터마다 따로이고 패널과 함께 사라집니다. */
         struct Published
@@ -65,7 +62,6 @@ namespace sw::editor
         RetargetPanel();
 
         const utf8*        getPanelTitle() const override { return "Retarget Profile"; }
-        EditorTextExtent   getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialTextWidth, kInitialTextHeight ); }
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
@@ -226,8 +222,13 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
                          &RetargetPanelInternal::readPoseTurnDegrees, Simulation );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     RetargetPanel::RetargetPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _model{}
         , _inspection{}
         , _preview{}

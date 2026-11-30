@@ -25,7 +25,7 @@ namespace
     {
     public:
         explicit SaveProbePanel( const DiskPath& file )
-            : EditorDocumentPanel{ EditorAssetType{}, false }
+            : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
             , _file{ file }
             , _savedCount{ 0 }
             , _bFailsToWrite{ SW_FALSE }

@@ -105,8 +105,6 @@ namespace sw::editor
             static constexpr float32 kFrameCenterHeight = 1.0f;
             /// @brief 화면에 담을 반지름(미터)입니다.
             static constexpr float32 kFrameRadius = 2.5f;
-            /// @brief 뷰포트의 최소 높이(96 DPI 기준 픽셀)입니다. 창이 낮아도 이만큼은 그린다.
-            static constexpr float32 kMinViewportHeight = 220.0f;
             /// @brief 바디 표의 높이(96 DPI 기준 픽셀)입니다.
             static constexpr float32 kTableHeight = 120.0f;
             /// @brief 충격 슬라이더의 위쪽 끝(N*s)입니다 — 사람 크기 몸이 눈에 띄게 날아가는 값이다.
@@ -205,7 +203,7 @@ namespace sw::editor
                          &RagdollPreviewPanelInternal::readPreviewSceneFrames, Render );
 
     RagdollPreviewPanel::RagdollPreviewPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _ragdollState{}
         , _grid{}
@@ -412,7 +410,7 @@ namespace sw::editor
         drawBodyTable();
 
         // 왼쪽은 미리보기, 오른쪽은 고른 바디의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
-        float2        viewSize    = computeViewportFillSize( RagdollPreviewPanelInternal::kMinViewportHeight * EditorThemeUtil::getDPIScale() );
+        float2        viewSize    = computeViewportFillSize();
         const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( RagdollPreviewPanelInternal::kEditorColumns, 0.0f ) ).x;
         const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
         if ( bSideBySide )

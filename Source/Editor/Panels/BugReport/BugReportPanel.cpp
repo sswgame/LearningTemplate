@@ -51,7 +51,7 @@ namespace sw::editor
     SW_EDITOR_PANEL( BugReportPanel, BugReportPanel::kPanelID, EditorPanelCategory::Tool, 2045 );
 
     BugReportPanel::BugReportPanel()
-        : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
         , _viewState{}
         , _note{}

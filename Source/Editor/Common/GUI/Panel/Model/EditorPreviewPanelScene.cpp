@@ -97,8 +97,8 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorPreviewTickCount, "Editor.PreviewTickCount", "Ticks the scene manager gave all preview scenes (a hidden preview window adds none)",
                          &readPreviewTickCount, Simulation );
 
-    EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& kind, bool bLoadOnOpen )
-        : EditorDocumentPanel{ kind, bLoadOnOpen }
+    EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+        : EditorDocumentPanel{ kind, loadPolicy, initialSize }
         , _viewport{}
         , _scrubTimeline{}
         , _pSelection{ make_unique<EditorSelectionSubsystem>() }

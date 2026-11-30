@@ -689,11 +689,6 @@ namespace sw::editor
         static bool drawColorEdit( const utf8* pLabel, Color& color );
 
         /**
-         * @brief 현재 아이템을 애셋 끌기 원본으로 만듭니다. 페이로드는 `{Asset, 에셋 id 의 id}` 다(`EditorDragPayload::registerAssetID`).
-         */
-        static void drawAssetDragSource( const utf8* pRelativePath, bool bAllowNullID = false );
-
-        /**
          * @brief 애셋 끌기가 진행 중이면 그 상대 경로를 @p outPath 에 담고 true 입니다(놓을 자리를 열지 않는다).
          * @details 받는 쪽이 모델의 종류 검사(`AssetRef<T>` 의 대상 종류 등)로 거른 뒤에만 `EditorInputGUI::acceptDrop` 을 부르게 하는 입구다(R11).
          */

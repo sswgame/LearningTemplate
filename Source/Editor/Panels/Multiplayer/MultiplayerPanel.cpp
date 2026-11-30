@@ -38,14 +38,11 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "multiplayer";
-        /** @brief 처음 열 때의 크기(글자 수)입니다. */
-        static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 101.0f, 29.0f );
 
         MultiplayerPanel();
 
-        const utf8*      getPanelTitle() const override { return "Multiplayer"; }
-        void             drawContent() override;
-        EditorTextExtent getInitialPanelSize() const override { return kInitialPanelSize; }
+        const utf8* getPanelTitle() const override { return "Multiplayer"; }
+        void        drawContent() override;
 
     private:
         /** @brief 탭 인스턴스 하나와 그것을 만든 등록입니다. */
@@ -68,8 +65,13 @@ namespace sw::editor
         int32                       _targetProcessIndex; ///< 고른 대상(0 = 서버)
     };
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 29.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     MultiplayerPanel::MultiplayerPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _viewModel{}
         , _viewState{}
         , _listTab{}

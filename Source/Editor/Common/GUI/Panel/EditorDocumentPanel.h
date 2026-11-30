@@ -39,6 +39,13 @@ namespace sw::editor
         Reload ///< `reloadDocument` — 편집을 버리고 디스크에서 다시 읽는다
     };
 
+    /** @brief 문서를 언제 읽는지입니다(`EditorDocumentPanel` 생성자). */
+    enum class EditorDocumentLoadPolicy : uint8
+    {
+        OnFocus, ///< 워크스페이스 포커스가 이 종류의 문서를 가리킬 때 읽는다
+        OnOpen   ///< 포커스가 없어도 첫 draw 에서 읽는다 - 기본 문서를 여는 용도
+    };
+
     /**
      * @class EditorDocumentPanel
      * @brief 워크스페이스 포커스 경로가 지정한 애셋 종류와 맞으면 문서를 바꿉니다.
@@ -109,9 +116,10 @@ namespace sw::editor
     protected:
         /**
          * @param kind 이 패널이 다루는 애셋 종류입니다.
-         * @param bLoadOnOpen true 이면 포커스가 없어도 첫 draw 에서 로드를 요청합니다. 기본 문서를 여는 용도입니다.
+         * @param loadPolicy `OnOpen` 이면 포커스가 없어도 첫 draw 에서 로드를 요청합니다. 기본 문서를 여는 용도입니다.
+         * @param initialSize 떠 있는 창으로 처음 열 때의 크기입니다.
          */
-        explicit EditorDocumentPanel( const EditorAssetType& kind, bool bLoadOnOpen );
+        explicit EditorDocumentPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize = EditorPanelSize{} );
         /** @brief 쌓여 있는 되돌리기 항목이 사라진 패널을 부르지 않게 표지를 비우고, 포커스가 이 문서의 스택을 겨누고 있으면 풉니다. */
         ~EditorDocumentPanel() override;
 

@@ -272,7 +272,7 @@ namespace sw::editor
     };
 
     SequencerPanel::SequencerPanel()
-        : EditorDocumentPanel{ SequencerViewModel::getDocumentType(), false }
+        : EditorDocumentPanel{ SequencerViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus }
         , _document{}
         , _sequence{ make_unique<ClipSequence>( _document ) }
         , _previewPlayer{ make_unique<sw::SequencePlayer>() }

@@ -39,7 +39,7 @@ namespace sw::editor
 namespace sw::editor
 {
     ShortcutsPanel::ShortcutsPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed )
         , _filter{}
         , _capture{}
         , _viewModel{}

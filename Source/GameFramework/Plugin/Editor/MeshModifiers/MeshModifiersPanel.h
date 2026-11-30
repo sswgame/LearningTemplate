@@ -44,8 +44,7 @@ namespace sw::editor
 
         const utf8* getPanelTitle() const override { return "Mesh Modifiers"; }
         /** @brief 스택 목록 · 기즈모 · 매개변수 · 하위 스택이 세로로 길다 - 기본(640 x 420)이면 매개변수가 첫 화면 밖으로 밀린다. */
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 75.0f, 47.0f ); }
-        void             drawContent() override;
+        void drawContent() override;
         /** @brief 스택을 사이드카 문서에 씁니다(닫기 · 종료 확인의 Save). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 세션의 사이드카 문서 하나입니다(`MeshModifierEditorSubsystem::findSidecarPath`). */

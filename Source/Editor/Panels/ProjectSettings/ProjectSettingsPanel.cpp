@@ -56,16 +56,12 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "projectsettings";
-        /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
-        static constexpr float32 kInitialTextWidth  = 109.0f;
-        static constexpr float32 kInitialTextHeight = 27.0f;
 
         ProjectSettingsPanel();
         ~ProjectSettingsPanel() override;
 
-        const utf8*      getPanelTitle() const override { return "Project Settings"; }
-        void             drawContent() override;
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialTextWidth, kInitialTextHeight ); }
+        const utf8* getPanelTitle() const override { return "Project Settings"; }
+        void        drawContent() override;
 
         /** @brief 지난 프레임 목록에 오른 설정 파일 수입니다(감시 값 `Editor.ProjectSettingsPageCount`). */
         static uint32 getPageCount();
@@ -140,8 +136,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     ProjectSettingsPanel::ProjectSettingsPanel()
-        : EditorStateDocumentPanel()
+        : EditorStateDocumentPanel( kInitialSize )
         , _listPage{}
         , _grid{}
         , _tableView{}

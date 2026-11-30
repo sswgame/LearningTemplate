@@ -154,7 +154,7 @@ namespace sw::editor
                          &TileSetPanelInternal::readIssueCount, Simulation );
 
     TileSetPanel::TileSetPanel()
-        : EditorDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, false }
+        : EditorDocumentPanel{ EditorAssetType{ TileSetAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _atlasThumbnail{}
         , _nameBuffer{}

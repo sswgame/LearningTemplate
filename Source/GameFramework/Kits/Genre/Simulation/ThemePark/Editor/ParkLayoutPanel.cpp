@@ -99,7 +99,7 @@ namespace sw::editor
 
     // [doc:panel-draw]
     ParkLayoutPanel::ParkLayoutPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed )
         , _filter{}
     {
     }

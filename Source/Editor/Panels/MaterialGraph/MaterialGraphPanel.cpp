@@ -82,8 +82,6 @@ namespace sw::editor
     {
         struct MaterialGraphPanelInternal
         {
-            /** @brief 캔버스가 차지하는 폭의 비율입니다(나머지는 미리보기 · 값). */
-            static constexpr float32 kCanvasWidthRatio = 0.68f;
             /** @brief 텍스처 노드가 받는 원본 확장자입니다 — 값 칸의 에셋 슬롯과 캔버스에 놓기가 같은 거르개를 쓴다. */
             /** @brief 텍스처 칸에 놓을 수 있는 에셋입니다 — 쿠킹본과 원본 이미지(모델이 쿠킹본으로 푼다, `TextureImporter::resolveTextureAsset`). */
             static constexpr const utf8* kArrTextureAssetExtension[] = { ".dds", ".png" };
@@ -111,7 +109,7 @@ namespace sw::editor
     namespace ed = ax::NodeEditor;
 
     MaterialGraphPanel::MaterialGraphPanel()
-        : EditorPreviewPanel{ EditorAssetType{ MaterialGraphDef::kAssetType }, false }
+        : EditorPreviewPanel{ EditorAssetType{ MaterialGraphDef::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _nodeGraph{}
         , _listKind{}
@@ -533,7 +531,7 @@ namespace sw::editor
         }
         drawToolbar();
         _model.refreshCompile( getLoadedAssetPath() );
-        const float32 canvasWidth = ImGui::GetContentRegionAvail().x * MaterialGraphPanelInternal::kCanvasWidthRatio;
+        const float32 canvasWidth = ImGui::GetContentRegionAvail().x * EditorNodeGraph::kSplitCanvasWidthRatio;
         drawCanvas( canvasWidth );
         ImGui::SameLine();
         drawSidePanel();

@@ -21,19 +21,16 @@ namespace sw::editor
     {
     public:
         /** @brief 패널 id 입니다(등록 · 조회 · `panel.focus`). */
-        static constexpr const utf8* kPanelID        = "render_debugger";
-        static constexpr int32       kMenuOrder      = 910;    ///< 도구 메뉴 차례 — 렌더 타깃 창(900) 바로 뒤
-        static constexpr float32     kInitialColumns = 120.0f; ///< 처음 창 폭(글자 칸) — 기록 목록과 바인딩 글이 나란히 들어간다
-        static constexpr float32     kInitialRows    = 34.0f;  ///< 처음 창 높이(글자 줄)
-        static constexpr int32       kNoStopEvent    = -1;     ///< `getStopEventIndex` 의 "멈춤 없음"
+        static constexpr const utf8* kPanelID     = "render_debugger";
+        static constexpr int32       kMenuOrder   = 910; ///< 도구 메뉴 차례 — 렌더 타깃 창(900) 바로 뒤
+        static constexpr int32       kNoStopEvent = -1;  ///< `getStopEventIndex` 의 "멈춤 없음"
 
         /** @brief 도구 창이라 닫힌 채로 시작합니다. */
         RenderDebuggerPanel();
         ~RenderDebuggerPanel() override = default;
 
-        const utf8*      getPanelTitle() const override { return "Render Debugger"; }
-        void             drawContent() override;
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialColumns, kInitialRows ); }
+        const utf8* getPanelTitle() const override { return "Render Debugger"; }
+        void        drawContent() override;
         /** @brief 노드 편집기 문맥을 놓습니다. 프레임 디버거는 끈다 — 창이 닫혀도 렌더러가 드로우를 건너뛰면 안 된다. */
         void shutdown() override;
         /** @brief 창을 닫으면 프레임 디버거를 끈다 — 보이지 않는 창이 게임 뷰의 드로우를 건너뛰게 두지 않는다. */

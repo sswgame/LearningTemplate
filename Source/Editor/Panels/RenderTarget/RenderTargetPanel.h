@@ -41,7 +41,6 @@ namespace sw::editor
         /** @brief 목록, 검색, 미리보기를 그립니다. */
         void drawContent() override;
         /** @brief 기본 창 크기를 반환합니다. */
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 109.0f, 27.0f ); }
         /** @brief 필요할 때 여는 도구이므로 닫힌 채로 시작합니다. */
         /** @brief ImGui 에 등록한 미리보기 텍스처를 해제합니다. */
         void shutdown() override;

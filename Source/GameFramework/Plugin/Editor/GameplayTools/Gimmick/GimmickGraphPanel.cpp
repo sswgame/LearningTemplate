@@ -59,8 +59,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     GimmickGraphPanel::GimmickGraphPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
         , _nodeGraph{}
         , _listIssue{}

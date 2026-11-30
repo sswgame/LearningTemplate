@@ -38,17 +38,16 @@ namespace sw::editor
     public:
         /** @brief 패널 id — 등록(`SW_EDITOR_PANEL`)과 조회가 같은 상수를 쓴다. */
         static constexpr const utf8* kPanelID = "ability_debugger";
-        /** @brief 처음 열 때의 크기(글자 수)입니다. */
-        static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 69.0f, 34.0f );
+        /** @brief 처음 열 때의 크기(글자 칸 · 줄)입니다. */
+        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 69.0f, 34.0f );
 
         AbilityDebugPanel()
-            : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+            : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         {
         }
 
-        const utf8*      getPanelTitle() const override { return "Ability Debugger"; }
-        EditorTextExtent getInitialPanelSize() const override { return kInitialPanelSize; }
-        void             drawContent() override;
+        const utf8* getPanelTitle() const override { return "Ability Debugger"; }
+        void        drawContent() override;
         /** @brief 지난 그리기가 모은 대상의 상태입니다. 플레이 중이 아니었거나 대상이 없었으면 nullptr 입니다(감시 값 `Editor.AbilityDebug*`). */
         const AbilityDebugSnapshot* findSnapshot() const { return _state._bHasSnapshot != SW_FALSE ? &_state._snapshot : nullptr; }
 

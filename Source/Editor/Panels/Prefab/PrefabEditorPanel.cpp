@@ -34,8 +34,13 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( PrefabEditorPanel, PrefabEditorPanel::kPanelID, EditorPanelCategory::Tool, 1410 );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     PrefabEditorPanel::PrefabEditorPanel()
-        : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), false }
+        : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _viewModel{}
         , _viewState{}
         , _gizmo{}

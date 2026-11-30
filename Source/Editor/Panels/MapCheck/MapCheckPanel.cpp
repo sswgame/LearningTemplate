@@ -103,7 +103,7 @@ namespace sw::editor
                          &MapCheckPanelInternal::readIssueCount, Simulation );
 
     MapCheckPanel::MapCheckPanel()
-        : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
         , _viewState{}
         , _searchBuffer{}
