@@ -481,6 +481,17 @@ namespace sw
         resolveRuntimeMesh();
     }
 
+    void MeshComponent::setMeshIDAndSection( string_view meshID, hashed_string sectionName )
+    {
+        _sectionName                  = sectionName;
+        _meshID                       = meshID;
+        const Mesh* const pBeforeMesh = _mesh.get();
+        resolveRuntimeMesh();
+        if ( _mesh.get() == pBeforeMesh )
+            validateSectionName(); // 메시가 그대로면 해석이 일찍 돌아와 대조하지 않았다(바뀌었으면 `onMeshAssigned` 가 대조했다)
+        markRenderStateDirty();
+    }
+
     void MeshComponent::setMaterial( Material* pMaterial )
     {
         _pMaterial = pMaterial;
