@@ -1,0 +1,15 @@
+{
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "70891ffa262b9c2723606ed09b8406507cec7879",
+    "recordedUnixMs": 1796006407486,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}
