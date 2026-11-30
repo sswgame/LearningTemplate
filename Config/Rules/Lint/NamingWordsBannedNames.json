@@ -4636,6 +4636,9 @@
     "BinaryReadResult": "SerializeReadResult — 읽기 결과는 세 형식이 함께 쓴다(2026-12-01)",
     "BinaryRead": "SerializeRead — 읽기 결과는 세 형식이 함께 쓴다(2026-12-01)",
     "SoftReadResult": "SerializeReadResult — 소프트 읽기 결과는 세 형식 공용 SerializeReadResult 하나로 합쳤다(2026-12-01)",
+    "getValueAsBool": "GlobalVariableInfo::getValue<bool> — 값 읽기는 형식 인자 템플릿 하나, 글로 바꿔 읽기는 getValueAsString(2026-12-01)",
+    "getValueAsInt": "GlobalVariableInfo::getValue<int32> — 값 읽기는 형식 인자 템플릿 하나(2026-12-01)",
+    "getValueAsFloat": "GlobalVariableInfo::getValue<float32> — 값 읽기는 형식 인자 템플릿 하나(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

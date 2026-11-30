@@ -332,44 +332,32 @@ namespace sw
     // GlobalVariableInfo 구현부
     // ============================================================================
 
-    /**
-     * @brief 현재 값을 Boolean 으로 반환합니다.
-     * @return 타입이 Boolean 이면 실제 값, 아니면 false
-     */
-    bool GlobalVariableInfo::getValueAsBool() const
-    {
-        if ( _pData != nullptr && _type == GlobalVariableType::Boolean )
-            return *static_cast<bool*>( _pData );
-        return false;
-    }
-
-    /**
-     * @brief 현재 값을 32비트 정수(Int32 또는 Enum)로 반환합니다.
-     * @return 타입이 Int32 또는 Enum 이면 실제 값, 아니면 0
-     */
-    int32 GlobalVariableInfo::getValueAsInt() const
+    template <typename T>
+    T GlobalVariableInfo::getValue() const
     {
         if ( _pData == nullptr )
+            return T{};
+        if constexpr ( std::is_same_v<T, bool> )
+        {
+            return _type == GlobalVariableType::Boolean ? *static_cast<const bool*>( _pData ) : false;
+        }
+        else if constexpr ( std::is_same_v<T, int32> )
+        {
+            if ( _type == GlobalVariableType::Int32 )
+                return *static_cast<const int32*>( _pData );
+            if ( _type == GlobalVariableType::Enum )
+                return GlobalVariableInternal::readEnumValue( _pData, _typeSize );
             return 0;
-
-        if ( _type == GlobalVariableType::Int32 )
-            return *static_cast<const int32*>( _pData );
-
-        if ( _type == GlobalVariableType::Enum )
-            return GlobalVariableInternal::readEnumValue( _pData, _typeSize );
-        return 0;
+        }
+        else
+        {
+            static_assert( std::is_same_v<T, float32>, "getValue takes bool, int32 or float32 (text goes through getValueAsString)" );
+            return _type == GlobalVariableType::Float ? *static_cast<const float32*>( _pData ) : 0.0f;
+        }
     }
-
-    /**
-     * @brief 현재 값을 32비트 부동소수점(Float)으로 반환합니다.
-     * @return 타입이 Float 이면 실제 값, 아니면 0.0f
-     */
-    float32 GlobalVariableInfo::getValueAsFloat() const
-    {
-        if ( _pData != nullptr && _type == GlobalVariableType::Float )
-            return *static_cast<float32*>( _pData );
-        return 0.0f;
-    }
+    template bool    GlobalVariableInfo::getValue<bool>() const;
+    template int32   GlobalVariableInfo::getValue<int32>() const;
+    template float32 GlobalVariableInfo::getValue<float32>() const;
 
     /**
      * @brief 현재 값을 문자열로 바꿔 반환합니다. 타입별 변환은 처리 테이블의 행이 맡습니다.

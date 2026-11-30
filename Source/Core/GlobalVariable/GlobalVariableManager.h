@@ -229,12 +229,12 @@ namespace sw
          */
         [[nodiscard]] Subscription bindOnValueChanged( GlobalVariableChangedDelegate delegate ) { return _onValueChanged.bind( std::move( delegate ) ); }
 
-        /** @brief Boolean 이면 *_pData 를, 아니면 false 를 반환합니다. */
-        bool getValueAsBool() const;
-        /** @brief Int32 · Enum 이면 *_pData 를, 아니면 0 을 반환합니다. */
-        int32 getValueAsInt() const;
-        /** @brief Float 이면 *_pData 를, 아니면 0 을 반환합니다. */
-        float32 getValueAsFloat() const;
+        /**
+         * @brief *_pData 를 @p T 로 읽습니다. bool(Boolean) · int32(Int32 · Enum) · float32(Float)이고, 변수 형식이 맞지 않으면 T{} 입니다(.cpp 에서 구체화).
+         * @details 글 형식은 여기 없다. 어느 형식이든 글로 바꿔 읽는 `getValueAsString`(비밀은 가린 글)을 쓴다.
+         */
+        template <typename T>
+        T getValue() const;
         /** @brief 타입에 맞게 문자열로 바꿉니다. */
         string getValueAsString() const;
         /** @brief 기본값(`_defaultValue`)을 `getValueAsString` 과 같은 형식의 글로 바꿉니다. 지금 값은 건드리지 않고 변경 콜백도 부르지 않습니다. */
@@ -293,10 +293,13 @@ namespace sw
     };
 
     // 몸통은 .cpp 에 있다(처리 표 · enum 쓰기가 .cpp 안쪽이다) — 형식 넷만 구체화한다.
-    extern template bool GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
-    extern template bool GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
-    extern template bool GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
-    extern template bool GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
+    extern template bool    GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
+    extern template bool    GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
+    extern template bool    GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
+    extern template bool    GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
+    extern template bool    GlobalVariableInfo::getValue<bool>() const;
+    extern template int32   GlobalVariableInfo::getValue<int32>() const;
+    extern template float32 GlobalVariableInfo::getValue<float32>() const;
 } // namespace sw
 
 namespace sw

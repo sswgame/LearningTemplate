@@ -384,7 +384,7 @@ namespace sw::editor
         } );
         VectorUtil::sort( listEntry );
         const GlobalVariableInfo* pDump = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_automationHashDump" );
-        const bool                bDump = pDump != nullptr && pDump->getValueAsInt() != 0;
+        const bool                bDump = pDump != nullptr && pDump->getValue<int32>() != 0;
         uint64                    hash  = Hash::kSeed64;
         for ( const pair<string, uint64>& entry : listEntry )
         {

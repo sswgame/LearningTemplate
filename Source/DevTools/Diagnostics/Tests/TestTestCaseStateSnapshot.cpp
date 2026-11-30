@@ -16,7 +16,7 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedOnce )
 {
     GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_standardInputCommands" );
     SW_REQUIRE_NOT_NULL( pInfo );
-    const int32           kept = pInfo->getValueAsInt();
+    const int32           kept = pInfo->getValue<int32>();
     TestCaseStateSnapshot probe;
     vector<string>        listLeak;
     probe.beginCase();

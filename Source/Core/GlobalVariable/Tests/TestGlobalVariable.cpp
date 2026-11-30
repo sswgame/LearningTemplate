@@ -65,18 +65,18 @@ SW_TEST_CASE( GlobalVariableTest, Registration )
     sw::GlobalVariableInfo* pBoolInfo = fixture._manager.findVariable( "gv_testBool" );
     SW_REQUIRE_NOT_NULL( pBoolInfo );
     SW_EXPECT_TRUE( pBoolInfo->_type == sw::GlobalVariableType::Boolean );
-    SW_EXPECT_TRUE( pBoolInfo->getValueAsBool() );
+    SW_EXPECT_TRUE( pBoolInfo->getValue<bool>() );
     SW_EXPECT_EQUAL( sw::string( "Unit Test Bool Global Variable" ), pBoolInfo->_description );
     SW_EXPECT_FALSE( pBoolInfo->_bTestOnly );
 
     sw::GlobalVariableInfo* pIntInfo = fixture._manager.findVariable( "gv_testInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
     SW_EXPECT_TRUE( pIntInfo->_type == sw::GlobalVariableType::Int32 );
-    SW_EXPECT_EQUAL( 60, pIntInfo->getValueAsInt() );
+    SW_EXPECT_EQUAL( 60, pIntInfo->getValue<int32>() );
 
     sw::GlobalVariableInfo* pFloatInfo = fixture._manager.findVariable( "gv_testFloat" );
     SW_REQUIRE_NOT_NULL( pFloatInfo );
-    SW_EXPECT_NEAR( 45.0f, pFloatInfo->getValueAsFloat(), 1e-4f );
+    SW_EXPECT_NEAR( 45.0f, pFloatInfo->getValue<float32>(), 1e-4f );
 
     sw::GlobalVariableInfo* pStrInfo = fixture._manager.findVariable( "gv_testString" );
     SW_REQUIRE_NOT_NULL( pStrInfo );
@@ -437,7 +437,7 @@ SW_TEST_CASE( GlobalVariableTest, FoundPointerSurvivesOtherRegistrations )
     SW_EXPECT_TRUE_MSG( pWatched == gvm.findVariable( "gv_watched" ),
                         "등록을 반복했더니 같은 변수의 주소가 바뀌었다 — 먼저 받아 둔 포인터가 죽는다" );
     SW_EXPECT_EQUAL( sw::string( "gv_watched" ), pWatched->_name );
-    SW_EXPECT_EQUAL( 11, pWatched->getValueAsInt() );
+    SW_EXPECT_EQUAL( 11, pWatched->getValue<int32>() );
 
     // 모듈 언로드가 하는 일 — 다른 변수들을 걷어낸다. swap-and-pop 이 도는 자리다.
     gvm.unregisterVariablesByModule( "" );

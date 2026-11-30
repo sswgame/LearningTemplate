@@ -36,7 +36,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
     sw::GlobalVariableInfo* pBoolInfo = manager.findVariable( "gv_testMacroBool" );
     SW_REQUIRE_NOT_NULL( pBoolInfo );
     SW_EXPECT_TRUE( pBoolInfo->_type == sw::GlobalVariableType::Boolean );
-    SW_EXPECT_TRUE( pBoolInfo->getValueAsBool() );
+    SW_EXPECT_TRUE( pBoolInfo->getValue<bool>() );
     SW_EXPECT_EQUAL( sw::string( "Unit Test Bool Global Variable" ), pBoolInfo->_description );
     SW_EXPECT_TRUE( pBoolInfo->_pData == &gv_testMacroBool );
     SW_EXPECT_TRUE( pBoolInfo->_bTestOnly );
@@ -44,13 +44,13 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
     sw::GlobalVariableInfo* pIntInfo = manager.findVariable( "gv_testMacroInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
     SW_EXPECT_TRUE( pIntInfo->_type == sw::GlobalVariableType::Int32 );
-    SW_EXPECT_EQUAL( 60, pIntInfo->getValueAsInt() );
+    SW_EXPECT_EQUAL( 60, pIntInfo->getValue<int32>() );
     SW_EXPECT_TRUE( pIntInfo->_pData == &gv_testMacroInt );
     SW_EXPECT_TRUE( pIntInfo->_bTestOnly ); // Shipping 에도 남는 테스트용도 표시는 같다
 
     sw::GlobalVariableInfo* pFloatInfo = manager.findVariable( "gv_testMacroFloat" );
     SW_REQUIRE_NOT_NULL( pFloatInfo );
-    SW_EXPECT_NEAR( 45.0f, pFloatInfo->getValueAsFloat(), 1e-4 );
+    SW_EXPECT_NEAR( 45.0f, pFloatInfo->getValue<float32>(), 1e-4 );
 
     sw::GlobalVariableInfo* pStrInfo = manager.findVariable( "gv_testMacroString" );
     SW_REQUIRE_NOT_NULL( pStrInfo );
@@ -130,11 +130,11 @@ SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
     if ( pInfo != nullptr )
     {
         SW_EXPECT_TRUE( pInfo->setValueFromString( "Vulkan" ) );
-        SW_EXPECT_EQUAL( static_cast<int32>( sw::RHIBackend::Vulkan ), pInfo->getValueAsInt() );
+        SW_EXPECT_EQUAL( static_cast<int32>( sw::RHIBackend::Vulkan ), pInfo->getValue<int32>() );
         SW_EXPECT_TRUE( pInfo->setValueFromString( "DirectX11" ) );
-        SW_EXPECT_EQUAL( static_cast<int32>( sw::RHIBackend::DirectX11 ), pInfo->getValueAsInt() );
+        SW_EXPECT_EQUAL( static_cast<int32>( sw::RHIBackend::DirectX11 ), pInfo->getValue<int32>() );
         SW_EXPECT_FALSE( pInfo->setValueFromString( "NoSuchBackend" ) );
-        SW_EXPECT_EQUAL( static_cast<int32>( sw::RHIBackend::DirectX11 ), pInfo->getValueAsInt() );
+        SW_EXPECT_EQUAL( static_cast<int32>( sw::RHIBackend::DirectX11 ), pInfo->getValue<int32>() );
     }
     manager.unregisterVariablesByModule( kTestEngineEnumModule );
 }
