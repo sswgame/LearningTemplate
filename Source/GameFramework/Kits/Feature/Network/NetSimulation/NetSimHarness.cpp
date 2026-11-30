@@ -323,7 +323,7 @@ namespace sw
         unique_ptr<NetSimWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
         if ( pWorld == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
-        if ( pWorld->_host.connect( _pServer->getAddress() ) == false )
+        if ( pWorld->_host.connect( NetConnectDesc{ _pServer->getAddress() } ) == false )
         {
             SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessClientFailedStart", "NetSimHarness: client %# failed to start connecting", worldIndex );
             return unexpected( Error{ ErrorKind::ExternalFailure, "the client failed to start connecting" } );

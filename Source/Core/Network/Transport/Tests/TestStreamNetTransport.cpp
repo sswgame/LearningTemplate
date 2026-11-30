@@ -190,7 +190,7 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
     SW_REQUIRE_TRUE( server.initialize( rig._server.get(), NetEndpointConfig{} ) );
     SW_REQUIRE_TRUE( client.initialize( rig._client.get(), NetEndpointConfig{} ) );
     SW_REQUIRE_TRUE( server.listen() );
-    const TaskFuture<NetConnectResult> future = client.connectAsync( rig._serverAddress );
+    const TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ rig._serverAddress } );
 
     float64    now      = 0.0;
     const auto stepOnce = [&]()

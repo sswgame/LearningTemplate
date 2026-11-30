@@ -35,7 +35,7 @@ namespace sw
         }
         _bOpen      = true;
         _failReason = NetDisconnectReason::None;
-        _state      = _host.connect( serverAddress ) ? State::Connecting : State::Failed;
+        _state      = _host.connect( NetConnectDesc{ serverAddress } ) ? State::Connecting : State::Failed;
         if ( _state == State::Failed )
             _failReason = NetDisconnectReason::Rejected;
         return true;

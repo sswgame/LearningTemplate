@@ -176,6 +176,16 @@ namespace sw
 
         bool isConnected() const { return _reason == NetDisconnectReason::None; }
     };
+
+    /**
+     * @brief `NetEndpoint::connect` · `connectAsync` 의 인자입니다. 자격이 없으면 토큰 결속 없이 연결합니다.
+     * @details 자격은 연결 호출 안에서 복사하므로 포인터는 그 호출 동안만 살아 있으면 된다. 토큰과 비밀은 로그인 키트가 TLS 로 받은 값이다.
+     */
+    struct NetConnectDesc
+    {
+        NetAddress                   _serverAddress{};
+        const NetConnectCredentials* _pCredentials{ nullptr };
+    };
 } // namespace sw
 
 namespace sw
@@ -347,7 +357,7 @@ namespace sw
      *     host.update( nowSeconds );                                    // 또는 netThread.start( &host ) — 그러면 update 를 부르지 않는다
      *     while ( host.receiveMessage( connectionID, channel, buffer ) ) { ... }
      *
-     *     TaskFuture<NetConnectResult> future = client.connectAsync( serverAddress );
+     *     TaskFuture<NetConnectResult> future = client.connectAsync( NetConnectDesc{ serverAddress } );
      *     future.then( []( const NetConnectResult& result ) { ... } ); // 결과는 update 를 돈 스레드에서 — 잠금 밖
      * @endcode
      */
@@ -393,17 +403,14 @@ namespace sw
          */
         [[nodiscard]] bool initialize( INetTransport* pTransport, const NetEndpointConfig& settings ) SW_EXCLUDES_LOCK( _mutex );
         [[nodiscard]] bool listen() SW_EXCLUDES_LOCK( _mutex );
-        [[nodiscard]] bool connect( const NetAddress& serverAddress ) SW_EXCLUDES_LOCK( _mutex );
-        /** @brief 세션 토큰을 내밀며 연결합니다(토큰 결속 서버용). 토큰과 비밀은 로그인 키트가 TLS 로 받은 값입니다. */
-        [[nodiscard]] bool connect( const NetAddress& serverAddress, const NetConnectCredentials& credentials ) SW_EXCLUDES_LOCK( _mutex );
+        [[nodiscard]] bool connect( const NetConnectDesc& desc ) SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 비동기로 연결하고, 연결되거나 실패(거절, 정원 초과, 타임아웃, 끊김)하면 채워지는 future 를 돌려줍니다.
          * @details 시작부터 실패하면 이미 채워진 future(Rejected)를 돌려준다.
          *          결과와 `then` 후속 작업은 그 일을 처리한 스레드(`update` 나 `disconnect` 를 부른 쪽)에서 잠금을 푼 뒤에 채운다.
          *          다시 `connect` 하면 앞의 future 는 Requested 로 끝난다.
          */
-        TaskFuture<NetConnectResult> connectAsync( const NetAddress& serverAddress ) SW_EXCLUDES_LOCK( _mutex );
-        TaskFuture<NetConnectResult> connectAsync( const NetAddress& serverAddress, const NetConnectCredentials& credentials ) SW_EXCLUDES_LOCK( _mutex );
+        TaskFuture<NetConnectResult> connectAsync( const NetConnectDesc& desc ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 소켓에서 받고(잠금 밖), 패킷 처리와 타임아웃 확인과 보낼 패킷 생성을 하고(잠금 안), 보냅니다(잠금 밖). 한 번에 한 스레드만 부른다. */
         void update( float64 nowSeconds ) SW_EXCLUDES_LOCK( _mutex );
         /**
@@ -496,7 +503,7 @@ namespace sw
          *          봉인 패킷(@p bSealed)은 키가 준비된 암호 상태가 있는 슬롯만, 평문 패킷은 암호 상태가 없는 슬롯만 받는다. 시계 · 잠금이 없는 순수 함수다.
          * @param pSlot 주소로 찾은 슬롯(봉인 길의 서버는 연결 값으로 다시 찾은 슬롯). 없으면 nullptr.
          */
-        [[nodiscard]] static PayloadTokenResult classifyPayloadToken( bool bServer, PacketKind type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed );
+        [[nodiscard]] static PayloadTokenResult classifyPayloadToken( NetPeerRole role, PacketKind type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed );
         /** @brief 데이터그램(헤더 포함)의 패킷 종류를 미리 확인합니다. 체크섬은 보지 않으며, 너무 짧으면 Count 를 반환합니다(위조 패킷 필터와 진단용). */
         static PacketKind peekPacketKind( const uint8* pData, int32 size );
         /** @brief 패킷 체크섬입니다(헤더 값을 먼저 섞은 FNV-1a). 테스트와 진단 도구가 고친 패킷의 체크섬을 다시 맞출 때 씁니다. */
@@ -743,12 +750,10 @@ namespace sw
         /** @brief 디버거 대기를 알릴지 다시 정합니다(디버거는 1초마다 확인). 알리는 중에 `update` 사이가 벌어졌으면 그 시간만큼 연결 시계를 앞으로 밀습니다(가상 시계). */
         void updateDebugHold( float64 nowSeconds ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 이 연결의 타임아웃을 반환합니다. 상대가 디버거 대기를 알렸다면(개발 빌드) `_debugHoldTimeoutSeconds` 와 기본값 중 큰 쪽입니다. */
-        float64                      computeTimeoutSeconds( const NetEndpointSlot& slot ) const SW_REQUIRES_LOCK( _mutex );
-        void                         closeSlot( int32 slotIndex, NetDisconnectReason reason, bool bNotifyRemote ) SW_REQUIRES_LOCK( _mutex );
-        bool                         startConnect( const NetAddress& serverAddress ) SW_REQUIRES_LOCK( _mutex );
-        bool                         connectLocked( const NetAddress& serverAddress, const NetConnectCredentials* pCredentials ) SW_EXCLUDES_LOCK( _mutex );
-        TaskFuture<NetConnectResult> connectAsyncWith( const NetAddress& serverAddress, const NetConnectCredentials* pCredentials ) SW_EXCLUDES_LOCK( _mutex );
-        void                         pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );
+        float64 computeTimeoutSeconds( const NetEndpointSlot& slot ) const SW_REQUIRES_LOCK( _mutex );
+        void    closeSlot( int32 slotIndex, NetDisconnectReason reason, bool bNotifyRemote ) SW_REQUIRES_LOCK( _mutex );
+        bool    startConnect( const NetConnectDesc& desc ) SW_REQUIRES_LOCK( _mutex );
+        void    pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 게임 스레드가 꺼낸 Disconnected 사건의 슬롯을 다시 줄 수 있게 합니다(`NetEndpointSlot::_bReleasePending`). */
         void releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent ) SW_REQUIRES_LOCK( _mutex );
         void finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
@@ -801,7 +806,7 @@ namespace sw
         atomic<uint32>                                          _updateDepth;            ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
         optional<int32> _clientIndex                            SW_GUARDED_BY( _mutex ); ///< 서버가 준 자기 번호. 연결됐을 때만 있다
         int32 _receiveCursor                                    SW_GUARDED_BY( _mutex ); ///< 연결마다 받기를 고르게 돌리기 위한 시작 위치.
-        uint8 _bServer                                          SW_GUARDED_BY( _mutex );
+        NetPeerRole _role                                       SW_GUARDED_BY( _mutex );
         uint8 _bConnectPending                                  SW_GUARDED_BY( _mutex );
         uint8 _bHasCredentials                                  SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용. 자격을 제시하는 연결이다(토큰 결속).
         uint8 _bDebugHold                                       SW_GUARDED_BY( _mutex ); ///< 지금 디버거 대기를 알린다(데이터 패킷의 비트).

@@ -48,7 +48,7 @@ namespace sw::test
         bool             bStarted      = true;
         for ( size_t index = 1; index < _listEndpoint.size(); ++index )
         {
-            bStarted = _listEndpoint[index].connect( serverAddress ) && bStarted;
+            bStarted = _listEndpoint[index].connect( NetConnectDesc{ serverAddress } ) && bStarted;
         }
         for ( int32 index = 0; index < stepCount; ++index )
         {

@@ -32,10 +32,10 @@ namespace sw::test
         optional<int32> _clientIndex{};          ///< 클라이언트 — 서버가 준 자기 번호
         int32           _heldFragmentCount{ 0 }; ///< 연결마다 창을 차지한 그 밖의 조각 수 — `NetConnection::kReliableWindow` 면 창이 찬 것이다
 
-        explicit FakeNetPeers( bool bServer )
+        explicit FakeNetPeers( NetPeerRole role )
             : _listLink{}
             , _inbound{}
-            , _bServer{ static_cast<uint8>( bServer ? SW_TRUE : SW_FALSE ) }
+            , _role{ role }
         {
         }
 
@@ -84,7 +84,7 @@ namespace sw::test
             std::swap( outInbound, _inbound );
             _inbound.clear();
         }
-        bool               isServer() const override { return _bServer != SW_FALSE; }
+        bool               isServer() const override { return _role == NetPeerRole::Server; }
         NetConnectionState getConnectionState( int32 connectionID ) const override { return findLink( connectionID ) != nullptr ? NetConnectionState::Connected : NetConnectionState::Disconnected; }
         bool               getConnectionStats( int32, NetConnectionStats& ) const override { return false; }
         NetAddress         getConnectionAddress( int32 ) const override { return NetAddress{}; }
@@ -166,6 +166,6 @@ namespace sw::test
     private:
         vector<Link> _listLink;
         NetInbound   _inbound; ///< `receive` 로 쌓고 `pollInbound` 가 꺼낸다
-        uint8        _bServer;
+        NetPeerRole  _role;
     };
 } // namespace sw::test

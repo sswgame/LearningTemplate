@@ -159,10 +159,10 @@ namespace sw
 
         /**
          * @brief @p pPlain 을 봉인해 본문 헤더와 암호문을 @p outWriter 에 씁니다(비운 뒤 쓴다). 보내는 패킷 번호는 실패해도 하나 오릅니다(예약 번호에 닿으면 오르지 않고 늘 거절 — 감겨 nonce 를 다시 쓰지 않는다).
-         * @param bServer 서버면 서버에서 클라이언트로 가는 키를 쓴다.
+         * @param role 서버면 서버에서 클라이언트로 가는 키를 쓴다.
          * @return 봉인에 실패하면 false 이고 @p outWriter 는 건드리지 않는다.
          */
-        [[nodiscard]] bool seal( NetSlotSecurity& security, uint8 typeByte, uint32 connectionToken, uint32 protocolID, bool bServer, const uint8* pPlain, int32 plainSize,
+        [[nodiscard]] bool seal( NetSlotSecurity& security, uint8 typeByte, uint32 connectionToken, uint32 protocolID, NetPeerRole role, const uint8* pPlain, int32 plainSize,
                                  BitWriter& outWriter );
         /**
          * @brief 본문(체크섬 헤더 뒤)을 엽니다. 재전송 방지 윈도우와 태그를 검사하고, 연 뒤에만 번호를 표시합니다.

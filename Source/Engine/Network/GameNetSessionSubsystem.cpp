@@ -832,7 +832,7 @@ namespace sw
 
     TaskFuture<NetConnectResult> GameNetSessionSubsystem::startClientConnect()
     {
-        return _bTicketBound == SW_TRUE ? getClientHost().connectAsync( _serverAddress, _credentials ) : getClientHost().connectAsync( _serverAddress );
+        return getClientHost().connectAsync( NetConnectDesc{ _serverAddress, _bTicketBound == SW_TRUE ? &_credentials : nullptr } );
     }
 
     void GameNetSessionSubsystem::finishServerTick( uint64 tick )

@@ -21,7 +21,7 @@ namespace
 
         struct Client
         {
-            FakeNetPeers    _peers{ false };
+            FakeNetPeers    _peers{ NetPeerRole::Client };
             TurnRelayClient _relay;
         };
 
@@ -30,7 +30,7 @@ namespace
         vector<unique_ptr<Client>> _listClient;
 
         TurnRelayTest()
-            : _serverPeers{ true }
+            : _serverPeers{ NetPeerRole::Server }
             , _server{}
             , _listClient{}
         {
@@ -519,7 +519,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, RoomAndHistoryLimitsRefuseMore )
 SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
 {
     SW_EXPECT_LOG( "TurnRelay.TurnRelayServerRefusedStartSettings" );
-    FakeNetPeers    peers{ true };
+    FakeNetPeers    peers{ NetPeerRole::Server };
     TurnRelayServer server;
     TurnRelayConfig config;
     config._seatCount = 0;
@@ -581,7 +581,7 @@ SW_TEST_CASE( TurnRelayWireTest, BodyRevisionFollowsTheBodySchema )
 // 서술자가 있는 메시지는 서술자의 채널로만 나간다 — 호출부가 채널을 고르는 함수로 보내려 하면 오류와 함께 보내지 않는다.
 SW_TEST_CASE( TurnRelayWireTest, TypedMessagesCannotTakeACallerChosenChannel )
 {
-    FakeNetPeers peers{ false };
+    FakeNetPeers peers{ NetPeerRole::Client };
     peers.connect( 0 );
     TurnJoinBody     join;
     NetMessageWriter writer;

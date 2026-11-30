@@ -60,7 +60,7 @@ namespace
 
         struct Client
         {
-            FakeNetPeers                        _peers{ false };
+            FakeNetPeers                        _peers{ NetPeerRole::Client };
             HousingReplicationClient            _replication{};
             unique_ptr<HousingNetTestPlotState> _pPlot{};
             vector<HousingEditReply>            _listReply{};
@@ -76,7 +76,7 @@ namespace
         explicit HousingNetRig( int64 serverFunds, int32 maxRequestsPerTick = 16, float32 maxReach = 0.0f, const HousingCallerLocator& locator = HousingCallerLocator{}, int32 plotSize = 6 )
             : _catalog{}
             , _settings{}
-            , _serverPeers{ true }
+            , _serverPeers{ NetPeerRole::Server }
             , _server{}
             , _pServerPlot{}
             , _listClient{}
@@ -181,7 +181,7 @@ namespace
  */
 SW_TEST_CASE( HousingReplicationTest, ClientKnowsItsServerIsLost )
 {
-    FakeNetPeers             peers( false );
+    FakeNetPeers             peers( NetPeerRole::Client );
     HousingReplicationClient client;
     client.initialize( &peers );
     SW_EXPECT_TRUE( client.isAwaitingServer() );
