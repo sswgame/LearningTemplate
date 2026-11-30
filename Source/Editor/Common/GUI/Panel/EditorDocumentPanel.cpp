@@ -183,9 +183,4 @@ namespace sw::editor
         _pendingFocusPath.clear();
         restoreFocusAfterCancel();
     }
-
-    bool EditorDocumentPanel::isWidgetInteractionActive()
-    {
-        return ImGui::GetCurrentContext() != nullptr && ImGui::IsAnyItemActive();
-    }
 } // namespace sw::editor

@@ -20,14 +20,14 @@ namespace sw::editor
         _bHolding = SW_FALSE;
     }
 
-    optional<DocumentEdit> DocumentEditSpan::notifyEditedText( string_view label, string after, bool bInteracting )
+    optional<DocumentEdit> DocumentEditSpan::notifyEditedText( string_view label, string after, EditInteraction interaction )
     {
         if ( after == *_pBaseline )
         {
             _bHolding = SW_FALSE; // 쥔 구간이 처음 글로 돌아왔다 — 기록할 것이 없다
             return nullopt;
         }
-        if ( bInteracting )
+        if ( interaction == EditInteraction::Continuous )
         {
             _pendingLabel = string{ label };
             _bHolding     = SW_TRUE;

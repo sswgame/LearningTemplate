@@ -85,7 +85,7 @@ namespace sw::editor
             EditorSelfTestMarks::record( "preferences.resetSection" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetSection" ) );
         }
-        _model.flushEdit( ImGui::IsAnyItemActive() ); // 놓은 편집을 한 단계로 올린다
+        _model.flushEdit( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
         _model.savePendingChanges( false );
     }
 
@@ -104,7 +104,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax256> label;
         label.appendFormat( "Edit %#", prop._name.c_str() );
-        _model.recordEdited( label.view(), ImGui::IsAnyItemActive() );
+        _model.recordEdited( label.view(), EditorWidgets::getEditInteraction() );
     }
 
     SW_EDITOR_PANEL( PreferencesPanel, PreferencesPanel::kPanelID, EditorPanelCategory::Tool, 2000 );

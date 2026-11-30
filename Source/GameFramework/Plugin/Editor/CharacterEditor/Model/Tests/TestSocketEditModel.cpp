@@ -65,7 +65,7 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
     SW_EXPECT_TRUE( Util::isNear( parentUnit, bones._listModel[1] ) );
 
     const float4x4 target = float4x4::makeTrs( float3{ 0.3f, 1.2f, -0.4f }, quaternion::makeFromYawPitchRoll( float3{ 0.2f, 0.1f, 0.0f } ), float3{ 1.0f } );
-    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, parentUnit, false ).has_value() );
+    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, parentUnit, EditInteraction::Commit ).has_value() );
     pGrip = model.findSocket( hashed_string( "grip" ) );
     float4x4 unit{};
     SW_REQUIRE_TRUE( model.getSockets().computeSocketTransform( *pGrip, bones, unit ) );
@@ -86,7 +86,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
     for ( uint32 step = 1; step <= 5; ++step )
     {
         const float4x4 target = float4x4::makeTrs( float3{ 0.1f * static_cast<float32>( step ), 1.0f, 0.0f }, quaternion::Identity, float3{ 1.0f } );
-        SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], true ).has_value() );
+        SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], EditInteraction::Continuous ).has_value() );
     }
     model.endContinuousEdit();
     SW_EXPECT_TRUE( model.isDirty() );
@@ -103,7 +103,7 @@ SW_TEST_CASE( SocketEditModelTest, UnknownSocketIsRefused )
 {
     CommandStack         modelStack{ kTestLimit };
     SocketEditModel      model{ modelStack };
-    const expected<void> missing = model.setUnitTransform( hashed_string( "nothing" ), float4x4::Identity, float4x4::Identity, true );
+    const expected<void> missing = model.setUnitTransform( hashed_string( "nothing" ), float4x4::Identity, float4x4::Identity, EditInteraction::Continuous );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
     SW_EXPECT_FALSE( modelStack.canUndo() );
@@ -117,7 +117,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     SocketEditModel          model{ modelStack };
     Util::addGrip( model );
     const float4x4 target = float4x4::makeTrs( float3{ 0.25f, 1.5f, 0.1f }, quaternion::makeFromYawPitchRoll( float3{ 0.0f, 0.3f, 0.0f } ), float3{ 1.0f } );
-    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], false ).has_value() );
+    SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], EditInteraction::Commit ).has_value() );
     CommandStack    reloadedStack{ kTestLimit };
     SocketEditModel reloaded{ reloadedStack };
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToXMLText(), "test" ) );

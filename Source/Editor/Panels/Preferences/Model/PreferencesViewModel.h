@@ -13,6 +13,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+
 namespace sw
 {
     class CommandStack;
@@ -55,11 +57,11 @@ namespace sw::editor
 
         /**
          * @brief 그리드가 고른 섹션을 고쳤다 — 섹션의 변경 훅을 부르고 되돌리기 이름 @p label 로 기록하고 저장을 기다리게 합니다.
-         * @param bInteracting 위젯을 끄는 중이면 true 입니다 — 놓을 때(`flushEdit`) 한 단계다.
+         * @param interaction 위젯을 끄는 중이면 Continuous 입니다 — 놓을 때(`flushEdit`) 한 단계다.
          */
-        void recordEdited( string_view label, bool bInteracting );
+        void recordEdited( string_view label, EditInteraction interaction );
         /** @brief 쥔 편집이 있고 위젯이 풀렸으면 되돌리기 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
-        void flushEdit( bool bInteracting );
+        void flushEdit( EditInteraction interaction );
         /** @brief 고른 섹션을 기본값으로 되돌리고(변경 훅은 되돌리기가 부른다) 한 단계로 기록하고 저장을 기다리게 합니다. */
         void resetSelectedSection();
         /** @brief Ctrl+Z 가 갈 스택입니다. 되돌리면 변경 훅을 부르고 저장을 기다리게 한다(저장 단추가 없는 창이라 되돌림도 저장된다). */

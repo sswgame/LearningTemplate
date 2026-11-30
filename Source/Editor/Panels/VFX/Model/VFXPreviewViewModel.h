@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 
@@ -80,10 +81,10 @@ namespace sw::editor
         void requestResync() { _previewEffectPath.clear(); }
         /**
          * @brief @p pScene 의 효과가 효과 파일 @p assetPath 를 재생하게 합니다(경로가 바뀌었거나 다시 읽었을 때만). 저장하지 않은 편집이 있으면 편집 글의 효과를 재생합니다 —
-         *        값이 틀린 글은 걸지 않고 상태 줄에 알린다(앞 미리보기가 남는다). @p bInteracting(위젯을 끄는 중)이면 놓을 때까지 다시 걸지 않는다(재생이 처음으로 돌아간다).
+         *        값이 틀린 글은 걸지 않고 상태 줄에 알린다(앞 미리보기가 남는다). @p interaction 이 Continuous(위젯을 끄는 중)면 놓을 때까지 다시 걸지 않는다(재생이 처음으로 돌아간다).
          * @details 문서를 읽지 못했으면 부르는 쪽이 부르지 않는다. 미리보기 씬은 플레이하지 않으므로(틱만) 재생은 여기서 시작한다.
          */
-        void syncEffect( Scene* pScene, string_view assetPath, bool bInteracting );
+        void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction );
         /** @brief @p pScene 의 효과가 있으면 그 재생 수를 @p outStats 에 담고 true 를 돌려줍니다. */
         [[nodiscard]] static bool findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats );
         /** @brief @p pScene 의 효과를 처음부터 다시 재생합니다(효과가 없으면 아무것도 하지 않는다). */

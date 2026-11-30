@@ -203,7 +203,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax256> label;
         label.appendFormat( "Edit %#", prop._name.c_str() );
-        _history.notifyEdited( label.view(), ImGui::IsAnyItemActive() );
+        _history.notifyEdited( label.view(), EditorWidgets::getEditInteraction() );
         refreshDirtyState();
     }
 
@@ -428,7 +428,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
             {
                 page.resetToDefault();
-                _history.notifyEdited( "Reset to Default", false );
+                _history.notifyEdited( "Reset to Default", EditInteraction::Commit );
                 refreshDirtyState();
                 _statusText = "Reset to the default values - Save writes the file";
             }
@@ -484,7 +484,7 @@ namespace sw::editor
             else
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "PickASettingsFileOnTheLeft" ) );
         }
-        _history.flush( ImGui::IsAnyItemActive() ); // 놓은 편집을 한 단계로 올린다
+        _history.flush( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
     }
 
     SW_EDITOR_PANEL( ProjectSettingsPanel, ProjectSettingsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );

@@ -106,14 +106,14 @@ namespace sw::editor
         _state.record( _override, key.view() );
     }
 
-    expected<bool> BonePoseEditModel::setTranslation( const hashed_string& bone, const float3& translation, bool bContinuous )
+    expected<bool> BonePoseEditModel::setTranslation( const hashed_string& bone, const float3& translation, EditInteraction interaction )
     {
         const expected<BoneTransform> current = findCurrent( bone );
         if ( current.has_value() == false )
             return unexpected( current.error() );
         if ( current->_translation == translation )
             return false;
-        recordUndo( bone, bContinuous ? string_view( "translation" ) : string_view{} );
+        recordUndo( bone, interaction == EditInteraction::Continuous ? string_view( "translation" ) : string_view{} );
         BoneOverride edit;
         edit._bone        = bone;
         edit._translation = translation;
@@ -122,7 +122,7 @@ namespace sw::editor
         return true;
     }
 
-    expected<bool> BonePoseEditModel::setRotationDegrees( const hashed_string& bone, const float3& degrees, bool bContinuous )
+    expected<bool> BonePoseEditModel::setRotationDegrees( const hashed_string& bone, const float3& degrees, EditInteraction interaction )
     {
         const expected<BoneTransform> current = findCurrent( bone );
         if ( current.has_value() == false )
@@ -130,7 +130,7 @@ namespace sw::editor
         const quaternion rotation = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian );
         if ( BonePoseEditModelInternal::isSameRotation( current->_rotation, rotation ) )
             return false;
-        recordUndo( bone, bContinuous ? string_view( "rotation" ) : string_view{} );
+        recordUndo( bone, interaction == EditInteraction::Continuous ? string_view( "rotation" ) : string_view{} );
         BoneOverride edit;
         edit._bone      = bone;
         edit._rotation  = rotation;
@@ -139,14 +139,14 @@ namespace sw::editor
         return true;
     }
 
-    expected<bool> BonePoseEditModel::setScale( const hashed_string& bone, const float3& scale, bool bContinuous )
+    expected<bool> BonePoseEditModel::setScale( const hashed_string& bone, const float3& scale, EditInteraction interaction )
     {
         const expected<BoneTransform> current = findCurrent( bone );
         if ( current.has_value() == false )
             return unexpected( current.error() );
         if ( current->_scale == scale )
             return false;
-        recordUndo( bone, bContinuous ? string_view( "scale" ) : string_view{} );
+        recordUndo( bone, interaction == EditInteraction::Continuous ? string_view( "scale" ) : string_view{} );
         BoneOverride edit;
         edit._bone      = bone;
         edit._scale     = scale;

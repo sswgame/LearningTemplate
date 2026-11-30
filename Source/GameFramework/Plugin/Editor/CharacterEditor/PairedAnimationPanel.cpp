@@ -205,7 +205,7 @@ namespace sw::editor
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "DurationS" ) );
         EditorChrome::setNextItemWidthColumns( 16.0f );
         if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Durations" ), &duration, 0.01f, 0.01f, 60.0f, "%.3f" ) )
-            reportEdit( _model.setDuration( duration, true ) );
+            reportEdit( _model.setDuration( duration, EditInteraction::Continuous ) );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             _model.endContinuousEdit();
         EditorSelfTestMarks::record( "pairedanim.duration" );
@@ -261,7 +261,7 @@ namespace sw::editor
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "StartS" ) );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Starts" ), &start, 0.01f, 0.0f, _model.getContent()._duration, "%.3f" ) )
-                    reportEdit( _model.setRoleStart( roleIndex, start, true ) );
+                    reportEdit( _model.setRoleStart( roleIndex, start, EditInteraction::Continuous ) );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     _model.endContinuousEdit();
                 ImGui::SameLine();
@@ -270,7 +270,7 @@ namespace sw::editor
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "EnterExitBlendS" ) );
             EditorChrome::setNextItemWidthColumns( 27.0f );
             if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), arrBlend, 0.01f, 0.0f, 5.0f, "%.3f" ) )
-                reportEdit( _model.setRoleBlend( roleIndex, arrBlend[0], arrBlend[1], true ) );
+                reportEdit( _model.setRoleBlend( roleIndex, arrBlend[0], arrBlend[1], EditInteraction::Continuous ) );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 _model.endContinuousEdit();
 
@@ -289,7 +289,7 @@ namespace sw::editor
                 const bool bYawChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Yawdeg" ), &yawDegrees, 0.5f, -180.0f, 180.0f, "%.1f" );
                 const bool bYawDone    = ImGui::IsItemDeactivatedAfterEdit();
                 if ( bOffsetChanged || bYawChanged )
-                    reportEdit( _model.setRoleOffset( roleIndex, offset, Radians::fromDegrees( yawDegrees ), true ) );
+                    reportEdit( _model.setRoleOffset( roleIndex, offset, Radians::fromDegrees( yawDegrees ), EditInteraction::Continuous ) );
                 if ( bOffsetDone || bYawDone )
                     _model.endContinuousEdit();
                 EditorSelfTestMarks::recordFormat( "pairedanim.role.%#.offset", role._name.c_str() );
@@ -301,7 +301,7 @@ namespace sw::editor
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "WarpEndS" ) );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Warpends" ), &warpEnd, 0.01f, 0.0f, 10.0f, "%.3f" ) )
-                    reportEdit( _model.setRoleWarpEnd( roleIndex, warpEnd, true ) );
+                    reportEdit( _model.setRoleWarpEnd( roleIndex, warpEnd, EditInteraction::Continuous ) );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     _model.endContinuousEdit();
             }
@@ -321,7 +321,7 @@ namespace sw::editor
             float32 time = notify._time;
             EditorChrome::setNextItemWidthColumns( 27.0f );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Time" ), &time, 0.0f, content._duration, "%.3f s" ) )
-                reportEdit( _model.setNotifyTime( notifyIndex, time, true ) );
+                reportEdit( _model.setNotifyTime( notifyIndex, time, EditInteraction::Continuous ) );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 _model.endContinuousEdit();
             EditorSelfTestMarks::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );

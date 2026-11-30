@@ -84,7 +84,7 @@ namespace sw::editor
                                 MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > PairedAnimationPreviewDriverInternal::kMovedToleranceRadians;
             if ( bAligned && bMoved )
             {
-                outEdit   = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw, true );
+                outEdit   = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw, EditInteraction::Continuous );
                 outEdited = true;
             }
             else if ( bMoved && bGizmoHasMouse == false )

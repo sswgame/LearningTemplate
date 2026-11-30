@@ -103,17 +103,17 @@ namespace sw::editor
         syncHistorySource();
     }
 
-    void PreferencesViewModel::recordEdited( string_view label, bool bInteracting )
+    void PreferencesViewModel::recordEdited( string_view label, EditInteraction interaction )
     {
         if ( _pSelected != nullptr && _pSelected->_pfnOnChanged != nullptr )
             _pSelected->_pfnOnChanged();
-        _pHistory->notifyEdited( label, bInteracting );
+        _pHistory->notifyEdited( label, interaction );
         requestSave();
     }
 
-    void PreferencesViewModel::flushEdit( bool bInteracting )
+    void PreferencesViewModel::flushEdit( EditInteraction interaction )
     {
-        _pHistory->flush( bInteracting );
+        _pHistory->flush( interaction );
     }
 
     CommandStack& PreferencesViewModel::getCommandStack()
@@ -156,7 +156,7 @@ namespace sw::editor
         if ( _pSelected == nullptr )
             return;
         EditorPreferencesStore::resetSection( *_pSelected );
-        _pHistory->notifyEdited( "Reset Section", false );
+        _pHistory->notifyEdited( "Reset Section", EditInteraction::Commit );
         requestSave();
     }
 

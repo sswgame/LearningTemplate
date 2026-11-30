@@ -21,25 +21,25 @@ namespace sw::editor
 
     void EditorStateTextHistory::selectSource( const EditorStateTextSource& source )
     {
-        flush( false );
+        flush( EditInteraction::Commit );
         _source = source;
         resetBaseline();
     }
 
-    void EditorStateTextHistory::notifyEdited( string_view label, bool bInteracting )
+    void EditorStateTextHistory::notifyEdited( string_view label, EditInteraction interaction )
     {
         if ( _source._capture.isBound() == false )
             return;
-        const optional<DocumentEdit> edit = _span.notifyEdited( label, bInteracting, [this]()
+        const optional<DocumentEdit> edit = _span.notifyEdited( label, interaction, [this]()
         { return _source._capture(); } );
         syncInteraction();
         if ( edit.has_value() )
             record( *edit );
     }
 
-    void EditorStateTextHistory::flush( bool bInteracting )
+    void EditorStateTextHistory::flush( EditInteraction interaction )
     {
-        if ( bInteracting || _span.isHolding() == false )
+        if ( interaction == EditInteraction::Continuous || _span.isHolding() == false )
             return;
         const optional<DocumentEdit> edit = _span.finish( _source._capture() );
         syncInteraction(); // 기록 전에 닫는다 — 다음 Ctrl+Z 가 이 단계를 되돌린다

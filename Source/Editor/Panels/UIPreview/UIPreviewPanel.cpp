@@ -481,7 +481,7 @@ namespace sw::editor
     void UIPreviewPanel::flushDocumentInteraction()
     {
         EditorDocumentPanel::flushDocumentInteraction();
-        if ( isWidgetInteractionActive() == false )
+        if ( EditorWidgets::getEditInteraction() == EditInteraction::Commit )
             _model.finishPropertyInteraction(); // 그리드 끌기 · 글 칸이 풀린 프레임이다 — 구간 하나가 되돌리기 항목 하나다
     }
 

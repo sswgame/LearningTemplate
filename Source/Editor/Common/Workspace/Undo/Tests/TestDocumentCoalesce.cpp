@@ -27,11 +27,11 @@ namespace
         sw::string capture() const { return _text; }
 
         /** @brief 한 프레임의 편집입니다 — 그 프레임의 거래 구간 안에서 알린다(문서 패널 · 명령 레지스트리가 여는 구간과 같다). */
-        void editInFrame( sw::string_view text, bool bInteracting, sw::CommandStack& targetStack )
+        void editInFrame( sw::string_view text, sw::editor::EditInteraction interaction, sw::CommandStack& targetStack )
         {
             sw::editor::EditorTransaction transaction;
             _text                                             = sw::string{ text };
-            const sw::optional<sw::editor::DocumentEdit> edit = _span.notifyEdited( "Drag", bInteracting, [this]()
+            const sw::optional<sw::editor::DocumentEdit> edit = _span.notifyEdited( "Drag", interaction, [this]()
             {
                 ++_captureCount;
                 return _text;
@@ -75,9 +75,9 @@ SW_TEST_CASE( DocumentCoalesceTest, TransactionScopedEditsCoalesce )
     document._text = "roughness=0.5";
     document._span.resetBaseline( document._text );
 
-    document.editInFrame( "roughness=0.6", true, stack );
-    document.editInFrame( "roughness=0.7", true, stack );
-    document.editInFrame( "roughness=0.8", true, stack );
+    document.editInFrame( "roughness=0.6", sw::editor::EditInteraction::Continuous, stack );
+    document.editInFrame( "roughness=0.7", sw::editor::EditInteraction::Continuous, stack );
+    document.editInFrame( "roughness=0.8", sw::editor::EditInteraction::Continuous, stack );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } ); // 구간 동안은 기록하지 않는다
     SW_EXPECT_TRUE( document._span.isHolding() );
 
@@ -104,12 +104,12 @@ SW_TEST_CASE( DocumentCoalesceTest, SpanReturningToStartRecordsNothing )
     document._text = "a";
     document._span.resetBaseline( document._text );
 
-    document.editInFrame( "b", false, stack );
-    document.editInFrame( "c", false, stack );
+    document.editInFrame( "b", sw::editor::EditInteraction::Commit, stack );
+    document.editInFrame( "c", sw::editor::EditInteraction::Commit, stack );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 2 } );
 
-    document.editInFrame( "d", true, stack );
-    document.editInFrame( "c", true, stack ); // 끌다가 구간 전 값으로 돌아왔다
+    document.editInFrame( "d", sw::editor::EditInteraction::Continuous, stack );
+    document.editInFrame( "c", sw::editor::EditInteraction::Continuous, stack ); // 끌다가 구간 전 값으로 돌아왔다
     document.releaseInFrame( stack );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 2 } );
 }
@@ -131,7 +131,7 @@ SW_TEST_CASE( DocumentCoalesceTest, RecordGoesToTheDocumentStack )
     document._text = "before";
     document._span.resetBaseline( document._text );
 
-    document.editInFrame( "after", true, previewStack );
+    document.editInFrame( "after", sw::editor::EditInteraction::Continuous, previewStack );
     document.releaseInFrame( previewStack );
     SW_EXPECT_EQUAL( previewStack.getCommandCount(), size_t{ 1 } );
     SW_EXPECT_EQUAL( workspaceStack.getCommandCount(), size_t{ 0 } );
@@ -158,7 +158,7 @@ SW_TEST_CASE( DocumentCoalesceTest, HeldSpanCapturesOnlyAtStart )
     {
         sw::string text{ "tile=" };
         text += frame;
-        document.editInFrame( text, true, stack );
+        document.editInFrame( text, sw::editor::EditInteraction::Continuous, stack );
     }
     SW_EXPECT_EQUAL( document._captureCount, uint32{ 1 } ); // 첫 프레임이 구간을 열 때만
     SW_EXPECT_TRUE( document._span.isHolding() );
