@@ -520,14 +520,13 @@ namespace sw::editor
             ImGui::PopStyleColor();
         }
         const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * Internal::kBoneTreeLines;
-        if ( ImGui::BeginChild( "##maskBones", ImVec2( 0.0f, treeHeight ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##maskBones", ImVec2( 0.0f, treeHeight ), ImGuiChildFlags_Borders ) )
         {
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listBoneRow.size() ); ++rowIndex )
             {
                 drawBoneRow( _listBoneRow[rowIndex], rowIndex );
             }
         }
-        ImGui::EndChild();
 
         const BoneMaskBoneRow* pSelected = nullptr;
         for ( const BoneMaskBoneRow& row : _listBoneRow )

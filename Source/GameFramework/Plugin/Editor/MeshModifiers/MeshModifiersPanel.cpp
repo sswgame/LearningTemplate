@@ -485,7 +485,8 @@ namespace sw::editor
         MeshModifiersPanelInternal::recordMark( pMarkPrefix, "add" );
         if ( bOpenMenu )
             EditorInputGUI::openPopup( "##AddModifier" );
-        if ( ImGui::BeginPopup( "##AddModifier" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##AddModifier" );
+        if ( popupScope.isOpen() == false )
             return addedIndex;
         vector<const MeshModifierRegistration*> listRegistration;
         MeshModifierRegistry::getRegistrations( listRegistration );
@@ -522,7 +523,6 @@ namespace sw::editor
             }
             index = end;
         }
-        ImGui::EndPopup();
         return addedIndex;
     }
 
@@ -792,7 +792,8 @@ namespace sw::editor
         MeshModifiersPanelInternal::drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "CurveEditHint" ) );
 
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 17.0f ), EditorSizeCond::Appearing );
-        if ( ImGui::BeginPopup( "##CurveEditor", ImGuiWindowFlags_NoScrollbar ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##CurveEditor", ImGuiWindowFlags_NoScrollbar );
+        if ( popupScope.isOpen() == false )
             return;
         if ( _model.isCurvePopupFor( modifier, paramIndex, itemIndex ) )
         {
@@ -819,7 +820,6 @@ namespace sw::editor
         {
             ImGui::CloseCurrentPopup(); // 다른 모디파이어를 고른 사이 열린 채 남은 팝업
         }
-        ImGui::EndPopup();
     }
 
     void MeshModifiersPanel::drawCurveListParam( MeshModifierEditorSubsystem& session, MeshModifier& modifier, uint32 paramIndex )

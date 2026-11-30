@@ -157,7 +157,7 @@ namespace sw::editor
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "PickAsset" ) );
                 EditorSelfTestMarks::recordFormat( "inspector.assetPicker.%#", row._propName.c_str() );
-                if ( ImGui::BeginPopup( "AssetPicker" ) )
+                if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AssetPicker" ) )
                 {
                     AssetPickerState& picker = _assetPicker;
                     if ( ImGui::IsWindowAppearing() )
@@ -166,7 +166,7 @@ namespace sw::editor
                     const bool             bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
                     const EditorListFilter filter{ picker._search.c_str() };
                     uint32                 shownCount{ 0 };
-                    ImGui::BeginChild( "##pickerList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 43.0f, 14.0f ) ) );
+                    const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 43.0f, 14.0f ) ) );
                     for ( const EditorAssetIndexEntry& entry : picker._listEntry )
                     {
                         if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) == false )
@@ -182,8 +182,6 @@ namespace sw::editor
                     }
                     if ( shownCount == 0 )
                         ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "NoMatchingAssets" ) );
-                    ImGui::EndChild();
-                    ImGui::EndPopup();
                 }
 
                 // 콘텐츠 브라우저에서 보기. 언리얼의 Browse to Asset 에 해당한다

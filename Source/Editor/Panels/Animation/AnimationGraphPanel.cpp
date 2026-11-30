@@ -192,7 +192,7 @@ namespace sw::editor
                 EditorInputGUI::openPopup( "##animationAddNode" );
             EditorSelfTestMarks::record( "animationGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphAddNodeTip" ) );
-            if ( ImGui::BeginPopup( "##animationAddNode" ) )
+            if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##animationAddNode" ) )
             {
                 // 클립 상태 뒤에 등록된 포즈 노드 종류 — 캔버스의 더하기 메뉴와 같은 목록(`collectAddKinds`)이다.
                 const utf8* const           arrClipTip[] = { SW_LOCKEY( "EditorAnimationGraph", "AddIdleTip" ), SW_LOCKEY( "EditorAnimationGraph", "AddWalkTip" ),
@@ -209,7 +209,6 @@ namespace sw::editor
                     EditorSelfTestMarks::recordFormat( "animationGraph.add.%#", kind._pName );
                     EditorWidgets::drawTooltip( bClipState ? arrClipTip[kind._kindID] : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
                 }
-                ImGui::EndPopup();
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "LinkSelected" ) ) );
             // 고른 노드 둘(고른 순서)을 잇는다 — 캔버스에서 노드를 누르고 Ctrl 로 둘째를 고른다.
@@ -340,13 +339,12 @@ namespace sw::editor
             _selectedNodeID = static_cast<uint32>( contextNode.Get() );
             EditorInputGUI::openPopup( "AnimationNodeContext" );
         }
-        if ( ImGui::BeginPopup( "AnimationNodeContext" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AnimationNodeContext" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "Duplicate" ) } ) )
                 duplicateGraphNodes( vector<uint32>{ _selectedNodeID }, &AnimationGraphPanelInternal::linkNodes, &AnimationGraphPanelInternal::remapLink, "Duplicate Animation Graph Node" );
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                 requestNodeDeletion( _selectedNodeID );
-            ImGui::EndPopup();
         }
         ed::Resume();
     }

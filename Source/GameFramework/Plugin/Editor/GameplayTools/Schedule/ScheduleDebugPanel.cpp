@@ -113,12 +113,11 @@ namespace sw::editor
                 _model.selectSystem( systemIndex ); // 다음 프레임부터 그 시스템을 보인다
         }
 
-        if ( ImGui::BeginChild( "##NPCScheduleList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 27.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##NPCScheduleList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 27.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
             drawNPCList();
-        ImGui::EndChild();
         ImGui::SameLine();
 
-        if ( ImGui::BeginChild( "##ScheduleDetail" ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ScheduleDetail" ) )
         {
             if ( _state._selectedNPC.has_value() == false )
             {
@@ -130,7 +129,6 @@ namespace sw::editor
                 drawExplanation();
             }
         }
-        ImGui::EndChild();
     }
 
     void ScheduleDebugPanel::drawNPCList()

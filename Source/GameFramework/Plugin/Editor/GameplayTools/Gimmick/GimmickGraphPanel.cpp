@@ -164,7 +164,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddNode" ) } ) )
             EditorInputGUI::openPopup( "##gimmickAddNode" );
         EditorSelfTestMarks::record( "gimmick.addnode" );
-        if ( ImGui::BeginPopup( "##gimmickAddNode" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##gimmickAddNode" ) )
         {
             const GimmickNodeCategory arrCategory[] = { GimmickNodeCategory::Trigger, GimmickNodeCategory::Operator, GimmickNodeCategory::Actuator };
             for ( const GimmickNodeCategory category : arrCategory )
@@ -183,7 +183,6 @@ namespace sw::editor
                         EditorSelfTestMarks::recordFormat( "gimmick.kind.%#", kind._name.c_str() );
                 }
             }
-            ImGui::EndPopup();
         }
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "AutoLayout" ) ) );

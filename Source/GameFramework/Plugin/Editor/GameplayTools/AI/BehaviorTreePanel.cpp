@@ -467,13 +467,12 @@ namespace sw::editor
             _selectedID = static_cast<uint32>( contextNode.Get() );
             EditorInputGUI::openPopup( "BehaviorNodeContext" );
         }
-        if ( ImGui::BeginPopup( "BehaviorNodeContext" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "BehaviorNodeContext" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdPlugin", "Duplicate" ) } ) )
                 duplicateID = _selectedID;
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdPlugin", "Delete" ) } ) )
                 _nodeGraph.requestNodeDeletion( _selectedID );
-            ImGui::EndPopup();
         }
         ed::Resume();
         if ( duplicateID != BehaviorTreeEditModel::kNoNode )

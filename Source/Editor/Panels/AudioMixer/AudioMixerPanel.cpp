@@ -250,8 +250,8 @@ namespace sw::editor
 
         drawPreviewBar();
         ImGui::Separator();
-        ImGui::BeginChild( "##AudioMixerStrips", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
-        const uint32 busCount = static_cast<uint32>( _model.getBusStatuses().size() );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioMixerStrips", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
+        const uint32           busCount   = static_cast<uint32>( _model.getBusStatuses().size() );
         for ( uint32 busIndex = 0; busIndex < busCount; ++busIndex )
         {
             ImGui::PushID( static_cast<int32>( busIndex ) );
@@ -259,7 +259,6 @@ namespace sw::editor
             ImGui::PopID();
             ImGui::SameLine( 0.0f, 18.0f * EditorThemeUtil::getDPIScale() );
         }
-        ImGui::EndChild();
     }
 
     SW_EDITOR_PANEL( AudioMixerPanel, AudioMixerPanel::kPanelID, EditorPanelCategory::Tool, 2100 );

@@ -276,12 +276,11 @@ namespace sw::editor
 
     void AudioGraphPanel::drawCanvas( float32 canvasWidth )
     {
-        ImGui::BeginChild( "##AudioGraphCanvasRegion", ImVec2{ canvasWidth, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioGraphCanvasRegion", ImVec2{ canvasWidth, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
         if ( _nodeGraph.beginCanvas( "AudioGraphCanvas", EditorPaths::kAudioGraphCanvasFileName, "audioGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorAudioGraph", "CanvasFailed" ) );
-            ImGui::EndChild();
             return;
         }
         ed::SetCurrentEditor( _nodeGraph.getContext() );
@@ -356,13 +355,12 @@ namespace sw::editor
 
         _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
         ed::SetCurrentEditor( nullptr );
-        ImGui::EndChild();
     }
 
     void AudioGraphPanel::drawInspector()
     {
-        ImGui::BeginChild( "##AudioGraphInspector", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        const Delegate<void( const PropertyInfo& )> onEdited = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &AudioGraphPanel::onGraphEdited, this );
+        const EditorChildScope                      childScope = EditorWidgets::beginChild( "##AudioGraphInspector", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const Delegate<void( const PropertyInfo& )> onEdited   = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &AudioGraphPanel::onGraphEdited, this );
 
         // 그래프 설정(출력 · 길이). 노드는 캔버스와 아래 노드 그리드가 고친다.
         EditorPropertyGridTarget graphTarget{};
@@ -407,7 +405,6 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::EndChild();
     }
 
     void AudioGraphPanel::drawDocumentContent()

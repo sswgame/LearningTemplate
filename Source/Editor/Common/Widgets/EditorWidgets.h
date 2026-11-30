@@ -326,6 +326,9 @@ namespace sw::editor
         uint8 _bOpen : 1;
     };
 
+    class EditorChildScope;
+    class EditorPopupScope; // Common/Input/EditorInputGUI.h
+
     // ------------------------------------------------------------------------------
     // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
     // ------------------------------------------------------------------------------
@@ -665,9 +668,9 @@ namespace sw::editor
         /**
          * @brief 열릴 때마다 호스트(주) 뷰포트 가운데에 뜨는 자동 크기 모달을 시작합니다. 에디터의 모달은 `ImGui::BeginPopupModal` 대신 이것을 씁니다.
          * @details ImGui 의 기본 위치는 창 이름마다 처음 한 번만 가운데라서, 창 크기가 바뀐 뒤 다시 열면 옛 위치(작아진 창의 오른쪽 아래 가장자리)에 붙는다.
-         *          true 이면 `ImGui::EndPopup()` 으로 닫습니다.
+         *          돌려준 범위가 열렸으면 안을 그리고, 범위 끝에서 닫힌다.
          */
-        static bool beginCenteredModal( const utf8* pPopupID );
+        [[nodiscard]] static EditorPopupScope beginCenteredModal( const utf8* pPopupID );
 
         /**
          * @brief Save / Don't Save / Cancel 모달을 그립니다. 버튼이 눌리기 전에는 None 입니다.
@@ -714,6 +717,13 @@ namespace sw::editor
          * @param pDisabledReason nullptr 가 아니면 메뉴를 막는다. 글이 있으면 툴팁으로 보인다.
          */
         [[nodiscard]] static EditorMenuScope beginMenu( const utf8* pLabel, const utf8* pDisabledReason = nullptr );
+        /**
+         * @brief 자식 창(스크롤 영역 · 칸막이 띠) 하나를 엽니다. 돌려준 범위가 보이는지 알리고, 범위 끝에서 늘 닫힙니다.
+         * @param childFlags `ImGuiChildFlags_` 값입니다. @param windowFlags `ImGuiWindowFlags_` 값입니다.
+         */
+        [[nodiscard]] static EditorChildScope beginChild( const utf8* pID, const ImVec2& size, int32 childFlags = 0, int32 windowFlags = 0 );
+        /** @brief 남은 영역을 채우는 자식 창입니다(크기 0, 깃발 없음). */
+        [[nodiscard]] static EditorChildScope beginChild( const utf8* pID );
 
     private:
         // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).
@@ -721,5 +731,34 @@ namespace sw::editor
         static void recordNoSearchResultHint( uint32 filteredFrame );
         /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getFilteredNoResultHintFrame();
+    };
+
+    /**
+     * @class EditorChildScope
+     * @brief `EditorWidgets::beginChild` 가 돌려주는 자식 창 범위입니다. 범위 끝에서 늘 `EndChild` 합니다.
+     * @details ImGui 는 `BeginChild` 의 반환값과 상관없이 `EndChild` 를 부르게 한다(팝업 · 메뉴와 반대). 보이지 않으면 안을 그리지 않아도 된다:
+     *          `if ( const EditorChildScope child = EditorWidgets::beginChild( pID, size ) )`. 열림은 이름 붙은 변수로만 읽는다.
+     */
+    class SW_EDITOR_API EditorChildScope
+    {
+    public:
+        EditorChildScope( const EditorChildScope& )            = delete;
+        EditorChildScope& operator=( const EditorChildScope& ) = delete;
+        ~EditorChildScope();
+
+        [[nodiscard]] bool isVisible() const& { return _bVisible != 0; }
+        bool               isVisible() const&& = delete;
+        explicit           operator bool() const& { return _bVisible != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend class EditorWidgets;
+        explicit EditorChildScope( bool bVisible )
+            : _bVisible( bVisible ? SW_TRUE : SW_FALSE )
+        {
+        }
+
+    private:
+        uint8 _bVisible : 1;
     };
 } // namespace sw::editor

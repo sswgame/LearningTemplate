@@ -1011,7 +1011,7 @@ namespace sw::editor
         // 끄는 중 · 필드 입력 중이 아니면 채널에서 다시 뜬다(되돌리기 · 값 필드의 편집이 편집기에 보인다).
         if ( _curveState._drag == EditorCurveDrag::None && ImGui::IsAnyItemActive() == false )
             _curveState._working = channel;
-        if ( ImGui::BeginChild( "##sequencerCurve", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, SequencerPanelInternal::kCurveAreaLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##sequencerCurve", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, SequencerPanelInternal::kCurveAreaLines ) ), ImGuiChildFlags_Borders ) )
         {
             if ( EditorCurveEditorState::drawEditor( _curveState, "sequencer.curve" ) )
             {
@@ -1019,7 +1019,6 @@ namespace sw::editor
                 previewCurrentFrame();
             }
         }
-        ImGui::EndChild();
     }
 
     void SequencerPanel::addKeyTrack( SequenceTrackKind kind )

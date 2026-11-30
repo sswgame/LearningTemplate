@@ -221,7 +221,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( Registry::getCount() ) ) ).c_str() );
 
         const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
-        if ( ImGui::BeginChild( "##SelfTestList", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
         {
             for ( const EditorTestGroup& group : _selfTests.getGroups() )
             {
@@ -249,7 +249,6 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::EndChild();
     }
 
     void TestRunnerPanel::drawScenarioTab()
@@ -288,7 +287,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", bBusy ? "Running in a new process..." : "Runs App with -scenario in a new process (-unattended)" );
 
-        if ( ImGui::BeginChild( "##ScenarioList", ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y * 0.5f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ScenarioList", ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y * 0.5f }, ImGuiChildFlags_Borders ) )
         {
             for ( const string& path : _scenarios.getPaths() )
             {
@@ -296,7 +295,6 @@ namespace sw::editor
                     _scenarios.choose( path );
             }
         }
-        ImGui::EndChild();
         if ( _externalRunKind == ExternalRunKind::Scenario )
             drawExternalOutput();
     }
@@ -323,7 +321,7 @@ namespace sw::editor
 
     void TestRunnerPanel::drawUnitTestList()
     {
-        if ( ImGui::BeginChild( "##UnitTestList", ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y * 0.5f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##UnitTestList", ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y * 0.5f }, ImGuiChildFlags_Borders ) )
         {
             for ( const EditorTestGroup& group : _unitTests.getGroups() )
             {
@@ -346,7 +344,6 @@ namespace sw::editor
                 }
             }
         }
-        ImGui::EndChild();
     }
 
     void TestRunnerPanel::drawUnitTestTab()
@@ -408,7 +405,7 @@ namespace sw::editor
         // 실행기의 끝 줄(판정 값 한 줄) — 종료 코드만으로는 인자 오류 · 로드 오류 · 돈 수가 보이지 않는다. 결과 색은 위 줄이 이미 쓴다.
         if ( const string_view resultLine = EditorTestOutputParser::findResultLine( _listExternalLine ); resultLine.empty() == false )
             ImGui::TextUnformatted( resultLine.data(), resultLine.data() + resultLine.size() );
-        if ( ImGui::BeginChild( "##ExternalOutput", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ExternalOutput", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             const size_t first = _listExternalLine.size() > TestRunnerPanelInternal::kVisibleTailLineCount
                                    ? _listExternalLine.size() - TestRunnerPanelInternal::kVisibleTailLineCount
@@ -418,6 +415,5 @@ namespace sw::editor
                 ImGui::TextUnformatted( _listExternalLine[index].c_str() );
             }
         }
-        ImGui::EndChild();
     }
 } // namespace sw::editor

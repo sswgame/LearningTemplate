@@ -401,7 +401,8 @@ namespace sw::editor
     void OutputLogPanel::drawOptionsPopup()
     {
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        if ( ImGui::BeginPopup( "##ConsoleOptions" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ConsoleOptions" );
+        if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AutoScroll" ), _bAutoScroll } ) )
             _bAutoScroll = _bAutoScroll == false;
@@ -427,7 +428,6 @@ namespace sw::editor
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "OpenLogFile" ) } ) )
             showLogFileInExplorer();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "OpenLogFile" ) );
-        ImGui::EndPopup();
     }
 
     void OutputLogPanel::drawLogList( bool bNewLogs )
@@ -569,7 +569,8 @@ namespace sw::editor
     void OutputLogPanel::drawLogRowContextMenu( const LogEntry& entry )
     {
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        if ( EditorInputGUI::beginItemContextMenu( "LogEntryCtx" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "LogEntryCtx" );
+        if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "OpenInIDE" ) } ) )
             openEntryInIDE( entry );
@@ -584,7 +585,6 @@ namespace sw::editor
         formatstring( copySelectedLabel.data(), copySelectedLabel.capacity(), "Copy Selected (%# lines)", _selection.getCount() );
         if ( EditorWidgets::drawMenuItem( { copySelectedLabel.c_str(), false, _selection.hasSelection() ? nullptr : "", EditorButtonShortcut::ofText( "Ctrl+C" ) } ) )
             copySelectedRows();
-        ImGui::EndPopup();
     }
 
     void OutputLogPanel::drawCommandLine()
@@ -690,7 +690,8 @@ namespace sw::editor
     void OutputLogPanel::drawTagFilterPopup()
     {
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        if ( ImGui::BeginPopup( "##LogTagFilter" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##LogTagFilter" );
+        if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowAll" ) } ) )
             _tagFilter.showAll();
@@ -701,7 +702,6 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, tag.empty() ? "(none)" : tag.c_str(), &bVisible } ) )
                 _tagFilter.setTagVisible( tag, bVisible );
         }
-        ImGui::EndPopup();
     }
 
     const vector<string>& OutputLogPanel::getSnapshotTags()

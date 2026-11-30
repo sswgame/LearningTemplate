@@ -394,7 +394,7 @@ namespace sw::editor
             if ( pComment != nullptr )
                 EditorInputGUI::openPopup( "##graphCommentRename" );
         }
-        if ( ImGui::BeginPopup( "##graphCommentRename" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##graphCommentRename" ) )
         {
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
@@ -413,7 +413,6 @@ namespace sw::editor
                 }
                 ImGui::CloseCurrentPopup();
             }
-            ImGui::EndPopup();
         }
         ed::Resume();
         return bRenamed;
@@ -615,7 +614,7 @@ namespace sw::editor
         ImGui::SetCursorScreenPos( ImVec2{ _canvasOrigin._x + _canvasSize._x - _viewBarSize._x - margin, _canvasOrigin._y + margin } );
         ImGui::PushStyleColor( ImGuiCol_ChildBg, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) ) );
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
-        if ( ImGui::BeginChild( "##graphViewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphViewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
                 _bPendingNavigate = SW_TRUE;
@@ -648,13 +647,13 @@ namespace sw::editor
             const ImVec2 barSize = ImGui::GetWindowSize();
             _viewBarSize         = float2{ barSize.x, barSize.y };
         }
-        ImGui::EndChild();
         ImGui::PopStyleColor();
     }
 
     void EditorNodeGraph::drawAlignMenu()
     {
-        if ( ImGui::BeginPopup( "##graphAlignMenu" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##graphAlignMenu" );
+        if ( popupScope.isOpen() == false )
             return;
         // 언리얼 그래프 Alignment 메뉴의 순서 — 맞추기 넷, 나누기 둘. 고른 노드가 모자라면 끄고 까닭은 툴팁으로.
         struct AlignItem
@@ -681,7 +680,6 @@ namespace sw::editor
             if ( selectedCount < item._minCount )
                 EditorWidgets::drawTooltip( item._minCount > 2 ? SW_LOCKEY( "EdCommon", "GraphNeedThreeNodes" ) : SW_LOCKEY( "EdCommon", "GraphNeedTwoNodes" ) );
         }
-        ImGui::EndPopup();
     }
 
     void EditorNodeGraph::drawMinimap()
@@ -695,7 +693,7 @@ namespace sw::editor
         const ImVec2  mapMin{ _canvasOrigin._x + _canvasSize._x - width - margin, _canvasOrigin._y + _canvasSize._y - height - margin };
         ImGui::SetCursorScreenPos( mapMin );
         ImGui::PushStyleColor( ImGuiCol_ChildBg, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "PanelBg" ) ) );
-        if ( ImGui::BeginChild( "##graphMinimap", ImVec2{ width, height }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphMinimap", ImVec2{ width, height }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             const float2                inset{ ImGui::GetStyle().WindowPadding.x, ImGui::GetStyle().WindowPadding.y };
             const float2                inner{ width - inset._x * 2.0f, height - inset._y * 2.0f };
@@ -739,7 +737,6 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapAreaTip" ) );
         }
-        ImGui::EndChild();
         ImGui::PopStyleColor();
     }
 
@@ -763,7 +760,7 @@ namespace sw::editor
             EditorInputGUI::openPopup( "AddGraphNode" );
         }
         bool bPicked = false;
-        if ( ImGui::BeginPopup( "AddGraphNode" ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AddGraphNode" ) )
         {
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
@@ -800,7 +797,6 @@ namespace sw::editor
             }
             if ( bPicked )
                 ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
         }
         else
         {

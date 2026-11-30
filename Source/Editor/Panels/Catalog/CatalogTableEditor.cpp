@@ -278,11 +278,13 @@ namespace sw::editor
         if ( bFirstCell )
             EditorSelfTestMarks::record( "catalog.cell.first" );
 
-        if ( pValue != nullptr && EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
+        if ( pValue != nullptr )
         {
-            if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
-                _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
-            ImGui::EndPopup();
+            if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
+            {
+                if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
+                    _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
+            }
         }
         ImGui::PopID();
     }
@@ -334,8 +336,9 @@ namespace sw::editor
             _bOpenChildPopup = SW_FALSE;
         }
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 100.0f, 30.0f ), EditorSizeCond::Appearing );
-        bool bOpen = true;
-        if ( ImGui::BeginPopupModal( kPopupName, &bOpen ) == false )
+        bool                   bOpen      = true;
+        const EditorPopupScope popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
+        if ( popupScope.isOpen() == false )
             return;
         // 창이 열린 채 편집기가 비워지면(`reset`) 그릴 표가 없다 — 아래 편집은 표가 있을 때만 `_childOwner` 를 읽는다.
         if ( _childOwner.has_value() )
@@ -348,15 +351,14 @@ namespace sw::editor
         }
         else
         {
-            ImGui::BeginChild( "##childList", ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } );
-            bool bFirstCell   = true;
-            bool bFirstAdd    = true;
-            bool bFirstRemove = true;
+            const EditorChildScope childScope   = EditorWidgets::beginChild( "##childList", ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } );
+            bool                   bFirstCell   = true;
+            bool                   bFirstAdd    = true;
+            bool                   bFirstRemove = true;
             for ( const CatalogChildSection& section : _listChildSection )
             {
                 drawChildSection( section, bFirstCell, bFirstAdd, bFirstRemove );
             }
-            ImGui::EndChild();
         }
         const bool bCloseClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Close" ) } );
         EditorSelfTestMarks::record( "catalog.children.close" );
@@ -365,7 +367,6 @@ namespace sw::editor
             _childOwner.reset();
             ImGui::CloseCurrentPopup();
         }
-        ImGui::EndPopup();
     }
 
     void CatalogTableEditor::drawChildSectionActions( const CatalogChildSection& section, bool& inoutbFirstAdd )
@@ -510,11 +511,13 @@ namespace sw::editor
                 if ( bReset )
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
                 inoutbFirstCell = false;
-                if ( cell._bWritten && cell._bKey == false && EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
+                if ( cell._bWritten && cell._bKey == false )
                 {
-                    if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
-                        _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
-                    ImGui::EndPopup();
+                    if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
+                    {
+                        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
+                            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
+                    }
                 }
             }
             ImGui::PopID();
@@ -634,12 +637,11 @@ namespace sw::editor
         // 끄는 중 · 칸 입력 중이 아니면 문서에서 다시 뜬다(되돌리기 · 아래 칸의 숫자 편집이 그래프에 보인다) — 시퀀서 곡선 편집기와 같은 규칙이다.
         if ( _graphState._drag == EditorCurveDrag::None && ImGui::IsAnyItemActive() == false )
             _graphState._working = CatalogCurve::makeFloatCurve( *pCurve );
-        if ( ImGui::BeginChild( "##curveGraph", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CatalogTableEditorInternal::kCurveGraphLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##curveGraph", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CatalogTableEditorInternal::kCurveGraphLines ) ), ImGuiChildFlags_Borders ) )
         {
             if ( EditorCurveEditorState::drawEditor( _graphState, "catalog.curves.graph" ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCurveKeys, pCurve->_elementIndex, string(), string(), CatalogChildPath{}, _graphState._working };
         }
-        ImGui::EndChild();
     }
 
     void CatalogTableEditor::drawCurvePopup( const CatalogDocument& document )
@@ -651,8 +653,9 @@ namespace sw::editor
             _bOpenCurvePopup = SW_FALSE;
         }
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 40.0f ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
-        bool bOpen = true;
-        if ( ImGui::BeginPopupModal( kPopupName, &bOpen ) == false )
+        bool                   bOpen      = true;
+        const EditorPopupScope popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
+        if ( popupScope.isOpen() == false )
             return;
         if ( _curveOwner.has_value() )
             CatalogCurve::collectCurves( document.getParsed(), *_curveOwner, _listCurve );
@@ -673,12 +676,11 @@ namespace sw::editor
             }
             drawCurveGraph();
             ImGui::Separator();
-            ImGui::BeginChild( "##curveList", ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##curveList", ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } );
             for ( const CatalogCurve& curve : _listCurve )
             {
                 drawCurveBlock( document, curve );
             }
-            ImGui::EndChild();
         }
         const bool bClose = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Close" ) } );
         EditorSelfTestMarks::record( "catalog.curves.close" );
@@ -687,6 +689,5 @@ namespace sw::editor
             _curveOwner.reset();
             ImGui::CloseCurrentPopup();
         }
-        ImGui::EndPopup();
     }
 } // namespace sw::editor

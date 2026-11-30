@@ -115,13 +115,12 @@ namespace sw::editor
 
     void EditorDebugHUDControls::drawSectionPopupOnRightClick( const utf8* pPopupID )
     {
-        if ( EditorInputGUI::beginItemContextMenu( pPopupID ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( pPopupID ) )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "DebugHUDSections" ) );
             drawSectionChecklist();
             ImGui::Separator();
             drawLayoutOptions();
-            ImGui::EndPopup();
         }
     }
 } // namespace sw::editor

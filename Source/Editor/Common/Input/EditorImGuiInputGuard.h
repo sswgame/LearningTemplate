@@ -59,6 +59,15 @@ namespace ImGui
     [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API bool OpenPopupEx( ImGuiID id, ImGuiPopupFlags popup_flags );
     [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API bool BeginDragDropTargetCustom( const ImRect& bb, ImGuiID id );
     [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API bool BeginDragDropTargetViewport( ImGuiViewport* viewport, const ImRect* p_bb );
+
+    // 팝업 열기 · 닫기 짝 — `BeginPopup*` 이 true 일 때만 `EndPopup` 을 불러야 한다. 짝을 범위 형식(`EditorPopupScope`)이 부르는 `EditorInputGUI::beginPopup` · `beginSizedPopup` · `beginModal` 만 연다.
+    #define SW_EDITOR_POPUP_GUARD_MESSAGE "editor code does not call ImGui popups directly - use EditorInputGUI::beginPopup / beginSizedPopup / beginModal (EditorPopupScope ends the popup)"
+    [[deprecated( SW_EDITOR_POPUP_GUARD_MESSAGE )]] IMGUI_API bool BeginPopup( const utf8* str_id, ImGuiWindowFlags flags );
+    [[deprecated( SW_EDITOR_POPUP_GUARD_MESSAGE )]] IMGUI_API bool BeginPopupModal( const utf8* name, bool* p_open, ImGuiWindowFlags flags );
+    [[deprecated( SW_EDITOR_POPUP_GUARD_MESSAGE )]] IMGUI_API void EndPopup();
+    // imgui_internal.h 의 팝업 겹
+    [[deprecated( SW_EDITOR_POPUP_GUARD_MESSAGE )]] IMGUI_API bool BeginPopupEx( ImGuiID id, ImGuiWindowFlags extra_window_flags );
+    [[deprecated( SW_EDITOR_POPUP_GUARD_MESSAGE )]] IMGUI_API bool BeginPopupMenuEx( ImGuiID id, const utf8* label, ImGuiWindowFlags extra_window_flags );
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_INPUT_ADAPTER == 0

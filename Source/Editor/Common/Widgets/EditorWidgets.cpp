@@ -372,11 +372,10 @@ namespace sw::editor
             EditorInputGUI::openPopup( "ComponentSettings" );
         drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardOptions" ) );
 
-        if ( ImGui::BeginPopup( "ComponentSettings" ) )
+        if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( "ComponentSettings" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "RemoveComponent" ) } ) && pBRemoveRequested != nullptr )
                 *pBRemoveRequested = true;
-            ImGui::EndPopup();
         }
 
         if ( open == false )
@@ -1034,11 +1033,11 @@ namespace sw::editor
         return EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter, bRepeat );
     }
 
-    bool EditorWidgets::beginCenteredModal( const utf8* pPopupID )
+    EditorPopupScope EditorWidgets::beginCenteredModal( const utf8* pPopupID )
     {
         // 팝업이 닫혀 있으면 BeginPopupModal 이 이 위치 요청을 버린다.
         ImGui::SetNextWindowPos( ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2{ 0.5f, 0.5f } );
-        return ImGui::BeginPopupModal( pPopupID, nullptr, ImGuiWindowFlags_AlwaysAutoResize );
+        return EditorInputGUI::beginModal( pPopupID, nullptr, ImGuiWindowFlags_AlwaysAutoResize );
     }
 
     EditorUnsavedChoice EditorWidgets::drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage )
@@ -1046,7 +1045,8 @@ namespace sw::editor
         if ( StringUtil::isNullOrEmpty( pPopupID ) )
             return EditorUnsavedChoice::None;
 
-        if ( beginCenteredModal( pPopupID ) == false )
+        const EditorPopupScope modal = beginCenteredModal( pPopupID );
+        if ( modal.isOpen() == false )
             return EditorUnsavedChoice::None;
 
         ImGui::TextUnformatted( pMessage != nullptr ? pMessage : "You have unsaved changes." );
@@ -1064,7 +1064,6 @@ namespace sw::editor
         EditorSelfTestMarks::record( "unsaved.cancel" );
         if ( choice != EditorUnsavedChoice::None )
             ImGui::CloseCurrentPopup();
-        ImGui::EndPopup();
         return choice;
     }
 
@@ -1358,5 +1357,20 @@ namespace sw::editor
         const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
         EditorSelectableInternal::drawReasonOrShortcutTooltip( pDisabledReason, EditorButtonShortcut{} );
         return EditorMenuScope{ bOpen };
+    }
+
+    EditorChildScope::~EditorChildScope()
+    {
+        ImGui::EndChild(); // 보이지 않아도 부른다(ImGui 규칙)
+    }
+
+    EditorChildScope EditorWidgets::beginChild( const utf8* pID, const ImVec2& size, int32 childFlags, int32 windowFlags )
+    {
+        return EditorChildScope{ ImGui::BeginChild( pID, size, childFlags, windowFlags ) };
+    }
+
+    EditorChildScope EditorWidgets::beginChild( const utf8* pID )
+    {
+        return EditorChildScope{ ImGui::BeginChild( pID ) };
     }
 } // namespace sw::editor

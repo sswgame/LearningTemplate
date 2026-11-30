@@ -497,7 +497,7 @@ namespace sw::editor
             _addComponentSearch.clear();
             EditorInputGUI::openPopup( pPopupID );
         }
-        if ( ImGui::BeginPopup( pPopupID ) )
+        if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( pPopupID ) )
         {
             // 목록은 고른 종류 이름만 돌려주고, 더하기는 ViewModel 명령이 한다(되돌리기 한 단계).
             const hashed_string typeName = EditorComponentMenu::drawComponentTypeList( _addComponentSearch, pMarkPrefix, ImGui::IsWindowAppearing() );
@@ -508,7 +508,6 @@ namespace sw::editor
                 else
                     SW_LOG_WARNING_ID( "InspectorPanel.CouldNotAddComponent", "Could not add the component: '%#' is no longer in the scene", _state._objectName.c_str() );
             }
-            ImGui::EndPopup();
         }
     }
 

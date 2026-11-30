@@ -71,60 +71,61 @@ namespace sw::editor
         const ModuleCatalog&    catalog    = _model.getCatalog();
         const ModuleResolution& resolution = _model.getResolution();
         const float32           listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * 0.6f;
-        ImGui::BeginChild( "##ModuleList", ImVec2( 0.0f, listHeight ) );
-        uint32 shownCount{ 0 };
-        for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
         {
-            if ( _model.isKindVisible( kind ) == false )
-                continue;
-            const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
-            if ( section.isOpen() == false )
-                continue;
-            if ( EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
-                                            {
-                                                { "On", ImGuiTableColumnFlags_WidthFixed, 32.0f },
-                                                { "Module" },
-                                                { "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f },
-                                                { "Status" }
-            },
-                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) == false )
-                continue;
-            for ( const ModuleManifest& manifest : catalog.getManifests() )
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", ImVec2( 0.0f, listHeight ) );
+            uint32                 shownCount{ 0 };
+            for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
             {
-                if ( manifest._kind != kind || filter.matchesAny( { manifest._name, manifest._description } ) == false || _model.isStateVisible( manifest._name ) == false )
+                if ( _model.isKindVisible( kind ) == false )
                     continue;
-                ++shownCount;
-                const bool bActive = resolution.isActive( manifest._name );
-                ImGui::PushID( manifest._name.c_str() );
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex( 0 );
-                bool       bOn     = bActive;
-                const bool bLocked = ModulesViewModel::isLocked( kind );
-                ImGui::BeginDisabled( bLocked );
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
-                    requestToggle( manifest._name, bOn );
-                EditorSelfTestMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
-                ImGui::EndDisabled();
-                if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
-                    ImGui::SetTooltip( "%s", bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
-                ImGui::TableSetColumnIndex( 1 );
-                if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
-                    _model.selectModule( manifest._name );
-                EditorSelfTestMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다
-                EditorWidgets::drawTooltip( manifest._description.c_str() );
-                ImGui::TableSetColumnIndex( 2 );
-                ImGui::TextDisabled( "%s", manifest._version.toString().c_str() );
-                ImGui::TableSetColumnIndex( 3 );
-                // 켜진 행은 상태 칸을 비운다 — 앞 칸의 체크가 이미 말한다. 꺼진 까닭만 적는다(언리얼 Plugins 창도 켜짐을 체크 하나로만 보인다).
-                if ( bActive == false )
-                    ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ModuleOff", TextArgumentList().addText( "reason", _model.findInactiveReason( manifest._name ) ) ).c_str() );
-                ImGui::PopID();
+                const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
+                if ( section.isOpen() == false )
+                    continue;
+                if ( EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
+                                                {
+                                                    { "On", ImGuiTableColumnFlags_WidthFixed, 32.0f },
+                                                    { "Module" },
+                                                    { "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f },
+                                                    { "Status" }
+                },
+                                                ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) == false )
+                    continue;
+                for ( const ModuleManifest& manifest : catalog.getManifests() )
+                {
+                    if ( manifest._kind != kind || filter.matchesAny( { manifest._name, manifest._description } ) == false || _model.isStateVisible( manifest._name ) == false )
+                        continue;
+                    ++shownCount;
+                    const bool bActive = resolution.isActive( manifest._name );
+                    ImGui::PushID( manifest._name.c_str() );
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex( 0 );
+                    bool       bOn     = bActive;
+                    const bool bLocked = ModulesViewModel::isLocked( kind );
+                    ImGui::BeginDisabled( bLocked );
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
+                        requestToggle( manifest._name, bOn );
+                    EditorSelfTestMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
+                    ImGui::EndDisabled();
+                    if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
+                        ImGui::SetTooltip( "%s", bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
+                    ImGui::TableSetColumnIndex( 1 );
+                    if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
+                        _model.selectModule( manifest._name );
+                    EditorSelfTestMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다
+                    EditorWidgets::drawTooltip( manifest._description.c_str() );
+                    ImGui::TableSetColumnIndex( 2 );
+                    ImGui::TextDisabled( "%s", manifest._version.toString().c_str() );
+                    ImGui::TableSetColumnIndex( 3 );
+                    // 켜진 행은 상태 칸을 비운다 — 앞 칸의 체크가 이미 말한다. 꺼진 까닭만 적는다(언리얼 Plugins 창도 켜짐을 체크 하나로만 보인다).
+                    if ( bActive == false )
+                        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ModuleOff", TextArgumentList().addText( "reason", _model.findInactiveReason( manifest._name ) ) ).c_str() );
+                    ImGui::PopID();
+                }
+                ImGui::EndTable();
             }
-            ImGui::EndTable();
+            if ( shownCount == 0 && filter.isActive() )
+                EditorWidgets::drawNoSearchResultHint( filter.getText() );
         }
-        if ( shownCount == 0 && filter.isActive() )
-            EditorWidgets::drawNoSearchResultHint( filter.getText() );
-        ImGui::EndChild();
         drawDetail();
         if ( _bOpenPreview )
         {
@@ -136,7 +137,8 @@ namespace sw::editor
 
     void ModulesPanel::drawPreview()
     {
-        if ( EditorWidgets::beginCenteredModal( "Confirm Module Change" ) == false )
+        const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( "Confirm Module Change" );
+        if ( popupScope.isOpen() == false )
             return;
         const string&                      pendingModule     = _model.getPendingModule();
         const vector<ModuleInactiveEntry>& listNewlyInactive = _model.getNewlyInactive();
@@ -177,7 +179,6 @@ namespace sw::editor
             ImGui::CloseCurrentPopup();
         }
         EditorSelfTestMarks::record( "modules.cancel" );
-        ImGui::EndPopup();
     }
 
     void ModulesPanel::drawFilters()

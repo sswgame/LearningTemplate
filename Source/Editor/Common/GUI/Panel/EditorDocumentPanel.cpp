@@ -114,7 +114,8 @@ namespace sw::editor
 
     void EditorDocumentPanel::drawOpenDocumentPopup( const utf8* pMarkPrefix )
     {
-        if ( ImGui::BeginPopup( "##DocumentOpen" ) == false )
+        const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##DocumentOpen" );
+        if ( popupScope.isOpen() == false )
             return;
         fixed_string<constant::buffer::kMax128> markPrefix;
         formatstring( markPrefix.data(), markPrefix.capacity(), "%#.open.", pMarkPrefix );
@@ -148,7 +149,6 @@ namespace sw::editor
             requestOpenDocument( openPath );
             ImGui::CloseCurrentPopup();
         }
-        ImGui::EndPopup();
     }
 
     void EditorDocumentPanel::drawUnsavedDocumentPopup()

@@ -149,7 +149,7 @@ namespace sw::editor
     void MultiplayerInspectorTab::drawTreeAndValues( float32 height )
     {
         const float32 treeWidth = ImGui::GetContentRegionAvail().x * MultiplayerInspectorTabInternal::kTreeWidthRatio;
-        if ( ImGui::BeginChild( "##InspectorTree", ImVec2( treeWidth, height ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorTree", ImVec2( treeWidth, height ), ImGuiChildFlags_Borders ) )
         {
             if ( EditorWidgets::beginHeaderTable( "##InspectorObjects", { { "Name" }, { "Parent" }, { "Components" } },
                                                   ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY ) )
@@ -179,22 +179,20 @@ namespace sw::editor
                     _viewModel.selectObject( pickedName ); // 값은 다음 프레임에 모은다
             }
         }
-        ImGui::EndChild();
         ImGui::SameLine();
-        if ( ImGui::BeginChild( "##InspectorValues", ImVec2( 0.0f, height ), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorValues", ImVec2( 0.0f, height ), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             if ( _viewState._selectedName.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "PickAnObjectOnTheLeft" ) );
             else
                 ImGui::TextUnformatted( _viewState._dumpText.c_str() );
         }
-        ImGui::EndChild();
     }
 
     void MultiplayerInspectorTab::drawConsole()
     {
         const float32 commandHeight = ImGui::GetFrameHeightWithSpacing();
-        if ( ImGui::BeginChild( "##InspectorConsole", ImVec2( 0.0f, -commandHeight ), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorConsole", ImVec2( 0.0f, -commandHeight ), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             for ( const string& line : _viewState._listConsoleLine )
             {
@@ -204,7 +202,6 @@ namespace sw::editor
                 ImGui::SetScrollHereY( 1.0f );
             _bScrollConsoleToEnd = SW_FALSE;
         }
-        ImGui::EndChild();
         constexpr ImGuiInputTextFlags kFlags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion;
         ImGui::SetNextItemWidth( -1.0f );
         const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorCommand" ), SW_LOCKEY( "EditorMultiplayer", "InspectorConsoleHint" ), _commandLine.data(),
