@@ -521,9 +521,8 @@ namespace sw::test
             return _bReadbackReadable != SW_FALSE;
         }
         RHITextureHandle createTextureNative( const RHITextureDesc& ) override { return RHITextureHandle{ _nextTexture != 0 ? _nextTexture++ : 0 }; }
-        /** @brief 메모리 없는 힙 번호를 냅니다. 그 위에 놓는 텍스처는 보통 텍스처와 같은 번호를 받는다. */
+        /** @brief 메모리 없는 힙 번호를 냅니다. 그 위에 놓는 텍스처(`RHITextureDesc::_placement`)도 `createTextureNative` 가 보통 텍스처와 같은 번호로 답한다. */
         RHITransientHeapHandle createTransientHeapNative( uint64 ) override { return RHITransientHeapHandle{ _nextTransientHeap++ }; }
-        RHITextureHandle       createPlacedTexture2DNative( const RHITextureDesc& desc, RHITransientHeapHandle, uint64 ) override { return createTextureNative( desc ); }
         RHITextureSRVIndex     registerBindlessTextureNative( RHITextureHandle ) override { return RHITextureSRVIndex{ makeTextureView( false ) }; }
         bool                   rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         RHITextureSRVIndex     reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }

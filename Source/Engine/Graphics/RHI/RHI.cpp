@@ -125,6 +125,7 @@ namespace sw
         , _reservedFlags{ 0 }
         , _dimension{ RHITextureDimension::Texture2D }
         , _arrReserved{ 0 }
+        , _placement{}
     {
     }
 

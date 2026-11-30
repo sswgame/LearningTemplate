@@ -824,7 +824,15 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 서술 채우기 · 리소스 생성 · 뷰 · 초기 데이터 업로드의 순서가 곧 의미라 나누지 않는다.
     RHITextureHandle D3D12RHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
-        return createTextureResource( desc, nullptr, 0 );
+        if ( desc._placement._heap == nullptr )
+            return createTextureResource( desc, nullptr, 0 );
+        const auto it = _mapTransientHeap.find( desc._placement._heap );
+        if ( it == _mapTransientHeap.end() )
+        {
+            SW_LOG_ERROR_ID( "D3D12RHIDevice.PlacedTextureNoHeap", "createTexture: transient heap %# does not exist", desc._placement._heap.getPacked() );
+            return nullptr;
+        }
+        return createTextureResource( desc, it->second.Get(), desc._placement._offsetBytes );
     }
 
     RHITextureAllocationInfo D3D12RHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc )
@@ -860,17 +868,6 @@ namespace sw
     {
         // 그 위의 placed 텍스처가 각자 힙을 붙든다 — 핸들 표에서만 지운다. 마지막 텍스처가 (해제 큐가 GPU 를 기다린 뒤) 놓일 때 힙이 사라진다.
         return _mapTransientHeap.erase( heap ) != 0;
-    }
-
-    RHITextureHandle D3D12RHIDevice::createPlacedTexture2DNative( const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
-    {
-        const auto it = _mapTransientHeap.find( heap );
-        if ( it == _mapTransientHeap.end() )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.PlacedTextureNoHeap", "createPlacedTexture2D: transient heap %# does not exist", heap.getPacked() );
-            return nullptr;
-        }
-        return createTextureResource( desc, it->second.Get(), offsetBytes );
     }
 
     RHITextureHandle D3D12RHIDevice::createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes )

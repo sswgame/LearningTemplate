@@ -381,7 +381,7 @@ namespace sw
             VkImageView      _imageView{ nullptr };
             VkImageView      _sampleView{ nullptr }; ///< 깊이 텍스처 샘플링용 DEPTH 단일 aspect 뷰입니다. 컬러는 nullptr 이며 `_imageView` 를 그대로 씁니다.
             VulkanAllocation _memory{};              ///< 자기 메모리 할당입니다. placed 텍스처는 비어 있고 `_heapMemory` 가 메모리를 붙든다.
-            /// @brief placed 텍스처(`createPlacedTexture2D`)가 놓인 힙입니다. 파괴의 해제 대리자가 이 참조를 펜스 뒤까지 들고 간다.
+            /// @brief placed 텍스처(`RHITextureDesc::_placement`)가 놓인 힙입니다. 파괴의 해제 대리자가 이 참조를 펜스 뒤까지 들고 간다.
             shared_ptr<VulkanHeapMemory> _heapMemory;
             VkFramebuffer                _framebuffer{ nullptr };
             VkRenderPass                 _renderPass{ nullptr };
@@ -917,7 +917,6 @@ namespace sw
         RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
         RHITransientHeapHandle   createTransientHeapNative( uint64 sizeBytes ) override;
         [[nodiscard]] bool       destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
-        RHITextureHandle         createPlacedTexture2DNative( const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes ) override;
         void                     setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
         [[nodiscard]] bool       destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
         // 전송(RHIAsyncUploads U6): 업로드 · 되읽기 링에 놓고 전송 작업(커맨드 버퍼 + 펜스)으로 내며 기다리지 않는다. 완료는 pollTransfer 가 펜스 줄의 연속 구간 워터마크로 본다.
@@ -947,7 +946,7 @@ namespace sw
         [[nodiscard]] bool populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo );
         /**
          * @brief 이미지 · 메모리 · 뷰 · 레코드를 만듭니다. @p pHeap 이 있으면 그 힙 메모리의 @p offsetBytes 에 묶고(placed — 레코드가 힙 참조를 든다), 없으면 자기 메모리를 잡는다.
-         * @details `createTexture` 와 `createPlacedTexture2D` 가 같은 몸을 쓴다(DX12 `createTextureResource` 와 같다) — 서술 · 뷰 · 레이아웃 규칙이 두 벌로 갈리지 않게.
+         * @details `createTextureNative` 가 서술의 배치 칸(`RHITextureDesc::_placement`)에서 힙을 찾아 넘긴다(DX12 `createTextureResource` 와 같다).
          */
         RHITextureHandle createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes );
         /** @brief 등록표에서 비운 텍스처 번호를 GPU 펜스 뒤에 더미로 되돌리고 빈 목록에 넣습니다(`_bindlessMutex` 를 쥔 채로 부릅니다). */
