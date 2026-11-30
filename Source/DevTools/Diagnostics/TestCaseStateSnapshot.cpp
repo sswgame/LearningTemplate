@@ -83,18 +83,18 @@ namespace sw
             {
                 case GlobalVariableType::Boolean:
                 {
-                    value = pInfo->getValueAsBool() ? 1u : 0u;
+                    value = pInfo->getValue<bool>() ? 1u : 0u;
                     break;
                 }
                 case GlobalVariableType::Int32:
                 case GlobalVariableType::Enum:
                 {
-                    value = static_cast<uint64>( static_cast<int64>( pInfo->getValueAsInt() ) );
+                    value = static_cast<uint64>( static_cast<int64>( pInfo->getValue<int32>() ) );
                     break;
                 }
                 case GlobalVariableType::Float:
                 {
-                    value = Hash::compute<HashAlgorithm::Local>( pInfo->getValueAsFloat() );
+                    value = Hash::compute<HashAlgorithm::Local>( pInfo->getValue<float32>() );
                     break;
                 }
                 case GlobalVariableType::String:

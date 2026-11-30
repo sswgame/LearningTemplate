@@ -177,8 +177,8 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     GlobalVariableInfo*      pCulling = GlobalVariablesViewModel::findVariable( "gv_shadowCascadeCulling" );
     GlobalVariableInfo*      pOther   = GlobalVariablesViewModel::findVariable( "gv_motionBlur" );
     SW_REQUIRE_TRUE( pCulling != nullptr && pOther != nullptr );
-    const bool bCulling = pCulling->getValueAsBool();
-    const bool bOther   = pOther->getValueAsBool();
+    const bool bCulling = pCulling->getValue<bool>();
+    const bool bOther   = pOther->getValue<bool>();
 
     model.beginEdit( pCulling->_name );
     pCulling->setValue<bool>( !bCulling );
@@ -187,8 +187,8 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     model.flushEdit( false );
     pOther->setValue<bool>( !bOther ); // 창 밖(콘솔)에서 고쳤다
     SW_EXPECT_TRUE( model.getCommandStack().undo() );
-    SW_EXPECT_TRUE( pCulling->getValueAsBool() == bCulling );
-    SW_EXPECT_TRUE( pOther->getValueAsBool() != bOther );
+    SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );
+    SW_EXPECT_TRUE( pOther->getValue<bool>() != bOther );
     SW_EXPECT_TRUE( model.takeUndoMoved() );
     SW_EXPECT_FALSE( model.takeUndoMoved() );
 
@@ -197,16 +197,16 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
                                                                : R"(<GlobalVariablesPreset><Var name="gv_shadowCascadeCulling" value="true"/></GlobalVariablesPreset>)" )
                          .has_value() );
     SW_REQUIRE_TRUE( model.loadPreset( presetPath ) );
-    SW_EXPECT_TRUE( pCulling->getValueAsBool() != bCulling );
+    SW_EXPECT_TRUE( pCulling->getValue<bool>() != bCulling );
 
     model.resetAllToDefault();
     SW_EXPECT_TRUE( pCulling->isAtDefault() );
     SW_EXPECT_TRUE( pOther->isAtDefault() );
     SW_EXPECT_TRUE( model.getCommandStack().undo() ); // Reset All
-    SW_EXPECT_TRUE( pCulling->getValueAsBool() != bCulling );
-    SW_EXPECT_TRUE( pOther->getValueAsBool() != bOther );
+    SW_EXPECT_TRUE( pCulling->getValue<bool>() != bCulling );
+    SW_EXPECT_TRUE( pOther->getValue<bool>() != bOther );
     SW_EXPECT_TRUE( model.getCommandStack().undo() ); // 프리셋
-    SW_EXPECT_TRUE( pCulling->getValueAsBool() == bCulling );
+    SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );
 
     pOther->setValue<bool>( bOther );
 }

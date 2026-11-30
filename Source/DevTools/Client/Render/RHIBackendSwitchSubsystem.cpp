@@ -287,7 +287,7 @@ namespace sw
         if ( pInfo == nullptr || pRHI == nullptr )
             return;
 
-        const RHIBackend requestedBackend = static_cast<RHIBackend>( pInfo->getValueAsInt() );
+        const RHIBackend requestedBackend = static_cast<RHIBackend>( pInfo->getValue<int32>() );
 #if SW_WITH_DYNAMIC_MODULES
         pRHI->schedulePendingBackendChange( requestedBackend );
 #else

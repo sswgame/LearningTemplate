@@ -61,7 +61,7 @@ namespace sw::editor
 
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                bool bVal = info.getValueAsBool();
+                bool bVal = info.getValue<bool>();
                 if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##val", &bVal } ) == false )
                     return false;
                 model.beginEdit( info._name );
@@ -71,7 +71,7 @@ namespace sw::editor
 
             static bool drawInt32Widget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                int32 iVal = info.getValueAsInt();
+                int32 iVal = info.getValue<int32>();
                 if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##val" ), &iVal ) == false )
                     return false;
                 model.beginEdit( info._name );
@@ -81,7 +81,7 @@ namespace sw::editor
 
             static bool drawFloatWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                float32 fVal = info.getValueAsFloat();
+                float32 fVal = info.getValue<float32>();
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fVal, 0.1f ) == false )
                     return false;
                 model.beginEdit( info._name );
@@ -109,7 +109,7 @@ namespace sw::editor
             /** @brief 리플렉션 enum 테이블이 있으면 열거자 콤보, 없으면 정수 드래그입니다. */
             static bool drawEnumWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                const int32     currentVal = info.getValueAsInt();
+                const int32     currentVal = info.getValue<int32>();
                 const EnumInfo* pEnumInfo  = GlobalVariablesViewModel::findEnumInfo( info._enumType );
                 if ( pEnumInfo == nullptr || pEnumInfo->_listEnumerator.empty() )
                     return drawInt32Widget( model, info );
@@ -157,7 +157,7 @@ namespace sw::editor
                 {  GlobalVariableType::String,  { &drawStringWidget }},
                 {    GlobalVariableType::Enum,    { &drawEnumWidget }},
                 {GlobalVariableType::DiskPath,  { &drawStringWidget }},
-                // 글 칸이다 - 받을 때 절대화는 `setValue<string_view>` 이 한다
+                // 글 칸이다 - 받을 때 절대화는 `setValue<string_view>` 가 한다
                 {  GlobalVariableType::Secret,  { &drawSecretWidget }},
             } );
 

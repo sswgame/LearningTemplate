@@ -159,7 +159,7 @@ namespace sw
                 bool value = false;
                 if ( StringUtil::tryParseBool( expected, value ) == false )
                     return false;
-                outMatched = info.getValueAsBool() == value;
+                outMatched = info.getValue<bool>() == value;
                 return true;
             }
             case GlobalVariableType::Int32:
@@ -167,7 +167,7 @@ namespace sw
                 int32 value = 0;
                 if ( StringUtil::parseInt( expected, value ) == false )
                     return false;
-                outMatched = info.getValueAsInt() == value;
+                outMatched = info.getValue<int32>() == value;
                 return true;
             }
             case GlobalVariableType::Enum:
@@ -179,7 +179,7 @@ namespace sw
                 const bool                          bParsed = StringUtil::parseInt( expected, value ) || ( pParser != nullptr && pParser->isBound() && ( *pParser )( info._enumType, expected, value ) );
                 if ( bParsed == false )
                     return false;
-                outMatched = info.getValueAsInt() == value;
+                outMatched = info.getValue<int32>() == value;
                 return true;
             }
             case GlobalVariableType::Float:
@@ -187,7 +187,7 @@ namespace sw
                 float32 value = 0.0f;
                 if ( StringUtil::parseFloat( expected, value ) == false )
                     return false;
-                outMatched = MathUtil::abs( info.getValueAsFloat() - value ) <= tolerance;
+                outMatched = MathUtil::abs( info.getValue<float32>() - value ) <= tolerance;
                 return true;
             }
             case GlobalVariableType::String:
