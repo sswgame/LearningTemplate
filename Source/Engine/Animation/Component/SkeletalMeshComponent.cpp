@@ -326,8 +326,7 @@ namespace sw
         leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
         _skinSourceMesh = nullptr;
         _skinSourceContentID.reset();
-        setMesh( std::move( source ) );
-        resolveSkinInstanceMesh();
+        setMesh( std::move( source ) ); // `onMeshAssigned` 가 새 원본으로 삼는다
         _bPoseDirty = SW_TRUE;
         notifySkinnedMeshResolved();
     }
@@ -499,17 +498,32 @@ namespace sw
         return bShared ? _pCrowdBucket->getSkinSlot() : _skinSlot.get();
     }
 
+    void SkeletalMeshComponent::onMeshAssigned()
+    {
+        MeshComponent::onMeshAssigned();
+        resolveSkinInstanceMesh();
+    }
+
     void SkeletalMeshComponent::resolveSkinInstanceMesh()
     {
-        if ( getMesh() == nullptr )
-            return;
-        // 스킨 없는 모프 메시 — 본 하나의 스킨 원본으로 바꿔 GPU 스키닝 컴퓨트(모프 가중치를 거는 곳)에 들게 한다. 모프도 스킨도 없으면 고정 메시라 둔다.
-        if ( getMesh()->hasSkin() == false )
+        const shared_ptr<Mesh>& assigned             = getMesh();
+        const bool              bVertexAnimationMesh = _crowdMode == AnimationCrowdMode::VertexAnimation && assigned != nullptr && assigned != _skinSourceMesh;
+        const bool              bNoSkin              = assigned == nullptr || ( assigned->hasSkin() == false && assigned->getMorphTargetCount() == 0 );
+        if ( bVertexAnimationMesh == false && bNoSkin )
         {
-            if ( getMesh()->getMorphTargetCount() == 0 )
-                return;
-            setMesh( Mesh::acquireRigidSkinSource( *getMesh() ) );
+            // 원본을 놓는다. 남겨 두면 다음 군중 평가가 옛 원본을 setMesh 로 다시 걸어 읽던 로드를 지운다.
+            if ( _skinSourceMesh != nullptr )
+            {
+                leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
+                _skinSourceMesh = nullptr;
+                _skinSourceContentID.reset();
+                refreshDrawnSkinSlot();
+            }
+            return;
         }
+        // 스킨 없는 모프 메시 — 본 하나의 스킨 원본으로 바꿔 GPU 스키닝 컴퓨트(모프 가중치를 거는 곳)에 들게 한다.
+        if ( bVertexAnimationMesh == false && assigned->hasSkin() == false )
+            setMesh( Mesh::acquireRigidSkinSource( *assigned ) );
         // 사본을 두지 않는다 — 스킨 결과는 칸마다라(AnimationSkinSlot) 원본 메시를 그대로 그린다(군중 묶음도 원본을 그린다).
         // 지금 메시가 원본이거나 VAT 메시이고 원본이 그대로면 둔다. 원본이 바뀌었으면(핫 리로드 · 다른 id) 군중을 놓고 새 원본을 그린다 — 다음 평가가 다시 묶는다.
         const shared_ptr<Mesh>& current      = getMesh();
@@ -681,8 +695,12 @@ namespace sw
             _bPoseDirty = SW_TRUE;
             return;
         }
+        returnToOwnSkinSlot();
+    }
+
+    void SkeletalMeshComponent::returnToOwnSkinSlot()
+    {
         leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
-        // 공유를 끄면 원본을 자기 칸으로 그린다(VAT 메시였으면 원본으로 되돌린다).
         if ( _skinSourceMesh != nullptr && getMesh() != _skinSourceMesh )
             setMesh( _skinSourceMesh );
         refreshDrawnSkinSlot();
@@ -770,6 +788,9 @@ namespace sw
 
     void SkeletalMeshComponent::enterCrowdBucket( AnimationCrowd& crowd, AnimationCrowdBucket& bucket, bool bVisible )
     {
+        // 묶음 메시는 원본이다 — VAT 에서 넘어왔을 때만 바뀐다. 묶음에 들기 전에 바꾼다(`onMeshAssigned` 가 원본을 다시 정하며 군중을 놓을 수 있다).
+        if ( getMesh() != bucket.getMesh() )
+            setMesh( bucket.getMesh() );
         if ( &bucket != _pCrowdBucket )
         {
             leaveCrowd( &crowd );
@@ -777,9 +798,6 @@ namespace sw
             _pCrowdBucket = &bucket;
         }
         _crowdMode = AnimationCrowdMode::Shared;
-        // 묶음 메시는 원본이다 — VAT 에서 넘어왔을 때만 바뀐다.
-        if ( getMesh() != bucket.getMesh() )
-            setMesh( bucket.getMesh() );
         AnimationCrowd::countMember( bucket, bVisible );
         // 묶음이 포즈를 만든다 — 이 유닛은 포즈 단계를 돌지 않는다.
         _frameContext._bPoseNeeded = SW_FALSE;
@@ -808,8 +826,9 @@ namespace sw
     {
         if ( _bShareCrowdPose == SW_FALSE || _skinSourceMesh == nullptr )
         {
+            // 판정은 입력(공유 깃발)을 바꾸지 않는다 — 원본이 잠시 없어도 다시 오면 다음 평가가 묶는다.
             if ( _crowdMode != AnimationCrowdMode::Own )
-                setShareCrowdPose( false );
+                returnToOwnSkinSlot();
             return;
         }
         const bool bVisible = _bVisibleHint == SW_TRUE || hasBonesWhenNotRendered();

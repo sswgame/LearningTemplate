@@ -97,8 +97,8 @@ namespace sw
         bool hasDataSkeleton() const;
         /**
          * @brief 스킨 원본을 런타임에 지은 메시(외형 조립이 체형 · 피팅을 베이크한 사본)로 바꿉니다. 저장하는 메시 id 는 그대로이고, id 가 바뀌면 그 id 의 메시로 돌아갑니다.
-         * @details `setMesh` 는 지금 그리는 메시만 바꾸고 원본(`_skinSourceMesh`)은 옛 것으로 남겨, 군중 묶음 · 사본 · 혼자 그리기가 옛 정점을 그린다 — 그래서 원본을 함께 바꾸고
-         *          군중에서 나온 뒤 새 원본으로 사본을 다시 정한다(다음 평가가 다시 묶는다). 원본 메시로 돌아갈 때도 같은 함수에 그 메시를 넘긴다.
+         * @details 메시를 바꾸는 길은 모두 `onMeshAssigned` 에서 원본을 다시 정한다. 이 함수는 원본을 먼저 비워 같은 내용 토큰의 메시도 새 원본으로 삼고,
+         *          군중에서 나와 포즈를 다시 만들게 한다(다음 평가가 다시 묶는다). 원본 메시로 돌아갈 때도 같은 함수에 그 메시를 넘긴다.
          */
         void setSkinSourceMesh( shared_ptr<Mesh> source );
         /** @brief 스킨 원본 메시입니다(없으면 nullptr). 잔상(`PoseAfterimageComponent`)이 같은 원본 · 고정 포즈로 사본을 그린다. */
@@ -285,14 +285,21 @@ namespace sw
     protected:
         /** @brief 등록한 작업(애니메이터)이 모두 에셋을 다 읽었으면 true 입니다(`AnimationPhaseTaskTable::AssetsReadyFunction`). */
         bool pollReadyToAppear() override;
+        /** @brief 메시가 바뀔 때마다 스킨 원본을 다시 정합니다(`resolveSkinInstanceMesh`). 군중 판정이 읽는 원본이 메시 지정 순서에 기대지 않게 합니다. */
+        void onMeshAssigned() override;
 
     private:
         /** @brief 스켈레톤을 경로에서 다시 읽습니다. 경로가 비어 있고 코드가 정한 스켈레톤이 있으면 그대로 둡니다. */
         void resolveSkeleton();
         /** @brief 스켈레톤을 바꾸고 포즈 버퍼를 맞춥니다(nullptr 이면 암묵 스켈레톤). */
         void assignSkeleton( const shared_ptr<const Skeleton>& skeleton );
-        /** @brief 공유 메시가 스킨을 가지면 컴포넌트 전용 복사본을 만듭니다. */
+        /**
+         * @brief 지금 메시로 스킨 원본(`_skinSourceMesh`)을 정합니다. 스킨 메시면 원본으로 삼고, 스킨 없는 모프 메시는 본 하나의 스킨 원본으로 바꿉니다.
+         * @details 메시가 없거나 고정 메시면 원본을 놓습니다. 옛 원본이 남으면 군중 묶음 · 혼자 그리기가 그것을 다시 걸어 읽던 로드를 지운다. VAT 메시는 원본에서 구운 것이라 원본을 둔다.
+         */
         void resolveSkinInstanceMesh();
+        /** @brief 군중을 놓고 스킨 원본을 자기 칸으로 그립니다(VAT 메시였으면 원본으로 되돌린다). 공유 깃발은 건드리지 않습니다. */
+        void returnToOwnSkinSlot();
         /** @brief 그릴 메시를 다시 정했다고 알립니다(`GameObjectEvents::_skinnedMeshResolved`). */
         void notifySkinnedMeshResolved() const;
         /** @brief 스켈레톤이 바뀌었으면 포즈, 행렬, 리더 테이블을 맞춥니다. */
