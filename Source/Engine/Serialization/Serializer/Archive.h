@@ -349,14 +349,15 @@ namespace sw
         /** @brief 64비트 부호 있는 정수를 ZigZag + LEB128 가변 길이 정수로 기록합니다. */
         void writeVarInt( int64 value );
 
-        /** @brief LEB128 인코딩된 64비트 부호 없는 정수를 읽습니다. 실패면 0 이고 `isError()` 가 섭니다(아래 셋도 같다). */
-        [[nodiscard]] uint64 readVarUint();
-        /** @brief LEB128 인코딩된 32비트 부호 없는 정수를 읽습니다. uint32 를 넘으면 잘라 읽지 않고 실패입니다. */
-        [[nodiscard]] uint32 readVarUint32();
-        /** @brief ZigZag + LEB128 인코딩된 64비트 부호 있는 정수를 읽습니다. */
-        [[nodiscard]] int64 readVarInt();
-        /** @brief ZigZag + LEB128 인코딩된 32비트 부호 있는 정수를 읽습니다. int32 범위 밖이면 실패입니다. */
-        [[nodiscard]] int32 readVarInt32();
+        /**
+         * @brief LEB128 인코딩된 부호 없는 정수를 @p T(uint64 · uint32)로 읽습니다. 실패면 0 이고 `isError()` 가 섭니다(`readVarInt` 도 같다).
+         * @details T 를 넘으면 잘라 읽지 않고 실패이며 읽기 자리를 되돌립니다(잘라 읽으면 깨진 아카이브가 거부되는 대신 엉뚱하게 읽힌다).
+         */
+        template <typename T = uint64>
+        [[nodiscard]] T readVarUint();
+        /** @brief ZigZag + LEB128 인코딩된 부호 있는 정수를 @p T(int64 · int32)로 읽습니다. T 범위 밖이면 실패입니다. */
+        template <typename T = int64>
+        [[nodiscard]] T readVarInt();
 
         // ------------------------------------------------------------------------------
         // 7) 문자열 풀링 (StringPool / Interning)
@@ -393,4 +394,14 @@ namespace sw
         uint8                  _bError    : 1;
         [[maybe_unused]] uint8 _reserved  : 6;
     };
+
+    // 받는 형식마다 몸통이 .cpp 에 있다(32 비트 판은 범위 밖이면 읽기 자리를 되돌린다). 다른 형식은 몸통이 없어 컴파일에서 걸린다.
+    template <>
+    uint64 Archive::readVarUint<uint64>();
+    template <>
+    uint32 Archive::readVarUint<uint32>();
+    template <>
+    int64 Archive::readVarInt<int64>();
+    template <>
+    int32 Archive::readVarInt<int32>();
 } // namespace sw

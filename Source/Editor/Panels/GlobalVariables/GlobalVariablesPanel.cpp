@@ -65,7 +65,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##val", &bVal } ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValueAsBool( bVal );
+                info.setValue<bool>( bVal );
                 return true;
             }
 
@@ -75,7 +75,7 @@ namespace sw::editor
                 if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##val" ), &iVal ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValueAsInt( iVal );
+                info.setValue<int32>( iVal );
                 return true;
             }
 
@@ -85,7 +85,7 @@ namespace sw::editor
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##val" ), &fVal, 0.1f ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValueAsFloat( fVal );
+                info.setValue<float32>( fVal );
                 return true;
             }
 
@@ -95,7 +95,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawTextField( "##val", strVal ) == false )
                     return false;
                 model.beginEdit( info._name );
-                info.setValueAsString( strVal.c_str() );
+                info.setValue<string_view>( strVal.c_str() );
                 return true;
             }
 
@@ -130,7 +130,7 @@ namespace sw::editor
                         if ( EditorWidgets::drawSelectable( { name, bSelected } ) )
                         {
                             model.beginEdit( info._name );
-                            info.setValueAsInt( val32 );
+                            info.setValue<int32>( val32 );
                             bChanged = true;
                         }
                         if ( bSelected )
@@ -157,7 +157,7 @@ namespace sw::editor
                 {  GlobalVariableType::String,  { &drawStringWidget }},
                 {    GlobalVariableType::Enum,    { &drawEnumWidget }},
                 {GlobalVariableType::DiskPath,  { &drawStringWidget }},
-                // 글 칸이다 - 받을 때 절대화는 `setValueAsString` 이 한다
+                // 글 칸이다 - 받을 때 절대화는 `setValue<string_view>` 이 한다
                 {  GlobalVariableType::Secret,  { &drawSecretWidget }},
             } );
 

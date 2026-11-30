@@ -149,7 +149,7 @@ namespace sw
 
     NetHandleResult MinigameReplicationServer::receive( MinigameNetMessage::Ready, const NetMessageContext& context, BitReader& body )
     {
-        const uint32 entryID = body.readVarUint32();
+        const uint32 entryID = body.readVarUint<uint32>();
         const bool   bLoaded = body.readBool();
         if ( body.readEnd() == false )
             return NetHandleResult::Malformed;

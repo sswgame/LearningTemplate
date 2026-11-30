@@ -131,28 +131,28 @@ SW_TEST_CASE( GlobalVariableTest, DirectValueModificationAndReset )
     GlobalVariableFixture   fixture;
     sw::GlobalVariableInfo* pBoolInfo = fixture._manager.findVariable( "gv_testBool" );
     SW_REQUIRE_NOT_NULL( pBoolInfo );
-    SW_EXPECT_TRUE( pBoolInfo->setValueAsBool( false ) );
+    SW_EXPECT_TRUE( pBoolInfo->setValue<bool>( false ) );
     SW_EXPECT_FALSE( fixture._bValue );
     pBoolInfo->resetToDefault();
     SW_EXPECT_TRUE( fixture._bValue );
 
     sw::GlobalVariableInfo* pIntInfo = fixture._manager.findVariable( "gv_testInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
-    SW_EXPECT_TRUE( pIntInfo->setValueAsInt( 999 ) );
+    SW_EXPECT_TRUE( pIntInfo->setValue<int32>( 999 ) );
     SW_EXPECT_EQUAL( 999, fixture._intValue );
     pIntInfo->resetToDefault();
     SW_EXPECT_EQUAL( 60, fixture._intValue );
 
     sw::GlobalVariableInfo* pFloatInfo = fixture._manager.findVariable( "gv_testFloat" );
     SW_REQUIRE_NOT_NULL( pFloatInfo );
-    SW_EXPECT_TRUE( pFloatInfo->setValueAsFloat( 123.5f ) );
+    SW_EXPECT_TRUE( pFloatInfo->setValue<float32>( 123.5f ) );
     SW_EXPECT_NEAR( 123.5f, fixture._floatValue, 1e-4f );
     pFloatInfo->resetToDefault();
     SW_EXPECT_NEAR( 45.0f, fixture._floatValue, 1e-4f );
 
     sw::GlobalVariableInfo* pStrInfo = fixture._manager.findVariable( "gv_testString" );
     SW_REQUIRE_NOT_NULL( pStrInfo );
-    SW_EXPECT_TRUE( pStrInfo->setValueAsString( "ModifiedStr" ) );
+    SW_EXPECT_TRUE( pStrInfo->setValue<sw::string_view>( "ModifiedStr" ) );
     SW_EXPECT_EQUAL( sw::string( "ModifiedStr" ), fixture._stringValue.get() );
     pStrInfo->resetToDefault();
     SW_EXPECT_EQUAL( sw::string( "InitialValue" ), fixture._stringValue.get() );

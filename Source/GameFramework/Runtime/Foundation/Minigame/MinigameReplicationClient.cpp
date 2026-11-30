@@ -59,7 +59,7 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             MinigameNetEntry entry;
-            entry._entryID   = body.readVarUint32();
+            entry._entryID   = body.readVarUint<uint32>();
             entry._bReleased = body.readBool() ? SW_TRUE : SW_FALSE;
             if ( body.readBlob( nameBytes, MinigameNetMessage::kMaxNameLength ) == false )
                 return NetHandleResult::Malformed;

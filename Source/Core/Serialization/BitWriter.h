@@ -188,19 +188,16 @@ namespace sw
         [[nodiscard]] float32 readQuantizedFloat( float32 minValue, float32 maxValue, float32 resolution );
         /** @brief `writeQuantizedFloat3` 로 쓴 값을 x, y, z 순서로 읽습니다. 한 축이라도 실패하면 @p minValue 이고 `hasOverflowed` 가 섭니다. */
         [[nodiscard]] float3 readQuantizedFloat3( const float3& minValue, const float3& maxValue, float32 resolution );
-        uint64               readVarUint();
         /**
-         * @brief `writeVarUint` 로 쓴 uint32 를 읽습니다. 값이 uint32 를 넘으면 잘라 읽지 않고 0 을 돌려주며 `hasOverflowed` 를 세웁니다.
-         * @details `static_cast<uint32>( readVarUint() )` 는 2^32 + 5 를 5 로 받아들인다 — 쓰는 쪽은 uint32 만 쓰므로 넘친 값은 깨진 데이터다.
+         * @brief `writeVarUint` 로 쓴 값을 @p T 로 읽습니다. T 는 uint64 · uint32 · int32(0 ~ INT32_MAX — 번호 · 자리 · 개수) · int64(0 ~ INT64_MAX — 시간 ms)입니다.
+         * @details 값이 T 를 넘으면 잘라 읽지 않고 0 을 돌려주며 `hasOverflowed` 를 세웁니다. `static_cast<uint32>( readVarUint() )` 는 2^32 + 5 를 5 로 받아들인다 —
+         *          쓰는 쪽은 T 범위만 쓰므로 넘친 값은 깨진 데이터다. 바이트 꼴은 T 와 무관하다(형식은 읽는 쪽의 범위 검사만 정한다).
          */
-        [[nodiscard]] uint32 readVarUint32();
-        /** @brief `writeVarUint` 로 쓴 0 ~ INT32_MAX 의 값(번호 · 자리 · 개수)을 int32 로 읽습니다. 넘으면 0 이고 `hasOverflowed` 를 세웁니다(음수로 감겨 읽지 않는다). */
-        [[nodiscard]] int32 readVarUint31();
-        /** @brief `writeVarUint` 로 쓴 0 ~ INT64_MAX 의 값(시간 ms)을 int64 로 읽습니다. 넘으면 0 이고 `hasOverflowed` 를 세웁니다. */
-        [[nodiscard]] int64 readVarUint63();
-        int64               readVarInt();
-        /** @brief `writeVarInt` 로 쓴 int32 를 읽습니다. int32 범위 밖이면 잘라 읽지 않고 0 을 돌려주며 `hasOverflowed` 를 세웁니다. */
-        [[nodiscard]] int32 readVarInt32();
+        template <typename T = uint64>
+        [[nodiscard]] T readVarUint();
+        /** @brief `writeVarInt` 로 쓴 지그재그 값을 @p T(int64 · int32)로 읽습니다. T 범위 밖이면 잘라 읽지 않고 0 을 돌려주며 `hasOverflowed` 를 세웁니다. */
+        template <typename T = int64>
+        [[nodiscard]] T readVarInt();
         /** @brief @p byteCount 바이트를 읽습니다. 모자라면 false 이고 읽지 않습니다. */
         [[nodiscard]] bool readBytes( uint8* pOutData, int32 byteCount );
         /** @brief @p byteCount 바이트를 읽지 않고 넘깁니다(필요 없는 페이로드 — 받을 버퍼를 잡지 않는다). 모자라면 false 이고 움직이지 않습니다. */
@@ -253,4 +250,12 @@ namespace sw
         int32        _bitPosition;
         uint8        _bOverflow;
     };
+
+    // 몸통은 .cpp 에 있고 받는 형식만 구체화한다. 다른 형식은 몸통 없는 구체화(-Wundefined-func-template)로 컴파일에서 걸린다.
+    extern template uint64 BitReader::readVarUint<uint64>();
+    extern template uint32 BitReader::readVarUint<uint32>();
+    extern template int32  BitReader::readVarUint<int32>();
+    extern template int64  BitReader::readVarUint<int64>();
+    extern template int64  BitReader::readVarInt<int64>();
+    extern template int32  BitReader::readVarInt<int32>();
 } // namespace sw

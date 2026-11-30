@@ -661,8 +661,8 @@ namespace sw
         const bool   bGraphShapeMismatch = nodeCount != graph._listNode.size() || linkCount != graph._listLink.size() || leafCount != graph._leafCount;
         if ( bGraphShapeMismatch )
             return false;
-        const uint32 eventCount  = reader.readVarUint32();
-        const uint32 nextGroupID = reader.readVarUint32();
+        const uint32 eventCount  = reader.readVarUint<uint32>();
+        const uint32 nextGroupID = reader.readVarUint<uint32>();
         if ( nextGroupID == 0 ) // 0 은 무효 번호라 다음 값이 될 수 없다
             return false;
 
@@ -690,8 +690,8 @@ namespace sw
         for ( uint64 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
         {
             DestructionGroup group;
-            group._id                = reader.readVarUint32();
-            group._parentID          = reader.readVarUint32();
+            group._id                = reader.readVarUint<uint32>();
+            group._parentID          = reader.readVarUint<uint32>();
             group._bAnchored         = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
             const uint64 activeCount = reader.readVarUint();
             // 그룹 찾기는 번호 오름차순에 기대므로(`findGroupIndex`) 그 순서가 아니면 받지 않는다. 번호 0 도 여기서 걸린다.

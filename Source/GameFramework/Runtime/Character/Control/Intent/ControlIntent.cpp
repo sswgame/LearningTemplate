@@ -240,7 +240,7 @@ namespace sw
         {
             bRead = bRead && Internal::readValue( reader, kAxisSteps, Internal::kAxisMaxStep, analog );
         }
-        _buttonDown = reader.readVarUint32();
+        _buttonDown = reader.readVarUint<uint32>();
         _viewTick   = ControlViewTick::read( reader );
         _listTrigger.clear();
         const uint32 triggerCount = reader.readCount( static_cast<uint32>( kMaxTriggers ) ); // 상한을 넘는 수는 깨진 것이다(할당하지 않는다)

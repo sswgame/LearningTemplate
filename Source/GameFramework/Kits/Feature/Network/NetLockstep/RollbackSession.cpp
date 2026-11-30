@@ -260,9 +260,9 @@ namespace sw
 
     NetHandleResult RollbackSession::receive( NetLockstepMessage::RollbackInput, const NetMessageContext& context, BitReader& body )
     {
-        const uint32 matchID     = body.readVarUint32();
-        const int32  player      = body.readVarUint31();
-        const int32  remoteFrame = body.readVarUint31();
+        const uint32 matchID     = body.readVarUint<uint32>();
+        const int32  player      = body.readVarUint<int32>();
+        const int32  remoteFrame = body.readVarUint<int32>();
         if ( body.hasOverflowed() )
             return NetHandleResult::Malformed;
         if ( matchID != _settings._matchID )
@@ -278,8 +278,8 @@ namespace sw
         int32 advantage       = 0;
         for ( int32 index = 0; index < _playerCount; ++index )
         {
-            const int32 acked         = body.readVarUint31() - 1;
-            const int32 peerAdvantage = body.readVarInt32();
+            const int32 acked         = body.readVarUint<int32>() - 1;
+            const int32 peerAdvantage = body.readVarInt<int32>();
             if ( index == _localPlayer )
             {
                 ackedLocalFrame = acked;

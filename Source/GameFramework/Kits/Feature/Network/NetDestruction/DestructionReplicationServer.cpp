@@ -562,8 +562,8 @@ namespace sw
         Entry*          pEntry = readEntry( reader, early );
         if ( pEntry == nullptr )
             return early;
-        const uint32 serverTick = reader.readVarUint32();
-        const uint32 index      = reader.readVarUint32();
+        const uint32 serverTick = reader.readVarUint<uint32>();
+        const uint32 index      = reader.readVarUint<uint32>();
         observeTick( serverTick );
         BufferedEvent buffered;
         buffered._index = index;
@@ -700,7 +700,7 @@ namespace sw
     {
         using Internal                        = DestructionReplicationInternal;
         const NetObjectID               netID = reader.readVarUint();
-        const uint32                    tick  = reader.readVarUint32();
+        const uint32                    tick  = reader.readVarUint<uint32>();
         vector<pair<uint32, ChunkPose>> listPose;
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
@@ -708,7 +708,7 @@ namespace sw
             if ( listPose.size() >= static_cast<size_t>( Internal::kPoseMessageBudget ) )
                 return false;
             ChunkPose    pose;
-            const uint32 groupID = reader.readVarUint32();
+            const uint32 groupID = reader.readVarUint<uint32>();
             const bool   bRead   = bRest ? Internal::readExactPose( reader, pose._position, pose._rotation ) : Internal::readMovingPose( reader, pose._position, pose._rotation );
             if ( bRead == false || reader.hasOverflowed() )
                 return false; // 유한하지 않은 자세 · 범위 밖 칸 — 뒤 자세의 위치도 믿을 수 없다

@@ -44,6 +44,29 @@ namespace sw
                 outIndex = MathUtil::min( maxIndex, static_cast<uint32>( scaled ) );
                 return true;
             }
+
+            /**
+             * @brief 가변 길이 정수 바이트를 @p reader 에서 읽어 @p outValue 에 담습니다. 깨진 값(64 비트를 넘거나 끝나지 않는다)이면 false 입니다.
+             * @details 10번째 묶음(shift 63)에는 1 비트만 남는다. 나머지가 켜져 있으면 깨진 값이라 시프트로 조용히 버리지 않는다(`VarIntUtil::decodeVarUint64` 와 같은 규칙).
+             *          비트가 모자란 실패는 `readBits` 가 넘침으로 표시한다.
+             */
+            [[nodiscard]] static bool decodeVarUint( BitReader& reader, uint64& outValue )
+            {
+                outValue = 0;
+                for ( int32 shift = 0; shift < 64; shift += 7 )
+                {
+                    const uint32 chunk = reader.readBits( 8 );
+                    if ( shift == kLastVarUintShift && ( chunk & kLastVarUintOverBits ) != 0 )
+                    {
+                        outValue = 0;
+                        return false;
+                    }
+                    outValue |= static_cast<uint64>( chunk & 0x7Fu ) << shift;
+                    if ( ( chunk & 0x80u ) == 0 || reader.hasOverflowed() )
+                        return true;
+                }
+                return false; // 끝나지 않는 가변 정수
+            }
         };
     } // namespace
 } // namespace sw
@@ -411,84 +434,60 @@ namespace sw
         return hasOverflowed() ? minValue : value;
     }
 
-    uint64 BitReader::readVarUint()
+    template <typename T>
+    T BitReader::readVarUint()
     {
+        static_assert( std::is_same_v<T, uint64> || std::is_same_v<T, uint32> || std::is_same_v<T, int32> || std::is_same_v<T, int64>, "readVarUint takes uint64, uint32, int32 or int64" );
         uint64 value = 0;
-        for ( int32 shift = 0; shift < 64; shift += 7 )
+        if ( BitStreamInternal::decodeVarUint( *this, value ) == false )
+            _bOverflow = SW_TRUE;
+        if constexpr ( std::is_same_v<T, uint64> )
         {
-            const uint32 chunk = readBits( 8 );
-            // 10번째 묶음(shift 63)에는 1 비트만 남는다 — 나머지가 켜져 있으면 64 비트를 넘는 깨진 값이다. 시프트로 조용히 버리지 않는다(`VarIntUtil::decodeVarUint64` 와 같은 규칙).
-            if ( shift == BitStreamInternal::kLastVarUintShift && ( chunk & BitStreamInternal::kLastVarUintOverBits ) != 0 )
+            return value;
+        }
+        else
+        {
+            if ( hasOverflowed() )
+                return 0;
+            // 쓰는 쪽은 T 범위만 쓰므로 넘친 값은 깨진 데이터다. 자르면 다른 값 · 음수 번호가 된다.
+            if ( value > static_cast<uint64>( std::numeric_limits<T>::max() ) )
             {
                 _bOverflow = SW_TRUE;
                 return 0;
             }
-            value |= static_cast<uint64>( chunk & 0x7Fu ) << shift;
-            if ( ( chunk & 0x80u ) == 0 || hasOverflowed() )
-                return value;
+            return static_cast<T>( value );
         }
-        _bOverflow = SW_TRUE; // 끝나지 않는 가변 정수 — 깨진 데이터
-        return value;
     }
+    template uint64 BitReader::readVarUint<uint64>();
+    template uint32 BitReader::readVarUint<uint32>();
+    template int32  BitReader::readVarUint<int32>();
+    template int64  BitReader::readVarUint<int64>();
 
-    uint32 BitReader::readVarUint32()
+    template <typename T>
+    T BitReader::readVarInt()
     {
-        const uint64 value = readVarUint();
-        if ( hasOverflowed() )
-            return 0;
-        if ( value > static_cast<uint64>( 0xFFFFFFFFu ) )
+        static_assert( std::is_same_v<T, int64> || std::is_same_v<T, int32>, "readVarInt takes int64 or int32" );
+        const uint64 zigZag = readVarUint<uint64>();
+        const int64  value  = static_cast<int64>( zigZag >> 1 ) ^ -static_cast<int64>( zigZag & 1u );
+        if constexpr ( std::is_same_v<T, int64> )
         {
-            _bOverflow = SW_TRUE; // 쓰는 쪽은 uint32 만 쓰므로 깨진 데이터다 — 잘라 읽으면 다른 값이 된다
-            return 0;
+            return value;
         }
-        return static_cast<uint32>( value );
-    }
-
-    int32 BitReader::readVarUint31()
-    {
-        const uint64 value = readVarUint();
-        if ( hasOverflowed() )
-            return 0;
-        if ( value > static_cast<uint64>( std::numeric_limits<int32>::max() ) )
+        else
         {
-            _bOverflow = SW_TRUE; // 쓰는 쪽은 음수가 아닌 int32 만 쓰므로 깨진 데이터다 — 자르면 음수 번호가 된다
-            return 0;
+            if ( hasOverflowed() )
+                return 0;
+            const bool bInRange = std::numeric_limits<T>::min() <= value && value <= std::numeric_limits<T>::max();
+            if ( bInRange == false )
+            {
+                _bOverflow = SW_TRUE; // 쓰는 쪽은 T 범위만 쓰므로 깨진 데이터다
+                return 0;
+            }
+            return static_cast<T>( value );
         }
-        return static_cast<int32>( value );
     }
-
-    int64 BitReader::readVarUint63()
-    {
-        const uint64 value = readVarUint();
-        if ( hasOverflowed() )
-            return 0;
-        if ( value > static_cast<uint64>( std::numeric_limits<int64>::max() ) )
-        {
-            _bOverflow = SW_TRUE; // 쓰는 쪽은 음수가 아닌 int64 만 쓰므로 깨진 데이터다
-            return 0;
-        }
-        return static_cast<int64>( value );
-    }
-
-    int64 BitReader::readVarInt()
-    {
-        const uint64 zigZag = readVarUint();
-        return static_cast<int64>( zigZag >> 1 ) ^ -static_cast<int64>( zigZag & 1u );
-    }
-
-    int32 BitReader::readVarInt32()
-    {
-        const int64 value = readVarInt();
-        if ( hasOverflowed() )
-            return 0;
-        const bool bInRange = std::numeric_limits<int32>::min() <= value && value <= std::numeric_limits<int32>::max();
-        if ( bInRange == false )
-        {
-            _bOverflow = SW_TRUE; // 쓰는 쪽은 int32 만 쓰므로 깨진 데이터다
-            return 0;
-        }
-        return static_cast<int32>( value );
-    }
+    template int64 BitReader::readVarInt<int64>();
+    template int32 BitReader::readVarInt<int32>();
 
     bool BitReader::hasBytes( int32 byteCount ) const
     {

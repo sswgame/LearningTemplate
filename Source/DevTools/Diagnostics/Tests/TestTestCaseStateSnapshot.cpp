@@ -24,13 +24,13 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedOnce )
     SW_EXPECT_TRUE( listLeak.empty() );
 
     probe.beginCase();
-    pInfo->setValueAsInt( kept + 1 );
-    pInfo->setValueAsInt( kept );
+    pInfo->setValue<int32>( kept + 1 );
+    pInfo->setValue<int32>( kept );
     probe.endCase( listLeak );
     SW_EXPECT_TRUE( listLeak.empty() ); // 되돌렸다
 
     probe.beginCase();
-    pInfo->setValueAsInt( kept + 1 );
+    pInfo->setValue<int32>( kept + 1 );
     probe.endCase( listLeak );
     SW_EXPECT_EQUAL( size_t{ 1 }, listLeak.size() );
     SW_EXPECT_TRUE( listLeak.empty() == false && StringUtil::contains( listLeak[0], "gv_standardInputCommands" ) );
@@ -39,5 +39,5 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedOnce )
     probe.beginCase();
     probe.endCase( listLeak );
     SW_EXPECT_TRUE( listLeak.empty() ); // 흘린 값이 기준이 됐다
-    pInfo->setValueAsInt( kept );
+    pInfo->setValue<int32>( kept );
 }

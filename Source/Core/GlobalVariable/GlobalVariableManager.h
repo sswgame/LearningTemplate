@@ -118,7 +118,7 @@ namespace sw
             return _value;
         }
 
-        /** @brief 값을 바꿉니다. 변경 콜백은 부르지 않습니다(콜백이 필요하면 `GlobalVariableInfo::setValueAsString`). */
+        /** @brief 값을 바꿉니다. 변경 콜백은 부르지 않습니다(콜백이 필요하면 `GlobalVariableInfo::setValue<string_view>`). */
         void set( string_view value )
         {
             string newValue{ value }; // 할당 · 옛 버퍼 해제는 잠금 밖에서 한다
@@ -247,20 +247,26 @@ namespace sw
          */
         string getTypeName() const;
 
-        /** @brief *_pData 에 Boolean 값을 쓰고 콜백을 부릅니다. */
-        bool setValueAsBool( bool val );
-        /** @brief *_pData 에 Int32 · Enum 값을 쓰고 콜백을 부릅니다. */
-        bool setValueAsInt( int32 val );
+        /** @brief `setValue` 가 받는 값 형식입니다. bool(Boolean) · int32(Int32 · Enum) · float32(Float) · string_view(글 형식 — 경로는 받을 때 절대화)입니다. */
+        template <typename T>
+        static constexpr bool kIsValueType = std::is_same_v<T, bool> || std::is_same_v<T, int32> || std::is_same_v<T, float32> || std::is_same_v<T, string_view>;
+
+        /** @brief *_pData 에 @p val 을 쓰고 변경 콜백을 부릅니다. 변수 형식이 @p T 와 맞지 않으면 false 이고 값은 그대로입니다. */
+        template <typename T>
+        bool setValue( T val )
+        {
+            static_assert( kIsValueType<T>, "setValue takes bool, int32, float32 or string_view" );
+            if ( setValueWithoutNotify<T>( val ) == false )
+                return false;
+            notifyValueChanged();
+            return true;
+        }
         /**
-         * @brief *_pData 에 Int32 · Enum 값을 쓰되 변경 콜백을 부르지 않습니다(유니티 UI `SetValueWithoutNotify` 와 같은 자리).
-         * @details 변경 콜백 안에서 받아들이지 못한 요청을 되돌릴 때 쓴다 — 콜백을 부르는 `setValueAsInt` 로 되돌리면 같은 콜백이 다시 불린다. 저장소 주소(`_pData`)를
-         *          형식으로 바꿔 직접 쓰던 우회(`*static_cast<T*>( _pData ) = …`)를 대신한다.
+         * @brief `setValue` 처럼 쓰되 변경 콜백을 부르지 않습니다(유니티 UI `SetValueWithoutNotify` 와 같은 자리).
+         * @details 변경 콜백 안에서 받아들이지 못한 요청을 되돌릴 때 쓴다(콜백을 부르는 `setValue` 로 되돌리면 같은 콜백이 다시 불린다). 형식은 `kIsValueType` 넷이다(.cpp 에서 구체화).
          */
-        bool setValueAsIntWithoutNotify( int32 val ) const;
-        /** @brief *_pData 에 Float 값을 쓰고 콜백을 부릅니다. */
-        bool setValueAsFloat( float32 val );
-        /** @brief *_pData 에 String 값을 쓰고 콜백을 부릅니다. */
-        bool setValueAsString( string_view val );
+        template <typename T>
+        bool setValueWithoutNotify( T val );
         /** @brief 글로 다루는 형식(`String` · `DiskPath` · `Secret`)이면 true 입니다. 값 비교 · 위젯 · 설정이 이것으로 가른다. */
         [[nodiscard]] bool isTextType() const { return _type == GlobalVariableType::String || _type == GlobalVariableType::DiskPath || _type == GlobalVariableType::Secret; }
 
@@ -285,6 +291,12 @@ namespace sw
     private:
         DelegateSlot<GlobalVariableChangedDelegate> _onValueChanged; ///< 값 변경 콜백 칸(`bindOnValueChanged`)
     };
+
+    // 몸통은 .cpp 에 있다(처리 표 · enum 쓰기가 .cpp 안쪽이다) — 형식 넷만 구체화한다.
+    extern template bool GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
+    extern template bool GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
+    extern template bool GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
+    extern template bool GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
 } // namespace sw
 
 namespace sw

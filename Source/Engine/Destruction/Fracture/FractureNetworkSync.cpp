@@ -91,7 +91,7 @@ namespace sw
         for ( uint64 index = 0; index < poseCount && reader.hasOverflowed() == false; ++index )
         {
             FractureGroupPose pose;
-            pose._groupID = reader.readVarUint32();
+            pose._groupID = reader.readVarUint<uint32>();
             pose._bGone   = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
             if ( pose._bGone == SW_FALSE )
             {

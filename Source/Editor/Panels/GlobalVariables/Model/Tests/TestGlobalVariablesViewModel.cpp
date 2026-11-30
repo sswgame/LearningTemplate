@@ -181,11 +181,11 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     const bool bOther   = pOther->getValueAsBool();
 
     model.beginEdit( pCulling->_name );
-    pCulling->setValueAsBool( !bCulling );
+    pCulling->setValue<bool>( !bCulling );
     model.recordEdited( true );
     SW_EXPECT_FALSE( model.getCommandStack().undo() ); // 끄는 동안은 거절한다
     model.flushEdit( false );
-    pOther->setValueAsBool( !bOther ); // 창 밖(콘솔)에서 고쳤다
+    pOther->setValue<bool>( !bOther ); // 창 밖(콘솔)에서 고쳤다
     SW_EXPECT_TRUE( model.getCommandStack().undo() );
     SW_EXPECT_TRUE( pCulling->getValueAsBool() == bCulling );
     SW_EXPECT_TRUE( pOther->getValueAsBool() != bOther );
@@ -208,7 +208,7 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     SW_EXPECT_TRUE( model.getCommandStack().undo() ); // 프리셋
     SW_EXPECT_TRUE( pCulling->getValueAsBool() == bCulling );
 
-    pOther->setValueAsBool( bOther );
+    pOther->setValue<bool>( bOther );
 }
 
 /**

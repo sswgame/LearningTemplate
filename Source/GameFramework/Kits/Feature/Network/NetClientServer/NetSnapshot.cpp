@@ -264,13 +264,13 @@ namespace sw
     bool NetSnapshot::readDelta( BitReader& reader, const NetSnapshot* pBaseline, NetSnapshot& outSnapshot )
     {
         SW_ASSERT( pBaseline != &outSnapshot );
-        outSnapshot._tick           = reader.readVarUint32();
-        const uint32   baselineCode = reader.readVarUint32();
+        outSnapshot._tick           = reader.readVarUint<uint32>();
+        const uint32   baselineCode = reader.readVarUint<uint32>();
         NetOwnerState& ownerState   = outSnapshot._ownerState;
         ownerState._bPresent        = reader.readBool() ? SW_TRUE : SW_FALSE;
         if ( ownerState._bPresent == SW_TRUE )
         {
-            ownerState._inputTick = reader.readVarUint32();
+            ownerState._inputTick = reader.readVarUint<uint32>();
             if ( reader.readBlob( ownerState._buffer, kMaxEntityBytes ) == false )
                 return false;
         }
@@ -279,7 +279,7 @@ namespace sw
             ownerState._inputTick = 0;
             ownerState._buffer.clear();
         }
-        outSnapshot._firstMissingInputTick = reader.readVarUint32();
+        outSnapshot._firstMissingInputTick = reader.readVarUint<uint32>();
         if ( baselineCode != 0 && ( pBaseline == nullptr || pBaseline->_tick != baselineCode - 1u ) )
             return false; // 기준이 없으므로 서버가 곧 다른 기준으로 다시 보낸다
         // 기준에서 시작한다. 벡터 복사 대입은 이미 있는 원소에 대입하므로 @p outSnapshot 의 엔티티 버퍼 용량을 재사용한다.
@@ -296,7 +296,7 @@ namespace sw
             vector<uint32> listRemoved( static_cast<size_t>( removedCount ) );
             for ( uint32& entityID : listRemoved )
             {
-                entityID = reader.readVarUint32();
+                entityID = reader.readVarUint<uint32>();
             }
             if ( reader.hasOverflowed() )
                 return false;
@@ -308,7 +308,7 @@ namespace sw
         const size_t baselineCount = outSnapshot._listEntity.size(); // [0, baselineCount) 는 id 오름차순이다
         while ( reader.readBool() )
         {
-            const uint32          entityID    = reader.readVarUint32();
+            const uint32          entityID    = reader.readVarUint<uint32>();
             const bool            bChunks     = reader.readBool();
             NetEntityState* const pBegin      = outSnapshot._listEntity.data();
             NetEntityState* const pEnd        = pBegin + baselineCount;
@@ -320,7 +320,7 @@ namespace sw
                     return false; // 이을 기준이 없는 조각은 깨진 데이터다
                 continue;
             }
-            const uint32 typeID = reader.readVarUint32();
+            const uint32 typeID = reader.readVarUint<uint32>();
             if ( bInBaseline == false )
                 pEntity = &outSnapshot._listEntity.emplace_back();
             pEntity->_entityID = entityID;

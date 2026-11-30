@@ -411,74 +411,51 @@ namespace sw
         return GlobalVariableTypeTable::getRow( _type )._pName;
     }
 
-    /**
-     * @brief *_pData 에 Boolean 값을 씁니다.
-     */
-    bool GlobalVariableInfo::setValueAsBool( bool val )
-    {
-        if ( _pData == nullptr || _type != GlobalVariableType::Boolean )
-            return false;
-
-        *static_cast<bool*>( _pData ) = val;
-        notifyValueChanged();
-        return true;
-    }
-
-    /**
-     * @brief *_pData 에 Int32 또는 Enum 값을 씁니다.
-     */
-    bool GlobalVariableInfo::setValueAsInt( int32 val )
-    {
-        if ( setValueAsIntWithoutNotify( val ) == false )
-            return false;
-        notifyValueChanged();
-        return true;
-    }
-
-    bool GlobalVariableInfo::setValueAsIntWithoutNotify( int32 val ) const
+    template <typename T>
+    bool GlobalVariableInfo::setValueWithoutNotify( T val )
     {
         if ( _pData == nullptr )
             return false;
-        if ( _type == GlobalVariableType::Int32 )
-            *static_cast<int32*>( _pData ) = val;
-        else if ( _type == GlobalVariableType::Enum )
-            GlobalVariableInternal::writeEnumValue( _pData, _typeSize, val );
+        if constexpr ( std::is_same_v<T, bool> )
+        {
+            if ( _type != GlobalVariableType::Boolean )
+                return false;
+            *static_cast<bool*>( _pData ) = val;
+        }
+        else if constexpr ( std::is_same_v<T, int32> )
+        {
+            if ( _type == GlobalVariableType::Int32 )
+                *static_cast<int32*>( _pData ) = val;
+            else if ( _type == GlobalVariableType::Enum )
+                GlobalVariableInternal::writeEnumValue( _pData, _typeSize, val );
+            else
+                return false;
+        }
+        else if constexpr ( std::is_same_v<T, float32> )
+        {
+            if ( _type != GlobalVariableType::Float )
+                return false;
+            *static_cast<float32*>( _pData ) = val;
+        }
         else
-            return false;
+        {
+            static_assert( std::is_same_v<T, string_view>, "setValueWithoutNotify takes bool, int32, float32 or string_view" );
+            // 경로 변수는 받을 때 절대화한다 - 처리 표의 같은 함수로 쓴다(글을 그대로 넣는 갈래를 두지 않는다).
+            if ( isTextType() == false )
+                return false;
+            return GlobalVariableTypeTable::getRow( _type )._parseValue( *this, val );
+        }
         return true;
     }
+    template bool GlobalVariableInfo::setValueWithoutNotify<bool>( bool );
+    template bool GlobalVariableInfo::setValueWithoutNotify<int32>( int32 );
+    template bool GlobalVariableInfo::setValueWithoutNotify<float32>( float32 );
+    template bool GlobalVariableInfo::setValueWithoutNotify<string_view>( string_view );
 
     void GlobalVariableInfo::notifyValueChanged()
     {
         if ( _onValueChanged.isBound() )
             _onValueChanged.get()( this );
-    }
-
-    /**
-     * @brief *_pData 에 Float 값을 씁니다.
-     */
-    bool GlobalVariableInfo::setValueAsFloat( float32 val )
-    {
-        if ( _pData == nullptr || _type != GlobalVariableType::Float )
-            return false;
-
-        *static_cast<float32*>( _pData ) = val;
-        notifyValueChanged();
-        return true;
-    }
-
-    /**
-     * @brief *_pData 에 String 값을 씁니다.
-     */
-    bool GlobalVariableInfo::setValueAsString( string_view val )
-    {
-        if ( _pData == nullptr || isTextType() == false )
-            return false;
-        // 경로 변수는 받을 때 절대화한다 - 처리 표의 같은 함수로 쓴다(글을 그대로 넣는 갈래를 두지 않는다).
-        if ( GlobalVariableTypeTable::getRow( _type )._parseValue( *this, val ) == false )
-            return false;
-        notifyValueChanged();
-        return true;
     }
 
     /**
