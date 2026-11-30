@@ -47,7 +47,7 @@ namespace sw
                 pHeld->store( true );
                 while ( true )
                 {
-                    ThreadUtil::sleepForSeconds( 1 * 3600.0 );
+                    ThreadUtil::sleep( Duration::fromSeconds( 1 * 3600.0 ) );
                 }
             }
 

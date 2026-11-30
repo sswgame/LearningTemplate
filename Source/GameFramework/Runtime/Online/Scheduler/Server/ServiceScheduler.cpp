@@ -334,7 +334,7 @@ namespace sw
             case ClaimResult::Retry:
             {
                 job._retryOccurrenceMs = occurrenceMs;
-                job._retryAtMs         = _lastTickMs.count() + job._retryBackoff.takeDelayMs( kMaxRetryDelayMs ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
+                job._retryAtMs         = ( _lastTickMs + job._retryBackoff.takeDelay( kMaxRetryDelay ) ).count(); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
                 break;
             }
         }

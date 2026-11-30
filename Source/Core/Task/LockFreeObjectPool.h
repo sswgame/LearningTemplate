@@ -160,7 +160,7 @@ namespace sw
             //
             // 여기까지 온 포인터는 이 풀의 블록이므로, 이미 반납된 것만 아니라면 슬롯은 반드시 난다. 그 하나를 가르는 기준이
             // 시간(kReleaseWaitMilli)이다.
-            const Deadline deadline     = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kReleaseWaitMilli );
+            const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kReleaseWaitMilli ) );
             uint32         attemptCount = 0;
             while ( _freeQueue.enqueue( pPtr ) == false )
             {
@@ -168,7 +168,7 @@ namespace sw
                 if ( attemptCount <= kReleaseYieldAttempt )
                     ThreadUtil::yield();
                 else
-                    ThreadUtil::sleepForMicroseconds( 100 );
+                    ThreadUtil::sleep( Duration::fromMicroseconds( 100 ) );
 
                 if ( deadline.isExpired() == false )
                     continue;

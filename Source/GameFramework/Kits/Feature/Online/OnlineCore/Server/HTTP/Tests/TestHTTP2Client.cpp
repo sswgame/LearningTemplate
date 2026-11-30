@@ -79,7 +79,7 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
     SW_EXPECT_EQUAL( 1, server._openedCount );
     SW_EXPECT_EQUAL( 1, client.getPendingCount() );
 
-    clock.advanceMilliseconds( 101 );
+    clock.advance( sw::Duration::fromMilliseconds( 101 ) );
     poll();
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );

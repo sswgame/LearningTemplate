@@ -270,10 +270,10 @@ SW_TEST_CASE( PartyLobbyLogicTest, QueueingExtendsTheAccountIndex )
 {
     PartyFixture rig;
     const uint64 partyID = rig.makeParty( kAlice );
-    rig._clock.advanceMilliseconds( test::MatchmakingTestPolicy::makePartyLobby()._partyTTLMs - 1000 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( test::MatchmakingTestPolicy::makePartyLobby()._partyTTLMs - 1000 ) );
     rig._service.reservePartyTicket( partyID, 0x100000001ull, vector<AccountID>{ kAlice }, PartyLobbyLogic::PartyFoundDelegate{} );
     rig.poll();
-    rig._clock.advanceMilliseconds( 2000 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
     SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::Ok );
     rig._service.leaveParty( kAlice, 2 );
     SW_EXPECT_TRUE( rig.take( 2 )._result == MatchmakingResult::Ok );
@@ -331,7 +331,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, PartyExpires )
 {
     PartyFixture rig;
     (void)rig.makeParty( kAlice );
-    rig._clock.advanceMilliseconds( test::MatchmakingTestPolicy::makePartyLobby()._partyTTLMs + 1 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( test::MatchmakingTestPolicy::makePartyLobby()._partyTTLMs + 1 ) );
     SW_EXPECT_TRUE( rig.find( kAlice )._result == MatchmakingResult::NotInParty );
     (void)rig.makeParty( kAlice );
 }

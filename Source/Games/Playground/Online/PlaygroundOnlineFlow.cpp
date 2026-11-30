@@ -448,7 +448,7 @@ namespace sw
             return;
         }
         if ( _reconnectDeadline == 0 )
-            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds() + IClock::secondsToNanoseconds( static_cast<float64>( session.getHubReconnectSeconds() ) );
+            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds() + Duration::fromSeconds( static_cast<float64>( session.getHubReconnectSeconds() ) ).toNanoseconds();
         if ( _bHubTicket == SW_TRUE )
         {
             _matchState = PlaygroundMatchState::HubTicket;

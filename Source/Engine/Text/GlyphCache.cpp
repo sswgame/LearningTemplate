@@ -62,7 +62,7 @@ namespace sw
         if ( frameIndex != _budgetFrameIndex )
         {
             _budgetFrameIndex = frameIndex;
-            _rasterBudget     = FrameTimeBudget::fromNanoseconds( _rasterBudgetNanoseconds );
+            _rasterBudget     = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( _rasterBudgetNanoseconds ) );
         }
         if ( _rasterBudget.isExhausted() )
             return GlyphLookup{ nullptr, GlyphLookupStatus::Deferred };

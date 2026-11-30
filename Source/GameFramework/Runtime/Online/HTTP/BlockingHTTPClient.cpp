@@ -107,7 +107,7 @@ namespace sw
                 return response;
             }
             // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다
-            SystemMonotonicClock::sleepForMilliseconds( Internal::kPollIntervalMilliseconds );
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( Internal::kPollIntervalMilliseconds ) );
         }
     }
 } // namespace sw

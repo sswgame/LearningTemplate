@@ -1,0 +1,151 @@
+/**
+ * @file Duration.h
+ * @brief 시간 길이 하나를 정수 나노초로 드는 값 형식(`Duration`)입니다. 인자 · 칸의 단위를 이름 접미(…Ms · …Ns · …Seconds)로 고르지 않고 형식이 든다.
+ * @details 언리얼 `FTimespan`(int64 100 ns 틱)과 `std::chrono::nanoseconds`(int64 ns)를 따랐다. 크기는 int64 하나이고 모든 연산이 인라인 constexpr 이다.
+ *          단위 생성(`fromNanoseconds` · `fromMicroseconds` · `fromMilliseconds` · `fromSeconds`)은 정수면 곱하기만 하고 실수면 가장 가까운 나노초로 반올림한다(0.5 ms 가 0 이 되지 않는다).
+ *          바깥 글(Config JSON)의 숫자는 키 이름의 단위 접미로 `parseKeyUnit` 한 곳에서 바꾼다.
+ *          시각(시계의 한 점)은 `TimePoint` · `IClock::nowNanoseconds` 이고 이 형식은 둘의 차이 · 시한 길이다.
+ *          스레드 잠들기(`ThreadUtil::sleep`, Concurrency 층)도 받으므로 시계 폴더(Core/Time)가 아니라 바닥 층에 둔다.
+ */
+#pragma once
+#include "Core/Foundation/Constants.h"
+#include "Core/Foundation/TypeAliases.h"
+
+#include <type_traits>
+
+namespace sw
+{
+    /**
+     * @class Duration
+     * @brief 부호 있는 시간 길이(정수 나노초)입니다. 같은 형식끼리 더하고 빼고 견주며, 정수 배를 곱하고 나눌 수 있습니다.
+     */
+    class Duration
+    {
+    public:
+        constexpr Duration() noexcept = default;
+
+        /** @brief 0 길이입니다. */
+        static constexpr Duration zero() noexcept { return Duration{}; }
+
+        /** @brief 나노초 @p nanoseconds 입니다. 실수는 가장 가까운 나노초로 반올림합니다(아래 단위 생성 모두 같다). */
+        template <typename TNumber>
+        static constexpr Duration fromNanoseconds( TNumber nanoseconds ) noexcept
+        {
+            return fromUnits( nanoseconds, 1 );
+        }
+        /** @brief 마이크로초 @p microseconds 입니다. */
+        template <typename TNumber>
+        static constexpr Duration fromMicroseconds( TNumber microseconds ) noexcept
+        {
+            return fromUnits( microseconds, constant::time::kNanosecondsPerMicrosecond );
+        }
+        /** @brief 밀리초 @p milliseconds 입니다. */
+        template <typename TNumber>
+        static constexpr Duration fromMilliseconds( TNumber milliseconds ) noexcept
+        {
+            return fromUnits( milliseconds, constant::time::kNanosecondsPerMillisecond );
+        }
+        /** @brief 초 @p seconds 입니다. 정수는 그대로 곱하고, 실수는 약 104 일(2^53 ns)까지 나노초 하나 안으로 맞습니다. */
+        template <typename TNumber>
+        static constexpr Duration fromSeconds( TNumber seconds ) noexcept
+        {
+            return fromUnits( seconds, constant::time::kNanosecondsPerSecond );
+        }
+
+        /**
+         * @brief Config JSON 같은 바깥 글의 숫자 @p value 를 키 이름 @p keyName 의 단위 접미로 읽습니다. 바깥 글에서 시간 길이를 읽는 경계는 이것 하나입니다.
+         * @details 접미는 `Nanoseconds` · `Ns`, `Microseconds`, `Milliseconds` · `Ms`, `Seconds` 이고 철자 그대로 견준다. @p keyName 은 글의 철자가 아니라 칸의 정본 이름(리플렉션 칸 이름)을 넘긴다(JSON 키는 대소문자를 무시해 찾으므로 글의 철자는 다를 수 있다). 키 이름은 바꾸지 않는다.
+         * @return 접미가 없거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 단위를 짐작해 채우지 않는다.
+         */
+        [[nodiscard]] static constexpr bool parseKeyUnit( string_view keyName, float64 value, Duration& outDuration ) noexcept
+        {
+            const int64 unitNanoseconds = findSuffixUnitNanoseconds( keyName );
+            if ( unitNanoseconds == 0 )
+                return false;
+            const float64     nanoseconds = value * static_cast<float64>( unitNanoseconds );
+            constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래 — 바꾸는 순간 넘치지 않게
+            const bool        bInRange    = nanoseconds > -kLimit && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
+            if ( bInRange == false )
+                return false;
+            outDuration = fromUnits( value, unitNanoseconds );
+            return true;
+        }
+
+        /** @brief 나노초입니다. */
+        [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
+        /** @brief 마이크로초입니다(0 쪽으로 버린다). */
+        [[nodiscard]] constexpr int64 toMicroseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMicrosecond; }
+        /** @brief 밀리초입니다(0 쪽으로 버린다). */
+        [[nodiscard]] constexpr int64 toMilliseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMillisecond; }
+        /** @brief 초(실수)입니다. 경과 · 지연을 초로 내는 곳(히스토그램 · 프로파일)이 씁니다. */
+        [[nodiscard]] constexpr float64 toSeconds() const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
+
+        friend constexpr Duration operator+( Duration left, Duration right ) noexcept { return Duration{ left._nanoseconds + right._nanoseconds }; }
+        friend constexpr Duration operator-( Duration left, Duration right ) noexcept { return Duration{ left._nanoseconds - right._nanoseconds }; }
+        friend constexpr Duration operator-( Duration value ) noexcept { return Duration{ -value._nanoseconds }; }
+        friend constexpr Duration operator*( Duration value, int64 scale ) noexcept { return Duration{ value._nanoseconds * scale }; }
+        friend constexpr Duration operator*( int64 scale, Duration value ) noexcept { return Duration{ value._nanoseconds * scale }; }
+        friend constexpr Duration operator/( Duration value, int64 divisor ) noexcept { return Duration{ value._nanoseconds / divisor }; }
+        constexpr Duration&       operator+=( Duration other ) noexcept
+        {
+            _nanoseconds += other._nanoseconds;
+            return *this;
+        }
+        constexpr Duration& operator-=( Duration other ) noexcept
+        {
+            _nanoseconds -= other._nanoseconds;
+            return *this;
+        }
+        friend constexpr bool operator==( Duration left, Duration right ) noexcept { return left._nanoseconds == right._nanoseconds; }
+        friend constexpr bool operator!=( Duration left, Duration right ) noexcept { return left._nanoseconds != right._nanoseconds; }
+        friend constexpr bool operator<( Duration left, Duration right ) noexcept { return left._nanoseconds < right._nanoseconds; }
+        friend constexpr bool operator<=( Duration left, Duration right ) noexcept { return left._nanoseconds <= right._nanoseconds; }
+        friend constexpr bool operator>( Duration left, Duration right ) noexcept { return left._nanoseconds > right._nanoseconds; }
+        friend constexpr bool operator>=( Duration left, Duration right ) noexcept { return left._nanoseconds >= right._nanoseconds; }
+
+    private:
+        constexpr explicit Duration( int64 nanoseconds ) noexcept
+            : _nanoseconds{ nanoseconds }
+        {
+        }
+
+        /**
+         * @brief @p value 단위(한 단위가 @p unitNanoseconds 나노초)의 길이입니다. 정수는 곱하기만 하고 실수는 반올림한다.
+         * @details 버리면 0.3 초가 299999999 ns 가 되고(0.3 * 1e9 의 float64 값이 그 아래다) 0.5 ms 를 정수로 받으면 0 이 된다. NaN · 범위 밖 실수는 부르는 쪽이 거른다(바깥 글은 `parseKeyUnit`).
+         */
+        template <typename TNumber>
+        static constexpr Duration fromUnits( TNumber value, int64 unitNanoseconds ) noexcept
+        {
+            static_assert( std::is_arithmetic_v<TNumber> && std::is_same_v<TNumber, bool> == false, "a duration is made from a number" );
+            if constexpr ( std::is_integral_v<TNumber> )
+                return Duration{ static_cast<int64>( value ) * unitNanoseconds };
+            else
+            {
+                const float64 nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
+                return Duration{ static_cast<int64>( nanoseconds >= 0.0 ? nanoseconds + 0.5 : nanoseconds - 0.5 ) };
+            }
+        }
+
+        /** @brief 키 이름의 단위 접미가 뜻하는 나노초 수입니다. 모르는 접미는 0 입니다. 긴 철자를 먼저 본다(`Milliseconds` 가 `Seconds` 로 끝난다). */
+        static constexpr int64 findSuffixUnitNanoseconds( string_view keyName ) noexcept
+        {
+            const auto endsWith = [keyName]( string_view suffix )
+            { return keyName.size() > suffix.size() && keyName.substr( keyName.size() - suffix.size() ) == suffix; };
+            if ( endsWith( "Nanoseconds" ) || endsWith( "Ns" ) )
+                return 1;
+            if ( endsWith( "Microseconds" ) )
+                return constant::time::kNanosecondsPerMicrosecond;
+            if ( endsWith( "Milliseconds" ) || endsWith( "Ms" ) )
+                return constant::time::kNanosecondsPerMillisecond;
+            if ( endsWith( "Seconds" ) )
+                return constant::time::kNanosecondsPerSecond;
+            return 0;
+        }
+
+    private:
+        int64 _nanoseconds{ 0 };
+    };
+
+    static_assert( sizeof( Duration ) == sizeof( int64 ), "a duration is one int64" );
+    static_assert( std::is_trivially_copyable_v<Duration>, "a duration passes in a register" );
+} // namespace sw

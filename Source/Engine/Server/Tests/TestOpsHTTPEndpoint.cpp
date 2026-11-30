@@ -233,11 +233,11 @@ SW_TEST_CASE( OpsHTTPEndpointTest, UnfinishedHeadGets408AfterTheDeadline )
     SW_REQUIRE_TRUE( rig.start() );
     rig.send( "GET /metrics HTTP/1.1\r\nHost: x" ); // 빈 줄이 오지 않는다
     rig.poll( 5 );
-    rig._clock.advanceMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs - 1 );
+    rig._clock.advance( Duration::fromMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs - 1 ) );
     rig._endpoint.update();
     rig.poll( 5 );
     SW_EXPECT_TRUE( rig._probe.getReceived().empty() );
-    rig._clock.advanceMilliseconds( 1 );
+    rig._clock.advance( Duration::fromMilliseconds( 1 ) );
     rig._endpoint.update();
     rig.poll( 50 );
     const string received = rig._probe.getReceived();
@@ -254,7 +254,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, TricklingHeadGets408OnTheNextBytes )
     SW_REQUIRE_TRUE( rig.start() );
     rig.send( "GET /met" );
     rig.poll( 5 );
-    rig._clock.advanceMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs );
+    rig._clock.advance( Duration::fromMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs ) );
     rig.send( "rics HTTP/1.1\r\n\r\n" ); // 마감 뒤에 끝난 머리는 처리기로 가지 않는다
     rig.poll( 50 );
     const string received = rig._probe.getReceived();

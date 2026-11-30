@@ -942,7 +942,7 @@ namespace sw
         const int64 lowerBoundBytes = static_cast<int64>( _clipboardText.size() ); // 형식 32 는 C `long` 배열이다
         XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), 32, PropModeReplace,
                          reinterpret_cast<const uint8*>( &lowerBoundBytes ), 1 );
-        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::afterMilliseconds( SystemMonotonicClock::get(), kClipboardIncrIdleMilliseconds ) );
+        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kClipboardIncrIdleMilliseconds ) ) );
     }
 
     bool X11Window::handleIncrPropertyEvent( const void* pEvent )
@@ -972,7 +972,7 @@ namespace sw
             XFlush( pDisplay );
             transfer._offset += chunkBytes;
             transfer._bFinished = chunkBytes == 0; // 길이 0 조각이 끝 신호다
-            transfer._deadline  = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kClipboardIncrIdleMilliseconds );
+            transfer._deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kClipboardIncrIdleMilliseconds ) );
             return true;
         }
         return false;

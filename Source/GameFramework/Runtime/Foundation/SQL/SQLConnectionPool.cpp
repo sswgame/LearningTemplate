@@ -20,8 +20,8 @@ namespace sw
     {
         struct SQLConnectionPoolInternal
         {
-            static constexpr int64 kFirstRetryDelayMs = 100;
-            static constexpr int64 kMaxRetryDelayMs   = 5000;
+            static constexpr Duration kFirstRetryDelay = Duration::fromMilliseconds( 100 );
+            static constexpr Duration kMaxRetryDelay   = Duration::fromSeconds( 5 );
 
             /** @brief 닫힌 연결입니다. 모든 호출이 ConnectionLost 를 반환하며, 다시 여는 중이거나 종료 중인 작업에 씁니다. */
             class ClosedConnection final : public ISQLConnection
@@ -183,7 +183,7 @@ namespace sw
     {
         {
             UniqueLock<mutex> lock{ _mutex };
-            (void)_jobDone.wait_for( lock, std::chrono::milliseconds( deadline.getRemainingMilliseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
+            (void)_jobDone.wait_for( lock, std::chrono::milliseconds( deadline.getRemaining().toMilliseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
             { return _listCompleted.empty() == false || _pendingCount == 0; } );
         }
         return pollCompletions();
@@ -203,8 +203,8 @@ namespace sw
 
         SQLConnectionPoolInternal::ClosedConnection closed;
         unique_ptr<ISQLConnection>                  connection;
-        ExponentialBackoff                          backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelayMs );
-        Deadline                                    retryAt = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 0 );
+        ExponentialBackoff                          backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );
+        Deadline                                    retryAt = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) );
         if ( expected<unique_ptr<ISQLConnection>> opened = _pDriver->openConnection( _settings->_connection, _settings->_secret ); opened.has_value() )
             connection = std::move( *opened );
         else
@@ -232,7 +232,7 @@ namespace sw
                 if ( reopened.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot2", "SQL worker %# could not reconnect: %# (%#)", workerIndex, reopened.error().message(), reopened.error().detail() );
-                    retryAt = Deadline::afterMilliseconds( SystemMonotonicClock::get(), backoff.takeDelayMs( SQLConnectionPoolInternal::kMaxRetryDelayMs ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
+                    retryAt = Deadline::after( SystemMonotonicClock::get(), backoff.takeDelay( SQLConnectionPoolInternal::kMaxRetryDelay ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
                 }
                 else
                 {

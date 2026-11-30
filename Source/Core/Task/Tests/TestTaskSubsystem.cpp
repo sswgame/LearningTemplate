@@ -136,7 +136,7 @@ namespace
     /** @brief @p kind 구간이 열릴 때까지 이 스레드를 붙듭니다. 시한은 멈춘 실행을 잡는 그물일 뿐이고, 판정은 부르는 쪽이 `isZoneStarted` 로 한다. */
     void holdUntilZoneStarted( sw::TaskProfileZoneKind kind )
     {
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
+        const sw::Deadline deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( kWaitTimeoutMs ) );
         while ( isZoneStarted( kind ) == false && deadline.isExpired() == false )
         {
             sw::ThreadUtil::yield();
@@ -185,7 +185,7 @@ SW_TEST_CASE( TaskManagerTest, PrecedeKeepsTheDependencyOrder )
 
     sw::TaskHandle first = manager.emplaceTask( "First", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bFirstDone]()
     {
-        sw::ThreadUtil::sleepForMilliseconds( 5 );
+        sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 5 ) );
         bFirstDone.store( true, std::memory_order_release );
     } ) );
 
@@ -282,7 +282,7 @@ SW_TEST_CASE( TaskManagerTest, IsCompletedWaitsForTheBodyAndItsChildren )
     SW_EXPECT_FALSE( parent.isCompleted() );
     parent.submit();
 
-    const sw::Deadline waitDeadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
+    const sw::Deadline waitDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( kWaitTimeoutMs ) );
     while ( bParentBodyDone.load( std::memory_order_acquire ) == false )
     {
         const bool bTimedOut = waitDeadline.isExpired();
@@ -402,7 +402,7 @@ SW_TEST_CASE( TaskManagerTest, WaitStageReturnsOnlyAfterEveryStageTaskIsDone )
     {
         sw::TaskHandle handle = manager.emplaceTask( "StageJob", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&doneCount]()
         {
-            sw::ThreadUtil::sleepForMilliseconds( 1 );
+            sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );
             doneCount.fetch_add( 1, std::memory_order_release );
         } ) );
         stage.addTask( handle );
@@ -587,7 +587,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskRunsOnlyOnTheMainThread )
     handle.submit();
 
     // 워커들이 집어갈 틈을 준다 — 그래도 돌면 안 된다.
-    sw::ThreadUtil::sleepForMilliseconds( 20 );
+    sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 20 ) );
     SW_EXPECT_FALSE( bRan.load( std::memory_order_acquire ) );
 
     manager.dispatchMainThreadTasks();
@@ -645,7 +645,7 @@ SW_TEST_CASE( TaskManagerTest, WhenAllRunsOnceAfterEveryDependency )
     {
         listTask.push_back( manager.emplaceTask( "Dep", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&finishedCount]()
         {
-            sw::ThreadUtil::sleepForMilliseconds( 2 );
+            sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 2 ) );
             finishedCount.fetch_add( 1, std::memory_order_release );
         } ) ) );
     }
@@ -857,7 +857,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
         // 늦으면 대기 전에 넣은 쉬운 길만 돌았다. 대기에 든 뒤 스핀(수 us)을 지나 잠들었는지는 사건으로 볼 수 없어 짧은 잠을 더한다 — 옳은 구현은 잠의 길이와
         // 무관하게 통과하고, 잠은 잠든 길을 덮을 확률만 높인다.
         holdUntilZoneStarted( sw::TaskProfileZoneKind::WaitStage );
-        sw::ThreadUtil::sleepForMilliseconds( 5 );
+        sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 5 ) );
         sw::TaskHandle mainTask = manager.emplaceTask( "LateMain",
                                                        SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &bMainTaskRan, &bMainTaskRanOnMain]()
         {
@@ -957,7 +957,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
         {
             if ( manager.isMainThread() )
             {
-                sw::ThreadUtil::sleepForMilliseconds( 1 );
+                sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );
                 return;
             }
             if ( bLowSubmitted.exchange( true ) == false )
@@ -968,7 +968,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
                     {
                         if ( manager.isMainThread() && bJoining.load( std::memory_order_acquire ) )
                             lowOnJoiningThreadCount.fetch_add( 1, std::memory_order_relaxed );
-                        sw::ThreadUtil::sleepForMilliseconds( 3 );
+                        sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 3 ) );
                     } ) );
                     low.setPriority( sw::TaskPriority::Low );
                     low.submit();
@@ -976,7 +976,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
                 // 호출 스레드가 합류 대기에 들 때까지(사건 — 대기 구간 훅) 이 청크를 붙든다. 그 뒤 잠은 대기 중인 호출 스레드 앞에 Low 일을 놓아 두는 창이다.
                 holdUntilZoneStarted( sw::TaskProfileZoneKind::WaitJoin );
             }
-            sw::ThreadUtil::sleepForMilliseconds( 10 );
+            sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 10 ) );
         } ) );
         bJoining.store( false, std::memory_order_release );
         manager.waitAll( "TaskManagerTest" );
@@ -1013,7 +1013,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
 
     // 청크는 워커가 끝내지만 부모는 메인 큐에서 기다린다 — 여기서 스테이지가 끝나 있으면 워커가 부모를 집어간 것이다.
     {
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs ); // 기다림의 상한일 뿐 — 짧으면 바쁜 기계에서 흔들린다
+        const sw::Deadline deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( kWaitTimeoutMs ) ); // 기다림의 상한일 뿐 — 짧으면 바쁜 기계에서 흔들린다
         bool               bAllHit  = false;
         while ( bAllHit == false && deadline.isExpired() == false )
         {
@@ -1031,7 +1031,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
         }
         SW_EXPECT_TRUE( bAllHit );
     }
-    sw::ThreadUtil::sleepForMilliseconds( 5 );
+    sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 5 ) );
     SW_EXPECT_FALSE( manager.isStageComplete( stage ) );
 
     manager.dispatchMainThreadTasks();
@@ -1348,7 +1348,7 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
     // 새 태스크 → 사다리 맨 앞. 사다리 전체(경로 2^40)를 훑어도 새 태스크에는 닿지 않으므로 사이클이 아니다.
     sw::TaskHandle before = manager.emplaceTask( "BeforeHead", countRun );
     listTask.push_back( before );
-    const sw::Deadline checkDeadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
+    const sw::Deadline checkDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( kWaitTimeoutMs ) );
     SW_REQUIRE_TRUE( before.runBefore( head ) );
     SW_EXPECT_FALSE_MSG( checkDeadline.isExpired(), "겹치는 다이아몬드에서 사이클 검사가 노드를 되풀이해 훑었습니다" );
 
@@ -1676,7 +1676,7 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
             if ( std::this_thread::get_id() == callerID )
             {
                 // 워커가 청크 하나를 실행할 때까지 호출 스레드를 붙든다 — 청크가 모두 호출 스레드에서 돌면 상속을 보지 못한다.
-                const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
+                const sw::Deadline deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( kWaitTimeoutMs ) );
                 while ( workerChunkCount.load( std::memory_order_acquire ) == 0 && deadline.isExpired() == false )
                 {
                     sw::ThreadUtil::yield();
@@ -1996,7 +1996,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInHighTaskDoesNotNestItsOwnTickets )
             heldCount.fetch_add( 1, std::memory_order_acq_rel );
             while ( bReleaseWorkers.load( std::memory_order_acquire ) == false )
             {
-                sw::ThreadUtil::sleepForMicroseconds( 100 ); // 코어보다 많은 워커가 서로를 굶기지 않게
+                sw::ThreadUtil::sleep( sw::Duration::fromMicroseconds( 100 ) ); // 코어보다 많은 워커가 서로를 굶기지 않게
             }
         } ) );
         holder.submit();
@@ -2203,7 +2203,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
             return;
         }
         // 호출 스레드 청크는 워커가 청크 하나를 잡을 때까지 붙든다 — 호출 스레드가 모든 청크를 혼자 돌면 기다릴 남의 청크가 없다.
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
+        const sw::Deadline deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( kWaitTimeoutMs ) );
         while ( workerChunkCount.load( std::memory_order_acquire ) == 0 && deadline.isExpired() == false )
         {
             sw::ThreadUtil::yield();
@@ -2477,7 +2477,7 @@ SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
             } ) );
             item.submit();
         }
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
+        const sw::Deadline deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( kWaitTimeoutMs ) );
         while ( ranCount.load( std::memory_order_acquire ) < kItemCount && deadline.isExpired() == false )
         {
             sw::ThreadUtil::yield();

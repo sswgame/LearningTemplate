@@ -131,16 +131,16 @@ SW_TEST_CASE( CacheStoreTest, ValuesExpireAtDeadlineAndCanBeReacquired )
 {
     CacheFixture rig;
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner1" ), 100, sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Ok );
-    rig._clock.advanceMilliseconds( 99 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 99 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::CacheResult::Ok );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner2" ), 100, sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Conflict );
-    rig._clock.advanceMilliseconds( 1 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::CacheResult::NotFound );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "lease", makeValue( "owner2" ), 100, sw::CacheCondition::IfAbsent ) ) == sw::CacheResult::Ok );
 
     // 만료 0 은 영원하다
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "forever", makeValue( "v" ), 0 ) ) == sw::CacheResult::Ok );
-    rig._clock.advanceMilliseconds( 1000000 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 1000000 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "forever" ) ) == sw::CacheResult::Ok );
 }
 
@@ -153,11 +153,11 @@ SW_TEST_CASE( CacheStoreTest, ExpireResetsOrErasesValuesAndScoreSets )
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeExpire( "none", 100 ) ) == sw::CacheResult::NotFound );
 
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "v" ), 50 ) ) == sw::CacheResult::Ok );
-    rig._clock.advanceMilliseconds( 40 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 40 ) );
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeExpire( "k", 50 ) ) == sw::CacheResult::Ok ); // 이제 만료는 1090
-    rig._clock.advanceMilliseconds( 40 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 40 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::CacheResult::Ok ); // 처음 만료(1050)는 지났다
-    rig._clock.advanceMilliseconds( 10 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 10 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "k" ) ) == sw::CacheResult::NotFound );
 
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k2", makeValue( "v" ), 0 ) ) == sw::CacheResult::Ok );
@@ -166,7 +166,7 @@ SW_TEST_CASE( CacheStoreTest, ExpireResetsOrErasesValuesAndScoreSets )
 
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeScoreSet( "board", "a", 1 ) ) == sw::CacheResult::Ok );
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeExpire( "board", 10 ) ) == sw::CacheResult::Ok );
-    rig._clock.advanceMilliseconds( 10 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 10 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "a" ) ) == sw::CacheResult::NotFound );
     SW_EXPECT_TRUE( rig.run( sw::CacheRequest::makeScoreRange( "board", 0, 10 ) )._listMember.empty() );
 }
@@ -183,9 +183,9 @@ SW_TEST_CASE( CacheStoreTest, CompareAndSetAndEraseGuardOwnership )
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndErase( "lease", makeValue( "other" ) ) ) == sw::CacheResult::Conflict );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "lease" ) ) == sw::CacheResult::Ok );
 
-    rig._clock.advanceMilliseconds( 90 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 90 ) );
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "me" ), makeValue( "me" ), 100 ) ) == sw::CacheResult::Ok ); // 연장: 1190 까지
-    rig._clock.advanceMilliseconds( 90 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 90 ) );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "lease" ) ) ) == makeBytes( "me" ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeCompareAndSet( "lease", makeValue( "other" ), makeValue( "other" ), 100 ) ) == sw::CacheResult::Conflict );
 
@@ -201,10 +201,10 @@ SW_TEST_CASE( CacheStoreTest, IncrementStartsWindowAndRejectsNonIntegerOrOverflo
 {
     CacheFixture rig;
     SW_EXPECT_EQUAL( int64( 3 ), rig.run( sw::CacheRequest::makeIncrement( "rate", 3, 100 ) )._integer );
-    rig._clock.advanceMilliseconds( 60 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 60 ) );
     SW_EXPECT_EQUAL( int64( -2 ), rig.run( sw::CacheRequest::makeIncrement( "rate", -5, 100 ) )._integer );                      // 창을 다시 열지 않는다
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig.run( sw::CacheRequest::makeGet( "rate" ) ) ) == makeBytes( "-2" ) ); // 값은 10 진 글이다
-    rig._clock.advanceMilliseconds( 40 );
+    rig._clock.advance( sw::Duration::fromMilliseconds( 40 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "rate" ) ) == sw::CacheResult::NotFound ); // 처음 창(1100)에 끝난다
     SW_EXPECT_EQUAL( int64( 1 ), rig.run( sw::CacheRequest::makeIncrement( "rate", 1, 100 ) )._integer );
 

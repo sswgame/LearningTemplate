@@ -174,7 +174,7 @@ namespace sw
                 if ( now - s_leafWarmBudget._windowStartNanoseconds >= kLeafWarmWindowNanoseconds )
                 {
                     s_leafWarmBudget._windowStartNanoseconds = now;
-                    s_leafWarmBudget._budget                 = FrameTimeBudget::fromMicroseconds( static_cast<int64>( gv_fractureShapeWarmMicroseconds ) );
+                    s_leafWarmBudget._budget                 = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( gv_fractureShapeWarmMicroseconds ) ) );
                 }
                 FrameTimeBudget& budget = s_leafWarmBudget._budget;
                 if ( budget.isExhausted() )

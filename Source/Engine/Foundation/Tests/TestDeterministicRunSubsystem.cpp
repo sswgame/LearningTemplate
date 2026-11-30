@@ -21,7 +21,7 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
         deterministicRun.advanceFrameClock();
-    const int64 frameNanoseconds = IClock::secondsToNanoseconds( static_cast<float64>( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta() ) );
+    const int64 frameNanoseconds = Duration::fromSeconds( static_cast<float64>( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta() ) ).toNanoseconds();
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, deterministicRun.getClock().nowNanoseconds() - start );
 
     // 고정 시간을 끄면 운영 시계로 돌아간다

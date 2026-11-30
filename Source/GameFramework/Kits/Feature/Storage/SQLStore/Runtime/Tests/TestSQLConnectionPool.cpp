@@ -141,7 +141,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, WaitingCollectsEveryJobBeforeTheStop )
     SW_REQUIRE_TRUE( pool.initialize( &driver, SQLConnectionPoolTestUtil::makeSettings( 1 ) ).has_value() );
     PoolJobResult  arrResult[3];
     PoolJobResult  chained;
-    const Deadline deadline = Deadline::afterSeconds( SystemMonotonicClock::get(), 20 );
+    const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 20 ) );
     for ( PoolJobResult& jobResult : arrResult )
     {
         pool.submit( sw::make_unique<PoolTestJob>( jobResult ) );

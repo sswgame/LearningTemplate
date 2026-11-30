@@ -15,7 +15,7 @@ namespace sw
 {
     DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, float64 sendDelaySeconds )
         : StreamTransportDecorator{ std::move( pInner ) }
-        , _delayNanoseconds{ sendDelaySeconds > 0.0 ? IClock::secondsToNanoseconds( sendDelaySeconds ) : 0 }
+        , _delayNanoseconds{ sendDelaySeconds > 0.0 ? Duration::fromSeconds( sendDelaySeconds ).toNanoseconds() : 0 }
         , _mutex{}
         , _listItem{}
         , _stop{}
@@ -122,7 +122,7 @@ namespace sw
         while ( _stop.isStopRequested() == false )
         {
             (void)flushDue();
-            ThreadUtil::sleepForMilliseconds( 1 ); // 1 ms 해상도 — 측정 도구라 바쁘게 돌지 않는다
+            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) ); // 1 ms 해상도 — 측정 도구라 바쁘게 돌지 않는다
         }
     }
 } // namespace sw

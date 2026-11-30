@@ -117,7 +117,7 @@ namespace
         template <typename TPredicate>
         bool runUntil( TPredicate&& predicate, int64 timeoutMilli = 10000 )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilli );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilli ) );
             while ( predicate() == false )
             {
                 if ( deadline.isExpired() )
@@ -225,7 +225,7 @@ namespace
         int32               sentBytes = 0;
         bool                bSawHigh  = false;
         bool                bSawFull  = false;
-        const Deadline      deadline  = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 10000 );
+        const Deadline      deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) );
         while ( bSawFull == false && deadline.isExpired() == false )
         {
             const StreamSendResult result = rig._client->send( clientHandle, chunk.data(), static_cast<int32>( chunk.size() ) );

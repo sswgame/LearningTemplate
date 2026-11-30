@@ -395,7 +395,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
     dead.update( now );
     rig.pollAll();
 
-    rig._clock.advanceMilliseconds( sw::ServerRegistration::kRecordTTLMs );
+    rig._clock.advance( sw::Duration::fromMilliseconds( sw::ServerRegistration::kRecordTTLMs ) );
     alive.update( now + sw::ServerRegistration::kRecordTTLMs ); // 살아 있는 쪽만 하트비트를 썼다
     rig.pollAll();
 
@@ -494,8 +494,8 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
     readerA.update( now );
     rig.pollAll();
     SW_EXPECT_FALSE( readerA.pickServer( query, now, picked ) );
-    rig._clock.advanceMilliseconds( kSeatReservationMs );            // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
-    const sw::UnixMilliseconds later{ kNowMs + kSeatReservationMs }; // 저장소 시계와 읽는 쪽에 넘기는 시각이 같이 간다
+    rig._clock.advance( sw::Duration::fromMilliseconds( kSeatReservationMs ) ); // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
+    const sw::UnixMilliseconds later{ kNowMs + kSeatReservationMs };            // 저장소 시계와 읽는 쪽에 넘기는 시각이 같이 간다
     game.update( later );
     rig.pollAll();
     readerA.requestRefresh();

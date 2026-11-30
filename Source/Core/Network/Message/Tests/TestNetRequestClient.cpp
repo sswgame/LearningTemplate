@@ -179,7 +179,7 @@ SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 5 }, options, log ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
-    rig._clientSide._clock.advanceMilliseconds( 30 ); // 시한(20 ms)을 넘긴다 — 실제로 자지 않는다
+    rig._clientSide._clock.advance( sw::Duration::fromMilliseconds( 30 ) ); // 시한(20 ms)을 넘긴다 — 실제로 자지 않는다
     rig._clientSide._client.update();
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( log._listStatus.size() ) );
     SW_EXPECT_TRUE( log._listStatus[0] == NetRequestStatus::DeadlineExceeded );
