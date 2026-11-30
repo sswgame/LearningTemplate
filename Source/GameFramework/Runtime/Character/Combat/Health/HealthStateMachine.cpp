@@ -304,7 +304,7 @@ namespace sw
 
     float32 HealthStateMachine::getHealthRatio() const
     {
-        return _health / _settings._maxHealth;
+        return DepletingValue::ratio( _health, _settings._maxHealth );
     }
 
     float32 HealthStateMachine::getReviveProgress() const

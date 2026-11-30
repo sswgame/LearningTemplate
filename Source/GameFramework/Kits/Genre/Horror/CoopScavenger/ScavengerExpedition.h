@@ -39,13 +39,12 @@ namespace sw
     class Wallet;
     class WorldClock;
 
-    /** @brief 판의 단계입니다. */
+    /** @brief 판의 진행 단계입니다. 할당량을 못 채운 끝은 단계가 아니라 `ScavengerQuota::isGameOver` 하나다(디렉터는 그것을 `MatchResult::Lose` 로 낸다). */
     ENUM()
     enum class ScavengerPhase : uint8
     {
         InOrbit = 0, ///< 궤도에 있다. 위성을 고르고 상점에서 산다
-        Landed,      ///< 위성에 내렸다. 하루가 흐른다
-        GameOver     ///< 할당량을 못 채웠다
+        Landed       ///< 위성에 내렸다. 하루가 흐른다
     };
 
     /** @brief 명령의 결과입니다. */

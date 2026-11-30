@@ -59,7 +59,6 @@ namespace sw
         , _facing{ 0.0f, 1.0f }
         , _health{ 0.0f }
         , _bStrobeHeld{ SW_FALSE }
-        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -118,6 +117,11 @@ namespace sw
         if ( bPending )
             _command._bUseTriggered = SW_TRUE;
         return true;
+    }
+
+    float32 GhostHuntGameModeComponent::getHealthRatio() const
+    {
+        return DepletingValue::ratio( _health, _maxHealth );
     }
 
     float2 GhostHuntGameModeComponent::computeFurniturePosition( const GhostFurnitureDef& furniture ) const
@@ -315,15 +319,13 @@ namespace sw
             else if ( event._type == GhostMansionEventKind::KeyAwarded )
                 SW_LOG_INFO_ID( "GhostHunt.KeyAwarded", "[GhostHunt] got key '%#'", event._id.c_str() );
         }
-        if ( _health <= 0.0f )
-            _result = MatchResult::Lose;
-        else if ( countLitRooms() == countRooms() )
-            _result = MatchResult::Win;
-        if ( _result == MatchResult::Ongoing )
+        const bool bLost = _health <= 0.0f;
+        const bool bWon  = bLost == false && countLitRooms() == countRooms();
+        if ( bLost == false && bWon == false )
             return;
-        endMatch( _result == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
-        SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", _result == MatchResult::Win ? "every room is lit" : "the hunter fell", getCoins() );
+        endMatch( bWon ? MatchResult::Win : MatchResult::Lose );
+        getSoundQueue().queueEvent( bWon ? _wonSound : _lostSound );
+        SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bWon ? "every room is lit" : "the hunter fell", getCoins() );
     }
 
     void GhostHuntGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
