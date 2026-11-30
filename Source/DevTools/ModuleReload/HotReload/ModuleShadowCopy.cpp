@@ -247,9 +247,8 @@ namespace sw
 
     AbsolutePath ModuleShadowCopy::findBuiltDebugSymbolPath( const AbsolutePath& libraryPath )
     {
-        const AbsolutePath besideLibrary = getDebugSymbolPath( libraryPath );
-        string_view        fileName;
-        PathText::getFileNamePart( besideLibrary.str(), fileName );
+        const AbsolutePath besideLibrary   = getDebugSymbolPath( libraryPath );
+        const string_view  fileName        = PathText::getFileNamePart( besideLibrary.str() );
         const AbsolutePath symbolDirectory = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
         AbsolutePath       found           = symbolDirectory.join( fileName );
         if ( FileUtil::exists( found ) == false )

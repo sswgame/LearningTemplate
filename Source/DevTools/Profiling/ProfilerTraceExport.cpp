@@ -811,7 +811,7 @@ namespace sw
         int64        latestTimestamp = -1;
         for ( const AbsolutePath& file : listFile )
         {
-            const string name = PathText::getFileNamePart( file.str() );
+            const string name{ PathText::getFileNamePart( file.str() ) };
             if ( name.size() <= 11 || name.find( kFileExtension ) == string::npos )
                 continue;
             // trace_<유닉스 밀리초>.trace.json — 숫자 부분이 가장 큰 것이 최근이다.

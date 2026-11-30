@@ -13,6 +13,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -1071,7 +1072,7 @@ namespace sw
         VectorUtil::sort( listPackFolder );
         for ( const AbsolutePath& packFolder : listPackFolder )
         {
-            outListDomain.push_back( PathText::joinPath( constant::path::kGamePack, PathText::getFileNamePart( PathText::trimTrailingSlashes( packFolder.str() ) ) ) );
+            outListDomain.push_back( PathText::joinPath( constant::path::kGamePack, PathText::getFileNamePart( PathRules::trimTrailingSlashes( packFolder.str() ) ) ) );
         }
         return true;
     }

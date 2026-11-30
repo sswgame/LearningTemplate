@@ -53,14 +53,14 @@ namespace
 SW_TEST_CASE( FileTest, FileUtilPathOperations )
 {
     sw::string fullPath = "Projects/Sample/TestFile.txt";
-    sw::string fileName = sw::PathText::getFileNamePart( fullPath );
+    sw::string fileName{ sw::PathText::getFileNamePart( fullPath ) };
     SW_EXPECT_EQUAL( sw::string( "TestFile.txt" ), fileName );
 
-    sw::string dirName = sw::PathText::getDirectoryPart( fullPath );
+    sw::string dirName{ sw::PathText::getDirectoryPart( fullPath ) };
     SW_EXPECT_FALSE( dirName.empty() );
     SW_EXPECT_TRUE( dirName.find( "Sample" ) != sw::string::npos );
 
-    sw::string noExt = sw::PathText::removeExtension( fullPath );
+    sw::string noExt{ sw::PathText::removeExtension( fullPath ) };
     SW_EXPECT_EQUAL( sw::string( "Projects/Sample/TestFile" ), noExt );
 
     sw::string newExt = sw::PathText::replaceExtension( fullPath, "bin" );

@@ -40,8 +40,7 @@ namespace sw::editor
             /** @brief 폴더 순회 콜백입니다. 토큰 파일이면 접미사를 뺀 이름을 목록(@p pContext)에 더합니다. */
             static bool addThemeName( void* pContext, const DirectoryEntry& entry )
             {
-                string_view fileName;
-                PathText::getFileNamePart( entry._path, fileName );
+                const string_view fileName = PathText::getFileNamePart( entry._path );
                 const string_view extension{ EditorThemeTokens::kExtension };
                 if ( entry._bDirectory == false && StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );

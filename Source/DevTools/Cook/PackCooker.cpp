@@ -1175,10 +1175,9 @@ namespace sw
                 bool         bAllGone = true;
                 for ( const AbsolutePath& packPath : listPackFile )
                 {
-                    string_view fileName;
-                    PathText::getFileNamePart( packPath.str(), fileName );
-                    const string name     = string( fileName );
-                    const bool   bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
+                    const string_view fileName = PathText::getFileNamePart( packPath.str() );
+                    const string      name     = string( fileName );
+                    const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
                     if ( bSibling == false || VectorUtil::contains( listWrittenName, name ) )
                         continue;
                     if ( ContainerUtil::contains( inoutSetLedger, name ) == false )

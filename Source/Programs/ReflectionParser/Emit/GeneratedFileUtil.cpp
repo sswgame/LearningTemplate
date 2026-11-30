@@ -131,7 +131,7 @@ namespace sw
              */
             static AbsolutePath makeGeneratedPath( const AbsolutePath& outputDir, const AbsolutePath& sourceFilePath, const string_view extension )
             {
-                string fileName = PathText::removeExtension( PathText::getFileNamePart( sourceFilePath.str() ) );
+                string fileName{ PathText::removeExtension( PathText::getFileNamePart( sourceFilePath.str() ) ) };
                 fileName += extension;
                 return outputDir.join( fileName );
             }

@@ -76,7 +76,7 @@ namespace sw
             vector<uint8> bytes;
             if ( FileUtil::readFile( path, bytes ).has_value() == false )
                 continue;
-            const string fileName = PathText::getFileNamePart( path.str() );
+            const string fileName{ PathText::getFileNamePart( path.str() ) };
             Internal::appendPartHeader( request._body, Internal::makeFieldName( fileName ), fileName, "application/octet-stream" );
             request._body.append( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             request._body += "\r\n";

@@ -192,7 +192,7 @@ namespace sw::editor
         using Internal = HeightfieldImporterInternal;
         if ( AssetIdentityRules::getProjectRules().isImportSource( kRawFolder, path ) == false )
             return false;
-        const string stem = PathText::removeExtension( path );
+        const string stem{ PathText::removeExtension( path ) };
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
                StringUtil::endsWith( stem, Internal::kSplatHighSuffix, TextCase::IgnoreCase ) == false;
     }
@@ -209,7 +209,7 @@ namespace sw::editor
         if ( isSourceLayerWeights( rawPath.str() ) == false )
             return {};
         // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
-        const string                             stem = PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) );
+        const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) ) };
         StringBuilder<constant::buffer::kMax256> nameBuilder;
         nameBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - Internal::kSplatSuffix.size() ) );
         return AssetImportDigestUtil::makeImportedPath( rawPath.getParent().join( nameBuilder.view() ), kRawFolder, Internal::kImportedFolder, LayerWeightsAsset::kExtension );

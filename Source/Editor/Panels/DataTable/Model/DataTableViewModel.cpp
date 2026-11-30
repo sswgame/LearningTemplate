@@ -473,7 +473,7 @@ namespace sw::editor
     {
         if ( _gameDataPath.empty() )
             return false;
-        const string fileName = PathText::getFileNamePart( _gameDataPath.str() );
+        const string fileName{ PathText::getFileNamePart( _gameDataPath.str() ) };
         if ( _gameDataDocument.isParsed() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.GameDataNotValidXML", "Game data table '%#' is not saved - the text is not valid XML: %#", fileName.c_str(), _gameDataDocument.getError().c_str() );

@@ -150,8 +150,7 @@ namespace sw::editor
              */
             static bool isFenceMarkerEvent( const FileChangeEvent& changeEvent )
             {
-                string_view leafName{};
-                PathText::getFileNamePart( changeEvent._filename, leafName );
+                const string_view leafName = PathText::getFileNamePart( changeEvent._filename );
                 return leafName == kFenceFileName && PathText::isSameDiskPath( changeEvent.makePath().str(), makeFenceMarkerPath().str() );
             }
 

@@ -127,8 +127,7 @@ namespace sw::editor
         if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
             return nullptr;
 
-        string filename = PathText::getFileNamePart( pPath );
-        filename        = PathText::removeExtension( filename );
+        const string filename{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
 
         GameObject* pSpawned = pManager->createGameObject( hashed_string( filename.c_str() ) );
         if ( pSpawned == nullptr )
@@ -173,7 +172,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorAssetCommands.MeshDropNotInside", "Mesh drop: '%#' is not inside the content tree - nothing was placed", pPath );
             return nullptr;
         }
-        const string name     = PathText::removeExtension( PathText::getFileNamePart( pPath ) );
+        const string name{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
         GameObject*  pSpawned = pManager->createGameObject( hashed_string( name.c_str() ) );
         if ( pSpawned == nullptr )
             return nullptr;

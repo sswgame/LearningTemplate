@@ -69,9 +69,8 @@ namespace sw
                 string_view stem = mountDomain;
                 if ( stem.empty() )
                 {
-                    string_view fileName;
-                    PathText::getFileNamePart( packFileName, fileName );
-                    PathText::removeExtension( fileName, stem );
+                    const string_view fileName = PathText::getFileNamePart( packFileName );
+                    stem                       = PathText::removeExtension( fileName );
                 }
                 if ( stem.empty() )
                     return 0;
@@ -161,8 +160,7 @@ namespace sw
             /** @brief @p packPath 가 패치 목록이 가리키는 패치 팩이면 true 입니다(파일 이름 비교, 대소문자 무시). */
             static bool isPatchPackFile( const string& packPath, const unordered_set<string>& uniquePatchFileNameLower )
             {
-                string_view fileName;
-                PathText::getFileNamePart( packPath, fileName );
+                const string_view fileName = PathText::getFileNamePart( packPath );
                 return ContainerUtil::contains( uniquePatchFileNameLower, StringUtil::toLower( fileName ) );
             }
 
@@ -774,9 +772,8 @@ namespace sw
         _chunkManifest  = PackChunkManifest{};
         for ( const DiskPath& candidatePath : listCandidateFile )
         {
-            const string& candidate = candidatePath.str();
-            string_view   fileName;
-            PathText::getFileNamePart( candidate, fileName );
+            const string&     candidate = candidatePath.str();
+            const string_view fileName  = PathText::getFileNamePart( candidate );
             if ( PackChunkManifest::isFileName( fileName ) == false )
                 continue;
             // 도메인마다 한 파일이다 — 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 파일에 있으면 오류).
@@ -808,8 +805,7 @@ namespace sw
             const string& packPath = candidatePath.str();
             if ( PathText::hasAnyExtension( packPath, { ".pack", ".swpk" } ) == false || PackManagerInternal::isPatchPackFile( packPath, uniquePatchFileNameLower ) )
                 continue;
-            string_view packFileName;
-            PathText::getFileNamePart( packPath, packFileName );
+            const string_view packFileName = PathText::getFileNamePart( packPath );
             if ( _chunkManifest.isDeferredPack( packFileName ) )
                 continue;
 
