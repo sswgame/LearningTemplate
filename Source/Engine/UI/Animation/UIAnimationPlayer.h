@@ -10,6 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Curve/BlendCurve.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
@@ -47,12 +48,11 @@ namespace sw
          * @brief 애니메이션 @p name 을 처음부터 재생합니다. 첫 프레임 값을 바로 씁니다(올린 화면이 한 프레임 동안 끝 값으로 번쩍이지 않게 하기 위해서입니다).
          * @param speed 배속입니다(0 보다 커야 합니다).
          * @param loopCount 반복 횟수입니다(0 이면 멈출 때까지).
+         * @param direction `Reverse` 면 끝에서 처음으로 재생합니다(UMG `PlayAnimation` 의 PlayMode).
          * @return 그 이름이 없으면 경고하고 false 입니다.
          */
-        bool play( const hashed_string& name, float32 speed = 1.0f, uint32 loopCount = 1 );
-        /** @brief 애니메이션 @p name 을 끝에서 처음으로 재생합니다(`play` 와 같은 규칙). */
-        bool playReverse( const hashed_string& name, float32 speed = 1.0f, uint32 loopCount = 1 );
-        /** @brief 재생 중이면 그 자리에서 방향을 뒤집고, 아니면 `playReverse` 를 부릅니다. */
+        bool play( const hashed_string& name, float32 speed = 1.0f, uint32 loopCount = 1, PlayDirection direction = PlayDirection::Forward );
+        /** @brief 재생 중이면 그 자리에서 방향을 뒤집고, 아니면 거꾸로 재생합니다. */
         void reverse( const hashed_string& name );
         /** @brief 멈춥니다(값은 지금 그대로). */
         void stop( const hashed_string& name );
@@ -103,7 +103,7 @@ namespace sw
             float32               _duration{ 0.0f };
             float32               _speed{ 1.0f };
             uint32                _remainingLoops{ 1 }; ///< 0 이면 끝없이 반복합니다.
-            bool                  _bReverse{ false };
+            PlayDirection         _direction{ PlayDirection::Forward };
             bool                  _bPaused{ SW_FALSE };   ///< 멈춘 동안은 시간이 가지 않고 값만 씁니다(`seek`).
             bool                  _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.
         };
@@ -129,10 +129,8 @@ namespace sw
             float32       _time{ 0.0f };
         };
 
-        /** @brief 애니메이션 @p name 을 만들고 시작합니다. */
-        bool start( const hashed_string& name, float32 speed, uint32 loopCount, bool bReverse );
         /** @brief 애니메이션 @p animation 의 재생 상태를 만듭니다(트랙을 해석한다). 시작 시각은 방향의 처음입니다. */
-        ActiveAnimation makeActive( const UIAnimation& animation, float32 speed, uint32 loopCount, bool bReverse ) const;
+        ActiveAnimation makeActive( const UIAnimation& animation, float32 speed, uint32 loopCount, PlayDirection direction ) const;
         /** @brief 트랙을 위젯과 경로로 해석합니다(해석하지 못하면 경고하고 false). */
         [[nodiscard]] bool resolveTrack( const UIAnimation& animation, const UIAnimationTrack& track, ResolvedTrack& outTrack ) const;
         /** @brief 재생 하나를 @p deltaSeconds 만큼 진행합니다(이벤트 포함). 끝났으면 true 입니다. */

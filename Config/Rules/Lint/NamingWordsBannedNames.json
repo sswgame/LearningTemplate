@@ -9,6 +9,7 @@
     "computeTotalExp": "ExperienceCurve::computeTotalXP — 레벨 → 누적 경험치는 경험치 곡선 하나가 낸다(몬스터는 MonsterCollectorCatalog::getExpCurve, 2026-12-01)",
     "ActionGradeDef": "GradeThreshold(Runtime/Gameplay/Match) — 점수 → 등급 문턱 표는 한 형식이고 GradeThreshold::find 가 찾는다(2026-12-01)",
     "RhythmRankThreshold": "GradeThreshold(Runtime/Gameplay/Match) — 점수 → 등급 문턱 표는 한 형식이고 GradeThreshold::find 가 찾는다(2026-12-01)",
+    "SequenceLoopMode": "LoopMode(Engine/Foundation/LoopMode.h, None → Once) — 반복 방식은 애니메이션 · 오디오 · 시퀀서가 같은 열거 하나다(2026-12-01)",
     "trySendMessage": "INetPeers::send( NetSendTarget::connection( id ), channel, bytes, NetSendMode::failOnFull() ) · NetMessageWriter::send( peers, target, NetSendMode::failOnFull() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendMessageToPeers": "NetMessageWriter::send( peers, NetSendTarget::peers() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendToPeers": "NetMessageWriter::sendRaw( peers, NetSendTarget::peers(), channel ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",

@@ -34,7 +34,8 @@ namespace sw
         , _playRate{ 1.0f }
         , _rangeStart{ 0 }
         , _rangeEnd{ 0 }
-        , _loopMode{ SequenceLoopMode::None }
+        , _loopMode{ LoopMode::Once }
+        , _direction{ PlayDirection::Forward }
         , _bPlaying{ SW_FALSE }
         , _bPaused{ SW_FALSE }
         , _bPingPongReversed{ SW_FALSE }
@@ -73,29 +74,26 @@ namespace sw
 
     bool SequencePlayer::isReversed() const
     {
-        const bool bNegativeRate = _playRate < 0.0f;
-        return bNegativeRate != ( _bPingPongReversed == SW_TRUE );
+        const bool bReverse = _direction == PlayDirection::Reverse;
+        return bReverse != ( _bPingPongReversed == SW_TRUE );
     }
 
-    void SequencePlayer::play()
+    void SequencePlayer::play( PlayDirection direction )
     {
+        _direction         = direction;
         _bPingPongReversed = SW_FALSE;
-        _positionTicks     = static_cast<int64>( _playRate < 0.0f ? _rangeEnd : _rangeStart ) * kSequenceTicksPerFrame;
+        _positionTicks     = static_cast<int64>( direction == PlayDirection::Reverse ? _rangeEnd : _rangeStart ) * kSequenceTicksPerFrame;
         _bPlaying          = SW_TRUE;
         _bPaused           = SW_FALSE;
     }
 
-    void SequencePlayer::playReverse()
-    {
-        _playRate = -MathUtil::abs( _playRate );
-        play();
-    }
-
-    void SequencePlayer::playFromFrame( int32 frame )
+    void SequencePlayer::playFromFrame( int32 frame, PlayDirection direction )
     {
         seekToFrame( frame );
-        _bPlaying = SW_TRUE;
-        _bPaused  = SW_FALSE;
+        _direction         = direction;
+        _bPingPongReversed = SW_FALSE;
+        _bPlaying          = SW_TRUE;
+        _bPaused           = SW_FALSE;
     }
 
     void SequencePlayer::stop()
@@ -166,7 +164,7 @@ namespace sw
         const bool  bReversed = isReversed();
         const int64 position  = _positionTicks + ( bReversed ? -advance : advance );
         // 반복하지 않으면 끝에 닿는 순간이 끝이다. 반복은 끝을 넘어야 되감는다(끝 프레임을 한 번 적용한 뒤).
-        const bool bInside = _loopMode == SequenceLoopMode::None ? ( position > startTicks && position < endTicks ) : ( position >= startTicks && position <= endTicks );
+        const bool bInside = _loopMode == LoopMode::Once ? ( position > startTicks && position < endTicks ) : ( position >= startTicks && position <= endTicks );
         if ( bInside )
         {
             _positionTicks = position;
@@ -180,13 +178,13 @@ namespace sw
         step.addSegment( frameBefore, edgeFrame );
         switch ( _loopMode )
         {
-            case SequenceLoopMode::None:
+            case LoopMode::Once:
             {
                 _positionTicks = bReversed ? startTicks : endTicks;
                 _bPlaying      = SW_FALSE;
                 break;
             }
-            case SequenceLoopMode::Loop:
+            case LoopMode::Loop:
             {
                 // 같은 방향으로 반대쪽 끝에서 이어 간다. 들어온 구간은 그 끝 하나 바깥에서 시작한다(되감은 첫 프레임의 이벤트가 빠지지 않게).
                 const int64 remainder = overTicks % lengthTicks;
@@ -194,7 +192,7 @@ namespace sw
                 step.addSegment( bReversed ? _rangeEnd + 1 : _rangeStart - 1, getCurrentFrame() );
                 break;
             }
-            case SequenceLoopMode::PingPong:
+            case LoopMode::PingPong:
             {
                 // 끝에서 꺾일 때마다 방향이 뒤집힌다. 넘은 길이가 (0, 길이] 이면 한 번, (길이, 2 × 길이] 이면 두 번 꺾였다.
                 const int64 flipCount = 1 + ( overTicks - 1 ) / lengthTicks;
@@ -229,9 +227,9 @@ namespace sw
 
     bool SequencePlayer::setPlayRate( float32 playRate )
     {
-        if ( MathUtil::isFinite( playRate ) == false || playRate == 0.0f )
+        if ( MathUtil::isFinite( playRate ) == false || playRate <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "SequencePlayer.PlayRateInvalid", "Sequence play rate must be a finite non-zero number (got %#; negative plays backwards) - keeping %#", playRate, _playRate );
+            SW_LOG_ERROR_ID( "SequencePlayer.PlayRateInvalid", "Sequence play rate must be a finite number above 0 (got %#; play backwards with PlayDirection::Reverse) - keeping %#", playRate, _playRate );
             return false;
         }
         _playRate = playRate;

@@ -83,7 +83,7 @@
 		<entity id="7" name="LandingDirector">
 			<GameObject _schemaVersion="0" _name="LandingDirector" _bActive="true">
 				<_listComponent>
-					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:7a1e1c6a2dfdf3fd57c2fc67b59af525" _framesPerSecond="30" _loopMode="None" _playerMovement="Free" _bAutoPlay="false" _bHideHUD="false" _bSkippable="false" _bAllowFastForward="false">
+					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:7a1e1c6a2dfdf3fd57c2fc67b59af525" _framesPerSecond="30" _loopMode="Once" _playerMovement="Free" _bAutoPlay="false" _bHideHUD="false" _bSkippable="false" _bAllowFastForward="false">
 						<_listBinding />
 					</SequencePlayerComponent>
 				</_listComponent>
@@ -107,7 +107,7 @@
 		<entity id="9" name="GateDirector">
 			<GameObject _schemaVersion="0" _name="GateDirector" _bActive="true">
 				<_listComponent>
-					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:20c53d3e350d4cff11f78a38533353d3" _framesPerSecond="30" _loopMode="None" _playerMovement="Blocked" _confineTarget="4" _confineCenter="8" _confineRadius="3" _bAutoPlay="false" _bHideHUD="true" _bSkippable="true" _bAllowFastForward="true">
+					<SequencePlayerComponent _localID="7060533932593436227" _sequencePath="guid:20c53d3e350d4cff11f78a38533353d3" _framesPerSecond="30" _loopMode="Once" _playerMovement="Blocked" _confineTarget="4" _confineCenter="8" _confineRadius="3" _bAutoPlay="false" _bHideHUD="true" _bSkippable="true" _bAllowFastForward="true">
 						<_listBinding>
 							<SequenceBindingSlot _binding="1" _object="10" />
 						</_listBinding>

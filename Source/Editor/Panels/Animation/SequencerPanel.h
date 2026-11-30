@@ -11,6 +11,7 @@
 #include "Editor/Panels/Animation/Model/SequenceEditModel.h"
 #include "Editor/Panels/Animation/Model/SequencerViewModel.h"
 
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 namespace sw
@@ -72,8 +73,8 @@ namespace sw::editor
         void                applyAsset( const SequenceAsset& asset );
         SequenceAsset       captureAsset() const;
         void                syncPreviewPlayer();
-        /** @brief 미리보기를 지금 프레임부터 @p playRate(음수 = 거꾸로)로 반복 재생합니다(재생 · 거꾸로 재생 단추). */
-        void playPreview( float32 playRate );
+        /** @brief 미리보기를 지금 프레임부터 @p direction 으로 반복 재생합니다(재생 · 거꾸로 재생 단추). */
+        void playPreview( PlayDirection direction );
         void updatePreview( float32 deltaSeconds );
         /** @brief 지금 프레임을 씬에 적용합니다(뷰포트 미리보기). */
         void previewCurrentFrame();

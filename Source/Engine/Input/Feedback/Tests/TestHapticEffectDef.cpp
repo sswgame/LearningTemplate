@@ -57,6 +57,17 @@ SW_TEST_CASE( HapticEffectTest, InterpolatesBetweenKeysAndHoldsTheEnd )
     SW_EXPECT_NEAR( after._y, 1.0f, 1.0e-6f );
 }
 
+SW_TEST_CASE( HapticEffectTest, LoopWrapsAndPingPongReadsBackFromTheEnd )
+{
+    HapticEffectDef effect;
+    SW_REQUIRE_TRUE( effect.loadFromDetachedText( kRampXML ) );
+    effect._loopMode = LoopMode::Loop;
+    SW_EXPECT_NEAR( effect.evaluate( 0.6f )._x, 0.8f, 1.0e-5f ); // 0.1 초로 감았다
+    effect._loopMode = LoopMode::PingPong;
+    SW_EXPECT_NEAR( effect.evaluate( 0.6f )._x, 0.2f, 1.0e-5f ); // 끝에서 0.1 초 되짚었다(0.4 초의 값)
+    SW_EXPECT_NEAR( effect.evaluate( 1.1f )._x, 0.8f, 1.0e-5f ); // 두 길이 한 바퀴 뒤 0.1 초
+}
+
 SW_TEST_CASE( HapticEffectTest, RejectsKeysThatDoNotStartAtZeroOrGoBackInTime )
 {
     SW_EXPECT_LOG( "HapticEffect.FirstKeyNotZero" );
@@ -65,7 +76,7 @@ SW_TEST_CASE( HapticEffectTest, RejectsKeysThatDoNotStartAtZeroOrGoBackInTime )
     HapticEffectDef effect;
     SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0.1" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
     SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /><HapticKeyDef _time="0" _low="0" _high="0" /></_listKey></HapticEffectDef>)" ) );
-    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef _bLoop="true"><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
+    SW_EXPECT_FALSE( effect.loadFromDetachedText( R"(<HapticEffectDef _loopMode="Loop"><_listKey><HapticKeyDef _time="0" _low="1" _high="1" /></_listKey></HapticEffectDef>)" ) );
 }
 
 SW_TEST_CASE( HapticEffectTest, PlaybackSendsScaledValuesAndStopsAtTheEnd )
