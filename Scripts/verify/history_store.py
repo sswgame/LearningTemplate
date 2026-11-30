@@ -8,6 +8,7 @@ import datetime
 import json
 import re
 import sqlite3
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
@@ -106,10 +107,12 @@ def read_parent_report(parent_path: Path) -> list[BackendRun]:
 def read_reports(list_root: Iterable[Path]) -> list[dict]:
     """
     폴더 아래 실행의 보고. 부모 보고가 있는 실행은 `read_parent_report` 가 정한 단계마다 하나(보고 없이 끝난 단계는 `Crash`),
-    부모 없이 혼자 돈 실행은 제 단계 보고(편 사전)다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다). 옛 앱의 보고는 StaleReportError 로 멈춘다.
+    부모 없이 혼자 돈 실행은 제 단계 보고(편 사전)다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다).
+    옛 앱의 보고는 건너뛰고 몇 개였는지 한 줄로 알린다 — 지난 실행의 기록이라 다시 돌려 고칠 수 없고, 새 실행이 쌓이면 밀려난다.
     """
     list_parent: list[Path] = []
     map_stage: dict[Path, dict] = {}
+    stale_count = 0
     for root in list_root:
         for path in sorted(root.rglob("*.json")):
             document = read_json_object(path)
@@ -120,12 +123,20 @@ def read_reports(list_root: Iterable[Path]) -> list[dict]:
                     list_parent.append(path)
                 elif (stage_report := to_stage_report(document, path)) is not None:
                     map_stage[path.resolve()] = stage_report
-            except StaleReportError as error:
-                raise StaleReportError(f"{path}: {error}") from error
+            except StaleReportError:
+                stale_count += 1
     list_report: list[dict] = []
     set_claimed: set[Path] = set()
+    list_run_by_parent: list[list] = []
     for parent_path in list_parent:
-        for run in read_parent_report(parent_path):
+        try:
+            list_run_by_parent.append(read_parent_report(parent_path))
+        except StaleReportError:
+            stale_count += 1
+    if stale_count > 0:
+        print(f"[history] 옛 앱이 쓴 보고 {stale_count} 개를 건너뛰었다(지난 실행 기록)", file=sys.stderr)
+    for list_run in list_run_by_parent:
+        for run in list_run:
             for stage in run.stages:
                 set_claimed.add(stage.report_path.resolve())
                 if stage.report is not None:
