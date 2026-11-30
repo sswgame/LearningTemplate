@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Iterator, Sequence
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
-from lint.cpp_code import strip_comments_and_strings
+from common.cpp_text import strip_comments_and_strings
 from lint.lint_scope import LintScope, read_texts
 
 ANY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")

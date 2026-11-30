@@ -5,11 +5,11 @@
 from __future__ import annotations
 
 import ctypes
-import json
 import os
 import re
 from pathlib import Path
 
+from common.config_file import read_json
 from common.git import find_merge_base, list_changed_files
 from common.host_platform import is_windows_host, list_platform_folders
 
@@ -86,7 +86,7 @@ def read_database(main_root: Path, preset: str) -> list[dict]:
     database_path = main_root / "build" / preset / "compile_commands.json"
     if not database_path.is_file():
         raise RuntimeError(f"{database_path} 가 없다 — 본 트리를 `cmake --preset {preset}` 로 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")
-    return json.loads(database_path.read_text(encoding="utf-8"))
+    return read_json(database_path)
 
 
 def require_current_build(list_command: list[str], main_root: Path, tree_root: Path, preset: str) -> None:

@@ -14,6 +14,8 @@ import os
 from pathlib import Path
 from typing import Callable, Iterable
 
+from common.config_file import read_json
+
 CACHE_VERSION = 0
 
 
@@ -26,7 +28,7 @@ class FileDigestCache:
         self._map_entry: dict[str, list] = {}
         self._map_used: dict[str, list] = {}
         try:
-            data = json.loads(cache_path.read_text(encoding="utf-8"))
+            data = read_json(cache_path)
             if data.get("version") == CACHE_VERSION and isinstance(data.get("files"), dict):
                 self._map_entry = data["files"]
         except (OSError, ValueError, AttributeError):

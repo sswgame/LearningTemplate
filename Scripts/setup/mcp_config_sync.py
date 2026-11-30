@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from common.config_file import read_json
+
 
 def _group_key(key: str) -> str:
     """드라이브 글자(`D:`)만 소문자로 줄이고 구분자를 `/` 로 통일한 견줌 키."""
@@ -44,7 +46,7 @@ def sync_project_keys(data: dict[str, Any]) -> int:
 
 def sync_mcp_config(path: Path) -> int:
     """파일을 읽어 맞추고 바뀌었을 때만 쓴다. 바뀐 키 수를 돌려준다."""
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = read_json(path)
     changed = sync_project_keys(data)
     if changed:
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")

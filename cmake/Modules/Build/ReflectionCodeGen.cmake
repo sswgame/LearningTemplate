@@ -4,6 +4,7 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
 # 0) 파서 타깃이 없으면 구성을 세운다. 리플렉션 없이 지은 엔진은 타입 등록이 비어 로드에서야 깨지므로 건너뛰는 길을 두지 않는다.
@@ -14,14 +15,6 @@ function(sw_require_reflection_parser TARGET_NAME)
 			"[Reflection] ReflectionParser target missing (${TARGET_NAME}).\n"
 			"  Install LLVM/libclang (Config/Environment/toolchain_config.json llvm_path).")
 	endif()
-endfunction()
-
-# ------------------------------------------------------------------------------
-# 내용이 달라졌을 때만 PATH 를 건드린다(같으면 mtime 이 그대로라 그 파일에 건 단계가 다시 돌지 않는다).
-# ------------------------------------------------------------------------------
-function(sw_write_if_changed PATH TEXT)
-	file(WRITE "${PATH}.in" "${TEXT}\n")
-	configure_file("${PATH}.in" "${PATH}" COPYONLY)
 endfunction()
 
 # 현재 소스 폴더를 훑어 반사 매크로가 있는 헤더 · .cpp(OUT_HEADERS)와 없는 것(OUT_OTHERS)으로 가른다.
@@ -245,7 +238,8 @@ function(sw_write_reflection_bundles OUT_BUNDLES OUTPUT_DIR PREFIX)
 			foreach(member IN LISTS list_member)
 				string(APPEND bundle_text "\n#include \"${member}\"")
 			endforeach()
-			sw_write_if_changed("${bundle_file}" "${bundle_text}")
+			sw_write_file_if_changed("${bundle_file}" "${bundle_text}
+")
 			set_source_files_properties("${bundle_file}" PROPERTIES OBJECT_DEPENDS "${list_member}")
 			list(APPEND list_bundle "${bundle_file}")
 			math(EXPR bundle_count "${bundle_count} + 1")
@@ -311,7 +305,8 @@ function(sw_add_reflection_candidate_check TARGET_NAME OUTPUT_DIR)
 	endif()
 	set(reflect_candidate_list "${OUTPUT_DIR}/ReflectionCandidates.list")
 	string(REPLACE ";" "\n" reflect_candidate_text "${ARGN}")
-	sw_write_if_changed("${reflect_candidate_list}" "${reflect_candidate_text}")
+	sw_write_file_if_changed("${reflect_candidate_list}" "${reflect_candidate_text}
+")
 	set(reflect_scan_stamp "${OUTPUT_DIR}/ReflectionCandidates.stamp")
 	add_custom_command(
 		OUTPUT "${reflect_scan_stamp}"
@@ -433,7 +428,8 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 스탬프로 남겨 의존에 넣는다 — 내용이 같으면 COPYONLY 가 파일을 건드리지 않는다.
 	set(reflect_input_list "${ARG_OUTPUT_DIR}/ReflectionInputs.list")
 	string(REPLACE ";" "\n" reflect_input_text "${ARG_HEADERS}")
-	sw_write_if_changed("${reflect_input_list}" "${reflect_input_text}")
+	sw_write_file_if_changed("${reflect_input_list}" "${reflect_input_text}
+")
 
 	# 반사된 헤더가 include 한 **반사되지 않은** 헤더(예: `using ScoreList = …`)가 바뀌어도 이 단계가 다시 돌게 한다. 파서가 실행마다
 	# include 목록을 이 파일에 쓰고 ninja 가 읽는다. DEPENDS 가 반사된 헤더뿐이면 생성 코드가 낡은 타입 정보로 남는다.
@@ -444,7 +440,8 @@ function(sw_add_reflection_step TARGET_NAME)
 	set(reflect_response_file "${ARG_OUTPUT_DIR}/ReflectionParser.rsp")
 	set(reflect_response_args ${parser_args} "--depfile" "${reflect_depfile}")
 	string(REPLACE ";" "\n" reflect_response_text "${reflect_response_args}")
-	sw_write_if_changed("${reflect_response_file}" "${reflect_response_text}")
+	sw_write_file_if_changed("${reflect_response_file}" "${reflect_response_text}
+")
 	# 그 타깃의 컴파일 정의와 include 자리 전부(자기 것 + 링크한 타깃의 INTERFACE)를 파서도 컴파일러와 같은 값으로 받는다. .cpp 입력은 그 타깃의 TU 그대로라
 	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_REGISTRAR_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
 	# 둘 다 생성 때 정해지므로 생성기 식으로 둘째 응답 파일에 쓴다(내용이 같으면 file(GENERATE) 가 파일을 건드리지 않는다).
@@ -580,7 +577,8 @@ function(sw_add_content_module_check)
 	endforeach()
 	set(inputs "${CMAKE_BINARY_DIR}/generated/ContentModuleInputs.list")
 	string(REPLACE ";" "\n" input_text "${list_input_line}")
-	sw_write_if_changed("${inputs}" "${input_text}")
+	sw_write_file_if_changed("${inputs}" "${input_text}
+")
 	set(stamp "${CMAKE_BINARY_DIR}/generated/ContentModules.stamp")
 	add_custom_command(
 		OUTPUT "${stamp}"
@@ -624,7 +622,8 @@ function(sw_add_asset_reference_field_list)
 	endforeach()
 	set(inputs "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldInputs.list")
 	string(REPLACE ";" "\n" input_text "${list_input_line}")
-	sw_write_if_changed("${inputs}" "${input_text}")
+	sw_write_file_if_changed("${inputs}" "${input_text}
+")
 	set(stamp "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldList.stamp")
 	add_custom_command(
 		OUTPUT "${stamp}"

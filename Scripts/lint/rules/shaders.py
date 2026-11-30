@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable, Iterable, Mapping, Sequence
 
+from common.config_file import read_json
 from lint.function_spans import find_closing_brace
 from lint.index_cache import Facts, compute_version, CACHE_FOLDER, open_facts, write_json
 from lint.lint_rule import LintRule, RulePart, SourceFile
@@ -310,7 +311,7 @@ class KillOrderPart(RulePart):
         result_path = self.root / CACHE_FOLDER / "shaders-kill-order" / "result.json"
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
         try:
-            document = json.loads(result_path.read_text(encoding="utf-8"))
+            document = read_json(result_path)
             map_cached = document["results"] if document.get("version") == version else {}
         except (OSError, ValueError, KeyError):
             map_cached = {}

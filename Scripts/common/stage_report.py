@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .automation_report_keys import ReportKey, ReportKind, StaleReportError, require_test_report, flatten_scenario_report
+from .config_file import read_json
 from .app_exit_codes import AppExitLabel
 
 # 건너뜀(환경이 없어 돌지 않았다)은 실패가 아니다 — 흔들림 · 실패 수에서 통과 쪽에 둔다(단위 테스트 보고의 `skipped` 와 같은 뜻).
@@ -32,7 +33,7 @@ class StageRun:
 
 def read_json_object(path: Path) -> dict | None:
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        document = read_json(path)
     except (OSError, json.JSONDecodeError):
         return None
     return document if isinstance(document, dict) else None

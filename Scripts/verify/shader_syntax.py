@@ -41,7 +41,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, lower_priority
-from common.config_file import require_config, require_value
+from common.config_file import read_json, require_config, require_value
 from common.exit_code import ExitCode
 from common.git import find_merge_base, list_changed_files, list_tracked_files
 from common.verify_config import VERIFY_CONFIG_PATH
@@ -295,7 +295,7 @@ class ShaderSyntaxCommand(Command):
             if not result.succeeded or not plan_file.is_file():
                 print(f"[shader-syntax] 컴파일 계획을 쓰지 못했다(App 종료 코드 {result.return_code}) — 이 App 이 -shader-plan 을 모르면 본 트리를 다시 짓는다", result.stdout[-800:], sep="\n")
                 return None
-        plan = json.loads(plan_file.read_text(encoding="utf-8"))
+        plan = read_json(plan_file)
         if "formatDefines" not in plan:
             print(f"[shader-syntax] 계획 {plan_file} 에 formatDefines(형식마다의 단계 한도 define)가 없다 — 이 App 은 옛 판이라 본 트리를 다시 짓는다")
             return None

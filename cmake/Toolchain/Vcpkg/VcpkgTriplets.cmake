@@ -14,20 +14,14 @@
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/FindLlvmBin.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/WindowsToolPaths.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../Modules/Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
-# 1) sw_write_vcpkg_file_if_changed — 내용이 다를 때만 쓴다(줄 목록을 LF 로 잇는다)
+# 1) sw_write_vcpkg_file_if_changed — 줄 목록을 LF 로 이어 sw_write_file_if_changed 로 쓴다
 # ------------------------------------------------------------------------------
 function(sw_write_vcpkg_file_if_changed FILE_PATH)
 	list(JOIN ARGN "\n" content)
-	string(APPEND content "\n")
-	if(EXISTS "${FILE_PATH}")
-		file(READ "${FILE_PATH}" old)
-		if(old STREQUAL content)
-			return()
-		endif()
-	endif()
-	file(WRITE "${FILE_PATH}" "${content}")
+	sw_write_file_if_changed("${FILE_PATH}" "${content}\n")
 endfunction()
 
 # ------------------------------------------------------------------------------

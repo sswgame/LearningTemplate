@@ -34,7 +34,8 @@ from common.config_file import require_config, require_value
 from common.layer_table import (EDITOR_ROOT_LAYER, find_core_layer, find_layer, find_layer_key, get_editor_layer_name, get_layer_table_path, read_core_layer_map,
                                 read_layer_table)
 from common.project_constants import CPP_LAYERED_SUFFIXES
-from lint.cpp_code import blank_preprocessor, strip_comments_and_strings
+from common.cpp_text import strip_comments_and_strings
+from lint.cpp_code import blank_preprocessor
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_text
