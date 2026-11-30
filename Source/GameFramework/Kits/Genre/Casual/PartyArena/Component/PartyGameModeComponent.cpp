@@ -137,7 +137,7 @@ namespace sw
         for ( const TrampolineEvent& event : _listArenaEvent )
         {
             if ( pManager != nullptr )
-                getSoundQueue().queueEventAt( _arrEventSound[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
+                getSoundQueue().queueEvent( _arrEventSound[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
             if ( event._kind != TrampolineEvent::Kind::RingOut )
                 continue;
             _playerRingOutCount += event._player == kLocalPlayer ? 1 : 0;
@@ -149,7 +149,7 @@ namespace sw
         {
             const hashed_string& itemSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound : _itemExpiredSound;
             if ( pManager != nullptr )
-                getSoundQueue().queueEventAt( itemSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
+                getSoundQueue().queueEvent( itemSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
         }
         _listSeriesEvent.clear();
         _series.pollEvents( _listSeriesEvent );

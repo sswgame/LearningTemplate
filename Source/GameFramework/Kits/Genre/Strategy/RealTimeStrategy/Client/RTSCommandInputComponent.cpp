@@ -455,7 +455,7 @@ namespace sw
         {
             if ( event._kind == RTSEvent::Kind::UnitDied )
             {
-                (void)GameSound::postEventAt( _unitDiedSound, manager.getWorldOrigin().toLocal( event._position ) ); // 소리가 없는 구성이면 내지 않는다
+                (void)GameSound::postEvent( _unitDiedSound, manager.getWorldOrigin().toLocal( event._position ) ); // 소리가 없는 구성이면 내지 않는다
                 break;
             }
         }

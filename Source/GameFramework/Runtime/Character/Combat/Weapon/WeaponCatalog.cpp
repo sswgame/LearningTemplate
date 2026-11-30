@@ -282,12 +282,8 @@ namespace sw
     {
         const auto queueEvent = [&]( bool bQueued, const hashed_string& eventName )
         {
-            if ( bQueued == false || eventName.empty() )
-                return;
-            if ( position.has_value() )
-                inoutQueue.queueEventAt( eventName, *position );
-            else
-                inoutQueue.queueEvent( eventName );
+            if ( bQueued )
+                inoutQueue.queueEvent( eventName, position ); // 빈 소리 칸은 큐가 거른다
         };
         queueEvent( _bFireSound == SW_TRUE, _def._fireSound );
         queueEvent( _bReloadSound == SW_TRUE, _def._reloadSound );

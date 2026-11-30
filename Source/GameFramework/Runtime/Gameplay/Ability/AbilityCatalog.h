@@ -321,7 +321,7 @@ namespace sw
         float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
         float32       _shakeSeconds{ 0.0f };   ///< 흔들림의 길이(초)
         float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
-        uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지(`postEventAt`), 아니면 2D 로 낼지(`postEvent`)
+        uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
     };
 } // namespace sw
 

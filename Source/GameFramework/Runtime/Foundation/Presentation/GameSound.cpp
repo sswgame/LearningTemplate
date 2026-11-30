@@ -55,16 +55,12 @@ namespace sw
             pPlayer->unloadEvents( path );
     }
 
-    SoundPlayingID GameSound::postEvent( const hashed_string& eventName )
+    SoundPlayingID GameSound::postEvent( const hashed_string& eventName, const optional<float3>& position )
     {
         ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
-        return pPlayer != nullptr ? pPlayer->postEvent( PostEventDesc{ eventName } ) : SoundPlayingID{};
-    }
-
-    SoundPlayingID GameSound::postEventAt( const hashed_string& eventName, const float3& position )
-    {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
-        return pPlayer != nullptr ? pPlayer->postEvent( PostEventDesc{ eventName, position } ) : SoundPlayingID{};
+        if ( pPlayer == nullptr || eventName.empty() )
+            return SoundPlayingID{};
+        return pPlayer->postEvent( PostEventDesc{ eventName, position } );
     }
 
     void GameSound::setObjectParameter( const GameObject& object, const hashed_string& name, float32 value )
@@ -105,24 +101,14 @@ namespace sw
         _listEntry.push_back( entry );
     }
 
-    void GameSoundQueue::queueEvent( const hashed_string& eventName )
-    {
-        if ( eventName.empty() )
-            return;
-        Entry entry;
-        entry._name = eventName;
-        entry._kind = Kind::Event;
-        _listEntry.push_back( entry );
-    }
-
-    void GameSoundQueue::queueEventAt( const hashed_string& eventName, const float3& position )
+    void GameSoundQueue::queueEvent( const hashed_string& eventName, const optional<float3>& position )
     {
         if ( eventName.empty() )
             return;
         Entry entry;
         entry._position = position;
         entry._name     = eventName;
-        entry._kind     = Kind::EventAt;
+        entry._kind     = Kind::Event;
         _listEntry.push_back( entry );
     }
 
@@ -139,12 +125,7 @@ namespace sw
                 }
                 case Kind::Event:
                 {
-                    (void)GameSound::postEvent( entry._name );
-                    break;
-                }
-                case Kind::EventAt:
-                {
-                    (void)GameSound::postEventAt( entry._name, entry._position );
+                    (void)GameSound::postEvent( entry._name, entry._position );
                     break;
                 }
             }

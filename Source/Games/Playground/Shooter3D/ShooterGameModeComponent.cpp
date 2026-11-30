@@ -935,7 +935,7 @@ namespace sw
                     if ( record._spawnID != 0 )
                         (void)_director.notifyDespawned( record._spawnID );
                 }
-                getSoundQueue().queueEventAt( _enemyDownSound, pManager->getWorldOrigin().toLocal( pEnemy->getPosition() ) );
+                getSoundQueue().queueEvent( _enemyDownSound, pManager->getWorldOrigin().toLocal( pEnemy->getPosition() ) );
             }
             const bool bGone = pEnemy == nullptr || pEnemy->isRemovable();
             if ( bGone )
