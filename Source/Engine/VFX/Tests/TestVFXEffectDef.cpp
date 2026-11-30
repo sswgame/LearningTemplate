@@ -642,7 +642,7 @@ SW_TEST_CASE( VFXEffectDefTest, SharedCacheGivesOneObjectAndReloadDetaches )
 {
     const test::ScopedScratchDomain domain;
     const string                    id = test::ScopedScratchDomain::makeID( "sparks.vfx.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sparks.vfx.xml" ), Util::makeEffectXML( Util::kValidAttributes ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sparks.vfx.xml" ), Util::makeEffectXML( Util::kValidAttributes ) ).has_value() );
 
     const shared_ptr<const VFXEffectDef> pHeld  = SharedAssetCache<VFXEffectDef>::acquire( id ).snapshot();
     const shared_ptr<const VFXEffectDef> pAgain = SharedAssetCache<VFXEffectDef>::acquire( id ).snapshot();
@@ -655,7 +655,7 @@ SW_TEST_CASE( VFXEffectDefTest, SharedCacheGivesOneObjectAndReloadDetaches )
     const size_t at      = changed.find( "_maxParticles=\"64\"" );
     SW_REQUIRE_TRUE( at != string::npos );
     changed.replace( at, string_view( "_maxParticles=\"64\"" ).size(), "_maxParticles=\"128\"" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sparks.vfx.xml" ), changed ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sparks.vfx.xml" ), changed ).has_value() );
     SW_REQUIRE_TRUE( SharedAssetCache<VFXEffectDef>::reloadShared( id ) );
     SW_EXPECT_EQUAL( 64u, pHeld->_listEmitter[0]._maxParticles ); // 쥔 쪽은 옛 객체 그대로(Detach)
 

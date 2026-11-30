@@ -113,7 +113,7 @@ namespace
             nodes.append( makeNode( "OutColor", "GraphOutput", "Value=Color.RGB", "Name=BaseColor" ) );
             nodes.append( makeNode( "OutRough", "GraphOutput", "Value=Half.Out", "Name=Roughness" ) );
             nodes.append( extraNodes );
-            if ( FileUtil::writeTextFile( domain.makeDiskPath( fileName ), wrapGraph( nodes ) ).has_value() == false )
+            if ( FileUtil::writeFile( domain.makeDiskPath( fileName ), wrapGraph( nodes ) ).has_value() == false )
                 return {};
             return test::ScopedScratchDomain::makeID( fileName ).str();
         }
@@ -563,7 +563,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     string                          subNodes   = MaterialGraphTestUtil::makeNode( "In", "GraphInput", {}, "Name=Scale,Type=float" );
     subNodes.append( MaterialGraphTestUtil::makeNode( "Twice", "Multiply", "A=In.Out", "B=2" ) );
     subNodes.append( MaterialGraphTestUtil::makeNode( "Result", "GraphOutput", "Value=Twice.Out", "Name=Doubled" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sub.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( subNodes ) ).has_value() );
 
     MaterialGraphDef graph;
     string           nodes = MaterialGraphTestUtil::makeNode( "Two", "Constant", {}, "Value=2" );
@@ -589,7 +589,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     MaterialGraphDef selfGraph;
     SW_REQUIRE_TRUE( selfGraph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
     selfGraph._listNode[0]._subgraph = subgraphID;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToXMLText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToXMLText() ).has_value() );
     MaterialGraphCompileResult cycleResult;
     SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, cycleResult ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( cycleResult, "SubgraphCycle", "Sub/Self" ) );
@@ -601,7 +601,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
     const test::ScopedScratchDomain domain;
     string                          parentNodes = MaterialGraphTestUtil::makeNode( "Tint", "ColorParameter", {}, "Parameter=_tint,Default=1 1 1 1" );
     parentNodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Tint.RGB" ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "parent.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( parentNodes ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "parent.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( parentNodes ) ).has_value() );
 
     string child{ "<MaterialGraphDef _base=\"" };
     child.append( test::ScopedScratchDomain::makeID( "parent.matgraph.xml" ).str() );
@@ -806,9 +806,9 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
 {
     const test::ScopedScratchDomain domain;
     (void)domain.makeDiskFolder( "shaders" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shaders/twice.hlsli" ), "#ifndef TWICE\n#define TWICE\nfloat twice( float x )\n{\n    return x * 2.0f;\n}\n#endif\n" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shaders/other.hlsli" ), "float twice( float x ) { return x; }\n" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shaders/include.hlsli" ), "#include \"lighting.hlsli\"\nfloat twice( float x ) { return x; }\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/twice.hlsli" ), "#ifndef TWICE\n#define TWICE\nfloat twice( float x )\n{\n    return x * 2.0f;\n}\n#endif\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/other.hlsli" ), "float twice( float x ) { return x; }\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/include.hlsli" ), "#include \"lighting.hlsli\"\nfloat twice( float x ) { return x; }\n" ).has_value() );
     const string twiceID   = test::ScopedScratchDomain::makeID( "shaders/twice.hlsli" ).str();
     const string otherID   = test::ScopedScratchDomain::makeID( "shaders/other.hlsli" ).str();
     const string includeID = test::ScopedScratchDomain::makeID( "shaders/include.hlsli" ).str();

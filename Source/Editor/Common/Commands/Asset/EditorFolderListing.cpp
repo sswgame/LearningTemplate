@@ -53,7 +53,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorFolderListing::collectFolderListing( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, vector<EditorFolderListingEntry>& outList, bool bRecursive,
+    void EditorFolderListing::collectFolderListing( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, vector<EditorFolderListingEntry>& outList, const ScanDepth fileDepth,
                                                     const StopToken& stopToken )
     {
         outList.clear();
@@ -64,8 +64,8 @@ namespace sw::editor
         vector<AbsolutePath> listFolder;
         vector<AbsolutePath> listFile;
         // 표시용 목록이다(폴더는 위에서 확인했다) — 도중에 멈춘 목록은 collect 가 경로와 함께 알리고, 모은 데까지 보인다.
-        (void)EditorContentScan::collectFolders( folderAbs, listFolder, false );
-        (void)EditorContentScan::collectFiles( folderAbs, {}, listFile, bRecursive, stopToken );
+        (void)EditorContentScan::collectFolders( folderAbs, listFolder, ScanDepth::TopOnly );
+        (void)EditorContentScan::collectFiles( folderAbs, {}, listFile, fileDepth, stopToken );
 
         for ( const AbsolutePath& folder : listFolder )
         {
@@ -102,7 +102,7 @@ namespace sw::editor
             return;
 
         // 표시용 목록 — 도중에 멈춘 것은 collectFolders 가 알리고 모은 데까지 보인다.
-        (void)EditorContentScan::collectFolders( folderAbs, outList, false );
+        (void)EditorContentScan::collectFolders( folderAbs, outList, ScanDepth::TopOnly );
     }
 
     uint64 EditorFolderListing::getChildFolderScanCount()

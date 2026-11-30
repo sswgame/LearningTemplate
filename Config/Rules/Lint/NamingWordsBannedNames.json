@@ -4528,6 +4528,16 @@
     "WebGPURHIResourceFactory": "WebGPURHIDevice — 자원 몸은 WebGPURHIDeviceResources.cpp(2026-11-30)",
     "FakeRHIBufferFactory": "test::FakeRHIDevice — 가짜 장치가 자원 몸도 흉내 낸다(2026-11-30)",
     "RHIResourceFactoryInternal": "IRHIDeviceResourcesInternal(2026-11-30)",
+    "writeTextFile": "writeFile — 쓰기는 FileUtil::writeFile 하나 — 글 · 바이트는 인자 형식, 동기화 · 권한 · 덧붙이기는 FileWriteOptions(2026-11-30)",
+    "writeTextFileDurable": "writeFile — writeFile( path, text, FileWriteOptions{ FileSyncMode::Durable } )(2026-11-30)",
+    "writeFileDurable": "writeFile — writeFile( path, pData, size, FileWriteOptions{ FileSyncMode::Durable } )(2026-11-30)",
+    "writeOwnerOnlyFileDurable": "writeFile — writeFile( …, FileWriteOptions{ FileSyncMode::Durable, FileCreateAccess::OwnerOnly } )(2026-11-30)",
+    "appendTextFile": "writeFile — writeFile( path, text, FileWriteOptions{ FileWritePlacement::Append } )(2026-11-30)",
+    "appendTextFileDurable": "writeFile — writeFile( path, text, FileWriteOptions{ FileWritePlacement::Append, FileSyncMode::Durable } )(2026-11-30)",
+    "tryGetFileTimestamp": "getFileStat — 크기 · 시각 조회는 getFileStat 하나 — 초는 _writeTime / kFileTimeTicksPerSecond(2026-11-30)",
+    "getFileWriteTime": "getFileStat — 크기 · 시각 조회는 getFileStat 하나(_writeTime, 폴더는 FileStatTarget::FileOrDirectory)(2026-11-30)",
+    "tryGetFileSize": "getFileStat — 크기 · 시각 조회는 getFileStat 하나(_sizeBytes)(2026-11-30)",
+    "getCurrentFileTimestamp": "getCurrentFileWriteTime — 파일 시계는 100 ns 눈금 하나(2026-11-30)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

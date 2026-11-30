@@ -202,7 +202,7 @@ namespace sw::editor
                     if ( existingText == digestText )
                         return;
                 }
-                if ( FileUtil::writeTextFile( digestPath, digestText ).has_value() == false )
+                if ( FileUtil::writeFile( digestPath, digestText ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "스탬프를 쓰지 못했습니다: %#", digestPath.str() );
@@ -940,7 +940,7 @@ namespace sw::editor
 
                 vector<AbsolutePath> listRemaining;
                 const bool           bSideFolder = FileUtil::isDirectory( sideFolder );
-                const bool           bSideEmpty  = bSideFolder && EditorContentScan::collectFiles( sideFolder, "", listRemaining, true ) && listRemaining.empty();
+                const bool           bSideEmpty  = bSideFolder && EditorContentScan::collectFiles( sideFolder, "", listRemaining, ScanDepth::Recursive ) && listRemaining.empty();
                 if ( bSideEmpty && FileUtil::removeDirectory( sideFolder ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
@@ -1297,6 +1297,6 @@ namespace sw::editor
             return AssetWriteResult::Failed; // 읽기가 이유를 남겼다
         if ( read == ReadResult::Missing || currentText != readText )
             return AssetWriteResult::Refused;
-        return FileUtil::writeTextFile( metaPath, text ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
+        return FileUtil::writeFile( metaPath, text ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 } // namespace sw::editor

@@ -34,7 +34,7 @@ namespace sw::editor
                 if ( folder.empty() )
                     return;
                 vector<DiskPath> listFile;
-                (void)EditorContentScan::collectFiles( folder.join( "data" ), ".xml", listFile, true ); // 데이터 폴더가 없는 팩이면 검사할 것도 없다
+                (void)EditorContentScan::collectFiles( folder.join( "data" ), ".xml", listFile, ScanDepth::Recursive ); // 데이터 폴더가 없는 팩이면 검사할 것도 없다
                 for ( const DiskPath& file : listFile )
                 {
                     string assetID = editor::getSubsystem<AssetPaths>().toAssetID( file );

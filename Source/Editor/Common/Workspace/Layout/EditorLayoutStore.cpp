@@ -64,7 +64,7 @@ namespace sw::editor
     {
         outListName.clear();
         vector<AbsolutePath> listFile;
-        if ( FileUtil::isDirectory( folder ) == false || FileUtil::collectFiles( folder, ".ini", listFile, false ) == false )
+        if ( FileUtil::isDirectory( folder ) == false || FileUtil::collectFiles( folder, ".ini", listFile, ScanDepth::TopOnly ) == false )
             return;
         const string_view suffix{ kImguiSuffix };
         for ( const AbsolutePath& filePath : listFile )
@@ -79,7 +79,7 @@ namespace sw::editor
 
     bool EditorLayoutStore::save( const AbsolutePath& folder, string_view name, string_view imguiINIText, const EditorPanelVisibility& panelVisibility )
     {
-        if ( FileUtil::writeTextFile( makeImguiINIPath( folder, name ), string( imguiINIText ) ).has_value() == false )
+        if ( FileUtil::writeFile( makeImguiINIPath( folder, name ), string( imguiINIText ) ).has_value() == false )
             return false;
         return panelVisibility.saveToFile( makeVisibilityPath( folder, name ) );
     }

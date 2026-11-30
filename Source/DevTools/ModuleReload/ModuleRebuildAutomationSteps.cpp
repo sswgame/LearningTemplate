@@ -53,7 +53,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::NotFound, "the variant header is not in the build tree (does CMake generate it for this module?)", headerPath.str() } );
                 // 디스크 글이 아니라 표의 기본 글로 되돌린다 — 앞 실행이 죽어 남긴 판도 이 실행 끝에 풀린다(validate 가 머리가 같음을 봤다).
                 context.restoreFileAtEnd( headerPath, table->_baseline._text );
-                if ( FileUtil::writeTextFile( headerPath, variant->_text ).has_value() == false )
+                if ( FileUtil::writeFile( headerPath, variant->_text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the variant header", headerPath.str() } );
                 return {};
             }

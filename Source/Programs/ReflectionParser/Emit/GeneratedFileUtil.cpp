@@ -175,7 +175,7 @@ namespace sw
         if ( bContentUnchanged )
             return true;
 
-        if ( FileUtil::writeTextFile( path, content ).has_value() == false )
+        if ( FileUtil::writeFile( path, content ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "GeneratedFiles.FailedWrite", "Failed to write %#", path.str() );
             return false;
@@ -218,7 +218,7 @@ namespace sw
         {
             manifestText.appendFormat( "%# %# %#\n", GeneratedFilesInternal::kManifestDependencyKey, dependency._writeTime, dependency._path.str() );
         }
-        if ( FileUtil::writeTextFile( manifestPath, manifestText.view() ).has_value() == false )
+        if ( FileUtil::writeFile( manifestPath, manifestText.view() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "GeneratedFiles.FailedWrite", "Failed to write %#", manifestPath.str() );
             return false;
@@ -247,7 +247,7 @@ namespace sw
     uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& outputDir )
     {
         const AbsolutePath markerPath = outputDir.join( GeneratedFilesInternal::kRunMarkerName );
-        if ( FileUtil::writeTextFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ).has_value() == false )
+        if ( FileUtil::writeFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ).has_value() == false )
             return 0;
         return GeneratedFileUtil::getWriteTime( markerPath );
     }
@@ -294,7 +294,7 @@ namespace sw
             listToolFile.push_back( configFile );
         }
         const bool bTemplateDir = options._emitTemplatesDir.empty() == false && FileUtil::isDirectory( options._emitTemplatesDir );
-        const bool bListFailed  = bTemplateDir && FileUtil::collectFiles( options._emitTemplatesDir, sw::config::kExtReflectionTemplate, listToolFile, false ) == false;
+        const bool bListFailed  = bTemplateDir && FileUtil::collectFiles( options._emitTemplatesDir, sw::config::kExtReflectionTemplate, listToolFile, ScanDepth::TopOnly ) == false;
 
         for ( const AbsolutePath& toolFile : listToolFile )
         {

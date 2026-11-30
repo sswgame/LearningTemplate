@@ -136,7 +136,7 @@ namespace sw
 
         /**
          * @brief 열린 파일의 전체 크기를 반환하고 오프셋을 처음으로 되돌립니다.
-         * @details 호출 전의 오프셋은 보존하지 않습니다. 파일을 열 필요 없이 크기만 알고 싶으면 `FileUtil::tryGetFileSize` 를 쓰십시오.
+         * @details 호출 전의 오프셋은 보존하지 않습니다. 파일을 열 필요 없이 크기만 알고 싶으면 `FileUtil::getFileStat` 를 쓰십시오.
          * @return 바이트 수. 실패하면 kInvalidOffset 입니다.
          */
         static int64 getOpenFileSizeAndRewind( FILE* pFile );

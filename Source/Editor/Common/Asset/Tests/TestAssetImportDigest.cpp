@@ -23,7 +23,7 @@ namespace
     /** @brief 부모 폴더를 만들고 글을 씁니다. */
     bool writeText( const AbsolutePath& path, string_view text )
     {
-        return FileUtil::writeTextFile( path, text ).has_value();
+        return FileUtil::writeFile( path, text ).has_value();
     }
 
     /** @brief `things_raw/<y>.src` 를 `things/<y>.out` 과 옆 폴더 `things/<y>/side.txt` 로 쓰는 임포터입니다. */

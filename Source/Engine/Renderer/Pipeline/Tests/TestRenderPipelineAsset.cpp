@@ -75,7 +75,7 @@ namespace
         [[nodiscard]] static bool load( RenderPipelineAsset& asset, const string& xml )
         {
             const AbsolutePath path = test::makeScratchPath( "pipeline.xml" );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, xml ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( path, xml ).has_value() );
             return asset.loadFromDiskFile( path );
         }
 
@@ -97,7 +97,7 @@ namespace
                 if ( FileUtil::isDirectory( folder ) == false )
                     continue; // 파이프라인을 두지 않은 게임 팩
                 vector<AbsolutePath> listFile;
-                SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, false ) );
+                SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, ScanDepth::TopOnly ) );
                 for ( const AbsolutePath& file : listFile )
                     listID.push_back( paths.toAssetID( file ) );
             }
@@ -1346,7 +1346,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
         RenderPipelineAsset cooked;
         RenderPipelineAsset merged;
         const AbsolutePath  flatPath = test::makeScratchPath( "flat.xml" );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( flatPath, flatText ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( flatPath, flatText ).has_value() );
         SW_REQUIRE_TRUE( cooked.loadFromDiskFile( flatPath ) );
         SW_REQUIRE_TRUE( merged.loadFromXMLFile( AssetID{ pID } ) );
         SW_EXPECT_EQUAL( XMLSerializer::serialize( &merged.getDesc(), typeInfo ), XMLSerializer::serialize( &cooked.getDesc(), typeInfo ) );

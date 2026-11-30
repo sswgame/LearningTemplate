@@ -309,7 +309,7 @@ namespace sw
                 page.append( makeEnumMarkdown( *pEnum ) );
                 ++enumCount;
             }
-            if ( FileUtil::writeTextFile( outputDir.join( fileName ), page.view() ).has_value() == false )
+            if ( FileUtil::writeFile( outputDir.join( fileName ), page.view() ).has_value() == false )
                 continue;
             ++fileCount;
             index.appendFormat( "| [%#](%#) | %# | %# |\n", pShownName, fileName, typeCount, enumCount );
@@ -320,7 +320,7 @@ namespace sw
             index.appendFormat( "- [`%#`](%#", pType->_fullyQualifiedName.c_str(), makeModuleFileName( pType->_moduleName ) );
             index.appendFormat( "#%#)\n", ReflectionDocWriterInternal::makeAnchor( pType->_fullyQualifiedName.view() ) );
         }
-        if ( FileUtil::writeTextFile( outputDir.join( "index.md" ), index.view() ).has_value() )
+        if ( FileUtil::writeFile( outputDir.join( "index.md" ), index.view() ).has_value() )
             ++fileCount;
         SW_LOG_INFO_ID( "ReflectionDocWriter.WroteReflectionDocsFiles", "Wrote reflection docs: %# files, %# types, %# enums -> %#", fileCount, static_cast<uint32>( listType.size() ),
                         static_cast<uint32>( listEnum.size() ), outputDir.str() );

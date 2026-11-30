@@ -39,7 +39,7 @@ namespace sw
         static void appendField( string& outText, string_view field );
         /** @brief 이 표의 CSV 글(BOM · 머리말 · 줄)입니다. */
         string writeText() const;
-        /** @brief 이 표를 @p path 에 씁니다(원자 쓰기 — `FileUtil::writeTextFile`). 경로는 UTF-8 이다(한글 폴더 · 이름). */
+        /** @brief 이 표를 @p path 에 씁니다(원자 쓰기 — `FileUtil::writeFile`). 경로는 UTF-8 이다(한글 폴더 · 이름). */
         [[nodiscard]] bool writeFile( const AbsolutePath& path ) const;
     };
 

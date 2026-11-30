@@ -722,7 +722,7 @@ SW_TEST_CASE( SceneStreamingTest, DetachedSubLevelMemberStaysOutOfCells )
                 "_localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities>" );
     const ScopedFreeRunningPolicy   policy;
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "streamshop.scene.xml" ), shopScene ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "streamshop.scene.xml" ), shopScene ).has_value() );
     Scene scene{ "Hosted" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
     GameObjectManager&       objects   = *scene.getObjectManager();

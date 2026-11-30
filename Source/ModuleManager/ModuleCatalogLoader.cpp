@@ -36,7 +36,7 @@ namespace sw
             [[nodiscard]] static bool readManifestFolder( const AbsolutePath& directoryPath, vector<ModuleManifest>& outListManifest )
             {
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( directoryPath, ".json", listFile, false ) == false )
+                if ( FileUtil::collectFiles( directoryPath, ".json", listFile, ScanDepth::TopOnly ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotList", "Module catalog: cannot list %#", directoryPath.c_str() );
                     return false;

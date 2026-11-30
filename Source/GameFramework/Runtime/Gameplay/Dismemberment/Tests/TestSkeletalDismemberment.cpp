@@ -121,7 +121,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, NewBodyMeshStaysSevered )
 {
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
     shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
     (void)skeleton->addBone( hashed_string( "spine" ), -1, BoneTransform{} );
     (void)skeleton->addBone( hashed_string( "hand" ), 0, BoneTransform{} );
@@ -156,7 +156,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
 {
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
     shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
     (void)skeleton->addBone( hashed_string( "spine" ), -1, BoneTransform{} );
     (void)skeleton->addBone( hashed_string( "hand" ), 0, BoneTransform{} );

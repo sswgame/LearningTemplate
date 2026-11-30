@@ -15,6 +15,7 @@
 namespace sw
 {
     class AssetPaths;
+    enum class ScanDepth : uint8; // Core/File/FileUtil.h — 값으로만 넘겨 헤더를 끌어오지 않는다
 } // namespace sw
 
 namespace sw::editor
@@ -25,8 +26,8 @@ namespace sw::editor
      */
     struct EditorFolderListing
     {
-        /** @brief 폴더의 직속 하위 폴더와 파일을 채웁니다. @p bRecursive 이면 파일은 하위 폴더 전부에서 모으고 폴더는 직속만 모읍니다. */
-        static void collectFolderListing( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, vector<EditorFolderListingEntry>& outList, bool bRecursive = false,
+        /** @brief 폴더의 직속 하위 폴더와 파일을 채웁니다. @p fileDepth 가 `ScanDepth::Recursive` 면 파일은 하위 폴더 전부에서 모으고 폴더는 직속만 모읍니다. */
+        static void collectFolderListing( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, vector<EditorFolderListingEntry>& outList, ScanDepth fileDepth,
                                           const StopToken& stopToken = {} );
         /** @brief 폴더의 직속 하위 폴더 절대 경로를 채웁니다. */
         static void collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList );

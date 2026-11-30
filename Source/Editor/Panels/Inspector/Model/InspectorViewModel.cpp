@@ -3,6 +3,7 @@
 #include "Editor/Panels/Inspector/Model/InspectorViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringUtil.h"
 
@@ -504,7 +505,7 @@ namespace sw::editor
         }
         else if ( _bPresetDirty == SW_TRUE && presetPoll == EditorJobPoll::Idle )
         {
-            _presetJob.request( EditorGlobalVariableCommands::getComponentPresetFolderPath(), ".preset.xml", false );
+            _presetJob.request( EditorGlobalVariableCommands::getComponentPresetFolderPath(), ".preset.xml", ScanDepth::TopOnly );
         }
         Component* pComp = InspectorViewModelInternal::findTargetComponent( target );
         if ( pComp == nullptr )

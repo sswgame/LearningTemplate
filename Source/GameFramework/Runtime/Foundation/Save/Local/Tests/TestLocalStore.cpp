@@ -165,7 +165,7 @@ namespace
     {
         OpenSSLNetSecurityProvider provider;
         const AbsolutePath         keyPath = test::makeScratchPath( caseName ).join( LocalDeviceKeyProvider::kKeyFileName );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( keyPath, keyBytes ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( keyPath, keyBytes ).has_value() );
 
         uint8 arrKey[ILocalStoreKeyProvider::kKeySize]{};
         {

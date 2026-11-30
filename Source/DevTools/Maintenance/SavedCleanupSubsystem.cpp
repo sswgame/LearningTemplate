@@ -37,12 +37,13 @@ namespace sw
             static vector<Entry> listNewestFirst( const AbsolutePath& folder )
             {
                 vector<Entry> listEntry;
-                (void)FileUtil::forEachDirectoryEntry( folder, false, [&listEntry]( const DirectoryEntry& entry )
+                (void)FileUtil::forEachDirectoryEntry( folder, ScanDepth::TopOnly, [&listEntry]( const DirectoryEntry& entry )
                 {
                     Entry item;
                     item._path       = entry.makePath();
                     item._bDirectory = entry._bDirectory;
-                    (void)FileUtil::getFileWriteTime( item._path, item._writeTicks );
+                    FileStat itemStat{};
+                    item._writeTicks = FileUtil::getFileStat( item._path, itemStat, FileStatTarget::FileOrDirectory ) ? static_cast<int64>( itemStat._writeTime ) : 0;
                     listEntry.push_back( std::move( item ) );
                     return true;
                 } );

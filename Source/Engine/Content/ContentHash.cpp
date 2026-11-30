@@ -74,10 +74,11 @@ namespace sw
 
     expected<uint64> ContentHash::computeFileStream( const DiskPath& absPath, uint64* pOutByteCount )
     {
-        uint64 fileSize = 0;
-        if ( FileUtil::tryGetFileSize( absPath, fileSize ) == false )
+        FileStat fileStat{};
+        if ( FileUtil::getFileStat( absPath, fileStat ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "file cannot be sized for its content hash", absPath.str() } );
-        uint64        state = kInitialState;
+        const uint64  fileSize = fileStat._sizeBytes;
+        uint64        state    = kInitialState;
         vector<uint8> chunk;
         for ( uint64 offset = 0; offset < fileSize; offset += kStreamChunkBytes )
         {

@@ -51,7 +51,7 @@ namespace
         [[nodiscard]] bool setUp()
         {
             (void)_domain.makeDiskFolder( "survival/data" ); // 폴더만 만든다
-            return FileUtil::writeTextFile( _domain.makeDiskPath( "survival/data/house.areas.xml" ), kSurvivalGameModeAreas ).has_value() &&
+            return FileUtil::writeFile( _domain.makeDiskPath( "survival/data/house.areas.xml" ), kSurvivalGameModeAreas ).has_value() &&
                    _catalog.loadFromDetachedText( kSurvivalGameModeXML, "SurvivalHorrorGameModeTest" ) &&
                    _items.loadFromDetachedText( kSurvivalGameModeItemsXML, "SurvivalHorrorGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<SurvivalHorrorCatalog>( &_catalog ) && _scope.bind<const ItemCatalog>( &_items );
         }

@@ -4,7 +4,7 @@
  *        리눅스는 소유자만 읽는 파일(0600)입니다.
  * @details 실수와 가벼운 변조를 막는 용도다. 키가 그 PC 에 있으므로 치트는 막지 못한다(경쟁 데이터의 원본은 서버). 키 파일을 잃으면 봉인된 슬롯은 WrongKey 다.
  *          풀리지 않는 키 파일(0 바이트 · 쓰레기 · 다른 사용자)은 `.unreadable` 을 붙여 옆에 남기고 새 키를 만든다 — 그 사용자가 저장을 영영 못 하게 멈추지 않는다.
- *          키 파일은 `FileUtil::writeFileDurable` 로 쓴다(봉투 없는 파일이라 전원이 나가 내용이 비면 위의 복구로만 돌아온다).
+ *          키 파일은 `FileUtil::writeFile`(`FileSyncMode::Durable` · `FileCreateAccess::OwnerOnly`) 로 쓴다(봉투 없는 파일이라 전원이 나가 내용이 비면 위의 복구로만 돌아온다).
  *          계정 단위 키(서버가 준 것)를 쓰려면 다른 `ILocalStoreKeyProvider` 를 준다.
  */
 #pragma once

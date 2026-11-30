@@ -126,7 +126,7 @@ SW_TEST_CASE( MinigameTest, ValidatesFeaturesAndMap )
     for ( const utf8* pFile : { "minigame/arcade.scene.xml", "minigame/hud.ui.xml" } )
     {
         const AbsolutePath path = domain.makeDiskPath( pFile );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene/>" ).has_value() );
     }
     GameFeatureSubsystem                 features;
     static const GameFeatureRegistration s_testFeature{ "TestFeature", &activateTestFeature };
@@ -229,7 +229,7 @@ SW_TEST_CASE( MinigameTest, MatchSettingsComeTogether )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "minigame/arena.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene/>" ).has_value() );
     const GameFeatureSubsystem features;
 
     MinigameDefinition match;

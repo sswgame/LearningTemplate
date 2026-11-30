@@ -56,10 +56,12 @@ namespace sw
                 bool operator()( const AbsolutePath& lhs, const AbsolutePath& rhs ) const
                 {
                     // 그 사이 지워진 파일은 시각 0 으로 맨 앞에 선다 - 다음 정리가 목록에서 뺀다.
-                    uint64 lhsTime = 0;
-                    uint64 rhsTime = 0;
-                    (void)FileUtil::tryGetFileTimestamp( lhs, lhsTime );
-                    (void)FileUtil::tryGetFileTimestamp( rhs, rhsTime );
+                    FileStat lhsStat{};
+                    FileStat rhsStat{};
+                    (void)FileUtil::getFileStat( lhs, lhsStat, FileStatTarget::FileOrDirectory );
+                    (void)FileUtil::getFileStat( rhs, rhsStat, FileStatTarget::FileOrDirectory );
+                    const uint64 lhsTime = lhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ); // 초로 견준다(같은 초는 경로 순)
+                    const uint64 rhsTime = rhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
                     if ( lhsTime != rhsTime )
                         return lhsTime < rhsTime;
                     return lhs < rhs;
@@ -229,7 +231,7 @@ namespace sw
         // 지난 실행이 닫지 못하고 남긴 파일까지 이어 받는다 — 동의가 켜지면 올리고, 동의가 꺼지면 `setConsent( false )` 가 지운다. 폴더 읽기는 잠금 밖이다.
         vector<AbsolutePath> listLeftover;
         vector<AbsolutePath> listFile;
-        if ( FileUtil::isDirectory( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, false ) )
+        if ( FileUtil::isDirectory( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, ScanDepth::TopOnly ) )
         {
             for ( const AbsolutePath& path : listFile )
             {
@@ -792,7 +794,7 @@ namespace sw
             if ( bFull )
             {
                 // 이 줄을 넣으면 상한을 넘는다 — 모은 것을 쓰고 파일을 닫은 뒤 새 파일로.
-                if ( chunk.empty() == false && FileUtil::appendTextFile( _currentFile, chunk ).has_value() )
+                if ( chunk.empty() == false && FileUtil::writeFile( _currentFile, chunk, FileWriteOptions{ FileWritePlacement::Append } ).has_value() )
                     _currentFileBytes += chunk.size();
                 chunk.clear();
                 closeCurrentFileSpoolLocked();
@@ -813,7 +815,7 @@ namespace sw
         }
         if ( chunk.empty() == false )
         {
-            if ( FileUtil::appendTextFile( _currentFile, chunk ).has_value() )
+            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteOptions{ FileWritePlacement::Append } ).has_value() )
                 _currentFileBytes += chunk.size();
             else
                 SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
@@ -837,7 +839,8 @@ namespace sw
         for ( const AbsolutePath& path : _listClosedFile )
         {
             uint64 byteCount = 0;
-            (void)FileUtil::tryGetFileSize( path, byteCount ); // 그 사이 지워진 파일은 차지하는 바이트가 없다
+            if ( FileStat pathStat{}; FileUtil::getFileStat( path, pathStat ) ) // 그 사이 지워진 파일은 차지하는 바이트가 없다
+                byteCount = pathStat._sizeBytes;
             totalBytes += byteCount;
         }
         // 지금 파일은 지우지 않는다 — 상한을 넘는 만큼 가장 오래된 닫힌 파일부터(보내지 못한 채) 버린다.
@@ -849,7 +852,8 @@ namespace sw
                 break;
             const AbsolutePath oldest      = _listClosedFile.front();
             uint64             oldestBytes = 0;
-            (void)FileUtil::tryGetFileSize( oldest, oldestBytes ); // 그 사이 지워졌으면 뺄 것이 없다
+            if ( FileStat oldestStat{}; FileUtil::getFileStat( oldest, oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
+                oldestBytes = oldestStat._sizeBytes;
             totalBytes -= MathUtil::min( totalBytes, oldestBytes );
             (void)FileUtil::removeFile( oldest ); // 실패는 removeFile 이 경고로 남긴다
             _listClosedFile.erase( _listClosedFile.begin() );

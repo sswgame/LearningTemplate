@@ -202,7 +202,7 @@ namespace sw
         }
         const ScenarioRecordOutput output   = _recorder.stop( settings );
         const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( _recordPath );
-        if ( FileUtil::writeTextFile( diskPath, output._xmlText ).has_value() == false )
+        if ( FileUtil::writeFile( diskPath, output._xmlText ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.CouldNotWrite", "[ScenarioRecord] could not write %#", _recordPath.c_str() );
             return;

@@ -352,7 +352,7 @@ SW_TEST_CASE( TimeZoneTest, TableRejectsBadRowsAndUnknownNamesAreNotFound )
         const sw::AbsolutePath                            path = folder.join( pFileName );
         sw::StringBuilder<sw::constant::buffer::kMax1024> text;
         text.appendFormat( "<TimeZoneTable><_listZone>%#</_listZone></TimeZoneTable>", rows );
-        SW_EXPECT_TRUE( sw::FileUtil::writeTextFile( path, text.view() ).has_value() );
+        SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, text.view() ).has_value() );
         return sw::test::ScopedScratchDomain::toID( path );
     };
     const sw::string utcRow = R"(<TimeZoneInfo _name="UTC" _standardOffsetMinutes="0" _daylightRule="None" />)";

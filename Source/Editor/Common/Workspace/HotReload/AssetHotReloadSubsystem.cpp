@@ -540,7 +540,7 @@ namespace sw::editor
             // 사본을 새로 만들었다 — 감시 트리에 표지를 쓰고 그 사건이 오기를 기다린다.
             _fenceArmedCount = prepareCount;
             _bFenceSeen      = SW_FALSE;
-            if ( FileUtil::writeTextFile( markerPath, "fence" ).has_value() == false )
+            if ( FileUtil::writeFile( markerPath, "fence" ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.CouldNotWriteFence", "[ContentWatchFence] could not write the fence marker %# - the content index may be read before the file watch reports the scratch copy", markerPath.str() );
                 _fencePrepareCount = prepareCount;
@@ -576,7 +576,7 @@ namespace sw::editor
     {
         for ( const FileChangeEvent& changeEvent : listEvent )
         {
-            // 저장은 원자적이다(임시 파일 → 이름 바꿔 끼우기, `FileUtil::writeTextFile`) — 그 저장은 Modified 가 아니라 새 이름(RenamedNewName)으로 온다.
+            // 저장은 원자적이다(임시 파일 → 이름 바꿔 끼우기, `FileUtil::writeFile`) — 그 저장은 Modified 가 아니라 새 이름(RenamedNewName)으로 온다.
             // 바깥 편집기의 "안전한 저장" 도 같다. 새로 생긴 파일(Added)은 아직 가진 캐시가 없어 할 일이 없지만 검증은 돈다.
             const bool bContentChanged = changeEvent._action == FileWatcherAction::Modified || changeEvent._action == FileWatcherAction::RenamedNewName ||
                                          changeEvent._action == FileWatcherAction::Added;

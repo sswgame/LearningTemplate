@@ -32,7 +32,7 @@ namespace
             return false;
         for ( const utf8* pName : { "crate_diff_2k.jpg", "crate_nor_gl_2k.jpg", "crate_arm_2k.jpg" } )
         {
-            if ( FileUtil::writeTextFile( textureFolder.join( pName ), pName ).has_value() == false )
+            if ( FileUtil::writeFile( textureFolder.join( pName ), pName ).has_value() == false )
                 return false;
         }
         const string                              occlusion = bOcclusionInORM ? R"(, "occlusionTexture": { "index": 2, "strength": 0.5 })" : "";
@@ -110,7 +110,7 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportPbrURI" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "models_raw" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "models_raw/my tex.png" ), "png" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "models_raw/my tex.png" ), "png" ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" },
         "images": [ { "uri": "data:image/jpeg;base64,YWJj" }, { "uri": "my%20tex.png" } ],
         "textures": [ { "source": 0 }, { "source": 1 } ],
@@ -136,8 +136,8 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportPbrHash" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "models_raw" ) ).has_value() && FileUtil::ensureDirectoryExists( root.join( "textures_raw" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "models_raw/side tex.png" ), "one" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "textures_raw/shared.png" ), "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "models_raw/side tex.png" ), "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "textures_raw/shared.png" ), "one" ).has_value() );
     const string_view    json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "side%20tex.png" }, { "uri": "../textures_raw/shared.png" } ] })";
     const vector<uint8>  bytes( json.begin(), json.end() );
     const AbsolutePath   sourcePath = root.join( "models_raw/side.gltf" );
@@ -146,9 +146,9 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
     SW_EXPECT_TRUE( PathText::getFileNamePart( listInput[0].str() ) == "side tex.png" );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "textures_raw/shared.png" ), "two" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "textures_raw/shared.png" ), "two" ).has_value() );
     SW_EXPECT_EQUAL( before, ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "models_raw/side tex.png" ), "two" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "models_raw/side tex.png" ), "two" ).has_value() );
     SW_EXPECT_TRUE( before != ModelImportUtil::mixExternalFiles( sourcePath, bytes, "rules", 1, listInput ) );
 }
 

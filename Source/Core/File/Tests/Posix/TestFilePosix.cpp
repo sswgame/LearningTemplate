@@ -33,7 +33,7 @@ SW_TEST_CASE( FileTest, RemovingASymlinkKeepsTheTarget )
     const sw::AbsolutePath keep   = target.join( "keep.txt" );
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeTextFile( keep, "keep" ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( keep, "keep" ).has_value() );
     SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( link, target ) );
 
     SW_EXPECT_TRUE( sw::FileUtil::isDirectory( link ) ); // 종류는 따라간 쪽이다

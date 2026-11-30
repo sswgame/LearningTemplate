@@ -546,7 +546,7 @@ namespace sw::test
         const bool bWrite = recording == BaselineWriteMode::All || ( recording == BaselineWriteMode::Missing && bHasSnapshot == false );
         if ( bWrite )
         {
-            const bool bWritten = FileUtil::writeTextFile( path, normalized ).has_value();
+            const bool bWritten = FileUtil::writeFile( path, normalized ).has_value();
             if ( bWritten == false )
             {
                 StringBuilder<constant::buffer::kMax1024> message;
@@ -1262,7 +1262,7 @@ namespace sw::test
             report.append( "],\n  \"cases\": [" );
             report.append( caseReport.view() );
             report.append( "\n  ]\n}\n" );
-            if ( FileUtil::writeTextFile( reportPath, report.view() ).has_value() == false )
+            if ( FileUtil::writeFile( reportPath, report.view() ).has_value() == false )
             {
                 formatstring( arrBuffer, constant::buffer::kMax1024, "[  FAILED  ] could not write the test report %#", reportPath.str() );
                 Internal::writeLine( arrBuffer );

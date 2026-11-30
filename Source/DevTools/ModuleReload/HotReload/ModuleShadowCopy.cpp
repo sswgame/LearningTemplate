@@ -229,7 +229,7 @@ namespace sw
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
         const AbsolutePath   directoryPath = shadowPath.getParent();
         vector<AbsolutePath> listLeftFile;
-        if ( PathText::isPathUnderRoot( getCopyDirectory().str(), directoryPath.str() ) && FileUtil::collectFiles( directoryPath, "", listLeftFile, false ) && listLeftFile.empty() )
+        if ( PathText::isPathUnderRoot( getCopyDirectory().str(), directoryPath.str() ) && FileUtil::collectFiles( directoryPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty() )
             (void)FileUtil::removeDirectory( directoryPath );
 #endif
     }
@@ -274,10 +274,10 @@ namespace sw
     uint32 ModuleShadowCopy::removeCopies( const AbsolutePath& directoryPath )
     {
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( directoryPath, "", listFile, false ) == false )
+        if ( FileUtil::collectFiles( directoryPath, "", listFile, ScanDepth::TopOnly ) == false )
             return 0; // 아직 아무것도 쓰지 않았다
         vector<AbsolutePath> listFolder;
-        (void)FileUtil::collectFolders( directoryPath, listFolder, false ); // 폴더가 없는 자리(리눅스)도 있다 — 파일 정리는 그대로 한다
+        (void)FileUtil::collectFolders( directoryPath, listFolder, ScanDepth::TopOnly ); // 폴더가 없는 자리(리눅스)도 있다 — 파일 정리는 그대로 한다
 
         uint32 removedCount{ 0 };
         for ( const AbsolutePath& filePath : listFile )
@@ -291,7 +291,7 @@ namespace sw
         for ( const AbsolutePath& folderPath : listFolder )
         {
             vector<AbsolutePath> listCopyFile;
-            if ( FileUtil::collectFiles( folderPath, "", listCopyFile, false ) == false )
+            if ( FileUtil::collectFiles( folderPath, "", listCopyFile, ScanDepth::TopOnly ) == false )
                 continue;
             bool bEmptied{ true };
             for ( const AbsolutePath& copyFilePath : listCopyFile )

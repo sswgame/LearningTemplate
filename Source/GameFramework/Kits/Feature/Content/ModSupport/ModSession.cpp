@@ -440,15 +440,15 @@ namespace sw
                 return false;
             }
             const AbsolutePath manifestPath = request._installFolder.join( id ).join( ModManifest::kFileName );
-            uint64             manifestSize = 0;
-            if ( FileUtil::tryGetFileSize( manifestPath, manifestSize ) == false )
+            FileStat           manifestStat{};
+            if ( FileUtil::getFileStat( manifestPath, manifestStat ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.MissingMod", "Requested mod '%#' is not installed (no %#)", id, manifestPath.str() );
                 return false;
             }
-            if ( manifestSize > settings._maxManifestBytes )
+            if ( manifestStat._sizeBytes > settings._maxManifestBytes )
             {
-                SW_LOG_ERROR_ID( "ModSession.ManifestTooLarge", "Mod manifest '%#' is %# bytes, more than %#", manifestPath.str(), manifestSize, settings._maxManifestBytes );
+                SW_LOG_ERROR_ID( "ModSession.ManifestTooLarge", "Mod manifest '%#' is %# bytes, more than %#", manifestPath.str(), manifestStat._sizeBytes, settings._maxManifestBytes );
                 return false;
             }
             string text;
@@ -475,9 +475,9 @@ namespace sw
         const AbsolutePath modFolder    = request._installFolder.join( manifest._id );
         const AbsolutePath packPath     = modFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath sourceFolder = modFolder.join( ModPackBuilder::kSourceFolderName );
-        uint64             packSize     = 0;
-        const bool         bPacked      = FileUtil::tryGetFileSize( packPath, packSize );
-        const bool         bSource      = FileUtil::isDirectory( sourceFolder );
+        FileStat           packStat{};
+        const bool         bPacked = FileUtil::getFileStat( packPath, packStat );
+        const bool         bSource = FileUtil::isDirectory( sourceFolder );
         if ( bPacked == bSource )
         {
             SW_LOG_ERROR_ID( "ModSession.PackShape", "Mod '%#' must have exactly one of %# (packed) and %#/ (source) - it has %#", manifest._id, ModPackBuilder::kPackFileName,
@@ -515,8 +515,8 @@ namespace sw
 
     bool ModSession::validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, uint64& outContentHash )
     {
-        uint64 packSize = 0;
-        if ( FileUtil::tryGetFileSize( packPath, packSize ) == false || packSize > settings._maxPackBytes )
+        FileStat packStat{};
+        if ( FileUtil::getFileStat( packPath, packStat ) == false || packStat._sizeBytes > settings._maxPackBytes )
         {
             SW_LOG_ERROR_ID( "ModSession.PackTooLarge", "Mod pack '%#' is unreadable or larger than %# bytes", packPath.str(), settings._maxPackBytes );
             return false;

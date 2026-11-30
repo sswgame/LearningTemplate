@@ -50,7 +50,7 @@ namespace
             for ( const string& domain : { string( "common" ), string( DomainRoundTripInternal::kGamePack ) } )
             {
                 const AbsolutePath folder = DomainRoundTripInternal::makeDomainFolder( domain );
-                if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false || FileUtil::writeTextFile( folder.join( "shared.txt" ), domain ).has_value() == false )
+                if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false || FileUtil::writeFile( folder.join( "shared.txt" ), domain ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> text;
                     formatstring( text.data(), text.capacity(), "could not write the shared file under %#", folder.str() );
@@ -104,7 +104,7 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
     const optional<DiskPath> relativeTarget = paths.toDiskPath( Internal::kRelative );
     SW_REQUIRE_TRUE( relativeTarget.has_value() );
     SW_EXPECT_EQUAL( Internal::makeID( winner ), paths.toAssetID( *relativeTarget ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( relativeTarget->str() ), "edited-relative" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( relativeTarget->str() ), "edited-relative" ).has_value() );
     SW_EXPECT_EQUAL( string( "edited-relative" ), Internal::readDisk( winner ) );
     SW_EXPECT_EQUAL( loser, Internal::readDisk( loser ) );
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
         StringBuilder<constant::buffer::kMax64> editedBuilder;
         editedBuilder.appendFormat( "edited-%#", domain );
         const string edited = string( editedBuilder.view() );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( target->str() ), edited ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( target->str() ), edited ).has_value() );
         SW_EXPECT_EQUAL( edited, Internal::readDisk( domain ) );
         SW_EXPECT_EQUAL( before, Internal::readDisk( other ) );
         SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ Internal::makeID( domain ) }, text ) );

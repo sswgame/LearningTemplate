@@ -93,7 +93,7 @@ namespace sw
         if ( status._kind != PlatformFileSystem::FileKind::Directory || status._bLink )
             return nullopt; // 폴더 링크는 링크만 지운다(가리키는 폴더는 그대로다)
         optional<AbsolutePath> found;
-        (void)FileUtil::forEachDirectoryEntry( path, true, [&found, rule]( const DirectoryEntry& entry )
+        (void)FileUtil::forEachDirectoryEntry( path, ScanDepth::Recursive, [&found, rule]( const DirectoryEntry& entry )
         {
             if ( entry._bDirectory == false && FileUtil::isReadOnlyFile( entry.makePath() ) && rule( entry._path ) )
             {

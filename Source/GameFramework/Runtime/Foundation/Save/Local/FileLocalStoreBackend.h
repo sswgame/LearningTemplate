@@ -1,7 +1,7 @@
 /**
  * @file FileLocalStoreBackend.h
  * @brief 파일 로컬 저장 백엔드입니다. 슬롯 `save/slot0` 은 `<루트>/save/slot0.swls` 파일이 됩니다.
- *        쓰기는 `FileUtil::writeFileDurable`(같은 폴더 임시 파일에 쓰고 fsync 뒤 이름 바꾸기)이라 전원이 나가도 결과는 옛 것이거나 새 것입니다.
+ *        쓰기는 `FileUtil::writeFile` 의 `FileSyncMode::Durable`(같은 폴더 임시 파일에 쓰고 fsync 뒤 이름 바꾸기)이라 전원이 나가도 결과는 옛 것이거나 새 것입니다.
  * @details 시작할 때 남은 임시 파일(`*.swls.tmp*`, 중단된 쓰기의 잔여물)을 지운다. 그래도 깨진 파일(장치 결함)은 봉투 체크섬이 Corrupt 로 잡고,
  *          쓰기마다 남긴 직전 세대(`<슬롯>.swls.prev`)로 돌아가 읽는다(`readPreviousSlot`).
  *          직전 세대는 바꿔 끼우기 전에 지금 파일을 복사해 둔다. 직전 세대는 fsync 하지 않는다 — 지금 파일이 이미 Durable 로 쓰였다.

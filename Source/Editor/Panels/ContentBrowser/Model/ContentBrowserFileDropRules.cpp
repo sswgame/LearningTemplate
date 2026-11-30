@@ -75,8 +75,10 @@ namespace sw::editor
         for ( const string& path : listPath )
         {
             ContentBrowserDroppedFile file{};
-            file._path         = PathText::normalizeSeparators( path );
-            file._bRegularFile = PathText::isAbsolutePath( file._path ) && FileUtil::isRegularFile( FileUtil::toDiskPath( file._path ) ) && FileUtil::tryGetFileSize( FileUtil::toDiskPath( file._path ), file._byteSize );
+            file._path = PathText::normalizeSeparators( path );
+            FileStat fileStat{};
+            file._bRegularFile = PathText::isAbsolutePath( file._path ) && FileUtil::getFileStat( FileUtil::toDiskPath( file._path ), fileStat ); // 일반 파일만 받는다(폴더는 false)
+            file._byteSize     = fileStat._sizeBytes;
             outListFile.push_back( std::move( file ) );
         }
     }

@@ -155,13 +155,13 @@ SW_TEST_CASE( ImportedAssetStoreTest, SlotRoundTripsAndInstanceValuesDoNotMix )
 {
     using Util = ImportedAssetStoreTestUtil;
     const test::EditorScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "template.material" ), Util::kTemplate ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "template.material" ), Util::kTemplate ).has_value() );
     const string                            templateID = test::EditorScratchDomain::makeID( "template.material" );
     ModelImportMaterial::SharedMaterialText shared;
     SW_REQUIRE_TRUE( ModelImportMaterial::makeSharedMaterialText( Util::makeFull( "slot_a", "0.5", "common/textures/a.dds" ), Util::kTemplate, templateID, shared ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shared.material" ), shared._text ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shared.material" ), shared._text ).has_value() );
     const string sharedID = test::EditorScratchDomain::makeID( "shared.material" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "slot_a.material" ), ModelImportMaterial::makeSlotMaterialText( "slot_a", sharedID ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "slot_a.material" ), ModelImportMaterial::makeSlotMaterialText( "slot_a", sharedID ) ).has_value() );
 
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( AssetID{ test::EditorScratchDomain::makeID( "slot_a.material" ) } ) );
@@ -226,7 +226,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( kept, content.data(), content.size() ) );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( stale, content.data(), content.size() ) );
     const AbsolutePath setPath = root.join( "common/models/knight/knight.animset.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( setPath, R"(<AnimationSet formatVersion="0"><clip name="a" path="common/models/_shared/clips/aaaa.animclip"/></AnimationSet>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( setPath, R"(<AnimationSet formatVersion="0"><clip name="a" path="common/models/_shared/clips/aaaa.animclip"/></AnimationSet>)" ).has_value() );
 
     vector<string> listProblem;
     SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ root.join( "common" ) }, listProblem ) );
@@ -288,7 +288,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, ResultsCarryNoIdentityAndContentAddressedS
 
     // 이미 있는 서술은 그대로다 — 다시 임포트해도 정체성이 바뀌지 않는다.
     const string kept = AssetMeta::makeText( "00ff00ff00ff00ff.png", AssetGUID::create() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( AssetMeta::makePath( imagePath ), kept ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetMeta::makePath( imagePath ), kept ).has_value() );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeSourceIfAbsent( assetPaths, imagePath, bytes.data(), bytes.size() ) );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( imagePath ), text ).has_value() );
     SW_EXPECT_EQUAL( kept, text );

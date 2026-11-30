@@ -164,7 +164,7 @@ namespace sw
             const DiskPath folderPath = folder.empty() ? _rootFolder : _rootFolder.join( folder );
             if ( FileUtil::isDirectory( folderPath ) == false )
                 return true;
-            const bool bComplete = FileUtil::forEachDirectoryEntry( folderPath, _bRecursive, [this, pOutListEvent]( const DirectoryEntry& directoryEntry )
+            const bool bComplete = FileUtil::forEachDirectoryEntry( folderPath, _bRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly, [this, pOutListEvent]( const DirectoryEntry& directoryEntry )
             {
                 if ( _bCancel.load( std::memory_order_relaxed ) )
                     return false;

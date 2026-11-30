@@ -433,7 +433,7 @@ namespace sw
             text        = _requestLog.makeText();
             _requestLog = ShaderRequestLog{};
         }
-        if ( FileUtil::writeTextFile( _requestLogPath, text ).has_value() == false )
+        if ( FileUtil::writeFile( _requestLogPath, text ).has_value() == false )
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RequestLogNotWritten", "Could not write the shader request log '%#' - the next warm-up compiles nothing for this run", _requestLogPath.str() );
     }
 } // namespace sw

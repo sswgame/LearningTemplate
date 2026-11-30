@@ -300,7 +300,7 @@ namespace sw
                     const expected<string> report = metrics.formatJSON( runner.getScenario(), elapsedMs );
                     if ( report.has_value() == false )
                         SW_LOG_ERROR_ID( "OnlineLoadBot.ReportNotWritable", "OnlineLoadBot: report could not be written as JSON: %# (%#)", report.error().message(), report.error().detail() );
-                    bReportFailed = report.has_value() == false || FileUtil::writeTextFile( options._reportPath, *report ).has_value() == false;
+                    bReportFailed = report.has_value() == false || FileUtil::writeFile( options._reportPath, *report ).has_value() == false;
                 }
                 if ( bReportFailed )
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotWriteReport", "OnlineLoadBot: cannot write report '%#'", options._reportPath.str() );

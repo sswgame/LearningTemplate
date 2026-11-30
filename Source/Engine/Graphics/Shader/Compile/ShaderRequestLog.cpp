@@ -171,17 +171,17 @@ namespace sw
         if ( FileUtil::isDirectory( folder ) == false )
             return requestLog; // 기록한 실행이 아직 없다
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( folder, kFileExtension, listFile, false ) == false )
+        if ( FileUtil::collectFiles( folder, kFileExtension, listFile, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the shader request logs", folder.str() } );
         for ( const AbsolutePath& path : listFile )
         {
             string text;
             if ( FileUtil::readTextFile( path, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a shader request log", path.str() } );
-            int64 writeTicks = 0;
-            if ( FileUtil::getFileWriteTime( path, writeTicks ) == false )
+            FileStat logStat{};
+            if ( FileUtil::getFileStat( path, logStat ) == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read the write time of a shader request log", path.str() } );
-            expected<void> merged = requestLog.mergeText( text, writeTicks );
+            expected<void> merged = requestLog.mergeText( text, static_cast<int64>( logStat._writeTime ) );
             if ( merged.has_value() == false )
                 return unexpected( merged.error().prependDetail( ": " ).prependDetail( path.str() ) );
         }
@@ -209,11 +209,11 @@ namespace sw
         const auto it = _mapLine.find( makeLine( desc ) );
         if ( it == _mapLine.end() || it->second == 0 )
             return false;
-        const expected<ShaderCompileInput> input       = resolver.resolve( desc._source );
-        int64                              sourceTicks = 0;
-        if ( input.has_value() == false || FileUtil::getFileWriteTime( input->_source, sourceTicks ) == false )
+        const expected<ShaderCompileInput> input = resolver.resolve( desc._source );
+        FileStat                           sourceStat{};
+        if ( input.has_value() == false || FileUtil::getFileStat( input->_source, sourceStat ) == false )
             return false;
-        return sourceTicks > it->second;
+        return static_cast<int64>( sourceStat._writeTime ) > it->second;
     }
 
     ShaderWarmSummary ShaderRequestLog::compileAll( const ShaderEnginePolicy& enginePolicy ) const

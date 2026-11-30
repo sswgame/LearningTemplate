@@ -23,7 +23,7 @@ SW_TEST_CASE( ContentScenesTest, EngineAndActiveGameScenesLoad )
     for ( const AbsolutePath& folder : listFolder )
     {
         vector<AbsolutePath> listPath;
-        SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".scene.xml", listPath, true ) );
+        SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".scene.xml", listPath, ScanDepth::Recursive ) );
         for ( const AbsolutePath& path : listPath )
         {
             SceneDocument                            document;

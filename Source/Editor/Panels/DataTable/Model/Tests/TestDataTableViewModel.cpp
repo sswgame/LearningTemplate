@@ -30,8 +30,8 @@ namespace
             _first._absolutePath  = test::makeScratchPath( _first._fileName );
             _second._fileName     = "SwDataTableSecond.xml";
             _second._absolutePath = test::makeScratchPath( _second._fileName );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( _first._absolutePath.str() ), "<First a=\"1\"/>" ).has_value() );
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( FileUtil::toDiskPath( _second._absolutePath.str() ), "<Second b=\"2\"/>" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _first._absolutePath.str() ), "<First a=\"1\"/>" ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _second._absolutePath.str() ), "<Second b=\"2\"/>" ).has_value() );
         }
 
         ~DataTableTestFiles()
@@ -362,11 +362,11 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const string       oldHash     = SourceTextEntry::formatSourceHash( SourceTextEntry::computeSourceHash( "Older" ) );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
     StringBuilder<constant::buffer::kMax256> translationText;
     translationText.appendFormat( "<TranslationTable culture=\"ko\"><entries><entry key=\"a\" text=\"글\" sourceHash=\"%#\" /></entries></TranslationTable>", oldHash );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "ko.translation.xml" ), translationText.view() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "ko.translation.xml" ), translationText.view() ).has_value() );
 
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };

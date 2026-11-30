@@ -139,7 +139,7 @@ namespace sw
             {
                 outListFolder.clear();
                 vector<AbsolutePath> listFolder;
-                if ( FileUtil::isDirectory( reportsFolder ) == false || FileUtil::collectFolders( reportsFolder, listFolder, false ) == false )
+                if ( FileUtil::isDirectory( reportsFolder ) == false || FileUtil::collectFolders( reportsFolder, listFolder, ScanDepth::TopOnly ) == false )
                     return;
                 for ( const AbsolutePath& folder : listFolder )
                 {
@@ -157,7 +157,7 @@ namespace sw
                 string               log;
                 if ( fixedLogPath.empty() == false )
                     log = readText( fixedLogPath );
-                else if ( FileUtil::collectFiles( crashFolder, "", listFile, false ) == false )
+                else if ( FileUtil::collectFiles( crashFolder, "", listFile, ScanDepth::TopOnly ) == false )
                     return log;
                 VectorUtil::sort( listFile );
                 string suffix( "_" );
@@ -278,7 +278,7 @@ namespace sw
         if ( bNoCrashFolder )
             return 0;
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( _crashFolder, "", listFile, false ) == false )
+        if ( FileUtil::collectFiles( _crashFolder, "", listFile, ScanDepth::TopOnly ) == false )
             return 0;
         uint32 createdCount = 0;
         for ( const AbsolutePath& path : listFile )
@@ -307,8 +307,10 @@ namespace sw
         const JSONValue root = manifest.makeObject();
         root.set( "schema" ).setInt( 1 );
         root.set( "session" ).setString( sessionID );
-        uint64 crashTime = 0;
-        if ( FileUtil::tryGetFileTimestamp( contextPath, crashTime ) == false )
+        uint64 crashTime = 0; // 초(파일 시계)
+        if ( FileStat contextStat{}; FileUtil::getFileStat( contextPath, contextStat, FileStatTarget::FileOrDirectory ) )
+            crashTime = contextStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
+        else
             SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead", "Crash report: cannot read the time of %# - the bundle carries crashTime 0", contextPath.str() );
         root.set( "crashTime" ).setUint( crashTime );
         root.set( "bundledBy" ).setString( _currentSessionID );
@@ -360,12 +362,14 @@ namespace sw
             entry.setObject();
             entry.set( "name" ).setString( kind._pBundleName );
             uint64 byteCount = 0;
-            if ( FileUtil::tryGetFileSize( target, byteCount ) == false )
+            if ( FileStat targetStat{}; FileUtil::getFileStat( target, targetStat ) )
+                byteCount = targetStat._sizeBytes;
+            else
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead2", "Crash report: cannot read the size of %#", target.str() );
             entry.set( "bytes" ).setUint( byteCount );
         }
         const string log = Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes );
-        if ( log.empty() == false && FileUtil::writeTextFile( bundleFolder.join( "last.log" ), log ).has_value() )
+        if ( log.empty() == false && FileUtil::writeFile( bundleFolder.join( "last.log" ), log ).has_value() )
         {
             const JSONValue entry = files.pushBack();
             entry.setObject();

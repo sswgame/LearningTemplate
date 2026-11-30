@@ -104,7 +104,7 @@ SW_TEST_CASE( PackPatchBuilderTest, RefusesFoldersThatAreNotABaseBuild )
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        { "a.txt", "1" }
     } ) );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( PackPatchBuilder::makeManifestFileName( "2" ) ), "<x/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( PackPatchBuilder::makeManifestFileName( "2" ) ), "<x/>" ).has_value() );
     SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( folder, listEntry ) );
 }
 

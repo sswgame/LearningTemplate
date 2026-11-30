@@ -114,10 +114,10 @@ namespace sw
             /** @brief 자식 로그가 자랐으면 정지 시한을 다시 정합니다 — 일하는 자식(빈 셰이더 캐시의 컴파일)은 죽이지 않고, 아무것도 남기지 않는 자식만 멈춘 것으로 본다. */
             static void observeProgress( Child& inoutChild )
             {
-                uint64 logBytes = 0;
-                if ( FileUtil::tryGetFileSize( inoutChild._logPath, logBytes ) == false || logBytes == inoutChild._observedLogBytes )
+                FileStat logStat{};
+                if ( FileUtil::getFileStat( inoutChild._logPath, logStat ) == false || logStat._sizeBytes == inoutChild._observedLogBytes )
                     return;
-                inoutChild._observedLogBytes = logBytes;
+                inoutChild._observedLogBytes = logStat._sizeBytes;
                 inoutChild._stallDeadline    = Deadline::afterSeconds( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStallSeconds );
             }
 
@@ -360,7 +360,7 @@ namespace sw
                     writer.valueString( line );
                 writer.endArray();
                 writer.endObject();
-                if ( FileUtil::writeTextFile( reportPath, json ).has_value() == false )
+                if ( FileUtil::writeFile( reportPath, json ).has_value() == false )
                     SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot", "[Scenario] per-backend: could not write the report %#", reportPath.c_str() );
             }
         };

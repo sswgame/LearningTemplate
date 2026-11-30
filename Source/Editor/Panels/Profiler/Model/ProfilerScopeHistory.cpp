@@ -214,7 +214,7 @@ namespace sw::editor
             }
             text += "\n";
         }
-        return FileUtil::writeTextFile( filePath, text ).has_value();
+        return FileUtil::writeFile( filePath, text ).has_value();
     }
 
     bool ProfilerScopeHistory::loadFromFile( const AbsolutePath& filePath )

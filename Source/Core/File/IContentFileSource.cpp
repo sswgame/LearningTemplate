@@ -52,7 +52,7 @@ namespace sw
     bool DiskContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
     {
         vector<DiskPath> listPath;
-        const bool       bWalked = FileUtil::collectFiles( folder, {}, listPath, false );
+        const bool       bWalked = FileUtil::collectFiles( folder, {}, listPath, ScanDepth::TopOnly );
         outListPath.insert( outListPath.end(), listPath.begin(), listPath.end() );
         return bWalked;
     }

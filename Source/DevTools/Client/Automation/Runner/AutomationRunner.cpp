@@ -375,7 +375,7 @@ namespace sw
         bool bAllWritten = true;
         for ( auto it = _listFileRestore.rbegin(); it != _listFileRestore.rend(); ++it )
         {
-            if ( FileUtil::writeTextFile( it->first, it->second ).has_value() == false )
+            if ( FileUtil::writeFile( it->first, it->second ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Automation.RestoreFileFailed", "[Scenario] could not restore %# - restore it by hand (git checkout or rebuild)", it->first.c_str() );
                 bAllWritten = false;

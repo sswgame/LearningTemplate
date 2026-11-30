@@ -201,7 +201,7 @@ SW_TEST_CASE( WorldOriginTest, SubLevelPlacementIsAbsolute )
     const test::ScopedScratchDomain domain;
     const string                    inner = test::makeMinimalSceneXML( "Shop", "<entities><entity id=\"1\" name=\"Box\"><GameObject _schemaVersion=\"0\" _name=\"Box\" "
                                                                                                   "_bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,1,0\" /></_listComponent></GameObject></entity></entities>" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "shop.scene.xml" ), inner ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), inner ).has_value() );
     Scene scene{ "Origin" };
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
     GameObjectManager& objects = *scene.getObjectManager();

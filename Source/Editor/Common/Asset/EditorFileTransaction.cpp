@@ -142,7 +142,7 @@ namespace sw::editor
             {
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::isDirectory( step._path ) )
-                    (void)EditorContentScan::collectFiles( step._path, "", listFile, true ); // 도중에 멈춘 목록은 훑기가 알린다 — 남은 파일은 다음 되돌리기가 지운다
+                    (void)EditorContentScan::collectFiles( step._path, "", listFile, ScanDepth::Recursive ); // 도중에 멈춘 목록은 훑기가 알린다 — 남은 파일은 다음 되돌리기가 지운다
                 VectorUtil::removeIf( listFile, [&step]( const AbsolutePath& path )
                 { return isKept( path.str(), step._listKeep ); } );
                 return listFile;
@@ -306,7 +306,7 @@ namespace sw::editor
         if ( FileUtil::isDirectory( journalRoot ) == false )
             return 0;
         vector<AbsolutePath> listJournal;
-        if ( FileUtil::collectFiles( journalRoot, Internal::kExtension, listJournal, false ) == false )
+        if ( FileUtil::collectFiles( journalRoot, Internal::kExtension, listJournal, ScanDepth::TopOnly ) == false )
             SW_LOG_ERROR_ID( "EditorFileTransaction.JournalsNotListed", "Unfinished file journals under '%#' could not all be listed - the rest are recovered at the next start", journalRoot.str() );
         uint32 recoveredCount = 0;
         for ( const AbsolutePath& journalPath : listJournal )
@@ -319,7 +319,7 @@ namespace sw::editor
         }
         // 커밋은 저널을 먼저 지우고 백업을 지운다 — 그 사이에 멈추면 저널 없는 백업 폴더가 남는다(되돌릴 것이 없다).
         vector<AbsolutePath> listFolder;
-        if ( FileUtil::collectFolders( journalRoot, listFolder, false ) )
+        if ( FileUtil::collectFolders( journalRoot, listFolder, ScanDepth::TopOnly ) )
         {
             for ( const AbsolutePath& folder : listFolder )
             {
@@ -390,7 +390,7 @@ namespace sw::editor
         header.append( _label );
         header.append( 1, '\n' );
         // 이름 잡기가 저널 파일을 만들었다 — 머리를 내린 뒤 그 이름이 든 폴더 항목도 내린다(POSIX fsync(2): 파일의 fsync 는 폴더 항목을 내리지 않는다).
-        const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::appendTextFileDurable( _journalPath, header ).has_value() &&
+        const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::writeFile( _journalPath, header, FileWriteOptions{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value() &&
                               FileUtil::flushToStorage( _journalRoot ).has_value();
         if ( bStarted == false )
         {
@@ -413,7 +413,7 @@ namespace sw::editor
         for ( const string& keep : step._listKeep )
             bWritable = bWritable && keep.empty() == false && Internal::hasSeparator( keep ) == false;
         // 줄은 단계가 디스크를 바꾸기 전에 저장 장치까지 내린다(쓰기 앞 기록) — 전원이 나가도 바뀐 것은 모두 줄이 있다.
-        if ( _bOpen == SW_FALSE || bWritable == false || FileUtil::appendTextFileDurable( _journalPath, Internal::makeLine( step ) ).has_value() == false )
+        if ( _bOpen == SW_FALSE || bWritable == false || FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileWriteOptions{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "EditorFileTransaction.StepNotRecorded", "The file operation '%#' could not record its step for '%#' - the step was not done", _label, step._path.str() );
             return false;

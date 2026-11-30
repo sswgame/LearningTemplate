@@ -257,7 +257,7 @@ namespace sw
             [[nodiscard]] static bool removeUnlistedFiles( const AbsolutePath& binDirectory, const ShaderReflectionLibrary::EntryMap& manifest, uint32& ioRemovedCount )
             {
                 vector<AbsolutePath> listFile;
-                (void)FileUtil::collectFiles( binDirectory, "", listFile, false ); // 폴더가 없으면 지울 것도 없다
+                (void)FileUtil::collectFiles( binDirectory, "", listFile, ScanDepth::TopOnly ); // 폴더가 없으면 지울 것도 없다
                 bool bAllRemoved = true;
                 for ( const AbsolutePath& filePath : listFile )
                 {
@@ -296,7 +296,7 @@ namespace sw
                                       vector<string>& outListProblem )
             {
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::isDirectory( binDirectory ) == false || FileUtil::collectFiles( binDirectory, "", listFile, false ) == false )
+                if ( FileUtil::isDirectory( binDirectory ) == false || FileUtil::collectFiles( binDirectory, "", listFile, ScanDepth::TopOnly ) == false )
                 {
                     appendProblem( outListProblem, "%#: no binary folder, or its files could not all be listed (never cooked?)", label );
                     return;
@@ -593,7 +593,7 @@ namespace sw
         if ( scope == ShaderCookScope::Sample )
         {
             vector<AbsolutePath> listExisting;
-            (void)FileUtil::collectFiles( cookedDir, "", listExisting, true ); // 폴더가 없으면 빈 목록이다
+            (void)FileUtil::collectFiles( cookedDir, "", listExisting, ScanDepth::Recursive ); // 폴더가 없으면 빈 목록이다
             const expected<ShaderCookSampleRule> rule = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
             if ( cookedDir.empty() || listExisting.empty() == false || rule.has_value() == false )
             {
@@ -960,7 +960,7 @@ namespace sw
         }
         writer.endArray();
         writer.endObject();
-        if ( writer.isComplete() == false || FileUtil::writeTextFile( planFile, text ).has_value() == false )
+        if ( writer.isComplete() == false || FileUtil::writeFile( planFile, text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanWriteFailed", "The shader compile plan could not be written to '%#'", planFile.str() );
             return false;

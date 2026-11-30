@@ -22,7 +22,7 @@ namespace sw
 {
     /**
      * @brief 파일 하나의 크기와 마지막 쓰기 시각입니다. "지난번에 본 그 파일 그대로인가" 를 파일을 열지 않고 확인할 때 씁니다.
-     * @details 시각은 1601 기원 100 ns 눈금입니다(플랫폼이 같다). 같은지만 비교합니다. `tryGetFileTimestamp` 는 초 단위라 1초 안에 일어난 편집을 놓칩니다.
+     * @details 시각은 1601 기원 100 ns 눈금입니다(플랫폼이 같다). 같은지만 비교합니다. 초 단위로 줄여 견주면 1초 안에 일어난 편집을 놓칩니다.
      *          쓰기 시각은 시계 틱(Windows 약 16 ms) 단위로 오르므로 같은 틱 안에 같은 크기로 다시 쓴 파일은 도장이 같다. 도장으로 내용 값을 캐시하는 쪽은
      *          이 프로세스의 쓰기를 쓰기 관찰자(`FileWriteObserver`)로 받고, 바깥 도구의 쓰기만 시간 창으로 거른다(`ContentHashCacheSubsystem`). "바뀌었나" 를 묻는 쪽은
      *          도장이 아니라 내용 해시(`ContentHash::computeFile`)를 비교한다.
@@ -56,7 +56,7 @@ namespace sw
     };
 
     /**
-     * @brief 원자적 쓰기가 내용을 저장 장치까지 내릴지입니다(`FileUtil::writeFile` 은 `Fast`, `writeFileDurable` 은 `Durable`).
+     * @brief 쓰기가 내용을 저장 장치까지 내릴지입니다(`FileWriteOptions` 의 칸, 기본은 `Fast`).
      * @details 다시 만들 수 있는 산출물(쿠킹 · 캐시 · 에셋)은 `Fast` 다 — 파일마다 fsync 하면 쿠킹이 느려진다. 다시 만들 수 없는 사용자 데이터(세이브 · 장치 키 ·
      *          사용자 설정)는 `Durable` 이다. 언리얼 `FILEWRITE_*` 에는 없고, .NET `FileOptions.WriteThrough` · SQLite `synchronous=FULL` 과 같은 자리다.
      */
@@ -66,11 +66,60 @@ namespace sw
         Durable, ///< 닫기 전 fsync · 바꾼 뒤 폴더 fsync — 전원이 나가도 옛 것이거나 새 것이다
     };
 
-    /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`FileUtil::writeOwnerOnlyFileDurable` 만 `OwnerOnly`). */
+    /** @brief 원자적 쓰기가 만드는 파일의 권한입니다(`FileWriteOptions` 의 칸, 기본은 `Default`). */
     enum class FileCreateAccess : uint8
     {
         Default,  ///< 플랫폼 기본(POSIX 0666 & ~umask)
         OwnerOnly ///< 만들 때부터 소유자만(POSIX 0600). 비밀 파일
+    };
+
+    /** @brief 쓰기가 대상을 통째로 바꿔 끼울지 끝에 덧붙일지입니다(`FileWriteOptions` 의 칸, 기본은 `Replace`). */
+    enum class FileWritePlacement : uint8
+    {
+        Replace, ///< 같은 폴더의 임시 파일에 다 쓰고 원본과 바꿔 끼운다(원자적)
+        Append,  ///< 끝에 덧붙인다(없으면 만든다). 원자적이지 않아 끊기면 마지막 줄이 잘릴 수 있으므로 스풀 · 기록 파일에만 쓴다
+    };
+
+    /**
+     * @brief `FileUtil::writeFile` 의 모드입니다. 기본값은 가장 흔한 쓰기(바꿔 끼우기 · `Fast` · 기본 권한)입니다.
+     * @details 안전과 관련된 칸(`FileSyncMode::Durable` · `FileCreateAccess::OwnerOnly`)은 부르는 쪽이 열거 이름을 적어야 켜진다.
+     *          덧붙이기 + 소유자 전용은 만드는 생성자가 없다. 덧붙이기는 임시 파일 없이 대상을 열어 쓰므로 만들 때 권한을 줄 자리가 없다.
+     *          언리얼 `FFileHelper::SaveStringToFile( …, EEncodingOptions, IFileManager*, uint32 WriteFlags )` 의 `WriteFlags`(`FILEWRITE_Append` …) 자리이고,
+     *          글 · 바이트는 언리얼처럼 이름(SaveStringToFile · SaveArrayToFile)이 아니라 인자 형식으로 가른다.
+     */
+    class FileWriteOptions
+    {
+    public:
+        constexpr FileWriteOptions() = default;
+        /** @brief 바꿔 끼우는 쓰기의 동기화 · 권한입니다. */
+        constexpr explicit FileWriteOptions( const FileSyncMode sync, const FileCreateAccess access = FileCreateAccess::Default )
+            : _sync( sync ), _access( access ) {}
+        /** @brief 놓는 방식과 동기화입니다(권한은 기본). */
+        constexpr explicit FileWriteOptions( const FileWritePlacement placement, const FileSyncMode sync = FileSyncMode::Fast )
+            : _placement( placement ), _sync( sync ) {}
+
+        constexpr FileWritePlacement getPlacement() const { return _placement; }
+        constexpr FileSyncMode       getSync() const { return _sync; }
+        constexpr FileCreateAccess   getAccess() const { return _access; }
+
+    private:
+        FileWritePlacement _placement{ FileWritePlacement::Replace };
+        FileSyncMode       _sync{ FileSyncMode::Fast };
+        FileCreateAccess   _access{ FileCreateAccess::Default };
+    };
+
+    /** @brief `FileUtil::getFileStat` 이 무엇을 받는지입니다. */
+    enum class FileStatTarget : uint8
+    {
+        FileOnly,        ///< 일반 파일만(폴더는 false). 크기를 묻는 곳 대부분
+        FileOrDirectory, ///< 폴더도 받는다(폴더의 크기는 플랫폼 값이라 쓰지 않는다). 폴더의 쓰기 시각을 묻는 곳
+    };
+
+    /** @brief 폴더 훑기가 하위 폴더로 들어갈지입니다(유니티 `SearchOption.TopDirectoryOnly` · `AllDirectories` 자리). */
+    enum class ScanDepth : uint8
+    {
+        TopOnly,   ///< 그 폴더의 항목만
+        Recursive, ///< 하위 폴더까지
     };
 
     /** @brief `FileUtil::tryWriteFile` 의 결과입니다(로그는 부르는 쪽이 정한다). */
@@ -155,32 +204,24 @@ namespace sw
         /** @brief 실행 파일의 경로를 반환합니다. */
         static AbsolutePath getExecutablePath();
 
-        /** @brief 파일의 수정 시각(초 - `getCurrentFileTimestamp` 와 같은 시계)을 @p outSeconds 에 담습니다. 없거나 읽을 수 없으면 false 입니다(0 을 시각으로 돌려주지 않는다). */
-        [[nodiscard]] static bool tryGetFileTimestamp( const DiskPath& fileName, uint64& outSeconds );
+        /** @brief `FileStat::_writeTime` · `setFileWriteTime` 의 눈금입니다(100 ns). 1 초가 이만큼입니다. */
+        static constexpr int64 kFileTimeTicksPerSecond = 10'000'000;
+        /** @brief 마지막 쓰기 시각을 바꿉니다(`FileStat::_writeTime` 과 같은 눈금). 바꾸지 못했으면 경로와 이유를 알리고 false 입니다. */
+        [[nodiscard]] static expected<void> setFileWriteTime( const AbsolutePath& path, int64 ticks );
         /**
-         * @brief 지금 시각을 `tryGetFileTimestamp` 와 같은 시계 · 같은 단위로 반환합니다.
+         * @brief 지금 시각을 `FileStat::_writeTime` 과 같은 시계 · 눈금으로 반환합니다.
          * @details 파일 시각은 파일 시계(Windows 1601 년 기준)로 나옵니다. `system_clock` 과 기준점이 다를 수 있어 그쪽의 `now()`
          *          와 비교하면 틀립니다. "이 시각 이후 바뀐 파일" 을 고를 때는 이 함수를 쓰십시오.
          */
-        static uint64 getCurrentFileTimestamp();
-        /** @brief `getFileWriteTime` · `setFileWriteTime` 의 눈금입니다(100 ns). 1 초가 이만큼입니다. */
-        static constexpr int64 kFileTimeTicksPerSecond = 10'000'000;
-        /** @brief 마지막 쓰기 시각을 파일 시계의 100 ns 눈금으로 얻습니다. 없거나 읽지 못하면 false 입니다. 같은 기계 · 같은 플랫폼 안에서만 비교합니다. */
-        [[nodiscard]] static bool getFileWriteTime( const DiskPath& path, int64& outTicks );
-        /** @brief 마지막 쓰기 시각을 바꿉니다(`getFileWriteTime` 과 같은 눈금). 바꾸지 못했으면 경로와 이유를 알리고 false 입니다. */
-        [[nodiscard]] static expected<void> setFileWriteTime( const AbsolutePath& path, int64 ticks );
-        /** @brief 지금 시각을 `getFileWriteTime` 과 같은 시계 · 눈금으로 반환합니다. */
         static int64 getCurrentFileWriteTime();
-        /** @brief 파일 크기를 @p outSize 에 담습니다. 없거나 파일이 아니면(폴더) false 입니다(0 을 크기로 돌려주지 않는다 - 빈 파일과 구별된다). */
-        [[nodiscard]] static bool tryGetFileSize( const DiskPath& fileName, uint64& outSize );
         /**
-         * @brief 파일의 크기와 마지막 쓰기 시각을 한 번의 조회로 얻습니다. 파일이 없거나 읽을 수 없으면 false 입니다.
-         * @details 파일 내용에서 뽑은 값(해시 등)을 캐시해 두고 "그 뒤로 파일이 바뀌었나" 만 확인할 때 씁니다. 파일을 여는 것보다
-         *          쌉니다(이 PC 에서 열기는 ~200 us, 이 조회는 ~75 us 입니다. 둘 다 필터 드라이버를 거칩니다).
+         * @brief 파일의 크기와 마지막 쓰기 시각을 한 번의 조회로 얻습니다(크기 · 시각을 묻는 입구는 이것 하나). 없거나 읽을 수 없거나 @p target 이 받지 않는 종류면 false 입니다.
+         * @details 실패를 0 크기 · 0 시각으로 돌려주지 않는다(빈 파일과 구별된다). 시각은 같은 기계 · 같은 플랫폼 안에서만 비교합니다. 파일을 여는 것보다
+         *          쌉니다(이 PC 에서 열기는 ~200 us, 이 조회는 ~75 us 입니다. 둘 다 필터 드라이버를 거칩니다). 언리얼 `IFileManager::GetStatData` 자리.
          */
-        [[nodiscard]] static bool getFileStat( const DiskPath& fileName, FileStat& outStat );
+        [[nodiscard]] static bool getFileStat( const DiskPath& fileName, FileStat& outStat, FileStatTarget target = FileStatTarget::FileOnly );
         /**
-         * @brief 이 프로세스가 파일 · 폴더를 만들었거나 바꿔 끼운 횟수입니다(`writeFile` · `writeTextFile` · `copyFile` 이 성공할 때, `ensureDirectoryExists` 가 폴더를 만들 때마다 오릅니다).
+         * @brief 이 프로세스가 파일 · 폴더를 만들었거나 바꿔 끼운 횟수입니다(`writeFile` · `copyFile` 이 성공할 때, `ensureDirectoryExists` 가 폴더를 만들 때마다 오릅니다).
          * @details "없는 파일" 을 기억하는 캐시(`AssetPaths`)가 이 값이 바뀌면 기억을 버립니다. 파일이 생겼는데 옛 "없음" 을 돌려주지 않게 한다. 이 값을 보는 쪽은
          *          값이 같은 동안만 "없음" 을 믿는다. 이 값은 이 클래스의 입구만 올린다. 다른 프로세스(git, 바깥 편집기, 쿠커 자식)가 만든 파일은 보이지 않으므로
          *          에디터는 파일 감시 사건이 비우고(`FileWatchService`), 자식 프로세스를 기다린 쪽은 `recordExternalChanges` 를 부른다.
@@ -233,27 +274,24 @@ namespace sw
         /** @brief 시스템 임시 디렉터리 경로를 반환합니다. 읽지 못하면 빈 경로입니다. */
         static AbsolutePath getTempDirectory();
         /**
-         * @brief 바이너리 데이터를 파일에 씁니다. 원자적입니다: 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼웁니다.
-         * @details 실패하면(디스크 가득 · 잠김 · 도중 종료) false 이고 원본은 그대로 남습니다. 반쯤 쓴 파일이 남지 않습니다.
-         *          없는 부모 폴더는 만듭니다(쓰기 입구 모두 — `AtomicFileWriter` · `appendTextFile` 도). 부르는 쪽이 먼저 만들지 않는다.
+         * @brief 바이트를 파일에 씁니다(쓰기 입구는 이것과 글 판 하나). 모드는 @p options 이고 기본은 원자적 바꿔 끼우기 · `Fast` · 기본 권한입니다.
+         * @details 바꿔 끼우기(`FileWritePlacement::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
+         *          원본은 그대로 남고 반쯤 쓴 파일이 남지 않는다. 바꿔 끼우는 바이트 쓰기는 빈 내용(0 바이트 · null)을 실패로 본다.
+         *          `FileSyncMode::Durable` 은 바꿔 끼우기 전에 내용을, 뒤에 폴더 항목을 저장 장치까지 내린다(덧붙이기는 돌아오기 전에 내용을, 새 파일이면 폴더 항목도).
+         *          다시 만들 수 없는 사용자 데이터(세이브 슬롯 · 장치 키 · 사용자 설정 · 되돌리기 기록)만 켠다. 파일마다 fsync 비용(수 ms)이 든다.
+         *          `FileCreateAccess::OwnerOnly` 는 임시 파일을 만들 때부터 소유자만 읽고 쓰게 연다(POSIX `open( O_CREAT | O_EXCL, 0600 )`, 비밀 파일 — 장치 키).
+         *          쓴 뒤 `chmod` 로 줄이면 그 사이 다른 사용자가 파일을 열어 둘 수 있다. Windows 는 사용자 프로필 폴더의 상속 ACL 을 따른다(비밀은 DPAPI 로 이 사용자에게만 풀린다).
+         *          없는 부모 폴더는 만듭니다(쓰기 입구 모두 — `AtomicFileWriter` 도). 부르는 쪽이 먼저 만들지 않는다.
          */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteOptions options = FileWriteOptions{} );
+        /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteOptions options = FileWriteOptions{} );
         /**
-         * @brief `writeFile` 과 같은 원자적 쓰기인데 실패를 로그 없이 결과로 돌려줍니다(쓰기 게이트의 거절만 그쪽이 남긴다).
+         * @brief `writeFile` 의 원자적 바꿔 끼우기(`Fast` · 기본 권한)인데 실패를 로그 없이 종류로 돌려줍니다(쓰기 게이트의 거절만 그쪽이 남긴다).
          * @details 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC — 같은 내용의 항목)가 쓴다. 교체에 진 것은 오류가 아니라 그 자리를 다시 볼 일이다.
+         *          반환 형식(`FileWriteResult` — 교체에 진 것 · 거절을 가른다)이 달라 모드 칸이 아니라 따로 둔다(`AtomicFileWriter::commit` · `tryCommit` 의 짝).
          */
         [[nodiscard]] static FileWriteResult tryWriteFile( const AbsolutePath& fileName, const uint8* pData, uint64 size );
-        /**
-         * @brief `writeFile` 과 같고, 바꿔 끼우기 전에 내용을 · 뒤에 폴더 항목을 저장 장치까지 내립니다(`FileSyncMode::Durable`).
-         * @details 다시 만들 수 없는 사용자 데이터(세이브 슬롯 · 장치 키 · 사용자 설정)만 이것으로 쓴다 — 파일마다 fsync 비용(수 ms)이 든다.
-         */
-        [[nodiscard]] static expected<void> writeFileDurable( const AbsolutePath& fileName, const uint8* pData, uint64 size );
-        /**
-         * @brief `writeFileDurable` 과 같고, 임시 파일을 만들 때부터 소유자만 읽고 쓰게 엽니다(POSIX `open( O_CREAT | O_EXCL, 0600 )`). 비밀 파일(장치 키)만 이것으로 쓴다.
-         * @details 쓴 뒤 `chmod` 로 줄이면 그 사이 다른 사용자가 파일을 열어 둘 수 있고, `chmod` 가 지면 계속 읽힌다. 바꿔 끼우기는 권한을 그대로 옮긴다.
-         *          Windows 는 사용자 프로필 폴더의 상속 ACL 을 따른다(비밀은 DPAPI 로 이 사용자에게만 풀린다).
-         */
-        [[nodiscard]] static expected<void> writeOwnerOnlyFileDurable( const AbsolutePath& fileName, const uint8* pData, uint64 size );
         /**
          * @brief 파일의 [offset, offset + maxReadCount) 를 outBytes 에 담습니다.
          * @details 측정한 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) false 입니다. 인자는 64비트라 4 GB 이상의 파일도 다룹니다.
@@ -271,23 +309,11 @@ namespace sw
          * @details `readTextFile` 은 먼저 잰 크기만큼 읽으므로 크기를 0 으로 알리는 의사 파일은 빈 글이 됩니다. 의사 파일은 이것으로 읽고 `fopen` 을 직접 부르지 않습니다.
          */
         [[nodiscard]] static expected<void> readStreamTextFile( const DiskPath& fileName, string& outText, uint64 maxBytes );
-        /** @brief UTF-8 텍스트를 파일로 씁니다. `writeFile` 과 같이 원자적이고, 쓰기 · 닫기 결과를 확인합니다. */
-        [[nodiscard]] static expected<void> writeTextFile( const AbsolutePath& fileName, string_view text );
-        /** @brief `writeTextFile` 의 `FileSyncMode::Durable` 판입니다(`writeFileDurable` 의 설명). */
-        [[nodiscard]] static expected<void> writeTextFileDurable( const AbsolutePath& fileName, string_view text );
         /**
          * @brief 크래시 보고 파일(@p pPath)을 통째로 씁니다. 할당 · 로그 · stdio · 쓰기 문이 없습니다 - 힙이 깨진 크래시 지점(시그널 처리기 포함)에서도 부를 수 있다.
          * @details 원자적이지 않다(임시 파일이 없다). 크래시 경로 밖에서는 `writeFile` 을 쓴다.
          */
         [[nodiscard]] static bool writeCrashFile( const utf8* pPath, const void* pData, size_t size );
-        /** @brief UTF-8 텍스트를 파일 끝에 덧붙입니다(없으면 만듭니다). 쓰기 · 닫기 결과를 확인합니다. 원자적이지 않아(덧붙이다 끊기면 마지막 줄이 잘릴 수 있다) 스풀 · 기록 파일에만 씁니다. */
-        [[nodiscard]] static expected<void> appendTextFile( const AbsolutePath& fileName, string_view text );
-        /**
-         * @brief `appendTextFile` 처럼 덧붙이고, 돌아오기 전에 내용을 저장 장치까지 내립니다. 파일을 새로 만들었으면 폴더 항목도 내립니다.
-         * @details 되돌리기 기록(쓰기 앞 기록)처럼 다음 디스크 변경보다 먼저 남아야 하는 줄에 쓴다. 순서는 POSIX `fsync(2)`(파일 뒤 폴더 — 파일의 fsync 는 폴더 항목을 내리지 않는다),
-         *          Windows `_commit`(`FlushFileBuffers`)이다. 끊긴 마지막 줄은 읽는 쪽이 버린다.
-         */
-        [[nodiscard]] static expected<void> appendTextFileDurable( const AbsolutePath& fileName, string_view text );
         /**
          * @brief 이미 쓴 파일 · 폴더 @p path 를 저장 장치까지 내립니다(파일은 내용, 폴더는 항목 — 이름 바꾸기 · 만들기 · 지우기). 없는 경로는 할 일이 없어 성공입니다.
          * @details 빠른 쓰기(`writeFile`)로 쓴 결과를 되돌리기 기록을 지우기(커밋) 전에 남기는 데 쓴다. Windows 의 폴더 항목은 NTFS 가 기록하므로 할 일이 없다(`flushDirectoryToStorage`).
@@ -300,13 +326,13 @@ namespace sw
          *          순서는 플랫폼과 무관하다 — 폴더마다 이름의 바이트 순이고, 폴더를 만나면 그 안을 먼저 걷는다(부모가 자식보다 앞). OS 순서(NTFS 이름 순, ext4 해시 순)는 쓰지 않는다.
          * @return 디렉터리를 열지 못했거나 순회가 도중에 멈췄으면 false 입니다(콜백이 멈춘 것은 실패가 아닙니다).
          */
-        [[nodiscard]] static bool forEachDirectoryEntry( const DiskPath& directory, bool bRecursive, DirectoryEntryVisitFn visit, void* pContext );
+        [[nodiscard]] static bool forEachDirectoryEntry( const DiskPath& directory, ScanDepth depth, DirectoryEntryVisitFn visit, void* pContext );
         /** @brief 람다 · 함수 객체를 받는 판입니다. 할당하지 않습니다(함수 객체의 주소를 문맥으로 넘긴다). `func` 는 `bool( const DirectoryEntry& )` 입니다. */
         template <typename Func>
-        [[nodiscard]] static bool forEachDirectoryEntry( const DiskPath& directory, bool bRecursive, Func&& func )
+        [[nodiscard]] static bool forEachDirectoryEntry( const DiskPath& directory, ScanDepth depth, Func&& func )
         {
             using FuncType = std::remove_reference_t<Func>;
-            return forEachDirectoryEntry( directory, bRecursive, []( void* pContext, const DirectoryEntry& entry ) -> bool
+            return forEachDirectoryEntry( directory, depth, []( void* pContext, const DirectoryEntry& entry ) -> bool
             { return ( *static_cast<FuncType*>( pContext ) )( entry ); },
                                           const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
         }
@@ -339,29 +365,29 @@ namespace sw
          *         false(목록은 모은 데까지 — 부분 목록을 전부로 믿으면 지울 것 · 구울 것을 빠뜨린다)입니다.
          * @param stopToken 협조 중단 신호입니다(`StopSource::getToken`). 올라가면 알리지 않고 멈추고 false 를 돌려줍니다 — 부른 쪽이 신호를 다시 읽고 목록을 버린다. 기본값(묶이지 않은 토큰)이면 끝까지 훑는다.
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& directory, string_view filterExtension, vector<AbsolutePath>& outListFilePath, bool bRecursive, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& directory, string_view filterExtension, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
         /** @brief 읽기 경로 아래의 파일은 읽기 경로입니다(쓰는 경로로 바뀌지 않는다). */
-        [[nodiscard]] static bool collectFiles( const DiskPath& directory, string_view filterExtension, vector<DiskPath>& outListFilePath, bool bRecursive, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const DiskPath& directory, string_view filterExtension, vector<DiskPath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
         /**
          * @brief 확장자 표(@p pFilterExtension, @p filterCount 개) 가운데 하나에 맞는 파일을 모읍니다. 표가 비면 모두입니다. 나머지는 위와 같습니다.
          * @details 열거하면서 거른다 — 모두 모은 뒤 거르면 맞지 않는 파일의 경로까지 만든다. 확장자 표는 종류 등록의 것을 넘긴다(글을 다시 적지 않는다).
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& directory, const string_view* pFilterExtension, size_t filterCount, vector<AbsolutePath>& outListFilePath, bool bRecursive,
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& directory, const string_view* pFilterExtension, size_t filterCount, vector<AbsolutePath>& outListFilePath, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
         /** @brief 읽기 경로 폴더의 판입니다. */
-        [[nodiscard]] static bool collectFiles( const DiskPath& directory, const string_view* pFilterExtension, size_t filterCount, vector<DiskPath>& outListFilePath, bool bRecursive,
+        [[nodiscard]] static bool collectFiles( const DiskPath& directory, const string_view* pFilterExtension, size_t filterCount, vector<DiskPath>& outListFilePath, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
         /** @brief 디렉터리 아래의 폴더를 모읍니다(경로 규칙 · 반환은 collectFiles 와 같습니다). */
-        [[nodiscard]] static bool collectFolders( const AbsolutePath& directory, vector<AbsolutePath>& outListFolder, bool bRecursive );
+        [[nodiscard]] static bool collectFolders( const AbsolutePath& directory, vector<AbsolutePath>& outListFolder, ScanDepth depth );
         /** @brief 읽기 경로 아래의 폴더는 읽기 경로입니다. */
-        [[nodiscard]] static bool collectFolders( const DiskPath& directory, vector<DiskPath>& outListFolder, bool bRecursive );
+        [[nodiscard]] static bool collectFolders( const DiskPath& directory, vector<DiskPath>& outListFolder, ScanDepth depth );
 
     private:
         template <typename PathType>
-        [[nodiscard]] static bool collectFilesInto( const DiskPath& directory, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outListFilePath, bool bRecursive,
+        [[nodiscard]] static bool collectFilesInto( const DiskPath& directory, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outListFilePath, ScanDepth depth,
                                                     const StopToken& stopToken );
         template <typename PathType>
-        [[nodiscard]] static bool collectFoldersInto( const DiskPath& directory, vector<PathType>& outListFolder, bool bRecursive );
+        [[nodiscard]] static bool collectFoldersInto( const DiskPath& directory, vector<PathType>& outListFolder, ScanDepth depth );
     };
 } // namespace sw
 

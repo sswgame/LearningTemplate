@@ -28,7 +28,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
 {
     const AbsolutePath   configFolder = ProcessRoots::get()._project.join( ProjectSettingsEntry::kTableFolder );
     vector<AbsolutePath> listPath;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( configFolder, ".json", listPath, true ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( configFolder, ".json", listPath, ScanDepth::Recursive ) );
     SW_REQUIRE_TRUE( listPath.size() > 30u );
     for ( const AbsolutePath& path : listPath )
     {

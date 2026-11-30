@@ -38,7 +38,7 @@ namespace
         string writeFile( string_view name, const string& text ) const
         {
             const AbsolutePath path = _folder.join( name );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( path, text ).has_value() );
             return string( path.str() );
         }
     };

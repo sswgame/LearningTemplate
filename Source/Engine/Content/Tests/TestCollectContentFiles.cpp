@@ -14,8 +14,8 @@ SW_TEST_CASE( CollectContentFilesTest, LeavesTheScratchDomainOut )
     const AbsolutePath root = test::makeScratchPath( "Content" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/playground/maps" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( AssetPaths::kScratchDomain ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "game/playground/maps/a.scene.xml" ), "<Scene/>" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( AssetPaths::kScratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/playground/maps/a.scene.xml" ), "<Scene/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( AssetPaths::kScratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
 
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( root, ".xml", listFile ) );

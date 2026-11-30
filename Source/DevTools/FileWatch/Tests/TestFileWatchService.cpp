@@ -109,7 +109,7 @@ namespace
     {
         vector<AbsolutePath>  listPath;
         unordered_set<string> uniqueSetFile;
-        if ( FileUtil::collectFiles( root, {}, listPath, true ) == false )
+        if ( FileUtil::collectFiles( root, {}, listPath, ScanDepth::Recursive ) == false )
             return uniqueSetFile; // 빈 집합이라 견주는 쪽이 진다
         for ( const AbsolutePath& path : listPath )
         {
@@ -240,7 +240,7 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "moved" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "copy" ) ).has_value() );
     for ( uint32 number = 0; number < kFileCount; ++number )
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( makeFileName( number ) ), "v1" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "v1" ).has_value() );
 
     ServiceFixture     fixture;
     SetReceiver        receiver;
@@ -257,15 +257,16 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
     {
         const AbsolutePath source = root.join( makeFileName( number ) );
         const AbsolutePath target = root.join( "copy" ).join( makeFileName( number ) );
-        int64              writeTime{ 0 };
-        SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( source, writeTime ) );
+        FileStat           sourceStat{};
+        SW_REQUIRE_TRUE( FileUtil::getFileStat( source, sourceStat ) );
+        const int64 writeTime = static_cast<int64>( sourceStat._writeTime );
         SW_REQUIRE_TRUE( FileUtil::copyFile( source, target ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( target, writeTime - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
     }
     for ( uint32 number = 3 * kGroup; number < 4 * kGroup; ++number ) // 고치기(크기가 바뀐다)
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( makeFileName( number ) ), "version two" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "version two" ).has_value() );
     for ( uint32 number = kFileCount; number < kFileCount + kGroup; ++number ) // 만들기
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( makeFileName( number ) ), "new" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "new" ).has_value() );
 
     fixture._listOpen[0]->pushOverflow();
     fixture._service.update( fixture._nowNanoseconds );
@@ -285,7 +286,7 @@ SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
     const AbsolutePath root = makeFolder( "FolderMove" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "before" ) ).has_value() );
     for ( uint32 number = 0; number < 50; ++number )
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "before" ).join( makeFileName( number ) ), "v1" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "before" ).join( makeFileName( number ) ), "v1" ).has_value() );
 
     ServiceFixture     fixture;
     SetReceiver        receiver;

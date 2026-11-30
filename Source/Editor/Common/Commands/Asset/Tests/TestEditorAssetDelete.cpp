@@ -17,7 +17,7 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteRefusesAReadOnlyFile )
 {
     SW_EXPECT_LOG( "AssetWriter.ReadOnly" );
     const AbsolutePath path = test::makeScratchPath( "locked.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "<Scene/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene/>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
     SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path ) );
@@ -37,7 +37,7 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
     SW_REQUIRE_TRUE( scope.bind( &hotReload ) );
     const ScopedEditorScope scopedEditor( scope );
     const AbsolutePath      path = test::makeScratchPath( "crate.fbx" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, "model" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "model" ).has_value() );
     hotReload.requestSourceImport( "game/test/models/raw/crate.fbx", nullptr ); // 기다리는 원본 하나 — 잡은 `update` 가 시작한다
     SW_REQUIRE_TRUE( hotReload.isImportBusy() );
 

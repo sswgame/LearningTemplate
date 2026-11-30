@@ -286,7 +286,7 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( content.join( "game/playground" ) ).has_value() && FileUtil::ensureDirectoryExists( packFolder ).has_value() );
     for ( const utf8* pName : { "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "handmade.pack" } )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( packFolder.join( pName ), "x" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
     }
     unordered_set<string> setLedger{ "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack" };
     SW_REQUIRE_TRUE( PackCooker::removeOrphanDomainPacks( content, packFolder, setLedger ) );

@@ -42,7 +42,7 @@ namespace sw::editor
         if ( FileUtil::isDirectory( path ) == false )
             return FileUtil::isReadOnlyFile( path ) ? optional<string>{ path.str() } : nullopt; // 없는 파일(새로 만들 자리)은 막지 않는다
         vector<DiskPath> listFile;
-        if ( FileUtil::collectFiles( path, "", listFile, true ) == false )
+        if ( FileUtil::collectFiles( path, "", listFile, ScanDepth::Recursive ) == false )
             return nullopt; // 목록을 못 읽은 폴더는 옮기기 · 지우기 자체가 이유를 남기고 진다
         for ( const DiskPath& filePath : listFile )
         {
@@ -202,7 +202,7 @@ namespace sw::editor
     AssetWriteResult AssetWriter::writeText( const DiskPath& path, string_view text )
     {
         return save( path, [text]( const AbsolutePath& writable )
-        { return FileUtil::writeTextFile( writable, text ).has_value(); } );
+        { return FileUtil::writeFile( writable, text ).has_value(); } );
     }
 
     AssetWriteResult AssetWriter::writeBytes( const DiskPath& path, span<const uint8> bytes )

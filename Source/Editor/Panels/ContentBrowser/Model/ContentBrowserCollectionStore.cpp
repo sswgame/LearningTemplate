@@ -365,7 +365,7 @@ namespace sw::editor
             return false;
         }
         const string text = toText( bShared );
-        if ( filePath.empty() || FileUtil::writeTextFile( filePath, text ).has_value() == false )
+        if ( filePath.empty() || FileUtil::writeFile( filePath, text ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "ContentBrowserCollectionStore.NotSaved", "Content Browser collections could not be saved to %#", string( filePath.str() ).c_str() );
             return false;

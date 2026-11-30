@@ -48,7 +48,7 @@ namespace sw::editor
                         mapSidecarStat.emplace( string( entry._path.substr( 0, entry._path.size() - AssetMeta::kExtension.size() ) ), entry._fileStat );
                     return true;
                 };
-                const bool bListed = FileUtil::forEachDirectoryEntry( folderPath, true, collectEntry );
+                const bool bListed = FileUtil::forEachDirectoryEntry( folderPath, ScanDepth::Recursive, collectEntry );
                 if ( bListed == false )
                     SW_LOG_WARNING_ID( "EditorContentScan.FolderUnreadable", "Content folder '%#' could not be walked - the list is incomplete", folder.str() );
                 for ( size_t index = firstFile; index < outListFile.size(); ++index )
@@ -57,6 +57,15 @@ namespace sw::editor
                     if ( itSidecar != mapSidecarStat.end() )
                         outListFile[index]._sidecarStat = itSidecar->second;
                 }
+                return bListed;
+            }
+
+            /** @brief 훑은 목록에서 옛 작업 도메인 자리와 곁 서술을 뺍니다(`collectFiles` 네 판의 공통 몸통). @p bListed 를 그대로 돌려줍니다. */
+            template <typename PathType>
+            [[nodiscard]] static bool keepListed( const bool bListed, vector<PathType>& inoutListFilePath )
+            {
+                (void)VectorUtil::removeIf( inoutListFilePath, []( const PathType& path )
+                { return isLeftoverScratch( path.str() ) || EditorContentScan::isListedFile( path.str() ) == false; } );
                 return bListed;
             }
         };
@@ -68,38 +77,26 @@ namespace sw::editor
         return StringUtil::endsWith( assetID, AssetMeta::kExtension, true ) == false;
     }
 
-    bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, bool bRecursive, const StopToken& stopToken )
+    bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        const bool bListed = FileUtil::collectFiles( folder, extension, outListFilePath, bRecursive, stopToken );
-        (void)VectorUtil::removeIf( outListFilePath, []( const AbsolutePath& path )
-        { return EditorContentScanInternal::isLeftoverScratch( path.str() ) || isListedFile( path.str() ) == false; } );
-        return bListed;
+        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, extension, outListFilePath, depth, stopToken ), outListFilePath );
     }
 
-    bool EditorContentScan::collectFiles( const DiskPath& folder, string_view extension, vector<DiskPath>& outListFilePath, bool bRecursive, const StopToken& stopToken )
+    bool EditorContentScan::collectFiles( const DiskPath& folder, string_view extension, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        const bool bListed = FileUtil::collectFiles( folder, extension, outListFilePath, bRecursive, stopToken );
-        (void)VectorUtil::removeIf( outListFilePath, []( const DiskPath& path )
-        { return EditorContentScanInternal::isLeftoverScratch( path.str() ) || isListedFile( path.str() ) == false; } );
-        return bListed;
+        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, extension, outListFilePath, depth, stopToken ), outListFilePath );
     }
 
-    bool EditorContentScan::collectFiles( const AbsolutePath& folder, const string_view* pExtension, size_t extensionCount, vector<AbsolutePath>& outListFilePath, bool bRecursive,
+    bool EditorContentScan::collectFiles( const AbsolutePath& folder, const string_view* pExtension, size_t extensionCount, vector<AbsolutePath>& outListFilePath, const ScanDepth depth,
                                           const StopToken& stopToken )
     {
-        const bool bListed = FileUtil::collectFiles( folder, pExtension, extensionCount, outListFilePath, bRecursive, stopToken );
-        (void)VectorUtil::removeIf( outListFilePath, []( const AbsolutePath& path )
-        { return EditorContentScanInternal::isLeftoverScratch( path.str() ) || isListedFile( path.str() ) == false; } );
-        return bListed;
+        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, pExtension, extensionCount, outListFilePath, depth, stopToken ), outListFilePath );
     }
 
-    bool EditorContentScan::collectFiles( const DiskPath& folder, const string_view* pExtension, size_t extensionCount, vector<DiskPath>& outListFilePath, bool bRecursive,
+    bool EditorContentScan::collectFiles( const DiskPath& folder, const string_view* pExtension, size_t extensionCount, vector<DiskPath>& outListFilePath, const ScanDepth depth,
                                           const StopToken& stopToken )
     {
-        const bool bListed = FileUtil::collectFiles( folder, pExtension, extensionCount, outListFilePath, bRecursive, stopToken );
-        (void)VectorUtil::removeIf( outListFilePath, []( const DiskPath& path )
-        { return EditorContentScanInternal::isLeftoverScratch( path.str() ) || isListedFile( path.str() ) == false; } );
-        return bListed;
+        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, pExtension, extensionCount, outListFilePath, depth, stopToken ), outListFilePath );
     }
 
     bool EditorContentScan::isDataXMLPath( string_view path )
@@ -114,15 +111,15 @@ namespace sw::editor
 
     bool EditorContentScan::collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath )
     {
-        const bool bListed = FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, true );
+        const bool bListed = FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, ScanDepth::Recursive );
         (void)VectorUtil::removeIf( outListFilePath, []( const AbsolutePath& path )
         { return EditorContentScanInternal::isLeftoverScratch( path.str() ); } );
         return bListed;
     }
 
-    bool EditorContentScan::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, bool bRecursive )
+    bool EditorContentScan::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
     {
-        const bool bListed = FileUtil::collectFolders( folder, outListFolder, bRecursive );
+        const bool bListed = FileUtil::collectFolders( folder, outListFolder, depth );
         (void)VectorUtil::removeIf( outListFolder, []( const AbsolutePath& path )
         { return EditorContentScanInternal::isLeftoverScratch( path.str() ); } );
         return bListed;

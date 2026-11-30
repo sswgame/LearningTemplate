@@ -61,7 +61,7 @@ namespace sw
             [[nodiscard]] static bool findShadowedInDir( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
             {
                 vector<DiskPath> listOwn;
-                if ( FileUtil::isDirectory( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, true ) == false )
+                if ( FileUtil::isDirectory( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
                 {
                     appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", shadersDir.str() );
                     return false;
@@ -82,7 +82,7 @@ namespace sw
                     if ( StringUtil::toLower( rootDir.c_str() ) == ownDirLower )
                         continue;
                     vector<DiskPath> listRootHeader;
-                    if ( FileUtil::collectFiles( rootDir, ".hlsli", listRootHeader, true ) == false )
+                    if ( FileUtil::collectFiles( rootDir, ".hlsli", listRootHeader, ScanDepth::Recursive ) == false )
                     {
                         appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", rootDir.str() );
                         bClean = false;

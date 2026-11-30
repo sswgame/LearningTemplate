@@ -57,7 +57,7 @@ namespace
             fixed_string<constant::buffer::kMax256> fileName;
             formatstring( fileName.data(), fileName.capacity(), "%#%#", pName, ModuleCatalog::kManifestExtension );
             const AbsolutePath path = _folder.join( fileName );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, makeManifestText( pName, pKind, pExtra ) ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( path, makeManifestText( pName, pKind, pExtra ) ).has_value() );
         }
     };
 } // namespace
@@ -148,7 +148,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ToggleThatBreaksTheGraphDoesNotAsk )
 SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
 {
     const AbsolutePath path = test::makeScratchPath( "Project.module.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( path, makeManifestText( "Project", "Game", "" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeManifestText( "Project", "Game", "" ) ).has_value() );
 
     SW_REQUIRE_TRUE( _model.requestToggle( "GF_Child", false ) );
     _model.applyPendingTo( path );

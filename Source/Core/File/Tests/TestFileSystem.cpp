@@ -35,23 +35,25 @@ SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
 {
     const AbsolutePath root = test::makeScratchPath( "tree" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "a/one.txt" ), "1" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "a/b/c/two.txt" ), "22" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "a/one.txt" ), "1" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "a/b/c/two.txt" ), "22" ).has_value() );
     SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ).has_value() ); // 이미 있으면 성공
 
     uint32 fileCount = 0;
-    SW_EXPECT_TRUE( FileUtil::forEachDirectoryEntry( root, true, TestFileSystemInternal::countEntry, &fileCount ) );
+    SW_EXPECT_TRUE( FileUtil::forEachDirectoryEntry( root, ScanDepth::Recursive, TestFileSystemInternal::countEntry, &fileCount ) );
     SW_EXPECT_EQUAL( 2u, fileCount );
 
     uint32 visitCount = 0;
-    SW_EXPECT_TRUE( FileUtil::forEachDirectoryEntry( root, true, TestFileSystemInternal::stopAtFirst, &visitCount ) ); // 콜백이 멈춘 것은 실패가 아니다
+    SW_EXPECT_TRUE( FileUtil::forEachDirectoryEntry( root, ScanDepth::Recursive, TestFileSystemInternal::stopAtFirst, &visitCount ) ); // 콜백이 멈춘 것은 실패가 아니다
     SW_EXPECT_EQUAL( 1u, visitCount );
 
-    uint64 size = 0;
-    SW_REQUIRE_TRUE( FileUtil::tryGetFileSize( root.join( "a/b/c/two.txt" ), size ) );
-    SW_EXPECT_EQUAL( uint64{ 2 }, size );
-    SW_EXPECT_FALSE( FileUtil::tryGetFileSize( root.join( "a" ), size ) );       // 폴더는 크기가 없다
-    SW_EXPECT_FALSE( FileUtil::tryGetFileSize( root.join( "missing" ), size ) ); // 없는 파일은 0 이 아니라 실패다
+    FileStat stat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( root.join( "a/b/c/two.txt" ), stat ) );
+    SW_EXPECT_EQUAL( uint64{ 2 }, stat._sizeBytes );
+    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "a" ), stat ) );                                 // 폴더는 크기가 없다
+    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat ) );                           // 없는 파일은 0 이 아니라 실패다
+    SW_EXPECT_TRUE( FileUtil::getFileStat( root.join( "a" ), stat, FileStatTarget::FileOrDirectory ) ); // 폴더의 쓰기 시각을 묻는 쪽은 폴더도 받는다
+    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat, FileStatTarget::FileOrDirectory ) );
 
     // 읽기 전용 파일이 있어도 폴더째 지운다.
     SW_REQUIRE_TRUE( FileUtil::setWritable( root.join( "a/one.txt" ), false ).has_value() );
@@ -63,12 +65,12 @@ SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
 SW_TEST_CASE( FileSystemTest, WriteTimeRoundTrips )
 {
     const AbsolutePath file = test::makeScratchPath( "stamp.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "x" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file, "x" ).has_value() );
     const int64 ticks = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, ticks ).has_value() );
-    int64 readTicks = 0;
-    SW_REQUIRE_TRUE( FileUtil::getFileWriteTime( file, readTicks ) );
-    SW_EXPECT_EQUAL( ticks / FileUtil::kFileTimeTicksPerSecond, readTicks / FileUtil::kFileTimeTicksPerSecond );
+    FileStat readStat{};
+    SW_REQUIRE_TRUE( FileUtil::getFileStat( file, readStat ) );
+    SW_EXPECT_EQUAL( ticks / FileUtil::kFileTimeTicksPerSecond, static_cast<int64>( readStat._writeTime ) / FileUtil::kFileTimeTicksPerSecond );
 }
 
 // 순회가 준 도장은 파일에 물은 도장과 같다 — 트리 훑기의 캐시(`AssetScanCache`)가 파일마다 다시 묻지 않고 이 값으로 바뀐 파일을 가린다.
@@ -76,13 +78,13 @@ SW_TEST_CASE( FileSystemTest, DirectoryEntryCarriesTheFileStat )
 {
     const AbsolutePath root = test::makeScratchPath( "walkstamp" );
     const AbsolutePath file = root.join( "sub/stamp.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "sub" ) ).has_value() && FileUtil::writeTextFile( file, "stamp" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "sub" ) ).has_value() && FileUtil::writeFile( file, "stamp" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
     FileStat expected{};
     SW_REQUIRE_TRUE( FileUtil::getFileStat( file, expected ) );
 
     uint32     fileCount = 0;
-    const bool bWalked   = FileUtil::forEachDirectoryEntry( root, true, [&fileCount, &expected]( const DirectoryEntry& entry )
+    const bool bWalked   = FileUtil::forEachDirectoryEntry( root, ScanDepth::Recursive, [&fileCount, &expected]( const DirectoryEntry& entry )
       {
         if ( entry._bDirectory )
         {
@@ -114,7 +116,7 @@ SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
     const AbsolutePath file = test::makeScratchPath( "record.txt" );
     string             text;
     SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( file, text ) == ReadResult::Missing ); // 로그 없음 - 오류 로그가 나면 케이스가 진다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "abc" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file, "abc" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readOptionalTextFile( file, text ) == ReadResult::Read );
     SW_EXPECT_EQUAL( string( "abc" ), text );
 }
@@ -158,7 +160,7 @@ SW_TEST_CASE( FileSystemTest, ToDiskPathNormalizesAndEmptyFails )
 #if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_EQUAL( string( "C:/a/b" ), FileUtil::toDiskPath( "C:\\a\\b" ).str() );
 #endif
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( diskPath, "abc" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, "abc" ).has_value() );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( diskPath ) );
 
     const AbsolutePath emptyPath = FileUtil::toDiskPath( "" ); // 로그 없음 - 오류 로그가 나면 케이스가 진다

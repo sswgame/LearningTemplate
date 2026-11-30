@@ -122,8 +122,8 @@ namespace
         FakeStoreFixture()
         {
             const AbsolutePath folder = _domain.makeDiskFolder( "sql" );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( folder.join( SQLMigrationRunner::kListFileName ), "<SQLMigrationList><Migration _name=\"0000_fake\" _compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( folder.join( "0000_fake.sql" ), "CREATE FAKE" ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( folder.join( SQLMigrationRunner::kListFileName ), "<SQLMigrationList><Migration _name=\"0000_fake\" _compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( folder.join( "0000_fake.sql" ), "CREATE FAKE" ).has_value() );
             _driver.addRows( test::FakeSQLDriver::kNextCommitVersion, { vector<SQLValue>{ SQLValue::makeInt64( 77 ) } }, 1 );
             SQLConnectionPoolConfig settings;
             settings._connection  = "fake";
@@ -750,8 +750,8 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedMigrationStopsTheStartup )
 {
     test::ScopedScratchDomain domain;
     const AbsolutePath        folder = domain.makeDiskFolder( "sql" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( SQLMigrationRunner::kListFileName ), "<SQLMigrationList><Migration _name=\"0000_fake\" _compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "0000_fake.sql" ), "CREATE FAKE" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( SQLMigrationRunner::kListFileName ), "<SQLMigrationList><Migration _name=\"0000_fake\" _compatibility=\"Backward\" /></SQLMigrationList>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "0000_fake.sql" ), "CREATE FAKE" ).has_value() );
     test::FakeSQLDriver         driver;
     const SQLDriverRegistration registration{ driver };
     driver.addResult( "CREATE FAKE", SQLResult::Error );

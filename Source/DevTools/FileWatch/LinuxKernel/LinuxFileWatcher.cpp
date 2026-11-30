@@ -293,7 +293,7 @@ namespace sw
             return rootResult;
 
         bool bLimitReached = false;
-        (void)FileUtil::forEachDirectoryEntry( directoryPath, true, [this, &bLimitReached, pOutListWatchDescriptor]( const DirectoryEntry& entry )
+        (void)FileUtil::forEachDirectoryEntry( directoryPath, ScanDepth::Recursive, [this, &bLimitReached, pOutListWatchDescriptor]( const DirectoryEntry& entry )
         {
             if ( entry._bDirectory && addWatchDirectory( entry.makePath(), pOutListWatchDescriptor ) == WatchAddResult::LimitReached )
                 bLimitReached = true;

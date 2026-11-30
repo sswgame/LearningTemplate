@@ -119,7 +119,7 @@ namespace sw
 
     bool CSVTable::writeFile( const AbsolutePath& path ) const
     {
-        return FileUtil::writeTextFile( path, writeText() ).has_value();
+        return FileUtil::writeFile( path, writeText() ).has_value();
     }
 
     void MemorySnapshotPolicy::validate( ValidationContext& context ) const
@@ -254,7 +254,7 @@ namespace sw
     AbsolutePath MemorySnapshotExport::findLatestFolder( const AbsolutePath& root )
     {
         vector<AbsolutePath> listFolder;
-        if ( FileUtil::collectFolders( root, listFolder, false ) == false || listFolder.empty() )
+        if ( FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
             return {};
         // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 순이 시간 순이다.
         return *std::max_element( listFolder.begin(), listFolder.end() );

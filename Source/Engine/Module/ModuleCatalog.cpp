@@ -472,7 +472,7 @@ namespace sw
         if ( FileUtil::isDirectory( directoryPath ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the module catalog folder does not exist", directoryPath.str() } );
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( directoryPath, ".json", listFile, false ) == false )
+        if ( FileUtil::collectFiles( directoryPath, ".json", listFile, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the module catalog folder cannot be listed", directoryPath.str() } );
         VectorUtil::sort( listFile );
         for ( const AbsolutePath& filePath : listFile )

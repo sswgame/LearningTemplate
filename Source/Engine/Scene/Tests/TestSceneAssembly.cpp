@@ -59,7 +59,7 @@ namespace
 
         static void write( const test::ScopedScratchDomain& domain, const utf8* pFile, const string& text )
         {
-            SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( pFile ), text ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFile ), text ).has_value() );
         }
 
         static string instanceAttribute( const utf8* pFile )

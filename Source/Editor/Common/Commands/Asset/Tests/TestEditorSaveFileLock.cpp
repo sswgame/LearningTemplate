@@ -18,7 +18,7 @@ namespace
     AbsolutePath makeLockTarget( const utf8* pName, const utf8* pText )
     {
         const AbsolutePath path = test::makeScratchPath( pName );
-        (void)FileUtil::writeTextFile( path, pText );
+        (void)FileUtil::writeFile( path, pText );
         return path;
     }
 } // namespace
@@ -53,7 +53,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
     const AbsolutePath changed = makeLockTarget( "changed.xml", "before" );
     SW_REQUIRE_TRUE( EditorSaveFileLock::lock( { kept, changed } ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setWritable( changed, true ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( changed, "after" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( changed, "after" ).has_value() );
 
     const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
     SW_REQUIRE_TRUE( changedPath.has_value() );

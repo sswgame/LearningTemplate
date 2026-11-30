@@ -81,7 +81,7 @@ namespace sw
                     return vector<MaterialTagEntry>{};
                 const DiskPath   domainFolder = listDomainFolder.front();
                 vector<DiskPath> listMaterialFile;
-                if ( FileUtil::collectFiles( domainFolder, Material::kExtension, listMaterialFile, true ) == false )
+                if ( FileUtil::collectFiles( domainFolder, Material::kExtension, listMaterialFile, ScanDepth::Recursive ) == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the materials of a domain could not be listed", domain } );
                 VectorUtil::sort( listMaterialFile, []( const DiskPath& left, const DiskPath& right )
                 { return left.str() < right.str(); } );

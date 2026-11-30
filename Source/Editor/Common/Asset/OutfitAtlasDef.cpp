@@ -297,7 +297,7 @@ namespace sw::editor
             {
                 const AbsolutePath sideFolder = meshFile.removeExtension();
                 if ( FileUtil::isDirectory( sideFolder ) )
-                    (void)EditorContentScan::collectFiles( sideFolder, "", outListPath, true ); // 도중에 멈춘 목록은 collectFiles 가 알리고 결과 해시가 달라져 다음 대조가 다시 굽는다
+                    (void)EditorContentScan::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ); // 도중에 멈춘 목록은 collectFiles 가 알리고 결과 해시가 달라져 다음 대조가 다시 굽는다
                 VectorUtil::sort( outListPath );
             }
 

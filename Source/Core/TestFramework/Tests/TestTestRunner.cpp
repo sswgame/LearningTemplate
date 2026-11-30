@@ -24,7 +24,7 @@ SW_TEST_CASE( TestRunnerTest, ScratchPathIsUniquePerCase )
     const AbsolutePath path = test::makeScratchPath( "probe.txt" );
     SW_EXPECT_TRUE( StringUtil::endsWith( path.str(), "probe.txt" ) );
     SW_EXPECT_TRUE( path.str().find( "TestRunnerTest.ScratchPathIsUniquePerCase" ) != string::npos );
-    SW_EXPECT_TRUE( FileUtil::writeTextFile( path, "scratch" ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::writeFile( path, "scratch" ).has_value() );
 }
 
 SW_TEST_CASE( TestRunnerTest, SnapshotComparesWithTheCommittedFile )
@@ -98,7 +98,7 @@ namespace
         ScratchFileFixture()
             : _path{ test::makeScratchPath( "fixture.txt" ) }
         {
-            (void)FileUtil::writeTextFile( _path, "ready" );
+            (void)FileUtil::writeFile( _path, "ready" );
         }
     };
 

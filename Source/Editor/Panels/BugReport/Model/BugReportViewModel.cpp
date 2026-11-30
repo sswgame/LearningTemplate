@@ -60,7 +60,7 @@ namespace sw::editor
     {
         _listRow.clear();
         vector<AbsolutePath> listFolder;
-        if ( FileUtil::collectFolders( _rootFolder, listFolder, false ) == false )
+        if ( FileUtil::collectFolders( _rootFolder, listFolder, ScanDepth::TopOnly ) == false )
             return; // 아직 한 번도 모으지 않았으면 루트가 없다
         // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 역순이 최근 순이다(BugReport::findLatestDirectory 와 같은 규칙).
         VectorUtil::sort( listFolder, []( const AbsolutePath& lhs, const AbsolutePath& rhs )

@@ -42,8 +42,8 @@ namespace
             project._basePath     = root.join( "Config/Engine/EngineConfig.json" );
             project._overridePath = root.join( PlatformConfigOverride::makeEngineConfigPath( "Test" ) );
             SW_EXPECT_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), project._baseText ).has_value() );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( project._basePath, project._baseText ).has_value() );
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( project._overridePath, kOverrideText ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( project._basePath, project._baseText ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( project._overridePath, kOverrideText ).has_value() );
             return project;
         }
 
@@ -64,7 +64,7 @@ namespace
 SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
 {
     vector<AbsolutePath> listPath;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( ProcessRoots::get()._project.join( "Config/Game" ), ".json", listPath, false ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( ProcessRoots::get()._project.join( "Config/Game" ), ".json", listPath, ScanDepth::TopOnly ) );
     SW_REQUIRE_FALSE( listPath.empty() );
     const AbsolutePath root = test::makeScratchPath( "settings_game_presets" );
     for ( const AbsolutePath& sourcePath : listPath )
@@ -72,7 +72,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         string text;
         SW_REQUIRE_TRUE( FileUtil::readTextFile( sourcePath, text ).has_value() );
         const AbsolutePath copyPath = root.join( PathText::getFileNamePart( sourcePath.str() ) );
-        SW_REQUIRE_TRUE( FileUtil::writeTextFile( copyPath, text ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( copyPath, text ).has_value() );
 
         ProjectSettingsDocument document;
         SW_REQUIRE_TRUE( document.open( *GameConfig::StaticType(), copyPath ) == ReadResult::Read );

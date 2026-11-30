@@ -76,7 +76,7 @@ namespace sw
                     pOptions->_pForceMelee = nullptr;
                     pOptions->_pEnemiesOff = nullptr;
                 }
-                if ( _motionTrace.empty() == false && FileUtil::writeTextFile( gv_shooterMotionTrace.getPath(), _motionTrace ).has_value() == false )
+                if ( _motionTrace.empty() == false && FileUtil::writeFile( gv_shooterMotionTrace.getPath(), _motionTrace ).has_value() == false )
                     SW_LOG_WARNING_ID( "ShooterGameMode.MotionTraceCouldNot", "[Shooter] motion trace '%#' could not be written", gv_shooterMotionTrace.get().c_str() );
             }
 

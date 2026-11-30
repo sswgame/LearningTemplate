@@ -308,13 +308,13 @@ namespace sw
                     uint64 bytes         = 0;
                     for ( const PackCandidateFile& file : candidates._listFile )
                     {
-                        uint64 size = 0;
-                        (void)FileUtil::tryGetFileSize( file._absolutePath, size ); // 크기는 요약에만 쓴다 — 읽지 못하는 파일은 팩 쓰기가 오류로 멈춘다
-                        bytes += size;
+                        FileStat candidateStat{};
+                        (void)FileUtil::getFileStat( file._absolutePath, candidateStat ); // 크기는 요약에만 쓴다 — 읽지 못하는 파일은 팩 쓰기가 오류로 멈춘다
+                        bytes += candidateStat._sizeBytes;
                         if ( ContainerUtil::contains( reach._setIncluded, file._assetID ) == false )
                             continue;
                         ++includedCount;
-                        includedBytes += size;
+                        includedBytes += candidateStat._sizeBytes;
                     }
                     SW_LOG_INFO_ID( "PackCooker.PackReachDomain", "Pack cook reach: %# packs %# of %# files (%# of %# bytes)", candidates._domain, includedCount,
                                     static_cast<uint64>( candidates._listFile.size() ), includedBytes, bytes );
@@ -701,7 +701,7 @@ namespace sw
             {
                 const AbsolutePath   folder = params._projectRoot.join( sw::config::kDirRuntimeGamePreset );
                 vector<AbsolutePath> listConfigPath;
-                const bool           bListed = FileUtil::forEachDirectoryEntry( folder, false, [&listConfigPath]( const DirectoryEntry& entry )
+                const bool           bListed = FileUtil::forEachDirectoryEntry( folder, ScanDepth::TopOnly, [&listConfigPath]( const DirectoryEntry& entry )
                           {
                     if ( entry._bDirectory == false && StringUtil::endsWith( entry._path, ".json" ) )
                         listConfigPath.push_back( entry.makePath() );
@@ -1163,7 +1163,7 @@ namespace sw
                 {
                     text.append( name ).append( "\n" );
                 }
-                return FileUtil::writeTextFile( packOutputDir.join( kCookedPackLedgerName ), text ).has_value();
+                return FileUtil::writeFile( packOutputDir.join( kCookedPackLedgerName ), text ).has_value();
             }
 
             /**
@@ -1177,7 +1177,7 @@ namespace sw
                 if ( FileUtil::isDirectory( packOutputDir ) == false )
                     return true;
                 vector<AbsolutePath> listPackFile;
-                if ( FileUtil::collectFiles( packOutputDir, ".pack", listPackFile, false ) == false )
+                if ( FileUtil::collectFiles( packOutputDir, ".pack", listPackFile, ScanDepth::TopOnly ) == false )
                     return false;
                 const string                             baseName = PackCooker::makePackFileName( domain );
                 StringBuilder<constant::buffer::kMax256> prefixBuilder;
@@ -1582,7 +1582,7 @@ namespace sw
             }
             // 미룬 청크가 없는 도메인도 쓴다 — 지난 쿠킹의 목록이 남아 이번에 쓰지 않은 팩을 가리키지 않게.
             const AbsolutePath path = packOutputDir.join( PackChunkManifest::makeFileName( domain ) );
-            if ( FileUtil::writeTextFile( path, PackChunkManifest::makeText( domainManifest ) ).has_value() == false )
+            if ( FileUtil::writeFile( path, PackChunkManifest::makeText( domainManifest ) ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
                 return false;
@@ -1716,9 +1716,9 @@ namespace sw
             bool bSized = true;
             for ( const PackCookerInternal::PackItem& item : listing._listItem )
             {
-                uint64 sizeBytes = 0;
-                bSized           = bSized && FileUtil::tryGetFileSize( item._absPath, sizeBytes );
-                listSplitEntry.push_back( PackSplitEntry{ item._relativePath, sizeBytes } );
+                FileStat itemStat{};
+                bSized = bSized && FileUtil::getFileStat( item._absPath, itemStat );
+                listSplitEntry.push_back( PackSplitEntry{ item._relativePath, itemStat._sizeBytes } );
             }
             if ( bSized == false )
             {

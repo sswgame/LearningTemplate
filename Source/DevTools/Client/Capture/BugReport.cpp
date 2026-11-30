@@ -256,7 +256,7 @@ namespace sw
         text.appendFormat( "%# = %#\n", Internal::kKeyConfigHash, _configHash );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputFrames, _inputFrameCount );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Internal::formatFloat( _inputSeconds ) );
-        return FileUtil::writeTextFile( directory.join( kInfoFileName ), text.view() ).has_value();
+        return FileUtil::writeFile( directory.join( kInfoFileName ), text.view() ).has_value();
     }
 
     bool BugReport::readInfo( const AbsolutePath& directory, BugReport& outReport )
@@ -321,7 +321,7 @@ namespace sw
     AbsolutePath BugReport::findLatestDirectory( const AbsolutePath& root )
     {
         vector<AbsolutePath> listFolder;
-        if ( FileUtil::collectFolders( root, listFolder, false ) == false || listFolder.empty() )
+        if ( FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
             return {};
         // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 순이 시간 순이다. 같은 초의 -2 · -3 은 뒤에 온다(-10 이 -9 앞에 오지만 같은 초에 열 번은 드물다).
         return *std::max_element( listFolder.begin(), listFolder.end() );
@@ -355,7 +355,7 @@ namespace sw
     bool BugReport::computeFolderHash( const AbsolutePath& directory, uint64& outHash )
     {
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( directory, {}, listFile, true ) == false )
+        if ( FileUtil::collectFiles( directory, {}, listFile, ScanDepth::Recursive ) == false )
             return false;
         VectorUtil::sort( listFile );
         uint64        hash = HashUtil::kFNVOffset64;
@@ -499,7 +499,7 @@ namespace sw
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
         repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto %#\"\n", directory.str() );
-        if ( FileUtil::writeTextFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
+        if ( FileUtil::writeFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 
         SW_LOG_INFO_ID( "BugReport.Saved", "Bug report saved to %# (note: %#)", directory.str(), report._note );

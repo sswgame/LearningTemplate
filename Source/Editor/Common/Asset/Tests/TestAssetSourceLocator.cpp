@@ -22,7 +22,7 @@ namespace
 
         static void write( const AbsolutePath& path, string_view text )
         {
-            SW_EXPECT_TRUE( FileUtil::writeTextFile( path, text ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( path, text ).has_value() );
         }
 
         /** @brief @p name 의 내용 주소 서술 글입니다. */

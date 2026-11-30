@@ -337,7 +337,7 @@ SW_TEST_CASE( InputMapBundleTest, EveryGamePackBundleLoads )
 {
     const AbsolutePath   presetFolder = ProcessRoots::get()._project.join( "Config/Game" );
     vector<AbsolutePath> listPreset;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( presetFolder, ".json", listPreset, false ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( presetFolder, ".json", listPreset, ScanDepth::TopOnly ) );
     SW_REQUIRE_TRUE( listPreset.empty() == false );
     for ( const AbsolutePath& presetPath : listPreset )
     {

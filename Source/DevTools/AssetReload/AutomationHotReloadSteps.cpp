@@ -73,7 +73,7 @@ namespace sw
                 }
                 context.restoreFileAtEnd( configPath, std::move( original ) );
                 // 쓰기 게이트가 허락한 폴더(`Config/Editor`)만 써진다 — 그 밖은 게이트가 까닭을 남기고 쓰기가 진다.
-                if ( FileUtil::writeTextFile( configPath, text ).has_value() == false )
+                if ( FileUtil::writeFile( configPath, text ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax2048> message;
                     formatstring( message.data(), message.capacity(), "could not write '%#' (the automation write gate opens only Config/Editor)", configPath.str() );

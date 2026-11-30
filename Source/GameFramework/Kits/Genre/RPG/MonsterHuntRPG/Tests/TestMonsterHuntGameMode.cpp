@@ -86,9 +86,9 @@ namespace
         [[nodiscard]] bool initialize( const test::ScopedScratchDomain& domain )
         {
             (void)domain.makeDiskFolder( "marsh" ); // 폴더만 만든다
-            if ( FileUtil::writeTextFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), kHuntChartXML ).has_value() == false )
+            if ( FileUtil::writeFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), kHuntChartXML ).has_value() == false )
                 return false;
-            if ( _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) == false || _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) == false || FileUtil::writeTextFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value() == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false ||
+            if ( _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) == false || _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) == false || FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value() == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false ||
                  _scope.bind<const ItemCatalog>( &_items ) == false )
                 return false;
             if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.bind<const MonsterHuntCatalog>( &_catalog ) == false )

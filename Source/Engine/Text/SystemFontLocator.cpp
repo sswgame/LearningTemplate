@@ -38,7 +38,7 @@ namespace sw
             for ( const AbsolutePath& directory : getSystemFontDirectories() )
             {
                 vector<AbsolutePath> listFilePath;
-                if ( FileUtil::collectFiles( directory, {}, listFilePath, true ) == false )
+                if ( FileUtil::collectFiles( directory, {}, listFilePath, ScanDepth::Recursive ) == false )
                     continue;
                 for ( AbsolutePath& filePath : listFilePath )
                 {

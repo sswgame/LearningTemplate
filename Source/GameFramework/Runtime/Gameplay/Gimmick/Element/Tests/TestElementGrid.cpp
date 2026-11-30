@@ -235,7 +235,7 @@ SW_TEST_CASE( ElementGridTest, StateRoundTripAndRejects )
 SW_TEST_CASE( ElementGridTest, ObjectStatusSurvivesRestore )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "rules.elements.xml" ), ElementGridTestTable::kXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "rules.elements.xml" ), ElementGridTestTable::kXML ).has_value() );
     StringBuilder<constant::buffer::kMax512> text;
     text.appendFormat( "<ElementStatusComponent _tablePath=\"%#\" _elementMaterial=\"Wood\" _signalStatus=\"Burning\"/>", test::ScopedScratchDomain::makeID( "rules.elements.xml" ).str() );
     const auto addTorch = [&text]( GameObjectManager& manager )

@@ -127,8 +127,8 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ScanListsOnlyPresetFiles )
 {
     const AbsolutePath folder = test::makeScratchPath( "presets" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "a.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "b.xml" ), "<Other/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "a.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.xml" ), "<Other/>" ).has_value() );
 
     SW_REQUIRE_TRUE( waitForPresetScan( folder ) );
 
@@ -143,7 +143,7 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, CleanListIsNotScannedAgain )
     SW_REQUIRE_TRUE( waitForPresetScan( folder ) );
     SW_EXPECT_TRUE( _model.getPresetFiles().empty() );
 
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "late.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "late.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
     SW_EXPECT_FALSE( _model.pollPresetFilesIn( folder ) );
     SW_EXPECT_TRUE( _model.getPresetFiles().empty() );
 
@@ -157,10 +157,10 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
 {
     const AbsolutePath folder = test::makeScratchPath( "presets" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "first.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "first.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
 
     SW_EXPECT_TRUE( _model.pollPresetFilesIn( folder ) ); // 훑기를 건다 — 결과는 아직 받지 않았다
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( folder.join( "second.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "second.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
     _model.markPresetListStale(); // `savePreset` 이 쓴 뒤 하는 일
 
     SW_REQUIRE_TRUE( waitForPresetScan( folder ) );
@@ -193,8 +193,8 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     SW_EXPECT_FALSE( model.takeUndoMoved() );
 
     const AbsolutePath presetPath = test::makeScratchPath( "undo.gvpreset.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeTextFile( presetPath, bCulling ? R"(<GlobalVariablesPreset><Var name="gv_shadowCascadeCulling" value="false"/></GlobalVariablesPreset>)"
-                                                                   : R"(<GlobalVariablesPreset><Var name="gv_shadowCascadeCulling" value="true"/></GlobalVariablesPreset>)" )
+    SW_REQUIRE_TRUE( FileUtil::writeFile( presetPath, bCulling ? R"(<GlobalVariablesPreset><Var name="gv_shadowCascadeCulling" value="false"/></GlobalVariablesPreset>)"
+                                                               : R"(<GlobalVariablesPreset><Var name="gv_shadowCascadeCulling" value="true"/></GlobalVariablesPreset>)" )
                          .has_value() );
     SW_REQUIRE_TRUE( model.loadPreset( presetPath ) );
     SW_EXPECT_TRUE( pCulling->getValueAsBool() != bCulling );

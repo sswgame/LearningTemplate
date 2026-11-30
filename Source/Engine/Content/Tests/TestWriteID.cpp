@@ -57,7 +57,7 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
     upperFileBuilder.appendFormat( "%#/scratch/write_id_test_not_yet/Upper.txt", content.str() );
     const AbsolutePath upperFile = FileUtil::toDiskPath( upperFileBuilder.view() );
     SW_EXPECT_LOG( "File.CreateRefused" );
-    SW_EXPECT_FALSE( FileUtil::writeTextFile( upperFile, "x" ).has_value() );
+    SW_EXPECT_FALSE( FileUtil::writeFile( upperFile, "x" ).has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( upperFile ) );
 
     // 폴더를 만드는 입구도 같은 규칙이다 — 대문자 이름의 빈 폴더가 생기지 않는다. 소문자 폴더는 만든다.
