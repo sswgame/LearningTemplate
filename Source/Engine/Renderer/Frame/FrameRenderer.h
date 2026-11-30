@@ -283,9 +283,9 @@ namespace sw
          */
         void recordScreenOutput( IRHICommandList& cmd ) { _displayEncode.recordToSwapchain( cmd ); }
         /**
-         * @brief 그래프가 그리지 않은 프레임에서 화면 쓰기 앞에 HDR 출력의 두 RT 를 지금 백버퍼 색 공간에 맞추고, 새로 만든 RT 를 비웁니다.
-         * @details 그린 프레임은 셋업(`ensureTransientResources`)이 같은 일을 한다. 이 프레임에 출력이 SDR 에서 HDR 로 바뀌었는데 RT 가 없으면
-         *          UI 포맷(SDR) PSO 가 HDR 백버퍼에 그려 렌더 타깃 포맷이 어긋난다.
+         * @brief 화면 쓰기 앞(렌더 스레드 UI 패스를 열기 전, 프레임마다)에 패스 PSO(인코딩 · UI 출력)와 HDR 출력의 두 RT 를 지금 백버퍼에 맞추고, 새로 만든 RT 를 비웁니다.
+         * @details 그린 프레임은 셋업(`ensurePassResources` · `ensureTransientResources`)이 이미 맞춰 할 일이 없다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰므로,
+         *          여기서 맞추지 않으면 HDR 백버퍼에 인코딩 PSO 가 없거나 UI 포맷(SDR) PSO 가 HDR 백버퍼에 그린다.
          */
         void prepareScreenOutput( IRHICommandList& cmd );
         /**

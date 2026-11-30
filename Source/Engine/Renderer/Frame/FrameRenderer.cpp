@@ -1001,7 +1001,8 @@ namespace sw
             return;
         if ( _bPassResourcesReady != SW_FALSE )
         {
-            // 스왑체인을 다시 만들며 백버퍼 형식이 바뀔 수 있다(Vulkan 표면이 다른 형식만 줄 때). 출력 패스 PSO 는 셋업에서만 만드므로 여기서 빠진 형식 변형을 더한다 —
+            // 스왑체인을 다시 만들며 백버퍼 형식이 바뀔 수 있다(Vulkan 표면이 다른 형식만 줄 때 · HDR 출력 전환). 그린 프레임의 셋업과 화면 쓰기 앞(`prepareScreenOutput`)이 모두 여기를 지나므로
+            // 그리지 않은 프레임에 바뀐 형식도 화면 쓰기 전에 잡힌다. 출력 패스 PSO 는 셋업에서만 만드므로 여기서 빠진 형식 변형을 더한다 —
             // 없으면 `findOutputPSO` 가 멈춘다. `createPassPSOs` 는 이미 있는 PSO 를 다시 만들지 않는다(빠진 것만).
             if ( _pDevice->getBackBufferFormat() != _passResourcesBackBufferFormat )
             {
@@ -1241,6 +1242,8 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
+        // 인코딩 · UI 출력 PSO 는 지금 백버퍼 형식으로 있어야 한다. 형식이 바뀐 것을 그린 프레임만 알면 기동부터 HDR 인 첫 프레임이 PSO 없이 인코딩한다.
+        ensurePassResources();
         prepareDisplayEncode();
         _displayEncode.recordPendingClear( cmd );
     }
