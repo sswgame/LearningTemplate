@@ -83,7 +83,7 @@ namespace sw
                         if ( pipelineIt == mapPipeline.end() )
                         {
                             unique_ptr<RenderPipelineAsset> pPipeline = make_unique<RenderPipelineAsset>();
-                            if ( pPipeline->loadFromXMLFile( AssetID{ string_view( path.get() ) } ) == false )
+                            if ( pPipeline->load( AssetID{ string_view( path.get() ) }, SerializeFormat::XML ) == false )
                             {
                                 SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineUnreadable", "Scene cook: shipped pipeline '%#' (render layer '%#') could not be read", path.get(), layer._sourceName );
                                 return false;

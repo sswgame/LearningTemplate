@@ -26,10 +26,11 @@ namespace
 SW_TEST_CASE( ImportConfigReadTest, TextureRuleOverridesOnlyWrittenKeys )
 {
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({
+    SW_REQUIRE_TRUE( config.load( R"({
         "presets": { "Base": { "format": "BC5", "sRGB": false, "swizzle": "BGRA" } },
         "rules": [ { "name": "Normal", "inherits": "Base", "generateMips": false, "filter": { "includePatterns": ["*_n.*"], "excludePaths": ["ui/"] } } ]
-    })" ) );
+    })",
+                                  sw::SerializeFormat::JSON ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
     const sw::editor::TextureImportRule& rule = config.getRules()[0];
     SW_EXPECT_TRUE( rule._format == sw::editor::TextureImportFormat::BC5 );
@@ -63,13 +64,13 @@ SW_TEST_CASE( ImportConfigReadTest, UnknownKeysAndNamesFailTheLoad )
 {
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "generate_mips": false } ] })" ) );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "filter": { "include_patterns": ["*"] } } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "generate_mips": false } ] })", sw::SerializeFormat::JSON ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "filter": { "include_patterns": ["*"] } } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "format": "BC2" } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "format": "BC2" } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_LOG( "JSONFields.UnknownKey" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rule": [] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rule": [] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
 }
 
@@ -89,11 +90,11 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
 
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "TextureImportConfig.SRGBWithoutPair" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "name": "Normal", "format": "BC5", "filter": { "includePatterns": ["*_n.*"] } } ] })" ) ); // sRGB 기본값은 true
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "presets": { "Base": { "format": "BC4", "sRGB": true } }, "rules": [ { "name": "Mask", "inherits": "Base" } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "Normal", "format": "BC5", "filter": { "includePatterns": ["*_n.*"] } } ] })", sw::SerializeFormat::JSON ) ); // sRGB 기본값은 true
+    SW_EXPECT_FALSE( config.load( R"({ "presets": { "Base": { "format": "BC4", "sRGB": true } }, "rules": [ { "name": "Mask", "inherits": "Base" } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
 
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } }, { "name": "All", "format": "BC7" } ] })" ) );
+    SW_REQUIRE_TRUE( config.load( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } }, { "name": "All", "format": "BC7" } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_TRUE( config.resolveRule( "game/textures_raw/brick_n.png", { makeOverride( "sRGB", "true" ) } ).hasError() );
     SW_EXPECT_TRUE( config.resolveRule( "game/textures_raw/brick.png", { makeOverride( "format", R"("BC6H")" ) } ).hasError() );
     SW_EXPECT_FALSE( config.resolveRule( "game/textures_raw/brick.png", { makeOverride( "format", R"("BC1")" ) } ).hasError() );
@@ -105,10 +106,10 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
 SW_TEST_CASE( ImportConfigReadTest, FailedReloadKeepsThePreviousRules )
 {
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "presets": { "Base": { "format": "BC7" } }, "rules": [ { "name": "Kept", "inherits": "Base" } ] })" ) );
+    SW_REQUIRE_TRUE( config.load( R"({ "presets": { "Base": { "format": "BC7" } }, "rules": [ { "name": "Kept", "inherits": "Base" } ] })", sw::SerializeFormat::JSON ) );
     // 프리셋은 읽힌 뒤 규칙에서 진다 — 반쯤 읽은 새 프리셋도 남지 않아야 한다.
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "presets": { "Other": { "format": "BC1" } }, "rules": [ { "generate_mips": false } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "presets": { "Other": { "format": "BC1" } }, "rules": [ { "generate_mips": false } ] })", sw::SerializeFormat::JSON ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
     SW_EXPECT_EQUAL( sw::string( "Kept" ), config.getRules()[0]._name );
     SW_EXPECT_TRUE( config.getRules()[0]._format == sw::editor::TextureImportFormat::BC7 );
@@ -122,7 +123,7 @@ SW_TEST_CASE( ImportConfigReadTest, FailedReloadKeepsThePreviousRules )
 SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties )
 {
     sw::editor::ModelImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ {
+    SW_REQUIRE_TRUE( config.load( R"({ "rules": [ {
         "name": "A",
         "translation": [-2.0, 0.0, -1.5],
         "clips": ["Idle", "Run"],
@@ -130,7 +131,8 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
         "recenter": "BottomCenter",
         "fracture": { "pattern": "Slices", "volume": "Bounds", "pieces": 24, "levels": [4, 8], "slices": [2, 3, 4], "interiorColor": "0.5, 0.25, 0.75, 1", "impactPoint": "1, 2, 3" },
         "lods": [ { "triangleRatio": 0.5 }, { "triangleRatio": 0.25, "maxError": 0.05 } ]
-    } ] })" ) );
+    } ] })",
+                                  sw::SerializeFormat::JSON ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
     const sw::editor::ModelImportRule& rule = config.getRules()[0];
     SW_EXPECT_NEAR( -2.0f, rule._arrTranslation[0], 1e-6 );
@@ -159,15 +161,15 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleRejectsBadValues )
 {
     sw::editor::ModelImportConfig config;
     SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "animationSampleRate": 0 } ] })" ) );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "fracture": { "levels": [0] } } ] })" ) );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "fracture": { "sliceJitter": 0.9 } } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationSampleRate": 0 } ] })", sw::SerializeFormat::JSON ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "fracture": { "levels": [0] } } ] })", sw::SerializeFormat::JSON ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "fracture": { "sliceJitter": 0.9 } } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "translation": [1, 2] } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "translation": [1, 2] } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_LOG( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "animationCodec": "nope" } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationCodec": "nope" } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_LOG( "ModelImportConfig.EntryNeedsNumbersTriangle" );
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "lods": [ { "triangleRatio": 0.2 }, { "triangleRatio": 0.4 } ] } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "lods": [ { "triangleRatio": 0.2 }, { "triangleRatio": 0.4 } ] } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
 }
 
@@ -177,10 +179,11 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleRejectsBadValues )
 SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
 {
     sw::editor::ModelImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ {
+    SW_REQUIRE_TRUE( config.load( R"({ "rules": [ {
         "name": "Kit", "filter": { "includePatterns": ["kit/**"] }, "importMaterials": false, "animationSampleRate": 24,
         "lods": [ { "triangleRatio": 0.5 } ]
-    } ] })" ) );
+    } ] })",
+                                  sw::SerializeFormat::JSON ) );
 
     const sw::vector<sw::AssetImportOverride> listOverride = { makeOverride( "animationSampleRate", "60" ), makeOverride( "lods", R"([{"triangleRatio": 0.25}])" ),
                                                                makeOverride( "fracture", R"({"pieces": 20, "levels": [3]})" ) };
@@ -202,7 +205,7 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
     SW_EXPECT_EQUAL( sw::string( "raw" ), defaultMatch._rule._animationCodec );
 
     sw::editor::TextureImportConfig textureConfig;
-    SW_REQUIRE_TRUE( textureConfig.loadFromJSONString( R"({ "presets": { "Base": { "format": "BC7" } }, "rules": [ { "name": "All", "inherits": "Base" } ] })" ) );
+    SW_REQUIRE_TRUE( textureConfig.load( R"({ "presets": { "Base": { "format": "BC7" } }, "rules": [ { "name": "All", "inherits": "Base" } ] })", sw::SerializeFormat::JSON ) );
     const sw::editor::TextureImportRuleMatch textureMatch = textureConfig.resolveRule( "game/textures_raw/blocks.png", { makeOverride( "format", R"("BC1")" ), makeOverride( "generateMips", "false" ) } );
     SW_REQUIRE_FALSE( textureMatch.hasError() );
     SW_EXPECT_TRUE( textureMatch._rule._format == sw::editor::TextureImportFormat::BC1 );
@@ -215,7 +218,7 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
 SW_TEST_CASE( ModelImportConfigTest, UnknownOverrideKeyIsAnError )
 {
     sw::editor::ModelImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["kit/**"] } } ] })" ) );
+    SW_REQUIRE_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["kit/**"] } } ] })", sw::SerializeFormat::JSON ) );
 
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
     SW_EXPECT_TRUE( config.resolveRule( "kit/a.glb", { makeOverride( "animationCodek", R"("raw")" ) } ).hasError() );
@@ -234,12 +237,12 @@ SW_TEST_CASE( ModelImportConfigTest, SingleFilePatternIsRejected )
 {
     SW_EXPECT_LOG( "AssetImportConfig.SingleFilePattern" );
     sw::editor::ModelImportConfig config;
-    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["common/models_raw/kaykit/skeleton_minion.glb"] } } ] })" ) );
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["common/models_raw/kaykit/skeleton_minion.glb"] } } ] })", sw::SerializeFormat::JSON ) );
     SW_EXPECT_TRUE( config.getRules().empty() );
-    SW_EXPECT_TRUE( config.loadFromJSONString( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["common/models_raw/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })" ) );
+    SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "name": "Kit", "filter": { "includePatterns": ["common/models_raw/kaykit/**"], "excludePatterns": ["*/skeleton_minion.glb"] } } ] })", sw::SerializeFormat::JSON ) );
 
     sw::editor::TextureImportConfig textureConfig;
-    SW_EXPECT_FALSE( textureConfig.loadFromJSONString( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["game/textures_raw/blocks.png"] } } ] })" ) );
+    SW_EXPECT_FALSE( textureConfig.load( R"({ "rules": [ { "name": "One", "filter": { "includePatterns": ["game/textures_raw/blocks.png"] } } ] })", sw::SerializeFormat::JSON ) );
 }
 
 /**
@@ -250,7 +253,7 @@ SW_TEST_CASE( ImportConfigReadTest, SelectionTextFollowsNamesAndFilters )
     const auto makeText = []( sw::string_view rules )
     {
         sw::editor::TextureImportConfig config;
-        SW_EXPECT_TRUE( config.loadFromJSONString( rules ) );
+        SW_EXPECT_TRUE( config.load( rules, sw::SerializeFormat::JSON ) );
         return config.makeSelectionText();
     };
     const sw::string base = makeText( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } } ] })" );
