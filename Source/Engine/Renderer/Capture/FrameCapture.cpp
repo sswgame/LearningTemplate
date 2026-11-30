@@ -41,9 +41,6 @@ namespace sw
         , _mainPool{ mainPool }
         , _pipeline{ pipeline }
         , _texture{}
-        , _outputWidth{ 0 }
-        , _outputHeight{ 0 }
-        , _exchangeFormat{ RHIFormat::Unknown }
         , _format{ constant::render::kBackBufferFormat }
         , _bEnabled{ SW_FALSE }
         , _bChannelSwizzle{ SW_FALSE }
@@ -53,20 +50,14 @@ namespace sw
 
     void FrameCapture::setPresentEnabled( bool bEnabled )
     {
+        // 켤 때는 만들지 않는다. 그린 프레임마다 `ensurePresent` 가 그 프레임의 출력 크기 · 형식으로 맞추고, 읽는 쪽은 그린 프레임만 읽는다.
         _bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
-        if ( bEnabled )
-        {
-            ensurePresent( _outputWidth, _outputHeight, _exchangeFormat );
-            return;
-        }
-        releasePresent();
+        if ( bEnabled == false )
+            releasePresent();
     }
 
     void FrameCapture::ensurePresent( uint32 outputWidth, uint32 outputHeight, RHIFormat exchangeFormat )
     {
-        _outputWidth    = outputWidth;
-        _outputHeight   = outputHeight;
-        _exchangeFormat = exchangeFormat;
         if ( _pDevice == nullptr || _bEnabled == SW_FALSE )
             return;
         // 캡처는 주 출력과 크기가 같아야 한다(주 시점과 화면 사각형 뷰가 그 안에 그린다). 출력 크기가 바뀌었으면 다시 만든다.

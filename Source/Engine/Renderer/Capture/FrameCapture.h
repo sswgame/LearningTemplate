@@ -55,8 +55,8 @@ namespace sw
         /**
          * @brief Present 결과를 텍스처로도 받아 둘지 정합니다. `-gv_screenshot` 으로 실행할 때와 테스트만 켭니다.
          * @details 켜면 Present 가 백버퍼 대신 캡처 텍스처에 그리고, 그 텍스처를 백버퍼로 복사합니다. 전체 화면 복사가 한 번 더 들어가므로 평소에는 꺼 둡니다.
-         *          켜는 즉시 마지막 출력 크기로 텍스처를 만든다. 트랜지언트 할당은 크기가 그대로면 통째로 건너뛰므로, 켜는 시점이 그 뒤면
-         *          (커맨드라인은 프레임이 돌기 시작한 뒤에야 반영된다) 다음 할당을 기다려서는 영영 만들어지지 않는다. 끄면 텍스처를 놓는다.
+         *          켤 때는 텍스처를 만들지 않는다. 그린 프레임마다 `ensurePresent` 가 그 프레임의 출력 크기 · 형식으로 맞춘다(그리지 않은 프레임은 캡처를 읽지 않는다).
+         *          끄면 텍스처를 놓는다.
          */
         void setPresentEnabled( bool bEnabled );
         /** @brief 켜져 있으면 true 입니다. 텍스처가 아직 없을 수 있습니다. */
@@ -66,7 +66,7 @@ namespace sw
         /** @brief 캡처 텍스처입니다. 없으면 0 입니다. */
         RHITextureHandle getPresentTexture() const { return _texture._texture; }
         /**
-         * @brief 주 출력 크기와 캡처가 블릿을 주고받을 상대의 형식을 받아 두고, 켜져 있으면 캡처 텍스처를 맞춥니다. 같으면 그대로 두고, 다르면 놓고 다시 만듭니다.
+         * @brief 켜져 있으면 캡처 텍스처를 이번 프레임의 주 출력 크기와 블릿 상대의 형식에 맞춥니다. 그린 프레임마다 부릅니다(`FrameRenderer::ensureTransientResources`). 같으면 그대로 두고, 다르면 놓고 다시 만듭니다.
          * @details 캡처는 주 출력과 크기가 같아야 합니다(주 시점과 화면 사각형 뷰가 그 안에 그립니다). 0 이면 기본 트랜지언트 크기를 씁니다.
          * @param exchangeFormat 주 출력이 화면이면 화면 대상의 형식(`IRHIDevice::getUITargetFormat` — 백버퍼 · HDR 의 UI RT 가 모두 이 형식), 출력 RT 면 그 RT 의
          *        형식입니다. 캡처는 앞의 것으로는 블릿되어 나가고 뒤의 것에서는 블릿되어 들어온다. 모르면(`RHIFormat::Unknown`) 계약 형식입니다.
@@ -123,13 +123,9 @@ namespace sw
         const TransientAttachmentPool& _mainPool;
         const RenderPipelineAsset&     _pipeline;
         RHITextureSlot                 _texture;
-        /// @brief 마지막으로 받은 주 출력 크기입니다(`ensurePresent`). 켜는 순간(`setPresentEnabled`) 이 크기로 만듭니다.
-        uint32    _outputWidth;
-        uint32    _outputHeight;
-        RHIFormat _exchangeFormat;  ///< 마지막으로 받은 블릿 상대의 형식(`ensurePresent`)
-        RHIFormat _format;          ///< 캡처 텍스처의 형식(`ensurePresent` 가 고른다)
-        uint8     _bEnabled;        ///< `-gv_screenshot` 실행과 테스트에서만 켭니다(전체 화면 복사가 한 번 더 들어갑니다).
-        uint8     _bChannelSwizzle; ///< 장치가 RGBA8 ↔ BGRA8 를 블릿한다(`RHICapabilities::_bBlitChannelSwizzle`) — 게임 뷰 RT 복사가 받는다
+        RHIFormat                      _format;          ///< 캡처 텍스처의 형식(`ensurePresent` 가 고른다)
+        uint8                          _bEnabled;        ///< `-gv_screenshot` 실행과 테스트에서만 켭니다(전체 화면 복사가 한 번 더 들어갑니다).
+        uint8                          _bChannelSwizzle; ///< 장치가 RGBA8 ↔ BGRA8 를 블릿한다(`RHICapabilities::_bBlitChannelSwizzle`) — 게임 뷰 RT 복사가 받는다
         /// @brief 출력 RT 와 캡처의 크기나 포맷이 달라 복사를 건너뛴다는 것을 한 번만 알리기 위한 래치입니다.
         atomic<uint8> _bMismatchLogged;
 #if !defined( SW_SHIPPING )

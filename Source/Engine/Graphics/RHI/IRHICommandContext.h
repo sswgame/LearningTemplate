@@ -19,6 +19,7 @@ namespace sw
     class RHICheckedTextureBlit;
     class RHICheckedUAVBarrier;
     enum class RHISurfaceTransform : uint8; // 정의는 RHISurfaceTransform.h(리플렉션 열거라 이 헤더가 끌지 않는다)
+    struct RHISurfaceRotation;
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
     enum class RHIRenderPassBeginResult : uint8
@@ -101,10 +102,12 @@ namespace sw
         /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). 이어 그리려고 열어 둔 패스는 닫힌 것으로 본다. */
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
         /**
-         * @brief 열린 패스의 첫 컬러 대상이 주 스왑체인 백버퍼면 장치의 서피스 회전, 그 밖(텍스처 · 보조 창 스왑체인 · 열린 패스 없음)은 Identity 입니다.
+         * @brief 열린 패스의 회전과 논리 크기입니다. 첫 컬러 대상이 주 스왑체인 백버퍼면 장치의 서피스 회전, 그 밖(텍스처 · 보조 창 스왑체인)은 Identity 입니다.
          * @details 남이 연 패스에 그리는 쪽(에디터 ImGui — 렌더 스레드가 화면 대상으로 연다)이 대상을 몰라도 같은 판정(`IRHIDevice::findTargetTransform`)으로 돌린다.
+         *          논리 크기는 열린 패스의 크기에서 구한다. 그리는 쪽이 따로 들고 있는 크기(UI 스레드가 뜬 화면 크기)는 창 크기가 바뀐 프레임에 대상과 어긋난다.
+         *          열린 패스가 없으면 Identity · 크기 0 입니다.
          */
-        [[nodiscard]] RHISurfaceTransform getOpenPassSurfaceTransform() const;
+        [[nodiscard]] RHISurfaceRotation getOpenPassSurfaceRotation() const;
         /**
          * @brief 기반을 거치지 않고 이 스트림에 GPU 복사를 기록하기 전에 네이티브 패스를 닫습니다(`endRenderPass` 와 같다). 열어 둔 패스를 끊으면 `RT.RHI.renderPassResumesBrokenByCopy` 로 센다(컨텍스트의 복사와 같은 칸).
          * @details 복사를 프레임 스트림에 넣는 백엔드(DX12 · Vulkan 의 렌더 스레드 갱신, WebGPU 의 큐 쓰기 앞 제출)만 부른다. DX11 · GL 의 즉시 갱신은 네이티브 패스와 상관없어 패스 묶음이 이어진다.

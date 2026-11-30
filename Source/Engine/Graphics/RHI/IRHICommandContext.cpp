@@ -327,12 +327,19 @@ namespace sw
         setViewport( viewport );
     }
 
-    RHISurfaceTransform IRHICommandContext::getOpenPassSurfaceTransform() const
+    RHISurfaceRotation IRHICommandContext::getOpenPassSurfaceRotation() const
     {
+        if ( _bRenderPassOpen == false )
+            return RHISurfaceRotation{};
         // 보조 창 스왑체인(`_pSwapChain`)은 데스크톱 창이라 미리 돌리지 않는다.
-        if ( _bRenderPassOpen == false || _openPassInfo._bBindColor == SW_FALSE || _openPassInfo._pSwapChain != nullptr )
-            return RHISurfaceTransform::Identity;
-        return getContextDevice().findTargetTransform( _openPassInfo._arrColorTarget[0] );
+        const bool         bScreen = _openPassInfo._bBindColor != SW_FALSE && _openPassInfo._pSwapChain == nullptr;
+        RHISurfaceRotation rotation{
+            bScreen ? getContextDevice().findTargetTransform( _openPassInfo._arrColorTarget[0] ) : RHISurfaceTransform::Identity,
+            RHILogicalExtent{ _passExtent._width, _passExtent._height }
+        };
+        if ( rotation.isAxisSwapped() )
+            rotation._logicalExtent = RHILogicalExtent{ _passExtent._height, _passExtent._width }; // 패스 크기는 실제 이미지 크기다
+        return rotation;
     }
 
     void IRHICommandContext::beginRenderPass( const RHIRenderPassBeginInfo& passInfo )

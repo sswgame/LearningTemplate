@@ -212,11 +212,9 @@ namespace sw
         void executePacketWithoutDrawing( IRHIDevice* pDevice, RenderFramePacket& packet );
         /**
          * @brief 텍스처 구간 업로드 · 비동기 로드 마무리 · 밉 스트리밍입니다. 프레임을 연 쪽(`RenderThread` · `SceneCapture`)이 `beginFrame` 바로 뒤, 아무것도 기록하기 전에 한 번 부릅니다.
-         * @param viewHeightPixels 밉 스트리밍이 화면 크기를 재는 출력 높이입니다.
+         * @param viewHeightPixels 밉 스트리밍이 화면 크기를 재는 출력 높이입니다. 이번 프레임 값(패킷의 `_viewportHeight`)을 넘긴다. 0 이면 밉을 올리고 내리지 않는다.
          */
         static void updateTextureUploads( IRHIDevice* pDevice, uint32 viewHeightPixels );
-        /** @brief 이번 프레임의 출력 높이입니다(`updateTextureUploads`). 아직 그린 적이 없으면 0 입니다. */
-        uint32 getOutputHeight() const { return _state._outputHeight; }
         // ------------------------------------------------------------------------------
         // 3) 조회
         // ------------------------------------------------------------------------------
