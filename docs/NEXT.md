@@ -27,7 +27,6 @@
 - 쓰기 남은 틈: 사용자 설정 · 장치 키 · 텔레메트리 스풀의 `FileUtil::write*` 를 로컬 저장 슬롯으로. 쿠커 밖 `normalizePath(joinPath(...))` 꼴(PackManager 등)을 형식 경로로.
 - RHIFormat 전수 switch 24~31 누락 가능, `RHICheckedTextureBlit::isChannelSwizzlePair` 를 UNORM 짝만으로, `ReplayFile::saveToFile` · `ReplayRawInputTrack::saveToFile` 을 테스트 전용으로.
 - 부모 머티리얼 늦은 알림 경로(matrt2)에 테스트가 없다.
-- Editor `CatalogInheritanceView.cpp` 의 `isMetaAttribute` 사본을 `DataInheritance::isMetaAttribute` 로(taste-skill).
 - 테스트 파일 이름 잔재(TestEditorDocumentOpenUtil · TestEditorAssetReferenceUtil · TestAudioGraphEditUtil · TestAdminToolUtil.cpp)를 주인 이름으로.
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
