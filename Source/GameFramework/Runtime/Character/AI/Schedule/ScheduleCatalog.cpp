@@ -383,7 +383,7 @@ namespace sw
             bPropertiesValid = GameActionCall::compileText( pOnEnd, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
         // 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다.
         bool bOvernight  = false;
-        bPropertiesValid = XMLReadUtil::readOptionalBool( node, "overnight", context, bOvernight ) && bPropertiesValid;
+        bPropertiesValid = XMLReadUtil::readAttribute( node, "overnight", XMLRequirement::Optional, context, bOvernight ) && bPropertiesValid;
         if ( bPropertiesValid == false )
         {
             context.addError( "ScheduleCatalog.BlockInvalidFieldsSkipped", "'%#' has a block with invalid fields - skipped", ownerName );

@@ -6,6 +6,7 @@
 
 #include "Engine/Character/CharacterDataReader.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 using namespace sw;
 
@@ -34,14 +35,23 @@ SW_TEST_CASE( CharacterDataReaderTest, RequiredPropertiesRead )
     XMLNode             root;
     CharacterDataReader reader( "test" );
     SW_REQUIRE_TRUE( reader.parseRoot( document, "<C f=\" 1.5 \" i=\"7\" b=\"true\" v=\"1, 2 3\" n=\"name\" list=\"a, b  c\"/>", "C", root ) );
-    SW_EXPECT_NEAR( 1.5f, reader.readFloat( root, "f" ), 1.0e-6f );
-    SW_EXPECT_EQUAL( 7, reader.readInt( root, "i" ) );
-    SW_EXPECT_TRUE( reader.readBool( root, "b" ) );
-    const float3 vector3 = reader.readFloat3( root, "v" );
+    float32       number = 0.0f;
+    int32         integer{ 0 };
+    bool          bValue = false;
+    float3        vector3{};
+    hashed_string name;
+    reader.readAttribute( root, "f", XMLRequirement::Required, number );
+    reader.readAttribute( root, "i", XMLRequirement::Required, integer );
+    reader.readAttribute( root, "b", XMLRequirement::Required, bValue );
+    reader.readAttribute( root, "v", XMLRequirement::Required, vector3 );
+    reader.readAttribute( root, "n", XMLRequirement::Required, name );
+    SW_EXPECT_NEAR( 1.5f, number, 1.0e-6f );
+    SW_EXPECT_EQUAL( 7, integer );
+    SW_EXPECT_TRUE( bValue );
     SW_EXPECT_NEAR( 3.0f, vector3._z, 1.0e-6f );
-    SW_EXPECT_TRUE( reader.readName( root, "n", true ) == hashed_string( "name" ) );
+    SW_EXPECT_TRUE( name == hashed_string( "name" ) );
     vector<hashed_string> listName{ hashed_string( "stale" ) };
-    reader.readNameList( root, "list", listName );
+    reader.readAttribute( root, "list", XMLRequirement::Required, listName );
     SW_REQUIRE_EQUAL( size_t( 3 ), listName.size() );
     SW_EXPECT_TRUE( listName[2] == hashed_string( "c" ) );
     SW_EXPECT_EQUAL( string( "a b c" ), CharacterDataReader::formatNameList( listName ) );
@@ -51,27 +61,34 @@ SW_TEST_CASE( CharacterDataReaderTest, RequiredPropertiesRead )
 /** @brief [CharacterDataReaderTest] 필수 필드: 없거나 형식이 틀리면 종류마다 오류로 모은다 */
 SW_TEST_CASE( CharacterDataReaderTest, BadPropertiesCollectErrors )
 {
-    SW_EXPECT_LOG( "Character.AttributeMissing" );
-    SW_EXPECT_LOG( "Character.NumberInvalid" );
-    SW_EXPECT_LOG( "Character.IntegerInvalid" );
-    SW_EXPECT_LOG( "Character.BooleanInvalid" );
-    SW_EXPECT_LOG( "Character.Vector3Invalid" );
-    SW_EXPECT_LOG( "Character.NameEmpty" );
+    SW_EXPECT_LOG( "Xml.MissingRequired" );
+    SW_EXPECT_LOG( "Xml.AttributeTypeMismatch" );
+    SW_EXPECT_LOG( "Xml.AttributeShapeMismatch" );
+    SW_EXPECT_LOG( "Xml.EmptyNameSpelled" );
     SW_EXPECT_LOG( "Character.UnknownAttribute" );
     SW_EXPECT_LOG( "Character.ElementUnknown" );
     XMLDocument         document;
     XMLNode             root;
     CharacterDataReader reader( "test" );
     SW_REQUIRE_TRUE( reader.parseRoot( document, "<C f=\"x\" i=\"1.5\" b=\"maybe\" v=\"1 2\" list=\"a none\" known=\"1\"/>", "C", root ) );
-    SW_EXPECT_NEAR( 0.0f, reader.readFloat( root, "missing" ), 1.0e-6f );
-    (void)reader.readFloat( root, "f" );
-    (void)reader.readInt( root, "i" );
-    SW_EXPECT_FALSE( reader.readBool( root, "b" ) );
-    (void)reader.readFloat3( root, "v" );
-    SW_EXPECT_TRUE( reader.readName( root, "absent", true ).empty() );
+    float32 number = 4.0f;
+    int32   integer{ 0 };
+    bool    bValue = false;
+    float3  vector3{};
+    reader.readAttribute( root, "missing", XMLRequirement::Required, number );
+    SW_EXPECT_NEAR( 4.0f, number, 1.0e-6f );
+    reader.readAttribute( root, "f", XMLRequirement::Required, number );
+    reader.readAttribute( root, "i", XMLRequirement::Required, integer );
+    reader.readAttribute( root, "b", XMLRequirement::Required, bValue );
+    SW_EXPECT_FALSE( bValue );
+    reader.readAttribute( root, "v", XMLRequirement::Required, vector3 );
+    hashed_string name;
+    reader.readAttribute( root, "absent", XMLRequirement::Required, name );
+    SW_EXPECT_TRUE( name.empty() );
+    // 빈 이름의 철자가 섞인 목록은 오류이고 목록은 그대로다.
     vector<hashed_string> listName;
-    reader.readNameList( root, "list", listName );
-    SW_EXPECT_EQUAL( size_t( 1 ), listName.size() );
+    reader.readAttribute( root, "list", XMLRequirement::Required, listName );
+    SW_EXPECT_TRUE( listName.empty() );
     const utf8* const arrKnown[] = { "f", "i", "b", "v", "list" };
     reader.reportUnknownAttributes( root, arrKnown );
     reader.reportUnknownElement( root );
@@ -81,26 +98,28 @@ SW_TEST_CASE( CharacterDataReaderTest, BadPropertiesCollectErrors )
 /** @brief [CharacterDataReaderTest] 선택 필드: 없으면 넣어 둔 값이 남고, 깨졌으면 값은 그대로에 오류만 남는다. 필수가 아닌 이름은 비어도 된다 */
 SW_TEST_CASE( CharacterDataReaderTest, OptionalPropertiesKeepValue )
 {
-    SW_EXPECT_LOG( "Character.NumberInvalid" );
+    SW_EXPECT_LOG( "Xml.AttributeTypeMismatch" );
     XMLDocument         document;
     XMLNode             root;
     CharacterDataReader reader( "test" );
     SW_REQUIRE_TRUE( reader.parseRoot( document, "<C ok=\"2\" bad=\"x\" flag=\"false\" v=\"1 2 3\"/>", "C", root ) );
     float32 value = 9.0f;
-    reader.readOptionalFloat( root, "absent", value );
+    reader.readAttribute( root, "absent", XMLRequirement::Optional, value );
     SW_EXPECT_NEAR( 9.0f, value, 1.0e-6f );
-    SW_EXPECT_TRUE( reader.readName( root, "absent", false ).empty() );
+    hashed_string name;
+    reader.readAttribute( root, "absent", XMLRequirement::Optional, name );
+    SW_EXPECT_TRUE( name.empty() );
     SW_EXPECT_FALSE( reader.hasError() );
-    reader.readOptionalFloat( root, "ok", value );
+    reader.readAttribute( root, "ok", XMLRequirement::Optional, value );
     SW_EXPECT_NEAR( 2.0f, value, 1.0e-6f );
     bool bFlag = true;
-    reader.readOptionalBool( root, "flag", bFlag );
+    reader.readAttribute( root, "flag", XMLRequirement::Optional, bFlag );
     SW_EXPECT_FALSE( bFlag );
     float3 vector3{};
-    reader.readOptionalFloat3( root, "v", vector3 );
+    reader.readAttribute( root, "v", XMLRequirement::Optional, vector3 );
     SW_EXPECT_NEAR( 2.0f, vector3._y, 1.0e-6f );
     SW_EXPECT_FALSE( reader.hasError() );
-    reader.readOptionalFloat( root, "bad", value );
+    reader.readAttribute( root, "bad", XMLRequirement::Optional, value );
     SW_EXPECT_NEAR( 2.0f, value, 1.0e-6f );
     SW_EXPECT_TRUE( reader.hasError() );
     SW_EXPECT_FALSE( reader.finish() );
@@ -117,15 +136,17 @@ SW_TEST_CASE( CharacterDataReaderTest, FormatsRoundTrip )
     XMLNode             root;
     CharacterDataReader reader( "test" );
     SW_REQUIRE_TRUE( reader.parseRoot( document, "<C r=\"10 20 30\"/>", "C", root ) );
-    const quaternion rotation = reader.readRotation( root, "r" );
+    quaternion rotation{};
+    reader.readAttribute( root, "r", XMLRequirement::Required, rotation );
 
     XMLDocument                              written;
     XMLNode                                  writtenRoot;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<C r=\"%#\"/>", CharacterDataReader::formatRotation( rotation ) );
     SW_REQUIRE_TRUE( reader.parseRoot( written, xml.view(), "C", writtenRoot ) );
-    const quaternion again = reader.readRotation( writtenRoot, "r" );
-    const float32    dot   = rotation._x * again._x + rotation._y * again._y + rotation._z * again._z + rotation._w * again._w;
+    quaternion again{};
+    reader.readAttribute( writtenRoot, "r", XMLRequirement::Required, again );
+    const float32 dot = rotation._x * again._x + rotation._y * again._y + rotation._z * again._z + rotation._w * again._w;
     SW_EXPECT_NEAR( 1.0f, MathUtil::abs( dot ), 1.0e-4f );
     SW_EXPECT_FALSE( reader.hasError() );
 }

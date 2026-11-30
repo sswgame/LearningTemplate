@@ -115,8 +115,9 @@ namespace sw
         const XMLNode coreBones = root.findChild( "coreBones" );
         for ( XMLNode bone = coreBones.isValid() ? coreBones.findChild() : XMLNode{}; bone.isValid(); bone = bone.findNextSibling() )
         {
-            const hashed_string name = XMLReadUtil::readOptionalName( bone, "name", context );
-            if ( bone.isNamed( "bone" ) == false || XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, context ) == false || name.empty() )
+            hashed_string name;
+            const bool    bName = XMLReadUtil::readAttribute( bone, "name", XMLRequirement::Required, context, name );
+            if ( bone.isNamed( "bone" ) == false || XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, context ) == false || bName == false )
             {
                 context.addError( "SkeletonBoneLOD.CoreBonesHolds", "<coreBones> holds only <bone name=\"...\"/> elements" );
                 return false;

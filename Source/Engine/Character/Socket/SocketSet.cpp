@@ -19,6 +19,7 @@
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {
@@ -287,7 +288,7 @@ namespace sw
         if ( markWritten( "preview", SocketFieldBit::kPreview ) )
             socket._previewMesh = string( StringUtil::trim( params._preview ) );
         if ( markWritten( "fallback", SocketFieldBit::kFallback ) )
-            reader.readNameList( node, "fallback", socket._listFallback );
+            reader.readAttribute( node, "fallback", XMLRequirement::Optional, socket._listFallback );
         if ( markWritten( "anchor", SocketFieldBit::kAnchor ) )
             socket._anchor = params._anchor;
         _listSocket.push_back( std::move( socket ) );

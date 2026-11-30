@@ -88,7 +88,7 @@ namespace sw::editor
                 if ( bNamed == false )
                     continue;
                 bFound = true;
-                // 읽기(`readFloat3` · `readRotationDegrees`)와 같은 배치로 쓴다 — 회전은 도 단위 [피치, 요, 롤].
+                // 읽기(`XMLReadUtil::readAttribute` 의 float3 · quaternion)와 같은 배치로 쓴다. 회전은 도 단위 [피치, 요, 롤].
                 const float3 degrees           = params._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
                 const bool   bHasTranslation   = params._translation.getLengthSquared() > 0.0f;
                 const bool   bHasRotation      = degrees.getLengthSquared() > 0.0f;

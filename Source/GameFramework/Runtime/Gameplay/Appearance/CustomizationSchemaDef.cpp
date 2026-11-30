@@ -208,7 +208,7 @@ namespace sw
                 }
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
                 {
-                    param._defaultOption = XMLReadUtil::readOptionalName( node, "default", context ); // 적지 않으면 첫 선택지
+                    (void)XMLReadUtil::readAttribute( node, "default", XMLRequirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
                     if ( param._listOption.empty() )
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
                     else if ( param._defaultOption.empty() )

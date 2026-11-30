@@ -237,16 +237,45 @@ SW_TEST_CASE( XMLDocumentTest, RequiredFloat3NeedsTheAttribute )
 
     sw::ValidationContext context( "test.xml" );
     sw::float3            value{ 9.0f, 9.0f, 9.0f };
-    SW_REQUIRE_TRUE( sw::XMLReadUtil::readRequiredFloat3( point, "offset", context, value ) );
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( point, "offset", sw::XMLRequirement::Required, context, value ) );
     SW_EXPECT_EQUAL( 1.0f, value._x );
     SW_EXPECT_EQUAL( 2.5f, value._y );
     SW_EXPECT_EQUAL( -3.0f, value._z );
 
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readRequiredFloat3( point, "absent", context, value ) );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readRequiredFloat3( point, "pair", context, value ) );
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( point, "absent", sw::XMLRequirement::Optional, context, value ) ); // 선택은 없어도 된다
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( point, "absent", sw::XMLRequirement::Required, context, value ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( point, "pair", sw::XMLRequirement::Optional, context, value ) );
     SW_EXPECT_EQUAL( 2.5f, value._y ); // 실패한 읽기는 값을 바꾸지 않는다
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( context.getIssues().size() ) );
-    SW_EXPECT_EQUAL( sw::string( "GameData.AttributeMissing" ), sw::string( context.getIssues()[0]._pLogID ) );
-    SW_EXPECT_EQUAL( sw::string( "GameData.AttributeShapeMismatch" ), sw::string( context.getIssues()[1]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( context.getIssues()[0]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.AttributeShapeMismatch" ), sw::string( context.getIssues()[1]._pLogID ) );
     SW_EXPECT_EQUAL( sw::string( "test.xml" ), context.getIssues()[0]._sourceLabel ); // 출처 이름은 report 가 머리에 단다
+}
+
+/**
+ * @brief [XMLDocumentTest] 이름 · 이름 목록 속성은 빈 이름의 철자(`none`)를 오류로 막고 값을 그대로 둔다. 빈 글은 적지 않은 것이다
+ * @details 결함: 리그 · 캐릭터 · 공용 읽기가 따로 있을 때 한 곳은 목록에 맞는 이름만 남기고, 한 곳은 빈 글을 이름 오류로 보았다.
+ */
+SW_TEST_CASE( XMLDocumentTest, NameAttributesRejectTheEmptyNameSpelling )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Root><Bone name=" spine " blank="  " empty="None" list="a, b" bad="a none"/></Root>)" ) );
+    const sw::XMLNode bone = document.getRoot( "Root" ).findChild( "Bone" );
+
+    sw::ValidationContext context( "names.xml" );
+    sw::hashed_string     name;
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "name", sw::XMLRequirement::Required, context, name ) );
+    SW_EXPECT_TRUE( name == sw::hashed_string( "spine" ) );
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( bone, "blank", sw::XMLRequirement::Optional, context, name ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "empty", sw::XMLRequirement::Optional, context, name ) );
+    SW_EXPECT_TRUE( name == sw::hashed_string( "spine" ) );
+
+    sw::vector<sw::hashed_string> listName;
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "list", sw::XMLRequirement::Required, context, listName ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "bad", sw::XMLRequirement::Required, context, listName ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( context.getIssues().size() ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[0]._pLogID ) );
+    SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[1]._pLogID ) );
 }
