@@ -384,9 +384,10 @@ namespace sw
                 return true;
             }
 
-            /** @brief 폴더 안을 비우고 폴더 자신도 지웁니다(링크는 따라가지 않고 링크만 지운다). 지운 항목 수를 돌려줍니다. */
-            static size_t removeTree( const string& directory )
+            /** @brief 폴더 안을 비우고 폴더 자신도 지웁니다(링크는 따라가지 않고 링크만 지운다). 지운 항목 수를 돌려주고, 폴더 자신을 지웠으면 @p bOutRemovedSelf 가 true 입니다. */
+            static size_t removeTree( const string& directory, bool& bOutRemovedSelf )
             {
+                bool           bChildRemovedSelf = false;
                 CollectContext collected;
                 (void)PlatformFileSystem::forEachChild( directory, collectChild, &collected ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
                 size_t removedCount = 0;
@@ -396,11 +397,12 @@ namespace sw
                     child.push_back( '/' );
                     child.append( collected._listName[index] );
                     if ( collected._listDirectory[index] != 0 )
-                        removedCount += removeTree( child );
+                        removedCount += removeTree( child, bChildRemovedSelf );
                     else if ( PlatformFileSystem::removeEntry( child ) )
                         ++removedCount;
                 }
-                if ( PlatformFileSystem::removeEntry( directory ) )
+                bOutRemovedSelf = PlatformFileSystem::removeEntry( directory );
+                if ( bOutRemovedSelf )
                     ++removedCount;
                 return removedCount;
             }
@@ -1086,13 +1088,22 @@ namespace sw
         const bool                     bFound         = PlatformFileSystem::queryStatus( path.str(), status );
         const string                   directory      = PathText::trimTrailingSlashes( path.str() );
         const bool                     bRealDirectory = bFound && status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false;
-        const size_t                   removedCount   = bRealDirectory ? FileUtilInternal::removeTree( directory ) : ( PlatformFileSystem::removeEntry( directory ) ? 1 : 0 );
+        bool                           bRemovedSelf   = false;
+        size_t                         removedCount   = 0;
+        if ( bRealDirectory )
+            removedCount = FileUtilInternal::removeTree( directory, bRemovedSelf );
+        else
+        {
+            bRemovedSelf = PlatformFileSystem::removeEntry( directory );
+            removedCount = bRemovedSelf ? 1 : 0;
+        }
         if ( removedCount > 0 )
         {
             FileUtilInternal::bumpRemovalEpoch(); // 일부만 지웠어도 지운 항목의 옛 경로는 낡았다
             PlatformFileUtil::recordFileWritten( path );
         }
-        if ( isDirectory( path ) == false )
+        // 성공은 OS 의 지우기 답으로 정한다(`removeFile` 과 같다). 지운 뒤 경로를 다시 물으면 그새 다른 스레드가 같은 이름으로 만든 폴더(풀린 번호를 잡은 트랜잭션)를 못 지운 것으로 본다.
+        if ( bRemovedSelf || isDirectory( path ) == false )
             return {};
         SW_LOG_WARNING_ID( "FileUtil.CouldNotRemoveDirectory", "Could not remove directory '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
         return FileUtilInternal::failIO( "removeDirectory", path.str() );
