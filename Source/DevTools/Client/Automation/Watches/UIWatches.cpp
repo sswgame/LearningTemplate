@@ -1,9 +1,10 @@
 /**
- * @file UIScenarioSteps.cpp
- * @brief 자동화 시나리오의 UI 단계와 감시 값을 정의합니다. `ExpectUI`(포커스 위젯, 활성 화면 문서, 화면 수)를 단언하고 `UILayoutDump` 로 위젯 사각형을 파일에 씁니다.
- *        감시 값: 활성 화면 · 포커스 위젯 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 게임 시간 정지.
- * @details 단계는 시나리오 실행기(`AutomationRunner`)가 레지스트리에서 찾는다(언리얼 Automation Driver 가 위젯을 찾아 단언하는 것에 해당한다).
- *          단계는 등록(`AutomationStepRegistry`)으로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
+ * @file UIWatches.cpp
+ * @brief 자동화 시나리오의 UI 감시 값과 `UILayoutDump`(위젯 사각형을 파일에 쓴다) 단계를 정의합니다.
+ *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 게임 시간 정지.
+ * @details UI 단언은 `<Expect watch="UI.ActiveScreen" isAsset="guid:…"/>` · `<Expect watch="UI.FocusedWidget" is="이름"/>` 처럼 감시 값 단계 하나로 한다
+ *          (언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` 처럼 읽을 값과 연산을 인자로 받는다).
+ *          단계 · 감시 값은 등록(`AutomationStepRegistry` · `AutomationWatchRegistry`)으로만 닿고 이름으로 부르는 곳이 없어 헤더를 두지 않는다.
  */
 #include "pch.h"
 
@@ -31,31 +32,9 @@
 
 namespace sw
 {
-    struct AutomationStep;
-
-    class UISubsystem;
-
-    /**
-     * @struct UIScenarioSteps
-     * @brief `<ExpectUI focus="이름|none" screen="문서 경로|none" screens="수"/>` 입니다. 적은 속성만 확인하며 하나 이상 적어야 합니다.
-     * @details `focus` 는 포커스 위젯의 이름(조각 안이면 `조각.이름`)이고 `none` 은 포커스 없음이다. `screen` 은 활성 화면(입력과 포커스를 받는 맨 위 화면)의 문서 경로
-     *          (`normalizePath` 를 쓰며 대소문자 무시)이고, 코드 화면이거나 없으면 `none` 이다. `screens` 는 메뉴 스택 깊이(`UISubsystem::getMenuStackDepth` — 포커스를 받는 열린 화면, HUD · Overlay · 닫는 중 제외)다.
-     */
-    struct UIScenarioSteps
-    {
-
-        /** @brief 속성을 검사합니다. 모르는 속성, 빈 단계, 수가 아닌 `screens` 면 그 이유입니다. */
-        [[nodiscard]] static expected<void> validateExpectUI( const AutomationStep& step );
-        /** @brief @p ui 가 단계의 기대와 같으면 true 입니다. 다르면 false 를 반환하고 @p outFailure 에 기대와 실제를 둡니다. */
-        [[nodiscard]] static bool isExpectUIMet( const UISubsystem& ui, const AutomationStep& step, string& outFailure );
-    };
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
-        struct UIScenarioStepsInternal
+        struct UIWatchesInternal
         {
             static constexpr utf8 kNone[] = "none";
 
@@ -77,7 +56,7 @@ namespace sw
                 return pScreen->getDocumentPath();
             }
 
-            /** @brief 감시 값 `UI.ActiveScreen` 입니다. 활성 화면의 문서 경로이고, 코드 화면이거나 없으면 `none` 입니다(`ExpectUI screen` 과 같은 규칙). */
+            /** @brief 감시 값 `UI.ActiveScreen` 입니다. 활성 화면(입력과 포커스를 받는 맨 위 화면)의 문서 경로이고, 코드 화면이거나 없으면 `none` 입니다. 문서는 `isAsset` 으로 견준다. */
             [[nodiscard]] static bool readActiveScreen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
@@ -111,7 +90,7 @@ namespace sw
                 return pTree != nullptr ? pTree->findWidgetByID( focus.getFocusedWidget() ) : nullptr;
             }
 
-            /** @brief 감시 값 `UI.FocusedWidget` 입니다. 포커스 위젯 이름이고 없으면 `none` 입니다(`ExpectUI focus` 와 같은 규칙 — `WaitUntil` 로 포커스 이동을 기다린다). */
+            /** @brief 감시 값 `UI.FocusedWidget` 입니다. 포커스 위젯 이름(조각 안이면 `조각.이름`)이고 없으면 `none` 입니다. */
             [[nodiscard]] static bool readFocusedWidget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
@@ -119,6 +98,17 @@ namespace sw
                 if ( pUISystem == nullptr )
                     return false;
                 outValue.setText( describeFocus( *pUISystem ) );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.MenuStackDepth` 입니다. 포커스를 받는 열린 화면 수(`UISubsystem::getMenuStackDepth` — HUD · Overlay · 닫는 중 제외)입니다. */
+            [[nodiscard]] static bool readMenuStackDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                (void)query;
+                const UISubsystem* pUISystem = findReadyUI( outValue );
+                if ( pUISystem == nullptr )
+                    return false;
+                outValue.setNumber( static_cast<float64>( pUISystem->getMenuStackDepth() ) );
                 return true;
             }
 
@@ -229,15 +219,6 @@ namespace sw
                 return true;
             }
 
-            static bool runExpectUI( IAutomationStepContext& runner, const AutomationStep& step )
-            {
-                const UISubsystem& ui = engine::getSubsystem<UISubsystem>();
-                string             failure;
-                if ( UIScenarioSteps::isExpectUIMet( ui, step, failure ) == false )
-                    runner.recordFailure( step, failure );
-                return true;
-            }
-
             /** @brief 상대 경로면 시나리오 산출물 폴더(`Saved/Automation/<이름>/`) 아래에 둡니다. 스크린샷과 같은 위치입니다. */
             static bool runLayoutDump( IAutomationStepContext& runner, const AutomationStep& step )
             {
@@ -268,88 +249,20 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( uiActiveScreen, "UI.ActiveScreen", "Document path of the active UI screen (the top screen taking input and focus); none for a code screen or no screen",
-                               &UIScenarioStepsInternal::readActiveScreen, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIScenarioStepsInternal::readFocusedWidget, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIScenarioStepsInternal::readFocusedText, false, false, Simulation );
+                               &UIWatchesInternal::readActiveScreen, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIWatchesInternal::readFocusedWidget, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiMenuStackDepth, "UI.MenuStackDepth", "Open screens taking focus (HUD, overlays and closing screens are not counted)", &UIWatchesInternal::readMenuStackDepth,
+                               false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIWatchesInternal::readFocusedText, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiFocusedComposition, "UI.FocusedComposition", "IME composition (not yet committed) of the focused text input; empty without one",
-                               &UIScenarioStepsInternal::readFocusedComposition, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiActionGlyph, "UI.ActionGlyph", "Glyph text of the action named by key for the device in use (the [action=] rich text)", &UIScenarioStepsInternal::readActionGlyph,
+                               &UIWatchesInternal::readFocusedComposition, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiActionGlyph, "UI.ActionGlyph", "Glyph text of the action named by key for the device in use (the [action=] rich text)", &UIWatchesInternal::readActionGlyph,
                                false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
-                               &UIScenarioStepsInternal::readGlyphStyle, false, false, Simulation );
+                               &UIWatchesInternal::readGlyphStyle, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
-                               &UIScenarioStepsInternal::readTextOverflowCount, false, false, Render );
-    SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIScenarioStepsInternal::readTimePaused, false, false, Simulation );
-    SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIScenarioStepsInternal::readLoadingScreen );
-    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIScenarioStepsInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{}, Render );
-    SW_AUTOMATION_STEP( uiExpect, "ExpectUI", &UIScenarioStepsInternal::runExpectUI, &UIScenarioSteps::validateExpectUI, AutomationStepOptions{}, Render );
-} // namespace sw
-
-namespace sw
-{
-    expected<void> UIScenarioSteps::validateExpectUI( const AutomationStep& step )
-    {
-        if ( step._listAttribute.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "needs focus, screen or screens" } );
-        // 칸(모르는 이름 · 개수 · 범위)은 리플렉션 구조체가 정한다 — 화면은 경로 칸이라 참조 검사 · 옮기기가 따라간다.
-        AutomationExpectUIParams params;
-        return step.readProperties( params );
-    }
-
-    bool UIScenarioSteps::isExpectUIMet( const UISubsystem& ui, const AutomationStep& step, string& outFailure )
-    {
-        using Internal = UIScenarioStepsInternal;
-        bool bPassed   = true;
-        // 화면 칸은 참조 글(GUID · 경로 · none)이라 읽은 값을 본다 — 적었는지만 단계 속성으로 가른다.
-        AutomationExpectUIParams params;
-        if ( const expected<void> read = step.readProperties( params ); read.has_value() == false )
-        {
-            outFailure += read.error().message(); // 검사 뒤 단계가 바뀌었다(핫 리로드)
-            return false;
-        }
-        if ( const string* pFocus = step.findAttribute( "focus" ); pFocus != nullptr )
-        {
-            const string focused = Internal::describeFocus( ui );
-            if ( focused != *pFocus )
-            {
-                StringBuilder<constant::buffer::kMax256> failure;
-                failure.appendFormat( "focus is '%#', expected '%#'. ", focused, *pFocus );
-                outFailure += failure.view();
-                bPassed = false;
-            }
-        }
-        if ( params._screen.isSet() )
-        {
-            const string& screen   = params._screen.get();
-            const string  active   = Internal::describeActiveScreen( ui );
-            const bool    bNone    = screen == Internal::kNone;
-            const bool    bMatches = bNone ? active == Internal::kNone : PathText::normalizePath( screen ).str() == active;
-            if ( bMatches == false )
-            {
-                StringBuilder<constant::buffer::kMax256> failure;
-                failure.appendFormat( "active screen is '%#', expected '%#'. ", active, screen );
-                outFailure += failure.view();
-                bPassed = false;
-            }
-        }
-        if ( const string* pCount = step.findAttribute( "screens" ); pCount != nullptr )
-        {
-            int32 expected = 0;
-            if ( StringUtil::parseInt( string_view{ *pCount }, expected ) == false )
-            {
-                StringBuilder<constant::buffer::kMax256> failure; // 검사 뒤 단계가 바뀌었다(핫 리로드)
-                failure.appendFormat( "screens '%#' is not a number. ", *pCount );
-                outFailure += failure.view();
-                bPassed = false;
-            }
-            else if ( ui.getMenuStackDepth() != static_cast<uint32>( expected ) )
-            {
-                StringBuilder<constant::buffer::kMax256> failure;
-                failure.appendFormat( "menu stack depth is %#, expected %#. ", ui.getMenuStackDepth(), *pCount );
-                outFailure += failure.view();
-                bPassed = false;
-            }
-        }
-        return bPassed;
-    }
+                               &UIWatchesInternal::readTextOverflowCount, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::readTimePaused, false, false, Simulation );
+    SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::readLoadingScreen );
+    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{}, Render );
 } // namespace sw

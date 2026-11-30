@@ -134,20 +134,6 @@ namespace sw
         string _as{}; ///< 만들 사본 자리(`scratch/…`) — 아직 없는 자리라 글이다
     };
 
-    /** @brief `ExpectUI` 의 인자입니다. 적은 칸만 본다(셋 중 하나 이상) — 판정은 적었는지를 단계 속성으로 가른다(`screen="None"` 은 화면 없음). */
-    REFLECT()
-    struct SW_API AutomationExpectUIParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _focus{};
-        PROPERTY()
-        DataPath _screen; ///< 화면 문서, 화면이 없어야 하면 `none`
-        PROPERTY( Min = 0 )
-        int32 _screens{ 0 };
-    };
-
     /** @brief `LoadScene` 의 인자입니다. */
     REFLECT()
     struct SW_API AutomationLoadSceneParams
@@ -158,26 +144,6 @@ namespace sw
         DataPath _path; ///< 씬(GUID, 작업 사본 `scratch/…` 과 없는 씬을 일부러 여는 단계는 경로 글)
         PROPERTY( Min = 1 )
         uint32 _timeoutFrames{ 600 };
-    };
-
-    /** @brief `ExpectActiveScene` 의 인자입니다 — 활성 씬이 온 에셋 경로. */
-    REFLECT()
-    struct SW_API AutomationExpectActiveSceneParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        DataPath _path;
-    };
-
-    /** @brief `RecordStateHash` · `ExpectStateHash` 의 인자입니다 — 같은 `key` 로 앞에서 잰 활성 씬 상태 해시를 뒤에서 견준다. */
-    REFLECT()
-    struct SW_API AutomationStateHashStepParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _key{}; ///< 기억할 이름(한 시나리오 안에서)
     };
 
     /**
