@@ -156,42 +156,50 @@ namespace sw::internal
 
 // ------------------------------------------------------------------------------
 // 7) DLL export / import — Engine.dll 은 SW_API, 게임/에디터 모듈은 SW_MODULE_API
+//    플랫폼 갈래는 아래 원시 매크로 넷에만 둔다. 라이브러리마다의 매크로(SW_GF_API · SW_EDITOR_API · SW_DEVTOOLS_API …)는 자기 `<X>_EXPORTS` · `<X>_IMPORTS`
+//    정의(CMake `sw_configure_dll_exports`)로 넷 가운데 하나를 고르기만 한다. 언리얼 UBT 가 모듈마다 `<MODULE>_API` 를 DLLEXPORT · DLLIMPORT 로 정의하는 자리다.
 // ------------------------------------------------------------------------------
 #if defined( SW_PLATFORM_WINDOWS )
-    #if defined( SW_EXPORTS )
-        /** @brief Engine.dll 을 빌드할 때 export 합니다. Core 의 OBJECT 라이브러리도 이 매크로로 내보냅니다. */
-        #define SW_API __declspec( dllexport )
-        /**
-         * @brief Engine.dll 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿의 `extern template` 선언에 붙입니다. 내보내는 쪽에서는 비웁니다 —
-         *        인스턴스화 선언에 dllexport 를 붙이면 clang 이 경고합니다(-Wdllexport-explicit-instantiation-decl). 정의 쪽은 `template class SW_API …;` 입니다.
-         */
-        #define SW_API_EXTERN_TEMPLATE
-    #elif defined( SW_IMPORTS )
-        /** @brief Engine.dll 을 사용할 때 import 합니다. */
-        #define SW_API                 __declspec( dllimport )
-        #define SW_API_EXTERN_TEMPLATE __declspec( dllimport )
-    #else
-        /** @brief 정적 링크할 때는 아무것도 붙이지 않습니다. */
-        #define SW_API
-        #define SW_API_EXTERN_TEMPLATE
-    #endif
-
-    #if defined( SW_MODULE_EXPORTS )
-        /** @brief 게임/에디터 모듈 DLL 을 빌드할 때 C-ABI 진입점을 export 합니다. */
-        #define SW_MODULE_API __declspec( dllexport )
-    #else
-        /** @brief 진입점은 GetProcAddress 로만 찾으므로 dllimport 를 쓰지 않습니다. */
-        #define SW_MODULE_API
-    #endif
+    /** @brief 이 이미지가 정의를 내보낸다. */
+    #define SW_DLL_EXPORT __declspec( dllexport )
+    /** @brief 다른 DLL 의 정의를 가져다 쓴다. */
+    #define SW_DLL_IMPORT __declspec( dllimport )
+    /** @brief 정적 링크 · 소스를 직접 컴파일하는 타깃(두 정의 모두 없음)에는 아무것도 붙이지 않는다. */
+    #define SW_DLL_DEFAULT
+    /**
+     * @brief 내보내는 쪽의 `extern template` 선언입니다. 인스턴스화 선언에 dllexport 를 붙이면 clang 이 경고하므로(-Wdllexport-explicit-instantiation-decl) 비운다.
+     *        정의 쪽은 `template class SW_API …;` 이고, 가져다 쓰는 쪽 선언은 `SW_DLL_IMPORT` 다.
+     */
+    #define SW_DLL_EXPORT_EXTERN_TEMPLATE
 #elif defined( SW_PLATFORM_POSIX )
-    /** @brief ELF · Mach-O 에서는 기본 visibility 로 내보냅니다. */
-    #define SW_API                 __attribute__( ( visibility( "default" ) ) )
-    /** @brief 명시적 인스턴스화 선언도 기본 visibility 로 둡니다(숨긴 visibility 로 선언한 참조는 다른 이미지에서 풀리지 않는다). */
-    #define SW_API_EXTERN_TEMPLATE __attribute__( ( visibility( "default" ) ) )
-    /** @brief 모듈 심볼도 기본 visibility 로 내보냅니다. */
-    #define SW_MODULE_API          __attribute__( ( visibility( "default" ) ) )
+    // ELF · Mach-O 는 넷 모두 기본 visibility 다. 명시적 인스턴스화 선언도 숨기면 다른 이미지에서 그 참조가 풀리지 않는다.
+    #define SW_DLL_EXPORT                 __attribute__( ( visibility( "default" ) ) )
+    #define SW_DLL_IMPORT                 __attribute__( ( visibility( "default" ) ) )
+    #define SW_DLL_DEFAULT                __attribute__( ( visibility( "default" ) ) )
+    #define SW_DLL_EXPORT_EXTERN_TEMPLATE __attribute__( ( visibility( "default" ) ) )
 #else
     #error "Unsupported platform"
+#endif
+
+#if defined( SW_EXPORTS )
+    /** @brief Engine.dll 을 빌드할 때 export 합니다. Core 의 OBJECT 라이브러리도 이 매크로로 내보냅니다. */
+    #define SW_API SW_DLL_EXPORT
+    /** @brief Engine.dll 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿의 `extern template` 선언에 붙입니다. */
+    #define SW_API_EXTERN_TEMPLATE SW_DLL_EXPORT_EXTERN_TEMPLATE
+#elif defined( SW_IMPORTS )
+    #define SW_API                 SW_DLL_IMPORT
+    #define SW_API_EXTERN_TEMPLATE SW_DLL_IMPORT
+#else
+    #define SW_API                 SW_DLL_DEFAULT
+    #define SW_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
+#endif
+
+#if defined( SW_MODULE_EXPORTS )
+    /** @brief 게임/에디터 모듈 DLL 을 빌드할 때 C-ABI 진입점을 export 합니다. */
+    #define SW_MODULE_API SW_DLL_EXPORT
+#else
+    /** @brief 진입점은 GetProcAddress 로만 찾으므로 import 쪽이 따로 없다. */
+    #define SW_MODULE_API SW_DLL_DEFAULT
 #endif
 
 // ------------------------------------------------------------------------------

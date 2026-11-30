@@ -29,7 +29,7 @@
 
 - **Core 헤더 묶기:** 네트워크 작은 헤더 7 → 3, 압축 타입 헤더 넷. VectorBase 비트는 통합에서 결정성 테스트로 본다.
 - **컨테이너:** LRUCache 를 DenseHashTable 위로(키 · 해시 한 번). 후보: ConstantBufferPagePool 의 getReuseKey 붙들기 → SlotHandleTable TReuseClock 정책.
-- **모듈 관리 M7~M11:** 작은 것. 통합 확인: configure 의 `[Module] N of M modules active` · `Bin/Modules` 목록 · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`.
+- **모듈 관리(통합 확인):** configure 의 `[Module] N of M modules active` · `Bin/Modules` 목록 · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`. 서버 Dev 기동(개발 콘솔 · `-gv_serverStartPaused`), 게임 모듈 핫 리로드 뒤 상태 복원 로그(`SceneObjectStateRestored`).
 - **Engine:** 정적 등록부 남은 것: SQLDriverRegistry(키트에 둔 결정의 이력부터), StatefulComponent(두 표 함께). 에셋 캐시 남은 몫: 텍스처 · 머티리얼(참조 횟수 수명), 프리팹 · UI 글(강한 참조 표). "Registry" 세 뜻. SceneObjectReference 읽기를 읽기 전용 걷기(ObjectReadSession)로. 성능이 걱정인 U5 · U7 · U4 · U8 · V1 · A1 · S1 은 기준(잡음 2 배, 캐시 +5 %)을 넘을 때만 정책 칸을 남긴다.
 - **GameFramework:** 아이템 곁표 Def 4(SRPGWeapon · MetroidvaniaTrinket · KartItem · PartyItem) → ItemDef 조각, 잠금 · 문 · 장치 Def 7 → LockDef + 기믹 회로 데이터, 온라인 제공자 그룹 3 → 템플릿. 허브 nilecity 입구 자리(z=60)가 허브 땅 안인지 통합에서 본다.
 - **Editor:** 값 비교로 미저장을 보는 남은 모델(ReflectedXML · ProjectSettings 두 문서, 씬 미저장 비트)을 문서 스택에 묶는다. 그래프 편집기 틀(복사 · 붙여넣기 4 벌), 시간축 5, 컴포넌트 인스펙터 4, 카탈로그 패널 둘, `[panelViewExempt]` 의 Common/Widgets 미분리 파일.

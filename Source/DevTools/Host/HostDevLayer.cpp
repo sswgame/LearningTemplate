@@ -31,6 +31,9 @@
 
 namespace sw
 {
+    /** @brief 전용 서버의 개발 조종을 만듭니다. 정의는 같은 DevTools 의 `ServerDebugControl.cpp` 이고 내보내지 않는다(호스트는 `IHostDevLayer` 로 만든다). */
+    unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount );
+
     namespace
     {
         /** @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)입니다. 명령이 게임이 올린 개발 명령 · 변수를 부른다 — 게임 뒤에 서고 게임보다 먼저 내려간다. */
@@ -154,7 +157,8 @@ namespace sw
             {
                 launch.addHostSubsystem<DevConsoleHostSubsystem>( _devTools, pGameServiceName, bEnableEditor );
             }
-            void detach() override
+            unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return createServerDebugControl( tickCount ); }
+            void                            detach() override
             {
                 // 자동화 실행기는 엔진 범위와 함께 내려간다(스스로 프레임 · 호스트 범위에서 뗀다) — 빌린 포인터만 놓는다.
                 _pAutomation = nullptr;

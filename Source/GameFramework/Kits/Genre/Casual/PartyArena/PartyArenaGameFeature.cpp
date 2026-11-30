@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( PartyArena, "PartyArena", &activatePartyArena );
+    SW_GAME_FEATURE( PartyArena, &activatePartyArena );
 } // namespace sw

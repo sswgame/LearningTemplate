@@ -34,6 +34,9 @@ namespace sw
         /** @brief 이 TU 전용 도우미 모음입니다(유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다). */
         struct GameModuleManagerInternal
         {
+            /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateStore`)의 키입니다. */
+            static constexpr const utf8* kGameStateKey = "game.state";
+
             /** @brief `StateBufferSink::allocate` — @p pContext 의 바이트 벡터를 @p size 로 맞춰 그 메모리를 돌려준다. */
             static void* allocateStateBuffer( void* pContext, uint32 size )
             {
@@ -58,7 +61,6 @@ namespace sw
         , _pRenderDriver{ nullptr }
         , _pSceneManager{ nullptr }
         , _pUIDriver{ nullptr }
-        , _listGameSavedState{}
         , _frameState{}
         , _views{}
     {
@@ -225,8 +227,8 @@ namespace sw
         // 스냅샷은 버리지 않는다. 게임 컴포넌트는 리로드 앞에서 이미 모든 씬에서 제거했다(`destroyGameInstance`). 여기서 비우면 그
         // 상태로 저장할 때 컴포넌트가 빠진 씬이 저장된다. 고쳐서 다시 빌드하면 다음 리로드가 이 스냅샷을 복원한다(게임이 없으니 새로 저장하지 않는다).
         // 그때까지 씬 저장은 막혀 있다(`destroyGameInstance` 가 막았다).
-        SW_LOG_ERROR_ID( "GameModuleManager.GameModuleFaultedAfter", "Game module faulted after the reload (code 0x%#) — the game is off; fix it and rebuild, the next reload restores the %# byte snapshot (scene saving is blocked until then)",
-                         Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ), static_cast<uint64>( _listGameSavedState.size() ) );
+        SW_LOG_ERROR_ID( "GameModuleManager.GameModuleFaultedAfter", "Game module faulted after the reload (code 0x%#) — the game is off; fix it and rebuild, the next reload restores the held snapshot (scene saving is blocked until then)",
+                         Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
         _game    = nullptr;
         _gameAPI = {};
     }
@@ -305,7 +307,11 @@ namespace sw
         SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         sceneManager.closeLoadedScenes();
         // 앞 게임의 되찾지 못한 스냅숏도 함께 버린다 — 남기면 다음 리로드가 새 게임에 앞 게임의 상태를 얹고, 앞 실패가 건 씬 저장 막기가 새 게임에도 남는다.
-        _listGameSavedState.clear();
+        if ( IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>() )
+        {
+            vector<uint8> listDiscarded;
+            (void)pStateStore->take( GameModuleManagerInternal::kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
+        }
         sceneManager.setSaveBlockReason( {} );
         // 기동처럼 월드를 플레이 전으로 두고 새 게임을 세운다 — 다음 `beginFrame` 이 켠다. 켜 둔 채면 게임이 세우는 오브젝트가 하나씩 플레이를 시작해
         // 기동(다 세운 뒤 한꺼번에 `beginPlay`)과 컴포넌트 틱 순서가 달라지고, 그림이 한 프레임 어긋난다(벤치 kaykit 의 애니메이션 알림).
@@ -337,7 +343,14 @@ namespace sw
             return false;
         if ( bytes.empty() )
             return true;
-        _listGameSavedState = std::move( bytes );
+        // 호스트 범위를 세우는 곳(`HostLaunch::initializeHostScope`)이 App · Server 모두 칸을 건다 — 없으면 호스트 결함이라 리로드 앞에서 멈춘다.
+        IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>();
+        if ( pStateStore == nullptr )
+        {
+            SW_LOG_ERROR_ID( "GameModuleManager.CaptureGameStateNoStore", "The host scope has no IModuleStateStore - the game state cannot be carried across the reload" );
+            return false;
+        }
+        pStateStore->store( GameModuleManagerInternal::kGameStateKey, std::move( bytes ) );
         return true;
     }
 
@@ -345,24 +358,28 @@ namespace sw
     {
         if ( _game == nullptr )
             return;
-        // 복원할 것이 없으면(상태 직렬화가 없는 게임, 스냅샷이 비었다) 막을 이유도 없다.
-        if ( _gameAPI.deserializeState == nullptr || _listGameSavedState.empty() )
+        // 복원할 것이 없으면(상태 직렬화가 없는 게임, 스냅샷이 비었다) 막을 이유도 없다. 상태 직렬화가 없는 게임이면 칸에서 꺼내지 않는다(다음 리로드까지 남는다).
+        IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>();
+        vector<uint8>            listSavedState;
+        const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
+                                    pStateStore->take( GameModuleManagerInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
+        if ( bHasSavedState == false )
         {
             if ( engine::areEngineSubsystemsBound() )
                 engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
             return;
         }
 
-        if ( _gameAPI.deserializeState( _game, _listGameSavedState.data(), static_cast<uint32>( _listGameSavedState.size() ) ) )
+        if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) )
         {
-            SW_LOG_INFO_ID( "GameModuleManager.SceneObjectStateRestored", "Scene object state restored from %# bytes.", _listGameSavedState.size() );
-            _listGameSavedState.clear();
+            SW_LOG_INFO_ID( "GameModuleManager.SceneObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );
             if ( engine::areEngineSubsystemsBound() )
                 engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( {} );
         }
         else
         {
             SW_LOG_ERROR_ID( "GameModuleManager.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
+            pStateStore->store( GameModuleManagerInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다
         }
     }
 

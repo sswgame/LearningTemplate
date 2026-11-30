@@ -52,7 +52,6 @@ if(list_game_framework_layer_source)
 endif()
 
 sw_add_module_library(GameFramework
-	KIND gameframework
 	DEV_TYPE SHARED
 	EXPORTS GF
 	LOG_TAG "GameFramework"

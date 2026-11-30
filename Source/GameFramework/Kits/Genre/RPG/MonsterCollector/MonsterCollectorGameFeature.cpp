@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( MonsterCollector, "MonsterCollector", &activateMonsterCollector );
+    SW_GAME_FEATURE( MonsterCollector, &activateMonsterCollector );
 } // namespace sw

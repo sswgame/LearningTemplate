@@ -499,13 +499,13 @@ namespace sw
         // 호스트 범위를 먼저 세운다 — 엔진 범위의 부모다. 엔진의 `ModuleLoadStage` 단계가 여기서 모듈 라이브러리 창구를 찾아 서버 대상 모듈을 올린다(`loadModuleLibraries`).
         // 종료 신호 처리기도 이 범위에 둔다 — 엔진 종료가 끝날 때까지 걸려 있어야 하고, 기동 중에 온 신호는 깃발로 남아 루프 첫 바퀴가 정상 종료한다.
         _launch.getHostScope().emplaceSubsystem<ShutdownSignalSubsystem>();
-        // 개발 조종 · 개발 계층(핫 리로드 · 개발 도구)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
+        // 개발 계층(핫 리로드 · 개발 도구 · 개발 조종)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
         unique_ptr<IHostDevLayer> pDevLayer;
         if constexpr ( build::kShipping == false )
         {
-            _pDebugControl = makeServerDebugControl( SW_DELEGATE_LAMBDA( ServerTickCountDelegate, [this]()
-            { return _tickCount; } ) );
             pDevLayer      = makeHostDevLayer();
+            _pDebugControl = pDevLayer->makeServerDebugControl( SW_DELEGATE_LAMBDA( ServerTickCountDelegate, [this]()
+            { return _tickCount; } ) );
         }
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevLayer ) ) == false )
             return false;

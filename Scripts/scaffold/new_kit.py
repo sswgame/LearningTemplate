@@ -244,7 +244,7 @@ namespace sw
         }}
     }} // namespace
 
-    SW_GAME_FEATURE( {name}, "{name}", &activate{name} );
+    SW_GAME_FEATURE( {name}, &activate{name} );
 }} // namespace sw
 '''
     files[f"Tests/Test{name}Catalog.cpp"] = f'''#include "pch.h"

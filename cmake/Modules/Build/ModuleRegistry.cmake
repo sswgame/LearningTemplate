@@ -1,18 +1,15 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ModuleRegistry.cmake
-# @brief 동적 모듈 레지스트리 — 등록(ABI 다이제스트 · 서버 전용 표식을 같이 단다) · 종류별 조회 · 빌드 순서 · 빠진 등록 대조
+# @brief 동적 모듈 레지스트리 — 등록(ABI 다이제스트 · 서버 전용 표식을 같이 단다) · 조회 · 빌드 순서 · 빠진 등록 대조
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
 # 동적 모듈 레지스트리 — **만드는 자리가 등록하고, 쓰는 자리는 묻는다**
 #
 # 등록을 호출부에 맡기거나 소비자가 이름을 리터럴로 들면 새 모듈이 조용히 빠진다. 그래서 등록은
-# **타겟을 만드는 함수 안에서만** 한다. 종류(`KIND`)를 같이 받아 두면 소비자가 필요한 것만 고를 수
-# 있다 — App 은 전부, 다른 소비자는 `rhi` 같은 한 종류만.
+# **타겟을 만드는 함수(`sw_add_module_library`) 안에서만** 한다. 종류는 매니페스트 `_kind`(`SW_MODULE_<이름>_KIND`)가 들고, 소비자(App)는 전부를 받는다.
 #
 # 이 저장소의 `Scripts/lint/` 와 같은 규칙이다: **목록이 아니라 자리가 규칙이다.**
-#
-#   KIND: rhi | kit | game | gameframework | editor
 # ------------------------------------------------------------------------------
 # 서버 전용 모듈(매니페스트 `_listTarget` 이 Server 뿐)에 표식 글 `sw-server-only-module:<이름>` 을 박는다 — 클라이언트 산출물에 그 글이 없음을
 # `BuildTargetImageTest` 가 바이트로 확인한다. 정적 초기화 객체가 글을 읽어(volatile) 링커가 Shipping 정적 링크 · 섹션 GC 에서 버리지 못한다
@@ -47,7 +44,7 @@ namespace
 endfunction()
 
 # MODULE_NAME 은 매니페스트 · ABI 다이제스트의 모듈 이름이다(기본 타깃 이름 — 게임은 타깃 `SWGame_<게임>`, 모듈 `SWGame`). 레지스트리에는 타깃 이름이 든다.
-function(sw_register_dynamic_module TARGET_NAME KIND)
+function(sw_register_dynamic_module TARGET_NAME)
 	cmake_parse_arguments(ARG "" "MODULE_NAME" "" ${ARGN})
 	set(module_name ${TARGET_NAME})
 	if(ARG_MODULE_NAME)
@@ -59,27 +56,15 @@ function(sw_register_dynamic_module TARGET_NAME KIND)
 		message(FATAL_ERROR "[Module] ${TARGET_NAME} is registered but its manifest says it is off — the creating function must skip it (sw_skip_inactive_module)")
 	endif()
 	set_property(GLOBAL APPEND PROPERTY SW_DYNAMIC_MODULES ${TARGET_NAME})
-	set_property(GLOBAL APPEND PROPERTY SW_DYNAMIC_MODULES_${KIND} ${TARGET_NAME})
 	sw_add_module_engine_abi_digest(${TARGET_NAME} MODULE_NAME ${module_name})
 	sw_add_server_only_marker(${TARGET_NAME} ${module_name})
 endfunction()
 
 # 등록된 동적 모듈 중 **실제로 타겟이 있는 것**을 OUT_VAR 에 담습니다.
 #
-# `KINDS` 를 주면 그 종류만, 생략하면 전부. 타겟이 없는 이름은 거른다 — 배포 빌드는 RHI 를
-# Engine 에 정적 링크하므로 등록만 되고 타겟은 없는 상태가 정상이다.
+# 타겟이 없는 이름은 거른다 — 배포 빌드는 RHI 를 Engine 에 정적 링크하므로 등록만 되고 타겟은 없는 상태가 정상이다.
 function(sw_get_dynamic_modules OUT_VAR)
-	cmake_parse_arguments(ARG "" "" "KINDS" ${ARGN})
-
-	if(ARG_KINDS)
-		set(list_registered "")
-		foreach(kind IN LISTS ARG_KINDS)
-			get_property(list_of_kind GLOBAL PROPERTY SW_DYNAMIC_MODULES_${kind})
-			list(APPEND list_registered ${list_of_kind})
-		endforeach()
-	else()
-		get_property(list_registered GLOBAL PROPERTY SW_DYNAMIC_MODULES)
-	endif()
+	get_property(list_registered GLOBAL PROPERTY SW_DYNAMIC_MODULES)
 
 	set(list_module "")
 	foreach(mod IN LISTS list_registered)
@@ -95,10 +80,9 @@ function(sw_get_dynamic_modules OUT_VAR)
 	set(${OUT_VAR} "${list_module}" PARENT_SCOPE)
 endfunction()
 
-# 레지스트리의 동적 모듈(KINDS 로 고른 것, 생략하면 전부)이 TARGET_NAME 보다 먼저 지어지게 한다 — 런타임에 올리는 것은 링크로 이어지지 않는다.
+# 레지스트리의 동적 모듈이 모두 TARGET_NAME 보다 먼저 지어지게 한다 — 런타임에 올리는 것은 링크로 이어지지 않는다.
 function(sw_add_dynamic_module_dependencies TARGET_NAME)
-	cmake_parse_arguments(ARG "" "" "KINDS" ${ARGN})
-	sw_get_dynamic_modules(list_module KINDS ${ARG_KINDS})
+	sw_get_dynamic_modules(list_module)
 	if(list_module)
 		add_dependencies(${TARGET_NAME} ${list_module})
 	endif()
@@ -152,8 +136,6 @@ function(sw_require_dynamic_module_registry)
 		message(FATAL_ERROR
 			"동적 모듈이 레지스트리에 없습니다: ${list_missing}
 "
-			"  타겟을 만드는 자리에서 sw_register_dynamic_module(<타겟> <종류>) 를 부르세요.
-"
-			"  (종류: rhi | kit | game | gameframework | editor — cmake/Modules/Build/ModuleRegistry.cmake)")
+			"  동적 모듈은 sw_add_module_library(cmake/Modules/Build/ModuleTargets.cmake)로 만드세요 — 그 함수가 매니페스트 종류로 등록합니다.")
 	endif()
 endfunction()

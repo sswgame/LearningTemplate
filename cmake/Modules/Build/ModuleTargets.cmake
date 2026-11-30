@@ -70,8 +70,9 @@ endfunction()
 #
 # 모듈마다 다른 것만 받고 나머지는 여기서 정한다(언리얼 ModuleRules 의 기본값 자리). 꺼진 모듈 건너뛰기(`sw_skip_inactive_module`)는
 # 부르는 쪽이 먼저 한다 — 함수는 부른 쪽을 return 시킬 수 없다.
+# 종류(rhi | kit | game | gameframework | editor | editorextension)는 인자로 받지 않고 매니페스트 `_kind` 를 소문자로 읽는다 — 같은 사실을 호출과
+# 매니페스트 두 곳에 적으면 어긋나도 아무도 모른다(언리얼 `.uplugin` 의 모듈 `Type` 이 한 곳인 것과 같다).
 #
-#   KIND        rhi | kit | game | gameframework | editor | editorextension   동적 모듈 레지스트리 종류(`sw_register_dynamic_module`)
 #   DEV_TYPE    SHARED | MODULE                              동적 모듈 구성의 라이브러리 종류. 정적 모듈 구성(SW_STATIC_MODULES — 배포 · 웹 · Android 개발)은 늘 STATIC 이다
 #   EXPORTS     GF | MODULE | MODULE_SHARED | EDITOR          내보내기 매크로(`sw_configure_dll_exports`)
 #   LOG_TAG     로그 태그(SW_LOG_TAG)
@@ -87,7 +88,7 @@ endfunction()
 #   CONTENT_OWNER       콘텐츠 모듈 검사에서 이 모듈 타입의 주인(기본 MODULE_NAME) — 게임은 이름이 모두 SWGame 이라 `game:<폴더>` 로 가른다
 # ------------------------------------------------------------------------------
 function(sw_add_module_library TARGET_NAME)
-	cmake_parse_arguments(ARG "NO_REFLECTION;NO_REGISTRY" "KIND;DEV_TYPE;EXPORTS;LOG_TAG;FOLDER;REFLECTION_EXCLUDE;MODULE_NAME;CONTENT_OWNER"
+	cmake_parse_arguments(ARG "NO_REFLECTION;NO_REGISTRY" "DEV_TYPE;EXPORTS;LOG_TAG;FOLDER;REFLECTION_EXCLUDE;MODULE_NAME;CONTENT_OWNER"
 		"SOURCES;LINK_PUBLIC;LINK_PRIVATE;DEFINITIONS;REFLECTION_HEADERS" ${ARGN})
 
 	if(NOT ARG_DEV_TYPE MATCHES "^(SHARED|MODULE)$")
@@ -101,6 +102,11 @@ function(sw_add_module_library TARGET_NAME)
 	if(NOT ARG_MODULE_NAME)
 		set(ARG_MODULE_NAME ${TARGET_NAME})
 	endif()
+	get_property(manifest_kind GLOBAL PROPERTY SW_MODULE_${ARG_MODULE_NAME}_KIND)
+	if(NOT manifest_kind)
+		message(FATAL_ERROR "sw_add_module_library(${TARGET_NAME}): module '${ARG_MODULE_NAME}' has no manifest kind - add ${ARG_MODULE_NAME}.module.json with \"_kind\"")
+	endif()
+	string(TOLOWER "${manifest_kind}" ARG_KIND)
 	if(NOT ARG_CONTENT_OWNER)
 		set(ARG_CONTENT_OWNER ${ARG_MODULE_NAME})
 	endif()
@@ -162,7 +168,7 @@ function(sw_add_module_library TARGET_NAME)
 	endif()
 
 	if(NOT ARG_NO_REGISTRY)
-		sw_register_dynamic_module(${TARGET_NAME} ${ARG_KIND} MODULE_NAME ${ARG_MODULE_NAME})
+		sw_register_dynamic_module(${TARGET_NAME} MODULE_NAME ${ARG_MODULE_NAME})
 	endif()
 
 	sw_set_unity_build(${TARGET_NAME})
@@ -323,7 +329,6 @@ function(sw_add_rhi_backend_module BACKEND_NAME)
 		return()
 	endif()
 	sw_add_module_library(${module_name}
-		KIND rhi
 		DEV_TYPE MODULE
 		EXPORTS MODULE
 		LOG_TAG "RHI"
@@ -351,7 +356,6 @@ function(sw_add_game_framework_kit KIT_NAME)
 	sw_escape_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}")
 	list(FILTER list_kit_source EXCLUDE REGEX "^${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/`(예: `Dev/Client/`)는 sw_add_module_library 가 대상 종류로 거른다
 	sw_add_module_library(${KIT_NAME}
-		KIND kit
 		DEV_TYPE SHARED
 		EXPORTS GF
 		LOG_TAG "${KIT_NAME}"
@@ -406,7 +410,6 @@ function(sw_add_game_module MODULE_NAME)
 	# 게임의 클라이언트 전용 소스(Client/ — 그리는 벤치 · UI 시연)는 전용 서버가, 서버 전용 소스(Server/)는 클라이언트 구성이 짓지 않는다(sw_add_module_library 가 구성의 표로 거른다).
 	sw_allow_dev_headers(game ${list_game_source}) # 디버그 그리기는 게임의 개발 전용 소스(Dev/)만 본다
 	sw_add_module_library(${target_name}
-		KIND game
 		DEV_TYPE MODULE
 		EXPORTS MODULE
 		LOG_TAG "Game"
@@ -507,7 +510,6 @@ function(sw_add_editor_extension TARGET_NAME)
 		list(REMOVE_ITEM list_extension_source ${list_model_source})
 	endif()
 	sw_add_module_library(${TARGET_NAME}
-		KIND editorextension
 		DEV_TYPE SHARED
 		EXPORTS MODULE_SHARED
 		LOG_TAG "${TARGET_NAME}"

@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( Voxel, "Voxel", &activateVoxel );
+    SW_GAME_FEATURE( Voxel, &activateVoxel );
 } // namespace sw

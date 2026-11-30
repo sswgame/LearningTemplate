@@ -44,5 +44,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( AbilityArena, "AbilityArena", &activateAbilityArena );
+    SW_GAME_FEATURE( AbilityArena, &activateAbilityArena );
 } // namespace sw

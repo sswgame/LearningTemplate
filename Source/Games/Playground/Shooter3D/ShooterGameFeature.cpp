@@ -93,5 +93,5 @@ namespace sw
         };
     } // namespace
 
-    SW_GAME_FEATURE( Shooter3D, "Shooter3D", &ShooterGameFeatureInternal::activate );
+    SW_GAME_FEATURE( Shooter3D, &ShooterGameFeatureInternal::activate );
 } // namespace sw

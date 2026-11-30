@@ -7,18 +7,13 @@
 
 // ------------------------------------------------------------------------------
 // 1) SW_EDITOR_API — EditorModule 내보내기
-//    Windows: dllexport/dllimport, 그 외: default visibility
-//    EditorTest 처럼 소스를 직접 컴파일하는 곳(둘 다 정의 안 됨)에서는 빈 매크로
+//    EditorTest 처럼 소스를 직접 컴파일하는 곳(둘 다 정의 안 됨)은 SW_DLL_DEFAULT 다
 // ------------------------------------------------------------------------------
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #if defined( SW_EDITOR_EXPORTS )
-        #define SW_EDITOR_API __declspec( dllexport )
-    #elif defined( SW_EDITOR_IMPORTS )
-        #define SW_EDITOR_API __declspec( dllimport )
-    #else
-        #define SW_EDITOR_API
-    #endif
+#if defined( SW_EDITOR_EXPORTS )
+    #define SW_EDITOR_API SW_DLL_EXPORT
+#elif defined( SW_EDITOR_IMPORTS )
+    #define SW_EDITOR_API SW_DLL_IMPORT
 #else
-    #define SW_EDITOR_API __attribute__( ( visibility( "default" ) ) )
+    #define SW_EDITOR_API SW_DLL_DEFAULT
 #endif

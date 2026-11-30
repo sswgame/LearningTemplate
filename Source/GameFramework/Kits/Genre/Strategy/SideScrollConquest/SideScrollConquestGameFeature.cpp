@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( SideScrollConquest, "SideScrollConquest", &activateSideScrollConquest );
+    SW_GAME_FEATURE( SideScrollConquest, &activateSideScrollConquest );
 } // namespace sw

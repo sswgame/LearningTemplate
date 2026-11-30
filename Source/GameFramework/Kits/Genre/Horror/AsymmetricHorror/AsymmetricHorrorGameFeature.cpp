@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( AsymmetricHorror, "AsymmetricHorror", &activateAsymmetricHorror );
+    SW_GAME_FEATURE( AsymmetricHorror, &activateAsymmetricHorror );
 } // namespace sw

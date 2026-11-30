@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( GhostHunt, "GhostHunt", &activateGhostHunt );
+    SW_GAME_FEATURE( GhostHunt, &activateGhostHunt );
 } // namespace sw

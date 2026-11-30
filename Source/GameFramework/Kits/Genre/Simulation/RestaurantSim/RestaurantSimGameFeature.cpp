@@ -16,5 +16,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( RestaurantSim, "RestaurantSim", &activateRestaurantSim );
+    SW_GAME_FEATURE( RestaurantSim, &activateRestaurantSim );
 } // namespace sw

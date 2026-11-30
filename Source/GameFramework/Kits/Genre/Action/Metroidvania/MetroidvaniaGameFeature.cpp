@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( Metroidvania, "Metroidvania", &activateMetroidvania );
+    SW_GAME_FEATURE( Metroidvania, &activateMetroidvania );
 } // namespace sw

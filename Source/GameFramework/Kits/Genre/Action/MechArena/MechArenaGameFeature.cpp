@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( MechArena, "MechArena", &activateMechArena );
+    SW_GAME_FEATURE( MechArena, &activateMechArena );
 } // namespace sw
