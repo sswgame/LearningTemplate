@@ -108,7 +108,7 @@ namespace sw
         _listCompleted.clear();
     }
 
-    StreamingRequest AssetStreamingQueueSubsystem::requestAsset( string_view assetPath, AsyncIOPriority priority, const OnStreamingCompleteDelegate& onComplete )
+    StreamingRequest AssetStreamingQueueSubsystem::requestAsset( string_view assetPath, Priority priority, const OnStreamingCompleteDelegate& onComplete )
     {
         if ( assetPath.empty() )
             return StreamingRequest{};
@@ -151,7 +151,7 @@ namespace sw
         return request;
     }
 
-    StreamingRequest AssetStreamingQueueSubsystem::requestAssetData( string_view assetPath, AsyncIOPriority priority, const OnStreamingDataCompleteDelegate& onComplete )
+    StreamingRequest AssetStreamingQueueSubsystem::requestAssetData( string_view assetPath, Priority priority, const OnStreamingDataCompleteDelegate& onComplete )
     {
         if ( assetPath.empty() )
             return StreamingRequest{};
@@ -209,7 +209,7 @@ namespace sw
         return request;
     }
 
-    TaskFuture<bool> AssetStreamingQueueSubsystem::requestAssetFuture( string_view assetPath, AsyncIOPriority priority )
+    TaskFuture<bool> AssetStreamingQueueSubsystem::requestAssetFuture( string_view assetPath, Priority priority )
     {
         sw::shared_ptr<TaskPromise<bool>> pPromise = sw::make_shared<TaskPromise<bool>>();
         const StreamingRequest            request  = requestAsset(
@@ -227,7 +227,7 @@ namespace sw
         return pPromise->getFuture();
     }
 
-    void AssetStreamingQueueSubsystem::startRequestLocked( const string& pathStr, uint64 generation, bool bFetchData, AsyncIOPriority priority )
+    void AssetStreamingQueueSubsystem::startRequestLocked( const string& pathStr, uint64 generation, bool bFetchData, Priority priority )
     {
         if ( AssetLoadOperation::canLoadOnWorker() )
         {
@@ -248,7 +248,7 @@ namespace sw
         completeRequestLocked( pathStr, bSuccess, std::move( bytes ) );
     }
 
-    void AssetStreamingQueueSubsystem::issueDataRead( const string& pathStr, uint64 generation, AsyncIOPriority priority )
+    void AssetStreamingQueueSubsystem::issueDataRead( const string& pathStr, uint64 generation, Priority priority )
     {
         // 찾기 태스크가 도는 사이 취소 · 다시 요청됐으면 걸지 않는다(취소가 이미 콜백을 실패로 돌려보냈다).
         {
@@ -257,7 +257,7 @@ namespace sw
             if ( itGeneration == _mapRequestGeneration.end() || itGeneration->second != generation )
                 return;
         }
-        const AsyncReadHandle handle = AssetIO::readBinaryAssetAsync( AssetID{ pathStr }, priority,
+        const AsyncReadHandle handle = AssetIO::readBinaryAssetAsync( AssetID{ pathStr }, ByteRange::whole(), priority,
                                                                       SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [this, pathStr, generation]( bool bSuccess, vector<uint8>& bytes )
         {
             onDataRead( pathStr, generation, bSuccess, bytes );

@@ -902,8 +902,8 @@ namespace sw
                 }
             }
 
-            // 쿠킹본 타일을 구간으로 읽기 시작한다 — 메모리 쿠킹본이면 그 자리에서 결과를 채운다. IO 우선순위는 셀 읽기와 같은 값이다(그 자리 셀의 우선순위 → `toAsyncIOPriority`).
-            const auto startCookedRead = [&runtime]( NavStreamTile& tile, StreamingSourcePriority priority ) -> bool
+            // 쿠킹본 타일을 구간으로 읽기 시작한다 — 메모리 쿠킹본이면 그 자리에서 결과를 채운다. IO 우선순위는 그 자리 셀의 우선순위다(셀 읽기와 같은 값).
+            const auto startCookedRead = [&runtime]( NavStreamTile& tile, Priority priority ) -> bool
             {
                 if ( tile._pMemoryBytes != nullptr )
                 {
@@ -913,8 +913,8 @@ namespace sw
                     return true;
                 }
                 const shared_ptr<NavStreamTile::Read> pRead = make_shared<NavStreamTile::Read>();
-                tile._readHandle                            = AssetIO::readBinaryAssetRangeAsync( AssetID{ runtime._streamPath }, tile._range._offset, tile._range._size, toAsyncIOPriority( priority ),
-                                                                                                  SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
+                tile._readHandle                            = AssetIO::readBinaryAssetAsync( AssetID{ runtime._streamPath }, ByteRange{ tile._range._offset, tile._range._size }, priority,
+                                                                                             SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
                                            {
                     if ( bSuccess )
                         pRead->_bytes.swap( bytes );
@@ -933,8 +933,8 @@ namespace sw
             const WorldOrigin& worldOrigin      = _pManager->getWorldOrigin();
             const auto         resolveTileInput = [&runtime, &startCookedRead, &streaming, &worldOrigin]( NavStreamTile& tile, const AABB& region )
             {
-                const StreamingSourcePriority priority = streaming.computePriorityAt( worldOrigin.toLocal( region.getCenter() ) ); // 타일은 절대, 묻는 자리는 로컬이다
-                tile._geometryHash                     = runtime._pGeometry != nullptr ? runtime._pGeometry->computeRegionHash( region ) : 0;
+                const Priority priority = streaming.computePriorityAt( worldOrigin.toLocal( region.getCenter() ) ); // 타일은 절대, 묻는 자리는 로컬이다
+                tile._geometryHash      = runtime._pGeometry != nullptr ? runtime._pGeometry->computeRegionHash( region ) : 0;
                 if ( tile._cookedInputHash != 0 && tile._geometryHash == tile._cookedInputHash )
                 {
                     tile._state = startCookedRead( tile, priority ) ? AsyncLoadState::Pending : AsyncLoadState::Failed;

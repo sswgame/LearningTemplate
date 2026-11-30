@@ -226,9 +226,9 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
     settings._backendKind           = AsyncIOBackendKind::ThreadPool;
     settings._threadPoolThreadCount = 2;
     SW_REQUIRE_TRUE( io.initialize( settings ) );
-    const AsyncReadHandle whole   = source.readFileAsync( io, FileUtil::toDiskPath( packPath.view() ), AsyncIOPriority::Normal, {} );
-    const AsyncReadHandle range   = source.readRangeAsync( io, FileUtil::toDiskPath( packPath.view() ), FileServeContentSource::kChunkBytes, 100, AsyncIOPriority::Normal, {} );
-    const AsyncReadHandle missing = source.readFileAsync( io, FileUtil::toDiskPath( missingPath.view() ), AsyncIOPriority::Normal, {} );
+    const AsyncReadHandle whole   = source.readAsync( io, FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), Priority::Normal, {} );
+    const AsyncReadHandle range   = source.readAsync( io, FileUtil::toDiskPath( packPath.view() ), ByteRange{ FileServeContentSource::kChunkBytes, 100 }, Priority::Normal, {} );
+    const AsyncReadHandle missing = source.readAsync( io, FileUtil::toDiskPath( missingPath.view() ), ByteRange::whole(), Priority::Normal, {} );
     whole.wait();
     range.wait();
     missing.wait();

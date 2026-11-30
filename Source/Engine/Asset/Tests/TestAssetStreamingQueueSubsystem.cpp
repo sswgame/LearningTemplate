@@ -40,8 +40,8 @@ SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
 
     RequestResult              cancelled;
     RequestResult              kept;
-    const sw::StreamingRequest first  = queue.requestAssetData( kPath, sw::AsyncIOPriority::Normal, makeRecorder( cancelled ) );
-    const sw::StreamingRequest second = queue.requestAssetData( kPath, sw::AsyncIOPriority::Normal, makeRecorder( kept ) );
+    const sw::StreamingRequest first  = queue.requestAssetData( kPath, sw::Priority::Normal, makeRecorder( cancelled ) );
+    const sw::StreamingRequest second = queue.requestAssetData( kPath, sw::Priority::Normal, makeRecorder( kept ) );
     SW_REQUIRE_TRUE( first.isValid() && second.isValid() );
     SW_EXPECT_TRUE( first._requestID != second._requestID );
     queue.cancelRequest( first );
@@ -58,7 +58,7 @@ SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
     SW_EXPECT_EQUAL( 1u, kept._callCount );
     SW_EXPECT_TRUE( kept._bSuccess );
     SW_EXPECT_TRUE( kept._byteCount > 0 );
-    SW_EXPECT_FALSE( queue.requestAssetData( "", sw::AsyncIOPriority::Normal, {} ).isValid() ); // 받지 못한 요청은 무효다
+    SW_EXPECT_FALSE( queue.requestAssetData( "", sw::Priority::Normal, {} ).isValid() ); // 받지 못한 요청은 무효다
 }
 
 /**

@@ -85,8 +85,8 @@ SW_TEST_CASE( DevSceneStreamingAccessTest, LoadQueueListsPendingFragmentsInOrder
     SW_REQUIRE_TRUE( scene.instantiate( makeDocument() ) );
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     StreamingSourcePriority::Low},
-        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, StreamingSourcePriority::Highest}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
+        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f ); // 셀 5 만 짓는다 — 셀 0 은 내용을 든 채 짓기를 기다린다
@@ -95,7 +95,7 @@ SW_TEST_CASE( DevSceneStreamingAccessTest, LoadQueueListsPendingFragmentsInOrder
     DevSceneStreamingAccess::collectLoadQueue( streaming, listEntry );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listEntry.size() );
     SW_EXPECT_TRUE( listEntry[0]._cell == ( StreamingCellCoord{ 0, 0 } ) );
-    SW_EXPECT_TRUE( listEntry[0]._priority == StreamingSourcePriority::Low );
+    SW_EXPECT_TRUE( listEntry[0]._priority == Priority::Low );
     SW_EXPECT_EQUAL( 0.0f, listEntry[0]._distance );
     SW_EXPECT_TRUE( listEntry[0]._state == StreamingCellState::Ready );
     SW_EXPECT_EQUAL( 1u, DevSceneStreamingAccess::getPendingCellCount( streaming ) );

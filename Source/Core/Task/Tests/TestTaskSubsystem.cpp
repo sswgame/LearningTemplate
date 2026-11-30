@@ -807,7 +807,7 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
         sw::TaskSubsystem manager;
         SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
         task = manager.emplaceTask( "OutlivesManager", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
-        task.setPriority( sw::TaskPriority::High );
+        task.setPriority( sw::Priority::High );
         stage = manager.createStage();
         stage.addTask( task );
         task.submit();
@@ -817,7 +817,7 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
     }
 
     SW_EXPECT_TRUE_MSG( task.isCompleted(), "매니저가 사라진 뒤 핸들의 노드를 읽을 수 없습니다" );
-    SW_EXPECT_TRUE_MSG( task.getPriority() == sw::TaskPriority::High, "매니저가 사라진 뒤 핸들의 노드를 읽을 수 없습니다" );
+    SW_EXPECT_TRUE_MSG( task.getPriority() == sw::Priority::High, "매니저가 사라진 뒤 핸들의 노드를 읽을 수 없습니다" );
     const uint64 heldCount     = pMemory->getLiveAllocationCount();
     task                       = sw::TaskHandle{};
     stage                      = sw::TaskStageHandle{};
@@ -970,7 +970,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
                             lowOnJoiningThreadCount.fetch_add( 1, std::memory_order_relaxed );
                         sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 3 ) );
                     } ) );
-                    low.setPriority( sw::TaskPriority::Low );
+                    low.setPriority( sw::Priority::Low );
                     low.submit();
                 }
                 // 호출 스레드가 합류 대기에 들 때까지(사건 — 대기 구간 훅) 이 청크를 붙든다. 그 뒤 잠은 대기 중인 호출 스레드 앞에 Low 일을 놓아 두는 창이다.
@@ -1920,7 +1920,7 @@ SW_TEST_CASE( TaskManagerTest, SubmitBatchPastQueueCapacityFinishes )
             {
                 ranCount.fetch_add( 1, std::memory_order_relaxed );
             } ) );
-            handle.setPriority( sw::TaskPriority::High );
+            handle.setPriority( sw::Priority::High );
             batch.submit( handle );
         }
     }
@@ -2023,7 +2023,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInHighTaskDoesNotNestItsOwnTickets )
         } ) );
         bHighDone.store( true, std::memory_order_release );
     } ) );
-    high.setPriority( sw::TaskPriority::High );
+    high.setPriority( sw::Priority::High );
     high.submit();
     while ( bHighDone.load( std::memory_order_acquire ) == false )
     {
@@ -2049,8 +2049,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideEachPriorityCoversEveryIndex )
     constexpr uint32              kCount = 256;
     sw::vector<sw::atomic<int32>> listHit( kCount );
     sw::atomic<int32>*            pHit = listHit.data();
-    const sw::TaskPriority        arrPriority[]{ sw::TaskPriority::High, sw::TaskPriority::Normal, sw::TaskPriority::Low };
-    for ( const sw::TaskPriority priority : arrPriority )
+    const sw::Priority            arrPriority[]{ sw::Priority::High, sw::Priority::Normal, sw::Priority::Low };
+    for ( const sw::Priority priority : arrPriority )
     {
         sw::TaskHandle outer = manager.emplaceTask( "PriorityParallel", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pHit]()
         {
@@ -2319,7 +2319,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
                     pProbe->_highOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
                 pProbe->finishOne();
             } ) );
-            high.setPriority( sw::TaskPriority::High );
+            high.setPriority( sw::Priority::High );
             high.submit();
         }
         for ( int32 index = 0; index < QueueOverflowProbe::kLowCount; ++index )
@@ -2330,7 +2330,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
                     pProbe->_lowOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
                 pProbe->finishOne();
             } ) );
-            low.setPriority( sw::TaskPriority::Low );
+            low.setPriority( sw::Priority::Low );
             low.submit();
         }
         for ( int32 index = 0; index < QueueOverflowProbe::kNormalCount; ++index )
@@ -2433,7 +2433,7 @@ SW_TEST_CASE( TaskManagerTest, ChainLongerThanContinuationLimitKeepsOrderAndAffi
         {
             highRanCount.fetch_add( 1, std::memory_order_relaxed );
         } ) );
-        high.setPriority( sw::TaskPriority::High );
+        high.setPriority( sw::Priority::High );
         SW_REQUIRE_TRUE( listLink.back().runBefore( high ) );
         high.submit();
     }

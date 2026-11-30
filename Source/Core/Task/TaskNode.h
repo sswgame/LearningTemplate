@@ -176,10 +176,10 @@ namespace sw
         uint32                       _rangeEnd{ 0 };
         uint32                       _chunkSize{ 1 };
         uint32                       _chunkCount{ 0 };
-        TaskPriority                 _priority{ TaskPriority::Normal }; ///< 티켓이 서는 줄(만든 태스크의 우선순위 — 언리얼 `ETaskPriority::Inherit`)
-        MemoryTag                    _memoryTag{ MemoryTag::Unknown };  ///< 그룹을 만든 스레드의 할당 태그. 청크를 실행하는 동안 그 스레드의 태그가 된다
-        TaskNode*                    _pParent{ nullptr };               ///< `emplaceParallel*`: 청크가 모두 끝나면 의존성을 풀 부모(참조를 하나 잡는다). `parallelFor` 은 null
-        atomic<uint32>               _refCount{ 0 };                    ///< 큐에 든 티켓 수 + (`parallelFor` 이면) 호출 스레드
+        Priority                     _priority{ Priority::Normal };    ///< 티켓이 서는 줄(만든 태스크의 우선순위 — 언리얼 `ETaskPriority::Inherit`)
+        MemoryTag                    _memoryTag{ MemoryTag::Unknown }; ///< 그룹을 만든 스레드의 할당 태그. 청크를 실행하는 동안 그 스레드의 태그가 된다
+        TaskNode*                    _pParent{ nullptr };              ///< `emplaceParallel*`: 청크가 모두 끝나면 의존성을 풀 부모(참조를 하나 잡는다). `parallelFor` 은 null
+        atomic<uint32>               _refCount{ 0 };                   ///< 큐에 든 티켓 수 + (`parallelFor` 이면) 호출 스레드
         /** @brief 다음에 가져갈 청크의 시작입니다. 64비트인 이유: 티켓마다 끝을 지나서 한 번 더 더하므로 32비트는 넘칠 수 있습니다. */
         alignas( 64 ) atomic<uint64> _nextChunkStart{ 0 };
         alignas( 64 ) JoinCounter _join; ///< 아직 끝나지 않은 청크 수 + 기다리는 스레드
@@ -359,7 +359,7 @@ namespace sw
         atomic<int32> _unresolvedDependencies{ 1 }; ///< 1 = 빌더 의존성(`submit` 이 해제한다) + 선행 태스크 수 + 병렬 그룹 1
 
         TaskThreadAffinity _affinity = TaskThreadAffinity::Any;
-        TaskPriority       _priority{ TaskPriority::Normal };
+        Priority           _priority{ Priority::Normal };
         /**
          * @brief 큐에 한 번 넣었는지입니다. 두 번 넣지 않게 막는 문 하나입니다.
          * @details 의존성 수는 0 을 한 번만 지나지만, 이미 제출한 태스크에 `runBefore` 로 선행을 더 걸면 수가 다시 올랐다가

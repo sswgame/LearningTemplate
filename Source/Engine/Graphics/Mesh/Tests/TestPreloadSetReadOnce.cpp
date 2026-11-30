@@ -46,16 +46,10 @@ namespace
             count( path.str() );
             return _inner.readTextFile( path, outText );
         }
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             count( path.str() );
-            return _inner.readFileAsync( io, path, priority, onComplete );
-        }
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                        const AsyncReadCompleteDelegate& onComplete ) const override
-        {
-            count( path.str() );
-            return _inner.readRangeAsync( io, path, offset, size, priority, onComplete );
+            return _inner.readAsync( io, path, range, priority, onComplete );
         }
 
     private:
@@ -128,7 +122,7 @@ SW_TEST_CASE( PreloadSetTest, PinnedAssetIsReadOnce )
     AssetStreamingQueueSubsystem queue;
     queue.initialize();
     {
-        PreloadSet preload{ vector<string>{ path }, AsyncIOPriority::Normal, 4 };
+        PreloadSet preload{ vector<string>{ path }, Priority::Normal, 4 };
         preload.enablePinning( engine::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );
         SW_REQUIRE_TRUE( test::waitUntil( [&]()
         {

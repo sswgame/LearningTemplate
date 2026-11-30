@@ -96,14 +96,8 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle BundledContentFileSource::readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle BundledContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
-        return io.readRange( open( path ), 0, AsyncFileIOSubsystem::kWholeFile, priority, onComplete );
-    }
-
-    AsyncReadHandle BundledContentFileSource::readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                                              const AsyncReadCompleteDelegate& onComplete ) const
-    {
-        return io.readRange( open( path ), offset, size, priority, onComplete ); // 묶음 안 무압축 항목의 구간(압축 항목은 `open` 이 거절한다)
+        return io.read( open( path ), range, priority, onComplete ); // 묶음 안 무압축 항목의 구간(압축 항목은 `open` 이 거절한다)
     }
 } // namespace sw

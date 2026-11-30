@@ -19,7 +19,9 @@
 
 namespace sw
 {
-    enum class AsyncIOPriority : uint8;
+    enum class Priority : uint8;
+
+    struct ByteRange;
 
     class AssetReadOrigin;
     class AsyncReadHandle;
@@ -82,22 +84,17 @@ namespace sw
         [[nodiscard]] static bool readBinaryAsset( const AssetID& id, vector<uint8>& outBytes );
 
         /**
-         * @brief 에셋 하나를 비동기로 읽습니다. 찾는 순서는 `readBinaryAsset` 와 같고(낱개 파일 · 팩, OS 경로는 오류), 읽기는
+         * @brief 에셋의 @p range 를 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 · 셀 · 내비 타일은 구간). 찾는 순서는 `readBinaryAsset` 와 같고(낱개 파일 · 팩, OS 경로는 오류), 읽기는
          *        `engine::getSubsystem<AsyncFileIOSubsystem>()` 가 합니다. 팩 항목의 압축 해제 · CRC 는 완료를 받은 태스크 워커에서 합니다.
-         * @details 찾는 일(낱개 파일의 존재 확인 · 팩 색인)은 부른 스레드에서 하고, 바이트 읽기만 IO 스레드로 갑니다.
-         * @return 건 읽기의 핸들(취소 · 기다리기). 어디에도 없으면 아무것도 걸지 않고 `isValid() == false` 이며 @p onComplete 는 불리지 않습니다.
+         * @details 찾는 일(낱개 파일의 존재 확인 · 팩 색인)은 부른 스레드에서 하고, 바이트 읽기만 IO 스레드로 갑니다. 낱개 파일은 `IContentFileSource::readAsync`,
+         *          팩은 저장(Stored) 항목이면 그 구간, 블록 압축 항목이면 걸친 블록만 풀어 자른 구간이다(`PackReader::readAsync`).
+         * @return 건 읽기의 핸들(취소 · 기다리기). 어디에도 없거나 구간을 읽을 수 없으면 아무것도 걸지 않고 `isValid() == false` 이며 @p onComplete 는 불리지 않습니다.
          */
-        static AsyncReadHandle readBinaryAssetAsync( const AssetID& id, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete );
-        /**
-         * @brief 에셋의 구간 [@p offset, @p offset + @p size) 를 비동기로 읽습니다 — 찾는 순서는 `readBinaryAssetAsync` 와 같다(텍스처 밉 스트리밍, MR-2).
-         * @details 낱개 파일은 `IContentFileSource::readRangeAsync`, 팩은 저장(Stored) 항목이면 그 구간, 블록 압축 항목이면 걸친 블록만 풀어 자른 구간이다(`PackReader::readRangeAsync`).
-         * @return 어디에도 없거나 구간을 읽을 수 없으면 `isValid() == false` 이고 @p onComplete 는 불리지 않습니다.
-         */
+        static AsyncReadHandle readBinaryAssetAsync( const AssetID& id, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete );
         /**
          * @brief 에셋의 바이트 길이입니다(없으면 nullopt). 찾는 순서는 읽기와 같다. 낱개 파일은 파일 길이, 팩은 항목의 원본 크기다(MR-3, 범위 읽기의 머리 풀이).
          */
         [[nodiscard]] static optional<uint64> findAssetSize( const AssetID& id );
-        static AsyncReadHandle                readBinaryAssetRangeAsync( const AssetID& id, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete );
         /**
          * @brief 에셋의 구간 [@p offset, @p offset + @p size) 를 동기로 읽습니다 — 찾는 순서는 `readBinaryAsset` 와 같다(낱개 파일은 위치 지정 읽기 `AsyncFileHandle::readAt`, 팩은 `PackReader::readRange`).
          * @details 쿠킹본의 머리만 읽는 로더(씬 셀 색인 · 내비메시 타일 색인)가 쓰며 파일 전체를 읽지 않는다. 쿠킹 작업 안이면 실패한다(구간만으로는 입력 해시를 만들 수 없다. 쿠커는 전체를 읽는다).

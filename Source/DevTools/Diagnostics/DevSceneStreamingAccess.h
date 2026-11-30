@@ -21,11 +21,11 @@ namespace sw
         /** @brief 로드 큐의 한 줄입니다(`collectLoadQueue`). */
         struct LoadQueueEntry
         {
-            StreamingCellCoord      _cell{};
-            vector<string>          _listDataLayer;
-            StreamingSourcePriority _priority{ StreamingSourcePriority::Lowest };
-            float32                 _distance{ 0.0f };                      ///< 가장 가까운 원점까지 조각 경계의 거리(m)
-            StreamingCellState      _state{ StreamingCellState::Unloaded }; ///< Unloaded · Loading · Ready · Building 가운데 하나
+            StreamingCellCoord _cell{};
+            vector<string>     _listDataLayer;
+            Priority           _priority{ Priority::Lowest };
+            float32            _distance{ 0.0f };                      ///< 가장 가까운 원점까지 조각 경계의 거리(m)
+            StreamingCellState _state{ StreamingCellState::Unloaded }; ///< Unloaded · Loading · Ready · Building 가운데 하나
         };
 
         /**

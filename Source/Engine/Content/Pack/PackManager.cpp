@@ -624,19 +624,6 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle PackManager::readFileAsync( AsyncFileIOSubsystem& io, string_view relativePath, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
-    {
-        if ( relativePath.empty() )
-            return AsyncReadHandle{};
-
-        uint64                       pathHash{ 0 };
-        string                       pathInPack;
-        const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr )
-            return AsyncReadHandle{};
-        return pReader->readFileAsync( io, pathHash, priority, onComplete );
-    }
-
     optional<uint64> PackManager::findFileSize( string_view relativePath ) const
     {
         if ( relativePath.empty() )
@@ -647,8 +634,7 @@ namespace sw
         return pReader != nullptr ? pReader->findFileSize( pathHash ) : nullopt;
     }
 
-    AsyncReadHandle PackManager::readRangeAsync( AsyncFileIOSubsystem& io, string_view relativePath, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                                 const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackManager::readAsync( AsyncFileIOSubsystem& io, string_view relativePath, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         if ( relativePath.empty() )
             return AsyncReadHandle{};
@@ -658,12 +644,13 @@ namespace sw
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
         if ( pReader == nullptr )
             return AsyncReadHandle{};
-        if ( size > UINT32_MAX )
+        // 항목 끝까지(`kToEnd`)는 항목 크기가 정한다 — 항목 원본 크기는 32 비트라 넘을 수 없다.
+        if ( range._size != ByteRange::kToEnd && range._size > UINT32_MAX )
         {
-            SW_LOG_ERROR_ID( "PackManager.RangeReadTooLarge", "Pack range read of '%#' asks %# bytes - a range is at most 4 GB", relativePath, size );
+            SW_LOG_ERROR_ID( "PackManager.RangeReadTooLarge", "Pack range read of '%#' asks %# bytes - a range is at most 4 GB", relativePath, range._size );
             return AsyncReadHandle{};
         }
-        return pReader->readRangeAsync( io, pathHash, offset, size, priority, onComplete ); // 걸친 블록만 읽어 푼다(Blocks) · 저장 구간 그대로(Stored)
+        return pReader->readAsync( io, pathHash, range, priority, onComplete ); // 걸친 블록만 읽어 푼다(Blocks) · 저장 구간 그대로(Stored)
     }
 
     bool PackManager::readRange( string_view relativePath, uint64 offset, uint64 size, vector<uint8>& outBytes ) const

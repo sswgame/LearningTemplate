@@ -56,9 +56,7 @@ namespace sw
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
         bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override;
         bool            readTextFile( const DiskPath& path, string& outText ) const override;
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                        const AsyncReadCompleteDelegate& onComplete ) const override;
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
 
         /** @brief 이 소스가 받은 구간 수입니다(진단 · 테스트 — 도장이 맞으면 늘지 않는다). */
         const DevCounter& getReceivedChunkCount() const { return _receivedChunkCount; }

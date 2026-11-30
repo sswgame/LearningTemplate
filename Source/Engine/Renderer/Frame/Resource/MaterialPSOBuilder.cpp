@@ -25,13 +25,13 @@ namespace sw
         shutdown( nullptr );
     }
 
-    void MaterialPSOBuilder::submit( IRHIDevice* pDevice, Job&& job, const TaskPriority priority, const ExecutionPlacement placement )
+    void MaterialPSOBuilder::submit( IRHIDevice* pDevice, Job&& job, const Priority priority, const ExecutionPlacement placement )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
             _pDevice        = pDevice;
             job._generation = _generation;
-            ( priority != TaskPriority::Low ? _listUrgent : _listLow ).push_back( std::move( job ) );
+            ( priority != Priority::Low ? _listUrgent : _listLow ).push_back( std::move( job ) );
         }
         if ( placement == ExecutionPlacement::CallingThread )
             return;
