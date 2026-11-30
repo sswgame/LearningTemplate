@@ -76,12 +76,20 @@ namespace sw
             }
             pIndexBytes = listShortIndex.data();
         }
-        const uint32          indexBytes   = indexCount * indexStride;
-        const RHIBufferHandle vertexBuffer = pDevice->createVertexBuffer( RHIResourceCreateKey{}, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ) );
-        const RHIBufferHandle indexBuffer  = indexBytes > 0 ? pDevice->createIndexBuffer( RHIResourceCreateKey{}, pIndexBytes, indexBytes ) : nullptr;
+        const uint32  indexBytes = indexCount * indexStride;
+        RHIBufferDesc vertexDesc{};
+        vertexDesc._kind         = RHIBufferKind::Vertex;
+        vertexDesc._sizeBytes    = static_cast<uint32>( listStreamByte.size() );
+        vertexDesc._pInitialData = listStreamByte.data();
+        RHIBufferDesc indexDesc{};
+        indexDesc._kind                    = RHIBufferKind::Index;
+        indexDesc._sizeBytes               = indexBytes;
+        indexDesc._pInitialData            = pIndexBytes;
+        const RHIBufferHandle vertexBuffer = pDevice->createBuffer( RHIResourceCreateKey{}, vertexDesc );
+        const RHIBufferHandle indexBuffer  = indexBytes > 0 ? pDevice->createBuffer( RHIResourceCreateKey{}, indexDesc ) : nullptr;
         if ( vertexBuffer == nullptr || indexBuffer == nullptr )
         {
-            SW_LOG_ERROR_ID( "Mesh.CreateVertexBufferFailedVerts", "createVertexBuffer / createIndexBuffer failed (%# verts, %# indices)", listVertex.size(), listIndex.size() );
+            SW_LOG_ERROR_ID( "Mesh.CreateVertexBufferFailedVerts", "createBuffer(Vertex / Index) failed (%# verts, %# indices)", listVertex.size(), listIndex.size() );
             if ( vertexBuffer != nullptr )
                 pDevice->releaseHandle( vertexBuffer );
             if ( indexBuffer != nullptr )

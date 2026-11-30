@@ -96,10 +96,14 @@ namespace sw
         const bool bInvalid = pDevice == nullptr || elementSize == 0 || elementCount == 0;
         if ( bInvalid )
             return false;
+        RHIBufferDesc readbackDesc{};
+        readbackDesc._kind         = RHIBufferKind::Readback;
+        readbackDesc._elementSize  = elementSize;
+        readbackDesc._elementCount = elementCount;
         RHIBufferHandle arrBuffer[kSlotCount]{};
         for ( uint32 slot = 0; slot < kSlotCount; ++slot )
         {
-            arrBuffer[slot] = pDevice->createReadbackBuffer( RHIResourceCreateKey{}, elementSize, elementCount );
+            arrBuffer[slot] = pDevice->createBuffer( RHIResourceCreateKey{}, readbackDesc );
             if ( arrBuffer[slot] != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "AsyncBufferReadback.FailedCreateReadbackBuffer", "Failed to create readback buffer %# (%# x %# bytes)", slot, elementSize, elementCount );

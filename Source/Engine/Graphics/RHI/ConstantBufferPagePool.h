@@ -1,7 +1,7 @@
 /**
  * @file ConstantBufferPagePool.h
  * @brief 작은 상수 버퍼(머티리얼 인스턴스)를 디바이스의 64 KiB 페이지 구간에 모읍니다(감사 R-4).
- * @details 등급 칸 고르기는 `ConstantBufferSlotAllocator`, 이 클래스는 페이지 번호마다 RHI 버퍼(`createConstantBufferPage`)와 구간마다 디스크립터
+ * @details 등급 칸 고르기는 `ConstantBufferSlotAllocator`, 이 클래스는 페이지 번호마다 RHI 버퍼(`createBuffer(ConstantPage)`)와 구간마다 디스크립터
  *          (`registerBindlessBufferSRV( RHIBufferSlice )`)를 갖는다. 비행 중 프레임 복제는 페이지가 갖는다(백엔드가 구간을 그 프레임 칸에 쓴다).
  *          가장 큰 등급(4096 B)보다 큰 요청은 전용 버퍼 하나다(칸 없음). 언리얼 `FD3D12PoolAllocator` · 유니티 SRP Batcher 의 영속 버퍼 오프셋 자리다.
  *          디바이스가 하나씩 갖는다(`IRHIDevice::getConstantBufferPagePool`). 렌더 스레드가 쓰고(`write`), 놓기(`ConstantBufferPoolSlice::reset`)는 어느 스레드에서든 한다.

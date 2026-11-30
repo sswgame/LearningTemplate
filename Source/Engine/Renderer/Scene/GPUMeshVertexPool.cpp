@@ -365,7 +365,7 @@ namespace sw
             appendDrawIndices( *pMesh );
             _liveVertexCount += entry._count;
         }
-        // 꼬리는 비워 둔 용량이다 — 0 으로 채워 버퍼 전체를 한 번에 만든다(createIndexBuffer 는 내용 없이 만들 수 없다).
+        // 꼬리는 비워 둔 용량이다 — 0 으로 채워 버퍼 전체를 한 번에 만든다(createBuffer(Index) 는 내용 없이 만들 수 없다).
         _listScratchIndex.resize( indexCapacity );
         if ( _indexBuffer.createIndex( *pDevice, _listScratchIndex.data(), indexCapacity * static_cast<uint32>( sizeof( uint32 ) ) ) == false )
         {

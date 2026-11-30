@@ -724,23 +724,23 @@ namespace sw
             pRecord->_uploadReadState = readState; // 핸들을 돌려주기 전이라 락 없이 쓴다
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
         const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
-        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, &region, 1, "createVertexBuffer · createIndexBuffer" );
+        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, &region, 1, "createBuffer(Vertex) · createBuffer(Index)" );
         // shortcut: 첫 내용을 못 올려도 핸들을 돌려준다(로그만). 만들기 실패로 돌리려면 기록 전 핸들을 놓는 길이 필요하다.
         if ( regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) != RHISubmitResult::Accepted )
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.InitialContentFailed", "createVertexBuffer · createIndexBuffer: could not upload the initial %# bytes of buffer %#", sizeBytes, handle.getPacked() );
+            SW_LOG_ERROR_ID( "D3D12RHIDevice.InitialContentFailed", "createBuffer(Vertex) · createBuffer(Index): could not upload the initial %# bytes of buffer %#", sizeBytes, handle.getPacked() );
         return handle;
     }
 
     RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferNative( uint32 sizeBytes )
     {
-        // default 힙 — 복사의 도착이 된다(`createVertexBuffer` · `createIndexBuffer` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
+        // default 힙 — 복사의 도착이 된다(`createBuffer(Vertex)` · `createBuffer(Index)` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( createResource( D3D12_HEAP_TYPE_DEFAULT, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COMMON, nullptr, L"GeometryBuffer", buffer ) == false )
             return nullptr;
         const RHIBufferHandle handle = storeBuffer( buffer );
         if ( D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( handle ) )
         {
-            pRecord->_bTrackedState   = SW_TRUE; // 핸들을 돌려주기 전이라 락 없이 켠다(`createStructuredBuffer` 와 같다)
+            pRecord->_bTrackedState   = SW_TRUE; // 핸들을 돌려주기 전이라 락 없이 켠다(`createBuffer(Structured)` 와 같다)
             pRecord->_uploadReadState = D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
         }
         return handle;
@@ -748,7 +748,7 @@ namespace sw
 
     RHIBufferHandle D3D12RHIDevice::createIndexBufferNative( const void* pData, uint32 sizeBytes )
     {
-        // 정적 인덱스도 default 힙 + 스테이징 복사다(`createVertexBuffer` 와 같은 까닭).
+        // 정적 인덱스도 default 힙 + 스테이징 복사다(`createBuffer(Vertex)` 와 같은 까닭).
         return createDefaultBufferWithData( pData, sizeBytes, D3D12_RESOURCE_STATE_INDEX_BUFFER );
     }
 

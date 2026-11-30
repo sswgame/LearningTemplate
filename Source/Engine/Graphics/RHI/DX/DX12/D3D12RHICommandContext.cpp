@@ -218,7 +218,7 @@ namespace sw
         D3D12_GPU_VIRTUAL_ADDRESS address = pSlot->getGPUAddress();
         if ( bConstantBuffer && address != 0 )
         {
-            // 링 상수버퍼(createConstantBuffer)는 프레임 슬롯마다 정렬 크기만큼 떨어진 자리에 쓴다(링이 아니면 크기가 0 이다).
+            // 링 상수버퍼(createBuffer(Constant))는 프레임 슬롯마다 정렬 크기만큼 떨어진 자리에 쓴다(링이 아니면 크기가 0 이다).
             // updateConstantBuffer 가 이번 프레임 슬롯에 썼으므로 같은 슬롯 주소를 건다.
             const uint32 alignedSize = pSlot->getCBAlignedSize();
             address += static_cast<D3D12_GPU_VIRTUAL_ADDRESS>( _pDevice->_frameRing.currentIndex() ) * alignedSize;
@@ -1011,7 +1011,7 @@ namespace sw
         ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getReadback() );
         if ( pSource == nullptr || pTarget == nullptr )
             return;
-        // 읽기 힙 버퍼는 만들 때부터 COPY_DEST 로 둔다(만든 곳 `createReadbackBuffer`) — 배리어가 없다. 원본은 부르는 쪽이 COPY_SOURCE 로 옮겨 두었다.
+        // 읽기 힙 버퍼는 만들 때부터 COPY_DEST 로 둔다(만든 곳 `createBuffer(Readback)`) — 배리어가 없다. 원본은 부르는 쪽이 COPY_SOURCE 로 옮겨 두었다.
         commandListForRecord()->CopyBufferRegion( pTarget, 0, pSource, 0, copy.getCopyBytes() );
     }
 

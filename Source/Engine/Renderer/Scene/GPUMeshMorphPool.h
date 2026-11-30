@@ -17,7 +17,7 @@
  * 언리얼은 결과를 정점 스트림으로 연결하고(`FGPUSkinPassthroughVertexFactory`), 유니티는 정점 버퍼를
  * `Raw` 로 열어 컴퓨트가 직접 쓴다. 둘 다 "정점 버퍼이면서 UAV" 를 요구하는데 이 엔진에서는 그것이 가장
  * 비싼 방법이다. `createBuffer` 는 `Vertex` 플래그를 보면 `UnorderedAccess` 를 버리고, DX12 의
- * `createVertexBuffer` 는 UPLOAD 힙이라 UAV 가 될 수 없으며, DX11 은 구조화 버퍼와 정점 버퍼를 겸할 수
+ * `createBuffer(Vertex)` 는 UPLOAD 힙이라 UAV 가 될 수 없으며, DX11 은 구조화 버퍼와 정점 버퍼를 겸할 수
  * 없다. 그래서 결과를 구조화 버퍼에 두고 정점 셰이더가 `SV_VertexID` 로 읽는다(정점 풀링).
  * 이미 네 백엔드에서 도는 `RHIStructuredBuffer` 을 그대로 쓰므로 백엔드 분기가 없다.
  *
