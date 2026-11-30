@@ -50,27 +50,17 @@ namespace sw
         return VectorUtil::findBy<&UIAnimation::_name>( _listAnimation, name );
     }
 
-    bool UIAnimationPlayer::play( const hashed_string& name, float32 speed, uint32 loopCount )
-    {
-        return start( name, speed, loopCount, false );
-    }
-
-    bool UIAnimationPlayer::playReverse( const hashed_string& name, float32 speed, uint32 loopCount )
-    {
-        return start( name, speed, loopCount, true );
-    }
-
     void UIAnimationPlayer::reverse( const hashed_string& name )
     {
         for ( ActiveAnimation& active : _listActive )
         {
             if ( active._name == name )
             {
-                active._bReverse = active._bReverse == false;
+                active._direction = active._direction == PlayDirection::Forward ? PlayDirection::Reverse : PlayDirection::Forward;
                 return;
             }
         }
-        (void)playReverse( name );
+        (void)play( name, 1.0f, 1, PlayDirection::Reverse );
     }
 
     void UIAnimationPlayer::stop( const hashed_string& name )
@@ -96,7 +86,7 @@ namespace sw
         return VectorUtil::containsBy<&ActiveAnimation::_name>( _listActive, name );
     }
 
-    bool UIAnimationPlayer::start( const hashed_string& name, float32 speed, uint32 loopCount, bool bReverse )
+    bool UIAnimationPlayer::play( const hashed_string& name, float32 speed, uint32 loopCount, PlayDirection direction )
     {
         const UIAnimation* pAnimation = findAnimation( name );
         if ( pAnimation == nullptr )
@@ -105,12 +95,12 @@ namespace sw
             return false;
         }
         stop( name );
-        ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, bReverse );
+        ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
         if ( gv_uiReduceMotion || active._duration < UIAnimationPlayerInternal::kMinDuration )
         {
-            const float32 end = bReverse ? 0.0f : active._duration;
+            const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._duration;
             fireEvents( active, active._time, end, true );
             active._time = end;
             applyAnimation( active );
@@ -122,7 +112,7 @@ namespace sw
         return true;
     }
 
-    UIAnimationPlayer::ActiveAnimation UIAnimationPlayer::makeActive( const UIAnimation& animation, float32 speed, uint32 loopCount, bool bReverse ) const
+    UIAnimationPlayer::ActiveAnimation UIAnimationPlayer::makeActive( const UIAnimation& animation, float32 speed, uint32 loopCount, PlayDirection direction ) const
     {
         ActiveAnimation active{};
         active._name           = animation._name;
@@ -130,8 +120,8 @@ namespace sw
         active._duration       = animation.computeDuration();
         active._speed          = speed > 0.0f ? speed : 1.0f;
         active._remainingLoops = loopCount;
-        active._bReverse       = bReverse;
-        active._time           = bReverse ? active._duration : 0.0f;
+        active._direction      = direction;
+        active._time           = direction == PlayDirection::Reverse ? active._duration : 0.0f;
         for ( const UIAnimationTrack& track : animation._listTrack )
         {
             ResolvedTrack resolved{};
@@ -157,7 +147,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "UIAnimationPlayer.AnimationNotScreen", "[UI] Animation '%#' is not in this screen", name.c_str() );
                 return false;
             }
-            _listActive.push_back( makeActive( *pAnimation, 1.0f, 1, false ) );
+            _listActive.push_back( makeActive( *pAnimation, 1.0f, 1, PlayDirection::Forward ) );
             pActive = &_listActive.back();
         }
         pActive->_time    = MathUtil::clamp( time, 0.0f, pActive->_duration );
@@ -294,7 +284,7 @@ namespace sw
             }
             else if ( bReduceMotion )
             {
-                const float32 end = active._bReverse ? 0.0f : active._duration;
+                const float32 end = active._direction == PlayDirection::Reverse ? 0.0f : active._duration;
                 fireEvents( active, active._time, end, true );
                 active._time = end;
             }
@@ -331,7 +321,7 @@ namespace sw
         float32 remaining = deltaSeconds * active._speed;
         for ( uint32 pass = 0; pass < UIAnimationPlayerInternal::kMaxPassesPerTick; ++pass )
         {
-            if ( active._bReverse == false )
+            if ( active._direction == PlayDirection::Forward )
             {
                 const float32 target = active._time + remaining;
                 if ( target < active._duration )
@@ -362,7 +352,7 @@ namespace sw
                 return true;
             if ( active._remainingLoops > 1 )
                 --active._remainingLoops;
-            active._time = active._bReverse ? active._duration : 0.0f;
+            active._time = active._direction == PlayDirection::Reverse ? active._duration : 0.0f;
         }
         return false;
     }

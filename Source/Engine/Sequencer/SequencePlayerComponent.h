@@ -68,13 +68,14 @@ namespace sw
         /** @brief `_sequencePath` 가 바뀌면 그 시퀀스를 다시 엽니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
 
+        /** @brief @p direction 의 처음(역방향이면 끝)에서 틉니다(언리얼 `Play` · `PlayReverse`). */
         FUNCTION( Category = "Playback", DisplayName = "Play", CallInEditor )
-        void play();
+        void play( PlayDirection direction = PlayDirection::Forward );
         /**
-         * @brief @p frame(재생 범위 안으로 자른다)으로 점프해 틉니다 — 컷씬 옵션 · 되돌릴 상태는 `play` 와 같다. 그 앞 이벤트는 쏘지 않는다(점프).
+         * @brief @p frame(재생 범위 안으로 자른다)으로 점프해 @p direction 으로 틉니다 — 컷씬 옵션 · 되돌릴 상태는 `play` 와 같다. 그 앞 이벤트는 쏘지 않는다(점프).
          * @details 늦게 들어온 클라이언트가 서버의 지금 프레임부터 잇는다(언리얼 `ULevelSequencePlayer` 복제의 `PlayFrom`/`SetPlaybackPosition` 자리).
          */
-        void playFromFrame( int32 frame );
+        void playFromFrame( int32 frame, PlayDirection direction = PlayDirection::Forward );
         /**
          * @brief 재생을 @p seconds 만큼 바로 진행합니다 — 지나는 이벤트를 쏘고 묶인 오브젝트에 적용한다(게임 스레드, 틱 밖). 재생 중이 아니거나 0 이하면 할 일이 없다.
          * @details 늦게 닿은 시작(망 지연 · 재전송)이 흐른 시간을 따라잡는 자리다 — 점프(`playFromFrame`)와 달리 그 사이의 이벤트를 잃지 않는다.
@@ -86,23 +87,20 @@ namespace sw
         void pause();
         FUNCTION( Category = "Playback", DisplayName = "Resume", CallInEditor )
         void resume();
-        /** @brief 속도를 음수로 두고(크기는 그대로) 끝에서 거꾸로 틉니다(언리얼 `PlayReverse`). */
-        FUNCTION( Category = "Playback", DisplayName = "Play Reverse", CallInEditor )
-        void playReverse();
         /**
          * @brief 진행 방향의 끝 프레임으로 점프해 그 상태를 적용하고 정상 끝으로 끝냅니다(언리얼 `GoToEndAndStop`). 사이의 이벤트는 쏘지 않는다(점프).
          * @details 덮던 컷이 있으면 시네마틱 끝(Blend Out)을 알려 게임 카메라로 돌아온다. 재생 중이 아니면 아무것도 하지 않고 false 입니다.
          */
         FUNCTION( Category = "Playback", DisplayName = "Skip To End", CallInEditor )
         bool skipToEnd();
-        /** @brief 재생 속도를 바꿉니다(음수 = 역방향, 재생 중에도). 0 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
+        /** @brief 재생 속도의 크기를 바꿉니다(재생 중에도). 방향은 `play` 가 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
         [[nodiscard]] bool setPlayRate( float32 playRate );
         float32            getPlayRate() const { return _playRate; }
-        /** @brief 지금 거꾸로 진행하는지입니다(속도 부호와 왕복이 뒤집은 방향). */
+        /** @brief 지금 거꾸로 진행하는지입니다(튼 방향과 왕복이 뒤집은 방향). */
         bool isReversed() const { return _player.isReversed(); }
         /** @brief 반복 방식을 바꿉니다(재생 중에도). */
-        void             setLoopMode( SequenceLoopMode loopMode );
-        SequenceLoopMode getLoopMode() const { return _loopMode; }
+        void     setLoopMode( LoopMode loopMode );
+        LoopMode getLoopMode() const { return _loopMode; }
         /** @brief 컷씬 움직임 정책을 바꿉니다. 다음 재생부터 따른다(재생 중의 막기 요청은 끝내기가 같은 값으로 푼다). */
         void                   setPlayerMovement( SequencePlayerMovement movement ) { _playerMovement = movement; }
         SequencePlayerMovement getPlayerMovement() const { return _playerMovement; }
@@ -176,7 +174,7 @@ namespace sw
 
     private:
         /** @brief `play` · `playFromFrame` 의 공통 시작입니다. @p startFrame 이 없으면 진행 방향의 처음에서 튼다. */
-        void startPlayback( optional<int32> startFrame );
+        void startPlayback( optional<int32> startFrame, PlayDirection direction );
         void applyTimeline( const SequencePlaybackStep& step );
         /** @brief 민 구간(`_pendingStep`)을 적용하고, 그 갱신에서 멈췄으면 끝냅니다(게임 스레드, 틱 밖). */
         void applyPendingStep();
@@ -206,11 +204,11 @@ namespace sw
         vector<SequenceBindingSlot> _listBinding;
         PROPERTY( Category = "Playback", DisplayName = "Frames Per Second", Min = 1.0, Max = 120.0 )
         float32 _framesPerSecond;
-        /** @brief 재생 속도입니다. 부호가 방향이다(음수 = 역방향). 0 이면 시작에서 오류로 틀지 않는다. */
-        PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed; negative plays backwards from the end (0 is rejected)" )
+        /** @brief 재생 속도의 크기입니다. 방향은 `play` 의 `PlayDirection` 이다. 0 이하면 시작에서 오류로 틀지 않는다. */
+        PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed above 0; the direction comes from Play (0 or below is rejected)" )
         float32 _playRate;
         PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "At the end of the range: stop, loop, or ping-pong" )
-        SequenceLoopMode _loopMode;
+        LoopMode _loopMode;
         PROPERTY( Category = "Cutscene", DisplayName = "Player Movement", Tooltip = "Player input during playback: free, blocked (movement, look and game actions), or confined to a radius" )
         SequencePlayerMovement _playerMovement;
         /** @brief 범위 제한을 받는 오브젝트(보통 플레이어 폰)입니다. `Confined` 일 때 필수입니다. */

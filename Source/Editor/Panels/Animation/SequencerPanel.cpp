@@ -308,13 +308,13 @@ namespace sw::editor
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "sequencer", SW_LOCKEY( "EditorSequencer", "SaveTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
-                playPreview( 1.0f );
+                playPreview( PlayDirection::Forward );
             EditorSelfTestMarks::record( "sequencer.play" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PlayTip" ) );
             // 거꾸로 재생 — 언리얼 Sequencer 의 Play Reverse 단추 자리(재생 단추 곁).
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "PlayReverse" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "PlayReverse" ) } ) )
-                playPreview( -1.0f );
+                playPreview( PlayDirection::Reverse );
             EditorSelfTestMarks::record( "sequencer.playReverse" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PlayReverseTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Pause" ) ) );
@@ -1135,11 +1135,10 @@ namespace sw::editor
         return _previewPlayer != nullptr && _previewPlayer->isPlaying() && _previewPlayer->isReversed();
     }
 
-    void SequencerPanel::playPreview( float32 playRate )
+    void SequencerPanel::playPreview( PlayDirection direction )
     {
         syncPreviewPlayer();
-        (void)_previewPlayer->setPlayRate( playRate ); // 단추가 주는 값(±1)이라 거절되지 않는다
-        _previewPlayer->playFromFrame( _currentFrame );
+        _previewPlayer->playFromFrame( _currentFrame, direction );
     }
 
     void SequencerPanel::syncPreviewPlayer()
@@ -1147,7 +1146,7 @@ namespace sw::editor
         if ( _previewPlayer == nullptr )
             return;
         _previewPlayer->setAsset( captureAsset() );
-        _previewPlayer->setLoopMode( SequenceLoopMode::Loop );
+        _previewPlayer->setLoopMode( LoopMode::Loop );
     }
 
     void SequencerPanel::updatePreview( float32 deltaSeconds )

@@ -21,7 +21,7 @@
 	<Expect watch="Object.Property" target="CutA" key="CameraComponent._fovY" near="28.648" tolerance="0.06"/>
 
 	<!-- 역재생: 범위 30..40 의 끝(40)에서 거꾸로 35 에 와도 같은 값이다 -->
-	<PlaySequence object="Director" rate="-0.25" rangeStart="30" rangeEnd="40"/>
+	<PlaySequence object="Director" rate="0.25" direction="Reverse" rangeStart="30" rangeEnd="40"/>
 	<WaitUntil watch="Sequence.Frame" target="Director" equals="35" timeoutFrames="80"/>
 	<Expect watch="Sequence.Reversed" target="Director" equals="1"/>
 	<Expect watch="Object.X" target="CutA" near="-2.6875" tolerance="0.001"/>

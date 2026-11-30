@@ -44,7 +44,7 @@ namespace sw
         , _listBinding{}
         , _framesPerSecond{ 30.0f }
         , _playRate{ 1.0f }
-        , _loopMode{ SequenceLoopMode::None }
+        , _loopMode{ LoopMode::Once }
         , _playerMovement{ SequencePlayerMovement::Free }
         , _confineTarget{}
         , _confineCenter{}
@@ -150,17 +150,17 @@ namespace sw
         applyPendingStep();
     }
 
-    void SequencePlayerComponent::play()
+    void SequencePlayerComponent::play( PlayDirection direction )
     {
-        startPlayback( nullopt );
+        startPlayback( nullopt, direction );
     }
 
-    void SequencePlayerComponent::playFromFrame( int32 frame )
+    void SequencePlayerComponent::playFromFrame( int32 frame, PlayDirection direction )
     {
-        startPlayback( frame );
+        startPlayback( frame, direction );
     }
 
-    void SequencePlayerComponent::startPlayback( optional<int32> startFrame )
+    void SequencePlayerComponent::startPlayback( optional<int32> startFrame, PlayDirection direction )
     {
         // 다시 틀기는 지금 재생을 끝내고 시작한다 — 되돌릴 값은 이번 재생의 시작 상태여야 한다.
         endPlayback( SequenceHistoryKind::Stopped );
@@ -180,9 +180,9 @@ namespace sw
             _state._bRestoreCaptured = SW_TRUE;
         }
         if ( startFrame.has_value() )
-            _player.playFromFrame( *startFrame );
+            _player.playFromFrame( *startFrame, direction );
         else
-            _player.play();
+            _player.play( direction );
         _history.record( SequenceHistoryKind::Started, _player.getCurrentFrame(), kSequenceNoBinding, _sequencePath.path() );
         applyTimeline( _player.getStartStep() );
     }
@@ -190,12 +190,6 @@ namespace sw
     void SequencePlayerComponent::stop()
     {
         endPlayback( SequenceHistoryKind::Stopped );
-    }
-
-    void SequencePlayerComponent::playReverse()
-    {
-        _playRate = -MathUtil::abs( _playRate );
-        play();
     }
 
     bool SequencePlayerComponent::skipToEnd()
@@ -342,7 +336,7 @@ namespace sw
         pScene->setWorldPosition( float3{ center._x + dx * scale, position._y, center._z + dz * scale } );
     }
 
-    void SequencePlayerComponent::setLoopMode( SequenceLoopMode loopMode )
+    void SequencePlayerComponent::setLoopMode( LoopMode loopMode )
     {
         _loopMode = loopMode;
         _player.setLoopMode( loopMode );

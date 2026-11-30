@@ -426,7 +426,7 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseFiresEveryEventOnceFromTheEnd )
     SequencePlayer player;
     player.setAsset( asset );
     player.setFramesPerSecond( 10.0f );
-    player.playReverse();
+    player.play( PlayDirection::Reverse );
     SW_EXPECT_TRUE( player.isReversed() );
     SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
     vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
@@ -464,7 +464,7 @@ SW_TEST_CASE( SequencePlaybackTest, LoopWrapFiresTheBoundaryEventsOnce )
     SequencePlayer player;
     player.setAsset( asset );
     player.setFramesPerSecond( 10.0f );
-    player.setLoopMode( SequenceLoopMode::Loop );
+    player.setLoopMode( LoopMode::Loop );
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
     const vector<int32> listFirst = Util::collectFired( asset, player.update( 0.55f ) ); // 0 → 5.5
@@ -489,7 +489,7 @@ SW_TEST_CASE( SequencePlaybackTest, PingPongTurnsOnceAtEachEnd )
     SequencePlayer player;
     player.setAsset( asset );
     player.setFramesPerSecond( 10.0f );
-    player.setLoopMode( SequenceLoopMode::PingPong );
+    player.setLoopMode( LoopMode::PingPong );
     player.play();
     (void)Util::collectFired( asset, player.getStartStep() );
     (void)Util::collectFired( asset, player.update( 0.55f ) );                          // 0 → 5.5 (5)
@@ -533,12 +533,13 @@ SW_TEST_CASE( SequencePlaybackTest, PlayRateScalesTheUpdatesToTheEnd )
     }
 }
 
-/** @brief [SequencePlaybackTest] 속도 0 · 무한대는 오류를 남기고 거절한다 — 앞 속도가 남는다 */
+/** @brief [SequencePlaybackTest] 속도 0 · 음수 · 무한대는 오류를 남기고 거절한다(방향은 `PlayDirection` 이 든다). 앞 속도가 남는다 */
 SW_TEST_CASE( SequencePlaybackTest, ZeroPlayRateIsRejected )
 {
     SW_EXPECT_LOG( "SequencePlayer.PlayRateInvalid" );
     SequencePlayer player;
     SW_EXPECT_FALSE( player.setPlayRate( 0.0f ) );
+    SW_EXPECT_FALSE( player.setPlayRate( -1.0f ) );
     SW_EXPECT_FALSE( player.setPlayRate( std::numeric_limits<float32>::infinity() ) );
     SW_EXPECT_NEAR( 1.0f, player.getPlayRate(), 1e-6f );
 }
@@ -584,7 +585,7 @@ SW_TEST_CASE( SequencePlaybackTest, SkipToEndJumpsWithoutFiring )
     SW_EXPECT_EQUAL( 10, jump._frame );
     SW_EXPECT_TRUE( Util::collectFired( asset, jump ).empty() );
     SW_EXPECT_FALSE( player.isPlaying() );
-    player.playReverse();
+    player.play( PlayDirection::Reverse );
     (void)player.update( 0.15f );
     SW_EXPECT_EQUAL( 0, player.skipToEnd()._frame );
 }
@@ -598,7 +599,7 @@ SW_TEST_CASE( SequencePlaybackTest, IntegerTicksDoNotDrift )
     SequencePlayer player;
     player.setAsset( asset );
     player.setFramesPerSecond( 30.0f );
-    player.setLoopMode( SequenceLoopMode::Loop );
+    player.setLoopMode( LoopMode::Loop );
     player.play();
     for ( int32 tick = 0; tick < 590; ++tick )
         (void)player.update( 1.0f / 60.0f );
@@ -627,7 +628,7 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
     SequencePlayer player;
     player.setAsset( asset );
     player.setFramesPerSecond( 10.0f );
-    player.playReverse();
+    player.play( PlayDirection::Reverse );
     vector<SequenceCameraSignal> listSignal;
     SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.getStartStep(), listSignal );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
@@ -766,7 +767,7 @@ SW_TEST_CASE( SequencePlaybackTest, EasedKeysGiveTheSameValueInReverse )
     const float32 forwardX = Util::readX( *pHero );
     SW_EXPECT_NEAR( 3.52f, forwardX, 1e-4f ); // 10 × (3 · 0.4² - 2 · 0.4³)
 
-    pPlayer->playReverse();
+    pPlayer->play( PlayDirection::Reverse );
     while ( pPlayer->isPlaying() && pPlayer->getCurrentFrame() > 4 )
         Util::update( manager, *pPlayer, 1.0f / 30.0f );
     SW_REQUIRE_EQUAL( 4, pPlayer->getCurrentFrame() );
