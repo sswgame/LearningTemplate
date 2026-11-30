@@ -27,8 +27,13 @@
 
 namespace sw
 {
-    bool RenderPipelineAsset::loadFromXMLFile( const AssetID& assetID )
+    bool RenderPipelineAsset::load( const AssetID& assetID, SerializeFormat format )
     {
+        if ( format != SerializeFormat::XML )
+        {
+            SW_LOG_ERROR_ID( "RenderPipelineAsset.UnsupportedFormat", "RenderPipelineAsset '%#' reads XML only.", assetID.view() );
+            return false;
+        }
         // 합치기 · 검사가 서술을 고치므로 새 에셋에서 다 끝낸 뒤에만 옮긴다(`finishLoad`).
         RenderPipelineAsset staged;
         if ( ReflectedXMLFile::loadDesc( assetID, staged._desc ) == false || staged.finishLoad( assetID.view() ) == false )
@@ -284,7 +289,7 @@ namespace sw
         for ( const DataPath& passRef : _desc._listRenderFeatureRef )
         {
             RenderFeatureAsset renderPass;
-            if ( renderPass.loadFromXMLFile( AssetID{ passRef.get() } ) == false )
+            if ( renderPass.load( AssetID{ passRef.get() }, SerializeFormat::XML ) == false )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.RenderPassRefNotLoaded", "[%#] render pass '%#' could not be loaded", sourcePath, passRef.get() );
                 return false;
@@ -2131,10 +2136,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 공유 캐시의 로더입니다 — 에셋 id 로 읽고 검증한다(`RenderPipelineAsset::loadFromXMLFile`). */
+        /** @brief 공유 캐시의 로더입니다 — 에셋 id 로 읽고 검증한다(`RenderPipelineAsset::load`). */
         bool loadPipelineAsset( const AssetID& assetID, RenderPipelineAsset& outAsset )
         {
-            return outAsset.loadFromXMLFile( assetID );
+            return outAsset.load( assetID, SerializeFormat::XML );
         }
     } // namespace
 
@@ -2146,8 +2151,13 @@ namespace sw
 // ------------------------------------------------------------------------------
 namespace sw
 {
-    bool RenderFeatureAsset::loadFromXMLFile( const AssetID& assetID )
+    bool RenderFeatureAsset::load( const AssetID& assetID, SerializeFormat format )
     {
+        if ( format != SerializeFormat::XML )
+        {
+            SW_LOG_ERROR_ID( "RenderFeatureAsset.UnsupportedFormat", "RenderFeatureAsset '%#' reads XML only.", assetID.view() );
+            return false;
+        }
         return ReflectedXMLFile::loadDesc( assetID, _desc );
     }
 } // namespace sw

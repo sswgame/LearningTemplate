@@ -112,15 +112,20 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImportConfig.FailedReadModelImportConfigFile", "Failed to read ModelImportConfig file: %#", configPath.str() );
             return false;
         }
-        return loadFromJSONString( text );
+        return load( text, SerializeFormat::JSON );
     }
 
-    bool ModelImportConfig::loadFromJSONString( string_view jsonString )
+    bool ModelImportConfig::load( string_view text, SerializeFormat format )
     {
         _listRule.clear();
 
+        if ( format != SerializeFormat::JSON )
+        {
+            SW_LOG_ERROR_ID( "ModelImportConfig.UnsupportedFormat", "ModelImportConfig reads JSON only." );
+            return false;
+        }
         JSONDocument doc;
-        if ( doc.parse( jsonString ) == false )
+        if ( doc.parse( text ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.FailedParseModelImportConfigJSON", "Failed to parse ModelImportConfig JSON." );
             return false;

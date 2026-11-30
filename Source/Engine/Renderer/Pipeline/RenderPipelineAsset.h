@@ -22,6 +22,7 @@
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 namespace sw
 {
@@ -132,11 +133,11 @@ namespace sw
         /** @brief 대입을 금지합니다. */
         RenderPipelineAsset& operator=( const RenderPipelineAsset& ) = delete;
 
-        /** @brief 리소스 상대 경로에서 파이프라인 XML 을 로드합니다. 실패하면 서술은 부르기 전 그대로입니다(새 에셋에서 읽고 검사까지 끝낸 뒤에만 옮긴다). */
-        [[nodiscard]] bool loadFromXMLFile( const AssetID& assetID );
+        /** @brief 에셋 id 에서 파이프라인을 로드합니다. 지금 읽는 형식은 XML 뿐이라 다른 @p format 은 오류입니다. 실패하면 서술은 부르기 전 그대로입니다(새 에셋에서 읽고 검사까지 끝낸 뒤에만 옮긴다). */
+        [[nodiscard]] bool load( const AssetID& assetID, SerializeFormat format );
         /**
          * @brief 디스크 파일에서 파이프라인 XML 을 로드합니다. 팩을 보지 않습니다(`ReflectedXMLFile::loadDescFromDiskFile`).
-         * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `loadFromXMLFile` 에 넣으면 팩 전용 구성이 거절합니다.
+         * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `load` 에 넣으면 팩 전용 구성이 거절합니다.
          */
         [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
         /** @brief 파이프라인 디스크립터를 반환합니다. */
@@ -149,7 +150,7 @@ namespace sw
          *          가리키는지, 첨부 포맷 표기가 RHIFormat 으로 읽히는지, 뎁스 첨부가 실재하는 뎁스 포맷인지,
          *          컬러 출력 개수가 한계 안인지, 지오메트리 패스에 컬러 출력이 있는지, 풀스크린 패스의 입력이 타입의 계약(`RenderPassInputSignature`)과
          *          맞는지를 봅니다. 여기서 못 잡은 불일치는 런타임에 조용히 어긋나거나 GPU 를 죽입니다.
-         * @return 발견한 문제 수 (0 이면 정상). 파일에서 읽을 때(`loadFromXMLFile` · `loadFromDiskFile`)는 하나라도 있으면 로드가 실패한다 —
+         * @return 발견한 문제 수 (0 이면 정상). 파일에서 읽을 때(`load` · `loadFromDiskFile`)는 하나라도 있으면 로드가 실패한다 —
          *         그래서 렌더러는 선언하지 않은 첨부를 만나지 않는다(코드가 이름 · 포맷을 짐작하지 않는다).
          */
         [[nodiscard]] uint32 validate( string_view sourcePath );
@@ -283,8 +284,8 @@ namespace sw
     class SW_API RenderFeatureAsset
     {
     public:
-        /** @brief XML 파일에서 렌더 패스 디스크립터를 로드합니다. */
-        [[nodiscard]] bool loadFromXMLFile( const AssetID& assetID );
+        /** @brief 에셋 id 에서 렌더 패스 디스크립터를 로드합니다. 지금 읽는 형식은 XML 뿐이라 다른 @p format 은 오류입니다. */
+        [[nodiscard]] bool load( const AssetID& assetID, SerializeFormat format );
 
         const RenderFeatureDesc& getDesc() const { return _desc; }
 

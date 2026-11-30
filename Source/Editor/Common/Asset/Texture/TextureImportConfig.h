@@ -12,6 +12,7 @@
 
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 namespace sw
 {
@@ -188,8 +189,8 @@ namespace sw::editor
         /** @brief 파일에서 설정을 로드하고 프리셋 상속 트리를 해석합니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(기본 규칙으로 임포트하면 결과가 말없이 바뀐다). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& configPath );
 
-        /** @brief JSON 문자열에서 설정을 파싱합니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
-        [[nodiscard]] bool loadFromJSONString( string_view jsonString );
+        /** @brief 글에서 설정을 파싱합니다. 지금 읽는 형식은 JSON 뿐이라 다른 @p format 은 오류입니다. 틀리면 false 이고 설정은 부르기 전 그대로입니다(핫 리로드가 틀린 규칙 파일 때문에 쓰던 규칙을 잃지 않는다). */
+        [[nodiscard]] bool load( string_view text, SerializeFormat format );
 
         /**
          * @brief 상대 텍스처 경로(예: "editor/textures_raw/splash.png")에 맞는 규칙을 찾습니다.
@@ -240,7 +241,7 @@ namespace sw::editor
          *          상속이 통째로 사라진 채 기본값으로 임포트되면 아무도 알 수 없기 때문이다.
          */
         [[nodiscard]] bool applyInheritance( const sw::JSONValue& jsonValue, TextureImportRule& inoutRule ) const;
-        /** @brief 빈 설정에 @p jsonString 을 읽습니다. `loadFromJSONString` 이 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
+        /** @brief 빈 설정에 @p jsonString 을 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
         [[nodiscard]] bool readJSONString( string_view jsonString );
 
     private:

@@ -317,10 +317,11 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
 SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceUsesRuleInItsFolder )
 {
     TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({
+    SW_REQUIRE_TRUE( config.load( R"({
         "rules": [ { "name": "Normal_Maps", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_normal.*"] } },
                    { "name": "Vrm_Character", "format": "BC3", "filter": { "includePatterns": ["**/textures_raw/avatar/**"] } } ]
-    })" ) );
+    })",
+                                  SerializeFormat::JSON ) );
     const string normalPath = TextureImportConfig::makeSharedSourcePath( test::makeScratchPath( "game/x" ), "Normal_Maps", "aaaa", ".png" ).str();
     const string colorPath  = TextureImportConfig::makeSharedSourcePath( test::makeScratchPath( "game/x" ), "Vrm_Character", "aaaa", ".png" ).str();
     SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "game/x/textures_raw/_shared/normal_maps/aaaa.png" ) );
