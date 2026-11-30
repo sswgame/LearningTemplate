@@ -63,7 +63,7 @@ namespace sw::editor
 
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 미리보기 씬에 대상(캡슐) 하나를 스폰합니다. */
         void populatePreviewScene( Scene& scene ) override;
         /** @brief 모델이 카메라 자리를 내면 뷰포트 카메라를 그 자리에 놓습니다. */
@@ -192,9 +192,8 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, ".cameras.xml" );
     }
 
-    ToolAssetLoadResult CameraPresetPanel::loadDocument()
+    ToolAssetLoadResult CameraPresetPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
         return _model.loadDocument( path );

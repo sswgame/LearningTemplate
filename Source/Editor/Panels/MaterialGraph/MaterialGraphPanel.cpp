@@ -45,7 +45,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
     protected:
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override;
         void                populatePreviewScene( Scene& scene ) override;
@@ -149,9 +149,8 @@ namespace sw::editor
         SW_ASSERT( _listKind.empty() || _listAssetNodeRule.empty() == false );
     }
 
-    ToolAssetLoadResult MaterialGraphPanel::loadDocument()
+    ToolAssetLoadResult MaterialGraphPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
         _model.reloadPackKinds(); // 문서를 열 때마다 다시 읽어 고친 선언 파일을 본다

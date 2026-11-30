@@ -49,7 +49,7 @@ namespace sw::editor
 
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /**
          * @brief 파일의 저장 지점(편집 단계 번호)이 정본이다. 파일이 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다.
          * @details 창 스택에는 저장이 쓰지 않는 미리보기 씬 편집도 오른다 — 스택 판 번호로 보면 저장할 것이 없는데 미저장으로 남는다(`canSaveDocument` 는 파일을 본다).

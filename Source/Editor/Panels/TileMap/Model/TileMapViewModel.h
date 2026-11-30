@@ -100,8 +100,6 @@ namespace sw::editor
         // 1) 읽기 · 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
         // 문서 읽기는 기반의 `loadDocument` 다. 타일맵 XML 을 읽어 내용을 채우고 경로 칸을 그 경로로 둔다. 경로나 파일이 없으면 새 맵(`Missing`)이라 앞 문서의 내용이 남지 않는다.
-        /** @brief 경로 칸의 문서를 읽습니다(`loadDocument`). */
-        ToolAssetLoadResult loadPathFieldDocument() { return loadDocument( string{ _pathBuffer.c_str() } ); } // 넘겨받기가 경로 칸을 고치므로 사본으로 넘긴다
         /** @brief 경로 칸의 Resource 상대 경로로 TileMap XML 을 쓰고 결과를 상태 줄에 남깁니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief 되돌리기 기록용 맵 글(이름 칸 포함)입니다. */

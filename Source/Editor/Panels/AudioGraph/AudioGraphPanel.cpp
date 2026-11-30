@@ -67,7 +67,7 @@ namespace sw::editor
         void drawDocumentContent() override;
         /** @brief 소리 종류 중 `*.audiograph.xml` 만 문서로 받습니다(클립은 이 창의 문서가 아니다). */
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override;
 
@@ -132,9 +132,8 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension );
     }
 
-    ToolAssetLoadResult AudioGraphPanel::loadDocument()
+    ToolAssetLoadResult AudioGraphPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
         // 새 그래프(없는 파일)를 만드는 길은 없다. 고를 수 있는 것은 있는 파일뿐이라 읽지 못하면 망가진 파일이다(저장을 막는다).

@@ -137,12 +137,6 @@ namespace sw::editor
          */
         void acceptFocusedDocument();
         /**
-         * @brief `loadDocument` 가 읽을 문서 경로입니다 - 열린 문서가 없으면 포커스 문서를 받아들인 뒤(`acceptFocusedDocument`) 그 경로다. 둘 다 없으면 빈 글(새 문서 없음)입니다.
-         * @details 예전에는 패널 11 곳이 같은 여섯 줄을 따로 들었다. 읽을 경로는 `getMatchingFocusedPath` 로, 받아들이기는 대기 경로를 먼저 보는 `acceptFocusedDocument` 로 따로 정해
-         *          둘이 다른 문서를 가리킬 수 있었고, 시퀀서는 받아들이기를 빠뜨려 연 문서가 열린 문서로 남지 않았다.
-         */
-        [[nodiscard]] string acceptDocumentToLoad();
-        /**
          * @brief 문서를 엽니다. 워크스페이스 포커스로 넘기며, 문서 교체와 미저장 확인은 다음 그리기의 `updateFocusedDocument` 가 한다.
          * @details 없는 경로를 넘기면 `loadDocument` 가 `ToolAssetLoadResult::Missing` 으로 빈 문서를 열 수 있다 — "새 문서" 단추가 이 길을 쓴다.
          */
@@ -171,23 +165,20 @@ namespace sw::editor
          * @brief 열린 문서(에셋 id)의 디스크 자리입니다 - 읽기와 쓰기가 같은 해석이다(R7, `AssetPaths::toDiskPath`: 전역 id 는 아직 없어도 그 도메인 아래, 상대 키는 이긴 있는 파일).
          * @details 예전에는 패널마다 읽기는 `findLooseFile`, 쓰기는 다른 해석(못 찾으면 받은 글 그대로 · 쓸 자리 해석)을 따로 불렀다. 문서가 없거나 풀 수 없으면 빈 값이다(이유는 로그).
          */
-        [[nodiscard]] optional<DiskPath> getDocumentDiskPath() const;
-        bool                             isDocumentLoaded() const;
-        bool                             isDocumentLoadFailed() const { return _bLoadFailed == SW_TRUE; }
+        [[nodiscard]] optional<DiskPath> getDocumentDiskPath() const { return toDocumentDiskPath( _loadedAssetPath ); }
+        /** @brief 문서 @p assetPath(에셋 id)의 디스크 자리입니다(`getDocumentDiskPath` 와 같은 해석). 읽는 동안(`loadDocument`)은 열린 경로가 앞 문서라 이것을 쓴다. 비었거나 풀 수 없으면 빈 값이다. */
+        [[nodiscard]] static optional<DiskPath> toDocumentDiskPath( string_view assetPath );
+        bool                                    isDocumentLoaded() const;
+        bool                                    isDocumentLoadFailed() const { return _bLoadFailed == SW_TRUE; }
         /** @brief 다른 문서로 바꾸려는데 미저장 편집이 있어 "그래도 바꿀까요?" 확인을 기다리는 중이면 true 입니다. 이 동안 새 문서는 열리지 않습니다(자동화 감시 값이 읽는다). */
         bool isSwitchConfirmPending() const { return _bConfirmSwitch == SW_TRUE; }
         bool canSaveDocument() const override { return _bLoadFailed == SW_FALSE; }
 
         /**
-         * @brief 이 패널의 문서를 (다시) 읽어 내용을 채웁니다. 읽음 또는 못 읽음 표시는 기반 클래스가 결과를 보고 하며(`reloadDocument`), 패널은 표시하지 않습니다.
-         * @details `Missing` 은 새 문서이며 기본값으로 시작하고 저장하면 파일을 만든다. `Malformed` 는 저장을 막는다. 읽지 못한 파일을 이전 문서로 덮어쓰지 않기 위해서다.
-         *          패널이 "읽었다" 표시를 직접 호출하지 않는다. 읽기 결과를 버리고 항상 읽었다고 표시하는 일을 막기 위해서다.
-         */
-        virtual ToolAssetLoadResult loadDocument() = 0;
-        /**
          * @brief 문서를 읽고 결과를 표시합니다. 첫 그리기(`ensureDocumentLoaded`)와 패널의 Load, Reload 버튼이 호출합니다.
-         * @details 받아들인 새 문서는 `loadDocument` 동안만 열린 경로에 올린다. `Malformed` 면 앞 문서의 경로와 작업 공간 포커스로 되돌리고 저장을 막는다
-         *          (파생이 읽기 앞에 상태를 비웠을 수 있어서다). 앞 문서가 없었으면 못 읽은 경로가 남아 Reload 가 그 파일을 다시 읽는다.
+         * @details 읽을 경로는 받아들인 새 문서, 없으면 열린 문서다. 열린 문서도 없으면 포커스 문서를 받아들인다(`acceptFocusedDocument`). 그 경로를 `loadDocument` 에 넘기고,
+         *          읽기에 성공해야 열린 경로를 바꾸고 최근 목록에 올린다. `Malformed` 면 앞 문서의 경로와 작업 공간 포커스로 되돌리고 저장을 막는다
+         *          (파생이 읽기 앞에 상태를 비웠을 수 있어서다). 앞 문서가 없었으면 못 읽은 경로를 열린 경로로 두어 Reload 가 그 파일을 다시 읽는다.
          */
         void reloadDocument();
         /** @brief 아직 읽지 않았으면 읽습니다. 그리기 앞부분(`updateFocusedDocument` 다음)에서 호출합니다. */
@@ -258,7 +249,14 @@ namespace sw::editor
         }
 
     private:
-        void drawContent() final { drawDocumentContent(); }
+        /**
+         * @brief @p path(에셋 id, 빈 글이면 연 문서 없음)의 문서를 (다시) 읽어 내용을 채웁니다. 기반의 `reloadDocument` 만 부르고, 읽음 · 못 읽음 표시도 기반이 결과를 보고 한다.
+         * @details 경로는 이 인자로만 받는다. 읽는 동안 `getLoadedAssetPath` 는 앞 문서이고, 읽기에 성공해야 @p path 가 열린 경로가 된다(언리얼 `FAssetEditorToolkit` 이 연 에셋을 툴킷 하나가 드는 자리).
+         *          `Missing` 은 새 문서이며 기본값으로 시작하고 저장하면 파일을 만든다. `Malformed` 는 저장을 막는다. 읽지 못한 파일을 이전 문서로 덮어쓰지 않기 위해서다.
+         *          `Malformed` 면 열린 문서를 건드리지 않는다. 문서 모델이 있는 패널은 `EditorDocumentModel::loadDocument` 에 넘겨 이 약속을 형식으로 지킨다.
+         */
+        virtual ToolAssetLoadResult loadDocument( string_view path ) = 0;
+        void                        drawContent() final { drawDocumentContent(); }
         /** @brief 파일 막대 단추가 눌린 뒤의 일입니다. 저장은 `saveDocumentAndClearDirty`, 다시 읽기는 `reloadDocument` 한 길이다. */
         void applyDocumentFileAction( EditorDocumentFileAction action );
 
@@ -285,13 +283,13 @@ namespace sw::editor
         /** @brief 읽었거나 새 문서임을 표시합니다. 저장을 허용하고 되돌리기 기준을 맞춥니다. */
         void markDocumentLoaded();
         /** @brief 읽지 못했음을 표시합니다. 다시 읽으려 하지 않고(`isDocumentLoaded`) 저장을 막습니다(`canSaveDocument`). 다른 문서로 바꾸거나 다시 읽어 성공하면 풀립니다. */
-        void markDocumentLoadFailed( string_view reason );
+        void markDocumentLoadFailed( string_view reason, string_view path );
 
     private:
         EditorAssetType                          _kind;
         string                                   _loadedAssetPath;
         string                                   _pendingFocusPath;
-        string                                   _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). 읽기에 성공해야 `_loadedAssetPath` 가 된다
+        string                                   _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). `reloadDocument` 가 읽기에 넘기고 비운다
         string                                   _lastSavedDocumentText;
         Subscription                             _assetsMovedSubscription; ///< 작업 공간의 에셋 옮김 알림 — 열린 문서의 경로를 새 id 로 고친다
         shared_ptr<EditorDocumentPanel*>         _pUndoTarget;             ///< 되돌리기 항목이 이 패널을 찾는 표지 — 패널이 사라지면 nullptr 이다

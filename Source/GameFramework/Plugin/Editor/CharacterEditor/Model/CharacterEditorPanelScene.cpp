@@ -264,15 +264,11 @@ namespace sw::editor
         _document.moveSocketFile( oldPath, newPath );
     }
 
-    ToolAssetLoadResult CharacterEditorPanel::loadDocument()
+    ToolAssetLoadResult CharacterEditorPanel::loadDocument( string_view path )
     {
-        // 콘텐츠 브라우저에서 고른 소켓 파일이 있으면 그것을, 없으면 경로 칸(팩 데이터의 소켓 파일)을 연다.
-        const string_view focused = getMatchingFocusedPath();
-        if ( focused.empty() == false )
-        {
-            acceptFocusedDocument();
-            _document.editPaths()._socketPath = focused;
-        }
+        // 새로 받아들인 소켓 파일(@p path)이면 그것을, 다시 읽기(Load 단추)면 경로 칸(처음은 팩 데이터의 소켓 파일)을 연다.
+        if ( path.empty() == false && path != string_view( getLoadedAssetPath() ) )
+            _document.editPaths()._socketPath = path;
         const CharacterEditorPaths& paths = _document.getPaths();
         if ( paths._socketPath.empty() )
             return ToolAssetLoadResult::Missing;

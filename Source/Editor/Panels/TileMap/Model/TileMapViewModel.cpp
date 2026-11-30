@@ -84,7 +84,7 @@ namespace sw::editor
 
     ToolAssetLoadResult TileMapViewModel::readDocument( string_view path, TileMapXMLData& outStaged, string& outStatus ) const
     {
-        // 경로가 없으면 새 맵(기본 8x8)이다. 경로 칸은 첫 로드 때 열린 문서로, Load 단추 때는 적어 넣은 경로로 채워져 있다.
+        // 경로가 없으면 새 맵(기본 8x8)이다. 패널은 연 문서의 경로를 넘긴다(Load 단추는 경로 칸을 열기 길로 넘긴다).
         if ( path.empty() )
         {
             outStaged = makeNewMap();
@@ -96,11 +96,10 @@ namespace sw::editor
         return result;
     }
 
-    void TileMapViewModel::applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult result ) noexcept
+    void TileMapViewModel::applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         applyMapData( staged );
-        if ( result == ToolAssetLoadResult::Loaded )
-            _pathBuffer = string( path ).c_str();
+        _pathBuffer = string( path ).c_str(); // 없는 파일(`Missing`)도 그 자리가 새 맵의 저장 자리다. 빈 경로의 새 맵은 저장 자리가 없다
     }
 
     bool TileMapViewModel::saveDocument( AssetWriter& writer )

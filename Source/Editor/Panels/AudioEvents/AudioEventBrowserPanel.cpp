@@ -79,7 +79,7 @@ namespace sw::editor
         /** @brief 이벤트 라이브러리 파일(`*.audioevents.xml`)만 받습니다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 같은 라이브러리를 다시 읽으면 고치던 이벤트를 그대로 고릅니다. 읽지 못하면 `Malformed` 입니다. */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         /** @brief 사본 라이브러리의 저장 글입니다(문서 되돌리기 — 감사 E-13). */
@@ -233,9 +233,9 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, AudioEventLibrary::kExtension, TextCase::IgnoreCase );
     }
 
-    ToolAssetLoadResult AudioEventBrowserPanel::loadDocument()
+    ToolAssetLoadResult AudioEventBrowserPanel::loadDocument( string_view path )
     {
-        const string libraryPath = acceptDocumentToLoad();
+        const string libraryPath{ path };
         if ( libraryPath.empty() )
             return ToolAssetLoadResult::Missing; // 아직 고치는 라이브러리가 없다
         const hashed_string library{ libraryPath.c_str() };

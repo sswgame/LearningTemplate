@@ -49,7 +49,7 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument() override
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
         {
             _text = _diskText;
             return ToolAssetLoadResult::Loaded;
@@ -138,11 +138,11 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument() override
+        ToolAssetLoadResult loadDocument( string_view path ) override
         {
-            if ( StringUtil::endsWith( getLoadedAssetPath(), "broken.png" ) )
+            if ( StringUtil::endsWith( path, "broken.png" ) )
                 return ToolAssetLoadResult::Malformed;
-            _text = getLoadedAssetPath();
+            _text = string{ path };
             return ToolAssetLoadResult::Loaded;
         }
         [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }

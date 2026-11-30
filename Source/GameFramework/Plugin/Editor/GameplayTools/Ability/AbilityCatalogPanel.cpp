@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 이름이 `abilities.xml` 인 파일만 받습니다(런타임 카탈로그의 파일 이름 — 게임 폴더 밖의 사본도 받는다). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 문서의 저장 지점(편집 단계 번호)이 정본이다. 문서가 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다(저장한 글로 되돌리기). */
         void syncDocumentDirty() override
         {
@@ -253,13 +253,12 @@ namespace sw::editor
         return fileName == AbilityCatalogPanelInternal::kFileName;
     }
 
-    ToolAssetLoadResult AbilityCatalogPanel::loadDocument()
+    ToolAssetLoadResult AbilityCatalogPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 연 파일이 없다 — 모델도 비어 있어 저장할 것이 없다
-        _pathInput                            = path.c_str();
-        const optional<DiskPath> absolutePath = getDocumentDiskPath();
+        _pathInput                            = string{ path }.c_str();
+        const optional<DiskPath> absolutePath = toDocumentDiskPath( path );
         string                   text;
         // 읽지 못하면 저장을 막는다(`Malformed`) — 앞 파일의 글을 이 경로에 저장하지 않는다.
         if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ).has_value() == false )
@@ -283,7 +282,7 @@ namespace sw::editor
         }
         _selectedEntry = _model.getEntries().empty() ? -1 : 0;
         _validation    = ValidationState::NotRun;
-        SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path.c_str() );
+        SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path );
         // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 `saveDocument` 가 막는다(미저장 표시는 읽은 뒤 기반이 지운다).
         return ToolAssetLoadResult::Loaded;
     }
