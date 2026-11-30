@@ -121,13 +121,14 @@
 	<DevCommand line="object.place Walker 16 0.05 -18"/>
 	<AdvanceSimulation frames="90"/> <!-- 흙 패드의 마지막 진흙 튐(수명 0.5 초)이 다 사라질 시간 — 화면에 남은 입자가 사진의 차이에 섞이지 않게(시간이 내용) -->
 	<Variable name="gv_timeScale" value="0"/>
-	<Screenshot file="rain_rings_on.ppm" stability="Assets"/>
+	<!-- 세 장은 렌더 정착(기본 Render)으로 찍는다. 정착이 TAA 기록을 새로 시작하므로 again 이 off 의 기록을 섞지 않는다(Assets 로 찍으면 0.46 % 달랐다) -->
+	<Screenshot file="rain_rings_on.ppm"/>
 	<DevCommand line="matparam engine/materials/weather.matparams.xml Rain 0"/>
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="0" timeoutFrames="10"/>
-	<Screenshot file="rain_rings_off.ppm" stability="Assets"/>
+	<Screenshot file="rain_rings_off.ppm"/>
 	<DevCommand line="matparam engine/materials/weather.matparams.xml Rain 1"/>
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="1" timeoutFrames="10"/>
-	<Screenshot file="rain_rings_again.ppm" stability="Assets"/>
+	<Screenshot file="rain_rings_again.ppm"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<ExpectImagesDiffer first="rain_rings_on.ppm" second="rain_rings_off.ppm" region="0.25,0.7,0.66,1" minDiffering="0.002" fullResolution="true"/> <!-- 링은 화소 단위 무늬라 골든 크기로 줄이면 평균이 지운다. 영역은 웅덩이 자리(링이 생기는 곳) — 멈춘 시간의 두 장이 0 % 라 잡음 바닥이 0 이다 -->
 	<ExpectImagesDiffer first="rain_rings_on.ppm" second="rain_rings_again.ppm" region="0.25,0.7,0.66,1" minDiffering="0" maxDiffering="0.0005" fullResolution="true"/>

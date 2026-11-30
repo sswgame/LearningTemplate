@@ -234,8 +234,8 @@ namespace sw
     ENUM()
     enum class AutomationScreenshotStability : uint8
     {
-        Render, ///< 에셋 일 · 화면 덮개 + 렌더 정착 조건(`SW_AUTOMATION_STABILITY_CONDITION` — TAA 기록 · 노출 적응). 기본
-        Assets, ///< 에셋 일 · 화면 덮개만(카메라가 움직이는 장면 — TAA 조건은 끝내 서지 않는다)
+        Render, ///< 에셋 일 · 화면 덮개 + 렌더 정착 조건(`SW_AUTOMATION_STABILITY_CONDITION` — TAA 기록 · 노출 적응). 기다리는 동안 게임 시간이 멈춘다. 기본
+        Assets, ///< 에셋 일 · 화면 덮개만, 게임 시간은 흐른다(움직임을 찍는 장면). TAA 기록이 앞 장면을 이어 받으므로 같음을 견주는 두 장은 `Render` 로 찍는다
         None,   ///< 화면 덮개만 걷히면 그 프레임 그대로(에셋 일 · 렌더 정착은 보지 않는다)
     };
 

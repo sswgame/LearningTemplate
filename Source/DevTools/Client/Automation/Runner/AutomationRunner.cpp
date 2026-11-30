@@ -155,6 +155,7 @@ namespace sw
         : _scenario{}
         , _inputScript{}
         , _startPause{}
+        , _renderStablePause{}
         , _virtualInput{}
         , _evaluator{ std::move( pLogPolicy ) }
         , _run{}
@@ -192,13 +193,24 @@ namespace sw
             _startPause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
     }
 
+    void AutomationRunner::holdGameTimeUntilRenderStable()
+    {
+        if ( _renderStablePause.isActive() == false )
+            _renderStablePause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
+    }
+
     void AutomationRunner::forwardPendingScreenshot()
     {
         ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
         if ( pMailbox == nullptr || pMailbox->isPacketSlotFree() == false )
             return;
-        if ( optional<PacketScreenshotRequest> request = _run.takePendingScreenshot(); request.has_value() )
-            (void)pMailbox->putForNextPacket( std::move( *request ) ); // 칸이 비어 있음을 방금 봤다 — 같은 게임 스레드만 채우고 꺼낸다
+        optional<PacketScreenshotRequest> request = _run.takePendingScreenshot();
+        if ( request.has_value() == false )
+            return;
+        (void)pMailbox->putForNextPacket( std::move( *request ) ); // 칸이 비어 있음을 방금 봤다 — 같은 게임 스레드만 채우고 꺼낸다
+        // 이번 프레임의 씬 틱은 멈춘 채 돌아 실은 패킷이 정착한 장면 그대로다. 다음 프레임부터 게임 시간이 흐른다.
+        if ( _run.hasQueuedScreenshot() == false )
+            _renderStablePause.reset();
     }
 
     void AutomationRunner::acquireWriteFilter()
@@ -965,6 +977,7 @@ namespace sw
         if ( isActive() == false )
             return;
         _startPause.reset(); // 시작하지 못하고 끝나도(시작 시한 · 읽기 오류) 다음 단계에 정지가 남지 않는다
+        _renderStablePause.reset();
         // 통과로 끝맺었는데 적힌 실패가 있으면 첫 실패 줄이 까닭이다 — 끝 단계 이름(`<Pass/>`)이 실패의 까닭으로 남지 않는다.
         const vector<string>& listFailure = _evaluator.getFailures();
         _runResult                        = runResult.concludeWithFailures( listFailure.empty() ? string_view{} : string_view{ listFailure.front() }, _evaluator.getFirstFailureKind() );
@@ -1062,7 +1075,9 @@ namespace sw
     {
         const ScreenshotRequestQueueSubsystem* const pMailbox        = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
         const bool                                   bWaitsForPacket = _run.hasQueuedScreenshot() || ( pMailbox != nullptr && pMailbox->isPacketSlotFree() == false );
-        if ( bWaitsForPacket == false || _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) == false )
+        // 정착을 기다린 사진은 패킷에 실릴 때까지 늘 붙잡는다. 이 프레임은 게임 시간이 멈춘 채 돌므로, 세면 그 시나리오 프레임의 입력 · 틱이 경과 0 으로 지나간다.
+        const bool bRenderStableShot = _renderStablePause.isActive();
+        if ( bWaitsForPacket == false || ( bRenderStableShot == false && _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) == false ) )
             return false;
         _run._bClockHeld = SW_TRUE; // 다음 프레임의 `holdClockForBackgroundJobs` 가 푼다
         // 이 프레임에 낼 입력 이벤트를 한 프레임 밀어 시나리오 프레임과 맞춘다(`holdClockForBackgroundJobs` 와 같다).
@@ -1182,6 +1197,7 @@ namespace sw
         _run._holdFrameCount = 0;
         _run.clearHeldStepState();
         _run.clearScreenshotStability();
+        _renderStablePause.reset();
         finish( AutomationRunResult::failed( kind, reason, step.describe() ).withRepeatKey( repeatKey ) );
     }
 
