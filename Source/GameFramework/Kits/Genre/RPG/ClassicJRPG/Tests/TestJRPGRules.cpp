@@ -1258,7 +1258,7 @@ SW_TEST_CASE( JRPGTest, DuplicateIDKeepsTheFirstDefinition )
 SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
 {
     sw::JRPGCatalog catalog;
-    SW_EXPECT_LOG( "JRPGCatalog.NeedsIntegerMore" );
+    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
     SW_EXPECT_LOG( "JRPGCatalog.IdNeedsHpMore" );
     SW_EXPECT_LOG( "JRPGCatalog.ComboNeedsTwoMore" );
     SW_EXPECT_LOG( "JRPGCatalog.AreaGroupWithoutEnemies" );

@@ -28,17 +28,18 @@ namespace sw
             /**
              * @brief "39 52 43 60 50 65" 같은 정수 여섯 개(HP 공격 방어 특공 특방 스피드 순)를 읽습니다.
              * @details 적었으면 여섯 개가 모두 @p minValue 이상의 정수여야 합니다. 모자라거나 깨진 값은 오류이고 표를 바꾸지 않습니다.
-             *          @p bRequired 가 아니면 적지 않아도 되고 그때는 Def 의 초기값입니다.
+             *          없을 때는 @p requirement 가 정한다(`Optional` 이면 Def 의 초기값). 오류 id 는 공용 읽기(`XMLReadUtil::readAttribute`)와 같다.
              */
-            [[nodiscard]] static bool readSixInts( const XMLNode& node, const utf8* pName, bool bRequired, int32 minValue, ValidationContext& context,
+            [[nodiscard]] static bool readSixInts( const XMLNode& node, const utf8* pName, XMLRequirement requirement, int32 minValue, ValidationContext& context,
                                                    int32 ( &outArrValue )[kMonsterStatCount] )
             {
                 const string_view text = node.getAttributeText( pName );
                 if ( text.empty() )
                 {
-                    if ( bRequired )
-                        context.addError( "MonsterCollectorCatalog.NeedsHPAttackDefense", "<%#> needs %#=\"HP Attack Defense SpecialAttack SpecialDefense Speed\"", node.getName(), pName );
-                    return bRequired == false;
+                    if ( requirement == XMLRequirement::Optional )
+                        return true;
+                    context.addError( "Xml.MissingRequired", "<%#> has no required attribute '%#' (HP Attack Defense SpecialAttack SpecialDefense Speed)", node.getName(), pName );
+                    return false;
                 }
                 int32 arrValue[kMonsterStatCount] = {};
                 int32 count                       = 0;
@@ -56,7 +57,7 @@ namespace sw
                 } );
                 if ( bValid == false || count != kMonsterStatCount )
                 {
-                    context.addError( "MonsterCollectorCatalog.NeedsSixIntegersMore", "<%# %#=\"%#\"> needs six integers of %# or more", node.getName(), pName, text, minValue );
+                    context.addError( "Xml.AttributeShapeMismatch", "<%# %#=\"%#\"> needs six integers of %# or more", node.getName(), pName, text, minValue );
                     return false;
                 }
                 std::copy( arrValue, arrValue + kMonsterStatCount, outArrValue );
@@ -253,8 +254,8 @@ namespace sw
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._listType.size() ) );
             bValid = false;
         }
-        bValid = Internal::readSixInts( node, "stats", true, 1, context, def._arrBaseStat ) && bValid;
-        bValid = Internal::readSixInts( node, "evYield", false, 0, context, def._arrEvYield ) && bValid;
+        bValid = Internal::readSixInts( node, "stats", XMLRequirement::Required, 1, context, def._arrBaseStat ) && bValid;
+        bValid = Internal::readSixInts( node, "evYield", XMLRequirement::Optional, 0, context, def._arrEvYield ) && bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Learn" ) )

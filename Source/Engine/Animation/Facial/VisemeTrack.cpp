@@ -335,10 +335,11 @@ namespace sw
         }
         if ( XMLReadUtil::hasOnlyKnownNames( root, { "_frameRate" }, { "_listViseme", "_listFrame" }, context ) == false )
             return false;
-        const XMLNode           visemes                  = root.findChild( "_listViseme" );
-        const XMLNode           frames                   = root.findChild( "_listFrame" );
-        const optional<float32> frameRate                = root.readRequiredAttribute<float32>( "_frameRate", context );
-        const bool              bMissingVisemeProperties = frameRate.has_value() == false || visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
+        const XMLNode     visemes = root.findChild( "_listViseme" );
+        const XMLNode     frames  = root.findChild( "_listFrame" );
+        optional<float32> frameRate;
+        const bool        bFrameRate               = root.readAttribute( "_frameRate", XMLRequirement::Required, frameRate, context );
+        const bool        bMissingVisemeProperties = bFrameRate == false || visemes.isValid() == false || visemes.findChild().isValid() == false || frames.isValid() == false;
         if ( bMissingVisemeProperties )
         {
             context.addError( "LipSync.VisemeTrackNeedsFrameRate", "the viseme track needs _frameRate, _listViseme and _listFrame" );

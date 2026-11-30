@@ -73,8 +73,8 @@ namespace sw
             }
             else if ( child.isNamed( "Prefab" ) )
             {
-                const auto path = child.readRequiredAttribute<string>( "path", context );
-                if ( path.has_value() )
+                optional<string> path;
+                if ( child.readAttribute( "path", XMLRequirement::Required, path, context ) )
                     monsterDef._prefabPath = *path;
                 else
                     bValid = false;

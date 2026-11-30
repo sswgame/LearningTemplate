@@ -319,9 +319,9 @@ namespace sw
         optional<int32>   minAffinity;
         optional<int32>   maxAffinity;
         optional<float32> chance;
-        bValid = node.readOptionalAttribute( "minAffinity", minAffinity, context ) && bValid;
-        bValid = node.readOptionalAttribute( "maxAffinity", maxAffinity, context ) && bValid;
-        bValid = node.readOptionalAttribute( "chance", chance, context ) && bValid;
+        bValid = node.readAttribute( "minAffinity", XMLRequirement::Optional, minAffinity, context ) && bValid;
+        bValid = node.readAttribute( "maxAffinity", XMLRequirement::Optional, maxAffinity, context ) && bValid;
+        bValid = node.readAttribute( "chance", XMLRequirement::Optional, chance, context ) && bValid;
         if ( minAffinity.has_value() && maxAffinity.has_value() && *minAffinity > *maxAffinity )
         {
             context.addError( "Schedule.AffinityRangeEmpty", "'%#' has minAffinity %# above maxAffinity %# - it can never match", ownerName, *minAffinity, *maxAffinity );

@@ -267,7 +267,7 @@ SW_TEST_CASE( TileMapXMLTest, SizeBeyondTheTileLimitIsRejected )
 /**
  * @brief [TileMapXMLTest] 0~255 칸(높이 · 색)이 범위를 넘으면 읽기 실패다 — 잘라 넣지도 묶지도 않는다
  * @details `int32` 로 읽어 그대로 잘라 넣으면 색 "300" 이 44 · "-1" 이 255 가 된다. 묶어도 데이터의 실수가 조용히 다른 값으로 돈다.
- *          범위 밖 값은 원소 · 속성 이름과 함께 오류로 멈춘다(데이터 주도 계획 7.3, `XMLNode::readOptionalAttributeInRange`).
+ *          범위 밖 값은 원소 · 속성 이름과 함께 오류로 멈춘다(데이터 주도 계획 7.3, `XMLNode::readAttributeInRange`).
  */
 SW_TEST_CASE( TileMapXMLTest, OutOfRangeByteAttributesAreALoadError )
 {

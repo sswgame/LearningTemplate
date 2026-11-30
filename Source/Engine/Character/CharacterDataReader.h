@@ -59,7 +59,7 @@ namespace sw
         void addIssues( const ValidationContext& issues );
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 스키마 @p outDef 로 읽습니다(`XMLFields::readProperties` — 모르는 이름 · 빠진 필수 · 범위 밖 값). 오류는 이 읽개의 목록에 쌓인다(`finish` 가 한꺼번에 낸다).
-         * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readFloat` · `readOptionalFloat` 를 부르고 속성 이름표를 따로 들지 않는다.
+         * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readAttribute` 를 부르고 속성 이름표를 따로 들지 않는다.
          */
         template <typename TDef>
         bool readProperties( const XMLNode& node, TDef& outDef, std::initializer_list<string_view> listHandRead = {} )

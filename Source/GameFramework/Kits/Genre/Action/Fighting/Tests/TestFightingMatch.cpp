@@ -928,7 +928,7 @@ SW_TEST_CASE( FightingTest, CatalogDropsOnlyTheBrokenMoves )
     SW_EXPECT_LOG( "FighterCatalog.MoveNoFrameData" );
     SW_EXPECT_LOG( "FighterCatalog.MoveUnknownPostureStanding" );
     SW_EXPECT_LOG( "FighterCatalog.IdNeedsReadableCommand" );
-    SW_EXPECT_LOG( "FighterCatalog.IdNeedsIntegerMore" );
+    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
     SW_EXPECT_LOG( "FighterCatalog.MoveUnreadableBreakButtonsOne" );
     SW_EXPECT_LOG( "FighterCatalog.FighterMoveNotRead" );
     MoveCatalog moves;

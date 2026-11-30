@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 
 #include "Core/Foundation/expected.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -28,16 +29,7 @@ namespace sw
                 bool bValid = true;
                 for ( int32 index = 0; index < kJRPGStatCount; ++index )
                 {
-                    optional<int32> value;
-                    const bool      bRead     = node.readOptionalAttribute( arrName[index], value, context );
-                    const bool      bNegative = value.has_value() && *value < 0;
-                    if ( bRead == false || bNegative )
-                    {
-                        context.addError( "JRPGCatalog.NeedsIntegerMore", "<%# %#=\"%#\"> needs an integer of 0 or more", node.getName(), arrName[index], node.getAttributeText( arrName[index] ) );
-                        bValid = false;
-                    }
-                    else if ( value.has_value() )
-                        inoutArrValue[index] = *value;
+                    bValid = node.readAttributeInRange( arrName[index], XMLRequirement::Optional, 0, MathUtil::kMaxInt32, inoutArrValue[index], context ) && bValid;
                 }
                 return bValid;
             }

@@ -9,37 +9,50 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 /**
- * @brief [RequiredOptionalReadTest] XML 필수 읽기는 없거나 깨지면 nullopt, 선택 읽기는 없으면 비고 true · 깨지면 false 다 — 기본값을 받지 않는다. 오류는 로그가 아니라 문맥에 적힌다
+ * @brief [RequiredOptionalReadTest] XML 읽기는 필수면 없을 때 false, 선택이면 없을 때 비고 true, 깨지면 둘 다 false 다. 기본값을 받지 않고, 오류는 로그가 아니라 문맥에 적힌다
  */
 SW_TEST_CASE( RequiredOptionalReadTest, XMLAttributeAndChild )
 {
+    using sw::XMLRequirement;
     sw::XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( "<Unit hp=\"12\" speed=\"1.5\" flying=\"yes\" name=\"Orc\" bad=\"twelve\" huge=\"-3\"><Armor>4</Armor><Broken>x</Broken></Unit>" ) );
     const sw::XMLNode unit = doc.getRoot( "Unit" );
     SW_REQUIRE_TRUE( unit.isValid() );
 
-    sw::ValidationContext context( "unit.xml" );
-    SW_EXPECT_EQUAL( 12, unit.readRequiredAttribute<int32>( "hp", context ).value_or( 0 ) );
-    SW_EXPECT_NEAR( 1.5f, unit.readRequiredAttribute<float32>( "speed", context ).value_or( 0.0f ), 1e-6 );
-    SW_EXPECT_TRUE( unit.readRequiredAttribute<bool>( "flying", context ).value_or( false ) );
-    SW_EXPECT_EQUAL( sw::string( "Orc" ), unit.readRequiredAttribute<sw::string>( "name", context ).value_or( sw::string{} ) );
-    SW_EXPECT_EQUAL( 4, unit.readRequiredChild<int32>( "Armor", context ).value_or( 0 ) );
+    sw::ValidationContext    context( "unit.xml" );
+    sw::optional<int32>      hp;
+    sw::optional<float32>    speed;
+    sw::optional<bool>       flying;
+    sw::optional<sw::string> name;
+    sw::optional<int32>      armor;
+    SW_EXPECT_TRUE( unit.readAttribute( "hp", XMLRequirement::Required, hp, context ) );
+    SW_EXPECT_EQUAL( 12, hp.value_or( 0 ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "speed", XMLRequirement::Required, speed, context ) );
+    SW_EXPECT_NEAR( 1.5f, speed.value_or( 0.0f ), 1e-6 );
+    SW_EXPECT_TRUE( unit.readAttribute( "flying", XMLRequirement::Required, flying, context ) );
+    SW_EXPECT_TRUE( flying.value_or( false ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "name", XMLRequirement::Required, name, context ) );
+    SW_EXPECT_EQUAL( sw::string( "Orc" ), name.value_or( sw::string{} ) );
+    SW_EXPECT_TRUE( unit.readChild( "Armor", XMLRequirement::Required, armor, context ) );
+    SW_EXPECT_EQUAL( 4, armor.value_or( 0 ) );
 
     sw::optional<int32> maybe;
-    SW_EXPECT_TRUE( unit.readOptionalAttribute( "missing", maybe, context ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "missing", XMLRequirement::Optional, maybe, context ) );
     SW_EXPECT_FALSE( maybe.has_value() );
-    SW_EXPECT_TRUE( unit.readOptionalAttribute( "hp", maybe, context ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "hp", XMLRequirement::Optional, maybe, context ) );
     SW_EXPECT_EQUAL( 12, maybe.value_or( 0 ) );
     SW_EXPECT_TRUE( context.getIssues().empty() );
 
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "missing", context ).has_value() );
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "bad", context ).has_value() );
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<uint32>( "huge", context ).has_value() ); // 음수는 부호 없는 칸에 감기지 않는다
-    SW_EXPECT_FALSE( unit.readOptionalAttribute( "bad", maybe, context ) );
+    sw::optional<uint32> huge;
+    SW_EXPECT_FALSE( unit.readAttribute( "missing", XMLRequirement::Required, maybe, context ) );
+    SW_EXPECT_FALSE( unit.readAttribute( "bad", XMLRequirement::Required, maybe, context ) );
+    SW_EXPECT_FALSE( unit.readAttribute( "huge", XMLRequirement::Required, huge, context ) ); // 음수는 부호 없는 칸에 감기지 않는다
+    SW_EXPECT_FALSE( huge.has_value() );
+    SW_EXPECT_FALSE( unit.readAttribute( "bad", XMLRequirement::Optional, maybe, context ) );
     SW_EXPECT_FALSE( maybe.has_value() );
     sw::optional<int32> child;
-    SW_EXPECT_FALSE( unit.readOptionalChild( "Broken", child, context ) );
-    SW_EXPECT_FALSE( unit.readRequiredChild<int32>( "Shield", context ).has_value() );
+    SW_EXPECT_FALSE( unit.readChild( "Broken", XMLRequirement::Optional, child, context ) );
+    SW_EXPECT_FALSE( unit.readChild( "Shield", XMLRequirement::Required, child, context ) );
 
     // 없음 둘(missing · Shield), 속성 형식 셋(bad · huge · bad), 자식 형식 하나(Broken) — 로그 id 가 결과의 id 다.
     const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();

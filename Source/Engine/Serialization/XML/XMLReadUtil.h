@@ -17,14 +17,13 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
 {
     class AssetReadOrigin;
     class ValidationContext;
-    class XMLDocument;
     struct quaternion;
-    class XMLNode;
 
     /**
      * @enum XMLRootStatus
@@ -35,16 +34,6 @@ namespace sw
         Found,       ///< 루트 원소를 찾았다
         NotLoaded,   ///< 읽지 못했거나 구문 오류다 — 이유는 `XMLDocument::getLastError`
         RootMissing, ///< 문서는 읽었지만 그 이름의 루트 원소가 없다
-    };
-
-    /**
-     * @enum XMLRequirement
-     * @brief 속성 · 자식 하나를 읽을 때 없어도 되는지입니다. 데이터 XML 읽기(`XMLReadUtil::readAttribute` · `RigXMLReader` · `CharacterDataReader`)가 모두 이것으로 고른다.
-     */
-    enum class XMLRequirement : uint8
-    {
-        Optional, ///< 없으면 넣어 둔 값(정의의 초기값) 그대로이고 성공이다
-        Required, ///< 없으면 `Xml.MissingRequired` 오류다
     };
 } // namespace sw
 
@@ -116,7 +105,7 @@ namespace sw
          * @details 없으면 @p requirement 가 정한다: `Optional` 은 @p inoutValue 를 두고 true(기본값은 정의의 초기값이고 여기서 정하지 않는다),
          *          `Required` 는 `Xml.MissingRequired` 오류와 false 다. 있는데 읽히지 않으면 원소 · 속성 이름과 함께 오류를 적고 false 이며 @p inoutValue 는 그대로다.
          *          @p T 는 다음 중 하나다(그 밖은 링크 오류).
-         *          - `int32` · `uint32` · `float32` · `bool`: `XMLNode::readOptionalAttribute` 의 문법.
+         *          - `int32` · `uint32` · `float32` · `bool`: `XMLNode::readAttribute` 의 문법. 범위가 있는 숫자는 `XMLNode::readAttributeInRange` 다.
          *          - `float2` · `float3` · `float4`: `kListSeparators` 로 가른 정확히 2 · 3 · 4 개의 실수(`parseFloat2` · `parseFloat3` · `parseFloat4`).
          *          - `quaternion`: 도 단위 "피치 요 롤" 세 수(`quaternion::makeFromYawPitchRoll` 과 같은 배치).
          *          - `hashed_string`: 앞뒤 공백을 뺀 이름. 비었으면(공백뿐이어도) 없는 것이다. 빈 이름의 철자(`none`, 대소문자 무시)는 오류다 —
@@ -125,13 +114,6 @@ namespace sw
          */
         template <typename T>
         [[nodiscard]] static bool readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, T& inoutValue );
-        /**
-         * @brief `readAttribute` 에 [@p minValue, @p maxValue] 범위 검사를 더한 숫자 읽기입니다(@p T 는 `int32` · `float32`). 범위 밖 값은 오류이고 자르지 않는다.
-         * @details 좁은 칸은 `static_cast` 로 감지 말고 이것으로 의미의 범위를 준다(`XMLNode::readOptionalAttributeInRange` 와 같은 규칙).
-         */
-        template <typename T>
-        [[nodiscard]] static bool readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, T minValue, T maxValue,
-                                                        T& inoutValue );
         /** @brief `readAttribute<bool>` 의 `uint8` 표시(`SW_TRUE` · `SW_FALSE`) 판입니다. */
         [[nodiscard]] static bool readFlag( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, uint8& inoutFlag );
 
@@ -199,7 +181,7 @@ namespace sw
         }
     };
 
-    // `readAttribute` · `readAttributeInRange` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).
+    // `readAttribute` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).
     extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, int32& );
     extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, uint32& );
     extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float32& );
@@ -210,6 +192,4 @@ namespace sw
     extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, quaternion& );
     extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, hashed_string& );
     extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, vector<hashed_string>& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttributeInRange<int32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, int32, int32, int32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttributeInRange<float32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float32, float32, float32& );
 } // namespace sw

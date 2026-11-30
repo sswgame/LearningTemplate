@@ -30,7 +30,7 @@ namespace sw
 
             static const utf8* getElementName( const XMLNode& node ) { return node.getName() != nullptr ? node.getName() : "?"; }
 
-            /** @brief 없는 속성의 판정입니다. 선택이면 true, 필수면 `Xml.MissingRequired`(`XMLNode::readRequiredAttribute` 와 같은 글)와 false 입니다. */
+            /** @brief 없는 속성의 판정입니다. 선택이면 true, 필수면 `Xml.MissingRequired`(`XMLNode::readAttribute` 와 같은 글)와 false 입니다. */
             [[nodiscard]] static bool acceptMissing( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context )
             {
                 if ( requirement == XMLRequirement::Optional )
@@ -162,11 +162,10 @@ namespace sw
         else
         {
             optional<T> value;
-            if ( node.readOptionalAttribute( pAttribute, value, context ) == false )
+            if ( node.readAttribute( pAttribute, requirement, value, context ) == false )
                 return false;
-            if ( value.has_value() == false )
-                return Internal::acceptMissing( node, pAttribute, requirement, context );
-            inoutValue = *value;
+            if ( value.has_value() )
+                inoutValue = *value;
             return true;
         }
     }
@@ -181,18 +180,6 @@ namespace sw
     template SW_API bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, quaternion& );
     template SW_API bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, hashed_string& );
     template SW_API bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, vector<hashed_string>& );
-
-    template <typename T>
-    bool XMLReadUtil::readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, T minValue, T maxValue,
-                                            T& inoutValue )
-    {
-        if ( node.findAttribute( pAttribute ) == nullptr )
-            return XMLReadUtilInternal::acceptMissing( node, pAttribute, requirement, context );
-        return node.readOptionalAttributeInRange( pAttribute, minValue, maxValue, inoutValue, context );
-    }
-
-    template SW_API bool XMLReadUtil::readAttributeInRange<int32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, int32, int32, int32& );
-    template SW_API bool XMLReadUtil::readAttributeInRange<float32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float32, float32, float32& );
 
     bool XMLReadUtil::readFlag( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, uint8& inoutFlag )
     {
