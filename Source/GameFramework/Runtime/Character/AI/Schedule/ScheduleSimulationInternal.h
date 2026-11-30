@@ -51,7 +51,9 @@ namespace sw
         /** @brief 구간의 식별 키입니다. 출처, 블록, 시간, 위치, 출발이 같으면 같은 값입니다. 사건, 경로 캐시, 계획 비교가 씁니다. 0 은 쓰지 않습니다. */
         [[nodiscard]] static uint64 computeSegmentKey( const ScheduleSegment& segment )
         {
-            Hasher hasher( appendName( appendName( Hash::kSeed64, segment._sourceID ), segment._activity ) );
+            Hasher hasher;
+            hasher.add( segment._sourceID ); // 이름은 길이와 함께 접어 출처 id 와 활동 이름의 경계가 섞이지 않는다
+            hasher.add( segment._activity );
             hasher.add( segment._startMinute );
             hasher.add( segment._endMinute );
             hasher.add( segment._blockIndex );

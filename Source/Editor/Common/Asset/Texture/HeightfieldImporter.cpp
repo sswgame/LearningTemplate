@@ -292,34 +292,27 @@ namespace sw::editor
 
     uint64 HeightfieldImporter::computeSourceHash( const AbsolutePath& sourcePath, vector<AbsolutePath>& outListInput )
     {
-        using Internal = HeightfieldImporterInternal;
-        uint64 hash    = AssetSourceLocator::computeHash( sourcePath );
-        if ( hash == 0 )
+        using Internal          = HeightfieldImporterInternal;
+        const uint64 sourceHash = AssetSourceLocator::computeHash( sourcePath );
+        if ( sourceHash == 0 )
             return 0;
+        const bool                              bSplat = isSourceLayerWeights( sourcePath.str() );
         StringBuilder<constant::buffer::kMax64> versionText;
-        if ( isSourceLayerWeights( sourcePath.str() ) )
-        {
+        if ( bSplat )
             versionText.appendFormat( "splat=%#;format=%#", Internal::kSplatImporterVersion, LayerWeightsAsset::kVersion );
-            hash = Hash::compute( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
-            // 옆에 둔 레이어 4..7 파일(`x_splat1.png`)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
-            vector<uint8>      highBytes;
-            const AbsolutePath highPath = Internal::makeHighSplatPath( sourcePath );
-            outListInput.push_back( highPath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
-            const bool bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
-            if ( bHighRead && highBytes.empty() == false )
-                hash = Hash::compute( highBytes.data(), highBytes.size(), hash );
-            return hash;
-        }
-        versionText.appendFormat( "importer=%#;format=%#", Internal::kImporterVersion, HeightfieldAsset::kVersion );
-        hash = Hash::compute( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
-        // 옆에 둔 구멍 마스크도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
-        vector<uint8>      holeBytes;
-        const AbsolutePath holePath = Internal::makeHolePath( sourcePath );
-        outListInput.push_back( holePath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
-        const bool bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ).has_value(); // 구멍 마스크도 선택이라 없는 것이 정상이다
-        if ( bHoleRead && holeBytes.empty() == false )
-            hash = Hash::compute( holeBytes.data(), holeBytes.size(), hash );
-        return hash;
+        else
+            versionText.appendFormat( "importer=%#;format=%#", Internal::kImporterVersion, HeightfieldAsset::kVersion );
+        // 옆에 둔 파일(스플랫이면 레이어 4..7 의 `x_splat1.png`, 높이장이면 구멍 마스크)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
+        vector<uint8>      sideBytes;
+        const AbsolutePath sidePath = bSplat ? Internal::makeHighSplatPath( sourcePath ) : Internal::makeHolePath( sourcePath );
+        outListInput.push_back( sidePath );                                                                             // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
+        const bool   bSideRead = FileUtil::exists( sidePath ) && FileUtil::readFile( sidePath, sideBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
+        const size_t sideSize  = bSideRead ? sideBytes.size() : 0;
+        Hasher       hasher{ sourceHash };
+        hasher.add( versionText.view(), TextCase::Exact ); // 글은 길이를 앞에 두어 뒤의 곁 파일 바이트와 경계가 섞이지 않는다
+        hasher.add( static_cast<uint64>( sideSize ) );
+        hasher.add( sideBytes.data(), sideSize );
+        return hasher.finish();
     }
 
     bool HeightfieldImporter::readHeightfield( const AbsolutePath& sourcePath, HeightfieldAsset& outData )

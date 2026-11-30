@@ -100,18 +100,19 @@ namespace sw::editor
                 RetargetProfile profile; // 굽기(`PoseRetargeter::bakeClipFile`)와 같이 디스크 사본을 읽는다 — 캐시의 낡은 프로필로 해시를 내지 않는다
                 if ( profile.loadCopyFromAsset( AssetID{ entry._retargetProfile } ) == false )
                     return nullopt;
-                const string profileText = profile.toXML();
-                uint64       hash        = Hash::compute( profileText.c_str(), profileText.size(), TextCase::Exact, Hash::kSeed64 );
+                Hasher hasher;
+                hasher.add( profile.toXML(), TextCase::Exact );
                 for ( const string* pInput : { &profile.getSourceSkeletonPath(), &profile.getTargetSkeletonPath(), &entry._retargetSourceClip } )
                 {
                     vector<uint8> bytes;
                     if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, bytes ) == false )
                         return nullopt;
-                    hash = Hash::compute( bytes.data(), bytes.size(), hash );
+                    hasher.add( static_cast<uint64>( bytes.size() ) ); // 길이를 앞에 두어 이웃 파일과 경계가 섞이지 않게 한다
+                    hasher.add( bytes.data(), bytes.size() );
                 }
                 StringBuilder<constant::buffer::kMax512> ruleText;
                 ruleText.appendFormat( "profile=%#;source=%#", entry._retargetProfile, entry._retargetSourceClip );
-                return BakeStageList<PoseRetargeter>::mixVersions( hash, ruleText.view() );
+                return BakeStageList<PoseRetargeter>::mixVersions( hasher.finish(), ruleText.view() );
             }
 
             /** @brief 구운 클립 옆 스탬프의 글입니다(`<원본 해시> <결과 해시>`). 결과 해시가 있어 구운 클립을 손대도 어긋난다. */
@@ -1413,20 +1414,24 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax64> versionText;
         versionText.appendFormat( "importer=%#;format=%#;recenter=%#;clip=%#", ModelImportUtil::kImporterVersion, MeshAssetFormat::kVersion,
                                   static_cast<uint32>( rule._recenter ), AnimationClip::kVersion );
-        uint64 hash = Hash::compute( bytes.data(), bytes.size() );
-        hash        = Hash::compute( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
-        // 이동은 비트 그대로 섞는다. 문자열로 반올림하면 작은 변경이 같은 해시가 된다.
-        hash                       = Hash::compute( static_cast<const void*>( rule._arrTranslation ), sizeof( rule._arrTranslation ), hash );
-        const string animationText = rule.makeAnimationHashText();
-        hash                       = Hash::compute( animationText.c_str(), animationText.size(), TextCase::Exact, hash );
+        // 칸마다 길이를 앞에 두어 이웃 칸과 경계가 섞이지 않게 한다(글은 `Hasher::add` 가 길이를 넣는다).
+        Hasher hasher;
+        hasher.add( static_cast<uint64>( bytes.size() ) );
+        hasher.add( bytes.data(), bytes.size() );
+        hasher.add( versionText.view(), TextCase::Exact );
+        // 이동은 실수 값 그대로 섞는다. 문자열로 반올림하면 작은 변경이 같은 해시가 된다.
+        for ( const auto translation : rule._arrTranslation )
+        {
+            hasher.add( translation );
+        }
+        hasher.add( rule.makeAnimationHashText(), TextCase::Exact );
         // VRM 이면 아바타 파일 형식 버전도 섞는다. 그 형식만 바뀌었을 때 VRM 원본만 다시 임포트하게 한다(임포터 버전을 올리면 모든 모델이 어긋난다).
         const bool bVrm = ModelImportVrm::containsVrmExtension( bytes );
         if ( bVrm )
         {
             StringBuilder<constant::buffer::kMax256> avatarTextBuilder;
             avatarTextBuilder.appendFormat( "avatar=%#", VrmAvatarDef::kVersion );
-            const string avatarText{ avatarTextBuilder.view() };
-            hash = Hash::compute( avatarText.c_str(), avatarText.size(), TextCase::Exact, hash );
+            hasher.add( avatarTextBuilder.view(), TextCase::Exact );
         }
         // 모델 옆 머티리얼을 찍어 내는 견본(VRM 은 툰, 그 밖은 PBR)도 섞는다 — 견본에 프로퍼티 · 스위치를 더하면 이미 쓴 머티리얼도 다시 써야 한다.
         const string& templateText = bVrm ? input._toonTemplateText : input._pbrTemplateText;
@@ -1435,8 +1440,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.MaterialTemplateUnreadable", "Model '%#': the material template could not be read - the import stamp cannot be computed", sourcePath.str() );
             return 0;
         }
-        hash = Hash::compute( templateText.c_str(), templateText.size(), TextCase::Exact, hash );
-        hash = ModelImporterInternal::mixBakeStages( rule, hash ).getHash();
+        hasher.add( templateText, TextCase::Exact );
+        uint64 hash = ModelImporterInternal::mixBakeStages( rule, hasher.finish() ).getHash();
         // 임포스터 아틀라스는 쿠킹 묶음마다 변형을 함께 굽는다(`writeImpostorAtlas`) — 표의 형식 · 접미사를 바꾸면 임포스터 모델만 다시 굽는다.
         if ( rule._bImpostor == SW_TRUE )
         {
@@ -1454,19 +1459,24 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "ModelImporter.BodySurfaceUnreadable", "Model '%#': body mesh '%#' could not be read - the import stamp cannot be computed", sourcePath.str(), rule._bodySurface.c_str() );
                 return 0;
             }
-            hash = Hash::compute( bodyBytes.data(), bodyBytes.size(), hash );
+            hasher = Hasher{ hash };
+            hasher.add( static_cast<uint64>( bodyBytes.size() ) );
+            hasher.add( bodyBytes.data(), bodyBytes.size() );
+            hash = hasher.finish();
             outInput.addAsset( rule._bodySurface ); // 에셋 입력 — GUID 로 적혀 몸 메시를 옮겨도 감시 임포트가 이 장비를 다시 대조한다
         }
         // 부가 데이터(클립 반복, 알림, 커브)를 고쳐도 다시 임포트해야 한다.
         vector<uint8>      clipDataBytes;
         const AbsolutePath clipDataPath = makeClipDataPath( sourcePath );
         outInput._listFile.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
-        const bool bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ).has_value() && clipDataBytes.empty() == false;
-        if ( bHasClipData )
-            hash = Hash::compute( clipDataBytes.data(), clipDataBytes.size(), hash );
+        const bool   bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ).has_value() && clipDataBytes.empty() == false;
+        const size_t clipDataSize = bHasClipData ? clipDataBytes.size() : 0; // 없으면 길이 0 을 넣어 다음 칸(옆 파일)과 경계가 남는다
+        hasher                    = Hasher{ hash };
+        hasher.add( static_cast<uint64>( clipDataSize ) );
+        hasher.add( clipDataBytes.data(), clipDataSize );
 
         // 버퍼 · 이미지를 옆 파일로 둘 수 있다. 그 바이트가 바뀌어도 어긋남이어야 한다(이미지는 결과의 공유 원본으로 꺼낸다). data URI 는 이미 본문에 있다.
-        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hash, outInput._listFile );
+        return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hasher.finish(), outInput._listFile );
     }
 
     void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
@@ -1499,16 +1509,16 @@ namespace sw::editor
 
     uint64 ModelImporter::computeImportedHash( const AbsolutePath& importedMeshPath )
     {
-        uint64 hash = AssetImportDigestUtil::computeFileHash( importedMeshPath );
-        if ( hash == 0 )
+        const uint64 meshHash = AssetImportDigestUtil::computeFileHash( importedMeshPath );
+        if ( meshHash == 0 )
             return 0;
+        Hasher hasher{ meshHash };
         // 옆의 `.fracture` 도 결과다. 지워지거나 바뀌면 어긋남이다.
         const AbsolutePath fracturePath = FileUtil::toDiskPath( FractureAsset::makePathForMesh( importedMeshPath.str() ) );
-        if ( FileUtil::exists( fracturePath ) )
-        {
-            const uint64 fractureHash = AssetImportDigestUtil::computeFileHash( fracturePath );
-            hash                      = Hash::compute( &fractureHash, sizeof( fractureHash ), hash );
-        }
+        const bool         bHasFracture = FileUtil::exists( fracturePath );
+        hasher.add( bHasFracture ); // 있음 표시를 넣어 뒤의 옆 파일 이름과 경계가 남는다
+        if ( bHasFracture )
+            hasher.add( AssetImportDigestUtil::computeFileHash( fracturePath ) );
         // 옆 폴더의 파일을 이름 순서로 섞는다. 이름도 섞으므로 파일이 사라지거나 바뀌면 다른 값이 된다.
         const string         sideFolder = makeImportedSideFolder( importedMeshPath ).str();
         vector<AbsolutePath> listFile;
@@ -1518,14 +1528,13 @@ namespace sw::editor
             string relative = file.str();
             if ( relative.size() > sideFolder.size() )
                 relative = relative.substr( sideFolder.size() );
-            hash                  = Hash::compute( relative.c_str(), relative.size(), TextCase::Exact, hash );
-            const uint64 fileHash = AssetImportDigestUtil::computeFileHash( file );
-            hash                  = Hash::compute( &fileHash, sizeof( fileHash ), hash );
+            hasher.add( relative, TextCase::Exact );
+            hasher.add( AssetImportDigestUtil::computeFileHash( file ) );
             // 옆 폴더 파일이 가리키는 공유 파일도 결과다 — 지우거나 손대면 어긋남이다.
             string text;
             if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )
-                hash = ImportedAssetStore::mixReferencedFiles( importedMeshPath, text, hash );
+                hasher = Hasher{ ImportedAssetStore::mixReferencedFiles( importedMeshPath, text, hasher.finish() ) };
         }
-        return hash;
+        return hasher.finish();
     }
 } // namespace sw::editor

@@ -53,8 +53,10 @@ namespace sw
         [[nodiscard]] static BakeStageList mixVersions( uint64 hash, const TRuleTexts&... ruleTexts )
         {
             static_assert( sizeof...( TRuleTexts ) == sizeof...( TStages ), "one rule text per bake stage, in list order" );
-            ( ( hash = mixStage( TStages::kBakeVersion, string_view( ruleTexts ), hash ) ), ... );
-            return BakeStageList{ hash };
+            Hasher hasher{ hash };
+            uint32 stageIndex = 0;
+            ( mixStage( hasher, stageIndex++, TStages::kBakeVersion, string_view( ruleTexts ) ), ... );
+            return BakeStageList{ hasher.finish() };
         }
 
         /** @brief 판을 섞은 원본 해시입니다. */
@@ -74,12 +76,14 @@ namespace sw
         {
         }
 
-        static uint64 mixStage( const uint32 bakeVersion, string_view ruleText, uint64 hash )
+        /** @brief 단계 번호 · 규칙 글(길이와 함께) · 판을 섞습니다. 번호가 있어 판이 같은 두 단계 중 어느 쪽 글인지가 갈린다. */
+        static void mixStage( Hasher& hasher, const uint32 stageIndex, const uint32 bakeVersion, string_view ruleText )
         {
             if ( ruleText.empty() )
-                return hash;
-            hash = Hash::compute( ruleText, TextCase::Exact, hash );
-            return Hash::compute( &bakeVersion, sizeof( bakeVersion ), hash );
+                return;
+            hasher.add( stageIndex );
+            hasher.add( ruleText, TextCase::Exact );
+            hasher.add( bakeVersion );
         }
 
     private:

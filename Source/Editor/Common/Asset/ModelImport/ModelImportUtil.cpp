@@ -75,14 +75,16 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax64> rawMarker;
         rawMarker.appendFormat( "/%#/", TextureImporter::kRawFolder );
-        const auto mixFile = [&hash, &outListInput]( const AbsolutePath& path )
+        Hasher     hasher{ hash };
+        const auto mixFile = [&hasher, &outListInput]( const AbsolutePath& path )
         {
             if ( path.empty() == false )
                 outListInput.push_back( path );
             vector<uint8> fileBytes;
-            const bool    bRead = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
-            if ( bRead && fileBytes.empty() == false )
-                hash = Hash::compute( fileBytes.data(), fileBytes.size(), hash );
+            const bool    bRead    = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
+            const size_t  fileSize = bRead ? fileBytes.size() : 0; // 못 읽은 파일도 길이 0 을 넣어 파일마다 경계가 남는다
+            hasher.add( static_cast<uint64>( fileSize ) );
+            hasher.add( fileBytes.data(), fileSize );
         };
         for ( cgltf_size bufferIndex = 0; bufferIndex < pData->buffers_count; ++bufferIndex )
         {
@@ -104,9 +106,9 @@ namespace sw::editor
             mixFile( imagePath );
         }
         if ( bHasEmbeddedImage )
-            hash = Hash::compute( imageRuleText.data(), imageRuleText.size(), TextCase::Exact, hash );
+            hasher.add( imageRuleText, TextCase::Exact );
         cgltf_free( pData );
-        return hash;
+        return hasher.finish();
     }
 
     float3 ModelImportUtil::convertToEngineSpace( const float3& value )
