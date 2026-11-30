@@ -296,8 +296,7 @@ namespace sw
         for ( const MechArenaEvent& event : _listEvent )
         {
             const hashed_string sound = findEventSound( event );
-            if ( sound.empty() == false )
-                getSoundQueue().queueEvent( sound );
+            getSoundQueue().queueEvent( sound );
             if ( event._kind == MechArenaEvent::Kind::Destroyed )
                 SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), getEnemyGauge() );
             else if ( event._kind == MechArenaEvent::Kind::Respawned )

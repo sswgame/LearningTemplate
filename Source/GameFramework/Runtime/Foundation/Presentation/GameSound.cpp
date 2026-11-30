@@ -107,7 +107,8 @@ namespace sw
 
     void GameSoundQueue::queueEvent( const hashed_string& eventName )
     {
-        SW_ASSERT( eventName.empty() == false );
+        if ( eventName.empty() )
+            return;
         Entry entry;
         entry._name = eventName;
         entry._kind = Kind::Event;
@@ -116,7 +117,8 @@ namespace sw
 
     void GameSoundQueue::queueEventAt( const hashed_string& eventName, const float3& position )
     {
-        SW_ASSERT( eventName.empty() == false );
+        if ( eventName.empty() )
+            return;
         Entry entry;
         entry._position = position;
         entry._name     = eventName;

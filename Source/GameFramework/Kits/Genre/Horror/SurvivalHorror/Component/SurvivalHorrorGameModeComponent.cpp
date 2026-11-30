@@ -360,8 +360,7 @@ namespace sw
         _session.pollEvents( _listEvent );
         for ( const SurvivalHorrorEvent& event : _listEvent )
         {
-            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
             if ( event._kind == Kind::DoorUnlocked )
                 SW_LOG_INFO_ID( "SurvivalHorror.DoorUnlocked", "[SurvivalHorror] unlocked '%#'", event._id.c_str() );
             else if ( event._kind == Kind::PuzzleSolved )

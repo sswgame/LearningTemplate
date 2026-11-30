@@ -266,10 +266,9 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::queueBattleSound( const MonsterBattleEvent& event )
     {
-        if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
-            getSoundQueue().queueEvent( eventSound );
+        getSoundQueue().queueEvent( _arrEventSound[event._kind] );
         const MonsterMoveDef* const pMove = event._kind == MonsterBattleEvent::Kind::MoveUsed ? _pCatalog->findMove( event._id ) : nullptr;
-        if ( pMove != nullptr && pMove->_useSound.empty() == false )
+        if ( pMove != nullptr )
             getSoundQueue().queueEvent( pMove->_useSound );
     }
 

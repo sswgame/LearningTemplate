@@ -137,8 +137,7 @@ namespace sw
         _town.pollEvents( _listTownEvent );
         for ( const CreatureTownEvent& event : _listTownEvent )
         {
-            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
             switch ( event._kind )
             {
                 case Kind::HabitatFormed:

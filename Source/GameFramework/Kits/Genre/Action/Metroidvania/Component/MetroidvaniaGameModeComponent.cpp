@@ -326,8 +326,7 @@ namespace sw
                     continue;
                 // 패리 · 막기는 전투원이 정한다.
                 const MetroidvaniaDefenseOutcome defense = _player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f );
-                if ( const hashed_string& eventSound = _arrDefenseSound[defense._result]; eventSound.empty() == false )
-                    getSoundQueue().queueEvent( eventSound );
+                getSoundQueue().queueEvent( _arrDefenseSound[defense._result] );
             }
             else if ( bInReach && enemy._startup.isActive() == false && enemy._cooldown.isActive() == false )
             {
@@ -457,8 +456,7 @@ namespace sw
         _deathRest.pollEvents( _listEvent );
         for ( const MetroidvaniaDeathRestEvent& event : _listEvent )
         {
-            if ( const hashed_string& eventSound = _arrEventSound[event._type]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
             if ( event._type == MetroidvaniaDeathRestEventKind::Rested )
                 SW_LOG_INFO_ID( "Metroidvania.Rested", "[Metroidvania] rested at '%#'", event._id.c_str() );
             else if ( event._type == MetroidvaniaDeathRestEventKind::Died )

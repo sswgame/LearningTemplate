@@ -207,8 +207,7 @@ namespace sw
         _outlaw.pollLawEvents( _listLawEvent );
         for ( const WesternLawEvent& event : _listLawEvent )
         {
-            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
         }
         ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
         if ( pReputation == nullptr )

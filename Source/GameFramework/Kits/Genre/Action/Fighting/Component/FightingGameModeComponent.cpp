@@ -189,8 +189,7 @@ namespace sw
     void FightingGameModeComponent::queueEventSound( const FightingEvent& event )
     {
         using Internal = FightingGameModeComponentInternal;
-        if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
-            getSoundQueue().queueEvent( eventSound );
+        getSoundQueue().queueEvent( _arrEventSound[event._kind] );
         // 기술 id 는 알림의 사람(공격한 쪽)이 쓴 것이라 그 캐릭터의 기술이다.
         const bool              bFromFighter = event._moveID.empty() == false && event._player.has_value() && 0 <= *event._player && *event._player < FightingMatch::kPlayerCount;
         const FighterDef* const pDef         = bFromFighter ? _match.getFighter( *event._player )._pDef : nullptr;
@@ -198,8 +197,7 @@ namespace sw
         if ( moveIndex.has_value() == false )
             return;
         const hashed_string sound = Internal::findMoveSound( event._kind, pDef->_listMove[static_cast<size_t>( *moveIndex )]._frame );
-        if ( sound.empty() == false )
-            getSoundQueue().queueEvent( sound );
+        getSoundQueue().queueEvent( sound );
     }
 
     void FightingGameModeComponent::settle()

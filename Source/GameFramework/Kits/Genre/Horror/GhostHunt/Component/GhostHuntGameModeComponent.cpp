@@ -303,15 +303,13 @@ namespace sw
             if ( bHit )
                 (void)DepletingValue::take( _health, event._amount ); // 다했는지는 아래에서 본다
             const hashed_string& ghostSound = bHit ? _hurtSound : _arrGhostSound[event._type];
-            if ( ghostSound.empty() == false )
-                getSoundQueue().queueEvent( ghostSound );
+            getSoundQueue().queueEvent( ghostSound );
         }
         _listMansionEvent.clear();
         _mansion.pollEvents( _listMansionEvent );
         for ( const GhostMansionEvent& event : _listMansionEvent )
         {
-            if ( const hashed_string& eventSound = _arrMansionSound[event._type]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrMansionSound[event._type] );
             if ( event._type == GhostMansionEventKind::RoomLit )
                 SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), countLitRooms(), countRooms() );
             else if ( event._type == GhostMansionEventKind::KeyAwarded )

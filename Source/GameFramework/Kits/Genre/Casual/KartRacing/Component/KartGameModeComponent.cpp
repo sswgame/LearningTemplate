@@ -187,8 +187,7 @@ namespace sw
             pSound = event._value == Internal::kFirstPlace ? &_wonSound : &_lostSound;
         else if ( event._kind == KartRaceEvent::Kind::WrongWay && event._value != 0 )
             pSound = &_wrongWaySound;
-        if ( pSound->empty() == false )
-            getSoundQueue().queueEvent( *pSound );
+        getSoundQueue().queueEvent( *pSound );
     }
 
     void KartGameModeComponent::reportEvents()

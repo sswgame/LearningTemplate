@@ -140,8 +140,7 @@ namespace sw
             const hashed_string* pSound = &_arrEventSound[event._kind];
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
                 pSound = event._team == ConquestTeam::Player ? &_siteTakenSound : &_siteLostSound;
-            if ( pSound->empty() == false )
-                getSoundQueue().queueEvent( *pSound );
+            getSoundQueue().queueEvent( *pSound );
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
                 SW_LOG_INFO_ID( "Conquest.SiteCaptured", "[Conquest] site '%#' taken by team %#", event._id.c_str(), static_cast<int32>( event._team ) );
             else if ( event._kind == ConquestEvent::Kind::GateBroken )

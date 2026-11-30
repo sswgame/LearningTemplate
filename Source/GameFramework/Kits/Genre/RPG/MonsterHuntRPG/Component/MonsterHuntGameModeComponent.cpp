@@ -391,8 +391,7 @@ namespace sw
             return false;
         _attackCooldown.start( _attackCooldownSeconds );
         const hashed_string& swingSound = bStrong ? _strongSound : _fastSound;
-        if ( swingSound.empty() == false )
-            getSoundQueue().queueEvent( swingSound );
+        getSoundQueue().queueEvent( swingSound );
         if ( computeMonsterDistance() > _attackReach )
             return true; // 빗나갔다 — 오일 횟수는 쓰지 않는다
         StatBlock stats;
@@ -424,7 +423,7 @@ namespace sw
         if ( cast._result != MonsterHuntCombatResult::Ok )
             return false;
         const MonsterHuntSignDef* const pSign = _pCatalog->findSign( _sign.key() );
-        if ( pSign != nullptr && pSign->_castSound.empty() == false )
+        if ( pSign != nullptr )
             getSoundQueue().queueEvent( pSign->_castSound );
         damageMonster( cast._power, cast._element );
         return true;
@@ -469,8 +468,7 @@ namespace sw
         _investigation.pollEvents( _listInvestigationEvent );
         for ( const MonsterHuntInvestigationEvent& event : _listInvestigationEvent )
         {
-            if ( const hashed_string& eventSound = _arrInvestigationSound[event._kind]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrInvestigationSound[event._kind] );
             switch ( event._kind )
             {
                 case MonsterHuntInvestigationEvent::Kind::ClueFound:
