@@ -836,7 +836,7 @@ namespace sw
         [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] bool              readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
-        RHITextureHandle                createTexture2DNative( const RHITextureDesc& desc ) override;
+        RHITextureHandle                createTextureNative( const RHITextureDesc& desc ) override;
         RHITextureAllocationInfo        getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
         RHITransientHeapHandle          createTransientHeapNative( uint64 sizeBytes ) override;
         [[nodiscard]] bool              destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
@@ -870,7 +870,7 @@ namespace sw
     private:
         /**
          * @brief 텍스처 리소스와 뷰 · 레코드를 만듭니다. @p pHeap 이 있으면 그 힙의 @p offsetBytes 에 놓고(placed — 리소스가 힙을 붙든다), 없으면 자기 메모리를 잡는다(`D3D12RHIDevice::createResource`).
-         * @details `createTexture2D` 와 `createPlacedTexture2D` 가 같은 몸을 쓴다 — 서술 · 뷰 · 상태 규칙이 두 벌로 갈리지 않게.
+         * @details `createTexture` 와 `createPlacedTexture2D` 가 같은 몸을 쓴다 — 서술 · 뷰 · 상태 규칙이 두 벌로 갈리지 않게.
          */
         RHITextureHandle createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes );
         /** @brief default 힙 버퍼를 만들고 @p pData 를 스테이징 복사로 올립니다. 올린 뒤 @p readState 에 둔다(정점 · 인덱스 — 정적 자원을 시스템 메모리에서 그리지 않는다). */

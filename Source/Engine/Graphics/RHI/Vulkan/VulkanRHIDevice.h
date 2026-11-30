@@ -913,7 +913,7 @@ namespace sw
         RHIBufferHandle          uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes );
         [[nodiscard]] bool       destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] bool       readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
-        RHITextureHandle         createTexture2DNative( const RHITextureDesc& desc ) override;
+        RHITextureHandle         createTextureNative( const RHITextureDesc& desc ) override;
         RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
         RHITransientHeapHandle   createTransientHeapNative( uint64 sizeBytes ) override;
         [[nodiscard]] bool       destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
@@ -943,11 +943,11 @@ namespace sw
         [[nodiscard]] bool              unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
 
     private:
-        /** @brief @p desc 의 이미지 생성 서술을 채웁니다. 형태 · 형식 · 깊이 형식이 맞지 않으면 이유를 남기고 false 입니다(`createTexture2D` 와 할당 크기 묻기가 같은 서술을 쓴다). */
+        /** @brief @p desc 의 이미지 생성 서술을 채웁니다. 형태 · 형식 · 깊이 형식이 맞지 않으면 이유를 남기고 false 입니다(`createTexture` 와 할당 크기 묻기가 같은 서술을 쓴다). */
         [[nodiscard]] bool populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo );
         /**
          * @brief 이미지 · 메모리 · 뷰 · 레코드를 만듭니다. @p pHeap 이 있으면 그 힙 메모리의 @p offsetBytes 에 묶고(placed — 레코드가 힙 참조를 든다), 없으면 자기 메모리를 잡는다.
-         * @details `createTexture2D` 와 `createPlacedTexture2D` 가 같은 몸을 쓴다(DX12 `createTextureResource` 와 같다) — 서술 · 뷰 · 레이아웃 규칙이 두 벌로 갈리지 않게.
+         * @details `createTexture` 와 `createPlacedTexture2D` 가 같은 몸을 쓴다(DX12 `createTextureResource` 와 같다) — 서술 · 뷰 · 레이아웃 규칙이 두 벌로 갈리지 않게.
          */
         RHITextureHandle createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes );
         /** @brief 등록표에서 비운 텍스처 번호를 GPU 펜스 뒤에 더미로 되돌리고 빈 목록에 넣습니다(`_bindlessMutex` 를 쥔 채로 부릅니다). */
@@ -1062,7 +1062,7 @@ namespace sw
         NativeSurfaceKind    _surfaceKind;                     ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
         VulkanWsiKind        _wsiKind;                         ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
         RHILogicalExtent     _requestedExtent;                 ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
-        uint32               _depthFormat;                     ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
+        uint32               _depthFormat;                     ///< VkFormat. createTexture 와 렌더 패스가 함께 쓰는 깊이 포맷
         uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
         RHIDeviceLimits      _deviceLimits{};                  ///< 물리 장치 한도(`VulkanPhysicalDeviceProbe::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
         RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)

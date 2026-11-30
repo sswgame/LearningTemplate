@@ -537,7 +537,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 서술 채우기 · 리소스 생성 · 뷰의 순서가 곧 의미라 나누지 않는다.
-    RHITextureHandle D3D11RHIDevice::createTexture2DNative( const RHITextureDesc& desc )
+    RHITextureHandle D3D11RHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         const bool bDepth  = desc._bIsDepthStencil != SW_FALSE;
         const bool bCube   = desc._dimension == RHITextureDimension::TextureCube;

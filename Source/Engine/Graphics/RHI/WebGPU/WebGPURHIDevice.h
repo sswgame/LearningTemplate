@@ -363,7 +363,7 @@ namespace sw
         /** @brief 깊이 → R32 실수 사본 파이프라인입니다(백엔드 내장 WGSL — 깊이 텍스처를 `textureLoad` 해 그대로 쓴다). */
         [[nodiscard]] bool createDepthCopyPipeline();
         /**
-         * @brief 셰이더가 읽는 깊이 텍스처 @p record 에 R32 실수 사본 · 면마다의 사본 패스 그룹을 만들고 샘플 뷰를 사본으로 둡니다(`createTexture2D`).
+         * @brief 셰이더가 읽는 깊이 텍스처 @p record 에 R32 실수 사본 · 면마다의 사본 패스 그룹을 만들고 샘플 뷰를 사본으로 둡니다(`createTexture`).
          * @details 언리얼 모바일의 SceneDepthAux 처럼 사본이 셰이더 쪽 깊이다(기억). 원본은 깊이 첨부 · 되읽기로만 쓴다.
          */
         [[nodiscard]] bool createDepthSampleCopy( WebGPUTextureRecord& record );
@@ -464,7 +464,7 @@ namespace sw
         [[nodiscard]] bool            destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
         [[nodiscard]] bool            readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
 
-        RHITextureHandle   createTexture2DNative( const RHITextureDesc& desc ) override;
+        RHITextureHandle   createTextureNative( const RHITextureDesc& desc ) override;
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
 
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;

@@ -591,7 +591,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 텍스처 생성 · 저장소 할당 · 매개변수 · 초기 데이터의 순서가 곧 의미라 나누지 않는다.
-    RHITextureHandle OpenGLRHIDevice::createTexture2DNative( const RHITextureDesc& desc )
+    RHITextureHandle OpenGLRHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         if ( _bInitialized == SW_FALSE )
             return nullptr;
@@ -671,7 +671,7 @@ namespace sw
             glBindFramebuffer( GL_FRAMEBUFFER, 0 );
             if ( status != GL_FRAMEBUFFER_COMPLETE )
             {
-                SW_LOG_WARNING_ID( "OpenGLRHIDevice.CreateTexture2DFBOIncompleteStatus", "createTexture2D FBO incomplete (status=%#) — texture kept without a copy FBO.", static_cast<uint32>( status ) );
+                SW_LOG_WARNING_ID( "OpenGLRHIDevice.CreateTexture2DFBOIncompleteStatus", "createTexture FBO incomplete (status=%#) — texture kept without a copy FBO.", static_cast<uint32>( status ) );
                 glDeleteFramebuffers( 1, &fbo );
                 fbo = 0;
             }
@@ -746,7 +746,7 @@ namespace sw
         outInfo._height               = pRecord->_height;
         outInfo._mipLevels            = pRecord->_mipLevels;
         outInfo._arraySize            = pRecord->_arraySize;
-        outInfo._bRenderTarget        = pRecord->_fbo != 0 ? SW_TRUE : SW_FALSE; // 복사용 FBO 는 컬러 렌더 타깃에만 만든다(createTexture2DNative)
+        outInfo._bRenderTarget        = pRecord->_fbo != 0 ? SW_TRUE : SW_FALSE; // 복사용 FBO 는 컬러 렌더 타깃에만 만든다(createTextureNative)
         outInfo._bDepthStencil        = pRecord->_bDepthStencil;
         outInfo._dimension            = pRecord->_dimension;
         outInfo._bShaderResource      = pRecord->_bShaderResource;

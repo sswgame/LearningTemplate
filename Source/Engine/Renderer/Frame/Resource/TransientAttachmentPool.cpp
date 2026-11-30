@@ -119,7 +119,7 @@ namespace sw
             _mapAttachment.emplace( name, attachment );
             return true;
         }
-        const RHITextureHandle handle = pDevice->createTexture2D( RHIResourceCreateKey{}, desc );
+        const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
             SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
@@ -145,7 +145,7 @@ namespace sw
                                                          computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
         desc._bIsShaderResource       = SW_FALSE;
         desc._bIsMemoryless           = SW_TRUE;
-        const RHITextureHandle handle = factory.createTexture2D( RHIResourceCreateKey{}, desc );
+        const RHITextureHandle handle = factory.createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
             SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateMemoryless", "Failed to allocate the memoryless attachment '%#'", name.c_str() );
