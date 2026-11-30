@@ -61,7 +61,7 @@ namespace sw
     {
         return SerializerTranscodeInternal::transcodeTextToBinary( jsonStr, typeInfo, outBinary, context, [&]( void* pScratch )
         {
-            return JSONSerializer::deserialize( pScratch, typeInfo, jsonStr, context );
+            return JSONSerializer::deserialize( pScratch, typeInfo, jsonStr, {}, context ).isRead();
         } );
     }
 
@@ -70,7 +70,7 @@ namespace sw
     {
         return SerializerTranscodeInternal::transcodeBinaryToText( pData, dataSize, typeInfo, context, [&]( const void* pScratch )
         {
-            const expected<string> text = bPretty ? JSONSerializer::serializePretty( pScratch, typeInfo, 4, context ) : JSONSerializer::serialize( pScratch, typeInfo, context );
+            const expected<string> text = bPretty ? JSONSerializer::serialize( pScratch, typeInfo, SerializeWriteOptions().withIndent( 4 ), context ) : JSONSerializer::serialize( pScratch, typeInfo, {}, context );
             if ( text.has_value() )
                 return *text;
             // 이 함수의 계약은 "못 쓰면 빈 글" 이다(XML 쪽과 같다) — 이유는 여기서 남긴다.
@@ -84,7 +84,7 @@ namespace sw
     {
         return SerializerTranscodeInternal::transcodeTextToBinary( xmlStr, typeInfo, outBinary, context, [&]( void* pScratch )
         {
-            return XMLSerializer::deserialize( pScratch, typeInfo, xmlStr, context );
+            return XMLSerializer::deserialize( pScratch, typeInfo, xmlStr, {}, context ).isRead();
         } );
     }
 
@@ -93,7 +93,7 @@ namespace sw
     {
         return SerializerTranscodeInternal::transcodeBinaryToText( pData, dataSize, typeInfo, context, [&]( const void* pScratch )
         {
-            return XMLSerializer::serialize( pScratch, typeInfo, context );
+            return XMLSerializer::serialize( pScratch, typeInfo, {}, context );
         } );
     }
 } // namespace sw

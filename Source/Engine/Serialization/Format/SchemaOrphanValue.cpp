@@ -572,6 +572,27 @@ namespace sw
         // 포맷마다 갈리는 한 줄은 orphan 정책이다. 텍스트는 orphan 을 버리고 통과시키고, 바이너리는 거절한다(`SchemaOrphanPolicy` 의 계약).
         return finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
     }
+
+    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadOptions& options, const PayloadSoftReadFn& softRead )
+    {
+        SerializeReadResult      softResult{ SerializeReadResult::NotParsed };
+        uint32                   readVersion{ 0 };
+        const SchemaOrphanPolicy orphanPolicy = options.getStrictness() == ReadStrictness::Soft ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
+        const bool               bRead        = runVersionedDeserialize(
+            0, instance, typeInfo, options.getExpectedVersion(), SchemaVersionSource::Payload, orphanPolicy,
+            SW_DELEGATE_LAMBDA( SoftDeserializeFn,
+                                                     [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
+                             {
+            softResult  = softRead( target, targetType, listOrphan, outSoftVersion );
+            readVersion = outSoftVersion;
+            return softResult == SerializeReadResult::Read;
+        } ) );
+        if ( bRead )
+            return { SerializeReadResult::Read, readVersion };
+        if ( softResult == SerializeReadResult::NotParsed )
+            return { softResult, readVersion };
+        return { readVersion != options.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
+    }
 } // namespace sw
 
 namespace sw

@@ -78,7 +78,7 @@ namespace sw
         if constexpr ( build::kStaticModules )
         {
             EngineConfig probe;
-            if ( JSONSerializer::deserialize( &probe, *EngineConfig::StaticType(), shipping_host::kEngineConfigJSON ) == false )
+            if ( JSONSerializer::deserialize( &probe, *EngineConfig::StaticType(), shipping_host::kEngineConfigJSON ).isRead() == false )
             {
                 SW_LOG_ERROR_ID( "ConfigSubsystem.GeneratedEngineConfigJSONDoes", "The generated EngineConfig JSON does not deserialize - a reflection registrar was dropped at link time" );
                 return SubsystemInitResult::Failed;
@@ -194,19 +194,19 @@ namespace sw
 
     bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel )
     {
-        // 키는 대소문자를 무시해 찾고, 철자가 갈린 키(`_Width`)는 경고를 남긴다(`hashed_string::matchesWrittenName`). 문제는 모두 알린다(`StrictRead::report`).
-        return JSONSerializer::readStrict( pInstance, typeInfo, jsonStr, SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).report( pSourceLabel );
+        // 키는 대소문자를 무시해 찾고, 철자가 갈린 키(`_Width`)는 경고를 남긴다(`hashed_string::matchesWrittenName`). 문제는 모두 알린다(`SerializeReadOptions::reportAs`).
+        return JSONSerializer::deserialize( pInstance, typeInfo, jsonStr, SerializeReadOptions().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
     bool ConfigSubsystem::readConfigXMLDocument( void* pInstance, const TypeInfo& typeInfo, string_view documentXML, const utf8* pSourceLabel )
     {
-        return XMLSerializer::readStrict( pInstance, typeInfo, documentXML, SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).report( pSourceLabel );
+        return XMLSerializer::deserialize( pInstance, typeInfo, documentXML, SerializeReadOptions().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
     bool ConfigSubsystem::readConfigXMLElement( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const utf8* pSourceLabel )
     {
         // 키는 대소문자까지 맞아야 한다(`readConfigJSON` 과 같다).
-        return XMLSerializer::readStrictElement( pInstance, typeInfo, element, SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).report( pSourceLabel );
+        return XMLSerializer::deserialize( pInstance, typeInfo, element, SerializeReadOptions().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
     bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonStr, vector<string>& outListKey )

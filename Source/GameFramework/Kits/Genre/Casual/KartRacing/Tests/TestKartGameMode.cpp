@@ -86,7 +86,7 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         {
             StringBuilder<constant::buffer::kMax2048> xml;
             xml.appendFormat( kKartDirectorXML, test::ScopedScratchDomain::makeID( "kart.vehicle.xml" ).str(), bItems ? "true" : "false" );
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *KartGameModeComponent::StaticType(), xml.view() ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *KartGameModeComponent::StaticType(), xml.view() ).isRead() );
         }
 
         void set( const utf8* pProperty, string_view text ) const

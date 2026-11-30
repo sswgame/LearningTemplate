@@ -242,7 +242,7 @@ namespace sw::editor
             return readFlattened( type, text, sourceID, outFlat );
         outFlat.clear();
         ReflectedInstance fresh = ReflectedInstance::create( type );
-        if ( fresh.isValid() && XMLSerializer::deserialize( fresh.get(), type, text ) == false )
+        if ( fresh.isValid() && XMLSerializer::deserialize( fresh.get(), type, text ).isRead() == false )
             fresh.reset();
         return fresh;
     }
@@ -252,7 +252,7 @@ namespace sw::editor
         DataInheritanceAssetSource source;
         ReflectedInstance          fresh = ReflectedInstance::create( type );
         if ( fresh.isValid() && ( DataInheritance::flatten( text, sourceID, DataInheritanceSchema::makeFromType( type ), source, outFlat ) == false ||
-                                  XMLSerializer::deserialize( fresh.get(), type, outFlat ) == false ) )
+                                  XMLSerializer::deserialize( fresh.get(), type, outFlat ).isRead() == false ) )
             fresh.reset();
         return fresh;
     }

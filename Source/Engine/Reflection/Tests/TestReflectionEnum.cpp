@@ -261,7 +261,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
     SW_EXPECT_LOG( "Serialization.OrphanValue" );       // 엄격한 읽기가 읽지 못한 칸을 알린다
     sw::NarrowEnumHost fromJSON;
     fromJSON._mode = sw::NarrowEnum::One;
-    (void)sw::JSONSerializer::deserialize( &fromJSON, *pHostType, R"({"_mode":"Bogus"})" ); // 거절이 기대값 — 아래 단언이 원래 값이 남았는지 본다
+    (void)sw::JSONSerializer::deserialize( &fromJSON, *pHostType, R"({"_mode":"Bogus"})" ).isRead(); // 거절이 기대값 — 아래 단언이 원래 값이 남았는지 본다
     SW_EXPECT_TRUE( fromJSON._mode == sw::NarrowEnum::One );
 
     sw::NarrowEnumHost source;
@@ -272,11 +272,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
     xml.replace( namePos, 5, "\"Bogus\"" );
     sw::NarrowEnumHost fromXML;
     fromXML._mode = sw::NarrowEnum::One;
-    (void)sw::XMLSerializer::deserialize( &fromXML, *pHostType, xml ); // 거절이 기대값 — 아래 단언이 원래 값이 남았는지 본다
+    (void)sw::XMLSerializer::deserialize( &fromXML, *pHostType, xml ).isRead(); // 거절이 기대값 — 아래 단언이 원래 값이 남았는지 본다
     SW_EXPECT_TRUE( fromXML._mode == sw::NarrowEnum::One );
 
     sw::NarrowEnumHost exactSpelling; // 이름은 철자 그대로만 읽는다(대소문자 별칭을 두지 않는다)
-    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &exactSpelling, *pHostType, R"({"_mode":"Two"})" ) );
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &exactSpelling, *pHostType, R"({"_mode":"Two"})" ).isRead() );
     SW_EXPECT_TRUE( exactSpelling._mode == sw::NarrowEnum::Two );
 
     // 쓰는 쪽이 적는 글은 모두 다시 읽힌다 — 등록된 모든 enum 의 모든 값과, 비트플래그의 0(`None`) · 모든 비트 합.

@@ -37,7 +37,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_EXPECT_TRUE( text.find( "\"_schemaVersion\"" ) != string::npos );
 
     FrameProfileReport read;
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &read, *FrameProfileReport::StaticType(), text ) );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &read, *FrameProfileReport::StaticType(), text ).isRead() );
     SW_EXPECT_EQUAL( FrameProfileReport::kSchemaVersion, read._schemaVersion );
     SW_EXPECT_EQUAL( string( "Vulkan" ), read._rhiBackend );
     SW_EXPECT_EQUAL( int64( 600 ), read._frames );

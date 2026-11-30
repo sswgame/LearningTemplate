@@ -67,7 +67,7 @@ namespace
     {
         StringBuilder<constant::buffer::kMax4096> text;
         text.appendFormat( "<MonsterHuntGameModeComponent %# %#>%#%#</MonsterHuntGameModeComponent>", kHuntSoundAttributes, attributes, kHuntInvestigationSoundXML, children );
-        return pGameMode != nullptr && XMLSerializer::deserialize( pGameMode, *MonsterHuntGameModeComponent::StaticType(), text.view() );
+        return pGameMode != nullptr && XMLSerializer::deserialize( pGameMode, *MonsterHuntGameModeComponent::StaticType(), text.view() ).isRead();
     }
 
     constexpr float32 kHuntFrame = 0.125f;

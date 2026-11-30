@@ -62,7 +62,7 @@ namespace sw
                 composedText = transformedText;
         }
         // 필수 칸은 부모를 펼친 글에서 본다(자식이 물려받은 칸도 적힌 것이다).
-        const bool bRead = XMLSerializer::readStrict( pDesc, *pTypeInfo, composedText ).report( sourceName );
+        const bool bRead = XMLSerializer::deserialize( pDesc, *pTypeInfo, composedText, SerializeReadOptions().reportAs( sourceName ) ).isRead();
         if ( options._pOutBaseID != nullptr )
             *options._pOutBaseID = bRead ? DataInheritance::findBasePath( text ) : string{};
         return bRead;

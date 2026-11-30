@@ -107,7 +107,7 @@ namespace sw::editor
                 if ( pOwner != nullptr )
                     ComponentStableKey::freezeLocalIDs( *pOwner ); // 대상의 지역 id 를 굳혀 둔다 — 베낀 글에는 원본의 id 가 있다
                 const uint64 targetLocalID = pComp->getStoredLocalID();
-                const bool   bSuccess      = XMLSerializer::deserialize( pComp, *pComp->getTypeInfo(), string{ xml } );
+                const bool   bSuccess      = XMLSerializer::deserialize( pComp, *pComp->getTypeInfo(), string{ xml } ).isRead();
                 pComp->setComponentName( targetName );
                 ComponentStableKey::restoreLocalID( pComp, targetLocalID );
                 if ( bSuccess == false )
@@ -154,7 +154,7 @@ namespace sw::editor
         if ( pNewComp != nullptr && pNewComp->getTypeInfo() != nullptr )
         {
             const hashed_string newName  = pNewComp->getComponentName();
-            const bool          bSuccess = xml.empty() == false && XMLSerializer::deserialize( pNewComp, *pNewComp->getTypeInfo(), string{ xml } );
+            const bool          bSuccess = xml.empty() == false && XMLSerializer::deserialize( pNewComp, *pNewComp->getTypeInfo(), string{ xml } ).isRead();
             pNewComp->setComponentName( newName );              // 새 컴포넌트는 자기 이름(타입 이름)을 쓴다. 원본의 이름을 옮기면 키가 겹친다
             ComponentStableKey::assignFreshLocalID( pNewComp ); // 베낀 글의 지역 id 는 원본의 것이다 — 같은 오브젝트에 두 번 들면 키가 겹친다
             // 읽지 못했어도 기본값이 그 상태다. 어느 쪽이든 컴포넌트가 값을 에셋으로 바꾸게 한다(`EditorSceneCommands::addComponent` 와 같다).

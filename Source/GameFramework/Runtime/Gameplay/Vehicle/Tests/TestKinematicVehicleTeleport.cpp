@@ -30,7 +30,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, TeleportMovesTheMotor )
     GameObject*                pCart    = manager.createGameObject( hashed_string( "Cart" ) );
     SceneComponent*            pRoot    = pCart->addComponent<SceneComponent>();
     KinematicVehicleComponent* pVehicle = pCart->addComponent<KinematicVehicleComponent>();
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pVehicle, *KinematicVehicleComponent::StaticType(), text.view() ) );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pVehicle, *KinematicVehicleComponent::StaticType(), text.view() ).isRead() );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pVehicle->isReady() );
     pVehicle->getMotor().setVelocity( float3{ 0.0f, 0.0f, 20.0f } );
@@ -63,7 +63,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
         GameObject* pCart = manager.createGameObject( hashed_string( "Cart" ) );
         (void)pCart->addComponent<SceneComponent>();
         KinematicVehicleComponent* pVehicle = pCart->addComponent<KinematicVehicleComponent>();
-        SW_EXPECT_TRUE( XMLSerializer::deserialize( pVehicle, *KinematicVehicleComponent::StaticType(), text.view() ) );
+        SW_EXPECT_TRUE( XMLSerializer::deserialize( pVehicle, *KinematicVehicleComponent::StaticType(), text.view() ).isRead() );
         return pVehicle;
     };
     GameObjectManager          manager;

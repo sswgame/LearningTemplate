@@ -26,11 +26,11 @@ SW_TEST_CASE( XMLSerializerRootTest, WrongRootIsRefusedByEveryEntry )
     SW_EXPECT_LOG( "Serialization.NotRead" ); // 엄격한 입구(`deserialize` · 설정)는 어느 글인지를 더한다
     MeshLODSettings settings;
 
-    SW_EXPECT_FALSE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot ) );
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot ).isRead() );
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserializeSoft( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, &listOrphan ) == SoftReadResult::NotParsed );
-    XMLDocumentBackend backend;
-    SW_EXPECT_FALSE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), backend, XTestUtil::kWrongRoot ) );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadOptions::versioned( 0, ReadStrictness::Soft ) )._result ==
+                    SerializeReadResult::NotParsed );
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLDocument( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, "wrong root" ) );
     SW_EXPECT_EQUAL( 0.0f, settings._refineHysteresis );
     SW_EXPECT_EQUAL( 0.0f, settings._skinnedBoundsScale );
@@ -40,13 +40,13 @@ SW_TEST_CASE( XMLSerializerRootTest, WrongRootIsRefusedByEveryEntry )
 SW_TEST_CASE( XMLSerializerRootTest, RightRootReads )
 {
     MeshLODSettings fromStrict;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromStrict, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot ) );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromStrict, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot ).isRead() );
     SW_EXPECT_EQUAL( 2.0f, fromStrict._skinnedBoundsScale );
 
-    MeshLODSettings    fromBackend;
-    XMLDocumentBackend backend;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromBackend, *MeshLODSettings::StaticType(), backend, XTestUtil::kRightRoot ) );
-    SW_EXPECT_EQUAL( 0.5f, fromBackend._refineHysteresis );
+    MeshLODSettings           fromSoft;
+    vector<SchemaOrphanValue> listOrphan;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromSoft, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, SerializeReadOptions::soft( listOrphan ) ).isRead() );
+    SW_EXPECT_EQUAL( 0.5f, fromSoft._refineHysteresis );
 
     MeshLODSettings fromConfig;
     SW_EXPECT_TRUE( ConfigSubsystem::readConfigXMLDocument( &fromConfig, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, "right root" ) );
@@ -70,5 +70,5 @@ SW_TEST_CASE( XMLSerializerRootTest, ChosenElementReadsWhateverItsName )
 
     vector<SchemaOrphanValue> listOrphan;
     MeshLODSettings           missing;
-    SW_EXPECT_TRUE( XMLSerializer::deserializeElementSoft( &missing, *MeshLODSettings::StaticType(), root.findChild( "NoSuchElement" ), &listOrphan ) == SoftReadResult::NotParsed );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &missing, *MeshLODSettings::StaticType(), root.findChild( "NoSuchElement" ), SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
 }

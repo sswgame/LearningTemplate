@@ -50,7 +50,7 @@ namespace
             _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<CardBattleGameModeComponent>();
             SW_REQUIRE_NOT_NULL( _pGameMode );
             // 전투 설정은 씬 데이터다(필수 칸) — 씬이 적는 것과 같은 모양으로 읽힌다.
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *CardBattleGameModeComponent::StaticType(), kCardDirectorXML ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *CardBattleGameModeComponent::StaticType(), kCardDirectorXML ).isRead() );
         }
 
         void set( const utf8* pProperty, string_view text ) const

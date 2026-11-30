@@ -9,7 +9,6 @@
 #include "Engine/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
-#include "Engine/Serialization/Serializer/StrictRead.h"
 
 namespace sw
 {
@@ -172,8 +171,8 @@ namespace sw
 
         /**
          * @brief 역직렬화 중인 문서의 루트 노드입니다. 초기화 전이면 무효 노드입니다.
-         * @details `XMLSerializer::deserializeSoft` 가 이 노드로 버전 속성과 orphan 자식을 훑는다. 같은 문자열을 두 번
-         *          파싱하지 않게 하려는 것이다(형제 `JSONSerializer::deserializeSoft` 도 문서 하나로 세 가지를 모두 처리한다).
+         * @details `XMLSerializer::deserialize` 가 이 노드로 버전 속성과 orphan 자식을 훑는다. 같은 문자열을 두 번
+         *          파싱하지 않게 하려는 것이다(형제 `JSONSerializer::deserialize` 도 문서 하나로 세 가지를 모두 처리한다).
          * @warning 반환된 노드는 이 백엔드가 살아 있는 동안만 유효합니다(문서를 이 백엔드가 소유합니다).
          */
         XMLNode getDeserializationRoot() const;
@@ -194,35 +193,32 @@ namespace sw
     {
     public:
         // ------------------------------------------------------------------------------
-        // 4) 백엔드를 지정하는 경우와 기본 XMLDocumentBackend 를 쓰는 경우
+        // 4) 직렬화 / 역직렬화: 입구는 쓰기 · 읽기 하나씩이고 모드는 옵션(`SerializeWriteOptions` · `SerializeReadOptions`)이다(바이너리 · JSON 과 같다)
         // ------------------------------------------------------------------------------
-        /** @brief 지정한 백엔드로 객체를 XML 로 직렬화합니다. */
-        static string serialize( const void* pInstance, const TypeInfo& typeInfo,
-                                 IXMLBackend&            backend,
+        /**
+         * @brief 객체를 XML 로 씁니다. 루트 이름은 타입 이름이고 스칼라는 속성입니다. 버전 머리는 루트 속성 `_schemaVersion` 입니다.
+         * @details 모르는 칸(`withUnknown`)을 주면 쓰지 않고 오류 로그와 빈 글입니다(바이너리만 싣는다). 들여쓰기 옵션은 보지 않는다(문서 쓰기가 정한 하나).
+         */
+        static string serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options = {},
                                  const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        /** @brief 지정한 백엔드로 XML 에서 객체를 역직렬화합니다. */
-        [[nodiscard]] static bool deserialize( void* pInstance, const TypeInfo& typeInfo,
-                                               IXMLBackend& backend, string_view xmlStr,
-                                               const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
-        /** @brief 기본 XMLDocumentBackend 로 객체를 XML 로 직렬화합니다. */
-        static string serialize( const void* pInstance, const TypeInfo& typeInfo,
-                                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
-         * @brief 기본 XMLDocumentBackend 로 XML 에서 객체를 엄격하게 역직렬화합니다. 모르는 칸, 읽지 못한 칸, 범위 밖 값, 빠진 필수 칸(`PROPERTY( Required )`)은 실패입니다.
-         * @details `readStrict` 의 결과를 타입 이름으로 알린다(`StrictRead::report`). 층을 겹쳐 읽는 쪽(설정)은 `deserializeSoft` 로 읽고 다 겹친 뒤에 본다.
+         * @brief XML 문서에서 이름이 @p typeInfo 인 루트를 읽습니다. 모드는 @p options 가 고릅니다.
+         * @details 문서를 읽지 못하거나 루트 이름이 타입 이름이 아니면(`Xml.WrongRoot`) `NotParsed` 입니다. 그 밖은 요소 판(`deserialize( …, const XMLNode& … )`)과 같습니다.
          */
-        [[nodiscard]] static bool deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr,
-                                               const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadOptions& options = {},
+                                          const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
-         * @brief 문서 루트(이름이 @p typeInfo)를 엄격하게 읽습니다. 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸을 모두 결과에 담고 로그는 남기지 않습니다.
-         * @details 알리는 일은 부르는 쪽이 결과로 한다(`StrictRead::report` · `describe`). `deserialize` 는 이것에 `report` 를 붙인 것이다.
+         * @brief 부르는 쪽이 고른 요소 하나를 읽습니다. 요소의 이름은 보지 않습니다. 한 파일 안의 요소 하나를 소유하는 타입(`PackEngineSettings` 의 `<Engine>`)의 길입니다.
+         * @details 엄격(기본): 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알리고(`StrictRead::report`) 하나라도 있으면 `Rejected` 입니다.
+         *          소프트(`SerializeReadOptions::soft`): 무효 노드면 `NotParsed`, 읽지 못한 칸이나 범위 밖 값이 있으면 `Rejected`(루트의 orphan 과 범위는 끝까지 본다)입니다.
+         *          읽지 못한 필드는 orphan 으로 넘어가고 읽기 전 값으로 남습니다(`ObjectReadSession`, 컨테이너는 칸 원문 하나가 orphan 이다).
+         *          되돌릴 수 없으면(읽다 만 소유 포인터 목록) 그 뒤를 읽지 않고 `Rejected` 입니다. 안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)의
+         *          금지된 필드도 그 칸을 넘기지 않고 `Rejected` 입니다(`FieldReadResult::ObjectRejected`).
+         *          버전(`SerializeReadOptions::versioned`): 루트 속성 `_schemaVersion` 이 기대한 판과 다르면 이관하지 않고 `VersionMismatch` 입니다.
          */
-        [[nodiscard]] static StrictRead readStrict( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr,
-                                                    const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        /** @brief 부르는 쪽이 고른 요소 하나를 엄격하게 읽습니다. 요소의 이름은 보지 않습니다(`deserializeElementSoft` 와 같은 자리). */
-        [[nodiscard]] static StrictRead readStrictElement( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element,
-                                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadOptions& options = {},
+                                          const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /** @brief 이름이 @p typeInfo 인 문서 루트를 찾습니다. 없으면 `Xml.WrongRoot` 를 남기고 무효 노드입니다(다른 종류의 파일을 조용히 읽지 않는다). */
         [[nodiscard]] static XMLNode findDocumentRoot( const XMLDocument& document, const TypeInfo& typeInfo );
         /**
@@ -233,45 +229,10 @@ namespace sw
          */
         static void collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix = string() );
 
-        /** @brief XML 을 절대 경로에 씁니다. */
-        [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo,
+        /** @brief XML 을 절대 경로에 씁니다. 옵션은 `serialize` 와 같습니다. */
+        [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options = {},
                                               const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         // 에셋 id 로 읽는 입구는 `ReflectedXMLFile`(desc · 데이터 에셋) 한 곳이다. 여기 두면 데이터 에셋 검사와 실패 뒤 되돌리기를 건너뛴다.
-
-        // ------------------------------------------------------------------------------
-        // 5) Soft 역직렬화와 버전: orphan 수집, 루트 _schemaVersion
-        // ------------------------------------------------------------------------------
-        /**
-         * @brief Soft 역직렬화입니다. 변환하지 못한 필드를 orphan 으로 모읍니다.
-         * @return 문서를 읽지 못하거나 루트 이름이 타입 이름이 아니면(`Xml.WrongRoot`) `NotParsed`, 읽지 못한 칸이나 범위 밖 값이 있으면 `Rejected`(루트의 orphan 과 범위는 끝까지 본다)입니다(`SoftReadResult`).
-         *         orphan 목록이 있으면 읽지 못한 필드는 orphan 으로 넘어가고 읽기 전 값으로 남습니다(`ObjectReadSession`, 컨테이너는 칸 원문 하나가 orphan 이다).
-         *         되돌릴 수 없으면(읽다 만 소유 포인터 목록) 그 뒤를 읽지 않고 `Rejected` 입니다. 안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)의
-         *         금지된 필드도 그 칸을 넘기지 않고 `Rejected` 입니다(`FieldReadResult::ObjectRejected`).
-         */
-        [[nodiscard]] static SoftReadResult deserializeSoft( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr,
-                                                             vector<SchemaOrphanValue>* pOutListOrphan = nullptr, uint32* pOutVersion = nullptr,
-                                                             const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-
-        /**
-         * @brief 부르는 쪽이 고른 요소 하나를 Soft 로 읽습니다. 요소의 이름은 보지 않습니다 — 한 파일 안의 요소 하나를 소유하는 타입(`PackEngineSettings` 의 `<Engine>`)의 길입니다.
-         * @return 무효 노드면 `NotParsed`, 그 밖은 `deserializeSoft` 와 같습니다.
-         */
-        [[nodiscard]] static SoftReadResult deserializeElementSoft( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element,
-                                                                    vector<SchemaOrphanValue>* pOutListOrphan = nullptr, uint32* pOutVersion = nullptr,
-                                                                    const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-
-        /** @brief 루트 속성 `_schemaVersion` 을 붙여 XML 로 직렬화합니다. 문서를 글로 쓰지 못하면 그 까닭입니다(빈 글을 실패로 돌려주지 않는다 — JSON 과 같은 계약). */
-        [[nodiscard]] static expected<string> serializeVersioned( uint32 version, const void* pInstance, const TypeInfo& typeInfo,
-                                                                  const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-
-        /** @brief 이미 열린 부모 요소에 `_schemaVersion` 과 PROPERTY 를 씁니다. 스칼라는 속성으로 씁니다. */
-        static void serializeVersionedInto( IXMLBackend& backend, uint32 version, const void* pInstance, const TypeInfo& typeInfo,
-                                            const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-
-        /** @brief 버전을 읽고 soft 역직렬화합니다. 판이 @p currentVersion 과 다르면 이관하지 않고 false 입니다(정확 일치). 읽은 판은 돌려주지 않는다(성공이면 @p currentVersion). */
-        [[nodiscard]] static bool deserializeVersioned( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr,
-                                                        uint32                  currentVersion = 0,
-                                                        const SerializeContext& context        = SerializeContext::getDefault( SerializePurpose::Authoring ) );
     };
 
 } // namespace sw

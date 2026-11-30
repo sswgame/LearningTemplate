@@ -36,7 +36,7 @@ SW_TEST_CASE( SavedCleanupSettingsTest, ProjectFileReadsAndRoundTrips )
     const expected<string> written = JSONSerializer::serialize( &settings, *Settings::StaticType() );
     SW_REQUIRE_TRUE( written.has_value() );
     Settings again;
-    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &again, *Settings::StaticType(), *written ) );
+    SW_REQUIRE_TRUE( JSONSerializer::deserialize( &again, *Settings::StaticType(), *written ).isRead() );
     const expected<string> rewritten = JSONSerializer::serialize( &again, *Settings::StaticType() );
     SW_REQUIRE_TRUE( rewritten.has_value() );
     SW_EXPECT_EQUAL( *written, *rewritten );

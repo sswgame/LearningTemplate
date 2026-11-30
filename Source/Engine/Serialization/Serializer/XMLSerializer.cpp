@@ -16,6 +16,7 @@
 #include "Engine/Serialization/Serializer/ObjectReadSession.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Serialization/Serializer/StrictRead.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -39,7 +40,7 @@ namespace sw
             /**
              * @brief 이름이 @p pRootTagName 인 루트를 찾습니다. 없으면 `Xml.WrongRoot` 를 남기고 무효 노드입니다.
              * @details 이름이 다른 루트는 다른 종류의 파일이다. 첫 루트로 대신 읽으면 칸이 모두 선택인 타입에서 빈 값으로 조용히 통과한다
-             *          (언리얼 · Godot 도 에셋의 타입 표시가 다르면 읽지 않는다 — 기억에 따른 비교). 한 파일 안의 요소 하나를 읽는 쪽은 `deserializeElementSoft` 로 노드를 넘긴다.
+             *          (언리얼 · Godot 도 에셋의 타입 표시가 다르면 읽지 않는다 — 기억에 따른 비교). 한 파일 안의 요소 하나를 읽는 쪽은 `deserialize` 의 요소 판으로 노드를 넘긴다.
              */
             [[nodiscard]] static XMLNode findNamedRoot( const XMLDocument& document, const utf8* pRootTagName )
             {
@@ -358,7 +359,7 @@ namespace sw
 
             /**
              * @brief 안쪽 원소(컴포넌트 · 구조체 칸 · 컨테이너의 구조체 원소)를 읽고, orphan 목록이 있으면 그 원소의 모르는 속성 · 자식도 orphan 으로 남깁니다.
-             * @details 루트 원소는 `deserializeSoft` 가 따로 훑는다. 안쪽 원소의 모르는 이름은 타입 이름을 붙여 적는다(`SpriteComponent._clipPth`) —
+             * @details 루트 원소는 `readCurrentElementSoft` 가 따로 훑는다. 안쪽 원소의 모르는 이름은 타입 이름을 붙여 적는다(`SpriteComponent._clipPth`) —
              *          로드가 끝난 뒤 `finishVersionedRead` 이 루트 타입 이름과 함께 경고한다.
              */
             [[nodiscard]] static FieldReadResult readNestedXMLIntoInstance( const MutableObjectAddress instance, const TypeInfo& typeInfo, IXMLBackend& backend, const SerializeContext& context,
@@ -600,14 +601,14 @@ namespace sw
 
             /**
              * @brief 백엔드가 가리키는 요소(문서 루트 또는 부르는 쪽이 고른 요소)를 소프트로 읽습니다. 버전 속성 · 값 · orphan 자식을 노드 하나로 다 합니다.
-             * @details 씬 · 프리팹 로드가 엔티티마다 이 길로 간다 — 같은 글을 두 번 파싱하지 않는다(형제 `JSONSerializer::deserializeSoft` 도 문서 하나만 쓴다).
+             * @details 씬 · 프리팹 로드가 엔티티마다 이 길로 간다 — 같은 글을 두 번 파싱하지 않는다(형제 `JSONSerializer::deserialize` 도 문서 하나만 쓴다).
              */
-            [[nodiscard]] static SoftReadResult readCurrentElementSoft( XMLDocumentBackend& backend, void* pInstance, const TypeInfo& typeInfo,
-                                                                        vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion, const SerializeContext& context )
+            [[nodiscard]] static SerializeReadResult readCurrentElementSoft( XMLDocumentBackend& backend, void* pInstance, const TypeInfo& typeInfo,
+                                                                             vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion, const SerializeContext& context )
             {
                 const XMLNode root = backend.getDeserializationRoot();
                 if ( root.isValid() == false )
-                    return SoftReadResult::NotParsed;
+                    return SerializeReadResult::NotParsed;
 
                 if ( pOutVersion != nullptr )
                 {
@@ -621,7 +622,7 @@ namespace sw
                         {
                             SW_LOG_ERROR_ID( "Serialization.SchemaVersionUnreadable", "_schemaVersion '%#' of %# is not a 32-bit unsigned number - the document is not read", pVer,
                                              typeInfo._name.c_str() );
-                            return SoftReadResult::Rejected;
+                            return SerializeReadResult::Rejected;
                         }
                         *pOutVersion = static_cast<uint32>( ver );
                     }
@@ -636,7 +637,17 @@ namespace sw
 
                 // 선언된 범위는 읽기 공통 끝에서 본다(바이너리 · JSON 과 같다). 되돌린 칸은 파일 값이 아니라 뺀다.
                 const bool bWithinRange = PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance }, listRestored );
-                return bPropertiesRead && bWithinRange ? SoftReadResult::Read : SoftReadResult::Rejected;
+                return bPropertiesRead && bWithinRange ? SerializeReadResult::Read : SerializeReadResult::Rejected;
+            }
+
+            /** @brief 부르는 쪽이 고른 요소 하나를 소프트로 읽습니다. 무효 노드면 `NotParsed` 입니다. @p element 의 문서가 읽는 동안 살아 있어야 합니다. */
+            [[nodiscard]] static SerializeReadResult readElementSoft( const XMLNode& element, void* pInstance, const TypeInfo& typeInfo, vector<SchemaOrphanValue>* pOutListOrphan,
+                                                                      uint32* pOutVersion, const SerializeContext& context )
+            {
+                XMLDocumentBackend backend;
+                if ( backend.initializeFromElement( element ) == false )
+                    return SerializeReadResult::NotParsed;
+                return readCurrentElementSoft( backend, pInstance, typeInfo, pOutListOrphan, pOutVersion, context );
             }
         };
     } // namespace
@@ -874,69 +885,55 @@ namespace sw
         _impl->_currentParent = _impl->_listNodeStack.back();
     }
 
-    string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo,
-                                     IXMLBackend& backend, const SerializeContext& context )
+    string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options, const SerializeContext& context )
     {
+        if ( options.getUnknown() != nullptr )
+        {
+            SW_LOG_ERROR_ID( "XMLSerializer.KeptUnknownNotWritable", "%#: kept unknown fields are written only by BinarySerializer - the object is not written", typeInfo._name.c_str() );
+            return {};
+        }
+        XMLDocumentBackend backend;
         backend.initializeXMLSerialization( typeInfo._name.c_str() );
+        if ( options.hasVersionHeader() )
+        {
+            const string verStr = to_string( options.getVersion() );
+            backend.writeAttribute( kSchemaVersionKey, verStr.c_str() );
+        }
         XMLSerializerInternal::writeXMLProperties( ObjectAddress{ pInstance }, typeInfo, backend, context );
         return backend.endSerialize();
     }
 
-    bool XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo,
-                                     IXMLBackend& backend, string_view xmlStr,
-                                     const SerializeContext& context )
+    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadOptions& options, const SerializeContext& context )
     {
-        if ( xmlStr.empty() )
-            return false;
+        // 무효 루트(구문 오류 · 다른 이름)도 요소 판으로 넘긴다. 엄격 읽기는 거기서 어느 글인지를 더해 알린다(`Serialization.NotRead`).
+        XMLDocument   document;
+        const XMLNode root = xmlStr.empty() || document.parse( xmlStr ) == false ? XMLNode{} : findDocumentRoot( document, typeInfo );
+        return deserialize( pInstance, typeInfo, root, options, context );
+    }
 
-        if ( backend.initializeXMLDeserialization( xmlStr, typeInfo._name.c_str() ) == false )
-            return false;
-
-        // 칸을 읽기 전에 쥔다. 노드를 내줄 수 없는 백엔드는 무효 노드라 모르는 자식을 보지 않는다(`IXMLBackend::getCurrentNode`).
-        const XMLNode root = backend.getCurrentNode();
-        if ( XMLSerializerInternal::readXMLIntoInstance( MutableObjectAddress{ pInstance }, typeInfo, backend, context, nullptr, nullptr ) != FieldReadResult::Read )
-            return false;
+    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadOptions& options,
+                                              const SerializeContext& context )
+    {
+        if ( options.hasVersionHeader() )
+        {
+            // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 루트 속성 `_schemaVersion` 이다.
+            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, options,
+                                            SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
+                                                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
+            {
+                return XMLSerializerInternal::readElementSoft( element, target.get(), targetType, &listOrphan, &outVersion, context );
+            } ) );
+        }
+        if ( options.getStrictness() == ReadStrictness::Soft )
+            return { XMLSerializerInternal::readElementSoft( element, pInstance, typeInfo, options.getOrphanOutput(), nullptr, context ), 0 };
 
         vector<SchemaOrphanValue> listOrphan;
-        if ( root.isValid() )
-            XMLSerializerInternal::appendUnknownXMLChildOrphans( root, typeInfo, context, &listOrphan );
-        if ( listOrphan.empty() == false )
-            return false;
-        // 선언된 범위는 읽기 공통 끝에서 본다(바이너리 · JSON 과 같다).
-        return PropertyConstraints::isReadAccepted( typeInfo, ObjectAddress{ pInstance } );
-    }
-
-    string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
-    {
-        XMLDocumentBackend backend;
-        return serialize( pInstance, typeInfo, backend, context );
-    }
-
-    bool XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeContext& context )
-    {
-        return readStrict( pInstance, typeInfo, xmlStr, context ).report( typeInfo._name.c_str() );
-    }
-
-    StrictRead XMLSerializer::readStrict( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeContext& context )
-    {
-        XMLDocument document;
-        if ( xmlStr.empty() || document.parse( xmlStr ) == false )
-            return StrictRead( typeInfo, SoftReadResult::NotParsed, {}, {} );
-        const XMLNode root = findDocumentRoot( document, typeInfo );
-        if ( root.isValid() == false )
-            return StrictRead( typeInfo, SoftReadResult::NotParsed, {}, {} );
-        return readStrictElement( pInstance, typeInfo, root, context );
-    }
-
-    StrictRead XMLSerializer::readStrictElement( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeContext& context )
-    {
-        vector<SchemaOrphanValue> listOrphan;
-        const SoftReadResult      result = deserializeElementSoft( pInstance, typeInfo, element, &listOrphan, nullptr, context );
+        const SerializeReadResult result = XMLSerializerInternal::readElementSoft( element, pInstance, typeInfo, &listOrphan, nullptr, context );
         // 필수 칸은 초기값으로 대신하지 않는다(구조체 칸 · 목록 원소 안까지).
         vector<string> listMissing;
-        if ( result != SoftReadResult::NotParsed )
+        if ( result != SerializeReadResult::NotParsed )
             collectMissingRequired( element, typeInfo, listMissing );
-        return StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) );
+        return { StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) ).reportResult( options.getSourceName() ), 0 };
     }
 
     XMLNode XMLSerializer::findDocumentRoot( const XMLDocument& document, const TypeInfo& typeInfo )
@@ -1004,13 +1001,13 @@ namespace sw
         }
     }
 
-    bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo,
+    bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
                                     const SerializeContext& context )
     {
         if ( absPath.empty() )
             return false;
         // 직렬화가 글을 못 만들면 빈 글이다 - 그대로 쓰면 있던 파일이 비워진다.
-        const string text = serialize( pInstance, typeInfo, context );
+        const string text = serialize( pInstance, typeInfo, options, context );
         if ( text.empty() )
         {
             SW_LOG_ERROR_ID( "Serialization.EmptyOutput", "Serializing %# produced no XML - %# was not written", typeInfo._name.c_str(), absPath.c_str() );
@@ -1019,66 +1016,8 @@ namespace sw
         // 빈 칸을 뺐을 수 있다(`SkipIfEmpty`) — 같은 객체를 빈 칸까지 쓴 짝을 함께 넘긴다.
         SerializeContext completeContext = context;
         completeContext.setWriteEmptyValues( true );
-        const string completeText = serialize( pInstance, typeInfo, completeContext );
+        const string completeText = serialize( pInstance, typeInfo, options, completeContext );
         return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeText ) );
-    }
-
-    SoftReadResult XMLSerializer::deserializeSoft( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr,
-                                                   vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion,
-                                                   const SerializeContext& context )
-    {
-        if ( xmlStr.empty() )
-            return SoftReadResult::NotParsed;
-
-        XMLDocumentBackend backend;
-        if ( backend.initializeXMLDeserialization( xmlStr, typeInfo._name.c_str() ) == false )
-            return SoftReadResult::NotParsed;
-        return XMLSerializerInternal::readCurrentElementSoft( backend, pInstance, typeInfo, pOutListOrphan, pOutVersion, context );
-    }
-
-    SoftReadResult XMLSerializer::deserializeElementSoft( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element,
-                                                          vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion,
-                                                          const SerializeContext& context )
-    {
-        XMLDocumentBackend backend;
-        if ( backend.initializeFromElement( element ) == false )
-            return SoftReadResult::NotParsed;
-        return XMLSerializerInternal::readCurrentElementSoft( backend, pInstance, typeInfo, pOutListOrphan, pOutVersion, context );
-    }
-
-    expected<string> XMLSerializer::serializeVersioned( uint32 version, const void* pInstance, const TypeInfo& typeInfo,
-                                                        const SerializeContext& context )
-    {
-        XMLDocumentBackend backend;
-        backend.initializeXMLSerialization( typeInfo._name.c_str() );
-        serializeVersionedInto( backend, version, pInstance, typeInfo, context );
-        string text = backend.endSerialize();
-        if ( text.empty() )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "XML document could not be written", typeInfo._name.c_str() } );
-        return text;
-    }
-
-    void XMLSerializer::serializeVersionedInto( IXMLBackend& backend, uint32 version, const void* pInstance,
-                                                const TypeInfo& typeInfo, const SerializeContext& context )
-    {
-        const string verStr = to_string( version );
-        backend.writeAttribute( kSchemaVersionKey, verStr.c_str() );
-        XMLSerializerInternal::writeXMLProperties( ObjectAddress{ pInstance }, typeInfo, backend, context );
-    }
-
-    bool XMLSerializer::deserializeVersioned( void* pInstance, const TypeInfo& typeInfo,
-                                              string_view xmlStr, uint32 currentVersion, const SerializeContext& context )
-    {
-        // 절차는 JSON · XML · Binary 가 공통이다(`runVersionedDeserialize`). 여기서 정하는 것은 두 가지뿐이다.
-        // 버전이 어디서 오는가(본문 안의 `_schemaVersion`)와 orphan 만 있을 때의 정책이다.
-        return runVersionedDeserialize(
-            0, MutableObjectAddress{ pInstance }, typeInfo, currentVersion,
-            SchemaVersionSource::Payload, SchemaOrphanPolicy::Ignore,
-            SW_DELEGATE_LAMBDA( SoftDeserializeFn,
-                                [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
-        {
-            return deserializeSoft( target.get(), targetType, xmlStr, &listOrphan, &outSoftVersion, context ) == SoftReadResult::Read;
-        } ) );
     }
 
 } // namespace sw

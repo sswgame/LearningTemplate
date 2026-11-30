@@ -106,14 +106,14 @@ namespace sw
             (void)_pPlayer->addComponent<FirstPersonCameraComponent>();
             ShooterPlayerComponent*       pShooter  = _pPlayer->addComponent<ShooterPlayerComponent>();
             ShooterBodyMovementComponent* pMovement = _pPlayer->getComponent<ShooterBodyMovementComponent>();
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( pMovement, *ShooterBodyMovementComponent::StaticType(), "<ShooterBodyMovementComponent _walkSpeed=\"15\" _jumpButton=\"Jump\"/>" ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( pMovement, *ShooterBodyMovementComponent::StaticType(), "<ShooterBodyMovementComponent _walkSpeed=\"15\" _jumpButton=\"Jump\"/>" ).isRead() );
             StringBuilder<constant::buffer::kMax512> playerXML;
             playerXML.appendFormat( "<ShooterPlayerComponent _spawnPosition=\"4.7,0,-10\" _hitboxLayer=\"Default\" _eyeHeight=\"%#\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\">", eyeHeight );
             playerXML.append( "<_listWeaponID><item>rifle</item><item>rifle</item><item>rifle</item></_listWeaponID></ShooterPlayerComponent>" );
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), playerXML.c_str() ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), playerXML.c_str() ).isRead() );
             pShooter->bindGameMode( pGameMode->getHandle() );
             _pNetPawn = _pPlayer->addComponent<ShooterNetPawnComponent>();
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_listGuestSpawn><item>4,0,-16</item></_listGuestSpawn></ShooterNetPawnComponent>" ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_listGuestSpawn><item>4,0,-16</item></_listGuestSpawn></ShooterNetPawnComponent>" ).isRead() );
         }
 
         ~ShooterServerTestWorld()

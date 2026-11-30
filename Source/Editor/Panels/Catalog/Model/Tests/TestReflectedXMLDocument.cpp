@@ -40,7 +40,7 @@ namespace
         static VFXEffectDef read( const ReflectedXMLDocument& document )
         {
             VFXEffectDef effect;
-            SW_EXPECT_TRUE( XMLSerializer::deserialize( &effect, *VFXEffectDef::StaticType(), document.getText() ) );
+            SW_EXPECT_TRUE( XMLSerializer::deserialize( &effect, *VFXEffectDef::StaticType(), document.getText() ).isRead() );
             return effect;
         }
 
@@ -51,7 +51,7 @@ namespace
             string                     flatText;
             VFXEffectDef               effect;
             SW_EXPECT_TRUE( DataInheritance::flatten( document.getText(), "test", DataInheritanceSchema::makeFromType( *VFXEffectDef::StaticType() ), source, flatText ) );
-            SW_EXPECT_TRUE( XMLSerializer::deserialize( &effect, *VFXEffectDef::StaticType(), flatText ) );
+            SW_EXPECT_TRUE( XMLSerializer::deserialize( &effect, *VFXEffectDef::StaticType(), flatText ).isRead() );
             return effect;
         }
 

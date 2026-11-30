@@ -130,7 +130,7 @@ namespace
             if ( bBound == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *BattleRoyaleGameModeComponent::StaticType(), pDirectorXML );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *BattleRoyaleGameModeComponent::StaticType(), pDirectorXML ).isRead();
         }
 
         /** @brief 단계가 @p phase 에 닿을 때까지 프레임을 돌립니다. 상한 안에 닿았으면 true 입니다. */
@@ -196,7 +196,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, MatchWithoutTheCatalogDoesNotOpen )
     GameObjectManager              manager;
     BattleRoyaleGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *BattleRoyaleGameModeComponent::StaticType(), kBattleRoyaleGameModeXML ) ); // 카탈로그만 빠진 디렉터
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *BattleRoyaleGameModeComponent::StaticType(), kBattleRoyaleGameModeXML ).isRead() ); // 카탈로그만 빠진 디렉터
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

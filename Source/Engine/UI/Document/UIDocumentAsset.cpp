@@ -186,7 +186,7 @@ namespace sw
                 [[nodiscard]] expected<void> parseScreenDesc( const XMLNode& element ) const
                 {
                     vector<SchemaOrphanValue> listOrphan;
-                    const SoftReadResult      result = XMLSerializer::deserializeSoft( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), &listOrphan );
+                    const SerializeReadResult result = XMLSerializer::deserialize( &_pAsset->_screenDesc, *UIScreenDef::StaticType(), element.toString(), SerializeReadOptions::soft( listOrphan ) )._result;
                     return acceptSoftRead( element, "UIScreenDef", result, listOrphan );
                 }
 
@@ -223,7 +223,7 @@ namespace sw
                     vector<SchemaOrphanValue>                 listOrphan;
                     StringBuilder<constant::buffer::kMax4096> text;
                     text.appendFormat( "<UIAnimationList>%#</UIAnimationList>", element.toString() );
-                    const SoftReadResult result = XMLSerializer::deserializeSoft( &list, *UIAnimationList::StaticType(), text.view(), &listOrphan );
+                    const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadOptions::soft( listOrphan ) )._result;
                     if ( expected<void> accepted = acceptSoftRead( element, "_listAnimation", result, listOrphan ); accepted.has_value() == false )
                         return accepted;
                     vector<UIAnimation>& listAnimation = _pAsset->_listAnimation;
@@ -246,7 +246,7 @@ namespace sw
                 }
 
                 /** @brief 소프트 읽기에 문제가 없는지 봅니다. 있으면 모두 적은 실패입니다(`describeSoftReadProblem`). */
-                [[nodiscard]] expected<void> acceptSoftRead( const XMLNode& element, const string_view what, const SoftReadResult result, const vector<SchemaOrphanValue>& listOrphan ) const
+                [[nodiscard]] expected<void> acceptSoftRead( const XMLNode& element, const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan ) const
                 {
                     const string problem = describeSoftReadProblem( what, result, listOrphan );
                     if ( problem.empty() )
@@ -303,7 +303,7 @@ namespace sw
                     }
 
                     vector<SchemaOrphanValue>               listOrphan;
-                    const SoftReadResult                    result = XMLSerializer::deserializeSoft( widget.get(), *pType, node._propertyXML, &listOrphan );
+                    const SerializeReadResult               result = XMLSerializer::deserialize( widget.get(), *pType, node._propertyXML, SerializeReadOptions::soft( listOrphan ) )._result;
                     fixed_string<constant::buffer::kMax256> what;
                     formatstring( what.data(), what.capacity(), "'%#'", node._typeName.c_str() );
                     const string problem = describeSoftReadProblem( what, result, listOrphan );
@@ -433,10 +433,10 @@ namespace sw
              * @brief 소프트 읽기 결과에서 문제를 모두 한 줄로 적습니다. 문제가 없으면 빈 글입니다.
              * @details 첫 문제에서 멈추지 않는다 — 범위 밖 값 하나가 같은 요소의 모르는 이름 · 읽지 못한 값을 삼키지 않게(C-60).
              */
-            static string describeSoftReadProblem( const string_view what, const SoftReadResult result, const vector<SchemaOrphanValue>& listOrphan )
+            static string describeSoftReadProblem( const string_view what, const SerializeReadResult result, const vector<SchemaOrphanValue>& listOrphan )
             {
                 StringBuilder<constant::buffer::kMax512> problem;
-                if ( result == SoftReadResult::NotParsed )
+                if ( result == SerializeReadResult::NotParsed )
                 {
                     problem.appendFormat( "%# cannot be read", what );
                     return string( problem.view() );
@@ -450,7 +450,7 @@ namespace sw
                     problem.appendFormat( "%#'", describeOrphan( orphan ) );
                 }
                 // 읽지 못한 칸 · 범위 밖 값은 읽기 공통 끝이 칸마다 로그로 알렸다.
-                if ( result == SoftReadResult::Rejected )
+                if ( result == SerializeReadResult::Rejected )
                 {
                     if ( problem.size() == 0 )
                         problem.appendFormat( "%# has", what );

@@ -277,14 +277,14 @@ namespace
             pPawn->setButtonNames( { hashed_string( "Jump" ), hashed_string( "Fire" ) } );
             pPawn->setAutoPossess( PawnAutoPossess::None );
             side._pMovement = side._pPlayer->addComponent<ShooterBodyMovementComponent>();
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pMovement, *ShooterBodyMovementComponent::StaticType(), "<ShooterBodyMovementComponent _jumpButton=\"Jump\"/>" ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pMovement, *ShooterBodyMovementComponent::StaticType(), "<ShooterBodyMovementComponent _jumpButton=\"Jump\"/>" ).isRead() );
             (void)side._pPlayer->addComponent<FirstPersonCameraComponent>();
             ShooterPlayerComponent* pShooter   = side._pPlayer->addComponent<ShooterPlayerComponent>();
             constexpr const utf8*   kPlayerXML = "<ShooterPlayerComponent _spawnPosition=\"0,0.25,0\" _hitboxLayer=\"Default\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\"><_listWeaponID><item>rifle</item><item>rifle</item><item>rifle</item></_listWeaponID></ShooterPlayerComponent>";
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), kPlayerXML ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), kPlayerXML ).isRead() );
             pShooter->bindGameMode( pGameMode->getHandle() );
             side._pNetPawn = side._pPlayer->addComponent<ShooterNetPawnComponent>();
-            SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_listGuestSpawn><item>0,0.25,1.5</item></_listGuestSpawn></ShooterNetPawnComponent>" ) );
+            SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_listGuestSpawn><item>0,0.25,1.5</item></_listGuestSpawn></ShooterNetPawnComponent>" ).isRead() );
         }
 
     private:

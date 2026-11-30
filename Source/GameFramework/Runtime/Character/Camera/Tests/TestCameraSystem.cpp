@@ -139,7 +139,7 @@ SW_TEST_CASE( CameraSystemTest, SelectedPresetSurvivesRestoreInsideAContext )
         GameObject* pRig = manager.createGameObject( hashed_string( "Rig" ) );
         (void)pRig->addComponent<CameraComponent>();
         CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
-        SW_EXPECT_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ) );
+        SW_EXPECT_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
         return pDirector;
     };
     GameObjectManager        manager;

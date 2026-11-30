@@ -114,7 +114,7 @@ namespace
             if ( _itemCatalog.loadFromDetachedText( kJRPGItemXML, "JRPGGameModeTest" ) == false || _scope.bind<const ItemCatalog>( &_itemCatalog ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), pSceneXML );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), pSceneXML ).isRead();
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */
@@ -387,7 +387,8 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     <entry key="FleeFailed">JRPGRefused</entry>
     <entry key="Fled">JRPGFled</entry>
   </_arrEventSound>
-</JRPGGameModeComponent>)" ) );
+</JRPGGameModeComponent>)" )
+                         .isRead() );
     fixture.beginPlay();
     for ( int32 frame = 0; frame < 200 && fixture._pGameMode->getPhase() != JRPGGamePhase::Victory; ++frame )
     {

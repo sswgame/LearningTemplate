@@ -71,7 +71,7 @@ namespace
             if ( _catalog.loadFromDetachedText( kMetroidvaniaDirectorCatalogXML, "MetroidvaniaGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const MetroidvaniaCatalog>( &_catalog ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MetroidvaniaGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MetroidvaniaGameModeComponent::StaticType(), pDirectorXML );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MetroidvaniaGameModeComponent::StaticType(), pDirectorXML ).isRead();
         }
 
         void run( int32 frameCount )
@@ -102,7 +102,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, GameWithoutTheCatalogDoesNotOpen )
     GameObjectManager              manager;
     MetroidvaniaGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MetroidvaniaGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *MetroidvaniaGameModeComponent::StaticType(), kMetroidvaniaDirectorXML ) ); // 카탈로그만 빠진 디렉터
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *MetroidvaniaGameModeComponent::StaticType(), kMetroidvaniaDirectorXML ).isRead() ); // 카탈로그만 빠진 디렉터
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
@@ -188,8 +188,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
 {
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( test._pGameMode, *MetroidvaniaGameModeComponent::StaticType(),
-                                                 R"(<MetroidvaniaGameModeComponent _enemyStartup="0.1" _bossDamage="1000" _respawnDelaySeconds="0.2" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( test._pGameMode, *MetroidvaniaGameModeComponent::StaticType(), R"(<MetroidvaniaGameModeComponent _enemyStartup="0.1" _bossDamage="1000" _respawnDelaySeconds="0.2" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrDefenseSound>
     <entry key="Hit">MetroidvaniaPlayerHit</entry>
     <entry key="Blocked">MetroidvaniaBlocked</entry>
@@ -207,7 +206,8 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
     <entry key="EnemyKilled">MetroidvaniaEnemyKilled</entry>
     <entry key="BossDefeated">MetroidvaniaBossDefeated</entry>
   </_arrEventSound>
-</MetroidvaniaGameModeComponent>)" ) );
+</MetroidvaniaGameModeComponent>)" )
+                         .isRead() );
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );

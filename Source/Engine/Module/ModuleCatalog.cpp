@@ -76,8 +76,8 @@ namespace sw
             {
                 SerializeContext          context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
                 vector<SchemaOrphanValue> listOrphan;
-                const SoftReadResult      result = JSONSerializer::deserializeSoft( &outFile, *ModuleManifestFile::StaticType(), jsonText, &listOrphan, nullptr, context );
-                if ( result == SoftReadResult::NotParsed )
+                const SerializeReadResult result = JSONSerializer::deserialize( &outFile, *ModuleManifestFile::StaticType(), jsonText, SerializeReadOptions::soft( listOrphan ), context )._result;
+                if ( result == SerializeReadResult::NotParsed )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "not valid JSON, or the root is not an object", where } );
                 StringBuilder<constant::buffer::kMax512> problem;
                 for ( const SchemaOrphanValue& orphan : listOrphan )
@@ -86,7 +86,7 @@ namespace sw
                         problem.append( "; " );
                     problem.appendFormat( "unknown key '%#' or a value that cannot be read (%#)", orphan.getDisplayName(), orphan._text );
                 }
-                if ( result == SoftReadResult::Rejected )
+                if ( result == SerializeReadResult::Rejected )
                     problem.append( problem.view().empty() ? "a value outside its PROPERTY( Min, Max )" : "; a value outside its PROPERTY( Min, Max )" );
                 if ( problem.view().empty() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown key, unreadable value or a value outside its range", where }.appendDetail( ": " ).appendDetail( problem.view() ) ); // 목록은 대상 길이에서 잘린다

@@ -349,7 +349,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
     SW_EXPECT_TRUE( json.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct dstJSON;
-    bool                                                jsonOk = sw::JSONSerializer::deserialize( &dstJSON, *typeInfo, json );
+    bool                                                jsonOk = sw::JSONSerializer::deserialize( &dstJSON, *typeInfo, json ).isRead();
     SW_EXPECT_TRUE( jsonOk );
     SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), dstJSON._innerData );
     SW_EXPECT_NEAR( 12.34f, dstJSON._score, 0.01f );
@@ -358,7 +358,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
     SW_EXPECT_TRUE( xml.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct dstXML;
-    bool                                                xmlOk = sw::XMLSerializer::deserialize( &dstXML, *typeInfo, xml );
+    bool                                                xmlOk = sw::XMLSerializer::deserialize( &dstXML, *typeInfo, xml ).isRead();
     SW_EXPECT_TRUE( xmlOk );
     SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), dstXML._innerData );
     SW_EXPECT_NEAR( 12.34f, dstXML._score, 0.01f );
@@ -457,7 +457,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
     SW_EXPECT_TRUE( json.find( "_bCanJump" ) != sw::string::npos );
 
     sw::BitfieldTestActor jsonTarget;
-    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pType, json ) );
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pType, json ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, jsonTarget._bActive );
     SW_EXPECT_EQUAL( SW_FALSE, jsonTarget._bInvulnerable );
     SW_EXPECT_EQUAL( SW_TRUE, jsonTarget._bCanJump );
@@ -466,7 +466,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
     // 2) XML 직렬화 & 역직렬화
     const sw::string      xml = sw::XMLSerializer::serialize( &source, *pType );
     sw::BitfieldTestActor xmlTarget;
-    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pType, xml ) );
+    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pType, xml ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, xmlTarget._bActive );
     SW_EXPECT_EQUAL( SW_FALSE, xmlTarget._bInvulnerable );
     SW_EXPECT_EQUAL( SW_TRUE, xmlTarget._bCanJump );
@@ -567,7 +567,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
     // 1) JSON 직렬화 & 역직렬화
     const sw::string          json = sw::JSONSerializer::serialize( &source, *pType ).value();
     sw::WideBitfieldTestActor jsonTarget;
-    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pType, json ) );
+    SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &jsonTarget, *pType, json ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, jsonTarget._bFlag16_A );
     SW_EXPECT_EQUAL( SW_FALSE, jsonTarget._bFlag16_B );
     SW_EXPECT_EQUAL( SW_FALSE, jsonTarget._bFlag32_A );
@@ -578,7 +578,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
     // 2) XML 직렬화 & 역직렬화
     const sw::string          xml = sw::XMLSerializer::serialize( &source, *pType );
     sw::WideBitfieldTestActor xmlTarget;
-    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pType, xml ) );
+    SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &xmlTarget, *pType, xml ).isRead() );
     SW_EXPECT_EQUAL( SW_TRUE, xmlTarget._bFlag16_A );
     SW_EXPECT_EQUAL( SW_FALSE, xmlTarget._bFlag16_B );
     SW_EXPECT_EQUAL( SW_FALSE, xmlTarget._bFlag32_A );
@@ -666,14 +666,14 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
 
     const sw::string   xml = sw::XMLSerializer::serialize( &source, *pType );
     sw::EnumArrayActor fromXML;
-    SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ), xml.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
     SW_EXPECT_TRUE_MSG( xml.find( "\"Gamma\"" ) != sw::string::npos, xml.c_str() ); // 키는 열거자 이름이다
     SW_EXPECT_TRUE_MSG( xml.find( "\"Count\"" ) == sw::string::npos, xml.c_str() ); // 개수 표식은 칸이 아니다
 
     const sw::string   json = sw::JSONSerializer::serialize( &source, *pType ).value();
     sw::EnumArrayActor fromJSON;
-    SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ), json.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
 
     sw::vector<uint8> bytes;
@@ -691,7 +691,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     partial.erase( alphaBegin, nextEntry - alphaBegin );
     sw::EnumArrayActor fromPartial;
     fromPartial._arrScore[sw::TestTrailingCountEnum::Alpha] = 77;
-    SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromPartial, *pType, partial ), partial.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromPartial, *pType, partial ).isRead(), partial.c_str() );
     SW_EXPECT_EQUAL( 0, fromPartial._arrScore[sw::TestTrailingCountEnum::Alpha] );
     SW_EXPECT_EQUAL( 900, fromPartial._arrScore[sw::TestTrailingCountEnum::Gamma] );
 }
@@ -718,13 +718,13 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     SW_EXPECT_TRUE_MSG( xml.find( "key=\"Beta\"" ) != sw::string::npos, xml.c_str() ); // 빈 칸도 키를 쓴다
     sw::RequiredEnumArrayActor fromXML;
     fromXML._arrName[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "Stale" );
-    SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ), xml.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
 
     const sw::string json = sw::JSONSerializer::serialize( &source, *pType ).value();
     SW_EXPECT_TRUE_MSG( json.find( "\"Beta\"" ) != sw::string::npos, json.c_str() );
     sw::RequiredEnumArrayActor fromJSON;
-    SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ), json.c_str() );
+    SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
 
     // 키를 지우면 값이 비어 읽히는 것과 같아도 오류다 — 판정은 원문이 키를 적었는지다.
@@ -736,7 +736,7 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     xmlMissing.erase( betaBegin, nextEntry - betaBegin );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     sw::RequiredEnumArrayActor fromMissingXML;
-    SW_EXPECT_FALSE_MSG( sw::XMLSerializer::deserialize( &fromMissingXML, *pType, xmlMissing ), xmlMissing.c_str() );
+    SW_EXPECT_FALSE_MSG( sw::XMLSerializer::deserialize( &fromMissingXML, *pType, xmlMissing ).isRead(), xmlMissing.c_str() );
 
     sw::RequiredEnumArrayActor jsonSource                = source;
     jsonSource._arrName[sw::TestTrailingCountEnum::Beta] = sw::hashed_string( "BetaSound" );
@@ -748,5 +748,5 @@ SW_TEST_CASE( ReflectionContainersTest, RequiredEnumArrayNeedsEveryKey )
     jsonMissing.erase( betaMember, gammaMember - betaMember ); // 멤버는 열거자 순서라 Beta 의 이름 · 값 · 쉼표가 Gamma 앞에서 끝난다
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     sw::RequiredEnumArrayActor fromMissingJSON;
-    SW_EXPECT_FALSE_MSG( sw::JSONSerializer::deserialize( &fromMissingJSON, *pType, jsonMissing ), jsonMissing.c_str() );
+    SW_EXPECT_FALSE_MSG( sw::JSONSerializer::deserialize( &fromMissingJSON, *pType, jsonMissing ).isRead(), jsonMissing.c_str() );
 }

@@ -60,7 +60,7 @@ namespace
                                     "<_listStarter><item>fernling</item></_listStarter></MonsterCollectorGameModeComponent>",
                                     test::ScopedScratchDomain::makeID( "glade/types.elementchart.xml" ).str() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterCollectorGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MonsterCollectorGameModeComponent::StaticType(), sceneText.view() );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MonsterCollectorGameModeComponent::StaticType(), sceneText.view() ).isRead();
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */
