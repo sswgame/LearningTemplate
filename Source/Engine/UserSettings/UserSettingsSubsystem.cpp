@@ -309,6 +309,7 @@ namespace sw
             SW_LOG_WARNING_ID( "UserSettings.UserSettingsNotWritable", "User settings '%#' were not written: %# (%#)", filePath.str(), text.error().message(), text.error().detail() );
             return false;
         }
+        // 로컬 저장 슬롯(GameFramework)이 아니라 FileUtil 의 원자 쓰기다. Engine 이 GameFramework 를 볼 수 없고, 사람이 고치는 평문 JSON 이다(언리얼 GameUserSettings.ini 자리).
         // 교체 재시도 sleep 이 이 안에 있다(`FileUtil::writeAtomically`, Core 라 프로파일러를 못 쓴다). 서비스가 묶이기 전 호출은 계측 없이 쓴다.
         const bool bWritten = [&]()
         {

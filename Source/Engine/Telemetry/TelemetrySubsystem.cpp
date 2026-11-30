@@ -785,6 +785,17 @@ namespace sw
         }
         const uint64 maxFileBytes = job._settings._maxFileBytes;
         string       chunk;
+        // 덧붙이는 JSONL 이라 슬롯 단위 통째 쓰기(로컬 저장 슬롯, GameFramework)에 맞지 않고 Engine 이 볼 수도 없다.
+        const auto appendChunk = [this, &chunk]()
+        {
+            if ( chunk.empty() )
+                return;
+            if ( FileUtil::appendTextFile( _currentFile, chunk ).has_value() )
+                _currentFileBytes += chunk.size();
+            else
+                SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
+            chunk.clear();
+        };
         for ( const string& line : job._listLine )
         {
             const uint64 lineBytes = line.size() + 1;
@@ -792,9 +803,7 @@ namespace sw
             if ( bFull )
             {
                 // 이 줄을 넣으면 상한을 넘는다 — 모은 것을 쓰고 파일을 닫은 뒤 새 파일로.
-                if ( chunk.empty() == false && FileUtil::appendTextFile( _currentFile, chunk ).has_value() )
-                    _currentFileBytes += chunk.size();
-                chunk.clear();
+                appendChunk();
                 closeCurrentFileSpoolLocked();
                 ++_spoolStats._rotatedFiles;
             }
@@ -811,13 +820,7 @@ namespace sw
             ++_currentFileEvents;
             ++_spoolStats._writtenEvents;
         }
-        if ( chunk.empty() == false )
-        {
-            if ( FileUtil::appendTextFile( _currentFile, chunk ).has_value() )
-                _currentFileBytes += chunk.size();
-            else
-                SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
-        }
+        appendChunk();
     }
 
     void TelemetrySubsystem::closeCurrentFileSpoolLocked()

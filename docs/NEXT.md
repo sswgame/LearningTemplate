@@ -23,7 +23,6 @@
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
 - 상태 해시 남은 틈: `appendBytes64` · `addBytes` 가 void* 로 float 을 섞는다, AIDirector 가 hashed_string `getHash` 를 쓰고 Component 는 글자를 쓴다.
 - 등록 겹침 남은 틈: TypeRegistry 짧은 이름(registerPendingTypes 가 RegistrationReloadScope 안이면 리로드 밖 거절로 좁힌다), MaterialGraphNodeRegistry · 외모 카탈로그 addError. raw 포인터 목록을 범위 for 로 돌며 알리는 다른 레지스트리를 센다.
-- 쓰기 남은 틈: 사용자 설정 · 장치 키 · 텔레메트리 스풀의 `FileUtil::write*` 를 로컬 저장 슬롯으로. 쿠커 밖 `normalizePath(joinPath(...))` 꼴(PackManager 등)을 형식 경로로.
 - 부모 머티리얼 늦은 알림 경로(matrt2)에 테스트가 없다.
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
