@@ -67,30 +67,30 @@ namespace sw::editor
 
     bool MaterialGraphViewModel::load( string_view path )
     {
-        _selectedNode.select( ListSelection::kNone );
-        _pendingPlacedNode = -1;
-        _placingNode       = -1;
-        _pendingEdit       = MaterialGraphEdit{};
-        _bCompileDirty     = SW_TRUE;
-        _bPreviewDirty     = SW_TRUE;
-        _previewPath.clear();
+        // 그래프는 새 값에 읽혀 이겨야 옮겨진다(`ReflectedXMLAsset::loadFromDetachedText`). 지면 열려 있던 그래프 · 고름 · 미리보기를 그대로 둔다.
         string text;
         if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || _graph.loadFromDetachedText( text, path ) == false )
-        {
-            _graph = MaterialGraphDef{};
-            rebuildPins();
             return false;
-        }
         _basePath = DataInheritance::findBasePath( text );
+        resetCanvasState();
+        _pendingEdit = MaterialGraphEdit{};
+        _previewPath.clear();
+        _bCompileDirty = SW_TRUE;
+        _bPreviewDirty = SW_TRUE;
         rebuildPins();
         return true;
     }
 
-    void MaterialGraphViewModel::restore( string_view xmlText )
+    void MaterialGraphViewModel::resetCanvasState()
     {
         _selectedNode.clear();
         _pendingPlacedNode = -1;
         _placingNode       = -1;
+    }
+
+    void MaterialGraphViewModel::restore( string_view xmlText )
+    {
+        resetCanvasState();
         if ( _graph.loadFromDetachedText( xmlText, "<undo>" ) == false )
         {
             SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - showing an empty graph" );
@@ -273,9 +273,7 @@ namespace sw::editor
             VectorUtil::removeIf( node._listLink, [&listRemoved]( const MaterialGraphLink& link )
             { return VectorUtil::contains( listRemoved, link._fromNode ); } );
         }
-        _selectedNode.clear();
-        _pendingPlacedNode = -1;
-        _placingNode       = -1;
+        resetCanvasState();
         rebuildPins();
         recordEdit( "Delete Material Graph Node", true );
     }

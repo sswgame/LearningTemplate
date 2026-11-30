@@ -294,30 +294,36 @@ namespace sw::editor
     ToolAssetLoadResult VFXPreviewViewModel::loadAsset( string_view assetPath )
     {
         // 자동 갱신이 볼 내용 해시 — 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( assetPath ) ? optional<DiskPath>{ FileUtil::toDiskPath( assetPath ) }
-                                                                                        : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-        _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
-        _loadedContentHash                = 0;
-        _seenContentSerial                = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
-        if ( _loadedDiskPath.empty() == false )
-            (void)updateContentHash( _loadedDiskPath, _loadedContentHash );
+        // 해시는 읽기 앞에 잰다(그 사이 바뀐 파일을 다음 갱신이 본다). 칸에는 효과를 받은 뒤에 넣는다.
+        const optional<DiskPath> diskPath       = AbsolutePath::isStrictAbsolute( assetPath ) ? optional<DiskPath>{ FileUtil::toDiskPath( assetPath ) }
+                                                                                              : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
+        const DiskPath           loadedDiskPath = diskPath.has_value() ? *diskPath : DiskPath{};
+        uint64                   contentHash    = 0;
+        const uint64             seenSerial     = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+        if ( loadedDiskPath.empty() == false )
+            (void)updateContentHash( loadedDiskPath, contentHash );
         // 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다).
         const shared_ptr<const VFXEffectDef> pEffect = SharedAssetCache<VFXEffectDef>::acquire( assetPath ).snapshot();
         if ( pEffect == nullptr )
         {
             _status = "The effect could not be read - see the log";
-            return ToolAssetLoadResult::Malformed; // 표 · 미리보기 효과는 앞 효과 그대로다(언리얼 재가져오기 실패처럼 쓰던 것을 비우지 않는다)
+            return ToolAssetLoadResult::Malformed; // 경로 · 표 · 편집 사본 · 미리보기 효과는 앞 효과 그대로다(언리얼 재가져오기 실패처럼 쓰던 것을 비우지 않는다)
         }
+        _loadedDiskPath    = loadedDiskPath;
+        _loadedContentHash = contentHash;
+        _seenContentSerial = seenSerial;
         VFXPreviewViewModelInternal::fillRows( *pEffect, _listEmitterRow );
         _previewEffectPath.clear(); // 다음 `syncEffect` 가 새 효과를 건다
-        // 편집 사본 — 읽지 못하면 공유 캐시가 이미 거절했다.
+        // 편집 사본은 새 효과를 받은 뒤에 연다. 못 읽으면 앞 효과의 사본을 새 경로에 저장하지 않게 비운다.
         string text;
-        _pDocument->clear();
-        if ( _loadedDiskPath.empty() == false && FileUtil::readTextFile( _loadedDiskPath, text ).has_value() )
+        if ( _loadedDiskPath.empty() || FileUtil::readTextFile( _loadedDiskPath, text ).has_value() == false )
         {
-            const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), text, assetPath );
-            if ( opened.has_value() == false )
-                SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %# (%#)", assetPath, opened.error().message(), opened.error().detail() );
+            _pDocument->clear();
+        }
+        else if ( const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), text, assetPath ); opened.has_value() == false )
+        {
+            _pDocument->clear();
+            SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %# (%#)", assetPath, opened.error().message(), opened.error().detail() );
         }
         _status = "Loaded";
         return ToolAssetLoadResult::Loaded;

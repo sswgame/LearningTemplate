@@ -224,7 +224,7 @@
     "Source/Editor/Panels/Material/MaterialPanel.cpp": {"float": 6, "integer": 1},
     "Source/Editor/Panels/Material/Model/MaterialPreviewInputs.cpp": {"float": 23},
     "Source/Editor/Panels/MaterialGraph/MaterialGraphPanel.cpp": {"float": 4, "integer": 1},
-    "Source/Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.cpp": {"minus-one": 9},
+    "Source/Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.cpp": {"minus-one": 5},
     "Source/Editor/Panels/Mesh/MeshPreviewPanel.cpp": {"integer": 1},
     "Source/Editor/Panels/Mesh/Model/MeshPreviewViewModel.cpp": {"float": 1},
     "Source/Editor/Panels/Modules/Model/ModulesViewModel.cpp": {"minus-one": 1},

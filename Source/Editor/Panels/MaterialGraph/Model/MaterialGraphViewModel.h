@@ -58,7 +58,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기
         // ------------------------------------------------------------------------------
-        /** @brief @p path 의 파일을 사본으로 읽습니다(`_base` 를 펼친다). 읽지 못하면 false 이고 사본을 비웁니다. */
+        /** @brief @p path 의 파일을 사본으로 읽습니다(`_base` 를 펼친다). 읽지 못하면 false 이고 열려 있던 사본 · 고름은 그대로입니다. */
         [[nodiscard]] bool load( string_view path );
         /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽어 이 창이 있는 동안 등록표에 올려 둡니다. 틀린 선언은 오류로 남고 그 종류는 빠진다. */
         void reloadPackKinds();
@@ -140,6 +140,8 @@ namespace sw::editor
 
         void recordEdit( const utf8* pLabel, bool bChangesShader );
         void rebuildPins();
+        /** @brief 캔버스 고름 · 놓는 중인 노드를 풉니다(새 문서 · 되돌리기 · 지우기 뒤). */
+        void resetCanvasState();
         /** @brief 노드 @p fromIndex 의 입력을 거슬러 @p targetIndex 에 닿으면 true 입니다(고리 검사). */
         [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutListSeen ) const;
 

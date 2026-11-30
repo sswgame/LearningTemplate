@@ -91,7 +91,7 @@ namespace sw::editor
         RagdollPreviewViewModel( const RagdollPreviewViewModel& )            = delete;
         RagdollPreviewViewModel& operator=( const RagdollPreviewViewModel& ) = delete;
 
-        /** @brief 물리 에셋 @p assetPath 를 읽어 바디 표를 다시 채웁니다. 고른 바디는 지웁니다. */
+        /** @brief 물리 에셋 @p assetPath 를 읽어 바디 표를 다시 채웁니다. 고른 바디는 지웁니다. 읽지 못하면 열려 있던 표 · 고름 · 편집 사본은 그대로입니다. */
         ToolAssetLoadResult loadAsset( string_view assetPath );
         /** @brief 새 미리보기 씬 @p scene 에 정적 바닥 바디를 세웁니다. 새 씬에는 몸이 없으므로 놓은 몸을 잊습니다. */
         void populateScene( Scene& scene );

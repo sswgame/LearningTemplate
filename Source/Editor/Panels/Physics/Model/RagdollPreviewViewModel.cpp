@@ -239,9 +239,7 @@ namespace sw::editor
 
     ToolAssetLoadResult RagdollPreviewViewModel::loadAsset( string_view assetPath )
     {
-        _listBodyRow.clear();
-        _selectedBody.select( ListSelection::kNone );
-        // 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다).
+        // 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다). 지면 열려 있던 표 · 고름 · 편집 사본을 그대로 둔다.
         const shared_ptr<const PhysicsAsset> pAsset = SharedAssetCache<PhysicsAsset>::acquire( assetPath ).snapshot();
         if ( pAsset == nullptr )
         {
@@ -249,17 +247,20 @@ namespace sw::editor
             return ToolAssetLoadResult::Malformed;
         }
         RagdollPreviewViewModelInternal::fillRows( *pAsset, _listBodyRow );
-        // 편집 사본 — 읽지 못하면 공유 캐시가 이미 거절했다.
+        _selectedBody.clear();
+        // 편집 사본은 새 에셋을 받은 뒤에 연다. 못 읽으면 앞 에셋의 사본을 새 경로에 저장하지 않게 비운다.
         const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( assetPath ) ? optional<DiskPath>{ FileUtil::toDiskPath( assetPath ) }
                                                                                         : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
-        _pDocument->clear();
         string text;
-        if ( diskPath.has_value() && FileUtil::readTextFile( *diskPath, text ).has_value() )
+        if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
         {
-            const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), text, assetPath );
-            if ( opened.has_value() == false )
-                SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", assetPath, opened.error().message(), opened.error().detail() );
+            _pDocument->clear();
+        }
+        else if ( const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), text, assetPath ); opened.has_value() == false )
+        {
+            _pDocument->clear();
+            SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", assetPath, opened.error().message(), opened.error().detail() );
         }
         _status = "Loaded";
         return ToolAssetLoadResult::Loaded;

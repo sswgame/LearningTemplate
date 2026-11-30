@@ -44,17 +44,15 @@ namespace sw::editor
 
     ToolAssetLoadResult CameraPresetViewModel::loadAsset( string_view assetPath )
     {
-        _selectedIndex.clear();
         // 미리 보기는 고치지 않으므로 공유 캐시의 한 벌을 읽는다 — 파일을 고치면 다시 읽은 판이 이 참조에도 닿는다.
         SharedAssetRef<CameraPresetCatalog> pLoaded = SharedAssetCache<CameraPresetCatalog>::acquire( assetPath );
         if ( pLoaded == nullptr )
         {
             _status = "The preset file could not be read - see the log";
-            return ToolAssetLoadResult::Malformed;
+            return ToolAssetLoadResult::Malformed; // 열려 있던 카탈로그 · 고름은 그대로다
         }
         _pCatalog = std::move( pLoaded );
-        if ( _pCatalog->isEmpty() == false )
-            _selectedIndex.select( 0 );
+        _selectedIndex.select( _pCatalog->isEmpty() ? ListSelection::kNone : 0 );
         _bViewportDirty = SW_TRUE;
         _status         = "Loaded";
         return ToolAssetLoadResult::Loaded;
