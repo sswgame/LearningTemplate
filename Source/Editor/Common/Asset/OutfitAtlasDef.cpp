@@ -414,7 +414,7 @@ namespace sw::editor
                     OutfitAtlasDef def;
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return 0;
-                    uint64 hash = Hash::kSeed64;
+                    Hasher hasher; // 메시 바이트 · 규칙 글은 길이를 앞에 두어 이웃 칸과 경계가 섞이지 않게 한다
                     for ( const OutfitAtlasPartDef& part : def._listPart )
                     {
                         vector<uint8> bytes;
@@ -423,7 +423,8 @@ namespace sw::editor
                             SW_LOG_ERROR_ID( "OutfitAtlasBaker.PartMeshUnreadable", "Outfit atlas '%#': part mesh '%#' could not be read - the import stamp cannot be computed", assetPath, part._mesh.c_str() );
                             return 0;
                         }
-                        hash = Hash::compute( bytes.data(), bytes.size(), hash );
+                        hasher.add( static_cast<uint64>( bytes.size() ) );
+                        hasher.add( bytes.data(), bytes.size() );
                         outInput.addAsset( part._mesh.path() ); // 에셋 입력 — 부품 메시를 다시 임포트하면 감시 임포트가 이 정의를 다시 대조한다
                     }
                     for ( const OutfitAtlasMapDef& map : def._listMap )
@@ -432,20 +433,18 @@ namespace sw::editor
                         TextureImportRule rule;
                         if ( findMapRule( _textureConfig, map, rule ) == false )
                             return 0;
-                        const string ruleText = TextureImporter::makeRuleText( rule );
-                        hash                  = Hash::compute( ruleText.c_str(), ruleText.size(), TextCase::Exact, hash );
+                        hasher.add( TextureImporter::makeRuleText( rule ), TextCase::Exact );
                         for ( const OutfitAtlasSourceDef& source : map._listSource )
                         {
                             const optional<DiskPath>     textureFile = source._texture.isSet() ? _assetPaths.toDiskPath( source._texture.get() ) : nullopt;
                             const optional<AbsolutePath> inputFile   = textureFile.has_value() ? AbsolutePath::tryMake( textureFile->str() ) : nullopt;
                             if ( inputFile.has_value() == false )
                                 return 0; // 경로 풀기가 까닭을 남겼다
-                            const uint64 fileHash = AssetImportDigestUtil::computeFileHash( *inputFile );
-                            hash                  = Hash::compute( &fileHash, sizeof( fileHash ), hash );
+                            hasher.add( AssetImportDigestUtil::computeFileHash( *inputFile ) );
                             outInput._listFile.push_back( *inputFile );
                         }
                     }
-                    return mixBakeStage( defText, TextureImporter::mixCookFamiliesHash( hash, _listCookFamily ) ).getHash();
+                    return mixBakeStage( defText, TextureImporter::mixCookFamiliesHash( hasher.finish(), _listCookFamily ) ).getHash();
                 }
 
                 void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
@@ -460,9 +459,10 @@ namespace sw::editor
 
                 uint64 computeImportedHash( const AbsolutePath& importedPath ) const override
                 {
-                    uint64 hash = AssetImportDigestUtil::computeFileHash( importedPath );
-                    if ( hash == 0 )
+                    const uint64 meshHash = AssetImportDigestUtil::computeFileHash( importedPath );
+                    if ( meshHash == 0 )
                         return 0;
+                    Hasher hasher{ meshHash };
                     // 옆 폴더의 이름도 섞는다 — 맵 DDS 가 사라지거나 이름이 바뀌어도 어긋난다.
                     const string         sideFolder = importedPath.removeExtension().str();
                     vector<AbsolutePath> listSide;
@@ -470,11 +470,10 @@ namespace sw::editor
                     for ( const AbsolutePath& file : listSide )
                     {
                         const string relative = file.str().size() > sideFolder.size() ? string( file.str().substr( sideFolder.size() ) ) : string( file.str() );
-                        hash                  = Hash::compute( relative.c_str(), relative.size(), TextCase::Exact, hash );
-                        const uint64 fileHash = AssetImportDigestUtil::computeFileHash( file );
-                        hash                  = Hash::compute( &fileHash, sizeof( fileHash ), hash );
+                        hasher.add( relative, TextCase::Exact );
+                        hasher.add( AssetImportDigestUtil::computeFileHash( file ) );
                     }
-                    return hash;
+                    return hasher.finish();
                 }
 
                 bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override

@@ -1120,14 +1120,20 @@ namespace sw
                 {
                     hash = appendShader( hash, *pCode );
                 }
+                // 원소 수와 시맨틱 이름 길이를 넣어 이웃 원소와 경계가 섞이지 않게 한다("TEXCOORD" + "1…" 과 "TEXCOORD1" + "…" 이 갈린다).
+                Hasher layoutHasher{ hash };
+                layoutHasher.add( static_cast<uint32>( desc.InputLayout.NumElements ) );
                 for ( UINT elementIndex = 0; elementIndex < desc.InputLayout.NumElements; ++elementIndex )
                 {
                     const D3D12_INPUT_ELEMENT_DESC& element = desc.InputLayout.pInputElementDescs[elementIndex];
-                    hash                                    = Hash::compute( element.SemanticName, strlen( element.SemanticName ), hash );
-                    const uint32 arrWord[]                  = { element.SemanticIndex, static_cast<uint32>( element.Format ), element.InputSlot, element.AlignedByteOffset, static_cast<uint32>( element.InputSlotClass ),
-                                                                element.InstanceDataStepRate };
-                    hash                                    = Hash::compute( &arrWord, sizeof( arrWord ), hash );
+                    layoutHasher.add( string_view( element.SemanticName ), TextCase::Exact );
+                    for ( const uint32 word : { element.SemanticIndex, static_cast<uint32>( element.Format ), element.InputSlot, element.AlignedByteOffset,
+                                                static_cast<uint32>( element.InputSlotClass ), element.InstanceDataStepRate } )
+                    {
+                        layoutHasher.add( word );
+                    }
                 }
+                hash = layoutHasher.finish();
                 // 블렌드 · 깊이 서술은 채움 바이트가 있어 칸마다 넣는다(채움이 다르면 같은 파이프라인이 다른 이름이 된다).
                 hash = Hash::compute( &desc.BlendState.AlphaToCoverageEnable, sizeof( desc.BlendState.AlphaToCoverageEnable ), hash );
                 hash = Hash::compute( &desc.BlendState.IndependentBlendEnable, sizeof( desc.BlendState.IndependentBlendEnable ), hash );

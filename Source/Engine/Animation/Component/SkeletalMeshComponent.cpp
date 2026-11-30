@@ -51,12 +51,18 @@ namespace sw
             /** @brief 로컬 포즈와 모프 가중치의 바이트 지문입니다 — `ReadsOnly` 를 선언한 작업이 단계 뒤에도 이 값을 그대로 두었는지 `runTasks` 가 본다. */
             static uint64 computePoseDigest( const Pose& pose, const vector<float32>& listMorphWeight )
             {
-                uint64 hash = Hash::kSeed64;
-                hash        = Hash::compute( pose.getTranslations().data(), pose.getTranslations().size() * sizeof( float3 ), hash );
-                hash        = Hash::compute( pose.getRotations().data(), pose.getRotations().size() * sizeof( quaternion ), hash );
-                hash        = Hash::compute( pose.getScales().data(), pose.getScales().size() * sizeof( float3 ), hash );
-                // 쓰기를 잡는 지문이라 -0 · NaN 비트가 바뀐 것도 쓰기다. 정규화하지 않고 바이트째 접는다
-                return Hash::compute( reinterpret_cast<const uint8*>( listMorphWeight.data() ), listMorphWeight.size() * sizeof( float32 ), hash );
+                // 쓰기를 잡는 지문이라 -0 · NaN 비트가 바뀐 것도 쓰기다. 정규화하지 않고 바이트째 접는다. 배열마다 개수를 앞에 두어 이웃 배열과 경계가 섞이지 않게 한다
+                Hasher     hasher;
+                const auto addArray = [&hasher]( const auto& listValue )
+                {
+                    hasher.add( static_cast<uint64>( listValue.size() ) );
+                    hasher.add( reinterpret_cast<const uint8*>( listValue.data() ), listValue.size() * sizeof( *listValue.data() ) );
+                };
+                addArray( pose.getTranslations() );
+                addArray( pose.getRotations() );
+                addArray( pose.getScales() );
+                addArray( listMorphWeight );
+                return hasher.finish();
             }
 
             /** @brief 본 @p boneIndex 의 이름입니다(로그용). 스켈레톤 밖이면 빈 글입니다. */

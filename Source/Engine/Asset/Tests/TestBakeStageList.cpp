@@ -55,3 +55,12 @@ SW_TEST_CASE( BakeStageListTest, VersionChangesOnlyItsStage )
     // 규칙 글도 섞는다. 같은 판이라도 규칙이 바뀌면 다시 굽는다.
     SW_EXPECT_NOT_EQUAL( mixFakeStages<FakeStageA>( "a", "b" ), mixFakeStages<FakeStageA>( "a2", "b" ) );
 }
+
+/**
+ * @brief [BakeStageListTest] 판이 같은 두 단계(A · B 모두 1)에서 같은 규칙 글이 어느 단계의 것인지가 해시를 가른다. 단계 번호를 섞지 않으면 둘이 같은 값이 된다
+ */
+SW_TEST_CASE( BakeStageListTest, SameVersionStagesKeepTheirSlot )
+{
+    SW_EXPECT_NOT_EQUAL( mixFakeStages<FakeStageA>( "x", "" ), mixFakeStages<FakeStageA>( "", "x" ) );
+    SW_EXPECT_NOT_EQUAL( mixFakeStages<FakeStageA>( "ab", "c" ), mixFakeStages<FakeStageA>( "a", "bc" ) );
+}
