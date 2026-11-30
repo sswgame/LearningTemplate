@@ -394,7 +394,7 @@ namespace sw::editor
         const bool bTable      = page._entry.isTable();
         const bool bLoadFailed = bTable == false && page._document.isLoadFailed();
         ImGui::BeginDisabled( page._bDirty == false || bLoadFailed );
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
         {
             bool bApplied = false;
             if ( page.saveDocument( getAssetWriter(), bApplied ) )
@@ -411,7 +411,7 @@ namespace sw::editor
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) ) );
         ImGui::BeginDisabled( page._bDirty == false && bLoadFailed == false );
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
         {
             _tableView.resetDraft();
             page.revert( getAssetWriter() );
@@ -425,7 +425,7 @@ namespace sw::editor
         if ( bTable == false )
         {
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) ) );
-            if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
             {
                 page.resetToDefault();
                 _history.notifyEdited( "Reset to Default", false );
@@ -459,7 +459,7 @@ namespace sw::editor
         if ( _listPage.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "NoSettingsFileWasLoadedFromConfigOr" ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ReloadList" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReloadList" ) } ) )
                 _bCatalogLoaded = SW_FALSE;
             return;
         }

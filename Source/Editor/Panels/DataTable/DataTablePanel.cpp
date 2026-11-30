@@ -218,15 +218,15 @@ namespace sw::editor
         using Tool           = DataTableViewModel::LocalizationTool;
         const bool bCanStart = _model.canStartLocalizationTool();
         ImGui::BeginDisabled( bCanStart == false );
-        const bool bGather = ImGui::Button( SW_LOCKEY( "EditorDataTable", "GatherText" ) );
+        const bool bGather = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "GatherText" ) } );
         EditorSelfTestMarks::record( "dataTable.gatherText" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "GatherTextTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "CheckText" ) ) );
-        const bool bCheck = ImGui::Button( SW_LOCKEY( "EditorDataTable", "CheckText" ) );
+        const bool bCheck = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "CheckText" ) } );
         EditorSelfTestMarks::record( "dataTable.checkText" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "CheckTextTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ExportPo" ) ) );
-        const bool bExport = ImGui::Button( SW_LOCKEY( "EditorDataTable", "ExportPo" ) );
+        const bool bExport = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "ExportPo" ) } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ExportPoTip" ) );
         ImGui::EndDisabled();
         if ( bGather )
@@ -266,7 +266,7 @@ namespace sw::editor
                                         .c_str() );
             ImGui::SameLine();
             ImGui::BeginDisabled( bCanStart == false );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EditorDataTable", "ImportPo" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorDataTable", "ImportPo" ) } ) )
                 (void)_model.startLocalizationTool( Tool::ImportPo, cultureIndex );
             ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ImportPoTip" ) );
@@ -303,12 +303,12 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveLocalization" ) ) );
 
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "SaveLocalization" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveLocalization" ) } ) )
                 _model.saveLocalization( getAssetWriter() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "SaveLocalizationTip" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Reload" ) } ) )
                 _model.reloadLocalization();
             EditorSelfTestMarks::record( "dataTable.reload" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ReloadTip" ) );
@@ -318,7 +318,7 @@ namespace sw::editor
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer.data(), _newKeyBuffer.capacity() );
             EditorSelfTestMarks::record( "dataTable.newKey" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "AddKey" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdLabel", "AddKey" ) ) && _model.addKey( _newKeyBuffer.c_str() ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) && _model.addKey( _newKeyBuffer.c_str() ) )
                 _newKeyBuffer.clear();
             EditorSelfTestMarks::record( "dataTable.addKey" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) );
@@ -380,7 +380,7 @@ namespace sw::editor
         if ( bConfirmable )
         {
             ImGui::SameLine();
-            if ( ImGui::SmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) } ) )
                 _model.confirmTranslation( record, cultureIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ConfirmTranslationTip" ) );
         }
@@ -491,7 +491,7 @@ namespace sw::editor
         }
 
         ImGui::TableSetColumnIndex( static_cast<int32>( 2 + cultureCount ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Del" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Del" ) } ) )
             bDeleteRequested = true;
         EditorSelfTestMarks::recordFormat( "dataTable.delete.%#", record._key.c_str() ); // 시나리오가 더한 키를 지운다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "DeleteKeyTip" ) );
@@ -505,7 +505,7 @@ namespace sw::editor
         ImGui::BeginGroup();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "XMLDataFiles" ) );
         ImGui::Separator();
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RefreshFilesAlt" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RefreshFilesAlt" ) } ) )
             _model.reloadGameDataFiles();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "RefreshFilesTip" ) );
 
@@ -551,14 +551,14 @@ namespace sw::editor
             const string fileName = PathText::getFileNamePart( _model.getGameDataPath() );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", fileName ) ).c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveFile" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "SaveFile" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveFile" ) } ) )
             {
                 (void)_model.saveGameDataFile( getAssetWriter() ); // 이 표만 쓴다 — 실패는 모델이 알리고 dirty 가 남는다
                 syncDocumentDirty();
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "SaveFileTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Revert" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                 EditorDocumentPanel::reloadDocument(); // 이 표만 디스크에서 다시 읽는다 — 현지화 표는 그대로다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "RevertTip" ) );
 

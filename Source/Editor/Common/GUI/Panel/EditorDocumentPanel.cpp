@@ -47,7 +47,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::drawDocumentOpenBar( const utf8* pMarkPrefix )
     {
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Open" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Open" ) } ) )
         {
             // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
             collectOpenCandidates();
@@ -84,7 +84,7 @@ namespace sw::editor
         const bool  bSave  = action == EditorDocumentFileAction::Save;
         const utf8* pLabel = bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pLabel ) );
-        const bool bPressed = ImGui::Button( pLabel );
+        const bool bPressed = EditorWidgets::drawButton( { EditorButtonShape::Text, pLabel } );
         EditorSelfTestMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );

@@ -193,7 +193,7 @@ namespace sw::editor
     {
         drawUndoRedoButtons( "pairedanim" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Check" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Check" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
             _status = _model.isValid() ? "The paired animation follows every rule" : "The paired animation breaks a rule - see the log";
         EditorSelfTestMarks::record( "pairedanim.check" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "ReadTheEditedContentWithTheRuntime" ) );
@@ -337,7 +337,7 @@ namespace sw::editor
                 ImGui::EndCombo();
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = notifyIndex;
             ImGui::PopID();
         }
@@ -349,7 +349,7 @@ namespace sw::editor
         ImGui::SameLine();
         const bool bCanAdd = content._listRole.empty() == false;
         ImGui::BeginDisabled( bCanAdd == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
         {
             // 새 알림은 첫 역할로 받는다 — 역할은 콤보로 바꾼다.
             reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._listRole[0]._name, _model.getScrubTime() ) );

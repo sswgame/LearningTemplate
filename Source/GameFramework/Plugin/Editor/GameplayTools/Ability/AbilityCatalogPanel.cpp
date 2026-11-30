@@ -235,7 +235,7 @@ namespace sw::editor
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "abilityCatalog", nullptr );
         drawUndoRedoButtons( "abilityCatalog", true ); // 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Revert" ) } ) )
             revertToSavedText();
         ImGui::EndDisabled();
         // 검증 결과는 상태다 — 통과는 Success, 실패는 Error 이고 문장으로 말한다(자세한 이유는 로그).
@@ -378,7 +378,7 @@ namespace sw::editor
         }
         ImGui::EndChild();
         // 더하기는 종류마다 — 새 id 는 겹치지 않는다(`new`, `new_2`).
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "AddEffect" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddEffect" ) } ) )
         {
             const expected<int32> added = _model.addEntry( AbilityEntryKind::Effect );
             reportEdit( added.has_value() );
@@ -387,7 +387,7 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "abilityCatalog.addEffect" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) } ) )
         {
             const expected<int32> added = _model.addEntry( AbilityEntryKind::Ability );
             reportEdit( added.has_value() );
@@ -396,7 +396,7 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "abilityCatalog.addAbility" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) } ) )
         {
             const expected<int32> added = _model.addEntry( AbilityEntryKind::AbilitySet );
             reportEdit( added.has_value() );
@@ -454,7 +454,7 @@ namespace sw::editor
         if ( target.has_value() )
         {
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Go" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdAbilityCatalog", "Go" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
                 _selectedEntry = *target;
         }
         ImGui::PopID();
@@ -543,7 +543,7 @@ namespace sw::editor
         }
 
         ImGui::Separator();
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
         {
             const int32 copy = _model.duplicateEntry( entry );
             reportEdit( copy >= 0 );
@@ -551,7 +551,7 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "abilityCatalog.duplicate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Remove" ) ) );
-        if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
         {
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );

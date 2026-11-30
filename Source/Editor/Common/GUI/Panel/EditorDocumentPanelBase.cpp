@@ -69,7 +69,7 @@ namespace sw::editor
         if ( bSameLineIfFits )
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
         ImGui::BeginDisabled( canUndoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Undo" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Undo" ) } ) )
         {
             SW_LOG_INFO_ID( "EditorDocumentPanel.UndoButton", "%# undo", pMarkPrefix );
             (void)undoDocument(); // 기록이 있을 때만 켜져 있다
@@ -78,7 +78,7 @@ namespace sw::editor
         EditorSelfTestMarks::recordFormat( "%#.undo", pMarkPrefix );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Redo" ) ) );
         ImGui::BeginDisabled( canRedoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Redo" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Redo" ) } ) )
         {
             SW_LOG_INFO_ID( "EditorDocumentPanel.RedoButton", "%# redo", pMarkPrefix );
             (void)redoDocument();

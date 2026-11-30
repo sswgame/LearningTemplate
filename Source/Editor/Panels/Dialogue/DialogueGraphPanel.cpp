@@ -230,7 +230,7 @@ namespace sw::editor
         if ( EditorChrome::beginToolbar( "##DialogueToolbar" ) )
         {
             // 노드 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 · 유니티 그래프는 오른쪽 클릭 검색과 추가 메뉴 하나다 — 캔버스 검색도 같은 목록).
-            if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
                 EditorInputGUI::openPopup( "##dialogueAddNode" );
             EditorSelfTestMarks::record( "dialogueGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AddNodeTip" ) );
@@ -254,7 +254,7 @@ namespace sw::editor
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "SaveTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "ReloadTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetDefault" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ResetDefault" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetDefault" ) } ) )
             {
                 ensureDefaults();
                 _nodeGraph.requestContentFit();
@@ -416,7 +416,7 @@ namespace sw::editor
                 (void)DialogueGraphEditModel::renameSpeaker( _graph, getGraphEditSession(), speaker._id, speakerName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerNameTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "X" ) );
-            if ( ImGui::Button( "X" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "X" } ) )
             {
                 DialogueGraphEditModel::removeSpeaker( _graph, getGraphEditSession(), speaker._id );
                 ImGui::PopID();
@@ -425,7 +425,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) );
             ImGui::PopID();
         }
-        if ( ImGui::Button( SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
         {
             (void)DialogueGraphEditModel::addSpeaker( _graph, getGraphEditSession(), "Speaker" );
         }
@@ -455,15 +455,15 @@ namespace sw::editor
         ImGui::SameLine();
         EditorWidgets::drawToolbarSeparator();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "PlayPreview" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "PlayPreview" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "PlayPreview" ) } ) )
             _preview.play( _graph );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "AdvancePreview" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "AdvancePreview" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AdvancePreview" ) } ) )
             _preview.step( _graph, DialogueStepInput{} );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "StopPreview" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "StopPreview" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "StopPreview" ) } ) )
             _preview.stop();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "StopPreviewTip" ) );
         const uint32 previewNodeID = _preview.getNodeID();
@@ -485,7 +485,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label.data(), label.capacity(), "Choice %#", choiceIndex );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) ); // 선택지 수는 노드가 정한다 — 좁은 패널에서 뒤 단추가 창 밖에 놓이지 않게 줄을 바꾼다
-                if ( ImGui::SmallButton( label.c_str() ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
                 {
                     DialogueStepInput input{};
                     input._choiceIndex = choiceIndex;
@@ -497,7 +497,7 @@ namespace sw::editor
         if ( pInfo->_flow == DialogueNodeFlow::Condition )
         {
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "True" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "True" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "True" ) } ) )
             {
                 DialogueStepInput input{};
                 input._bConditionMet = true;
@@ -505,7 +505,7 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewTrueTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "False" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "False" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "False" ) } ) )
                 _preview.step( _graph, DialogueStepInput{} );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) );
         }
@@ -785,7 +785,7 @@ namespace sw::editor
             if ( EditorWidgets::drawTextField( "##Choice", choiceText ) )
                 (void)DialogueGraphEditModel::setChoiceText( node, getGraphEditSession(), choiceIndex, choiceText );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "X" ) );
-            if ( ImGui::Button( "X" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "X" } ) )
             {
                 DialogueGraphEditModel::removeChoice( _graph, getGraphEditSession(), node, choiceIndex );
                 ImGui::PopID();
@@ -795,7 +795,7 @@ namespace sw::editor
             ImGui::PopID();
         }
 
-        if ( ImGui::Button( "+ Add Choice Option" ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "+ Add Choice Option" } ) )
         {
             DialogueGraphEditModel::addChoice( node, getGraphEditSession(), "New choice option" );
         }

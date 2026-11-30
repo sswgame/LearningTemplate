@@ -254,7 +254,7 @@ namespace sw::editor
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "audioevents", SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
         {
             _edit.end();
             clearDocumentDirty();   // 사본을 버렸다 — 쓸 편집이 없다
@@ -281,14 +281,14 @@ namespace sw::editor
         EditorSelfTestMarks::record( "audioevents.editedEvent" );
         AudioEventDef* pEvent = _edit.findEvent();
         ImGui::BeginDisabled( pEvent == nullptr );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
         {
             _edit.duplicateEvent();
             pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
         }
         EditorSelfTestMarks::record( "audioevents.duplicate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) ) && _edit.removeEvent() )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
             pEvent = _edit.findEvent();
         EditorSelfTestMarks::record( "audioevents.delete" );
         ImGui::EndDisabled();
@@ -367,11 +367,11 @@ namespace sw::editor
         ImGui::TextUnformatted( _selectedEvent.c_str() );
         ImGui::TextDisabled( "%s", _selectedLibrary.c_str() );
 
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
             AudioEventEditModel::postEvent( _selectedEvent );
         EditorSelfTestMarks::record( "audioevents.postEvent" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) )
         {
             // 데이터 파일을 직접 연다(고치기 창 밖의 편집 — 예: 새 클립 경로를 여러 개 붙여 넣기). 여는 도구가 없으면 경로를 클립보드에 둔다.
             if ( AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
@@ -388,7 +388,7 @@ namespace sw::editor
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) ) );
         ImGui::BeginDisabled( isDocumentDirty() ); // 다른 파일을 고치는 중에 저장하지 않은 것이 있으면 바꾸지 않는다
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
         {
             // 콘텐츠 브라우저와 같은 문서 열기 길이다. "고치기 그만" 뒤의 같은 라이브러리는 이미 열린 문서라 포커스가 바뀌지 않으므로 다시 읽는다.
             if ( getLoadedAssetPath() == _selectedLibrary.view() )

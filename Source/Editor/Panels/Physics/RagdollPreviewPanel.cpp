@@ -244,12 +244,12 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPhysicsAsset", "SelectBody" ) );
             return;
         }
-        const bool bDuplicate = ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateBody" ) );
+        const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateBody" ) } );
         EditorSelfTestMarks::record( "ragdoll.duplicateBody" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPhysicsAsset", "DuplicateBodyTip" ) );
         ImGui::SameLine();
         ImGui::BeginDisabled( _model.getBodyRows().size() < 2 );
-        const bool bRemove = ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveBody" ) );
+        const bool bRemove = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveBody" ) } );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "ragdoll.removeBody" );
         _grid.drawSearchBar( "ragdoll.search" );
@@ -346,7 +346,7 @@ namespace sw::editor
 
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reload" ) } ) )
         {
             reloadDocument();
             _model.requestRespawn(); // 다시 읽은 에셋으로 몸을 다시 놓는다
@@ -357,7 +357,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "BodyPrefabSkeletalMeshOnItsRoot" ) );
         (void)EditorWidgets::drawTextField( "##ragdollPreview.body", _model.editBodyPrefabPath(), -1.0f );
         EditorSelfTestMarks::record( "ragdoll.bodyField" );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Spawn" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.spawnFromField();
         EditorSelfTestMarks::record( "ragdoll.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewSceneAlt" ) );
@@ -368,27 +368,27 @@ namespace sw::editor
         if ( _ragdollState._bHasRagdoll != SW_FALSE )
         {
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Ragdoll" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Ragdoll" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Ragdoll" ) } ) )
                 _model.startRagdoll( getPreviewScene() );
             EditorSelfTestMarks::record( "ragdoll.drop" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TurnEveryBodyDynamicTheBodyFalls" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Impulse" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Impulse" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Impulse" ) } ) )
                 _model.applyImpulse( getPreviewScene() );
             EditorSelfTestMarks::record( "ragdoll.impulse" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "GoRagdollAndPushThePickedBody" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Partial" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Partial" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Partial" ) } ) )
                 _model.startPartialRagdoll( getPreviewScene() );
             EditorSelfTestMarks::record( "ragdoll.partial" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "OnlyTheBodiesUnderTheRagdollS" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Release" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Release" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Release" ) } ) )
                 _model.stopPartialRagdoll( getPreviewScene() );
             EditorSelfTestMarks::record( "ragdoll.release" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "EndThePartialRagdollAndBlendBack" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reset" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Reset" ) } ) )
                 _model.requestRespawn(); // 다음 그리기가 몸을 처음 자세로 다시 놓는다
             EditorSelfTestMarks::record( "ragdoll.reset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) );

@@ -95,19 +95,19 @@ namespace sw::editor
             /** @brief 목록 항목 한 줄의 위 · 아래 · 복제 · 삭제 단추입니다. 눌린 것은 @p inoutAction 에 담고 목록은 그린 뒤에 고친다(그리는 도중에 바꾸면 항목 번호가 어긋난다). */
             static void drawItemButtons( size_t item, MeshModifierListAction& inoutAction )
             {
-                if ( ImGui::SmallButton( "^" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "^" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::MoveUp, item };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "MoveRowUp" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "v" ) );
-                if ( ImGui::SmallButton( "v" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "v" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::MoveDown, item };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "MoveRowDown" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "+" ) );
-                if ( ImGui::SmallButton( "+" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::Duplicate, item };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "DuplicateRow" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "x" ) );
-                if ( ImGui::SmallButton( "x" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
                     inoutAction = MeshModifierListAction{ MeshModifierListActionKind::Remove, item };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "RemoveRow" ) );
             }
@@ -147,7 +147,7 @@ namespace sw::editor
                 }
                 drawItemTooltip( def._pTooltip != nullptr ? def._pTooltip : def._pHint );
 
-                const bool bUseSelection = ImGui::SmallButton( SW_LOCKEY( "EdMeshModifiers", "UseSelectionForParam" ) );
+                const bool bUseSelection = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "UseSelectionForParam" ) } );
                 recordMark( pMarkKey, "useSelection" );
                 if ( bUseSelection )
                 {
@@ -182,19 +182,19 @@ namespace sw::editor
             static void drawNumberRowButtons( size_t row, optional<NumberRowAction>& inoutAction )
             {
                 using Kind = NumberRowAction::Kind;
-                if ( ImGui::SmallButton( "^" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "^" } ) )
                     inoutAction = NumberRowAction{ Kind::MoveUp, row };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "MoveRowUp" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "v" ) );
-                if ( ImGui::SmallButton( "v" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "v" } ) )
                     inoutAction = NumberRowAction{ Kind::MoveDown, row };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "MoveRowDown" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "+" ) );
-                if ( ImGui::SmallButton( "+" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+" } ) )
                     inoutAction = NumberRowAction{ Kind::Duplicate, row };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "DuplicateRow" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "x" ) );
-                if ( ImGui::SmallButton( "x" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
                     inoutAction = NumberRowAction{ Kind::Remove, row };
                 drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "RemoveRow" ) );
             }
@@ -322,7 +322,7 @@ namespace sw::editor
         // 저장하지 않은 스택이 있으면 대상을 바꾸지 않는다 — 바꾸면 세션이 스택을 비워 편집이 조용히 사라진다.
         const bool bUnsaved = session.isStackUnsaved();
         ImGui::BeginDisabled( bUnsaved );
-        const bool bUseSelection = ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "UseSelection" ) );
+        const bool bUseSelection = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "UseSelection" ) } );
         ImGui::EndDisabled();
         if ( bUnsaved && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )
             ImGui::SetTooltip( "%s", SW_LOCKEY( "EdPluginTip", "SaveStackBeforePickingMesh" ) );
@@ -372,18 +372,18 @@ namespace sw::editor
                 selected = index;
             MeshModifiersPanelInternal::recordMark( pMarkPrefix, static_cast<size_t>( index ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "^" ) );
-            if ( ImGui::SmallButton( "^" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "^" } ) )
                 upIndex = index;
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "v" ) );
-            if ( ImGui::SmallButton( "v" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "v" } ) )
                 downIndex = index;
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "x" ) );
-            if ( ImGui::SmallButton( "x" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
                 removeIndex = index;
             if ( pOutEnterIndex != nullptr && DeformableModifier::findFrom( *pModifier ) != nullptr )
             {
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( ">" ) );
-                if ( ImGui::SmallButton( ">" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, ">" } ) )
                     *pOutEnterIndex = index;
                 MeshModifiersPanelInternal::recordMark( "meshmodifiers.enter", static_cast<size_t>( index ) );
                 MeshModifiersPanelInternal::drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "EnterNestedStack" ) );
@@ -429,7 +429,7 @@ namespace sw::editor
         ImGui::PushID( static_cast<int32>( _model.getNestedDepth() ) );
         if ( _model.canLeaveNested() )
         {
-            const bool bUp = ImGui::SmallButton( SW_LOCKEY( "EdMeshModifiers", "NestedUp" ) );
+            const bool bUp = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "NestedUp" ) } );
             EditorSelfTestMarks::record( "meshmodifiers.nested.up" );
             if ( bUp )
                 _model.requestLeaveNested();
@@ -471,7 +471,7 @@ namespace sw::editor
         (void)MeshModifiersPanelInternal::drawTextInput( SW_LOCKEY( "EdMeshModifiers", "WarpExportPath" ), warpExportPath, warpExportPath );
         EditorSelfTestMarks::record( "meshmodifiers.nested.warppath" );
         ImGui::BeginDisabled( _model.canExportWarp( shown ) == false );
-        const bool bExport = ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "ExportWarp" ) );
+        const bool bExport = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ExportWarp" ) } );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "meshmodifiers.nested.exportwarp" );
         if ( bExport )
@@ -481,7 +481,7 @@ namespace sw::editor
     optional<int32> MeshModifiersPanel::drawAddMenu( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, const utf8* pMarkPrefix )
     {
         optional<int32> addedIndex{};
-        const bool      bOpenMenu = ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "AddModifier" ) );
+        const bool      bOpenMenu = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "AddModifier" ) } );
         MeshModifiersPanelInternal::recordMark( pMarkPrefix, "add" );
         if ( bOpenMenu )
             EditorInputGUI::openPopup( "##AddModifier" );
@@ -603,13 +603,13 @@ namespace sw::editor
             }
             finishItem();
         }
-        if ( ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "FitBounds" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "FitBounds" ) } ) )
         {
             session.applyEdit( [&]
             { modifier.fitToBounds( session.getSourceBounds() ); } );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdMeshModifiers", "ResetParams" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "ResetParams" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ResetParams" ) } ) )
         {
             session.applyEdit( [&]
             { modifier.resetParams(); } );
@@ -845,7 +845,7 @@ namespace sw::editor
         bool bAddItem = false;
         if ( value._listCurve.size() < limit )
         {
-            bAddItem = ImGui::SmallButton( SW_LOCKEY( "EdMeshModifiers", "AddItem" ) );
+            bAddItem = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
             EditorSelfTestMarks::record( "meshmodifiers.curveList.add" );
         }
         if ( bAddItem )
@@ -982,7 +982,7 @@ namespace sw::editor
             }
             ImGui::EndTable();
         }
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdMeshModifiers", "AddItem" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } ) )
         {
             session.recordUndo();
             MeshModifierParamEdit::appendRow( listNumber, stride );
@@ -1053,7 +1053,7 @@ namespace sw::editor
         bool bAddItem = false;
         if ( value._listText.size() < limit )
         {
-            bAddItem = ImGui::SmallButton( SW_LOCKEY( "EdMeshModifiers", "AddItem" ) );
+            bAddItem = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } );
             EditorSelfTestMarks::record( "meshmodifiers.referenceList.add" );
         }
         if ( bAddItem )
@@ -1084,7 +1084,7 @@ namespace sw::editor
     {
         // 뷰포트에서 점을 끄는 도구 모드 대신 패널 입력칸으로 제어점을 옮긴다 — 시각화가 고른 점을 강조해 보인다
         ImGui::SeparatorText( SW_LOCKEY( "EdMeshModifiers", "ControlPoints" ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "ResetLattice" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ResetLattice" ) } ) )
         {
             session.applyEdit( [&]
             { lattice.resetToIdentity(); } );
@@ -1165,17 +1165,17 @@ namespace sw::editor
 
         drawUndoRedoButtons( "meshmodifiers" );
 
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdMeshModifiers", "SaveStack" ) ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdMeshModifiers", "SaveStack" ) ) } ) )
             (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다(`saveDocument` → `saveSidecar`) — 실패는 saveSidecar 가 알린다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdMeshModifiers", "ReloadStack" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "ReloadStack" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "ReloadStack" ) } ) )
         {
             session.recordUndo();
             if ( session.loadSidecar() == false )
                 SW_LOG_WARNING_ID( "MeshModifiersPanel.NoMeshModifierStack", "No mesh modifier stack next to %#", session.getMeshPath().c_str() );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdMeshModifiers", "Bake" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdMeshModifiers", "Bake" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdMeshModifiers", "Bake" ) } ) )
         {
             string bakedPath;
             (void)session.bake( &bakedPath ); // 성공 · 실패 모두 bake 가 알린다

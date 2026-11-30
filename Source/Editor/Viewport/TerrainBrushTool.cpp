@@ -70,7 +70,7 @@ namespace sw::editor
                 }
                 ImGui::SameLine();
                 ImGui::BeginDisabled( state._resizeResolution == current );
-                if ( ImGui::Button( SW_LOCKEY( "EdText", "Resize" ) ) && current != 0 )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Resize" ) } ) && current != 0 )
                     outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Resize, float3{}, state._resizeResolution } );
                 ImGui::EndDisabled();
                 ImGui::EndDisabled();
@@ -148,7 +148,7 @@ namespace sw::editor
                     }
                     drawResizeControls( state, outListCommand );
                     ImGui::BeginDisabled( state._bCanSave == false );
-                    if ( ImGui::Button( state._bUnsaved ? "Save Terrain *" : "Save Terrain" ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::Text, state._bUnsaved ? "Save Terrain *" : "Save Terrain" } ) )
                         outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Save, float3{}, 0 } );
                     ImGui::EndDisabled();
                     if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )

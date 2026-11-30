@@ -245,11 +245,11 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdVFX", "SelectEmitter" ) );
             return;
         }
-        const bool bDuplicate = ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateEmitter" ) );
+        const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateEmitter" ) } );
         EditorSelfTestMarks::record( "vfx.duplicateEmitter" );
         ImGui::SameLine();
         ImGui::BeginDisabled( _model.getEmitterRows().size() < 2 ); // 방출기 없는 효과는 로드 오류다
-        const bool bRemove = ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveEmitter" ) );
+        const bool bRemove = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveEmitter" ) } );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "vfx.removeEmitter" );
         _grid.drawSearchBar( "vfx.search" );
@@ -290,12 +290,12 @@ namespace sw::editor
         if ( drawDocumentFileButton( EditorDocumentFileAction::Reload, "vfx", SW_LOCKEY( "EdTip", "ReadTheEffectFileAgainAfterSaving" ) ) )
             _model.requestResync(); // 다시 읽은 효과를 미리보기에 다시 건다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Restart" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
             VFXPreviewViewModel::restartSubject( getPreviewScene() );
         EditorSelfTestMarks::record( "vfx.restart" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Stop" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
             VFXPreviewViewModel::stopSubject( getPreviewScene() );
         EditorSelfTestMarks::record( "vfx.stop" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) );
@@ -340,7 +340,7 @@ namespace sw::editor
             _model.editTargetPrefabPath() = droppedTarget;
         EditorSelfTestMarks::record( "vfx.targetField" );
         ImGui::SameLine();
-        if ( ImGui::Button( pSpawn ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pSpawn } ) )
             _model.spawnTargetFromField(); // 빈 칸이면 타깃을 치운다
         EditorSelfTestMarks::record( "vfx.targetSpawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "TargetSpawnTip" ) );

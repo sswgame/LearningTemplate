@@ -338,7 +338,7 @@ namespace sw::editor
 
     void OutputLogPanel::drawToolbarToggles( bool& bNewLogs )
     {
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Clear" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
         {
             clearEntries();
             bNewLogs = false;
@@ -386,7 +386,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "FilterTooltip" ) );
 
         ImGui::SameLine();
-        if ( ImGui::Button( tagLabel.c_str() ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, tagLabel.c_str() } ) )
             EditorInputGUI::openPopup( "##LogTagFilter" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "TagFilter" ) );
         drawTagFilterPopup();

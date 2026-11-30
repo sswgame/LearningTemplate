@@ -60,15 +60,15 @@ namespace sw::editor
 
     void BugReportPanel::drawRowActions( const BugReportRow& row )
     {
-        if ( ImGui::SmallButton( SW_EDITOR_ICON( "FolderOpen" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "FolderOpen" ) } ) )
             BugReportViewModel::showInFileExplorer( row._directory );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "ShowInExplorer" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_EDITOR_ICON( "Copy" ) ) );
-        if ( ImGui::SmallButton( SW_EDITOR_ICON( "Copy" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
             ImGui::SetClipboardText( row._directory.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "CopyPath" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_EDITOR_ICON( "Camera" ) ) );
-        if ( ImGui::SmallButton( SW_EDITOR_ICON( "Camera" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Camera" ) } ) )
             BugReportViewModel::goTo( row._directory );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "GoTo" ) );
     }
@@ -80,7 +80,7 @@ namespace sw::editor
         (void)EditorWidgets::drawTextFieldMultiline( "##bugreport_note", _note, 3, SW_LOCKEY( "EditorBugReport", "NoteHint" ) );
         EditorSelfTestMarks::record( "bugReport.note" );
 
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "CollectNow" ), "Collect Now" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "CollectNow" ), "Collect Now" ) } ) )
         {
             if ( _viewModel.captureNow( _note ) ) // 결과는 알림으로 알린다
                 _note.clear();                    // 모은 메모는 info.txt 에 남았다
@@ -88,7 +88,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "bugReport.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "Capture" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) ) );
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )
             _viewModel.refresh();
 
         ImGui::Separator();

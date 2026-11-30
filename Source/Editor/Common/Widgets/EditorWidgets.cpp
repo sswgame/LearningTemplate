@@ -440,7 +440,10 @@ namespace sw::editor
                 break;
             }
             case EditorButtonShape::Text:
-                bPressed = ImGui::Button( desc._pID );
+                bPressed = ImGui::Button( desc._pID, ImVec2{ desc._width, desc._height } );
+                break;
+            case EditorButtonShape::SmallText:
+                bPressed = ImGui::SmallButton( desc._pID );
                 break;
             case EditorButtonShape::Small:
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
@@ -473,8 +476,9 @@ namespace sw::editor
         const bool  bShowReason = bDisabled && StringUtil::isNullOrEmpty( desc._pDisabledReason ) == false;
         const utf8* pText       = bShowReason ? desc._pDisabledReason : ( bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip );
         const bool  bHasText    = StringUtil::isNullOrEmpty( pText ) == false;
+        const bool  bHasDetail  = bShowReason == false && StringUtil::isNullOrEmpty( desc._pTooltipDetail ) == false;
         const bool  bHasKey     = bShowReason == false && desc._shortcut._pFormat != nullptr;
-        if ( ( bHasText || bHasKey ) && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
+        if ( ( bHasText || bHasDetail || bHasKey ) && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
         {
             string shortcutLabel;
             if ( bHasKey )
@@ -483,6 +487,8 @@ namespace sw::editor
             ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
             if ( bHasText )
                 ImGui::TextUnformatted( pText );
+            if ( bHasDetail )
+                ImGui::TextUnformatted( desc._pTooltipDetail );
             if ( shortcutLabel.empty() == false )
                 ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
             ImGui::PopTextWrapPos();
@@ -618,7 +624,7 @@ namespace sw::editor
         ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
         ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( color ) );
         ImGui::PushStyleColor( ImGuiCol_ButtonActive, EditorColorUtil::toImVec4( color ) );
-        ImGui::SmallButton( pLabel );
+        EditorWidgets::drawButton( { EditorButtonShape::SmallText, pLabel } );
         ImGui::PopStyleColor( 3 );
     }
 
@@ -669,7 +675,7 @@ namespace sw::editor
         drawEmptyHint( pText );
         if ( StringUtil::isNullOrEmpty( pActionLabel ) )
             return false;
-        return ImGui::Button( pActionLabel );
+        return EditorWidgets::drawButton( { EditorButtonShape::Text, pActionLabel } );
     }
 
     bool EditorWidgets::beginAdvancedSection( const utf8* pID )
@@ -1037,15 +1043,15 @@ namespace sw::editor
 
         ImGui::TextUnformatted( pMessage != nullptr ? pMessage : "You have unsaved changes." );
         EditorUnsavedChoice choice = EditorUnsavedChoice::None;
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             choice = EditorUnsavedChoice::Save;
         EditorSelfTestMarks::record( "unsaved.save" );
         ImGui::SameLine();
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "DonTSave" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DonTSave" ) } ) )
             choice = EditorUnsavedChoice::Discard;
         EditorSelfTestMarks::record( "unsaved.discard" );
         ImGui::SameLine();
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Cancel" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             choice = EditorUnsavedChoice::Cancel;
         EditorSelfTestMarks::record( "unsaved.cancel" );
         if ( choice != EditorUnsavedChoice::None )

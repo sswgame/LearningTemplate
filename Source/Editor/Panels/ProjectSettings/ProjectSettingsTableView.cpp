@@ -123,7 +123,7 @@ namespace sw::editor
         }
         if ( value._type == JSONType::Array )
         {
-            if ( ImGui::SmallButton( "+ Add" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+ Add" } ) )
             {
                 _pendingEdit = PendingEdit::AddItem;
                 _pendingNode = node;
@@ -230,7 +230,7 @@ namespace sw::editor
     {
         if ( parentNode == kNoNode || document.isReadOnly() )
             return;
-        if ( ImGui::SmallButton( "x" ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
         {
             _pendingEdit  = PendingEdit::Remove;
             _pendingNode  = parentNode;

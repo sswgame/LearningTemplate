@@ -111,7 +111,7 @@ namespace sw::editor
         ImGui::SameLine();
         if ( _viewState._bScrubbing != SW_FALSE )
         {
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Resume" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Resume" ) } ) )
             {
                 _viewModel.resume();
                 _scrubSecondsAgo = 0.0f;

@@ -213,7 +213,7 @@ namespace sw::editor
 
     void TileSetPanel::drawAtlasRows()
     {
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             (void)saveDocumentAndClearDirty(); // 위반이 있으면 쓰지 않고 dirty 가 남는다 — 까닭은 상태 줄
         EditorSelfTestMarks::record( "tileSet.save" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "SaveTip" ) );
@@ -242,20 +242,20 @@ namespace sw::editor
     {
         using Internal = TileSetPanelInternal;
         ImGui::SeparatorText( SW_LOCKEY( "EditorTileSet", "Brushes" ) );
-        if ( ImGui::Button( SW_LOCKEY( "EditorTileSet", "AddTile" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "AddTile" ) } ) )
         {
             _model.addBrush( false ); // 모델이 "Add Tile Brush" 로 알린다(감사 E-16)
         }
         EditorSelfTestMarks::record( "tileSet.addTile" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorTileSet", "AddRuleTile" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EditorTileSet", "AddRuleTile" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "AddRuleTile" ) } ) )
         {
             _model.addBrush( true ); // 모델이 "Add Rule Tile Brush" 로 알린다
         }
         EditorSelfTestMarks::record( "tileSet.addRuleTile" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
         ImGui::BeginDisabled( _model.findSelectedBrush() == nullptr );
-        if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##brush" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##brush" ) } ) )
             (void)_model.removeSelectedBrush(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "tileSet.removeBrush" );
@@ -348,13 +348,13 @@ namespace sw::editor
                 ImGui::PopID();
                 drawIssues( _model.getSelectedBrush(), ruleIndex );
             }
-            if ( ImGui::Button( SW_LOCKEY( "EditorTileSet", "AddRule" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "AddRule" ) } ) )
                 (void)_model.addRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorSelfTestMarks::record( "tileSet.addRule" );
             const bool bRuleSelected = _model.getSelectedRule().has_value();
             ImGui::BeginDisabled( bRuleSelected == false );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-            if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##rule" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##rule" ) } ) )
                 (void)_model.removeSelectedRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorSelfTestMarks::record( "tileSet.removeRule" );
             EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
@@ -415,7 +415,7 @@ namespace sw::editor
             drawCellImage( visual._listFrameCell[frameIndex], side );
         }
         ImGui::BeginDisabled( visual._listFrameCell.size() <= 1 );
-        if ( ImGui::Button( SW_LOCKEY( "EditorTileSet", "RemoveLastFrame" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "RemoveLastFrame" ) } ) )
             (void)_model.removeLastFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "tileSet.removeLastFrame" );

@@ -205,13 +205,13 @@ namespace sw::editor
 
         ImGui::SameLine();
         ImGui::BeginDisabled( _selfTests.getSelectedPattern().empty() );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RunSelected" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
             (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern(), false ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
         EditorSelfTestMarks::record( "testRunner.runSelected" );
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::BeginDisabled( _selfTests.getVisiblePattern().empty() );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RunAll" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
             (void)EditorSelfTestRunner::requestRun( _selfTests.getVisiblePattern(), false ); // 위와 같다
         ImGui::EndDisabled();
         ImGui::SameLine();
@@ -268,7 +268,7 @@ namespace sw::editor
         const bool bBusy           = _pJob->isPending();
         const bool bScenarioChosen = _scenarios.getChosen().empty() == false;
         ImGui::BeginDisabled( bBusy || bScenarioChosen == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RunScenario" ) ) && bScenarioChosen )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
         {
             const string& scenarioPath = _scenarios.getChosen();
             // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateDirectory`).
@@ -283,7 +283,7 @@ namespace sw::editor
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _bScenarioListDirty = SW_TRUE;
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", bBusy ? "Running in a new process..." : "Runs App with -scenario in a new process (-unattended)" );
@@ -305,7 +305,7 @@ namespace sw::editor
     {
         const string& filter = _unitTests.getSelectedPattern();
         ImGui::BeginDisabled( bBusy || filter.empty() );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RunSelectedCases" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
         {
             // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
             // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
@@ -361,7 +361,7 @@ namespace sw::editor
 
         drawRunSelectedCasesButton( _pJob->isPending() );
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _bUnitTestListDirty = SW_TRUE;
 
         drawUnitTestList();

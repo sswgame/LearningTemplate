@@ -104,7 +104,7 @@ namespace sw::editor
                     if ( bRevertable )
                     {
                         ImGui::SameLine();
-                        if ( ImGui::SmallButton( pRevertLabel ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, pRevertLabel } ) )
                         {
                             outEdit    = PendingParamEdit{ merged._name, param._name, {}, true };
                             outbEdited = true;
@@ -161,7 +161,7 @@ namespace sw::editor
                     if ( pOverride != nullptr )
                     {
                         ImGui::SameLine();
-                        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "ZoneRevert" ) ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "ZoneRevert" ) } ) )
                             revertName = name;
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevert" ) );
                     }

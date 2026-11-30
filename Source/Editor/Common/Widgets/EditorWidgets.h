@@ -92,7 +92,8 @@ namespace sw::editor
     enum class EditorButtonShape : uint8
     {
         Chip,         ///< 글자 칩(`ImGui::Button`). `_pID` 가 보이는 이름표이자 id 다(`###` 뒤가 id). 켜짐 · 꺼짐 바탕이 `ToggleActive` · `ToggleInactive`
-        Text,         ///< 글 단추(`ImGui::Button`). `Chip` 처럼 `_pID` 가 이름표이자 id 이고, 토글이 아니라 바탕은 테마의 단추 색이다
+        Text,         ///< 글 단추(`ImGui::Button`). `Chip` 처럼 `_pID` 가 이름표이자 id 이고, 토글이 아니라 바탕은 테마의 단추 색이다. 크기는 `_width` · `_height`
+        SmallText,    ///< 작은 글 단추(`ImGui::SmallButton`). `_pID` 가 이름표이자 id 다. `Small` 과 달리 앞 항목에 붙이지 않아 표 칸 첫 항목에도 쓴다
         Icon,         ///< 정사각 아이콘(한 변이 줄 높이), 테두리 · 바탕 없음. 켜졌을 때만 `ToggleActive` 바탕
         StateIcon,    ///< 아이콘이 상태를 보이는 정사각 단추. 켜짐 `_pIcon` 과 꺼짐 `_pIconOff` 를 바꿔 그리고 바탕은 늘 없다
         RowStateIcon, ///< 목록 행 안의 `StateIcon`(눈 · 자물쇠). 기본 상태(`_bOn == _bDefaultOn`)면 흐린 글자색이라 바뀐 행만 드러난다
@@ -126,6 +127,9 @@ namespace sw::editor
         bool                 _bDefaultOn      = false;   ///< `RowStateIcon` 의 기본 상태
         const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
         EditorButtonShortcut _shortcut{};                ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
+        const utf8*          _pTooltipDetail = nullptr;  ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
+        float32              _width          = 0.0f;     ///< `Text` 의 폭. 0 이면 이름표에 맞추고 음수면 오른쪽 끝에서 그만큼 뗀다(`ImGui::Button` 크기 규칙)
+        float32              _height         = 0.0f;     ///< `Text` 의 높이. 0 이면 줄 높이
     };
 
     // ------------------------------------------------------------------------------

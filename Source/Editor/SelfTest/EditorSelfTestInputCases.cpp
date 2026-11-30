@@ -279,7 +279,7 @@ namespace sw::editor
                                                     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking );
                 if ( bVisible )
                 {
-                    (void)ImGui::Button( "Hover me##SelfTestTooltip" );
+                    (void)EditorWidgets::drawButton( { EditorButtonShape::Text, "Hover me##SelfTestTooltip" } );
                     EditorSelfTestMarks::record( "selftest.tooltipButton" );
                     EditorWidgets::drawTooltip( "self-test tooltip" );
                 }

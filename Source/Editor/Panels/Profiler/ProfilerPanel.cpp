@@ -142,7 +142,7 @@ namespace sw::editor
                 const bool bOpen = leakWindow.isOpen();
                 ImGui::TextUnformatted( bOpen ? "Leak window: open" : "Leak window: closed" );
                 ImGui::SameLine();
-                if ( ImGui::Button( bOpen ? "Report And Restart As FullStacks" : "Open FullStacks Window" ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bOpen ? "Report And Restart As FullStacks" : "Open FullStacks Window" } ) )
                 {
                     if ( bOpen )
                         inoutReport = leakWindow.close();
@@ -332,7 +332,7 @@ namespace sw::editor
         const uint64                capturedFrames = MathUtil::min( history.getCapturedFrameCount(), static_cast<uint64>( UINT32_MAX ) );
         EditorWidgets::drawTooltip( SW_LOCKEYFORMAT( "EdFormat", "FramesWindowCaptured", TextArgumentList().addInteger( "windowFrame", static_cast<int64>( history.getWindowFrame() ) ).addInteger( "capturedFrames", static_cast<int64>( capturedFrames ) ) ).c_str() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
             _capture.clear();
         EditorSelfTestMarks::record( "profiler.capture.clear" );
 
@@ -340,11 +340,11 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( _capture.isPaused() ? "Resume" : "Pause" ) );
         if ( _capture.isPaused() )
         {
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Resume" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Resume" ) } ) )
                 _capture.resume();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "ResumeCapture" ) );
         }
-        else if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Pause" ) ) )
+        else if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Pause" ) } ) )
             _capture.pause();
         EditorSelfTestMarks::record( "profiler.capture.pause" );
         EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize( "Pause on spike" ).x );
@@ -359,12 +359,12 @@ namespace sw::editor
         EditorSelfTestMarks::record( "profiler.capture.spikeMs" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SpikeThreshold" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             (void)_capture.saveCapture(); // 결과는 모델이 로그에 남긴다
         EditorSelfTestMarks::record( "profiler.capture.save" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SaveCapture" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Load" ) } ) )
             (void)_capture.loadCapture(); // 결과는 모델이 로그에 남긴다
         EditorSelfTestMarks::record( "profiler.capture.load" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "LoadCapture" ) );
@@ -383,7 +383,7 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TracyOnPortViewer", TextArgumentList().addInteger( "tracyPort", static_cast<int64>( TracyProfilerBackend::getDataPort() ) ).addText( "viewerConnected", pBackend->isViewerConnected() ? "connected" : "waiting" ) ).c_str() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "OpenTracy" ) ) );
         ImGui::BeginDisabled( TracyProfilerBackend::isCompiled() == false );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "OpenTracy" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenTracy" ) } ) )
         {
             _viewModel.openTracyViewer();
         }
@@ -395,11 +395,11 @@ namespace sw::editor
         EditorWidgets::drawToolbarSeparator();
         const bool bRenderDoc = RenderDocCapture::isAvailable();
         ImGui::BeginDisabled( bRenderDoc == false );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "RenderDocCapture" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RenderDocCapture" ) } ) )
             RenderDocCapture::triggerCapture();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocCapture" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "OpenUI" ) ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "OpenUI" ) ) && RenderDocCapture::launchReplayUI() == false )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenUI" ) } ) && RenderDocCapture::launchReplayUI() == false )
             SW_LOG_WARNING_ID( "ProfilerPanel.RenderDocReplayUICould", "RenderDoc replay UI could not be started" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocOpenUI" ) );
         ImGui::EndDisabled();
@@ -409,7 +409,7 @@ namespace sw::editor
 
     void ProfilerPanel::drawTimelineToolbar( FrameProfilerSubsystem& profiler, bool bRecording )
     {
-        if ( ImGui::Button( bRecording ? "Stop Recording" : "Record" ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bRecording ? "Stop Recording" : "Record" } ) )
             _timeline.toggleRecording( profiler, _capture, ProfilerRecordingView::Timeline );
         EditorSelfTestMarks::record( "profiler.timeline.record" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "TimelineRecord" ) );
@@ -430,12 +430,12 @@ namespace sw::editor
             _timeline.setTimelineFrozen( bFrozen );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "Freeze" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Fit" ) ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Fit" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Fit" ) } ) )
             _timeline.fit();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "Fit" ) );
 #if !defined( SW_SHIPPING )
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveTrace" ) ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "SaveTrace" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SaveTrace" ) } ) )
             _timeline.saveTrace( profiler );
         EditorSelfTestMarks::record( "profiler.timeline.saveTrace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SaveTrace" ) );
@@ -480,14 +480,14 @@ namespace sw::editor
 
     void ProfilerPanel::drawTraceControls()
     {
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "LoadTrace" ) ) && _timeline.loadLatestTrace() == false )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "LoadTrace" ) } ) && _timeline.loadLatestTrace() == false )
             SW_LOG_WARNING_ID( "ProfilerPanel.TraceStatus", "%#", _timeline.getTraceStatus() );
         EditorSelfTestMarks::record( "profiler.timeline.loadTrace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "LoadTrace" ) );
         if ( _timeline.hasLoadedTrace() )
         {
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unload" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Unload" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unload" ) } ) )
                 _timeline.unloadTrace();
             EditorSelfTestMarks::record( "profiler.timeline.unloadTrace" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "UnloadTrace" ) );
@@ -710,7 +710,7 @@ namespace sw::editor
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( ProfilerPanelInternal::kFrameOffsetText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "LastColumnShowsThe", TextArgumentList().addInteger( "selectedFrameOffset", static_cast<int64>( _capture.getSelectedFrameOffset() ) ) ).c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Latest" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Latest" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Latest" ) } ) )
                 _capture.selectFrameOffset( 0 );
         }
     }
@@ -800,7 +800,7 @@ namespace sw::editor
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "AssetKindSummary" ), ImGuiTreeNodeFlags_DefaultOpen ) )
         {
             _performance.pollCatalog();
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ScanAssets" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ScanAssets" ) } ) )
                 _performance.requestCatalogScan();
 
             for ( const EditorAssetKindCount& row : _performance.getKindCounts()._listKindCount )
@@ -965,7 +965,7 @@ namespace sw::editor
         FrameProfilerSubsystem& profiler   = ProfilerViewModel::getFrameProfiler();
         ProfilerTimeline&       timeline   = profiler.getTimeline();
         const bool              bRecording = timeline.isRecording();
-        if ( ImGui::Button( bRecording ? "Stop Recording" : "Record" ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bRecording ? "Stop Recording" : "Record" } ) )
             _timeline.toggleRecording( profiler, _capture, ProfilerRecordingView::CallTree );
         EditorSelfTestMarks::record( "profiler.callTree.record" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "CallTreeRecord" ) );

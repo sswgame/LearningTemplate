@@ -7,6 +7,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -89,18 +90,18 @@ namespace sw::editor
                 if ( item._revealPath.empty() == false )
                 {
                     // 콘텐츠 브라우저 메뉴와 같은 글이다(그쪽도 지역화 전 글).
-                    if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "ShowInExplorer" ) ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
                         revealPath = item._revealPath;
                     EditorSelfTestMarks::record( "notification.showInExplorer" );
                 }
 
                 if ( item._bReloadShaders != SW_FALSE )
                 {
-                    if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Compile" ) ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Compile" ) } ) )
                         bReloadShaders = true;
                     ImGui::SameLine();
                 }
-                if ( item._key.empty() == false && ImGui::SmallButton( SW_LOCKEY( "EdText", "Close" ) ) )
+                if ( item._key.empty() == false && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Close" ) } ) )
                     dismissKey = item._key;
 
                 if ( item._progress >= 0.0f )
