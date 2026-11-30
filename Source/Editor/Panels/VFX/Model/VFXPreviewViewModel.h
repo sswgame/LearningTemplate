@@ -16,6 +16,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -36,11 +37,11 @@ namespace sw::editor
     /** @brief 방출기 하나의 요약(목록 표시용)입니다. */
     struct VFXPreviewEmitterRow
     {
-        string _name{};
-        string _texturePath{};
-        uint32 _maxParticles{ 0 };
-        bool   _bAdditive{ false };
-        bool   _bLooping{ false };
+        string   _name{};
+        string   _texturePath{};
+        uint32   _maxParticles{ 0 };
+        bool     _bAdditive{ false };
+        LoopMode _loopMode{ LoopMode::Once };
     };
 
     /** @brief 미리보기 효과의 재생 수(View 가 그리는 값 — View 는 `VFXComponent` 를 보지 않는다)입니다. */

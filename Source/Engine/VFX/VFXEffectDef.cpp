@@ -7,6 +7,7 @@
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -80,7 +81,7 @@ namespace sw
                 {     "_sortMode",      &everyTarget, false},
                 {       "_sprite",      &everyTarget, false},
                 {         "_mesh",      &meshTargets, false},
-                {     "_bLooping",      &everyTarget, false},
+                {     "_loopMode",      &everyTarget, false},
                 { "_maxParticles",      &everyTarget, false},
                 {     "_duration",      &everyTarget, false},
                 {    "_spawnRate",      &everyTarget, false},
@@ -250,6 +251,7 @@ namespace sw
             Check::expect( _light._radius > 0.0f, context, _name, "_light._radius must be above 0 when _light._maxLights is set" );
             Check::expect( _light._intensity > 0.0f, context, _name, "_light._intensity must be above 0 when _light._maxLights is set" );
         }
+        Check::expect( _loopMode != LoopMode::PingPong, context, _name, "_loopMode must be Once or Loop (an emitter cannot run backwards)" );
         Check::expect( _duration > 0.0f, context, _name, "_duration must be above 0" );
         Check::expect( _lifetimeMin > 0.0f, context, _name, "_lifetimeMin must be above 0" );
         Check::expect( _lifetimeMin <= _lifetimeMax, context, _name, "_lifetimeMax must not be below _lifetimeMin" );

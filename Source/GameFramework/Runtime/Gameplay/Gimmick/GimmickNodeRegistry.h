@@ -160,19 +160,7 @@ namespace sw
         static void registerBuiltinKinds( GimmickNodeRegistry& inoutRegistry );
 
     private:
-        /**
-         * @brief 내장 `Mover` 종류의 `mode` 매개변수입니다. 데이터는 열거자 이름(`Once` · `Loop` · `PingPong`)으로 적는다.
-         * @details 내장 Mover 만 쓰므로 private 중첩이다 — 이름 표는 리플렉션(`ENUM`)이 내고, 등록기는 위 `REFLECT_BODY()` friend 로 닿는다. 짧은 이름은 레지스트리 전역에서 하나여야 해서 주인 이름(`InterpToMovement`)을 붙인다.
-         */
-        ENUM()
-        enum class InterpToMovementMode : int32
-        {
-            Once = 0,
-            Loop,
-            PingPong
-        };
-
-        /** @brief 내장 Mover 의 초기화(`mode` · `curve` 읽기)입니다. 모르는 이름이면 이유를 적고 false 입니다. */
+        /** @brief 내장 Mover 의 초기화(`mode` · `curve` 읽기)입니다. `mode` 는 공용 `LoopMode` 의 열거자 이름(`Once` · `Loop` · `PingPong`)으로 적는다. 모르는 이름이면 이유를 적고 false 입니다. */
         [[nodiscard]] static bool initializeMover( GimmickNodeContext& context );
         /** @brief 내장 Mover 의 스텝입니다(`registerBuiltinKinds` 의 Mover 설명 참고). */
         static void stepMover( GimmickNodeContext& context );

@@ -53,7 +53,7 @@ namespace sw::editor
                     row._texturePath          = emitter._texturePath.path();
                     row._maxParticles         = emitter._maxParticles;
                     row._bAdditive            = emitter._blendMode == VFXBlendMode::Additive;
-                    row._bLooping             = emitter._bLooping;
+                    row._loopMode             = emitter._loopMode;
                 }
             }
         };
