@@ -49,13 +49,13 @@ uint getRestVertexElementCount()
 SW_NUMTHREADS( 64, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
-    SW_GPU_MESSAGE_THREAD( dispatchThreadID.x );
+    SW_GPU_MESSAGE_THREAD( message, dispatchThreadID.x );
     const uint vertexIndex = dispatchThreadID.x;
     if ( vertexIndex >= g_Morph._vertexCount )
         return;
 
     const uint element = vertexIndex * SW_MORPH_FLOAT4_PER_VERTEX;
-    SW_GPU_ASSERT( element + 1u < getRestVertexElementCount(), SW_GPU_ASSERT_ID_MORPH_VERTEX_RANGE, element );
+    SW_GPU_ASSERT( message, element + 1u < getRestVertexElementCount(), SW_GPU_ASSERT_ID_MORPH_VERTEX_RANGE, element );
     const float4 restPositionElement = g_RestVertices[element];
     const float4 restNormalElement   = g_RestVertices[element + 1u];
 
@@ -83,14 +83,16 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 
     // 변형 프로그램이 있는 메시 — 물결 대신 프로그램 결과를 쓴다(한 출구, early return 없음)
     const uint slot = (uint)max( restNormalElement.w - 1.0f, 0.0f );
-    SW_GPU_ASSERT( restNormalElement.w <= 0.5f || slot < MeshDeform::countProgramElements(), SW_GPU_ASSERT_ID_MORPH_PROGRAM_SLOT, slot );
+    SW_GPU_ASSERT( message, restNormalElement.w <= 0.5f || slot < MeshDeform::countProgramElements(), SW_GPU_ASSERT_ID_MORPH_PROGRAM_SLOT, slot );
     const float programStart = restNormalElement.w > 0.5f ? g_DeformPrograms[slot].x : -1.0f;
     if ( programStart >= 0.0f )
     {
         position = restPosition;
         normal   = restNormalElement.xyz;
-        MeshDeform::applyProgram( (uint)programStart, vertexIndex - (uint)g_DeformPrograms[slot].y, position, normal );
-        SW_GPU_FLUSH_CHECKS; // mesh_modifier 의 범위 검사(SW_GPU_CHECK)가 기억한 첫 실패를 여기서 한 번 적는다
+        // mesh_modifier 의 범위 검사(SW_GPU_CHECK)가 기억한 첫 실패를 END 가 한 번 적는다
+        SW_GPU_CHECKS_BEGIN( checks, message )
+        MeshDeform::applyProgram( (uint)programStart, vertexIndex - (uint)g_DeformPrograms[slot].y, position, normal, checks );
+        SW_GPU_CHECKS_END( checks )
     }
 
     // 탄젠트 — 변형은 노멀만 바꾸므로 레스트 탄젠트를 새 노멀에 다시 직교화한다. w(바이탄젠트 부호)는 레스트 그대로라 싣지 않는다.
