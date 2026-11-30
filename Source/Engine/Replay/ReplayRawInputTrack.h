@@ -72,7 +72,11 @@ namespace sw
         /** @brief @p file 의 `RawInput` 덩이를 프레임 순서로 읽습니다(다른 트랙은 건너뜁니다). 덩이가 깨졌으면 로그를 남기고 false 이며 이 트랙은 그대로입니다. */
         [[nodiscard]] bool readChunks( const ReplayFile& file, string_view sourceName );
 
-        /** @brief 원시 입력 트랙만 든 `.swreplay` 로 저장합니다. 이 실행의 빌드 id(`ModuleRegistrationHostSubsystem::findThisBuildID`)가 없으면 로그를 남기고 false 입니다. */
+        /**
+         * @brief 원시 입력 트랙만 든 `.swreplay` 로 저장합니다. 이 실행의 빌드 id(`ModuleRegistrationHostSubsystem::findThisBuildID`)가 없으면 로그를 남기고 false 입니다.
+         * @details 부르는 곳은 개발 도구(`BugReport::capture` · 에디터 입력 맵 에셋 저장)다. 두 타깃이 배포 구성에서도 지어지므로(DevTools 는 배포 에디터 테스트가 링크한다)
+         *          `SW_SHIPPING` 으로 빼지 않는다. 배포 게임 실행 파일에는 부르는 곳이 없어 링커가 버린다.
+         */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
          * @brief `.swreplay` 의 원시 입력 트랙을 읽습니다. 형식이 다르거나 잘렸으면 false 를 반환하고 기존 상태는 그대로 둡니다.

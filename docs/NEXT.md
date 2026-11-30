@@ -25,7 +25,6 @@
 - 상태 해시 남은 틈: `appendBytes64` · `addBytes` 가 void* 로 float 을 섞는다, AIDirector 가 hashed_string `getHash` 를 쓰고 Component 는 글자를 쓴다.
 - 등록 겹침 남은 틈: TypeRegistry 짧은 이름(registerPendingTypes 가 RegistrationReloadScope 안이면 리로드 밖 거절로 좁힌다), MaterialGraphNodeRegistry · 외모 카탈로그 addError. raw 포인터 목록을 범위 for 로 돌며 알리는 다른 레지스트리를 센다.
 - 쓰기 남은 틈: 사용자 설정 · 장치 키 · 텔레메트리 스풀의 `FileUtil::write*` 를 로컬 저장 슬롯으로. 쿠커 밖 `normalizePath(joinPath(...))` 꼴(PackManager 등)을 형식 경로로.
-- RHIFormat 전수 switch 24~31 누락 가능, `RHICheckedTextureBlit::isChannelSwizzlePair` 를 UNORM 짝만으로, `ReplayFile::saveToFile` · `ReplayRawInputTrack::saveToFile` 을 테스트 전용으로.
 - 부모 머티리얼 늦은 알림 경로(matrt2)에 테스트가 없다.
 - MinigameReplicationServer 와 `_listObserver` 의 중복을 합친다.
 - Editor `CatalogInheritanceView.cpp` 의 `isMetaAttribute` 사본을 `DataInheritance::isMetaAttribute` 로(taste-skill).
