@@ -259,10 +259,11 @@ namespace sw
     };
 
     // 몸통은 .cpp 에 있고 받는 형식만 구체화한다. 다른 형식은 몸통 없는 구체화(-Wundefined-func-template)로 컴파일에서 걸린다.
-    extern template uint64 BitReader::readVarUint<uint64>();
-    extern template uint32 BitReader::readVarUint<uint32>();
-    extern template int32  BitReader::readVarUint<int32>();
-    extern template int64  BitReader::readVarUint<int64>();
-    extern template int64  BitReader::readVarInt<int64>();
-    extern template int32  BitReader::readVarInt<int32>();
+    // DLL 너머에서 부르므로 정의(.cpp 의 `template SW_API …`)는 내보내고 선언은 가져온다.
+    extern template SW_API_EXTERN_TEMPLATE uint64 BitReader::readVarUint<uint64>();
+    extern template SW_API_EXTERN_TEMPLATE uint32 BitReader::readVarUint<uint32>();
+    extern template SW_API_EXTERN_TEMPLATE int32  BitReader::readVarUint<int32>();
+    extern template SW_API_EXTERN_TEMPLATE int64  BitReader::readVarUint<int64>();
+    extern template SW_API_EXTERN_TEMPLATE int64  BitReader::readVarInt<int64>();
+    extern template SW_API_EXTERN_TEMPLATE int32  BitReader::readVarInt<int32>();
 } // namespace sw
