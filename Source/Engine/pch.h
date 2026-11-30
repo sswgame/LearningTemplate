@@ -11,4 +11,5 @@
 #include "Core/CoreMinimal.h"
 
 #include "Engine/EngineMinimal.h"
+#include "Engine/Foundation/CompareOp.h" // EngineMinimal 은 리플렉션 파서도 읽어 그 타깃 가드가 연 헤더만 둔다. 엔진 · 게임 TU 만 받는 공통 열거는 여기 둔다
 #include "Engine/Foundation/Foundation.h"
