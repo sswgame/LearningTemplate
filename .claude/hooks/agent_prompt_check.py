@@ -23,6 +23,15 @@ def find_missing(prompt: str, rules: dict, kind: dict) -> list[str]:
     return [item["name"] for item in items if not any(re.search(pattern, prompt) for pattern in item["anyOf"])]
 
 
+def find_forbidden(prompt: str, rules: dict) -> list[str]:
+    """지시문이 담으면 안 되는 꼴(`forbidden`) 가운데 맞은 것의 이름입니다. `unlessAnyOf` 가 맞으면 뺀다."""
+    found = []
+    for item in rules.get("forbidden", []):
+        if any(re.search(pattern, prompt) for pattern in item["anyOf"]) and not any(re.search(pattern, prompt) for pattern in item.get("unlessAnyOf", [])):
+            found.append(item["name"])
+    return found
+
+
 def check(tool_input: dict, rules: dict) -> str | None:
     """거절 사유를 돌려준다. 통과면 None."""
     refused = rules["refusedIsolation"].get(tool_input.get("isolation", ""))
@@ -51,6 +60,9 @@ def check(tool_input: dict, rules: dict) -> str | None:
         missing = find_missing(prompt, rules, kind)
         if missing:
             return "작업자 지시문에 빠진 것: " + " · ".join(missing) + " — 지시문에 적고 다시 맡긴다(.claude/hooks/HookRules.json agentPrompt)."
+        forbidden = find_forbidden(prompt, rules)
+        if forbidden:
+            return "작업자 지시문에 넣으면 안 되는 것: " + " · ".join(forbidden) + " (.claude/hooks/HookRules.json agentPrompt.forbidden)."
     return None
 
 
