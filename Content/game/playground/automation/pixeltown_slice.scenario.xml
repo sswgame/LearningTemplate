@@ -68,10 +68,10 @@
 	<AdvanceSimulation frames="60"/>
 	<DevCommand line="game.load pixeltown/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
-	<RecordStateHash key="restored"/>
+	<Store watch="Scene.StateHash" as="restored"/>
 	<AdvanceSimulation frames="60"/>
 	<DevCommand line="game.load pixeltown/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="2" timeoutWallSeconds="10"/>
-	<ExpectStateHash key="restored"/>
+	<Expect watch="Scene.StateHash" sameAs="restored"/>
 	<Pass/>
 </Scenario>

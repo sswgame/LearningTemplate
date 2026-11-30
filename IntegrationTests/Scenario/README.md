@@ -66,7 +66,7 @@
 - `-scenario-record-missing-golden` 은 없는 골든만 쓰고 그 시나리오는 `MissingBaseline` 으로 진다. 두 깃발을 함께 주면 이미지 단언마다 진다.
 - 기록 모드가 아닌 실행은 보고 `goldenSamples[]` 에 골든마다 측정값과 상한을 남긴다. 실행 사이 흔들림은 `py -3 Scripts/verify/scenario_bisect.py --golden-margins [보고 폴더…]`.
 - 검증 체인 백엔드(쿠킹 표 `scenario_backends`)마다 골든이 있는지는 `ScenarioGoldensTest` 가 본다. 백엔드를 고르는 시나리오(`<SkipUnless>` · `<SwapBackend>`)는 하나 이상이면 된다.
-- 개발 겹치기 화면(`UIScreen::isDevOverlay` — 디버그 HUD 등)은 캡처를 백버퍼로 옮긴 뒤에 그려 사진에 들지 않는다. 게임 UI(토스트 포함)는 든다. `<ExpectUI screens>` 는 게임 화면만 센다. 디버그 드로우 · 테스트 그림 겹치기(`CanvasOverlays`)는 아직 주 출력에 칠한다.
+- 개발 겹치기 화면(`UIScreen::isDevOverlay` — 디버그 HUD 등)은 캡처를 백버퍼로 옮긴 뒤에 그려 사진에 들지 않는다. 게임 UI(토스트 포함)는 든다. 감시 값 `UI.MenuStackDepth` 는 게임 화면만 센다. 디버그 드로우 · 테스트 그림 겹치기(`CanvasOverlays`)는 아직 주 출력에 칠한다.
 - 같은 시나리오 안에서 같은 파일을 두 번 찍지 못한다(읽을 때 거절). 파일 쓰기와 `<ExpectImage>` · `<CaptureEditorUI>` 의 마젠타 판정은 `<Pass/>` 에서 한 번에 한다.
 
 ## 로그 · 기록
@@ -80,7 +80,7 @@
 ## 단계 묶음
 
 - 리로드: `<RebuildModule name="SWGame" variant="probe-next"/>`(판 표 `Config/Dev/DevConfig.json:_moduleRebuildVariants` 으로 모듈을 다시 지어 갈아 끼운다 — 끝은 `Module.ReloadPending`), `<OverwriteConfig configFile="Editor/…json" from="…"/>`, `<RestoreOverwrites/>`. 바꾼 파일은 시나리오 끝에 늘 되돌린다. 결과 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.StaleCount` · `Reload.LastMs.<길>`(Config · Asset · Shader · Module), `Shader.RecompilePassCount`.
-- 씬 · 연출: `<LoadScene path="…" timeoutFrames="600"/>`, `<ExpectActiveScene path="…"/>`, `<PlaySequence object="이름"/>` · `<WaitSequence object="이름"/>`.
+- 씬 · 연출: `<LoadScene path="…" timeoutFrames="600"/>`, `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>`, `<PlaySequence object="이름"/>` · `<WaitSequence object="이름"/>`.
 - 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps)을 산출물 폴더에 쓴다. 예: `game.playground.benchmark`.
 - 재생(게임 · 콘솔): `ScenarioPlayback::play( 경로, 선택 )` 또는 콘솔 `scenario.play <경로> [loop] [demo] [fixed]` · `scenario.stop`. 판정이 끝나도 프로세스를 끝내지 않는다. 시퀀서 항목 `Scenario`(`_scenario="….scenario.xml"`)가 시작 프레임에서 이 창구를 부른다. 행동 리플레이(`.swreplay`)는 `<Intent>` · 개발 명령 `intent.play`.
 
