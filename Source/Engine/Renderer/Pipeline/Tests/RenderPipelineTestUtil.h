@@ -76,7 +76,7 @@ namespace sw::test
                 if ( FileUtil::isDirectory( folder ) == false )
                     continue; // 파이프라인을 두지 않은 게임 팩
                 vector<AbsolutePath> listFile;
-                SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, false ) );
+                SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, ScanDepth::TopOnly ) );
                 for ( const AbsolutePath& file : listFile )
                     listID.push_back( paths.toAssetID( file ) );
             }
