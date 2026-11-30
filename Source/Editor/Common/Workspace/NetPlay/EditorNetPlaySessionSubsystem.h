@@ -172,13 +172,13 @@ namespace sw::editor
         template <typename Predicate>
         void updateUntil( int64 timeoutMilliseconds, const Predicate& isDone )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilliseconds );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
             while ( true )
             {
                 update();
                 if ( isDone() || deadline.isExpired() )
                     return;
-                ThreadUtil::sleepForMilliseconds( kUpdatePollMilliseconds );
+                ThreadUtil::sleep( Duration::fromMilliseconds( kUpdatePollMilliseconds ) );
             }
         }
 

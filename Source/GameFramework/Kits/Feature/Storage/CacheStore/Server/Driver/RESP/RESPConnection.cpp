@@ -8,7 +8,7 @@ namespace sw
 {
     namespace
     {
-        constexpr int64 kRESPFirstBackoffMs = 100; ///< 두 번째 실패부터의 첫 대기(`ExponentialBackoff`)
+        constexpr Duration kRESPFirstBackoff = Duration::fromMilliseconds( 100 ); ///< 두 번째 실패부터의 첫 대기(`ExponentialBackoff`)
     } // namespace
 
     RESPConnection::RESPConnection( bool bPushMode, const IClock& clock )
@@ -21,7 +21,7 @@ namespace sw
         , _plainBytes{}
         , _receivedPlainBytes{}
         , _peer{}
-        , _backoff{ ExponentialBackoff::createWithRandomSeed( kRESPFirstBackoffMs ) }
+        , _backoff{ ExponentialBackoff::createWithRandomSeed( kRESPFirstBackoff ) }
         , _nextConnectNanoseconds{ 0 }
         , _maxBackoffMs{ 0 }
         , _state{ RESPConnectionState::Closed }
@@ -211,7 +211,7 @@ namespace sw
     {
         if ( _bAnswered == SW_TRUE )
             _backoff.reset();
-        _nextConnectNanoseconds = _clock.nowNanoseconds() + _backoff.takeDelayMs( _maxBackoffMs ) * constant::time::kNanosecondsPerMillisecond;
+        _nextConnectNanoseconds = _clock.nowNanoseconds() + _backoff.takeDelay( Duration::fromMilliseconds( _maxBackoffMs ) ).toNanoseconds();
     }
 
     void RESPConnection::failAwaitingTags()

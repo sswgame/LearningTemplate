@@ -154,8 +154,8 @@ namespace sw
             Retry        ///< 저장소에 닿지 못했다
         };
 
-        static constexpr int64 kFirstRetryDelayMs = 5000;
-        static constexpr int64 kMaxRetryDelayMs   = 60000;
+        static constexpr Duration kFirstRetryDelay = Duration::fromSeconds( 5 );
+        static constexpr Duration kMaxRetryDelay   = Duration::fromSeconds( 60 );
 
         struct Job
         {
@@ -164,7 +164,7 @@ namespace sw
             int64                _handledOccurrenceMs{ constant::invalid_index::kInt64 }; ///< 이 서버가 돌았거나 끝난 것을 본 마지막 회차
             int64                _retryOccurrenceMs{ constant::invalid_index::kInt64 };   ///< `_retryAtMs` 가 가리키는 회차
             int64                _retryAtMs{ 0 };
-            ExponentialBackoff   _retryBackoff{ ExponentialBackoff::createWithRandomSeed( kFirstRetryDelayMs ) }; ///< 저장소에 닿지 못할 때의 간격
+            ExponentialBackoff   _retryBackoff{ ExponentialBackoff::createWithRandomSeed( kFirstRetryDelay ) }; ///< 저장소에 닿지 못할 때의 간격
             uint8                _bClaimPending{ SW_FALSE };
         };
 

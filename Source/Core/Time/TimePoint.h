@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include <type_traits>
@@ -48,6 +49,9 @@ namespace sw
         friend constexpr bool      operator>=( TimePoint left, TimePoint right ) noexcept { return left._count >= right._count; }
         friend constexpr TimePoint operator+( TimePoint time, int64 deltaMs ) noexcept { return TimePoint{ time._count + deltaMs }; }
         friend constexpr TimePoint operator-( TimePoint time, int64 deltaMs ) noexcept { return TimePoint{ time._count - deltaMs }; }
+        /** @brief 길이 @p delta 뒤의 시각입니다. 이 시각은 밀리초라 밀리초 아래는 버린다. */
+        friend constexpr TimePoint operator+( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count + delta.toMilliseconds() }; }
+        friend constexpr TimePoint operator-( TimePoint time, Duration delta ) noexcept { return TimePoint{ time._count - delta.toMilliseconds() }; }
         constexpr TimePoint&       operator+=( int64 deltaMs ) noexcept
         {
             _count += deltaMs;

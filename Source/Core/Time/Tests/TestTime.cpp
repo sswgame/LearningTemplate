@@ -65,7 +65,7 @@ static_assert( std::is_invocable_v<decltype( &sw::ScopedTimer::getElapsedSeconds
 SW_TEST_CASE( TimeTest, ScopedTimerReadTwiceKeepsTheStart )
 {
     sw::ScopedTimer timer( "TestScopedTimer" );
-    sw::ThreadUtil::sleepForMilliseconds( 2 );
+    sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 2 ) );
     const float64 first  = timer.getElapsedSeconds();
     const float64 second = timer.getElapsedSeconds();
     SW_EXPECT_TRUE( first > 0.0 );
@@ -78,7 +78,7 @@ SW_TEST_CASE( TimeTest, ScopedTimerReadTwiceKeepsTheStart )
 SW_TEST_CASE( TimeTest, StopwatchLapMovesTheStartAndElapsedDoesNot )
 {
     sw::Stopwatch stopwatch;
-    sw::ThreadUtil::sleepForMilliseconds( 2 );
+    sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 2 ) );
     const float64 elapsed = stopwatch.getElapsedSeconds();
     SW_EXPECT_TRUE( stopwatch.getElapsedSeconds() >= elapsed );
     const float64 lap = stopwatch.lapSeconds();
@@ -88,14 +88,14 @@ SW_TEST_CASE( TimeTest, StopwatchLapMovesTheStartAndElapsedDoesNot )
 
 SW_TEST_CASE( ExponentialBackoffTest, FirstRetryIsImmediateThenDoublesUpToTheCap )
 {
-    sw::ExponentialBackoff backoff( 100, 7u );
+    sw::ExponentialBackoff backoff( sw::Duration::fromMilliseconds( 100 ), 7u );
     const auto             expectWithin = [&backoff]( int64 lowMs, int64 highMs )
     {
-        const int64 delayMs = backoff.takeDelayMs( 350 );
-        SW_EXPECT_TRUE( lowMs <= delayMs && delayMs <= highMs );
+        const sw::Duration delay = backoff.takeDelay( sw::Duration::fromMilliseconds( 350 ) );
+        SW_EXPECT_TRUE( sw::Duration::fromMilliseconds( lowMs ) <= delay && delay <= sw::Duration::fromMilliseconds( highMs ) );
     };
     expectWithin( 0, 100 ); // 첫 실패는 [0, 첫 지연]
-    SW_EXPECT_EQUAL( int64( 100 ), backoff.getNextDelayMs() );
+    SW_EXPECT_EQUAL( int64( 100 ), backoff.getNextDelay().toMilliseconds() );
     expectWithin( 50, 100 ); // 그다음은 [지연/2, 지연]
     expectWithin( 100, 200 );
     expectWithin( 175, 350 ); // 상한
@@ -109,12 +109,13 @@ SW_TEST_CASE( ExponentialBackoffTest, FirstRetryIsImmediateThenDoublesUpToTheCap
  */
 SW_TEST_CASE( ExponentialBackoffTest, DifferentSeedsSpreadTheRetries )
 {
-    sw::ExponentialBackoff first( 1000, 1u );
-    sw::ExponentialBackoff second( 1000, 2u );
+    sw::ExponentialBackoff first( sw::Duration::fromSeconds( 1 ), 1u );
+    sw::ExponentialBackoff second( sw::Duration::fromSeconds( 1 ), 2u );
+    constexpr sw::Duration kMaxDelay      = sw::Duration::fromSeconds( 30 );
     int32                  differentCount = 0;
     for ( int32 failure = 0; failure < 6; ++failure )
     {
-        differentCount += first.takeDelayMs( 30000 ) != second.takeDelayMs( 30000 ) ? 1 : 0;
+        differentCount += first.takeDelay( kMaxDelay ) != second.takeDelay( kMaxDelay ) ? 1 : 0;
     }
     SW_EXPECT_TRUE( differentCount >= 5 );
 }

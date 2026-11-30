@@ -131,7 +131,7 @@ namespace sw
         pending._onResponse          = std::move( onResponse );
         pending._handle              = handle;
         pending._method              = method;
-        pending._deadlineNanoseconds = _pClock->nowNanoseconds() + IClock::secondsToNanoseconds( options._timeoutSeconds );
+        pending._deadlineNanoseconds = _pClock->nowNanoseconds() + Duration::fromSeconds( options._timeoutSeconds ).toNanoseconds();
         NetRequestStatus failure     = NetRequestStatus::Ok;
         uint64           requestID   = 0;
         {
@@ -544,7 +544,7 @@ namespace sw
                 _idempotencyBodyBytes += static_cast<int64>( entry._body.size() );
                 entry._bInProgress       = SW_FALSE;
                 entry._bDone             = SW_TRUE;
-                entry._expireNanoseconds = MonotonicClock::nowNanoseconds() + IClock::secondsToNanoseconds( _settings->_idempotencyTTLSeconds );
+                entry._expireNanoseconds = MonotonicClock::nowNanoseconds() + Duration::fromSeconds( _settings->_idempotencyTTLSeconds ).toNanoseconds();
                 listWaiter.swap( entry._listWaiter );
                 _listExpiry.emplace_back( inFlight._scope, entry._expireNanoseconds );
                 purgeIdempotencyLocked( MonotonicClock::nowNanoseconds() );

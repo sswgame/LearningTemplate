@@ -240,7 +240,7 @@ namespace sw::editor
         , _activePlayOptions{}
         , _pendingPlayOptions{}
         , _presetStore{}
-        , _stopDeadline{ Deadline::afterMilliseconds( SystemMonotonicClock::get(), 0 ) }
+        , _stopDeadline{ Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ) }
         , _port{ 0 }
         , _debugChannelPort{ 0 }
         , _stopPhase{ StopPhase::Idle }
@@ -750,7 +750,7 @@ namespace sw::editor
         _listProcess.clear();
         _debugChannelPort = 0;
         _debugChannelToken.clear();
-        _stopDeadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( _activePlayOptions._stopTimeoutSeconds * constant::time::kMillisecondsPerSecond ) );
+        _stopDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( _activePlayOptions._stopTimeoutSeconds * constant::time::kMillisecondsPerSecond ) ) );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }
@@ -813,7 +813,7 @@ namespace sw::editor
             }
             advanceStop( ExecutionPlacement::CallingThread );
             if ( _stopPhase == StopPhase::WaitingForExit )
-                ThreadUtil::sleepForMilliseconds( kUpdatePollMilliseconds );
+                ThreadUtil::sleep( Duration::fromMilliseconds( kUpdatePollMilliseconds ) );
         }
         if ( _stopPhase == StopPhase::Merging )
         {

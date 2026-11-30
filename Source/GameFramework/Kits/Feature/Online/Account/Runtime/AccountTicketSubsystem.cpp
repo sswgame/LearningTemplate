@@ -113,7 +113,7 @@ namespace sw
                 return unexpected( step.error() );
             if ( *step == AccountTicketStep::Received )
                 return {}; // 연결은 열어 둔다 — 티켓은 이 계정 세션에 묶여 있다
-            SystemMonotonicClock::sleepForMilliseconds( AccountTicketSubsystemInternal::kPollIntervalMilliseconds );
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( AccountTicketSubsystemInternal::kPollIntervalMilliseconds ) );
         }
     }
 

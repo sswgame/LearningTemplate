@@ -178,7 +178,7 @@ namespace sw
     ScopedMetricTimer::~ScopedMetricTimer()
     {
         if ( _pHistogram != nullptr )
-            _pHistogram->observe( IClock::nanosecondsToSeconds( MonotonicClock::nowNanoseconds() - _startNanoseconds ) );
+            _pHistogram->observe( Duration::fromNanoseconds( MonotonicClock::nowNanoseconds() - _startNanoseconds ).toSeconds() );
     }
 
     MetricRegistry::MetricRegistry()

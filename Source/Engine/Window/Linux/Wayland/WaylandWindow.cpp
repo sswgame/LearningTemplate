@@ -567,7 +567,7 @@ namespace sw
                 close( arrPipeEnd[1] ); // 보내기 요청이 쓰기 끝을 복제해 들고 있다
                 wl_display_flush( pDisplay );
                 bool           bCompleted = false;
-                const Deadline deadline   = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kClipboardTransferMs );
+                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kClipboardTransferMs ) );
                 utf8           arrBuffer[4096];
                 while ( outBytes.size() <= kClipboardMaxBytes && deadline.isExpired() == false )
                 {
@@ -624,7 +624,7 @@ namespace sw
                 const int32 flags = fcntl( fd, F_GETFL, 0 );
                 if ( flags != -1 )
                     fcntl( fd, F_SETFL, flags | O_NONBLOCK );
-                const Deadline deadline   = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kClipboardTransferMs );
+                const Deadline deadline   = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kClipboardTransferMs ) );
                 const utf8*    pCursor    = state._clipboardText.data();
                 size_t         remaining  = state._clipboardText.size();
                 bool           bCompleted = true;

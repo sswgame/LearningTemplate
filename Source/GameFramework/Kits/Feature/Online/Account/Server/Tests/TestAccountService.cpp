@@ -84,10 +84,10 @@ namespace
         bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
-            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kHashWaitMs );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kHashWaitMs ) );
             while ( _bHeld.load( std::memory_order_acquire ) && deadline.isExpired() == false )
             {
-                SystemMonotonicClock::sleepForMilliseconds( 1 );
+                SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
             }
             const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
             if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )

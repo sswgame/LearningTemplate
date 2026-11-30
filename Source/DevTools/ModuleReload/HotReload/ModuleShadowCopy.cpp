@@ -135,7 +135,7 @@ namespace sw
         {
             if ( FileUtil::readFile( path, outBytes ).has_value() )
                 return true;
-            ThreadUtil::sleepForMilliseconds( 100 );
+            ThreadUtil::sleep( Duration::fromMilliseconds( 100 ) );
         }
         return false;
     }

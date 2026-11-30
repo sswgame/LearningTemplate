@@ -39,7 +39,7 @@ SW_TEST_CASE( FrameTimeBudgetTest, ZeroAndDefaultAreUnlimited )
     SW_EXPECT_TRUE( unset.isUnlimited() );
     SW_EXPECT_FALSE( unset.isExhausted() );
 
-    FrameTimeBudget zero = FrameTimeBudget::fromMicroseconds( 0 );
+    FrameTimeBudget zero = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( 0 ) );
     zero.start();
     zero.stop();
     SW_EXPECT_TRUE( zero.isUnlimited() );
@@ -48,7 +48,7 @@ SW_TEST_CASE( FrameTimeBudgetTest, ZeroAndDefaultAreUnlimited )
 
 SW_TEST_CASE( FrameTimeBudgetTest, CountsOnlySpentSpans )
 {
-    FrameTimeBudget budget = FrameTimeBudget::fromNanoseconds( 1 );
+    FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( 1 ) );
     SW_EXPECT_FALSE( budget.isUnlimited() );
     SW_EXPECT_FALSE( budget.isExhausted() ); // 아직 쓴 구간이 없다
     budget.start();
@@ -59,7 +59,7 @@ SW_TEST_CASE( FrameTimeBudgetTest, CountsOnlySpentSpans )
 SW_TEST_CASE( FrameTimeBudgetTest, DeterministicRunIsUnlimited )
 {
     const ScopedDeterministicRun deterministic;
-    FrameTimeBudget              budget = FrameTimeBudget::fromNanoseconds( 1 );
+    FrameTimeBudget              budget = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( 1 ) );
     budget.start();
     budget.stop();
     SW_EXPECT_TRUE( budget.isUnlimited() );

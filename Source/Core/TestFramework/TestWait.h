@@ -23,12 +23,12 @@ namespace sw::test
     template <typename FPredicate>
     [[nodiscard]] bool waitUntil( FPredicate&& predicate, float64 timeoutSeconds = kDefaultWaitSeconds )
     {
-        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( timeoutSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( timeoutSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) ) );
         while ( predicate() == false )
         {
             if ( deadline.isExpired() )
                 return false;
-            ThreadUtil::sleepForMilliseconds( 1 );
+            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
         }
         return true;
     }

@@ -204,7 +204,7 @@ namespace sw
                         PlatformFileUtil::recordFileWritten( filePath );
                         return AtomicWriteResult::Written;
                     }
-                    ThreadUtil::sleepForMilliseconds( 20 );
+                    ThreadUtil::sleep( Duration::fromMilliseconds( 20 ) );
                 }
                 discardTempFile( tempPath );
                 return AtomicWriteResult::ReplaceFailed;

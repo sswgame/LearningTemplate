@@ -1123,10 +1123,10 @@ namespace sw
 
         // 렌더 워커가 프레임 끝마다 놓는다. 조용히 다시 집는다. 시도마다 로그를 남기면 정상
         // 경합이 오류로 보인다(-gl -EnableEditor 의 ERROR_BUSY 가 그런 정상 경합이다).
-        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMs );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMs ) );
         while ( deadline.isExpired() == false )
         {
-            ThreadUtil::sleepForMilliseconds( 1 );
+            ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             if ( tryMakeCurrentAndRecordOwner() )
                 return true;
         }

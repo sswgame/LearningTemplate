@@ -187,13 +187,13 @@ namespace sw::editor
                     outReply = "no multiplayer session is running";
                     return true;
                 }
-                const Deadline deadline      = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond );
+                const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond ) );
                 int32          askedCount    = 0;
                 int32          answeredCount = 0;
                 bool           bReached      = false;
                 while ( true )
                 {
-                    answeredCount = askStats( *pSession, deadline.getRemainingMilliseconds(), askedCount );
+                    answeredCount = askStats( *pSession, deadline.getRemaining().toMilliseconds(), askedCount );
                     bReached      = static_cast<int32>( sumReports( *pSession )._resentMessageCount ) >= wantedCount;
                     if ( bReached || deadline.isExpired() )
                         break;

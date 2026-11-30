@@ -257,11 +257,11 @@ namespace sw
         {
             _bRingFailed = SW_TRUE;
             _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
-            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kFailureReapMilli );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kFailureReapMilli ) );
             while ( _listOperation.empty() == false && deadline.isExpired() == false )
             {
                 reapCompletions();
-                ThreadUtil::sleepForMilliseconds( 1 );
+                ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }
             if ( _listOperation.empty() )
                 return;

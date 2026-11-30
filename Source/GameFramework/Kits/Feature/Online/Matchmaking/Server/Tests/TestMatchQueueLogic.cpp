@@ -582,7 +582,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
     world._serverA.poll( kNowMs );
     SW_EXPECT_EQUAL( 1, world._serverA._queue.getQueuedTicketCount( "duel" ) );
 
-    world._clock.advanceMilliseconds( test::MatchmakingTestPolicy::makeQueue()._leaseTTLMs + 1 );
+    world._clock.advance( sw::Duration::fromMilliseconds( test::MatchmakingTestPolicy::makeQueue()._leaseTTLMs + 1 ) );
     const int64 takeoverMs = kNowMs + test::MatchmakingTestPolicy::makeQueue()._leaseTTLMs + 1;
     world._serverB.update( takeoverMs ); // A 는 돌지 않는다
     SW_EXPECT_TRUE( world._serverB._queue.isAuthority( "duel" ) );

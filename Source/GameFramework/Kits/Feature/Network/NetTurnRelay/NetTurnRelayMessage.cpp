@@ -105,8 +105,8 @@ namespace sw
         _tokenCount        = 0;
         _lastGeneration    = 0;
 
-        _finishedRoomNanoseconds  = IClock::secondsToNanoseconds( static_cast<float64>( settings._finishedRoomSeconds ) );
-        _abandonedRoomNanoseconds = IClock::secondsToNanoseconds( static_cast<float64>( settings._abandonedRoomSeconds ) );
+        _finishedRoomNanoseconds  = Duration::fromSeconds( static_cast<float64>( settings._finishedRoomSeconds ) ).toNanoseconds();
+        _abandonedRoomNanoseconds = Duration::fromSeconds( static_cast<float64>( settings._abandonedRoomSeconds ) ).toNanoseconds();
         _listRoom.clear();
         _listPending.clear();
         _eventBuffer.clear();

@@ -550,7 +550,7 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, AverageCountsOnlyTheSamplesTaken
     // 시계는 손으로 민다 — 잠들지 않고 경과를 정하므로 통계를 정확한 값으로 본다.
     ManualClock                              clock{ MonotonicMilliseconds{ 1000 } };
     unique_ptr<ProfilerPerformanceViewModel> pModel = make_unique<ProfilerPerformanceViewModel>( clock );
-    clock.advanceMilliseconds( 2 );
+    clock.advance( sw::Duration::fromMilliseconds( 2 ) );
     const ProfilerFrameTimeStats first = pModel->sampleFrame();
     SW_EXPECT_NEAR( 2.0f, first._currentMs, 1e-3f );
     SW_EXPECT_NEAR( first._currentMs, first._averageMs, 1e-3f );
@@ -558,7 +558,7 @@ SW_TEST_CASE( ProfilerPerformanceViewModelTest, AverageCountsOnlyTheSamplesTaken
     SW_EXPECT_NEAR( first._currentMs, first._minMs, 1e-3f );
     SW_EXPECT_NEAR( first._currentMs, first._maxMs, 1e-3f );
 
-    clock.advanceMilliseconds( 4 );
+    clock.advance( sw::Duration::fromMilliseconds( 4 ) );
     const ProfilerFrameTimeStats second = pModel->sampleFrame();
     SW_EXPECT_NEAR( 2.0f, second._minMs, 1e-3f );
     SW_EXPECT_NEAR( 3.0f, second._averageMs, 1e-3f ); // 빈 칸은 세지 않는다 — 118 칸을 0 으로 세면 0.05 ms 다

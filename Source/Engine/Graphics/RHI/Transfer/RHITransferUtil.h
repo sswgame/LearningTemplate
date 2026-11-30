@@ -50,7 +50,7 @@ namespace sw
         template <typename PollFn>
         [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFn&& poll, uint32 timeoutMilliseconds = kWaitTimeoutMilliseconds )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilliseconds );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
             for ( uint32 iteration = 0;; ++iteration )
             {
                 const AsyncLoadState status = poll();
@@ -76,7 +76,7 @@ namespace sw
         template <typename SubmitFn>
         [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, uint32 timeoutMilliseconds = kWaitTimeoutMilliseconds )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilliseconds );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
             for ( uint32 iteration = 0;; ++iteration )
             {
                 outSubmit = submit();

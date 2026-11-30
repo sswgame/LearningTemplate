@@ -959,7 +959,7 @@ namespace sw
         }
         vector<AssetDigestMismatch> listMismatch;
         const float32               graceSeconds     = gv_netAssetDigestGraceSeconds;
-        const int64                 graceNanoseconds = IClock::secondsToNanoseconds( static_cast<float64>( graceSeconds ) );
+        const int64                 graceNanoseconds = Duration::fromSeconds( static_cast<float64>( graceSeconds ) ).toNanoseconds();
         _digestComparer.update( MonotonicClock::nowNanoseconds(), graceNanoseconds, listMismatch );
         for ( const AssetDigestMismatch& mismatch : listMismatch )
         {

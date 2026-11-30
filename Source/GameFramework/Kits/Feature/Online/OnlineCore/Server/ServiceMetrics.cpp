@@ -118,7 +118,7 @@ namespace sw
         }
         MetricHistogram* pLatency = _listLatency[static_cast<size_t>( methodIndex )];
         if ( pLatency != nullptr ) // 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
-            pLatency->observe( IClock::nanosecondsToSeconds( SystemMonotonicClock::get().nowNanoseconds() - receivedNanoseconds ) );
+            pLatency->observe( Duration::fromNanoseconds( SystemMonotonicClock::get().nowNanoseconds() - receivedNanoseconds ).toSeconds() );
     }
 
     void ServiceMetrics::setPendingCallCount( int32 pendingCount )
