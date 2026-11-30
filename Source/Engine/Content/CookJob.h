@@ -110,10 +110,12 @@ namespace sw
         string _output{};          ///< 이 작업이 만드는 출력의 이름(`CookStore` 가 채운다)
 
         /**
-         * @brief 대상을 가리지 않는(`"Any"`) 쿠커 @p cookerName 의 작업 값입니다. 코드 지문은 같은 이름으로 찾는다(`Config/Dev/CookCodeInputs.json` 의 키).
+         * @brief 쿠커 @p cookerName 의 작업 값입니다. 코드 지문은 같은 이름으로 찾는다(`Config/Dev/CookCodeInputs.json` 의 키).
          * @param settingsHash 쿠킹 설정의 해시입니다. 설정이 없는 쿠커도 0 을 적어 넘긴다.
+         * @param target 대상 플랫폼 · 백엔드입니다. 대상을 가리지 않는 쿠커는 `"Any"` 이고, 팩은 빌드 대상과 셰이더 폴더다.
+         * @details 셰이더 컴파일 작업은 이것을 쓰지 않는다. 코드 지문이 입력 목록의 한 줄이 아니라 도구 지문(`ShaderCompiler::getToolchainDigest`, DXC 판과 경고 목록을 섞는다)이라서다.
          */
-        SW_API static CookJobDesc make( string_view cookerName, uint64 settingsHash );
+        SW_API static CookJobDesc make( string_view cookerName, uint64 settingsHash, string_view target = "Any" );
 
         /** @brief 출력 @p output 을 만드는 작업의 값입니다. */
         [[nodiscard]] CookJobDesc forOutput( string_view output ) const

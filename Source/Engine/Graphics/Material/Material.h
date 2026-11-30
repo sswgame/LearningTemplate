@@ -299,7 +299,7 @@ namespace sw
          */
         static void computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, MaterialQualityLevel qualityLevel,
                                           uint32 maxShaderLOD, vector<string>& outListDefine );
-        /** @brief 정렬한 define 목록의 퍼뮤테이션 해시입니다(렌더 칸 해시를 섞는다 — `getPermutationHash` 와 같은 규칙). */
+        /** @brief define 목록의 퍼뮤테이션 해시입니다. define 부분은 `ShaderCooker::computePermutationHash` 이고 렌더 칸 해시를 섞는다(`getPermutationHash` 와 같은 규칙). */
         uint64 computePermutationHash( const vector<string>& listDefine ) const;
         /**
          * @brief 런타임 스위치(`bShaderFeature="0"`)를 모두 끈 기본 변형의 define 목록(정렬)입니다. 런타임 스위치가 상한을 넘으면 에셋 상태 그대로입니다(그 조합만 쿠킹된다).

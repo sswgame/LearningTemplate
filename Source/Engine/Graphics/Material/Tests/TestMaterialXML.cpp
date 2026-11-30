@@ -12,6 +12,7 @@
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 // MaterialXMLTest — 저장소의 실제 .material 을 읽어 프로퍼티 깃발(bSrgb · bHdr)이 데이터대로인지(nogpu).
@@ -319,6 +320,19 @@ SW_TEST_CASE( MaterialXMLTest, RuntimeSwitchVariantsMatchSetStaticSwitch )
     SW_EXPECT_TRUE( listDefine[1] == material.getCachedShaderDefines() );
     SW_EXPECT_EQUAL( listHash[1], material.getPermutationHash() );
     SW_EXPECT_EQUAL( assetHash, material.getPreviousPermutationHash() );
+}
+
+/**
+ * @brief [MaterialXMLTest] 머티리얼 퍼뮤테이션 해시의 define 부분은 쿠커의 해시와 같은 규칙이다(`FOO` 와 `FOO=1` 이 한 변형, 차례 무관)
+ * @details 규칙이 갈리면 같은 바이너리를 쓰는 두 머티리얼이 PSO 변형을 두 벌 만든다.
+ */
+SW_TEST_CASE( MaterialXMLTest, PermutationHashUsesCookerDefineRule )
+{
+    const sw::shared_ptr<sw::Material> pMaterial = sw::Material::create(); // 렌더 칸을 덮지 않아 섞을 값이 없다
+    const sw::vector<sw::string>       listBare{ "B", "A" };
+    const sw::vector<sw::string>       listValued{ "A=1", "B=1" };
+    SW_EXPECT_EQUAL( pMaterial->computePermutationHash( listBare ), pMaterial->computePermutationHash( listValued ) );
+    SW_EXPECT_EQUAL( sw::ShaderCooker::computePermutationHash( listValued ), pMaterial->computePermutationHash( listBare ) );
 }
 
 /**
