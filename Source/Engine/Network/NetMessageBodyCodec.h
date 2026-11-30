@@ -10,7 +10,7 @@
  * @code
  *     REFLECT() struct TurnJoinBody { REFLECT_BODY(); PROPERTY() uint32 _roomID{ 0 }; };
  *     using Join = NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnJoinBody>;
- *     if ( _messageWriter.writeMessage<Table, Join>( body ) ) (void)_messageWriter.send( peers, 0, Join::kChannel );
+ *     if ( _messageWriter.writeMessage<Table, Join>( body ) ) (void)_messageWriter.send( peers, NetSendTarget::connection( 0 ) );
  *     NetHandleResult receive( Join, const NetMessageContext& context, const TurnJoinBody& body );
  * @endcode
  */

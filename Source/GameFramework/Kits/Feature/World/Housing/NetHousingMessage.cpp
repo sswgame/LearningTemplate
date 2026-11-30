@@ -382,7 +382,7 @@ namespace sw
                     startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 바뀐 것이 많다 — 조각 전송이 창을 나눠 쓴다
                     continue;
                 }
-                if ( _writer.sendMessage( *_pHost, connectionID ) )
+                if ( _writer.send( *_pHost, NetSendTarget::connection( connectionID ) ) )
                     ++_stats._deltaSentCount;
                 else
                     ++_stats._sendFailedCount;
@@ -440,7 +440,7 @@ namespace sw
                 if ( _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::PlotSnapshot>( body ) == false )
                     break; // 상태가 비었거나 주인 값이 틀렸다 — 오류 로그가 남았다
                 // 창이 차면 닫지 않고 다음 틱에 잇는다(조각 여럿을 한 틱에 밀어 넣으면 신뢰 창을 넘는다).
-                if ( _writer.trySendMessage( *_pHost, transfer._connectionID ) == false )
+                if ( _writer.send( *_pHost, NetSendTarget::connection( transfer._connectionID ), NetSendMode::failOnFull() ) == 0 )
                     break;
                 ++_stats._snapshotChunkCount;
                 transfer._offset += chunkSize;
@@ -572,7 +572,7 @@ namespace sw
         body._plotHash    = plotHash;
         body._result      = result;
         body._placementID = placementID;
-        const bool bSent  = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::Reply>( body ) && _writer.sendMessage( *_pHost, connectionID );
+        const bool bSent  = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::Reply>( body ) && _writer.send( *_pHost, NetSendTarget::connection( connectionID ) );
         if ( bSent == false )
             ++_stats._sendFailedCount;
     }
@@ -655,7 +655,7 @@ namespace sw
             case HousingEditOp::Count:
                 break;
         }
-        if ( _writer.sendMessage( *_pHost, 0 ) == false )
+        if ( _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) == 0 )
         {
             ++_stats._sendFailedCount;
             return 0;
@@ -795,7 +795,7 @@ namespace sw
         _listAwaitingSnapshot.push_back( plotHash );
         HousingSnapshotRequestBody body;
         body._plotHash   = plotHash;
-        const bool bSent = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::SnapshotRequest>( body ) && _writer.sendMessage( *_pHost, 0 );
+        const bool bSent = _writer.writeMessage<NetHousingMessage::Table, NetHousingMessage::SnapshotRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
         if ( bSent )
             ++_stats._snapshotRequestCount;
         else

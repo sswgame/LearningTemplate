@@ -238,7 +238,7 @@ namespace sw
         // 신뢰 순서 없음은 조각나지 않는다(`getMaxMessageSize` 가 이미 1KB 로 막았다). 조각은 연속으로 ID를 받으므로 사이에 다른 메시지가 끼지 않는다.
         const int32 fragmentCount = MathUtil::max( 1, ( size + kMaxSingleMessageSize - 1 ) / kMaxSingleMessageSize );
         if ( isReliableWindowFull( size ) )
-            return false; // 상대가 확인하지 않아 막힌 상태다(엔드포인트가 닫거나, `trySendMessage` 를 쓴 쪽이 보내는 속도를 줄인다).
+            return false; // 상대가 확인하지 않아 막힌 상태다(엔드포인트가 닫거나, `NetSendMode::Kind::FailOnFull` 로 보낸 쪽이 보내는 속도를 줄인다).
         for ( int32 fragment = 0; fragment < fragmentCount; ++fragment )
         {
             const int32       offset   = fragment * kMaxSingleMessageSize;

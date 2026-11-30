@@ -281,7 +281,7 @@ namespace sw
                              _messageWriter.getByteCount(), NetConnection::kMaxSingleMessageSize );
             return false;
         }
-        return _messageWriter.sendMessage( *_pPeers, pTarget->_ownerConnectionID ); // 채널은 `writeCall` 이 시작에서 골랐다
+        return _messageWriter.send( *_pPeers, NetSendTarget::connection( pTarget->_ownerConnectionID ) ) > 0; // 채널은 `writeCall` 이 시작에서 골랐다
     }
 
     uint64 RemoteCallServer::readHoldKey( NetRemoteCallMessage::Call, BitReader& body ) const
@@ -418,7 +418,7 @@ namespace sw
         body._sequence = sequence;
         body._error    = error;
         if ( _messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Rejected>( body ) )
-            (void)_messageWriter.sendMessage( *_pPeers, connectionID ); // 끊긴 연결이면 보낼 곳이 없다
+            (void)_messageWriter.send( *_pPeers, NetSendTarget::connection( connectionID ) ); // 끊긴 연결이면 보낼 곳이 없다
     }
 
     void RemoteCallServer::disconnectViolator( int32 connectionID, uint32 functionID, const utf8* pWhy )

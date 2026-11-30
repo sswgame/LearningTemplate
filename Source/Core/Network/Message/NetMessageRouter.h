@@ -223,6 +223,9 @@ namespace sw
          */
         template <typename Visitor>
         void forEachHandler( Visitor&& visit );
+        /** @brief 읽기만 하는 순회입니다(표 다시 짓기 · 판 모으기). 처리기에 알리지 않으므로 깊이를 세지 않고 풀린 칸(nullptr)만 건너뛴다. */
+        template <typename Visitor>
+        void forEachHandler( Visitor&& visit ) const;
         /** @brief 새로 단 처리기에 이미 월드에 들어와 있는 연결을 알립니다(서버). */
         void announceEnteredPeers( INetPeers& peers );
         /** @brief 연결 @p connectionID 가 월드를 나간 것으로 하고 처리기에 알립니다. 들어와 있지 않았으면 할 일이 없습니다. */

@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    /** @brief 전달 통지를 단 비신뢰 메시지(`INetPeers::sendNotifiedMessage`)의 판정입니다. 메시지마다 정확히 한 번 납니다. */
+    /** @brief 전달 통지를 단 비신뢰 메시지(`NetSendMode::notified`)의 판정입니다. 메시지마다 정확히 한 번 납니다. */
     enum class NetDeliveryResult : uint8
     {
         Delivered = 0, ///< 실린 패킷을 상대가 확인했다.
@@ -180,7 +180,7 @@ namespace sw
          */
         virtual void onPollFinished() {}
         /**
-         * @brief 영역 안에서 이 처리기가 전달 통지를 달아 보내는(`INetPeers::sendNotifiedMessage`) 종류의 마스크입니다. 비트 n 이 (영역 + n)입니다.
+         * @brief 영역 안에서 이 처리기가 전달 통지를 달아 보내는(`NetSendMode::notified`) 종류의 마스크입니다. 비트 n 이 (영역 + n)입니다.
          * @details 라우터는 그 종류의 판정을 이 처리기의 `onDeliveryNotification` 에 넘긴다. 받는 종류 마스크와 따로 세며, 한 종류를 둘이 보내겠다고 하면 나중 것을 받지 않는다.
          */
         virtual uint16 getNotifiedKindMask() const { return 0; }

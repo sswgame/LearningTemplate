@@ -120,12 +120,12 @@ namespace sw
             return;
         writeState();
         if ( _bChanged == SW_TRUE )
-            (void)_writer.broadcastMessage( *_pPeers ); // 방금 들어온 연결도 월드 안이라 함께 받는다
+            (void)_writer.send( *_pPeers, NetSendTarget::all() ); // 방금 들어온 연결도 월드 안이라 함께 받는다
         else
         {
             for ( const int32 connectionID : _joining.getConnections() )
             {
-                (void)_writer.sendMessage( *_pPeers, connectionID ); // 그새 떠났으면 보낼 곳이 없다
+                (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) ); // 그새 떠났으면 보낼 곳이 없다
             }
         }
         _bChanged = SW_FALSE;

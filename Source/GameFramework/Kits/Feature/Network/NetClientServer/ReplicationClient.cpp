@@ -112,7 +112,7 @@ namespace sw
         NetSnapshotAckBody ack;
         ack._tick = tick;
         if ( _pHost != nullptr && _messageWriter.writeMessage<NetClientServerMessage::Table, NetClientServerMessage::SnapshotAck>( ack ) )
-            (void)_messageWriter.sendMessage( *_pHost, 0 ); // 서술자의 채널(순서 있는 비신뢰 — 옛 확인은 새 확인이 덮는다)
+            (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 서술자의 채널(순서 있는 비신뢰 — 옛 확인은 새 확인이 덮는다)
         return NetHandleResult::Handled;
     }
 
@@ -212,7 +212,7 @@ namespace sw
         NetSendBudget budget( NetConnection::kMaxSingleMessageSize );
         budget.reserveBits( writer.getBitCount() );
         (void)_inputWindow.write( writer, budget ); // 실은 수는 쓰지 않는다. 못 실은 입력은 다음 메시지가 싣는다
-        (void)_messageWriter.sendMessage( *_pHost, 0 );
+        (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) );
         return true;
     }
 

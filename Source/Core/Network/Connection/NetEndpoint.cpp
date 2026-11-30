@@ -45,6 +45,24 @@ namespace sw
         else
             _setInWorld.erase( connectionID );
     }
+
+    NetSendTarget INetPeers::resolveTarget( NetSendTarget target ) const
+    {
+        if ( target._kind != NetSendTarget::Kind::Peers )
+            return target;
+        return isServer() ? NetSendTarget::all() : NetSendTarget::connection( 0 );
+    }
+
+    int32 INetPeers::send( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
+    {
+        if ( mode._kind == NetSendMode::Kind::Notified && channel != NetChannelKind::Unreliable )
+        {
+            SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "INetPeers: message kind 0x%02x is not an unreliable message - delivery notices only ride unreliable messages",
+                             size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::invalid_index::kInt32 );
+            return 0;
+        }
+        return sendTo( resolveTarget( target ), channel, pData, size, mode );
+    }
 } // namespace sw
 
 namespace sw
@@ -830,7 +848,7 @@ namespace sw
                 receivedCount += gotCount;
             }
             // 2) 처리, 타임아웃, 보낼 패킷 생성(잠금 안). 받은 것은 일괄 받기 크기(`kReceiveBatchSize`)씩 잠금을 따로 잡아 처리한다 —
-            //    복호까지 512 개를 한 잠금에서 하면 그동안 게임 스레드 · 복제 워커의 `sendMessage` 가 모두 기다린다(감사 N-8). 묶음 사이에 그들이 끼어든다.
+            //    복호까지 512 개를 한 잠금에서 하면 그동안 게임 스레드 · 복제 워커의 `send` 가 모두 기다린다(감사 N-8). 묶음 사이에 그들이 끼어든다.
             //    암호화 데이터는 잠금 안에서 슬롯 · 연결 값만 확인하고, 잠금을 놓고 열고(AEAD — 패킷마다 가장 무거운 일), 다시 잠금을 잡아 연결에 넘긴다.
             {
                 ScopedLock<mutex> lock{ _mutex };
@@ -1540,45 +1558,45 @@ namespace sw
         }
     }
 
-    bool NetEndpoint::sendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
+    int32 NetEndpoint::sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
-        if ( NetEndpointInternal::reportOversizeMessage( channel, pData, size ) )
-            return false;
-        bool           bQueued = false;
-        INetTransport* pWake   = nullptr;
+        // 통지 메시지의 크기는 연결이 본다(`Net.NotifiedMessageSize` — 비신뢰 한 조각 상한).
+        if ( mode._kind != NetSendMode::Kind::Notified && NetEndpointInternal::reportOversizeMessage( channel, pData, size ) )
+            return 0;
+        int32          sentCount = 0;
+        INetTransport* pWake     = nullptr;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            bQueued = sendMessageLocked( connectionID, channel, pData, size, WindowFullPolicy::Close );
-            pWake   = consumeWakeRequest();
+            if ( target._kind == NetSendTarget::Kind::Connection )
+            {
+                sentCount = sendLocked( target._connectionID, channel, pData, size, mode ) ? 1 : 0;
+            }
+            else
+            {
+                const vector<NetLiveSlot>& listLive = _slotTable.getLiveSlots();
+                // 뒤에서부터 돈다 — 창이 차 닫힌 연결(`sendLocked`)은 목록에서 빠지고 뒤 칸이 당겨지는데, 뒤 칸은 이미 보냈다.
+                for ( size_t position = listLive.size(); position > 0; --position )
+                {
+                    const int32 index = listLive[position - 1]._slotIndex;
+                    if ( index != target._connectionID && sendLocked( index, channel, pData, size, mode ) )
+                        ++sentCount;
+                }
+            }
+            pWake = consumeWakeRequest();
         }
-        wakeTransport( pWake );
-        return bQueued;
+        wakeTransport( pWake ); // 연결 수만큼이 아니라 한 번
+        return sentCount;
     }
 
-    bool NetEndpoint::trySendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
-    {
-        if ( NetEndpointInternal::reportOversizeMessage( channel, pData, size ) )
-            return false;
-        bool           bQueued = false;
-        INetTransport* pWake   = nullptr;
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
-            bQueued = sendMessageLocked( connectionID, channel, pData, size, WindowFullPolicy::Report );
-            pWake   = consumeWakeRequest();
-        }
-        wakeTransport( pWake );
-        return bQueued;
-    }
-
-    bool NetEndpoint::sendMessageLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, WindowFullPolicy policy )
+    bool NetEndpoint::sendLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         NetEndpointSlot* pSlot     = _slotTable.findConnected( connectionID );
         const bool       bReliable = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
-        if ( pSlot != nullptr && bReliable && policy == WindowFullPolicy::Report && pSlot->_connection->isReliableBulkWindowFull( size ) )
+        if ( pSlot != nullptr && bReliable && mode._kind == NetSendMode::Kind::FailOnFull && pSlot->_connection->isReliableBulkWindowFull( size ) )
             return false;
-        const bool bQueued = pSlot != nullptr && pSlot->_connection->sendMessage( channel, pData, size );
+        const bool bNotified = mode._kind == NetSendMode::Kind::Notified;
+        const bool bQueued   = pSlot != nullptr && ( bNotified ? pSlot->_connection->sendNotifiedMessage( pData, size, mode._notifyTag ) : pSlot->_connection->sendMessage( channel, pData, size ) );
         if ( bQueued )
         {
             _sentKindStats.add( pData, size );
@@ -1586,7 +1604,7 @@ namespace sw
             requestWake( pSlot->_lastSendTime + _settings._sendInterval ); // 보내기 간격이 차는 때 — 자는 네트워크 스레드가 그때 깬다
             return true;
         }
-        const bool bCloseOnFull = pSlot != nullptr && bReliable && policy == WindowFullPolicy::Close && pSlot->_connection->isReliableWindowFull( size );
+        const bool bCloseOnFull = pSlot != nullptr && bReliable && mode._kind == NetSendMode::Kind::CloseOnFull && pSlot->_connection->isReliableWindowFull( size );
         if ( bCloseOnFull )
         {
             SW_LOG_WARNING_ID( "Net.ReliableOverflow", "NetEndpoint: the reliable window of connection %# is full (the peer does not acknowledge) - closing it instead of dropping a reliable message",
@@ -1596,54 +1614,10 @@ namespace sw
         return false;
     }
 
-    bool NetEndpoint::sendNotifiedMessage( int32 connectionID, const uint8* pData, int32 size, uint32 tag )
-    {
-        bool           bQueued = false;
-        INetTransport* pWake   = nullptr;
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _mutex };
-            NetEndpointSlot*        pSlot = _slotTable.findConnected( connectionID );
-            bQueued                       = pSlot != nullptr && pSlot->_connection->sendNotifiedMessage( pData, size, tag );
-            if ( bQueued )
-            {
-                _sentKindStats.add( pData, size );
-                _slotTable.markDue( connectionID );
-                requestWake( pSlot->_lastSendTime + _settings._sendInterval );
-            }
-            pWake = consumeWakeRequest();
-        }
-        wakeTransport( pWake );
-        return bQueued;
-    }
-
     void NetEndpoint::addSentKindStats( NetMessageKindStatsTable& outTable ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         outTable.addTable( _sentKindStats );
-    }
-
-    int32 NetEndpoint::broadcast( NetChannelKind channel, const uint8* pData, int32 size, int32 exceptID )
-    {
-        if ( NetEndpointInternal::reportOversizeMessage( channel, pData, size ) )
-            return 0;
-        int32          sentCount = 0;
-        INetTransport* pWake     = nullptr;
-        {
-            const ScopedDeferredLog    deferredLog;
-            ScopedLock<mutex>          lock{ _mutex };
-            const vector<NetLiveSlot>& listLive = _slotTable.getLiveSlots();
-            // 뒤에서부터 돈다 — 창이 차 닫힌 연결(`sendMessageLocked`)은 목록에서 빠지고 뒤 칸이 당겨지는데, 뒤 칸은 이미 보냈다.
-            for ( size_t position = listLive.size(); position > 0; --position )
-            {
-                const int32 index = listLive[position - 1]._slotIndex;
-                if ( index != exceptID && sendMessageLocked( index, channel, pData, size, WindowFullPolicy::Close ) )
-                    ++sentCount;
-            }
-            pWake = consumeWakeRequest();
-        }
-        wakeTransport( pWake ); // 연결 수만큼이 아니라 한 번
-        return sentCount;
     }
 
     bool NetEndpoint::receiveMessage( int32& outConnectionID, NetChannelKind& outChannel, vector<uint8>& outBuffer )

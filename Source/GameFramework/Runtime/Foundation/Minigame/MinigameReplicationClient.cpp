@@ -46,7 +46,7 @@ namespace sw
         BitWriter& writer = _writer.beginMessage<MinigameNetMessage::Table, MinigameNetMessage::Ready>();
         writer.writeVarUint( entryID );
         writer.writeBool( bLoaded );
-        (void)_writer.sendMessage( *_pPeers, 0 ); // 끊겼으면 보낼 곳이 없다 — 서버는 떠난 연결을 기다리지 않는다
+        (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 끊겼으면 보낼 곳이 없다 — 서버는 떠난 연결을 기다리지 않는다
     }
 
     NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& context, BitReader& body )

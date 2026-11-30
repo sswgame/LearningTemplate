@@ -132,9 +132,9 @@ namespace sw
             if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) == false )
                 continue; // 받을 때 길이를 봤다 — 여기서 넘치지 않는다
             if ( connectionID == constant::invalid_index::kInt32 )
-                (void)_messageWriter.sendMessageToPeers( *_pHost );
+                (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
             else
-                (void)_messageWriter.sendMessage( *_pHost, connectionID ); // 닫히는 중이면 보낼 곳이 없다
+                (void)_messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 닫히는 중이면 보낼 곳이 없다
         }
     }
 
@@ -165,7 +165,7 @@ namespace sw
         body._tick    = tick;
         body._input   = listInput;
         if ( _pHost != nullptr && _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) )
-            (void)_messageWriter.sendMessageToPeers( *_pHost );
+            (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
         return true;
     }
 
@@ -249,7 +249,7 @@ namespace sw
         body._tick     = tick;
         body._checksum = checksum;
         if ( _pHost != nullptr && _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Checksum>( body ) )
-            (void)_messageWriter.sendMessageToPeers( *_pHost );
+            (void)_messageWriter.send( *_pHost, NetSendTarget::peers() );
     }
 
     void LockstepSession::applyLeave( int32 player, uint32 tick )
@@ -281,7 +281,7 @@ namespace sw
         body._player  = player;
         body._tick    = tick;
         if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Leave>( body ) )
-            (void)_messageWriter.broadcastMessage( *_pHost );
+            (void)_messageWriter.send( *_pHost, NetSendTarget::all() );
     }
 
     NetHandleResult LockstepSession::receive( NetLockstepMessage::Leave, const NetMessageContext& context, const LockstepLeaveBody& body )

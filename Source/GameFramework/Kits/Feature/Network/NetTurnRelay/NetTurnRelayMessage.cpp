@@ -161,7 +161,7 @@ namespace sw
         const int32 pendingCount = countPending( connectionID );
         if ( _messageWriter.getMessageChannel().has_value() == false )
             return; // 서술자가 있는 메시지만 줄에 선다 — 쓰지 못한 메시지는 오류 로그가 남았다
-        if ( pendingCount == 0 && _messageWriter.trySendMessage( *_pHost, connectionID ) )
+        if ( pendingCount == 0 && _messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) )
             return;
         if ( _pHost->getConnectionState( connectionID ) != NetConnectionState::Connected )
             return; // 닫힌 연결이다. 돌아오면 토큰으로 다시 받는다
@@ -189,7 +189,7 @@ namespace sw
             {
                 bBlocked = bBlocked || blocked == pending._connectionID;
             }
-            if ( bBlocked == false && _pHost->trySendMessage( pending._connectionID, pending._message._channel, pending._message._bytes ) )
+            if ( bBlocked == false && _pHost->send( NetSendTarget::connection( pending._connectionID ), pending._message._channel, pending._message._bytes, NetSendMode::failOnFull() ) )
                 continue;
             if ( bBlocked == false )
                 _listBlockedScratch.push_back( pending._connectionID );
@@ -216,7 +216,7 @@ namespace sw
             body._action     = action._buffer;
             if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Applied>( body ) == false )
                 return; // 받아들일 때 상한을 봤다 — 여기 오면 결함이고 오류 로그가 남았다
-            if ( _messageWriter.trySendMessage( *_pHost, seat._connectionID ) == false )
+            if ( _messageWriter.send( *_pHost, NetSendTarget::connection( seat._connectionID ), NetSendMode::failOnFull() ) == 0 )
                 return; // 창이 찼으므로 `update` 가 이어서 보낸다
             ++seat._sentActionCount;
         }
@@ -240,7 +240,7 @@ namespace sw
         body._actionCount = actionCount;
         if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::View>( body ) == false )
             return; // 정책이 상한을 넘겼다 — 오류 로그가 남았다
-        if ( _messageWriter.trySendMessage( *_pHost, seat._connectionID ) )
+        if ( _messageWriter.send( *_pHost, NetSendTarget::connection( seat._connectionID ), NetSendMode::failOnFull() ) )
             seat._sentViewActionCount = actionCount; // 창이 찼으면 `update` 가 그때의 가장 새 모습을 보낸다
     }
 
@@ -614,7 +614,7 @@ namespace sw
         _eventBuffer.clear(); // 떠난 방의 일은 더 알리지 않는다
         _roomID = 0;
         if ( body._generation != 0 && _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Leave>( body ) )
-            (void)_messageWriter.sendMessage( *_pHost, 0 ); // 못 보내면 서버가 시간이 지난 뒤 방을 되돌린다
+            (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 못 보내면 서버가 시간이 지난 뒤 방을 되돌린다
     }
 
     void TurnRelayClient::join( uint32 roomID, int32 seat )
@@ -629,7 +629,7 @@ namespace sw
         body._generation       = _generation;
         body._knownActionCount = static_cast<uint32>( _listAction.size() );
         if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( body ) )
-            (void)_messageWriter.sendMessage( *_pHost, 0 ); // 못 보내면 다시 join 한다
+            (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 못 보내면 다시 join 한다
     }
 
     uint32 TurnRelayClient::submitAction( const vector<uint8>& buffer )
@@ -646,7 +646,7 @@ namespace sw
         body._submitID   = submitID;
         body._action     = buffer;
         if ( _messageWriter.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Action>( body ) )
-            (void)_messageWriter.sendMessage( *_pHost, 0 ); // 못 보낸 행동은 거절 알림도 오지 않는다 — 예전과 같다
+            (void)_messageWriter.send( *_pHost, NetSendTarget::connection( 0 ) ); // 못 보낸 행동은 거절 알림도 오지 않는다 — 예전과 같다
         return submitID;
     }
 

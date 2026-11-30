@@ -74,7 +74,7 @@ namespace sw
                              NetConnection::kMaxSingleMessageSize );
             return 0;
         }
-        return _messageWriter.sendMessageToPeers( *_pPeers ) > 0 ? sequence : 0; // 채널은 `writeCall` 이 시작에서 골랐다
+        return _messageWriter.send( *_pPeers, NetSendTarget::peers() ) > 0 ? sequence : 0; // 채널은 `writeCall` 이 시작에서 골랐다
     }
 
     uint64 RemoteCallClient::readHoldKey( NetRemoteCallMessage::Call, BitReader& body ) const

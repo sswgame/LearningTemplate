@@ -232,8 +232,8 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
 
     for ( int32 round = 0; round < 2; ++round )
     {
-        SW_REQUIRE_TRUE( cluster.getClient( 0 ).sendMessage( 0, NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 100 + round ) ) );
-        SW_REQUIRE_TRUE( cluster.getServer().sendMessage( 0, NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 200 + round ) ) );
+        SW_REQUIRE_TRUE( cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 100 + round ) ) );
+        SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 200 + round ) ) );
         cluster.run( 0.2 );
         int32          connectionID = -1;
         NetChannelKind channel      = NetChannelKind::Unreliable;
@@ -302,7 +302,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Connected );
     SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
     SW_EXPECT_TRUE( server.getConnectionAddress( 0 ) == NetAddress::makeLoopback( 4002 ) );
-    SW_REQUIRE_TRUE( server.sendMessage( 0, NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 77 ) ) );
+    SW_REQUIRE_TRUE( server.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 77 ) ) );
     run( 0.3 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;

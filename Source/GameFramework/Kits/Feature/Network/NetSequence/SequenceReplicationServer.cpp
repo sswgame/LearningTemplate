@@ -161,10 +161,10 @@ namespace sw
     uint32 SequenceReplicationServer::sendToAudience( const Play& play )
     {
         if ( play._audience == SequenceTriggerAudience::Everyone )
-            return static_cast<uint32>( _writer.broadcastMessage( *_pHost ) );
+            return static_cast<uint32>( _writer.send( *_pHost, NetSendTarget::all() ) );
         if ( play._targetConnection < 0 )
             return 0;
-        if ( _writer.sendMessage( *_pHost, play._targetConnection ) )
+        if ( _writer.send( *_pHost, NetSendTarget::connection( play._targetConnection ) ) )
             return 1;
         ++_stats._sendRejectedCount; // 대상이 떠났다
         return 0;

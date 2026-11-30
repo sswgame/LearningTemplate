@@ -216,7 +216,7 @@ namespace sw
     int32 DestructionReplicationServer::broadcastMessage()
     {
         const int32 peerCount = _pHost->getInWorldCount();
-        return countBroadcast( peerCount, _writer.broadcastMessage( *_pHost ) );
+        return countBroadcast( peerCount, _writer.send( *_pHost, NetSendTarget::all() ) );
     }
 
     int32 DestructionReplicationServer::countBroadcast( int32 connectedCount, int32 sentCount )
@@ -326,7 +326,7 @@ namespace sw
             return true;
         }
         // 늦은 참가는 부서진 오브젝트마다 하나씩 받는다 — 창이 차면 닫지 않고 다음 틱에 잇는다.
-        if ( _writer.trySendMessage( *_pHost, connectionID ) == false )
+        if ( _writer.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
         {
             ++_stats._sendRejectedCount;
             return false;
@@ -835,7 +835,7 @@ namespace sw
         DestructionSnapshotRequestBody body;
         body._netID = entry._netID;
         if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::SnapshotRequest>( body ) &&
-             _writer.sendMessage( *_pHost, 0 ) )
+             _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) )
             _stats._sentBytes += static_cast<uint64>( _writer.getByteCount() );
     }
 

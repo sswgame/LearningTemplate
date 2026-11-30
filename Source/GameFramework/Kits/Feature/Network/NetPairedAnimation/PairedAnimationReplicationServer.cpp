@@ -195,7 +195,7 @@ namespace sw
         PairedAnimationSessionEndBody body;
         body._sessionID = sessionID;
         if ( _writer.writeMessage<NetPairedAnimationMessage::Table, NetPairedAnimationMessage::SessionEnd>( body ) )
-            (void)_writer.broadcastMessage( *_pHost ); // 연결이 없으면 보낼 곳이 없다. 늦게 들어온 쪽은 재생 중인 세션만 받는다
+            (void)_writer.send( *_pHost, NetSendTarget::all() ); // 연결이 없으면 보낼 곳이 없다. 늦게 들어온 쪽은 재생 중인 세션만 받는다
         ++_stats._endSentCount;
         SW_LOG_INFO_ID( "PairedAnimationReplication.ServerEnd", "%#", NetPairedAnimationMessage::formatEventLine( "server", "end", sessionID, 0.0f ).c_str() );
     }
@@ -227,7 +227,7 @@ namespace sw
                 ++_stats._unreplicableCount;
                 continue;
             }
-            (void)_writer.broadcastMessage( *_pHost ); // 연결이 없어도 기록한다 — 나중에 들어온 쪽은 늦은 참가로 받는다
+            (void)_writer.send( *_pHost, NetSendTarget::all() ); // 연결이 없어도 기록한다 — 나중에 들어온 쪽은 늦은 참가로 받는다
             ++_stats._stateSentCount;
             SW_LOG_INFO_ID( "PairedAnimationReplication.ServerStart", "%#", NetPairedAnimationMessage::formatEventLine( "server", "start", session.getID(), state._snapshot._anchorTime ).c_str() );
             _liveSession.add( session.getID() );

@@ -11,6 +11,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include <limits>
+#include <utility>
 
 namespace sw
 {
@@ -178,33 +179,40 @@ namespace sw
             VectorUtil::removeValue( _listHandler, nullptr );
     }
 
+    template <typename Visitor>
+    void NetMessageRouter::forEachHandler( Visitor&& visit ) const
+    {
+        for ( INetMessageHandler* const pHandler : _listHandler )
+        {
+            if ( pHandler != nullptr ) // 도는 중에 풀린 칸(위의 알리는 순회)
+                visit( *pHandler );
+        }
+    }
+
     uint32 NetMessageRouter::findWireVersion( uint8 rangeBase ) const
     {
-        for ( const INetMessageHandler* pHandler : _listHandler )
+        uint32 foundVersion = INetMessageHandler::kNoMessageTable;
+        forEachHandler( [rangeBase, &foundVersion]( const INetMessageHandler& handler )
         {
-            if ( pHandler == nullptr )
-                continue; // 도는 중에 풀린 칸(`forEachHandler`)
-            const uint32 wireVersion = pHandler->getWireVersion();
-            if ( pHandler->getMessageRangeBase() == rangeBase && wireVersion != INetMessageHandler::kNoMessageTable )
-                return wireVersion;
-        }
-        return INetMessageHandler::kNoMessageTable;
+            const bool bFirstMatch = foundVersion == INetMessageHandler::kNoMessageTable && handler.getMessageRangeBase() == rangeBase;
+            if ( bFirstMatch )
+                foundVersion = handler.getWireVersion();
+        } );
+        return foundVersion;
     }
 
     void NetMessageRouter::sendWireVersions( INetPeers& peers, int32 connectionID )
     {
         vector<PeerWireVersion> listOwn;
-        for ( const INetMessageHandler* pHandler : _listHandler )
+        std::as_const( *this ).forEachHandler( [&listOwn]( const INetMessageHandler& handler )
         {
-            if ( pHandler == nullptr )
-                continue; // 도는 중에 풀린 칸(`forEachHandler`)
-            const uint32 wireVersion = pHandler->getWireVersion();
-            const uint8  rangeBase   = pHandler->getMessageRangeBase();
+            const uint32 wireVersion = handler.getWireVersion();
+            const uint8  rangeBase   = handler.getMessageRangeBase();
             const bool   bListed     = VectorUtil::containsIf( listOwn, [rangeBase]( const PeerWireVersion& entry )
                   { return entry._rangeBase == rangeBase; } );
             if ( wireVersion != INetMessageHandler::kNoMessageTable && bListed == false )
                 listOwn.push_back( PeerWireVersion{ wireVersion, rangeBase } );
-        }
+        } );
         if ( listOwn.empty() )
             return;
         NetMessageWriter messageWriter;
@@ -216,9 +224,9 @@ namespace sw
             writer.writeUint32( entry._wireVersion );
         }
         if ( connectionID == constant::invalid_index::kInt32 )
-            (void)messageWriter.sendToPeers( peers, NetChannelKind::ReliableOrdered ); // 연결이 없으면 보낼 곳이 없다 — 연결이 열릴 때 다시 보낸다
+            (void)messageWriter.sendRaw( peers, NetSendTarget::peers(), NetChannelKind::ReliableOrdered ); // 연결이 없으면 보낼 곳이 없다 — 연결이 열릴 때 다시 보낸다
         else
-            (void)messageWriter.send( peers, connectionID, NetChannelKind::ReliableOrdered ); // 닫히는 중이면 보낼 곳이 없다
+            (void)messageWriter.sendRaw( peers, NetSendTarget::connection( connectionID ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 보낼 곳이 없다
     }
 
     void NetMessageRouter::receiveWireVersions( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -350,7 +358,7 @@ namespace sw
             return; // 붙으면 서버의 알림을 받고 다시 정한다
         NetMessageWriter messageWriter;
         messageWriter.begin( NetMessageRange::kRouterPresenceKind ).writeBits( _worldGeneration, 8 );
-        (void)messageWriter.send( peers, 0, NetChannelKind::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
+        (void)messageWriter.sendRaw( peers, NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
     }
 
     void NetMessageRouter::receivePresence( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -391,9 +399,9 @@ namespace sw
         body.writeBits( _announcedGeneration, 8 );
         body.writeVarUint( _worldSceneID );
         if ( connectionID == constant::invalid_index::kInt32 )
-            (void)messageWriter.sendToPeers( peers, NetChannelKind::ReliableOrdered ); // 연결이 없으면 보낼 곳이 없다 — 연결이 열릴 때 보낸다
+            (void)messageWriter.sendRaw( peers, NetSendTarget::peers(), NetChannelKind::ReliableOrdered ); // 연결이 없으면 보낼 곳이 없다 — 연결이 열릴 때 보낸다
         else
-            (void)messageWriter.send( peers, connectionID, NetChannelKind::ReliableOrdered ); // 닫히는 중이면 보낼 곳이 없다
+            (void)messageWriter.sendRaw( peers, NetSendTarget::connection( connectionID ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 보낼 곳이 없다
     }
 
     void NetMessageRouter::receiveWorldGeneration( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -438,7 +446,7 @@ namespace sw
         BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterClockKind );
         body.writeBits( _worldGeneration, 8 );
         body.writeVarUint( _worldClock.getWholeTick() );
-        (void)messageWriter.broadcast( peers, NetChannelKind::Unreliable ); // 잃어도 다음 것이 더 새 시각이다
+        (void)messageWriter.sendRaw( peers, NetSendTarget::all(), NetChannelKind::Unreliable ); // 잃어도 다음 것이 더 새 시각이다
     }
 
     void NetMessageRouter::receiveWorldClock( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -542,7 +550,7 @@ namespace sw
         writer.writeBits( held._buffer[0], 8 );
         writer.writeBits( static_cast<uint32>( reason ), 2 );
         writer.writeVarUint( held._key );
-        (void)messageWriter.send( peers, held._connectionID, NetChannelKind::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
+        (void)messageWriter.sendRaw( peers, NetSendTarget::connection( held._connectionID ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
     }
 
     void NetMessageRouter::receiveDeliveryFailed( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -701,10 +709,9 @@ namespace sw
         }
         _limitedKindCount = 0;
         _listPollCount.clear();
-        for ( INetMessageHandler* pHandler : _listHandler )
+        std::as_const( *this ).forEachHandler( [this]( INetMessageHandler& handler )
         {
-            if ( pHandler == nullptr )
-                continue; // 도는 중에 풀린 칸(`forEachHandler`)
+            INetMessageHandler* const     pHandler      = &handler;
             const uint8                   rangeBase     = pHandler->getMessageRangeBase();
             const uint16                  kindMask      = pHandler->getMessageKindMask();
             const uint16                  notifiedMask  = pHandler->getNotifiedKindMask();
@@ -733,7 +740,7 @@ namespace sw
                 _arrKindMaxPerPoll[kind] = static_cast<uint16>( MathUtil::min( maxPerPoll, uint32{ 0xFFFF } ) );
                 _arrKindLimitIndex[kind] = static_cast<uint8>( _limitedKindCount++ );
             }
-        }
+        } );
     }
 
     void NetMessageRouter::dispatchNotification( const NetDeliveryNotification& notification )
@@ -957,6 +964,6 @@ namespace sw
         const bool bCannotRelay = peers.isServer() == false || context._pMessage == nullptr || context._messageSize <= 0;
         if ( bCannotRelay )
             return 0;
-        return peers.broadcast( context._channel, context._pMessage, context._messageSize, context._connectionID );
+        return peers.send( NetSendTarget::all( context._connectionID ), context._channel, context._pMessage, context._messageSize );
     }
 } // namespace sw
