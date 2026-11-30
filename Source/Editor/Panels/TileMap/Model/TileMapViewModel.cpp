@@ -91,10 +91,10 @@ namespace sw::editor
             startNewMap();
             return ToolAssetLoadResult::Missing;
         }
-        return loadXML( _pathBuffer.c_str() );
+        return load( _pathBuffer.c_str() );
     }
 
-    ToolAssetLoadResult TileMapViewModel::loadXML( string_view assetRelativePath )
+    ToolAssetLoadResult TileMapViewModel::load( string_view assetRelativePath )
     {
         TileMapXMLData            data;
         const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( data, assetRelativePath, &_status );
@@ -127,7 +127,7 @@ namespace sw::editor
     void TileMapViewModel::applyText( string_view text )
     {
         TileMapXMLData restored;
-        if ( text.empty() == false && restored.loadFromXML( text ) == false )
+        if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
             SW_LOG_WARNING_ID( "TileMapViewModel.TileMapUndoSnapshot", "Tile map undo snapshot could not be read - showing an empty map" );
         applyMapData( restored );
     }

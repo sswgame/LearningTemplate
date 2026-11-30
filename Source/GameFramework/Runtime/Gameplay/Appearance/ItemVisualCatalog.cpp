@@ -534,7 +534,7 @@ namespace sw
         return stageIndex;
     }
 
-    bool ItemVisualCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool ItemVisualCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

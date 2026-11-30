@@ -175,7 +175,7 @@ namespace sw
                 param._category = params._category;
                 param._symmetry = params._symmetry;
                 param._socket   = params._socket;  // 부착 매개변수만 필수 — 아래에서 확인한다
-                param._palette  = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`loadFromXML`)
+                param._palette  = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
                 param._min      = params._min;
                 param._max      = params._max;
                 if ( param._name.empty() || inoutSchema.findParameter( param._name ) != nullptr )
@@ -259,7 +259,7 @@ namespace sw
 
             /**
              * @brief 판 올림 단계 묶음(`<Migration toVersion="n">` — 자식 `Rename` · `Split` · `PaletteIndexToColor` · `Remove`)을 읽습니다.
-             * @details 판은 1 부터 빈 판 없이 차례로 적는다(n 은 지금까지 읽은 묶음 수 + 1). 견본 묶음은 카탈로그가 다 읽은 뒤 잇는다(`loadFromXML`).
+             * @details 판은 1 부터 빈 판 없이 차례로 적는다(n 은 지금까지 읽은 묶음 수 + 1). 견본 묶음은 카탈로그가 다 읽은 뒤 잇는다(`load`).
              */
             static void readMigration( const XMLNode& node, CustomizationSchemaDef& inoutSchema, ValidationContext& context, string_view sourceName )
             {
@@ -424,7 +424,7 @@ namespace sw
         return VectorUtil::findBy<&CustomizationParamDef::_name>( _listParameter, name );
     }
 
-    bool CustomizationSchemaCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool CustomizationSchemaCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

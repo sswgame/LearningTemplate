@@ -35,7 +35,7 @@ namespace sw::editor
     BonePoseEditModel::BonePoseEditModel( CommandStack& stack )
         : _skeleton{}
         , _override{}
-        , _state{ stack, _override.saveToXMLText() }
+        , _state{ stack, _override.saveToString() }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _override; } ),
@@ -190,7 +190,7 @@ namespace sw::editor
         if ( loaded.loadFromDetachedText( xmlText, sourceName ) == false )
             return false;
         _override = std::move( loaded );
-        _state.reset( _override.saveToXMLText() );
+        _state.reset( _override.saveToString() );
         return true;
     }
 
@@ -208,12 +208,12 @@ namespace sw::editor
     void BonePoseEditModel::clear()
     {
         _override = ReferencePoseOverride{};
-        _state.reset( _override.saveToXMLText() );
+        _state.reset( _override.saveToString() );
     }
 
     bool BonePoseEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
     {
-        const string           text  = _override.saveToXMLText();
+        const string           text  = _override.saveToString();
         const AssetWriteResult saved = writer.save( path, [&text]( const AbsolutePath& writable )
         { return AssetComposer::saveText( writable, AssetSaveText::makeComplete( text ) ); } ); // 뼈마다 모든 칸을 쓴다
         if ( saved == AssetWriteResult::Refused )

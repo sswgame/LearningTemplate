@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 사본을 되돌리기 글(`captureText`)로 바꿉니다. 고른 노드 · 놓을 노드를 풉니다. 읽지 못하면 오류를 남기고 빈 그래프로 둡니다(이 모델이 쓴 글이라 결함이다). */
         void restore( string_view xmlText );
         /** @brief 되돌리기 · dirty 판정에 쓰는 사본의 글입니다. */
-        string captureText() const { return _editGraph.saveToXMLText(); }
+        string captureText() const { return _editGraph.saveToString(); }
         /** @brief 검사를 통과하면 @p diskPath 에 쓰고 true 입니다. 통과하지 못하면 쓰지 않고 오류를 남긴다(사본은 남아 계속 고칠 수 있다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& diskPath ) const;
         /** @brief 미리 듣기를 낼 오디오가 준비됐으면 true 입니다(에디터 오디오 서비스 — 창은 오디오를 직접 보지 않는다, MVVM 계약). */

@@ -25,7 +25,7 @@ namespace sw
         } );
     }
 
-    bool TimingJudge::loadFromXML( const XMLNode& node, ValidationContext& context, bool ( *pfnHandRead )( const utf8* pName ) )
+    bool TimingJudge::load( const XMLNode& node, ValidationContext& context, bool ( *pfnHandRead )( const utf8* pName ) )
     {
         // 적지 않은 칸은 TimingWindow 의 초기값이다. `width` 는 앞뒤 폭을 함께 정하고, `early` · `late` 가 각자 덮는다.
         // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
@@ -48,7 +48,7 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "TimingWindows", root ) && loadFromXML( root, context ) && _listWindow.empty() == false;
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "TimingWindows", root ) && load( root, context ) && _listWindow.empty() == false;
         (void)context.report();
         return bLoaded;
     }

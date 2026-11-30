@@ -1090,7 +1090,7 @@ namespace sw
             unique_ptr<InnerScene> pInner = make_unique<InnerScene>();
             pInner->_pScene               = make_unique<Scene>( "SceneSave.Instance", _services );
             pInner->_pScene->setBuildAllDataLayers();
-            const bool bBuilt = pInner->_doc.loadXML( AssetID{ scenePath } ) && pInner->_pScene->instantiate( pInner->_doc );
+            const bool bBuilt = pInner->_doc.load( AssetID{ scenePath }, SerializeFormat::XML ) && pInner->_pScene->instantiate( pInner->_doc );
             if ( bBuilt )
             {
                 pInner->_pScene->collectSavedIDMap( pInner->_mapSavedID );

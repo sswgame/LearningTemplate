@@ -4953,6 +4953,14 @@
     "readRequired": "JSONValue::readMember( key, Requirement::Required, T& ) — JSON 멤버 읽기도 필수 여부를 이름 대신 Requirement 인자로 고른다(2026-12-01)",
     "readOptional": "JSONValue::readMember( key, Requirement::Optional, T& ) — JSON 멤버 읽기도 필수 여부를 이름 대신 Requirement 인자로 고른다(2026-12-01)",
     "readOptionalInto": "JSONValue::readMember( key, Requirement::Optional, T& ) — JSON 멤버 읽기도 필수 여부를 이름 대신 Requirement 인자로 고른다(2026-12-01)",
+    "loadFromXML": "load — XML 하나만 읽는 형식은 이름에서 형식 낱말을 뺀다 — 형식이 여럿이면 load( …, SerializeFormat ), 에셋 id 없는 글(Material · TileMapXMLData)은 loadFromDetachedText(2026-12-01)",
+    "saveToXMLText": "saveToString — 글로 쓰는 입구는 형식 낱말 없이 saveToString 하나다(Material · AnimationSet · XMLDocument 와 같은 이름)(2026-12-01)",
+    "loadXMLFromDiskFile": "loadFromDiskFile — 디스크 파일 읽기는 형식 낱말 없이 loadFromDiskFile 하나다(PrefabAsset · Material 과 같은 이름)(2026-12-01)",
+    "saveXMLDelta": "saveDelta — 부모 차이 저장은 XML 하나뿐이라 형식 낱말을 뺀다(2026-12-01)",
+    "loadXMLChained": "loadChained — 씬 사슬 읽기는 XML 하나뿐이라 형식 낱말을 뺀다(2026-12-01)",
+    "loadXML": "SceneDocument::load( assetID, SerializeFormat::XML ) · TileMapViewModel::load( path ) — 형식은 함수 이름이 아니라 인자로 가른다, 호출마다 형식 인자를 붙여야 해 reapply 하지 않는다(2026-12-01)",
+    "loadBinary": "SceneDocument::load( assetID, SerializeFormat::Binary ) — 형식은 함수 이름이 아니라 인자로 가른다, 호출마다 형식 인자를 붙여야 해 reapply 하지 않는다(2026-12-01)",
+    "saveBinary": "SceneDocument::save( absPath, SerializeFormat::Binary ) — 형식은 함수 이름이 아니라 인자로 가른다, 호출마다 형식 인자를 붙여야 해 reapply 하지 않는다(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

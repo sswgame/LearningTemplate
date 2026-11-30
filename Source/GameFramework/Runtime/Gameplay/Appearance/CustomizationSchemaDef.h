@@ -317,7 +317,7 @@ namespace sw
     class SW_GF_API CustomizationSchemaCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear()
         {
             _listSchema.clear();

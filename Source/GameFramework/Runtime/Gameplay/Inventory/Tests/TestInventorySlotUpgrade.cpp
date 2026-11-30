@@ -74,7 +74,7 @@ SW_TEST_CASE( InventorySlotUpgradeTest, UnversionedValuesNeverReachBytes )
         <Color name="Tint" default="1 1 1 1"/></Schema></CustomizationSchemaCatalog>)" ) );
     CustomizationSchemaCatalog schemas;
     ValidationContext          context;
-    SW_REQUIRE_TRUE( schemas.loadFromXML( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" ) );
+    SW_REQUIRE_TRUE( schemas.load( document.getRoot( "CustomizationSchemaCatalog" ), context, "test" ) );
     CustomizationValue tint;
     tint._parameter = hashed_string( "Tint" );
     tint._number    = kRed;

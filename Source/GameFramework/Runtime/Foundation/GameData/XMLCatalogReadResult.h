@@ -204,7 +204,7 @@ namespace sw
         {
             // 스스로 읽는 값(경험치 곡선 · 판정 창)은 스키마로 읽지 않고 그 읽기를 부른다.
             if constexpr ( GameDataXML::HasOwnRead<TDef>::value )
-                return outSetting.loadFromXML( node, context );
+                return outSetting.load( node, context );
             else
                 return GameDataXML::readSetting( node, context, outSetting );
         }

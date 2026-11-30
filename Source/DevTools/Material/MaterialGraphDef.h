@@ -133,7 +133,7 @@ namespace sw
         void validate( ValidationContext& context ) const;
 
         /** @brief 모든 칸을 적은 글입니다(되돌리기 기록 · 복사 버퍼). `loadFromDetachedText` 가 다시 읽습니다. */
-        [[nodiscard]] string saveToXMLText() const;
+        [[nodiscard]] string saveToString() const;
         /** @brief 파일에 씁니다. @p baseID 가 있으면 그 부모와 다른 칸만 적습니다(`ReflectedXMLFile::saveDescAsChild`). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath, const AssetID& baseID ) const;
         /** @brief 이름의 노드 번호입니다. 없으면 비어 있습니다. */

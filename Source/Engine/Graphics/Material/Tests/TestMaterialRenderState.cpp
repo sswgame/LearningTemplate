@@ -240,7 +240,7 @@ SW_TEST_CASE( MaterialRenderStateTest, PropertiesSurviveSaving )
     SW_EXPECT_TRUE( saved.find( "stencilRef=\"9\"" ) != string::npos );
 
     shared_ptr<Material> reloaded = Material::create();
-    SW_REQUIRE_TRUE( reloaded->loadFromXML( saved ) );
+    SW_REQUIRE_TRUE( reloaded->loadFromDetachedText( saved ) );
     SW_EXPECT_EQUAL( -2, reloaded->getRenderQueue() );
     SW_EXPECT_EQUAL( material->getRenderStateOverride().computeHash(), reloaded->getRenderStateOverride().computeHash() );
     SW_EXPECT_EQUAL( material->getPermutationHash(), reloaded->getPermutationHash() );
@@ -415,7 +415,7 @@ SW_TEST_CASE( MaterialRenderStateTest, SurfaceModelEmitsItsDefines )
         SW_EXPECT_TRUE_MSG( VectorUtil::contains( listDefine, string( kMaterialForwardOnlyDefine ) ) == modelCase._bForwardOnly, modelCase._pModel );
 
         shared_ptr<Material> reloaded = Material::create();
-        SW_REQUIRE_TRUE_MSG( reloaded->loadFromXML( material->saveToString() ), modelCase._pModel );
+        SW_REQUIRE_TRUE_MSG( reloaded->loadFromDetachedText( material->saveToString() ), modelCase._pModel );
         SW_EXPECT_TRUE_MSG( reloaded->getDesc()._surfaceModel == material->getDesc()._surfaceModel, modelCase._pModel );
         SW_EXPECT_EQUAL( material->getPermutationHash(), reloaded->getPermutationHash() );
     }

@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @struct ItemFragmentType
-     * @brief 아이템 조각 형식 하나의 등록 줄입니다. `<Item>` 의 자식 원소 이름이 형식 이름이고, 읽기는 그 형식의 정의 구조체(`REFLECT`, 손 읽기면 `loadFromXML`)로 한다.
+     * @brief 아이템 조각 형식 하나의 등록 줄입니다. `<Item>` 의 자식 원소 이름이 형식 이름이고, 읽기는 그 형식의 정의 구조체(`REFLECT`, 손 읽기면 `load`)로 한다.
      * @details 언리얼 Lyra `ULyraInventoryItemFragment` 의 자리다. 키트는 자기 조각 형식을 .cpp 에서 `SW_ITEM_FRAGMENT` 한 줄로 올리고, 아이템은 공통 `ItemCatalog` 하나에 모인다.
      *          조각 형식은 `static constexpr const utf8* kFragmentName` 을 둔다. 이름은 등록부가 대소문자를 무시하고 겹침을 거절하므로 이름 하나가 형식 하나를 가리킨다.
      *          새 조각 이름은 `ItemCatalog.cpp` 의 선언 표(`kArrDeclaredFragment`)에도 적는다. 키트 DLL 이 없는 바이너리는 그 표로 오타와 안 올라온 키트의 조각을 가른다.

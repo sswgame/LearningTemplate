@@ -83,7 +83,7 @@ SW_TEST_CASE( InstancedMeshPackingTest, PackedAnchorMergesStaticMeshMembers )
     const test::ScopedScratchDomain domain;
     Util::writeScenes( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
     SW_REQUIRE_TRUE( doc._listSceneObjectNode.empty() == false );
     SW_EXPECT_TRUE( doc._listSceneObjectNode[0]._instancePacking == SceneInstancePacking::StaticMeshes ); // 내부 씬의 설정이 앵커에 실렸다
     SW_REQUIRE_EQUAL( size_t{ 6 }, doc._listSceneObjectNode.size() );
@@ -119,7 +119,7 @@ SW_TEST_CASE( InstancedMeshPackingTest, UnpackedSourceKeepsMemberEntities )
     const test::ScopedScratchDomain domain;
     Util::writeScenes( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
     Scene scene{ "Outer" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
     SW_EXPECT_TRUE( scene.getObjectManager()->findGameObjectByName( hashed_string( "Village/Rock1" ) ) != nullptr );
@@ -142,7 +142,7 @@ SW_TEST_CASE( InstancedMeshPackingTest, RenderFlagsSplitAndCarryIntoPackedMesh )
                                                                Util::makeMesh( "2", "Rock2", "2,0,0", "true", Util::kNoAttach, "<_renderFlags _bCastShadow=\"false\" _renderLayerMask=\"2\" _lightingChannels=\"4\" />" ) } );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "rocks.scene.xml" ), scene ).has_value() );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "rocks.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "rocks.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCooker::packStaticMeshes( SceneEngineSubsystems::makeFromBoundEngine(), doc, "rocks.scene.xml" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, doc._listSceneObjectNode.size() ); // 바위마다 한 묶음
 

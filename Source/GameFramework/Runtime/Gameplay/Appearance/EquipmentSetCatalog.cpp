@@ -40,7 +40,7 @@ namespace sw
 
 namespace sw
 {
-    bool EquipmentSetCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool EquipmentSetCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

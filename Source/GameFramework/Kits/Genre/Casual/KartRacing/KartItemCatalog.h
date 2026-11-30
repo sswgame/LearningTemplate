@@ -52,7 +52,7 @@ namespace sw
         static constexpr const utf8* kFragmentName = "KartItem";
 
         /** @brief 스키마 칸을 읽고, 날거나 놓이는 종류가 `projectile` 을 적었는지 봅니다. 빠졌으면 오류이고 false 입니다(그 아이템이 카탈로그에서 빠진다). */
-        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
 
         PROPERTY( Name = "projectile" )
         CatalogKey<ProjectileDef> _projectileID{}; ///< 날아가거나 놓이는 종류의 탄 정의 id(`ProjectileCatalog`). 탄의 속력 0 은 놓인 채 남고, 수명 0 은 맞을 때까지 남는다

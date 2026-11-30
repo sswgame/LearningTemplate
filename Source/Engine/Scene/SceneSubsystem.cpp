@@ -686,13 +686,13 @@ namespace sw
                 ScopedTimer parentTimer{ "Scene.save.base" };
                 Scene       parentScene{ "SceneSave.Base", pScene->getSceneEngineSubsystems() };
                 parentScene.setBuildAllDataLayers();
-                bParentMade = parentSource.loadXML( AssetID{ doc._baseScenePath } ) && parentScene.instantiate( parentSource ) && parentScene.serializeToDocument( parent );
+                bParentMade = parentSource.load( AssetID{ doc._baseScenePath }, SerializeFormat::XML ) && parentScene.instantiate( parentSource ) && parentScene.serializeToDocument( parent );
             }
             bool bWritten = false;
             if ( bParentMade )
             {
                 ScopedTimer writeTimer{ "Scene.save.write" };
-                bWritten = doc.saveXMLDelta( absPath, parent );
+                bWritten = doc.saveDelta( absPath, parent );
             }
             if ( bWritten == false )
             {

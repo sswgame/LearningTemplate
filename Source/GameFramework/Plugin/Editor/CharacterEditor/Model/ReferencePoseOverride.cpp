@@ -100,7 +100,7 @@ namespace sw
         }
     }
 
-    string ReferencePoseOverride::saveToXMLText() const
+    string ReferencePoseOverride::saveToString() const
     {
         XMLDocument document;
         XMLNode     root = document.appendRoot( "ReferencePose" );

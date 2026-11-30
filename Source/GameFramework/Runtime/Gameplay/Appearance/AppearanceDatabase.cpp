@@ -223,21 +223,21 @@ namespace sw
         const utf8* pName = root.getName();
         ++_revision;
         if ( XMLNode::isSameName( pName, "SlotCatalog" ) )
-            return _content._slotCatalog.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._slotCatalog.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "EquipmentSetCatalog" ) )
-            return _content._sets.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._sets.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "ItemVisualCatalog" ) )
-            return _content._visuals.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._visuals.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "CustomizationSchemaCatalog" ) )
-            return _content._schemas.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._schemas.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "AppearanceRuleCatalog" ) )
-            return _content._rules.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._rules.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "CharacterAppearanceCatalog" ) )
-            return _content._presets.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._presets.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "BodyProfileCatalog" ) )
-            return _content._bodyProfiles.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._bodyProfiles.load( root, _content._loadIssues, sourceName );
         if ( XMLNode::isSameName( pName, "SkinLayerCatalog" ) )
-            return _content._skinLayers.loadFromXML( root, _content._loadIssues, sourceName );
+            return _content._skinLayers.load( root, _content._loadIssues, sourceName );
         _content._loadIssues.addError( "Appearance.RootUnknown", "%#: unknown appearance data root <%#>", sourceName, pName );
         return false;
     }

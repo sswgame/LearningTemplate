@@ -230,7 +230,7 @@ namespace sw
          */
         [[nodiscard]] static string makeXMLText( const PairedAnimationContentDef& content, AssetFieldWrite fieldWrite );
         /** @brief 지금 내용을 파일 형식으로 씁니다(`makeXMLText`). */
-        string saveToXMLText() const { return makeXMLText( _content, AssetFieldWrite::OmitDefaults ); }
+        string saveToString() const { return makeXMLText( _content, AssetFieldWrite::OmitDefaults ); }
         /** @brief 파일 한 장의 내용입니다. */
         const PairedAnimationContentDef& getContent() const { return _content; }
 

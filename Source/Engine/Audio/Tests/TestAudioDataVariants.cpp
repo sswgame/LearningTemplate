@@ -140,11 +140,11 @@ SW_TEST_CASE( AudioDataVariantTest, DeltaRoundTrips )
 
     const DataInheritanceSchema schema = DataInheritanceSchema::makeFromType( *AudioEventLibrary::StaticType() );
     string                      delta;
-    SW_REQUIRE_TRUE( DataInheritance::makeDelta( edited.saveToXMLText(), parent.saveToXMLText(), schema, "parent.audioevents.xml", delta ) );
+    SW_REQUIRE_TRUE( DataInheritance::makeDelta( edited.saveToString(), parent.saveToString(), schema, "parent.audioevents.xml", delta ) );
     SW_EXPECT_TRUE( delta.find( "_base=\"parent.audioevents.xml\"" ) != string::npos );
     SW_EXPECT_TRUE( delta.find( "Fire" ) == string::npos );
 
-    AudioParentSource source{ parent.saveToXMLText() };
+    AudioParentSource source{ parent.saveToString() };
     string            flat;
     SW_REQUIRE_TRUE( DataInheritance::flatten( delta, "child", schema, source, flat ) );
     AudioEventLibrary reloaded;
@@ -168,7 +168,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetSavesOnlyItsDifference )
     SW_EXPECT_TRUE( pHeavy->_parentEvent == hashed_string( "Step" ) ); // 읽기가 부모 표시를 남긴다
     pHeavy->_pitchMax = 3.0f;
 
-    const string saved = library.saveToXMLText();
+    const string saved = library.saveToString();
     SW_REQUIRE_FALSE( saved.empty() );
     SW_EXPECT_TRUE( saved.find( "_parentEvent=\"Step\"" ) != string::npos );
     SW_EXPECT_EQUAL( saved.find( "_priority=\"40\"" ), saved.rfind( "_priority=\"40\"" ) ); // 부모의 것 한 번 — 프리셋은 물려받은 칸을 적지 않는다
@@ -182,7 +182,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetSavesOnlyItsDifference )
     SW_EXPECT_EQUAL( 40, pReloaded->_priority );
     SW_EXPECT_TRUE( pReloaded->_bus == hashed_string( "sfx" ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( pReloaded->_listClip.size() ) );
-    SW_EXPECT_TRUE( reloaded.saveToXMLText() == saved );
+    SW_EXPECT_TRUE( reloaded.saveToString() == saved );
 }
 
 /** @brief [AudioDataVariantTest] 프리셋 부모가 라이브러리에 없으면 검사가 거르고, 저장 글은 비어 쓰지 않는다 */
@@ -194,7 +194,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetWithMissingParentIsNotSaved )
     SW_REQUIRE_TRUE( library.loadFromDetachedText( Util::kLibrary ) );
     library.findEvent( hashed_string( "Fire" ) )->_parentEvent = hashed_string( "Missing" );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( library, "edited" ) );
-    SW_EXPECT_TRUE( library.saveToXMLText().empty() );
+    SW_EXPECT_TRUE( library.saveToString().empty() );
 }
 
 /** @brief [AudioDataVariantTest] 오디오는 PingPong 을 재생하지 못한다 — 이벤트도 음악 구간도 검사가 거른다 */
@@ -279,5 +279,5 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( reloaded.loadFromAsset( test::ScopedScratchDomain::makeID( "child.audiograph.xml" ) ) );
     SW_EXPECT_NEAR( 3.0f, reloaded._durationSeconds, 0.0f );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._listNode.size() ) );
-    SW_EXPECT_EQUAL( graph.saveToXMLText(), reloaded.saveToXMLText() );
+    SW_EXPECT_EQUAL( graph.saveToString(), reloaded.saveToString() );
 }

@@ -299,7 +299,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 
     // 쿠커와 같은 길: 문서를 짓고 상태를 굽는 엔티티 오브젝트를 모은다.
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
     Scene built{ "RoadCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
@@ -383,7 +383,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_EQUAL( Util::makeScratchID( "flatten.scene.cooked.heightfield" ), outputID );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
     Scene built{ "Flatten" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
@@ -414,7 +414,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 {
     const test::ScopedScratchDomain domain;
     SceneDocument                   doc{};
-    SW_REQUIRE_TRUE( doc.loadXML( AssetID{ "game/playground/kartracing/maps/circuit.scene.xml" } ) );
+    SW_REQUIRE_TRUE( doc.load( AssetID{ "game/playground/kartracing/maps/circuit.scene.xml" }, SerializeFormat::XML ) );
     Scene built{ "CircuitCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     GameObject* const pDirector = built.getObjectManager()->findGameObjectByName( hashed_string( "Director" ) );
@@ -482,7 +482,7 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
     Scene built{ "Outer" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;

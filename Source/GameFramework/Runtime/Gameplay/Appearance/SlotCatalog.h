@@ -56,7 +56,7 @@ namespace sw
     class SW_GF_API SlotCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear();
 
         [[nodiscard]] optional<int32>    findSlotIndex( const hashed_string& slot ) const;

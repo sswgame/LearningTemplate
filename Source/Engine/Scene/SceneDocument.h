@@ -197,12 +197,12 @@ namespace sw
 
         string                  _name;
         string                  _sourcePath;
-        string                  _baseScenePath;       ///< 씬 상속의 부모(루트의 `_base`). 읽을 때 펼치고 저장이 차이로 쓴다(`saveXMLDelta`). 쿠킹본은 비어 있다
+        string                  _baseScenePath;       ///< 씬 상속의 부모(루트의 `_base`). 읽을 때 펼치고 저장이 차이로 쓴다(`saveDelta`). 쿠킹본은 비어 있다
         SceneSettings           _sceneSettings{};     ///< 씬 파일의 `<SceneSettings>`(형식 판 2부터 필수)
         vector<SceneObjectNode> _listSceneObjectNode; ///< 늘 올라 있는 엔티티. 스트리밍하지 않는 씬은 모든 엔티티다
         vector<StreamingCell>   _listStreamingCell;   ///< 셀로 나눈 엔티티(쿠킹본에만, z · x 오름차순). XML 로는 쓰지 않는다
         /**
-         * @brief 셀 엔티티(인스턴스 멤버 제외)의 가장 큰 파일 id 입니다 — 쿠킹본 머리에 실린다(`saveBinary` 가 셀 내용에서 세고 `loadBinary` 가 읽는다).
+         * @brief 셀 엔티티(인스턴스 멤버 제외)의 가장 큰 파일 id 입니다 — 쿠킹본 머리에 실린다(바이너리 `save` 가 셀 내용에서 세고 바이너리 `load` 가 읽는다).
          * @details 색인만 읽은 셀은 내용을 모른다. 씬이 새 오브젝트에 줄 파일 id(`Scene::computeNextFileID`)가 내려간 셀의 엔티티와 겹치지 않게 이 값 위에서 고른다.
          *          메모리에 든 셀(쿠커가 나눈 문서 · 테스트)은 0 이어도 된다 — 스트리밍이 내용에서 다시 센다(`SceneStreamingSubsystem::beginWorld`).
          */
@@ -211,21 +211,31 @@ namespace sw
 
         /** @brief 빌드(Shipping/Dev)와 파일 존재 여부에 따라 알맞은 포맷(바이너리 우선)으로 로드합니다. */
         [[nodiscard]] SW_API bool load( const AssetID& assetID );
-        /** @brief 에셋 id 의 XML 을 로드합니다. OS 경로는 받지 않습니다(디스크 파일은 `loadXMLFromDiskFile`). */
-        [[nodiscard]] SW_API bool loadXML( const AssetID& assetID );
+        /**
+         * @brief 에셋 id 의 형식 @p format 파일을 로드합니다. OS 경로는 받지 않습니다(디스크 파일은 `loadFromDiskFile`). JSON 씬은 없어 오류로 false 입니다.
+         * @details 바이너리(SCN1)는 월드 설정 · 늘 올라 있는 엔티티 · 셀 색인(좌표 · 레이어 · 내용 구간)만 읽는다. 셀 내용은 스트리밍이 셀을 올릴 때 그 구간만
+         *          비동기로 읽어 워커에서 푼다(`readStreamingCellContent`, 언리얼 World Partition 의 셀 패키지 비동기 로드).
+         *          읽기 입구(`load` · `loadFromDiskFile`)는 새 문서에 읽고 다 읽었을 때만 옮긴다. 실패하면 문서는 부르기 전 그대로다.
+         */
+        [[nodiscard]] SW_API bool load( const AssetID& assetID, SerializeFormat format );
         /**
          * @brief 디스크 파일에서 XML 을 로드합니다. 에셋 id 로 풀지 않고 팩을 보지 않습니다.
-         * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — OS 경로를 `loadXML` 에 넣으면 모든 구성에서 오류로 거절합니다.
+         * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — OS 경로를 `load` 에 넣으면 모든 구성에서 오류로 거절합니다.
          *          게임 런타임 코드는 쓰지 않습니다.
          */
-        [[nodiscard]] SW_API bool loadXMLFromDiskFile( const AbsolutePath& diskPath );
-        /** @brief XML 을 디스크 경로에 저장합니다. 셀로 나눈 문서(쿠킹본, `_listStreamingCell`)는 쓰지 않고 false 입니다 — 셀의 엔티티를 잃는다. */
+        [[nodiscard]] SW_API bool loadFromDiskFile( const AbsolutePath& diskPath );
+        /** @brief XML 을 디스크 경로에 저장합니다(`save( absPath, SerializeFormat::XML )`, 에셋 저장 계약 `AssetWriter::save` 가 부르는 이름). */
         [[nodiscard]] SW_API bool saveToFile( const AbsolutePath& absPath ) const;
+        /**
+         * @brief 형식 @p format 으로 디스크 경로에 저장합니다. JSON 씬은 없어 오류로 false 입니다.
+         * @details XML 은 셀로 나눈 문서(쿠킹본, `_listStreamingCell`)를 쓰지 않고 false 다(셀의 엔티티를 잃는다). 바이너리(SCN1)는 월드 설정과 셀까지 쓴다.
+         */
+        [[nodiscard]] SW_API bool save( const AbsolutePath& absPath, SerializeFormat format ) const;
         /**
          * @brief 씬 상속 문서를 부모 @p parent 와의 차이로 저장합니다(`_baseScenePath` 가 차 있어야 합니다).
          * @param parent 같은 직렬화기로 쓴 부모입니다(부모를 지어 `Scene::serializeToDocument` 로 쓴 것). 손으로 쓴 글과 비교하면 값이 같아도 모두 다르게 나온다(`DataInheritance::makeDelta`).
          */
-        [[nodiscard]] SW_API bool saveXMLDelta( const AbsolutePath& absPath, const SceneDocument& parent ) const;
+        [[nodiscard]] SW_API bool saveDelta( const AbsolutePath& absPath, const SceneDocument& parent ) const;
         /** @brief 쿠킹본에 실을 필요가 없는 저작 칸(앵커의 씬 경로 · `<Part>`, 멤버의 경로)을 비웁니다. 쿠커가 부릅니다. */
         SW_API void stripAuthoringInstanceData();
         /** @brief 앵커 파일 id 에서 멤버의 id 범위를 만듭니다(0 이 아니고, 같은 앵커면 늘 같다). */
@@ -235,14 +245,6 @@ namespace sw
          * @return 앵커와 경로로 갈리지 않으면 false 입니다.
          */
         [[nodiscard]] SW_API static bool splitInstancePartPath( string_view partPath, uint64& outAnchorFileID, string_view& outRelativePath );
-        /**
-         * @brief 에셋 id 의 바이너리(SCN1)를 로드합니다(OS 경로는 받지 않습니다). 월드 설정 · 늘 올라 있는 엔티티 · 셀 색인(좌표 · 레이어 · 내용 구간)을 읽습니다.
-         * @details 셀 내용은 풀지 않는다 — 스트리밍이 셀을 올릴 때 그 구간만 비동기로 읽어 워커에서 푼다(`readStreamingCellContent`, 언리얼 World Partition 의 셀 패키지 비동기 로드).
-         *          읽기 입구(`loadBinary` · `loadXML` · `loadXMLFromDiskFile`)는 새 문서에 읽고 다 읽었을 때만 옮긴다. 실패하면 문서는 부르기 전 그대로다.
-         */
-        [[nodiscard]] SW_API bool loadBinary( const AssetID& assetID );
-        /** @brief 바이너리(SCN1)를 디스크 경로에 저장합니다. 월드 설정과 셀까지 씁니다. */
-        [[nodiscard]] SW_API bool saveBinary( const AbsolutePath& absPath ) const;
         /**
          * @brief 쿠킹본에서 셀 하나의 구간(@p pData, @p size — `StreamingCell::_contentOffset` · `_contentSize`)을 엔티티 목록으로 풉니다. 문서를 건드리지 않아 워커에서 부릅니다.
          * @return 구간이 엔티티 목록으로 읽히지 않으면(잘림 · 손상) 오류를 남기고 false 입니다. @p sourcePath 는 로그용입니다.
@@ -264,14 +266,18 @@ namespace sw
 
     private:
         /**
-         * @brief XML 읽기 입구 둘(`loadXML` · `loadXMLFromDiskFile`)이 읽은 문서를 풉니다.
+         * @brief XML 읽기 입구 둘(`load` · `loadFromDiskFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 글이 어느 쪽으로도 흘러간다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다.
          */
         [[nodiscard]] bool readXMLSource( XMLDocument& doc, bool bRead, const AssetReadOrigin& origin, const string& flattenedBaseID, AssetLoadScope& loadScope, vector<string>& inoutListChain );
-        /** @brief `loadBinary` 의 본문입니다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다. */
+        /** @brief 바이너리 `load` 의 본문입니다. 기본값 문서(`StagedRead` 의 새 값)에서 돈다. */
         [[nodiscard]] bool readBinary( const AssetID& assetID );
+        /** @brief 바이너리 `save` 의 본문입니다. */
+        [[nodiscard]] bool writeBinary( const AbsolutePath& absPath ) const;
+        /** @brief XML `save` 의 본문입니다. */
+        [[nodiscard]] bool writeXMLSource( const AbsolutePath& absPath ) const;
         /** @brief 에셋 id 의 XML 을 읽습니다. @p inoutListChain 은 지금 펼치는 씬 사슬입니다(자기 포함 · 깊이 검사). */
-        [[nodiscard]] bool loadXMLChained( const AssetID& assetID, vector<string>& inoutListChain );
+        [[nodiscard]] bool loadChained( const AssetID& assetID, vector<string>& inoutListChain );
         /** @brief 씬 인스턴스 앵커마다 넣은 씬의 엔티티를 앵커 뒤에 펼칩니다(런타임은 이 평평한 목록만 본다). 없는 씬 · 자기 포함 · 겹친 id 는 오류입니다. */
         [[nodiscard]] bool expandSceneInstances( string_view sourceName, vector<string>& inoutListChain );
         /** @brief 문서를 XML 로 만듭니다. 읽는 쪽이 받지 않는 모양이면 오류를 남기고 false 입니다. */

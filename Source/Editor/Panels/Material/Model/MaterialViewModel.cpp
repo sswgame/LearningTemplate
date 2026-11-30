@@ -75,7 +75,7 @@ namespace sw::editor
     {
         if ( text.empty() )
             return;
-        if ( _material->loadFromXML( text ) == false )
+        if ( _material->loadFromDetachedText( text ) == false )
             SW_LOG_WARNING_ID( "MaterialPanel.MaterialUndoSnapshotCould", "Material undo snapshot could not be read - the material is left as it was" );
         syncNameBuffers();
         applyLivePreview( path );

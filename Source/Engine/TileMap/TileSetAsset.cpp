@@ -320,7 +320,7 @@ namespace sw
 
     TileSetRootParams::TileSetRootParams() = default;
 
-    string TileSetContent::saveToXMLText() const
+    string TileSetContent::saveToString() const
     {
         using Internal = TileSetAssetInternal;
         XMLDocument   doc;

@@ -155,7 +155,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
     SW_EXPECT_NEAR( 2.0f, pEyes->_translation._y, 1e-6f );
     SW_EXPECT_TRUE( reloaded.findSocket( hashed_string( "Chest" ) ) == nullptr );
     SW_EXPECT_EQUAL( baseID, reloaded.getBaseID() );
-    SW_EXPECT_EQUAL( sockets.saveToXMLText(), reloaded.saveToXMLText() );
+    SW_EXPECT_EQUAL( sockets.saveToString(), reloaded.saveToString() );
 }
 
 /** @brief [AnimationNotifyTableTest] 소켓으로 맞히는 처리기는 HitWindow 뿐이다 — 그 표를 단 유닛은 화면 밖에서도 본을 갱신해야 한다(`SkeletalMeshComponent::requireBonesWhenNotRendered`). 발소리 · 카메라 흔들림 · 이벤트는 요구하지 않는다(이벤트 맞힘은 시간 단계 알림이다) */

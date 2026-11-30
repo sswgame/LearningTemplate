@@ -80,7 +80,7 @@ namespace sw
 
         // 패리 창은 판정의 유일한 근거다 — 코드가 대신 정한 창을 쓰지 않는다.
         const XMLNode parry = root.findChild( "Parry" );
-        if ( parry && rules._parryJudge.loadFromXML( parry, context ) == false )
+        if ( parry && rules._parryJudge.load( parry, context ) == false )
             bValid = false;
         if ( rules._parryJudge.getWindows().empty() )
         {

@@ -42,7 +42,7 @@ namespace sw
             context.addError( "MaterialGraph.WrongVersion", "formatVersion %# is not the current %#", _formatVersion, kAssetType._formatVersion );
     }
 
-    string MaterialGraphDef::saveToXMLText() const
+    string MaterialGraphDef::saveToString() const
     {
         return XMLSerializer::serialize( this, *StaticType() );
     }

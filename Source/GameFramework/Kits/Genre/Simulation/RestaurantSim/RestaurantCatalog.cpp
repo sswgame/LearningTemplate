@@ -89,7 +89,7 @@ namespace sw
     bool RestaurantCatalog::loadStaffCurve( const XMLNode& node, ValidationContext& context )
     {
         ExperienceCurve curve;
-        if ( curve.loadFromXML( node, context ) == false )
+        if ( curve.load( node, context ) == false )
             return false;
         _staffCurve = curve;
         return true;

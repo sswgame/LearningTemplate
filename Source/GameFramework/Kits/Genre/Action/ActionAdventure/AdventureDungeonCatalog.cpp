@@ -77,7 +77,7 @@ namespace sw
         bool                bValid   = XMLFields::readProperties( dungeonNode, dungeon, context );
         const auto          readDoor = [&]( const XMLNode& node, LockDef& outDoor )
         {
-            const bool bDoorRead = outDoor.loadFromXML( node, context );
+            const bool bDoorRead = outDoor.load( node, context );
             // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonProgress`)라 다른 아이템은 열 수단이 없다.
             const bool bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == AdventureDungeonInternal::getSmallKeyName() || outDoor._keyItem == AdventureDungeonInternal::getBossKeyName();
             if ( bDungeonKey == false )
@@ -98,7 +98,7 @@ namespace sw
         if ( circuitNode )
         {
             // 회로 검증(겹친 노드 id · 모르는 종류 · 배선 · 매개변수)은 회로가 맡는다. 실행할 때 같은 기본 레지스트리로 짓는다(`AdventureDungeonState::initialize`).
-            const bool bCircuitRead = dungeon._circuit.loadFromXML( circuitNode, context );
+            const bool bCircuitRead = dungeon._circuit.load( circuitNode, context );
             bValid                  = bCircuitRead && Gimmick::validate( dungeon._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
             if ( circuitNode.findNextSibling( "Gimmick" ) )
             {

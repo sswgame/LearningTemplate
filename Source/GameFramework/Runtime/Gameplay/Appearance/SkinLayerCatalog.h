@@ -243,7 +243,7 @@ namespace sw
     class SW_GF_API SkinLayerCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear() { _listLayer.clear(); }
 
         const SkinLayerDef*         findLayer( const hashed_string& id ) const;

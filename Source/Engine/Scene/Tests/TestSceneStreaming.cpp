@@ -351,12 +351,12 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     const auto                      saveAndLoad = [&domain]( const SceneDocument& doc, const utf8* pFileName )
     {
         const optional<AbsolutePath> binPath = AbsolutePath::tryMake( domain.makeDiskPath( pFileName ).str() );
-        const bool                   bSaved  = binPath.has_value() && doc.saveBinary( *binPath );
+        const bool                   bSaved  = binPath.has_value() && doc.save( *binPath, SerializeFormat::Binary );
         SW_EXPECT_TRUE( bSaved );
         if ( bSaved == false )
             return false;
         SceneDocument loaded{};
-        return loaded.loadBinary( test::ScopedScratchDomain::makeID( pFileName ) );
+        return loaded.load( test::ScopedScratchDomain::makeID( pFileName ), SerializeFormat::Binary );
     };
 
     SceneDocument infiniteBounds                        = Util::makeDocument( Util::kWholeBudgetMicroseconds );
@@ -403,10 +403,10 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     const test::ScopedScratchDomain domain;
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
-    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).saveBinary( *binPath ) );
+    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).save( *binPath, SerializeFormat::Binary ) );
 
     SceneDocument cooked{};
-    SW_REQUIRE_TRUE( cooked.loadBinary( test::ScopedScratchDomain::makeID( kFileName ) ) );
+    SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
     SW_REQUIRE_EQUAL( size_t{ Util::kCellCount }, cooked._listStreamingCell.size() );
     SW_EXPECT_TRUE( cooked._listStreamingCell[0].hasFileContent() );
     SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listSceneObjectNode.empty() ); // 색인만 상주한다
@@ -558,10 +558,10 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellEntities )
     const test::ScopedScratchDomain domain;
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
-    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).saveBinary( *binPath ) );
+    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).save( *binPath, SerializeFormat::Binary ) );
 
     SceneDocument cooked{};
-    SW_REQUIRE_TRUE( cooked.loadBinary( test::ScopedScratchDomain::makeID( kFileName ) ) );
+    SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
     SW_EXPECT_EQUAL( uint64{ Util::kCellCount * Util::kEntitiesPerCell }, cooked._maxCellFileID ); // 셀 셋 × 엔티티 둘 — 파일 id 1..6
 
     Scene scene{ "MaxID" };

@@ -120,7 +120,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], EditInteraction::Commit ).has_value() );
     CommandStack    reloadedStack{ kTestLimit };
     SocketEditModel reloaded{ reloadedStack };
-    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToXMLText(), "test" ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToString(), "test" ) );
     const SocketDef* pGrip = reloaded.findSocket( hashed_string( "grip" ) );
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 unit{};

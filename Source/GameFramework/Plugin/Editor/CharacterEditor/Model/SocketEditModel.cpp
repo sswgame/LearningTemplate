@@ -38,7 +38,7 @@ namespace sw::editor
         , _kinds{}
         , _mirrorRules{}
         , _listBoneName{}
-        , _state{ stack, _sockets.saveToXMLText() }
+        , _state{ stack, _sockets.saveToString() }
         , _mirrorAxis{ CoordinateAxis::X }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -53,7 +53,7 @@ namespace sw::editor
         if ( loaded.loadFromDetachedText( xmlText, sourceName, _kinds ) == false )
             return false;
         _sockets = std::move( loaded );
-        _state.reset( _sockets.saveToXMLText() );
+        _state.reset( _sockets.saveToString() );
         return true;
     }
 
@@ -71,7 +71,7 @@ namespace sw::editor
     void SocketEditModel::clear()
     {
         _sockets.clear();
-        _state.reset( _sockets.saveToXMLText() );
+        _state.reset( _sockets.saveToString() );
     }
 
     bool SocketEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
@@ -81,7 +81,7 @@ namespace sw::editor
         { return _sockets.saveToFile( writable, _kinds ); } ) == AssetWriteResult::Written;
         if ( bSaved == false )
             return false;
-        _state.markSaved( _sockets.saveToXMLText() ); // 저장한 글은 펼친 한 벌이다(저장한 상태로 되돌리기가 읽는다)
+        _state.markSaved( _sockets.saveToString() ); // 저장한 글은 펼친 한 벌이다(저장한 상태로 되돌리기가 읽는다)
         return true;
     }
 
