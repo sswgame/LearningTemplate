@@ -46,8 +46,12 @@ namespace sw
         /** @brief 두 RT 를 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */
         void release();
 
-        /** @brief HDR 출력 중(두 RT 가 있다)이면 true 입니다. 거짓이면 화면 쓰기는 지금처럼 스왑체인으로 간다. */
-        bool isActive() const { return _uiTarget.isValid(); }
+        /**
+         * @brief HDR 출력 중(두 RT 가 있고 백버퍼가 지금 HDR 색 공간)이면 true 입니다. 거짓이면 화면 쓰기는 지금처럼 스왑체인으로 간다.
+         * @details 색 공간은 셋업에서 적어 두지 않고 매번 장치에 묻는다. 그리지 않은 프레임은 `prepare` 를 건너뛰므로, 그사이 출력이 SDR 로 바뀌면
+         *          지난 HDR 프레임의 RT 가 남는다. 그 RT 로 인코딩 PSO(R10G10B10A2)를 SDR 백버퍼에 그리면 렌더 타깃 포맷이 어긋난다.
+         */
+        bool isActive() const;
         /** @brief Present 가 쓸 장면 출력 RT 입니다(R16G16B16A16F, [0,1] 출력 신호). HDR 출력이 아니면 0 입니다. */
         RHITextureHandle getSceneTarget() const { return isActive() ? _sceneTarget._texture : RHITextureHandle{ 0 }; }
         /** @brief 화면에 쓰는 나머지(Canvas · 캡처 → 화면 · 개발 겹치기 · 렌더 스레드 UI)가 쓸 SDR UI RT 입니다(RGBA8, 미리 곱한 알파). HDR 출력이 아니면 0 입니다. */
@@ -80,7 +84,6 @@ namespace sw
         const FramePSOManager& _psoManager;
         RHITextureSlot         _sceneTarget;
         RHITextureSlot         _uiTarget;
-        RHIColorSpace          _colorSpace;        ///< 만들 때의 백버퍼 색 공간 — 인코딩 패스를 고른다
         DisplayOutputDesc      _output;            ///< 이번 프레임의 종이 흰색 · 최대 휘도
         uint8                  _bClearPending : 1; ///< `prepare` 가 RT 를 새로 만들어 `recordPendingClear` 가 비울 차례다
     };

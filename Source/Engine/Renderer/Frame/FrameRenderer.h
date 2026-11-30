@@ -283,6 +283,12 @@ namespace sw
          */
         void recordScreenOutput( IRHICommandList& cmd ) { _displayEncode.recordToSwapchain( cmd ); }
         /**
+         * @brief 그래프가 그리지 않은 프레임에서 화면 쓰기 앞에 HDR 출력의 두 RT 를 지금 백버퍼 색 공간에 맞추고, 새로 만든 RT 를 비웁니다.
+         * @details 그린 프레임은 셋업(`ensureTransientResources`)이 같은 일을 한다. 이 프레임에 출력이 SDR 에서 HDR 로 바뀌었는데 RT 가 없으면
+         *          UI 포맷(SDR) PSO 가 HDR 백버퍼에 그려 렌더 타깃 포맷이 어긋난다.
+         */
+        void prepareScreenOutput( IRHICommandList& cmd );
+        /**
          * @brief 다음 프레임부터 그릴 캔버스(화면 2D)를 받습니다. 렌더러가 가진 것과 맞바꾸므로 버퍼 용량은 서로 넘어갑니다.
          * @details 패킷 경로에서는 `executePacket` 이 패킷의 `_canvas` 로 같은 일을 한다. 씬 직접 경로(에디터, 테스트)는 이 함수로 넣으며, 바꾸기 전까지 매 프레임
          *          그 목록을 그린다. 아틀라스 업로드는 한 번만 반영하고 반영한 뒤에는 비운다.
@@ -440,6 +446,8 @@ namespace sw
         void updateOutputSize( uint32 overrideWidth, uint32 overrideHeight );
         /** @brief 주 시점의 풀과 출력 크기를 따르는 자원을 맞춥니다. 풀 크기는 출력 크기(`updateOutputSize`) × 사각형 × 해상도 배율입니다. */
         void ensureTransientResources( const RHIUploadPhase& phase );
+        /** @brief HDR 출력의 두 RT 를 지금 백버퍼 색 공간과 화면 크기에 맞추고, RT 가 바뀌면 렌더 타깃 목록을 다시 싣습니다. */
+        void prepareDisplayEncode();
         /** @brief 추가 뷰 하나를 통째로 해제합니다. 트랜지언트, 컬링 상수 버퍼, 리스트, 빌린 렌더 텍스처가 해당합니다. */
         void releaseExtraView( FrameViewTarget& view );
         /** @brief 추가 뷰를 모두 놓고 목록에 주 시점만 남깁니다. */

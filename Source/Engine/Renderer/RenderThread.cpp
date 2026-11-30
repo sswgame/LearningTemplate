@@ -680,8 +680,11 @@ namespace sw
         // UI(presentHook)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을
         // 명시적으로 백버퍼로 되돌린다. 그래프가 백버퍼에 그린 경우도 있으므로 Load 여야 한다.
         // 미리 돌린 화면이면 이 패스에 그리는 쪽(presentHook — 에디터 ImGui)이 열린 패스의 대상에서 회전을 읽어 돌린다(`IRHICommandContext::getOpenPassSurfaceTransform`).
-        const bool             bRendererReady = _pFrameRenderer != nullptr && _pFrameRenderer->isReady();
-        const RHITextureHandle screenTarget   = bRendererReady ? _pFrameRenderer->getScreenTarget() : kRHIBackBufferTexture;
+        const bool bRendererReady = _pFrameRenderer != nullptr && _pFrameRenderer->isReady();
+        // 그리지 않은 프레임은 셋업이 화면 대상을 맞추지 않았다 — 출력 장치가 이 사이에 바뀌었으면 여기서 맞춰야 화면 쓰기 PSO 의 포맷이 대상과 같다.
+        if ( bRendererReady && bGraphDrew == false && pFrameStream != nullptr )
+            _pFrameRenderer->prepareScreenOutput( *pFrameStream );
+        const RHITextureHandle screenTarget = bRendererReady ? _pFrameRenderer->getScreenTarget() : kRHIBackBufferTexture;
         if ( pFrameStream != nullptr )
         {
             // 오프스크린 경로에서는 그래프가 게임 RT 에만 그렸으므로 백버퍼는 아직 아무도 건드리지 않았다.

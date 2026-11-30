@@ -1234,6 +1234,19 @@ namespace sw
                                               : _state._outputRenderTarget != nullptr ? _pDevice->getTextureFormat( _state._outputRenderTarget )
                                                                                       : _pDevice->getUITargetFormat();
         _capture.ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
+        prepareDisplayEncode();
+    }
+
+    void FrameRenderer::prepareScreenOutput( IRHICommandList& cmd )
+    {
+        if ( _pDevice == nullptr )
+            return;
+        prepareDisplayEncode();
+        _displayEncode.recordPendingClear( cmd );
+    }
+
+    void FrameRenderer::prepareDisplayEncode()
+    {
         // HDR 출력의 두 RT 는 화면의 논리 크기다(SDR 은 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고
         // UI RT 에는 렌더 스레드 UI 만 쓰므로 스왑체인의 논리 크기로 둔다.
         const bool             bScreenOutput = _state._outputRenderTarget == nullptr;
