@@ -1,4 +1,4 @@
-// 해시 입구(Hash::compute · Hasher)와 LocalHash · RandomMix: 알려진 값, 이어 세기, 대소문자 모드, 넓은 문자 · 비-ASCII 바이트, CRC32, DefaultHash.
+// 해시 입구(Hash::compute · Hasher · Local 알고리즘)와 RandomMix: 알려진 값, 이어 세기, 대소문자 모드, 넓은 문자 · 비-ASCII 바이트, CRC32, DefaultHash.
 #include "pch.h"
 
 #include "Core/Container/string.h"
@@ -6,7 +6,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -20,7 +19,7 @@ namespace
         int32 _b;
 
         bool   operator==( const HashedKey& other ) const { return _a == other._a && _b == other._b; }
-        uint64 computeHash() const { return LocalHash::make( _a, _b ); }
+        uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _a, _b ); }
     };
 } // namespace
 
@@ -38,33 +37,46 @@ SW_TEST_CASE( RandomMixTest, Mix64MatchesSplitMixReference )
 }
 
 /**
- * @brief [LocalHashTest] combine 은 boost hash_combine 의 64 비트 식과 같다
+ * @brief [RandomMixTest] deriveSeed 는 boost hash_combine 의 64 비트 식과 같다(GPU VFX 의 combineUint64 와 같은 값)
  */
-SW_TEST_CASE( LocalHashTest, CombineMatchesBoostFormula )
+SW_TEST_CASE( RandomMixTest, DeriveSeedMatchesBoostFormula )
 {
     const uint64 seed  = 0x0123456789ABCDEFull;
     const uint64 value = 42;
-    SW_EXPECT_EQUAL( seed ^ ( value + 0x9E3779B97F4A7C15ull + ( seed << 6 ) + ( seed >> 2 ) ), LocalHash::combine( seed, value ) );
+    SW_EXPECT_EQUAL( seed ^ ( value + 0x9E3779B97F4A7C15ull + ( seed << 6 ) + ( seed >> 2 ) ), RandomMix::deriveSeed( seed, value ) );
 }
 
 /**
- * @brief [LocalHashTest] make 는 값마다 DefaultHash 를 차례로 combine 한 값이고, 순서가 바뀌면 값도 바뀐다
+ * @brief [HashLocalTest] Local 은 값마다 DefaultHash 를 차례로 섞은 값이고(옛 `make` 와 같은 값이라 컨테이너 키의 비용 · 분포가 그대로다), 순서가 바뀌면 값도 바뀐다
  */
-SW_TEST_CASE( LocalHashTest, MakeCombinesInOrder )
+SW_TEST_CASE( HashLocalTest, CombinesInOrder )
 {
     const uint64 first    = static_cast<uint64>( DefaultHash<int32>{}( 3 ) );
     const uint64 second   = static_cast<uint64>( DefaultHash<int32>{}( 4 ) );
-    const uint64 expected = LocalHash::combine( LocalHash::combine( 0, first ), second );
-    SW_EXPECT_EQUAL( expected, LocalHash::make( int32{ 3 }, int32{ 4 } ) );
-    SW_EXPECT_TRUE( LocalHash::make( int32{ 3 }, int32{ 4 } ) != LocalHash::make( int32{ 4 }, int32{ 3 } ) );
+    const uint64 expected = RandomMix::deriveSeed( RandomMix::deriveSeed( 0, first ), second );
+    SW_EXPECT_EQUAL( expected, Hash::compute<HashAlgorithm::Local>( int32{ 3 }, int32{ 4 } ) );
+    SW_EXPECT_EQUAL( uint64{ 0x48055E9955903CE7ull }, Hash::compute<HashAlgorithm::Local>( int32{ 3 }, int32{ 4 } ) );
+    SW_EXPECT_TRUE( Hash::compute<HashAlgorithm::Local>( int32{ 3 }, int32{ 4 } ) != Hash::compute<HashAlgorithm::Local>( int32{ 4 }, int32{ 3 } ) );
+    SW_EXPECT_EQUAL( static_cast<uint64>( DefaultHash<int32>{}( 7 ) ), Hash::compute<HashAlgorithm::Local>( int32{ 7 } ) );
 }
 
 /**
- * @brief [LocalHashTest] DefaultHash 는 computeHash() 가 있는 키에 그것을, 정수 키에 곱셈 해시를 쓰며 문자열 키의 이종 키 오버로드를 남긴다
+ * @brief [HashTest] 영속 다이제스트(모드 구성 · 프로토콜 · 임포트 · 쿠킹 키)가 칸을 잇는 꼴 `Hash::compute( 값, 앞 결과 )` 는 FNV-1a 64 의 알려진 값이다
+ * @details 값이 디스크 · 와이어에 남으므로 바뀌면 안 된다. 기대값은 FNV-1a 64 를 따로 계산한 값이다(uint64 42 의 8 바이트, 이어 uint32 7 의 4 바이트).
+ */
+SW_TEST_CASE( HashTest, PersistentChainMatchesFNVKnownValue )
+{
+    const uint64 first = Hash::compute( uint64{ 42 } );
+    SW_EXPECT_EQUAL( uint64{ 0xFF3ADD6B3789DAEFull }, first );
+    SW_EXPECT_EQUAL( uint64{ 0xE0BFACD7F3DF5D68ull }, Hash::compute( uint32{ 7 }, first ) );
+}
+
+/**
+ * @brief [HashLocalTest] DefaultHash 는 computeHash() 가 있는 키에 그것을, 정수 키에 곱셈 해시를 쓰며 문자열 키의 이종 키 오버로드를 남긴다
  * @details 키 구조체마다 해시 구조체를 두지 않아도 `sw::unordered_map<HashedKey, …>` 가 컴파일되고 찾아야 한다. 문자열 키의 `string_view`
  *          조회(할당 없는 이종 조회)가 기본 해시가 바뀐 뒤에도 같은 해시를 내야 한다.
  */
-SW_TEST_CASE( LocalHashTest, DefaultHashUsesComputeHash )
+SW_TEST_CASE( HashLocalTest, DefaultHashUsesComputeHash )
 {
     const HashedKey key{ 1, 2 };
     SW_EXPECT_EQUAL( static_cast<size_t>( key.computeHash() ), DefaultHash<HashedKey>{}( key ) );
@@ -84,12 +96,12 @@ SW_TEST_CASE( LocalHashTest, DefaultHashUsesComputeHash )
 }
 
 /**
- * @brief [LocalHashTest] 정수 · 포인터 기본 해시는 아래 비트가 고르고, 해시 표가 32 비트 태그로 접어도(`lo ^ hi`) 위 32 비트만 다른 키가 갈린다
+ * @brief [HashLocalTest] 정수 · 포인터 기본 해시는 아래 비트가 고르고, 해시 표가 32 비트 태그로 접어도(`lo ^ hi`) 위 32 비트만 다른 키가 갈린다
  * @details 음성 대조: 곱만 돌려주면 8 바이트 정렬 포인터의 아래 세 비트가 모두 0 이라 첫 단언이 진다(std 구성의 MSVC 버킷 마스크가 그 비트를 쓴다).
  *          곱의 위아래 32 비트를 맞바꾸면 아래 세 비트가 덜 섞인 곱의 32~34 번째 비트라 첫 단언이 진다(64 개가 여덟 칸 중 두셋에 몰린다).
  *          곱을 `p ^ ( p >> 32 )` 로 접으면 태그 접기에서 위쪽 절반이 지워져 둘째 단언이 진다.
  */
-SW_TEST_CASE( LocalHashTest, IntegerHashSpreadsLowBitsAndKeepsHighHalfInTag )
+SW_TEST_CASE( HashLocalTest, IntegerHashSpreadsLowBitsAndKeepsHighHalfInTag )
 {
     uint64                           arrStorage[64]{};
     bool                             arrLowBitsSeen[8]{};

@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/StringUtil.h"
@@ -79,7 +78,7 @@ namespace sw
                 return announcement._announcementID != 0 && bTextOk && bWindowOk;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, Hash::compute( text.data(), text.size(), TextCase::Exact ) ); }
+            static uint64 combineText( uint64 hash, string_view text ) { return Hash::compute( Hash::compute( text.data(), text.size(), TextCase::Exact ), hash ); }
 
             /** @brief 공지 정렬 기준입니다. 우선순위 내림차순, 같으면 시작 시각 내림차순, 그래도 같으면 id 오름차순이며 결과가 결정적입니다. */
             struct AnnouncementOrder
@@ -333,19 +332,19 @@ namespace sw
                 continue;
             hash = Internal::combineText( hash, window._scope );
             hash = Internal::combineText( hash, window._messageKey );
-            hash = LocalHash::combine( hash, static_cast<uint64>( window._startMs ) );
-            hash = LocalHash::combine( hash, static_cast<uint64>( window._endMs ) );
+            hash = Hash::compute( static_cast<uint64>( window._startMs ), hash );
+            hash = Hash::compute( static_cast<uint64>( window._endMs ), hash );
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
             if ( announcement.isActive( nowMs.count() ) == false )
                 continue;
-            hash = LocalHash::combine( hash, announcement._announcementID );
+            hash = Hash::compute( announcement._announcementID, hash );
             hash = Internal::combineText( hash, announcement._text );
-            hash = LocalHash::combine( hash, static_cast<uint64>( static_cast<int64>( announcement._priority ) ) );
-            hash = LocalHash::combine( hash, static_cast<uint64>( announcement._startMs ) );
-            hash = LocalHash::combine( hash, static_cast<uint64>( announcement._endMs ) );
-            hash = LocalHash::combine( hash, announcement._bLiteralText );
+            hash = Hash::compute( static_cast<uint64>( static_cast<int64>( announcement._priority ) ), hash );
+            hash = Hash::compute( static_cast<uint64>( announcement._startMs ), hash );
+            hash = Hash::compute( static_cast<uint64>( announcement._endMs ), hash );
+            hash = Hash::compute( static_cast<uint8>( announcement._bLiteralText ), hash );
         }
         return hash;
     }

@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -65,12 +65,12 @@ namespace sw
 
     uint64 OnlineProtocolRegistry::computeSchemaHash()
     {
-        uint64 hash = LocalHash::combine( 0, OnlineProtocolConstant::kBaseVersion );
+        uint64 hash = Hash::compute( OnlineProtocolConstant::kBaseVersion );
         for ( const OnlineProtocolEntry* pEntry : OnlineProtocolEntry::getEntries().getItems() )
         {
-            hash = LocalHash::combine( hash, pEntry->_methodRange );
-            hash = LocalHash::combine( hash, pEntry->_pComputeMethodHash() );
-            hash = LocalHash::combine( hash, pEntry->_pComputeMessageHash() );
+            hash = Hash::compute( pEntry->_methodRange, hash );
+            hash = Hash::compute( pEntry->_pComputeMethodHash(), hash );
+            hash = Hash::compute( pEntry->_pComputeMessageHash(), hash );
         }
         return hash;
     }

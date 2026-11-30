@@ -7,7 +7,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -92,13 +91,13 @@ namespace sw
             /** @brief 칸 하나의 배치 해시입니다 — 이름과 형식이고, 컨테이너면 원소 · 키 형식과 안쪽 단계까지입니다(`getSchemaLayoutHash`). */
             static uint64 computePropertyLayoutHash( const PropertyInfo& prop )
             {
-                uint64 hash = LocalHash::combine( prop.getNameHash(), computeTypeNameHash( prop._typeName ) );
-                hash        = LocalHash::combine( hash, computeTypeNameHash( prop._elementTypeName ) );
-                hash        = LocalHash::combine( hash, computeTypeNameHash( prop._keyTypeName ) );
+                uint64 hash = Hash::compute( computeTypeNameHash( prop._typeName ), Hash::compute( prop.getNameHash() ) );
+                hash        = Hash::compute( computeTypeNameHash( prop._elementTypeName ), hash );
+                hash        = Hash::compute( computeTypeNameHash( prop._keyTypeName ), hash );
                 for ( const NestedContainerInfo* pLevel = prop._nestedContainer; pLevel != nullptr; pLevel = pLevel->_elementNested )
                 {
-                    hash = LocalHash::combine( hash, computeTypeNameHash( pLevel->_elementTypeName ) );
-                    hash = LocalHash::combine( hash, computeTypeNameHash( pLevel->_keyTypeName ) );
+                    hash = Hash::compute( computeTypeNameHash( pLevel->_elementTypeName ), hash );
+                    hash = Hash::compute( computeTypeNameHash( pLevel->_keyTypeName ), hash );
                 }
                 return hash;
             }
@@ -474,7 +473,7 @@ namespace sw
         for ( const PropertyInfo& prop : getPropertiesWithBase() )
         {
             if ( prop._metadata->isAuthored() )
-                layoutHash = LocalHash::combine( layoutHash, TypeInfoInternal::computePropertyLayoutHash( prop ) );
+                layoutHash = Hash::compute( TypeInfoInternal::computePropertyLayoutHash( prop ), layoutHash );
             if ( prop._metadata->_bSaveGame == SW_TRUE )
                 bSaveGame = true;
             if ( prop._metadata->_bRequired == SW_TRUE )

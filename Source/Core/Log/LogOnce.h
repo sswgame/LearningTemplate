@@ -11,7 +11,6 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 
 namespace sw
@@ -75,7 +74,7 @@ namespace sw
         /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
         [[nodiscard]] static constexpr uint64 makeSiteKey( const utf8* pFile, size_t fileLength, int32 line ) noexcept
         {
-            return sw::LocalHash::combine( sw::Hash::compute( pFile, fileLength, TextCase::Exact ), static_cast<uint64>( line ) );
+            return sw::Hash::compute( line, sw::Hash::compute( pFile, fileLength, TextCase::Exact ) );
         }
     };
 } // namespace sw
@@ -95,13 +94,13 @@ namespace sw
  *        가려지므로 이름별로 한 번씩 알립니다.
  * @param name `data()` 와 `size()` 를 가진 이름(`string` · `string_view`)입니다. 나머지 인자는 `SW_LOG_ERROR_ID` 와 같습니다.
  */
-#define SW_LOG_ERROR_ONCE_FOR_ID( id, name, ... )                                                                                                    \
-    do                                                                                                                                               \
-    {                                                                                                                                                \
-        if ( ::sw::LogOnce::tryClaim( ::sw::LogOnceKind::CallSite,                                                                                   \
-                                      ::sw::LocalHash::combine( ::sw::LogOnce::makeSiteKey( __FILE__, sizeof( __FILE__ ) - 1, __LINE__ ),            \
-                                                                ::sw::Hash::compute( ( name ).data(), ( name ).size(), ::sw::TextCase::Exact ) ) ) ) \
-            SW_LOG_ERROR_ID( id, __VA_ARGS__ );                                                                                                      \
+#define SW_LOG_ERROR_ONCE_FOR_ID( id, name, ... )                                                                                         \
+    do                                                                                                                                    \
+    {                                                                                                                                     \
+        if ( ::sw::LogOnce::tryClaim( ::sw::LogOnceKind::CallSite,                                                                        \
+                                      ::sw::Hash::compute( ( name ).data(), ( name ).size(), ::sw::TextCase::Exact,                       \
+                                                           ::sw::LogOnce::makeSiteKey( __FILE__, sizeof( __FILE__ ) - 1, __LINE__ ) ) ) ) \
+            SW_LOG_ERROR_ID( id, __VA_ARGS__ );                                                                                           \
     } while ( 0 )
 /** @brief `SW_LOG_ERROR_ONCE_ID` 의 Warning 판입니다. */
 #define SW_LOG_WARNING_ONCE_ID( id, ... )                                                                                                       \

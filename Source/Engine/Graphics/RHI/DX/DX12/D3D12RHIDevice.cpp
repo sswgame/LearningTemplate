@@ -8,7 +8,6 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
@@ -1103,7 +1102,7 @@ namespace sw
 
             static uint64 appendShader( uint64 hash, const D3D12_SHADER_BYTECODE& code )
             {
-                hash = LocalHash::combine( hash, static_cast<uint64>( code.BytecodeLength ) );
+                hash = Hash::compute( static_cast<uint64>( code.BytecodeLength ), hash );
                 return code.BytecodeLength > 0 ? Hash::compute( code.pShaderBytecode, code.BytecodeLength, hash ) : hash;
             }
 

@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/StringUtil.h"
 
@@ -32,7 +31,7 @@ namespace sw
                 return s_table;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, Hash::compute( text.data(), text.size(), TextCase::Exact ) ); }
+            static uint64 combineText( uint64 hash, string_view text ) { return Hash::compute( Hash::compute( text.data(), text.size(), TextCase::Exact ), hash ); }
         };
     } // namespace
 } // namespace sw
@@ -204,14 +203,14 @@ namespace sw
         if ( isKillSwitchOff() )
             return hash;
         if ( _dependencies._pRemoteConfig != nullptr )
-            hash = LocalHash::combine( hash, _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
+            hash = Hash::compute( _dependencies._pRemoteConfig->getSnapshotHash(), hash ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
         for ( const LiveEventDef& definition : _listEvent )
         {
             int64 windowEndMs = 0;
             if ( LiveEventRules::isWindowOpen( definition, nowMs.count(), windowEndMs ) == false )
                 continue;
             hash = Internal::combineText( hash, definition._eventID );
-            hash = LocalHash::combine( hash, static_cast<uint64>( windowEndMs ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
+            hash = Hash::compute( static_cast<uint64>( windowEndMs ), hash ); // 반복 회차가 바뀌어도 해시가 바뀐다
             for ( const LiveEventParameter& parameter : definition._listParameter )
             {
                 hash = Internal::combineText( Internal::combineText( hash, parameter._key ), parameter._value );

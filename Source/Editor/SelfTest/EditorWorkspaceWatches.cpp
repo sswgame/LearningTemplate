@@ -11,7 +11,6 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/String/StringBuilder.h"
 
 #include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
@@ -276,9 +275,9 @@ namespace sw::editor
                 outValue.setText( "no editor state" );
                 return false;
             }
-            uint64 hash = LocalHash::combine( sceneHash, Hash::compute( selected, TextCase::Exact ) );
-            hash        = LocalHash::combine( hash, Hash::compute( undoState, TextCase::Exact ) );
-            hash        = LocalHash::combine( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
+            uint64 hash = Hash::compute<HashAlgorithm::Local>( sceneHash, Hash::compute( selected, TextCase::Exact ) );
+            hash        = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( undoState, TextCase::Exact ) );
+            hash        = Hash::compute<HashAlgorithm::Local>( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
             outValue.setText( HexUtil::encodeUint64( hash ) );
             return true;
         }
@@ -389,8 +388,8 @@ namespace sw::editor
         uint64                    hash  = Hash::kSeed64;
         for ( const pair<string, uint64>& entry : listEntry )
         {
-            hash = LocalHash::combine( hash, Hash::compute( entry.first, TextCase::Exact ) );
-            hash = LocalHash::combine( hash, entry.second );
+            hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( entry.first, TextCase::Exact ) );
+            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.second );
             if ( bDump )
                 SW_LOG_INFO_ID( "EditorWorkspaceWatches.SceneHashItem", "[Scenario] scene hash item %# %#", entry.first.c_str(), HexUtil::encodeUint64( entry.second ).c_str() );
         }

@@ -2,7 +2,7 @@
 
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -24,7 +24,7 @@ namespace sw
     {
         const uint64 flags = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
                              ( uint64{ _bSkipLoadingScreenMinimum } << 3 ) | ( static_cast<uint64>( static_cast<uint32>( _realTimeFrameRate ) ) << 8 );
-        return LocalHash::combine( flags, LocalHash::make( _fixedFrameDelta ) );
+        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta ) );
     }
 
     LoadingScreenMinimumTime LoadingScreenMinimumTime::current() noexcept

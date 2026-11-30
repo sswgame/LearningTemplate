@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Hash/LocalHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -33,7 +32,7 @@ namespace sw
                 return pAssetManager != nullptr ? &pAssetManager->getAssetCache<TextureCache>() : nullptr;
             }
 
-            static uint64 combineFloat( uint64 seed, float32 value ) { return LocalHash::combine( seed, static_cast<uint64>( BitUtil::floatToBits( value ) ) ); }
+            static uint64 combineFloat( uint64 seed, float32 value ) { return Hash::compute<HashAlgorithm::Local>( seed, static_cast<uint64>( BitUtil::floatToBits( value ) ) ); }
 
             static uint64 combineFloat4( uint64 seed, const float4& value )
             {
@@ -74,26 +73,26 @@ namespace sw
     uint64 SkinLayerBakeBinding::computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey )
     {
         using Internal = SkinLayerBakeInternal;
-        uint64 key     = LocalHash::combine( Hash::compute( basePath, TextCase::IgnoreCase ), static_cast<uint64>( resolution ) ); // 경로 · 마스크는 64 비트 해시 — 32 비트 이름 해시면 다른 굽기가 같은 키를 쓴다
+        uint64 key     = Hash::compute<HashAlgorithm::Local>( Hash::compute( basePath, TextCase::IgnoreCase ), static_cast<uint64>( resolution ) ); // 경로 · 마스크는 64 비트 해시 — 32 비트 이름 해시면 다른 굽기가 같은 키를 쓴다
         bool   bSmear  = false;
         for ( size_t index = 0; index < listLayer.size(); ++index )
         {
             const ResolvedSkinLayer& layer = listLayer[index];
             SkinLayerValue           value = layer._value;
             value.quantize(); // 전송 정밀도 안의 차이는 같은 굽기다
-            key                        = LocalHash::combine( key, Hash::compute( layer._mask.view(), TextCase::IgnoreCase ) );
+            key                        = Hash::compute<HashAlgorithm::Local>( key, Hash::compute( layer._mask.view(), TextCase::IgnoreCase ) );
             key                        = Internal::combineFloat4( key, value._color );
             key                        = Internal::combineFloat4( key, float4{ value._offset._x, value._offset._y, value._scale._x, value._scale._y } );
             key                        = Internal::combineFloat4( key, float4{ value._opacity, value._rotation.radians(), static_cast<float32>( value._bMirror ), static_cast<float32>( layer._bPlaceable ) } );
             key                        = Internal::combineFloat4( key, float4{ layer._regionMin._x, layer._regionMin._y, layer._regionMax._x, layer._regionMax._y } );
             key                        = Internal::combineFloat4( key, float4{ layer._roughness, layer._roughnessWeight, layer._metallic, layer._metallicWeight } );
-            key                        = LocalHash::combine( key, static_cast<uint64>( layer._blend ) );
+            key                        = Hash::compute<HashAlgorithm::Local>( key, static_cast<uint64>( layer._blend ) );
             const uint32 smearRevision = index < listSmearRevision.size() ? listSmearRevision[index] : 0u;
-            key                        = LocalHash::combine( key, static_cast<uint64>( smearRevision ) );
+            key                        = Hash::compute<HashAlgorithm::Local>( key, static_cast<uint64>( smearRevision ) );
             bSmear                     = bSmear || smearRevision != 0u;
         }
         // 번짐은 캐릭터마다의 일시 상태다 — 번호가 같아도 다른 캐릭터의 번짐과 내용이 다르다.
-        return bSmear ? LocalHash::combine( key, ownerKey ) : key;
+        return bSmear ? Hash::compute<HashAlgorithm::Local>( key, ownerKey ) : key;
     }
 
     string SkinLayerBakeBinding::makeTargetPath( uint64 stackKey, string_view name )
@@ -207,7 +206,7 @@ namespace sw
             // 번짐이 있으면 주인마다 한 벌을 계속 다시 굽는다(우는 동안 프레임마다 새 타깃을 만들지 않게), 없으면 열쇠마다 한 벌을 캐릭터끼리 나눈다.
             const bool   bSmear  = VectorUtil::containsIf( listSmearRevision, []( uint32 revision )
                { return revision != 0u; } );
-            const uint64 pathKey = bSmear ? LocalHash::combine( ownerKey, Internal::kOwnerPathSalt ) : key;
+            const uint64 pathKey = bSmear ? Hash::compute<HashAlgorithm::Local>( ownerKey, Internal::kOwnerPathSalt ) : key;
             BakeSet      set{};
             set._key                     = key;
             set._albedoPath              = makeTargetPath( pathKey, "albedo" );

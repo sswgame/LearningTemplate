@@ -2,7 +2,7 @@
 
 #include "Core/Spatial/PositionWelder.h"
 
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
@@ -44,8 +44,8 @@ namespace sw
             static uint64 makeCellKey( int64 cellX, int64 cellY, int64 cellZ )
             {
                 uint64 hash = RandomMix::mix64( static_cast<uint64>( cellX ) + RandomMix::kGoldenRatio64 );
-                hash        = LocalHash::combine( hash, static_cast<uint64>( cellY ) );
-                return LocalHash::combine( hash, static_cast<uint64>( cellZ ) );
+                hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( cellY ) );
+                return Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( cellZ ) );
             }
         };
     } // namespace

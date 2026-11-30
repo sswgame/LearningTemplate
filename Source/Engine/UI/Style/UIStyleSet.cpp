@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Style/UIStyleSet.h"
 
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
@@ -27,7 +27,7 @@ namespace sw
                 uint64 hash = RandomMix::mix64( reinterpret_cast<uintptr_t>( pParent ) );
                 for ( const uint32 ruleIndex : listRuleIndex )
                 {
-                    hash = LocalHash::combine( hash, ruleIndex );
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, ruleIndex );
                 }
                 return hash;
             }
@@ -91,7 +91,7 @@ namespace sw
             for ( uint32 partIndex = 0; partIndex + 1 < static_cast<uint32>( selector._listPart.size() ); ++partIndex )
             {
                 if ( UIStyleSelector::matchesPart( selector._listPart[partIndex], widget, bNavigationMode ) )
-                    ancestorKey = LocalHash::combine( ancestorKey, ( static_cast<uint64>( ruleIndex ) << 32 ) | partIndex );
+                    ancestorKey = Hash::compute<HashAlgorithm::Local>( ancestorKey, ( static_cast<uint64>( ruleIndex ) << 32 ) | partIndex );
             }
         }
         outAncestorKey = ancestorKey;

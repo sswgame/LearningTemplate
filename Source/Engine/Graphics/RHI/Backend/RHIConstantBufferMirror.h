@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
@@ -104,7 +104,7 @@ namespace sw
             uint32          _offset{ 0 };
 
             bool   operator==( const Key& other ) const { return _buffer == other._buffer && _offset == other._offset; }
-            uint64 computeHash() const { return LocalHash::combine( _buffer.getPacked(), _offset ); }
+            uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _buffer.getPacked(), _offset ); }
         };
 
         /**

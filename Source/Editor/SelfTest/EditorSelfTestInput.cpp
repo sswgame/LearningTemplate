@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Input/EditorFileDrop.h"
@@ -238,16 +238,15 @@ namespace sw::editor
             {
                 const ImGuiContext& context   = *ImGui::GetCurrentContext();
                 const ImVec2        mainSize  = ImGui::GetMainViewport()->Size;
-                uint64              signature = LocalHash::make( mainSize.x, mainSize.y, context.OpenPopupStack.Size );
+                uint64              signature = Hash::compute<HashAlgorithm::Local>( mainSize.x, mainSize.y, context.OpenPopupStack.Size );
                 outListPlace.clear();
                 for ( const ImGuiWindow* pWindow : context.Windows )
                 {
                     if ( pWindow->WasActive == false || pWindow->Hidden )
                         continue;
-                    const uint64 place = LocalHash::make( pWindow->ID, pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y, pWindow->DockId, pWindow->ViewportId,
-                                                          pWindow->Collapsed );
+                    const uint64 place = Hash::compute<HashAlgorithm::Local>( pWindow->ID, pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y, pWindow->DockId, pWindow->ViewportId, pWindow->Collapsed );
                     outListPlace.push_back( WindowPlace{ pWindow->ID, place } );
-                    signature = LocalHash::combine( signature, place );
+                    signature = Hash::compute<HashAlgorithm::Local>( signature, place );
                 }
                 return signature;
             }

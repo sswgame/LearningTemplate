@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
@@ -120,7 +120,7 @@ SW_TEST_CASE( OnlineServiceTableTest, MessageTypesHashFollowsTheTypesAndTheirOrd
     using Attachment   = sw::OnlineMessageTypes<sw::ServiceMailAttachment>;
     using Both         = sw::OnlineMessageTypes<sw::LedgerBalance, sw::ServiceMailAttachment>;
     using BothReversed = sw::OnlineMessageTypes<sw::ServiceMailAttachment, sw::LedgerBalance>;
-    SW_EXPECT_EQUAL( sw::LocalHash::combine( 0, sw::LayoutSerializer::getSchemaHash<sw::LedgerBalance>() ), Balance::computeSchemaHash() );
+    SW_EXPECT_EQUAL( sw::Hash::compute( sw::LayoutSerializer::getSchemaHash<sw::LedgerBalance>() ), Balance::computeSchemaHash() );
     SW_EXPECT_NOT_EQUAL( Balance::computeSchemaHash(), Attachment::computeSchemaHash() ); // 필드가 같아도 타입 이름이 정규 문자열에 들어간다
     SW_EXPECT_NOT_EQUAL( Both::computeSchemaHash(), BothReversed::computeSchemaHash() );
     SW_EXPECT_EQUAL( uint64( 0 ), sw::OnlineMessageTypes<>::computeSchemaHash() );
