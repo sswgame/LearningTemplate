@@ -15,7 +15,7 @@
 
 namespace
 {
-    /** @brief 문서 하나(글 한 벌)와 그 되돌리기 배관입니다 — 문서 패널의 `recordDocumentEdit` 와 같은 길로 기록한다. */
+    /** @brief 문서 하나(글 한 벌)와 그 되돌리기 배관입니다 — 문서 패널의 `pushDocumentEdit` 와 같은 길로 기록한다. */
     struct DocumentCoalesceTestDocument
     {
         sw::string                   _text{};

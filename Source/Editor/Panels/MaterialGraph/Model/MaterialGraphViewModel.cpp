@@ -125,7 +125,7 @@ namespace sw::editor
             return;
         const utf8* const pLabel = _pendingEdit._pLabel;
         _pendingEdit             = MaterialGraphEdit{};
-        recordDocumentEdit( pLabel );
+        getEditRecorder().notifyEdited( pLabel );
     }
 
     void MaterialGraphViewModel::recordEdit( const utf8* pLabel, bool bChangesShader )
@@ -387,10 +387,10 @@ namespace sw::editor
         _preview.syncPreviewSubject( pScene, _previewPath );
     }
 
-    void MaterialGraphViewModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& MaterialGraphViewModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 
     void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )

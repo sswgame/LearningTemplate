@@ -252,7 +252,7 @@ namespace sw::editor
         _pEditSpan->resetBaseline( restoredText );
         syncStackInteraction();
         if ( before != restoredText )
-            recordDocumentEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) );
+            pushDocumentEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) );
     }
 
     DocumentAutosaveResult EditorDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
@@ -319,7 +319,7 @@ namespace sw::editor
         const optional<DocumentEdit> edit = _pEditSpan->finish( captureDocumentText() );
         syncStackInteraction(); // 기록 전에 닫는다 — 기록은 열린 상호작용과 무관하지만 다음 Ctrl+Z 는 이 단계를 되돌려야 한다
         if ( edit.has_value() )
-            recordDocumentEdit( *edit );
+            pushDocumentEdit( *edit );
     }
 
     void EditorDocumentPanel::syncStackInteraction()
@@ -376,10 +376,10 @@ namespace sw::editor
         } );
         syncStackInteraction();
         if ( edit.has_value() )
-            recordDocumentEdit( *edit ); // 쥔 구간은 `hasUnsavedEditsOutsideStack` 이 미저장으로 센다
+            pushDocumentEdit( *edit ); // 쥔 구간은 `hasUnsavedEditsOutsideStack` 이 미저장으로 센다
     }
 
-    void EditorDocumentPanel::recordDocumentEdit( const DocumentEdit& edit )
+    void EditorDocumentPanel::pushDocumentEdit( const DocumentEdit& edit )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         // 이 편집이 속한 문서를 적어 둔다 — 되돌리기는 그 문서가 아직 열려 있을 때만 적용한다. 주의: `this` 와 바뀐 구간만 잡으면

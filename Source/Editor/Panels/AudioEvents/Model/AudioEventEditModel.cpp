@@ -71,9 +71,14 @@ namespace sw::editor
     {
     }
 
-    void AudioEventEditModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& AudioEventEditModel::getEditRecorder() const
     {
-        _pRecorder->notifyEdited( label );
+        return *_pRecorder;
+    }
+
+    void AudioEventEditModel::markPropertyEdited() const
+    {
+        getEditRecorder().notifyEdited( "Edit Audio Event" );
     }
 
     string AudioEventEditModel::captureText() const
@@ -147,20 +152,22 @@ namespace sw::editor
             _library._listEvent.push_back( std::move( copy ) );
             _eventName = newName;
         }
-        recordDocumentEdit( "Duplicate Audio Event" );
+        getEditRecorder().notifyEdited( "Duplicate Audio Event" );
     }
 
     bool AudioEventEditModel::removeEvent()
     {
-        vector<AudioEventDef>& listEvent = _library._listEvent;
-        const auto             eventIt   = std::find_if( listEvent.begin(), listEvent.end(), [this]( const AudioEventDef& event )
-                      { return event._name == _eventName; } );
-        if ( eventIt == listEvent.end() )
-            return false;
-        listEvent.erase( eventIt );
-        _eventName = _library._listEvent.empty() ? hashed_string{} : _library._listEvent.front()._name;
-        recordDocumentEdit( "Delete Audio Event" );
-        return true;
+        return getEditRecorder().edit( "Delete Audio Event", [this]
+        {
+            vector<AudioEventDef>& listEvent = _library._listEvent;
+            const auto             eventIt   = std::find_if( listEvent.begin(), listEvent.end(), [this]( const AudioEventDef& event )
+                          { return event._name == _eventName; } );
+            if ( eventIt == listEvent.end() )
+                return false;
+            listEvent.erase( eventIt );
+            _eventName = _library._listEvent.empty() ? hashed_string{} : _library._listEvent.front()._name;
+            return true;
+        } );
     }
 
     void AudioEventEditModel::filterEventNames( const vector<hashed_string>& listName, string_view filter, vector<hashed_string>& outListName )

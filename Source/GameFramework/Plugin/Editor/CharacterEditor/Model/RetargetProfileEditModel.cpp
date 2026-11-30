@@ -7,57 +7,57 @@
 
 namespace sw::editor
 {
-    void RetargetProfileEditModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& RetargetProfileEditModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 
     void RetargetProfileEditModel::setSkeletonPaths( string_view sourcePath, string_view targetPath )
     {
         _profile.setSkeletonPaths( sourcePath, targetPath );
-        recordDocumentEdit( "Retarget skeletons" );
+        getEditRecorder().notifyEdited( "Retarget skeletons" );
     }
 
     void RetargetProfileEditModel::setRootAndPelvis( const hashed_string& sourceRoot, const hashed_string& targetRoot, const hashed_string& sourcePelvis, const hashed_string& targetPelvis )
     {
         _profile.setRootAndPelvis( sourceRoot, targetRoot, sourcePelvis, targetPelvis, _profile.getTranslationMode() );
-        recordDocumentEdit( "Retarget root and pelvis" );
+        getEditRecorder().notifyEdited( "Retarget root and pelvis" );
     }
 
     void RetargetProfileEditModel::setTranslationMode( RetargetTranslationMode mode )
     {
         _profile.setRootAndPelvis( _profile.getSourceRoot(), _profile.getTargetRoot(), _profile.getSourcePelvis(), _profile.getTargetPelvis(), mode );
-        recordDocumentEdit( "Retarget translation" );
+        getEditRecorder().notifyEdited( "Retarget translation" );
     }
 
     void RetargetProfileEditModel::setMapSameNames( bool bMap )
     {
         _profile.setMapSameNames( bMap );
-        recordDocumentEdit( "Retarget same names" );
+        getEditRecorder().notifyEdited( "Retarget same names" );
     }
 
     void RetargetProfileEditModel::setHeightRatioOverride( float32 ratio )
     {
         _profile.setHeightRatioOverride( ratio );
-        recordDocumentEdit( "Retarget height ratio" );
+        getEditRecorder().notifyEdited( "Retarget height ratio" );
     }
 
     void RetargetProfileEditModel::setChains( vector<RetargetChain>&& listChain )
     {
         _profile.setChains( std::move( listChain ) );
-        recordDocumentEdit( "Retarget chains" );
+        getEditRecorder().notifyEdited( "Retarget chains" );
     }
 
     void RetargetProfileEditModel::setTargetPose( vector<RetargetPoseBone>&& listPose )
     {
         _profile.setTargetPose( std::move( listPose ) );
-        recordDocumentEdit( "Retarget pose" );
+        getEditRecorder().notifyEdited( "Retarget pose" );
     }
 
     void RetargetProfileEditModel::setBonePairs( vector<RetargetBonePair>&& listPair )
     {
         _profile.setBonePairs( std::move( listPair ) );
-        recordDocumentEdit( "Retarget bone map" );
+        getEditRecorder().notifyEdited( "Retarget bone map" );
     }
 } // namespace sw::editor

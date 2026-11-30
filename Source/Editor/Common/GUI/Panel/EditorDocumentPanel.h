@@ -282,7 +282,7 @@ namespace sw::editor
         /** @brief 문서 스택의 상호작용(`CommandStack::openInteraction`)을 쥔 구간(`DocumentEditSpan::isHolding`)과 맞춥니다 — 끌기 동안 Ctrl+Z · History 가 그 스택을 움직이지 못한다(감사 E-2). */
         void syncStackInteraction();
         /** @brief 상호작용 구간 하나(@p edit)를 이 문서의 스택(`getDocumentCommandStack`)에 한 단계로 기록하고 dirty 로 표시합니다. */
-        void recordDocumentEdit( const DocumentEdit& edit );
+        void pushDocumentEdit( const DocumentEdit& edit );
         /** @brief 읽었거나 새 문서임을 표시합니다. 저장을 허용하고 되돌리기 기준을 맞춥니다. */
         void markDocumentLoaded();
         /** @brief 읽지 못했음을 표시합니다. 다시 읽으려 하지 않고(`isDocumentLoaded`) 저장을 막습니다(`canSaveDocument`). 다른 문서로 바꾸거나 다시 읽어 성공하면 풀립니다. */

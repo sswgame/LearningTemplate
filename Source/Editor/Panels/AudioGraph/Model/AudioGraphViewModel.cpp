@@ -73,7 +73,7 @@ namespace sw::editor
             return;
         const utf8* const pLabel = _pendingEdit._pLabel;
         _pendingEdit             = AudioGraphEdit{};
-        recordDocumentEdit( pLabel );
+        getEditRecorder().notifyEdited( pLabel );
     }
 
     bool AudioGraphViewModel::isPreviewAudioReady()
@@ -229,10 +229,10 @@ namespace sw::editor
         AudioGraphViewModel::replaceNodeReferences( _editGraph, previousName, pNode->_name );
     }
 
-    void AudioGraphViewModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& AudioGraphViewModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 
     void AudioGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )
