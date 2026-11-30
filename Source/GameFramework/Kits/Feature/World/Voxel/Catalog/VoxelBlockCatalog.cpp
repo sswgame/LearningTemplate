@@ -20,18 +20,14 @@ namespace sw
             /** @brief 블록 번호의 상한입니다(`VoxelBlockIndex` 가 uint8). */
             static constexpr size_t kMaxBlockCount = 255;
 
-            /** @brief 면 칸 속성 @p pName 을 정수로 읽습니다. 없으면 false 이고, 있는데 정수가 아니면 오류를 남기고 @p inoutbValid 를 false 로 바꿉니다. */
+            /** @brief 면 칸 속성 @p pName 을 정수로 읽어 @p outTile 에 넣습니다. 적었으면 true, 없으면 false 이고, 정수가 아니면 오류를 남기고 @p inoutbValid 를 false 로 바꿉니다. */
             [[nodiscard]] static bool readTile( const XMLNode& node, const utf8* pName, ValidationContext& context, int32& outTile, bool& inoutbValid )
             {
-                const utf8* pText = node.findAttribute( pName );
-                if ( pText == nullptr )
-                    return false;
-                if ( StringUtil::parseInt( pText, outTile ) == false )
-                {
-                    context.addError( "VoxelBlockCatalog.BlockNotInteger", "block '%#' has %#=\"%#\" that is not an integer", node.findAttribute( "id" ), pName, pText );
-                    inoutbValid = false;
-                }
-                return true;
+                optional<int32> tile;
+                inoutbValid = node.readAttribute( pName, Requirement::Optional, tile, context ) && inoutbValid;
+                if ( tile.has_value() )
+                    outTile = *tile;
+                return tile.has_value();
             }
         };
     } // namespace

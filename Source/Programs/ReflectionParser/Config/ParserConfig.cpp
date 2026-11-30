@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -32,14 +33,14 @@ namespace sw
 
             /**
              * @brief 설정 파일을 JSON 으로 읽고, 읽었으면 경로를 남깁니다.
-             * @return 선택 파일이 없거나 비었으면 null 객체와 true, 필수 파일(@p bRequired)이 없거나 있는데 못 읽거나 JSON 이 깨졌으면 false 입니다.
+             * @return 선택 파일이 없거나 비었으면 null 객체와 true, 필수 파일(`Requirement::Required`)이 없거나 있는데 못 읽거나 JSON 이 깨졌으면 false 입니다.
              * @details 깨진 설정을 기본값으로 대신하지 않는다 — 어느 칸이 왜 무시됐는지 남지 않고 libclang 오류가 엉뚱한 자리에서 난다.
              */
-            [[nodiscard]] static bool loadDocument( const AbsolutePath& path, vector<AbsolutePath>& inoutListLoadedFile, nlohmann::json& outDocument, const bool bRequired = false )
+            [[nodiscard]] static bool loadDocument( const AbsolutePath& path, vector<AbsolutePath>& inoutListLoadedFile, nlohmann::json& outDocument, Requirement requirement )
             {
                 outDocument         = nlohmann::json{};
                 const bool bPresent = FileUtil::isRegularFile( path );
-                if ( bPresent == false && bRequired )
+                if ( bPresent == false && requirement == Requirement::Required )
                 {
                     SW_LOG_ERROR_ID( "ParserConfig.ParserSettingFileMissing", "Parser setting file '%#' is missing - it is committed and required", path.str() );
                     return false;
@@ -457,8 +458,8 @@ namespace sw
         const AbsolutePath localPath = ParserConfigInternal::makeSiblingPath( defaultsPath, parserpath::kParserConfig );
         nlohmann::json     defaultsDoc;
         nlohmann::json     rawLocalDoc;
-        if ( ParserConfigInternal::loadDocument( defaultsPath, _listLoadedFile, defaultsDoc, true ) == false ||
-             ParserConfigInternal::loadDocument( localPath, _listLoadedFile, rawLocalDoc ) == false )
+        if ( ParserConfigInternal::loadDocument( defaultsPath, _listLoadedFile, defaultsDoc, Requirement::Required ) == false ||
+             ParserConfigInternal::loadDocument( localPath, _listLoadedFile, rawLocalDoc, Requirement::Optional ) == false )
             return false;
         // 로컬은 이 기계에 딸린 키만 받는다(`keepMachineLocalKeys`) — 나머지는 커밋된 기본값이 정한다.
         const nlohmann::json localDoc = ParserConfigInternal::keepMachineLocalKeys( defaultsDoc, rawLocalDoc, localPath.str() );

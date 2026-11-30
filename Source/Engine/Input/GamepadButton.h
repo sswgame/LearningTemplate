@@ -13,6 +13,8 @@ namespace sw
      * @details 패드 번호의 범위는 이 상수 하나가 정한다. 슬롯을 만드는 `InputSubsystem` 와 파일의 `pad` 속성을 읽는 `InputMap` 이 같이 쓴다.
      */
     inline constexpr uint32 kMaxGamepadSlot = 4;
+    /** @brief 파일의 `pad` 속성이 받는 가장 큰 번호입니다(`PROPERTY( Max = … )` 가 읽는 자리에서 범위 밖을 거절한다). */
+    inline constexpr int32 kMaxGamepadPadIndex = static_cast<int32>( kMaxGamepadSlot ) - 1;
 
     /** @brief InputMap 이 쓰는 디지털 게임패드 버튼입니다. */
     enum class GamepadButton : uint8
