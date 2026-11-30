@@ -122,6 +122,13 @@ namespace sw
         Recursive, ///< 하위 폴더까지
     };
 
+    /** @brief `FileUtil::reserveUniquePath` 가 잡아 만드는 항목의 종류입니다. */
+    enum class FileEntryKind : uint8
+    {
+        File,      ///< 빈 파일
+        Directory, ///< 빈 폴더
+    };
+
     /** @brief `FileUtil::tryWriteFile` 의 결과입니다(로그는 부르는 쪽이 정한다). */
     enum class FileWriteResult : uint8
     {
@@ -172,11 +179,12 @@ namespace sw
         [[nodiscard]] static expected<void> ensureDirectoryExists( const AbsolutePath& directoryPath );
         /**
          * @brief `<basePath><extension>` 이 없으면 그것을, 있으면 `<basePath><numberSeparator>2<extension>` · `3` … 가운데 처음 빈 이름을 원자적으로 만들어 자리를 잡고 그 경로를 돌려줍니다.
-         * @details @p bDirectory 면 빈 폴더를, 아니면 빈 파일을 만든다(파일은 부른 쪽이 나중에 내용을 덮어쓴다 — `writeFile` 의 바꿔치기).
-         *          "있나 보고 만들기" 는 그 사이에 같은 이름을 고른 다른 프로세스 · 스레드와 겹친다 — 여기서는 만들기가 실패한 쪽이 다음 번호로 간다.
+         * @details @p kind 가 `Directory` 면 빈 폴더를, `File` 이면 빈 파일을 만든다(파일은 부른 쪽이 나중에 내용을 덮어쓴다 — `writeFile` 의 바꿔치기).
+         *          "있나 보고 만들기" 는 그 사이에 같은 이름을 고른 다른 프로세스 · 스레드와 겹친다. 여기서는 만들기가 실패한 쪽이 다음 번호로 간다.
+         *          지운 이름은 바로 다시 나간다(가장 작은 빈 번호). 잡은 이름에 딸린 항목을 옆에 더 두는 쪽은 그 항목을 다 지울 때까지 잡은 항목을 남긴다.
          *          부모 폴더는 만든다. @p maxAttempt 개를 다 써도 못 잡거나 쓰기 게이트가 막으면 이유를 남기고 빈 경로입니다.
          */
-        [[nodiscard]] static AbsolutePath reserveUniquePath( const AbsolutePath& basePath, string_view extension, bool bDirectory, uint32 maxAttempt = 1000, string_view numberSeparator = "-" );
+        [[nodiscard]] static AbsolutePath reserveUniquePath( const AbsolutePath& basePath, string_view extension, FileEntryKind kind, uint32 maxAttempt = 1000, string_view numberSeparator = "-" );
         /** @brief 경로에 항목(파일 또는 디렉터리) 이 있는지 반환합니다. 디렉터리인지는 `isDirectory` 로 묻습니다. */
         static bool exists( const DiskPath& path );
         /** @brief 경로에 디렉터리가 있는지 반환합니다. */

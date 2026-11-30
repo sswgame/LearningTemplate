@@ -128,7 +128,7 @@ namespace sw
              */
             static AbsolutePath makeOutputDirectory( string_view scenarioName )
             {
-                return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, true );
+                return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Directory );
             }
 
             /**

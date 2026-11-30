@@ -845,7 +845,7 @@ namespace sw
         return {};
     }
 
-    AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, bool bDirectory, uint32 maxAttempt, string_view numberSeparator )
+    AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, const FileEntryKind kind, uint32 maxAttempt, string_view numberSeparator )
     {
         if ( basePath.empty() || ensureParentDirectoryExists( basePath ).has_value() == false )
             return {};
@@ -861,7 +861,7 @@ namespace sw
             path = path.appendSuffix( extension );
             if ( FileWritePolicy::requireWriteAllowed( path ).has_value() == false )
                 return {};
-            if ( bDirectory )
+            if ( kind == FileEntryKind::Directory )
             {
                 // createDirectory 는 이 호출이 만들었을 때만 true 다 - 이미 있으면(다른 프로세스가 먼저 잡았으면) 다음 번호로.
                 if ( PlatformFileSystem::createDirectory( path.str() ) )
@@ -1029,14 +1029,17 @@ namespace sw
             return {};
         if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
             return allowed;
+        // 지우기의 성공은 OS 답으로 판정한다. 지운 뒤 경로를 다시 보면 그 사이에 같은 이름을 새로 만든 다른 스레드 · 프로세스의 파일(`reserveUniquePath` 가 바로 다시 준 이름)을 내 실패로 읽는다.
         if ( PlatformFileSystem::removeEntry( path.str() ) )
         {
             FileUtilInternal::bumpRemovalEpoch(); // 지웠다(있는 파일을 기억한 캐시가 버린다)
             PlatformFileUtil::recordFileWritten( path );
-        }
-        if ( exists( path ) == false )
             return {};
-        SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
+        }
+        const string reason = PlatformFileSystem::describeLastError(); // 있는지 보는 질의가 마지막 오류를 덮기 전에 읽는다
+        if ( exists( path ) == false )
+            return {}; // 이미 없다
+        SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", path.str(), reason.c_str() );
         return FileUtilInternal::failIO( "removeFile", path.str() );
     }
 
@@ -1050,6 +1053,7 @@ namespace sw
         {
             FileUtilInternal::bumpRemovalEpoch();
             PlatformFileUtil::recordFileWritten( path );
+            return true; // 판정은 `removeFile` 과 같다 — 지운 뒤 같은 이름으로 새로 생긴 남의 파일을 실패로 읽지 않는다
         }
         return exists( path ) == false;
     }
