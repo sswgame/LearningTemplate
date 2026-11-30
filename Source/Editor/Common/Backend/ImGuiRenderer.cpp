@@ -482,9 +482,8 @@ namespace sw::editor
         arrRoot[Internal::kRootOffsetX] = BitUtil::floatToBits( -1.0f - drawData.DisplayPos.x * scaleX );
         arrRoot[Internal::kRootOffsetY] = BitUtil::floatToBits( 1.0f - drawData.DisplayPos.y * scaleY );
         // 렌더 스레드가 화면 대상으로 연 패스면 미리 돌린 이미지일 수 있다 — 게임 Canvas 와 같이 클립 위치는 셰이더가, 가위는 mapLogicalRect 가 돌린다.
-        const RHISurfaceRotation target{
-            pCmd->getOpenPassSurfaceTransform(), RHILogicalExtent{ static_cast<uint32>( framebufferW ), static_cast<uint32>( framebufferH ) }
-        };
+        // 가위를 돌리는 크기는 열린 패스의 것이다. UI 스레드가 뜬 DisplaySize 는 창 크기가 바뀐 프레임에 대상과 어긋난다.
+        const RHISurfaceRotation target      = pCmd->getOpenPassSurfaceRotation();
         arrRoot[Internal::kRootQuarterTurns] = target.getQuarterTurns();
 
         RHITextureSRVIndex boundSRV{ kInvalidDescriptorIndex };              // 에뮬 백엔드의 t16 — 명령 대부분이 글꼴 아틀라스 하나라 바뀔 때만 다시 건다

@@ -488,7 +488,7 @@ namespace sw
         }
         if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() )
         {
-            FrameRenderer::updateTextureUploads( _pDevice, _pFrameRenderer->getOutputHeight() );
+            FrameRenderer::updateTextureUploads( _pDevice, packet._viewportHeight );
             _pFrameRenderer->executePacketWithoutDrawing( _pDevice, packet );
         }
         // 제출만 하고 Present 하지 않는다(수직 동기도 기다리지 않는다) — Present 간격으로 건너뛰는 프레임과 같은 길이다.
@@ -623,6 +623,11 @@ namespace sw
         // 개발 강제 회전(`-gv_forceScreenRotation`). 바뀐 프레임에만 스왑체인을 다시 만든다 — 프레임을 열기 전이라 백버퍼를 쥔 기록이 없다(창 크기 바뀜과 같은 자리).
         _pDevice->setForcedSurfaceTransform( packet._settings._forcedSurfaceTransform );
 #endif
+        // HDR 백버퍼에 내는 길(UI RT 합성 · 인코딩)은 렌더러에 있다. 렌더러가 서지 않았으면(파이프라인 바꾸기 실패) 이 프레임을 열기 전에 장치를 SDR 로 내린다.
+        // 게임 스레드도 같은 규칙으로 SDR 을 요청하지만(`EngineRenderDriver::applyDisplayOutput`) 그 요청은 링에 든 패킷 뒤에 오므로, 그 사이 프레임의 UI 가 HDR 백버퍼에 SDR 형식 PSO 로 그렸다.
+        // 렌더러가 다시 서면 게임 스레드의 요청이 HDR 로 되돌린다. 열린 프레임이 없는 자리라 스왑체인을 다시 만들 수 있다(강제 회전과 같다).
+        if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() == false && _pDevice->getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear )
+            (void)_pDevice->setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} );
         {
             // 여기가 GPU 백프레셔다. 백엔드의 `beginFrame` 은 이번 프레임이 쓸 커맨드
             // 얼로케이터와 프레임 리소스가 풀릴 때까지 펜스를 기다린다.
@@ -634,7 +639,7 @@ namespace sw
         }
         // 텍스처 전송은 이번 프레임이 기록한 것보다 먼저 실행된다 — 게임 뷰를 지우는 기록보다도 앞에서, 렌더러(주 화면 · 미리보기) 수와 상관없이 한 번 낸다.
         if ( _pFrameRenderer != nullptr && _pFrameRenderer->isReady() )
-            FrameRenderer::updateTextureUploads( _pDevice, _pFrameRenderer->getOutputHeight() );
+            FrameRenderer::updateTextureUploads( _pDevice, packet._viewportHeight ); // 이번 패킷의 출력 높이 — 렌더러의 출력 크기는 그린 프레임에서만 갱신된다
         // 열지 못한 프레임(스왑체인 이미지를 얻지 못함 · 크기 0)은 기록해도 제출되지 않는다 — 그린 척하면 한 번뿐인 일(정점 풀 · 프로브 칠하기 · 층 굽기 · 쿠키)과 지난 깊이 ·
         // 노출 기록이 없는 그림을 있다고 믿는다. 그리지 않고 진행하는 프레임과 같은 길로 상태만 받고, 다음에 그리는 프레임이 시간 누적을 버린다.
         if ( _pDevice->isFrameStarted() == false )
@@ -679,7 +684,7 @@ namespace sw
 
         // UI(presentHook)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을
         // 명시적으로 백버퍼로 되돌린다. 그래프가 백버퍼에 그린 경우도 있으므로 Load 여야 한다.
-        // 미리 돌린 화면이면 이 패스에 그리는 쪽(presentHook — 에디터 ImGui)이 열린 패스의 대상에서 회전을 읽어 돌린다(`IRHICommandContext::getOpenPassSurfaceTransform`).
+        // 미리 돌린 화면이면 이 패스에 그리는 쪽(presentHook — 에디터 ImGui)이 열린 패스의 대상에서 회전 · 크기를 읽어 돌린다(`IRHICommandContext::getOpenPassSurfaceRotation`).
         const bool bRendererReady = _pFrameRenderer != nullptr && _pFrameRenderer->isReady();
         // 화면 쓰기 앞의 한 자리에서 화면 대상과 그 PSO 를 지금 백버퍼에 맞춘다. 그리지 않은 프레임(기동 첫 프레임 포함)은 셋업을 건너뛰었고, 그린 프레임은 이미 맞아 할 일이 없다.
         if ( bRendererReady && pFrameStream != nullptr )
