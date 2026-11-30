@@ -109,6 +109,12 @@ namespace sw
         uint64 _settingsHash{ 0 }; ///< 쿠킹 설정의 해시(설정이 없으면 0 을 명시한다)
         string _output{};          ///< 이 작업이 만드는 출력의 이름(`CookStore` 가 채운다)
 
+        /**
+         * @brief 대상을 가리지 않는(`"Any"`) 쿠커 @p cookerName 의 작업 값입니다. 코드 지문은 같은 이름으로 찾는다(`Config/Dev/CookCodeInputs.json` 의 키).
+         * @param settingsHash 쿠킹 설정의 해시입니다. 설정이 없는 쿠커도 0 을 적어 넘긴다.
+         */
+        SW_API static CookJobDesc make( string_view cookerName, uint64 settingsHash );
+
         /** @brief 출력 @p output 을 만드는 작업의 값입니다. */
         [[nodiscard]] CookJobDesc forOutput( string_view output ) const
         {

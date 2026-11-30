@@ -17,7 +17,6 @@
 
 namespace sw
 {
-    struct CookJobDesc;
     struct SceneDocument;
     struct SceneEngineSubsystems;
 
@@ -140,20 +139,6 @@ namespace sw
          */
         static uint32 cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store,
                                      uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount );
-
-        /**
-         * @brief 씬 쿠킹 작업의 키 값입니다. 설정 해시는 리플렉션 지문(`CookReflectionDigest`)입니다(쿠킹된 상태의 바이트가 타입 표와 기본값으로 정해진다).
-         */
-        static CookJobDesc makeCookJobDesc( uint64 reflectionDigest );
-
-        /**
-         * @brief 씬 프리로드 목록 쿠킹 작업의 키 값입니다(`ScenePreloadList`). 씬 쿠킹과 따로 도는 작업이라 키가 따로다.
-         * @details 설정 해시는 리플렉션 지문이다 — 씬이 지어질 때 읽은 입력(씬 · 프리팹) 말고도 어느 칸이 경로인지와 기본값을 타입 표가 정한다. 형식 버전은 `ScenePreloadList::kVersion`.
-         */
-        static CookJobDesc makePreloadCookJobDesc( uint64 reflectionDigest );
-
-        /** @brief 씬의 합친 HLOD 메시 쿠킹 작업의 키 값입니다(`SceneHLODMeshCooker`). 씬 쿠킹과 따로 도는 작업이라 키가 따로다. 설정 해시는 리플렉션 지문이다. */
-        static CookJobDesc makeHLODMeshCookJobDesc( uint64 reflectionDigest );
 
         /**
          * @brief @p relativePath(콘텐츠 루트 기준)가 에디터만 여는 씬이면 true 입니다. 에디터 팩(`editor/`)과 에디터 시나리오 픽스처(`…/automation/editor/`)입니다.

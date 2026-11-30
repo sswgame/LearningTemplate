@@ -27,7 +27,7 @@ SW_TEST_CASE( CollectFilesToCookTest, LeavesInactiveGamePacksOutForEveryCooker )
         }
     }
 
-    const auto expectCookerSources = [&root]( std::initializer_list<string_view> listSuffix )
+    const auto expectCookerSources = [&root]( const vector<string_view>& listSuffix )
     {
         vector<CookSourceFile> listSource;
         SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, "game/active/", listSuffix, listSource ) );

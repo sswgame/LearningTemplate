@@ -9,10 +9,6 @@
 #include "DevTools/Cook/SceneCooker.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
-#include "Engine/Asset/AssetCookPath.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
 #include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
@@ -85,30 +81,17 @@ namespace sw
     uint32 SceneNavigationCooker::cookAll( const SceneEngineSubsystems& services, const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookStore& store, const uint64 reflectionDigest,
                                            uint32& outFailedCount )
     {
-        using Internal = SceneNavigationCookerInternal;
-        if ( cookedDir.empty() )
-        {
-            ++outFailedCount;
-            return 0;
-        }
-        vector<CookSourceFile> listSource;
-        if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { Internal::kSceneSuffix }, listSource ) == false )
-        {
-            SW_LOG_ERROR_ID( "SceneNavigationCooker.SceneNavigationCookCould", "Scene navigation cook could not list '%#' - nothing is cooked", contentRoot.str() );
-            ++outFailedCount;
-            return 0;
-        }
-        const CookJobDesc desc = makeCookJobDesc( reflectionDigest );
-        CookStats         stats;
-        for ( const CookSourceFile& source : listSource )
+        using Internal            = SceneNavigationCookerInternal;
+        const CookJobDesc    desc = CookJobDesc::make( "NavMesh", reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
+        const CookPassResult pass = store.cookEachSource( CookPassDesc{ contentRoot, cookedDir, { Internal::kSceneSuffix } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const string& relativePath = source.getAssetID();
             if ( SceneCooker::isEditorOnlyScene( relativePath ) )
-                continue;
+                return;
             const string       outputID   = NavMeshAsset::makeCookedPath( relativePath );
             const AbsolutePath cookedPath = cookedDir.join( outputID );
-            const CookResult   result     = store.cookFile( desc, outputID, cookedPath, [&]()
-                  {
+            inoutPass.addOutput( store.cookFile( desc, outputID, cookedPath, [&]()
+            {
                 // 표면은 지은 씬에서 찾는다. 프리팹 · 중첩 씬 안에만 있는 표면은 씬 글에 이름이 없다. 작업 안에서 지어 씬과 그 프리팹이 이 작업의 입력이 된다.
                 NavMeshAsset asset;
                 if ( cookScene( services, AssetID{ relativePath }, asset ) == false )
@@ -122,21 +105,14 @@ namespace sw
                 }
                 SW_LOG_INFO_ID( "SceneNavigationCooker.CookedNavmeshAgentTypes", "Cooked navmesh '%#' (%# agent types)", cookedPath.c_str(), asset.getEntries().size() );
                 return CookOutputResult::Written;
-            } );
-            outFailedCount += result == CookResult::Failed ? 1u : 0u;
-            stats.add( result );
-        }
-        SW_LOG_INFO_ID( "SceneNavigationCooker.NavmeshCookReusedDDC", "Navmesh cook: %# reused from the DDC, %# cooked", stats._reusedCount, stats._cookedCount );
-        return stats.getWrittenCount();
-    }
-
-    CookJobDesc SceneNavigationCooker::makeCookJobDesc( const uint64 reflectionDigest )
-    {
-        CookJobDesc desc;
-        desc._cookerName   = "NavMesh";
-        desc._codeDigest   = CookCodeDigest::find( "NavMesh" );
-        desc._target       = "Any";
-        desc._settingsHash = reflectionDigest; // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
-        return desc;
+            } ) );
+        } );
+        outFailedCount += pass._failedCount;
+        // 출력 루트가 빈 것은 같은 단계의 씬 쿠킹이 먼저 알린다(`SceneCooker.SceneCookNeedsOutput`).
+        if ( pass._status == CookPassStatus::NoSourceRoot || pass._status == CookPassStatus::ListFailed )
+            SW_LOG_ERROR_ID( "SceneNavigationCooker.SceneNavigationCookCould", "Scene navigation cook could not list '%#' - nothing is cooked", contentRoot.str() );
+        else if ( pass._status == CookPassStatus::Ran )
+            SW_LOG_INFO_ID( "SceneNavigationCooker.NavmeshCookReusedDDC", "Navmesh cook: %# reused from the DDC, %# cooked", pass._stats._reusedCount, pass._stats._cookedCount );
+        return pass._stats.getWrittenCount();
     }
 } // namespace sw

@@ -9,6 +9,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -88,6 +89,18 @@ namespace sw
                 jobDesc._target.append( "," ).append( tag );
         }
         return jobDesc;
+    }
+
+    CookPassStatus CookStore::collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource )
+    {
+        outListSource.clear();
+        if ( pass._cookedDir.empty() )
+            return CookPassStatus::NoCookedDir;
+        if ( pass._sourceRoot.empty() )
+            return CookPassStatus::NoSourceRoot;
+        // 경로순이다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다.
+        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), pass._listSuffix, outListSource );
+        return bListed ? CookPassStatus::Ran : CookPassStatus::ListFailed;
     }
 
     uint64 CookStore::hashOutputFile( const AbsolutePath& outputPath ) const

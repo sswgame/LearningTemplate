@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -73,16 +72,6 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#%#", cookedPath.substr( 0, cookedPath.size() - Internal::kBin.size() ), _outputSuffix );
         return string( builder.view() );
-    }
-
-    CookJobDesc SceneCookTransform::makeCookJobDesc( uint64 reflectionDigest ) const
-    {
-        CookJobDesc desc;
-        desc._cookerName   = _name;
-        desc._codeDigest   = CookCodeDigest::find( _name );
-        desc._target       = "Any";
-        desc._settingsHash = reflectionDigest;
-        return desc;
     }
 
     void SceneCookTransform::collectSceneObjects( const Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outListObject )

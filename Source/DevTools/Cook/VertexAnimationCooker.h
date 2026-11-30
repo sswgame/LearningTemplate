@@ -9,8 +9,6 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/CookJob.h"
-
 namespace sw
 {
     struct VertexAnimationCookList;
@@ -29,7 +27,5 @@ namespace sw
         static uint32 cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookStore& store, uint32& outFailedCount );
         /** @brief 목록의 클립 하나를 @p outputPath 에 베이크합니다. 메시 · 스켈레톤 · 클립을 읽습니다. 실패하면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool cookClip( const VertexAnimationCookList& list, const hashed_string& clipName, const AbsolutePath& outputPath, float32 framesPerSecond );
-        /** @brief VAT 쿠킹 작업의 키 값입니다. 설정 해시는 프레임율입니다. */
-        static CookJobDesc makeCookJobDesc( float32 framesPerSecond );
     };
 } // namespace sw

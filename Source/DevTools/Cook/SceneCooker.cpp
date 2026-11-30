@@ -21,7 +21,6 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Environment/Fog/FogComponent.h"
 #include "Engine/Environment/Sky/SkyComponent.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -386,7 +385,7 @@ namespace sw
         source.collectSavedIDMap( mapSourceSavedID );
         ObjectSaveOptions saveOptions{ SerializePurpose::Authoring };
         saveOptions._pSavedIDMap   = &mapSourceSavedID;
-        saveOptions._bSchemaLayout = SW_TRUE; // 쿠킹 키가 리플렉션 지문을 들어(`makeCookJobDesc`) 배치가 바뀌면 다시 굽는다
+        saveOptions._bSchemaLayout = SW_TRUE; // 쿠킹 키가 리플렉션 지문을 들어(`cookAllScenes` 의 `CookJobDesc::make`) 배치가 바뀌면 다시 굽는다
 
         SceneDocument cooked = inoutDoc;
         for ( SceneDocument::SceneObjectNode& entity : cooked._listSceneObjectNode )
@@ -453,21 +452,6 @@ namespace sw
                                        const uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount )
     {
         outFailedCount = 0;
-        if ( cookedDir.empty() )
-        {
-            SW_LOG_ERROR_ID( "SceneCooker.SceneCookNeedsOutput", "Scene cook needs an output directory (--cooked-dir)." );
-            ++outFailedCount;
-            return 0;
-        }
-
-        const AbsolutePath contentRoot( sourceRoot );
-        if ( contentRoot.empty() )
-        {
-            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot2", "Scene cook could not resolve the content root." );
-            ++outFailedCount;
-            return 0;
-        }
-
         // 쿠킹하는 것은 씬을 짓는 일이다 — 모든 타입 공급자가 등록을 끝낸 뒤(기동 단계 `ModuleLoadStage`)라야 컴포넌트가 제 타입으로 지어진다.
         if ( services._pTypeRegistry == nullptr )
         {
@@ -494,29 +478,22 @@ namespace sw
         if ( outFailedCount > 0 )
             return 0;
 
-        vector<CookSourceFile> listSource;
-        if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { ".scene.xml" }, listSource ) == false )
-        {
-            SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", contentRoot.str() );
-            ++outFailedCount;
-            return 0;
-        }
-
-        const CookJobDesc desc        = makeCookJobDesc( reflectionDigest );
-        const CookJobDesc preloadDesc = makePreloadCookJobDesc( reflectionDigest );
-        const CookJobDesc meshDesc    = makeHLODMeshCookJobDesc( reflectionDigest );
+        // 쿠킹된 상태는 리플렉션 표로 쓴다 — 타입 · 프로퍼티가 바뀌면 같은 XML 이라도 다시 베이크한다.
+        const CookJobDesc desc = CookJobDesc::make( "Scene", reflectionDigest );
+        // 프리로드 목록 · HLOD 메시는 씬 작업과 따로 도는 작업이라 키가 따로다. 어느 칸이 경로인지 · 기본값 · 대리를 짓는 값은 타입 표가 정한다(입력 파일만으로는 모른다).
+        const CookJobDesc preloadDesc = CookJobDesc::make( "ScenePreload", reflectionDigest );
+        const CookJobDesc meshDesc    = CookJobDesc::make( "SceneHLODMesh", reflectionDigest );
 
         // 다시 구운 씬의 시간 합과 가장 느린 씬(요약 로그). 씬은 차례로 굽는다 — 에셋 캐시와 결과가 프로세스 하나의 것이라, 나눈다면 언리얼 멀티프로세스 쿡처럼 프로세스를 가른다.
-        CookStats stats;
-        int64     cookedNanoseconds  = 0;
-        int64     slowestNanoseconds = 0;
-        string    slowestScene;
-        for ( const CookSourceFile& source : listSource )
+        int64                cookedNanoseconds  = 0;
+        int64                slowestNanoseconds = 0;
+        string               slowestScene;
+        const CookPassResult pass = store.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { ".scene.xml" } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& scenePath     = source.getPath();
             const string&       relativeScene = source.getAssetID();
             if ( isEditorOnlyScene( relativeScene ) )
-                continue;
+                return;
 
             // 출력은 `<cookedDir>/<Resource 기준 상대 경로>` 에 같은 이름으로, 확장자만 .bin 이다.
             const string       outputID   = AssetCookPath::toCookedPath( relativeScene );
@@ -528,9 +505,9 @@ namespace sw
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
+                const CookResult   sideResult = store.cookFile( CookJobDesc::make( pTransform->_name, reflectionDigest ), sideID, sidePath, [&]()
                   { return SceneCookerInternal::cookTransformOutput( services, *pTransform, scenePath, sidePath ); } );
-                outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
+                inoutPass.addSideOutput( sideResult );
             }
 
             CookJobDesc sceneDesc   = desc;
@@ -538,8 +515,7 @@ namespace sw
             const Stopwatch  sceneStopwatch;
             const CookResult result = store.cookFile( sceneDesc, outputID, outputPath, [&]()
             { return SceneCookerInternal::cookScene( services, source, outputPath, featureCheck ); } );
-            outFailedCount += result == CookResult::Failed ? 1u : 0u;
-            stats.add( result );
+            inoutPass.addOutput( result );
             const int64 sceneNanoseconds = sceneStopwatch.getElapsedNanoseconds();
             if ( result == CookResult::Cooked )
                 cookedNanoseconds += sceneNanoseconds;
@@ -552,23 +528,36 @@ namespace sw
             // 쿠킹한 씬마다 프리로드 목록을 옆에 굽는다(레벨 전환이 `PreloadSet` 으로 연다). 씬 쿠킹이 실패했거나 건너뛴 씬은 목록도 없다.
             const bool bSceneWritten = result == CookResult::Cooked || result == CookResult::Reused;
             if ( bSceneWritten == false )
-                continue;
-            const string       preloadID     = ScenePreloadList::makeListPath( outputID );
-            const AbsolutePath preloadPath   = cookedDir.join( preloadID );
-            const CookResult   preloadResult = store.cookFile( preloadDesc, preloadID, preloadPath, [&]()
-              { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, scenePath, preloadPath ); } );
-            outFailedCount += preloadResult == CookResult::Failed ? 1u : 0u;
+                return;
+            const string       preloadID   = ScenePreloadList::makeListPath( outputID );
+            const AbsolutePath preloadPath = cookedDir.join( preloadID );
+            inoutPass.addSideOutput( store.cookFile( preloadDesc, preloadID, preloadPath, [&]()
+            { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, scenePath, preloadPath ); } ) );
 
-            const string     meshID     = SceneHLODMeshCooker::makeMeshPath( outputID );
-            const CookResult meshResult = store.cookFile( meshDesc, meshID, cookedDir.join( meshID ), [&]()
-            { return SceneCookerInternal::cookHLODMesh( services, scenePath, cookedDir.join( meshID ) ); } );
-            outFailedCount += meshResult == CookResult::Failed ? 1u : 0u;
+            const string meshID = SceneHLODMeshCooker::makeMeshPath( outputID );
+            inoutPass.addSideOutput( store.cookFile( meshDesc, meshID, cookedDir.join( meshID ), [&]()
+            { return SceneCookerInternal::cookHLODMesh( services, scenePath, cookedDir.join( meshID ) ); } ) );
+        } );
+
+        outFailedCount = pass._failedCount;
+        switch ( pass._status )
+        {
+            case CookPassStatus::NoCookedDir:
+                SW_LOG_ERROR_ID( "SceneCooker.SceneCookNeedsOutput", "Scene cook needs an output directory (--cooked-dir)." );
+                return 0;
+            case CookPassStatus::NoSourceRoot:
+                SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot2", "Scene cook could not resolve the content root." );
+                return 0;
+            case CookPassStatus::ListFailed:
+                SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", sourceRoot.str() );
+                return 0;
+            case CookPassStatus::Ran:
+                break;
         }
-
-        SW_LOG_INFO_ID( "SceneCooker.SceneCookReusedDDC", "Scene cook: %# reused from the DDC, %# cooked", stats._reusedCount, stats._cookedCount );
+        SW_LOG_INFO_ID( "SceneCooker.SceneCookReusedDDC", "Scene cook: %# reused from the DDC, %# cooked", pass._stats._reusedCount, pass._stats._cookedCount );
         SW_LOG_INFO_ID( "SceneCooker.SceneCookTime", "Scene cook time: %# ms over %# cooked scenes, slowest %# ms ('%#')", cookedNanoseconds / constant::time::kNanosecondsPerMillisecond,
-                        stats._cookedCount, slowestNanoseconds / constant::time::kNanosecondsPerMillisecond, slowestScene );
-        return stats.getWrittenCount();
+                        pass._stats._cookedCount, slowestNanoseconds / constant::time::kNanosecondsPerMillisecond, slowestScene );
+        return pass._stats.getWrittenCount();
     }
 
     void SceneCooker::collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList )
@@ -905,40 +894,9 @@ namespace sw
         return true;
     }
 
-    CookJobDesc SceneCooker::makePreloadCookJobDesc( const uint64 reflectionDigest )
-    {
-        CookJobDesc desc;
-        desc._cookerName   = "ScenePreload";
-        desc._codeDigest   = CookCodeDigest::find( "ScenePreload" );
-        desc._target       = "Any";
-        desc._settingsHash = reflectionDigest; // 어느 칸이 경로인지 · 파일에 없는 칸의 기본값은 타입 표가 정한다 — 입력 파일만으로는 모른다
-        return desc;
-    }
-
-    CookJobDesc SceneCooker::makeHLODMeshCookJobDesc( const uint64 reflectionDigest )
-    {
-        CookJobDesc desc;
-        desc._cookerName   = "SceneHLODMesh";
-        desc._codeDigest   = CookCodeDigest::find( "SceneHLODMesh" );
-        desc._target       = "Any";
-        desc._settingsHash = reflectionDigest; // 대리를 짓는 씬의 값이 타입 표에서 온다(씬 쿠킹과 같다)
-        return desc;
-    }
-
     bool SceneCooker::isEditorOnlyScene( string_view relativePath )
     {
         return StringUtil::startsWith( relativePath, "editor/", true ) || relativePath.find( "/automation/editor/" ) != string_view::npos;
-    }
-
-    CookJobDesc SceneCooker::makeCookJobDesc( const uint64 reflectionDigest )
-    {
-        CookJobDesc desc;
-        desc._cookerName = "Scene";
-        desc._codeDigest = CookCodeDigest::find( "Scene" );
-        desc._target     = "Any";
-        // 쿠킹된 상태는 리플렉션 표로 쓴다 — 타입 · 프로퍼티가 바뀌면 같은 XML 이라도 다시 베이크한다.
-        desc._settingsHash = reflectionDigest;
-        return desc;
     }
 
 } // namespace sw

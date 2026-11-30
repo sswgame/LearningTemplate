@@ -84,7 +84,7 @@ namespace sw
          *          그 게임 모듈의 컴포넌트를 쓴다. 언리얼 쿡 커맨드렛도 대상 프로젝트의 콘텐츠만 모은다(`CollectFilesToCook`).
          * @return 폴더를 훑지 못하면 false 입니다.
          */
-        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, std::initializer_list<string_view> listSuffix,
+        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, const vector<string_view>& listSuffix,
                                                       vector<CookSourceFile>& outListSource );
     };
 } // namespace sw
