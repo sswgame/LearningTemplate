@@ -17,7 +17,7 @@
 
 	<!-- 정지 → 잇기: 정지 명령이 오디오 스레드에 닿을 만큼 렌더한 뒤의 곡 시각이, 오디오 엔진이 1 초를 더 렌더해도 그대로다 -->
 	<Tap slot="Key.Escape" hold="6"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/pause.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="30"/>
 	<WaitUntil watch="Time.Paused" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="30"/>
 	<Store watch="Audio.RenderedSeconds" as="renderedAtPause"/>
