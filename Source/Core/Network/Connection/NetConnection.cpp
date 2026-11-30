@@ -4,7 +4,6 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Connection/NetFlowLog.h"
 #include "Core/Serialization/BitWriter.h"
 
 namespace sw

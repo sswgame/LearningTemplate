@@ -11,7 +11,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Transport/StreamSendQueue.h"
+#include "Core/Network/Transport/StreamConnectionState.h"
 
 #include <mutex>
 

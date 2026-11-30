@@ -15,7 +15,6 @@
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
-#include "Core/Network/Transport/StreamSendQueue.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 

@@ -10,7 +10,6 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/NativeSocketAddress.h"
-#include "Core/Network/Transport/StreamReceiveHold.h"
 #include "Core/Network/Transport/WebSocketProtocol.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
