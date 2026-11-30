@@ -84,6 +84,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( stateRecordStateHash, "RecordStateHash", &AutomationStateHashStepsInternal::runRecordStateHash, &AutomationStep::validateProperties<AutomationStateHashStepParams>, AutomationStepOptions{} );
-    SW_AUTOMATION_STEP( stateExpectStateHash, "ExpectStateHash", &AutomationStateHashStepsInternal::runExpectStateHash, &AutomationStep::validateProperties<AutomationStateHashStepParams>, AutomationStepOptions{} );
+    SW_AUTOMATION_STEP( stateRecordStateHash, "RecordStateHash", &AutomationStateHashStepsInternal::runRecordStateHash, &AutomationStep::validateProperties<AutomationStateHashStepParams>, AutomationStepOptions{}, Simulation );
+    SW_AUTOMATION_STEP( stateExpectStateHash, "ExpectStateHash", &AutomationStateHashStepsInternal::runExpectStateHash, &AutomationStep::validateProperties<AutomationStateHashStepParams>, AutomationStepOptions{}, Simulation );
 } // namespace sw

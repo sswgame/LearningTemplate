@@ -281,8 +281,8 @@ namespace sw
                                &UIScenarioStepsInternal::readTextOverflowCount, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIScenarioStepsInternal::readTimePaused, false, false, Simulation );
     SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIScenarioStepsInternal::readLoadingScreen );
-    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIScenarioStepsInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{} );
-    SW_AUTOMATION_STEP( uiExpect, "ExpectUI", &UIScenarioStepsInternal::runExpectUI, &UIScenarioSteps::validateExpectUI, AutomationStepOptions{} );
+    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIScenarioStepsInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{}, Render );
+    SW_AUTOMATION_STEP( uiExpect, "ExpectUI", &UIScenarioStepsInternal::runExpectUI, &UIScenarioSteps::validateExpectUI, AutomationStepOptions{}, Render );
 } // namespace sw
 
 namespace sw
