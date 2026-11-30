@@ -1,14 +1,12 @@
 /**
  * @file OutputLogRows.h
- * @brief Output Log 의 행 접기, 자동 스크롤, 여러 행 선택을 판단합니다. ImGui 에 의존하지 않습니다.
+ * @brief Output Log 의 행 접기와 자동 스크롤을 판단합니다. ImGui 에 의존하지 않습니다. 행 선택은 `ListSelection` 이 맡습니다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
-
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 
 namespace sw::editor
 {
@@ -51,49 +49,5 @@ namespace sw::editor
         /** @brief `formatEntryLine` 끝에 찍은 자리(파일:줄)를 더합니다. 자리가 없으면 같습니다. */
         static string formatEntryLineWithSource( const LogEntry& entry );
         static bool   isScrolledToBottom( float32 scrollY, float32 scrollMaxY, float32 tolerance );
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /**
-     * @class OutputLogSelection
-     * @brief Output Log 의 여러 행 선택입니다. 누른 행이 기준(anchor)이고, 드래그하거나 Shift 로 누른 행까지가 선택입니다.
-     */
-    class OutputLogSelection
-    {
-    public:
-        /** @brief 선택이 없는 상태로 만듭니다. */
-        OutputLogSelection();
-
-        /** @brief @p rowIndex 를 누릅니다. 범위 모드(Shift)면 기준은 그대로 두고 끝만 옮기고, 나머지는 이 행을 새 기준으로 고릅니다. */
-        void press( uint32 rowIndex, SelectionMode mode );
-        /** @brief 누른 채 드래그해 @p rowIndex 까지 넓힙니다. 누르고 있지 않으면 아무 일도 하지 않습니다. */
-        void dragTo( uint32 rowIndex );
-        /** @brief 마우스를 뗍니다. 선택은 남습니다. */
-        void release() { _bDragging = SW_FALSE; }
-        /** @brief 선택을 지웁니다. */
-        void clear();
-        /** @brief 행 수가 @p rowCount 로 줄었을 때 범위를 그 안으로 자릅니다. 범위가 모두 밖이면 지웁니다. */
-        void clampTo( uint32 rowCount );
-
-        /** @brief 선택이 있으면 true 입니다. */
-        bool hasSelection() const { return _bHasSelection; }
-        /** @brief 드래그 중이면 true 입니다. */
-        bool isDragging() const { return _bDragging; }
-        /** @brief @p rowIndex 가 선택 안이면 true 입니다. */
-        bool isSelected( uint32 rowIndex ) const;
-        /** @brief 선택의 첫 행입니다. */
-        uint32 getFirst() const;
-        /** @brief 선택의 끝 행입니다. 이 행을 포함합니다. */
-        uint32 getLast() const;
-        /** @brief 선택한 행 수입니다. */
-        uint32 getCount() const { return _bHasSelection ? getLast() - getFirst() + 1 : 0; }
-
-    private:
-        uint32 _anchorRow;
-        uint32 _activeRow;
-        uint8  _bHasSelection : 1;
-        uint8  _bDragging     : 1;
     };
 } // namespace sw::editor

@@ -40,8 +40,8 @@ namespace sw::editor
     TileSetEditModel::TileSetEditModel()
         : _content{}
         , _status{}
-        , _selectedBrush{ -1 }
-        , _selectedRule{}
+        , _brushSelection{}
+        , _ruleSelection{}
     {
     }
 
@@ -51,9 +51,9 @@ namespace sw::editor
         const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( loaded, path, &_status );
         if ( result == ToolAssetLoadResult::Malformed )
             return result; // 저장은 기반이 막는다
-        _content       = result == ToolAssetLoadResult::Loaded ? std::move( loaded ) : TileSetContent{};
-        _selectedBrush = _content._listBrush.empty() ? -1 : 0;
-        _selectedRule  = nullopt;
+        _content = result == ToolAssetLoadResult::Loaded ? std::move( loaded ) : TileSetContent{};
+        _brushSelection.select( _content._listBrush.empty() ? ListSelection::kNone : 0 );
+        _ruleSelection.clear();
         return result;
     }
 
@@ -156,15 +156,14 @@ namespace sw::editor
 
     void TileSetEditModel::selectBrush( int32 brushIndex )
     {
-        _selectedBrush = brushIndex;
-        _selectedRule  = nullopt;
+        _brushSelection.select( brushIndex );
+        _ruleSelection.clear();
         clampSelection();
     }
 
     const TileBrush* TileSetEditModel::findSelectedBrush() const
     {
-        const bool bValid = 0 <= _selectedBrush && _selectedBrush < static_cast<int32>( _content._listBrush.size() );
-        return bValid ? &_content._listBrush[static_cast<size_t>( _selectedBrush )] : nullptr;
+        return _brushSelection.isIn( _content._listBrush.size() ) ? &_content._listBrush[static_cast<size_t>( _brushSelection.get() )] : nullptr;
     }
 
     TileBrush* TileSetEditModel::editSelectedBrush()
@@ -193,16 +192,15 @@ namespace sw::editor
             brush._listRule.push_back( rule );
         }
         _content._listBrush.push_back( brush );
-        _selectedBrush = static_cast<int32>( _content._listBrush.size() ) - 1;
-        _selectedRule  = nullopt;
+        _brushSelection.select( static_cast<int32>( _content._listBrush.size() ) - 1 );
+        _ruleSelection.clear();
         recordDocumentEdit( bRuleTile ? "Add Rule Tile Brush" : "Add Tile Brush" );
     }
 
     bool TileSetEditModel::applyRemoveSelectedBrush()
     {
-        if ( findSelectedBrush() == nullptr )
+        if ( _brushSelection.eraseFrom( _content._listBrush ) == false )
             return false;
-        _content._listBrush.erase( _content._listBrush.begin() + _selectedBrush );
         clampSelection();
         return true;
     }
@@ -259,7 +257,7 @@ namespace sw::editor
 
     void TileSetEditModel::selectRule( optional<int32> ruleIndex )
     {
-        _selectedRule = std::move( ruleIndex );
+        _ruleSelection.select( ruleIndex.value_or( ListSelection::kNone ) );
         clampSelection();
     }
 
@@ -271,45 +269,43 @@ namespace sw::editor
         TileRule rule{};
         rule._visual = pBrush->_defaultVisual;
         pBrush->_listRule.push_back( rule );
-        _selectedRule = static_cast<int32>( pBrush->_listRule.size() ) - 1;
+        _ruleSelection.select( static_cast<int32>( pBrush->_listRule.size() ) - 1 );
         return true;
     }
 
     bool TileSetEditModel::applyRemoveSelectedRule()
     {
         TileBrush* pBrush = editSelectedBrush();
-        if ( pBrush == nullptr || _selectedRule.has_value() == false || *_selectedRule < 0 || *_selectedRule >= static_cast<int32>( pBrush->_listRule.size() ) )
+        if ( pBrush == nullptr || _ruleSelection.isIn( pBrush->_listRule.size() ) == false )
             return false;
         if ( pBrush->_listRule.size() <= 1 )
         {
             _status = "A rule tile keeps at least one rule";
             return false;
         }
-        pBrush->_listRule.erase( pBrush->_listRule.begin() + *_selectedRule );
-        clampSelection();
-        return true;
+        return _ruleSelection.eraseFrom( pBrush->_listRule );
     }
 
     bool TileSetEditModel::applyMoveSelectedRule( int32 delta )
     {
         TileBrush* pBrush = editSelectedBrush();
-        if ( pBrush == nullptr || _selectedRule.has_value() == false || *_selectedRule < 0 )
+        if ( pBrush == nullptr || _ruleSelection.isSet() == false )
             return false;
-        const int32 target = *_selectedRule + delta;
+        const int32 target = _ruleSelection.get() + delta;
         if ( target < 0 || target >= static_cast<int32>( pBrush->_listRule.size() ) )
             return false;
-        std::swap( pBrush->_listRule[static_cast<size_t>( *_selectedRule )], pBrush->_listRule[static_cast<size_t>( target )] );
-        _selectedRule = target;
+        std::swap( pBrush->_listRule[static_cast<size_t>( _ruleSelection.get() )], pBrush->_listRule[static_cast<size_t>( target )] );
+        _ruleSelection.select( target );
         return true;
     }
 
     bool TileSetEditModel::applyCycleNeighbor( int32 neighbor )
     {
         TileBrush* pBrush       = editSelectedBrush();
-        const bool bRuleInRange = _selectedRule.has_value() && *_selectedRule >= 0 && *_selectedRule < static_cast<int32>( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
+        const bool bRuleInRange = _ruleSelection.isIn( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
         if ( pBrush == nullptr || bRuleInRange == false || neighbor < 0 || neighbor >= 8 )
             return false;
-        TileNeighborRule& condition = pBrush->_listRule[static_cast<size_t>( *_selectedRule )]._arrNeighbor[neighbor];
+        TileNeighborRule& condition = pBrush->_listRule[static_cast<size_t>( _ruleSelection.get() )]._arrNeighbor[neighbor];
         switch ( condition )
         {
             case TileNeighborRule::Any:
@@ -336,9 +332,9 @@ namespace sw::editor
         const TileBrush* pBrush = findSelectedBrush();
         if ( pBrush == nullptr )
             return nullptr;
-        if ( _selectedRule.has_value() == false || *_selectedRule < 0 )
+        if ( _ruleSelection.isSet() == false )
             return &pBrush->_defaultVisual;
-        return *_selectedRule < static_cast<int32>( pBrush->_listRule.size() ) ? &pBrush->_listRule[static_cast<size_t>( *_selectedRule )]._visual : nullptr;
+        return _ruleSelection.isIn( pBrush->_listRule.size() ) ? &pBrush->_listRule[static_cast<size_t>( _ruleSelection.get() )]._visual : nullptr;
     }
 
     TileVisual* TileSetEditModel::editSelectedVisual()
@@ -387,17 +383,11 @@ namespace sw::editor
 
     void TileSetEditModel::clampSelection()
     {
-        const int32 brushCount = static_cast<int32>( _content._listBrush.size() );
-        if ( _selectedBrush >= brushCount )
-            _selectedBrush = brushCount - 1;
-        if ( _selectedBrush < 0 && brushCount > 0 )
-            _selectedBrush = 0;
-        const TileBrush* pBrush    = findSelectedBrush();
-        const int32      ruleCount = pBrush != nullptr ? static_cast<int32>( pBrush->_listRule.size() ) : 0;
-        if ( _selectedRule.has_value() && *_selectedRule >= ruleCount )
-            _selectedRule = ruleCount - 1;
-        if ( _selectedRule.has_value() && *_selectedRule < 0 )
-            _selectedRule = nullopt;
+        _brushSelection.clamp( _content._listBrush.size() );
+        if ( _brushSelection.isSet() == false && _content._listBrush.empty() == false )
+            _brushSelection.select( 0 );
+        const TileBrush* pBrush = findSelectedBrush();
+        _ruleSelection.clamp( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
     }
 
     void TileSetEditModel::recordDocumentEdit( string_view label ) const

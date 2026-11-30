@@ -46,12 +46,6 @@ namespace sw::editor
                 return name;
             }
 
-            /** @brief 고른 번호가 줄어든 목록을 넘으면 끝 항목으로 당깁니다(비면 -1). */
-            [[nodiscard]] static int32 clampSelection( int32 selected, size_t count )
-            {
-                return selected >= static_cast<int32>( count ) ? static_cast<int32>( count ) - 1 : selected;
-            }
-
             /** @brief 값 칸의 표시 배율입니다(회전은 라디안 → 도). */
             [[nodiscard]] static float32 getChannelDisplayScale( const SequenceKeyTrack& track, uint32 channelIndex )
             {
@@ -110,12 +104,12 @@ namespace sw::editor
     SequenceEditModel::SequenceEditModel()
         : _asset{}
         , _itemEdit{}
-        , _selectedItem{ -1 }
-        , _selectedTrack{ -1 }
         , _curveTrack{ -1 }
         , _curveChannel{ 0 }
-        , _selectedBinding{ kSequenceNoBinding }
         , _note{ "Cinematic notes (not a clip track)." }
+        , _itemSelection{}
+        , _trackSelection{}
+        , _selectedBinding{ kSequenceNoBinding }
         , _listSelectedKey{}
         , _listCopiedKey{}
         , _copiedItem{}
@@ -129,9 +123,9 @@ namespace sw::editor
 
     void SequenceEditModel::restoreAsset( const SequenceAsset& asset )
     {
-        _asset         = asset;
-        _selectedItem  = SequenceEditModelInternal::clampSelection( _selectedItem, _asset._listItem.size() );
-        _selectedTrack = SequenceEditModelInternal::clampSelection( _selectedTrack, _asset._listTrack.size() );
+        _asset = asset;
+        _itemSelection.clamp( _asset._listItem.size() );
+        _trackSelection.clamp( _asset._listTrack.size() );
         if ( _curveTrack >= static_cast<int32>( _asset._listTrack.size() ) )
             _curveTrack = -1;
         if ( _asset.findBinding( _selectedBinding ) == nullptr )
@@ -142,8 +136,8 @@ namespace sw::editor
 
     void SequenceEditModel::resetSelection()
     {
-        _selectedItem    = -1;
-        _selectedTrack   = _asset._listTrack.empty() ? -1 : 0;
+        _itemSelection.clear();
+        _trackSelection.select( _asset._listTrack.empty() ? ListSelection::kNone : 0 );
         _curveTrack      = -1;
         _selectedBinding = _asset._listBinding.empty() ? kSequenceNoBinding : _asset._listBinding[0]._id;
         _bItemDraft      = SW_FALSE;
@@ -227,9 +221,9 @@ namespace sw::editor
         if ( isDraftingItem() == false || isItemAcceptable( _itemEdit ) == false )
             return nullopt;
         _asset._listItem.push_back( _itemEdit );
-        _bItemDraft   = SW_FALSE;
-        _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-        return _selectedItem;
+        _bItemDraft = SW_FALSE;
+        _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
+        return _itemSelection.get();
     }
 
     void SequenceEditModel::cancelItemDraft()
@@ -245,14 +239,14 @@ namespace sw::editor
     void SequenceEditModel::syncItemEdit()
     {
         if ( isDraftingItem() == false && hasSelectedItem() )
-            _itemEdit = _asset._listItem[static_cast<size_t>( _selectedItem )];
+            _itemEdit = _asset._listItem[static_cast<size_t>( _itemSelection.get() )];
     }
 
     bool SequenceEditModel::applyCommitItemEdit()
     {
         if ( isDraftingItem() || hasSelectedItem() == false )
             return false;
-        SequenceTrackItem& item      = _asset._listItem[static_cast<size_t>( _selectedItem )];
+        SequenceTrackItem& item      = _asset._listItem[static_cast<size_t>( _itemSelection.get() )];
         SequenceTrackItem  candidate = item;
         candidate._name              = _itemEdit._name;
         candidate._binding           = _itemEdit._binding;
@@ -278,10 +272,7 @@ namespace sw::editor
         if ( itemIndex < 0 || itemIndex >= static_cast<int32>( _asset._listItem.size() ) )
             return false;
         _asset._listItem.erase( _asset._listItem.begin() + itemIndex );
-        if ( _selectedItem == itemIndex )
-            _selectedItem = -1;
-        else if ( _selectedItem > itemIndex )
-            --_selectedItem;
+        _itemSelection.onErased( itemIndex );
         return true;
     }
 
@@ -347,8 +338,8 @@ namespace sw::editor
         item._color   = SequenceAsset::findItemKindInfo( SequenceItemKind::CameraCut )->_defaultColor;
         item._name    = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
         _asset._listItem.push_back( std::move( item ) );
-        _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-        return _selectedItem;
+        _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
+        return _itemSelection.get();
     }
 
     bool SequenceEditModel::applyAddTrack( SequenceTrackKind kind )
@@ -361,7 +352,7 @@ namespace sw::editor
         track._name    = SequenceEditModelInternal::makeNumberedName( _asset._listTrack, SequenceEditModelInternal::getTrackNamePrefix( kind ) );
         track.fitChannelsToKind();
         _asset._listTrack.push_back( std::move( track ) );
-        _selectedTrack = static_cast<int32>( _asset._listTrack.size() ) - 1;
+        _trackSelection.select( static_cast<int32>( _asset._listTrack.size() ) - 1 );
         return true;
     }
 
@@ -369,23 +360,21 @@ namespace sw::editor
     {
         if ( findSelectedTrack() == nullptr )
             return false;
-        _asset._listTrack.erase( _asset._listTrack.begin() + _selectedTrack );
-        _selectedTrack = -1;
-        _curveTrack    = -1;
+        _asset._listTrack.erase( _asset._listTrack.begin() + _trackSelection.get() );
+        _trackSelection.clear();
+        _curveTrack = -1;
         _listSelectedKey.clear(); // 트랙 번호가 당겨졌다
         return true;
     }
 
     SequenceKeyTrack* SequenceEditModel::findSelectedTrack()
     {
-        const bool bValid = 0 <= _selectedTrack && _selectedTrack < static_cast<int32>( _asset._listTrack.size() );
-        return bValid ? &_asset._listTrack[static_cast<size_t>( _selectedTrack )] : nullptr;
+        return _trackSelection.isIn( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;
     }
 
     const SequenceKeyTrack* SequenceEditModel::findSelectedTrack() const
     {
-        const bool bValid = 0 <= _selectedTrack && _selectedTrack < static_cast<int32>( _asset._listTrack.size() );
-        return bValid ? &_asset._listTrack[static_cast<size_t>( _selectedTrack )] : nullptr;
+        return _trackSelection.isIn( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;
     }
 
     SequenceKeyTrack* SequenceEditModel::findCurveTrack()
@@ -594,8 +583,8 @@ namespace sw::editor
             tail._name             = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
             cut._end               = frame - 1;
             _asset._listItem.push_back( std::move( tail ) );
-            _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-            return _selectedItem;
+            _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
+            return _itemSelection.get();
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "no cut covers the frame past its first frame" } );
     }
@@ -643,8 +632,8 @@ namespace sw::editor
         SequenceKeyTrack moved = std::move( _asset._listTrack[static_cast<size_t>( fromIndex )] );
         _asset._listTrack.erase( _asset._listTrack.begin() + fromIndex );
         _asset._listTrack.insert( _asset._listTrack.begin() + toIndex, std::move( moved ) );
-        _selectedTrack = SequenceEditModelInternal::remapMovedIndex( _selectedTrack, fromIndex, toIndex );
-        _curveTrack    = SequenceEditModelInternal::remapMovedIndex( _curveTrack, fromIndex, toIndex );
+        _trackSelection.select( SequenceEditModelInternal::remapMovedIndex( _trackSelection.get(), fromIndex, toIndex ) );
+        _curveTrack = SequenceEditModelInternal::remapMovedIndex( _curveTrack, fromIndex, toIndex );
         for ( SequenceKeyRef& key : _listSelectedKey )
         {
             key._track = SequenceEditModelInternal::remapMovedIndex( key._track, fromIndex, toIndex );
@@ -734,7 +723,7 @@ namespace sw::editor
         uint32 pastedCount = 0;
         for ( const SequenceCopiedKey& copied : _listCopiedKey )
         {
-            const int32 trackIndex = _selectedTrack + copied._trackOffset;
+            const int32 trackIndex = _trackSelection.get() + copied._trackOffset;
             const int32 target     = frame + copied._frameOffset;
             const bool  bTrack     = trackIndex < static_cast<int32>( _asset._listTrack.size() );
             if ( bTrack == false || findTimelineFrame( static_cast<float32>( target ) ).has_value() == false )
@@ -757,7 +746,7 @@ namespace sw::editor
     {
         if ( hasSelectedItem() == false )
             return false;
-        _copiedItem  = _asset._listItem[static_cast<size_t>( _selectedItem )];
+        _copiedItem  = _asset._listItem[static_cast<size_t>( _itemSelection.get() )];
         _bItemCopied = SW_TRUE;
         return true;
     }
@@ -779,8 +768,8 @@ namespace sw::editor
         if ( isItemAcceptable( pasted ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
         _asset._listItem.push_back( std::move( pasted ) );
-        _selectedItem = static_cast<int32>( _asset._listItem.size() ) - 1;
-        return _selectedItem;
+        _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
+        return _itemSelection.get();
     }
 
     bool SequenceEditModel::isRotationChannel( const SequenceKeyTrack& track, uint32 channelIndex )
@@ -816,9 +805,14 @@ namespace sw::editor
         return MathUtil::max( _asset._frameMax - _asset._frameMin, 1 );
     }
 
+    const SequenceTrackItem* SequenceEditModel::findSelectedItem() const
+    {
+        return hasSelectedItem() ? &_asset._listItem[static_cast<size_t>( _itemSelection.get() )] : nullptr;
+    }
+
     bool SequenceEditModel::hasSelectedItem() const
     {
-        return 0 <= _selectedItem && _selectedItem < static_cast<int32>( _asset._listItem.size() );
+        return _itemSelection.isIn( _asset._listItem.size() );
     }
 
     void SequenceEditModel::recordDocumentEdit( string_view label ) const
