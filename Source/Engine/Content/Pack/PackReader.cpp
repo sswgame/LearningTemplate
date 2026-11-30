@@ -3,6 +3,7 @@
 #include "Engine/Content/Pack/PackReader.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/array.h"
@@ -18,7 +19,6 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/Pack/PackCompressionKindInfo.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -177,9 +177,9 @@ namespace sw
         }
 
 #if defined( SW_DO_CHECKS )
-        const PackCompressionKind compression = static_cast<PackCompressionKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
-        const PackEncryptionKind  encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
-        const uint32              fileCount   = static_cast<uint32>( _header._fileCount );
+        const CompressionCodecKind compression = static_cast<CompressionCodecKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
+        const PackEncryptionKind   encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
+        const uint32               fileCount   = static_cast<uint32>( _header._fileCount );
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )
@@ -373,7 +373,7 @@ namespace sw
         outPlan._sliceSize        = static_cast<uint32>( length );
         // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 풀기 없이 복사만 한다.
         const bool bStored   = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
-        outPlan._compression = bStored ? PackCompressionKind::None : static_cast<PackCompressionKind>( _header._compressionType );
+        outPlan._compression = bStored ? CompressionCodecKind::None : static_cast<CompressionCodecKind>( _header._compressionType );
         outPlan._bVerifyCRC  = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         outPlan._listBlock.assign( _listBlock.begin() + tableBegin, _listBlock.begin() + tableBegin + ( endBlock - firstBlock ) );
         outPlan._pDigestProvider = _pDigestProvider;
@@ -388,10 +388,10 @@ namespace sw
         outBytes.clear();
         // 블록 k(항목 안 번호 first + k)의 저장 바이트는 [끝(k-1), 끝(k)) 에서 계획의 시작(`_storedBegin`)을 뺀 자리다.
         ICompressionCodec* pCodec = nullptr;
-        if ( plan._compression != PackCompressionKind::None )
+        if ( plan._compression != CompressionCodecKind::None )
         {
-            // 팩 종류 → 코덱 종류는 표 한 곳(`PackCompressionKindInfo::kArrCodecMapping`), 구현은 코덱 레지스트리가 든다.
-            pCodec = PackCompressionKindInfo::findCodec( plan._compression );
+            CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
+            pCodec                                       = pRegistry != nullptr ? pRegistry->getCodec( plan._compression ) : nullptr;
             if ( pCodec == nullptr )
             {
                 SW_LOG_ERROR_ID( "PackReader.UnsupportedCompressionTypePack", "Unsupported compression type %# in pack: %#", static_cast<uint32>( plan._compression ), packPath );

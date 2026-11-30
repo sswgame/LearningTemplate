@@ -16,6 +16,7 @@
  *          FNV-1a 64(`Hash::compute`, `TextCase::IgnoreCase`)입니다. `PackLayoutMode` 는 페이로드 자리 규칙일 뿐이다(구역 순서는 같다).
  */
 #pragma once
+#include "Core/Compression/CompressionCodecKind.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -44,21 +45,6 @@ namespace sw
     };
 
     /**
-     * @enum PackCompressionKind
-     * @brief 팩 안 파일의 압축 코덱 식별자입니다. 코덱은 팩 단위입니다 — 리더가 헤더의 코덱 하나로 모든 항목을 풉니다.
-     */
-    ENUM()
-    enum class PackCompressionKind : uint8
-    {
-        None   = 0, ///< 압축하지 않음(그대로 통과)
-        RLE    = 1, ///< 빠른 Run-Length Encoding
-        Zlib   = 2, ///< Zlib / Deflate(기본값 — 표준 zlib 리더라 전략 제약이 없다)
-        LZ4    = 3, ///< LZ4 초고속 압축(해제가 가장 빠릅니다)
-        Zstd   = 4, ///< Zstandard(크기가 가장 작습니다. 배포물용)
-        Custom = 255
-    };
-
-    /**
      * @enum PackLayoutMode
      * @brief 팩 페이로드 배치 방식입니다(`Config/Engine/PackConfig.json` 의 `_layout._mode`). 디스크 형식은 같다 — 리더는 헤더의 오프셋만 믿는다.
      */
@@ -84,9 +70,6 @@ namespace sw
     };
     /** @brief `PackEntryStorage` 값의 수입니다(리더가 범위를 본다). */
     inline constexpr uint8 kPackEntryStorageCount = 2;
-
-    // 값은 디스크에 박힌다. 새 코덱은 뒤에 덧붙이기만 한다. 기존 값을 옮기면 이미 쿠킹된 팩을
-    // 못 읽는다. 스트림 쪽 `CompressionCodecKind` 과는 일부러 값이 다르다(독립된 포맷이다).
 
     /**
      * @enum PackEncryptionKind
@@ -146,7 +129,7 @@ namespace sw
         uint32 _magic{ 0 };            ///< 'SWPK' 매직 (offset 0)
         uint32 _formatVersion{ 0 };    ///< 포맷 버전 (offset 4)
         uint32 _dlcAppID{ 0 };         ///< DLC 식별자(0: 본편/공용, >0: 유료 DLC AppID) (offset 8)
-        uint8  _compressionType{ 0 };  ///< 팩 전체에 적용된 압축 코덱(`PackCompressionKind`) (offset 12)
+        uint8  _compressionType{ 0 };  ///< 팩 전체에 적용된 압축 코덱(`CompressionCodecKind`, 스트림 · 네트워크와 같은 번호). 리더가 헤더의 코덱 하나로 모든 블록을 푼다 (offset 12)
         uint8  _encryptionType{ 0 };   ///< 암호화 방식(`PackEncryptionKind`) (offset 13)
         uint16 _sectorAlignment{ 0 };  ///< 섹터 정렬 경계(`kPackSectorAlignment`) (offset 14)
         uint16 _flags{ 0 };            ///< 팩 플래그 비트마스크(`PackFlag`) (offset 16)

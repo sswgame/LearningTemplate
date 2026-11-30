@@ -3,6 +3,7 @@
 #include "Engine/Reflection/EnumInfo.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Compression/CompressionCodecKind.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
@@ -21,6 +22,7 @@
 #include "Engine/Reflection/ReflectionEnumNames.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeDesc.h"
+#include "Engine/Reflection/TypeRegistrar.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 /**
@@ -141,4 +143,31 @@ namespace sw
     {
         return _pEditor != nullptr ? _pEditor->findEnumerator( name ) : EnumeratorEditorMetadata::getDefault();
     }
+} // namespace sw
+
+namespace sw
+{
+    namespace
+    {
+        /**
+         * @brief 데이터가 이름으로 읽는 Core 열거형의 등록입니다. Core 는 `ENUM()` 을 붙일 수 없어(리플렉션은 Engine) 생성기가 내는 서술자를 여기서 손으로 낸다.
+         * @details 이름은 열거형 정의와 같은 X-macro 목록에서 펼쳐 정의와 어긋날 수 없다. 언리얼이 Core 의 열거를 CoreUObject 에서 `UEnum` 으로 다시 내는 자리다.
+         */
+        struct CoreEnumReflectionInternal
+        {
+            static const EnumInfoDesc& getCompressionCodecKindDesc()
+            {
+                using E                                        = CompressionCodecKind;
+                static constexpr NamedValue<int64> kArrEntry[] = {
+#define SW_COMPRESSION_CODEC_KIND( Name, Value ) { #Name, static_cast<int64>( E::Name ) },
+#include "Core/Compression/CompressionCodecKindList.xxx"
+#undef SW_COMPRESSION_CODEC_KIND
+                };
+                static constexpr EnumInfoDesc kEnum{ "CompressionCodecKind", "sw::CompressionCodecKind", "Engine", kArrEntry, {}, nullptr, nullptr, false, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>> };
+                return kEnum;
+            }
+        };
+
+        EnumRegistrar s_compressionCodecKindRegistrar{ &CoreEnumReflectionInternal::getCompressionCodecKindDesc };
+    } // namespace
 } // namespace sw

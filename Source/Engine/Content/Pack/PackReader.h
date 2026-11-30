@@ -164,7 +164,7 @@ namespace sw
             uint32                       _blockSize{ 0 };
             uint32                       _sliceOffset{ 0 }; ///< 푼 블록들 안에서 돌려줄 범위의 시작
             uint32                       _sliceSize{ 0 };   ///< 돌려줄 크기
-            PackCompressionKind          _compression{ PackCompressionKind::None };
+            CompressionCodecKind         _compression{ CompressionCodecKind::None };
             bool                         _bVerifyCRC{ false };
             vector<PackBlockEntryOnDisk> _listBlock;                  ///< 걸친 블록 줄
             vector<PackDigest>           _listBlockDigest;            ///< 걸친 블록의 요약 — 신뢰를 받아 연 팩만(아니면 비어 있다)

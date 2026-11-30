@@ -591,43 +591,18 @@ namespace sw
         return true;
     }
 
-    bool Archive::serializeCompressedObject( const void* pInstance, const TypeInfo& typeInfo, CompressionCodecKind codecType )
-    {
-        if ( pInstance == nullptr )
-        {
-            _bError = SW_TRUE;
-            return false;
-        }
-
-        vector<uint8> rawBytes;
-        if ( BinarySerializer::serialize( pInstance, typeInfo, rawBytes ) == false )
-        {
-            _bError = SW_TRUE;
-            return false;
-        }
-        return writeCompressedSection( rawBytes.data(), static_cast<uint32>( rawBytes.size() ), codecType );
-    }
-
-    bool Archive::deserializeCompressedObject( void* pInstance, const TypeInfo& typeInfo )
-    {
-        if ( pInstance == nullptr )
-        {
-            _bError = SW_TRUE;
-            return false;
-        }
-
-        vector<uint8> rawBytes;
-        if ( readCompressedSection( rawBytes ) == false || rawBytes.empty() )
-            return false;
-
-        return BinarySerializer::deserialize( pInstance, typeInfo, rawBytes.data(), rawBytes.size() ).isRead();
-    }
-
     bool Archive::serializeObject( const void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteOptions& options,
                                    const SerializeContext& context )
     {
         if ( pInstance == nullptr )
         {
+            _bError = SW_TRUE;
+            return false;
+        }
+        const CompressionCodecKind codec = options.getCompression();
+        if ( format != SerializeFormat::Binary && codec != CompressionCodecKind::None )
+        {
+            SW_LOG_ERROR_ID( "Archive.TextCompression", "Archive object compression is for the binary format only - text objects are written as plain text" );
             _bError = SW_TRUE;
             return false;
         }
@@ -643,6 +618,9 @@ namespace sw
                     _bError = SW_TRUE;
                     return false;
                 }
+                ( *this ) << static_cast<uint8>( codec );
+                if ( codec != CompressionCodecKind::None )
+                    return writeCompressedSection( bytes.data(), static_cast<uint32>( bytes.size() ), codec );
                 writeSection( bytes.data(), static_cast<uint32>( bytes.size() ) );
                 return true;
             }
@@ -677,8 +655,13 @@ namespace sw
 
         if ( format == SerializeFormat::Binary )
         {
+            uint8 codec = 0;
+            ( *this ) >> codec;
+            if ( _bError == SW_TRUE )
+                return false;
             vector<uint8> bytes;
-            if ( readSection( bytes ) == false || bytes.empty() )
+            const bool    bSectionRead = codec == static_cast<uint8>( CompressionCodecKind::None ) ? readSection( bytes ) : readCompressedSection( bytes );
+            if ( bSectionRead == false || bytes.empty() )
                 return false;
             return BinarySerializer::deserialize( pInstance, typeInfo, bytes.data(), bytes.size(), options, context ).isRead();
         }
@@ -830,12 +813,12 @@ namespace sw
 
     void Archive::saveStringPool()
     {
-        _stringPool.saveToArchive( *this );
+        _stringPool.save( *this );
     }
 
     bool Archive::loadStringPool()
     {
-        const bool bOk = _stringPool.loadFromArchive( *this );
+        const bool bOk = _stringPool.load( *this );
         if ( bOk == false )
             _bError = SW_TRUE;
         return bOk;

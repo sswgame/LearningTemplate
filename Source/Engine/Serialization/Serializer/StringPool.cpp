@@ -64,7 +64,7 @@ namespace sw
         initializePredefined();
     }
 
-    void StringPool::saveToArchive( Archive& outArchive ) const
+    void StringPool::save( Archive& outArchive ) const
     {
         const size_t dynamicCount = getDynamicCount();
         outArchive.writeVarUint( static_cast<uint64>( dynamicCount ) );
@@ -74,7 +74,7 @@ namespace sw
         }
     }
 
-    bool StringPool::loadFromArchive( Archive& inArchive )
+    bool StringPool::load( Archive& inArchive )
     {
         initializePredefined();
         uint64 dynamicCount = 0;
@@ -98,7 +98,7 @@ namespace sw
         return true;
     }
 
-    void StringPool::saveToBinaryBuffer( vector<uint8>& outBytes ) const
+    void StringPool::save( vector<uint8>& outBytes ) const
     {
         ByteWriter   writer( outBytes );
         const size_t dynamicCount = getDynamicCount();
@@ -109,7 +109,7 @@ namespace sw
         }
     }
 
-    bool StringPool::loadFromBinaryBuffer( const uint8* pData, size_t dataSize, size_t& inoutOffset )
+    bool StringPool::load( const uint8* pData, size_t dataSize, size_t& inoutOffset )
     {
         initializePredefined();
         uint64 dynamicCount = 0;

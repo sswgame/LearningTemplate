@@ -10,7 +10,7 @@
 using namespace sw;
 
 // EnumNameTest — 리플렉션 `ENUM()` 열거자 이름: 빈틈없는 열거형(목록 인덱스) · 빈틈 있는 열거형(맵), 범위 밖 · 등록 안 된 열거형의 대신 이름,
-// 찾기(`findEnumName`)의 nullptr, 이름 → 값(비트플래그 `A|B` 포함). 엔진의 PackTypes 열거형을 쓴다(nogpu).
+// 찾기(`findEnumName`)의 nullptr, 이름 → 값(비트플래그 `A|B` 포함). 팩 열거형과, Engine 이 손으로 등록한 Core 열거형(`CompressionCodecKind`)을 쓴다(nogpu).
 
 /**
  * @brief [EnumNameTest] 빈틈없는 열거형은 값마다 열거자 이름이고, 범위 밖은 `Unknown` 이다
@@ -23,20 +23,20 @@ SW_TEST_CASE( EnumNameTest, DenseEnumNamesByIndex )
 }
 
 /**
- * @brief [EnumNameTest] 빈틈 있는 열거형(None..Zstd, Custom = 255)은 적은 값만 이름이 있고, 빈 값은 `Unknown` · 찾기는 nullptr 이다
+ * @brief [EnumNameTest] 빈틈 있는 열거형(None..Zlib, Custom = 255)은 적은 값만 이름이 있고, 빈 값은 `Unknown` · 찾기는 nullptr 이다
  */
 SW_TEST_CASE( EnumNameTest, SparseEnumNamesOnlyDeclaredValues )
 {
-    SW_EXPECT_EQUAL( string( "Zlib" ), string( getEnumName( PackCompressionKind::Zlib ) ) );
-    SW_EXPECT_EQUAL( string( "Custom" ), string( getEnumName( PackCompressionKind::Custom ) ) );
-    SW_EXPECT_EQUAL( string( EnumNameCache::kUnknownName ), string( getEnumName( static_cast<PackCompressionKind>( 7 ) ) ) );
+    SW_EXPECT_EQUAL( string( "Zlib" ), string( getEnumName( CompressionCodecKind::Zlib ) ) );
+    SW_EXPECT_EQUAL( string( "Custom" ), string( getEnumName( CompressionCodecKind::Custom ) ) );
+    SW_EXPECT_EQUAL( string( EnumNameCache::kUnknownName ), string( getEnumName( static_cast<CompressionCodecKind>( 7 ) ) ) );
 
-    const hashed_string& fqn  = typeFqn<PackCompressionKind>();
-    const utf8*          pLZ4 = findEnumName( fqn, 3 );
+    const hashed_string& fqn  = typeFqn<CompressionCodecKind>();
+    const utf8*          pLZ4 = findEnumName( fqn, 2 );
     SW_REQUIRE_TRUE( pLZ4 != nullptr );
     SW_EXPECT_EQUAL( string( "LZ4" ), string( pLZ4 ) );
     SW_EXPECT_TRUE( findEnumName( fqn, 7 ) == nullptr );
-    SW_EXPECT_EQUAL( string( "LZ4" ), string( getEnumName( fqn, 3 ) ) );
+    SW_EXPECT_EQUAL( string( "LZ4" ), string( getEnumName( fqn, 2 ) ) );
 }
 
 /**
@@ -54,12 +54,12 @@ SW_TEST_CASE( EnumNameTest, UnregisteredEnumHasNoNames )
  */
 SW_TEST_CASE( EnumNameTest, NamesParseBackToValues )
 {
-    const optional<PackCompressionKind> codec = tryParseEnum<PackCompressionKind>( "Zstd" );
+    const optional<CompressionCodecKind> codec = tryParseEnum<CompressionCodecKind>( "Zstd" );
     SW_REQUIRE_TRUE( codec.has_value() );
-    SW_EXPECT_TRUE( *codec == PackCompressionKind::Zstd );
-    SW_EXPECT_FALSE( tryParseEnum<PackCompressionKind>( "Brotli" ).has_value() );
-    SW_EXPECT_FALSE( tryParseEnum<PackCompressionKind>( "zstd" ).has_value() ); // 철자 그대로만 — 대소문자가 다르면 모르는 이름
-    SW_EXPECT_FALSE( tryParseEnum<PackCompressionKind>( "" ).has_value() );
+    SW_EXPECT_TRUE( *codec == CompressionCodecKind::Zstd );
+    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecKind>( "Brotli" ).has_value() );
+    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecKind>( "zstd" ).has_value() ); // 철자 그대로만 — 대소문자가 다르면 모르는 이름
+    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecKind>( "" ).has_value() );
 
     const optional<PackFlag> flags = tryParseEnum<PackFlag>( "HasStringPool|HasCRC32" );
     SW_REQUIRE_TRUE( flags.has_value() );

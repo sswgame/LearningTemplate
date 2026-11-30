@@ -1,7 +1,6 @@
 /**
  * @file CompressionCodecInfo.h
  * @brief Engine 이 외부 라이브러리로 구현한 압축 코덱들의 등록 목록을 한곳에 둡니다.
- * @details 팩 압축 종류 ↔ 코덱 종류 표는 팩 층(`PackCompressionKindInfo`)에 따로 둔다. 이 헤더는 엔진 층 0 이라 팩 헤더(층 1)를 볼 수 없다(`EngineLayers.toml`).
  */
 #pragma once
 #include "Core/Compression/ICompressionCodec.h"
@@ -121,8 +120,6 @@ namespace sw
      * @brief zlib(Deflate) 압축 코덱 (외부 라이브러리 `zlib`)
      * @details 팩의 기본 코덱입니다(`Config/Engine/PackConfig.json`). 팩 쿠커(`PackCooker`)와 리더가 같은 엔진 코덱을 쓰므로
      *          LZ4/Zstd 로 바꿔도 도구 설치가 필요 없습니다. 리더는 표준 zlib 이라 Deflate 전략에 제약이 없습니다.
-     * @note 팩은 자기 디스크 enum(`PackCompressionKind`)을 `PackCompressionKindInfo` 의 표로 `CompressionCodecKind` 에 옮겨 레지스트리에서 이 코덱을
-     *       찾습니다. 두 디스크 번호는 서로 다르고 그대로입니다.
      */
     class SW_API ZlibCompressionCodec final : public ICompressionCodec
     {

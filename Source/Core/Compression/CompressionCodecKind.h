@@ -10,20 +10,14 @@ namespace sw
     /**
      * @enum CompressionCodecKind
      * @brief 지원하는 압축 코덱의 식별자입니다.
-     * @details 이 값은 디스크에 기록됩니다(`CompressionStream` 컨테이너 헤더의 `_codecType`). 기존 값을 바꾸면 예전에 쓴 스트림을
-     *          읽지 못하므로, 새 코덱은 뒤에 덧붙이기만 합니다.
-     *
-     *          팩의 `PackCompressionKind` 과는 일부러 값을 다르게 두었습니다. 둘은 서로 다른 파일의 독립된 포맷입니다.
-     *          숫자를 맞춰 두면 `static_cast` 로 오가고 싶어지고, 그 순간부터 한쪽의 포맷 변경이 다른 쪽까지 끌고 갑니다.
-     *          팩은 자기 enum 을 이 enum 으로 표 한 곳에서 옮겨(`PackCompressionKindInfo::kArrCodecMapping`) 같은 레지스트리에서 코덱을 찾습니다.
+     * @details 스트림 헤더(`CompressionStream`) · 팩 헤더(`PackHeader::_compressionType`) · 네트워크 봉투 · 로컬 슬롯 봉투가 이 값을 그대로 디스크 · 와이어에 쓴다.
+     *          새 코덱은 목록(`CompressionCodecKindList.xxx`) 뒤에 덧붙인다. 유니티도 압축 종류 하나(`CompressionType`)를 번들 · 빌드가 같이 쓴다.
+     *          Core 열거라 `ENUM()` 을 붙일 수 없다. 데이터(PackConfig `_codec`)가 이름으로 읽도록 Engine 이 같은 목록으로 리플렉션에 등록한다(`EnumInfo.cpp`).
      */
     enum class CompressionCodecKind : uint8
     {
-        None   = 0,   ///< 무압축(그대로 복사)
-        RLE    = 1,   ///< 빠른 바이트 단위 RLE
-        LZ4    = 2,   ///< LZ4. 해제가 가장 빠르다(로딩 시간이 곧 해제 시간인 곳)
-        Zstd   = 3,   ///< Zstandard. 결과가 가장 작다(배포물)
-        Zlib   = 4,   ///< Deflate. 팩의 기본 코덱이다(`PackConfig`)
-        Custom = 255, ///< 사용자 정의 코덱
+#define SW_COMPRESSION_CODEC_KIND( Name, Value ) Name = ( Value ),
+#include "Core/Compression/CompressionCodecKindList.xxx"
+#undef SW_COMPRESSION_CODEC_KIND
     };
 } // namespace sw
