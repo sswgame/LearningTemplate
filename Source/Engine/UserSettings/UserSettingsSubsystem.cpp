@@ -1223,7 +1223,7 @@ namespace sw
             if ( bAutomatedRun )
             {
                 const AbsolutePath basePath = ProcessRoots::get()._saved.join( "Automation/UserSettings" ).join( to_string( Process::getCurrentProcessID() ) );
-                setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, true ).join( UserSettingsFileEntry::kFileName ) );
+                setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, FileEntryKind::Directory ).join( UserSettingsFileEntry::kFileName ) );
             }
             else
                 setUserFilePath( makeDefaultUserFilePath( gameName ) );

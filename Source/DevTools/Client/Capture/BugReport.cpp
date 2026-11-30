@@ -316,7 +316,7 @@ namespace sw
         baseName.appendFormat( "%04d%02d%02d-%02d%02d%02d", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute,
                                localTime._second );
         // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
-        return FileUtil::reserveUniquePath( root.join( baseName.c_str() ), {}, true, BugReportInternal::kMaxSameSecondSuffix );
+        return FileUtil::reserveUniquePath( root.join( baseName.c_str() ), {}, FileEntryKind::Directory, BugReportInternal::kMaxSameSecondSuffix );
     }
 
     AbsolutePath BugReport::findLatestDirectory( const AbsolutePath& root )

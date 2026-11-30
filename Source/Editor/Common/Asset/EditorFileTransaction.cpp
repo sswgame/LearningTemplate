@@ -383,13 +383,25 @@ namespace sw::editor
         SW_ASSERT( _bOpen == SW_FALSE );
         StringBuilder<constant::buffer::kMax64> ownerName;
         ownerName.appendFormat( "%#", Process::getCurrentProcessID() );
+        // 번호는 저널이 아니라 백업 폴더를 배타적으로 만들어 잡는다. 커밋 · 되돌리기는 저널을 지운 뒤 이 폴더를 마지막에 지우므로 그때까지 같은 번호가
+        // 다른 트랜잭션에 나가지 않는다. 저널 파일로 잡으면 저널을 지운 순간 그 번호가 다시 나가, 아직 끝나지 않은 쪽이 남의 저널 · 백업 폴더를 제 것으로 지운다.
         if ( FileUtil::ensureDirectoryExists( _journalRoot ).has_value() )
-            _journalPath = FileUtil::reserveUniquePath( _journalRoot.join( ownerName.view() ), Internal::kExtension, false, Internal::kMaxUniqueName, "_" );
+        {
+            for ( ;; )
+            {
+                _backupFolder = FileUtil::reserveUniquePath( _journalRoot.join( ownerName.view() ), {}, FileEntryKind::Directory, Internal::kMaxUniqueName, "_" );
+                if ( _backupFolder.empty() || FileUtil::exists( _backupFolder.appendSuffix( Internal::kExtension ) ) == false )
+                    break;
+                // 같은 pid 를 썼던 죽은 프로세스의 저널이다. 이 폴더는 그 저널 몫으로 두고(그 저널을 되돌리는 쪽이 지운다) 다음 번호를 잡는다.
+            }
+        }
+        if ( _backupFolder.empty() == false )
+            _journalPath = _backupFolder.appendSuffix( Internal::kExtension );
         string header{ Internal::kHeader };
         header.append( 1, Internal::kFieldSeparator );
         header.append( _label );
         header.append( 1, '\n' );
-        // 이름 잡기가 저널 파일을 만들었다 — 머리를 내린 뒤 그 이름이 든 폴더 항목도 내린다(POSIX fsync(2): 파일의 fsync 는 폴더 항목을 내리지 않는다).
+        // 머리를 내린 뒤 저널 · 백업 폴더 이름이 든 폴더 항목도 내린다(POSIX fsync(2): 파일의 fsync 는 폴더 항목을 내리지 않는다).
         const bool bStarted = _journalPath.empty() == false && Internal::hasSeparator( _label ) == false && FileUtil::writeFile( _journalPath, header, FileWriteOptions{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value() &&
                               FileUtil::flushToStorage( _journalRoot ).has_value();
         if ( bStarted == false )
@@ -397,11 +409,12 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorFileTransaction.JournalNotStarted", "The file operation '%#' could not start its journal under '%#' - nothing was changed", _label, _journalRoot.str() );
             if ( _journalPath.empty() == false )
                 (void)FileUtil::removeFile( _journalPath );
-            _journalPath = AbsolutePath{};
+            (void)FileUtil::removeDirectory( _backupFolder ); // 저널 다음에 지운다 — 번호를 내놓는 것은 마지막이다
+            _journalPath  = AbsolutePath{};
+            _backupFolder = AbsolutePath{};
             return false;
         }
-        _backupFolder = Internal::makeBackupFolder( _journalPath );
-        _bOpen        = SW_TRUE;
+        _bOpen = SW_TRUE;
         return true;
     }
 

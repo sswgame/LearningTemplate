@@ -384,9 +384,10 @@ namespace sw
                 return true;
             }
 
-            /** @brief 폴더 안을 비우고 폴더 자신도 지웁니다(링크는 따라가지 않고 링크만 지운다). 지운 항목 수를 돌려줍니다. */
-            static size_t removeTree( const string& directory )
+            /** @brief 폴더 안을 비우고 폴더 자신도 지웁니다(링크는 따라가지 않고 링크만 지운다). 지운 항목 수를 돌려주고, 폴더 자신을 지웠으면 @p bOutRemovedSelf 가 true 입니다. */
+            static size_t removeTree( const string& directory, bool& bOutRemovedSelf )
             {
+                bool           bChildRemovedSelf = false;
                 CollectContext collected;
                 (void)PlatformFileSystem::forEachChild( directory, collectChild, &collected ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
                 size_t removedCount = 0;
@@ -396,11 +397,12 @@ namespace sw
                     child.push_back( '/' );
                     child.append( collected._listName[index] );
                     if ( collected._listDirectory[index] != 0 )
-                        removedCount += removeTree( child );
+                        removedCount += removeTree( child, bChildRemovedSelf );
                     else if ( PlatformFileSystem::removeEntry( child ) )
                         ++removedCount;
                 }
-                if ( PlatformFileSystem::removeEntry( directory ) )
+                bOutRemovedSelf = PlatformFileSystem::removeEntry( directory );
+                if ( bOutRemovedSelf )
                     ++removedCount;
                 return removedCount;
             }
@@ -845,10 +847,13 @@ namespace sw
         return {};
     }
 
-    AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, bool bDirectory, uint32 maxAttempt, string_view numberSeparator )
+    AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, const FileEntryKind kind, uint32 maxAttempt, string_view numberSeparator )
     {
         if ( basePath.empty() || ensureParentDirectoryExists( basePath ).has_value() == false )
             return {};
+        // 만들기가 실패했는데 그 이름이 없으면 막 지워지는 중인 같은 이름(Windows 의 지우기 대기 항목은 만들기를 액세스 거부로 막는다)이거나 그새 지워진 것이다.
+        // 그 이름은 남이 쥐고 있는 것과 같으니 다음 번호로 간다. 부모 폴더 권한처럼 계속되는 실패는 모든 번호가 지므로 끝의 오류가 마지막 OS 답과 함께 알린다.
+        string lastError;
         for ( uint32 attempt = 1; attempt <= maxAttempt; ++attempt )
         {
             AbsolutePath path = basePath;
@@ -861,7 +866,7 @@ namespace sw
             path = path.appendSuffix( extension );
             if ( FileWritePolicy::requireWriteAllowed( path ).has_value() == false )
                 return {};
-            if ( bDirectory )
+            if ( kind == FileEntryKind::Directory )
             {
                 // createDirectory 는 이 호출이 만들었을 때만 true 다 - 이미 있으면(다른 프로세스가 먼저 잡았으면) 다음 번호로.
                 if ( PlatformFileSystem::createDirectory( path.str() ) )
@@ -870,10 +875,7 @@ namespace sw
                     return path;
                 }
                 if ( exists( path ) == false )
-                {
-                    SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
-                    return {};
-                }
+                    lastError = PlatformFileSystem::describeLastError();
                 continue;
             }
             // "x"(C11): 이미 있으면 열지 않는다 - 만들기와 있는지 보기가 한 시스템 호출이다.
@@ -886,12 +888,10 @@ namespace sw
                 return path;
             }
             if ( exists( path ) == false )
-            {
-                SW_LOG_ERROR_ID( "File.CreateFailed", "Could not create file '%#'", path.str() );
-                return {};
-            }
+                lastError = PlatformFileSystem::describeLastError();
         }
-        SW_LOG_ERROR_ID( "File.CreateFailed", "Every name from '%#%#' to suffix %#%# is taken", basePath.str(), extension, numberSeparator, maxAttempt );
+        SW_LOG_ERROR_ID( "File.CreateFailed", "Could not reserve any name from '%#%#' to suffix %#%# - every one is taken or could not be created (last error: %#)", basePath.str(), extension,
+                         numberSeparator, maxAttempt, lastError.empty() ? "none" : lastError.c_str() );
         return {};
     }
 
@@ -1029,14 +1029,17 @@ namespace sw
             return {};
         if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
             return allowed;
+        // 지우기의 성공은 OS 답으로 판정한다. 지운 뒤 경로를 다시 보면 그 사이에 같은 이름을 새로 만든 다른 스레드 · 프로세스의 파일(`reserveUniquePath` 가 바로 다시 준 이름)을 내 실패로 읽는다.
         if ( PlatformFileSystem::removeEntry( path.str() ) )
         {
             FileUtilInternal::bumpRemovalEpoch(); // 지웠다(있는 파일을 기억한 캐시가 버린다)
             PlatformFileUtil::recordFileWritten( path );
-        }
-        if ( exists( path ) == false )
             return {};
-        SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
+        }
+        const string reason = PlatformFileSystem::describeLastError(); // 있는지 보는 질의가 마지막 오류를 덮기 전에 읽는다
+        if ( exists( path ) == false )
+            return {}; // 이미 없다
+        SW_LOG_WARNING_ID( "FileUtil.CouldNotRemove", "Could not remove '%#': %#", path.str(), reason.c_str() );
         return FileUtilInternal::failIO( "removeFile", path.str() );
     }
 
@@ -1050,6 +1053,7 @@ namespace sw
         {
             FileUtilInternal::bumpRemovalEpoch();
             PlatformFileUtil::recordFileWritten( path );
+            return true; // 판정은 `removeFile` 과 같다 — 지운 뒤 같은 이름으로 새로 생긴 남의 파일을 실패로 읽지 않는다
         }
         return exists( path ) == false;
     }
@@ -1082,13 +1086,22 @@ namespace sw
         const bool                     bFound         = PlatformFileSystem::queryStatus( path.str(), status );
         const string                   directory      = PathText::trimTrailingSlashes( path.str() );
         const bool                     bRealDirectory = bFound && status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false;
-        const size_t                   removedCount   = bRealDirectory ? FileUtilInternal::removeTree( directory ) : ( PlatformFileSystem::removeEntry( directory ) ? 1 : 0 );
+        bool                           bRemovedSelf   = false;
+        size_t                         removedCount   = 0;
+        if ( bRealDirectory )
+            removedCount = FileUtilInternal::removeTree( directory, bRemovedSelf );
+        else
+        {
+            bRemovedSelf = PlatformFileSystem::removeEntry( directory );
+            removedCount = bRemovedSelf ? 1 : 0;
+        }
         if ( removedCount > 0 )
         {
             FileUtilInternal::bumpRemovalEpoch(); // 일부만 지웠어도 지운 항목의 옛 경로는 낡았다
             PlatformFileUtil::recordFileWritten( path );
         }
-        if ( isDirectory( path ) == false )
+        // 성공은 OS 의 지우기 답으로 정한다(`removeFile` 과 같다). 지운 뒤 경로를 다시 물으면 그새 다른 스레드가 같은 이름으로 만든 폴더(풀린 번호를 잡은 트랜잭션)를 못 지운 것으로 본다.
+        if ( bRemovedSelf || isDirectory( path ) == false )
             return {};
         SW_LOG_WARNING_ID( "FileUtil.CouldNotRemoveDirectory", "Could not remove directory '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
         return FileUtilInternal::failIO( "removeDirectory", path.str() );

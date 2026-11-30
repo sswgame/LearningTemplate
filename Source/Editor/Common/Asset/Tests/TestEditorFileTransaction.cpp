@@ -4,9 +4,14 @@
  */
 #include "pch.h"
 
+#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestWait.h"
+#include "Core/TestFramework/ThreadTestAccess.h"
 
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 
@@ -142,6 +147,70 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
     SW_EXPECT_FALSE( FileUtil::exists( side.join( "parts/cape.mesh" ) ) );
     SW_EXPECT_TRUE( Internal::readText( side.join( "sword.mesh" ) ) == "other source" );
     SW_EXPECT_TRUE( Internal::readText( side.join( "sword/steel.material" ) ) == "other source" );
+}
+
+/**
+ * @brief [EditorFileTransactionTest] 한 프로세스의 여러 스레드가 같은 저널 폴더에서 동시에 시작 · 커밋해도(병렬 임포트) 함께 열린 저널의 이름이 겹치지 않고,
+ *        모두 커밋되며 저널 · 백업 폴더가 남지 않는다. 한 쪽이 커밋하며 저널을 지우는 사이 다른 쪽이 같은 번호를 다시 받으면 앞쪽이 남의 저널을 제 실패로 읽었다.
+ */
+SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJournal )
+{
+    constexpr int32        kThreadCount = 8;
+    constexpr int32        kRoundCount  = 20;
+    const AbsolutePath     journalRoot  = test::makeScratchPath( "journal" );
+    const AbsolutePath     root         = test::makeScratchPath( "files" );
+    vector<vector<string>> listPerThread( kThreadCount ); // 스레드마다 제 칸에만 쓴다(라운드마다 저널 경로 하나)
+    atomic<int32>          arrivedCount{ 0 };
+    atomic<int32>          failedCount{ 0 };
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( journalRoot ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
+    {
+        vector<thread> listThread;
+        for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
+        {
+            // 제 칸은 띄우기 전에 잡는다 — 스레드 안에서 바깥 vector 의 operator[] 를 부르면 레이스 탐지가 그 vector 에 대한 동시 쓰기로 본다.
+            vector<string>* const pListMine = &listPerThread[threadIndex];
+            listThread.emplace_back( ThreadTestAccess::getKey(), [&, threadIndex, pListMine]
+            {
+                StringBuilder<constant::buffer::kMax64> fileName;
+                fileName.appendFormat( "%#.txt", threadIndex );
+                const AbsolutePath file = root.join( fileName.view() );
+                for ( int32 round = 0; round < kRoundCount; ++round )
+                {
+                    EditorFileTransaction transaction{ journalRoot, "test" };
+                    const bool            bBegun = transaction.begin();
+                    pListMine->push_back( transaction.getJournalPath().str() );
+                    // 라운드의 모든 트랜잭션이 열린 뒤에 커밋한다 — 같이 열린 저널끼리 이름을 견줄 수 있고, 커밋(저널 지우기)과 다음 라운드의 시작이 겹친다.
+                    arrivedCount.fetch_add( 1 );
+                    const bool bAllArrived = test::waitUntil( [&arrivedCount, round]
+                    { return arrivedCount.load() >= ( round + 1 ) * kThreadCount; } );
+                    // 둘째 라운드부터 파일이 있어 백업이 이 트랜잭션의 폴더에 생긴다.
+                    const bool bCommitted = bBegun && bAllArrived && transaction.prepareOverwrite( file ) && FileUtil::writeFile( file, "x" ).has_value() && transaction.commit();
+                    if ( bCommitted == false )
+                        failedCount.fetch_add( 1 );
+                }
+            } );
+        }
+    }
+    SW_EXPECT_EQUAL( 0, failedCount.load() );
+    bool bDistinct = true;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        for ( int32 first = 0; first < kThreadCount; ++first )
+        {
+            const string& journalPath = listPerThread[first][round];
+            bDistinct                 = bDistinct && journalPath.empty() == false;
+            for ( int32 second = first + 1; second < kThreadCount; ++second )
+                bDistinct = bDistinct && journalPath != listPerThread[second][round];
+        }
+    }
+    SW_EXPECT_TRUE( bDistinct );
+    vector<AbsolutePath> listLeftFile;
+    vector<AbsolutePath> listLeftFolder;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( journalRoot, "", listLeftFile, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( FileUtil::collectFolders( journalRoot, listLeftFolder, ScanDepth::TopOnly ) );
+    SW_EXPECT_TRUE( listLeftFile.empty() );
+    SW_EXPECT_TRUE( listLeftFolder.empty() );
 }
 
 /** @brief [EditorFileTransactionTest] 복사는 끝났고 원본 지우기 전에 멈춘 옮기기(같은 GUID 의 두 벌)는 사본을 지워 원본 하나로 되돌린다 */
