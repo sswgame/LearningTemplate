@@ -20,26 +20,35 @@ namespace sw
         class ShaderCookService final : public IShaderCookService
         {
         public:
-            bool cookAllShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat, ShaderCookScope scope, const unordered_set<string>* pReachedAsset ) override
+            bool cookAllShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat, ShaderCookScope scope ) override
             {
-                const ShaderCookSummary summary = ShaderCookDriver::cookAllShaders( cookedDir, {}, listFormat, scope, pReachedAsset );
+                const ShaderCookSummary summary = ShaderCookDriver::cookAllShaders( cookedDir, {}, listFormat, scope );
                 return summary.isClean();
             }
 
-            bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat, const unordered_set<string>* pReachedAsset ) override
+            bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat ) override
             {
                 vector<string> listProblem;
-                ShaderCookDriver::verifyCookedShaders( cookedDir, listFormat, pReachedAsset, listProblem );
+                ShaderCookDriver::verifyCookedShaders( cookedDir, listFormat, listProblem );
+                return logProblems( listProblem );
+            }
+
+            bool cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat format, const unordered_set<string>& setReachedAsset,
+                                     unordered_map<string, vector<vector<string>>>& outMapRequestedBinary ) override
+            {
+                vector<string> listProblem;
+                const bool     bClean = ShaderCookDriver::cookShadersForPack( cookedDir, format, setReachedAsset, outMapRequestedBinary, listProblem );
+                return logProblems( listProblem ) && bClean;
+            }
+
+            /** @brief 판정 문제를 오류 로그로 남깁니다. 없으면 true 입니다. */
+            static bool logProblems( const vector<string>& listProblem )
+            {
                 for ( const string& problem : listProblem )
                 {
                     SW_LOG_ERROR_ID( "Headless.ShaderCookProblem", "%#", problem ); // 폴더 문제는 형식 폴더(`.../shaders/bin/<rhi>`)를 앞에 단다
                 }
                 return listProblem.empty();
-            }
-
-            bool collectRequestedBinaries( ShaderTargetFormat format, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin ) override
-            {
-                return ShaderCookDriver::collectRequestedBinaries( format, outMapBinaryOrigin );
             }
 
             bool writeCompilePlan( const AbsolutePath& planFile ) override { return ShaderCookDriver::writeCompilePlan( planFile ); }

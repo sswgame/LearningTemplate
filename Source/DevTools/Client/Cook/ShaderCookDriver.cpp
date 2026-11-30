@@ -561,15 +561,128 @@ namespace sw
             }
 
             /**
-             * @brief 출처가 하나도 닿지 않은 요청을 @p inoutListRequest 에서 뺍니다(`ShaderCookRequest::isAnyOriginReached`). @p pReachedAsset 이 nullptr 이면 그대로다. 뺀 수입니다.
+             * @brief 출처가 하나도 닿지 않은 요청을 @p inoutListRequest 에서 빼고 뺀 수를 로그로 남깁니다(`ShaderCookRequest::isAnyOriginReached`).
              * @details 팩이 그 변형을 싣지 않으므로(`PackCooker::isStrippedShaderVariant`) 굽지 않는다. 유니티 variant stripping · 언리얼 쿠커가 쿠킹하는 머티리얼의 셰이더 맵만 컴파일하는 자리다.
              */
-            static size_t removeUnreachedRequests( const unordered_set<string>* pReachedAsset, vector<ShaderCookRequest>& inoutListRequest )
+            static void removeUnreachedRequests( const unordered_set<string>& setReachedAsset, vector<ShaderCookRequest>& inoutListRequest )
             {
-                if ( pReachedAsset == nullptr )
-                    return 0;
-                return VectorUtil::removeIf( inoutListRequest, [pReachedAsset]( const ShaderCookRequest& request )
-                { return ShaderCookRequest::isAnyOriginReached( request._listOrigin, *pReachedAsset ) == false; } );
+                const size_t requestCount   = inoutListRequest.size();
+                const size_t unreachedCount = VectorUtil::removeIf( inoutListRequest, [&setReachedAsset]( const ShaderCookRequest& request )
+                { return ShaderCookRequest::isAnyOriginReached( request._listOrigin, setReachedAsset ) == false; } );
+                if ( unreachedCount > 0 )
+                    SW_LOG_INFO_ID( "ShaderCooker.UnreachedVariantsNotCooked", "Shader cook: %# of %# requests come only from pipelines and materials the packs do not reach - not cooked", unreachedCount, requestCount );
+            }
+
+            /**
+             * @brief 콘텐츠 루트 @p contentRoot(비면 찾아 둔 루트)가 굽는 요청을 @p outListRequest 에 모읍니다. 생성 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다.
+             * @return 루트가 없거나, 생성물을 맞추지 못했거나, 요청을 못 모았거나 하나도 없으면 오류를 남기고 false 입니다. 부르는 쪽은 쿠킹 실패로 센다.
+             */
+            [[nodiscard]] static bool collectRequests( const AbsolutePath& contentRoot, vector<ShaderCookRequest>& outListRequest )
+            {
+                // 루트를 주지 않으면 찾아 둔 콘텐츠 루트다. 그것도 없으면 쿠킹하지 못한다(작업 폴더 기준 "Resource" 로 짐작하지 않는다).
+                const AbsolutePath rootDir = contentRoot.empty() ? engine::getSubsystem<AssetPaths>().getRootFolderPath() : contentRoot;
+                if ( rootDir.empty() || FileUtil::isDirectory( rootDir ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ShaderCooker.ContentRootDirectoryDoes", "Content root directory does not exist: '%#'", rootDir.c_str() );
+                    return false;
+                }
+
+                SW_LOG_INFO_ID( "ShaderCooker.StartingBatchShaderCook", "Starting batch shader cook across all domains in '%#'...", rootDir.c_str() );
+
+                // 생성된 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다 — 그 뒤로는 손으로 쓴 셰이더 · 머티리얼과 같은 입력이다(컴파일 기록이 내용 해시로 추적한다).
+                // 쿠커는 생성기를 모른다 — 개발 코드가 창구(`IShaderSourceGenerator`)에 정적 등록한다. 배포 구성에는 생성기가 없다.
+                if constexpr ( build::kShipping == false )
+                {
+                    uint32 generatedCount = 0;
+                    if ( IShaderSourceGenerator::refreshAllRegistered( engine::getSubsystem<AssetPaths>(), rootDir, generatedCount ) == false )
+                        return false; // 낡은 생성물을 쿠킹하지 않는다
+                }
+
+                // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
+                if ( ShaderCookRequestCollector::collectAllRequests( rootDir, outListRequest ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestsCould", "Shader cook requests could not be collected - engine default assets are missing or incomplete" );
+                    return false;
+                }
+                if ( outListRequest.empty() )
+                {
+                    SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookNoRequests", "Shader cook has no requests under '%#' - nothing would be cooked", rootDir.c_str() );
+                    return false; // 아무것도 쿠킹하지 않은 채 성공으로 끝나지 않는다
+                }
+                return true;
+            }
+
+            /**
+             * @brief 요청 @p listRequest 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다(`ShaderCookDriver::verifyCookedShaders` 의 본체).
+             * @details 요청은 굽기에 준 것과 같은 목록이어야 한다. 굽지 않은 변형을 빠진 것으로 잡지 않게.
+             */
+            static void verifyRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<ShaderTargetFormat>& listTargetFormat, vector<string>& outListProblem )
+            {
+                const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
+                if ( resolver.has_value() == false )
+                {
+                    outListProblem.emplace_back( "the shader include roots cannot be resolved (see the error above)" );
+                    return;
+                }
+                vector<string> listDomain;
+                ShaderCookDriver::collectCookedDomains( listRequest, listDomain );
+                // 가려진 헤더는 소스의 일이라 포맷과 무관하다 — 도메인마다 한 번 문제로 적는다.
+                for ( const string& domain : listDomain )
+                {
+                    const optional<DiskPath> shadersFolder = resolver->findDomainShadersFolder( domain );
+                    if ( shadersFolder.has_value() )
+                        (void)resolver->getIncludeResolver().findShadowedHeaders( *shadersFolder, outListProblem );
+                }
+                const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
+                for ( const ShaderTargetFormat targetFormat : listTargetFormat )
+                {
+                    // 폴더마다 그 폴더의 바이너리를 만드는 요청 — 굽는 것(`planRequest`)과 같은 자리 규칙이다.
+                    unordered_map<string, unordered_map<string, const ShaderCookRequest*>> mapFolder;
+                    for ( const ShaderCookRequest& request : listRequest )
+                    {
+                        optional<BinarySlot> slot = locateBinary( request, targetFormat );
+                        if ( slot.has_value() )
+                            mapFolder[slot->_binDirectory].emplace( std::move( slot->_fileName ), &request );
+                    }
+                    // 요청마다 지금 맞는 바이트코드 해시 — 소스마다의 기록을 한 번씩만 연다.
+                    vector<const ShaderCookRequest*> listPlanned;
+                    vector<ShaderCompileDesc>        listDesc;
+                    for ( const auto& [binDirectory, mapRequest] : mapFolder )
+                    {
+                        for ( const auto& [fileName, pRequest] : mapRequest )
+                        {
+                            listPlanned.push_back( pRequest );
+                            listDesc.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ pRequest->_shaderPath }, pRequest->_entryPoint, pRequest->_stage, targetFormat, enginePolicy, pRequest->_listPermutation ) );
+                        }
+                    }
+                    const vector<optional<uint64>>                  listHash = ShaderCompiler::findCurrentBytecodeHashes( listDesc );
+                    unordered_map<const ShaderCookRequest*, uint64> mapBytecodeHash;
+                    for ( size_t index = 0; index < listPlanned.size(); ++index )
+                    {
+                        if ( listHash[index].has_value() )
+                            mapBytecodeHash.emplace( listPlanned[index], *listHash[index] );
+                    }
+                    for ( const string& domain : listDomain )
+                    {
+                        const string binDirectory = ShaderBinaryLocation::makeForDomain( domain, targetFormat )._binDirectory;
+                        verifyFolder( cookedDir.join( binDirectory ), binDirectory, mapFolder[binDirectory], mapBytecodeHash, outListProblem );
+                    }
+                }
+            }
+
+            /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderCookDriver::cookShadersForPack`). */
+            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, ShaderTargetFormat targetFormat, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin )
+            {
+                outMapBinaryOrigin.clear();
+                for ( const ShaderCookRequest& request : listRequest )
+                {
+                    const optional<BinarySlot> slot = locateBinary( request, targetFormat );
+                    if ( slot.has_value() == false )
+                        continue;
+                    // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
+                    vector<vector<string>>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
+                    listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
+                }
             }
         };
     } // namespace
@@ -577,8 +690,7 @@ namespace sw
     ShaderCookSummary ShaderCookDriver::cookAllShaders( const AbsolutePath&               cookedDir,
                                                         const AbsolutePath&               contentRoot,
                                                         const vector<ShaderTargetFormat>& listTargetFormat,
-                                                        ShaderCookScope                   scope,
-                                                        const unordered_set<string>*      pReachedAsset )
+                                                        ShaderCookScope                   scope )
     {
         // 표본은 빈 스테이징에만 굽는다 — 쿠커가 요청 밖의 바이너리를 지우므로 채워진 스테이징을 표본으로 덮으면 쿠킹본을 잃는다.
         vector<ShaderCookSampleAxis> listSampleAxis;
@@ -604,46 +716,11 @@ namespace sw
             listSampleAxis = rule->_listCoverAxis;
         }
 
-        // 루트를 주지 않으면 찾아 둔 콘텐츠 루트다. 그것도 없으면 쿠킹하지 못한다(작업 폴더 기준 "Resource" 로 짐작하지 않는다).
-        const AbsolutePath rootDir = contentRoot.empty() ? engine::getSubsystem<AssetPaths>().getRootFolderPath() : contentRoot;
-        if ( rootDir.empty() || FileUtil::isDirectory( rootDir ) == false )
-        {
-            SW_LOG_ERROR_ID( "ShaderCooker.ContentRootDirectoryDoes", "Content root directory does not exist: '%#'", rootDir.c_str() );
-            ShaderCookSummary nothingCooked{};
-            nothingCooked._failedCount = 1; // 쿠킹하지 못했다. 실패로 센다(`App --cook-shaders` 가 실패로 끝난다)
-            return nothingCooked;
-        }
-
-        SW_LOG_INFO_ID( "ShaderCooker.StartingBatchShaderCook", "Starting batch shader cook across all domains in '%#'...", rootDir.c_str() );
-
-        // 생성된 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다 — 그 뒤로는 손으로 쓴 셰이더 · 머티리얼과 같은 입력이다(컴파일 기록이 내용 해시로 추적한다).
-        // 쿠커는 생성기를 모른다 — 개발 코드가 창구(`IShaderSourceGenerator`)에 정적 등록한다. 배포 구성에는 생성기가 없다.
-        if constexpr ( build::kShipping == false )
-        {
-            uint32 generatedCount = 0;
-            if ( IShaderSourceGenerator::refreshAllRegistered( engine::getSubsystem<AssetPaths>(), rootDir, generatedCount ) == false )
-            {
-                ShaderCookSummary nothingCooked{};
-                nothingCooked._failedCount = 1; // 낡은 생성물을 쿠킹하지 않는다. 실패로 센다
-                return nothingCooked;
-            }
-        }
-
-        // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
         vector<ShaderCookRequest> listRequest;
-        if ( ShaderCookRequestCollector::collectAllRequests( rootDir, listRequest ) == false )
+        if ( ShaderCookDriverInternal::collectRequests( contentRoot, listRequest ) == false )
         {
-            SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestsCould", "Shader cook requests could not be collected - engine default assets are missing or incomplete" );
             ShaderCookSummary nothingCooked{};
             nothingCooked._failedCount = 1; // 쿠킹하지 못했다. 실패로 센다(`App --cook-shaders` 가 실패로 끝난다)
-            return nothingCooked;
-        }
-
-        if ( listRequest.empty() )
-        {
-            SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookNoRequests", "Shader cook has no requests under '%#' - nothing would be cooked", rootDir.c_str() );
-            ShaderCookSummary nothingCooked{};
-            nothingCooked._failedCount = 1; // 아무것도 쿠킹하지 않은 채 성공으로 끝나지 않는다
             return nothingCooked;
         }
         if ( scope == ShaderCookScope::Sample )
@@ -652,11 +729,24 @@ namespace sw
             listRequest               = selectSample( listRequest, listSampleAxis );
             SW_LOG_INFO_ID( "ShaderCooker.SampleSelected", "Sample cook: %# of %# requests cover every value of the rule axes (%#)", listRequest.size(), requestCount, ShaderCookSampleRule::kConfigFile.getPath() );
         }
-        const size_t requestCount   = listRequest.size();
-        const size_t unreachedCount = ShaderCookDriverInternal::removeUnreachedRequests( pReachedAsset, listRequest );
-        if ( unreachedCount > 0 )
-            SW_LOG_INFO_ID( "ShaderCooker.UnreachedVariantsNotCooked", "Shader cook: %# of %# requests come only from pipelines and materials the packs do not reach - not cooked", unreachedCount, requestCount );
         return cookRequests( cookedDir, listRequest, listTargetFormat );
+    }
+
+    bool ShaderCookDriver::cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat targetFormat, const unordered_set<string>& setReachedAsset,
+                                               unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin, vector<string>& outListProblem )
+    {
+        using Internal = ShaderCookDriverInternal;
+        vector<ShaderCookRequest> listRequest;
+        if ( Internal::collectRequests( {}, listRequest ) == false )
+            return false;
+        // 바이너리 표는 닿지 않은 요청까지 담는다. 팩 쿠커가 이 표로 싣지 않을 변형을 가른다(`PackCooker::isStrippedShaderVariant`).
+        Internal::collectRequestedBinaries( listRequest, targetFormat, outMapBinaryOrigin );
+        Internal::removeUnreachedRequests( setReachedAsset, listRequest );
+        const vector<ShaderTargetFormat> listTargetFormat{ targetFormat };
+        if ( cookRequests( cookedDir, listRequest, listTargetFormat ).isClean() == false )
+            return false;
+        Internal::verifyRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
+        return outListProblem.empty();
     }
 
     void ShaderCookSampleRule::validate( ValidationContext& context ) const
@@ -736,86 +826,15 @@ namespace sw
         }
     }
 
-    void ShaderCookDriver::verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listTargetFormat, const unordered_set<string>* pReachedAsset,
-                                                vector<string>& outListProblem )
+    void ShaderCookDriver::verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listTargetFormat, vector<string>& outListProblem )
     {
-        using Internal                       = ShaderCookDriverInternal;
-        const AssetPaths&         assetPaths = engine::getSubsystem<AssetPaths>();
         vector<ShaderCookRequest> listRequest;
-        if ( ShaderCookRequestCollector::collectAllRequests( assetPaths.getRootFolderPath(), listRequest ) == false )
+        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest ) == false )
         {
             outListProblem.emplace_back( "shader cook requests could not be collected - cannot tell which domains are cooked" );
             return;
         }
-        (void)Internal::removeUnreachedRequests( pReachedAsset, listRequest ); // 굽기와 같은 목록 — 굽지 않은 변형을 빠진 것으로 잡지 않는다
-        const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( assetPaths );
-        if ( resolver.has_value() == false )
-        {
-            outListProblem.emplace_back( "the shader include roots cannot be resolved (see the error above)" );
-            return;
-        }
-        vector<string> listDomain;
-        collectCookedDomains( listRequest, listDomain );
-        // 가려진 헤더는 소스의 일이라 포맷과 무관하다 — 도메인마다 한 번 문제로 적는다.
-        for ( const string& domain : listDomain )
-        {
-            const optional<DiskPath> shadersFolder = resolver->findDomainShadersFolder( domain );
-            if ( shadersFolder.has_value() )
-                (void)resolver->getIncludeResolver().findShadowedHeaders( *shadersFolder, outListProblem );
-        }
-        const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
-        for ( const ShaderTargetFormat targetFormat : listTargetFormat )
-        {
-            // 폴더마다 그 폴더의 바이너리를 만드는 요청 — 굽는 것(`planRequest`)과 같은 자리 규칙이다.
-            unordered_map<string, unordered_map<string, const ShaderCookRequest*>> mapFolder;
-            for ( const ShaderCookRequest& request : listRequest )
-            {
-                optional<Internal::BinarySlot> slot = Internal::locateBinary( request, targetFormat );
-                if ( slot.has_value() )
-                    mapFolder[slot->_binDirectory].emplace( std::move( slot->_fileName ), &request );
-            }
-            // 요청마다 지금 맞는 바이트코드 해시 — 소스마다의 기록을 한 번씩만 연다.
-            vector<const ShaderCookRequest*> listPlanned;
-            vector<ShaderCompileDesc>        listDesc;
-            for ( const auto& [binDirectory, mapRequest] : mapFolder )
-            {
-                for ( const auto& [fileName, pRequest] : mapRequest )
-                {
-                    listPlanned.push_back( pRequest );
-                    listDesc.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ pRequest->_shaderPath }, pRequest->_entryPoint, pRequest->_stage, targetFormat, enginePolicy, pRequest->_listPermutation ) );
-                }
-            }
-            const vector<optional<uint64>>                  listHash = ShaderCompiler::findCurrentBytecodeHashes( listDesc );
-            unordered_map<const ShaderCookRequest*, uint64> mapBytecodeHash;
-            for ( size_t index = 0; index < listPlanned.size(); ++index )
-            {
-                if ( listHash[index].has_value() )
-                    mapBytecodeHash.emplace( listPlanned[index], *listHash[index] );
-            }
-            for ( const string& domain : listDomain )
-            {
-                const string binDirectory = ShaderBinaryLocation::makeForDomain( domain, targetFormat )._binDirectory;
-                Internal::verifyFolder( cookedDir.join( binDirectory ), binDirectory, mapFolder[binDirectory], mapBytecodeHash, outListProblem );
-            }
-        }
-    }
-
-    bool ShaderCookDriver::collectRequestedBinaries( ShaderTargetFormat targetFormat, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin )
-    {
-        outMapBinaryOrigin.clear();
-        vector<ShaderCookRequest> listRequest;
-        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest ) == false )
-            return false;
-        for ( const ShaderCookRequest& request : listRequest )
-        {
-            const optional<ShaderCookDriverInternal::BinarySlot> slot = ShaderCookDriverInternal::locateBinary( request, targetFormat );
-            if ( slot.has_value() == false )
-                continue;
-            // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다 — 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
-            vector<vector<string>>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
-            listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
-        }
-        return true;
+        ShaderCookDriverInternal::verifyRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
     }
 
     bool ShaderCookDriver::writeCompilePlan( const AbsolutePath& planFile )

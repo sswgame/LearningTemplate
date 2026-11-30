@@ -185,18 +185,9 @@ namespace sw
                 IShaderCookService* const pService = IShaderCookService::find();
                 if ( pService == nullptr )
                     return true;
-                const ShaderTargetFormat         shaderTarget = resolveShaderTarget( commandLine );
-                const vector<ShaderTargetFormat> listFormat{ shaderTarget };
-                if ( pService->cookAllShaders( cookedDir, listFormat, ShaderCookScope::All, &setReachedAsset ) == false ||
-                     pService->verifyCookedShaders( cookedDir, listFormat, &setReachedAsset ) == false )
+                if ( pService->cookShadersForPack( cookedDir, resolveShaderTarget( commandLine ), setReachedAsset, outMapRequestedBinary ) == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.CookedShadersDoNot", "Cooked shaders do not match their sources - a Shipping build has no runtime compiler, so packing stops" );
-                    return false;
-                }
-                // 쿠킹 요청이 만드는 바이너리 — 팩이 그 가운데 원본이 닿지 않아 버리는 것을 경고로 알린다(배포 굽기에서도 보이게).
-                if ( pService->collectRequestedBinaries( shaderTarget, outMapRequestedBinary ) == false )
-                {
-                    SW_LOG_ERROR_ID( "Headless.PackCookShaderRequests", "Pack cook: the shader cook requests could not be collected - cannot tell which dropped shader binaries the runtime needs" );
                     return false;
                 }
                 return true;
@@ -289,7 +280,7 @@ namespace sw
                 (void)commandLine.getArgument( CommandLineArgument::COOK_SHADERS_SAMPLE, bSample );
                 const ShaderCookScope     scope    = bSample ? ShaderCookScope::Sample : ShaderCookScope::All;
                 IShaderCookService* const pService = requireShaderCookService( "--cook-shaders" );
-                return pService != nullptr && pService->cookAllShaders( cookedDir, listFormat, scope, nullptr ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
+                return pService != nullptr && pService->cookAllShaders( cookedDir, listFormat, scope ); // 비면 쿠커가 오류로 멈춘다. 팩 리치 없이 요청을 모두 굽는다
             }
 
             /** @brief 쿠킹 인자(씬 · 팩 · 전부) 중 하나라도 주어졌는지입니다. */
@@ -320,7 +311,7 @@ namespace sw
                         listFormat.push_back( info._shaderTarget );
                 }
                 IShaderCookService* const pService    = requireShaderCookService( "--verify-shaders" );
-                const bool                bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat, nullptr );
+                const bool                bAllCurrent = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat );
                 if ( bAllCurrent )
                     SW_LOG_INFO_ID( "Headless.CookedShaderBinariesMatch", "Cooked shader binaries in '%#' match their sources for %#", cookedDir.str(), bCommandLineBackend ? "the command-line backends" : "every backend" );
                 return bAllCurrent;
