@@ -881,15 +881,15 @@ SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
     SW_REQUIRE_TRUE( document.addTrack( SequenceTrackKind::Transform ) );
     DocumentEditSpan span;
     span.resetBaseline( document._asset.toXML() );
-    bool       bInteracting{ true };
-    uint32     stepCount{ 0 };
-    uint32     notifyCount{ 0 };
-    const auto capture = [&document]()
+    EditInteraction interaction{ EditInteraction::Continuous };
+    uint32          stepCount{ 0 };
+    uint32          notifyCount{ 0 };
+    const auto      capture = [&document]()
     { return document._asset.toXML(); };
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&]( string_view label )
     {
         ++notifyCount;
-        if ( span.notifyEdited( label, bInteracting, capture ).has_value() )
+        if ( span.notifyEdited( label, interaction, capture ).has_value() )
             ++stepCount;
     } ) };
     document.bindDocumentEditRecorder( recorder );
@@ -898,8 +898,8 @@ SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
     for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex ) // 끄는 프레임마다 값이 바뀐다
         (void)document.setChannelValue( track, 0, 0.0f, static_cast<float32>( frameIndex ) );
     SW_EXPECT_TRUE( notifyCount >= 5u );
-    SW_EXPECT_EQUAL( stepCount, 0u ); // 끄는 동안은 쥔다
-    bInteracting = false;             // 놓았다(`flushDocumentInteraction`)
+    SW_EXPECT_EQUAL( stepCount, 0u );      // 끄는 동안은 쥔다
+    interaction = EditInteraction::Commit; // 놓았다(`flushDocumentInteraction`)
     if ( span.isHolding() && span.finish( capture() ).has_value() )
         ++stepCount;
     SW_EXPECT_EQUAL( stepCount, 1u );

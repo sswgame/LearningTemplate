@@ -47,14 +47,14 @@ namespace sw::editor
         _pHistory->selectSource( source );
     }
 
-    void ProjectSettingsHistory::notifyEdited( string_view label, bool bInteracting )
+    void ProjectSettingsHistory::notifyEdited( string_view label, EditInteraction interaction )
     {
-        _pHistory->notifyEdited( label, bInteracting );
+        _pHistory->notifyEdited( label, interaction );
     }
 
-    void ProjectSettingsHistory::flush( bool bInteracting )
+    void ProjectSettingsHistory::flush( EditInteraction interaction )
     {
-        _pHistory->flush( bInteracting );
+        _pHistory->flush( interaction );
     }
 
     void ProjectSettingsHistory::clear()

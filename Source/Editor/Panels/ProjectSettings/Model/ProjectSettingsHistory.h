@@ -9,6 +9,8 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+
 namespace sw
 {
     class CommandStack;
@@ -37,10 +39,10 @@ namespace sw::editor
 
         /** @brief 형식 페이지 @p page 의 편집을 기록합니다(고른 페이지가 바뀔 때 부른다 — 지금 글이 기준이다). 표 페이지 · 열지 못한 페이지는 글 기록이 없다. */
         void selectPage( ProjectSettingsPage& page, const ProjectSettingsMovedDelegate& onMoved );
-        /** @brief 고른 형식 페이지를 고쳤습니다. @p bInteracting 이면 놓을 때(`flush`) 한 단계다. */
-        void notifyEdited( string_view label, bool bInteracting );
+        /** @brief 고른 형식 페이지를 고쳤습니다. @p interaction 이 Continuous 면 놓을 때(`flush`) 한 단계다. */
+        void notifyEdited( string_view label, EditInteraction interaction );
         /** @brief 쥔 편집이 있고 위젯이 풀렸으면 한 단계로 올립니다. */
-        void flush( bool bInteracting );
+        void flush( EditInteraction interaction );
         /** @brief 이 기록이 올린 단계를 모두 뺍니다(표 문서의 단계는 남는다). 글 기록의 대상도 놓는다 — 이어 고칠 페이지는 다시 `selectPage` 한다. */
         void clear();
 

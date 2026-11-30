@@ -182,9 +182,9 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
 
     model.beginEdit( pCulling->_name );
     pCulling->setValue<bool>( !bCulling );
-    model.recordEdited( true );
+    model.recordEdited( EditInteraction::Continuous );
     SW_EXPECT_FALSE( model.getCommandStack().undo() ); // 끄는 동안은 거절한다
-    model.flushEdit( false );
+    model.flushEdit( EditInteraction::Commit );
     pOther->setValue<bool>( !bOther ); // 창 밖(콘솔)에서 고쳤다
     SW_EXPECT_TRUE( model.getCommandStack().undo() );
     SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );

@@ -62,9 +62,9 @@ namespace sw::editor
         _pendingRecordLabel.clear();
     }
 
-    void DataTableViewModel::flushRecordEdit( bool bInteracting )
+    void DataTableViewModel::flushRecordEdit( EditInteraction interaction )
     {
-        if ( bInteracting || _pendingRecord.has_value() == false )
+        if ( interaction == EditInteraction::Continuous || _pendingRecord.has_value() == false )
             return;
         const optional<size_t> recordIndex = findRecordIndex( _pendingRecord->_key );
         if ( _pendingRecordLabel.empty() == false && recordIndex.has_value() )

@@ -35,7 +35,7 @@ SW_TEST_CASE( AppearanceEditModelTest, SymmetricEditMovesThePartnerWithinItsRang
     const vector<CustomizationParamDef> listParameter = { makeSlider( "earL", "ear", 1.0f ), makeSlider( "earR", "ear", 0.5f ), makeSlider( "nose", "", 1.0f ) };
     CommandStack                        modelStack{ kTestLimit };
     AppearanceEditModel                 model{ modelStack };
-    model.setNumberSymmetric( listParameter, listParameter[0], 0.8f, false );
+    model.setNumberSymmetric( listParameter, listParameter[0], 0.8f, EditInteraction::Commit );
     const CustomizationValueSet& values = model.getSelection()._customization;
     SW_REQUIRE_TRUE( values.findValue( hashed_string( "earR" ) ) != nullptr );
     SW_EXPECT_EQUAL( 0.8f, values.findValue( hashed_string( "earL" ) )->_number._x );

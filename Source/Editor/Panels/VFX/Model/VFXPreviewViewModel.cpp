@@ -388,12 +388,12 @@ namespace sw::editor
             pSubject->stop();
     }
 
-    void VFXPreviewViewModel::syncEffect( Scene* pScene, string_view assetPath, bool bInteracting )
+    void VFXPreviewViewModel::syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction )
     {
         const bool        bEdited  = _pDocument->isEditable() && _pDocument->isDirty();
         const string_view editText = bEdited ? string_view{ _pDocument->getText() } : string_view{};
         const bool        bSame    = string_view{ _previewEffectPath } == assetPath;
-        if ( bSame && ( bInteracting || string_view{ _previewText } == editText ) )
+        if ( bSame && ( interaction == EditInteraction::Continuous || string_view{ _previewText } == editText ) )
             return;
         VFXComponent* pVFX = findSubject( pScene );
         if ( pVFX == nullptr )

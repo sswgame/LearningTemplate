@@ -351,7 +351,7 @@ namespace sw::editor
 
         if ( isDocumentLoadFailed() == false ) // 읽지 못한 효과는 걸지 않는다
         {
-            _model.syncEffect( getPreviewScene(), getLoadedAssetPath(), ImGui::IsAnyItemActive() );
+            _model.syncEffect( getPreviewScene(), getLoadedAssetPath(), EditorWidgets::getEditInteraction() );
             _model.syncPlayback( getPreviewScene(), ImGui::GetIO().DeltaTime );
         }
         // 왼쪽은 미리보기, 오른쪽은 고른 방출기의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.

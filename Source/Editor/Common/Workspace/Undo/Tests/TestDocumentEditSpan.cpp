@@ -18,13 +18,13 @@ SW_TEST_CASE( DocumentEditSpanTest, BaselineFollowsRecordedEdits )
     span.resetBaseline( "a" );
     SW_EXPECT_EQUAL( string( "a" ), span.getBaseline() );
 
-    const sw::optional<DocumentEdit> direct = span.notifyEdited( "Type", false, []()
+    const sw::optional<DocumentEdit> direct = span.notifyEdited( "Type", sw::editor::EditInteraction::Commit, []()
     { return string( "b" ); } );
     SW_REQUIRE_TRUE( direct.has_value() );
     SW_EXPECT_EQUAL( string( "a" ), *direct->_pBefore );
     SW_EXPECT_EQUAL( string( "b" ), span.getBaseline() );
 
-    const sw::optional<DocumentEdit> held = span.notifyEdited( "Drag", true, []()
+    const sw::optional<DocumentEdit> held = span.notifyEdited( "Drag", sw::editor::EditInteraction::Continuous, []()
     { return string( "c" ); } );
     SW_EXPECT_FALSE( held.has_value() );
     SW_EXPECT_TRUE( span.isHolding() );
@@ -46,7 +46,7 @@ SW_TEST_CASE( DocumentEditSpanTest, ResetBaselineDropsTheHeldSpan )
 {
     DocumentEditSpan span;
     span.resetBaseline( "a" );
-    const sw::optional<DocumentEdit> held = span.notifyEdited( "Drag", true, []()
+    const sw::optional<DocumentEdit> held = span.notifyEdited( "Drag", sw::editor::EditInteraction::Continuous, []()
     { return string( "b" ); } );
     SW_EXPECT_FALSE( held.has_value() );
     SW_REQUIRE_TRUE( span.isHolding() );

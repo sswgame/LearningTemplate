@@ -232,8 +232,6 @@ namespace sw::editor
         virtual void resetDocumentHistory();
         /** @brief 쥐고 있는 상호작용 구간이 끝났으면(활성 위젯이 없다) 그 구간을 한 단계로 기록합니다. */
         void flushDocumentInteraction() override;
-        /** @brief 상호작용 구간이 열려 있으면(활성 위젯이 있다) true 입니다. 구간을 쥐는 패널 모델(UI 미리보기 프로퍼티 편집)도 이 답을 본다. */
-        static bool isWidgetInteractionActive();
         /** @brief 로드나 저장 직후에 Undo 기준 텍스트를 맞춥니다. */
         void syncDocumentUndoBaseline();
         /** @brief 현재 문서를 텍스트로 직렬화합니다. */

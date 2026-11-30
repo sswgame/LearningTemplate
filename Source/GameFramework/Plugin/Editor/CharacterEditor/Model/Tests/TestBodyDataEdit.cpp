@@ -54,8 +54,8 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_FALSE( profiles.isDirty() );
     SW_EXPECT_TRUE( opened.find( "설명 주석" ) != string::npos ); // 주석을 남긴 채 읽는다
 
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f, true ) );
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, true ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f, EditInteraction::Continuous ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, EditInteraction::Continuous ) );
     const BodyDataElementKey arrHero[] = {
         BodyDataElementKey{"BodyProfile",    "id",  "Hero"},
         BodyDataElementKey{     "Jiggle", "group", "Torso"}
@@ -69,7 +69,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_TRUE( profiles.isDirty() );
     SW_EXPECT_TRUE( profiles.getText().find( "설명 주석" ) != string::npos );
     // 같은 값은 기록하지 않는다.
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, true ) );
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, EditInteraction::Continuous ) );
 
     profiles.endContinuousEdit();
     SW_REQUIRE_TRUE( profilesStack.undo() ); // 끈 두 값이 한 단계다
@@ -93,7 +93,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
         float2{ 0.5f, 0.75f},
         float2{ 0.5f,  1.0f}
     };
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), arrPoint, false ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), arrPoint, EditInteraction::Commit ) );
     const BodyDataElementKey arrFluid[] = {
         BodyDataElementKey{"BodyProfile",   "id",  "Base"},
         BodyDataElementKey{      "Fluid", "name", "TearL"}
@@ -101,7 +101,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     const string path = profiles.readAttribute( arrFluid, "path" );
     SW_EXPECT_EQUAL( size_t{ 2 }, static_cast<size_t>( std::count( path.begin(), path.end(), ';' ) ) ); // 점 셋 = 구분 둘
     SW_EXPECT_NEAR( 0.25f, readNumber( path.substr( 0, path.find( ' ' ) ) ), 1e-5f );
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( arrPoint, 1 ), false ) );
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( arrPoint, 1 ), EditInteraction::Commit ) );
 
     CommandStack      shapesStack{ kTestLimit };
     BodyDataEditModel shapes{ shapesStack };
@@ -275,11 +275,11 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
     AppearanceEditModel model{ modelStack };
     model.setSelection( AppearanceSelection{} );
     SW_REQUIRE_TRUE( model.addSkinLayer( hashed_string( "rose" ), float4{ 1.0f, 1.0f, 1.0f, 1.0f }, 1.0f ) );
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f }, true ) );
-    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 1.5f, 0.6f }, true ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f }, EditInteraction::Continuous ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 1.5f, 0.6f }, EditInteraction::Continuous ) );
     SW_EXPECT_NEAR( 1.0f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );
     SW_EXPECT_NEAR( 0.6f, model.getSelection()._listSkinLayer[0]._offset._y, 1e-4f );
-    SW_EXPECT_FALSE( BodyCustomizationViewModel::placeSkinLayer( model, 3, float2{ 0.5f, 0.5f }, false ) );
+    SW_EXPECT_FALSE( BodyCustomizationViewModel::placeSkinLayer( model, 3, float2{ 0.5f, 0.5f }, EditInteraction::Commit ) );
     model.endContinuousEdit();
     SW_REQUIRE_TRUE( modelStack.undo() ); // 끈 두 배치가 한 단계다
     SW_EXPECT_NEAR( 0.5f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );

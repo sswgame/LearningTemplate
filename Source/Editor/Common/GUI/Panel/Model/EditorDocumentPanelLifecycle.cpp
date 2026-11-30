@@ -10,6 +10,7 @@
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -258,7 +259,7 @@ namespace sw::editor
     {
         if ( isDocumentDirty() == false || _bLoadFailed == SW_TRUE || _loadedAssetPath.empty() )
             return DocumentAutosaveResult::Nothing;
-        if ( _pEditSpan->isHolding() || isWidgetInteractionActive() )
+        if ( _pEditSpan->isHolding() || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
             return DocumentAutosaveResult::Deferred; // 끄는 중간 상태를 사본으로 두지 않는다 — 다음 프레임에 다시 묻는다
         string       text     = captureDocumentText();
         const uint64 textHash = text.empty() ? 0u : ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() );
@@ -313,7 +314,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::flushDocumentInteraction()
     {
-        if ( _pEditSpan->isHolding() == false || isWidgetInteractionActive() )
+        if ( _pEditSpan->isHolding() == false || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
             return;
         const optional<DocumentEdit> edit = _pEditSpan->finish( captureDocumentText() );
         syncStackInteraction(); // 기록 전에 닫는다 — 기록은 열린 상호작용과 무관하지만 다음 Ctrl+Z 는 이 단계를 되돌려야 한다
@@ -366,7 +367,7 @@ namespace sw::editor
         // 씬 편집 기록까지 밀어냈다. 언리얼이 누를 때 FScopedTransaction 을 열고 뗄 때 닫는 것과 같은 모양이다.
         // 바뀐 것이 없으면 아무것도 하지 않는다 — 매 프레임 알리는 패널이 활성 위젯(글 칸) 동안 dirty 로 표시하면 제목이 바뀌어 그 칸이 포커스를 잃는다.
         // 직렬화는 구간이 필요할 때만 한다(시작 · 끝 두 번 — 감사 E-9). 끄는 동안의 알림은 표시만 한다.
-        const optional<DocumentEdit> edit = _pEditSpan->notifyEdited( label, isWidgetInteractionActive(), [this]()
+        const optional<DocumentEdit> edit = _pEditSpan->notifyEdited( label, EditorWidgets::getEditInteraction(), [this]()
         {
             const Stopwatch stopwatch; // 차이 저장의 판정 근거(편집당 1 ms) — 구간의 시작 · 단발 편집에서만 만든다
             string          text     = captureDocumentText();

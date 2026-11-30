@@ -206,9 +206,9 @@ SW_TEST_CASE( DataTableViewModelTest, LocalizationEditsUndoPerRecord )
     model.markTranslationEdited( sheet._listRecord[0], 0 );
     sheet._listRecord[0]._listTranslation[0] = "새 글";
     model.markTranslationEdited( sheet._listRecord[0], 0 );
-    model.flushRecordEdit( true ); // 아직 치는 중이다
+    model.flushRecordEdit( EditInteraction::Continuous ); // 아직 치는 중이다
     SW_EXPECT_EQUAL( stepCount, stack.getCommandCount() );
-    model.flushRecordEdit( false );
+    model.flushRecordEdit( EditInteraction::Commit );
     SW_EXPECT_EQUAL( stepCount + 1, stack.getCommandCount() );
 
     model.deleteRecord( 0 );

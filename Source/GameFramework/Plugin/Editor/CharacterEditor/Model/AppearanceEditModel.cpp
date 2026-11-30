@@ -165,34 +165,34 @@ namespace sw::editor
         return true;
     }
 
-    bool AppearanceEditModel::setSkinLayer( uint32 index, const SkinLayerValue& value, bool bContinuous )
+    bool AppearanceEditModel::setSkinLayer( uint32 index, const SkinLayerValue& value, EditInteraction interaction )
     {
         if ( index >= _selection._listSkinLayer.size() || _selection._listSkinLayer[index] == value )
             return false;
         StringBuilder<constant::buffer::kMax32> coalesceKey;
-        if ( bContinuous )
+        if ( interaction == EditInteraction::Continuous )
             coalesceKey.appendFormat( "skinlayer:%#", index );
         recordUndo( coalesceKey.view() );
         _selection._listSkinLayer[index] = value;
         return true;
     }
 
-    bool AppearanceEditModel::setNumber( const hashed_string& parameter, float32 value, bool bContinuous )
+    bool AppearanceEditModel::setNumber( const hashed_string& parameter, float32 value, EditInteraction interaction )
     {
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_number._x == value )
             return false;
-        recordUndo( bContinuous ? makeKey( "number", parameter ) : string{} );
+        recordUndo( interaction == EditInteraction::Continuous ? makeKey( "number", parameter ) : string{} );
         _selection._customization.setNumber( parameter, value );
         return true;
     }
 
-    bool AppearanceEditModel::setColor( const hashed_string& parameter, const float4& color, bool bContinuous )
+    bool AppearanceEditModel::setColor( const hashed_string& parameter, const float4& color, EditInteraction interaction )
     {
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_number == color )
             return false;
-        recordUndo( bContinuous ? makeKey( "color", parameter ) : string{} );
+        recordUndo( interaction == EditInteraction::Continuous ? makeKey( "color", parameter ) : string{} );
         _selection._customization.setColor( parameter, color );
         return true;
     }
@@ -204,23 +204,23 @@ namespace sw::editor
         return other._symmetry == param._symmetry && other._kind == param._kind;
     }
 
-    void AppearanceEditModel::setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value, bool bContinuous )
+    void AppearanceEditModel::setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value, EditInteraction interaction )
     {
-        (void)setNumber( param._name, value, bContinuous ); // 같은 값이면 false 이고 그대로 둔다
+        (void)setNumber( param._name, value, interaction ); // 같은 값이면 false 이고 그대로 둔다
         for ( const CustomizationParamDef& other : listParameter )
         {
             if ( isSymmetryPartner( param, other ) )
-                (void)setNumber( other._name, MathUtil::clamp( value, other._min, other._max ), bContinuous );
+                (void)setNumber( other._name, MathUtil::clamp( value, other._min, other._max ), interaction );
         }
     }
 
-    void AppearanceEditModel::setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color, bool bContinuous )
+    void AppearanceEditModel::setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color, EditInteraction interaction )
     {
-        (void)setColor( param._name, color, bContinuous ); // 같은 값이면 false 이고 그대로 둔다
+        (void)setColor( param._name, color, interaction ); // 같은 값이면 false 이고 그대로 둔다
         for ( const CustomizationParamDef& other : listParameter )
         {
             if ( isSymmetryPartner( param, other ) )
-                (void)setColor( other._name, color, bContinuous );
+                (void)setColor( other._name, color, interaction );
         }
     }
 

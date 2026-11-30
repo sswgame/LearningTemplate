@@ -14,6 +14,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 
@@ -414,6 +415,12 @@ namespace sw::editor
     class SW_EDITOR_API EditorWidgets
     {
     public:
+        /**
+         * @brief 지금 활성인 위젯(끌기 · 글 입력)이 있으면 `Continuous`, 없으면 `Commit` 입니다. 편집 알림 · 구간 닫기가 이 값으로 되돌리기 단계를 묶는다.
+         * @details ImGui 위젯 상태를 편집 상호작용 값으로 바꾸는 곳은 여기 하나다. ImGui 컨텍스트가 없으면(헤드리스) `Commit` 이다.
+         */
+        static EditInteraction getEditInteraction();
+
         /**
          * @brief 레이블, RGB 축 버튼(리셋 기능 포함), 3개의 DragFloat 컨트롤을 가로로 배치합니다.
          */
