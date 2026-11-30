@@ -285,7 +285,6 @@ endif()
 set(list_editor_view_link Engine DevTools ModuleAPI imgui imgui_nodeeditor imguizmo implot Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb sw_graphics_libs)
 
 sw_add_module_library(EditorModule
-	KIND editor
 	DEV_TYPE SHARED
 	EXPORTS EDITOR
 	LOG_TAG "Editor"

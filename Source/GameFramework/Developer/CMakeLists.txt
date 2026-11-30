@@ -17,7 +17,6 @@ endif()
 sw_glob_source_tree(list_game_framework_dev_source RECURSE "*.cpp" "*.h")
 # GameFramework 와 같은 폴더 나눔이다 — 클라이언트 몫(Client/)은 전용 서버가, 서버 몫(Server/)은 클라이언트가 짓지 않는다(sw_add_module_library 가 구성의 표로 거른다).
 sw_add_module_library(GameFrameworkDev
-	KIND gameframework
 	DEV_TYPE SHARED
 	EXPORTS MODULE_SHARED # 내보내는 형식이 없다 — 정적 등록만 한다
 	LOG_TAG "GameFrameworkDev"
