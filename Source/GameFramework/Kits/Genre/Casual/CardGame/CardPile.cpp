@@ -68,7 +68,7 @@ namespace sw
 
     void CardPile::shuffle( GameRandom& random )
     {
-        random.shuffle( _listCard ); // 기반의 Fisher-Yates 를 쓴다
+        random.shuffle( _listCard );
     }
 
     void CardPile::shuffleSecret( const SipHashKey& key, uint64 dealID, uint32 shuffleIndex )
@@ -79,12 +79,12 @@ namespace sw
         uint8* pIndex   = pShuffle + sizeof( uint32 );
         ByteOrderCodec::writeUint64( arrBytes, dealID );
         ByteOrderCodec::writeUint32( pShuffle, shuffleIndex );
-        for ( size_t index = _listCard.size(); index > 1; --index )
+        DeterministicRandom32::shuffleWithIndex( _listCard, [&]( size_t count )
         {
-            ByteOrderCodec::writeUint32( pIndex, static_cast<uint32>( index ) );
+            ByteOrderCodec::writeUint32( pIndex, static_cast<uint32>( count ) );
             const uint64 value = SecureUtil::sipHash24( key, arrBytes, sizeof( arrBytes ) ); // 64 비트라 한 덱 크기로 나눈 치우침은 무시할 만하다
-            std::swap( _listCard[index - 1], _listCard[static_cast<size_t>( value % index )] );
-        }
+            return static_cast<size_t>( value % count );
+        } );
     }
 
     bool CardPile::deal( vector<CardPile>& inoutListHand, int32 cardsEach )

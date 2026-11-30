@@ -3,6 +3,7 @@
 #include "Engine/Environment/Placement/PlacementRule.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -233,26 +234,10 @@ namespace sw
     {
         if ( listEntryWeight.empty() )
             return 0;
-        float32 totalWeight = 0.0f;
-        for ( const float32 weight : listEntryWeight )
-        {
-            totalWeight += MathUtil::max( weight, 0.0f );
-        }
-        if ( totalWeight <= 0.0f )
-            return nullopt;
-        float32         cumulative = 0.0f;
-        optional<int32> lastIndex;
-        for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( listEntryWeight.size() ); ++entryIndex )
-        {
-            const float32 weight = listEntryWeight[static_cast<size_t>( entryIndex )];
-            if ( weight <= 0.0f )
-                continue;
-            cumulative += weight;
-            lastIndex = entryIndex;
-            if ( unit < cumulative / totalWeight )
-                return entryIndex;
-        }
-        return lastIndex;
+        return DeterministicRandom32::pickWeightedIndexWithRoll( listEntryWeight, []( float32 weight )
+        { return weight; }, 0.0f,
+                                                                 [unit]( float32 total )
+        { return unit * total; } );
     }
 
     void PlacementScatter::scatter( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,

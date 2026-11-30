@@ -456,18 +456,6 @@ namespace sw::test
                 return fromClock;
             }
 
-            /** @brief 피셔-예이츠 섞기(xorshift32 — 표준 라이브러리마다 다른 std::shuffle 을 쓰지 않는다. 같은 씨앗이면 어느 빌드에서나 같은 순서다). */
-            static void shuffle( vector<const TestCaseRegistration*>& inoutList, uint32 seed )
-            {
-                uint32 state = seed;
-                for ( size_t index = inoutList.size(); index > 1; --index )
-                {
-                    state             = DeterministicRandom32::step( state );
-                    const size_t pick = state % index;
-                    std::swap( inoutList[index - 1], inoutList[pick] );
-                }
-            }
-
             /** @brief 이 실행 파일을 @p listArgument 로 자식으로 띄워 끝까지 기다립니다. 시한을 넘기면 죽이고 `_bTimedOut` 이다. 띄우지 못하면 실패로 적는다(케이스 안에서만 부른다). */
             /** @brief 자식이 여는 모듈 인자입니다 — 그 케이스가 등록된 이미지의 이름(`_pFile` 은 그 이미지의 글자다). 자식은 그 모듈과 의존만 연다(`--test-child-module`). */
             [[nodiscard]] static string makeChildModuleArgument( const TestCaseRegistration& testCase );
@@ -1185,7 +1173,9 @@ namespace sw::test
         for ( uint32 roundIndex = 0; roundIndex < repeatCount; ++roundIndex )
         {
             vector<const TestCaseRegistration*> listRound = listCase;
-            Internal::shuffle( listRound, baseSeed + roundIndex );
+            // std::shuffle 은 표준 라이브러리마다 순서가 달라 쓰지 않는다. 판마다 씨앗을 섞어 내므로 `씨앗 + 판` 이 0 이 되는 끝값에서도 수열이 멈추지 않는다.
+            DeterministicRandom32 roundRandom{ DeterministicRandom32::deriveSeed( baseSeed, roundIndex ) };
+            roundRandom.shuffle( listRound );
             fixed_string<constant::buffer::kMax16> roundFolder;
             formatstring( roundFolder.data(), roundFolder.capacity(), "%#", roundIndex );
             for ( const TestCaseRegistration* pCase : listRound )
