@@ -260,7 +260,7 @@ namespace sw
         return true;
     }
 
-    SW_HOST_DEV_API unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount )
+    unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) // 선언은 HostDevLayer.cpp(IHostDevLayer::makeServerDebugControl)
     {
         return make_unique<ServerDebugControl>( tickCount );
     }

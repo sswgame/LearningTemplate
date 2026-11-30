@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( SurvivalHorror, "SurvivalHorror", &activateSurvivalHorror );
+    SW_GAME_FEATURE( SurvivalHorror, &activateSurvivalHorror );
 } // namespace sw

@@ -12,18 +12,12 @@
  * @brief 게임 서비스 함수의 내보내기 매크로입니다. 정의를 가진 이미지(GameFramework)는 빌드가 `SW_GAMESERVICE_EXPORTS` 를, 쓰는 쪽은 `SW_GAMESERVICE_IMPORTS` 를 받는다
  *        (`sw_configure_dll_exports` 의 GF 줄) — 계약 층은 그 이미지의 이름을 모른다.
  */
-#if defined( SW_PLATFORM_WINDOWS )
-    #if defined( SW_GAMESERVICE_EXPORTS )
-        #define SW_GAMESERVICE_API __declspec( dllexport )
-    #elif defined( SW_GAMESERVICE_IMPORTS )
-        #define SW_GAMESERVICE_API __declspec( dllimport )
-    #else
-        #define SW_GAMESERVICE_API
-    #endif
-#elif defined( SW_PLATFORM_POSIX )
-    #define SW_GAMESERVICE_API __attribute__( ( visibility( "default" ) ) )
+#if defined( SW_GAMESERVICE_EXPORTS )
+    #define SW_GAMESERVICE_API SW_DLL_EXPORT
+#elif defined( SW_GAMESERVICE_IMPORTS )
+    #define SW_GAMESERVICE_API SW_DLL_IMPORT
 #else
-    #error "Unsupported platform"
+    #define SW_GAMESERVICE_API SW_DLL_DEFAULT
 #endif
 
 namespace sw

@@ -15,6 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "ModuleManager/Host/IServerDebugControl.h"
 #include "ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
@@ -86,6 +87,8 @@ namespace sw
          * @param pGameServiceName 게임 호스트 서비스의 이름입니다(프로그램 내내 사는 글).
          */
         virtual void addConsoleHostService( HostLaunch& launch, const utf8* pGameServiceName, bool bEnableEditor ) = 0;
+        /** @brief 전용 서버의 개발 조종(개발 콘솔 · 디버그 채널 · 일시정지)을 만듭니다. 지금 틱 번호는 @p tickCount 로 묻는다. */
+        [[nodiscard]] virtual unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount ) = 0;
 
         // ---- 클라이언트(App)의 개발 전용 몫 ----
         /**

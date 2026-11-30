@@ -3,17 +3,14 @@
  * @brief 전용 서버의 개발 조종 — 개발 콘솔(표준 입력의 개발 명령 · gv_*), 디버그 채널(루프백 · 토큰, 개발 명령 원격 실행 S3), 일시정지 · 한 걸음(`pause` · `resume` · `step [N]`), 틱 상한 종료.
  * @details `ServerApp` 이 호스트 서브시스템 `DevConsole` · `DebugChannel` 로 세우고 내리는 협력 객체다(관리 채널 `ServerAdminChannel` 과 같은 자리 — 언리얼 전용 서버의
  *          `-pause` · 원격 콘솔과 같은 쓰임). 지금 틱 번호는 세울 때 받은 델리게이트로 묻는다 — 서버 루프를 모른다.
- *          호스트 개발 계층(`IHostDevLayer.h`)과 같은 모양이다: 창구와 만드는 함수는 배포도 보는 여기에, 구현(`DevTools/Host/ServerDebugControl.cpp` — 개발 콘솔을 쓴다)은 DevTools.dll 에만 있다.
- *          `ServerApp` 은 `if constexpr ( build::kShipping == false )` 한 곳에서 만들고, 배포에서는 버려지는 갈래라 정의가 없어도 링크된다(명령을 받지 않고 틱을 붙잡지 않는다).
- *          예전에는 창구가 DevTools 헤더에 있어 배포 서버가 include 부터 막혔다(`DevToolsAPI.h`). 빈 구현 파일을 두지 않는다.
+ *          창구는 배포도 보는 여기에, 구현(`DevTools/Host/ServerDebugControl.cpp` — 개발 콘솔을 쓴다)은 DevTools.dll 에만 있다. 만드는 것은 호스트 개발 계층이다
+ *          (`IHostDevLayer::makeServerDebugControl` — DevTools 가 내보내는 함수는 `makeHostDevLayer` 하나다). 배포 서버는 개발 계층이 없어 객체도 없다.
+ *          창구를 DevTools 헤더에 두면 배포 서버가 include 부터 막힌다(`DevToolsAPI.h`). 빈 구현 파일을 두지 않는다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Memory/Memory.h"
-
-#include "ModuleManager/ModuleManagerAPI.h"
 
 namespace sw
 {
@@ -48,7 +45,4 @@ namespace sw
         /** @brief 틱 하나를 끝냈습니다. 멈춘 채 `step` 으로 돈 틱이면 남은 수를 줄이고, 다 돌았으면 알립니다. 틱 상한(`-gv_serverExitAfterTicks`)에 닿았으면 종료를 요청합니다. */
         virtual void onTickFinished() = 0;
     };
-
-    /** @brief 개발 조종을 만듭니다. 정의는 DevTools.dll 에만 있다(`DevTools/Host/ServerDebugControl.cpp`) — `build::kShipping` 이 아닌 갈래에서만 부른다. */
-    [[nodiscard]] SW_HOST_DEV_API unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount );
 } // namespace sw

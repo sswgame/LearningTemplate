@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( KartRacing, "KartRacing", &activateKartRacing );
+    SW_GAME_FEATURE( KartRacing, &activateKartRacing );
 } // namespace sw

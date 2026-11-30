@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( Fighting, "Fighting", &activateFighting );
+    SW_GAME_FEATURE( Fighting, &activateFighting );
 } // namespace sw

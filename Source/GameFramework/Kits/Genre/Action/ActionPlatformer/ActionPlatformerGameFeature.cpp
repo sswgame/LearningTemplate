@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( ActionPlatformer, "ActionPlatformer", &activateActionPlatformer );
+    SW_GAME_FEATURE( ActionPlatformer, &activateActionPlatformer );
 } // namespace sw

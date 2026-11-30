@@ -26,5 +26,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( ActionCombat, "ActionCombat", &activateActionCombat );
+    SW_GAME_FEATURE( ActionCombat, &activateActionCombat );
 } // namespace sw

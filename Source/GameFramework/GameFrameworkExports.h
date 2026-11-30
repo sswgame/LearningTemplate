@@ -6,62 +6,46 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #if defined( SW_GF_EXPORTS )
-        #define SW_GF_API __declspec( dllexport )
-        /** @brief GameFramework.dll 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿의 `extern template` 선언에 붙입니다(`SW_API_EXTERN_TEMPLATE` 와 같다). 내보내는 쪽은 비웁니다. */
-        #define SW_GF_API_EXTERN_TEMPLATE
-    #elif defined( SW_GF_IMPORTS )
-        #define SW_GF_API                 __declspec( dllimport )
-        #define SW_GF_API_EXTERN_TEMPLATE __declspec( dllimport )
-    #else
-        #define SW_GF_API
-        #define SW_GF_API_EXTERN_TEMPLATE
-    #endif
-#elif defined( SW_PLATFORM_POSIX )
-    #define SW_GF_API                 __attribute__( ( visibility( "default" ) ) )
-    #define SW_GF_API_EXTERN_TEMPLATE __attribute__( ( visibility( "default" ) ) )
+// 플랫폼 갈래는 `Core/Foundation/Macros.h` 의 원시 매크로(SW_DLL_*)에 있다. 여기서는 정의로 하나를 고른다.
+#if defined( SW_GF_EXPORTS )
+    #define SW_GF_API SW_DLL_EXPORT
+    /** @brief GameFramework.dll 이 명시적으로 인스턴스화해 내보내는 클래스 템플릿의 `extern template` 선언에 붙입니다(`SW_API_EXTERN_TEMPLATE` 와 같다). */
+    #define SW_GF_API_EXTERN_TEMPLATE SW_DLL_EXPORT_EXTERN_TEMPLATE
+#elif defined( SW_GF_IMPORTS )
+    #define SW_GF_API                 SW_DLL_IMPORT
+    #define SW_GF_API_EXTERN_TEMPLATE SW_DLL_IMPORT
 #else
-    #error "Unsupported platform"
+    #define SW_GF_API                 SW_DLL_DEFAULT
+    #define SW_GF_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
 #endif
 
-#if defined( SW_PLATFORM_WINDOWS )
-    #if defined( SW_KIT_EXPORTS )
-        #define SW_KIT_API __declspec( dllexport )
-        /** @brief 키트가 명시적으로 인스턴스화해 내보내는 클래스 템플릿(공유 캐시)의 `extern template` 선언에 붙입니다(`SW_GF_API_EXTERN_TEMPLATE` 와 같다). 내보내는 쪽은 비웁니다. */
-        #define SW_KIT_API_EXTERN_TEMPLATE
-    #elif defined( SW_KIT_IMPORTS )
-        #define SW_KIT_API                 __declspec( dllimport )
-        #define SW_KIT_API_EXTERN_TEMPLATE __declspec( dllimport )
-    #else
-        #define SW_KIT_API
-        #define SW_KIT_API_EXTERN_TEMPLATE
-    #endif
-    #if defined( SW_KIT_CLIENT_EXPORTS )
-        #define SW_KIT_CLIENT_API __declspec( dllexport )
-    #elif defined( SW_KIT_IMPORTS )
-        #define SW_KIT_CLIENT_API __declspec( dllimport )
-    #else
-        #define SW_KIT_CLIENT_API
-    #endif
-    #if defined( SW_KIT_SERVER_EXPORTS )
-        #define SW_KIT_SERVER_API __declspec( dllexport )
-        #define SW_KIT_SERVER_API_EXTERN_TEMPLATE
-    #elif defined( SW_KIT_IMPORTS )
-        #define SW_KIT_SERVER_API                 __declspec( dllimport )
-        #define SW_KIT_SERVER_API_EXTERN_TEMPLATE __declspec( dllimport )
-    #else
-        #define SW_KIT_SERVER_API
-        #define SW_KIT_SERVER_API_EXTERN_TEMPLATE
-    #endif
-#elif defined( SW_PLATFORM_POSIX )
-    #define SW_KIT_API                        __attribute__( ( visibility( "default" ) ) )
-    #define SW_KIT_API_EXTERN_TEMPLATE        __attribute__( ( visibility( "default" ) ) )
-    #define SW_KIT_CLIENT_API                 __attribute__( ( visibility( "default" ) ) )
-    #define SW_KIT_SERVER_API                 __attribute__( ( visibility( "default" ) ) )
-    #define SW_KIT_SERVER_API_EXTERN_TEMPLATE __attribute__( ( visibility( "default" ) ) )
+#if defined( SW_KIT_EXPORTS )
+    #define SW_KIT_API SW_DLL_EXPORT
+    /** @brief 키트가 명시적으로 인스턴스화해 내보내는 클래스 템플릿(공유 캐시)의 `extern template` 선언에 붙입니다(`SW_GF_API_EXTERN_TEMPLATE` 와 같다). */
+    #define SW_KIT_API_EXTERN_TEMPLATE SW_DLL_EXPORT_EXTERN_TEMPLATE
+#elif defined( SW_KIT_IMPORTS )
+    #define SW_KIT_API                 SW_DLL_IMPORT
+    #define SW_KIT_API_EXTERN_TEMPLATE SW_DLL_IMPORT
 #else
-    #error "Unsupported platform"
+    #define SW_KIT_API                 SW_DLL_DEFAULT
+    #define SW_KIT_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
+#endif
+#if defined( SW_KIT_CLIENT_EXPORTS )
+    #define SW_KIT_CLIENT_API SW_DLL_EXPORT
+#elif defined( SW_KIT_IMPORTS )
+    #define SW_KIT_CLIENT_API SW_DLL_IMPORT
+#else
+    #define SW_KIT_CLIENT_API SW_DLL_DEFAULT
+#endif
+#if defined( SW_KIT_SERVER_EXPORTS )
+    #define SW_KIT_SERVER_API                 SW_DLL_EXPORT
+    #define SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_DLL_EXPORT_EXTERN_TEMPLATE
+#elif defined( SW_KIT_IMPORTS )
+    #define SW_KIT_SERVER_API                 SW_DLL_IMPORT
+    #define SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_DLL_IMPORT
+#else
+    #define SW_KIT_SERVER_API                 SW_DLL_DEFAULT
+    #define SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_DLL_DEFAULT
 #endif
 
 // `registerGameFrameworkTypes()` 는 두지 않는다. GameFramework 의 리플렉션 타입은

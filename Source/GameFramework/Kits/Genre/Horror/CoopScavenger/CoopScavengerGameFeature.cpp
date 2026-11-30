@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( CoopScavenger, "CoopScavenger", &activateCoopScavenger );
+    SW_GAME_FEATURE( CoopScavenger, &activateCoopScavenger );
 } // namespace sw

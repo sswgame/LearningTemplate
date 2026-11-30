@@ -25,5 +25,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( PlaygroundAbilities, "PlaygroundAbilities", &activatePlaygroundAbilities );
+    SW_GAME_FEATURE( PlaygroundAbilities, &activatePlaygroundAbilities );
 } // namespace sw

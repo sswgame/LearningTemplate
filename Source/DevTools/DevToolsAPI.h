@@ -15,14 +15,8 @@
 
 #if defined( SW_STATIC_MODULES )
     #define SW_DEVTOOLS_API
-#elif defined( SW_PLATFORM_WINDOWS )
-    #if defined( SW_DEVTOOLS_EXPORTS )
-        #define SW_DEVTOOLS_API __declspec( dllexport )
-    #else
-        #define SW_DEVTOOLS_API __declspec( dllimport )
-    #endif
-#elif defined( SW_PLATFORM_POSIX )
-    #define SW_DEVTOOLS_API __attribute__( ( visibility( "default" ) ) )
+#elif defined( SW_DEVTOOLS_EXPORTS )
+    #define SW_DEVTOOLS_API SW_DLL_EXPORT
 #else
-    #error "Unsupported platform"
+    #define SW_DEVTOOLS_API SW_DLL_IMPORT
 #endif

@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( TacticsSRPG, "TacticsSRPG", &activateTacticsSRPG );
+    SW_GAME_FEATURE( TacticsSRPG, &activateTacticsSRPG );
 } // namespace sw

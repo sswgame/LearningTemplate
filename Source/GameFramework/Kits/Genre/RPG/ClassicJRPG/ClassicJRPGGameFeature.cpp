@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( ClassicJRPG, "ClassicJRPG", &activateClassicJRPG );
+    SW_GAME_FEATURE( ClassicJRPG, &activateClassicJRPG );
 } // namespace sw

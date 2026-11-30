@@ -16,5 +16,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( ActionAdventure, "ActionAdventure", &activateActionAdventure );
+    SW_GAME_FEATURE( ActionAdventure, &activateActionAdventure );
 } // namespace sw

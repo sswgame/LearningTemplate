@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( BattleRoyale, "BattleRoyale", &activateBattleRoyale );
+    SW_GAME_FEATURE( BattleRoyale, &activateBattleRoyale );
 } // namespace sw

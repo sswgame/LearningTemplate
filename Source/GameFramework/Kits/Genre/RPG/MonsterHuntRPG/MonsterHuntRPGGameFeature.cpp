@@ -16,5 +16,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( MonsterHuntRPG, "MonsterHuntRPG", &activateMonsterHuntRPG );
+    SW_GAME_FEATURE( MonsterHuntRPG, &activateMonsterHuntRPG );
 } // namespace sw

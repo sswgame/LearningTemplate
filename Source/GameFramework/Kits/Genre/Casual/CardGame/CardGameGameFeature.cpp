@@ -15,5 +15,5 @@ namespace sw
         }
     } // namespace
 
-    SW_GAME_FEATURE( CardGame, "CardGame", &activateCardGame );
+    SW_GAME_FEATURE( CardGame, &activateCardGame );
 } // namespace sw
