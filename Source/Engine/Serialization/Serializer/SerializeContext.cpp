@@ -5,6 +5,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/SlotHandle.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValueTraits.h"
 #include "Core/Math/VectorMath.h"
@@ -177,6 +178,30 @@ namespace sw
                 if ( StringUtil::tryParseBool( strView, bValue ) == false )
                     return false;
                 static_cast<reflected_atomic<bool>*>( pPtr )->store( bValue );
+                return true;
+            }
+
+            /**
+             * @brief 칸 이름이 없는 시간 길이 글은 단위를 붙인 정수 나노초(`1500000ns`)입니다. 단위 없는 수는 거절한다 — 몇 단위인지 짐작하지 않는다.
+             * @details JSON · XML 의 칸은 이 처리기 대신 칸 이름의 단위로 읽고 쓴다(`PropertySerializer::readKeyUnitDuration`).
+             */
+            static string writeDurationText( const void* pPtr )
+            {
+                StringBuilder<constant::buffer::kMax64> text;
+                text.appendFormat( "%#ns", static_cast<const Duration*>( pPtr )->toNanoseconds() );
+                return string( text.view() );
+            }
+
+            [[nodiscard]] static bool readDurationText( void* pPtr, string_view strView )
+            {
+                string_view text = stripQuotes( StringUtil::trim( strView ) );
+                if ( StringUtil::endsWith( text, "ns" ) == false )
+                    return false;
+                text.remove_suffix( 2 );
+                int64 nanoseconds{ 0 };
+                if ( StringUtil::parseInt64( text, nanoseconds ) == false )
+                    return false;
+                *static_cast<Duration*>( pPtr ) = Duration::fromNanoseconds( nanoseconds );
                 return true;
             }
 
@@ -682,6 +707,8 @@ namespace sw
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readHashedStringText ) );
         context.registerTextHandler( hashed_string( "SlotHandle" ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeSlotHandleText ),
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readSlotHandleText ) );
+        context.registerTextHandler( hashed_string( "Duration" ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeDurationText ),
+                                     SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readDurationText ) );
 
         DataPath::registerSerializeHandler( context );
         AssetRefBase::registerSerializeHandler( context );

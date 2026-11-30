@@ -475,6 +475,15 @@ namespace sw
                     ContainerVisitor::write( propValue, shape, writer, context );
                     return;
                 }
+                if ( PropertySerializer::isKeyUnitDuration( prop ) )
+                {
+                    // 시간 길이는 칸 이름의 단위로 센 수다(`requestTimeoutMs: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다.
+                    const string numberText = PropertySerializer::formatKeyUnitDuration( prop, instance );
+                    JSONDocument parsed;
+                    if ( numberText.empty() == false && parsed.tryParse( numberText ) )
+                        parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+                    return;
+                }
                 writeJSONValue( parent.set( prop._name.c_str() ), propValue, prop._typeName, prop.findValueBinding(), context );
             }
 
@@ -503,6 +512,13 @@ namespace sw
                 {
                     ContainerReader reader( field, context, pOutListOrphan, prop );
                     return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop.getContainerShape(), reader, context ) );
+                }
+                if ( PropertySerializer::isKeyUnitDuration( prop ) )
+                {
+                    if ( field.isNumber() == false )
+                        return FieldReadResult::FieldFailed; // 칸 이름의 단위로 센 수만 받는다
+                    const expected<string> numberText = field.dump();
+                    return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, instance, *numberText ) );
                 }
                 return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
             }

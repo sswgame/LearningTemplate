@@ -25,6 +25,7 @@ namespace sw
     struct TagID;
 
     class ComponentHandle;
+    class Duration;
     class GameObjectHandle;
     class SlotHandle;
 } // namespace sw

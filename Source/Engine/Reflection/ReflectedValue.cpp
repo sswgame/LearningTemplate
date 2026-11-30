@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/SlotHandle.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValueTraits.h"
 #include "Core/Math/VectorMath.h"
@@ -401,6 +402,8 @@ namespace sw
                     formatstring( buf.data(), buf.capacity(), "%#/%#", value.objectID(), value.componentID() );
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
                     formatstring( buf.data(), buf.capacity(), "%#", value.objectID() );
+                else if constexpr ( std::is_same_v<T, Duration> )
+                    formatstring( buf.data(), buf.capacity(), "%#ns", value.toNanoseconds() ); // 칸 이름이 없는 글은 단위를 붙인다(SerializeContext 글 처리기와 같은 꼴)
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     // 저장된 값을 정확히 나타내는 성분 실수입니다(`PackedValueTraits`). 옥타헤드럴 법선은 방향이 아니라 저장된 좌표 (u, v) 입니다.

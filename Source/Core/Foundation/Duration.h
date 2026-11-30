@@ -71,6 +71,19 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief 이 길이를 키 이름 @p keyName 의 단위 접미로 센 수입니다. `parseKeyUnit` 의 짝이고, 바깥 글에 쓰는 경계는 이것 하나입니다.
+         * @return 접미가 없으면 false(@p outValue 는 그대로)
+         */
+        [[nodiscard]] constexpr bool toKeyUnit( string_view keyName, float64& outValue ) const noexcept
+        {
+            const int64 unitNanoseconds = findSuffixUnitNanoseconds( keyName );
+            if ( unitNanoseconds == 0 )
+                return false;
+            outValue = static_cast<float64>( _nanoseconds ) / static_cast<float64>( unitNanoseconds );
+            return true;
+        }
+
         /** @brief 나노초입니다. */
         [[nodiscard]] constexpr int64 toNanoseconds() const noexcept { return _nanoseconds; }
         /** @brief 마이크로초입니다(0 쪽으로 버린다). */

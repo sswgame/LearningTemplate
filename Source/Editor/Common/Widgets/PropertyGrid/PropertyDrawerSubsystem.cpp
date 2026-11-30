@@ -5,6 +5,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValueTraits.h"
@@ -403,6 +404,17 @@ namespace sw::editor
             return true;
         }
 
+        /** @brief 시간 길이: 칸 이름의 단위와 상관없이 초로 드래그합니다. 바뀐 프레임에만 나노초로 다시 담습니다. */
+        bool drawDurationWidget( EditorWidgetID id, Duration& value )
+        {
+            constexpr float32 kDragSpeedSeconds = 0.01f;
+            float64           seconds           = value.toSeconds();
+            if ( EditorWidgets::dragScalar( id, ImGuiDataType_Double, &seconds, kDragSpeedSeconds, nullptr, nullptr, "%.3f s" ) == false )
+                return false;
+            value = Duration::fromSeconds( seconds );
+            return true;
+        }
+
         /** @brief 태그: Enter 로 확정하는 글 입력란입니다. 빈 글은 빈 태그입니다. */
         template <typename T>
         bool drawTagWidget( EditorWidgetID id, T& value )
@@ -459,6 +471,8 @@ namespace sw::editor
                 return drawPackedWidget( id, value );
             else if constexpr ( kWidget == PropertyGridValueWidget::Direction )
                 return drawDirectionWidget( id, value );
+            else if constexpr ( kWidget == PropertyGridValueWidget::Duration )
+                return drawDurationWidget( id, value );
             else
             {
                 static_assert( kWidget == PropertyGridValueWidget::Tag, "drawValueWidget: no widget for this PropertyGridValueWidget" );

@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -373,6 +374,19 @@ namespace sw
                                 "PROPERTY( Interp ) on '%#' (%#) - only a single value of a builtin with the Interp role (ReflectBuiltins.xxx: numbers, float2/3/4, quaternion, Radians) "
                                 "can be animated by a value track.",
                                 owner, prop._typeName );
+        return false;
+    }
+
+    bool DeclarationValidator::isDurationNameAllowed( const ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    {
+        if ( prop._bIsContainer == SW_TRUE || prop._typeName != "Duration" )
+            return true;
+        Duration probe;
+        if ( Duration::parseKeyUnit( prop._name, 0.0, probe ) ) // 읽는 경계와 같은 접미 판정이다
+            return true;
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDurationUnit", site,
+                                "Duration property '%#' on '%#' - its name must end in a unit (Ms, Seconds, Microseconds, Ns); JSON and XML read the number in that unit.", prop._name,
+                                owner );
         return false;
     }
 

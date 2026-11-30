@@ -68,6 +68,12 @@ namespace sw
         static bool isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap, string_view site, string_view owner );
 
         /**
+         * @brief 시간 길이(`Duration`) 칸의 리플렉션 이름이 단위 접미(…Ms · …Seconds · …Microseconds · …Ns)로 끝나는지 봅니다.
+         * @details JSON · XML 은 그 칸을 이름의 단위로 센 수로 읽고 쓴다(`PropertySerializer::readKeyUnitDuration`). 접미가 없으면 실행 중 읽기마다 실패하던 것을 생성 단계에서 멈춘다.
+         */
+        static bool isDurationNameAllowed( const ParsedPropertyInfo& prop, string_view site, string_view owner );
+
+        /**
          * @brief 서버 버스 본문 타입(`kBusVersion`)이 모듈 내보내기 매크로를 달았는지 봅니다. 아니면 알리고 false 입니다.
          * @details `ServerBusTopic<T>` 는 `T::StaticType()` 을 부르고, 그 정의는 `T` 를 선언한 모듈의 `.gen.cpp` 에 있다. 내보내기가 없으면
          *          다른 모듈(서버 키트)의 링크에서야 미해결 기호로 드러난다. C++ 형식으로는 막을 수 없다. 내보내기 여부를 보는 타입 특성이 없고,
