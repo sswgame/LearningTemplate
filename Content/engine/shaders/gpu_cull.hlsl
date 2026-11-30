@@ -64,22 +64,24 @@ SW_DECLARE_CBUFFER( CullParams, SW_SLOT_COMPUTE_CB )
     GPUCullParams g_Cull;
 };
 
-/// 이 스레드가 거르는 행이다(커널 첫머리에서 그룹의 y 로 고른다). 행 하나가 그룹 하나를 다 맡아 그룹 안에서 같다.
-static GPUCullView s_view;
+/// 이 스레드가 거르는 행의 번호다(커널 첫머리에서 그룹의 y 로 고른다). 행 하나가 그룹 하나를 다 맡아 그룹 안에서 같다.
+/// 행은 번호로 상수 버퍼에서 바로 읽는다. 행 구조체를 정적 전역에 복사해 두면 DX12 의 되돌리기 커널이 둘째 행부터 첫 행의 구간을 읽어
+/// 그 행의 개수가 0 으로 돌아가지 않았다(gpumessages 의 가시 목록 넘침). vk · dx11 · gl 은 같은 코드가 맞게 돌았다.
+static uint s_viewIndex;
 
 /** @brief 그룹의 y 가 가리키는 행을 고릅니다. 표 밖이면 false 다(그룹 수를 행 수보다 크게 낸 디스패치). */
 bool selectView( uint viewIndex )
 {
     if ( viewIndex >= g_Cull._viewCount.x || viewIndex >= SW_MAX_CULL_VIEWS )
         return false;
-    s_view = g_Cull._views[viewIndex];
+    s_viewIndex = viewIndex;
     return true;
 }
 
 /** @brief 이 슬롯 구간의 간접 인자 원소 @p element 의 바이트 주소입니다. */
 uint slotArgsAddress( uint element, uint offset )
 {
-    return SceneDrawArgs::address( s_view._segment.x + element, offset );
+    return SceneDrawArgs::address( g_Cull._views[s_viewIndex]._segment.x + element, offset );
 }
 
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
@@ -115,19 +117,19 @@ static const uint kLODStateSerialMask  = 0xFFu;
  */
 void countCulled( bool bFrustum )
 {
-    if ( s_view._cullStats.x == 0u )
+    if ( g_Cull._views[s_viewIndex]._cullStats.x == 0u )
         return;
     if ( bFrustum )
-        g_IndirectArgs.InterlockedAdd( slotArgsAddress( s_view._cullStats.y, kSceneDrawArgsIndexCountOffset ), 1u );
+        g_IndirectArgs.InterlockedAdd( slotArgsAddress( g_Cull._views[s_viewIndex]._cullStats.y, kSceneDrawArgsIndexCountOffset ), 1u );
     else
-        g_IndirectArgs.InterlockedAdd( slotArgsAddress( s_view._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 1u );
+        g_IndirectArgs.InterlockedAdd( slotArgsAddress( g_Cull._views[s_viewIndex]._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 1u );
 }
 
 bool isVisible( float3 center, float radius )
 {
     SW_UNROLL for ( uint planeIndex = 0; planeIndex < 6; ++planeIndex )
     {
-        float planeDistance = dot( s_view._frustumPlanes[planeIndex].xyz, center ) + s_view._frustumPlanes[planeIndex].w;
+        float planeDistance = dot( g_Cull._views[s_viewIndex]._frustumPlanes[planeIndex].xyz, center ) + g_Cull._views[s_viewIndex]._frustumPlanes[planeIndex].w;
         if ( planeDistance < -radius )
             return false;
     }
@@ -139,7 +141,7 @@ bool isBoxVisible( float3 center, float3 extent )
 {
     SW_UNROLL for ( uint planeIndex = 0; planeIndex < 6; ++planeIndex )
     {
-        const float4 plane = s_view._frustumPlanes[planeIndex];
+        const float4 plane = g_Cull._views[s_viewIndex]._frustumPlanes[planeIndex];
         if ( dot( plane.xyz, center ) + plane.w < -dot( abs( plane.xyz ), extent ) )
             return false;
     }
@@ -180,14 +182,14 @@ bool computeWorldBox( InstanceData instance, BatchData batch, out float3 outCent
  */
 float computeLODAllowedError( float3 center, float radius, float maxScale )
 {
-    const float3 toEye           = center - s_view._lodView.xyz;
+    const float3 toEye           = center - g_Cull._views[s_viewIndex]._lodView.xyz;
     const float  distanceSquared = dot( toEye, toEye );
     if ( distanceSquared <= radius * radius )
         return 0.0f;
-    const float clipW = dot( center, s_view._lodDepthRow.xyz ) + s_view._lodDepthRow.w;
+    const float clipW = dot( center, g_Cull._views[s_viewIndex]._lodDepthRow.xyz ) + g_Cull._views[s_viewIndex]._lodDepthRow.w;
     // 카메라 뒤(클립 w 가 뜻이 없다)는 눈까지의 거리로 잰다. 0 으로 치면 화면 밖에서 그림자만 드리우는 물체가 모두 가장 고운 단계로 그려진다.
     const float viewDepth = clipW > kMinLODClipW ? clipW : sqrt( distanceSquared );
-    return viewDepth / max( s_view._lodView.w * maxScale, 1.0e-20f );
+    return viewDepth / max( g_Cull._views[s_viewIndex]._lodView.w * maxScale, 1.0e-20f );
 }
 
 /**
@@ -209,7 +211,7 @@ uint selectLODLevel( uint headBatch, uint levelCount, float allowedError )
 /** @brief 월드 상자(중심 @p center, 반 크기 @p extent — 구면 반지름을 세 축에 넣는다)가 HZB 깊이 뒤에 숨었으면 true 입니다. 머리말의 가림 판정 참고. */
 bool isOccluded( float3 center, float3 extent )
 {
-    const uint footprint = s_view._hzbControl.w;
+    const uint footprint = g_Cull._views[s_viewIndex]._hzbControl.w;
     if ( footprint == 0u )
         return false;
     float2 minUv    = float2( 1.0f, 1.0f );
@@ -218,7 +220,7 @@ bool isOccluded( float3 center, float3 extent )
     SW_UNROLL for ( uint corner = 0u; corner < 8u; ++corner )
     {
         const float3 offset = float3( ( corner & 1u ) != 0u ? extent.x : -extent.x, ( corner & 2u ) != 0u ? extent.y : -extent.y, ( corner & 4u ) != 0u ? extent.z : -extent.z );
-        const float4 clip   = mul( float4( center + offset, 1.0f ), s_view._hzbViewProj );
+        const float4 clip   = mul( float4( center + offset, 1.0f ), g_Cull._views[s_viewIndex]._hzbViewProj );
         if ( clip.w <= kMinOcclusionClipW )
             return false;
         const float3 ndc = clip.xyz / clip.w;
@@ -232,8 +234,8 @@ bool isOccluded( float3 center, float3 extent )
     if ( bOutsideHZB )
         return false;
     // 사각형이 한 축 발자국 텍셀 안에 드는 가장 고운 밉에서 덮는 텍셀의 최대 깊이를 모은다(발자국 상한이 넷이라 최대 4 x 4 번 읽는다).
-    const uint2 depthSize  = s_view._hzbControl.xy;
-    const uint  mipCount   = s_view._hzbControl.z;
+    const uint2 depthSize  = g_Cull._views[s_viewIndex]._hzbControl.xy;
+    const uint  mipCount   = g_Cull._views[s_viewIndex]._hzbControl.z;
     const uint2 firstPixel = HZB::toPixel( minUv, depthSize );
     const uint2 lastPixel  = HZB::toPixel( maxUv, depthSize );
     const uint  mip        = HZB::selectMip( firstPixel, lastPixel, footprint, mipCount );
@@ -252,7 +254,7 @@ bool isOccluded( float3 center, float3 extent )
             maxDepth = max( maxDepth, g_HZB[offset + texelY * size.x + texelX].y );
         }
     }
-    return minDepth > maxDepth + s_view._hzbParams.x;
+    return minDepth > maxDepth + g_Cull._views[s_viewIndex]._hzbParams.x;
 }
 
 /**
@@ -298,7 +300,7 @@ void appendVisible( uint batchIndex, uint entry )
     // 가시 구간은 배치의 개수만큼 잡혀 있어야 한다 — 넘으면 항목을 버린 것이다(그 인스턴스가 이번 프레임에 안 그려진다).
     SW_GPU_ASSERT( writeAt < g_Cull._visibleSlotCount, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, writeAt );
     if ( writeAt < g_Cull._visibleSlotCount )
-        g_VisibleInstanceIDs[s_view._segment.y + writeAt] = entry;
+        g_VisibleInstanceIDs[g_Cull._views[s_viewIndex]._segment.y + writeAt] = entry;
 }
 
 /**
@@ -342,8 +344,8 @@ void appendOccluded( uint orderIndex )
  */
 void advanceLODFade( uint instanceId, uint slotSerial, uint headBatch, uint levelCount, float allowedError, float appearance, out uint outLevel, out uint outPrevious, out uint outFadeLevel )
 {
-    const bool bStateful   = s_view._lodControl.z != 0u;
-    const uint stateIndex  = s_view._segment.z + instanceId;
+    const bool bStateful   = g_Cull._views[s_viewIndex]._lodControl.z != 0u;
+    const uint stateIndex  = g_Cull._views[s_viewIndex]._segment.z + instanceId;
     const uint state       = bStateful ? g_LODState[stateIndex] : 0u;
     const uint serialBits  = slotSerial & kLODStateSerialMask;
     const bool bSameSerial = ( ( state >> kLODStateSerialShift ) & kLODStateSerialMask ) == serialBits;
@@ -351,9 +353,9 @@ void advanceLODFade( uint instanceId, uint slotSerial, uint headBatch, uint leve
     uint       previous    = ( state >> 8u ) & 0xFFu;
     uint       progress    = ( state >> 16u ) & 0xFFu;
     uint       target      = selectLODLevel( headBatch, levelCount, allowedError );
-    const bool bReset      = s_view._lodControl.y != 0u || bStateful == false || bSameSerial == false || current >= levelCount || previous >= levelCount;
+    const bool bReset      = g_Cull._views[s_viewIndex]._lodControl.y != 0u || bStateful == false || bSameSerial == false || current >= levelCount || previous >= levelCount;
     if ( bReset == false && target < current )
-        target = min( selectLODLevel( headBatch, levelCount, allowedError * ( 1.0f + asfloat( s_view._lodControl.w ) ) ), current );
+        target = min( selectLODLevel( headBatch, levelCount, allowedError * ( 1.0f + asfloat( g_Cull._views[s_viewIndex]._lodControl.w ) ) ), current );
 
     const bool bFadeOn = bStateful && appearance >= 1.0f;
     if ( bReset || bFadeOn == false )
@@ -371,7 +373,7 @@ void advanceLODFade( uint instanceId, uint slotSerial, uint headBatch, uint leve
     }
     else if ( progress < 255u )
     {
-        progress = min( 255u, progress + s_view._lodControl.z );
+        progress = min( 255u, progress + g_Cull._views[s_viewIndex]._lodControl.z );
     }
     if ( bStateful )
         g_LODState[stateIndex] = current | ( previous << 8u ) | ( progress << 16u ) | ( serialBits << kLODStateSerialShift );
@@ -390,7 +392,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     const uint batchIndex = dispatchThreadID.x;
     if ( selectView( groupID.y ) == false )
         return;
-    if ( s_view._cullPhase.x == kCullPhaseLate )
+    if ( g_Cull._views[s_viewIndex]._cullPhase.x == kCullPhaseLate )
     {
         if ( batchIndex == 0u )
             g_IndirectArgs.Store3( 0u, uint3( g_OccludedOrders[0], g_OccludedOrders[1], g_OccludedOrders[2] ) );
@@ -400,17 +402,17 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
         return;
     g_IndirectArgs.Store( slotArgsAddress( batchIndex, kSceneDrawArgsInstanceCountOffset ), 0u );
     // 앞 단계 행이면 가려진 차례 목록을 비운다(그룹 수 0 · 1 · 1, 길이 0). 목록 버퍼는 하나라 앞 단계 행은 묶음에 하나뿐이다.
-    if ( batchIndex == 0u && s_view._cullPhase.x == kCullPhaseEarly )
+    if ( batchIndex == 0u && g_Cull._views[s_viewIndex]._cullPhase.x == kCullPhaseEarly )
     {
         g_OccludedOrders[0]                  = 0u;
         g_OccludedOrders[1]                  = 1u;
         g_OccludedOrders[2]                  = 1u;
         g_OccludedOrders[kOccludedCountWord] = 0u;
     }
-    if ( batchIndex == 0u && s_view._cullStats.x != 0u )
+    if ( batchIndex == 0u && g_Cull._views[s_viewIndex]._cullStats.x != 0u )
     {
-        g_IndirectArgs.Store( slotArgsAddress( s_view._cullStats.y, kSceneDrawArgsIndexCountOffset ), 0u );
-        g_IndirectArgs.Store( slotArgsAddress( s_view._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 0u );
+        g_IndirectArgs.Store( slotArgsAddress( g_Cull._views[s_viewIndex]._cullStats.y, kSceneDrawArgsIndexCountOffset ), 0u );
+        g_IndirectArgs.Store( slotArgsAddress( g_Cull._views[s_viewIndex]._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 0u );
     }
 }
 #elif defined( SW_CULL_COMPACT_ARGS )
@@ -470,7 +472,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     // 스레드 하나가 한 행(슬롯)의 그리는 차례 하나다. 인스턴스(칸)는 차례 → 칸 목록에서 읽는다 — 칸 순 버퍼라 차례와 칸이 다르다.
     // 2 단계 가림의 뒤 단계는 스레드 하나가 앞 단계 목록의 항목 하나다. 목록의 차례는 불투명이라 아래 투명 길에 닿지 않고, LOD 전환도 앞 단계에서
     // 진행하지 않았다(가림 판정이 LOD 앞이다). 목록 버퍼는 하나라 앞 · 뒤 단계 행은 한 디스패치에 하나뿐이다(C++ 가 주 시점만 준다).
-    const uint phase      = s_view._cullPhase.x;
+    const uint phase      = g_Cull._views[s_viewIndex]._cullPhase.x;
     uint       orderIndex = dispatchThreadID.x;
     if ( phase == kCullPhaseLate )
     {
@@ -497,7 +499,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
         return;
     // 이 행의 패스(그림자 끈 인스턴스는 그림자 행에서) · 레이어(카메라가 보지 않는 레이어)가 아니면 세지 않는다. 절두체 판정 앞이라 빠진 인스턴스는 일이 없다.
     // 같은 판정의 CPU 쪽은 C++ GPUInstance::isVisibleInView 다(단위 테스트가 본다).
-    if ( ( instance._instanceFlags & s_view._visibility.x ) == 0u || ( instance._instanceFlags & s_view._visibility.y ) == 0u )
+    if ( ( instance._instanceFlags & g_Cull._views[s_viewIndex]._visibility.x ) == 0u || ( instance._instanceFlags & g_Cull._views[s_viewIndex]._visibility.y ) == 0u )
         return;
     // 투명 정렬 배치(sortMode 1 · 2)는 차례를 적는다 — instance_sort.hlsl 이 차례로 정렬한 뒤 칸으로 바꾼다. 나머지는 칸을 바로 적는다.
     const uint visibleId = ( headInfo._sortMode != 0u ) ? orderIndex : instanceId;
@@ -534,7 +536,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     }
 
     // LOD 그룹이 아니면 머리 배치에 한 번 쓴다.
-    if ( s_view._lodControl.x == 0u || headInfo._lodLevelCount <= 1u )
+    if ( g_Cull._views[s_viewIndex]._lodControl.x == 0u || headInfo._lodLevelCount <= 1u )
     {
         appendVisible( headBatch, visibleId );
         return;
