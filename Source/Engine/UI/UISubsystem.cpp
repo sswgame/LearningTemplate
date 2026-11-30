@@ -1216,16 +1216,16 @@ namespace sw
     UILayoutContext UISubsystem::makeLayoutContext() const
     {
         UILayoutContext context{};
-        context._pTextLayout   = _textLayout.get();
-        context._safeInsets    = _viewport._safeInsets;
-        context._viewportSize  = _viewport._size;
-        context._uiScale       = _viewport._uiScale;
-        context._textScale     = gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f;
-        context._pLocalization = findLocalization();
-        context._bRightToLeft  = UILayoutPass::isCultureRightToLeft( context._pLocalization ); // 운영 경로는 기동 때 받은 엔진 서비스의 문화권이다
-        context._textRevision  = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
-        context._glyphRevision = _glyphRevision;
-        context._pActionGlyphs = &_actionGlyphs;
+        context._pTextLayout      = _textLayout.get();
+        context._safeInsets       = _viewport._safeInsets;
+        context._viewportSize     = _viewport._size;
+        context._uiScale          = _viewport._uiScale;
+        context._textScale        = gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f;
+        context._pLocalization    = findLocalization();
+        context._cultureDirection = UILayoutPass::getCultureDirection( context._pLocalization ); // 운영 경로는 기동 때 받은 엔진 서비스의 문화권이다
+        context._textRevision     = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
+        context._glyphRevision    = _glyphRevision;
+        context._pActionGlyphs    = &_actionGlyphs;
         return context;
     }
 } // namespace sw

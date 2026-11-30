@@ -9,14 +9,15 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {
+    struct CanvasTransform;
     struct UIActionGlyphSource;
     struct WidgetGeometry;
 
+    class CanvasPainter;
     class GlyphCache;
     class LocalizationSubsystem;
     class TextLayoutEngine;

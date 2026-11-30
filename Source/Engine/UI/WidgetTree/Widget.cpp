@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
@@ -13,6 +14,7 @@
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/Window/CursorShape.h"
 
 namespace sw
 {
@@ -43,10 +45,12 @@ namespace sw
         , _paintAnchor{ constant::invalid_index::kUint32 }
         , _opacity{ 1.0f }
         , _visibility{ WidgetVisibility::Visible }
-        , _flowDirection{ UIFlowDirection::Inherit }
-        , _cursorShape{ UICursorShape::Inherit }
+        , _bOverrideFlowDirection{ SW_FALSE }
+        , _flowDirection{ TextDirection::LeftToRight }
+        , _bOverrideCursor{ SW_FALSE }
+        , _cursorShape{ CursorShape::Arrow }
         , _bEnabled{ SW_TRUE }
-        , _bRightToLeft{ SW_FALSE }
+        , _resolvedFlowDirection{ TextDirection::LeftToRight }
         , _bHovered{ false }
         , _bPointerCaptured{ false }
     {
@@ -129,12 +133,35 @@ namespace sw
         invalidate( WidgetDirty::kTransform | WidgetDirty::kArrange );
     }
 
-    void Widget::setFlowDirection( UIFlowDirection flowDirection )
+    void Widget::setFlowDirection( optional<TextDirection> flowDirection )
     {
-        if ( _flowDirection == flowDirection )
+        if ( getFlowDirection() == flowDirection )
             return;
-        _flowDirection = flowDirection;
+        _bOverrideFlowDirection = flowDirection.has_value();
+        if ( flowDirection.has_value() )
+            _flowDirection = *flowDirection;
         invalidate( WidgetDirty::kArrange );
+    }
+
+    optional<TextDirection> Widget::getFlowDirection() const
+    {
+        if ( _bOverrideFlowDirection )
+            return _flowDirection;
+        return nullopt;
+    }
+
+    void Widget::setCursorShape( optional<CursorShape> shape )
+    {
+        _bOverrideCursor = shape.has_value();
+        if ( shape.has_value() )
+            _cursorShape = *shape;
+    }
+
+    optional<CursorShape> Widget::getCursorShape() const
+    {
+        if ( _bOverrideCursor )
+            return _cursorShape;
+        return nullopt;
     }
 
     void Widget::setPaintAnchor( uint32 anchor )
@@ -341,7 +368,7 @@ namespace sw
             invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint );
         else if ( name == hashed_string( "_styleClass" ) )
             invalidate( WidgetDirty::kStyle );
-        else if ( name == hashed_string( "_flowDirection" ) )
+        else if ( name == hashed_string( "_flowDirection" ) || name == hashed_string( "_bOverrideFlowDirection" ) )
             invalidate( WidgetDirty::kArrange );
         else
             invalidate( WidgetDirty::kLayout | WidgetDirty::kPaint );

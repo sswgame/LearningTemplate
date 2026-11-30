@@ -29,7 +29,7 @@ namespace sw
      * @details 언리얼 Slate 의 툴팁(`SToolTip`, 지연 후 커서 옆) · 위젯 `Cursor` 속성과 같은 자리다.
      *          - 툴팁: 호버 경로의 잎에서 루트로 올라가 처음 만난 비어 있지 않은 설명 글이 주인이다. 같은 주인 위에 `gv_uiTooltipDelay` 초 머물면 띄우고,
      *            주인이 바뀌거나 포인터 입력이 아니게 되면(탐색 방식) 닫는다. 위치는 포인터 오른쪽 아래(`kPointerOffset`, UI 단위)이며 문서의 `Body` 위젯을 옮긴다.
-     *          - 커서: 호버 경로의 잎에서 올라가 처음 만난 `Inherit` 가 아닌 모양이다. 루트까지 모두 `Inherit` 면 화살표다. 호버가 없으면 화살표다.
+     *          - 커서: 호버 경로의 잎에서 올라가 처음 만난 정한 모양이다. 루트까지 모두 비어 있거나 호버가 없으면 화살표다.
      *          문서의 위젯 이름: `Body`(옮기는 바탕), `Text`(글). 게임 스레드에서만 쓴다.
      */
     class SW_API UITooltipSubsystem final : public Subsystem
@@ -65,10 +65,8 @@ namespace sw
          * @param screenSize  UI 뷰포트 크기(UI 단위)
          */
         static float2 computePlacement( const float2& pointer, const float2& tooltipSize, const float2& screenSize );
-        /** @brief 호버 경로 @p path(@p tree 안)의 커서 모양입니다. 잎에서 올라가 처음 만난 `Inherit` 가 아닌 값, 없으면 `Arrow` 입니다. */
-        static UICursorShape resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path );
-        /** @brief 풀린 UI 커서 모양(`Inherit` 가 아님)을 OS 커서 모양으로 바꿉니다. `Inherit` 를 넘기면 어설트하고 `Arrow` 입니다. */
-        static CursorShape toCursorShape( UICursorShape shape );
+        /** @brief 호버 경로 @p path(@p tree 안)의 커서 모양입니다. 잎에서 올라가 처음 만난 정한 값, 없으면 `Arrow` 입니다. */
+        static CursorShape resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path );
         /** @brief 호버 경로 @p path 에서 설명 글을 가진 가장 가까운 위젯입니다(잎부터). 없으면 nullptr 입니다. */
         static const Widget* findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path );
 

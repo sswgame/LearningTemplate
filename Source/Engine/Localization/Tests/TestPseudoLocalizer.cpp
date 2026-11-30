@@ -151,10 +151,10 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoCultureIsSelectableAtRuntime )
     SW_REQUIRE_TRUE( loc.setCurrentLanguage( "qps-ploc" ) );
     const sw::string start = loc.getString( sw::hashed_string( "menu.start" ) );
     SW_EXPECT_TRUE( sw::PseudoLocalizer::isPseudoText( start ) );
-    SW_EXPECT_FALSE( loc.isRightToLeft() );
+    SW_EXPECT_TRUE( loc.getTextDirection() == sw::TextDirection::LeftToRight );
     const sw::string items = loc.getFormattedString( sw::hashed_string( "menu.items" ), sw::TextArgumentList().addInteger( "n", 2 ), "menu.items" );
     SW_EXPECT_TRUE( items.find( "2 " ) != sw::string::npos );
 
     SW_REQUIRE_TRUE( loc.setCurrentLanguage( "qps-plocm" ) );
-    SW_EXPECT_TRUE( loc.isRightToLeft() );
+    SW_EXPECT_TRUE( loc.getTextDirection() == sw::TextDirection::RightToLeft );
 }

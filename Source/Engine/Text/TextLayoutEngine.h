@@ -79,7 +79,7 @@ namespace sw
         uint16 _maxLines{ 0 };
         PROPERTY( DisplayName = "Wrap", Tooltip = "Break lines to fit the width; off breaks only at newlines" )
         bool _bWrap{ true };
-        /** @brief 문단 방향입니다. 스타일 데이터가 아니라 위젯이 자기 흐름 방향(`Widget::isRightToLeft`)으로 채웁니다. 정렬 Start 와 End, 양방향 수준이 이를 따릅니다. */
+        /** @brief 문단 방향입니다. 스타일 데이터가 아니라 위젯이 자기 흐름 방향(`Widget::getResolvedFlowDirection`)으로 채웁니다. 정렬 Start 와 End, 양방향 수준이 이를 따릅니다. */
         TextDirection _paragraphDirection{ TextDirection::LeftToRight };
     };
 } // namespace sw

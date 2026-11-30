@@ -7,10 +7,12 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Foundation/TextDirection.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
@@ -19,6 +21,7 @@
 
 namespace sw
 {
+    enum class CursorShape : uint8; ///< 값 칸 · optional 로만 든다(Engine/Window/CursorShape.h — 헤더 포함 상한)
     enum class UIStyleField : uint8;
 
     struct AccessibleInfo;
@@ -87,14 +90,18 @@ namespace sw
         /** @brief 부모가 이 위젯을 배치하는 규칙입니다. 바뀌면 kLayout 입니다. */
         void                    setLayoutSlot( const WidgetLayoutSlot& slot );
         const WidgetLayoutSlot& getLayoutSlot() const { return _slot; }
-        /** @brief 흐름 방향입니다. 바뀌면 kArrange 이며, 자기와 자손의 위치를 다시 배치합니다(크기는 그대로). */
-        void            setFlowDirection( UIFlowDirection flowDirection );
-        UIFlowDirection getFlowDirection() const { return _flowDirection; }
         /**
-         * @brief 오른쪽에서 왼쪽으로 배치되는지 반환합니다. 자기 흐름 방향을 부모(루트면 문화권)에 맞춰 해석한 결과이며, 마지막 arrange 가 정합니다(배치되기 전에는 false).
+         * @brief 흐름 방향입니다(UMG `FlowDirectionPreference`, Godot `layout_direction`). 비어 있으면 부모(루트면 문화권)를 따릅니다. 바뀌면 kArrange 이며, 자기와 자손의 위치를 다시 배치합니다(크기는 그대로).
+         * @details 숫자 입력 필드나 시계처럼 문화권과 상관없이 왼쪽에서 오른쪽이어야 하는 위젯은 `LeftToRight` 로 정한다.
+         */
+        void                    setFlowDirection( optional<TextDirection> flowDirection );
+        optional<TextDirection> getFlowDirection() const;
+        /**
+         * @brief 자기 흐름 방향을 부모(루트면 문화권)에 맞춰 푼 방향입니다. 마지막 arrange 가 정합니다(배치되기 전에는 왼쪽에서 오른쪽).
          * @details 이 위젯이 자식을 배치하는 방향(패널의 거울 배치)이자 텍스트 위젯의 문단 방향이다. 자기 슬롯의 여백과 정렬은 부모의 방향을 따른다.
          */
-        bool isRightToLeft() const { return _bRightToLeft; }
+        TextDirection getResolvedFlowDirection() const { return _resolvedFlowDirection; }
+        bool          isRightToLeft() const { return _resolvedFlowDirection == TextDirection::RightToLeft; }
         /** @brief 방향마다 지정하는 포커스 탐색 규칙입니다. 바뀌어도 무효화하지 않습니다(그리기와 배치에 영향이 없습니다). */
         void                    setNavigation( const WidgetNavigation& navigation ) { _navigation = navigation; }
         const WidgetNavigation& getNavigation() const { return _navigation; }
@@ -219,9 +226,12 @@ namespace sw
          * @details 기본은 이름을 준 위젯만 `Group` 이고 아니면 역할 `None`(트리에서 빠진다)이다. 파생 위젯이 자기 역할로 재정의한다. 자식을 걷는 `asPanel` 이 const 가 아니라 이 함수도 const 가 아니다.
          */
         virtual void describeAccessible( AccessibleInfo& outInfo );
-        /** @brief 포인터가 이 위젯 위에 있을 때의 커서 모양입니다(`Inherit` 면 부모를 따른다). 바뀌어도 무효화하지 않습니다. */
-        UICursorShape getCursorShape() const { return _cursorShape; }
-        void          setCursorShape( UICursorShape shape ) { _cursorShape = shape; }
+        /**
+         * @brief 포인터가 이 위젯 위에 있을 때의 커서 모양입니다(언리얼 Slate `SWidget::Cursor`, Godot `mouse_default_cursor_shape`). 비어 있으면 부모를 따르고, 루트까지 그러면 화살표입니다.
+         * @details 바뀌어도 무효화하지 않습니다. 리플렉션 칸은 UMG `bOverride_Cursor` · `Cursor` 처럼 켬 깃발과 값 둘이다(리플렉션이 optional 칸을 싣지 않는다).
+         */
+        optional<CursorShape> getCursorShape() const;
+        void                  setCursorShape( optional<CursorShape> shape );
         /**
          * @brief 스타일 선택자가 보는 이 위젯의 상태(`UIStyleState` 비트)입니다. 기본은 호버, 포커스, 꺼짐이고, 누름, 켜짐, 선택은 해당 위젯이 더합니다.
          * @details 상태가 바뀌면 위젯이 `kStyle` 로 무효화한다(스타일 순회가 다시 계산한다).
@@ -334,14 +344,18 @@ namespace sw
         float32 _opacity;
         PROPERTY( DisplayName = "Visibility" )
         WidgetVisibility _visibility;
-        PROPERTY( DisplayName = "Flow Direction", Tooltip = "Inherit follows the parent (the culture at the root); fix LeftToRight for numbers and clocks" )
-        UIFlowDirection _flowDirection;
-        PROPERTY( DisplayName = "Cursor", Tooltip = "Mouse cursor over this widget; Inherit follows the parent (Arrow at the root)" )
-        UICursorShape _cursorShape;
+        PROPERTY( DisplayName = "Override Flow Direction", Tooltip = "Off follows the parent (the culture at the root); fix LeftToRight for numbers and clocks" )
+        bool _bOverrideFlowDirection;
+        PROPERTY( DisplayName = "Flow Direction", EditCondition = "_bOverrideFlowDirection" )
+        TextDirection _flowDirection;
+        PROPERTY( DisplayName = "Override Cursor", Tooltip = "Off follows the parent (Arrow at the root)" )
+        bool _bOverrideCursor;
+        PROPERTY( DisplayName = "Cursor", EditCondition = "_bOverrideCursor", Tooltip = "Mouse cursor over this widget" )
+        CursorShape _cursorShape;
         PROPERTY( DisplayName = "Enabled" )
-        bool _bEnabled;
-        bool _bRightToLeft;     ///< 마지막 arrange 에서 해석한 흐름 방향입니다(UILayoutPass 가 기록합니다).
-        bool _bHovered;         ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
-        bool _bPointerCaptured; ///< 포인터를 잡았는지 나타냅니다(UIPointerState 가 기록합니다 — `hasPointerCapture`).
+        bool          _bEnabled;
+        TextDirection _resolvedFlowDirection; ///< 마지막 arrange 에서 푼 흐름 방향입니다(UILayoutPass 가 기록합니다).
+        bool          _bHovered;              ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
+        bool          _bPointerCaptured;      ///< 포인터를 잡았는지 나타냅니다(UIPointerState 가 기록합니다 — `hasPointerCapture`).
     };
 } // namespace sw

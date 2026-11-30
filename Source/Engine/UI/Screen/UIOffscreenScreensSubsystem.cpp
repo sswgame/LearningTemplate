@@ -269,7 +269,7 @@ namespace sw
                 const uint32 textRevision = offscreen._pLocalization->getTextRevision();
                 layout._pLocalization     = offscreen._pLocalization;
                 layout._textRevision      = textRevision;
-                layout._bRightToLeft      = UILayoutPass::isCultureRightToLeft( offscreen._pLocalization );
+                layout._cultureDirection  = UILayoutPass::getCultureDirection( offscreen._pLocalization );
                 paint._pLocalization      = offscreen._pLocalization;
                 paint._textRevision       = textRevision;
             }

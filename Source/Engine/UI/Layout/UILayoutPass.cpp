@@ -116,7 +116,7 @@ namespace sw
             return 0;
         }
         // 문화권 방향이 바뀌어 루트의 방향이 달라지면 트리 전체를 다시 배치한다(크기는 그대로이며 measure 는 캐시를 쓴다).
-        if ( pRoot->_layoutSerial != 0 && pRoot->_bRightToLeft != resolveRightToLeft( pRoot->getFlowDirection(), context._bRightToLeft ) )
+        if ( pRoot->_layoutSerial != 0 && pRoot->_resolvedFlowDirection != pRoot->getFlowDirection().value_or( context._cultureDirection ) )
             pRoot->_dirtyFlags |= WidgetDirty::kArrange;
 
         // 루트 목록을 먼저 떼어 둔다. 순회하는 동안에는 arrange 의 기하 변경으로 그리기 더티만 생긴다. 목록 순서대로 처리하고, 이미 위에서 다시 측정한 루트는
@@ -203,18 +203,18 @@ namespace sw
         widget._lastSlotSize     = slotSize;
 
         // 흐름 방향: 자기 슬롯(여백과 정렬)은 부모의 방향으로 읽고, 자기 방향은 자식을 배치할 때 쓴다.
-        const PanelWidget* const pParent            = widget.getParent();
-        const bool               bParentRightToLeft = pParent != nullptr ? pParent->isRightToLeft() : context._bRightToLeft;
-        const bool               bRightToLeft       = resolveRightToLeft( widget.getFlowDirection(), bParentRightToLeft );
-        if ( widget._bRightToLeft != bRightToLeft )
+        const PanelWidget* const pParent         = widget.getParent();
+        const TextDirection      parentDirection = pParent != nullptr ? pParent->getResolvedFlowDirection() : context._cultureDirection;
+        const TextDirection      direction       = widget.getFlowDirection().value_or( parentDirection );
+        if ( widget._resolvedFlowDirection != direction )
         {
-            widget._bRightToLeft = bRightToLeft;
+            widget._resolvedFlowDirection = direction;
             widget.invalidate( WidgetDirty::kPaint ); // 기하가 그대로여도 그리기가 방향을 따른다(텍스트 문단 방향, 거울 이미지)
         }
 
         float2 position{};
         float2 size{};
-        if ( bParentRightToLeft )
+        if ( parentDirection == TextDirection::RightToLeft )
             applySlot( UILayoutPassInternal::makeMirroredSlot( widget.getLayoutSlot() ), widget.computeFixedSize(), widget.getDesiredSize(), slotPosition, slotSize, position, size );
         else
             applySlot( widget.getLayoutSlot(), widget.computeFixedSize(), widget.getDesiredSize(), slotPosition, slotSize, position, size );
@@ -242,10 +242,10 @@ namespace sw
             tree.addLayoutRoot( *tree.getRoot() );
     }
 
-    bool UILayoutPass::isCultureRightToLeft( const LocalizationSubsystem* pLocalization )
+    TextDirection UILayoutPass::getCultureDirection( const LocalizationSubsystem* pLocalization )
     {
         const LocalizationSubsystem* pCulture = pLocalization != nullptr ? pLocalization : engine::findSubsystem<LocalizationSubsystem>();
-        return pCulture != nullptr && pCulture->isRightToLeft();
+        return pCulture != nullptr ? pCulture->getTextDirection() : TextDirection::LeftToRight;
     }
 
     bool UILayoutPass::isMeasureStale( const Widget& widget )

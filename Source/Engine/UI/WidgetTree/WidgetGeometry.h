@@ -28,38 +28,7 @@ namespace sw
     // `WidgetVisibility` 는 표현 폴더에 있다(`Engine/Presentation/WidgetVisibility.h` — 게임의 뷰모델이 칸으로 든다).
 } // namespace sw
 
-namespace sw
-{
-    /**
-     * @brief 위젯의 흐름 방향입니다(UMG 의 FlowDirection, Godot 의 layout_direction). 오른쪽에서 왼쪽이면 패널이 자식 배치를 거울로 놓고 텍스트의 문단 방향이 RTL 이 됩니다.
-     * @details 루트의 Inherit 은 문화권(`LocalizationSubsystem::isRightToLeft` → `UILayoutContext::_bRightToLeft`)을 따른다. 숫자 입력 필드나 시계처럼
-     *          문화권과 상관없이 왼쪽에서 오른쪽이어야 하는 위젯은 LeftToRight 로 고정한다.
-     */
-    ENUM()
-    enum class UIFlowDirection : uint8
-    {
-        Inherit,     ///< 부모(루트면 문화권)를 따릅니다.
-        LeftToRight, ///< 왼쪽에서 오른쪽으로 고정합니다.
-        RightToLeft  ///< 오른쪽에서 왼쪽으로 고정합니다.
-    };
-
-    /**
-     * @brief 포인터가 위젯 위에 있을 때의 커서 모양입니다(UMG 의 Cursor, Godot 의 mouse_default_cursor_shape). `Inherit` 는 부모를 따르고, 루트까지 그러면 화살표입니다.
-     * @details OS 커서로 옮기는 것은 `UITooltipSubsystem::toCursorShape`(→ `CursorShape`)다. `Inherit` 를 뺀 값은 `CursorShape` 와 같은 순서로 둔다.
-     */
-    ENUM()
-    enum class UICursorShape : uint8
-    {
-        Inherit = 0,      ///< 부모를 따릅니다.
-        Arrow,            ///< 기본 화살표
-        Hand,             ///< 누를 수 있는 것(단추 · 링크)
-        TextBeam,         ///< 글을 고르거나 쓰는 곳(I 빔)
-        ResizeHorizontal, ///< 좌우로 크기 바꾸기
-        ResizeVertical,   ///< 위아래로 크기 바꾸기
-        NotAllowed,       ///< 할 수 없음
-        Count,            ///< 모양 수(창 커서 표의 크기)
-    };
-} // namespace sw
+// 흐름 방향은 `TextDirection`(Engine/Foundation), 커서 모양은 `CursorShape`(Engine/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
 
 namespace sw
 {

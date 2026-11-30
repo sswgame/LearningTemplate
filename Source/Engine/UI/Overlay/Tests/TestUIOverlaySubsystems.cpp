@@ -97,19 +97,21 @@ SW_TEST_CASE( UIScreenServicesTest, CursorAndTooltipOwnerTraverseThePath )
     UIWidgetPath path;
     path._listWidget = { root.getID(), panel.getID(), leaf.getID() };
 
-    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == UICursorShape::Arrow );
+    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Arrow );
     SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == nullptr );
 
-    panel.setCursorShape( UICursorShape::Hand );
+    panel.setCursorShape( CursorShape::Hand );
     panel.setTooltip( "panel" );
-    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == UICursorShape::Hand );
+    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Hand );
     SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == &panel );
 
-    leaf.setCursorShape( UICursorShape::TextBeam );
+    leaf.setCursorShape( CursorShape::TextBeam );
     leaf.setTooltip( "leaf" );
-    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == UICursorShape::TextBeam );
+    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::TextBeam );
     SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == &leaf );
-    SW_EXPECT_TRUE( UITooltipSubsystem::toCursorShape( UICursorShape::TextBeam ) == CursorShape::TextBeam );
+
+    leaf.setCursorShape( nullopt ); // 다시 부모를 따른다
+    SW_EXPECT_TRUE( UITooltipSubsystem::resolveCursorShape( tree, path ) == CursorShape::Hand );
 
     path._listWidget.push_back( kInvalidWidgetID ); // 지난 프레임의 경로에 사라진 위젯이 있어도 건너뛴다
     SW_EXPECT_TRUE( UITooltipSubsystem::findTooltipOwner( tree, path ) == &leaf );
