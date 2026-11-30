@@ -720,7 +720,7 @@ namespace sw::editor
                         return false;
                     }
                 }
-                const GameObject* pSpawned = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), nullptr );
+                const GameObject* pSpawned = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), EditorPrefabSpawnDesc{} );
                 if ( pSpawned == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;

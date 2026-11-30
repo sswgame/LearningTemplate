@@ -20,13 +20,13 @@ SW_TEST_CASE( EditorToolAssetSaveTest, GoodDocumentIsSaved )
     AssetWriter        writer;
     SequenceAsset      asset;
     asset._note = "written";
-    SW_REQUIRE_TRUE( EditorToolAssetCommands::saveSequence( writer, asset, path.str() ) );
+    SW_REQUIRE_TRUE( EditorToolAssetCommands::saveToolDocument( writer, asset, path.str() ) );
     fixed_string<constant::buffer::kMax512> checkPath;
     formatstring( checkPath.data(), checkPath.capacity(), "%#.savecheck", path.str() );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;
-    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadSequence( read, path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadToolDocument( read, path.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( read._note, string( "written" ) );
 }
 
@@ -39,18 +39,18 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
     AssetWriter        writer;
     SequenceAsset      good;
     good._note = "kept";
-    SW_REQUIRE_TRUE( EditorToolAssetCommands::saveSequence( writer, good, path.str() ) );
+    SW_REQUIRE_TRUE( EditorToolAssetCommands::saveToolDocument( writer, good, path.str() ) );
 
     SequenceAsset     broken;
     SequenceTrackItem item{};
     item._kind = SequenceItemKind::Spawn; // 프리팹이 없어 다시 읽지 못한다
     broken._listItem.push_back( item );
-    SW_EXPECT_FALSE( EditorToolAssetCommands::saveSequence( writer, broken, path.str() ) );
+    SW_EXPECT_FALSE( EditorToolAssetCommands::saveToolDocument( writer, broken, path.str() ) );
     fixed_string<constant::buffer::kMax512> checkPath;
     formatstring( checkPath.data(), checkPath.capacity(), "%#.savecheck", path.str() );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;
-    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadSequence( read, path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( EditorToolAssetCommands::loadToolDocument( read, path.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( read._note, string( "kept" ) );
 }

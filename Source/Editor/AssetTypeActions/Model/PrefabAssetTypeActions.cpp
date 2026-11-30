@@ -26,7 +26,9 @@ namespace sw::editor
 
             void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const override
             {
-                (void)EditorAssetCommands::spawnPrefabAt( pManager, pPath, pose ); // 실패는 spawnPrefabAt 이 알린다(편집 금지 · 읽지 못한 프리팹)
+                EditorPrefabSpawnDesc desc;
+                desc._pPose = &pose;
+                (void)EditorAssetCommands::spawnPrefab( pManager, pPath, desc ); // 실패는 spawnPrefab 이 알린다(편집 금지 · 읽지 못한 프리팹)
             }
         };
 

@@ -29,15 +29,14 @@ namespace sw::editor
         void                         resetToFreshEditor() override {} // 패널 매니저로 가는 창구라 자기 상태가 없다
         span<const utf8* const>      getSubsystemDependencies() const override;
 
-        bool               focusPanel( EditorPanelID panelID ) override;
-        [[nodiscard]] bool maximizePanel( EditorPanelID keepPanelID ) override;
-        [[nodiscard]] bool restoreMaximizedLayout() override;
-        [[nodiscard]] bool saveFocusedDirtyDocument() override;
-        [[nodiscard]] bool saveAllDirtyDocuments() override;
-        void               discardAllDirtyDocuments() override;
-        uint32             countDirtyDocuments() const override;
-        void               collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
-        void               collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
+        bool                                   focusPanel( EditorPanelID panelID ) override;
+        [[nodiscard]] bool                     maximizePanel( EditorPanelID keepPanelID ) override;
+        [[nodiscard]] bool                     restoreMaximizedLayout() override;
+        [[nodiscard]] EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope ) override;
+        void                                   discardAllDirtyDocuments() override;
+        uint32                                 countDirtyDocuments() const override;
+        void                                   collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
+        void                                   collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
 
     private:
         EditorPanelRegistrySubsystem& _panelManager;

@@ -28,6 +28,50 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        struct EditorAssetCommandsInternal
+        {
+            /** @brief 프리팹을 만들고 부모 · 자세를 입힌 뒤 워크스페이스에 프리팹 경로를 적습니다. 되돌리기 · 선택은 부른 쪽(`spawnPrefab`)이 정한다. */
+            static GameObject* spawnPrefabObject( GameObjectManager* pManager, const utf8* pPath, const EditorPrefabSpawnDesc& desc )
+            {
+                if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
+                    return nullptr;
+
+                if ( EditorAssetTypeRegistry::matches( EditorAssetType{ PrefabAsset::kAssetType }, pPath ) == false )
+                {
+                    SW_LOG_TRACE_ID( "EditorAssetCommands.NotPrefabPath", "Not a prefab path: %#", pPath );
+                    return nullptr;
+                }
+
+                GameObject* pSpawned = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawn( pManager, pPath, SpawnLifetime::Persistent );
+                if ( pSpawned == nullptr )
+                {
+                    SW_LOG_WARNING_ID( "EditorAssetCommands.FailedSpawnPrefab", "Failed to spawn prefab: %#", pPath );
+                    return nullptr;
+                }
+
+                if ( desc._pParent != nullptr && pSpawned->attachToParent( desc._pParent ) == false )
+                    SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", desc._pParent->getName().c_str() );
+
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath );
+
+                SceneComponent* pSceneComponent = desc._pPose != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
+                if ( pSceneComponent != nullptr )
+                {
+                    pSceneComponent->setLocalPosition( desc._pPose->_position );
+                    pSceneComponent->setLocalRotation( pSceneComponent->getLocalRotation() + desc._pPose->makeRotationOffset() ); // 프리팹의 회전에 더한다
+                }
+
+                SW_LOG_TRACE_ID( "EditorAssetCommands.SpawnedPrefab", "Spawned prefab from %#", pPath );
+                return pSpawned;
+            }
+        };
+    } // namespace
+} // namespace sw::editor
+
+namespace sw::editor
+{
     bool EditorAssetCommands::openPath( string_view relativePath )
     {
 
@@ -59,46 +103,19 @@ namespace sw::editor
         editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
     }
 
-    GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, GameObject* pParent,
-                                                  const utf8* pUndoLabel )
+    GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, const EditorPrefabSpawnDesc& desc )
     {
+        if ( desc._undo == EditorSpawnUndo::Skip )
+            return EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );
+
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn prefab" ) )
             return nullptr;
-        GameObject* pSpawned = spawnPrefabWithoutUndo( pManager, pPath, pParent );
+        GameObject* pSpawned = EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );
         if ( pSpawned == nullptr )
             return nullptr;
-
-        const utf8* pLabel = ( pUndoLabel != nullptr ) ? pUndoLabel : "Spawn Prefab";
-        transaction.recordCreation( pSpawned, pLabel );
+        transaction.recordCreation( pSpawned, desc._pPose != nullptr ? "Spawn Prefab in Viewport" : "Spawn Prefab" );
         EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
-        return pSpawned;
-    }
-
-    GameObject* EditorAssetCommands::spawnPrefabWithoutUndo( GameObjectManager* pManager, const utf8* pPath, GameObject* pParent )
-    {
-        if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
-            return nullptr;
-
-        if ( EditorAssetTypeRegistry::matches( EditorAssetType{ PrefabAsset::kAssetType }, pPath ) == false )
-        {
-            SW_LOG_TRACE_ID( "EditorAssetCommands.NotPrefabPath", "Not a prefab path: %#", pPath );
-            return nullptr;
-        }
-
-        GameObject* pSpawned = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawn( pManager, pPath, SpawnLifetime::Persistent );
-        if ( pSpawned == nullptr )
-        {
-            SW_LOG_WARNING_ID( "EditorAssetCommands.FailedSpawnPrefab", "Failed to spawn prefab: %#", pPath );
-            return nullptr;
-        }
-
-        if ( pParent != nullptr && pSpawned->attachToParent( pParent ) == false )
-            SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", pParent->getName().c_str() );
-
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath );
-
-        SW_LOG_TRACE_ID( "EditorAssetCommands.SpawnedPrefab", "Spawned prefab from %#", pPath );
         return pSpawned;
     }
 
@@ -168,25 +185,6 @@ namespace sw::editor
             pMesh->setMeshID( meshID );
         }
         transaction.recordCreation( pSpawned, "Spawn Mesh in Viewport" );
-        EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
-        return pSpawned;
-    }
-
-    GameObject* EditorAssetCommands::spawnPrefabAt( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )
-    {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Spawn prefab" ) )
-            return nullptr;
-        GameObject* pSpawned = spawnPrefabWithoutUndo( pManager, pPath, nullptr );
-        if ( pSpawned == nullptr )
-            return nullptr;
-        SceneComponent* pSceneComponent = pSpawned->getPrimarySceneComponent();
-        if ( pSceneComponent != nullptr )
-        {
-            pSceneComponent->setLocalPosition( pose._position );
-            pSceneComponent->setLocalRotation( pSceneComponent->getLocalRotation() + pose.makeRotationOffset() ); // 프리팹의 회전에 더한다
-        }
-        transaction.recordCreation( pSpawned, "Spawn Prefab in Viewport" );
         EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
         return pSpawned;
     }

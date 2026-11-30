@@ -21,6 +21,8 @@ namespace sw
 
 namespace sw::editor
 {
+    enum class EditorDocumentSaveScope : uint8;  // IEditorPanelSubsystem.h
+    enum class EditorDocumentSaveResult : uint8; // IEditorPanelSubsystem.h
 
     /** @brief 에디터 패널의 카테고리입니다. */
     ENUM()
@@ -180,10 +182,8 @@ namespace sw::editor
         /** @brief 마지막으로 등록 목록을 맞출 때 패널을 만드는 데 든 시간(ns)입니다 — 닫힌 패널까지 모두 만든다(감시 값 `Editor.PanelCreateMs`, 지연 생성의 판정 근거). */
         uint64 getLastPanelCreateNanoseconds() const { return _lastPanelCreateNanos; }
         void   shutdownAllPanels();
-        /** @brief 포커스된 도구 문서가 dirty 이면 저장하고 true 를 반환합니다. */
-        [[nodiscard]] bool saveFocusedDirtyDocument();
-        /** @brief 모든 dirty 도구 문서를 저장합니다. 하나라도 실패하면 false 입니다. */
-        [[nodiscard]] bool saveAllDirtyDocuments();
+        /** @brief @p scope 안의 dirty 도구 문서를 저장합니다. Focused 는 열려 있고 포커스된 패널만 보고 하나를 저장하면 멈추며, All 은 닫힌 패널까지 모두 저장합니다. */
+        [[nodiscard]] EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope );
         /** @brief 열린 패널과 닫힌 패널을 모두 포함한 dirty 문서 개수를 반환합니다. */
         uint32 countDirtyDocuments() const;
         /** @brief 모든 dirty 도구 문서를 저장하지 않고 버립니다. */

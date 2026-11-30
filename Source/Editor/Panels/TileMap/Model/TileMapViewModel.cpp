@@ -97,7 +97,7 @@ namespace sw::editor
     ToolAssetLoadResult TileMapViewModel::loadXML( string_view assetRelativePath )
     {
         TileMapXMLData            data;
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadTileMap( assetRelativePath, data, _status );
+        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( data, assetRelativePath, &_status );
         if ( result == ToolAssetLoadResult::Missing )
             startNewMap(); // 새 문서다 - 앞 문서의 내용으로 시작하면 저장할 때 그 내용이 새 파일에 쓰인다
         if ( result != ToolAssetLoadResult::Loaded )
@@ -110,7 +110,7 @@ namespace sw::editor
 
     bool TileMapViewModel::saveDocument( AssetWriter& writer )
     {
-        if ( EditorToolAssetCommands::saveTileMap( writer, _pathBuffer.c_str(), captureMapData() ) == false )
+        if ( EditorToolAssetCommands::saveToolDocument( writer, captureMapData(), _pathBuffer.c_str() ) == false )
         {
             _status = SW_LOCKEY( "EditorTileMap", "SaveFailedStatus" );
             return false;

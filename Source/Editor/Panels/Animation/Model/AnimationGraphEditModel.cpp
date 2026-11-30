@@ -13,12 +13,12 @@ namespace sw::editor
 {
     ToolAssetLoadResult AnimationGraphEditModel::loadGraph( AnimationGraphAsset& outGraph, const string_view path )
     {
-        return EditorToolAssetCommands::loadAnimationGraph( outGraph, path );
+        return EditorToolAssetCommands::loadToolDocument( outGraph, path );
     }
 
     bool AnimationGraphEditModel::saveGraph( AssetWriter& writer, const AnimationGraphAsset& graph, const string_view path )
     {
-        return EditorToolAssetCommands::saveAnimationGraph( writer, graph, path );
+        return EditorToolAssetCommands::saveToolDocument( writer, graph, path );
     }
 
     vector<hashed_string> AnimationGraphEditModel::getPoseNodeTypeNames()

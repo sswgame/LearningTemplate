@@ -67,14 +67,9 @@ namespace sw::editor
         return pDock->requestLoadNamedLayout( kMaximizeLayoutName, folder );
     }
 
-    bool EditorPanelSubsystem::saveFocusedDirtyDocument()
+    EditorDocumentSaveResult EditorPanelSubsystem::saveDirtyDocuments( EditorDocumentSaveScope scope )
     {
-        return _panelManager.saveFocusedDirtyDocument();
-    }
-
-    bool EditorPanelSubsystem::saveAllDirtyDocuments()
-    {
-        return _panelManager.saveAllDirtyDocuments();
+        return _panelManager.saveDirtyDocuments( scope );
     }
 
     void EditorPanelSubsystem::discardAllDirtyDocuments()
