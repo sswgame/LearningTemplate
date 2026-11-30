@@ -18,7 +18,7 @@ from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, list_tracked_files, read_head_commit
 from common.golden_names import PLATFORM_SUFFIX, parse_golden_image, read_scenario_name_text
 from common.paths import get_bin_dir
-from common.stage_report import PASSED_RESULTS
+from common.stage_report import PASSED_RESULTS, to_stage_report
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -140,11 +140,10 @@ def make_run_report_folder(build_dir: pathlib.Path, run_number: int) -> pathlib.
 
 
 def describe_result(report: dict) -> str:
-    """보고 하나의 판정 한 줄: 실행기의 판정 값(`failure`: 종류 · 까닭)이 지은 `<종류> - <까닭>`(통과면 결과 이름). 판정 칸이 없는 옛 보고는 `result - reason`."""
-    failure = report.get(ReportKey.failure)
-    if isinstance(failure, dict) and failure.get(ReportKey.kind):
-        return f"{failure[ReportKey.kind]} - {failure.get(ReportKey.reason, '')}"
+    """편 단계 보고 하나의 판정 한 줄: 진 판정은 `<failureKind> - <reason>`, 아니면 `result - reason`(까닭이 없으면 결과 이름)."""
     reason = report.get(ReportKey.reason, '')
+    if report.get(ReportKey.failureKind):
+        return f"{report[ReportKey.failureKind]} - {reason}"
     return f"{report.get(ReportKey.result, '?')} - {reason}" if reason else str(report.get(ReportKey.result, '?'))
 
 
@@ -326,8 +325,9 @@ def print_golden_margins(folders: Sequence[str], preset: str) -> int:
                 document = json.loads(path.read_text(encoding='utf-8'))
             except (OSError, ValueError):
                 continue   # 보고가 아닌 JSON(설정 · 메타) · 쓰다 만 보고는 건너뛴다
-            if isinstance(document, dict) and ReportKey.goldenSamples in document:
-                list_report.append(document)
+            report = to_stage_report(document, path) if isinstance(document, dict) else None   # 옛 앱의 단계 보고면 StaleReportError(다시 돌린다)
+            if report is not None and ReportKey.goldenSamples in report:
+                list_report.append(report)
     rows = summarize_golden_margins(list_report)
     if not rows:
         print(f'goldenSamples 가 있는 보고가 없다: {", ".join(str(root) for root in roots)} — 기록 모드가 아닌 실행의 보고를 넣는다')

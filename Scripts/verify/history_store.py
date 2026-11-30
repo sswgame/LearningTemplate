@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from common.automation_report_keys import ReportKey
+from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, require_test_report
 from common.config_file import require_config, require_value
-from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, is_stage_report, read_json_object, read_stage_runs
+from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, read_json_object, read_stage_runs, to_stage_report
 
 
 DEFAULT_DATABASE = Path("Saved") / "TestHistory" / "history.sqlite"
@@ -76,30 +76,37 @@ class BackendRun:
 
 
 def is_parent_report(document: dict) -> bool:
-    return isinstance(document.get(ReportKey.backends), list) and ReportKey.scenario in document
+    """부모 보고(종류 ScenarioParent)인지. 머리 없이 `backends[]` 를 둔 옛 부모 보고는 StaleReportError(다시 돌려야 읽는다)."""
+    if document.get(ReportKey.kind) == ReportKind.ScenarioParent:
+        return True
+    if ReportKey.kind not in document and "backends" in document and ReportKey.scenario in document:
+        raise StaleReportError("옛 앱이 쓴 부모 보고다(테스트 보고 공통 형식이 아니다). 체인을 지금 앱으로 다시 돌린다")
+    return False
+
 
 def read_parent_report(parent_path: Path) -> list[BackendRun]:
     """
-    부모 보고(`AutomationPerBackend` 의 `backends[]`)가 띄운 실행. 백엔드 · 단계 목록은 자식 보고가 생긴 폴더가 아니라 이 보고에서 정한다(죽은 자식은 보고를 남기지 않는다).
-    건너뛰지 않은 백엔드에서 처음 보고가 빠진 단계는 그 자식이 끝난 자리라 `Crash` 보고를 지어 넣는다. 그 뒤 단계는 돌지 않았다(None).
-    앞 단계가 지고 체인이 멈춘 자식(`failed`)은 빠진 단계가 크래시가 아니다. 부모 보고가 없거나 칸이 빠졌으면(옛 앱) 멈춘다.
+    부모 보고(`AutomationPerBackend`, 종류 ScenarioParent — 항목 하나가 백엔드 자식)가 띄운 실행. 백엔드 · 단계 목록은 자식 보고가 생긴 폴더가 아니라 이 보고에서 정한다
+    (죽은 자식은 보고를 남기지 않는다). 건너뛰지 않은 백엔드에서 처음 보고가 빠진 단계는 그 자식이 끝난 자리라 `Crash` 보고를 지어 넣는다. 그 뒤 단계는 돌지 않았다(None).
+    앞 단계가 지고 체인이 멈춘 자식(`failed`)은 빠진 단계가 크래시가 아니다. 부모 보고가 없거나 형식이 다르면(옛 앱) 멈춘다.
     """
     parent = read_json_object(parent_path)
-    if parent is None or not is_parent_report(parent):
-        raise ValueError(f"{parent_path}: 부모 보고가 없거나 형식이 다르다. 체인을 지금 앱으로 다시 돌린다")
+    if parent is None:
+        raise ValueError(f"{parent_path}: 부모 보고가 없다. 체인을 지금 앱으로 다시 돌린다")
+    require_test_report(parent, ReportKind.ScenarioParent, parent_path)
     list_run: list[BackendRun] = []
-    for entry in parent[ReportKey.backends]:
+    for entry in parent[ReportKey.items]:
         if ReportKey.stages not in entry or ReportKey.startedAtUnixMs not in entry:
-            raise ValueError(f"{parent_path}: 백엔드 {entry.get(ReportKey.backend)} 에 stages · startedAtUnixMs 가 없다(옛 앱의 보고). 다시 빌드해 돌린다")
+            raise StaleReportError(f"{parent_path}: 백엔드 {entry.get(ReportKey.name)} 에 stages · startedAtUnixMs 가 없다(옛 앱의 보고). 다시 빌드해 돌린다")
         list_stage = read_stage_runs(entry)
-        list_run.append(BackendRun(str(entry[ReportKey.backend]), str(entry.get(ReportKey.result, "")), entry.get(ReportKey.exitCode), str(entry.get(ReportKey.log, "")), list_stage))
+        list_run.append(BackendRun(str(entry[ReportKey.name]), str(entry.get(ReportKey.result, "")), entry.get(ReportKey.exitCode), str(entry.get(ReportKey.log, "")), list_stage))
     return list_run
 
 
 def read_reports(list_root: Iterable[Path]) -> list[dict]:
     """
     폴더 아래 실행의 보고. 부모 보고가 있는 실행은 `read_parent_report` 가 정한 단계마다 하나(보고 없이 끝난 단계는 `Crash`),
-    부모 없이 혼자 돈 실행은 제 보고(이름 · 결과 · 시작 시각이 있는 JSON)다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다).
+    부모 없이 혼자 돈 실행은 제 단계 보고(편 사전)다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다). 옛 앱의 보고는 StaleReportError 로 멈춘다.
     """
     list_parent: list[Path] = []
     map_stage: dict[Path, dict] = {}
@@ -108,10 +115,13 @@ def read_reports(list_root: Iterable[Path]) -> list[dict]:
             document = read_json_object(path)
             if document is None:
                 continue
-            if is_parent_report(document):
-                list_parent.append(path)
-            elif is_stage_report(document):
-                map_stage[path.resolve()] = document
+            try:
+                if is_parent_report(document):
+                    list_parent.append(path)
+                elif (stage_report := to_stage_report(document, path)) is not None:
+                    map_stage[path.resolve()] = stage_report
+            except StaleReportError as error:
+                raise StaleReportError(f"{path}: {error}") from error
     list_report: list[dict] = []
     set_claimed: set[Path] = set()
     for parent_path in list_parent:
@@ -141,7 +151,7 @@ def ingest(connection: sqlite3.Connection, list_report: Iterable[dict], commit_s
         started = int(report[ReportKey.startedAtUnixMs])
         is_this_run = since_unix_ms is None or started >= since_unix_ms
         rows.append((report[ReportKey.name], report.get(ReportKey.backend, ""), report.get(ReportKey.game, ""), report[ReportKey.result], int(report.get(ReportKey.exitCode, 0)),
-                     int(report.get(ReportKey.wallMilliseconds, 0)), started, commit_sha if is_this_run else "", run_kind if is_this_run else "manual"))
+                     int(report.get(ReportKey.milliseconds, 0)), started, commit_sha if is_this_run else "", run_kind if is_this_run else "manual"))
     connection.executemany("INSERT OR IGNORE INTO run (name, backend, game, result, exitCode, wallMilliseconds, startedAtUnixMs, commitSha, runKind) "
                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
     connection.commit()
@@ -167,7 +177,7 @@ def find_slow_runs(connection: sqlite3.Connection, list_report: Iterable[dict], 
         if len(previous) < SLOW_MIN_SAMPLES:
             continue
         p95 = compute_percentile(previous, 0.95)
-        wall = float(report.get(ReportKey.wallMilliseconds, 0))
+        wall = float(report.get(ReportKey.milliseconds, 0))
         if p95 > 0 and wall > slow_factor * p95:
             list_warning.append(f"{report[ReportKey.name]} [{report.get(ReportKey.backend, '')}] {wall:.0f} ms — 지난 p95 {p95:.0f} ms 의 {wall / p95:.1f} 배")
     return list_warning

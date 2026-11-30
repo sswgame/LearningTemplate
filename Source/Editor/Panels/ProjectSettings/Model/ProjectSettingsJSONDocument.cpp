@@ -4,6 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/CharUtil.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -11,8 +12,6 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-
-#include "Engine/Serialization/JSON/JSONWriter.h"
 
 namespace sw::editor
 {

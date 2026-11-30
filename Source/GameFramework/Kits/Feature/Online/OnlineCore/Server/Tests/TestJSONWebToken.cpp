@@ -1,9 +1,8 @@
 #include "pch.h"
 
 #include "Core/Network/Security/INetSecurityProvider.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
-
-#include "Engine/Serialization/JSON/JSONWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"

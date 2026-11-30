@@ -4,10 +4,11 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/TestFramework/TestReportWriter.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
-#include "Engine/Serialization/JSON/JSONWriter.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 
@@ -111,55 +112,50 @@ namespace sw
     {
     }
 
+    void AutomationReportWriter::writeRun( JSONWriter& writer, const AutomationReportRun& run )
+    {
+        writer.key( AutomationReportKey::kBackend );
+        writer.valueString( run._backend );
+        writer.key( AutomationReportKey::kGame );
+        writer.valueString( run._game );
+        writer.key( AutomationReportKey::kStartedAt );
+        writer.valueString( run._startedAt );
+        writer.key( AutomationReportKey::kStartedAtUnixMs );
+        writer.valueInt( run._startedUnixMs );
+        writer.key( AutomationReportKey::kExitCode );
+        writer.valueInt( run._exitCode );
+        writer.key( AutomationReportKey::kWallLimitMilliseconds );
+        writer.valueUint( run._wallLimitMilliseconds );
+        writer.key( AutomationReportKey::kReproduce );
+        writer.valueString( run._reproduce );
+        writer.key( AutomationReportKey::kHang );
+        writer.valueBool( run._bHang );
+    }
+
     void AutomationReportWriter::write( const AutomationReportParams& params ) const
     {
         if ( _reportPath.empty() )
             return;
-        // 들여쓰기 2 칸 — 행 감시 보고(`AutomationHangPayload::format`)와 같은 모양이고 `records` 가 마지막 멤버다(`readReportRecords`).
-        string     json;
-        JSONWriter writer{ json, 2 };
-        writer.beginObject();
-        writer.key( AutomationReportKey::kName );
-        writer.valueString( params._scenarioName );
-        writer.key( AutomationReportKey::kResult );
-        writer.valueString( params._pResultName );
-        writer.key( AutomationReportKey::kExitCode );
-        writer.valueInt( params._exitCode );
-        writer.key( AutomationReportKey::kFrames );
-        writer.valueUint( params._frameCount );
+        // 테스트 보고 공통 형식(`TestReportWriter`, 종류 Scenario) — 행 감시 보고(`AutomationHangPayload::format`)와 같은 모양이고 항목은 이 시나리오 하나다.
+        string           json;
+        JSONWriter       writer{ json, 2 };
+        TestReportWriter report{ writer, TestReportKind::Scenario };
+        writeRun( writer, AutomationReportRun{ params._backendName, params._gameName, params._startedAt, params._reproduce, params._startedUnixMs, params._exitCode,
+                                               params._wallLimitMilliseconds, false } );
+        report.beginItems();
         SW_ASSERT( params._pRunResult != nullptr );
         const AutomationRunResult& runResult = *params._pRunResult;
-        writer.key( AutomationReportKey::kReason );
-        writer.valueString( runResult.getReason() );
         // 판정 값 — 부모(`AutomationPerBackend`) · 스크립트(`scenario_bisect.py` · `linux_verify.py`)가 이 칸으로 끝 줄을 짓는다(로그 문구를 읽지 않는다).
-        writer.key( AutomationReportKey::kFailure );
-        writer.beginObject();
-        writer.key( AutomationReportKey::kKind );
-        writer.valueString( runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "" );
-        writer.key( AutomationReportKey::kReason );
-        writer.valueString( runResult.getReason() );
+        report.beginItem( TestReportItem{ params._scenarioName, params._pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureKind() ) : "", runResult.getReason(),
+                                          params._wallMilliseconds, params._pListFailure } );
         writer.key( AutomationReportKey::kStep );
         writer.valueString( runResult.getStepLocation() );
-        writer.endObject();
-        writer.key( AutomationReportKey::kBackend );
-        writer.valueString( params._backendName );
-        writer.key( AutomationReportKey::kGame );
-        writer.valueString( params._gameName );
-        writer.key( AutomationReportKey::kStartedAt );
-        writer.valueString( params._startedAt );
-        writer.key( AutomationReportKey::kStartedAtUnixMs );
-        writer.valueInt( params._startedUnixMs );
-        writer.key( AutomationReportKey::kWallMilliseconds );
-        writer.valueUint( params._wallMilliseconds );
-        writer.key( AutomationReportKey::kWallLimitMilliseconds );
-        writer.valueUint( params._wallLimitMilliseconds );
+        writer.key( AutomationReportKey::kFrames );
+        writer.valueUint( params._frameCount );
         writer.key( AutomationReportKey::kLastStep );
         writer.valueString( params._lastStep );
-        writer.key( AutomationReportKey::kReproduce );
-        writer.valueString( params._reproduce );
         if ( params._pTimeline != nullptr )
             writeAutomationTimeline( writer, *params._pTimeline );
-        writeAutomationReportList( writer, AutomationReportKey::kFailures, params._pListFailure );
         writeAutomationReportList( writer, AutomationReportKey::kUpdatedGoldens, params._pListUpdatedGolden );
         writeAutomationReportList( writer, AutomationReportKey::kNearLimitGoldens, params._pListNearLimitGolden );
         writeAutomationGoldenSamples( writer, params._pListGoldenSample );
@@ -167,7 +163,8 @@ namespace sw
         writeAutomationReportList( writer, AutomationReportKey::kAllowedLogs, params._pListAllowedLog );
         writeAutomationReportList( writer, AutomationReportKey::kMetrics, params._pListMetric );
         writeAutomationReportList( writer, AutomationReportKey::kRecords, params._pListRecord );
-        writer.endObject();
+        report.endItem();
+        report.finish();
         SW_ASSERT( writer.isComplete() );
         json += '\n';
         if ( FileUtil::writeFile( _reportPath, json ).has_value() == false )

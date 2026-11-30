@@ -19,6 +19,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from common.stage_report import make_stage_report_path  # noqa: E402
 from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
@@ -36,10 +37,10 @@ def write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str |
         for index, (name, result) in enumerate(list_stage):
             if result is not None:
                 make_stage_report_path(base, index, len(list_stage)).write_text(
-                    json.dumps({'name': name, 'backend': backend, 'result': result, 'startedAtUnixMs': 1767229200000}), encoding='utf-8')
-        list_backend.append({'backend': backend, 'result': (results or {}).get(backend, 'passed'), 'exitCode': 0, 'log': '', 'report': str(base),
+                    json.dumps(make_scenario_report({'name': name, 'backend': backend, 'result': result, 'startedAtUnixMs': 1767229200000})), encoding='utf-8')
+        list_backend.append({'name': backend, 'result': (results or {}).get(backend, 'passed'), 'exitCode': 0, 'log': '', 'report': str(base),
                              'startedAtUnixMs': 1767229100000, 'stages': [{'path': f'p/{name}.scenario.xml', 'name': name} for name, _ in list_stage]})
-    (folder / PARENT_REPORT_NAME).write_text(json.dumps({'scenario': 'x', 'exitCode': 0, 'backends': list_backend}), encoding='utf-8')
+    (folder / PARENT_REPORT_NAME).write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {'scenario': 'x', 'exitCode': 0}, list_backend)), encoding='utf-8')
     os.utime(folder, (mtime, mtime))
 
 
@@ -174,9 +175,9 @@ class ScenarioRunsTest(unittest.TestCase):
         assert stage_failed_in_reports([{'name': 'a', 'result': 'Failed'}], 'a') is True
         assert stage_failed_in_reports([{'name': 'b', 'result': 'Passed'}], 'a') is True, '보고 없는 단계는 짐'
         # 판정 한 줄 — 실행기의 판정 값(종류 · 까닭)을 그대로 잇는다. 끝 단계 이름(`<Pass/>`)이 까닭이 되는 일이 없다.
-        failed_report = {'name': 'a', 'result': 'Failed', 'reason': 'frame 5 <Expect> #3: got 2', 'failure': {'kind': 'Assertion', 'reason': 'frame 5 <Expect> #3: got 2', 'step': ''}}
+        failed_report = {'name': 'a', 'result': 'Failed', 'reason': 'frame 5 <Expect> #3: got 2', 'failureKind': 'Assertion', 'step': ''}
         assert describe_result(failed_report) == 'Assertion - frame 5 <Expect> #3: got 2', describe_result(failed_report)
-        assert describe_result({'name': 'a', 'result': 'TimedOut', 'reason': 'hang', 'failure': {'kind': 'Hang', 'reason': 'hang', 'step': 's'}}) == 'Hang - hang'
+        assert describe_result({'name': 'a', 'result': 'TimedOut', 'reason': 'hang', 'failureKind': 'Hang', 'step': 's'}) == 'Hang - hang'
         assert describe_result({'name': 'a', 'result': 'Failed', 'reason': 'old'}) == 'Failed - old', '판정 칸이 없는 옛 보고'
         assert describe_stage_failures([failed_report, dict(failed_report)], 'a') == 'Assertion - frame 5 <Expect> #3: got 2', '같은 판정은 한 번'
         assert describe_stage_failures([{'name': 'b', 'result': 'Passed'}], 'a').startswith('보고 없음')

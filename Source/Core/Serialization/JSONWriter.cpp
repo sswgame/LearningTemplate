@@ -1,10 +1,8 @@
 #include "pch.h"
 
-#include "Engine/Serialization/JSON/JSONWriter.h"
+#include "Core/Serialization/JSONWriter.h"
 
 #include "Core/String/StringUtil.h"
-
-#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include <charconv>
 #include <cmath>
@@ -223,13 +221,6 @@ namespace sw
             pEnd += fractionDigits;
         }
         append( string_view{ arrText, static_cast<size_t>( pEnd - arrText ) } );
-    }
-
-    void JSONWriter::valueJSON( const JSONValue& value )
-    {
-        if ( prepareValue() == false )
-            return;
-        append( value.describe() ); // 이 작성기의 규칙대로 잘못된 UTF-8 은 U+FFFD 다(`StringUtil::escapeJSON` 과 같은 바꿈)
     }
 
     bool JSONWriter::isComplete() const

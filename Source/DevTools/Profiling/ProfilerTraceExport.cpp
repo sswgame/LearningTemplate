@@ -19,13 +19,13 @@
     #include "Core/File/ProcessRoots.h"
     #include "Core/Memory/Memory.h"
     #include "Core/Process/Process.h"
+    #include "Core/Serialization/JSONWriter.h"
     #include "Core/Time/IClock.h"
     #include "Core/Time/MonotonicClock.h"
     #include "Core/Time/WallClock.h"
 
     #include "Engine/Content/AssetPaths.h"
     #include "Engine/Serialization/JSON/JSONDocument.h"
-    #include "Engine/Serialization/JSON/JSONWriter.h"
 
 namespace sw
 {

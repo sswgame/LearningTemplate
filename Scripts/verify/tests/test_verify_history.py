@@ -18,9 +18,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.app_arguments import read_dash, read_value, replace_value  # noqa: E402
 from common.app_exit_codes import AppExitCode  # noqa: E402
+from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_scenario_cost, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, read_parent_report, read_reports, record_stage  # noqa: E402
+
+
+def make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
+    """부모 보고(종류 ScenarioParent) — 항목은 백엔드 자식(이름 = 백엔드)."""
+    return make_test_report(ReportKind.ScenarioParent, {"scenario": scenario, "exitCode": exit_code, "recordMismatches": [], "stageFailures": []}, list_entry)
 
 
 class VerifyHistoryTest(unittest.TestCase):
@@ -119,7 +125,7 @@ class VerifyHistoryTest(unittest.TestCase):
         assert not list_scenario_run_q and not list_batch_q and len(list_row_q) == 1 and list_row_q[0].kind == "" and "격리" in list_row_q[0].reason, "격리한 항목은 돌지 않고 표에 사유를 남긴다"
 
         def make_report(backend: str, result: str, kind: str = "", step: str = "", reason: str = "") -> dict:
-            return {"name": "s", "backend": backend, "result": result, "startedAtUnixMs": 1, "failure": {"kind": kind, "step": step, "reason": reason}}
+            return {"name": "s", "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": kind, "step": step, "reason": reason}
         premise = fold_scenario_failures([make_report(backend, "Failed", "Assertion", "#3", "PiP equal") for backend in ("dx11", "dx12", "vk", "gl")])
         assert premise == [("Assertion", "PiP equal", "전제")], premise
         # 모든 백엔드가 건너뛴 새 시나리오는 통과가 아니다(requiresModule 이 꺼진 모듈 — editor.netsequence 가 "통과" 로 적혔다)
@@ -131,11 +137,11 @@ class VerifyHistoryTest(unittest.TestCase):
         # 자식 보고는 이름이 아니라 부모가 적은 report 경로로 찾는다(4d8e0bd4f0 — 이름을 견주면 통과한 백엔드까지 Crash 로 셌다).
         with tempfile.TemporaryDirectory() as folder:
             child_path = Path(folder) / "p.vk.json"
-            child_path.write_text(json.dumps({"name": "p", "backend": "Vulkan", "result": "Passed", "startedAtUnixMs": 80}), encoding="utf-8")
+            child_path.write_text(json.dumps(make_scenario_report({"name": "p", "backend": "Vulkan", "result": "Passed", "startedAtUnixMs": 80})), encoding="utf-8")
             passed_parent = Path(folder) / "p.json"
-            passed_parent.write_text(json.dumps({"scenario": "p/p.scenario.xml", "exitCode": 0, "backends": [
-                {"backend": "vk", "result": "passed", "exitCode": 0, "log": "", "report": str(child_path), "startedAtUnixMs": 79,
-                 "stages": [{"path": "p/p.scenario.xml", "name": "p"}]}]}), encoding="utf-8")
+            passed_parent.write_text(json.dumps(make_parent("p/p.scenario.xml", 0, [
+                {"name": "vk", "result": "passed", "exitCode": 0, "log": "", "report": str(child_path), "startedAtUnixMs": 79,
+                 "stages": [{"path": "p/p.scenario.xml", "name": "p"}]}])), encoding="utf-8")
             [passed_run] = read_parent_report(passed_parent)
             assert passed_run.stages[0].report is not None and passed_run.stages[0].report["result"] == "Passed", passed_run
         # dx11 만 건너뜀 보고를 내고 나머지가 보고 없이 죽으면 NotRun 이 아니라 백엔드마다 Crash 다(passvisibility · vfxgpumeshslots).
@@ -144,15 +150,15 @@ class VerifyHistoryTest(unittest.TestCase):
             root = Path(folder)
             crash_log = root / "s.dx12.log"
             crash_log.write_text("-------------- crash report files -------------\nC:/run/crash_abc.dmp\nC:/run/crash_abc.txt\n", encoding="utf-8")
-            (root / "s.dx11.json").write_text(json.dumps({"name": "s", "backend": "dx11", "result": "Skipped", "reason": "no DX11 feature", "startedAtUnixMs": 50}), encoding="utf-8")
+            (root / "s.dx11.json").write_text(json.dumps(make_scenario_report({"name": "s", "backend": "dx11", "result": "Skipped", "reason": "no DX11 feature", "startedAtUnixMs": 50})), encoding="utf-8")
 
             def make_entry(backend: str, result: str, exit_code: int, log: str = "", stages: tuple[str, ...] = ("s",)) -> dict:
-                return {"backend": backend, "result": result, "exitCode": exit_code, "log": log, "report": str(root / f"s.{backend}.json"), "startedAtUnixMs": 40,
+                return {"name": backend, "result": result, "exitCode": exit_code, "log": log, "report": str(root / f"s.{backend}.json"), "startedAtUnixMs": 40,
                         "stages": [{"path": f"p/{name}.scenario.xml", "name": name} for name in stages]}
             parent_path = root / "s.json"
-            parent_path.write_text(json.dumps({"scenario": "p/s.scenario.xml", "exitCode": 1, "backends": [
+            parent_path.write_text(json.dumps(make_parent("p/s.scenario.xml", 1, [
                 make_entry("dx11", "skipped", 13), make_entry("dx12", "crashed", -1073741819, str(crash_log)), make_entry("vk", "crashed", -1073741819, str(root / "none.log")),
-                make_entry("gl", "backendUnavailable", 77)]}), encoding="utf-8")
+                make_entry("gl", "backendUnavailable", 77)])), encoding="utf-8")
             by_backend = {run.backend: run.stages[0].report for run in read_parent_report(parent_path) if run.stages[0].report is not None}
             assert sorted(by_backend) == ["dx11", "dx12", "vk"], by_backend
             crash_rows = fold_scenario_rows("s", "새것", "b", by_backend)
@@ -162,12 +168,12 @@ class VerifyHistoryTest(unittest.TestCase):
             # 이력 쌓기도 같은 실행을 본다: 죽은 백엔드는 Crash 로 쌓이고, 부모가 맡긴 단계의 보고는 두 번 세지 않는다.
             # 부모 없이 혼자 돈 보고는 그대로 들고, 앞 단계가 지고 멈춘 체인(failed)의 빠진 단계는 크래시가 아니다.
             (root / "solo").mkdir()
-            (root / "solo" / "r.json").write_text(json.dumps({"name": "r", "backend": "dx12", "result": "Passed", "startedAtUnixMs": 60}), encoding="utf-8")
+            (root / "solo" / "r.json").write_text(json.dumps(make_scenario_report({"name": "r", "backend": "dx12", "result": "Passed", "startedAtUnixMs": 60})), encoding="utf-8")
             (root / "halt").mkdir()
-            (root / "halt" / "h.vk.1.json").write_text(json.dumps({"name": "h1", "backend": "vk", "result": "Failed", "startedAtUnixMs": 70}), encoding="utf-8")
+            (root / "halt" / "h.vk.1.json").write_text(json.dumps(make_scenario_report({"name": "h1", "backend": "vk", "result": "Failed", "startedAtUnixMs": 70})), encoding="utf-8")
             halted = make_entry("vk", "failed", 10, stages=("h1", "h2"))
             halted["report"] = str(root / "halt" / "h.vk.json")
-            (root / "halt" / "h.json").write_text(json.dumps({"scenario": "p/h1.scenario.xml,p/h2.scenario.xml", "exitCode": 10, "backends": [halted]}), encoding="utf-8")
+            (root / "halt" / "h.json").write_text(json.dumps(make_parent("p/h1.scenario.xml,p/h2.scenario.xml", 10, [halted])), encoding="utf-8")
             list_report = read_reports([root])
             assert sorted((report["name"], report["backend"], report["result"]) for report in list_report) == [
                 ("h1", "vk", "Failed"), ("r", "dx12", "Passed"), ("s", "dx11", "Skipped"), ("s", "dx12", "Crash"), ("s", "vk", "Crash")], list_report
@@ -196,10 +202,10 @@ class VerifyHistoryTest(unittest.TestCase):
         assert timed_out.kind == "TIMEOUT" and "Foo.slow did not finish" in timed_out.reason, "보고 없이 끊긴 실행도 멈춘 케이스를 적는다"
         with tempfile.TemporaryDirectory() as temporary:
             report_path = Path(temporary) / "UnitTests.json"
-            report_path.write_text(json.dumps({"runCount": 2, "cases": [
-                {"name": "Foo.new", "file": "D:/repo/Source/Engine/Foo/Tests/TestFoo.cpp", "passed": False, "skipped": False, "failureKind": "SnapshotMissing",
+            report_path.write_text(json.dumps(make_test_report(ReportKind.UnitTest, {"runCount": 2}, [
+                {"name": "Foo.new", "file": "D:/repo/Source/Engine/Foo/Tests/TestFoo.cpp", "result": "Failed", "failureKind": "SnapshotMissing",
                  "failures": ["TestFoo.cpp(9): no snapshot yet: recorded x"]},
-                {"name": "Foo.old", "file": "D:/repo/Source/Engine/Foo/Tests/TestFoo.cpp", "passed": True, "skipped": False, "failureKind": "", "failures": []}]}),
+                {"name": "Foo.old", "file": "D:/repo/Source/Engine/Foo/Tests/TestFoo.cpp", "result": "Passed", "failureKind": "", "failures": []}])),
                 encoding="utf-8")
             snapshot_run = ChangedRun("UnitTests", list_changed[:1], [], "", report_path, 1, result=ProcessResult(return_code=1))
             [missing] = read_unit_rows(snapshot_run, {changed.path: changed for changed in list_changed}, lambda path: "w-s")
@@ -235,25 +241,25 @@ class VerifyHistoryTest(unittest.TestCase):
             path.write_text(json.dumps(document), encoding="utf-8")
 
         def stage(name: str, backend: str, result: str = "Passed") -> dict:
-            return {"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failure": {"kind": "", "step": "", "reason": ""}}
+            return make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""})
 
         with tempfile.TemporaryDirectory() as temporary:
             _, [batch], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary), lambda path: "w", batch_size=3)
             folder = batch.folder
             # dx12 자식은 b 에서 죽었고(a 보고만), vk 는 셋 다 통과했다
             def entry(backend: str, result: str, exit_code: int, report_folder: Path, names: str) -> dict:
-                return {"backend": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(report_folder / f"report.{backend}.json"), "startedAtUnixMs": 1,
+                return {"name": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(report_folder / f"report.{backend}.json"), "startedAtUnixMs": 1,
                         "stages": [{"path": f"p/{name}.scenario.xml", "name": name} for name in names]}
 
-            write(folder / "report.json", {"scenario": "p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", "backends": [
-                entry("dx12", "crashed", -1073741819, folder, "abc"), entry("vk", "passed", 0, folder, "abc")]})
+            write(folder / "report.json", make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
+                entry("dx12", "crashed", -1073741819, folder, "abc"), entry("vk", "passed", 0, folder, "abc")]))
             write(folder / "report.dx12.1.json", stage("a", "DirectX12"))
             for index, name in enumerate("abc"):
                 write(folder / f"report.vk.{index + 1}.json", stage(name, "Vulkan"))
             batch.result = ProcessResult(return_code=1)
             [retry] = make_retry_batches(batch)
             assert read_value(retry.command, "scenario") == "p/c.scenario.xml" and read_value(retry.command, "scenario-backends") == "dx12", "죽은 단계 다음부터 그 백엔드만"
-            write(retry.folder / "report.json", {"scenario": "p/c.scenario.xml", "backends": [entry("dx12", "passed", 0, retry.folder, "c")]})
+            write(retry.folder / "report.json", make_parent("p/c.scenario.xml", 0, [entry("dx12", "passed", 0, retry.folder, "c")]))
             write(retry.folder / "report.dx12.json", stage("c", "DirectX12"))
             retry.result = ProcessResult(return_code=0)
             assert make_retry_batches(retry) == []
@@ -292,11 +298,11 @@ class VerifyHistoryTest(unittest.TestCase):
         assert decide_flaky(flaky, group_count, 0.01, 20)[0] is False and decide_flaky([], 100, 0.01, 20) == (True, "FLAKY=0 rate=0.00% limit=1.00% groups=100 commits<=20")
         assert ingest(connection, [{"name": "s", "result": "Failed", "startedAtUnixMs": 200, "backend": "dx12"}], "c2", "rerun") == 1
         assert find_flaky(connection, 20, set())[1] == 1, "다시 돌리기는 흔들림 판정에 들지 않는다"
-        timed = [{"name": "t", "result": "Passed", "startedAtUnixMs": 300 + index, "wallMilliseconds": 100, "backend": "vk"} for index in range(3)]
+        timed = [{"name": "t", "result": "Passed", "startedAtUnixMs": 300 + index, "milliseconds": 100, "backend": "vk"} for index in range(3)]
         ingest(connection, timed, "c3", "verify")
-        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 400, "wallMilliseconds": 160, "backend": "vk"}], 1.5) != []
-        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 400, "wallMilliseconds": 140, "backend": "vk"}], 1.5) == []
-        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 302, "wallMilliseconds": 900, "backend": "vk"}], 1.5) == [], "표본이 모자라면 견주지 않는다"
+        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 400, "milliseconds": 160, "backend": "vk"}], 1.5) != []
+        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 400, "milliseconds": 140, "backend": "vk"}], 1.5) == []
+        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 302, "milliseconds": 900, "backend": "vk"}], 1.5) == [], "표본이 모자라면 견주지 않는다"
         for index in range(3):
             assert record_stage(connection, "cpu", "c", "passed", 100.0, index, 1.5) is None, "표본이 모자라면 경고하지 않는다"
         assert record_stage(connection, "cpu", "c", "passed", 200.0, 10, 1.5) is not None and record_stage(connection, "cpu", "c", "failed", 900.0, 11, 1.5) is None
@@ -304,14 +310,14 @@ class VerifyHistoryTest(unittest.TestCase):
     def test_statistics_and_costs(self) -> None:
         connection = sqlite3.connect(":memory:")
         connection.executescript(SCHEMA)
-        list_report = [{"name": "a", "result": result, "startedAtUnixMs": index, "wallMilliseconds": wall, "backend": "dx12"}
+        list_report = [{"name": "a", "result": result, "startedAtUnixMs": index, "milliseconds": wall, "backend": "dx12"}
                       for index, (result, wall) in enumerate([("Passed", 100), ("Failed", 100), ("Passed", 300), ("Passed", 300)])]
         assert ingest(connection, list_report, "abc") == 4 and ingest(connection, list_report, "abc") == 0, "같은 보고는 한 번만"
         [stats] = compute_stats(connection, 3)
         assert stats.failures == 1 and abs(stats.flakiness - 2 / 3) < 1e-9, "흔들림 = 바뀐 횟수 / (실행 - 1)"
         assert stats.get_trend() == 3.0, "최근 절반 p95 / 앞 절반 p95"
         # 건너뜀(환경이 없다 — 시나리오 `Skipped`, 단위 테스트 `SW_TEST_SKIP`)은 실패로도 흔들림으로도 세지 않는다.
-        list_skip = [{"name": "b", "result": result, "startedAtUnixMs": index, "wallMilliseconds": 10}
+        list_skip = [{"name": "b", "result": result, "startedAtUnixMs": index, "milliseconds": 10}
                      for index, result in enumerate(["Passed", "Skipped", "Passed", "Skipped"])]
         assert ingest(connection, list_skip, "abc") == 4
         [skip_stats] = [stats for stats in compute_stats(connection, 3) if stats.name == "b"]
@@ -319,7 +325,7 @@ class VerifyHistoryTest(unittest.TestCase):
         assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.95) == 10.0
         assert make_ctest_exclude([QuarantineEntry("Scenario.a.b", "r", datetime.date(2030, 1, 1))]) == r"^Scenario\.a\.b$"
         # 시간표: 통과한 실행만, 백엔드별 p50 을 더한다. 표에 없는 이름은 중앙값, 빈 표는 오류.
-        list_cost = [{"name": "c", "result": result, "startedAtUnixMs": 100 + index, "wallMilliseconds": wall, "backend": backend}
+        list_cost = [{"name": "c", "result": result, "startedAtUnixMs": 100 + index, "milliseconds": wall, "backend": backend}
                      for index, (result, wall, backend) in enumerate([("Passed", 1000, "dx12"), ("Passed", 3000, "dx12"), ("Passed", 2000, "dx12"),
                                                                      ("Failed", 90000, "dx12"), ("Passed", 500, "vulkan")])]
         assert ingest(connection, list_cost, "abc") == 5

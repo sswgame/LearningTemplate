@@ -42,7 +42,8 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, is_stage_report, make_stage_report_path, read_json_object, read_stage_report
+from common.automation_report_keys import ReportKey, ReportKind, read_test_report
+from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining
@@ -291,7 +292,7 @@ def read_batch_parent(batch: ScenarioBatch) -> list[BackendRun]:
     if not parent_path.is_file():
         return []
     document = read_json_object(parent_path)
-    if document is not None and is_stage_report(document):
+    if document is not None and to_stage_report(document, parent_path) is not None:
         return []
     return read_parent_report(parent_path)
 
@@ -404,23 +405,23 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
     result = run.result or ProcessResult(return_code=-1, launched=False)
     first_branch = find_branch(run.files[0].path)
     try:
-        report = json.loads(run.output.read_text(encoding="utf-8"))
+        report = read_test_report(run.output, ReportKind.UnitTest)   # 옛 앱의 보고면 StaleReportError 로 멈춘다(다시 돌려야 읽는다)
     except (OSError, json.JSONDecodeError):
         report = None
     list_row: list[ChangedRow] = []
-    for case in (report or {}).get("cases", []):
-        if case.get("passed") or case.get("skipped"):
+    for case in (report or {}).get(ReportKey.items, []):
+        if case.get(ReportKey.result) != "Failed":
             continue
-        match = SOURCE_PATH.search(str(case.get("file", "")).replace("\\", "/"))
+        match = SOURCE_PATH.search(str(case.get(ReportKey.file, "")).replace("\\", "/"))
         changed = map_changed.get(match.group(1)) if match else None
-        kind = UNIT_KIND_ALIAS.get(case.get("failureKind", ""), case.get("failureKind", "")) or "Assertion"
-        list_row.append(ChangedRow(f"{run.item}: {case['name']}", "새것" if changed and changed.status == "A" else "바뀐 것", kind,
-                                   make_one_line((case.get("failures") or [""])[0]), find_branch(changed.path) if changed else first_branch))
+        kind = UNIT_KIND_ALIAS.get(case.get(ReportKey.failureKind, ""), case.get(ReportKey.failureKind, "")) or "Assertion"
+        list_row.append(ChangedRow(f"{run.item}: {case[ReportKey.name]}", "새것" if changed and changed.status == "A" else "바뀐 것", kind,
+                                   make_one_line((case.get(ReportKey.failures) or [""])[0]), find_branch(changed.path) if changed else first_branch))
     if list_row:
         return list_row
     end_line = read_last_result_line(result.stdout, "TEST_RESULT") or ""
     if result.succeeded and report is not None:
-        return [ChangedRow(run.item, describe_change(run.files), "", f"통과 — {report.get('runCount', 0)} 케이스", first_branch)]
+        return [ChangedRow(run.item, describe_change(run.files), "", f"통과 — {report[ReportKey.run].get(ReportKey.runCount, 0)} 케이스", first_branch)]
     if result.timed_out:
         kind = "Timeout"
     elif end_line:
@@ -441,8 +442,7 @@ def fold_scenario_failures(list_report: Sequence[dict]) -> list[tuple[str, str, 
     for report in list_ran:
         if report.get("result") in PASSED_RESULTS:
             continue
-        failure = report.get("failure") or {}
-        groups.setdefault((failure.get("kind") or report.get("result", ""), failure.get("step", "")), []).append(report)
+        groups.setdefault((report.get(ReportKey.failureKind) or report.get(ReportKey.result, ""), report.get(ReportKey.step, "")), []).append(report)
     list_fold: list[tuple[str, str, str]] = []
     for (kind, _), group in groups.items():
         list_backend = sorted(str(report.get("backend", "")) for report in group)
@@ -452,8 +452,7 @@ def fold_scenario_failures(list_report: Sequence[dict]) -> list[tuple[str, str, 
             label = f"백엔드 {list_backend[0]}"
         else:
             label = ",".join(list_backend)
-        failure = group[0].get("failure") or {}
-        list_fold.append((kind, make_one_line(failure.get("reason") or group[0].get("reason", "")), label))
+        list_fold.append((kind, make_one_line(group[0].get(ReportKey.reason, "")), label))
     return list_fold
 
 

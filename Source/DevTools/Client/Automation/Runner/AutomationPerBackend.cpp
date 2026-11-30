@@ -9,8 +9,10 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
+#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/TestFramework/TestReportWriter.h"
 #include "Core/TestFramework/TestResultLine.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -28,7 +30,6 @@
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONWriter.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 #include "sw/config/CookContract.gen.h"
@@ -108,6 +109,7 @@ namespace sw
                 uint64          _observedLogBytes{ 0 };                                                         ///< 정지 감시가 마지막으로 본 자식 로그 크기
                 optional<int32> _exitCode{};                                                                    ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
                 int64           _startedAtUnixMs{ 0 };                                                          ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
+                int64           _finishedAtUnixMs{ 0 };                                                         ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
                 bool            _bLaunched{ false };
                 bool            _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
             };
@@ -142,37 +144,21 @@ namespace sw
             /** @brief 측정 감시 값의 기록 줄(이름 끝에 `kMeasuredRecordTag`)인지입니다. */
             static bool isMeasuredRecord( string_view line ) { return StringUtil::endsWith( getRecordLabel( line ), AutomationWatchRegistration::kMeasuredRecordTag ); }
 
-            /** @brief 자식이 쓴 단계 보고 하나의 `exitCode`(돌려준다) · `records[]`(@p outListRecordLine)를 읽습니다. 파일이 없거나 형식이 다르면 그 까닭입니다. */
-            [[nodiscard]] static expected<int32> readStageReport( const AbsolutePath& reportPath, vector<string>& outListRecordLine )
-            {
-                string text;
-                if ( FileUtil::readTextFile( reportPath, text ).has_value() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "could not read the stage report", reportPath.str() } );
-                JSONDocument document;
-                if ( document.parse( text, reportPath.str() ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
-                const JSONValue       root     = document.getRoot();
-                const optional<int32> exitCode = root.readRequired<int32>( AutomationReportKey::kExitCode );
-                const JSONValue       records  = root.get( AutomationReportKey::kRecords );
-                if ( exitCode.has_value() == false || records.isArray() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no exitCode or records[]", reportPath.str() } );
-                outListRecordLine.clear();
-                for ( size_t i = 0; i < records.size(); ++i )
-                    outListRecordLine.push_back( records.at( i ).asString() );
-                return *exitCode;
-            }
-
-            /** @brief 단계 보고 하나의 판정(`readStageResult`)입니다. */
+            /** @brief 단계 보고 하나(테스트 보고 공통 형식, 종류 Scenario)의 판정 · 기록입니다(`readStageReport`). */
             struct StageReportResult
             {
-                string _name{};
-                string _kind{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
-                string _reason{};
-                int32  _exitCode{ 0 };
+                string         _name{};
+                string         _kind{}; ///< 실패 종류 이름(통과 · 건너뜀이면 빈 글)
+                string         _reason{};
+                vector<string> _listRecordLine{}; ///< 항목의 `records[]`(적은 순서)
+                int32          _exitCode{ 0 };
             };
 
-            /** @brief 자식이 쓴 단계 보고 하나의 `exitCode` · `name` · `failure`(없으면 `reason`)를 읽습니다. 파일이 없거나 형식이 다르면 그 까닭입니다. */
-            [[nodiscard]] static expected<StageReportResult> readStageResult( const AbsolutePath& reportPath )
+            /**
+             * @brief 자식이 쓴 단계 보고 하나를 읽습니다 — `run.exitCode` 와 항목 하나의 `name` · `failureKind` · `reason` · `records[]`. 파일이 없거나 형식이 다르면 그 까닭입니다.
+             * @details 종류(`kind`)가 Scenario 가 아니거나 항목이 하나가 아니면 옛 앱이 쓴 보고다. 읽은 척하지 않고 다시 돌리라고 알린다.
+             */
+            [[nodiscard]] static expected<StageReportResult> readStageReport( const AbsolutePath& reportPath )
             {
                 string text;
                 if ( FileUtil::readTextFile( reportPath, text ).has_value() == false )
@@ -180,16 +166,22 @@ namespace sw
                 JSONDocument document;
                 if ( document.parse( text, reportPath.str() ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not JSON", document.getLastError() } );
-                const JSONValue       root     = document.getRoot();
-                const optional<int32> exitCode = root.readRequired<int32>( AutomationReportKey::kExitCode );
-                if ( exitCode.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no exitCode", reportPath.str() } );
+                const JSONValue root  = document.getRoot();
+                const JSONValue items = root.get( AutomationReportKey::kItems );
+                if ( root.get( AutomationReportKey::kKind ).asString() != TestReportWriter::getKindName( TestReportKind::Scenario ) || items.isArray() == false || items.size() != 1 )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report is not a scenario test report (an older app wrote it - run it again)", reportPath.str() } );
+                const optional<int32> exitCode = root.get( AutomationReportKey::kRun ).readRequired<int32>( AutomationReportKey::kExitCode );
+                const JSONValue       item     = items.at( 0 );
+                const JSONValue       records  = item.get( AutomationReportKey::kRecords );
+                if ( exitCode.has_value() == false || records.isArray() == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the stage report has no run.exitCode or records[]", reportPath.str() } );
                 StageReportResult runResult;
-                runResult._exitCode     = *exitCode;
-                runResult._name         = root.get( AutomationReportKey::kName ).asString();
-                const JSONValue reading = root.get( AutomationReportKey::kFailure );
-                runResult._kind         = reading.isObject() ? reading.get( AutomationReportKey::kKind ).asString() : string{};
-                runResult._reason       = reading.isObject() ? reading.get( AutomationReportKey::kReason ).asString() : root.get( AutomationReportKey::kReason ).asString();
+                runResult._exitCode = *exitCode;
+                runResult._name     = item.get( AutomationReportKey::kName ).asString();
+                runResult._kind     = item.get( AutomationReportKey::kFailureKind ).asString();
+                runResult._reason   = item.get( AutomationReportKey::kReason ).asString();
+                for ( size_t i = 0; i < records.size(); ++i )
+                    runResult._listRecordLine.push_back( records.at( i ).asString() );
                 return runResult;
             }
 
@@ -221,7 +213,7 @@ namespace sw
                     for ( size_t stage = 0; stage < listPath.size(); ++stage )
                     {
                         ++summary._stageCount;
-                        const expected<StageReportResult> runResult = readStageResult( AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() ) );
+                        const expected<StageReportResult> runResult = readStageReport( AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() ) );
                         if ( runResult.has_value() == false )
                         {
                             ++summary._notRunCount;
@@ -263,23 +255,23 @@ namespace sw
                     const vector<string> listPath = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
                     for ( size_t stage = 0; stage < listPath.size(); ++stage )
                     {
-                        const AbsolutePath       stageReportPath = AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() );
-                        AutomationBackendRecords records{ child._backend, {} };
-                        const expected<int32>    stageExitCode = readStageReport( stageReportPath, records._listRecordLine );
-                        if ( stageExitCode.has_value() == false )
+                        const AbsolutePath          stageReportPath = AutomationScenarioChain::makeStageReportPath( child._reportPath, stage, listPath.size() );
+                        expected<StageReportResult> stageReport     = readStageReport( stageReportPath );
+                        if ( stageReport.has_value() == false )
                         {
                             if ( child._exitCode == 0 )
                             {
                                 StringBuilder<constant::buffer::kMax512> textBuilder;
-                                textBuilder.appendFormat( "%#: %# report unreadable - %#: %#", listPath[stage], child._backend, stageExitCode.error().message(), stageExitCode.error().detail() );
+                                textBuilder.appendFormat( "%#: %# report unreadable - %#: %#", listPath[stage], child._backend, stageReport.error().message(), stageReport.error().detail() );
                                 listProblem.push_back( string( textBuilder.view() ) );
                             }
                             continue;
                         }
-                        if ( *stageExitCode != 0 )
+                        if ( stageReport->_exitCode != 0 )
                             continue;
-                        auto it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
-                        { return entry.first == listPath[stage]; } );
+                        AutomationBackendRecords records{ child._backend, std::move( stageReport->_listRecordLine ) };
+                        auto                     it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
+                                            { return entry.first == listPath[stage]; } );
                         if ( it == listScenarioRecords.end() )
                             it = listScenarioRecords.emplace( listScenarioRecords.end(), listPath[stage], vector<AutomationBackendRecords>{} );
                         it->second.push_back( std::move( records ) );
@@ -305,19 +297,29 @@ namespace sw
                                      const vector<std::pair<string, string>>& listStageName, const vector<unique_ptr<Child>>& listChild, const vector<string>& listRecordMismatch,
                                      const vector<string>& listFailureLine, int32 exitCode )
             {
-                string     json;
-                JSONWriter writer{ json, 2 };
-                writer.beginObject();
+                string           json;
+                JSONWriter       writer{ json, 2 };
+                TestReportWriter report{ writer, TestReportKind::ScenarioParent };
                 writer.key( AutomationReportKey::kScenario );
                 writer.valueString( options._scenarioPath );
                 writer.key( AutomationReportKey::kExitCode );
                 writer.valueInt( exitCode );
-                writer.key( AutomationReportKey::kBackends );
+                writer.key( AutomationReportKey::kRecordMismatches ); // 백엔드 사이에 다른 기록 · 읽지 못한 자식 보고(`compareChildRecords`)
                 writer.beginArray();
+                for ( const string& mismatch : listRecordMismatch )
+                    writer.valueString( mismatch );
+                writer.endArray();
+                writer.key( AutomationReportKey::kStageFailures ); // 진 단계를 백엔드로 접은 요약(`foldFailures`)
+                writer.beginArray();
+                for ( const string& line : listFailureLine )
+                    writer.valueString( line );
+                writer.endArray();
+                // 항목은 백엔드 자식 하나다 — 이름은 백엔드, 결과는 종료 코드의 이름(아직 돌면 unfinished), 시간은 띄운 때부터 거둔 때까지.
+                report.beginItems();
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const unique_ptr<Child>& pChild = listChild[childIndex];
-                    writer.beginObject();
+                    report.beginItem( TestReportItem{ pChild->_backend, pChild->_exitCode.has_value() ? describeExitCode( *pChild->_exitCode ) : "unfinished", {}, {}, pChild->_finishedAtUnixMs > pChild->_startedAtUnixMs ? static_cast<uint64>( pChild->_finishedAtUnixMs - pChild->_startedAtUnixMs ) : 0u, nullptr } );
                     writer.key( AutomationReportKey::kStartedAtUnixMs );
                     writer.valueInt( pChild->_startedAtUnixMs );
                     writer.key( AutomationReportKey::kStages );
@@ -334,10 +336,6 @@ namespace sw
                         writer.endObject();
                     }
                     writer.endArray();
-                    writer.key( AutomationReportKey::kBackend );
-                    writer.valueString( pChild->_backend );
-                    writer.key( AutomationReportKey::kResult );
-                    writer.valueString( pChild->_exitCode.has_value() ? describeExitCode( *pChild->_exitCode ) : "unfinished" );
                     writer.key( AutomationReportKey::kExitCode );
                     if ( pChild->_exitCode.has_value() )
                         writer.valueInt( *pChild->_exitCode );
@@ -347,20 +345,11 @@ namespace sw
                     writer.valueString( pChild->_logPath.str() );
                     writer.key( AutomationReportKey::kReport );
                     writer.valueString( pChild->_reportPath.str() );
-                    writer.endObject();
+                    report.endItem();
                 }
-                writer.endArray();
-                writer.key( AutomationReportKey::kRecordMismatches ); // 백엔드 사이에 다른 기록 · 읽지 못한 자식 보고(`compareChildRecords`)
-                writer.beginArray();
-                for ( const string& mismatch : listRecordMismatch )
-                    writer.valueString( mismatch );
-                writer.endArray();
-                writer.key( AutomationReportKey::kStageFailures ); // 진 단계를 백엔드로 접은 요약(`foldFailures`)
-                writer.beginArray();
-                for ( const string& line : listFailureLine )
-                    writer.valueString( line );
-                writer.endArray();
-                writer.endObject();
+                report.finish();
+                SW_ASSERT( writer.isComplete() );
+                json += '\n';
                 if ( FileUtil::writeFile( reportPath, json ).has_value() == false )
                     SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot", "[Scenario] per-backend: could not write the report %#", reportPath.c_str() );
             }
@@ -759,6 +748,7 @@ namespace sw
             }
             if ( bOverdue )
                 child._exitCode = getAutomationExitStatus( AutomationResult::TimedOut ); // POSIX 는 종료 코드를 줄 수 없다(128 + SIGKILL) — 결과는 시간 초과다
+            child._finishedAtUnixMs = WallClock::nowUnixMilliseconds().count();
             child._flushThread.join();
             child._bLaunched = false;
         };

@@ -4,7 +4,9 @@
  * @details 기본은 한 프로세스가 모두 돈다 — 실행 파일 · 정책 표 · 샤드 비용표가 없다. 케이스가 늘면 `--test-shard=i/n` 으로 이름 해시에 따라 나눠
  *          프로세스 여럿이 돈다(CTest `SW_UNIT_TEST_SHARDS`, GoogleTest 샤딩과 같다). 결과는 표준 출력(사람)과 JSON 보고(`--test-report`)로 낸다.
  *          보고에는 거른 케이스 수 · 돈 케이스 수 · 씨앗 · 케이스별 시간 · 실패 글 · 갱신한 스냅숏이 든다 — 구성마다 실제로 몇 개가 돌았는지가 보인다.
- *          보고 형식은 판 번호(`kReportSchemaVersion`)를 단다. 케이스마다 이름 · 정의한 파일과 줄 · 회차 · 결과 · 시간 · 격리 여부 · 실패 글(`파일(줄): error:` 꼴)이다.
+ *          보고는 테스트 보고 공통 형식(`TestReportWriter`, 종류 `UnitTest`)이다. 항목은 케이스 한 번이고 공통 칸 뒤에 정의한 파일과 줄 · 회차 · 격리 여부를 덧붙인다.
+ *          `result` 는 Passed · Failed · Skipped, `failureKind` 는 Assertion · NoAssertion · UndeclaredLog · ExpectedLogMissing · SnapshotMissing · SnapshotDiffers ·
+ *          Timeout · Crash · StateLeak(통과 · 건너뜀이면 빈 글), `reason` 은 건너뛴 까닭이다. `run` 에는 씨앗 · 거르개 · 수 · 샤드 · 비활성 · 안 맞은 패턴 · 종류별 진 수 · 갱신한 스냅숏이 든다.
  *          CTest 는 실행마다 빌드 폴더의 고정 경로(`Testing/Reports/<항목>.json`)에 보고를 남긴다(`IntegrationTests/CMakeLists.txt`) — 통과한 실행도 시간 추세가 남는다.
  *          격리 케이스(`._bIsolated`)는 이 실행 파일을 자식으로 다시 띄워(`--test-isolated-case`) 돌린다 — 크래시 · 교착 · 강제 종료가 그 케이스의 실패로 남고 나머지는 이어진다.
  */
@@ -66,14 +68,6 @@ namespace sw::test
     class SW_API TestRunner
     {
     public:
-        /**
-         * @brief JSON 보고 형식의 판입니다. 칸을 바꾸면 올린다(읽는 도구가 판으로 가른다).
-         *        실패 종류는 케이스의 `failureKind`(Assertion · NoAssertion · UndeclaredLog · ExpectedLogMissing · SnapshotMissing · SnapshotDiffers · Timeout · Crash · StateLeak, 통과 · 건너뜀이면 빈 글),
-         *           위 `failureKinds`(종류별 진 케이스 수) · `unmatchedPatterns`(등록된 케이스에 맞지 않은 더하기 패턴).
-         *        건너뜀(`SW_TEST_SKIP`) — 위 `skippedCount`, 케이스의 `skipped` · `skipReason`. 건너뛴 케이스는 `passed` 가 거짓이다(통과로 세지 않는다).
-         */
-        static constexpr uint32 kReportSchemaVersion = 0;
-
         /** @brief @p name(`스위트.케이스`)이 거르개에 맞는지입니다. */
         [[nodiscard]] static bool matchesFilter( string_view filter, string_view name );
         /** @brief 태그까지 봅니다 — 패턴 `[태그]` 는 @p tags(공백으로 가른 낱말) 가운데 하나와 같으면 맞는다(`-[태그]` 는 빼기). */

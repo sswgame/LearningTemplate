@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .automation_report_keys import ReportKey
+from .automation_report_keys import ReportKey, ReportKind, StaleReportError, require_test_report, flatten_scenario_report
 from .app_exit_codes import AppExitLabel
 
 # 건너뜀(환경이 없어 돌지 않았다)은 실패가 아니다 — 흔들림 · 실패 수에서 통과 쪽에 둔다(단위 테스트 보고의 `skipped` 와 같은 뜻).
@@ -38,14 +38,22 @@ def read_json_object(path: Path) -> dict | None:
     return document if isinstance(document, dict) else None
 
 
-def is_stage_report(document: dict) -> bool:
-    return {ReportKey.name, ReportKey.result, ReportKey.startedAtUnixMs} <= document.keys()
+def to_stage_report(document: dict, source: object) -> dict | None:
+    """
+    읽은 JSON 하나가 단계 보고(테스트 보고 공통 형식, 종류 Scenario)면 편 사전(`flatten_scenario_report`), 다른 파일(측정 파일 · 부모 보고)이면 None.
+    머리 없이 `name` · `result` · `startedAtUnixMs` 를 위에 둔 옛 단계 보고는 StaleReportError 다(다시 돌려야 읽는다).
+    """
+    if document.get(ReportKey.kind) == ReportKind.Scenario:
+        return flatten_scenario_report(require_test_report(document, ReportKind.Scenario, source))
+    if ReportKey.kind not in document and {ReportKey.name, ReportKey.result, ReportKey.startedAtUnixMs} <= document.keys():
+        raise StaleReportError(f"{source}: 옛 앱이 쓴 단계 보고다(테스트 보고 공통 형식이 아니다). 다시 빌드해 돌린다")
+    return None
 
 
 def read_stage_report(path: Path) -> dict | None:
-    """단계 보고 하나. 없거나 단계 보고 꼴이 아니면(측정 파일 · 부모 보고) None."""
+    """단계 보고 하나를 편 사전으로. 없거나 단계 보고가 아니면(측정 파일 · 부모 보고) None, 옛 단계 보고면 StaleReportError."""
     document = read_json_object(path)
-    return document if document is not None and is_stage_report(document) else None
+    return None if document is None else to_stage_report(document, path)
 
 
 def make_stage_report_path(report_path: Path, stage_index: int, stage_count: int) -> Path:
@@ -67,25 +75,24 @@ def make_crash_report(name: str, backend: str, entry: dict) -> dict:
     log = str(entry.get(ReportKey.log, ""))
     exit_code = entry.get(ReportKey.exitCode)
     reason = f"보고 없이 끝났다({entry.get(ReportKey.result, '')}, 종료 코드 {exit_code}), 덤프 {find_dump_path(log) or '없음'} · 로그 {log}"
+    # 편 단계 보고(`flatten_scenario_report`)와 같은 칸이다 — 읽는 쪽이 지은 보고와 자식 보고를 가르지 않는다.
     return {ReportKey.name: name, ReportKey.backend: backend, ReportKey.result: CRASH_RESULT, ReportKey.exitCode: exit_code if isinstance(exit_code, int) else -1,
-            ReportKey.wallMilliseconds: 0, ReportKey.startedAtUnixMs: int(entry[ReportKey.startedAtUnixMs]), ReportKey.reason: reason,
-            ReportKey.failure: {ReportKey.kind: CRASH_RESULT, ReportKey.step: "", ReportKey.reason: reason}, ReportKey.log: log}
+            ReportKey.milliseconds: 0, ReportKey.startedAtUnixMs: int(entry[ReportKey.startedAtUnixMs]), ReportKey.reason: reason,
+            ReportKey.failureKind: CRASH_RESULT, ReportKey.step: "", ReportKey.failures: [], ReportKey.log: log}
 
 
 def read_stage_runs(entry: dict) -> list[StageRun]:
     """
-    띄운 쪽이 기대한 단계 목록(`entry["stages"]`, 경로 · 이름) 대 자식이 쓴 보고. 부모 보고의 백엔드 칸 하나, 또는 부모 없이 띄운 프로세스 하나(`process_session`)가 같은 꼴로 부른다.
-    칸: backend · result(ProcessExitCodes.json label) · exitCode · log · report(`-scenario-report` 경로) · startedAtUnixMs · stages.
+    띄운 쪽이 기대한 단계 목록(`entry["stages"]`, 경로 · 이름) 대 자식이 쓴 보고. 부모 보고의 항목(백엔드 자식) 하나, 또는 부모 없이 띄운 프로세스 하나(`process_session`)가 같은 꼴로 부른다.
+    칸: name(백엔드, 모르면 빈 글) · result(ProcessExitCodes.json label) · exitCode · log · report(`-scenario-report` 경로) · startedAtUnixMs · stages.
     """
-    backend, result = str(entry.get(ReportKey.backend, "")), str(entry.get(ReportKey.result, ""))
+    backend, result = str(entry.get(ReportKey.name, "")), str(entry.get(ReportKey.result, ""))
     list_stage_entry = entry[ReportKey.stages]
     list_stage: list[StageRun] = []
     is_ended = result in SKIP_EXIT_LABELS
     for index, stage in enumerate(list_stage_entry):
         report_path = make_stage_report_path(Path(str(entry.get(ReportKey.report, ""))), index, len(list_stage_entry))
-        report = read_json_object(report_path)
-        if report is not None and not is_stage_report(report):
-            report = None
+        report = read_stage_report(report_path)
         if report is None and not is_ended:
             is_ended = True
             is_halted = result == AppExitLabel.Failed and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in list_stage)
