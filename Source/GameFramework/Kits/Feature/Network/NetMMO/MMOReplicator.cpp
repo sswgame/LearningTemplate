@@ -470,7 +470,7 @@ namespace sw
                 listEnter.push_back( ranked.second );
             }
             writer.writeBool( false );
-            if ( listEnter.empty() == false && scratch._messageWriter.trySendMessage( *_pHost, connectionID ) )
+            if ( listEnter.empty() == false && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) )
             {
                 for ( const uint32 entityID : listEnter )
                 {
@@ -522,7 +522,7 @@ namespace sw
         writer.writeBool( false );
         if ( listSent.empty() )
             return;
-        if ( scratch._messageWriter.sendNotifiedMessage( *_pHost, connectionID, _tick ) == false )
+        if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::notified( _tick ) ) == 0 )
             return; // 연결이 없다 — 보낸 것으로 적지 않으므로 우선도가 남는다
         for ( const uint32 entityID : listSent )
         {
@@ -578,7 +578,7 @@ namespace sw
             {
                 writer.writeVarUint( listLeave[sentCount + index] );
             }
-            if ( scratch._messageWriter.trySendMessage( *_pHost, connectionID ) == false )
+            if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) == 0 )
                 break; // 신뢰 창이 찼다. 남은 엔티티는 보이는 채로 두고 다음 틱에 보낸다
             for ( size_t index = 0; index < count; ++index )
             {

@@ -589,9 +589,9 @@ SW_TEST_CASE( TurnRelayWireTest, TypedMessagesCannotTakeACallerChosenChannel )
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( join ) ) );
     SW_EXPECT_TRUE( writer.getMessageChannel().has_value() && *writer.getMessageChannel() == NetTurnRelayMessage::Join::kChannel );
     SW_EXPECT_LOG( "Net.MessageChannelChosenByCaller" );
-    SW_EXPECT_FALSE( writer.send( peers, 0, NetChannelKind::Unreliable ) );
+    SW_EXPECT_FALSE( writer.sendRaw( peers, NetSendTarget::connection( 0 ), NetChannelKind::Unreliable ) );
     SW_EXPECT_TRUE( peers._listSent.empty() );
-    SW_EXPECT_TRUE( writer.sendMessage( peers, 0 ) );
+    SW_EXPECT_TRUE( writer.send( peers, NetSendTarget::connection( 0 ) ) );
     SW_EXPECT_EQUAL( peers._listSent.size(), size_t{ 1 } );
 }
 

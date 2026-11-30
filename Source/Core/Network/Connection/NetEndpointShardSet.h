@@ -27,7 +27,7 @@ namespace sw
      *     vector<NetEndpoint*> listShard = { &first, &second };
      *     if ( shardSet.initialize( listShard, settings._maxConnections ) == false ) return false;
      *     router.poll( shardSet );                          // 두 샤드의 사건 · 메시지 — 연결 ID 는 접어 넣은 값
-     *     (void)shardSet.sendMessage( connectionID, ... ); // ID 가 샤드를 고른다
+     *     (void)shardSet.send( NetSendTarget::connection( connectionID ), ... ); // ID 가 샤드를 고른다
      * @endcode
      */
     class SW_API NetEndpointShardSet final : public INetPeers
@@ -51,11 +51,7 @@ namespace sw
         /** @brief 묶음의 연결 ID 가 든 샤드 번호입니다. 범위 밖이면 비었습니다. */
         optional<int32> findShardIndex( int32 connectionID ) const;
 
-        [[nodiscard]] bool sendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool trySendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool sendNotifiedMessage( int32 connectionID, const uint8* pData, int32 size, uint32 tag ) override;
-        int32              broadcast( NetChannelKind channel, const uint8* pData, int32 size, int32 exceptID = constant::invalid_index::kInt32 ) override;
-        void               disconnect( int32 connectionID, NetLinger linger ) override;
+        void disconnect( int32 connectionID, NetLinger linger ) override;
         /** @brief 샤드마다 꺼내 하나로 모읍니다. 모든 샤드의 사건이 모든 메시지보다 앞에 오고, 연결 ID 는 접어 넣은 값입니다. */
         void               pollInbound( NetInbound& outInbound ) override;
         bool               isServer() const override;
@@ -71,6 +67,8 @@ namespace sw
         void                          addSentKindStats( NetMessageKindStatsTable& outTable ) const override;
 
     private:
+        /** @brief 한 연결이면 그 샤드에, 모두면 샤드마다(뺄 연결은 그 샤드에서만 뺀다) 넘깁니다. */
+        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override;
         /** @brief 묶음의 연결 ID 를 샤드와 샤드 안의 ID 로 풉니다. 범위 밖이면 nullptr 입니다. */
         NetEndpoint* findShard( int32 connectionID, int32& outLocalConnectionID ) const;
 

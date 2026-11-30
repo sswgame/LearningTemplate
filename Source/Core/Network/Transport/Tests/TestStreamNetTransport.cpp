@@ -210,7 +210,7 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
 
     for ( int32 index = 0; index < 8; ++index )
     {
-        SW_REQUIRE_TRUE( client.sendMessage( 0, NetChannelKind::ReliableOrdered, vector<uint8>( 1, static_cast<uint8>( index ) ) ) );
+        SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, vector<uint8>( 1, static_cast<uint8>( index ) ) ) );
     }
     int32          received     = 0;
     int32          connectionID = -1;

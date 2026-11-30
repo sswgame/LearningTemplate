@@ -1,6 +1,12 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "trySendMessage": "INetPeers::send( NetSendTarget::connection( id ), channel, bytes, NetSendMode::failOnFull() ) · NetMessageWriter::send( peers, target, NetSendMode::failOnFull() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
+    "sendMessageToPeers": "NetMessageWriter::send( peers, NetSendTarget::peers() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
+    "sendToPeers": "NetMessageWriter::sendRaw( peers, NetSendTarget::peers(), channel ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
+    "broadcastDescribed": "NetMessageWriter::send( peers, NetSendTarget::all( exceptID ) ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
+    "sendMessageLocked": "NetEndpoint::sendLocked( id, channel, pData, size, NetSendMode ) — 창이 찼을 때 할 일은 NetSendMode 가 정한다(2026-12-01)",
+    "WindowFullPolicy": "NetSendMode — 창이 찼을 때 할 일과 전달 통지를 한 형식이 고른다(2026-12-01)",
     "spawnPrefabAt": "EditorAssetCommands::spawnPrefab( manager, path, EditorPrefabSpawnDesc{ ._pPose } ) — 프리팹 스폰은 입구 하나에 인자 묶음이다(2026-12-01)",
     "spawnPrefabWithoutUndo": "EditorAssetCommands::spawnPrefab( manager, path, EditorPrefabSpawnDesc{ ._undo = EditorSpawnUndo::Skip } ) — 프리팹 스폰은 입구 하나에 인자 묶음이다(2026-12-01)",
     "loadAnimationGraph": "EditorToolAssetCommands::loadToolDocument( AnimationGraphAsset&, path ) — 도구 문서 읽기는 형식으로 종류를 고르는 입구 하나다(2026-12-01)",

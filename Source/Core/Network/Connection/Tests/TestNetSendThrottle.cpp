@@ -51,7 +51,7 @@ namespace
             float32 _lastSendRate{ 0.0f };
         };
 
-        /** @brief 클라이언트가 신뢰 창을 늘 채워 두고(`trySendMessage`) @p seconds 동안 손 시각으로 돈다 — 서버가 받은 바이트와 클라이언트 송신 속도의 최저 · 마지막 값. */
+        /** @brief 클라이언트가 신뢰 창을 늘 채워 두고(`NetSendMode::failOnFull`) @p seconds 동안 손 시각으로 돈다 — 서버가 받은 바이트와 클라이언트 송신 속도의 최저 · 마지막 값. */
         static RunResult runSaturated( test::LoopbackCluster& cluster, float64 seconds )
         {
             const vector<uint8>   payload = NetTestUtil::makePatternMessage( 7u, kMessageSize );
@@ -60,7 +60,7 @@ namespace
             for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += kStep )
             {
                 int32 queuedCount = 0;
-                while ( queuedCount < 8 && cluster.getClient( 0 ).trySendMessage( 0, NetChannelKind::ReliableUnordered, payload ) )
+                while ( queuedCount < 8 && cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableUnordered, payload, NetSendMode::failOnFull() ) )
                 {
                     ++queuedCount; // 창이 차면 false — 늘 꽉 채워 둔다
                 }

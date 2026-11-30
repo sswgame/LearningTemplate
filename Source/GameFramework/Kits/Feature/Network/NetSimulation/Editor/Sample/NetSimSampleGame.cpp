@@ -183,7 +183,7 @@ namespace sw
                     body._listAvatar.push_back( state );
                 }
                 if ( _stateWriter.writeMessage<NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::StateMessage>( body ) )
-                    (void)_stateWriter.broadcastMessage( world.getPeers() ); // 보낸 수는 쓰지 않는다 — 못 보낸 틱은 다음 틱이 덮는다
+                    (void)_stateWriter.send( world.getPeers(), NetSendTarget::all() ); // 보낸 수는 쓰지 않는다 — 못 보낸 틱은 다음 틱이 덮는다
             }
 
         private:
@@ -395,7 +395,7 @@ namespace sw
                 if ( _inputWriter.writeMessage<NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::InputMessage>( body ) == false )
                     return; // 축은 범위로 잘랐으므로 닿지 않는다
                 ++_nextInputTick;
-                (void)_inputWriter.sendMessageToPeers( world.getPeers() ); // 못 보낸 입력은 다음 틱의 입력이 덮는다
+                (void)_inputWriter.send( world.getPeers(), NetSendTarget::peers() ); // 못 보낸 입력은 다음 틱의 입력이 덮는다
             }
 
             /** @brief 받은 목록의 아바타를 만들고 옮기며, 목록에서 빠진 아바타는 지웁니다. */

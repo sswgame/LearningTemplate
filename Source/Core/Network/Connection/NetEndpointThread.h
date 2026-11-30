@@ -4,7 +4,7 @@
  *        고정 주기로 돌지 않는다: 받을 것이 오거나, 다음 기한(재전송 · 타임아웃 · 유지 — `NetEndpoint::getNextUpdateTime`)이 되거나, 다른 스레드가 보낼 것을
  *        넣어 깨울 때(`INetTransport::wake`)까지만 잔다. ENet `enet_host_service` 의 제한 시간 · GameNetworkingSockets 의 다음 생각 시각과 같은 자리다.
  * @details 게임 스레드가 멈춰도(로딩 · 긴 프레임 · 중단점) 연결이 끊기지 않고, 받은 패킷의 확인이 프레임 간격만큼 늦지 않습니다(RTT 가 프레임
- *          길이를 포함하지 않는다). 게임은 아무 스레드에서나 `NetEndpoint::sendMessage` · `receiveMessage` · `pollEvents` 를 부릅니다 — `NetEndpoint`
+ *          길이를 포함하지 않는다). 게임은 아무 스레드에서나 `NetEndpoint::send` · `receiveMessage` · `pollEvents` 를 부릅니다 — `NetEndpoint`
  *          가 잠금으로 지킨다. 스레드가 도는 동안에는 `NetEndpoint::update` 를 직접 부르지 않습니다.
  *
  *          작업 스레드 풀(`TaskSubsystem`)에 맡기지 않는 까닭: 소켓을 기다리며 잠드는 일이라 풀의 워커 하나를 붙잡게 된다. 로그 · 파일 감시와 같은
@@ -42,7 +42,7 @@ namespace sw
      *     if ( host.initialize( &transport, settings ) == false ) return false;
      *     (void)host.listen();
      *     (void)netThread.start( &host );
-     *     // 게임 스레드: host.sendMessage( … ) · router.poll( host ) — update 는 부르지 않는다
+     *     // 게임 스레드: host.send( … ) · router.poll( host ) — update 는 부르지 않는다
      *     netThread.stop();
      *     host.disconnectAll();
      * @endcode

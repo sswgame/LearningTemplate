@@ -82,7 +82,7 @@ namespace sw
         static constexpr int32   kMaxReliablePerPacket      = 64;  ///< 패킷 하나에 싣는 신뢰 메시지 상한(보낸 패킷 기록이 힙을 쓰지 않게 한다).
         static constexpr int32   kMaxNotifiedPerPacket      = 8;   ///< 패킷 하나에 싣는 전달 통지 메시지 상한(넘는 것은 다음 패킷에 싣는다).
         static constexpr int32   kReliableWindow            = 256; ///< 확인되지 않은 신뢰 메시지의 상한. 넘으면 `sendMessage` 가 거절한다(막힘). 2 의 거듭제곱(`KeyedRingBuffer`).
-        static constexpr int32   kReliableBulkWindow        = 128; ///< `NetEndpoint::trySendMessage` 가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`sendMessage`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
+        static constexpr int32   kReliableBulkWindow        = 128; ///< `NetSendMode::Kind::FailOnFull` 보내기가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`CloseOnFull`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
         static constexpr uint32  kPacketWindow              = 256; ///< 보낸 · 받은 패킷을 기억하는 슬롯 수. 2 의 거듭제곱(`KeyedRingBuffer`).
         static constexpr int32   kPacketHeaderBits          = 16 + 16 + 32;
         static constexpr int32   kFastResendGap             = 3;    ///< 이만큼 뒤의 패킷이 확인됐는데 확인이 없으면 잃은 것으로 본다.

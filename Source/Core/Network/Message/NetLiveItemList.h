@@ -106,7 +106,7 @@ namespace sw
                         continue;
                     for ( const int32 connectionID : _joining.getConnections() )
                     {
-                        if ( writer.sendMessage( peers, connectionID ) )
+                        if ( writer.send( peers, NetSendTarget::connection( connectionID ) ) )
                             ++count._sentCount;
                         else
                             ++count._rejectedCount;

@@ -45,7 +45,7 @@ namespace
                 [this]( uint32 item )
             {
                 _writer.beginMessage<LiveTestMessage::Table, LiveTestMessage::End>().writeVarUint( item );
-                (void)_writer.broadcastMessage( _peers );
+                (void)_writer.send( _peers, NetSendTarget::all() );
             },
                 [this]( uint32 item )
             {
@@ -59,7 +59,7 @@ namespace
                 for ( const uint32 item : _listNew )
                 {
                     _writer.beginMessage<LiveTestMessage::Table, LiveTestMessage::Start>().writeVarUint( item );
-                    (void)_writer.broadcastMessage( _peers );
+                    (void)_writer.send( _peers, NetSendTarget::all() );
                     _live.add( item );
                     _listPlaying.push_back( item );
                 }

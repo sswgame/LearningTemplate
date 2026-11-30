@@ -51,7 +51,7 @@ namespace sw
             // 서버의 끝보다 먼저 끝났다 — 로컬 건너뛰기(`Cutscene.Skip`)다(제 속도로 끝났으면 서버도 곧 끝나 요청은 무해하다). 서버가 소유 연결로 검증한다.
             SequenceNetSkipRequestBody body;
             body._playID = play._playID;
-            if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>( body ) && _writer.sendMessage( *_pHost, 0 ) )
+            if ( _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) )
                 ++_stats._skipRequestCount;
             play._bSkipRequested = SW_TRUE;
         }

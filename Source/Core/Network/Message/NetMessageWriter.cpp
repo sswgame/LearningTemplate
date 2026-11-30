@@ -40,7 +40,7 @@ namespace sw
         if ( _state == State::Raw )
             return true;
         // 서술자가 있는 메시지를 다른 채널로 보내려 했다(또는 쓰다 만 바이트) — 호출부 결함이다.
-        SW_LOG_ERROR_ID( "Net.MessageChannelChosenByCaller", "NetMessageWriter: message kind 0x%02x has a descriptor channel - send it with sendMessage, not with a caller-chosen channel",
+        SW_LOG_ERROR_ID( "Net.MessageChannelChosenByCaller", "NetMessageWriter: message kind 0x%02x has a descriptor channel - send it with send, not with a caller-chosen channel",
                          _writer.getByteCount() > 0 ? static_cast<int32>( _writer.getBytes()[0] ) : constant::invalid_index::kInt32 );
         return false;
     }
@@ -63,78 +63,32 @@ namespace sw
         return true;
     }
 
-    bool NetMessageWriter::prepareDescribed( const INetPeers& peers, int32 connectionID )
+    int32 NetMessageWriter::sendRaw( INetPeers& peers, NetSendTarget target, NetChannelKind channel ) const
     {
-        return prepareDescribed( peers ) && ( _bWorldScoped == SW_FALSE || peers.isInWorld( connectionID ) );
+        return allowsCallerChannel() ? peers.send( target, channel, _writer.getBytes().data(), _writer.getByteCount() ) : 0;
     }
 
-    int32 NetMessageWriter::broadcastDescribed( INetPeers& peers, int32 exceptID )
+    int32 NetMessageWriter::send( INetPeers& peers, NetSendTarget target, NetSendMode mode )
     {
+        if ( prepareDescribed( peers ) == false )
+            return 0;
+        const uint8* pData = _writer.getBytes().data();
+        const int32  size  = _writer.getByteCount();
+        target             = peers.resolveTarget( target );
         if ( _bWorldScoped == SW_FALSE )
-            return peers.broadcast( _messageChannel, _writer.getBytes().data(), _writer.getByteCount(), exceptID );
+            return peers.send( target, _messageChannel, pData, size, mode );
+        // 월드 범위 메시지는 같은 월드의 연결에만 나간다 — 아니면 조용히 0 이다(들어오면 처리기가 상태를 처음부터 보낸다).
+        if ( target._kind == NetSendTarget::Kind::Connection )
+            return peers.isInWorld( target._connectionID ) ? peers.send( target, _messageChannel, pData, size, mode ) : 0;
         vector<int32> listConnection;
         peers.collectInWorld( listConnection );
         int32 sentCount = 0;
         for ( const int32 connectionID : listConnection )
         {
-            if ( connectionID != exceptID && peers.sendMessage( connectionID, _messageChannel, _writer.getBytes().data(), _writer.getByteCount() ) )
-                ++sentCount;
+            if ( connectionID != target._connectionID )
+                sentCount += peers.send( NetSendTarget::connection( connectionID ), _messageChannel, pData, size, mode );
         }
         return sentCount;
-    }
-
-    bool NetMessageWriter::send( INetPeers& peers, int32 connectionID, NetChannelKind channel ) const
-    {
-        return allowsCallerChannel() && peers.sendMessage( connectionID, channel, _writer.getBytes().data(), _writer.getByteCount() );
-    }
-
-    int32 NetMessageWriter::broadcast( INetPeers& peers, NetChannelKind channel, int32 exceptID ) const
-    {
-        return allowsCallerChannel() ? peers.broadcast( channel, _writer.getBytes().data(), _writer.getByteCount(), exceptID ) : 0;
-    }
-
-    int32 NetMessageWriter::sendToPeers( INetPeers& peers, NetChannelKind channel ) const
-    {
-        if ( allowsCallerChannel() == false )
-            return 0;
-        if ( peers.isServer() )
-            return peers.broadcast( channel, _writer.getBytes().data(), _writer.getByteCount(), constant::invalid_index::kInt32 );
-        return peers.sendMessage( 0, channel, _writer.getBytes().data(), _writer.getByteCount() ) ? 1 : 0;
-    }
-
-    bool NetMessageWriter::sendMessage( INetPeers& peers, int32 connectionID )
-    {
-        return prepareDescribed( peers, connectionID ) && peers.sendMessage( connectionID, _messageChannel, _writer.getBytes().data(), _writer.getByteCount() );
-    }
-
-    bool NetMessageWriter::trySendMessage( INetPeers& peers, int32 connectionID )
-    {
-        return prepareDescribed( peers, connectionID ) && peers.trySendMessage( connectionID, _messageChannel, _writer.getBytes().data(), _writer.getByteCount() );
-    }
-
-    int32 NetMessageWriter::broadcastMessage( INetPeers& peers, int32 exceptID )
-    {
-        return prepareDescribed( peers ) ? broadcastDescribed( peers, exceptID ) : 0;
-    }
-
-    int32 NetMessageWriter::sendMessageToPeers( INetPeers& peers )
-    {
-        if ( peers.isServer() )
-            return broadcastMessage( peers );
-        return sendMessage( peers, 0 ) ? 1 : 0;
-    }
-
-    bool NetMessageWriter::sendNotifiedMessage( INetPeers& peers, int32 connectionID, uint32 tag )
-    {
-        if ( prepareDescribed( peers, connectionID ) == false )
-            return false;
-        if ( _messageChannel != NetChannelKind::Unreliable )
-        {
-            SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "NetMessageWriter: message kind 0x%02x is not an unreliable message - delivery notices only ride unreliable messages",
-                             static_cast<int32>( _writer.getBytes()[0] ) );
-            return false;
-        }
-        return peers.sendNotifiedMessage( connectionID, _writer.getBytes().data(), _writer.getByteCount(), tag );
     }
 
     optional<NetQueuedMessage> NetMessageWriter::makeQueuedMessage() const

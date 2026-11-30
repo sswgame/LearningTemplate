@@ -197,7 +197,7 @@ namespace sw
     {
         vector<NetEndpointEvent>        _listEvent{};
         vector<NetInboundMessage>       _listMessage{};
-        vector<NetDeliveryNotification> _listDeliveryNotification{}; ///< 판정이 난 전달 통지(`INetPeers::sendNotifiedMessage`). 연결 ID 가 채워져 있다
+        vector<NetDeliveryNotification> _listDeliveryNotification{}; ///< 판정이 난 전달 통지(`NetSendMode::Kind::Notified`). 연결 ID 가 채워져 있다
         vector<uint8>                   _bytes{};
 
         void clear()
@@ -213,10 +213,54 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 메시지를 보낼 곳입니다(`INetPeers::send` · `NetMessageWriter::send`). 한 연결, 연결된 모두(하나 제외 가능), 상대 모두 중 하나다.
+     * @details 대상마다 함수를 따로 두면 보내기 방식(`NetSendMode`)이 늘 때마다 함수가 곱으로 는다. 언리얼 Iris 가 수신자 목록을 인자로 받는 것과 같은 자리다.
+     */
+    struct NetSendTarget
+    {
+        enum class Kind : uint8
+        {
+            Connection = 0, ///< `_connectionID` 하나
+            All,            ///< 연결된 모두. `_connectionID` 는 뺄 연결(없으면 `kInt32` 무효 값)
+            Peers           ///< 상대 모두 — 서버는 연결된 모두, 클라이언트는 서버(연결 0). `INetPeers::resolveTarget` 이 위 둘 중 하나로 바꾼다
+        };
+
+        static constexpr NetSendTarget connection( int32 connectionID ) { return NetSendTarget{ connectionID, Kind::Connection }; }
+        static constexpr NetSendTarget all( int32 exceptID = constant::invalid_index::kInt32 ) { return NetSendTarget{ exceptID, Kind::All }; }
+        static constexpr NetSendTarget peers() { return NetSendTarget{ constant::invalid_index::kInt32, Kind::Peers }; }
+
+        int32 _connectionID{ constant::invalid_index::kInt32 };
+        Kind  _kind{ Kind::Connection };
+    };
+
+    /**
+     * @brief 신뢰 창이 찼을 때 할 일과 전달 통지를 고르는 보내기 방식입니다. 기본값은 `CloseOnFull` 이다.
+     * @details 신뢰 메시지를 조용히 버리면 받는 쪽의 순서가 영영 끊긴다(락스텝 입력 · 체크섬이 멈춘다, 감사 N-3). 그래서 기본은 결과를 버려도 연결을 닫는 쪽이다.
+     *          창이 찬 것을 역압으로 직접 다루는 쪽(대기열을 든 중계 · 관심 영역 복제)은 `FailOnFull` 을 쓴다.
+     */
+    struct NetSendMode
+    {
+        enum class Kind : uint8
+        {
+            CloseOnFull = 0, ///< 신뢰 창이 차 넣지 못하면 그 연결을 `NetDisconnectReason::ReliableOverflow` 로 닫는다
+            FailOnFull,      ///< 신뢰 창의 몫(`NetConnection::kReliableBulkWindow`)이 차면 닫지 않고 넣지 않는다. 부른 쪽이 들고 다음 틱에 다시 보낸다
+            Notified         ///< 비신뢰 메시지에 전달 통지 `_notifyTag` 를 단다(언리얼 `PacketNotify`). 판정은 `NetInbound::_listDeliveryNotification` 로 온다
+        };
+
+        static constexpr NetSendMode closeOnFull() { return NetSendMode{}; }
+        static constexpr NetSendMode failOnFull() { return NetSendMode{ 0, Kind::FailOnFull }; }
+        static constexpr NetSendMode notified( uint32 tag ) { return NetSendMode{ tag, Kind::Notified }; }
+
+        uint32 _notifyTag{ 0 }; ///< `Notified` 에서만 쓴다
+        Kind   _kind{ Kind::CloseOnFull };
+    };
+
+    /**
      * @class INetPeers
      * @brief 키트 · 라우터가 연결에 보내고 연결을 묻는 창구입니다. 엔드포인트 하나(`NetEndpoint`)도, 포트 샤드 여럿을 묶은 것(`NetEndpointShardSet`)도 이 모양입니다.
      * @details 키트는 엔드포인트가 몇 개인지 모른다 — 연결 ID 만 다룬다. 샤드 묶음은 연결 ID 에 샤드 번호를 접어 넣으므로(`NetEndpointShardSet`) 같은 ID 가 두 샤드에서 겹치지 않는다.
      *          스레드: 구현은 모든 함수를 어느 스레드에서나 부를 수 있게 한다(`NetEndpoint` 의 잠금 약속과 같다). `pollInbound` 만 한 스레드(라우터를 poll 하는 게임 스레드)가 부른다.
+     *          보내기 입구는 `send` 하나다. 대상(`NetSendTarget`)과 방식(`NetSendMode`)을 인자로 받는다(언리얼 `UNetConnection::SendRawBunch` 한 입구에 신뢰 여부가 깃발인 것과 같다).
      */
     class SW_API INetPeers
     {
@@ -228,31 +272,17 @@ namespace sw
         INetPeers& operator=( const INetPeers& ) = delete;
 
         /**
-         * @brief 메시지를 보냅니다. 신뢰 창이 차 신뢰 메시지를 넣지 못하면 그 연결을 `NetDisconnectReason::ReliableOverflow` 로 닫고 false 입니다.
-         * @details 신뢰 메시지를 조용히 버리면 받는 쪽의 순서가 영영 끊긴다(락스텝 입력 · 체크섬이 멈춘다, 감사 N-3) — 결과를 버려도 안전하게 닫는다. 창이 찬 것을
-         *          역압으로 직접 다루는 쪽(대기열을 든 중계 · 관심 영역 복제)은 `trySendMessage` 를 쓴다.
+         * @brief @p target 에 메시지를 넣습니다. 반환값은 넣은 연결 수입니다(한 연결이면 0 또는 1).
+         * @details `Peers` 는 여기서 역할에 맞게 바꾼다. `Notified` 는 `NetChannelKind::Unreliable` 로만 보낸다 — 다른 채널이면 오류 로그와 0 이다.
+         *          연결이 없거나 메시지가 틀리면 0 이고 통지도 나지 않는다.
          */
-        [[nodiscard]] virtual bool sendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size ) = 0;
-        [[nodiscard]] bool         sendMessage( int32 connectionID, NetChannelKind channel, const vector<uint8>& buffer )
+        [[nodiscard]] int32 send( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode = NetSendMode{} );
+        [[nodiscard]] int32 send( NetSendTarget target, NetChannelKind channel, const vector<uint8>& buffer, NetSendMode mode = NetSendMode{} )
         {
-            return sendMessage( connectionID, channel, buffer.data(), static_cast<int32>( buffer.size() ) );
+            return send( target, channel, buffer.data(), static_cast<int32>( buffer.size() ), mode );
         }
-        /**
-         * @brief `sendMessage` 와 같되 신뢰 창의 몫(`NetConnection::kReliableBulkWindow`)이 차면 닫지 않고 false 만 돌려줍니다. 부른 쪽이 남은 것을 들고 다음 틱에 다시 보낸다.
-         * @details 창의 나머지는 `sendMessage` 의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채워, 그사이의 작은 메시지 하나가 연결을 닫지 않게 한다.
-         */
-        [[nodiscard]] virtual bool trySendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size ) = 0;
-        [[nodiscard]] bool         trySendMessage( int32 connectionID, NetChannelKind channel, const vector<uint8>& buffer )
-        {
-            return trySendMessage( connectionID, channel, buffer.data(), static_cast<int32>( buffer.size() ) );
-        }
-        /**
-         * @brief 비신뢰 메시지를 전달 통지 @p tag 를 달아 보냅니다(`NetConnection::sendNotifiedMessage`). 판정은 `pollInbound` 의 `_listDeliveryNotification` 로 옵니다.
-         * @details 키트가 "받았다" 확인 메시지를 따로 주고받지 않게 하는 창구다(언리얼 `PacketNotify`). 연결이 없거나 메시지가 틀리면 false 이고 통지도 나지 않는다.
-         */
-        [[nodiscard]] virtual bool sendNotifiedMessage( int32 connectionID, const uint8* pData, int32 size, uint32 tag ) = 0;
-        /** @brief 연결된 모두에게 보냅니다. @p exceptID 는 제외합니다(-1 이면 제외 없음). 반환값은 보낸 수입니다. */
-        virtual int32 broadcast( NetChannelKind channel, const uint8* pData, int32 size, int32 exceptID = constant::invalid_index::kInt32 ) = 0;
+        /** @brief `Peers` 를 역할에 맞게 바꿉니다(서버는 연결된 모두, 클라이언트는 연결 0). 다른 대상은 그대로입니다. */
+        NetSendTarget resolveTarget( NetSendTarget target ) const;
         /** @brief 연결을 닫습니다. @p linger 만큼 확인되지 않은 신뢰 메시지를 비운 뒤 닫힘 사건이 나고, 그동안의 상태는 Disconnecting 입니다. 이미 닫는 중이면 짧은 쪽이 남습니다. */
         virtual void disconnect( int32 connectionID, NetLinger linger ) = 0;
         /** @brief 쌓인 연결 사건과 받은 메시지를 모두 꺼냅니다(`NetEndpoint::pollInbound` 와 같은 약속 — 사건이 메시지보다 앞에 온다). */
@@ -291,6 +321,13 @@ namespace sw
 
         /** @brief 큐에 넣은 메시지의 종류별 셈입니다. @p outTable 에 더합니다(샤드 묶음은 샤드마다 더한다) — 새로 셀 때는 빈 표를 넘긴다. */
         virtual void addSentKindStats( NetMessageKindStatsTable& outTable ) const = 0;
+
+    protected:
+        /**
+         * @brief 구현이 메시지를 넣습니다. @p target 은 `Connection` 이나 `All` 이고(`send` 가 `Peers` 를 바꿨다), `Notified` 의 채널은 `Unreliable` 이다.
+         * @details 공개 입구(`send`)는 가상이 아니라 구현이 같은 이름을 다시 적지 않는다 — 오버로드 가림이 없어 버퍼 판을 구현마다 다시 적지 않는다.
+         */
+        virtual int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) = 0;
 
     private:
         unordered_set<int32> _setInWorld{}; ///< 같은 월드에 있는 연결(서버)
@@ -385,21 +422,13 @@ namespace sw
         /** @brief `update` 스레드 역할을 놓습니다(그 스레드가 끝날 때) — 다음에 `update` 를 부르는 스레드가 받는다. */
         void releaseUpdateThread() { _updateThread.unbind(); }
 
-        [[nodiscard]] bool sendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size ) SW_EXCLUDES_LOCK( _mutex ) override;
-        [[nodiscard]] bool trySendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size ) SW_EXCLUDES_LOCK( _mutex ) override;
-        [[nodiscard]] bool trySendMessage( int32 connectionID, NetChannelKind channel, const vector<uint8>& buffer )
-        {
-            return trySendMessage( connectionID, channel, buffer.data(), static_cast<int32>( buffer.size() ) );
-        }
-        [[nodiscard]] bool sendNotifiedMessage( int32 connectionID, const uint8* pData, int32 size, uint32 tag ) SW_EXCLUDES_LOCK( _mutex ) override;
-        [[nodiscard]] bool sendMessage( int32 connectionID, NetChannelKind channel, const vector<uint8>& buffer )
-        {
-            return sendMessage( connectionID, channel, buffer.data(), static_cast<int32>( buffer.size() ) );
-        }
-        /** @brief 연결된 모두에게 보냅니다. @p exceptID 는 제외합니다. 반환값은 보낸 수입니다. */
-        int32 broadcast( NetChannelKind channel, const uint8* pData, int32 size, int32 exceptID = constant::invalid_index::kInt32 ) SW_EXCLUDES_LOCK( _mutex ) override;
         /**
-         * @brief 지금까지 보내기 큐에 넣은 메시지의 종류별 셈을 @p outTable 에 더합니다(`sendMessage` · `broadcast` 가 연결마다 센다 — 받은 쪽 셈은 `NetMessageRouter::getKindStats`).
+         * @brief 한 엔드포인트 잠금 안에서 대상의 연결마다 넣고, 깨우기는 잠금을 놓은 뒤 한 번 합니다. 키트는 `send` 를 부른다.
+         * @details 공개인 까닭: 감싸는 쪽(`NetEndpointShardSet`)이 자기 `send` 에서 이미 확인한 인자를 `final` 형식으로 바로 넘겨 가상 호출을 한 번 더 하지 않게 한다.
+         */
+        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
+        /**
+         * @brief 지금까지 보내기 큐에 넣은 메시지의 종류별 셈을 @p outTable 에 더합니다(`send` 가 연결마다 센다 — 받은 쪽 셈은 `NetMessageRouter::getKindStats`).
          * @details 큐에 넣은 것을 센다. 대역폭에 막혀 늦게 나가거나 다시 보낸 바이트는 연결 통계(`NetConnectionStats`)의 몫이다. 잠금을 잡고 표 하나(4 KiB)를 더한다 — `net.stats` 처럼 느리게 묻는 쪽이 쓴다.
          */
         void addSentKindStats( NetMessageKindStatsTable& outTable ) const SW_EXCLUDES_LOCK( _mutex ) override;
@@ -723,13 +752,8 @@ namespace sw
         /** @brief 게임 스레드가 꺼낸 Disconnected 사건의 슬롯을 다시 줄 수 있게 합니다(`NetEndpointSlot::_bReleasePending`). */
         void releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent ) SW_REQUIRES_LOCK( _mutex );
         void finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 신뢰 창이 찼을 때 할 일입니다(`sendMessage` 는 닫고 `trySendMessage` 는 알리기만 한다). */
-        enum class WindowFullPolicy : uint8
-        {
-            Close,
-            Report
-        };
-        bool sendMessageLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, WindowFullPolicy policy ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 연결 하나에 넣습니다. 창이 찼을 때 할 일은 @p mode 가 정한다. */
+        bool sendLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_REQUIRES_LOCK( _mutex );
         void takePending( OutgoingBatch& outBatch, vector<FinishedConnect>& outListFinished ) SW_REQUIRES_LOCK( _mutex );
 
         // 잠금 밖에서 부른다.
@@ -762,7 +786,7 @@ namespace sw
         vector<DeferredWarning> _listDeferredWarning            SW_GUARDED_BY( _mutex );        ///< 잠금 안(`handlePacket`)에서 모은 경고. `update` 가 잠금을 놓은 뒤 쓴다.
         vector<ClosingRecord> _listClosing                      SW_GUARDED_BY( _mutex );        ///< 끊김 알림을 보내고 닫은 연결(오래된 것이 앞).
         NetEndpointConfig _settings                             SW_GUARDED_BY( _mutex );
-        NetMessageKindStatsTable _sentKindStats                 SW_GUARDED_BY( _mutex ); ///< `sendMessageLocked` 가 큐에 넣은 메시지마다 더한다.
+        NetMessageKindStatsTable _sentKindStats                 SW_GUARDED_BY( _mutex ); ///< `sendLocked` 가 큐에 넣은 메시지마다 더한다.
         vector<int32> _listDueSlot                              SW_GUARDED_BY( _mutex ); ///< `updateSlots` 가 이번에 볼 슬롯 번호(버퍼를 다시 쓴다).
         INetTransport* _pTransport                              SW_GUARDED_BY( _mutex );
         uint64 _rejectedPacketCount                             SW_GUARDED_BY( _mutex );

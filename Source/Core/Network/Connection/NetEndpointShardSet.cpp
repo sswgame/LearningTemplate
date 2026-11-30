@@ -71,35 +71,16 @@ namespace sw
         return _listShard[static_cast<size_t>( *shardIndex )];
     }
 
-    bool NetEndpointShardSet::sendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
+    int32 NetEndpointShardSet::sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         int32        localConnectionID = constant::invalid_index::kInt32;
-        NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
-        return pShard != nullptr && pShard->sendMessage( localConnectionID, channel, pData, size );
-    }
-
-    bool NetEndpointShardSet::trySendMessage( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
-    {
-        int32        localConnectionID = constant::invalid_index::kInt32;
-        NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
-        return pShard != nullptr && pShard->trySendMessage( localConnectionID, channel, pData, size );
-    }
-
-    bool NetEndpointShardSet::sendNotifiedMessage( int32 connectionID, const uint8* pData, int32 size, uint32 tag )
-    {
-        int32        localConnectionID = constant::invalid_index::kInt32;
-        NetEndpoint* pShard            = findShard( connectionID, localConnectionID );
-        return pShard != nullptr && pShard->sendNotifiedMessage( localConnectionID, pData, size, tag );
-    }
-
-    int32 NetEndpointShardSet::broadcast( NetChannelKind channel, const uint8* pData, int32 size, int32 exceptID )
-    {
-        int32              exceptLocalID = constant::invalid_index::kInt32;
-        const NetEndpoint* pExceptShard  = findShard( exceptID, exceptLocalID );
-        int32              sentCount     = 0;
+        NetEndpoint* pTargetShard      = findShard( target._connectionID, localConnectionID );
+        if ( target._kind == NetSendTarget::Kind::Connection )
+            return pTargetShard != nullptr ? pTargetShard->sendTo( NetSendTarget::connection( localConnectionID ), channel, pData, size, mode ) : 0;
+        int32 sentCount = 0;
         for ( NetEndpoint* pShard : _listShard )
         {
-            sentCount += pShard->broadcast( channel, pData, size, pShard == pExceptShard ? exceptLocalID : constant::invalid_index::kInt32 );
+            sentCount += pShard->sendTo( NetSendTarget::all( pShard == pTargetShard ? localConnectionID : constant::invalid_index::kInt32 ), channel, pData, size, mode );
         }
         return sentCount;
     }

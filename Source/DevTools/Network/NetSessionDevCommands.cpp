@@ -92,8 +92,7 @@ namespace sw
                 {
                     for ( int32 index = 0; index < messageCount; ++index )
                     {
-                        const bool bSent = trafficWriter.trySendMessage( pSession->getPeers(), connectionID );
-                        sentCount += bSent ? 1 : 0;
+                        sentCount += trafficWriter.send( pSession->getPeers(), NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() );
                     }
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
