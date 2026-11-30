@@ -36,6 +36,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -656,6 +657,26 @@ namespace sw
         }
 
         /**
+         * @brief 렌더러의 뷰 기록(TAA · 노출 · 지터 순번 — `IEngineRenderDriver::discardViewTargets`)을 버리고, 새 기록의 첫 프레임을 그린 때의 그린 프레임 수를 적습니다.
+         * @details 렌더 정착 대기에서 에셋 일이 처음 0 이 된 프레임에 한 번 부른다. 그 전의 기록에는 텍스처 · PSO 를 기다리며 덜 그린 프레임이 남는데, 그 수는
+         *          프로세스 안 캐시 상태(같은 에셋을 처음 쓰는가)에 따라 실행마다 다르다. 정착 조건(TAA 정지 프레임 · 지터 위상 0)은 버린 뒤부터 다시 세므로 사진의 기록은
+         *          늘 "다 그린 프레임 N 장" 이다. 언리얼이 카메라 컷(`bCameraCut`)에서 `FSceneViewState` 기록을 버리는 자리이고, 시나리오가 손으로 넣던 `camera.cut` 과 같은 일이다.
+         *          그리는 렌더러가 없으면 버릴 기록이 없다 — 기다릴 프레임 없이 지나간다.
+         */
+        static void restartViewHistory( AutomationStepTimeline& run )
+        {
+            IEngineRenderDriver* const pRenderDriver = engine::findSubsystem<IEngineRenderDriver>();
+            if ( pRenderDriver == nullptr || pRenderDriver->findRenderThread() == nullptr )
+            {
+                run._historyRestartPresentedFrames = 0u;
+                return;
+            }
+            // 받은 패킷을 다 그린 뒤 버린다(`EngineRenderDriver::discardViewTargets`). 그래서 이 프레임의 패킷이 새 기록의 첫 프레임이다.
+            pRenderDriver->discardViewTargets();
+            run._historyRestartPresentedFrames = RenderPresentCounter::read() + 1u;
+        }
+
+        /**
          * @brief 렌더 정착: 화면 덮개(`AutomationBlocker::findCaptureBlocker`: 로딩 화면 · 화면 페이드)가 걷히고, 에셋 일이 0 이고, 정착 조건(`AutomationBlocker::findStabilityCondition`:
          *        TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
@@ -664,35 +685,43 @@ namespace sw
          *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 카메라가 계속 움직이면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 바로 진다.
          *          움직이는 장면은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나
          *          `stability="None"` 사진 앞 자리를 잡으면 그 장면의 상태가 아니어서, 사진이 아닌 대기도 덮개를 기다린다.
+         *          덮개가 걷히고 에셋 일이 처음 0 이 된 프레임에 뷰 기록을 새로 시작한다(`restartViewHistory`). 그래서 정착 조건이 세는 기록에는 다 그린 프레임만 든다.
          */
         static AutomationStepHold holdForRenderStable( AutomationRunner& runner, const AutomationStep& step, InputSubsystem& input )
         {
             const AutomationRunPolicy* pPolicy = runner.loadRunPolicy( step );
             if ( pPolicy == nullptr )
                 return AutomationStepHold::Skip;
+            AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( runner.findActiveObjectManager() );
             const AutomationWaitingCondition cover           = AutomationBlocker::findCaptureBlocker();
+            if ( pendingJobCount == 0 && cover.isWaiting() == false && run._historyRestartPresentedFrames.has_value() == false )
+                restartViewHistory( run );
+            const uint64 presentedFrames = RenderPresentCounter::read();
+            // 새 기록의 첫 프레임을 그리기 전에는 정착 값이 버리기 전 기록의 것이다 — 그 값으로 놓지 않는다.
+            const bool                       bRestartPending = run._historyRestartPresentedFrames.has_value() && presentedFrames < *run._historyRestartPresentedFrames;
             const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findStabilityCondition();
-            if ( pendingJobCount == 0 && condition.isWaiting() == false )
+            if ( pendingJobCount == 0 && bRestartPending == false && condition.isWaiting() == false )
             {
-                runner._run._stabilityStallClock.reset();
+                run._stabilityStallClock.reset();
+                run._historyRestartPresentedFrames.reset();                                   // 다음 정착 대기가 다시 새로 시작한다
                 return runner.holdUntilReady( step, input, true, 0, "the render to settle" ); // 놓는다 — 붙잡은 프레임 수를 남기고 0 으로 되돌린다
             }
-            const uint64 presentedFrames = RenderPresentCounter::read();
-            if ( presentedFrames != runner._run._stabilityPresentedFrames )
+            if ( presentedFrames != run._stabilityPresentedFrames )
             {
-                runner._run._stabilityPresentedFrames = presentedFrames;
-                // 덮개 · 에셋 일은 바깥 일이라 정지 시한을 세지 않는다(위 설명).
-                (void)runner._run._stabilityStallClock.advance( pendingJobCount > 0 || cover.isWaiting() ? nullptr : condition._pName, condition._progress );
+                run._stabilityPresentedFrames = presentedFrames;
+                // 덮개 · 에셋 일 · 기록을 버린 프레임의 렌더 큐는 바깥 일이라 정지 시한을 세지 않는다(위 설명).
+                (void)run._stabilityStallClock.advance( pendingJobCount > 0 || cover.isWaiting() || bRestartPending ? nullptr : condition._pName, condition._progress );
             }
-            const string                             conditionName = condition.isWaiting() ? string( condition._pName ) : string( "Assets.Pending" );
+            const string                             conditionName = cover.isWaiting() || ( bRestartPending == false && condition.isWaiting() ) ? string( condition._pName )
+                                                                                                                                                : string( bRestartPending ? "ViewHistoryRestart" : "Assets.Pending" );
             StringBuilder<constant::buffer::kMax256> repeatKeyBuilder;
             repeatKeyBuilder.appendFormat( "%# %#", step._kind, conditionName );
             const string_view repeatKey = repeatKeyBuilder.view();
-            if ( runner._run._stabilityStallClock.getUnchangedCount() >= pPolicy->_stallFrames )
+            if ( run._stabilityStallClock.getUnchangedCount() >= pPolicy->_stallFrames )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "the render did not settle - %# made no progress for %# drawn frame(s): %#", conditionName.c_str(), runner._run._stabilityStallClock.getUnchangedCount(),
+                textBuilder.appendFormat( "the render did not settle - %# made no progress for %# drawn frame(s): %#", conditionName.c_str(), run._stabilityStallClock.getUnchangedCount(),
                                           condition._pWhat != nullptr ? condition._pWhat : "" );
                 runner.giveUpWait( step, AutomationFailureKind::WaitStalled, textBuilder.view(), repeatKey );
                 return AutomationStepHold::Skip;
@@ -702,6 +731,8 @@ namespace sw
                 waitingForBuilder.appendFormat( "the render to settle (covered by %#)", cover._pName );
             else if ( pendingJobCount > 0 )
                 waitingForBuilder.appendFormat( "the render to settle (%# asset job(s) pending)", pendingJobCount );
+            else if ( bRestartPending )
+                waitingForBuilder.append( "the render to settle (the view history restarted - waiting for its first drawn frame)" );
             else
                 waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName.c_str(), condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
             const string             waitingFor = string( waitingForBuilder.view() );
