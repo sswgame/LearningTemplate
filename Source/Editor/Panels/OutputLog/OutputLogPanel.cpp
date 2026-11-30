@@ -554,10 +554,10 @@ namespace sw::editor
         {
             const EditorPointerState pointer = EditorInputGUI::readPointer();
             if ( pointer.wasPressed( EditorMouseButton::Left ) )
-                _selection.press( static_cast<uint32>( rowIndex ), pointer.hasModifier( ModifierKey::Shift ) );
+                _selection.press( static_cast<uint32>( rowIndex ), SelectionModeInfo::fromModifiers( pointer._modifierMask ) );
             else if ( pointer.wasPressed( EditorMouseButton::Right ) && _selection.isSelected( static_cast<uint32>( rowIndex ) ) == false )
             {
-                _selection.press( static_cast<uint32>( rowIndex ), false );
+                _selection.press( static_cast<uint32>( rowIndex ), SelectionMode::Replace );
                 _selection.release();
             }
             else if ( _selection.isDragging() )

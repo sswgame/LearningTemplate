@@ -17,6 +17,7 @@
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/Graphics/View/SceneViewQuery.h"
 
 namespace sw
 {
@@ -154,10 +155,10 @@ namespace sw
         /** @brief 지난 `endFrame` 이 확정한 글자 목록입니다. */
         const vector<DebugText>& getVisibleTexts() const { return _listVisibleText; }
         /**
-         * @brief 보이는 선과 구를 선분으로 이어 붙입니다. 구는 축마다 대원 하나(`kSphereCircleSegmentCount` 개의 선분), 2D 뷰(@p bFlat2D)면 XY 원 하나입니다.
+         * @brief 보이는 선과 구를 선분으로 이어 붙입니다. 구는 축마다 대원 하나(`kSphereCircleSegmentCount` 개의 선분), 2D 뷰(@p dimension 이 `Flat2D`)면 XY 원 하나입니다.
          * @details 에디터 씬 뷰(`debug_draw` 시각화)와 게임 뷰 겹치기(`DebugDrawCanvasOverlay`)가 이 한 규칙으로 그린다. @p outListLine 을 비우지 않고 뒤에 붙인다.
          */
-        void appendVisibleSegments( bool bFlat2D, vector<DebugLine>& outListLine ) const;
+        void appendVisibleSegments( ViewDimension dimension, vector<DebugLine>& outListLine ) const;
         /** @brief 엔진 창구(`IDebugDrawQueue` — 엔진 루프 · 원점 이동 · HUD 범주 · 물리 · 내비 선이 넣는다)로 이 큐를 봅니다. 등록이 이것을 그 칸에 건다. */
         IDebugDrawQueue& getEngineView() { return _engineView; }
 

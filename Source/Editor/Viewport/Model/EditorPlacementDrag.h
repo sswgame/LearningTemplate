@@ -14,6 +14,7 @@
 
 #include "Editor/Common/EditorExports.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -93,9 +94,9 @@ namespace sw::editor
          * @brief @p assetPath 를 @p pRay(커서 레이, 캔버스 밖이면 nullptr) 아래에 놓을 자리를 찾습니다. 활성 씬이 없으면 false 입니다.
          * @param snapStep 0 보다 크면 바닥 두 축을 이 간격에 맞춘다.
          */
-        [[nodiscard]] bool query( const string& assetPath, const Ray* pRay, bool b2DMode, float32 snapStep, EditorPlacementGhost& outGhost );
+        [[nodiscard]] bool query( const string& assetPath, const Ray* pRay, ViewDimension dimension, float32 snapStep, EditorPlacementGhost& outGhost );
         /** @brief 놓였다 — 놓을 수 없는 종류는 열고, 플레이 중이면 거절하고, 표면이 있으면 @p yaw 로 돌려 만든다. */
-        EditorPlacementDropResult drop( const string& assetPath, const EditorPlacementGhost& ghost, float32 yaw, bool b2DMode );
+        EditorPlacementDropResult drop( const string& assetPath, const EditorPlacementGhost& ghost, float32 yaw, ViewDimension dimension );
         /** @brief 놓기 결과를 통계에 적습니다(ImGui · 씬 없이 테스트한다). */
         static void recordDrop( EditorPlacementDropResult result, const EditorPlacementGhost& ghost, EditorPlacementStats& inoutStats );
         /**
@@ -106,7 +107,7 @@ namespace sw::editor
 
     private:
         /** @brief 정적 물리 사본을 만듭니다(3D 만). 매니저가 바뀌었으면 새로 만든다. */
-        void prepare( GameObjectManager* pManager, bool b2DMode );
+        void prepare( GameObjectManager* pManager, ViewDimension dimension );
 
     private:
         unique_ptr<IPhysicsScene3D> _pDragPhysics;  ///< 끄는 동안만 사는 정적 물리 사본(3D)

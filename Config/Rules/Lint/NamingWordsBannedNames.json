@@ -4724,6 +4724,16 @@
     "postEventAt": "postEvent — 자리는 이름이 아니라 위치 인자(optional<float3>)로 고른다 — postEvent · queueEvent 하나(2026-12-01)",
     "createPlacedTexture2DNative": "createTextureNative — 힙 · 오프셋은 서술 칸 RHITextureDesc::_placement 로 받는다(2026-12-01)",
     "createPlacedTexture2D": "createTexture — 힙 · 오프셋은 서술 칸 RHITextureDesc::_placement 로 받는다(D3D12 CreatePlacedResource 도 서술과 함께 받는다)(2026-12-01)",
+    "EditorPickSelectMode": "SelectionMode — 선택 모드 열거는 Editor/Common/Workspace/Selection/SelectionMode.h 하나다(View 가 쓰는 잎 헤더, 언리얼 뷰포트 · 아웃라이너의 선택 연산)(2026-12-01)",
+    "toSelectionMode": "SelectionModeInfo::fromModifiers — 두 열거 사이 변환이 없어졌다. 수정 키 → 모드는 SelectionModeInfo 한 곳(2026-12-01)",
+    "readSelectMode": "SelectionModeInfo::fromModifiers — 수정 키 → 선택 모드는 SelectionModeInfo 한 곳(2026-12-01)",
+    "_b2DMode": "_viewDimension — 2D/3D 는 ViewDimension 열거(Engine/Graphics/View/SceneViewQuery.h, 언리얼 ELevelViewportType)(2026-12-01)",
+    "b2DMode": "ViewDimension dimension — 2D/3D 는 ViewDimension 열거(2026-12-01)",
+    "_bIs2DMode": "_viewDimension — 도구 막대의 2D/3D 고르기는 ViewDimension 열거(2026-12-01)",
+    "_bFlat2D": "_cameraDimension — 카메라에서 판정한 차원은 ViewDimension 열거(SceneViewQuery::computeDimension)(2026-12-01)",
+    "bFlat2D": "ViewDimension dimension — 2D/3D 는 ViewDimension 열거(2026-12-01)",
+    "isFlat2DView": "SceneViewQuery::computeDimension — 카메라 차원 판정은 뷰 질의의 주인이 한다(2026-12-01)",
+    "appendDebugDrawSegments": "EditorWorldSegment::appendDebugDraw — 선분을 만드는 함수는 선분 형식의 정적 멤버다(주인 우선)(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

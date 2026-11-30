@@ -322,13 +322,13 @@ namespace sw
         VectorUtil::sort( outListCategory, HashedStringLexicalLess{} );
     }
 
-    void DebugDrawQueueSubsystem::appendVisibleSegments( bool bFlat2D, vector<DebugLine>& outListLine ) const
+    void DebugDrawQueueSubsystem::appendVisibleSegments( ViewDimension dimension, vector<DebugLine>& outListLine ) const
     {
         outListLine.insert( outListLine.end(), _listVisibleLine.begin(), _listVisibleLine.end() );
 
         // 구는 축마다 대원 하나씩 — 어느 방향에서 봐도 윤곽이 보인다. 2D 뷰는 XY 원 하나다.
         constexpr float32 kStep       = ( MathUtil::kPi * 2.0f ) / static_cast<float32>( kSphereCircleSegmentCount );
-        const uint32      circleCount = bFlat2D ? 1u : 3u;
+        const uint32      circleCount = dimension == ViewDimension::Flat2D ? 1u : 3u;
         for ( const DebugSphere& sphere : _listVisibleSphere )
         {
             for ( uint32 axisIndex = 0; axisIndex < circleCount; ++axisIndex )

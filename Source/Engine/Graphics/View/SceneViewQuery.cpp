@@ -135,4 +135,14 @@ namespace sw
         }
         return bAny;
     }
+
+    ViewDimension SceneViewQuery::computeDimension( bool bOrthographic, const float4x4& view )
+    {
+        if ( bOrthographic == false )
+            return ViewDimension::Scene3D;
+        // 월드 Z 축이 뷰 공간에서 시선(뷰 Z)과 나란하면 XY 평면을 정면으로 보는 2D 뷰다.
+        constexpr float32 kAlignedCosine = 0.999f;
+        const float3      viewAxisZ      = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, view ).normalize();
+        return MathUtil::abs( viewAxisZ._z ) >= kAlignedCosine ? ViewDimension::Flat2D : ViewDimension::Scene3D;
+    }
 } // namespace sw

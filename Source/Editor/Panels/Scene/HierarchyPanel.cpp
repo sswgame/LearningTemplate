@@ -415,10 +415,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( entry._id ) );
             // 고르기는 뗄 때다(R12) — 누를 때 고르면 이 행을 인스펙터 칸으로 끄는 동안 인스펙터가 이 오브젝트로 넘어가 놓을 칸이 사라진다.
             if ( EditorInputGUI::wasItemClickedWithoutDrag() )
-            {
-                const uint8 modifierMask = EditorInputGUI::getModifierMask();
-                viewModel.clickRow( entry._id, ( modifierMask & ModifierKey::Ctrl ) != 0, ( modifierMask & ModifierKey::Shift ) != 0 );
-            }
+                viewModel.clickRow( entry._id, SelectionModeInfo::fromModifiers( EditorInputGUI::getModifierMask() ) );
             drawInlineRename( entry );
             HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._listSelectedObjectID );
             HierarchyPanelInternal::drawRowDragDrop( entry );

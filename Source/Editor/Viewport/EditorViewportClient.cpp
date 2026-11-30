@@ -222,18 +222,18 @@ namespace sw::editor
             const ImVec2 canvasMax{ imagePos.x + canvasSize._x, imagePos.y + canvasSize._y };
             pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
             if ( _overlayBars._bShowGrid )
-                _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPos, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._bIs2DMode );
+                _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPos, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._viewDimension );
 
             // 시각화는 씬 전체를 복사하지 않고 매니저의 레지스트리(카메라 · 물리)를 읽는다 — 씬 쪽 입력은 Model 이 채운다.
             EditorViewportVisualizerArgs visualizerArgs{};
             EditorViewportClientScene::fillVisualizerScene( visualizerArgs );
-            visualizerArgs._pDrawList      = ImGui::GetWindowDrawList();
-            visualizerArgs._pViewProj      = &viewProj;
-            visualizerArgs._canvasPos      = canvasPos;
-            visualizerArgs._canvasSize     = canvasSize;
-            visualizerArgs._bGizmoDragging = _gizmo.isDragging();
-            visualizerArgs._bFlat2D        = frame._bFlat2D;
-            visualizerArgs._pStats         = &_visualizerStats;
+            visualizerArgs._pDrawList       = ImGui::GetWindowDrawList();
+            visualizerArgs._pViewProj       = &viewProj;
+            visualizerArgs._canvasPos       = canvasPos;
+            visualizerArgs._canvasSize      = canvasSize;
+            visualizerArgs._bGizmoDragging  = _gizmo.isDragging();
+            visualizerArgs._cameraDimension = frame._cameraDimension;
+            visualizerArgs._pStats          = &_visualizerStats;
             // 마우스 양보는 시각화가 매 프레임 다시 잡아야 유지된다(끄는 중에 토글을 꺼 그리기 함수가 안 돌아도 풀린다). 클릭 선택은 이 그리기 뒤라 같은 프레임의 첫 클릭도 양보를 본다.
             EditorViewportMouseCapture::beginFrame( static_cast<uint64>( ImGui::GetFrameCount() ) );
             // 모으기(Model, 씬을 읽는다) → 그리기(View, 값만 본다) — 언리얼 컴포넌트 비주얼라이저가 FPrimitiveDrawInterface 에 값을 넘기는 가름.
@@ -251,7 +251,7 @@ namespace sw::editor
             pickInput._canvasSize           = canvasSize;
             pickInput._skipObjectID         = frame._cameraObjectID;
             pickInput._pListScreenBillboard = &_listScreenBillboard;
-            pickInput._b2DMode              = _overlayBars._bIs2DMode;
+            pickInput._viewDimension        = _overlayBars._viewDimension;
             _picker.processClick( pickInput, bCanvasClicked && EditorViewportMouseCapture::isCaptured() == false, bGizmoBusy );
             pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
             _picker.processMarquee( pickInput, pCanvasDrawList );
@@ -304,7 +304,7 @@ namespace sw::editor
             _contextMenuObjectID = EditorViewportPicker::findObjectUnderMouse( pickInput, hit ) ? hit._objectID : 0;
 
             Ray          mouseRay{};
-            const uint32 planeAxis        = _overlayBars._bIs2DMode ? 2u : 1u; // 애셋 드롭과 같은 바닥: 2D 는 Z = 0, 3D 는 Y = 0
+            const uint32 planeAxis        = _overlayBars._viewDimension == ViewDimension::Flat2D ? 2u : 1u; // 애셋 드롭과 같은 바닥: 2D 는 Z = 0, 3D 는 Y = 0
             _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::makeMouseRay( pickInput._viewProj.invert(), pickInput._canvasPos, pickInput._canvasSize, mouseRay ) &&
                                             EditorViewportRayPick::rayHitsAxisPlane( mouseRay, planeAxis, _contextMenuWorldPosition );
         }

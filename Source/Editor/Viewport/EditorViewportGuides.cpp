@@ -255,7 +255,7 @@ namespace sw::editor
     }
 
     void EditorViewportGuides::drawAdaptiveGrid( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float32* pView,
-                                                 const float32* pProj, const float3& cameraPosition, bool b2DMode )
+                                                 const float32* pProj, const float3& cameraPosition, ViewDimension dimension )
     {
         const bool bInvalidOverlayInputs = pDrawList == nullptr || pView == nullptr || pProj == nullptr;
         if ( bInvalidOverlayInputs )
@@ -265,7 +265,7 @@ namespace sw::editor
         EditorViewportProjection::loadViewProjection( pView, pProj, viewProj );
 
         // 격자 평면의 두 축(u, v)과 평면까지의 거리다. 2D 는 XY 평면(직교 뷰이며 보이는 반 높이로 단계를 고른다), 3D 는 XZ 바닥이다.
-        const bool    b2D        = b2DMode;
+        const bool    b2D        = dimension == ViewDimension::Flat2D;
         const bool    bOrtho     = MathUtil::abs( pProj[15] - 1.0f ) < 0.001f;
         const float32 centerU    = cameraPosition._x;
         const float32 centerV    = b2D ? cameraPosition._y : cameraPosition._z;

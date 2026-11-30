@@ -26,20 +26,6 @@ namespace sw::editor
     {
         struct EditorViewportPickViewModelInternal
         {
-            static SelectionMode toSelectionMode( EditorPickSelectMode mode )
-            {
-                switch ( mode )
-                {
-                    case EditorPickSelectMode::Add:
-                        return SelectionMode::Add;
-                    case EditorPickSelectMode::Toggle:
-                        return SelectionMode::Toggle;
-                    case EditorPickSelectMode::Replace:
-                        break;
-                }
-                return SelectionMode::Replace;
-            }
-
             static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
 
             /** @brief 활성 씬의 오브젝트 매니저입니다. 씬이 없으면 nullptr 입니다. */
@@ -112,7 +98,7 @@ namespace sw::editor
 
         // 어떤 컴포넌트 종류를 집을 수 있는지는 EditorViewportRayPick 의 테이블이 정한다.
         EditorPickResult pickResult{};
-        const bool       bNothingPicked = EditorViewportRayPick::pick( pManager, *pRay, input._b2DMode, pickResult ) == false || pickResult._pObject == nullptr ||
+        const bool       bNothingPicked = EditorViewportRayPick::pick( pManager, *pRay, input._viewDimension, pickResult ) == false || pickResult._pObject == nullptr ||
                                     workspace.isObjectLocked( pickResult._pObject->getObjectID() ) || pickResult._pObject->isRenderHidden();
         if ( bNothingPicked )
             return false;
@@ -121,24 +107,24 @@ namespace sw::editor
         return true;
     }
 
-    void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, EditorPickSelectMode mode )
+    void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, SelectionMode mode )
     {
         EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
         GameObjectManager*        pManager  = EditorViewportPickViewModelInternal::findManager();
         GameObject*               pObject   = ( pManager != nullptr && hit._objectID != 0 ) ? pManager->findGameObjectByID( hit._objectID ) : nullptr;
         if ( pObject == nullptr )
         {
-            if ( mode == EditorPickSelectMode::Replace )
+            if ( mode == SelectionMode::Replace )
                 workspace.clearSelection();
             return;
         }
-        if ( mode == EditorPickSelectMode::Replace )
+        if ( mode == SelectionMode::Replace )
             workspace.selectComponent( pObject, hit._componentID != 0 ? pObject->findComponentByID( hit._componentID ) : nullptr );
         else
-            workspace.selectGameObject( pObject, EditorViewportPickViewModelInternal::toSelectionMode( mode ) );
+            workspace.selectGameObject( pObject, mode );
     }
 
-    void EditorViewportPickViewModel::selectInRect( const EditorViewportPickInput& input, const float2& minPos, const float2& maxPos, EditorPickSelectMode mode )
+    void EditorViewportPickViewModel::selectInRect( const EditorViewportPickInput& input, const float2& minPos, const float2& maxPos, SelectionMode mode )
     {
         GameObjectManager* pManager = EditorViewportPickViewModelInternal::findManager();
         if ( pManager == nullptr )
@@ -157,7 +143,7 @@ namespace sw::editor
                 listInside.push_back( pObj );
         } );
         if ( listInside.empty() == false )
-            editor::getMainSceneSelection().selectObjects( listInside, EditorViewportPickViewModelInternal::toSelectionMode( mode ) );
+            editor::getMainSceneSelection().selectObjects( listInside, mode );
     }
 
     bool EditorViewportPickViewModel::isSelected( uint64 objectID )

@@ -8,6 +8,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
 
+#include "Editor/Common/Workspace/Selection/SelectionMode.h"
+
 namespace sw::editor
 {
     /**
@@ -64,8 +66,8 @@ namespace sw::editor
         /** @brief 선택이 없는 상태로 만듭니다. */
         OutputLogSelection();
 
-        /** @brief @p rowIndex 를 누릅니다. @p bExtend 이면 기준은 그대로 두고 끝만 옮깁니다(Shift). */
-        void press( uint32 rowIndex, bool bExtend );
+        /** @brief @p rowIndex 를 누릅니다. 범위 모드(Shift)면 기준은 그대로 두고 끝만 옮기고, 나머지는 이 행을 새 기준으로 고릅니다. */
+        void press( uint32 rowIndex, SelectionMode mode );
         /** @brief 누른 채 드래그해 @p rowIndex 까지 넓힙니다. 누르고 있지 않으면 아무 일도 하지 않습니다. */
         void dragTo( uint32 rowIndex );
         /** @brief 마우스를 뗍니다. 선택은 남습니다. */

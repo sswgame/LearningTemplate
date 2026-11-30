@@ -338,7 +338,7 @@ namespace sw::editor
         HierarchyViewModelInternal::getWorkspace().setObjectLocked( objectID, bLocked );
     }
 
-    void HierarchyViewModel::clickRow( uint64 objectID, bool bCtrl, bool bShift )
+    void HierarchyViewModel::clickRow( uint64 objectID, SelectionMode mode )
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
         GameObject*        pObj     = HierarchyViewModelInternal::findObject( objectID );
@@ -346,14 +346,16 @@ namespace sw::editor
             return;
         EditorWorkspaceSubsystem& workspace = HierarchyViewModelInternal::getWorkspace();
         _bClickedThisFrame                  = SW_TRUE;
-        if ( bShift == false || _anchorObjectID == 0 )
+        if ( SelectionModeInfo::isRange( mode ) == false || _anchorObjectID == 0 )
         {
-            workspace.selectGameObject( pObj, bCtrl ? SelectionMode::Toggle : SelectionMode::Replace );
+            // 기준 행이 없으면 범위도 없다 — Extend 는 그 행만, ExtendAdd 는 더하기다.
+            const SelectionMode singleMode = mode == SelectionMode::Extend ? SelectionMode::Replace : ( mode == SelectionMode::ExtendAdd ? SelectionMode::Add : mode );
+            workspace.selectGameObject( pObj, singleMode );
             _anchorObjectID = objectID;
             return;
         }
 
-        // Shift 는 시작 행부터 이 행까지(행 순서) 모두 선택한다. 유니티, 언리얼, 윈도 탐색기와 같다.
+        // 범위는 시작 행부터 이 행까지(행 순서) 모두 선택한다. 유니티, 언리얼, 윈도 탐색기와 같다.
         vector<uint64>& listRow = _listRowIDScratch;
         _rowModel.collectObjectRowIDs( listRow );
         size_t anchorIndex = listRow.size();
@@ -381,8 +383,8 @@ namespace sw::editor
             if ( pRow != nullptr )
                 listRange.push_back( pRow );
         }
-        // 범위를 한 번에 고른다(알림 한 번). Ctrl 이 없으면 앞 선택을 바꾼다.
-        workspace.selectGameObjects( listRange, bCtrl ? SelectionMode::Add : SelectionMode::Replace );
+        // 범위를 한 번에 고른다(알림 한 번). ExtendAdd(Ctrl+Shift)가 아니면 앞 선택을 바꾼다.
+        workspace.selectGameObjects( listRange, mode == SelectionMode::ExtendAdd ? SelectionMode::Add : SelectionMode::Replace );
     }
 
     void HierarchyViewModel::selectComponent( uint64 objectID, uint64 componentID )

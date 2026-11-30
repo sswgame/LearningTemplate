@@ -310,8 +310,7 @@ namespace sw::editor
         , _keyTime{ 0.0 }
         , _keyIndex{ kNoIndex }
         , _sectionIndex{ kNoIndex }
-        , _bAdditive{ SW_FALSE }
-        , _reserved{ 0 }
+        , _selectionMode{ SelectionMode::Replace }
     {
     }
 
@@ -408,10 +407,10 @@ namespace sw::editor
                 if ( ImGui::IsItemActivated() )
                 {
                     EditorTimelinePress press;
-                    press._time         = Internal::snapTime( *this, Internal::findTimeAtX( *this, strip, pointer._position._x ) );
-                    press._keyIndex     = Internal::findKeyUnderPointer( listKey, *this, strip, radius, pointer._position._x );
-                    press._sectionIndex = Internal::findSectionAt( listSection, press._time );
-                    press._bAdditive    = pointer.hasModifier( ModifierKey::Ctrl ) ? SW_TRUE : SW_FALSE;
+                    press._time          = Internal::snapTime( *this, Internal::findTimeAtX( *this, strip, pointer._position._x ) );
+                    press._keyIndex      = Internal::findKeyUnderPointer( listKey, *this, strip, radius, pointer._position._x );
+                    press._sectionIndex  = Internal::findSectionAt( listSection, press._time );
+                    press._selectionMode = SelectionModeInfo::fromModifiers( pointer._modifierMask );
                     if ( press._keyIndex >= 0 )
                         press._keyTime = listKey[static_cast<size_t>( press._keyIndex )]._time;
                     source.onRowPressed( row, press );

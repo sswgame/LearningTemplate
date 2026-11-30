@@ -30,7 +30,7 @@ namespace sw::editor
         _edit.apply( panel.getPreviewSelection(), _gizmo.getCommands() );
     }
 
-    void EditorPreviewGizmo::pick( EditorPreviewPanel& panel, const Ray& ray, bool bToggle )
+    void EditorPreviewGizmo::pick( EditorPreviewPanel& panel, const Ray& ray, SelectionMode mode )
     {
         // 메인 뷰포트의 피킹(`EditorViewportPicker`)은 메인 선택에 놓는다. 창은 자기 씬 · 자기 선택에만 놓는다(언리얼 애셋 에디터 뷰포트는 툴킷의 선택에 놓는다).
         EditorSelectionSubsystem& selection = panel.getPreviewSelection();
@@ -39,9 +39,8 @@ namespace sw::editor
             return;
         GameObjectManager* pManager = pScene->getObjectManager();
         pManager->flushSceneTransforms(); // 레이가 읽는 월드 경계를 이번 프레임 값으로
-        const SelectionMode mode = bToggle ? SelectionMode::Toggle : SelectionMode::Replace;
-        EditorPickResult    result{};
-        const bool          bHit = EditorViewportRayPick::pick( pManager, ray, false, result ) && result._pObject != nullptr && result._pObject->isRenderHidden() == false;
+        EditorPickResult result{};
+        const bool       bHit = EditorViewportRayPick::pick( pManager, ray, ViewDimension::Scene3D, result ) && result._pObject != nullptr && result._pObject->isRenderHidden() == false;
         if ( bHit )
             selection.selectObject( result._pObject, mode );
         else if ( mode == SelectionMode::Replace )

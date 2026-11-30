@@ -46,7 +46,7 @@ namespace sw::editor
 
                 Scratch& scratch = getEditorState<Scratch>();
                 scratch._listSegment.clear();
-                EditorVisualizerGeometryUtil::appendDebugDrawSegments( *args._pDebugDrawQueue, args._bFlat2D, scratch._listLine, scratch._listSegment );
+                EditorWorldSegment::appendDebugDraw( *args._pDebugDrawQueue, args._cameraDimension, scratch._listLine, scratch._listSegment );
                 for ( const EditorWorldSegment& segment : scratch._listSegment )
                 {
                     EditorVisualizerLine line{};

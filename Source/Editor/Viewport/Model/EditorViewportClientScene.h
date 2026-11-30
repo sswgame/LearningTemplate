@@ -11,6 +11,8 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
+
 namespace sw::editor
 {
     struct EditorGizmoCommand;
@@ -23,11 +25,11 @@ namespace sw::editor
     /** @brief 씬 뷰 이미지를 그린 카메라(에디터 카메라)의 이번 프레임 값입니다. */
     struct EditorViewportFrame
     {
-        float4x4 _view{};
-        float4x4 _projection{};
-        float4x4 _viewProj{};
-        uint64   _cameraObjectID{ 0 }; ///< 에디터 카메라 오브젝트(상자 선택이 고르지 않는다)
-        bool     _bFlat2D{ false };
+        float4x4      _view{};
+        float4x4      _projection{};
+        float4x4      _viewProj{};
+        uint64        _cameraObjectID{ 0 };                       ///< 에디터 카메라 오브젝트(상자 선택이 고르지 않는다)
+        ViewDimension _cameraDimension{ ViewDimension::Scene3D }; ///< 카메라가 보는 차원(`SceneViewQuery::computeDimension`). 도구 막대의 2D/3D 고르기와 따로 판정한다
     };
 
     /**

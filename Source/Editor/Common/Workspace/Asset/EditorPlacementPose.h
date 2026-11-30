@@ -8,16 +8,18 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
+
 namespace sw::editor
 {
     /** @brief 놓을 자세 하나입니다. */
     struct EditorPlacementPose
     {
-        float3  _position{};
-        float32 _yaw{ 0.0f }; ///< 위 축(3D 는 Y, 2D 는 Z) 둘레 회전(라디안, 0 ~ 2π)
-        bool    _b2DMode{ false };
+        float3        _position{};
+        float32       _yaw{ 0.0f }; ///< 위 축(3D 는 Y, 2D 는 Z) 둘레 회전(라디안, 0 ~ 2π)
+        ViewDimension _viewDimension{ ViewDimension::Scene3D };
 
         /** @brief 놓은 오브젝트의 로컬 오일러 회전(피치, 요, 롤)에 더할 값입니다 — 3D 는 요, 2D 는 롤(화면 평면)입니다. 프리팹이 가진 회전은 그대로 두고 더한다. */
-        float3 makeRotationOffset() const { return _b2DMode ? float3{ 0.0f, 0.0f, _yaw } : float3{ 0.0f, _yaw, 0.0f }; }
+        float3 makeRotationOffset() const { return _viewDimension == ViewDimension::Flat2D ? float3{ 0.0f, 0.0f, _yaw } : float3{ 0.0f, _yaw, 0.0f }; }
     };
 } // namespace sw::editor
