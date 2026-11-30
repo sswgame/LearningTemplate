@@ -133,7 +133,7 @@ namespace sw
     void GenericWindow::waitForNextFrame( int64 frameStartNanoseconds, int64 deadlineNanoseconds )
     {
         (void)frameStartNanoseconds;
-        MonotonicClock::sleepUntilNanoseconds( deadlineNanoseconds ); // 지난 마감이면 바로 돌아온다
+        MonotonicClock::sleepUntil( MonotonicNanoseconds{ deadlineNanoseconds } ); // 지난 마감이면 바로 돌아온다
     }
 
     void GenericWindow::requestTextInput( WindowTextInputClient client, bool bWanted )

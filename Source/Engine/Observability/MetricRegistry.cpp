@@ -170,7 +170,7 @@ namespace sw
     }
 
     ScopedMetricTimer::ScopedMetricTimer( MetricHistogram* pHistogram )
-        : _startNanoseconds{ pHistogram != nullptr ? MonotonicClock::nowNanoseconds() : 0 }
+        : _start{ pHistogram != nullptr ? MonotonicClock::now() : MonotonicNanoseconds{} }
         , _pHistogram{ pHistogram }
     {
     }
@@ -178,7 +178,7 @@ namespace sw
     ScopedMetricTimer::~ScopedMetricTimer()
     {
         if ( _pHistogram != nullptr )
-            _pHistogram->observe( Duration::fromNanoseconds( MonotonicClock::nowNanoseconds() - _startNanoseconds ).toSeconds() );
+            _pHistogram->observe( ( MonotonicClock::now() - _start ).toSeconds() );
     }
 
     MetricRegistry::MetricRegistry()

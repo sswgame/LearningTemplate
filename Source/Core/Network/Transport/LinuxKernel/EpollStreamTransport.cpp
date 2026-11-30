@@ -729,7 +729,7 @@ namespace sw
                 handleCommand( index, loopIndex );
             }
             handled += static_cast<int32>( loop._listJobIndex.size() );
-            const int64 now = MonotonicClock::nowNanoseconds();
+            const int64 now = MonotonicClock::now().count();
             if ( now >= inoutNextSweep )
             {
                 inoutNextSweep = now + StreamConnectionState::kSweepIntervalNanoseconds;

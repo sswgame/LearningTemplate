@@ -42,7 +42,7 @@ namespace sw
         if ( ProfilerTimeline::isAnyTimelineRecording() == false )
             return;
         NetFlowEvent flow;
-        flow._nanos    = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
+        flow._nanos    = static_cast<uint64>( MonotonicClock::now().count() );
         flow._id       = id;
         flow._kind     = kind;
         flow._bReceive = bReceive;

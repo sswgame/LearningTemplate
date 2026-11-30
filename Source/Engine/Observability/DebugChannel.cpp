@@ -6,6 +6,7 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 namespace sw
@@ -16,7 +17,7 @@ namespace sw
         {
             static constexpr int64 kPollSleepNanoseconds = 1 * constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond;
 
-            static int64 nowMilli() { return MonotonicClock::nowNanoseconds() / ( constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond ); }
+            static int64 nowMilli() { return MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond; }
         };
     } // namespace
 
@@ -233,7 +234,7 @@ namespace sw
                 if ( _bClosed == SW_TRUE )
                     break;
             }
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + DebugChannelInternal::kPollSleepNanoseconds );
+            SystemMonotonicClock::sleep( Duration::fromNanoseconds( DebugChannelInternal::kPollSleepNanoseconds ) );
         }
         disconnect();
         return false;
@@ -294,7 +295,7 @@ namespace sw
                 if ( _bClosed == SW_TRUE )
                     return false;
             }
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + DebugChannelInternal::kPollSleepNanoseconds );
+            SystemMonotonicClock::sleep( Duration::fromNanoseconds( DebugChannelInternal::kPollSleepNanoseconds ) );
         }
         return false;
     }

@@ -257,7 +257,7 @@ namespace sw
         {
             SecretBuffer            _body{};       ///< 기억한 응답(로그인 답의 토큰이 실린다). 내보낼 때 지운다
             vector<NetRequestToken> _listWaiter{}; ///< 처리 중에 같은 키로 온 요청. 첫 응답을 함께 받는다.
-            int64                   _expireNanoseconds{ 0 };
+            MonotonicNanoseconds    _expireTime{};
             NetRequestStatus        _status{ NetRequestStatus::Ok };
             uint8                   _bInProgress{ SW_FALSE }; ///< 처리기가 아직 응답하지 않았다.
             uint8                   _bDone{ SW_FALSE };
@@ -298,7 +298,7 @@ namespace sw
         /** @brief 메서드 · 처리 중 수 · 멱등 키로 요청을 받을지 정하고, 받으면 처리 중 목록에 올립니다(`_mutex` 를 잡는다). */
         RequestAdmission acceptRequest( StreamConnectionHandle handle, const RequestHeader& header );
         void             sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize );
-        void             purgeIdempotencyLocked( int64 now ) SW_REQUIRES_LOCK( _mutex );
+        void             purgeIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                                             _mutex;
@@ -308,7 +308,7 @@ namespace sw
         unordered_map<uint64, int32> _mapInFlightCount            SW_GUARDED_BY( _mutex ); ///< 연결에서 처리 중인 요청 수로 가는 맵.
         unordered_map<uint64, uint64> _mapPrincipal               SW_GUARDED_BY( _mutex ); ///< 연결에서 주체로 가는 맵.
         unordered_map<ScopeKey, IdempotencyEntry> _mapIdempotency SW_GUARDED_BY( _mutex );
-        deque<pair<ScopeKey, int64>> _listExpiry                  SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 만료 순서.
+        deque<pair<ScopeKey, MonotonicNanoseconds>> _listExpiry   SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 만료 순서.
         mutex                                                     _writerMutex;
         BitWriter _writer                                         SW_GUARDED_BY( _writerMutex ); ///< _writerMutex 안에서만 쓴다.
         OnceInit<NetRequestServerConfig> _settings                SW_GUARDED_BY( _mutex );       ///< initialize 가 정하고 shutdown 이 놓는다. 없으면 꺼진 서버라 요청을 받지 않는다(`RequestAdmission::Action::Closed`).

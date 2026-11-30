@@ -542,12 +542,12 @@ namespace sw
                 _idempotencyBodyBytes -= static_cast<int64>( entry._body.size() );
                 entry._body.assign( pBody, static_cast<size_t>( bodySize ) );
                 _idempotencyBodyBytes += static_cast<int64>( entry._body.size() );
-                entry._bInProgress       = SW_FALSE;
-                entry._bDone             = SW_TRUE;
-                entry._expireNanoseconds = MonotonicClock::nowNanoseconds() + Duration::fromSeconds( _settings->_idempotencyTTLSeconds ).toNanoseconds();
+                entry._bInProgress = SW_FALSE;
+                entry._bDone       = SW_TRUE;
+                entry._expireTime  = MonotonicClock::now() + Duration::fromSeconds( _settings->_idempotencyTTLSeconds );
                 listWaiter.swap( entry._listWaiter );
-                _listExpiry.emplace_back( inFlight._scope, entry._expireNanoseconds );
-                purgeIdempotencyLocked( MonotonicClock::nowNanoseconds() );
+                _listExpiry.emplace_back( inFlight._scope, entry._expireTime );
+                purgeIdempotencyLocked( MonotonicClock::now() );
             }
         }
         sendResponse( token._handle, token._requestID, status, pBody, bodySize ); // 연결이 닫혔으면 엔드포인트가 Closed 로 버린다 — 기억은 이미 했다
@@ -576,17 +576,17 @@ namespace sw
     void NetRequestServer::update()
     {
         ScopedLock<mutex> lock{ _mutex };
-        purgeIdempotencyLocked( MonotonicClock::nowNanoseconds() );
+        purgeIdempotencyLocked( MonotonicClock::now() );
     }
 
-    void NetRequestServer::purgeIdempotencyLocked( int64 now )
+    void NetRequestServer::purgeIdempotencyLocked( MonotonicNanoseconds now )
     {
         const auto isOverCapacity = [this]() SW_REQUIRES_LOCK( _mutex )
         { return static_cast<int32>( _mapIdempotency.size() ) > _settings->_maxIdempotencyEntries || _idempotencyBodyBytes > _settings->_maxIdempotencyBytes; };
         while ( _listExpiry.empty() == false && ( _listExpiry.front().second <= now || isOverCapacity() ) )
         {
             const auto found                  = _mapIdempotency.find( _listExpiry.front().first );
-            const bool bExpiredEntryCompleted = found != _mapIdempotency.end() && found->second._bDone == SW_TRUE && found->second._expireNanoseconds == _listExpiry.front().second;
+            const bool bExpiredEntryCompleted = found != _mapIdempotency.end() && found->second._bDone == SW_TRUE && found->second._expireTime == _listExpiry.front().second;
             if ( bExpiredEntryCompleted )
             {
                 _idempotencyBodyBytes -= static_cast<int64>( found->second._body.size() );

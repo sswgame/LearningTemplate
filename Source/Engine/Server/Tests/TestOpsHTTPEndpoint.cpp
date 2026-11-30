@@ -277,7 +277,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     opsSettings._requestTimeoutMs = OpsLoopbackFixture::kRequestTimeoutMs;
     StreamTransportConfig transportSettings;
     transportSettings._maxConnections = 8;
-    health.markTick( MonotonicClock::nowNanoseconds() / 1000000 );
+    health.markTick( MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond );
     SW_REQUIRE_TRUE( endpoint.initialize( std::move( serverTransport ), transportSettings, opsSettings, &metrics, &health ) );
     SW_REQUIRE_TRUE( clientTransport->initialize( &probe, transportSettings ) );
     SW_REQUIRE_TRUE( clientTransport->connect( NetAddress::makeLoopback( endpoint.getListenPort() ) ).isValid() );

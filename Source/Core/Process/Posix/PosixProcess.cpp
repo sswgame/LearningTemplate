@@ -10,6 +10,7 @@
 #include "Core/Process/ShutdownSignal.h"
 #include "Core/Process/StandardInputReader.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #if defined( SW_PLATFORM_POSIX )
@@ -609,12 +610,12 @@ namespace sw
     bool Process::waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds )
     {
         // 손자의 부모는 init 이라 waitpid 로 기다릴 수 없다 — init 이 거두면 kill( pid, 0 ) 이 ESRCH 다.
-        static constexpr int64 kPollMilliseconds = 10;
-        const int64            deadline          = MonotonicClock::nowNanoseconds() + static_cast<int64>( timeoutMilliseconds ) * constant::time::kNanosecondsPerMillisecond;
-        const pid_t            pid               = static_cast<pid_t>( id._value );
+        static constexpr int64     kPollMilliseconds = 10;
+        const MonotonicNanoseconds deadline          = MonotonicClock::now() + Duration::fromMilliseconds( timeoutMilliseconds );
+        const pid_t                pid               = static_cast<pid_t>( id._value );
         while ( kill( pid, 0 ) == 0 || errno != ESRCH )
         {
-            if ( MonotonicClock::nowNanoseconds() >= deadline )
+            if ( MonotonicClock::now() >= deadline )
                 return false;
             const timespec pause{ 0, static_cast<long>( kPollMilliseconds * constant::time::kNanosecondsPerMillisecond ) };
             nanosleep( &pause, nullptr );
@@ -751,9 +752,9 @@ namespace sw
         // 그룹이 아니라 자식 하나에만 보낸다 — 손자의 크래시 보고는 이 멈춤과 무관하다.
         if ( kill( childPid, SIGABRT ) != 0 )
             return unexpected( Error{ ErrorKind::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
-        const int64 deadline = MonotonicClock::nowNanoseconds() + kCrashReportWaitMilliseconds * constant::time::kNanosecondsPerMillisecond;
-        while ( isRunning() && MonotonicClock::nowNanoseconds() < deadline )
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + kPollMilliseconds * constant::time::kNanosecondsPerMillisecond );
+        const MonotonicNanoseconds deadline = MonotonicClock::now() + Duration::fromMilliseconds( kCrashReportWaitMilliseconds );
+        while ( isRunning() && MonotonicClock::now() < deadline )
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( kPollMilliseconds ) );
         return string( "the child's crash report (SIGABRT - see its CrashReports folder and log)" );
     }
         #endif

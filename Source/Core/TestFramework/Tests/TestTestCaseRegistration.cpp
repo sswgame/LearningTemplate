@@ -10,6 +10,7 @@
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestRunner.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <algorithm>
@@ -59,7 +60,7 @@ SW_TEST_CHILD_ROLE( TestFrameworkTest, ChildEchoesOrHangs, ._timeoutSeconds = 60
     const string argument = test::getChildRoleArgument();
     SW_REQUIRE_FALSE( argument.empty() );
     if ( argument == "hang" )
-        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + 600 * constant::time::kNanosecondsPerSecond );
+        SystemMonotonicClock::sleep( Duration::fromSeconds( 600 ) );
     StringBuilder<constant::buffer::kMax256> output;
     output.appendFormat( "SW_CHILD_ECHO:%#\n", argument );
     SW_EXPECT_TRUE( Process::writeStandardOutput( output.view() ) );

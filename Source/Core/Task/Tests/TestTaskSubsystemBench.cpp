@@ -51,8 +51,8 @@ namespace sw
         {
             static void spinNanoseconds( int64 nanos )
             {
-                const int64 start = MonotonicClock::nowNanoseconds();
-                while ( MonotonicClock::nowNanoseconds() - start < nanos )
+                const MonotonicNanoseconds start = MonotonicClock::now();
+                while ( ( MonotonicClock::now() - start ).toNanoseconds() < nanos )
                 {
                     sw::cpuPause();
                 }

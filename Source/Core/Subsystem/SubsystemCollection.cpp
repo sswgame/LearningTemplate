@@ -237,10 +237,10 @@ namespace sw
                 continue;
             }
 
-            const int64               startNanos = _bTimingEnabled ? MonotonicClock::nowNanoseconds() : 0;
-            const SubsystemInitResult result     = initializeAt( index );
+            const MonotonicNanoseconds start  = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
+            const SubsystemInitResult  result = initializeAt( index );
             if ( _bTimingEnabled )
-                _listInitTiming.push_back( { _listOwned[index]._pSubsystem->getSubsystemName(), ( MonotonicClock::nowNanoseconds() - startNanos ) / constant::time::kNanosecondsPerMicrosecond } );
+                _listInitTiming.push_back( { _listOwned[index]._pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() } );
             if ( result == SubsystemInitResult::Failed )
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
@@ -272,20 +272,20 @@ namespace sw
             _listShutdownTiming.resize( _listInitialized.size() );
         for ( size_t order = _listInitialized.size(); order > 0; --order )
         {
-            Subsystem* const pSubsystem = _listOwned[_listInitialized[order - 1]]._pSubsystem;
-            const int64      startNanos = _bTimingEnabled ? MonotonicClock::nowNanoseconds() : 0;
+            Subsystem* const           pSubsystem = _listOwned[_listInitialized[order - 1]]._pSubsystem;
+            const MonotonicNanoseconds start      = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             pSubsystem->stopSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[order - 1] = { pSubsystem->getSubsystemName(), ( MonotonicClock::nowNanoseconds() - startNanos ) / constant::time::kNanosecondsPerMicrosecond };
+                _listShutdownTiming[order - 1] = { pSubsystem->getSubsystemName(), ( MonotonicClock::now() - start ).toMicroseconds() };
         }
         while ( _listInitialized.empty() == false )
         {
             const uint32 index = _listInitialized.back();
             _listInitialized.pop_back();
-            const int64 startNanos = _bTimingEnabled ? MonotonicClock::nowNanoseconds() : 0;
+            const MonotonicNanoseconds start = _bTimingEnabled ? MonotonicClock::now() : MonotonicNanoseconds{};
             _listOwned[index]._pSubsystem->shutdownSubsystem();
             if ( _bTimingEnabled )
-                _listShutdownTiming[_listInitialized.size()]._micros += ( MonotonicClock::nowNanoseconds() - startNanos ) / constant::time::kNanosecondsPerMicrosecond;
+                _listShutdownTiming[_listInitialized.size()]._micros += ( MonotonicClock::now() - start ).toMicroseconds();
         }
     }
 

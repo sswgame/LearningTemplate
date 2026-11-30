@@ -776,7 +776,7 @@ namespace sw
             { return pChild->_bPending; } );
             if ( runningCount == 0 && bAnyPending == false )
                 break;
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + 50 * constant::time::kNanosecondsPerMillisecond );
+            SystemMonotonicClock::sleep( Duration::fromMilliseconds( 50 ) );
         }
 
         int32 firstFailure = 0;

@@ -170,7 +170,7 @@ namespace sw
                 if ( gv_fractureShapeWarmMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
                     return;
                 // 창을 다시 여는 때만 벽시계다. 무엇을 지을지는 예산이 정하고, 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다.
-                const int64 now = MonotonicClock::nowNanoseconds();
+                const int64 now = MonotonicClock::now().count();
                 if ( now - s_leafWarmBudget._windowStartNanoseconds >= kLeafWarmWindowNanoseconds )
                 {
                     s_leafWarmBudget._windowStartNanoseconds = now;

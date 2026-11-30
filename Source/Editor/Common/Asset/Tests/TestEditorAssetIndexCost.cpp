@@ -78,10 +78,10 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCostBySize, ._tags = "bench", ._disabled
         const AbsolutePath root = sw::test::makeScratchPath( folderName.view() );
         SW_REQUIRE_TRUE( Internal::writeTree( root, fileCount ) );
 
-        EditorAssetIndexData data{};
-        const int64          scanStart = MonotonicClock::nowNanoseconds();
+        EditorAssetIndexData       data{};
+        const MonotonicNanoseconds scanStart = MonotonicClock::now();
         EditorAssetIndex::scan( root, {}, data, nullptr );
-        const int64 scanNanoseconds = MonotonicClock::nowNanoseconds() - scanStart;
+        const int64 scanNanoseconds = ( MonotonicClock::now() - scanStart ).toNanoseconds();
         SW_EXPECT_EQUAL( fileCount, data._scannedFileCount );
         SW_EXPECT_EQUAL( static_cast<size_t>( fileCount ), data._mapReferrer.size() ); // 파일마다 넷이 가리킨다
 
@@ -95,9 +95,9 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCostBySize, ._tags = "bench", ._disabled
             string changedText = Internal::makeText( fileCount / 2, fileCount );
             changedText.append( repeat + 1, ' ' );
             SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( changedID ), changedText ).has_value() );
-            const int64 refreshStart = MonotonicClock::nowNanoseconds();
+            const MonotonicNanoseconds refreshStart = MonotonicClock::now();
             index.applyChanges( root, { changedID } );
-            refreshNanoseconds += MonotonicClock::nowNanoseconds() - refreshStart;
+            refreshNanoseconds += ( MonotonicClock::now() - refreshStart ).toNanoseconds();
         }
         refreshNanoseconds /= kRefreshRepeatCount;
         SW_EXPECT_EQUAL( Internal::kReferencePerFile, index.countReferrerFiles( Internal::makeAssetID( fileCount / 2 - 1 ) ) );

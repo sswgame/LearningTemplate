@@ -750,7 +750,8 @@ namespace sw
             return;
         }
         if ( schedule._split == ParallelSchedule::Split::ByCost )
-            pTasks->runByCost( count, body, schedule._pClock != nullptr ? schedule._pClock : &MonotonicClock::nowNanoseconds );
+            pTasks->runByCost( count, body, schedule._pClock != nullptr ? schedule._pClock : +[]() noexcept
+            { return MonotonicClock::now().count(); } );
         else
             pTasks->runBelowThreshold( count, schedule._serialThreshold, body );
     }
@@ -850,11 +851,11 @@ namespace sw
         // 제 청크를 다 돌고도 남의 청크가 남았을 때만 합류 대기다 — 그때만 시계를 읽고 구간을 연다(곧 스핀 · 잠들 자리라 비용이 묻힌다).
         if ( pGroup->_join.getPending() > 0 )
         {
-            const TaskProfileZone zone      = TaskProfileHook::beginZone( "parallelFor", TaskProfileZoneKind::WaitJoin );
-            const int64           waitStart = MonotonicClock::nowNanoseconds();
+            const TaskProfileZone      zone      = TaskProfileHook::beginZone( "parallelFor", TaskProfileZoneKind::WaitJoin );
+            const MonotonicNanoseconds waitStart = MonotonicClock::now();
             // Low 줄(백그라운드 I/O)은 돕지 않는다 — 합류는 남이 도는 청크만 기다린다. Low 하나를 집으면 그 태스크만큼 합류가 늦어진다.
             waitForJoin( pGroup->_join, false );
-            _joinWaitNanos.add( static_cast<uint64>( MonotonicClock::nowNanoseconds() - waitStart ) );
+            _joinWaitNanos.add( static_cast<uint64>( ( MonotonicClock::now() - waitStart ).toNanoseconds() ) );
             _joinWaitCount.add();
             TaskProfileHook::endZone( zone );
         }

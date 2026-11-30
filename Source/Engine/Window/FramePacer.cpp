@@ -51,7 +51,7 @@ namespace sw
 
     void FramePacer::markFrameStart()
     {
-        _frameStartNanoseconds = MonotonicClock::nowNanoseconds();
+        _frameStartNanoseconds = MonotonicClock::now().count();
     }
 
     void FramePacer::beginFrame( const FramePacingInputs& inputs )

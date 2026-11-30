@@ -19,7 +19,7 @@ namespace sw
     {
         struct NetMessageRouterInternal
         {
-            static int64 nowMilliseconds() { return MonotonicClock::nowNanoseconds() / constant::time::kNanosecondsPerMillisecond; }
+            static int64 nowMilliseconds() { return MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond; }
         };
     } // namespace
 

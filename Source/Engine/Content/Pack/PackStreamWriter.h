@@ -27,6 +27,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Content/Pack/PackHeader.h"
 
@@ -198,7 +199,7 @@ namespace sw
         uint64                               _lastPathHash;
         uint32                               _entryCount;
         PackWriteStats                       _stats;
-        int64                                _openNanoseconds; ///< 연 시각(`MonotonicClock`). 키트(모드 팩 빌더)가 이 헤더를 보므로 OS 시계 형식을 들지 않는다
+        MonotonicNanoseconds                 _openTime; ///< 연 시각(`MonotonicClock`). 키트(모드 팩 빌더)가 이 헤더를 보므로 OS 시계 헤더 대신 시각 형식만 든다
         State                                _state;
     };
 } // namespace sw

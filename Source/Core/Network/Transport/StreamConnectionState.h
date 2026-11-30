@@ -78,7 +78,7 @@ namespace sw
         bool isReceivePausedLocked() const { return _bReceivePaused == SW_TRUE; }
 
         /** @brief 받은 바이트가 왔음을 적습니다(받기 쉼 시한의 기준). */
-        void markReceivedLocked() { _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds(); }
+        void markReceivedLocked() { _lastReceiveNanoseconds = MonotonicClock::now().count(); }
 
         /** @brief 연결이 열렸음을 적습니다. 연결 중이 아니었으면 false 입니다(그 사이 닫혔다). */
         bool markConnectedLocked()
@@ -222,7 +222,7 @@ namespace sw
             _sendQueue.clear();
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
             _remote                 = remote;
-            _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
+            _lastReceiveNanoseconds = MonotonicClock::now().count();
             _deadlineNanoseconds    = _lastReceiveNanoseconds + Duration::fromSeconds( settings._connectTimeoutSeconds ).toNanoseconds();
             _closeReason            = StreamCloseReason::None;
             _phase                  = phase;
@@ -248,7 +248,7 @@ namespace sw
         {
             _phase               = StreamConnectionPhase::Closing;
             _closeReason         = reason;
-            _deadlineNanoseconds = MonotonicClock::nowNanoseconds() + closeLingerNanoseconds;
+            _deadlineNanoseconds = MonotonicClock::now().count() + closeLingerNanoseconds;
         }
 
     protected:

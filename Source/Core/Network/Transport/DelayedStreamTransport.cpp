@@ -15,7 +15,7 @@ namespace sw
 {
     DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, float64 sendDelaySeconds )
         : StreamTransportDecorator{ std::move( pInner ) }
-        , _delayNanoseconds{ sendDelaySeconds > 0.0 ? Duration::fromSeconds( sendDelaySeconds ).toNanoseconds() : 0 }
+        , _delay{ sendDelaySeconds > 0.0 ? Duration::fromSeconds( sendDelaySeconds ) : Duration::zero() }
         , _mutex{}
         , _listItem{}
         , _stop{}
@@ -64,8 +64,8 @@ namespace sw
         if ( size <= 0 || handle.isValid() == false )
             return StreamSendResult::Closed;
         DelayedItem item;
-        item._dueNanoseconds = MonotonicClock::nowNanoseconds() + _delayNanoseconds;
-        item._handle         = handle;
+        item._dueTime = MonotonicClock::now() + _delay;
+        item._handle  = handle;
         item._bytes.assign( pData, pData + size );
         ScopedLock<mutex> lock{ _mutex };
         _listItem.push_back( std::move( item ) );
@@ -76,10 +76,10 @@ namespace sw
     {
         // 지연 중인 바이트를 앞질러 닫지 않게 같은 줄을 지난다.
         DelayedItem item;
-        item._dueNanoseconds = MonotonicClock::nowNanoseconds() + _delayNanoseconds;
-        item._handle         = handle;
-        item._closeMode      = mode;
-        item._bClose         = SW_TRUE;
+        item._dueTime   = MonotonicClock::now() + _delay;
+        item._handle    = handle;
+        item._closeMode = mode;
+        item._bClose    = SW_TRUE;
         ScopedLock<mutex> lock{ _mutex };
         _listItem.push_back( std::move( item ) );
     }
@@ -95,14 +95,14 @@ namespace sw
     int32 DelayedStreamTransport::flushDue()
     {
         // 때가 된 것을 앞에서부터 꺼내 안쪽에 넘긴다(잠금 밖에서 넘긴다).
-        const int64 nowNanoseconds = MonotonicClock::nowNanoseconds();
-        int32       flushedCount   = 0;
+        const MonotonicNanoseconds now          = MonotonicClock::now();
+        int32                      flushedCount = 0;
         for ( ;; )
         {
             DelayedItem item;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( _listItem.empty() || _listItem.front()._dueNanoseconds > nowNanoseconds )
+                if ( _listItem.empty() || _listItem.front()._dueTime > now )
                     break;
                 item = std::move( _listItem.front() );
                 _listItem.pop_front();

@@ -22,6 +22,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Time/TimePoint.h"
 
 #include "DevTools/DevToolsAPI.h"
 
@@ -129,7 +130,7 @@ namespace sw
         vector<AuthorityPose> _listLocalPose  SW_GUARDED_BY( _updateThread ); ///< 로컬 이름 순 포즈(게임 스레드). 오브젝트 목록은 구조 세대가 바뀔 때만 다시 모으고 위치만 프레임마다 읽는다
         uint64 _localStructureGeneration      SW_GUARDED_BY( _updateThread ); ///< `_listLocalPose` 를 모은 때의 구조 세대(`GameObjectManager::getStructureGeneration`, 매니저끼리 겹치지 않는다)
         vector<AuthorityDelta> _listDelta     SW_GUARDED_BY( _mutex );        ///< 마지막 `update` 의 차이(`_mutex` - `describe` 가 다른 스레드에서 읽을 수 있다)
-        int64 _nextPollNanoseconds            SW_GUARDED_BY( _mutex );        ///< 다음 읽기를 낼 때(단조 시계). 읽기 태스크가 끝날 때 적는다 — 붙지 못했으면 더 늦게
+        MonotonicNanoseconds _nextPollTime    SW_GUARDED_BY( _mutex );        ///< 다음 읽기를 낼 때(단조 시계). 읽기 태스크가 끝날 때 적는다 — 붙지 못했으면 더 늦게
         unique_ptr<DebugChannelClient>        _pClient;                       ///< 서버 연결. 읽기 태스크만 만진다(한 번에 하나, 스테이지 완료가 다음 태스크와의 순서를 세운다) — `shutdown` 은 기다린 뒤 닫는다
         TaskStageHandle                       _pollStage;                     ///< 낸 읽기 태스크(게임 스레드가 낸다). 끝났으면 다음을 낼 수 있고, `shutdown` 이 이것만 기다린다
         uint8                                 _bStarted  : 1;

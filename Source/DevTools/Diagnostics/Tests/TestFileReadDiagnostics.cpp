@@ -26,16 +26,16 @@ SW_TEST_CASE( FileReadDiagnosticsTest, LatencyAndBandwidthAreLowerBounds )
     test::ScopedGlobalVariableValue rate{ *pRate, "0" };
     SW_REQUIRE_TRUE( latency.isApplied() );
     SW_REQUIRE_TRUE( rate.isApplied() );
-    int64 start = MonotonicClock::nowNanoseconds();
+    MonotonicNanoseconds start = MonotonicClock::now();
     PlatformFileUtil::recordDeviceRead( 1 );
     PlatformFileUtil::recordDeviceRead( 1 );
-    SW_EXPECT_TRUE( MonotonicClock::nowNanoseconds() - start >= 4 * kNanosecondsPerMillisecond );
+    SW_EXPECT_TRUE( MonotonicClock::now() - start >= Duration::fromMilliseconds( 4 ) );
 
     SW_REQUIRE_TRUE( latency.set( "0" ) );
     SW_REQUIRE_TRUE( rate.set( "1024" ) ); // 1 MB/s — 4 KB 는 약 3.9 ms
-    start = MonotonicClock::nowNanoseconds();
+    start = MonotonicClock::now();
     PlatformFileUtil::recordDeviceRead( size_t{ 4096 } );
-    SW_EXPECT_TRUE( MonotonicClock::nowNanoseconds() - start >= 3 * kNanosecondsPerMillisecond );
+    SW_EXPECT_TRUE( MonotonicClock::now() - start >= Duration::fromMilliseconds( 3 ) );
 
     SW_REQUIRE_TRUE( rate.set( "0" ) );
     PlatformFileUtil::recordDeviceRead( size_t{ 1 } << 40 ); // 대역폭을 켰다면 몇 날이 걸릴 크기 — 멈추지 않고 돌아온다

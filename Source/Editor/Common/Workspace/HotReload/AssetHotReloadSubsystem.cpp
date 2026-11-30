@@ -276,7 +276,7 @@ namespace sw::editor
         , _bFenceWaiting{ SW_FALSE }
         , _bFenceSeen{ SW_FALSE }
         , _finishedImportCount{ 0 }
-        , _fenceImportDeadlineNanoseconds{ 0 }
+        , _fenceImportDeadline{}
         , _assetWatch{}
         , _contentWatch{}
         , _scratchAssetWatch{}
@@ -290,7 +290,7 @@ namespace sw::editor
         , _uniqueSetPendingIdentity{}
         , _fencePrepareCount{ AutomationScratchWorkspace::getPrepareCount() }
         , _fenceArmedCount{ 0 }
-        , _fenceDeadlineNanoseconds{ 0 }
+        , _fenceDeadline{}
     {
     }
 
@@ -546,11 +546,11 @@ namespace sw::editor
                 _fencePrepareCount = prepareCount;
                 return false;
             }
-            _bFenceWaiting            = SW_TRUE;
-            _fenceDeadlineNanoseconds = MonotonicClock::nowNanoseconds() + Internal::kFenceTimeoutMilliseconds * constant::time::kNanosecondsPerMillisecond;
+            _bFenceWaiting = SW_TRUE;
+            _fenceDeadline = MonotonicClock::now() + Duration::fromMilliseconds( Internal::kFenceTimeoutMilliseconds );
             return true;
         }
-        const bool bTimedOut = MonotonicClock::nowNanoseconds() >= _fenceDeadlineNanoseconds;
+        const bool bTimedOut = MonotonicClock::now() >= _fenceDeadline;
         if ( _bFenceSeen == false && bTimedOut == false )
             return true;
         if ( _bFenceSeen == false )
@@ -558,14 +558,14 @@ namespace sw::editor
         else if ( isImportBusy() )
         {
             // 표지 앞의 사본 쓰기가 일으킨 원본 임포트가 워커에서 돈다. 임포트가 끝나기 전에 시작하면 시나리오가 낡은 결과(옛 DDS · 메시)를 읽는다.
-            const int64 nowNanoseconds = MonotonicClock::nowNanoseconds();
-            if ( _fenceImportDeadlineNanoseconds == 0 )
-                _fenceImportDeadlineNanoseconds = nowNanoseconds + Internal::kFenceImportTimeoutMilliseconds * constant::time::kNanosecondsPerMillisecond;
-            if ( nowNanoseconds < _fenceImportDeadlineNanoseconds )
+            const MonotonicNanoseconds now = MonotonicClock::now();
+            if ( _fenceImportDeadline.has_value() == false )
+                _fenceImportDeadline = now + Duration::fromMilliseconds( Internal::kFenceImportTimeoutMilliseconds );
+            if ( now < *_fenceImportDeadline )
                 return true;
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportDidNot", "[ContentWatchFence] the asset import did not finish within %# ms - the scenario starts anyway", Internal::kFenceImportTimeoutMilliseconds );
         }
-        _fenceImportDeadlineNanoseconds = 0;
+        _fenceImportDeadline.reset();
         (void)FileUtil::removeFile( markerPath ); // 표지는 한 번 쓰고 지운다 — 못 지워도 다음 울타리가 덮어쓴다
         _bFenceWaiting     = SW_FALSE;
         _fencePrepareCount = _fenceArmedCount;

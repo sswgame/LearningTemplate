@@ -52,7 +52,7 @@ namespace sw
 
         Split           _split;
         uint32          _serialThreshold; ///< `BelowCount` 의 경계
-        NanosecondClock _pClock;          ///< `ByCost` 의 시계. nullptr 은 단조 시계(`MonotonicClock::nowNanoseconds`)이고, 이 헤더가 시계 헤더를 끌어오지 않게 .cpp 에서 고른다
+        NanosecondClock _pClock;          ///< `ByCost` 의 시계. nullptr 은 단조 시계(`MonotonicClock::now`)이고, 이 헤더가 시계 헤더를 끌어오지 않게 .cpp 에서 고른다
 
         /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
         static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, nullptr }; }

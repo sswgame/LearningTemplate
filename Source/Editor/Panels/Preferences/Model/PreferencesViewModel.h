@@ -12,6 +12,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
@@ -69,10 +70,10 @@ namespace sw::editor
         /** @brief 기다리는 저장이 있고 첫 편집 뒤 `kSaveDelayNanoseconds` 가 지났거나 @p bForce 면 파일에 씁니다. */
         void savePendingChanges( bool bForce );
         /** @brief 파일에 쓰기를 기다리는 편집이 있으면 true 입니다. */
-        bool hasPendingSave() const { return _pendingSaveNanoseconds != 0; }
+        bool hasPendingSave() const { return _pendingSaveTime.has_value(); }
 
         /** @brief 첫 편집 뒤 저장까지 기다리는 시간입니다. 끌기 한 번에 파일을 수십 번 쓰지 않게 묶는다. */
-        static constexpr int64 kSaveDelayNanoseconds = constant::time::kNanosecondsPerSecond / 2;
+        static constexpr Duration kSaveDelay = Duration::fromMilliseconds( 500 );
 
     private:
         /** @brief 저장을 기다리지 않고 있으면 지금을 첫 편집 시각으로 둡니다. */
@@ -83,15 +84,15 @@ namespace sw::editor
         void restoreSection( const string& sectionID, string_view text );
 
     private:
-        unique_ptr<CommandStack>                     _pStack;                 ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다
-        unique_ptr<EditorStateTextHistory>           _pHistory;               ///< 편집 되돌리기(`_pStack` 에 쌓인다)
-        vector<const EditorPreferencesRegistration*> _listVisibleSection;     ///< 검색 글에 맞는 섹션(등록 순서)
-        string                                       _sectionFilterText;      ///< 목록을 지은 때의 검색 글
-        uint32                                       _sectionListGeneration;  ///< 목록을 지은 때의 섹션 등록 세대
-        uint32                                       _sectionTypeGeneration;  ///< 목록을 지은 때의 타입 레지스트리 세대
-        uint8                                        _bSectionListBuilt : 1;  ///< 한 번이라도 지었는지(세대가 0 부터라 첫 프레임을 세대로 가를 수 없다)
-        bool                                         _bModifiedOnly;          ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        const EditorPreferencesRegistration*         _pSelected;              ///< 늘 `_listVisibleSection` 안의 항목이거나 nullptr 다(`refreshVisibleSections` 가 맞춘다)
-        int64                                        _pendingSaveNanoseconds; ///< 저장을 기다리는 첫 편집 시각(0 이면 기다리지 않는다)
+        unique_ptr<CommandStack>                     _pStack;                ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다
+        unique_ptr<EditorStateTextHistory>           _pHistory;              ///< 편집 되돌리기(`_pStack` 에 쌓인다)
+        vector<const EditorPreferencesRegistration*> _listVisibleSection;    ///< 검색 글에 맞는 섹션(등록 순서)
+        string                                       _sectionFilterText;     ///< 목록을 지은 때의 검색 글
+        uint32                                       _sectionListGeneration; ///< 목록을 지은 때의 섹션 등록 세대
+        uint32                                       _sectionTypeGeneration; ///< 목록을 지은 때의 타입 레지스트리 세대
+        uint8                                        _bSectionListBuilt : 1; ///< 한 번이라도 지었는지(세대가 0 부터라 첫 프레임을 세대로 가를 수 없다)
+        bool                                         _bModifiedOnly;         ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        const EditorPreferencesRegistration*         _pSelected;             ///< 늘 `_listVisibleSection` 안의 항목이거나 nullptr 다(`refreshVisibleSections` 가 맞춘다)
+        optional<MonotonicNanoseconds>               _pendingSaveTime;       ///< 저장을 기다리는 첫 편집 시각(비었으면 기다리지 않는다)
     };
 } // namespace sw::editor

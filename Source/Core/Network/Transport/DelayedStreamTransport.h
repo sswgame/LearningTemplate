@@ -19,6 +19,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamTransportDecorator.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -40,7 +41,7 @@ namespace sw
         /** @brief 지연을 기다리는 보내기 하나입니다. `_bClose` 이면 바이트 대신 닫기입니다(보낸 바이트보다 먼저 닫지 않게 같은 줄을 지난다). */
         struct DelayedItem
         {
-            int64                  _dueNanoseconds{ 0 };
+            MonotonicNanoseconds   _dueTime{};
             StreamConnectionHandle _handle{};
             vector<uint8>          _bytes{};
             StreamCloseMode        _closeMode{ StreamCloseMode::Graceful };
@@ -51,7 +52,7 @@ namespace sw
         int32 flushDue();
 
     private:
-        int64              _delayNanoseconds;
+        Duration           _delay;
         mutex              _mutex;
         deque<DelayedItem> _listItem; ///< 지연 시각 순서(고정 지연이라 보낸 순서와 같다)
         StopSource         _stop;

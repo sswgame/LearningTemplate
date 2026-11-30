@@ -10,6 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimePoint.h"
 
 #include "DevTools/FileWatch/FileWatchService.h"
 
@@ -261,22 +262,22 @@ namespace sw::editor
         unordered_map<string, uint64>        _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
         uint64                               _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
         unique_ptr<EditorAssetImportJob>     _pImportJob;
-        vector<ImportRequest>                _listQueuedImport;               ///< 아직 잡에 싣지 않은 원본(중복 없음)
-        vector<ImportRequest>                _listRunningImport;              ///< 지금 도는 잡의 원본
-        vector<string>                       _listDeferredFile;               ///< 임포트가 도는 동안 미룬 바뀐 파일(중복 없음)
-        unordered_set<string>                _uniqueSetQueuedImportKey;       ///< `_listQueuedImport` 의 중복 검사 키(소문자 경로). 목록과 같이 바꾼다
-        unordered_set<string>                _uniqueSetRunningImportKey;      ///< `_listRunningImport` 의 중복 검사 키
-        unordered_set<string>                _uniqueSetDeferredFile;          ///< `_listDeferredFile` 의 중복 검사 집합
-        uint8                                _bImportInFlight      : 1;       ///< 잡을 시작했고 결과를 아직 안 가져왔다
-        uint8                                _bChangedPathsUnknown : 1;       ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
-        uint8                                _bFenceWaiting        : 1;       ///< 표지 사건을 기다리는 중이다
-        uint8                                _bFenceSeen           : 1;       ///< 표지 파일의 사건이 왔다
-        uint64                               _finishedImportCount;            ///< 끝난 원본 임포트의 누적 수
-        int64                                _fenceImportDeadlineNanoseconds; ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 0)
-        Subscription                         _assetWatch;                     ///< 에셋 종류 감시 구독
-        Subscription                         _contentWatch;                   ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
-        Subscription                         _scratchAssetWatch;              ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
-        Subscription                         _scratchContentWatch;            ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
+        vector<ImportRequest>                _listQueuedImport;          ///< 아직 잡에 싣지 않은 원본(중복 없음)
+        vector<ImportRequest>                _listRunningImport;         ///< 지금 도는 잡의 원본
+        vector<string>                       _listDeferredFile;          ///< 임포트가 도는 동안 미룬 바뀐 파일(중복 없음)
+        unordered_set<string>                _uniqueSetQueuedImportKey;  ///< `_listQueuedImport` 의 중복 검사 키(소문자 경로). 목록과 같이 바꾼다
+        unordered_set<string>                _uniqueSetRunningImportKey; ///< `_listRunningImport` 의 중복 검사 키
+        unordered_set<string>                _uniqueSetDeferredFile;     ///< `_listDeferredFile` 의 중복 검사 집합
+        uint8                                _bImportInFlight      : 1;  ///< 잡을 시작했고 결과를 아직 안 가져왔다
+        uint8                                _bChangedPathsUnknown : 1;  ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
+        uint8                                _bFenceWaiting        : 1;  ///< 표지 사건을 기다리는 중이다
+        uint8                                _bFenceSeen           : 1;  ///< 표지 파일의 사건이 왔다
+        uint64                               _finishedImportCount;       ///< 끝난 원본 임포트의 누적 수
+        optional<MonotonicNanoseconds>       _fenceImportDeadline;       ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 비었다)
+        Subscription                         _assetWatch;                ///< 에셋 종류 감시 구독
+        Subscription                         _contentWatch;              ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
+        Subscription                         _scratchAssetWatch;         ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
+        Subscription                         _scratchContentWatch;       ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
         uint64                               _contentChangeSerial;
         vector<string>                       _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)
         unordered_set<string>                _uniqueSetChangedPath;     ///< `_listChangedPath` 의 중복 검사 집합(묶음 하나가 수천 개다)
@@ -286,6 +287,6 @@ namespace sw::editor
         unordered_set<string>                _uniqueSetPendingIdentity; ///< `_listPendingIdentity` 의 중복 검사 집합
         uint64                               _fencePrepareCount;        ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
         uint64                               _fenceArmedCount;          ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
-        int64                                _fenceDeadlineNanoseconds; ///< 울타리를 포기하는 단조 시계 시각
+        MonotonicNanoseconds                 _fenceDeadline;            ///< 울타리를 포기하는 단조 시계 시각
     };
 } // namespace sw::editor

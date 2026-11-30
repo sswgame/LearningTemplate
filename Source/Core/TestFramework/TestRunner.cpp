@@ -422,9 +422,9 @@ namespace sw::test
                 Watchdog& watchdog = getWatchdog();
                 while ( stopToken.isStopRequested() == false )
                 {
-                    MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + 100 * constant::time::kNanosecondsPerMillisecond );
+                    SystemMonotonicClock::sleep( Duration::fromMilliseconds( 100 ) );
                     const int64 deadline = watchdog._deadlineNanoseconds.load( std::memory_order_acquire );
-                    if ( deadline == 0 || MonotonicClock::nowNanoseconds() < deadline )
+                    if ( deadline == 0 || MonotonicClock::now() < MonotonicNanoseconds{ deadline } )
                         continue;
                     // 할당 · 잠금 없이 바로 쓴다 — 멈춘 케이스가 잠금을 쥐고 있을 수 있다.
                     const utf8* pName = watchdog._pCaseName.load( std::memory_order_acquire );
@@ -452,7 +452,7 @@ namespace sw::test
             {
                 if ( requested != 0 )
                     return requested;
-                const uint32 fromClock = static_cast<uint32>( MonotonicClock::nowNanoseconds() ) | 1u; // XorShift 는 0 상태에서 멈춘다
+                const uint32 fromClock = static_cast<uint32>( MonotonicClock::now().count() ) | 1u; // XorShift 는 0 상태에서 멈춘다
                 return fromClock;
             }
 
@@ -758,7 +758,7 @@ namespace sw::test
                     (void)process.terminate( 1 );
                     return;
                 }
-                MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + 20 * constant::time::kNanosecondsPerMillisecond );
+                SystemMonotonicClock::sleep( Duration::fromMilliseconds( 20 ) );
             }
         } );
         string         line;
@@ -1132,7 +1132,7 @@ namespace sw::test
             return false;
         }
         StringBuilder<constant::buffer::kMax64> runName;
-        runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::nowNanoseconds() );
+        runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );
         const AbsolutePath                 scratchRoot = baseRoot->join( runName.view() );
         TestRunnerInternal::ActiveRunState runState; // 리스너보다 먼저 서고 늦게 사라진다
         Subscription                       logListener = Logger::registerGlobalListener( SW_DELEGATE_FUNCTION( LogWrittenDelegate, &Internal::onLogWritten ) );
@@ -1162,9 +1162,9 @@ namespace sw::test
         runWatchdog._ranCount.store( 0, std::memory_order_relaxed );
         runWatchdog._failedCount.store( 0, std::memory_order_relaxed );
         runWatchdog._skippedCount.store( 0, std::memory_order_relaxed );
-        vector<string> listUpdatedSnapshot;
-        const int64    runStart = MonotonicClock::nowNanoseconds();
-        utf8           arrBuffer[constant::buffer::kMax1024];
+        vector<string>             listUpdatedSnapshot;
+        const MonotonicNanoseconds runStart = MonotonicClock::now();
+        utf8                       arrBuffer[constant::buffer::kMax1024];
 
         formatstring( arrBuffer, constant::buffer::kMax1024, "[==========] %# of %# registered case(s), seed %# (repeat with --test-seed=%#), %# round(s), shard %#/%#",
                       static_cast<uint32>( listCase.size() ), static_cast<uint32>( collectCaseNames().size() ), baseSeed, baseSeed, repeatCount, options._shardIndex,
@@ -1208,14 +1208,14 @@ namespace sw::test
                 const float32 parentSeconds = bIsolate ? timeoutSeconds * 2.0f + 60.0f : timeoutSeconds;
                 if ( options._onCaseBegin.isBound() )
                     options._onCaseBegin();
-                const int64         timeoutNanos = Duration::fromSeconds( static_cast<float64>( parentSeconds ) ).toNanoseconds();
-                const int64         caseStart    = MonotonicClock::nowNanoseconds();
-                Internal::Watchdog& watchdog     = Internal::getWatchdog();
+                const int64                timeoutNanos = Duration::fromSeconds( static_cast<float64>( parentSeconds ) ).toNanoseconds();
+                const MonotonicNanoseconds caseStart    = MonotonicClock::now();
+                Internal::Watchdog&        watchdog     = Internal::getWatchdog();
                 watchdog._pCaseName.store( pCase->_pName, std::memory_order_release );
                 watchdog._timeoutMilliseconds.store( timeoutNanos / constant::time::kNanosecondsPerMillisecond, std::memory_order_release );
                 // 단계형 케이스는 벽시계 시한 대신 단계 수(`kMaxTestStepCount`)로 끊는다. 호스트가 멈추기를 기다리는 프레임은 길이를 어림할 수 없다.
                 const bool bStepped = pCase->_pfnRunStepped != nullptr;
-                watchdog._deadlineNanoseconds.store( bStepped ? 0 : caseStart + timeoutNanos, std::memory_order_release );
+                watchdog._deadlineNanoseconds.store( bStepped ? 0 : ( caseStart + Duration::fromNanoseconds( timeoutNanos ) ).count(), std::memory_order_release ); // 원자 칸이라 정수로 둔다(0 = 보는 케이스 없음)
                 uint32 stepCount = 0;
                 if ( bIsolate )
                     Internal::runIsolated( *pCase, timeoutSeconds );
@@ -1225,7 +1225,7 @@ namespace sw::test
                 if ( options._onCaseEnd.isBound() )
                     options._onCaseEnd( listLeak ); // 감시 · 로그 모으기 안이다 — 흘린 비동기 일의 로그 · 멈춤도 이 케이스의 것이다
                 watchdog._deadlineNanoseconds.store( 0, std::memory_order_release );
-                const int64 caseMilliseconds = ( MonotonicClock::nowNanoseconds() - caseStart ) / constant::time::kNanosecondsPerMillisecond;
+                const int64 caseMilliseconds = ( MonotonicClock::now() - caseStart ).toMilliseconds();
 
                 struct LateFailure
                 {
@@ -1317,7 +1317,7 @@ namespace sw::test
         if ( options._pCrashHandler != nullptr )
             options._pCrashHandler->setContextValue( "TestCase", "" );
 
-        const int64 runMilliseconds = ( MonotonicClock::nowNanoseconds() - runStart ) / constant::time::kNanosecondsPerMillisecond;
+        const int64 runMilliseconds = ( MonotonicClock::now() - runStart ).toMilliseconds();
         formatstring( arrBuffer, constant::buffer::kMax1024, "[==========] %# case run(s) (%# ms), %# passed, %# failed, %# skipped, seed %#", ranCount, runMilliseconds,
                       ranCount - failedCount - skippedCount, failedCount, skippedCount, baseSeed );
         Internal::writeLine( arrBuffer );

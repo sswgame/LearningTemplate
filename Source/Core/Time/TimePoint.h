@@ -28,6 +28,8 @@ namespace sw
     class TimePoint
     {
     public:
+        /** @brief 시계의 기준점(틱 0)입니다. 칸 · 맵 값의 기본값이다(`std::chrono::time_point` 의 기본 생성과 같다). */
+        constexpr TimePoint() noexcept = default;
         constexpr explicit TimePoint( int64 count ) noexcept
             : _count{ count }
         {
@@ -67,7 +69,7 @@ namespace sw
         friend constexpr Duration operator-( TimePoint left, TimePoint right ) noexcept { return Duration::fromNanoseconds( ( left._count - right._count ) * kTickNanoseconds ); }
 
     private:
-        int64 _count;
+        int64 _count{ 0 };
     };
 
     /** @brief 유닉스 시각(UTC, 밀리초)입니다. 서버 루프의 `nowMs` 와 `WallClock` 이 이 시각입니다. */

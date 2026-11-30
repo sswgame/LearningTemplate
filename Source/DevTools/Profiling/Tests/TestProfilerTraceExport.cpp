@@ -466,7 +466,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
     const sw::unique_ptr<sw::FrameProfilerSubsystem> pProfiler = sw::make_unique<sw::FrameProfilerSubsystem>(); // 칸이 많아 힙에 둔다
     const sw::AbsolutePath                           path      = sw::test::makeScratchPath( "exit.trace.json" );
     sw::ProfilerTraceExport::startExitCapture( *pProfiler, path );
-    const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::nowNanoseconds() );
+    const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     pProfiler->getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 ); // 기동 중 사건 하나 — beginFrame 은 부르지 않는다
     sw::ProfilerTraceExport::finishExitCapture( *pProfiler, path, "Client1" );
     pProfiler->getTimeline().setRecording( false ); // 네트워크 흐름 기록자를 돌려 놓는다

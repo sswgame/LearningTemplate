@@ -106,11 +106,11 @@ namespace sw
         /** @brief 그리는 프레임마다 한 번 부릅니다. @p fixedFrameSeconds 가 0 보다 크면 벽시계 대신 그 값이 이번 간격이다. 벽시계의 첫 간격은 0 이다. */
         void advance( float32 fixedFrameSeconds )
         {
-            const int64   nowNanoseconds = MonotonicClock::nowNanoseconds();
-            const float64 wallSeconds    = _previousNanoseconds == 0 ? 0.0 : static_cast<float64>( nowNanoseconds - _previousNanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond );
-            const float64 frameSeconds   = fixedFrameSeconds > 0.0f ? static_cast<float64>( fixedFrameSeconds ) : wallSeconds;
-            _previousNanoseconds         = nowNanoseconds;
-            _frameSeconds                = static_cast<float32>( frameSeconds );
+            const MonotonicNanoseconds now          = MonotonicClock::now();
+            const float64              wallSeconds  = _previousTime.has_value() ? ( now - *_previousTime ).toSeconds() : 0.0;
+            const float64              frameSeconds = fixedFrameSeconds > 0.0f ? static_cast<float64>( fixedFrameSeconds ) : wallSeconds;
+            _previousTime                           = now;
+            _frameSeconds                           = static_cast<float32>( frameSeconds );
             _elapsedSeconds += frameSeconds;
         }
         /** @brief 이번 프레임의 간격(초)입니다. */
@@ -119,9 +119,9 @@ namespace sw
         float64 getElapsedSeconds() const { return _elapsedSeconds; }
 
     private:
-        int64   _previousNanoseconds{ 0 }; ///< 지난 `advance` 의 벽시계(0 이면 아직 없다)
-        float64 _elapsedSeconds{ 0.0 };
-        float32 _frameSeconds{ 0.0f };
+        optional<MonotonicNanoseconds> _previousTime{}; ///< 지난 `advance` 의 벽시계(비었으면 아직 없다)
+        float64                        _elapsedSeconds{ 0.0 };
+        float32                        _frameSeconds{ 0.0f };
     };
 
     /**

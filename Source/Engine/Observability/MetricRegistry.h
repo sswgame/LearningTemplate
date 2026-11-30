@@ -15,6 +15,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -101,8 +102,8 @@ namespace sw
         ScopedMetricTimer& operator=( const ScopedMetricTimer& ) = delete;
 
     private:
-        int64            _startNanoseconds;
-        MetricHistogram* _pHistogram;
+        MonotonicNanoseconds _start;
+        MetricHistogram*     _pHistogram;
     };
 } // namespace sw
 

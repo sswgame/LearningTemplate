@@ -41,20 +41,20 @@ namespace sw
         outBytes.clear();
         if ( FileUtil::exists( _path ) && FileUtil::readFile( _path, outBytes ).has_value() == false )
             outBytes.clear(); // 못 읽으면 빈 캐시로 시작한다(이유는 readFile 이 남겼다)
-        _lastSaveNanoseconds = MonotonicClock::nowNanoseconds();
+        _lastSaveNanoseconds = MonotonicClock::now().count();
         _lastSavedBytes      = static_cast<uint64>( outBytes.size() );
     }
 
     bool RHIPipelineCacheFile::isIntervalPassed() const
     {
-        return isOpen() && engine::areEngineSubsystemsBound() && MonotonicClock::nowNanoseconds() - _lastSaveNanoseconds >= _saveIntervalNanoseconds;
+        return isOpen() && engine::areEngineSubsystemsBound() && MonotonicClock::now().count() - _lastSaveNanoseconds >= _saveIntervalNanoseconds;
     }
 
     void RHIPipelineCacheFile::saveIfDue( uint64 cacheBytes )
     {
         if ( isIntervalPassed() == false )
             return;
-        const int64 nowNanoseconds = MonotonicClock::nowNanoseconds();
+        const int64 nowNanoseconds = MonotonicClock::now().count();
         if ( isPeriodicSaveDue( nowNanoseconds, _lastSaveNanoseconds, _saveIntervalNanoseconds, cacheBytes, _lastSavedBytes ) )
         {
             TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();

@@ -672,7 +672,7 @@ namespace sw
 
         void sweepIfDue()
         {
-            const int64 now      = MonotonicClock::nowNanoseconds();
+            const int64 now      = MonotonicClock::now().count();
             int64       expected = _nextSweepNanoseconds.load( std::memory_order_relaxed );
             if ( now < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, now + StreamConnectionState::kSweepIntervalNanoseconds ) == false )
                 return;

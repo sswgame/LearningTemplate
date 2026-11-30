@@ -81,7 +81,7 @@ namespace sw
         if ( _frameHistory->getCapacity() > 0 )
             _crashExtraTextSubscription = engine::getSubsystem<CrashHandler>().bindExtraTextWriter( &ServerObservability::writeFrameCrashTail, this );
         _processMetrics = make_unique<ProcessMetrics>();
-        _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds().count() - ( MonotonicClock::nowNanoseconds() - processStartNanoseconds ) / constant::time::kNanosecondsPerMillisecond );
+        _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds().count() - ( MonotonicClock::now().count() - processStartNanoseconds ) / constant::time::kNanosecondsPerMillisecond );
         if ( config._opsPort == 0 )
             return true;
         OpsHTTPEndpointConfig opsSettings;

@@ -67,7 +67,7 @@ namespace sw
                 if ( bOutFromParent )
                     return requireAbsolute( run, "run" );
                 StringBuilder<constant::buffer::kMax64> runName;
-                runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::nowNanoseconds() );
+                runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );
                 return binary.join( constant::path::kSavedFolder ).join( "Automation/Runs" ).join( runName.view() );
             }
 

@@ -14,6 +14,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestReportWriter.h"
 #include "Core/Time/BusyTimeAccumulator.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
@@ -79,7 +80,7 @@ namespace sw
                     outReply = string( replyBuilder.view() );
                     return true;
                 }
-                MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + static_cast<int64>( seconds ) * constant::time::kNanosecondsPerSecond );
+                SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the game thread was held for %# s", seconds );
                 outReply = string( replyBuilder.view() );
@@ -249,7 +250,7 @@ namespace sw
                     handleHang( static_cast<uint32>( elapsedSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
                 return;
             }
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + Internal::kPollNanoseconds );
+            SystemMonotonicClock::sleep( Duration::fromNanoseconds( Internal::kPollNanoseconds ) );
         }
     }
 

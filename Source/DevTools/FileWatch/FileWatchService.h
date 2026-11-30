@@ -84,7 +84,7 @@ namespace sw
          * @brief 프레임에 한 번. 감시자의 변경을 루트마다 모으고, 잠잠해진 루트의 묶음을 워커에 넘기고, 워커가 끝낸 묶음을 나눠 줍니다.
          * @details 디스크 훑기 · 파일 조회는 모두 워커에서 돈다. 이 함수는 큐를 비우고 끝난 결과를 나눠 줄 뿐이다. 같은 파일에 같은 동작이 이어지면(사이에 다른 파일이 끼어도) 한 번만 알린다.
          *          콜백 안에서 `watch` 와 구독 해제를 해도 된다.
-         * @param nowNanoseconds 지금 시각(`MonotonicClock::nowNanoseconds`). 조용함 시간을 이 시각으로 잰다.
+         * @param nowNanoseconds 지금 시각(`MonotonicClock::now` 의 count). 조용함 시간을 이 시각으로 잰다.
          */
         void update( int64 nowNanoseconds );
 

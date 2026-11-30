@@ -286,7 +286,7 @@ namespace sw
     AssetLoadScope::AssetLoadScope( const utf8* pKind, string_view path )
         : _pProfiler{ engine::findSubsystem<AssetLoadProfilerSubsystem>() }
         , _record{}
-        , _phaseStartNanos{ 0 }
+        , _phaseStart{}
         , _phase{ AssetLoadPhase::IO }
         , _bActive{ SW_FALSE }
     {
@@ -297,7 +297,7 @@ namespace sw
         const bool bWorker  = engine::areEngineSubsystemsBound() && engine::getSubsystem<TaskSubsystem>().isMainThread() == false;
         _record._bAsync     = bWorker ? SW_TRUE : SW_FALSE;
         _record._bSucceeded = SW_FALSE;
-        _phaseStartNanos    = MonotonicClock::nowNanoseconds();
+        _phaseStart         = MonotonicClock::now();
         _bActive            = SW_TRUE;
     }
 
@@ -313,11 +313,11 @@ namespace sw
     {
         if ( _bActive == SW_FALSE )
             return;
-        const int64 now = MonotonicClock::nowNanoseconds();
-        if ( _phase != AssetLoadPhase::Count && now > _phaseStartNanos )
-            _record._arrPhaseNanos[_phase] += static_cast<uint64>( now - _phaseStartNanos );
-        _phase           = phase;
-        _phaseStartNanos = now;
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        if ( _phase != AssetLoadPhase::Count && now > _phaseStart )
+            _record._arrPhaseNanos[_phase] += static_cast<uint64>( ( now - _phaseStart ).toNanoseconds() );
+        _phase      = phase;
+        _phaseStart = now;
     }
 } // namespace sw
 

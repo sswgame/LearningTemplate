@@ -47,14 +47,14 @@ namespace sw
         // 디스크 한 대(큐 깊이 1): 여러 스레드의 읽기가 장치에서 줄을 선다 — 스레드마다 따로 자면 읽기를 나눠 부르기만 해도 디스크가 빨라진 것처럼 보인다.
         // `sleep_for` 는 Windows 기본 타이머 해상도(약 15.6 ms)로 반올림돼 1 ms 와 8 ms 가 같은 지연이 된다 — 고해상도 마감 대기를 쓴다.
         const int64 delayNano = delayMicro * constant::time::kNanosecondsPerMicrosecond;
-        const int64 nowNano   = MonotonicClock::nowNanoseconds();
+        const int64 nowNano   = MonotonicClock::now().count();
         int64       busyUntil = _emulatedDiskBusyUntilNano.load( std::memory_order_relaxed );
         int64       doneNano  = 0;
         do
         {
             doneNano = MathUtil::max( nowNano, busyUntil ) + delayNano;
         } while ( _emulatedDiskBusyUntilNano.compare_exchange_weak( busyUntil, doneNano, std::memory_order_relaxed ) == false );
-        MonotonicClock::sleepUntilNanoseconds( doneNano );
+        MonotonicClock::sleepUntil( MonotonicNanoseconds{ doneNano } );
     }
 
     void FileReadDiagnostics::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )

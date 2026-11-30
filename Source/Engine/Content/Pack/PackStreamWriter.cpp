@@ -109,7 +109,7 @@ namespace sw
         , _lastPathHash{ 0 }
         , _entryCount{ 0 }
         , _stats{}
-        , _openNanoseconds{ MonotonicClock::nowNanoseconds() }
+        , _openTime{ MonotonicClock::now() }
         , _state{ State::Closed }
     {
     }
@@ -148,7 +148,7 @@ namespace sw
         _desc                           = desc;
         _packPath                       = packPath;
         _pCodec                         = pCodec;
-        _openNanoseconds                = MonotonicClock::nowNanoseconds();
+        _openTime                       = MonotonicClock::now();
         _state                          = State::Open;
         const AbsolutePath packDiskPath = packPath;
         // 앞 빌드 팩은 바꿔 끼우기 전까지 그대로라(임시 파일에 쓴다) 열기 뒤에 읽어도 된다.
@@ -445,7 +445,7 @@ namespace sw
             return fail( written.error() );
         _state              = State::Closed;
         _stats._entryCount  = _entryCount;
-        const int64 total   = MonotonicClock::nowNanoseconds() - _openNanoseconds;
+        const int64 total   = ( MonotonicClock::now() - _openTime ).toNanoseconds();
         const int64 counted = _stats._compressWallNanos + _stats._writeNanos;
         _stats._layoutNanos = total > counted ? total - counted : 0;
         written->_stats     = _stats;

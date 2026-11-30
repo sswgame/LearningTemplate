@@ -14,6 +14,7 @@
 #include "Core/Network/Message/NetCompressionConfig.h"
 #include "Core/Network/Message/StreamFrameDecoder.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -149,7 +150,7 @@ namespace sw
         ThreadRole                                                   _pollThread;                  ///< `poll` 를 도는 스레드 역할 — 아래 둘은 그 스레드만 잠금 밖에서 읽는다(잠금이 아니라 분석용 능력)
         vector<Event> _listPolling                                   SW_GUARDED_BY( _pollThread ); ///< poll 스레드 전용. 맞바꿔서 꺼낸다.
         SecretBuffer _pollingBytes                                   SW_GUARDED_BY( _pollThread );
-        unordered_map<uint64, int64>                                 _mapLastPingTime; ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
+        unordered_map<uint64, MonotonicNanoseconds>                  _mapLastPingTime; ///< poll 스레드 전용. 열린 연결의 마지막 핑 시각(나노초).
         OnceInit<StreamEndpointConfig>                               _settings;
         OnceInit<IStreamTransport*>                                  _pTransport;
     };

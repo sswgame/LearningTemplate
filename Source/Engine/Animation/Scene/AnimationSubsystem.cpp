@@ -82,9 +82,9 @@ namespace sw
                             {
                                 if ( _bTiming )
                                 {
-                                    const int64 phaseStart = MonotonicClock::nowNanoseconds();
+                                    const MonotonicNanoseconds phaseStart = MonotonicClock::now();
                                     pSkeletalMesh->runAnimationPhase( kArrPosePhase[phaseIndex] );
-                                    arrPhaseTime[phaseIndex] += MonotonicClock::nowNanoseconds() - phaseStart;
+                                    arrPhaseTime[phaseIndex] += ( MonotonicClock::now() - phaseStart ).toNanoseconds();
                                 }
                                 else
                                 {

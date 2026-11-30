@@ -12,6 +12,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -26,8 +27,8 @@ namespace sw
         /** @brief 카운터가 1 초에 몇 번 오르는지입니다(프로세스에서 한 번 읽어 둡니다). */
         static int64 getCountsPerSecond() noexcept;
 
-        /** @brief 지금 시각(나노초)입니다. */
-        static int64 nowNanoseconds() noexcept;
+        /** @brief 지금 시각입니다. 두 시각의 차이는 `Duration` 이다(정수 나노초를 돌려주면 단위가 이름에만 남아 밀리초와 섞어 빼도 컴파일된다). */
+        static MonotonicNanoseconds now() noexcept;
         /**
          * @brief 카운터 값을 나노초로 바꿉니다. `counts * 1e9` 를 그대로 곱하면 며칠 가동 만에 int64 를 넘으므로 초와 나머지로 나눠 곱합니다.
          */
@@ -38,15 +39,15 @@ namespace sw
             return ( counts / countsPerSecond ) * constant::time::kNanosecondsPerSecond + ( counts % countsPerSecond ) * constant::time::kNanosecondsPerSecond / countsPerSecond;
         }
         /** @brief 지금 시각(마이크로초)입니다. */
-        static int64 nowMicroseconds() noexcept { return nowNanoseconds() / constant::time::kNanosecondsPerMicrosecond; }
+        static int64 nowMicroseconds() noexcept { return now().count() / constant::time::kNanosecondsPerMicrosecond; }
         /** @brief 지금 시각(초, 실수)입니다. 초 단위 시한 · 경과를 실수로 다루는 쪽(자동화 벽시계, 네트워크 갱신)이 변환식을 호출부마다 두지 않는다. */
-        static float64 nowSeconds() noexcept { return static_cast<float64>( nowNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
+        static float64 nowSeconds() noexcept { return static_cast<float64>( now().count() ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
         /**
-         * @brief `nowNanoseconds()` 기준 @p deadlineNanoseconds 까지 이 스레드를 재웁니다(이미 지났으면 바로 돌아온다). 고정 틱 루프의 잠자기입니다.
+         * @brief @p deadline 까지 이 스레드를 재웁니다(이미 지났으면 바로 돌아온다). 고정 틱 루프의 잠자기입니다. 지금부터 길이만큼 자는 것은 `SystemMonotonicClock::sleep` 이다.
          * @details Windows 는 고해상도 대기 타이머(`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` — 없으면 `Sleep` 밀리초)로 1 ms 해상도 한계를 피하고,
          *          리눅스는 `clock_nanosleep` 상대 대기입니다. 일찍 깨거나 신호에 깨면 남은 시간을 다시 측정해서 마감까지 다시 잡니다.
          */
-        static void sleepUntilNanoseconds( int64 deadlineNanoseconds ) noexcept;
+        static void sleepUntil( MonotonicNanoseconds deadline ) noexcept;
     };
 } // namespace sw
 
@@ -61,25 +62,25 @@ namespace sw
     public:
         /** @brief 지금부터 측정합니다. */
         Stopwatch() noexcept
-            : _startNanoseconds{ MonotonicClock::nowNanoseconds() }
+            : _start{ MonotonicClock::now() }
         {
         }
 
         /** @brief 기준을 지금으로 옮깁니다. */
-        void restart() noexcept { _startNanoseconds = MonotonicClock::nowNanoseconds(); }
+        void restart() noexcept { _start = MonotonicClock::now(); }
 
         /** @brief 지난 시간입니다. 읽기만 하므로 몇 번 불러도 기준은 그대로다. 단위는 부르는 쪽이 `Duration::to…` 로 고른다. */
-        [[nodiscard]] Duration getElapsed() const noexcept { return Duration::fromNanoseconds( MonotonicClock::nowNanoseconds() - _startNanoseconds ); }
+        [[nodiscard]] Duration getElapsed() const noexcept { return MonotonicClock::now() - _start; }
         /** @brief 지난 시간을 돌려주고 기준을 지금으로 옮깁니다. 단계마다 · 프레임마다의 길이(랩)를 잰다. 음수는 없다. */
         Duration lap() noexcept
         {
-            const int64 now     = MonotonicClock::nowNanoseconds();
-            const int64 elapsed = now - _startNanoseconds;
-            _startNanoseconds   = now;
-            return Duration::fromNanoseconds( elapsed > 0 ? elapsed : 0 );
+            const MonotonicNanoseconds now     = MonotonicClock::now();
+            const Duration             elapsed = now - _start;
+            _start                             = now;
+            return elapsed > Duration::zero() ? elapsed : Duration::zero();
         }
 
     private:
-        int64 _startNanoseconds;
+        MonotonicNanoseconds _start;
     };
 } // namespace sw

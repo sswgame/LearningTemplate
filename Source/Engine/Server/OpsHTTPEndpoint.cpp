@@ -42,7 +42,7 @@ namespace sw
                 return value.size() > kScheme.size() && StringUtil::startsWith( value, kScheme, TextCase::IgnoreCase ) && SecureUtil::equalsConstantTime( value.substr( kScheme.size() ), bearerToken );
             }
 
-            static int64 nowMonotonicMs() { return MonotonicClock::nowNanoseconds() / constant::time::kNanosecondsPerMillisecond; }
+            static int64 nowMonotonicMs() { return MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond; }
 
             /** @brief 서버 설정입니다. 몸은 받지 않는다(GET 만 답한다 — 몸이 있으면 413). */
             static HTTPServerConfig makeServerConfig( const OpsHTTPEndpointConfig& settings )

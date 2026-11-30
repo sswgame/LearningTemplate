@@ -424,7 +424,7 @@ namespace sw
             return false;
         }
         _contextOwnerThread.store( std::this_thread::get_id(), std::memory_order_release ); // 초기화가 문맥을 이 스레드에 걸었다 — 다른 스레드는 이 스레드가 놓은 뒤에 건다
-        _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::nowNanoseconds() ), std::memory_order_relaxed );
+        _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::now().count() ), std::memory_order_relaxed );
         _pHDC = contextHandles._pDeviceContext;
         _pHRC = contextHandles._pRenderContext;
         markInitPhase( "context" );
@@ -1101,7 +1101,7 @@ namespace sw
             return false;
         }
         _pCurrentSwapChain = &_swapChain; // 플랫폼 `makeCurrent` 는 메인 창 표면에 건다
-        _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::nowNanoseconds() ), std::memory_order_relaxed );
+        _contextOwnedStartNanos.store( static_cast<uint64>( MonotonicClock::now().count() ), std::memory_order_relaxed );
         return true;
     }
 
@@ -1133,7 +1133,7 @@ namespace sw
 
         // 누가 쥐었는지 적는다 — 렌더 스레드인지(드레인 등록 때 받은 id) 다른 스레드인지, 얼마나 오래인지.
         const std::thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
-        const uint64          nowNanos   = static_cast<uint64>( MonotonicClock::nowNanoseconds() );
+        const uint64          nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
         const uint64          sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
         const uint64          heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / 1000000ull : 0ull;
         const bool            bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != std::thread::id{};

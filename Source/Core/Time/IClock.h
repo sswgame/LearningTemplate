@@ -53,7 +53,7 @@ namespace sw
         static const SystemMonotonicClock& get() noexcept;
 
         /**
-         * @brief 이 스레드를 실제 시간으로 @p duration 만큼 재웁니다(`MonotonicClock::sleepUntilNanoseconds`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
+         * @brief 이 스레드를 실제 시간으로 @p duration 만큼 재웁니다(`MonotonicClock::sleepUntil`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
          * @details 게임 코드는 OS 시계 헤더를 볼 수 없어 이 이름으로 잔다. `ThreadUtil::sleep`(`std::this_thread::sleep_for`)는 Windows 에서 타이머 해상도(15.6 ms)에 걸려 1 ms 폴링이 느려진다.
          */
         static void sleep( Duration duration ) noexcept;
