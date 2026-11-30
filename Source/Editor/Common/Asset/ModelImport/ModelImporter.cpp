@@ -101,13 +101,13 @@ namespace sw::editor
                 if ( profile.loadCopyFromAsset( AssetID{ entry._retargetProfile } ) == false )
                     return nullopt;
                 const string profileText = profile.toXML();
-                uint64       hash        = HashUtil::computeStringHash64( profileText.c_str(), profileText.size(), false, StableHash::kSeed64 );
+                uint64       hash        = StableHash::text( profileText.c_str(), profileText.size(), TextCase::Exact, StableHash::kSeed64 );
                 for ( const string* pInput : { &profile.getSourceSkeletonPath(), &profile.getTargetSkeletonPath(), &entry._retargetSourceClip } )
                 {
                     vector<uint8> bytes;
                     if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, bytes ) == false )
                         return nullopt;
-                    hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false, hash );
+                    hash = StableHash::bytes( bytes.data(), bytes.size(), hash );
                 }
                 StringBuilder<constant::buffer::kMax512> ruleText;
                 ruleText.appendFormat( "profile=%#;source=%#", entry._retargetProfile, entry._retargetSourceClip );
@@ -968,7 +968,7 @@ namespace sw::editor
                     return false;
                 }
                 const string                             body = skeleton.toXML();
-                const uint64                             hash = HashUtil::appendBytes64( StableHash::kSeed64, body.data(), body.size() );
+                const uint64                             hash = StableHash::bytes( body.data(), body.size(), StableHash::kSeed64 );
                 StringBuilder<constant::buffer::kMax256> sharedPathBuilder;
                 sharedPathBuilder.appendFormat( "%#%#/skeleton_%#%#", string_view( normalized ).substr( 0, folderEnd + marker.size() ), ModelImportUtil::kSharedSkeletonFolder, hash, Skeleton::kExtension );
                 outSharedPath = FileUtil::toDiskPath( sharedPathBuilder.view() ); // 폴더 이름 조각 앞까지의 글에 이었다
@@ -1413,12 +1413,12 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax64> versionText;
         versionText.appendFormat( "importer=%#;format=%#;recenter=%#;clip=%#", ModelImportUtil::kImporterVersion, MeshAssetFormat::kVersion,
                                   static_cast<uint32>( rule._recenter ), AnimationClip::kVersion );
-        uint64 hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false );
-        hash        = HashUtil::computeStringHash64( versionText.c_str(), versionText.size(), false, hash );
+        uint64 hash = StableHash::bytes( bytes.data(), bytes.size() );
+        hash        = StableHash::text( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
         // 이동은 비트 그대로 섞는다. 문자열로 반올림하면 작은 변경이 같은 해시가 된다.
-        hash                       = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( rule._arrTranslation ), sizeof( rule._arrTranslation ), false, hash );
+        hash                       = StableHash::bytes( static_cast<const void*>( rule._arrTranslation ), sizeof( rule._arrTranslation ), hash );
         const string animationText = rule.makeAnimationHashText();
-        hash                       = HashUtil::computeStringHash64( animationText.c_str(), animationText.size(), false, hash );
+        hash                       = StableHash::text( animationText.c_str(), animationText.size(), TextCase::Exact, hash );
         // VRM 이면 아바타 파일 형식 버전도 섞는다. 그 형식만 바뀌었을 때 VRM 원본만 다시 임포트하게 한다(임포터 버전을 올리면 모든 모델이 어긋난다).
         const bool bVrm = ModelImportVrm::containsVrmExtension( bytes );
         if ( bVrm )
@@ -1426,7 +1426,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> avatarTextBuilder;
             avatarTextBuilder.appendFormat( "avatar=%#", VrmAvatarDef::kVersion );
             const string avatarText{ avatarTextBuilder.view() };
-            hash = HashUtil::computeStringHash64( avatarText.c_str(), avatarText.size(), false, hash );
+            hash = StableHash::text( avatarText.c_str(), avatarText.size(), TextCase::Exact, hash );
         }
         // 모델 옆 머티리얼을 찍어 내는 견본(VRM 은 툰, 그 밖은 PBR)도 섞는다 — 견본에 프로퍼티 · 스위치를 더하면 이미 쓴 머티리얼도 다시 써야 한다.
         const string& templateText = bVrm ? input._toonTemplateText : input._pbrTemplateText;
@@ -1435,7 +1435,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.MaterialTemplateUnreadable", "Model '%#': the material template could not be read - the import stamp cannot be computed", sourcePath.str() );
             return 0;
         }
-        hash = HashUtil::computeStringHash64( templateText.c_str(), templateText.size(), false, hash );
+        hash = StableHash::text( templateText.c_str(), templateText.size(), TextCase::Exact, hash );
         hash = ModelImporterInternal::mixBakeStages( rule, hash ).getHash();
         // 임포스터 아틀라스는 쿠킹 묶음마다 변형을 함께 굽는다(`writeImpostorAtlas`) — 표의 형식 · 접미사를 바꾸면 임포스터 모델만 다시 굽는다.
         if ( rule._bImpostor == SW_TRUE )
@@ -1454,7 +1454,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "ModelImporter.BodySurfaceUnreadable", "Model '%#': body mesh '%#' could not be read - the import stamp cannot be computed", sourcePath.str(), rule._bodySurface.c_str() );
                 return 0;
             }
-            hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bodyBytes.data() ), bodyBytes.size(), false, hash );
+            hash = StableHash::bytes( bodyBytes.data(), bodyBytes.size(), hash );
             outInput.addAsset( rule._bodySurface ); // 에셋 입력 — GUID 로 적혀 몸 메시를 옮겨도 감시 임포트가 이 장비를 다시 대조한다
         }
         // 부가 데이터(클립 반복, 알림, 커브)를 고쳐도 다시 임포트해야 한다.
@@ -1463,7 +1463,7 @@ namespace sw::editor
         outInput._listFile.push_back( clipDataPath ); // 없어도 자리를 적는다(입력 기록) — 새로 만들어도 다시 임포트한다
         const bool bHasClipData = FileUtil::exists( clipDataPath ) && FileUtil::readFile( clipDataPath, clipDataBytes ).has_value() && clipDataBytes.empty() == false;
         if ( bHasClipData )
-            hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( clipDataBytes.data() ), clipDataBytes.size(), false, hash );
+            hash = StableHash::bytes( clipDataBytes.data(), clipDataBytes.size(), hash );
 
         // 버퍼 · 이미지를 옆 파일로 둘 수 있다. 그 바이트가 바뀌어도 어긋남이어야 한다(이미지는 결과의 공유 원본으로 꺼낸다). data URI 는 이미 본문에 있다.
         return ModelImportUtil::mixExternalFiles( sourcePath, bytes, input._imageRuleText, hash, outInput._listFile );
@@ -1507,7 +1507,7 @@ namespace sw::editor
         if ( FileUtil::exists( fracturePath ) )
         {
             const uint64 fractureHash = AssetImportDigestUtil::computeFileHash( fracturePath );
-            hash                      = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fractureHash ), sizeof( fractureHash ), false, hash );
+            hash                      = StableHash::bytes( &fractureHash, sizeof( fractureHash ), hash );
         }
         // 옆 폴더의 파일을 이름 순서로 섞는다. 이름도 섞으므로 파일이 사라지거나 바뀌면 다른 값이 된다.
         const string         sideFolder = makeImportedSideFolder( importedMeshPath ).str();
@@ -1518,9 +1518,9 @@ namespace sw::editor
             string relative = file.str();
             if ( relative.size() > sideFolder.size() )
                 relative = relative.substr( sideFolder.size() );
-            hash                  = HashUtil::computeStringHash64( relative.c_str(), relative.size(), false, hash );
+            hash                  = StableHash::text( relative.c_str(), relative.size(), TextCase::Exact, hash );
             const uint64 fileHash = AssetImportDigestUtil::computeFileHash( file );
-            hash                  = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &fileHash ), sizeof( fileHash ), false, hash );
+            hash                  = StableHash::bytes( &fileHash, sizeof( fileHash ), hash );
             // 옆 폴더 파일이 가리키는 공유 파일도 결과다 — 지우거나 손대면 어긋남이다.
             string text;
             if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )

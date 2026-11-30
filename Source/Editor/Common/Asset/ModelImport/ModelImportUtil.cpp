@@ -82,7 +82,7 @@ namespace sw::editor
             vector<uint8> fileBytes;
             const bool    bRead = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
             if ( bRead && fileBytes.empty() == false )
-                hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( fileBytes.data() ), fileBytes.size(), false, hash );
+                hash = StableHash::bytes( fileBytes.data(), fileBytes.size(), hash );
         };
         for ( cgltf_size bufferIndex = 0; bufferIndex < pData->buffers_count; ++bufferIndex )
         {
@@ -104,7 +104,7 @@ namespace sw::editor
             mixFile( imagePath );
         }
         if ( bHasEmbeddedImage )
-            hash = HashUtil::computeStringHash64( imageRuleText.data(), imageRuleText.size(), false, hash );
+            hash = StableHash::text( imageRuleText.data(), imageRuleText.size(), TextCase::Exact, hash );
         cgltf_free( pData );
         return hash;
     }

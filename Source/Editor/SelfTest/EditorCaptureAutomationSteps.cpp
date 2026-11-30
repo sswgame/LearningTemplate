@@ -70,18 +70,10 @@ namespace sw::editor
                     const bool bDrawn = pWindow != nullptr && pWindow->WasActive && pWindow->Hidden == false && pWindow->Collapsed == false;
                     if ( bDrawn == false )
                         continue;
-                    const float  arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
-                                                pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
-                    const uint8* pBytes     = reinterpret_cast<const uint8*>( &pWindow->ID );
-                    for ( size_t index = 0; index < sizeof( pWindow->ID ); ++index )
-                    {
-                        hash = HashUtil::fnvStep64( hash, pBytes[index] );
-                    }
-                    pBytes = reinterpret_cast<const uint8*>( arrValue );
-                    for ( size_t index = 0; index < sizeof( arrValue ); ++index )
-                    {
-                        hash = HashUtil::fnvStep64( hash, pBytes[index] );
-                    }
+                    const float arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
+                                               pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
+                    hash                   = StableHash::bytes( &pWindow->ID, sizeof( pWindow->ID ), hash );
+                    hash                   = StableHash::bytes( static_cast<const void*>( arrValue ), sizeof( arrValue ), hash );
                 }
                 return hash;
             }
