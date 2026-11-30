@@ -169,9 +169,9 @@ namespace sw
         };
         const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
 
-        VectorUtil::stableSort( _listPursuit, WesternCatalogInternal::isLowerLevel<WesternPursuitDef> );
-        VectorUtil::stableSort( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
-        VectorUtil::stableSort( _listDeadEyeLevel, WesternCatalogInternal::isLowerLevel<WesternDeadEyeLevelDef> );
+        VectorUtil::sort<SortStability::Stable>( _listPursuit, WesternCatalogInternal::isLowerLevel<WesternPursuitDef> );
+        VectorUtil::sort<SortStability::Stable>( _listBondLevel, WesternCatalogInternal::isLowerLevel<WesternBondLevelDef> );
+        VectorUtil::sort<SortStability::Stable>( _listDeadEyeLevel, WesternCatalogInternal::isLowerLevel<WesternDeadEyeLevelDef> );
         // 유대 단계는 기반 레벨 진행으로 센다. 단계 사이의 임계값 차이가 경험치 테이블이 된다(첫 단계가 시작점이다).
         vector<int64> listXPToNext;
         for ( size_t bondIndex = 1; bondIndex < _listBondLevel.size(); ++bondIndex )
@@ -216,7 +216,7 @@ namespace sw
             faction._listTier.push_back( tier );
             _listHonorTier.push_back( effect );
         }
-        VectorUtil::stableSort( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
+        VectorUtil::sort<SortStability::Stable>( faction._listTier, []( const ReputationTier& lhs, const ReputationTier& rhs )
         { return lhs._minValue < rhs._minValue; } );
         for ( XMLNode child = node.findChild( "Action" ); child; child = child.findNextSibling( "Action" ) )
         {

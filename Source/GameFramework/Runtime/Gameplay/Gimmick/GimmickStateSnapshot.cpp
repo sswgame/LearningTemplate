@@ -55,7 +55,7 @@ namespace sw
             if ( pOwner != nullptr && pCircuit->isPendingDestroy() == false )
                 listLive.push_back( Live{ makeOwnerKey( pOwner->getName() ), pCircuit } );
         }
-        VectorUtil::stableSort( listLive, Ascending<&Live::_ownerKey>{} );
+        VectorUtil::sort<SortStability::Stable>( listLive, Ascending<&Live::_ownerKey>{} );
 
         uint32 applied = 0;
         uint32 skipped = 0;

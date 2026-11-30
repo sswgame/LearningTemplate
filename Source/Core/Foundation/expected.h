@@ -89,6 +89,7 @@ namespace sw
         Unsupported,     ///< 이 구성 · 형식에서 하지 않는 일이다
         ExternalFailure, ///< 바깥 라이브러리 · OS 호출이 실패했다(대상에 그 쪽 오류 글)
         AccessDenied,    ///< 정책 · 잠금이 그 일을 허락하지 않았다(쓰기 정책 · 체크아웃하지 않은 파일 — Win32 `ERROR_ACCESS_DENIED` · POSIX `EACCES` 자리)
+        Conflict,        ///< 다른 쪽이 같은 대상을 함께 쥐거나 막 바꿔 이번 변경이 졌다. 다시 보면 풀릴 수 있다(Win32 `ERROR_SHARING_VIOLATION` · HTTP 409 자리)
     };
 
     /**

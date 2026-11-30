@@ -271,7 +271,7 @@ namespace sw::editor
         return count;
     }
 
-    void ParkLayoutViewModel::collectRows( const EditorListFilter& filter, ParkRideSortColumn column, bool bDescending, vector<uint32>& outListRide ) const
+    void ParkLayoutViewModel::collectRows( const EditorListFilter& filter, ParkRideSortColumn column, SortOrder order, vector<uint32>& outListRide ) const
     {
         outListRide.clear();
         for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
@@ -282,11 +282,11 @@ namespace sw::editor
         }
         if ( column == ParkRideSortColumn::FileOrder )
             return;
-        VectorUtil::stableSort( outListRide, [this, column, bDescending]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( outListRide, [this, column, order]( uint32 left, uint32 right )
         {
-            const ParkRidePreview& leftRide  = _listRide[left];
-            const ParkRidePreview& rightRide = _listRide[right];
-            return bDescending ? ParkLayoutViewModelInternal::isLess( rightRide, leftRide, column ) : ParkLayoutViewModelInternal::isLess( leftRide, rightRide, column );
+            const ParkRidePreview& leftRide  = _listRide[order == SortOrder::Descending ? right : left];
+            const ParkRidePreview& rightRide = _listRide[order == SortOrder::Descending ? left : right];
+            return ParkLayoutViewModelInternal::isLess( leftRide, rightRide, column );
         } );
     }
 

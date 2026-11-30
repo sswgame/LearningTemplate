@@ -65,7 +65,7 @@ namespace sw
             context.addError( "Reputation.FactionTierInvalid", "faction '%#' has a <Tier> without a name or with min outside [min, max]", pID );
             return false;
         } ) && bValid;
-        VectorUtil::stableSort( faction._listTier, Ascending<&ReputationTier::_minValue>{} );
+        VectorUtil::sort<SortStability::Stable>( faction._listTier, Ascending<&ReputationTier::_minValue>{} );
         bValid = GameDataXML::readChildrenInto( node, "Link", context, faction._listLink ) && bValid; // 연결은 상대 세력과 비율을 반드시 적는다 — 빠진 비율을 0 으로 두지 않는다
         if ( bValid == false )
         {

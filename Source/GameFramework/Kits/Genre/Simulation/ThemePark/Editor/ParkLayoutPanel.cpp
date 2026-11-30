@@ -137,7 +137,7 @@ namespace sw::editor
         const uint32           rideCount = static_cast<uint32>( model.getRides().size() );
         const EditorListFilter filter{ _filter.c_str() };
         vector<uint32>         listRow;
-        model.collectRows( filter, ParkRideSortColumn::FileOrder, false, listRow );
+        model.collectRows( filter, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
         (void)EditorWidgets::drawFilterBar( "##ParkRideFilter", _filter, nullptr, static_cast<uint32>( listRow.size() ), rideCount, nullptr, "themepark.layout.filter" );
         if ( listRow.empty() )
         {
@@ -160,7 +160,8 @@ namespace sw::editor
         {
             const ImGuiTableSortSpecs* pSortState = ImGui::TableGetSortSpecs();
             if ( pSortState != nullptr && pSortState->SpecsCount > 0 )
-                model.collectRows( filter, static_cast<ParkRideSortColumn>( pSortState->Specs[0].ColumnUserID ), pSortState->Specs[0].SortDirection == ImGuiSortDirection_Descending, listRow );
+                model.collectRows( filter, static_cast<ParkRideSortColumn>( pSortState->Specs[0].ColumnUserID ),
+                                   pSortState->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending, listRow );
 
             const vector<ParkRidePreview>& listRide = model.getRides();
             for ( const uint32 rideIndex : listRow )

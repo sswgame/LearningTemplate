@@ -745,7 +745,8 @@ namespace sw::editor
         ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();
         if ( pSortSpecs != nullptr && pSortSpecs->SpecsCount > 0 )
         {
-            _capture.setSort( static_cast<ProfilerSortColumn>( pSortSpecs->Specs[0].ColumnUserID ), pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending );
+            _capture.setSort( static_cast<ProfilerSortColumn>( pSortSpecs->Specs[0].ColumnUserID ),
+                              pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );
         }
 
         _capture.makeRows( kind, _arrFilter, _listScratchRow );

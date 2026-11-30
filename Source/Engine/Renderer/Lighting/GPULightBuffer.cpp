@@ -627,7 +627,7 @@ namespace sw
         {
             listOrder[unitIndex] = unitIndex;
         }
-        VectorUtil::stableSort( listOrder, [&listUnit]( uint32 first, uint32 second )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [&listUnit]( uint32 first, uint32 second )
         { return listUnit[first]._importance > listUnit[second]._importance; } );
         vector<uint8> listKept( listUnit.size(), SW_FALSE );
         uint32        keptCount = 0;

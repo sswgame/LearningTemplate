@@ -272,7 +272,7 @@ namespace sw
             ProfilerTimelineThread thread;
             thread._name      = pBuffer->_name;
             thread._listEvent = pBuffer->_listLong;
-            VectorUtil::stableSort( thread._listEvent, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
+            VectorUtil::sort<SortStability::Stable>( thread._listEvent, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
             outListThread.push_back( std::move( thread ) );
         }
         return outListThread.empty() == false;
@@ -319,7 +319,7 @@ namespace sw
             } );
             if ( thread._listEvent.empty() )
                 continue;
-            VectorUtil::stableSort( thread._listEvent, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
+            VectorUtil::sort<SortStability::Stable>( thread._listEvent, Ascending<&ProfilerTimelineEvent::_beginNanos>{} );
             outListThread.push_back( std::move( thread ) );
         }
     }

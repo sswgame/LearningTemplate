@@ -309,7 +309,7 @@ namespace sw::editor
             if ( pInfo != nullptr && pInfo->_bCutsCamera )
                 outListItemIndex.push_back( itemIndex );
         }
-        VectorUtil::stableSort( outListItemIndex, [this]( int32 left, int32 right )
+        VectorUtil::sort<SortStability::Stable>( outListItemIndex, [this]( int32 left, int32 right )
         { return _asset._listItem[static_cast<size_t>( left )]._start < _asset._listItem[static_cast<size_t>( right )]._start; } );
     }
 

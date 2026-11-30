@@ -81,7 +81,7 @@ namespace sw
         {
             listOrder[itemIndex] = itemIndex;
         }
-        VectorUtil::stableSort( listOrder, [pItem]( uint32 left, uint32 right )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [pItem]( uint32 left, uint32 right )
         { return pItem[left]._significance < pItem[right]._significance; } );
         const uint32 maxDivisor = MathUtil::max( maxUpdateRateDivisor, 1u );
         for ( const uint32 itemIndex : listOrder )

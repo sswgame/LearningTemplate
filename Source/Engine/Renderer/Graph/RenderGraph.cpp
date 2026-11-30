@@ -614,7 +614,7 @@ namespace sw
             ++slot._idleRuns;
         }
         // 먼저 시작하는 것부터 — 앞에서 끝난 칸을 뒤의 것이 다시 쓴다.
-        VectorUtil::stableSort( pool._listRequest, []( const BufferPool::Request& left, const BufferPool::Request& right )
+        VectorUtil::sort<SortStability::Stable>( pool._listRequest, []( const BufferPool::Request& left, const BufferPool::Request& right )
         { return left._firstLevel < right._firstLevel; } );
         for ( const BufferPool::Request& request : pool._listRequest )
         {

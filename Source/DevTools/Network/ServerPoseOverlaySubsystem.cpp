@@ -254,7 +254,7 @@ namespace sw
                 break;
             }
         }
-        VectorUtil::stableSort( outListDelta, []( const AuthorityDelta& left, const AuthorityDelta& right )
+        VectorUtil::sort<SortStability::Stable>( outListDelta, []( const AuthorityDelta& left, const AuthorityDelta& right )
         { return left._distance > right._distance; } );
     }
 

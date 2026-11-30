@@ -202,7 +202,7 @@ namespace sw::editor
         {
             listOrder[triangle] = triangle;
         }
-        VectorUtil::stableSort( listOrder, [&listKey]( uint32 lhs, uint32 rhs )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [&listKey]( uint32 lhs, uint32 rhs )
         { return listKey[lhs] < listKey[rhs]; } );
         vector<uint32>                listIndex;
         vector<const cgltf_material*> listMaterial;

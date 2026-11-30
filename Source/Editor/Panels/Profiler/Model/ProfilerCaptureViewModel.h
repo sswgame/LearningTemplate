@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 그래프에서 고른 프레임을 정합니다. */
         void selectFrameOffset( uint32 frameOffset ) { _rowQuery._frameOffset = frameOffset; }
         /** @brief 테이블 정렬을 정합니다(헤더를 누른 결과). */
-        void setSort( ProfilerSortColumn column, bool bDescending );
+        void setSort( ProfilerSortColumn column, SortOrder order );
         /** @brief 종류 @p kind 와 검색어 @p filterText 로 테이블 행을 만듭니다. */
         void makeRows( ProfilerScopeKind kind, string_view filterText, vector<ProfilerScopeRow>& outListRow );
 

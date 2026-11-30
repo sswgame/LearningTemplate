@@ -186,7 +186,7 @@ namespace sw
             if ( bFits )
             {
                 _listSlowest.push_back( record );
-                VectorUtil::stableSort( _listSlowest, Descending<&AssetLoadRecord::computeTotalNanos>{} );
+                VectorUtil::sort<SortStability::Stable>( _listSlowest, Descending<&AssetLoadRecord::computeTotalNanos>{} );
                 if ( _listSlowest.size() > kSlowestCount )
                     _listSlowest.resize( kSlowestCount );
             }
@@ -214,7 +214,7 @@ namespace sw
                     outListSummary.push_back( entry._summary );
             }
         }
-        VectorUtil::stableSort( outListSummary, []( const AssetLoadKindSummary& lhs, const AssetLoadKindSummary& rhs )
+        VectorUtil::sort<SortStability::Stable>( outListSummary, []( const AssetLoadKindSummary& lhs, const AssetLoadKindSummary& rhs )
         { return AssetLoadProfilerInternal::computeSummaryTotal( lhs ) > AssetLoadProfilerInternal::computeSummaryTotal( rhs ); } );
     }
 

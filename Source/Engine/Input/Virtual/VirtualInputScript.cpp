@@ -154,7 +154,7 @@ namespace sw
                 entry._pressFrameIndex += frameCount;
         }
         if ( bKeptRelease )
-            VectorUtil::stableSort( _listEntry, []( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
+            VectorUtil::sort<SortStability::Stable>( _listEntry, []( const VirtualInputScriptEntry& lhs, const VirtualInputScriptEntry& rhs )
             { return lhs._frameIndex < rhs._frameIndex; } );
     }
 

@@ -173,7 +173,7 @@ namespace sw
         {
             _listHabitatOrder.push_back( index );
         }
-        VectorUtil::stableSort( _listHabitatOrder, [this]( int32 lhs, int32 rhs )
+        VectorUtil::sort<SortStability::Stable>( _listHabitatOrder, [this]( int32 lhs, int32 rhs )
         {
             return _habitatCatalog.getAt( static_cast<size_t>( lhs ) ).countClaimedCells() > _habitatCatalog.getAt( static_cast<size_t>( rhs ) ).countClaimedCells();
         } );
@@ -280,7 +280,7 @@ namespace sw
         }
         if ( bValid == false )
             return false;
-        VectorUtil::stableSort( appeal._listTier, []( const TownAppealTier& lhs, const TownAppealTier& rhs )
+        VectorUtil::sort<SortStability::Stable>( appeal._listTier, []( const TownAppealTier& lhs, const TownAppealTier& rhs )
         { return lhs._minScore < rhs._minScore; } );
         _appeal = appeal;
         return true;

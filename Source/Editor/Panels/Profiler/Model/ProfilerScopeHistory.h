@@ -6,6 +6,7 @@
  *          이 클래스는 엔진 테이블만 읽으므로 Tracy 가 꺼진 빌드에서도 같게 동작한다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -71,7 +72,7 @@ namespace sw::editor
         string             _filterText;                            ///< 이름에 들어 있어야 하는 문자열(대소문자 무시). 비어 있으면 모두 통과한다
         ProfilerScopeKind  _kind{ ProfilerScopeKind::CPU };        ///< 이 종류만 보여 준다
         ProfilerSortColumn _sortColumn{ ProfilerSortColumn::P99 }; ///< 정렬 열
-        bool               _bDescending{ true };                   ///< 큰 값이 위에 온다
+        SortOrder          _sortOrder{ SortOrder::Descending };    ///< 내림차순이면 큰 값이 위에 온다
         uint32             _frameOffset{ 0 };                      ///< "Last" 열이 보여 줄 프레임이다. 0 이 가장 최근이고 1 이 그 앞 프레임이며, 그래프에서 고른 프레임이다
     };
 } // namespace sw::editor

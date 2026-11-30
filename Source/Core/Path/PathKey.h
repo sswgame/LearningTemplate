@@ -86,13 +86,14 @@ namespace sw
         {
         }
 
-        /** @brief 글이 @p component 자체이거나 `component/`(또는 `component\\`)로 시작하는지 봅니다. */
+        /** @brief 글이 @p component 자체이거나 `component/`(또는 `component\\`)로 시작하는지 봅니다. 구분자로 끝나는 루트(`/` · `c:/`)는 그 뒤가 곧 아래다. */
         [[nodiscard]] bool isAtOrUnderText( string_view component ) const noexcept
         {
             const string_view path = _text;
             if ( path.size() < component.size() || path.compare( 0, component.size(), component ) != 0 )
                 return false;
-            return path.size() == component.size() || path[component.size()] == '/' || path[component.size()] == '\\';
+            const bool bComponentEndsWithSeparator = component.empty() == false && ( component.back() == '/' || component.back() == '\\' );
+            return path.size() == component.size() || bComponentEndsWithSeparator || path[component.size()] == '/' || path[component.size()] == '\\';
         }
 
     private:

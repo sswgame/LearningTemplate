@@ -140,15 +140,15 @@ namespace sw::editor
             outListRow.push_back( row );
         }
 
-        const ProfilerSortColumn column      = query._sortColumn;
-        const bool               bDescending = query._bDescending;
-        VectorUtil::stableSort( outListRow, [column, bDescending]( const ProfilerScopeRow& lhs, const ProfilerScopeRow& rhs )
+        const ProfilerSortColumn column = query._sortColumn;
+        const SortOrder          order  = query._sortOrder;
+        VectorUtil::sort<SortStability::Stable>( outListRow, [column, order]( const ProfilerScopeRow& left, const ProfilerScopeRow& right )
         {
+            const ProfilerScopeRow& lhs = order == SortOrder::Descending ? right : left;
+            const ProfilerScopeRow& rhs = order == SortOrder::Descending ? left : right;
             if ( column == ProfilerSortColumn::Name )
-                return bDescending ? ( rhs._name < lhs._name ) : ( lhs._name < rhs._name );
-            const float64 lhsValue = ProfilerScopeHistoryInternal::getColumnValue( lhs, column );
-            const float64 rhsValue = ProfilerScopeHistoryInternal::getColumnValue( rhs, column );
-            return bDescending ? ( lhsValue > rhsValue ) : ( lhsValue < rhsValue );
+                return lhs._name < rhs._name;
+            return ProfilerScopeHistoryInternal::getColumnValue( lhs, column ) < ProfilerScopeHistoryInternal::getColumnValue( rhs, column );
         } );
     }
 

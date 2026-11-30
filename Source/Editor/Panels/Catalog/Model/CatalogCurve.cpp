@@ -334,7 +334,7 @@ namespace sw::editor
             if ( key._bValid )
                 listReadKey.push_back( &key );
         }
-        VectorUtil::stableSort( listReadKey, []( const CatalogCurveKey* pLeft, const CatalogCurveKey* pRight )
+        VectorUtil::sort<SortStability::Stable>( listReadKey, []( const CatalogCurveKey* pLeft, const CatalogCurveKey* pRight )
         { return pLeft->_time < pRight->_time; } );
 
         CommandStack    draftStack{ UndoBufferLimit::makeDraft() };

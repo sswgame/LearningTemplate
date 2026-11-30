@@ -478,7 +478,7 @@ namespace sw
             _listMountedPack.push_back( std::move( mounted ) );
 
             // 우선순위 내림차순으로 정렬한다(높은 priority 가 앞)
-            VectorUtil::stableSort( _listMountedPack, Descending<&MountedPack::_priority>{} );
+            VectorUtil::sort<SortStability::Stable>( _listMountedPack, Descending<&MountedPack::_priority>{} );
             refreshPatchPackCount();
         }
 

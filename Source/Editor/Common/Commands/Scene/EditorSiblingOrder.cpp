@@ -67,7 +67,7 @@ namespace sw::editor
 
     void EditorSiblingOrder::sortSiblings( vector<GameObject*>& inoutListSibling )
     {
-        VectorUtil::stableSort( inoutListSibling, &EditorSiblingOrder::isBefore );
+        VectorUtil::sort<SortStability::Stable>( inoutListSibling, &EditorSiblingOrder::isBefore );
     }
 
     void EditorSiblingOrder::collectChildrenInOrder( const GameObject& parent, vector<GameObject*>& outListChild )

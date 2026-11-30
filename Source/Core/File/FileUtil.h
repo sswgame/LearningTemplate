@@ -81,6 +81,18 @@ namespace sw
     };
 
     /**
+     * @brief 바꿔 끼우는 쓰기가 실패를 오류 로그로 남길지입니다(`FileWriteOptions` · `AtomicFileWriter::commit` 의 인자, 기본은 `Log`).
+     * @details 결과(`Error` 의 종류)는 어느 쪽이든 같다. 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC · 에셋 훑기 캐시)만 `Quiet` 를 쓴다.
+     *          교체에 진 것(`ErrorKind::Conflict`)은 그 자리를 다시 볼 일이라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
+     *          쓰기 게이트의 거절은 `FileWritePolicy::requireWriteAllowed` 가 늘 남긴다.
+     */
+    enum class FileFailureLog : uint8
+    {
+        Log,   ///< 거절(읽기 전용) · 쓰기 실패 · 교체 실패를 오류로 남긴다
+        Quiet, ///< 결과만 돌려준다
+    };
+
+    /**
      * @brief `FileUtil::writeFile` 의 모드입니다. 기본값은 가장 흔한 쓰기(바꿔 끼우기 · `Fast` · 기본 권한)입니다.
      * @details 안전과 관련된 칸(`FileSyncMode::Durable` · `FileCreateAccess::OwnerOnly`)은 부르는 쪽이 열거 이름을 적어야 켜진다.
      *          덧붙이기 + 소유자 전용은 만드는 생성자가 없다. 덧붙이기는 임시 파일 없이 대상을 열어 쓰므로 만들 때 권한을 줄 자리가 없다.
@@ -97,15 +109,20 @@ namespace sw
         /** @brief 놓는 방식과 동기화입니다(권한은 기본). */
         constexpr explicit FileWriteOptions( const FileWritePlacement placement, const FileSyncMode sync = FileSyncMode::Fast )
             : _placement( placement ), _sync( sync ) {}
+        /** @brief 바꿔 끼우는 `Fast` 쓰기의 실패 로그입니다(덧붙이기는 쓰기 게이트 밖의 실패를 로그 없이 돌려준다). */
+        constexpr explicit FileWriteOptions( const FileFailureLog failureLog )
+            : _failureLog( failureLog ) {}
 
         constexpr FileWritePlacement getPlacement() const { return _placement; }
         constexpr FileSyncMode       getSync() const { return _sync; }
         constexpr FileCreateAccess   getAccess() const { return _access; }
+        constexpr FileFailureLog     getFailureLog() const { return _failureLog; }
 
     private:
         FileWritePlacement _placement{ FileWritePlacement::Replace };
         FileSyncMode       _sync{ FileSyncMode::Fast };
         FileCreateAccess   _access{ FileCreateAccess::Default };
+        FileFailureLog     _failureLog{ FileFailureLog::Log };
     };
 
     /** @brief `FileUtil::getFileStat` 이 무엇을 받는지입니다. */
@@ -127,15 +144,6 @@ namespace sw
     {
         File,      ///< 빈 파일
         Directory, ///< 빈 폴더
-    };
-
-    /** @brief `FileUtil::tryWriteFile` 의 결과입니다(로그는 부르는 쪽이 정한다). */
-    enum class FileWriteResult : uint8
-    {
-        Written,       ///< 바꿔 끼웠다
-        Refused,       ///< 쓰기 게이트(`FileWritePolicy::requireWriteAllowed` — 거절은 그쪽이 오류를 남긴다)나 읽기 전용 대상이 막았다
-        WriteFailed,   ///< 임시 파일을 열거나 다 쓰지 못했다(디스크 가득 · 권한)
-        ReplaceFailed, ///< 임시 파일은 썼는데 대상과 바꿔 끼우지 못했다(다른 프로세스 · 스레드가 쥐고 있거나 막 바꿨다)
     };
 
     /** @brief 디렉터리 순회 콜백입니다. false 를 돌려주면 순회를 멈춥니다. */
@@ -290,16 +298,12 @@ namespace sw
          *          `FileCreateAccess::OwnerOnly` 는 임시 파일을 만들 때부터 소유자만 읽고 쓰게 연다(POSIX `open( O_CREAT | O_EXCL, 0600 )`, 비밀 파일 — 장치 키).
          *          쓴 뒤 `chmod` 로 줄이면 그 사이 다른 사용자가 파일을 열어 둘 수 있다. Windows 는 사용자 프로필 폴더의 상속 ACL 을 따른다(비밀은 DPAPI 로 이 사용자에게만 풀린다).
          *          없는 부모 폴더는 만듭니다(쓰기 입구 모두 — `AtomicFileWriter` 도). 부르는 쪽이 먼저 만들지 않는다.
+         *          실패의 종류: 쓰기 게이트 · 읽기 전용 대상의 거절은 `AccessDenied`, 교체에 졌으면(다른 프로세스 · 스레드가 대상을 쥐고 있거나 막 바꿨다) `Conflict`,
+         *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FileFailureLog` 칸이 정한다.
          */
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteOptions options = FileWriteOptions{} );
         /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteOptions options = FileWriteOptions{} );
-        /**
-         * @brief `writeFile` 의 원자적 바꿔 끼우기(`Fast` · 기본 권한)인데 실패를 로그 없이 종류로 돌려줍니다(쓰기 게이트의 거절만 그쪽이 남긴다).
-         * @details 같은 자리를 여러 쓰는 쪽이 다투는 것이 정상인 캐시(DDC — 같은 내용의 항목)가 쓴다. 교체에 진 것은 오류가 아니라 그 자리를 다시 볼 일이다.
-         *          반환 형식(`FileWriteResult` — 교체에 진 것 · 거절을 가른다)이 달라 모드 칸이 아니라 따로 둔다(`AtomicFileWriter::commit` · `tryCommit` 의 짝).
-         */
-        [[nodiscard]] static FileWriteResult tryWriteFile( const AbsolutePath& fileName, const uint8* pData, uint64 size );
         /**
          * @brief 파일의 [offset, offset + maxReadCount) 를 outBytes 에 담습니다.
          * @details 측정한 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) false 입니다. 인자는 64비트라 4 GB 이상의 파일도 다룹니다.
@@ -429,10 +433,11 @@ namespace sw
         [[nodiscard]] expected<void> writeAt( uint64 offset, const uint8* pData, size_t size );
         /** @brief 지금까지 쓴 바이트 수입니다(다음 `append` 의 오프셋). */
         uint64 getSize() const { return _size; }
-        /** @brief 닫고 원본과 바꿔 끼웁니다. 실패하면 임시 파일을 지우고 오류입니다. 어느 쪽이든 이 쓰기는 닫힌다. */
-        [[nodiscard]] expected<void> commit();
-        /** @brief `commit` 과 같고 실패를 로그 없이 결과로 돌려줍니다 — 같은 자리를 다투는 것이 정상인 캐시(DDC)가 쓴다(`FileUtil::tryWriteFile` 의 스트림 꼴). */
-        [[nodiscard]] FileWriteResult tryCommit();
+        /**
+         * @brief 닫고 원본과 바꿔 끼웁니다. 실패하면 임시 파일을 지우고 오류입니다. 어느 쪽이든 이 쓰기는 닫힌다.
+         * @details 실패의 종류와 @p failureLog 의 뜻은 `FileUtil::writeFile` 과 같다(교체에 졌으면 `Conflict`).
+         */
+        [[nodiscard]] expected<void> commit( FileFailureLog failureLog = FileFailureLog::Log );
 
     private:
         /** @brief 열린 임시 파일을 닫고 지웁니다(실패 · 소멸의 정리). */

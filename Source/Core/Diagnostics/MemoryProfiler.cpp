@@ -543,7 +543,7 @@ namespace sw
             computeTagLive( tagIndex, arrLiveBytes[tagIndex], liveCount );
             arrTag[tagIndex] = static_cast<MemoryTag>( tagIndex );
         }
-        VectorUtil::stableSort( arrTag, [&arrLiveBytes]( MemoryTag lhs, MemoryTag rhs )
+        VectorUtil::sort<SortStability::Stable>( arrTag, [&arrLiveBytes]( MemoryTag lhs, MemoryTag rhs )
         { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
         return arrTag;
     }

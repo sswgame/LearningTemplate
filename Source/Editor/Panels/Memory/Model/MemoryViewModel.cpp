@@ -57,7 +57,7 @@ namespace sw::editor
             }
 
             /** @brief 거르고 정렬해 그릴 줄로 옮깁니다. 숫자 칸 @p listNumeric 은 값으로, 나머지는 글로 정렬한다(같으면 원래 순서 — 안정 정렬). */
-            static void sortAndEmit( vector<SortRow>& inoutListRow, const vector<MemoryTableColumn>& listColumn, uint32 sortColumn, bool bDescending, string_view nameFilter,
+            static void sortAndEmit( vector<SortRow>& inoutListRow, const vector<MemoryTableColumn>& listColumn, uint32 sortColumn, SortOrder order, string_view nameFilter,
                                      string_view filterText, vector<MemoryTableRow>& outListRow )
             {
                 vector<SortRow*> listKept;
@@ -72,13 +72,11 @@ namespace sw::editor
                 if ( sortColumn < listColumn.size() )
                 {
                     const bool bNumeric = listColumn[sortColumn]._bNumeric != SW_FALSE;
-                    VectorUtil::stableSort( listKept, [sortColumn, bNumeric, bDescending]( const SortRow* pLhs, const SortRow* pRhs )
+                    VectorUtil::sort<SortStability::Stable>( listKept, [sortColumn, bNumeric, order]( const SortRow* pLhs, const SortRow* pRhs )
                     {
-                        const SortCell& lhs = pLhs->_listCell[sortColumn];
-                        const SortCell& rhs = pRhs->_listCell[sortColumn];
-                        if ( bNumeric )
-                            return bDescending ? lhs._value > rhs._value : lhs._value < rhs._value;
-                        return bDescending ? rhs._text < lhs._text : lhs._text < rhs._text;
+                        const SortCell& lhs = ( order == SortOrder::Descending ? pRhs : pLhs )->_listCell[sortColumn];
+                        const SortCell& rhs = ( order == SortOrder::Descending ? pLhs : pRhs )->_listCell[sortColumn];
+                        return bNumeric ? lhs._value < rhs._value : lhs._text < rhs._text;
                     } );
                 }
                 outListRow.clear();
@@ -159,8 +157,7 @@ namespace sw::editor
         , _visibleRowCount{ 0 }
         , _finishedExportCount{ 0 }
         , _exportJob{}
-        , _bSortDescending{ SW_TRUE }
-        , _reserved{ 0 }
+        , _sortOrder{ SortOrder::Descending }
     {
     }
 
@@ -197,7 +194,7 @@ namespace sw::editor
         return string( deltaBuilder.view() );
     }
 
-    void MemoryViewModel::buildSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, bool bDescending, string_view nameFilter, string_view filterText,
+    void MemoryViewModel::buildSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                            vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
@@ -235,10 +232,10 @@ namespace sw::editor
             if ( sheet == MemorySheetKind::Assets )
                 row._assetPath = source._listCell[1]._text; // Path 칸
         }
-        Internal::sortAndEmit( listRow, outListColumn, sortColumn, bDescending, nameFilter, filterText, outListRow );
+        Internal::sortAndEmit( listRow, outListColumn, sortColumn, order, nameFilter, filterText, outListRow );
     }
 
-    void MemoryViewModel::buildDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, bool bDescending, string_view nameFilter, string_view filterText,
+    void MemoryViewModel::buildDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                           vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
@@ -293,7 +290,7 @@ namespace sw::editor
             if ( pathKeyIndex < source._listKeyText.size() )
                 row._assetPath = source._listKeyText[pathKeyIndex];
         }
-        Internal::sortAndEmit( listRow, outListColumn, sortColumn, bDescending, nameFilter, filterText, outListRow );
+        Internal::sortAndEmit( listRow, outListColumn, sortColumn, order, nameFilter, filterText, outListRow );
     }
 
     void MemoryViewModel::collectFilterOptions( vector<string>& outListOption ) const
@@ -350,7 +347,7 @@ namespace sw::editor
         outState._bCompareMode     = isCompareMode() ? SW_TRUE : SW_FALSE;
         outState._sheet            = _sheet;
         outState._sortColumn       = _sortColumn;
-        outState._bSortDescending  = _bSortDescending;
+        outState._sortOrder        = _sortOrder;
         outState._statusLine       = _statusLine;
         outState._bRemoteAvailable = getEditorState<EditorRemoteInspector>().isConnected() ? SW_TRUE : SW_FALSE;
         outState._listTagBar.clear();
@@ -378,7 +375,7 @@ namespace sw::editor
         {
             listTag.push_back( &row );
         }
-        VectorUtil::stableSort( listTag, []( const MemoryRow* pLhs, const MemoryRow* pRhs )
+        VectorUtil::sort<SortStability::Stable>( listTag, []( const MemoryRow* pLhs, const MemoryRow* pRhs )
         { return pLhs->_listCell[1]._value > pRhs->_listCell[1]._value; } );
         for ( size_t index = 0; index < listTag.size() && index < MemoryViewModelInternal::kTagBarCount; ++index )
         {
@@ -398,12 +395,12 @@ namespace sw::editor
         {
             const MemorySheetDiff diff = MemorySheetDiff::compare( *_listSnapshot[static_cast<size_t>( _compareIndex )], snapshot, _sheet );
             outState._sheetRowCount    = static_cast<uint32>( diff._listRow.size() );
-            buildDiffTable( diff, _sortColumn, _bSortDescending != 0, _nameFilter, filterText, outState._listColumn, outState._listRow );
+            buildDiffTable( diff, _sortColumn, _sortOrder, _nameFilter, filterText, outState._listColumn, outState._listRow );
         }
         else
         {
             outState._sheetRowCount = static_cast<uint32>( snapshot.getSheet( _sheet )._listRow.size() );
-            buildSheetTable( snapshot, _sheet, _sortColumn, _bSortDescending != 0, _nameFilter, filterText, outState._listColumn, outState._listRow );
+            buildSheetTable( snapshot, _sheet, _sortColumn, _sortOrder, _nameFilter, filterText, outState._listColumn, outState._listRow );
         }
         _visibleRowCount = static_cast<uint32>( outState._listRow.size() );
     }
@@ -494,9 +491,9 @@ namespace sw::editor
 
     void MemoryViewModel::selectSheet( MemorySheetKind sheet )
     {
-        _sheet           = sheet;
-        _bSortDescending = SW_TRUE;
-        _filterIndex     = 0;
+        _sheet       = sheet;
+        _sortOrder   = SortOrder::Descending;
+        _filterIndex = 0;
         if ( isCompareMode() )
         {
             // 비교 표는 차이(Delta) 칸 내림차순 — 늘어난 것부터. 키 칸 수 + Before · After 다음이 Delta 다.
@@ -512,10 +509,10 @@ namespace sw::editor
         _sortColumn = MemorySheetSchema::find( sheet )._sizeColumn;
     }
 
-    void MemoryViewModel::setSort( uint32 column, bool bDescending )
+    void MemoryViewModel::setSort( uint32 column, SortOrder order )
     {
-        _sortColumn      = column;
-        _bSortDescending = bDescending ? SW_TRUE : SW_FALSE;
+        _sortColumn = column;
+        _sortOrder  = order;
     }
 
     void MemoryViewModel::setNameFilter( string_view text )

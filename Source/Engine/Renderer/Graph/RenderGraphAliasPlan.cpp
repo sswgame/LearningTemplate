@@ -64,7 +64,7 @@ namespace sw
         {
             listOrder[index] = index;
         }
-        VectorUtil::stableSort( listOrder, [&listCandidate]( size_t left, size_t right )
+        VectorUtil::sort<SortStability::Stable>( listOrder, [&listCandidate]( size_t left, size_t right )
         {
             const RenderGraphAliasCandidate& a = listCandidate[left];
             const RenderGraphAliasCandidate& b = listCandidate[right];

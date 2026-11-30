@@ -76,7 +76,7 @@ SW_TEST_CASE( MemoryViewModelTest, SheetTableSortsByValueAndFilters )
     vector<MemoryTableColumn> listColumn;
     vector<MemoryTableRow>    listRow;
 
-    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 2, true, "", "", listColumn, listRow );
+    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 2, SortOrder::Descending, "", "", listColumn, listRow );
     SW_REQUIRE_EQUAL( size_t{ 6 }, listColumn.size() );
     SW_EXPECT_TRUE( listColumn[2]._bNumeric != SW_FALSE );
     SW_EXPECT_TRUE( listColumn[1]._bNumeric == SW_FALSE );
@@ -85,13 +85,13 @@ SW_TEST_CASE( MemoryViewModelTest, SheetTableSortsByValueAndFilters )
     SW_EXPECT_EQUAL( string( "game/rock.mesh" ), listRow[1]._assetPath );
     SW_EXPECT_EQUAL( string( "game/sky.dds" ), listRow[2]._assetPath );
 
-    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 1, false, "", "", listColumn, listRow ); // 경로 글 오름차순
+    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 1, SortOrder::Ascending, "", "", listColumn, listRow ); // 경로 글 오름차순
     SW_EXPECT_EQUAL( string( "game/rock.dds" ), listRow[0]._listCell[1] );
     SW_EXPECT_EQUAL( string( "game/sky.dds" ), listRow[2]._listCell[1] );
 
-    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 2, true, "ROCK", "", listColumn, listRow ); // 이름 거르기는 대소문자 무시
+    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 2, SortOrder::Descending, "ROCK", "", listColumn, listRow ); // 이름 거르기는 대소문자 무시
     SW_EXPECT_EQUAL( size_t{ 2 }, listRow.size() );
-    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 2, true, "rock", "Texture", listColumn, listRow ); // 형식 거르기와 함께
+    MemoryViewModel::buildSheetTable( snapshot, MemorySheetKind::Assets, 2, SortOrder::Descending, "rock", "Texture", listColumn, listRow ); // 형식 거르기와 함께
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_EQUAL( string( "game/rock.dds" ), listRow[0]._assetPath );
     SW_EXPECT_EQUAL( string( "8.89 KB" ), listRow[0]._listCell[2] ); // 9100 바이트
@@ -109,7 +109,7 @@ SW_TEST_CASE( MemoryViewModelTest, DiffTableListsGrownFirstWithStatus )
     const MemorySheetDiff     diff = MemorySheetDiff::compare( before, after, MemorySheetKind::Assets );
     vector<MemoryTableColumn> listColumn;
     vector<MemoryTableRow>    listRow;
-    MemoryViewModel::buildDiffTable( diff, 4, true, "", "", listColumn, listRow ); // Kind · Path · Before · After · Delta(4) · Status
+    MemoryViewModel::buildDiffTable( diff, 4, SortOrder::Descending, "", "", listColumn, listRow ); // Kind · Path · Before · After · Delta(4) · Status
     SW_REQUIRE_EQUAL( size_t{ 6 }, listColumn.size() );
     SW_EXPECT_EQUAL( string( "Delta" ), listColumn[4]._name );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listRow.size() );
@@ -119,7 +119,7 @@ SW_TEST_CASE( MemoryViewModelTest, DiffTableListsGrownFirstWithStatus )
     SW_EXPECT_EQUAL( string( "New" ), listRow[0]._listCell[5] );
     SW_EXPECT_TRUE( listRow[1]._status == MemoryDiffStatus::Same );
 
-    MemoryViewModel::buildDiffTable( diff, 4, true, "", "Texture", listColumn, listRow ); // 거르기 칸(Kind)이 키라 비교에도 걸린다
+    MemoryViewModel::buildDiffTable( diff, 4, SortOrder::Descending, "", "Texture", listColumn, listRow ); // 거르기 칸(Kind)이 키라 비교에도 걸린다
     SW_EXPECT_EQUAL( size_t{ 2 }, listRow.size() );
 }
 

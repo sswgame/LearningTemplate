@@ -327,14 +327,14 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._name == "Beta" );
 
-    query._bDescending = false;
+    query._sortOrder = SortOrder::Ascending;
     history.makeRows( query, listRow );
     SW_EXPECT_TRUE( listRow[0]._name == "Alpha" );
 
     query._sortColumn = ProfilerSortColumn::Name;
     history.makeRows( query, listRow );
     SW_EXPECT_TRUE( listRow[0]._name == "Alpha" );
-    query._bDescending = true;
+    query._sortOrder = SortOrder::Descending;
     history.makeRows( query, listRow );
     SW_EXPECT_TRUE( listRow[0]._name == "Beta" );
 

@@ -352,7 +352,7 @@ namespace sw
             const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
             listOrder.push_back( Internal::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
         }
-        VectorUtil::stableSort( listOrder, Internal::isHigherPriority );
+        VectorUtil::sort<SortStability::Stable>( listOrder, Internal::isHigherPriority );
 
         // 칸 크기는 화면 크기로 — 카메라가 없으면 가장 큰 칸을 원한다(넘치면 할당기가 고루 줄인다).
         vector<LocalShadowRequest> listRequest;

@@ -73,7 +73,7 @@ namespace sw
 
     void FloatCurve::sortAndComputeAutoTangents()
     {
-        VectorUtil::stableSort( _listKey, &FloatCurveKey::isBefore );
+        VectorUtil::sort<SortStability::Stable>( _listKey, &FloatCurveKey::isBefore );
         const size_t keyCount = _listKey.size();
         for ( size_t index = 0; index < keyCount; ++index )
         {
