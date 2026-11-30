@@ -107,15 +107,15 @@ namespace sw
             {            BlendOp::Min,             WGPUBlendOperation_Min},
             {            BlendOp::Max,             WGPUBlendOperation_Max},
         } );
-        static constexpr auto kArrCompareFunction  = makeKeyedEnumTable<CompareFunc, WGPUCompareFunction>( {
-            {       CompareFunc::Never,        WGPUCompareFunction_Never},
-            {        CompareFunc::Less,         WGPUCompareFunction_Less},
-            {       CompareFunc::Equal,        WGPUCompareFunction_Equal},
-            {   CompareFunc::LessEqual,    WGPUCompareFunction_LessEqual},
-            {     CompareFunc::Greater,      WGPUCompareFunction_Greater},
-            {    CompareFunc::NotEqual,     WGPUCompareFunction_NotEqual},
-            {CompareFunc::GreaterEqual, WGPUCompareFunction_GreaterEqual},
-            {      CompareFunc::Always,       WGPUCompareFunction_Always},
+        static constexpr auto kArrCompareFunction  = makeKeyedEnumTable<CompareOp, WGPUCompareFunction>( {
+            {       CompareOp::Never,        WGPUCompareFunction_Never},
+            {        CompareOp::Less,         WGPUCompareFunction_Less},
+            {       CompareOp::Equal,        WGPUCompareFunction_Equal},
+            {   CompareOp::LessEqual,    WGPUCompareFunction_LessEqual},
+            {     CompareOp::Greater,      WGPUCompareFunction_Greater},
+            {    CompareOp::NotEqual,     WGPUCompareFunction_NotEqual},
+            {CompareOp::GreaterEqual, WGPUCompareFunction_GreaterEqual},
+            {      CompareOp::Always,       WGPUCompareFunction_Always},
         } );
         static constexpr auto kArrStencilOperation = makeKeyedEnumTable<StencilOp, WGPUStencilOperation>( {
             {          StencilOp::Keep,           WGPUStencilOperation_Keep},
@@ -150,7 +150,7 @@ namespace sw
 
         static WGPUBlendFactor      toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
         static WGPUBlendOperation   toBlendOperation( BlendOp op ) { return kArrBlendOperation[op]; }
-        static WGPUCompareFunction  toCompareFunction( CompareFunc func ) { return kArrCompareFunction[func]; }
+        static WGPUCompareFunction  toCompareFunction( CompareOp func ) { return kArrCompareFunction[func]; }
         static WGPUStencilOperation toStencilOperation( StencilOp op ) { return kArrStencilOperation[op]; }
         static WGPUCullMode         toCullMode( CullMode mode ) { return kArrCullMode[mode]; }
 

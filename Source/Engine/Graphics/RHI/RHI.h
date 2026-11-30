@@ -73,8 +73,11 @@ namespace sw
          *                 백엔드 교체(`recreateDevice`)도 같은 표면을 다시 씁니다.
          */
         [[nodiscard]] bool initialize( IRenderSurface* pSurface );
-        /** @brief CLI 에 -vsync 가 없을 때 쓸 스왑체인 VSync 를 정합니다. initialize 전에 부릅니다. */
-        void setPreferredVSync( bool bVSync ) { _bPreferredVSync = bVSync ? SW_TRUE : SW_FALSE; }
+        /**
+         * @brief VSync 를 정합니다(설정 · 사용자 설정이 부르는 입구 하나). 백엔드 교체 · 장치 다시 만들기도 이 값으로 장치를 세운다. CLI `-vsync` 는 장치가 덮는다.
+         * @details 장치가 서 있으면 `IRHIDevice::setVSync` 로 곧바로 적용한다. 그때는 렌더 스레드가 멈춘 상태에서만 부른다.
+         */
+        void setVSync( bool bVSync );
         /** @brief 디바이스를 종료하고 모듈을 언로드합니다. */
         void shutdown();
 
@@ -139,7 +142,7 @@ namespace sw
         RHIBackend             _pendingRHIBackend;
         RHIBackend             _committedRHIBackend;
         RHIInitResult          _initResult;
-        uint8                  _bPreferredVSync        : 1;
+        uint8                  _bVSync                 : 1; ///< `setVSync` 의 값 — 장치를 새로 세울 때 넘긴다
         uint8                  _bPendingBackendChange  : 1;
         uint8                  _bPendingDeviceRecreate : 1; ///< 잃은 장치를 같은 백엔드로 다시 만들 예약(`scheduleDeviceRecreate`)
         [[maybe_unused]] uint8 _reserved               : 5;

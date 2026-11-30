@@ -663,7 +663,7 @@ namespace sw
         , _pRenderThreadFlushContext{ nullptr }
         , _renderThreadID{ std::thread::id{} }
         , _backBufferExtent{}
-        , _bPreferredVSync{ SW_FALSE }
+        , _bVSync{ SW_FALSE }
         , _bImmediateSubmit{ SW_FALSE }
         , _bSoftwareAdapter{ SW_FALSE }
         , _bShutDown{ SW_FALSE }
@@ -731,7 +731,7 @@ namespace sw
         _backBufferExtent               = swapChainDesc._extent;
         swapChainDesc._bufferCount      = kBackBufferCount;
         swapChainDesc._sdrFormat        = requestedFormat;
-        swapChainDesc._bVSync           = _bPreferredVSync;
+        swapChainDesc._bVSync           = _bVSync;
         // 0 은 그대로 넘긴다 — 쓰는 백엔드가 오류로 거절한다(기본값으로 바꿔 주지 않는다).
         deviceDesc._stagingRingBytes                 = static_cast<uint64>( rhiConfig._stagingRingMegabytes ) * constant::memory::kBytesPerMegabyte;
         deviceDesc._readbackRingBytes                = static_cast<uint64>( rhiConfig._readbackRingMegabytes ) * constant::memory::kBytesPerMegabyte;
@@ -786,7 +786,7 @@ namespace sw
                 swapChainDesc._bVSync = false;
         }
         // 채택값을 디바이스에 되돌려 적는다. 프레젠트 경로(`RenderThread`)가 이것을 읽는다.
-        _bPreferredVSync = swapChainDesc._bVSync;
+        _bVSync = swapChainDesc._bVSync;
 
         if ( rhiConfig._uploadMegabytesPerFrame == 0 )
         {
@@ -821,10 +821,11 @@ namespace sw
 
     void IRHIDevice::setVSync( bool bVSync )
     {
-        if ( _bPreferredVSync == bVSync )
+        if ( _bVSync == bVSync )
             return;
-        _bPreferredVSync = bVSync;
-        applyVSyncInternal();
+        _bVSync = bVSync;
+        if ( _initResult == RHIInitResult::Succeeded ) // 기동 전에는 스왑체인이 없다 — `initialize` 가 이 값으로 만든다
+            applyVSyncInternal();
     }
 
     IRHISwapChain* IRHIDevice::createSwapChain( const RHISwapChainDesc& desc )

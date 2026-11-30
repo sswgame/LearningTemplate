@@ -8,7 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/EnginePlatformHeaders.h"
-#include "Engine/Graphics/RenderState/BlendFactor.h"
+#include "Engine/Graphics/RenderState/RenderState.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 
@@ -56,15 +56,15 @@ namespace sw
             {            BlendOp::Min,          D3D12_BLEND_OP_MIN},
             {            BlendOp::Max,          D3D12_BLEND_OP_MAX},
         } );
-        static constexpr auto kArrCompare   = makeKeyedEnumTable<CompareFunc, D3D12_COMPARISON_FUNC>( {
-            {       CompareFunc::Never,         D3D12_COMPARISON_FUNC_NEVER},
-            {        CompareFunc::Less,          D3D12_COMPARISON_FUNC_LESS},
-            {       CompareFunc::Equal,         D3D12_COMPARISON_FUNC_EQUAL},
-            {   CompareFunc::LessEqual,    D3D12_COMPARISON_FUNC_LESS_EQUAL},
-            {     CompareFunc::Greater,       D3D12_COMPARISON_FUNC_GREATER},
-            {    CompareFunc::NotEqual,     D3D12_COMPARISON_FUNC_NOT_EQUAL},
-            {CompareFunc::GreaterEqual, D3D12_COMPARISON_FUNC_GREATER_EQUAL},
-            {      CompareFunc::Always,        D3D12_COMPARISON_FUNC_ALWAYS},
+        static constexpr auto kArrCompare   = makeKeyedEnumTable<CompareOp, D3D12_COMPARISON_FUNC>( {
+            {       CompareOp::Never,         D3D12_COMPARISON_FUNC_NEVER},
+            {        CompareOp::Less,          D3D12_COMPARISON_FUNC_LESS},
+            {       CompareOp::Equal,         D3D12_COMPARISON_FUNC_EQUAL},
+            {   CompareOp::LessEqual,    D3D12_COMPARISON_FUNC_LESS_EQUAL},
+            {     CompareOp::Greater,       D3D12_COMPARISON_FUNC_GREATER},
+            {    CompareOp::NotEqual,     D3D12_COMPARISON_FUNC_NOT_EQUAL},
+            {CompareOp::GreaterEqual, D3D12_COMPARISON_FUNC_GREATER_EQUAL},
+            {      CompareOp::Always,        D3D12_COMPARISON_FUNC_ALWAYS},
         } );
         static constexpr auto kArrStencilOp = makeKeyedEnumTable<StencilOp, D3D12_STENCIL_OP>( {
             {          StencilOp::Keep,     D3D12_STENCIL_OP_KEEP},
@@ -90,7 +90,7 @@ namespace sw
         }
 
         template <typename TDxEnum>
-        static TDxEnum toCompare( CompareFunc func )
+        static TDxEnum toCompare( CompareOp func )
         {
             return static_cast<TDxEnum>( kArrCompare[func] );
         }

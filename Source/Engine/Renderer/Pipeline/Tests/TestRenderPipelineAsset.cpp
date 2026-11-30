@@ -1366,7 +1366,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, StencilNeedsTheDepthAttachment )
     RHIPipelineStateDesc desc{};
     FramePSOManager::applyPassRenderState( desc, RenderPassKind::ForwardOpaque, &asset.getGraphPass()[0] );
     SW_EXPECT_EQUAL( 7, static_cast<int32>( desc._renderState._stencilRef ) );
-    SW_EXPECT_TRUE( desc._renderState._stencilFrontCompare == CompareFunc::Equal );
+    SW_EXPECT_TRUE( desc._renderState._stencilFrontCompare == CompareOp::Equal );
     SW_EXPECT_TRUE( desc._renderState._stencilFrontPass == StencilOp::Replace );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\" _bEnableStencil=\"true\"", "ForwardOpaque", false ) );
 }

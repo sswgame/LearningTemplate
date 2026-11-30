@@ -1125,17 +1125,16 @@ namespace sw
 
         /** @brief 스왑체인을 만들 표면을 저장합니다. `initialize` 가 핸들과 크기를 여기서 읽습니다. */
         void setRenderSurface( IRenderSurface* pSurface ) { _pSurface = pSurface; }
-        /** @brief CLI 에 -vsync 가 없을 때 쓸 스왑체인 VSync 를 정합니다. `initialize` 전에 부릅니다. */
-        void setPreferredVSync( bool bVSync ) { _bPreferredVSync = bVSync; }
         /**
-         * @brief 실제로 채택된 VSync 값입니다. 설정값을 먼저 적용하고, CLI `-vsync` 가 있으면 그 값으로 덮어씁니다.
+         * @brief 실제로 채택된 VSync 값입니다. `setVSync` 값을 먼저 적용하고, `initialize` 때 CLI `-vsync` 가 있으면 그 값으로 덮어씁니다.
          * @details 프레젠트 경로가 읽어야 하는 값이 이것이다. 주의: `endFrame` 의 vsync 인자를 상수로 박으면 설정도
          *          CLI 도 효과가 없어 프레임이 모니터 주사율에 묶인다.
          */
-        bool isVSyncEnabled() const { return _bPreferredVSync; }
+        bool isVSyncEnabled() const { return _bVSync; }
         /**
-         * @brief 실행 중에 VSync 를 바꿉니다. 렌더 스레드가 멈춘 상태에서만 부릅니다(`RenderThread::waitIdle` 뒤이며 리사이즈와 같은 규칙입니다).
-         * @details 다음 `endFrame` 부터 새 값으로 프레젠트한다. DXGI 스왑체인은 티어링을 지원하면 항상 티어링을 허용하도록 만들어 두므로 다시 만들지
+         * @brief VSync 를 정합니다. 입구는 이것 하나다. `initialize` 전이면 값만 적고(스왑체인을 만들 때 쓴다), 뒤면 백엔드 훅(`applyVSyncInternal`)까지 부릅니다.
+         * @details 실행 중에는 렌더 스레드가 멈춘 상태에서만 부릅니다(`RenderThread::waitIdle` 뒤이며 리사이즈와 같은 규칙입니다).
+         *          다음 `endFrame` 부터 새 값으로 프레젠트한다. DXGI 스왑체인은 티어링을 지원하면 항상 티어링을 허용하도록 만들어 두므로 다시 만들지
          *          않는다. Vulkan 은 present 모드가 바뀌므로 다음 `beginFrame` 에서 스왑체인을 다시 만든다.
          */
         void setVSync( bool bVSync );
@@ -1569,7 +1568,7 @@ namespace sw
         /// @brief 마지막으로 받은 강제 회전 요청입니다. 받지 않은 요청을 프레임마다 다시 알리지 않으려고 따로 둔다.
         RHISurfaceTransform _forcedSurfaceTransformRequest{ RHISurfaceTransform::Identity };
 #endif
-        uint8 _bPreferredVSync : 1;
+        uint8 _bVSync : 1;
         /// @brief 프레임 스트림을 자를 때마다 곧바로 제출할지 나타냅니다(setImmediateSubmit 참고).
         uint8 _bImmediateSubmit : 1;
         /// @brief 백엔드가 실제로 소프트웨어 어댑터(WARP, CPU Vulkan)를 쓰는지 나타냅니다. 백엔드가 `initializeInternal` 에서 실제 어댑터를 보고 기록합니다.

@@ -101,15 +101,15 @@ namespace sw
             {            BlendOp::Min,              VK_BLEND_OP_MIN},
             {            BlendOp::Max,              VK_BLEND_OP_MAX},
         } );
-        static constexpr auto kArrCompareOp   = makeKeyedEnumTable<CompareFunc, VkCompareOp>( {
-            {       CompareFunc::Never,            VK_COMPARE_OP_NEVER},
-            {        CompareFunc::Less,             VK_COMPARE_OP_LESS},
-            {       CompareFunc::Equal,            VK_COMPARE_OP_EQUAL},
-            {   CompareFunc::LessEqual,    VK_COMPARE_OP_LESS_OR_EQUAL},
-            {     CompareFunc::Greater,          VK_COMPARE_OP_GREATER},
-            {    CompareFunc::NotEqual,        VK_COMPARE_OP_NOT_EQUAL},
-            {CompareFunc::GreaterEqual, VK_COMPARE_OP_GREATER_OR_EQUAL},
-            {      CompareFunc::Always,           VK_COMPARE_OP_ALWAYS},
+        static constexpr auto kArrCompareOp   = makeKeyedEnumTable<CompareOp, VkCompareOp>( {
+            {       CompareOp::Never,            VK_COMPARE_OP_NEVER},
+            {        CompareOp::Less,             VK_COMPARE_OP_LESS},
+            {       CompareOp::Equal,            VK_COMPARE_OP_EQUAL},
+            {   CompareOp::LessEqual,    VK_COMPARE_OP_LESS_OR_EQUAL},
+            {     CompareOp::Greater,          VK_COMPARE_OP_GREATER},
+            {    CompareOp::NotEqual,        VK_COMPARE_OP_NOT_EQUAL},
+            {CompareOp::GreaterEqual, VK_COMPARE_OP_GREATER_OR_EQUAL},
+            {      CompareOp::Always,           VK_COMPARE_OP_ALWAYS},
         } );
         static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, VkStencilOp>( {
             {          StencilOp::Keep,                VK_STENCIL_OP_KEEP},
@@ -133,7 +133,7 @@ namespace sw
 
         static VkBlendFactor       toVulkanBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
         static VkBlendOp           toVulkanBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
-        static VkCompareOp         toVulkanCompareOp( CompareFunc func ) { return kArrCompareOp[func]; }
+        static VkCompareOp         toVulkanCompareOp( CompareOp func ) { return kArrCompareOp[func]; }
         static VkStencilOp         toVulkanStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
         static VkAttachmentLoadOp  toVulkanLoadOp( RHIRenderPassLoadOp loadOp ) { return kArrLoadOp[loadOp]; }
         static VkAttachmentStoreOp toVulkanStoreOp( RHIRenderPassStoreOp storeOp ) { return kArrStoreOp[storeOp]; }

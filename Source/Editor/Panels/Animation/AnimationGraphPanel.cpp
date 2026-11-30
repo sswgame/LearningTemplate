@@ -837,8 +837,8 @@ namespace sw::editor
             pLink->_parameter = hashed_string( _parameterEditBuffer.c_str() );
             bEdited           = true;
         }
-        // 비교 — 항목 0 은 조건 없음(끝나면 다음), 1..6 은 `CompareOp` 순서, 마지막은 트리거다.
-        constexpr int32 kTriggerChoice = static_cast<int32>( CompareOp::GreaterEqual ) + 2;
+        // 비교 — 항목 0 은 조건 없음(끝나면 다음), 1..Count 는 `CompareOp` 순서, 마지막은 트리거다.
+        constexpr int32 kTriggerChoice = static_cast<int32>( CompareOp::Count ) + 1;
         const auto      getChoiceName  = []( int32 choice ) -> const utf8*
         {
             if ( choice == 0 )

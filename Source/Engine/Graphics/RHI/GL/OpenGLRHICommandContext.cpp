@@ -48,15 +48,15 @@ namespace sw
                 {            BlendOp::Min,                   GL_MIN},
                 {            BlendOp::Max,                   GL_MAX},
             } );
-            static constexpr auto kArrCompare     = makeKeyedEnumTable<CompareFunc, GLenum>( {
-                {       CompareFunc::Never,    GL_NEVER},
-                {        CompareFunc::Less,     GL_LESS},
-                {       CompareFunc::Equal,    GL_EQUAL},
-                {   CompareFunc::LessEqual,   GL_LEQUAL},
-                {     CompareFunc::Greater,  GL_GREATER},
-                {    CompareFunc::NotEqual, GL_NOTEQUAL},
-                {CompareFunc::GreaterEqual,   GL_GEQUAL},
-                {      CompareFunc::Always,   GL_ALWAYS},
+            static constexpr auto kArrCompare     = makeKeyedEnumTable<CompareOp, GLenum>( {
+                {       CompareOp::Never,    GL_NEVER},
+                {        CompareOp::Less,     GL_LESS},
+                {       CompareOp::Equal,    GL_EQUAL},
+                {   CompareOp::LessEqual,   GL_LEQUAL},
+                {     CompareOp::Greater,  GL_GREATER},
+                {    CompareOp::NotEqual, GL_NOTEQUAL},
+                {CompareOp::GreaterEqual,   GL_GEQUAL},
+                {      CompareOp::Always,   GL_ALWAYS},
             } );
             static constexpr auto kArrStencilOp   = makeKeyedEnumTable<StencilOp, GLenum>( {
                 {          StencilOp::Keep,      GL_KEEP},
@@ -71,7 +71,7 @@ namespace sw
 
             static GLenum toBlendFactor( BlendFactor factor ) { return kArrBlendFactor[factor]; }
             static GLenum toBlendOp( BlendOp op ) { return kArrBlendOp[op]; }
-            static GLenum toCompare( CompareFunc func ) { return kArrCompare[func]; }
+            static GLenum toCompare( CompareOp func ) { return kArrCompare[func]; }
             static GLenum toStencilOp( StencilOp op ) { return kArrStencilOp[op]; }
 
             static void apply( const RenderState& state )

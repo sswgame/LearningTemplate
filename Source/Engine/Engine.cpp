@@ -62,6 +62,7 @@
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
+#include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/View/FrameViewports.h"
@@ -395,9 +396,13 @@ namespace sw
         // 이 알림에서 따로 할 일은 엔진 설정이 바꾼 값을 이미 만들어 둔 장치에 다시 알리는 것뿐이다.
         if ( configTypeName != EngineConfig::StaticType()->_fullyQualifiedName )
             return;
-        // 수직 동기화는 다음에 스왑체인을 만들 때(창 크기 변경 · 백엔드 교체) 적용된다.
-        if ( _pRHI != nullptr )
-            _pRHI->setPreferredVSync( engine::getSubsystem<EngineConfig>()._window._bVSync );
+        // 수직 동기화: 사용자 설정이 적은 값이 설정 파일보다 이긴다(기동의 `RHISubsystem` 과 같은 차례). 서 있는 장치에 곧바로 적용하므로 렌더 스레드를 먼저 비운다.
+        if ( _pRHI == nullptr || engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest()._bHasVSync )
+            return;
+        const bool bVSync = engine::getSubsystem<EngineConfig>()._window._bVSync;
+        if ( _pRHI->hasDevice() && _pRHI->getDevice().isVSyncEnabled() != bVSync && _pRenderDriver != nullptr )
+            _pRenderDriver->waitRenderThreadIdle( RHIWaitIdleReason::Tool );
+        _pRHI->setVSync( bVSync );
     }
 
     void Engine::requestQuit( ProcessExitCode exitCode )
