@@ -851,6 +851,9 @@ namespace sw
     {
         if ( basePath.empty() || ensureParentDirectoryExists( basePath ).has_value() == false )
             return {};
+        // 만들기가 실패했는데 그 이름이 없으면 막 지워지는 중인 같은 이름(Windows 의 지우기 대기 항목은 만들기를 액세스 거부로 막는다)이거나 그새 지워진 것이다.
+        // 그 이름은 남이 쥐고 있는 것과 같으니 다음 번호로 간다. 부모 폴더 권한처럼 계속되는 실패는 모든 번호가 지므로 끝의 오류가 마지막 OS 답과 함께 알린다.
+        string lastError;
         for ( uint32 attempt = 1; attempt <= maxAttempt; ++attempt )
         {
             AbsolutePath path = basePath;
@@ -872,10 +875,7 @@ namespace sw
                     return path;
                 }
                 if ( exists( path ) == false )
-                {
-                    SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
-                    return {};
-                }
+                    lastError = PlatformFileSystem::describeLastError();
                 continue;
             }
             // "x"(C11): 이미 있으면 열지 않는다 - 만들기와 있는지 보기가 한 시스템 호출이다.
@@ -888,12 +888,10 @@ namespace sw
                 return path;
             }
             if ( exists( path ) == false )
-            {
-                SW_LOG_ERROR_ID( "File.CreateFailed", "Could not create file '%#'", path.str() );
-                return {};
-            }
+                lastError = PlatformFileSystem::describeLastError();
         }
-        SW_LOG_ERROR_ID( "File.CreateFailed", "Every name from '%#%#' to suffix %#%# is taken", basePath.str(), extension, numberSeparator, maxAttempt );
+        SW_LOG_ERROR_ID( "File.CreateFailed", "Could not reserve any name from '%#%#' to suffix %#%# - every one is taken or could not be created (last error: %#)", basePath.str(), extension,
+                         numberSeparator, maxAttempt, lastError.empty() ? "none" : lastError.c_str() );
         return {};
     }
 

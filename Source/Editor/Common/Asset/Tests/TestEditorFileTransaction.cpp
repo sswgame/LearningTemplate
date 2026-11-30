@@ -168,7 +168,9 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
         vector<thread> listThread;
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&, threadIndex]
+            // 제 칸은 띄우기 전에 잡는다 — 스레드 안에서 바깥 vector 의 operator[] 를 부르면 레이스 탐지가 그 vector 에 대한 동시 쓰기로 본다.
+            vector<string>* const pListMine = &listPerThread[threadIndex];
+            listThread.emplace_back( ThreadTestAccess::getKey(), [&, threadIndex, pListMine]
             {
                 StringBuilder<constant::buffer::kMax64> fileName;
                 fileName.appendFormat( "%#.txt", threadIndex );
@@ -177,7 +179,7 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
                 {
                     EditorFileTransaction transaction{ journalRoot, "test" };
                     const bool            bBegun = transaction.begin();
-                    listPerThread[threadIndex].push_back( transaction.getJournalPath().str() );
+                    pListMine->push_back( transaction.getJournalPath().str() );
                     // 라운드의 모든 트랜잭션이 열린 뒤에 커밋한다 — 같이 열린 저널끼리 이름을 견줄 수 있고, 커밋(저널 지우기)과 다음 라운드의 시작이 겹친다.
                     arrivedCount.fetch_add( 1 );
                     const bool bAllArrived = test::waitUntil( [&arrivedCount, round]
