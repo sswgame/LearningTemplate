@@ -197,13 +197,48 @@ namespace sw
         return findFormatRow( format )._internalFormat != 0;
     }
 
-    RHIBufferHandle OpenGLRHIDevice::createConstantBufferNative( uint32 size )
+    RHIBufferHandle OpenGLRHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
         // 머티리얼 상수 버퍼는 게임 스레드(Material::initialize)에서 만든다. 컨텍스트가 없으면 핸들만 받고 생성은 렌더 스레드로 미룬다(`createGlBuffer`).
-        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
-        desc._sizeBytes = MathUtil::align( size, constant::render::kConstantBufferAlignment );
-        desc._usage     = GL_DYNAMIC_DRAW;
-        return createGlBuffer( desc );
+        OpenGLRHIDevice::OpenGLBufferCreateDesc createDesc{};
+        vector<uint8>                           listZero; // GPUVertex 의 0 내용(생성이 끝날 때까지 산다)
+        switch ( desc._kind )
+        {
+            case RHIBufferKind::Constant:
+            case RHIBufferKind::ConstantPage: // UBO 하나를 구간이 나눠 쓴다(감사 R-4). 프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다.
+                createDesc._sizeBytes = MathUtil::align( desc._sizeBytes, constant::render::kConstantBufferAlignment );
+                createDesc._usage     = GL_DYNAMIC_DRAW;
+                break;
+            case RHIBufferKind::Structured:
+                // SSBO 다. 같은 이름을 GL_DRAW_INDIRECT_BUFFER · GL_DISPATCH_INDIRECT_BUFFER 로도 건다(버퍼 객체는 대상을 가리지 않는다).
+                // 할당은 정렬 크기, 첫 내용은 실제 크기다(`createGlBufferName` 이 둘을 나눠 올린다).
+                createDesc._sizeBytes = MathUtil::align( desc._sizeBytes, constant::render::kConstantBufferAlignment );
+                createDesc._usage     = GL_DYNAMIC_DRAW;
+                createDesc._pData     = desc._pInitialData;
+                createDesc._dataBytes = desc._pInitialData != nullptr ? desc._sizeBytes : 0;
+                break;
+            case RHIBufferKind::GPUVertex:
+                // GL 버퍼는 어느 것이든 glCopyBufferSubData 의 도착이 된다. 0 으로 채운 정점 버퍼와 같다.
+                listZero.assign( desc._sizeBytes, uint8{ 0 } );
+                createDesc._sizeBytes = desc._sizeBytes;
+                createDesc._usage     = GL_STATIC_DRAW;
+                createDesc._pData     = listZero.data();
+                createDesc._dataBytes = desc._sizeBytes;
+                break;
+            case RHIBufferKind::Vertex:
+            case RHIBufferKind::Index:
+                createDesc._sizeBytes = desc._sizeBytes;
+                createDesc._usage     = GL_STATIC_DRAW;
+                createDesc._pData     = desc._pInitialData;
+                createDesc._dataBytes = desc._pInitialData != nullptr ? desc._sizeBytes : 0;
+                break;
+            case RHIBufferKind::Readback:
+                // GL_STREAM_READ: GPU 가 쓰고 CPU 가 읽는 용도 힌트.
+                createDesc._sizeBytes = desc._elementSize * desc._elementCount;
+                createDesc._usage     = GL_STREAM_READ;
+                break;
+        }
+        return createDesc._usage != 0 ? createGlBuffer( createDesc ) : RHIBufferHandle{ 0 }; // 모르는 종류는 용도가 비어 있다(입구가 이미 거절했다)
     }
 
     void OpenGLRHIDevice::writeConstantBuffer( const RHICheckedBufferWrite& write )
@@ -224,12 +259,6 @@ namespace sw
         return resolveGlBufferSize( buffer );
     }
 
-    RHIBufferHandle OpenGLRHIDevice::createConstantBufferPageNative( uint32 size )
-    {
-        // UBO 하나를 구간이 나눠 쓴다(감사 R-4). 프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다(`createBuffer(Constant)` 와 같다).
-        return createConstantBufferNative( size );
-    }
-
     void OpenGLRHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
         ScopedOpenGLContext contextScope( this );
@@ -239,16 +268,6 @@ namespace sw
         glBindBuffer( GL_UNIFORM_BUFFER, ubo );
         glBufferSubData( GL_UNIFORM_BUFFER, static_cast<GLintptr>( write.getOffset() ), static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
         glBindBuffer( GL_UNIFORM_BUFFER, 0 );
-    }
-
-    RHIBufferHandle OpenGLRHIDevice::createStructuredBufferNative( uint32 elementSize, uint32 elementCount )
-    {
-        RHIBufferDesc desc{};
-        desc._elementSize  = elementSize;
-        desc._elementCount = elementCount;
-        desc._sizeBytes    = elementSize * elementCount; // 32비트에 담긴다(앞단이 봤다)
-        desc._usage        = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs;
-        return createBufferNative( desc );
     }
 
     RHISubmitResult OpenGLRHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
@@ -273,45 +292,6 @@ namespace sw
         }
         glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
         return RHISubmitResult::Accepted;
-    }
-
-    RHIBufferHandle OpenGLRHIDevice::createBufferNative( const RHIBufferDesc& desc )
-    {
-        // SSBO 다. 같은 이름을 GL_DRAW_INDIRECT_BUFFER · GL_DISPATCH_INDIRECT_BUFFER 로도 건다(버퍼 객체는 대상을 가리지 않는다).
-        // 할당은 정렬 크기, 첫 내용은 실제 크기다(`createGlBufferName` 이 둘을 나눠 올린다).
-        OpenGLRHIDevice::OpenGLBufferCreateDesc createDesc{};
-        createDesc._sizeBytes = MathUtil::align( desc._sizeBytes, constant::render::kConstantBufferAlignment );
-        createDesc._usage     = GL_DYNAMIC_DRAW;
-        createDesc._pData     = desc._pInitialData;
-        createDesc._dataBytes = desc._pInitialData != nullptr ? desc._sizeBytes : 0;
-        return createGlBuffer( createDesc );
-    }
-
-    RHIBufferHandle OpenGLRHIDevice::createIndexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
-        desc._sizeBytes = sizeBytes;
-        desc._usage     = GL_STATIC_DRAW;
-        desc._pData     = pData;
-        desc._dataBytes = pData != nullptr ? sizeBytes : 0;
-        return createGlBuffer( desc );
-    }
-
-    RHIBufferHandle OpenGLRHIDevice::createGPUVertexBufferNative( uint32 sizeBytes )
-    {
-        // GL 버퍼는 어느 것이든 glCopyBufferSubData 의 도착이 된다 — 0 으로 채운 정점 버퍼와 같다.
-        const vector<uint8> listZero( sizeBytes, uint8{ 0 } );
-        return createVertexBufferNative( listZero.data(), sizeBytes );
-    }
-
-    RHIBufferHandle OpenGLRHIDevice::createVertexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
-        desc._sizeBytes = sizeBytes;
-        desc._usage     = GL_STATIC_DRAW;
-        desc._pData     = pData;
-        desc._dataBytes = pData != nullptr ? sizeBytes : 0;
-        return createGlBuffer( desc );
     }
 
     bool OpenGLRHIDevice::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -343,15 +323,6 @@ namespace sw
         };
         outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, releaseCb );
         return true;
-    }
-
-    RHIBufferHandle OpenGLRHIDevice::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
-    {
-        // GL_STREAM_READ: GPU 가 쓰고 CPU 가 읽는 용도 힌트.
-        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
-        desc._sizeBytes = elementSize * elementCount;
-        desc._usage     = GL_STREAM_READ;
-        return createGlBuffer( desc );
     }
 
     bool OpenGLRHIDevice::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )

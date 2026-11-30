@@ -21,7 +21,40 @@
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw
 {
-    RHIBufferHandle D3D11RHIDevice::createConstantBufferNative( uint32 size )
+    RHIBufferHandle D3D11RHIDevice::createBufferNative( const RHIBufferDesc& desc )
+    {
+        switch ( desc._kind )
+        {
+            case RHIBufferKind::Constant:
+                return createConstantBufferResource( desc._sizeBytes );
+            case RHIBufferKind::ConstantPage:
+                return createConstantBufferPageResource( desc._sizeBytes );
+            case RHIBufferKind::Structured:
+                // 원시 버퍼는 따로 만든다. 구조 버퍼는 BUFFER_STRUCTURED 인데 ALLOW_RAW_VIEWS 는 그것과 함께 줄 수 없다(learn.microsoft.com "Raw Views of Buffers").
+                // 갈래 기준은 DX12 와 같은 Raw 이고, 간접 인자 버퍼는 입구가 Raw 로만 받는다. 간접 인자 버퍼가 구조 경로로 가면 DrawInstancedIndirect 가
+                // 디버그 레이어 없이는 흔적 없이 아무것도 그리지 않는다.
+                if ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
+                    return createRawBufferResource( desc );
+                return uploadInitialContent( createStructuredBufferResource( desc._elementSize, desc._elementCount ), desc );
+            case RHIBufferKind::Vertex:
+                return createFilledBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
+            case RHIBufferKind::GPUVertex:
+            {
+                // DX11 의 정점 버퍼는 원래 DEFAULT 사용이라 복사(`CopySubresourceRegion`)의 도착이 된다. 채움 함수가 내용을 요구해 0 으로 채워 만든다.
+                const vector<uint8> listZero( desc._sizeBytes, uint8{ 0 } );
+                return createFilledBuffer( listZero.data(), desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
+            }
+            case RHIBufferKind::Index:
+                // 인덱스 크기는 걸 때(setIndexBuffer) 정한다. D3D11 규칙상 인덱스 버퍼는 BIND_INDEX_BUFFER 로 만들어야 하고
+                // 구조버퍼(BUFFER_STRUCTURED)에는 그 플래그를 붙일 수 없다. 주의: 구조버퍼로 만들어도 드라이버가 받아 줘 그려지므로 틀려도 티가 안 난다.
+                return createFilledBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_INDEX_BUFFER );
+            case RHIBufferKind::Readback:
+                return createReadbackBufferResource( desc._elementSize, desc._elementCount );
+        }
+        return nullptr;
+    }
+
+    RHIBufferHandle D3D11RHIDevice::createConstantBufferResource( uint32 size )
     {
         const UINT alignedSize = MathUtil::max( MathUtil::align( size, 16u ), 16u );
 
@@ -46,7 +79,7 @@ namespace sw
         return handle;
     }
 
-    RHIBufferHandle D3D11RHIDevice::createConstantBufferPageNative( uint32 size )
+    RHIBufferHandle D3D11RHIDevice::createConstantBufferPageResource( uint32 size )
     {
         // 기본 용도 상수 버퍼다 — 구간마다 `UpdateSubresource1` 로 부분 갱신하고, 진행 중 프레임과의 순서는 즉시 컨텍스트가 지킨다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
         if ( _bConstantBufferSlices == SW_FALSE )
@@ -109,7 +142,7 @@ namespace sw
         }
     }
 
-    RHIBufferHandle D3D11RHIDevice::createStructuredBufferNative( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D11RHIDevice::createStructuredBufferResource( uint32 elementSize, uint32 elementCount )
     {
         D3D11_BUFFER_DESC bufferDesc{};
         bufferDesc.Usage               = D3D11_USAGE_DEFAULT;
@@ -131,14 +164,8 @@ namespace sw
         return storeBufferWithSRV( std::move( buffer ), srvDesc );
     }
 
-    RHIBufferHandle D3D11RHIDevice::createBufferNative( const RHIBufferDesc& desc )
+    RHIBufferHandle D3D11RHIDevice::createRawBufferResource( const RHIBufferDesc& desc )
     {
-        // 원시 버퍼는 따로 만든다. 기본 경로(createBuffer(Structured))는 BUFFER_STRUCTURED 인데 ALLOW_RAW_VIEWS 는 그것과 함께 줄 수 없다
-        // (learn.microsoft.com "Raw Views of Buffers"). 갈래 기준은 DX12(`D3D12RHIDevice::createBufferNative`)와 같은 Raw 이고, 간접 인자 버퍼는 입구가 Raw 로만 받는다.
-        // 간접 인자 버퍼가 구조 경로로 가면 DrawInstancedIndirect 가 디버그 레이어 없이는 흔적 없이 아무것도 그리지 않는다.
-        if ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) == false )
-            return IRHIDevice::createBufferNative( desc );
-
         const uint32 sizeBytes = desc._sizeBytes;
 
         D3D11_BUFFER_DESC bufferDesc{};
@@ -214,25 +241,6 @@ namespace sw
         return RHISubmitResult::Accepted;
     }
 
-    RHIBufferHandle D3D11RHIDevice::createVertexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        return createFilledBuffer( pData, sizeBytes, D3D11_BIND_VERTEX_BUFFER );
-    }
-
-    RHIBufferHandle D3D11RHIDevice::createGPUVertexBufferNative( uint32 sizeBytes )
-    {
-        // DX11 의 정점 버퍼는 원래 DEFAULT 사용이라 복사(`CopySubresourceRegion`)의 도착이 된다 — 0 으로 채워 만든다(채움 함수가 내용을 요구한다).
-        const vector<uint8> listZero( sizeBytes, uint8{ 0 } );
-        return createFilledBuffer( listZero.data(), sizeBytes, D3D11_BIND_VERTEX_BUFFER );
-    }
-
-    RHIBufferHandle D3D11RHIDevice::createIndexBufferNative( const void* pData, uint32 sizeBytes )
-    {
-        // 인덱스 크기는 걸 때(setIndexBuffer) 정한다. D3D11 규칙상 인덱스 버퍼는 BIND_INDEX_BUFFER 로 만들어야 하고
-        // 구조버퍼(BUFFER_STRUCTURED)에는 그 플래그를 붙일 수 없다. 주의: 구조버퍼로 만들어도 드라이버가 받아 줘 그려지므로 틀려도 티가 안 난다.
-        return createFilledBuffer( pData, sizeBytes, D3D11_BIND_INDEX_BUFFER );
-    }
-
     RHIBufferHandle D3D11RHIDevice::createFilledBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags )
     {
         D3D11_BUFFER_DESC bufferDesc{};
@@ -269,7 +277,7 @@ namespace sw
         return true;
     }
 
-    RHIBufferHandle D3D11RHIDevice::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle D3D11RHIDevice::createReadbackBufferResource( uint32 elementSize, uint32 elementCount )
     {
         // 원본이 구조화 버퍼라 같은 모양(구조화 · 원소 크기)의 스테이징 버퍼여야 CopySubresourceRegion 이 받는다.
         D3D11_BUFFER_DESC bufferDesc{};

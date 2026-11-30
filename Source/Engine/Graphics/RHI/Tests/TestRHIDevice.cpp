@@ -516,7 +516,7 @@ static_assert( sizeof( RHIBufferHandle ) == sizeof( uint64 ) && std::is_triviall
 SW_TEST_CASE( RHIReleaseHandleTest, SecondReleaseOfTheSameHandleAsserts )
 {
     test::FakeRHIDevice   device;
-    const RHIBufferHandle buffer = device.createVertexBufferNative( nullptr, 16 );
+    const RHIBufferHandle buffer = device.makeBuffer();
     {
         test::ScopedAssertCapture assertCapture;
         device.releaseHandle( buffer ); // 든 프레임이 없다 — 바로 백엔드에 닿는다
@@ -535,7 +535,7 @@ SW_TEST_CASE( RHIReleaseHandleTest, SecondReleaseOfTheSameHandleAsserts )
 SW_TEST_CASE( RHIReleaseHandleTest, DeferredReleaseWaitsForTheFrameFence )
 {
     test::FakeRHIDevice       device;
-    const RHIBufferHandle     buffer = device.createVertexBufferNative( nullptr, 16 );
+    const RHIBufferHandle     buffer = device.makeBuffer();
     test::ScopedAssertCapture assertCapture;
 
     device.notifyRenderFrameQueued(); // 프레임 1 이 GPU 로 갔다 — 게임 스레드는 패킷 2 를 짓는 중이다

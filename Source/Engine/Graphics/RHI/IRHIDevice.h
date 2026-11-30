@@ -629,7 +629,7 @@ namespace sw
          *          - `ConstantPage`: 구간(`RHIBufferSlice`)으로 나눠 쓰는 상수 버퍼 페이지(감사 R-4). 프레임 칸 복제는 `Constant` 와 같고 구간마다 따로 갱신 · 등록한다.
          *            넷(DX12 · Vulkan · GL · WebGPU)은 `Constant` 와 같은 버퍼이고, DX11 은 구간 갱신(`UpdateSubresource1`)이 되는 기본 용도 버퍼다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
          *          - `Structured`: 범용 GPU 버퍼(구조화 · UAV · 간접 인자 · raw). 서술은 `isValidBufferDesc` 를 지켜야 한다(원소 크기 · 원소 수가 0 이 아니고 바이트 수가 그 곱).
-         *            기본 구현은 구조 버퍼로 만들고 처음 내용을 올린다. 다른 버퍼 종류가 필요한 백엔드(DX11 간접 인자 · GL SSBO)가 `createBufferNative` 를 덮는다.
+         *            처음 내용은 생성 때 받는 백엔드(DX11 원시 버퍼 · GL SSBO)가 아니면 만든 뒤 올린다(`uploadInitialContent`).
          *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::getMeshVertexAttributes`)이 정한다.
          *          - `GPUVertex`: 내용 없이 GPU 쪽에만 있는 정점 버퍼. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
          *            내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`). 백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) ·
@@ -920,14 +920,17 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 자원 생성: 백엔드 구현. 부르는 쪽은 키를 받는 공개 판이다(`RHIResourceCreateKey`, 설명도 거기 있다). 크기 · 모양 · 형식 검사는 거기서 했다
         // ------------------------------------------------------------------------------
-        [[nodiscard]] virtual RHIBufferHandle createConstantBufferNative( uint32 size )                               = 0;
-        [[nodiscard]] virtual RHIBufferHandle createConstantBufferPageNative( uint32 size )                           = 0;
-        [[nodiscard]] virtual RHIBufferHandle createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) = 0;
-        [[nodiscard]] virtual RHIBufferHandle createVertexBufferNative( const void* pData, uint32 sizeBytes )         = 0;
-        [[nodiscard]] virtual RHIBufferHandle createGPUVertexBufferNative( uint32 sizeBytes )                         = 0;
-        [[nodiscard]] virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc );
-        [[nodiscard]] virtual RHIBufferHandle createIndexBufferNative( const void* pData, uint32 sizeBytes )        = 0;
-        [[nodiscard]] virtual RHIBufferHandle createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) = 0;
+        /**
+         * @brief 버퍼를 만듭니다. 백엔드는 종류(`RHIBufferDesc::_kind`)를 switch 로 가른다(언리얼 `FDynamicRHI::RHICreateBuffer` 도 서술 하나를 받는 가상 하나다).
+         * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
+         *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
+         */
+        [[nodiscard]] virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
+        /**
+         * @brief 방금 만든 `Structured` 버퍼 @p buffer 에 서술의 처음 내용을 올리고 그 버퍼를 돌려줍니다. 내용이 없거나 버퍼가 0 이면 그대로 돌려준다.
+         * @details 생성 때 내용을 받지 않는 백엔드가 쓴다. 첫 내용 갱신이 종류를 보므로 입구의 `trackCreated` 보다 먼저 종류를 적는다.
+         */
+        RHIBufferHandle uploadInitialContent( RHIBufferHandle buffer, const RHIBufferDesc& desc );
         /** @brief 방금 만든 버퍼의 할당 바이트입니다(추적기 — 모르면 `kRHIMemoryUnknownBytes`). 추적은 입구가 하므로 백엔드가 빠뜨릴 수 없다. */
         [[nodiscard]] virtual uint64 findAllocationBytesNative( RHIBufferHandle buffer ) const = 0;
         /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 할당 크기를 물을 API 가 없으면 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). */

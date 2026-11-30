@@ -505,20 +505,13 @@ namespace sw
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
         [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
-        RHIBufferHandle        createConstantBufferNative( uint32 size ) override;
+        RHIBufferHandle        createBufferNative( const RHIBufferDesc& desc ) override;
         /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
         void                            writeConstantBuffer( const RHICheckedBufferWrite& write );
-        RHIBufferHandle                 createConstantBufferPageNative( uint32 size ) override;
         [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
-        RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
         [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
-        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
-        RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
-        RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
-        RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
         [[nodiscard]] bool              readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
         RHITextureHandle                createTexture2DNative( const RHITextureDesc& desc ) override;
         void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;

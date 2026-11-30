@@ -553,18 +553,11 @@ namespace sw
         RHIPipelineStateHandle          createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle          createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
         [[nodiscard]] bool              destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
-        RHIBufferHandle                 createConstantBufferNative( uint32 size ) override;
-        RHIBufferHandle                 createConstantBufferPageNative( uint32 size ) override;
+        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
         [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
-        RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
-        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
         [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
-        RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
-        RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
-        RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
         [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
-        RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
         [[nodiscard]] bool              readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
         RHITextureHandle                createTexture2DNative( const RHITextureDesc& desc ) override;
         void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
@@ -593,6 +586,12 @@ namespace sw
     private:
         /** @brief 내용을 채워 바인드 용도 하나(정점 또는 인덱스)의 기본 버퍼를 만듭니다. 정점 버퍼와 인덱스 버퍼가 같은 경로를 씁니다. */
         RHIBufferHandle createFilledBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags );
+        // `createBufferNative` 의 종류별 몸이다.
+        RHIBufferHandle createConstantBufferResource( uint32 size );
+        RHIBufferHandle createConstantBufferPageResource( uint32 size );
+        RHIBufferHandle createStructuredBufferResource( uint32 elementSize, uint32 elementCount );
+        RHIBufferHandle createRawBufferResource( const RHIBufferDesc& desc );
+        RHIBufferHandle createReadbackBufferResource( uint32 elementSize, uint32 elementCount );
         /** @brief UAV 를 레지스트리에 넣고 인덱스를 반환합니다. 반납된 슬롯을 먼저 씁니다. 버퍼 UAV 와 텍스처 UAV 가 같은 경로를 씁니다. @p owner 는 원본 자원입니다(부술 때 이 번호를 놓는다). */
         RHIUnorderedAccessIndex registerUAVView( ID3D11UnorderedAccessView* pUAV, const RHIBindlessOwner& owner );
 

@@ -411,17 +411,37 @@ namespace sw::test
         }
         using IRHIDevice::recordBufferKind; // 입구를 거치지 않고 지은 핸들(테스트의 고정 번호)에 종류를 적는다
 
-        RHIBufferHandle createVertexBufferNative( const void*, uint32 ) override { return makeBuffer(); }
-        RHIBufferHandle createGPUVertexBufferNative( uint32 ) override
+        /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 패스 상수 링 · 컴퓨트 상수 버퍼가 선다). 백엔드 구현 판을 테스트가 직접 부르게 공개다. */
+        RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
-            ++_gpuVertexBufferCount;
-            return makeBuffer();
-        }
-        RHIBufferHandle createIndexBufferNative( const void* pData, uint32 sizeBytes ) override
-        {
-            const uint8* const pBytes = static_cast<const uint8*>( pData );
-            _lastIndexContent.assign( pBytes, pBytes + sizeBytes );
-            return makeBuffer();
+            switch ( desc._kind )
+            {
+                case RHIBufferKind::Constant:
+                case RHIBufferKind::ConstantPage:
+                {
+                    FakeConstantBuffer& constant = _listLiveConstantBuffer.emplace_back();
+                    constant._handle             = makeBuffer( RHIBufferKind::Constant );
+                    constant._listByte.assign( desc._sizeBytes, uint8{ 0 } );
+                    return constant._handle;
+                }
+                case RHIBufferKind::Structured:
+                    ++_structuredCreateCount;
+                    _lastStructuredElementCount = desc._elementCount;
+                    return uploadInitialContent( makeBuffer(), desc );
+                case RHIBufferKind::GPUVertex:
+                    ++_gpuVertexBufferCount;
+                    return makeBuffer();
+                case RHIBufferKind::Index:
+                {
+                    const uint8* const pBytes = static_cast<const uint8*>( desc._pInitialData );
+                    _lastIndexContent.assign( pBytes, pBytes + desc._sizeBytes );
+                    return makeBuffer();
+                }
+                case RHIBufferKind::Vertex:
+                case RHIBufferKind::Readback:
+                    return makeBuffer();
+            }
+            return nullptr;
         }
         /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
         const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
@@ -484,16 +504,6 @@ namespace sw::test
             state._bCompute          = SW_TRUE;
             return state._handle;
         }
-        using IRHIDevice::createBufferNative; // 백엔드 구현 판(보호)을 테스트가 직접 부른다
-        /** @brief 0 으로 채운 @p size 바이트의 CPU 메모리를 든 상수 버퍼를 냅니다. 렌더러의 패스 상수 링 · 컴퓨트 상수 버퍼가 선다. */
-        RHIBufferHandle createConstantBufferNative( uint32 size ) override
-        {
-            FakeConstantBuffer& constant = _listLiveConstantBuffer.emplace_back();
-            constant._handle             = makeBuffer( RHIBufferKind::Constant );
-            constant._listByte.assign( size, uint8{ 0 } );
-            return constant._handle;
-        }
-        RHIBufferHandle createConstantBufferPageNative( uint32 size ) override { return createConstantBufferNative( size ); }
         /** @brief 구간 쓰기를 세고 CPU 메모리에 옮깁니다(범위는 입구가 봤다). */
         void writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override
         {
@@ -505,13 +515,6 @@ namespace sw::test
             const uint8* const pSource = static_cast<const uint8*>( write.getData() );
             std::copy( pSource, pSource + write.getSize(), it->_listByte.begin() + write.getOffset() );
         }
-        RHIBufferHandle createStructuredBufferNative( uint32, uint32 elementCount ) override
-        {
-            ++_structuredCreateCount;
-            _lastStructuredElementCount = elementCount;
-            return makeBuffer();
-        }
-        RHIBufferHandle    createReadbackBufferNative( uint32, uint32 ) override { return makeBuffer(); }
         [[nodiscard]] bool readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override
         {
             ++_readbackReadCount;
