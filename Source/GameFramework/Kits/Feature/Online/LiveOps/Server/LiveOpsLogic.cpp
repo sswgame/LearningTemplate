@@ -32,7 +32,7 @@ namespace sw
                 return s_table;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, HashUtil::computeStringHash64( text.data(), text.size(), false ) ); }
+            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, StableHash::text( text.data(), text.size(), TextCase::Exact ) ); }
         };
     } // namespace
 } // namespace sw

@@ -141,7 +141,7 @@ namespace sw
     {
         // 이름은 키 규칙(`[0-9a-z_.:/-]`) 밖의 글자를 가질 수 있다. 그래서 대소문자를 무시한 해시로 기록하고, 값에 포함된 이름으로 다시 비교한다.
         StringBuilder<constant::buffer::kMax64> key;
-        key.appendFormat( "%#%#", CacheAccountPresenceInternal::kNameKeyPrefix, ServiceKeyUtil::makeHex64( HashUtil::computeStringHash64( displayName.data(), displayName.size() ) ) );
+        key.appendFormat( "%#%#", CacheAccountPresenceInternal::kNameKeyPrefix, ServiceKeyUtil::makeHex64( StableHash::text( displayName.data(), displayName.size(), TextCase::IgnoreCase ) ) );
         return string( key.view() );
     }
 

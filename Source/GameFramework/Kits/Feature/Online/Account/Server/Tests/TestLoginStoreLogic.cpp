@@ -59,10 +59,10 @@ namespace
             for ( int32 index = 0; index < outSize; ++index )
             {
                 for ( int32 a = 0; a < aSize; ++a )
-                    hash = HashUtil::fnvStep64( hash, pA[a] );
+                    hash = StableHash::value( pA[a], hash );
                 for ( int32 b = 0; b < bSize; ++b )
-                    hash = HashUtil::fnvStep64( hash, pB[b] );
-                hash        = HashUtil::fnvStep64( hash, static_cast<uint8>( index ) );
+                    hash = StableHash::value( pB[b], hash );
+                hash        = StableHash::value( static_cast<uint8>( index ), hash );
                 pOut[index] = static_cast<uint8>( hash >> 24 );
             }
             return true;

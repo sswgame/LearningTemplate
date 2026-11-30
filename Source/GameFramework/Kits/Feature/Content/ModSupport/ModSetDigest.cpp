@@ -33,7 +33,7 @@ namespace sw
         uint64 hash = StableHash::kSeed64;
         for ( const ModDigestEntry& entry : digest._listEntry )
         {
-            hash = LocalHash::combine( hash, HashUtil::computeStringHash64( entry._id, false ) );
+            hash = LocalHash::combine( hash, StableHash::text( entry._id, TextCase::Exact ) );
             hash = LocalHash::combine( hash, entry._version.toOrderKey() );
             hash = LocalHash::combine( hash, entry._contentHash );
         }

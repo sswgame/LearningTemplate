@@ -148,7 +148,7 @@ namespace sw::editor
 
     bool ParkLayoutViewModel::applyTexts( string_view layoutText, string_view coasterText, string_view layoutPath, string_view coasterPath, bool bForce )
     {
-        const uint64 contentHash       = HashUtil::computeStringHash64( coasterText, false, HashUtil::computeStringHash64( layoutText, false ) );
+        const uint64 contentHash       = StableHash::text( coasterText, TextCase::Exact, StableHash::text( layoutText, TextCase::Exact ) );
         const bool   bAlreadyRead      = _state == ParkLayoutState::Loaded || ( _state == ParkLayoutState::Failed && _contentHash != 0 );
         const bool   bUnchangedContent = bForce == false && bAlreadyRead && contentHash == _contentHash;
         if ( bUnchangedContent )

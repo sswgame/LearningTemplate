@@ -396,6 +396,6 @@ namespace sw
 
     string SQLMigrationRunner::computeChecksum( string_view sql )
     {
-        return ServiceKeyUtil::makeHex64( HashUtil::computeStringHash64( sql.data(), sql.size(), false ) );
+        return ServiceKeyUtil::makeHex64( StableHash::text( sql.data(), sql.size(), TextCase::Exact ) );
     }
 } // namespace sw

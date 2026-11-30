@@ -44,9 +44,9 @@ namespace
             {
                 for ( const uint8 byte : input )
                 {
-                    hash = HashUtil::fnvStep32( hash, byte );
+                    hash = StableHash::value<uint32>( byte, hash );
                 }
-                hash = HashUtil::fnvStep32( hash, 0xFFu );
+                hash = StableHash::value<uint32>( static_cast<uint8>( 0xFFu ), hash );
             }
             return hash;
         }

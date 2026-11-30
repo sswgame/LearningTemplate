@@ -52,9 +52,9 @@ namespace
         {
             for ( const uint8 byte : buffer )
             {
-                hash = HashUtil::fnvStep64( hash, byte );
+                hash = StableHash::value( byte, hash );
             }
-            return HashUtil::fnvStep64( hash, 0xFFu );
+            return StableHash::value( static_cast<uint8>( 0xFFu ), hash );
         }
 
         /** @brief 엔티티 @p entityID 의 틱 @p tick 자리입니다 — 줄 위를 오가며 관찰자 반경을 드나든다. */

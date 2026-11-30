@@ -168,7 +168,7 @@ namespace sw::editor
         {
             text.append( string_view{ XMLSerializer::serialize( &comment, *GraphCommentBox::StaticType() ) } );
         }
-        return HashUtil::computeStringHash64( text.c_str(), text.size(), false );
+        return StableHash::text( text.c_str(), text.size(), TextCase::Exact );
     }
 
     optional<uint32> GimmickGraphEditModel::findNodeIndex( uint32 graphID ) const
