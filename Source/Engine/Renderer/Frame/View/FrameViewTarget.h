@@ -236,7 +236,7 @@ namespace sw
             {
                 attachmentHistory._history.beginFrame( _bHistoryReset == SW_TRUE );
             }
-            _autoExposureHistory.beginFrame( _bHistoryReset == SW_TRUE );
+            _autoExposureHistory.beginFrame( _bHistoryReset == SW_TRUE || _settings._bInstantExposure == SW_TRUE );
         }
         /** @brief 기록 첨부 @p attachment 의 기록입니다. 그 첨부가 기록을 두지 않으면 nullptr 입니다. */
         FrameViewHistory* findAttachmentHistory( const hashed_string& attachment )

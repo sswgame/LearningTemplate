@@ -359,6 +359,16 @@ namespace sw
                 packet._screenshot = pMailbox->takeForPacket();
 
             _pPacketBuilder->populateScene( packet, views, sceneViewCameraProvider, pActiveScene, deltaTime, *_pRHI, _pFrameRenderer );
+            // 렌더 정착 사진의 프레임은 뷰마다 노출을 이 프레임의 측정값으로 맞춘다. 컷 뒤 적응해 온 길(텍스처가 언제 도착했는지)이 사진에 남지 않는다.
+            // 뷰 설정을 채운 뒤에 세운다(`populateScene` 이 주 시점 설정을 통째로 대입한다).
+            if ( packet._screenshot.getExposure() == PacketScreenshotExposure::Instant )
+            {
+                packet._mainView._bInstantExposure = SW_TRUE;
+                for ( RenderViewRequest& request : packet._listView )
+                {
+                    request._settings._bInstantExposure = SW_TRUE;
+                }
+            }
             // 미리보기 씬(에디터 툴 창)은 씬마다 자기 스냅샷 · 렌더 타깃으로 — 활성 씬과 섞이지 않는다.
             if ( _pSceneManager != nullptr )
                 _pPacketBuilder->populateScenePreviews( packet, views, *_pSceneManager );

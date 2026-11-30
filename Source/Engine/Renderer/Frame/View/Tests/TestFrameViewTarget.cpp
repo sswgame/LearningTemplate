@@ -101,6 +101,31 @@ SW_TEST_CASE( FrameViewTargetTest, CutResetsHistory )
 }
 
 /**
+ * @brief [FrameViewTargetTest] 렌더 정착 사진의 프레임(`RenderViewSettings::_bInstantExposure`)은 노출 기록만 버리고 TAA 기록은 잇는다
+ * @details 사진 노출이 그 프레임의 측정값이어야 앞서 적응해 온 길(에셋 도착 시점)이 사진에 남지 않는다. TAA 를 버리면 사진이 지터 한 장이 된다.
+ *          변이: `beginViewHistory` 가 노출 기록에 이 표시를 넘기지 않으면 첫 단언이 지고, 뷰 전체를 버리면 둘째 · 셋째 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewTargetTest, InstantExposureResetsOnlyExposureHistory )
+{
+    FrameViewTarget view;
+    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TAAColor" );
+    FrameViewHistory& taaHistory                           = *view.findAttachmentHistory( hashed_string( "TAAColor" ) );
+    view.beginViewHistory();
+    taaHistory.markWritten();
+    view._autoExposureHistory.markWritten();
+    view._settings._bInstantExposure = SW_TRUE;
+    view.beginViewHistory();
+    SW_EXPECT_TRUE( view._autoExposureHistory.isReset() );
+    SW_EXPECT_TRUE( view._bHistoryReset == SW_FALSE );
+    SW_EXPECT_FALSE( taaHistory.isReset() );
+
+    view._autoExposureHistory.markWritten();
+    view._settings._bInstantExposure = SW_FALSE;
+    view.beginViewHistory();
+    SW_EXPECT_FALSE( view._autoExposureHistory.isReset() );
+}
+
+/**
  * @brief [FrameViewTargetTest] 새로 세운 뷰 대상(시나리오 시작 프레임의 `FrameRenderer::discardViewTargets`)은 첫 프레임에 기록이 없고 정지 프레임도 0 부터 센다
  * @details 시작 전 프레임 수가 실행마다 달라도 사진이 같으려면 시작 프레임의 뷰 상태가 늘 같아야 한다. 변이: 새 뷰 대상의 `_bHasHistory` 를 세우면 첫 단언이 진다.
  */

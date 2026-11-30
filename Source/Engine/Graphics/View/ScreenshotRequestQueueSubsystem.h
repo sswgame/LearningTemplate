@@ -59,6 +59,21 @@ namespace sw
         ScreenshotOutput _output{ ScreenshotOutput::File };
     };
 
+    /** @brief 패킷 사진을 찍는 프레임의 자동 노출입니다. */
+    enum class PacketScreenshotExposure : uint8
+    {
+        AsDrawn, ///< 그 프레임의 노출 그대로다(적응 중이면 적응 중인 그림)
+        /// 그 프레임의 측정값으로 바로 맞춘다(노출 기록만 버린다, `RenderViewSettings::_bInstantExposure`). 렌더 정착 사진은 이것이라, 앞서 적응해 온 길(에셋이 언제 왔는지)이 사진에 남지 않는다
+        Instant
+    };
+
+    /** @brief 다음 패킷에 맡기는 사진 하나입니다(`ScreenshotRequestQueueSubsystem::putForNextPacket`). */
+    struct PacketScreenshotRequest
+    {
+        AbsolutePath             _path;
+        PacketScreenshotExposure _exposure{ PacketScreenshotExposure::AsDrawn };
+    };
+
     class ScreenshotRequestQueueSubsystem;
 
     /**
@@ -82,16 +97,19 @@ namespace sw
         [[nodiscard]] bool empty() const { return _pMailbox == nullptr; }
         /** @brief 쓸 파일입니다(`empty` 면 빈 경로). */
         const AbsolutePath& getPath() const { return _path; }
+        /** @brief 그 프레임의 자동 노출입니다(`empty` 면 `AsDrawn`). */
+        PacketScreenshotExposure getExposure() const { return _exposure; }
         /** @brief 처리했음을 우편함에 알리고 빕니다(@p bWritten 이 false 면 경고도 남긴다). 비었으면 아무것도 하지 않는다. */
         void complete( bool bWritten );
 
     private:
         friend class ScreenshotRequestQueueSubsystem;
-        PacketScreenshotClaim( AbsolutePath path, ScreenshotRequestQueueSubsystem& mailbox );
+        PacketScreenshotClaim( PacketScreenshotRequest request, ScreenshotRequestQueueSubsystem& mailbox );
 
     private:
         AbsolutePath                     _path;
         ScreenshotRequestQueueSubsystem* _pMailbox{ nullptr }; ///< 우편함은 공유 단계(Shared) 서비스라 패킷을 든 렌더러 서비스(Startup)보다 오래 산다
+        PacketScreenshotExposure         _exposure{ PacketScreenshotExposure::AsDrawn };
     };
 } // namespace sw
 
@@ -151,10 +169,10 @@ namespace sw
         }
 
         /**
-         * @brief 다음에 짓는 렌더 패킷이 그린 이미지(그 게임 프레임)를 @p filePath 에 쓰도록 맡깁니다. 앞 요청이 아직 패킷에 실리지 않았으면 false 입니다(다음 프레임에 다시 맡긴다).
+         * @brief 다음에 짓는 렌더 패킷이 그린 이미지(그 게임 프레임)를 @p request 의 경로에 쓰도록 맡깁니다. 앞 요청이 아직 패킷에 실리지 않았으면 false 입니다(다음 프레임에 다시 맡긴다).
          * @details `put` 은 렌더 스레드가 다음에 처리하는 프레임을 찍어 어느 게임 프레임인지 정해지지 않는다 — 이 칸은 그 프레임을 정해야 하는 쪽(자동화 `<Screenshot>` · 사진 모드)이 쓴다.
          */
-        [[nodiscard]] bool putForNextPacket( const AbsolutePath& filePath );
+        [[nodiscard]] bool putForNextPacket( PacketScreenshotRequest request );
         /** @brief 패킷을 지을 때(엔진 게임 스레드) 맡긴 사진을 꺼냅니다. 맡긴 것이 없으면 빈 의무입니다. 처리 수는 받은 의무가 끝나거나 사라질 때 오른다. */
         [[nodiscard]] PacketScreenshotClaim takeForPacket();
         /** @brief 맡긴 패킷 사진이 없으면(다음 것을 받을 수 있으면) true 입니다. */
@@ -179,9 +197,9 @@ namespace sw
         };
 
         mutable mutex                                       _mutex;
-        deque<ScreenshotRequest> _listPending               SW_GUARDED_BY( _mutex ); ///< 받은 차례의 요청 줄
-        array<TicketResult, kResultHistoryCount> _arrResult SW_GUARDED_BY( _mutex ); ///< 표마다의 결과(고리 — 표 번호가 자리다)
-        AbsolutePath _pendingPacketPath                     SW_GUARDED_BY( _mutex );
+        deque<ScreenshotRequest> _listPending               SW_GUARDED_BY( _mutex );      ///< 받은 차례의 요청 줄
+        array<TicketResult, kResultHistoryCount> _arrResult SW_GUARDED_BY( _mutex );      ///< 표마다의 결과(고리 — 표 번호가 자리다)
+        PacketScreenshotRequest _pendingPacket              SW_GUARDED_BY( _mutex );      ///< 경로가 비었으면 맡긴 것이 없다
         uint32 _lastTicket                                  SW_GUARDED_BY( _mutex ){ 0 }; ///< 마지막으로 내준 표
         atomic<uint32>                                      _requestedSerial{ 0 };        ///< 받은 요청 수(처리 수와 견준다)
         atomic<uint32>                                      _completedSerial{ 0 };
