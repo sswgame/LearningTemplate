@@ -117,11 +117,12 @@ class ScenarioBisectCommand(Command):
         target_index, target_name = resolve_target({index: read_scenario_name(path) for index, path in enumerate(paths)}, args.stage)
         if args.determinism:
             runner = make_runner(command, target_name, args.backend, build_dir, build_dir / 'Bin')
-            list_problem = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / 'Saved' / 'Automation', runner)
-            for problem in list_problem:
+            verdict = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / 'Saved' / 'Automation', runner)
+            for problem in verdict.problems:
                 print(f'{args.backend} {target_name}: {problem}')
-            print(f'{args.backend} {target_name}: {"앞 단계에 따라 다르다" if list_problem else "대상 단계마다(혼자 · 두 번 이어 · 앞 단계 하나)의 사진이 바이트까지 같다"}')
-            return 1 if list_problem else 0
+            passed = verdict.note if verdict.note != '통과' else '대상 단계마다(혼자 · 두 번 이어 · 앞 단계 하나)의 사진이 바이트까지 같다'
+            print(f'{args.backend} {target_name}: {"앞 단계에 따라 다르다" if verdict.problems else passed}')
+            return 1 if verdict.problems else 0
 
         def fails(prefix: list[str]) -> bool:
             return run_stage(prefix + [paths[target_index]], target_name, args.backend)
