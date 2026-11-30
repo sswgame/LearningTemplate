@@ -108,7 +108,7 @@ namespace sw
         _pLedgerPolicy = pLedgerPolicy;
         _serverID      = serverID;
         _settings      = settings;
-        _nextSeed      = HashUtil::fnvStep64( StableHash::kSeed64, serverID );
+        _nextSeed      = StableHash::value( serverID, StableHash::kSeed64 );
     }
 
     void TradeLogic::shutdown()

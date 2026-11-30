@@ -79,7 +79,7 @@ namespace sw
             const uint32 codepoint = normalize( StringUtil::decodeUTF8( text, offset ) );
             if ( codepoint == 0 )
                 continue;
-            hash = HashUtil::fnvStep64( hash, codepoint );
+            hash = StableHash::value( codepoint, hash );
         }
         return hash;
     }

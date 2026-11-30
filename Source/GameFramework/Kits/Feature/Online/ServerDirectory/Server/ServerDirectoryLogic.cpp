@@ -79,7 +79,7 @@ namespace sw
                 return announcement._announcementID != 0 && bTextOk && bWindowOk;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, HashUtil::computeStringHash64( text.data(), text.size(), false ) ); }
+            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, StableHash::text( text.data(), text.size(), TextCase::Exact ) ); }
 
             /** @brief 공지 정렬 기준입니다. 우선순위 내림차순, 같으면 시작 시각 내림차순, 그래도 같으면 id 오름차순이며 결과가 결정적입니다. */
             struct AnnouncementOrder

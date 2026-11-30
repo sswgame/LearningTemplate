@@ -63,7 +63,7 @@ namespace sw
                     LedgerPosting::write( writer, posting );
                 }
                 const vector<uint8>& bytes = writer.getBytes();
-                return HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false );
+                return StableHash::bytes( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             }
 
             static LedgerJournalRecord encodeJournal( const LedgerTransferRequest& request, uint64 contentHash, const vector<LedgerTransferResult::HolderBalance>& listHolderBalance )

@@ -27,7 +27,7 @@ namespace sw
                 key.push_back( '/' );
                 ServiceKeyUtil::appendHex64( key, static_cast<uint64>( createdMs < 0 ? 0 : createdMs ) );
                 key.push_back( '.' );
-                ServiceKeyUtil::appendHex64( key, HashUtil::computeStringHash64( idempotencyKey.data(), idempotencyKey.size(), false ) );
+                ServiceKeyUtil::appendHex64( key, StableHash::text( idempotencyKey.data(), idempotencyKey.size(), TextCase::Exact ) );
                 return key;
             }
 

@@ -119,14 +119,14 @@ namespace sw
     uint64 ServiceTransaction::computeRangeDigest( const vector<ServiceRecord>& listRecord, size_t first )
     {
         const uint64 count = first < listRecord.size() ? static_cast<uint64>( listRecord.size() - first ) : 0;
-        uint64       hash  = HashUtil::appendBytes64( StableHash::kSeed64, &count, sizeof( count ) );
+        uint64       hash  = StableHash::bytes( &count, sizeof( count ), StableHash::kSeed64 );
         for ( size_t index = first; index < listRecord.size(); ++index )
         {
             const ServiceRecord& record = listRecord[index];
             const uint64         size   = static_cast<uint64>( record._key.size() ); // 길이를 넣어 키 경계가 섞이지 않게 한다
-            hash                        = HashUtil::appendBytes64( hash, &size, sizeof( size ) );
-            hash                        = HashUtil::appendBytes64( hash, record._key.data(), record._key.size() );
-            hash                        = HashUtil::appendBytes64( hash, &record._version, sizeof( record._version ) );
+            hash                        = StableHash::bytes( &size, sizeof( size ), hash );
+            hash                        = StableHash::bytes( record._key.data(), record._key.size(), hash );
+            hash                        = StableHash::bytes( &record._version, sizeof( record._version ), hash );
         }
         return hash;
     }

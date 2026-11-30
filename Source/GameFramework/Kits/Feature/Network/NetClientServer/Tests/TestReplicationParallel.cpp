@@ -26,9 +26,9 @@ namespace
         {
             for ( const uint8 byte : buffer )
             {
-                hash = HashUtil::fnvStep64( hash, byte );
+                hash = StableHash::value( byte, hash );
             }
-            return HashUtil::fnvStep64( hash, 0xFFu );
+            return StableHash::value( static_cast<uint8>( 0xFFu ), hash );
         }
 
         /** @brief 연결마다 다른 관련 · 우선도 — 나눠 돌 때 섞이면 드러나게. 상태를 바꾸지 않는다(여러 스레드가 동시에 부른다). */
