@@ -99,12 +99,12 @@ namespace sw
             _assetPaths.closeCookSession();
     }
 
-    CookJobDesc CookJobDesc::make( string_view cookerName, uint64 settingsHash )
+    CookJobDesc CookJobDesc::make( string_view cookerName, uint64 settingsHash, string_view target )
     {
         CookJobDesc desc;
         desc._cookerName   = string( cookerName );
         desc._codeDigest   = CookCodeDigest::find( cookerName );
-        desc._target       = "Any";
+        desc._target       = string( target );
         desc._settingsHash = settingsHash;
         return desc;
     }

@@ -26,6 +26,7 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -1053,9 +1054,8 @@ namespace sw
 
     uint64 Material::computePermutationHash( const vector<string>& listDefine ) const
     {
-        Hasher defineHasher;
-        defineHasher.addEach( listDefine, TextCase::Exact );
-        const uint64 defineHash           = defineHasher.finish();
+        // define 목록의 해시는 쿠커 · 바이너리 이름과 같은 함수 하나로 낸다(`FOO` → `FOO=1` 정규화, 정렬). 머티리얼 define 에는 텍스처 칸 수가 늘 있어 0 이 나오지 않는다.
+        const uint64 defineHash           = ShaderCooker::computePermutationHash( listDefine );
         const uint64 renderPropertiesHash = getRenderPropertiesHash();
         return renderPropertiesHash != 0 ? Hash::compute<HashAlgorithm::Local>( defineHash, renderPropertiesHash ) : defineHash;
     }

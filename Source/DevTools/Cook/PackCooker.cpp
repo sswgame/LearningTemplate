@@ -29,7 +29,6 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackConfig.h"
@@ -1632,12 +1631,9 @@ namespace sw
             return false;
         }
 
-        CookJobDesc desc;
-        desc._cookerName = "Pack";
-        desc._codeDigest = CookCodeDigest::find( "Pack" );
         StringBuilder<constant::buffer::kMax128> targetBuilder;
         targetBuilder.appendFormat( "%#-%#", params._buildTarget, params._shaderFolder );
-        desc._target = string( targetBuilder.view() );
+        CookJobDesc desc = CookJobDesc::make( "Pack", 0, targetBuilder.view() ); // 설정 해시는 게임 규칙을 합친 뒤 채운다
 
         // 엔진 규칙 뒤에 굽는 게임들의 규칙을 합친 사본이 이 쿠킹의 설정이다(언리얼 DefaultGame.ini 의 쿠킹 설정이 엔진 기본을 덮는 자리). 작업 범위 안에서 읽는다.
         PackConfig config = engineConfig;
