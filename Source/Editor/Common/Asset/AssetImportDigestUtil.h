@@ -182,7 +182,7 @@ namespace sw::editor
          */
         virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const = 0;
         /**
-         * @brief 임포트 결과의 해시입니다. 결과가 없으면 0 입니다. 기본은 결과 파일 하나의 바이트입니다.
+         * @brief 임포트 결과의 해시입니다. 결과가 없으면 0 입니다. 기본은 결과 파일 하나의 바이트이고, 그 파일 맨 앞에 정체성 머리가 있으면 0 입니다(다음 임포트가 머리 없이 다시 쓴다).
          * @details 결과가 여러 파일인 종류는 그것을 모두 섞어 반환한다. 스킨드 모델은 메시와 옆 폴더의 스켈레톤, 클립이 해당한다. 그래야 옆 파일을 손대거나
          *          지워도 어긋남으로 잡힌다.
          */

@@ -393,8 +393,9 @@ namespace sw::editor
                     const AbsolutePath path( FileUtil::toDiskPath( pathBuilder.view() ) );
                     const uint8*       pBytes  = payload.data() + entry._offset;
                     const bool         bShared = isSharedStorePath( path.str() );
-                    const bool         bWritten =
-                        bShared ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size ) : transaction.setAside( path ) && FileUtil::writeFile( path, pBytes, entry._size ).has_value();
+                    // 머리를 벗기는 산출물 쓰기 입구를 지난다 — 머리를 벗기기 전 판이 DDC 에 넣은 바이트도 풀 때 고쳐진다.
+                    const bool bWritten = bShared ? ImportedAssetStore::writeIfAbsent( path, pBytes, entry._size )
+                                                  : transaction.setAside( path ) && AssetIdentityRules::writeImportOutput( path, string_view( reinterpret_cast<const char*>( pBytes ), entry._size ) );
                     if ( bWritten == false )
                         return abandon();
                 }
@@ -508,7 +509,8 @@ namespace sw::editor
                             return;
                         }
                         cacheKeyDescription = makeCacheKeyDescription( *_pImporter, file, current._sourceHash, codeDigest );
-                        bServedFromCache    = serveFromCache( *_pImporter, *_pDerivedDataCache, file, cacheKeyDescription );
+                        // 되살린 결과가 다 서지 않았으면(항목에 없는 결과, 예: 모델이 꺼낸 이미지 원본) 임포트한다. 그대로 두면 실행마다 같은 항목을 풀고도 결과가 비어 있다.
+                        bServedFromCache = serveFromCache( *_pImporter, *_pDerivedDataCache, file, cacheKeyDescription ) && _pImporter->computeImportedHash( file._importedPath ) != 0;
                     }
                     if ( bServedFromCache == false )
                     {
@@ -1048,6 +1050,13 @@ namespace sw::editor
 {
     uint64 IRawAssetImporter::computeImportedHash( const AbsolutePath& importedPath ) const
     {
+        // 머리를 벗기기 전 판이 쓴 산출물은 스탬프와 맞아도 결과가 없는 것으로 본다. 다시 임포트(DDC 풀기 포함)가 `AssetIdentityRules::writeImportOutput` 로 벗겨 쓴다.
+        // 머리는 맨 앞(XML 선언 뒤) 한 줄이라 앞쪽만 읽는다.
+        constexpr uint64 kHeadByteCount = 256;
+        vector<uint8>    head;
+        if ( FileUtil::isRegularFile( importedPath ) && FileUtil::readFile( importedPath, head, 0, kHeadByteCount ).has_value() &&
+             AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found )
+            return 0;
         return AssetImportDigestUtil::computeFileHash( importedPath );
     }
 

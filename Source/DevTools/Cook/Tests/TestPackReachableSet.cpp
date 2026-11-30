@@ -708,6 +708,41 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 }
 
 /**
+ * @brief [PackReachabilityTest] 게임 규칙의 뺄 패턴도 그 팩 루트 기준이다. 임포트 공유 저장소(`models/_shared/`)를 빼면 아무도 가리키지 않는 공유 머티리얼은
+ *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다)
+ */
+SW_TEST_CASE( PackReachabilityTest, GameExcludePatternKeepsUnreachedSharedImportsOut )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    PackReachFiles     files;
+    Util::MemorySource source;
+    Util::addGame( files, source, "" );
+    Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
+    Util::addBinary( files, "game/x/models/unit.mesh" );
+    Util::addText( files, source, "game/x/models/unit/materials/body.material", R"(<MaterialDef name="body" _base="game/x/models/_shared/materials/aaaa.material"/>)" );
+    Util::addText( files, source, "game/x/models/_shared/materials/aaaa.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/textures/_shared/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "game/x/textures/_shared/rule/1111.dds" );
+    Util::addText( files, source, "game/x/models/_shared/materials/bbbb.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/textures/_shared/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+
+    PackCookRules       rules = Util::makeRules();
+    GameCookRules       gameX;
+    PackAlwaysCookRule& models = gameX._listAlwaysCook.emplace_back();
+    models._name               = "UnitModels_JoinedFromName";
+    models._listPattern.push_back( "models/**" );
+    models._listExcludePattern.push_back( "models/_shared/**" );
+    rules.mergeGameRules( "game/x", gameX );
+
+    PackReachableSet result;
+    SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/models/_shared/materials/aaaa.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/textures/_shared/rule/1111.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/models/_shared/materials/bbbb.material" ) ) );
+}
+
+/**
  * @brief [PackReachabilityTest] 디스크에 있는 도메인 리다이렉트 표를 제외 규칙이 빼면 쿠킹 오류다 — 조용히 빠지면 런타임이 "표 없는 도메인" 으로 보고 옛 경로를 찾지 못한다
  */
 SW_TEST_CASE( PackReachabilityTest, ExcludedRedirectTableIsACookError )

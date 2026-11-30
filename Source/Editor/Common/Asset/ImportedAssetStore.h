@@ -69,6 +69,8 @@ namespace sw::editor
         /**
          * @brief @p importedPath(콘텐츠 루트 아래 디스크 경로)가 가리키는 저장소 파일들의 바이트 해시를 @p hash 에 섞습니다(`ModelImporter::computeImportedHash`).
          * @details 공유 파일은 옆 폴더 밖이라 옆 폴더 해시에 들지 않는다. 지우거나 손대면 어긋남으로 잡히게 참조를 따라가 섞는다.
+         *          공유 머티리얼이 가리키는 꺼낸 이미지 원본(`textures_raw/_shared/…`, 이 임포트가 쓴다)이 없으면 0 이다. 결과가 다 서지 않았으니 DDC 항목(이미지가 없다)으로
+         *          되살려도 다시 임포트한다. 없음을 해시에 섞기만 하면 스탬프가 그 상태로 맞아, 머티리얼이 없는 DDS 를 가리킨 채 남고 쿠킹이 진다.
          */
         [[nodiscard]] static uint64 mixReferencedFiles( const AbsolutePath& importedPath, string_view text, uint64 hash );
         /** @brief @p importedPath 의 글 @p text 가 가리키는 저장소 파일의 디스크 경로를 정렬해 @p outListPath 에 더합니다(`mixReferencedFiles` 와 같은 풀이 — 풀지 못한 참조는 뺀다). */

@@ -458,13 +458,13 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetIdentity.WriteSourceNotRead", "'%#' could not be read - not written, its asset guid would be lost", absPath.str() );
             return false;
         }
-        // 임포트 산출물(`VisemeTrack::saveToFile` 같은 저장 입구를 지나는 것)에는 머리를 쓰지 않고 있던 머리도 옮기지 않는다. 정체성은 원본 `.meta` 의 산출물 표 줄이라,
-        // 머리 GUID 를 주면 한 에셋 id 에 GUID 가 둘이 된다(`ImportedAssetStore::writeResultText` 와 같은 규칙).
+        // 임포트 산출물 자리에 저장 입구로 쓰는 글도 머리를 벗긴다(`writeImportOutput` 와 같은 규칙). 정체성은 원본 `.meta` 의 산출물 표 줄이다.
         const bool                 bHeaderKind = assetID.empty() == false && classify( assetID ) == AssetIdentityKind::Header;
         const bool                 bOutput     = bHeaderKind && AssetDatabaseInternal::isImportOutput( *this, assetID );
         const bool                 bHeader     = bHeaderKind && bOutput == false;
         const string               existingLF  = AssetDatabaseInternal::removeCarriageReturns( existing );
-        string                     desired     = read == ReadResult::Read && bOutput == false ? AssetGUIDHeader::carryOver( existingLF, text ) : string( text );
+        string                     desired     = bOutput ? AssetGUIDHeader::remove( text ) : read == ReadResult::Read ? AssetGUIDHeader::carryOver( existingLF, text )
+                                                                                                                      : string( text );
         const AssetGUIDHeaderState state       = AssetGUIDHeader::read( desired )._state;
         // 있던 머리를 읽지 못하면 옮겨 쓰지 못한다 — 새 GUID 로 덮으면 그 에셋을 가리키던 참조가 끊긴다.
         if ( bHeader && ( state == AssetGUIDHeaderState::Invalid || AssetGUIDHeader::read( existingLF )._state == AssetGUIDHeaderState::Invalid ) )
@@ -490,6 +490,13 @@ namespace sw
         if ( pOutbWritten != nullptr )
             *pOutbWritten = true;
         return true;
+    }
+
+    bool AssetIdentityRules::writeImportOutput( const AbsolutePath& absPath, string_view bytes )
+    {
+        if ( AssetGUIDHeader::read( bytes )._state == AssetGUIDHeaderState::Missing )
+            return FileUtil::writeFile( absPath, bytes ).has_value();
+        return FileUtil::writeFile( absPath, AssetGUIDHeader::remove( bytes ) ).has_value();
     }
 
     bool AssetIdentityRules::writeHeaderText( const AbsolutePath& absPath, string_view text ) const

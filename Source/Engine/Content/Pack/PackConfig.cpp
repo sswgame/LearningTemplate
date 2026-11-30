@@ -45,13 +45,16 @@ namespace sw
         const string root = PathText::trimTrailingSlashes( gamePackRoot );
         for ( const PackAlwaysCookRule& gameRule : gameRules._listAlwaysCook )
         {
-            // 게임 규칙의 패턴은 그 게임 팩 루트 기준이다 — 루트를 붙인다(닿는 범위는 `_scope` 가 따로 막는다).
+            // 게임 규칙의 패턴은 담을 것 · 뺄 것 모두 그 게임 팩 루트 기준이다 — 루트를 붙인다(닿는 범위는 `_scope` 가 따로 막는다).
             PackAlwaysCookRule scoped = gameRule;
-            for ( string& pattern : scoped._listPattern )
+            for ( vector<string>* pListPattern : { &scoped._listPattern, &scoped._listExcludePattern } )
             {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "%#/%#", root, pattern );
-                pattern = string( builder.view() );
+                for ( string& pattern : *pListPattern )
+                {
+                    StringBuilder<constant::buffer::kMax256> builder;
+                    builder.appendFormat( "%#/%#", root, pattern );
+                    pattern = string( builder.view() );
+                }
             }
             PackConfigInternal::mergeScoped( _listAlwaysCook, std::move( scoped ), root, []( const PackAlwaysCookRule& rule ) -> const string&
             { return rule._name; } );

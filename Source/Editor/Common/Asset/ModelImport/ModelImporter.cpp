@@ -1533,7 +1533,12 @@ namespace sw::editor
             // 옆 폴더 파일이 가리키는 공유 파일도 결과다 — 지우거나 손대면 어긋남이다.
             string text;
             if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )
-                hasher = Hasher{ ImportedAssetStore::mixReferencedFiles( importedMeshPath, text, hasher.finish() ) };
+            {
+                const uint64 mixed = ImportedAssetStore::mixReferencedFiles( importedMeshPath, text, hasher.finish() );
+                if ( mixed == 0 )
+                    return 0; // 꺼낸 이미지 원본이 없다 — 결과가 없는 것과 같다
+                hasher = Hasher{ mixed };
+            }
         }
         return hasher.finish();
     }
