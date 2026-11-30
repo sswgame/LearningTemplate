@@ -607,7 +607,7 @@ namespace sw
         }
         const test::BaselineWriteMode             recording = bOwnsGolden ? *_goldenWriteMode : test::BaselineWriteMode::Off;
         vector<uint8>                             listBytes;
-        const bool                                bReadGolden = AssetIO::hasAsset( AssetID{ goldenID } ) && AssetIO::readBinaryAsset( AssetID{ goldenID }, listBytes );
+        const bool                                bReadGolden = AssetIO::hasAsset( AssetID{ goldenID } ) && AssetIO::readBinaryAsset( AssetID{ goldenID }, ByteRange::whole(), listBytes );
         const expected<AutomationImage>           golden      = bReadGolden ? AutomationImage::parsePpm( listBytes.data(), listBytes.size() )
                                                                             : expected<AutomationImage>( unexpected( Error{ ErrorKind::NotFound, "no golden yet", goldenID } ) );
         const bool                                bHasGolden  = golden.has_value();

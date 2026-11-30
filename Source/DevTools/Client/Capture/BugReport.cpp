@@ -81,7 +81,7 @@ namespace sw
                 if ( scenePath.empty() )
                     return string{};
                 vector<uint8> bytes;
-                const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
+                const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), ByteRange::whole(), bytes );
                 if ( bRead == false )
                     return string{};
                 return HexUtil::encodeUint64( Hash::compute( bytes.data(), bytes.size() ) );

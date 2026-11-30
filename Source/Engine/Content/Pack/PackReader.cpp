@@ -484,14 +484,14 @@ namespace sw
         return true;
     }
 
-    bool PackReader::readPlanned( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const
+    bool PackReader::readFile( uint64 pathHash, ByteRange range, vector<uint8>& outBytes ) const
     {
         outBytes.clear();
         PackReadPlan     plan{};
         AsyncFileHandle  file;
-        const ReadResult planned = makeReadPlan( pathHash, offset, size, plan, file );
+        const ReadResult planned = makeReadPlan( pathHash, range._offset, range._size, plan, file );
         if ( planned == ReadResult::Invalid )
-            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", offset, size, pathHash );
+            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", range._offset, range._size, pathHash );
         if ( planned != ReadResult::Read )
             return false;
 
@@ -506,19 +506,9 @@ namespace sw
         return decodeStoredBytes( plan, file.getPath(), storedBytes, outBytes );
     }
 
-    bool PackReader::readFile( uint64 pathHash, vector<uint8>& outBytes ) const
-    {
-        return readPlanned( pathHash, 0, kToEntryEnd, outBytes );
-    }
-
-    bool PackReader::readRange( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const
-    {
-        return readPlanned( pathHash, offset, size, outBytes );
-    }
-
     bool PackReader::readFile( string_view relativePath, vector<uint8>& outBytes ) const
     {
-        return readFile( Hash::compute( relativePath, TextCase::IgnoreCase ), outBytes );
+        return readFile( Hash::compute( relativePath, TextCase::IgnoreCase ), ByteRange::whole(), outBytes );
     }
 
     bool PackReader::readTextFile( string_view relativePath, string& outText ) const

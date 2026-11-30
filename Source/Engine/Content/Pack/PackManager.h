@@ -111,10 +111,11 @@ namespace sw
         /**
          * @brief 마운트된 팩을 우선순위 순서대로 찾아 파일의 바이너리 데이터를 로드합니다.
          * @param relativePath 가상 상대 경로(예: "maps/0.title.scene.xml")
+         * @param range 읽을 구간(전체는 `ByteRange::whole()`, `readAsync` 와 같은 값). 구간만 읽으면 걸친 블록만 읽어 푼다
          * @param outBytes 읽은 데이터 버퍼
-         * @return 파일을 읽고 무결성 검증에 성공하면 true 입니다.
+         * @return 파일(구간)을 읽고 무결성 검증에 성공하면 true 입니다. 어느 팩에도 없거나 구간을 읽을 수 없으면 false 입니다.
          */
-        [[nodiscard]] bool readFile( string_view relativePath, vector<uint8>& outBytes ) const;
+        [[nodiscard]] bool readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const;
 
         /**
          * @brief 마운트된 팩에서 텍스트(UTF-8) 파일을 로드합니다.
@@ -129,8 +130,6 @@ namespace sw
          * @return 건 읽기의 핸들. 어느 팩에도 없거나 구간을 읽을 수 없으면(구간 밖) 아무것도 걸지 않고 `isValid() == false` 인 핸들입니다(@p onComplete 는 불리지 않는다).
          */
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, string_view relativePath, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete ) const;
-        /** @brief `readAsync` 구간 읽기의 동기 꼴입니다(`PackReader::readRange` — 걸친 블록만 읽어 푼다). 어느 팩에도 없거나 구간을 읽을 수 없으면 false 입니다. */
-        [[nodiscard]] bool readRange( string_view relativePath, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
         /** @brief 마운트된 팩을 우선순위 순서대로 찾아 그 항목의 원본 크기를 줍니다(없으면 nullopt — `PackReader::findFileSize`). */
         [[nodiscard]] optional<uint64> findFileSize( string_view relativePath ) const;
 

@@ -606,7 +606,7 @@ namespace sw
     {
         const string_view assetPath = assetID.view();
         vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
         {
             SW_LOG_WARNING_ID( "LocalizationSubsystem.BinaryLocalizationTableCannot", "Binary localization table '%#' cannot be read", assetPath );
             return false;
@@ -902,7 +902,7 @@ namespace sw
         for ( CookedRead& read : listRead )
         {
             vector<uint8> bytes;
-            if ( AssetIO::readBinaryAsset( AssetID{ read._tablePath }, bytes ) == false )
+            if ( AssetIO::readBinaryAsset( AssetID{ read._tablePath }, ByteRange::whole(), bytes ) == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.CookedTableMissing", "Cooked content requires the cooked localization table '%#' (project '%#', culture '%#')", read._tablePath,
                                  read._projectName, read._culture );

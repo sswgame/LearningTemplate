@@ -53,6 +53,7 @@
     "readBinaryAssetRangeAsync": "AssetIO::readBinaryAssetAsync( id, ByteRange, priority, onComplete ) — 에셋 비동기 읽기는 구간 인자 하나로 받는다(2026-12-01)",
     "openAndReadRange": "AsyncFileIOSubsystem::openAndRead( onOpen, ByteRange, priority, onComplete )(2026-12-01)",
     "readFileFuture": "AsyncFileIOSubsystem::readFuture( path, ByteRange::whole(), priority )(2026-12-01)",
+    "readBinaryAssetRange": "AssetIO::readBinaryAsset( id, ByteRange{ offset, size }, outBytes ) — 동기 읽기도 전체와 구간을 ByteRange 인자 하나로 받는 입구 하나다(2026-12-01)",
     "kWholeFile": "ByteRange::kToEnd · ByteRange::whole()(Core/File/AsyncFileIOSubsystem.h, 2026-12-01)",
     "AsyncIOPriority": "Priority(Core/Foundation/Priority.h) — IO · 태스크 · 스트리밍 우선순위는 열거 하나다(Critical → Highest, 2026-12-01)",
     "kAsyncIOPriorityCount": "PriorityInfo::kCount(Core/Foundation/Priority.h, 2026-12-01)",

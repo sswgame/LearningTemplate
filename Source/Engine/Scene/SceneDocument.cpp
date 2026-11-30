@@ -638,7 +638,7 @@ namespace sw
         // 고정 머리와 머리(이름 · 월드 설정 · 늘 올라 있는 엔티티 · 셀 색인)만 구간으로 읽는다 — 셀 내용은 스트리밍이 셀을 올릴 때 읽는다.
         const string  absPath{ path };
         vector<uint8> fixedHead;
-        if ( AssetIO::readBinaryAssetRange( assetID, 0, SceneDocumentInternal::kFixedHeadBytes, fixedHead ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange{ 0, SceneDocumentInternal::kFixedHeadBytes }, fixedHead ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinaryReadFailedToo", "Binary read failed or too small: %#", absPath );
             return false;
@@ -651,7 +651,7 @@ namespace sw
         fixedArch >> headSize >> contentSize;
         vector<uint8> head;
         const bool    bHeadRead = headSize > SceneDocumentInternal::kFixedHeadBytes &&
-                               AssetIO::readBinaryAssetRange( assetID, SceneDocumentInternal::kFixedHeadBytes, headSize - SceneDocumentInternal::kFixedHeadBytes, head );
+                               AssetIO::readBinaryAsset( assetID, ByteRange{ SceneDocumentInternal::kFixedHeadBytes, headSize - SceneDocumentInternal::kFixedHeadBytes }, head );
         if ( fixedArch.isError() || bHeadRead == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneHeadUnreadable", "Binary scene head (%# bytes) could not be read: %#", headSize, absPath );

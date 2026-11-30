@@ -244,7 +244,7 @@ namespace sw
 
         // 엔진 서비스가 없거나(테스트 · 툴) 쿠킹 중이면 그 자리에서 끝낸다. 태스크가 끝났을 때와 같은 완료 절차다.
         vector<uint8> bytes;
-        const bool    bSuccess = bFetchData ? AssetIO::readBinaryAsset( AssetID{ pathStr }, bytes ) : AssetIO::hasAsset( AssetID{ pathStr } );
+        const bool    bSuccess = bFetchData ? AssetIO::readBinaryAsset( AssetID{ pathStr }, ByteRange::whole(), bytes ) : AssetIO::hasAsset( AssetID{ pathStr } );
         completeRequestLocked( pathStr, bSuccess, std::move( bytes ) );
     }
 
@@ -349,7 +349,7 @@ namespace sw
         vector<uint8> bytes;
         bool          bSuccess = false;
         if ( bFetchData )
-            bSuccess = AssetIO::readBinaryAsset( AssetID{ pathStr }, bytes );
+            bSuccess = AssetIO::readBinaryAsset( AssetID{ pathStr }, ByteRange::whole(), bytes );
         else
             bSuccess = AssetIO::hasAsset( AssetID{ pathStr } );
 

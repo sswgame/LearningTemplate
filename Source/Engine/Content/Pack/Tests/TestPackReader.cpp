@@ -454,7 +454,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     SW_REQUIRE_TRUE( reader.open( packPath ) );
     const uint64  pathHash = Hash::compute( string_view( "textures/mips.dds" ), TextCase::IgnoreCase );
     vector<uint8> whole;
-    SW_REQUIRE_TRUE( reader.readFile( pathHash, whole ) );
+    SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange::whole(), whole ) );
     SW_REQUIRE_TRUE( whole == content );
 
     const uint32                    size       = static_cast<uint32>( content.size() );
@@ -472,15 +472,15 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     for ( const std::pair<uint32, uint32>& range : arrRange )
     {
         vector<uint8> slice;
-        SW_REQUIRE_TRUE( reader.readRange( pathHash, range.first, range.second, slice ) );
+        SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ range.first, range.second }, slice ) );
         SW_EXPECT_TRUE( slice == vector<uint8>( whole.begin() + range.first, whole.begin() + range.first + range.second ) );
     }
 
     SW_EXPECT_LOG( "PackReader.RangeOutsideEntry" );
     vector<uint8> outside;
-    SW_EXPECT_FALSE( reader.readRange( pathHash, size - 1, 2, outside ) );
-    SW_EXPECT_FALSE( reader.readRange( pathHash, uint64{ size } + 1, 0, outside ) );
-    SW_EXPECT_FALSE( reader.readRange( Hash::compute( string_view( "nope.dds" ), TextCase::IgnoreCase ), 0, 1, outside ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ size - 1, 2 }, outside ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ uint64{ size } + 1, 0 }, outside ) );
+    SW_EXPECT_FALSE( reader.readFile( Hash::compute( string_view( "nope.dds" ), TextCase::IgnoreCase ), ByteRange{ 0, 1 }, outside ) );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -503,13 +503,13 @@ SW_TEST_CASE( PackReaderTest, CorruptBlockIsRefused )
     SW_REQUIRE_TRUE( file.open( image, reader ) );
     const uint64  pathHash = Hash::compute( string_view( "big.bin" ), TextCase::IgnoreCase );
     vector<uint8> bytes;
-    SW_EXPECT_FALSE( reader.readFile( pathHash, bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
-    SW_EXPECT_FALSE( reader.readRange( pathHash, 2 * kPackMinBlockSize, 1, bytes ) );
-    SW_EXPECT_FALSE( reader.readRange( pathHash, kPackMinBlockSize, 2 * kPackMinBlockSize, bytes ) ); // 블록 1 · 2 에 걸친다
-    SW_REQUIRE_TRUE( reader.readRange( pathHash, 10, kPackMinBlockSize, bytes ) );                    // 블록 0 · 1
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ 2 * kPackMinBlockSize, 1 }, bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ kPackMinBlockSize, 2 * kPackMinBlockSize }, bytes ) ); // 블록 1 · 2 에 걸친다
+    SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ 10, kPackMinBlockSize }, bytes ) );                    // 블록 0 · 1
     SW_EXPECT_TRUE( bytes.size() == kPackMinBlockSize && bytes[0] == static_cast<uint8>( content[10] ) );
-    SW_EXPECT_TRUE( reader.readRange( pathHash, 3 * kPackMinBlockSize, 10, bytes ) ); // 블록 3
+    SW_EXPECT_TRUE( reader.readFile( pathHash, ByteRange{ 3 * kPackMinBlockSize, 10 }, bytes ) ); // 블록 3
 }
 
 // ---------------------------------------------------------------------- 항목 저장 방식
@@ -548,7 +548,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
 
     const uint64  storedHash = Hash::compute( storedPath, TextCase::IgnoreCase );
     vector<uint8> whole;
-    SW_REQUIRE_TRUE( reader.readFile( storedHash, whole ) );
+    SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange::whole(), whole ) );
     SW_REQUIRE_TRUE( whole == stored );
     const std::pair<uint32, uint32> arrRange[] = {
         {                                       0,       128},
@@ -559,7 +559,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     for ( const std::pair<uint32, uint32>& range : arrRange )
     {
         vector<uint8> slice;
-        SW_REQUIRE_TRUE( reader.readRange( storedHash, range.first, range.second, slice ) );
+        SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange{ range.first, range.second }, slice ) );
         SW_EXPECT_TRUE( slice == vector<uint8>( stored.begin() + range.first, stored.begin() + range.first + range.second ) );
     }
     SW_REQUIRE_TRUE( reader.readFile( compressedPath, whole ) );

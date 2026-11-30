@@ -338,7 +338,7 @@ namespace sw
     expected<void> ReflectionProbeAsset::loadFromAsset( const AssetID& assetID )
     {
         vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "reflection probe file could not be read", assetID.view() } );
         return readFromBytes( bytes.data(), bytes.size() );
     }
@@ -552,7 +552,7 @@ namespace sw
     expected<void> OctahedralRadianceMap::loadFromAsset( const AssetID& assetID )
     {
         vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "radiance map file could not be read", assetID.view() } );
         return readFromBytes( bytes.data(), bytes.size() );
     }

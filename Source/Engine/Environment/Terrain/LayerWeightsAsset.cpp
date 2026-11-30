@@ -61,7 +61,7 @@ namespace sw
     {
         const string_view assetID = id.view();
         vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( id, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( id, ByteRange::whole(), bytes ) == false )
         {
             SW_LOG_ERROR_ID( "LayerWeightsAsset.LayerWeightMapCould", "Layer weight map '%#' could not be read", assetID );
             return false;

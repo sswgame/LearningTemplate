@@ -861,7 +861,7 @@ namespace sw
         const string  absPath{ assetRelativePath };
         vector<uint8> bytes;
         Archive       arch;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) )
             arch = Archive( bytes.data(), bytes.size() );
         if ( arch.getSize() < 12 )
         {

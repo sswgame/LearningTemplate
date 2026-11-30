@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -20,8 +21,6 @@
 namespace sw
 {
     enum class Priority : uint8;
-
-    struct ByteRange;
 
     class AssetReadOrigin;
     class AsyncReadHandle;
@@ -76,12 +75,14 @@ namespace sw
         [[nodiscard]] static bool readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes );
 
         /**
-         * @brief 상대 에셋 경로의 바이너리 데이터를 로드합니다. 찾는 순서는 `readTextAsset` 와 같습니다.
+         * @brief 에셋의 @p range 를 동기로 읽습니다(전체는 `ByteRange::whole()`). 찾는 순서는 `readTextAsset` 와 같습니다(낱개 파일은 위치 지정 읽기 `AsyncFileHandle::readAt`, 팩은 `PackReader::readFile`).
+         * @details 구간만 읽는 쪽은 쿠킹본의 머리만 읽는 로더(씬 셀 색인 · 내비메시 타일 색인)다. 구간은 입력 해시를 만들 수 없어 쿠킹 작업 안이면 실패한다(쿠커는 전체를 읽는다).
          * @param id 에셋 id
+         * @param range 읽을 구간
          * @param outBytes 읽은 바이너리 데이터
-         * @return 파일을 읽었으면 true 입니다.
+         * @return 읽었으면 true 입니다. 어디에도 없거나 구간이 파일 끝을 넘으면 false 이고 @p outBytes 는 비어 있습니다.
          */
-        [[nodiscard]] static bool readBinaryAsset( const AssetID& id, vector<uint8>& outBytes );
+        [[nodiscard]] static bool readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes );
 
         /**
          * @brief 에셋의 @p range 를 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 · 셀 · 내비 타일은 구간). 찾는 순서는 `readBinaryAsset` 와 같고(낱개 파일 · 팩, OS 경로는 오류), 읽기는
@@ -95,13 +96,6 @@ namespace sw
          * @brief 에셋의 바이트 길이입니다(없으면 nullopt). 찾는 순서는 읽기와 같다. 낱개 파일은 파일 길이, 팩은 항목의 원본 크기다(MR-3, 범위 읽기의 머리 풀이).
          */
         [[nodiscard]] static optional<uint64> findAssetSize( const AssetID& id );
-        /**
-         * @brief 에셋의 구간 [@p offset, @p offset + @p size) 를 동기로 읽습니다 — 찾는 순서는 `readBinaryAsset` 와 같다(낱개 파일은 위치 지정 읽기 `AsyncFileHandle::readAt`, 팩은 `PackReader::readRange`).
-         * @details 쿠킹본의 머리만 읽는 로더(씬 셀 색인 · 내비메시 타일 색인)가 쓰며 파일 전체를 읽지 않는다. 쿠킹 작업 안이면 실패한다(구간만으로는 입력 해시를 만들 수 없다. 쿠커는 전체를 읽는다).
-         * @return 어디에도 없거나 구간이 파일 끝을 넘으면 false 이고 @p outBytes 는 비어 있습니다.
-         */
-        [[nodiscard]] static bool readBinaryAssetRange( const AssetID& id, uint64 offset, uint64 size, vector<uint8>& outBytes );
-
         /**
          * @brief 에셋이 있는지 검사합니다(VFS 팩 또는 낱개 파일). 찾는 규칙은 읽기와 같습니다 — OS 경로는 오류 로그를 남기고 false 입니다.
          * @param id 에셋 id

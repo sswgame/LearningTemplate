@@ -223,7 +223,7 @@ namespace sw
     {
         const string_view assetPath = assetID.view();
         vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
             return false;
         return readBytes( bytes.data(), bytes.size(), assetPath );
     }
@@ -235,7 +235,7 @@ namespace sw
         const string_view      label    = assetID.view();
         const optional<uint64> fileSize = AssetIO::findAssetSize( assetID );
         vector<uint8>          fixedHead;
-        if ( fileSize.has_value() == false || AssetIO::readBinaryAssetRange( assetID, 0, NavMeshAssetInternal::kFixedHeadBytes, fixedHead ) == false )
+        if ( fileSize.has_value() == false || AssetIO::readBinaryAsset( assetID, ByteRange{ 0, NavMeshAssetInternal::kFixedHeadBytes }, fixedHead ) == false )
         {
             SW_LOG_ERROR_ID( "NavMeshAsset.NotNavmeshFormat", "'%#' is not a navmesh of format %#", label, kFormat._version );
             return false;
@@ -245,7 +245,7 @@ namespace sw
             return false;
         const uint64  headSize = reader.readPod<uint64>();
         vector<uint8> head;
-        const bool    bHeadRead = headSize >= NavMeshAssetInternal::kFixedHeadBytes && headSize <= *fileSize && AssetIO::readBinaryAssetRange( assetID, 0, headSize, head );
+        const bool    bHeadRead = headSize >= NavMeshAssetInternal::kFixedHeadBytes && headSize <= *fileSize && AssetIO::readBinaryAsset( assetID, ByteRange{ 0, headSize }, head );
         if ( bHeadRead == false || readHead( head.data(), head.size(), *fileSize - headSize, nullptr, label ) == false )
         {
             SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", label );

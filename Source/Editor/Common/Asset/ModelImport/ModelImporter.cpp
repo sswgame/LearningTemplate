@@ -105,7 +105,7 @@ namespace sw::editor
                 for ( const string* pInput : { &profile.getSourceSkeletonPath(), &profile.getTargetSkeletonPath(), &entry._retargetSourceClip } )
                 {
                     vector<uint8> bytes;
-                    if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, bytes ) == false )
+                    if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, ByteRange::whole(), bytes ) == false )
                         return nullopt;
                     hasher.add( static_cast<uint64>( bytes.size() ) ); // 길이를 앞에 두어 이웃 파일과 경계가 섞이지 않게 한다
                     hasher.add( bytes.data(), bytes.size() );
@@ -1473,7 +1473,7 @@ namespace sw::editor
         if ( rule._bodySurface.empty() == false )
         {
             vector<uint8> bodyBytes;
-            if ( AssetIO::readBinaryAsset( AssetID{ rule._bodySurface }, bodyBytes ) == false )
+            if ( AssetIO::readBinaryAsset( AssetID{ rule._bodySurface }, ByteRange::whole(), bodyBytes ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.BodySurfaceUnreadable", "Model '%#': body mesh '%#' could not be read - the import stamp cannot be computed", sourcePath.str(), rule._bodySurface.c_str() );
                 return 0;

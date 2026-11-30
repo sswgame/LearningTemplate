@@ -371,7 +371,7 @@ namespace sw
         }
         else if ( bAssetPath )
         {
-            bRead = AssetIO::readBinaryAsset( assetID, bytes );
+            bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes );
         }
         else
         {
