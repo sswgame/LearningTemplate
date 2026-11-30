@@ -99,8 +99,8 @@ SW_TEST_CASE( SceneStreamingSourcesTest, LoadedCellsAreUnionOfSourceRadii )
 
     // A: 셀 0 가운데, 반경 0 → 셀 0. B: 셀 4 가운데, 반경 12 → 셀 3 · 4 · 5(셀 2 는 15 m 떨어졌다).
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f },  0.0f, StreamingSourcePriority::Normal},
-        StreamingSource{float3{ 45.0f, 0.0f, 5.0f }, 12.0f, StreamingSourcePriority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f },  0.0f, Priority::Normal},
+        StreamingSource{float3{ 45.0f, 0.0f, 5.0f }, 12.0f, Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f );
@@ -122,7 +122,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, InvalidSourceRadiusIsRefused )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    valid{
         float3{ 5.0f, 0.0f, 5.0f },
-        0.0f, StreamingSourcePriority::Normal
+        0.0f, Priority::Normal
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &valid, 1 ) ) );
 
@@ -130,8 +130,8 @@ SW_TEST_CASE( SceneStreamingSourcesTest, InvalidSourceRadiusIsRefused )
     for ( const float32 badRadius : arrBadRadius )
     {
         const StreamingSource arrSource[] = {
-            StreamingSource{float3{ 45.0f, 0.0f, 5.0f },     12.0f, StreamingSourcePriority::Normal},
-            StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, badRadius, StreamingSourcePriority::Normal}
+            StreamingSource{float3{ 45.0f, 0.0f, 5.0f },     12.0f, Priority::Normal},
+            StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, badRadius, Priority::Normal}
         };
         SW_EXPECT_FALSE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     }
@@ -151,8 +151,8 @@ SW_TEST_CASE( SceneStreamingSourcesTest, UrgentSourceCellsBuildFirst )
 
     // 셀 0 은 Low 원점 바로 위(거리 0), 셀 5 는 Highest 원점 바로 위(거리 0) — 같은 거리면 셀 순서로 0 이 먼저였다.
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     StreamingSourcePriority::Low},
-        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, StreamingSourcePriority::Highest}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
+        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f );
@@ -169,7 +169,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, CellStreamingCompletedSkipsEmptyCells )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    source{
         float3{ 5.0f, 0.0f, 5.0f },
-        0.0f, StreamingSourcePriority::Normal
+        0.0f, Priority::Normal
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
     streaming.update( 0.0f );
@@ -202,14 +202,14 @@ SW_TEST_CASE( SceneStreamingSourcesTest, HugeOrNaNCoordinatesStayBounded )
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    nanSource{
         float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f },
-        6.0f, StreamingSourcePriority::Normal
+        6.0f, Priority::Normal
     };
     SW_EXPECT_FALSE( streaming.setExternalSources( span<const StreamingSource>( &nanSource, 1 ) ) );
 
     // 거대 반경: 범위 셀은 수천억 개지만 받은 셀 여섯만 훑는다.
     const StreamingSource wideSource{
         float3{ 5.0f, 0.0f, 5.0f },
-        kHuge, StreamingSourcePriority::Normal
+        kHuge, Priority::Normal
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &wideSource, 1 ) ) );
     streaming.update( 0.0f );
@@ -218,7 +218,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, HugeOrNaNCoordinatesStayBounded )
     // 거대 위치: 포화한 셀 하나만 보고 아무 셀도 덮지 않는다 — 올라 있던 셀은 모두 내린다.
     const StreamingSource farSource{
         float3{ kHuge, 0.0f, kHuge },
-        6.0f, StreamingSourcePriority::Normal
+        6.0f, Priority::Normal
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( &farSource, 1 ) ) );
     streaming.update( 0.0f );
@@ -273,7 +273,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, ContentBoundsDecideLoading )
     {
         const StreamingSource source{
             float3{ x, 0.0f, 5.0f },
-            20.0f, StreamingSourcePriority::Normal
+            20.0f, Priority::Normal
         };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         streaming.update( 0.0f );

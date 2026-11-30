@@ -237,7 +237,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     const auto               moveTo    = [&objects, &streaming]( const float3& position )
     {
-        const StreamingSource source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+        const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         streaming.update( 0.0f );
         objects.processDeferredDestruction();
@@ -309,7 +309,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     PrefabInstanceRegistrySubsystem& parts     = objects.getSubsystem<PrefabInstanceRegistrySubsystem>();
     const auto                       moveTo    = [&objects, &streaming]( const float3& position )
     {
-        const StreamingSource source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+        const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         streaming.update( 0.0f );
         objects.processDeferredDestruction();

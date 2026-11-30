@@ -595,8 +595,8 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
 
     vector<uint8>   range;
     bool            bSucceeded = false;
-    AsyncReadHandle read       = reader.readRangeAsync( io, Hash::compute( string_view( "maps/deep/cave.xml" ), TextCase::IgnoreCase ), 1, 4, AsyncIOPriority::Normal,
-                                                        SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&range, &bSucceeded]( bool bSuccess, vector<uint8>& bytes )
+    AsyncReadHandle read       = reader.readAsync( io, Hash::compute( string_view( "maps/deep/cave.xml" ), TextCase::IgnoreCase ), ByteRange{ 1, 4 }, Priority::Normal,
+                                                   SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&range, &bSucceeded]( bool bSuccess, vector<uint8>& bytes )
           {
         bSucceeded = bSuccess;
         range      = std::move( bytes );
@@ -606,6 +606,6 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     SW_EXPECT_TRUE( bSucceeded );
     SW_EXPECT_TRUE( string( range.begin(), range.end() ) == "Cave" );
 
-    SW_EXPECT_FALSE( reader.readRangeAsync( io, Hash::compute( string_view( "top.txt" ), TextCase::IgnoreCase ), 3, 3, AsyncIOPriority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
+    SW_EXPECT_FALSE( reader.readAsync( io, Hash::compute( string_view( "top.txt" ), TextCase::IgnoreCase ), ByteRange{ 3, 3 }, Priority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
     io.shutdown();
 }

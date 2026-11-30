@@ -11,6 +11,7 @@
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Foundation/AsyncLoadState.h"
+#include "Core/Foundation/Priority.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -25,7 +26,6 @@
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
-#include "Engine/Asset/StreamingSourcePriority.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
@@ -284,7 +284,7 @@ namespace sw
                 it->second._mipReadPath = std::move( readPath );
             }
             ScopedLock<mutex> lock{ _streamingMutex };
-            _listStreamingUpgrade.push_back( TextureMipRequest{ key, firstMip, mipCount, StreamingSourcePriority::Lowest } );
+            _listStreamingUpgrade.push_back( TextureMipRequest{ key, firstMip, mipCount, Priority::Lowest } );
         }
 
         /** @brief 참조를 하나 놓습니다. 0 이 되면 GPU 자원까지 해제합니다(`TextureCache::release` · 로드 작업 소멸). */
@@ -892,7 +892,7 @@ namespace sw
                 for ( TextureMipRequest& request : _impl->_listStreamingUpgrade )
                 {
                     const auto it     = mapFrameDemand.find( request._key );
-                    request._priority = it != mapFrameDemand.end() ? it->second._priority : StreamingSourcePriority::Lowest;
+                    request._priority = it != mapFrameDemand.end() ? it->second._priority : Priority::Lowest;
                 }
                 const auto isDemotion = [&mapDemotionKey]( const TextureMipRequest& request )
                 { return mapDemotionKey.find( request._key ) != mapDemotionKey.end(); };
@@ -908,7 +908,7 @@ namespace sw
                     if ( bLhsDemotion != bRhsDemotion )
                         return bLhsDemotion;
                     if ( lhs._priority != rhs._priority )
-                        return lhs._priority < rhs._priority;
+                        return lhs._priority > rhs._priority; // 급한 것(큰 값)부터
                     return getScreenSize( lhs ) > getScreenSize( rhs );
                 } );
             }
@@ -973,8 +973,8 @@ namespace sw
             }
             // 읽기는 IO 스레드가 한다 — 완료는 결과에 바이트를 넣고 상태만 올린다. 렌더 스레드가 다음 프레임부터 본다.
             const shared_ptr<Impl::StreamingReadResult> pResult = sw::make_shared<Impl::StreamingReadResult>();
-            const AsyncReadHandle                       handle  = AssetIO::readBinaryAssetRangeAsync( AssetID{ readPath }, rangeOffset, rangeSize, toAsyncIOPriority( request._priority ),
-                                                                                                      SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pResult]( bool bSuccess, vector<uint8>& bytes )
+            const AsyncReadHandle                       handle  = AssetIO::readBinaryAssetAsync( AssetID{ readPath }, ByteRange{ rangeOffset, rangeSize }, request._priority,
+                                                                                                 SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pResult]( bool bSuccess, vector<uint8>& bytes )
                                    {
                 if ( bSuccess )
                     pResult->_bytes.swap( bytes );
@@ -1026,7 +1026,7 @@ namespace sw
                     if ( entry._bDemoted && entry._bUpgrading == false )
                     {
                         const uint32 qualityFirstMip = Texture2D::computeUpgradeFirstMip( entry._mipLayout, qualityMipDrop );
-                        listRestore.push_back( TextureMipRequest{ key, qualityFirstMip, static_cast<uint32>( entry._mipLayout._listMip.size() ) - qualityFirstMip, StreamingSourcePriority::Lowest } );
+                        listRestore.push_back( TextureMipRequest{ key, qualityFirstMip, static_cast<uint32>( entry._mipLayout._listMip.size() ) - qualityFirstMip, Priority::Lowest } );
                     }
                     continue;
                 }
@@ -1098,7 +1098,7 @@ namespace sw
                 const bool bSkip = mapQueued.find( key ) != mapQueued.end() || ( bDemote == false && listDemoted[decision._candidateIndex] == SW_FALSE );
                 if ( bSkip )
                     continue;
-                listNew.push_back( TextureMipRequest{ key, decision._targetFirstMip, candidate._mipCount - decision._targetFirstMip, StreamingSourcePriority::Lowest } );
+                listNew.push_back( TextureMipRequest{ key, decision._targetFirstMip, candidate._mipCount - decision._targetFirstMip, Priority::Lowest } );
                 if ( bDemote )
                 {
                     outMapDemotionKey[key] = SW_TRUE;
@@ -1730,8 +1730,8 @@ namespace sw
         const auto readRange = [this]( uint64 offset, uint64 size, vector<uint8>& outBytes ) -> bool
         {
             bool                  bSucceeded = false;
-            const AsyncReadHandle handle     = AssetIO::readBinaryAssetRangeAsync( AssetID{ _readPath }, offset, size, AsyncIOPriority::Normal,
-                                                                                   SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSucceeded, &outBytes]( bool bSuccess, vector<uint8>& bytes )
+            const AsyncReadHandle handle     = AssetIO::readBinaryAssetAsync( AssetID{ _readPath }, ByteRange{ offset, size }, Priority::Normal,
+                                                                              SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSucceeded, &outBytes]( bool bSuccess, vector<uint8>& bytes )
                 {
                 bSucceeded = bSuccess;
                 if ( bSuccess )

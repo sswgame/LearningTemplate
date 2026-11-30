@@ -78,8 +78,8 @@ namespace sw
             return;
         }
         TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( name, job );
-        handle.setPriority( TaskPriority::Low ); // 백그라운드 IO 큐에서 돌아 프레임 작업을 막지 않는다(AssetStreamingQueueSubsystem 와 같다)
-        addLoadTask( handle );                   // 제출 전에 — 결정적 실행의 프레임 경계 대기가 놓치지 않는다
+        handle.setPriority( Priority::Low ); // 백그라운드 IO 큐에서 돌아 프레임 작업을 막지 않는다(AssetStreamingQueueSubsystem 와 같다)
+        addLoadTask( handle );               // 제출 전에 — 결정적 실행의 프레임 경계 대기가 놓치지 않는다
         handle.submit();
     }
 

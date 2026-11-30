@@ -205,7 +205,7 @@ namespace sw
         observer._bActive  = SW_TRUE;
     }
 
-    bool MMOReplicator::setObserverStreaming( int32 connectionID, float32 loadingRadius, StreamingSourcePriority priority )
+    bool MMOReplicator::setObserverStreaming( int32 connectionID, float32 loadingRadius, Priority priority )
     {
         const bool bKnown = connectionID >= 0 && connectionID < static_cast<int32>( _listObserver.size() ) && _listObserver[static_cast<size_t>( connectionID )]._bActive;
         if ( bKnown == false )

@@ -229,19 +229,13 @@ namespace sw
         return ensureMirrored( path.str(), mirrorPath ) && _disk.readTextFile( mirrorPath, outText );
     }
 
-    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
-    {
-        return readRangeAsync( io, path, 0, AsyncFileIOSubsystem::kWholeFile, priority, onComplete );
-    }
-
-    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                                            const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle FileServeContentSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         // 받기는 망을 기다린다 — 부른 스레드(게임 · 렌더)가 아니라 여는 백엔드 스레드에서 한다. 소스는 매니저보다 오래 산다(`AndroidMain`).
         const auto onOpen = SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, filePath = path]()
         {
             return open( filePath );
         } );
-        return io.openAndReadRange( onOpen, offset, size, priority, onComplete );
+        return io.openAndRead( onOpen, range, priority, onComplete );
     }
 } // namespace sw

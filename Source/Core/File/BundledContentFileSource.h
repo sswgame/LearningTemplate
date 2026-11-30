@@ -54,9 +54,7 @@ namespace sw
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
         bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override;
         bool            readTextFile( const DiskPath& path, string& outText ) const override;
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                        const AsyncReadCompleteDelegate& onComplete ) const override;
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
 
     private:
         const IBundledFileReader& _reader;

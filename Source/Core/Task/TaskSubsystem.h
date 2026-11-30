@@ -583,7 +583,7 @@ namespace sw
          * @brief `parallelFor` 이 낼 티켓 수입니다 — 그룹의 줄에 이미 쌓인 일이 워커마다 `kMaxQueuedItemPerWorker` 개를 넘으면 0 입니다.
          * @details 워커가 모두 긴 일을 하는 동안 호출마다 티켓을 내면 나올 때까지 큐에 쌓인다(합류는 기다리지 않는다). 그때 낸 티켓은 줄 끝에 서므로 어차피 이 그룹을 돕지 못한다.
          */
-        [[nodiscard]] uint32 limitTicketCount( TaskPriority priority, uint32 ticketCount ) const;
+        [[nodiscard]] uint32 limitTicketCount( Priority priority, uint32 ticketCount ) const;
         /** @brief 이 워커의 데크 위쪽에 남은 그룹의 티켓을 거둬들입니다 — 합류 뒤에는 쓸모가 없고, 긴 태스크가 `parallelFor` 을 되풀이하면 데크가 찬다. */
         void withdrawLocalTickets( ParallelGroup* pGroup, uint32 ticketCount );
         /** @brief 잠든 워커 중 @p requestedCount 개만 깨우고 세대를 올립니다. 넣은 일의 수만큼 부릅니다. */
@@ -727,7 +727,7 @@ namespace sw
         atomic<int32> _mainThreadParkedSlot;
 
         /**
-         * @brief `TaskPriority::High` 전용 전역 큐입니다. 모든 워커가 자기 데크보다 먼저 봅니다.
+         * @brief `Priority::High` 전용 전역 큐입니다. 모든 워커가 자기 데크보다 먼저 봅니다.
          * @details 게임 스레드의 대량 잡(트랜스폼 플러시 · 씬 수집)과 렌더 스레드의 병렬 패스 기록이 같은 풀을 씁니다. 우선순위 큐가 없으면
          *          렌더 스레드가 방금 넣은 기록 태스크가 게임 스레드의 청크 수십 개 뒤에 줄을 서고, 렌더 스레드는 그 스테이지를 바로
          *          기다리므로 그 줄이 그대로 프레임 지연이 됩니다(큐브 8000개 벤치에서 렌더 스레드의 그래프 기록이 약 1.5 배로 늘어납니다).
@@ -735,7 +735,7 @@ namespace sw
          */
         ConcurrentQueue<uintptr_t, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalHighQueue;
         ConcurrentQueue<uintptr_t, 4096, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalWorkerQueue; ///< `Normal` 전역 큐. 워커가 아닌 스레드(게임 · 렌더 스레드)가 넣는 곳
-        /** @brief `TaskPriority::Low` 전용 전역 큐입니다. 훔쳐 올 것도 없을 때만 봅니다. 백그라운드 I/O · 통계용입니다. */
+        /** @brief `Priority::Low` 전용 전역 큐입니다. 훔쳐 올 것도 없을 때만 봅니다. 백그라운드 I/O · 통계용입니다. */
         ConcurrentQueue<uintptr_t, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _globalLowQueue;
         /** @brief 메인 스레드 전용 태스크 큐입니다. 평소에는 잠금 없는 링이고, 차면 넘침 목록이 받아 넣는 쪽이 메인을 기다리지 않는다. */
         ConcurrentQueue<TaskNode*, 1024, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> _queueMainThread;
