@@ -21,6 +21,7 @@
 #include "GameFramework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Match/GradeThreshold.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnRules.h"
 
 namespace sw
@@ -53,28 +54,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 등급 하나입니다. 점수(0..100)가 이 값 이상이면 이 등급입니다. */
-    REFLECT()
-    struct ActionGradeDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "id", Required )
-        hashed_string _grade{};
-        PROPERTY( Name = "min", Required, Min = 0.0, Max = 100.0 )
-        float32 _minScore{ 0.0f };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 등급 규칙입니다. 점수는 시간, 피격, 수집 점수의 가중 평균에 100을 곱한 값입니다. 등급은 하나 이상, 가중치 합은 0 보다 커야 합니다. */
     REFLECT()
     struct ActionGradingRules
     {
         REFLECT_BODY();
 
-        vector<ActionGradeDef> _listGrade{}; ///< 높은 등급부터 둔다(읽을 때 정렬한다)
+        vector<GradeThreshold> _listGrade{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
         PROPERTY( Name = "time", Min = 0.0 )
         float32 _timeWeight{ 1.0f };
         PROPERTY( Name = "hits", Min = 0.0 )

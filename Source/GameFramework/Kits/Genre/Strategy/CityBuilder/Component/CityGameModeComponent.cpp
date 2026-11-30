@@ -99,11 +99,9 @@ namespace sw
         return true;
     }
 
-    bool CityGameModeComponent::submitTimeInput( bool bPause, bool bFaster, bool bSlower )
+    bool CityGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
-        (void)bPause;
-        (void)bFaster;
-        (void)bSlower;
+        (void)command;
         return false;
     }
 

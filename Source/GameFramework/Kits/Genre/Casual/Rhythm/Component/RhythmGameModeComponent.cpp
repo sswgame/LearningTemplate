@@ -46,13 +46,7 @@ namespace sw
         vector<TimingWindow> listWindow;
         for ( const RhythmJudgeWindow& window : _playSettings._listWindow )
         {
-            TimingWindow timing;
-            timing._grade        = window._grade;
-            timing._earlyWidth   = window._width;
-            timing._lateWidth    = window._width;
-            timing._score        = window._score;
-            timing._bBreaksCombo = window._bBreaksCombo;
-            listWindow.push_back( timing );
+            listWindow.push_back( window._window );
         }
         _judge.setWindows( listWindow );
         RhythmPlaySession session;

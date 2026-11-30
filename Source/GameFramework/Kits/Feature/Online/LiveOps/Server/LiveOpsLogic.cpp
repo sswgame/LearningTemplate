@@ -206,8 +206,9 @@ namespace sw
             hasher.add( _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
         for ( const LiveEventDef& definition : _listEvent )
         {
-            int64 windowEndMs = 0;
-            if ( LiveEventRules::isWindowOpen( definition, nowMs.count(), windowEndMs ) == false )
+            int64 windowStartMs = 0;
+            int64 windowEndMs   = 0;
+            if ( LiveEventRules::findOpenWindow( definition, nowMs.count(), windowStartMs, windowEndMs ) == false )
                 continue;
             Internal::addText( hasher, definition._eventID );
             hasher.add( static_cast<uint64>( windowEndMs ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
@@ -261,10 +262,12 @@ namespace sw
             return;
         for ( const LiveEventDef& definition : _listEvent )
         {
-            int64 windowEndMs = 0;
+            int64 windowStartMs = 0;
+            int64 windowEndMs   = 0;
             if ( bClientOnly && definition._bClientVisible == SW_FALSE )
                 continue;
-            if ( LiveEventRules::isWindowOpen( definition, nowMs.count(), windowEndMs ) == false || LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
+            if ( LiveEventRules::findOpenWindow( definition, nowMs.count(), windowStartMs, windowEndMs ) == false ||
+                 LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
             LiveEventState& state = outListEvent.emplace_back();
             state._eventID        = definition._eventID;
@@ -279,9 +282,10 @@ namespace sw
 
     bool LiveOpsLogic::isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds nowMs ) const
     {
-        const LiveEventDef* pDefinition = findEvent( eventID );
-        int64               windowEndMs = 0;
-        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::isWindowOpen( *pDefinition, nowMs.count(), windowEndMs ) &&
+        const LiveEventDef* pDefinition   = findEvent( eventID );
+        int64               windowStartMs = 0;
+        int64               windowEndMs   = 0;
+        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenWindow( *pDefinition, nowMs.count(), windowStartMs, windowEndMs ) &&
                LiveEventRules::isAudienceMatch( *pDefinition, accountID, region, buildVersion );
     }
 

@@ -400,7 +400,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsInconsistentBytes )
 }
 
 /**
- * @brief [ActionPlatformerCatalogTest] 등급표가 없거나 비었거나 가중치가 모두 0 이면 읽기가 실패하고, 등급은 높은 것부터 놓인다
+ * @brief [ActionPlatformerCatalogTest] 등급표가 없거나 비었거나 가중치가 모두 0 이면 읽기가 실패하고, 등급은 닿은 문턱 가운데 가장 높은 것이다
  */
 SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
 {
@@ -418,8 +418,10 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), catalog.getGrading()._listGrade.size() );
-    SW_EXPECT_EQUAL( kGradeS, catalog.getGrading()._listGrade[0]._grade );
-    SW_EXPECT_EQUAL( kGradeC, catalog.getGrading()._listGrade[1]._grade );
+    const sw::GradeThreshold* pTop = sw::GradeThreshold::find( catalog.getGrading()._listGrade, 100.0f );
+    SW_REQUIRE_TRUE( pTop != nullptr );
+    SW_EXPECT_EQUAL( kGradeS, pTop->_grade );
+    SW_EXPECT_TRUE( sw::GradeThreshold::find( catalog.getGrading()._listGrade, -1.0f ) == nullptr );
 }
 
 /**

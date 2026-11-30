@@ -140,24 +140,19 @@ namespace sw
         result._secretFound               = static_cast<int32>( _listSecretCommitted.size() );
         result._secretTotal               = static_cast<int32>( _pStage->_listSecret.size() );
         // 시간은 기준 시간 안이면 만점이고, 넘으면 기준 시간을 걸린 시간으로 나눈 값이다. 피격은 허용 수에 닿으면 0이다(죽음도 한 번의 피격으로 센다). 수집은 찾은 비율이다.
-        result._timeScore    = _elapsed <= _pStage->_parTime ? 1.0f : _pStage->_parTime / _elapsed;
-        const float32 hits   = static_cast<float32>( _hitCount + _deathCount );
-        result._hitScore     = MathUtil::saturate( 1.0f - hits / static_cast<float32>( _pStage->_hitTolerance ) );
-        result._collectScore = result._secretTotal > 0 ? static_cast<float32>( result._secretFound ) / static_cast<float32>( result._secretTotal ) : 1.0f;
-        const float32 weight = grading._timeWeight + grading._hitWeight + grading._collectWeight;
-        result._score        = weight > 0.0f ? 100.0f *
+        result._timeScore            = _elapsed <= _pStage->_parTime ? 1.0f : _pStage->_parTime / _elapsed;
+        const float32 hits           = static_cast<float32>( _hitCount + _deathCount );
+        result._hitScore             = MathUtil::saturate( 1.0f - hits / static_cast<float32>( _pStage->_hitTolerance ) );
+        result._collectScore         = result._secretTotal > 0 ? static_cast<float32>( result._secretFound ) / static_cast<float32>( result._secretTotal ) : 1.0f;
+        const float32 weight         = grading._timeWeight + grading._hitWeight + grading._collectWeight;
+        result._score                = weight > 0.0f ? 100.0f *
                                             ( result._timeScore * grading._timeWeight + result._hitScore * grading._hitWeight +
                                               result._collectScore * grading._collectWeight ) /
                                             weight
-                                             : 0.0f;
-        for ( const ActionGradeDef& grade : grading._listGrade )
-        {
-            if ( result._score + MathUtil::kLooseEpsilon >= grade._minScore )
-            {
-                result._grade = grade._grade;
-                break;
-            }
-        }
+                                                     : 0.0f;
+        const GradeThreshold* pGrade = GradeThreshold::find( grading._listGrade, result._score );
+        if ( pGrade != nullptr )
+            result._grade = pGrade->_grade;
         return result;
     }
 

@@ -29,12 +29,6 @@ namespace sw
 
 namespace sw
 {
-    bool LiveEventRules::isWindowOpen( const LiveEventDef& definition, int64 nowMs, int64& outWindowEndMs )
-    {
-        int64 windowStartMs = 0;
-        return findOpenWindow( definition, nowMs, windowStartMs, outWindowEndMs );
-    }
-
     bool LiveEventRules::findOpenWindow( const LiveEventDef& definition, int64 nowMs, int64& outWindowStartMs, int64& outWindowEndMs )
     {
         if ( nowMs < definition._startMs || nowMs >= definition._endMs )

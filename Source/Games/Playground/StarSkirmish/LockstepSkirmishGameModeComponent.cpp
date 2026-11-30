@@ -49,12 +49,11 @@ namespace sw
         return _lockstep.queueCommand( std::move( command ) ) ? -1 : 0;
     }
 
-    bool LockstepSkirmishGameModeComponent::submitTimeInput( bool bPauseTriggered, bool bFasterTriggered, bool bSlowerTriggered )
+    bool LockstepSkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         if ( _lockstep.isActive() == false )
-            return SkirmishGameModeComponent::submitTimeInput( bPauseTriggered, bFasterTriggered, bSlowerTriggered );
-        if ( bPauseTriggered || bFasterTriggered || bSlowerTriggered )
-            SW_LOG_INFO_ID( "LockstepSkirmish.TimingInNetMatch", "[Skirmish] speed and pause are off in a network match - both players run the same steps" );
+            return SkirmishGameModeComponent::submitTimeInput( command );
+        SW_LOG_INFO_ID( "LockstepSkirmish.TimingInNetMatch", "[Skirmish] speed and pause are off in a network match - both players run the same steps" );
         return false;
     }
 } // namespace sw

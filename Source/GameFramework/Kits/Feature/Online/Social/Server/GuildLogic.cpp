@@ -1260,11 +1260,12 @@ namespace sw
         : _completionBuffer{}
         , _notificationBuffer{}
         , _onEvent{}
-        , _listLevelExperience{}
+        , _levelCurve{}
         , _pLedgerPolicy{ nullptr }
         , _policy{}
         , _store{}
     {
+        _levelCurve.setTable( {} ); // 테이블을 받기 전에는 모든 길드가 레벨 1 이다
     }
 
     void GuildLogic::initialize( ServiceStore* pStore, const GuildPolicy& policy )
@@ -1647,20 +1648,22 @@ namespace sw
             }
             previous = experience;
         }
-        _listLevelExperience = listLevelExperience;
+        // 설정은 레벨마다의 누적 경험치이고, 곡선은 레벨 사이 차이를 든다(위에서 늘어남을 봤으니 차이는 1 이상이다).
+        vector<int64> listXPToNext;
+        listXPToNext.reserve( listLevelExperience.size() );
+        int64 reached = 0;
+        for ( const int64 experience : listLevelExperience )
+        {
+            listXPToNext.push_back( experience - reached );
+            reached = experience;
+        }
+        _levelCurve.setTable( listXPToNext );
         return {};
     }
 
     int32 GuildLogic::computeLevel( int64 experience ) const
     {
-        int32 level = 1;
-        for ( const int64 threshold : _listLevelExperience )
-        {
-            if ( experience < threshold )
-                break;
-            ++level;
-        }
-        return level;
+        return _levelCurve.computeLevel( experience );
     }
 
     void GuildLogic::applyServiceResult( const GuildRequest& request, uint64 requestTag, GuildResult&& serviceResult )

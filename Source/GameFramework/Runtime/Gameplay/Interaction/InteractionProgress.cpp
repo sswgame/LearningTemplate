@@ -164,7 +164,7 @@ namespace sw
         // 응답 없이 창이 닫힌 체크는 실패로 처리한다.
         const bool bSkillCheckExpired = _bSkillCheckPending == SW_TRUE && _pJudge != nullptr && _pJudge->hasExpired( _skillCheckTarget, _time );
         if ( bSkillCheckExpired )
-            resolveSkillCheck( false, hashed_string{} );
+            resolveSkillCheck( nullptr );
 
         const int32 participantCount = static_cast<int32>( _listParticipant.size() );
         addProgress( _config.computeParticipantScale( participantCount ) / _config._duration * deltaTime );
@@ -192,24 +192,24 @@ namespace sw
         if ( bNoPendingSkillCheck )
             return false;
         const TimingResult result = _pJudge->judge( _skillCheckTarget, pressTime );
-        resolveSkillCheck( result.isHit(), result.isHit() ? result._pWindow->_grade : hashed_string{} );
+        resolveSkillCheck( result._pWindow );
         return true;
     }
 
-    void InteractionProgress::resolveSkillCheck( bool bSuccess, const hashed_string& grade )
+    void InteractionProgress::resolveSkillCheck( const TimingWindow* pWindow )
     {
         const uint32 actorID = _skillCheckActor;
         _bSkillCheckPending  = SW_FALSE;
         scheduleSkillCheck();
-        if ( bSuccess )
+        if ( pWindow != nullptr )
         {
             // 등급별 보너스가 없는 등급은 설정의 기본 보너스다(둘 다 데이터).
-            const optional<float32> gradeBonus = _config._gradeBonus.findValue( grade );
+            const optional<float32> gradeBonus = _config._gradeBonus.findValue( pWindow->_grade );
             const float32           bonus      = gradeBonus.has_value() ? *gradeBonus : _config._skillCheckBonus;
             InteractionEvent        event;
             event._kind    = InteractionEvent::Kind::SkillCheckSucceeded;
             event._actorID = actorID;
-            event._grade   = grade;
+            event._grade   = pWindow->_grade;
             event._value   = bonus;
             _eventBuffer.push( event );
             addProgress( bonus );

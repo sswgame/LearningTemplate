@@ -16,14 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ActionPlatformerCatalogInternal
-        {
-            static bool isGradeHigher( const ActionGradeDef& lhs, const ActionGradeDef& rhs ) { return lhs._minScore > rhs._minScore; }
-        };
-    } // namespace
-
     optional<int32> ActionPatternDef::findStateIndex( const hashed_string& stateID ) const
     {
         return VectorUtil::findIndexBy<&ActionPatternStateDef::_id, int32>( _listState, stateID );
@@ -100,7 +92,6 @@ namespace sw
         }
         if ( bValid == false )
             return false;
-        VectorUtil::sort<SortStability::Stable>( grading._listGrade, ActionPlatformerCatalogInternal::isGradeHigher );
         _grading = grading;
         return true;
     }

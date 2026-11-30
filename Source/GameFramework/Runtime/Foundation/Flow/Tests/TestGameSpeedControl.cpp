@@ -20,7 +20,7 @@ SW_TEST_CASE( GameSpeedControlTest, StepsClampAndRefuseOutOfRange )
     range._maxTimeScale = 4.0f;
     range._stepFactor   = 3.0f;
     SW_REQUIRE_TRUE( speed.initialize( range ) );
-    speed.applyInput( false, true, false );
+    speed.applyCommand( sw::GameSpeedCommand::Faster );
     SW_EXPECT_EQUAL( 3.0f, speed.getTimeScale() );
     SW_EXPECT_FALSE( speed.restore( 8.0f, false ) ); // 저장한 배속도 같은 범위로 본다
     range._minTimeScale = 0.25f;
@@ -32,16 +32,16 @@ SW_TEST_CASE( GameSpeedControlTest, StepsClampAndRefuseOutOfRange )
     SW_EXPECT_FALSE( speed.isPaused() );
     for ( int32 step = 0; step < 6; ++step )
     {
-        speed.applyInput( false, true, false );
+        speed.applyCommand( sw::GameSpeedCommand::Faster );
     }
     SW_EXPECT_EQUAL( range._maxTimeScale, speed.getTimeScale() );
     for ( int32 step = 0; step < 8; ++step )
     {
-        speed.applyInput( false, false, true );
+        speed.applyCommand( sw::GameSpeedCommand::Slower );
     }
     SW_EXPECT_EQUAL( range._minTimeScale, speed.getTimeScale() );
 
-    speed.applyInput( true, false, false );
+    speed.applyCommand( sw::GameSpeedCommand::TogglePause );
     SW_EXPECT_TRUE( speed.isPaused() );
     SW_EXPECT_EQUAL( range._minTimeScale, speed.getTimeScale() );
 

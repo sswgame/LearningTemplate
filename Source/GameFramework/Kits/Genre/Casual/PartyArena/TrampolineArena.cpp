@@ -407,9 +407,7 @@ namespace sw
         if ( body._contactTimer.isActive() )
             return;
         // 눌림이 끝났다. 닿은 순간을 목표로 점프 입력을 판정한다.
-        const TimingResult result   = _judge.judge( body._landTime, body._jumpPressTime );
-        const bool         bSuccess = result.isHit() && result._pWindow->_bBreaksCombo == SW_FALSE;
-        launch( player, bSuccess, bSuccess ? result._pWindow->_grade : hashed_string{} );
+        launch( player, _judge.judge( body._landTime, body._jumpPressTime )._pWindow );
     }
 
     void TrampolineArena::updateAir( int32 player, StepSeconds step )
@@ -540,9 +538,10 @@ namespace sw
         body._jumpPressTime = Internal::kNoPressTime;
     }
 
-    void TrampolineArena::launch( int32 player, bool bSuccess, const hashed_string& grade )
+    void TrampolineArena::launch( int32 player, const TimingWindow* pWindow )
     {
-        TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
+        TrampolinePlayer& body     = _listPlayer[static_cast<size_t>( player )];
+        const bool        bSuccess = pWindow != nullptr && pWindow->_bBreaksCombo == SW_FALSE;
         if ( bSuccess )
         {
             body._combo = MathUtil::min( body._combo + 1, _settings._maxCombo );
@@ -566,7 +565,7 @@ namespace sw
         event._kind   = TrampolineEvent::Kind::Bounced;
         event._player = player;
         event._value  = body._combo;
-        event._grade  = grade;
+        event._grade  = bSuccess ? pWindow->_grade : hashed_string{};
         _eventBuffer.push( event );
     }
 

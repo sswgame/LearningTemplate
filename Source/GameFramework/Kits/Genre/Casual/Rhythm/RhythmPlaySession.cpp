@@ -299,18 +299,8 @@ namespace sw
     {
         if ( _state == MatchResult::Lose )
             return _settings._failedRank;
-        const float32 accuracy = computeAccuracy();
-        hashed_string rank     = _settings._failedRank;
-        float32       bestMin  = -1.0f;
-        for ( const RhythmRankThreshold& threshold : _settings._listRank )
-        {
-            if ( threshold._minAccuracy <= accuracy && threshold._minAccuracy > bestMin )
-            {
-                bestMin = threshold._minAccuracy;
-                rank    = threshold._rank;
-            }
-        }
-        return rank;
+        const GradeThreshold* pRank = GradeThreshold::find( _settings._listRank, computeAccuracy() );
+        return pRank != nullptr ? pRank->_grade : _settings._failedRank;
     }
 
     float32 RhythmPlaySession::computeNoteY( float32 noteBeat, float32 now, float32 hiSpeed ) const
@@ -430,7 +420,12 @@ namespace sw
 
     const RhythmJudgeWindow* RhythmPlaySession::findWindow( const hashed_string& grade ) const
     {
-        return VectorUtil::findBy<&RhythmJudgeWindow::_grade>( _settings._listWindow, grade );
+        for ( const RhythmJudgeWindow& window : _settings._listWindow )
+        {
+            if ( window._window._grade == grade )
+                return &window;
+        }
+        return nullptr;
     }
 
     void RhythmPlaySession::finishIfDone()

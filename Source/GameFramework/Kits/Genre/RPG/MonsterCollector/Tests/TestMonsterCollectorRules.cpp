@@ -160,7 +160,7 @@ namespace
             monster._speciesID = speciesID;
             monster._level     = level;
             monster._nickname  = pSpecies != nullptr ? pSpecies->_name : sw::string{};
-            monster._exp       = pSpecies != nullptr ? sw::MonsterCollectorCatalog::computeTotalExp( pSpecies->_expGroup, level ) : 0;
+            monster._exp       = pSpecies != nullptr ? _catalog.getExpCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
             sw::MonsterInstance::recomputeStats( _catalog, monster );
             if ( moveA.empty() == false )
                 SW_EXPECT_TRUE( sw::MonsterInstance::learnMove( _catalog, monster, moveA ) );
@@ -273,17 +273,20 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StatFormula )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, ExpGroups )
 {
-    using Catalog = sw::MonsterCollectorCatalog;
-    SW_EXPECT_EQUAL( 0, Catalog::computeTotalExp( sw::MonsterExpGroup::Medium, 1 ) );
-    SW_EXPECT_EQUAL( 800, Catalog::computeTotalExp( sw::MonsterExpGroup::Fast, 10 ) );
-    SW_EXPECT_EQUAL( 1000, Catalog::computeTotalExp( sw::MonsterExpGroup::Medium, 10 ) );
-    SW_EXPECT_EQUAL( 1250, Catalog::computeTotalExp( sw::MonsterExpGroup::Slow, 10 ) );
-    SW_EXPECT_EQUAL( 1000000, Catalog::computeTotalExp( sw::MonsterExpGroup::Medium, 500 ) );
+    using Catalog                     = sw::MonsterCollectorCatalog;
+    const sw::ExperienceCurve& fast   = _catalog.getExpCurve( sw::MonsterExpGroup::Fast );
+    const sw::ExperienceCurve& medium = _catalog.getExpCurve( sw::MonsterExpGroup::Medium );
+    const sw::ExperienceCurve& slow   = _catalog.getExpCurve( sw::MonsterExpGroup::Slow );
+    SW_EXPECT_EQUAL( 0, medium.computeTotalXP( 1 ) );
+    SW_EXPECT_EQUAL( 800, fast.computeTotalXP( 10 ) );
+    SW_EXPECT_EQUAL( 1000, medium.computeTotalXP( 10 ) );
+    SW_EXPECT_EQUAL( 1250, slow.computeTotalXP( 10 ) );
+    SW_EXPECT_EQUAL( 1000000, medium.computeTotalXP( 500 ) );
 
-    SW_EXPECT_EQUAL( 9, Catalog::computeLevelForExp( sw::MonsterExpGroup::Medium, 999 ) );
-    SW_EXPECT_EQUAL( 10, Catalog::computeLevelForExp( sw::MonsterExpGroup::Medium, 1000 ) );
-    SW_EXPECT_EQUAL( 1, Catalog::computeLevelForExp( sw::MonsterExpGroup::Medium, 0 ) );
-    SW_EXPECT_EQUAL( Catalog::kMaxLevel, Catalog::computeLevelForExp( sw::MonsterExpGroup::Medium, 999999999 ) );
+    SW_EXPECT_EQUAL( 9, medium.computeLevel( 999 ) );
+    SW_EXPECT_EQUAL( 10, medium.computeLevel( 1000 ) );
+    SW_EXPECT_EQUAL( 1, medium.computeLevel( 0 ) );
+    SW_EXPECT_EQUAL( Catalog::kMaxLevel, medium.computeLevel( 999999999 ) );
 
     const sw::MonsterSpeciesDef* pNormie = _catalog.findSpecies( "normie" );
     SW_EXPECT_EQUAL( 500, sw::MonsterInstance::computeExpYield( *pNormie, 50, false ) );

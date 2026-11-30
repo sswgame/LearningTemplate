@@ -18,6 +18,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 namespace sw
 {
@@ -402,10 +403,8 @@ namespace sw
 
         void clear();
 
-        /** @brief 레벨 @p level 이 되기까지의 총 경험치를 반환합니다(레벨 1은 0). */
-        static int64 computeTotalExp( MonsterExpGroup group, int32 level );
-        /** @brief 총 경험치 @p exp 로 도달한 레벨을 반환합니다(최대 `kMaxLevel`). */
-        static int32 computeLevelForExp( MonsterExpGroup group, int64 exp );
+        /** @brief 경험치 그룹의 곡선입니다(표 곡선, 최고 레벨 `kMaxLevel`). 총 경험치는 `computeTotalXP`, 레벨은 `computeLevel` 이 낸다. */
+        const ExperienceCurve& getExpCurve( MonsterExpGroup group ) const { return _arrExpCurve[static_cast<size_t>( group )]; }
 
         /**
          * @brief 지역과 시간대에 맞는 모든 테이블의 슬롯을 모아 가중치로 하나를 뽑고, 레벨을 범위 안에서 굴립니다.
@@ -444,6 +443,7 @@ namespace sw
         GameCatalog<MonsterEncounterDef> _encounterCatalog;
         vector<MonsterStatusImmunityDef> _listStatusImmunity;
         MonsterBattleRules               _battleRules;
+        ExperienceCurve                  _arrExpCurve[3]; ///< `MonsterExpGroup` 순서(빠름 · 보통 · 느림)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCollectorCatalog>::acquire` 로 한 벌을 받습니다. */

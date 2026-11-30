@@ -16,48 +16,26 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
+#include "GameFramework/Runtime/Character/Input/TimingJudge.h"
+#include "GameFramework/Runtime/Gameplay/Match/GradeThreshold.h"
 #include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 
 namespace sw
 {
-    struct TimingWindow;
-
     class Archive;
-    class TimingJudge;
 
-    /** @brief 판정 창 하나입니다(좁은 것부터 적는다). 판정기(`TimingJudge`)의 창과 판의 라이프 · 정확도가 이 한 줄에서 나온다. */
+    /** @brief 판정 창 하나입니다(좁은 것부터 적는다). 판정기(`TimingJudge`)의 창에 판의 라이프 · 정확도를 더한 한 줄이다. */
     REFLECT()
     struct RhythmJudgeWindow
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _grade{};
-        PROPERTY( Min = 0.001, Units = s, Tooltip = "Accepted this much earlier or later than the note" )
-        float32 _width{ 0.05f };
-        PROPERTY()
-        int32 _score{ 0 };
+        TimingWindow _window{}; ///< 판정기가 그대로 받는 창(등급 · 이른 폭 · 늦은 폭 · 점수 · 콤보 끊김)
         PROPERTY( Tooltip = "Life added by a judgment in this window" )
         float32 _lifeDelta{ 0.0f };
         PROPERTY( Min = -1.0, Max = 1.0, Tooltip = "Accuracy weight of a judgment; negative uses the score divided by the score of the narrowest window" )
         float32 _accuracyWeight{ -1.0f };
-        PROPERTY()
-        bool _bBreaksCombo{ false };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 정확도(%)가 이 값 이상이면 이 등급입니다. 디렉터의 `_playSettings._listRank` 칸(씬 데이터)이 이 형식으로 적힙니다. */
-    REFLECT()
-    struct RhythmRankThreshold
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _rank{};
-        PROPERTY( Min = 0.0, Max = 100.0, Tooltip = "Accuracy (%) at or above which the song gets this rank" )
-        float32 _minAccuracy{ 0.0f };
     };
 } // namespace sw
 
@@ -72,7 +50,7 @@ namespace sw
         PROPERTY( Required, DisplayName = "Windows", Tooltip = "Judgment windows, narrowest first" )
         vector<RhythmJudgeWindow> _listWindow{};
         PROPERTY( Required, DisplayName = "Ranks", Tooltip = "Result ranks by accuracy (%) - the highest threshold the accuracy reaches wins" )
-        vector<RhythmRankThreshold> _listRank{}; ///< 비어 있으면 `initialize` 가 거절한다(등급 표는 데이터가 정한다)
+        vector<GradeThreshold> _listRank{}; ///< 비어 있으면 `initialize` 가 거절한다(등급 표는 데이터가 정한다)
         PROPERTY( Required, Tooltip = "Rank of a failed song" )
         hashed_string _failedRank{};
         PROPERTY( Required, DisplayName = "Miss Life", Tooltip = "Life added by a miss (negative takes life)" )
