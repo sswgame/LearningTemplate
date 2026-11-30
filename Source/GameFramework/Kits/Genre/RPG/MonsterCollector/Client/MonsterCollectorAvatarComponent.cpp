@@ -237,7 +237,7 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const bool bBattle = director.getGamePhase() == MonsterCollectorPhase::Battle;
-        _hudViewModel->setPhase( director.getGamePhase(), director.isAwaitingSwitch() );
+        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult(), director.isAwaitingSwitch() );
         _hudViewModel->setLead( Internal::findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
         _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
         _hudViewModel->setRestShown( director.getGamePhase() == MonsterCollectorPhase::Explore && director.isNearRest() );

@@ -135,11 +135,11 @@ SW_TEST_CASE_F( ConquestGameModeTest, AutoPlayedMatchIsWonWithTheReward )
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->submitCommanderMove( 1.0f ) ); // 사람이 지휘하지 않는다
-    for ( int32 frame = 0; frame < kMaxConquestFrames && _pGameMode->getVictory() == 0; ++frame )
+    for ( int32 frame = 0; frame < kMaxConquestFrames && _pGameMode->isMatchEnded() == false; ++frame )
     {
         advance( 1 );
     }
-    SW_REQUIRE_EQUAL( 1, _pGameMode->getVictory() );
+    SW_REQUIRE_EQUAL( MatchResult::Win, _pGameMode->getMatchResult() );
     vector<MinigameResultValue> listValue;
     _pGameMode->collectMinigameResult( listValue );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );

@@ -35,14 +35,12 @@
 
 namespace sw
 {
-    /** @brief 클래식 JRPG 판의 단계입니다(감시 값 `JRPG.Phase` 의 수). */
+    /** @brief 클래식 JRPG 판의 진행 단계입니다(감시 값 `JRPG.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `JRPG.Result`)다. */
     ENUM()
     enum class JRPGGamePhase : uint8
     {
         Explore = 0, ///< 길을 걷는다
         Battle,      ///< 전투 명령을 기다린다
-        Victory,     ///< 보스를 이겼다
-        Defeat,      ///< 파티가 모두 쓰러졌다
         Timing       ///< 전투 중 — 타이밍 공격 · 방어의 누름을 받는다
     };
 } // namespace sw
@@ -92,7 +90,7 @@ namespace sw
         /** @brief 전투 중(명령 · 타이밍)이면 true 입니다. */
         bool isInBattle() const { return _phase == JRPGGamePhase::Battle || _phase == JRPGGamePhase::Timing; }
         /** @brief 판이 열렸고 자동 플레이가 아니라 플레이어의 명령을 받으면 true 입니다. */
-        bool          isAcceptingInput() const override { return isStarted() && isAutoPlayOn() == false; }
+        bool          isAcceptingInput() const override { return isMatchInProgress() && isAutoPlayOn() == false; }
         JRPGGamePhase getPhase() const { return _phase; }
         /** @brief 명령을 기다리는 멤버 번호입니다. 전투 중이 아니면 비어 있습니다. */
         [[nodiscard]] optional<int32> findCommandMember() const;
@@ -168,8 +166,8 @@ namespace sw
         void settleBattle();
         /** @brief 파티가 낸 알림(레벨 · 배움 · 전직 · 휴식)을 소리와 로그로 알립니다. 파티를 바꾼 명령과 전투 뒤에 부릅니다. */
         void reportPartyEvents();
-        /** @brief 승리 · 패배로 판을 끝내고 결과를 보여 주는 시간을 셉니다. */
-        void finishGame( JRPGGamePhase phase );
+        /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
+        void finishGame( MatchResult result );
 
     private:
         PROPERTY( Category = "Party", DisplayName = "Heroes", Tooltip = "Class ids (catalog) of the party, one member each" )

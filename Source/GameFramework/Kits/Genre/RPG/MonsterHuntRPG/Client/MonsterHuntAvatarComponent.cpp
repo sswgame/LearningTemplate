@@ -200,7 +200,7 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         using Internal = MonsterHuntAvatarComponentInternal;
-        _hudViewModel->setPhase( director.getGamePhase() );
+        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
         _hudViewModel->setReward( director.getReward() );
         _hudViewModel->setHunter( director.getPlayerHP(), Internal::toShown( director.getCombat().getStamina().getValue() ) );
         _hudViewModel->setMonster( director.getMonsterHP(), director.isWeaknessKnown() );
@@ -217,7 +217,7 @@ namespace sw
             _markers.showStanding( manager, _markerPrefab, AbsolutePosition{ pClue->_position }, Internal::kClueSize, _clueColor );
         }
         (void)_bodies.show( manager, _bodyPrefab, director.getPlayerPosition(), Internal::kHunterScale, 0.0f, _hunterColor ); // 실패는 배치가 한 번 알린다
-        if ( director.getGamePhase() == MonsterHuntPhase::Hunt )
+        if ( director.getGamePhase() == MonsterHuntPhase::Hunt && director.isMatchEnded() == false )
             (void)_bodies.show( manager, _bodyPrefab, director.getMonsterPosition(), Internal::kMonsterScale, 0.0f, _monsterColor );
     }
 } // namespace sw

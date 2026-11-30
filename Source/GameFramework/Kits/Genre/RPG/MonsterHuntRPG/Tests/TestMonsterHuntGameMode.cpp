@@ -211,7 +211,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, HaggleInvestigateAndHuntToVictory )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( false ) );
     fixture.update( 2 );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( false ) );
-    SW_EXPECT_EQUAL( MonsterHuntPhase::Victory, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getMonsterHP() );
     SW_EXPECT_EQUAL( 40, fixture._pGameMode->getPlayerHP() ); // 괴물의 첫 공격(2 초) 전이다
     SW_EXPECT_EQUAL( 2, fixture._soundPlayer.countPosted( "MonsterHuntClue" ) );
@@ -239,7 +239,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, MonsterStrikesUntilTheHunterFallsUnlessDo
     fixture.update( 16 );
     SW_EXPECT_EQUAL( 10, fixture._pGameMode->getPlayerHP() );
     fixture.update( 16 );
-    SW_EXPECT_EQUAL( MonsterHuntPhase::Defeat, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( MatchResult::Lose, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitAttack( false ) );
     fixture._manager.endPlay();
 }
