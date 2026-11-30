@@ -34,14 +34,14 @@ namespace sw
             }
 
             template <typename T>
-            static void readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, T& inoutValue, ValidationContext& context, string_view sourceName )
+            static void readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, T& inoutValue, ValidationContext& context, string_view sourceName )
             {
                 relayIssues( context, sourceName, [&]( ValidationContext& issues )
                 { return XMLReadUtil::readAttribute( node, pAttribute, requirement, issues, inoutValue ); } );
             }
 
             template <typename T>
-            static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, T minValue, T maxValue, T& inoutValue,
+            static void readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, T minValue, T maxValue, T& inoutValue,
                                               ValidationContext& context, string_view sourceName )
             {
                 relayIssues( context, sourceName,
@@ -99,29 +99,29 @@ namespace sw
         context.addError( "Appearance.UnknownElement", "%#: <%#> has unknown element <%#>", sourceName, parent.getName(), child.getName() );
     }
 
-    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, hashed_string& inoutValue, ValidationContext& context,
+    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, hashed_string& inoutValue, ValidationContext& context,
                                            string_view sourceName )
     {
         AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, sourceName );
     }
 
-    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float3& inoutValue, ValidationContext& context, string_view sourceName )
+    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float3& inoutValue, ValidationContext& context, string_view sourceName )
     {
         AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, sourceName );
     }
 
-    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float4& inoutValue, ValidationContext& context, string_view sourceName )
+    void AppearanceXMLUtil::readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float4& inoutValue, ValidationContext& context, string_view sourceName )
     {
         AppearanceXMLUtilInternal::readAttribute( node, pAttribute, requirement, inoutValue, context, sourceName );
     }
 
-    void AppearanceXMLUtil::readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, float32 minValue, float32 maxValue, float32& inoutValue,
+    void AppearanceXMLUtil::readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, float32 minValue, float32 maxValue, float32& inoutValue,
                                                   ValidationContext& context, string_view sourceName )
     {
         AppearanceXMLUtilInternal::readAttributeInRange( node, pAttribute, requirement, minValue, maxValue, inoutValue, context, sourceName );
     }
 
-    void AppearanceXMLUtil::readAttributeInRange( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, int32 minValue, int32 maxValue, int32& inoutValue,
+    void AppearanceXMLUtil::readAttributeInRange( const XMLNode& node, const utf8* pAttribute, Requirement requirement, int32 minValue, int32 maxValue, int32& inoutValue,
                                                   ValidationContext& context, string_view sourceName )
     {
         AppearanceXMLUtilInternal::readAttributeInRange( node, pAttribute, requirement, minValue, maxValue, inoutValue, context, sourceName );
@@ -148,8 +148,8 @@ namespace sw
         readNameList( node, pSocketAttribute, outPlacement._listSocket, context );
         outPlacement._offset = float3::Zero;
         float3 degrees       = float3::Zero;
-        readAttribute( node, "offset", XMLRequirement::Optional, outPlacement._offset, context, sourceName );
-        readAttribute( node, "rotation", XMLRequirement::Optional, degrees, context, sourceName );
+        readAttribute( node, "offset", Requirement::Optional, outPlacement._offset, context, sourceName );
+        readAttribute( node, "rotation", Requirement::Optional, degrees, context, sourceName );
         outPlacement._rotation = EulerAngles::fromDegrees( degrees );
     }
 

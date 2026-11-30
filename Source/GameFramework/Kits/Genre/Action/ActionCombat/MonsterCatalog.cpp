@@ -74,7 +74,7 @@ namespace sw
             else if ( child.isNamed( "Prefab" ) )
             {
                 optional<string> path;
-                if ( child.readAttribute( "path", XMLRequirement::Required, path, context ) )
+                if ( child.readAttribute( "path", Requirement::Required, path, context ) )
                     monsterDef._prefabPath = *path;
                 else
                     bValid = false;

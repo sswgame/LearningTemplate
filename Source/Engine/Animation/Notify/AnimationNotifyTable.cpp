@@ -56,7 +56,7 @@ namespace sw
                 {
                     case AnimationNotifyParamKind::Name:
                     {
-                        reader.readAttribute( node, def._pName, XMLRequirement::Required, param._nameValue );
+                        reader.readAttribute( node, def._pName, Requirement::Required, param._nameValue );
                         break;
                     }
                     case AnimationNotifyParamKind::Text:
@@ -72,17 +72,17 @@ namespace sw
                     }
                     case AnimationNotifyParamKind::Float:
                     {
-                        reader.readAttribute( node, def._pName, XMLRequirement::Required, param._number );
+                        reader.readAttribute( node, def._pName, Requirement::Required, param._number );
                         break;
                     }
                     case AnimationNotifyParamKind::Vector:
                     {
-                        reader.readAttribute( node, def._pName, XMLRequirement::Required, param._vector );
+                        reader.readAttribute( node, def._pName, Requirement::Required, param._vector );
                         break;
                     }
                     case AnimationNotifyParamKind::Bool:
                     {
-                        reader.readAttribute( node, def._pName, XMLRequirement::Required, param._bValue );
+                        reader.readAttribute( node, def._pName, Requirement::Required, param._bValue );
                         break;
                     }
                 }
@@ -221,8 +221,8 @@ namespace sw
     void AnimationNotifyTable::readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader )
     {
         AnimationNotifyEntry entry;
-        reader.readAttribute( node, "name", XMLRequirement::Required, entry._notify );
-        reader.readAttribute( node, "handler", XMLRequirement::Required, entry._handlerName );
+        reader.readAttribute( node, "name", Requirement::Required, entry._notify );
+        reader.readAttribute( node, "handler", Requirement::Required, entry._handlerName );
         if ( entry._notify.empty() || entry._handlerName.empty() )
             return;
         entry._pHandler = registry.findHandler( entry._handlerName );

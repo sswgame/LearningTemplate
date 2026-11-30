@@ -43,9 +43,9 @@ namespace sw
     bool RigJiggleNode::parse( RigXMLReader& reader )
     {
         bool bShared         = false;
-        bool bOk             = reader.readNameList( "bones", XMLRequirement::Required, _listBoneName );
-        bOk                  = reader.readAttribute( "group", XMLRequirement::Required, _group ) && bOk;
-        bOk                  = reader.readAttribute( "use_shared_colliders", XMLRequirement::Optional, bShared ) && bOk;
+        bool bOk             = reader.readNameList( "bones", Requirement::Required, _listBoneName );
+        bOk                  = reader.readAttribute( "group", Requirement::Required, _group ) && bOk;
+        bOk                  = reader.readAttribute( "use_shared_colliders", Requirement::Optional, bShared ) && bOk;
         _bUseSharedColliders = bShared ? SW_TRUE : SW_FALSE;
         if ( bOk && _listBoneName.size() < 2 )
         {

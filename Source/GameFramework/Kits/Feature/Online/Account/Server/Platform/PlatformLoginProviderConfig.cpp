@@ -121,7 +121,7 @@ namespace sw
         outSettings._teamID               = OnlineProviderFile::readText( entry, "teamId" );
         outSettings._signingKeyID         = OnlineProviderFile::readText( entry, "signingKeyId" );
         bool bRequireNonce                = outSettings._bRequireNonce != SW_FALSE; // 없으면 설정의 초기값이다
-        if ( entry.readOptionalInto( "requireNonce", bRequireNonce ) == false )
+        if ( entry.readMember( "requireNonce", Requirement::Optional, bRequireNonce ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has a requireNonce that is not true or false", outSettings._name } );
         outSettings._bRequireNonce = bRequireNonce ? SW_TRUE : SW_FALSE;
         const JSONValue clientIDs  = entry.get( "clientIds" );

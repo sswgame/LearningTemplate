@@ -95,7 +95,7 @@ namespace sw::test
                 entry._source          = value.get( "source" ).asString();
                 entry._context         = value.get( "context" ).asString();
                 entry._comment         = value.get( "comment" ).asString();
-                (void)value.readOptionalInto( "maxLength", entry._maxLength ); // 없으면 제한 없음이다 — 틀린 값은 loadFromDetachedText 케이스가 따로 본다
+                (void)value.readMember( "maxLength", Requirement::Optional, entry._maxLength ); // 없으면 제한 없음이다 — 틀린 값은 loadFromDetachedText 케이스가 따로 본다
                 const JSONValue origins = value.get( "origins" );
                 for ( size_t index = 0; origins.isArray() && index < origins.size(); ++index )
                 {
@@ -124,7 +124,7 @@ namespace sw::test
                 TranslationEntry& entry  = table.getOrAddEntry( key );
                 entry._text              = value.get( "text" ).asString();
                 entry._translatorComment = value.get( "translatorComment" ).asString();
-                (void)value.readOptionalInto( "review", entry._bReview ); // 없으면 검토 표시 없음이다
+                (void)value.readMember( "review", Requirement::Optional, entry._bReview ); // 없으면 검토 표시 없음이다
                 const JSONValue hash = value.get( "sourceHash" );
                 if ( hash.isValid() && Hash::tryParseText( hash.asString(), entry._sourceHash ) == false )
                 {

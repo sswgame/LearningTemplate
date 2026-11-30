@@ -309,8 +309,8 @@ namespace sw::editor
             ClipExtra extra{};
             if ( clipValue.has( "loop" ) )
             {
-                const optional<bool> bLoop = clipValue.readRequired<bool>( "loop" );
-                if ( bLoop.has_value() == false )
+                bool bLoop = false;
+                if ( clipValue.readMember( "loop", Requirement::Required, bLoop ) == false )
                     return false;
                 extra._loop = bLoop;
             }

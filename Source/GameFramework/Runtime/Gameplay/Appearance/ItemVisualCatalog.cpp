@@ -218,7 +218,7 @@ namespace sw
                 {
                     (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrRegionAttribute, context, sourceName );
                     hashed_string region;
-                    AppearanceXMLUtil::readAttribute( child, "name", XMLRequirement::Required, region, context, sourceName );
+                    AppearanceXMLUtil::readAttribute( child, "name", Requirement::Required, region, context, sourceName );
                     if ( region.empty() == false )
                         inoutPart._listHiddenRegion.push_back( region ); // 이름 없는 구역은 보고서에 오류로 남았다
                 }
@@ -256,7 +256,7 @@ namespace sw
                 // 적지 않으면 스킨 파츠만 변형하고, 부서지는 단계를 적은 파츠만 떨어진다(이 파츠의 데이터에서 온 값).
                 part._bDeforms   = part._kind == AppearancePartKind::Skinned ? SW_TRUE : SW_FALSE;
                 part._bBreakable = part._breakStage.empty() == false ? SW_TRUE : SW_FALSE;
-                if ( XMLReadUtil::readFlag( node, "deforms", XMLRequirement::Optional, context, part._bDeforms ) == false || XMLReadUtil::readFlag( node, "breakable", XMLRequirement::Optional, context, part._bBreakable ) == false )
+                if ( XMLReadUtil::readFlag( node, "deforms", Requirement::Optional, context, part._bDeforms ) == false || XMLReadUtil::readFlag( node, "breakable", Requirement::Optional, context, part._bBreakable ) == false )
                     context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' has an invalid deforms / breakable", sourceName, inoutVisual._id.c_str(), part._name.c_str() );
                 // 휘는 것은 스킨드 메시뿐이다(2D 스프라이트 스키닝 · 프리팹 변형은 없다). 휘지 않는 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 조각이라
                 // 몸 스켈레톤으로 피팅 · 리그하지 않는다 — 언리얼 소켓에 붙인 Static Mesh, 유니티 본 아래 둔 MeshRenderer 의 자리.
@@ -272,7 +272,7 @@ namespace sw
                 if ( node.findAttribute( "layer" ) != nullptr && part._kind != AppearancePartKind::Sprite )
                     context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'layer' (only Sprite parts have a draw order)", sourceName,
                                       inoutVisual._id.c_str(), part._name.c_str(), getEnumName( part._kind ) );
-                AppearanceXMLUtil::readAttribute( node, "impulse", XMLRequirement::Optional, part._breakImpulse, context, sourceName );
+                AppearanceXMLUtil::readAttribute( node, "impulse", Requirement::Optional, part._breakImpulse, context, sourceName );
                 AppearanceXMLUtil::readPlacement( node, "socket", part._placement, context, sourceName );
                 if ( pAssetAttribute != nullptr && part._asset.empty() )
                     context.addError( "Appearance.PartAssetMissing", "%#: visual '%#' part '%#' needs '%#'", sourceName, inoutVisual._id.c_str(), part._name.c_str(), pAssetAttribute );
@@ -309,7 +309,7 @@ namespace sw
             {
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrStateAttribute, context, sourceName );
                 AppearanceStateDef state;
-                AppearanceXMLUtil::readAttribute( node, "name", XMLRequirement::Required, state._name, context, sourceName );
+                AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, state._name, context, sourceName );
                 if ( state._name.empty() || inoutVisual.findState( state._name ) != nullptr )
                 {
                     context.addError( "Appearance.StateNameInvalid", "%#: visual '%#' has a state without a name or a duplicate '%#'", sourceName, inoutVisual._id.c_str(), state._name.c_str() );
@@ -321,7 +321,7 @@ namespace sw
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrPlaceAttribute, context, sourceName );
                         AppearanceStateDef::Placement placement;
-                        AppearanceXMLUtil::readAttribute( child, "part", XMLRequirement::Required, placement._part, context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "part", Requirement::Required, placement._part, context, sourceName );
                         AppearanceXMLUtil::readPlacement( child, "socket", placement._placement, context, sourceName );
                         if ( hasPart( inoutVisual, placement._part, context, sourceName, "<Place>" ) )
                             state._listPlacement.push_back( placement );
@@ -330,7 +330,7 @@ namespace sw
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrHidePartAttribute, context, sourceName );
                         hashed_string part;
-                        AppearanceXMLUtil::readAttribute( child, "part", XMLRequirement::Required, part, context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "part", Requirement::Required, part, context, sourceName );
                         if ( hasPart( inoutVisual, part, context, sourceName, "<HidePart>" ) )
                             state._listHiddenPart.push_back( part );
                     }
@@ -361,8 +361,8 @@ namespace sw
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrStageVariantAttribute, context, sourceName );
                         AppearanceDamageStageDef::PartVariant entry;
-                        AppearanceXMLUtil::readAttribute( child, "part", XMLRequirement::Required, entry._part, context, sourceName );
-                        AppearanceXMLUtil::readAttribute( child, "name", XMLRequirement::Required, entry._variant, context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "part", Requirement::Required, entry._part, context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "name", Requirement::Required, entry._variant, context, sourceName );
                         const AppearancePartDef* pPart = inoutVisual.findPart( entry._part );
                         if ( pPart == nullptr || pPart->findVariant( entry._variant ) == nullptr )
                             context.addError( "Appearance.PartUnknown", "%#: visual '%#' damage stage '%#' names unknown part/variant '%#'/'%#'", sourceName, inoutVisual._id.c_str(), stage._name.c_str(), entry._part.c_str(),
@@ -411,7 +411,7 @@ namespace sw
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrAttribute, 2, context, sourceName );
                 ItemVisualBodyVariant variant;
                 AppearanceXMLUtil::readNameList( node, "bodies", variant._listBody, context );
-                AppearanceXMLUtil::readAttribute( node, "visual", XMLRequirement::Required, variant._visual, context, sourceName );
+                AppearanceXMLUtil::readAttribute( node, "visual", Requirement::Required, variant._visual, context, sourceName );
                 if ( variant._listBody.empty() )
                     context.addError( "Appearance.ForBodyShape", "%#: visual '%#' <ForBody> needs bodies", sourceName, inoutVisual._id.c_str() );
                 else if ( variant._visual.empty() == false )
@@ -547,7 +547,7 @@ namespace sw
                 continue;
             }
             ItemVisualDef visual;
-            AppearanceXMLUtil::readAttribute( node, "id", XMLRequirement::Required, visual._id, context, sourceName );
+            AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, visual._id, context, sourceName );
             if ( visual._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findVisual( visual._id ) != nullptr )

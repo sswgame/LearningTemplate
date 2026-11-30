@@ -109,7 +109,7 @@ namespace sw
             {
                 ValidationContext context( node._name );
                 optional<uint32>  localID;
-                if ( component.readAttribute( "_localID", XMLRequirement::Required, localID, context ) == false )
+                if ( component.readAttribute( "_localID", Requirement::Required, localID, context ) == false )
                 {
                     (void)context.report();
                     return nullopt;

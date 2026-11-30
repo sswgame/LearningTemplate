@@ -307,9 +307,9 @@ namespace sw::editor
                 bool               bEnabled        = modifier.isEnabled();
                 bool               bWorldSpace     = modifier.isWorldSpace();
                 MeshModifierGizmo& gizmo           = modifier.getGizmo();
-                const bool         bPropertiesRead = object.readOptionalInto( "enabled", bEnabled ) && object.readOptionalInto( "worldSpace", bWorldSpace ) &&
+                const bool         bPropertiesRead = object.readMember( "enabled", Requirement::Optional, bEnabled ) && object.readMember( "worldSpace", Requirement::Optional, bWorldSpace ) &&
                                              readVector3( object, "center", gizmo._center ) && readVector3( object, "rotation", gizmo._rotationDegree ) &&
-                                             object.readOptionalInto( "axis", gizmo._axisIndex ) && gizmo._axisIndex <= 2;
+                                             object.readMember( "axis", Requirement::Optional, gizmo._axisIndex ) && gizmo._axisIndex <= 2;
                 if ( bPropertiesRead == false )
                 {
                     SW_LOG_ERROR_ID( "MeshModifierStack.MeshModifierBrokenEnabled", "Mesh modifier '%#' has a broken enabled, worldSpace, center, rotation or axis (0 to 2)", typeID.c_str() );
@@ -484,13 +484,13 @@ namespace sw::editor
             JSONDocument document;
             if ( document.parse( jsonText, "modifiers.json" ) == false )
                 return false;
-            const JSONValue        root    = document.getRoot();
-            const optional<uint32> version = root.isObject() ? root.readRequired<uint32>( "version" ) : nullopt;
-            if ( version.has_value() == false || *version != kVersion )
+            const JSONValue root    = document.getRoot();
+            uint32          version = 0;
+            if ( root.isObject() == false || root.readMember( "version", Requirement::Required, version ) == false || version != kVersion )
                 return false;
             bool            bRecomputeNormals = false; // 없으면 스택의 초기값(다시 세지 않음)이다
             const JSONValue modifiers         = root.get( "modifiers" );
-            if ( root.readOptionalInto( "recomputeNormals", bRecomputeNormals ) == false || modifiers.isArray() == false )
+            if ( root.readMember( "recomputeNormals", Requirement::Optional, bRecomputeNormals ) == false || modifiers.isArray() == false )
                 return false;
             staged._bRecomputeNormals = bRecomputeNormals;
             for ( size_t index = 0; index < modifiers.size(); ++index )

@@ -138,7 +138,7 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                const bool bOk = reader.readProperties( _params ) && reader.readNameList( "parents", XMLRequirement::Required, _listParentName );
+                const bool bOk = reader.readProperties( _params ) && reader.readNameList( "parents", Requirement::Required, _listParentName );
                 if ( bOk && _params._initial >= _listParentName.size() )
                 {
                     reader.fail( "'initial' is out of range of 'parents'" );
@@ -328,7 +328,7 @@ namespace sw
 
                 bool bOk               = reader.readProperties( _params );
                 _axis                  = _params._axis.normalize();
-                const RigXMLList bones = reader.readArray( "bones", XMLRequirement::Required );
+                const RigXMLList bones = reader.readArray( "bones", Requirement::Required );
                 for ( size_t index = 0; bOk && bones.isValid() && index < bones.size(); ++index )
                 {
                     RigXMLReader        entryReader( bones.at( index ), reader.getIssues() );

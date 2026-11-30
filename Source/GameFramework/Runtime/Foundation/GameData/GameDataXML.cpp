@@ -49,8 +49,8 @@ namespace sw
             bValid = keyNode.reportUnknownAttributes( GameDataXMLInternal::kArrCurveKeyAttribute, context ) && bValid;
             // 키의 시간과 값은 필수다. 값은 @p minValue 아래면 자르지 않고 오류다.
             FloatCurveKey key{};
-            const bool    bTime  = XMLReadUtil::readAttribute( keyNode, "time", XMLRequirement::Required, context, key._time );
-            const bool    bValue = keyNode.readAttributeInRange( "value", XMLRequirement::Required, minValue, MathUtil::kMaxFloat, key._value, context );
+            const bool    bTime  = XMLReadUtil::readAttribute( keyNode, "time", Requirement::Required, context, key._time );
+            const bool    bValue = keyNode.readAttributeInRange( "value", Requirement::Required, minValue, MathUtil::kMaxFloat, key._value, context );
             if ( bTime == false || bValue == false )
             {
                 bValid = false;

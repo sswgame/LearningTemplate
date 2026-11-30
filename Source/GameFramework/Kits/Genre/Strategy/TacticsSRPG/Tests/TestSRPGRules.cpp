@@ -1639,7 +1639,7 @@ SW_TEST_CASE( SRPGCatalogTest, AptitudeAndStats )
  */
 SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 {
-    SW_EXPECT_LOG( "SRPGCatalog.NeedsFourValuesGround" );
+    SW_EXPECT_LOG( "Xml.AttributeShapeMismatch" );
     SW_EXPECT_LOG( "SRPGCatalog.MAPWeaponNeedsPattern" );
     SW_EXPECT_LOG( "SRPGCatalog.MAPWeaponBadPattern" );
     SW_EXPECT_LOG( "SRPGCatalog.WeaponPatternButNo" );

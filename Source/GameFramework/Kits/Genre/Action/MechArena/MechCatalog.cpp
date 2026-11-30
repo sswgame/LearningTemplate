@@ -47,7 +47,7 @@ namespace sw
             [[nodiscard]] static bool readDefaultMode( const XMLNode& node, ValidationContext& context, MechModeDef& outMode )
             {
                 outMode._id       = hashed_string( "default" );
-                const bool bValid = node.readAttributeInRange( "speed", XMLRequirement::Optional, 0.0f, MathUtil::kMaxFloat, outMode._speed, context );
+                const bool bValid = node.readAttributeInRange( "speed", Requirement::Optional, 0.0f, MathUtil::kMaxFloat, outMode._speed, context );
                 return readWeapons( node, context, outMode ) && bValid;
             }
         };

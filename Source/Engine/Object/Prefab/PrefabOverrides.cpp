@@ -570,20 +570,20 @@ namespace sw
         };
         const XMLNode overrideRoot = overrideDoc.getRoot( kRootName );
         bool          bAllFound    = true;
-        const auto    check        = [&]( const utf8* pElement, const utf8* pAttribute, XMLRequirement requirement )
+        const auto    check        = [&]( const utf8* pElement, const utf8* pAttribute, Requirement requirement )
         {
             for ( XMLNode entry = overrideRoot.findChild( pElement ); entry.isValid(); entry = entry.findNextSibling( pElement ) )
             {
                 const utf8* pKey = entry.findAttribute( pAttribute );
-                if ( ( requirement == XMLRequirement::Optional && pKey == nullptr ) || hasKey( pKey ) )
+                if ( ( requirement == Requirement::Optional && pKey == nullptr ) || hasKey( pKey ) )
                     continue;
                 SW_LOG_ERROR_ID( "PrefabOverrides.VariantTargetMissing", "'%#': <%# %#=\"%#\"> names a component its base does not have", sourceName, pElement, pAttribute, pKey != nullptr ? pKey : "" );
                 bAllFound = false;
             }
         };
-        check( PrefabOverridesInternal::kOverride, PrefabOverridesInternal::kKey, XMLRequirement::Required );
-        check( PrefabOverridesInternal::kRemove, PrefabOverridesInternal::kKey, XMLRequirement::Required );
-        check( PrefabOverridesInternal::kAdd, PrefabOverridesInternal::kAfter, XMLRequirement::Optional );
+        check( PrefabOverridesInternal::kOverride, PrefabOverridesInternal::kKey, Requirement::Required );
+        check( PrefabOverridesInternal::kRemove, PrefabOverridesInternal::kKey, Requirement::Required );
+        check( PrefabOverridesInternal::kAdd, PrefabOverridesInternal::kAfter, Requirement::Optional );
         return bAllFound;
     }
 

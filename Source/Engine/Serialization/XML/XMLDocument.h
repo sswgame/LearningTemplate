@@ -9,6 +9,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
+#include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/LogRecord.h"
@@ -24,16 +25,6 @@ namespace sw
 
     struct AssetComposeContext;
     class AssetReadOrigin;
-
-    /**
-     * @enum XMLRequirement
-     * @brief 속성 · 자식 하나를 읽을 때 없어도 되는지입니다. `XMLNode::readAttribute` · `readChild` 와 데이터 XML 읽기(`XMLReadUtil::readAttribute` · `RigXMLReader` · `CharacterDataReader`)가 모두 이것으로 고른다.
-     */
-    enum class XMLRequirement : uint8
-    {
-        Optional, ///< 없으면 넣어 둔 값(정의의 초기값) 그대로이고 성공이다
-        Required, ///< 없으면 `Xml.MissingRequired` 오류다
-    };
 
     /**
      * @class XMLAttribute
@@ -190,7 +181,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 속성 하나를 읽습니다. 읽었으면 @p outValue 에 담고, 없거나 깨졌으면 비웁니다. 성공 여부는 위 규칙입니다. */
         template <typename T>
-        [[nodiscard]] bool readAttribute( const utf8* pName, XMLRequirement requirement, optional<T>& outValue, ValidationContext& context ) const
+        [[nodiscard]] bool readAttribute( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
@@ -199,7 +190,7 @@ namespace sw
         }
         /** @brief 자식 원소 @p pName 의 글을 읽습니다. 규칙은 `readAttribute` 와 같습니다. */
         template <typename T>
-        [[nodiscard]] bool readChild( const utf8* pName, XMLRequirement requirement, optional<T>& outValue, ValidationContext& context ) const
+        [[nodiscard]] bool readChild( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
             T                value{};
             const ReadResult read = parseChildValue( pName, value, context );
@@ -212,7 +203,7 @@ namespace sw
          *          깨진 값이나 범위 밖 값은 원소 · 속성 이름으로 오류를 남기고 false 이며 @p inoutValue 는 그대로다(자르지 않는다).
          */
         template <typename T>
-        [[nodiscard]] bool readAttributeInRange( const utf8* pName, XMLRequirement requirement, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
+        [[nodiscard]] bool readAttributeInRange( const utf8* pName, Requirement requirement, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
         {
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
@@ -321,7 +312,7 @@ namespace sw
         ReadResult parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
         ReadResult parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
         /** @brief 읽기 결과 @p read 의 성공 여부입니다. 필수인데 없으면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남깁니다(깨짐은 읽을 때 이미 적었다). */
-        [[nodiscard]] bool acceptRead( ReadResult read, const utf8* pKind, const utf8* pName, XMLRequirement requirement, ValidationContext& context ) const;
+        [[nodiscard]] bool acceptRead( ReadResult read, const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
         /** @brief 속성 값이 범위 밖이라고 원소 이름과 함께 오류로 남깁니다. */
         void reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext& context ) const;
         /** @brief pugixml 노드 포인터로 핸들을 만듭니다. */

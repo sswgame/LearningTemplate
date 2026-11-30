@@ -237,14 +237,14 @@ SW_TEST_CASE( XMLDocumentTest, RequiredFloat3NeedsTheAttribute )
 
     sw::ValidationContext context( "test.xml" );
     sw::float3            value{ 9.0f, 9.0f, 9.0f };
-    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( point, "offset", sw::XMLRequirement::Required, context, value ) );
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( point, "offset", sw::Requirement::Required, context, value ) );
     SW_EXPECT_EQUAL( 1.0f, value._x );
     SW_EXPECT_EQUAL( 2.5f, value._y );
     SW_EXPECT_EQUAL( -3.0f, value._z );
 
-    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( point, "absent", sw::XMLRequirement::Optional, context, value ) ); // 선택은 없어도 된다
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( point, "absent", sw::XMLRequirement::Required, context, value ) );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( point, "pair", sw::XMLRequirement::Optional, context, value ) );
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( point, "absent", sw::Requirement::Optional, context, value ) ); // 선택은 없어도 된다
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( point, "absent", sw::Requirement::Required, context, value ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( point, "pair", sw::Requirement::Optional, context, value ) );
     SW_EXPECT_EQUAL( 2.5f, value._y ); // 실패한 읽기는 값을 바꾸지 않는다
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( context.getIssues().size() ) );
     SW_EXPECT_EQUAL( sw::string( "Xml.MissingRequired" ), sw::string( context.getIssues()[0]._pLogID ) );
@@ -264,16 +264,16 @@ SW_TEST_CASE( XMLDocumentTest, NameAttributesRejectTheEmptyNameSpelling )
 
     sw::ValidationContext context( "names.xml" );
     sw::hashed_string     name;
-    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "name", sw::XMLRequirement::Required, context, name ) );
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "name", sw::Requirement::Required, context, name ) );
     SW_EXPECT_TRUE( name == sw::hashed_string( "spine" ) );
-    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( bone, "blank", sw::XMLRequirement::Optional, context, name ) );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "empty", sw::XMLRequirement::Optional, context, name ) );
+    SW_EXPECT_TRUE( sw::XMLReadUtil::readAttribute( bone, "blank", sw::Requirement::Optional, context, name ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "empty", sw::Requirement::Optional, context, name ) );
     SW_EXPECT_TRUE( name == sw::hashed_string( "spine" ) );
 
     sw::vector<sw::hashed_string> listName;
-    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "list", sw::XMLRequirement::Required, context, listName ) );
+    SW_REQUIRE_TRUE( sw::XMLReadUtil::readAttribute( bone, "list", sw::Requirement::Required, context, listName ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
-    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "bad", sw::XMLRequirement::Required, context, listName ) );
+    SW_EXPECT_FALSE( sw::XMLReadUtil::readAttribute( bone, "bad", sw::Requirement::Required, context, listName ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listName.size() ) );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( context.getIssues().size() ) );
     SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[0]._pLogID ) );

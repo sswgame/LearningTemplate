@@ -430,9 +430,10 @@ namespace sw
         for ( const AbsolutePath& folder : listFolder )
         {
             // 매니페스트를 읽지 못한 묶음은 가장 오래된 것으로 쳐 먼저 지운다(보낼 수 없는 묶음이다).
-            JSONDocument           manifest;
-            const optional<uint64> crashTime = Internal::loadManifest( folder, manifest ) ? manifest.getRoot().readRequired<uint64>( "crashTime" ) : nullopt;
-            listByTime.push_back( { crashTime.has_value() ? *crashTime : 0u, folder } );
+            JSONDocument manifest;
+            uint64       crashTime = 0;
+            const bool   bRead     = Internal::loadManifest( folder, manifest ) && manifest.getRoot().readMember( "crashTime", Requirement::Required, crashTime );
+            listByTime.push_back( { bRead ? crashTime : 0u, folder } );
         }
         VectorUtil::sort( listByTime );
         for ( size_t index = 0; index + kMaxReports < listByTime.size(); ++index )
@@ -460,18 +461,18 @@ namespace sw
             JSONDocument manifest;
             if ( Internal::loadManifest( folder, manifest ) == false )
                 continue;
-            const JSONValue        root      = manifest.getRoot();
-            const optional<uint64> crashTime = root.readRequired<uint64>( "crashTime" );
-            const optional<uint32> attempts  = root.readRequired<uint32>( "attempts" );
-            if ( crashTime.has_value() == false || attempts.has_value() == false )
+            const JSONValue root      = manifest.getRoot();
+            uint64          crashTime = 0;
+            uint32          attempts  = 0;
+            if ( root.readMember( "crashTime", Requirement::Required, crashTime ) == false || root.readMember( "attempts", Requirement::Required, attempts ) == false )
                 continue; // 깨진 매니페스트 — 읽기가 키와 함께 알렸다
             CrashReportSummary summary;
             summary._sessionID = root.get( "session" ).asString();
             summary._folder    = folder.str();
             summary._reason    = root.get( "reason" ).asString();
             summary._buildID   = root.get( "buildID" ).asString();
-            summary._crashTime = *crashTime;
-            summary._attempts  = *attempts;
+            summary._crashTime = crashTime;
+            summary._attempts  = attempts;
             summary._state     = Internal::getState( manifest );
             outListReport.push_back( summary );
         }
@@ -526,9 +527,9 @@ namespace sw
             JSONDocument manifest;
             if ( Internal::loadManifest( folder, manifest ) == false || Internal::getState( manifest ) != CrashReportState::Queued )
                 continue;
-            const JSONValue        root     = manifest.getRoot();
-            const optional<uint64> attempts = root.readRequired<uint64>( "attempts" );
-            if ( attempts.has_value() == false || *attempts >= kMaxAttempts )
+            const JSONValue root     = manifest.getRoot();
+            uint64          attempts = 0;
+            if ( root.readMember( "attempts", Requirement::Required, attempts ) == false || attempts >= kMaxAttempts )
                 continue; // 깨진 매니페스트는 보내지 않는다(읽기가 알렸다)
             CrashReportUploadBundle bundle;
             bundle._folder                = folder.str();
@@ -558,7 +559,7 @@ namespace sw
             }
             else
             {
-                root.set( "attempts" ).setUint( *attempts + 1 );
+                root.set( "attempts" ).setUint( attempts + 1 );
             }
             (void)Internal::saveManifest( folder, manifest ); // 못 쓰면 옛 상태로 남아 다음 보내기가 다시 시도한다(최소 한 번 전송)
         }

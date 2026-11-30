@@ -29,7 +29,7 @@ SW_TEST_CASE( JSONDocumentTest, SecretReadAndWipe )
     document.wipe();
     SW_EXPECT_TRUE( document.getRoot().isNull() );
     SW_EXPECT_TRUE( document.parse( R"({"again": 1})" ) ); // 지운 뒤에도 다시 쓸 수 있다
-    SW_EXPECT_EQUAL( 1, document.getRoot().readRequired<int32>( "again" ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 1, document.getRoot().get( "again" ).read<int32>().value_or( -1 ) );
 }
 
 /**
@@ -52,7 +52,7 @@ SW_TEST_CASE( JSONDocumentTest, KeysIgnoreCaseAndWarnOnMismatch )
     SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
     SW_EXPECT_TRUE( listName[0] == "Child" || listName[1] == "Child" );
     SW_EXPECT_TRUE( listName[0] == "Count" || listName[1] == "Count" );
-    SW_EXPECT_EQUAL( 8, root.readRequired<int32>( "Count" ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 8, root.get( "Count" ).read<int32>().value_or( -1 ) );
 
     SW_EXPECT_LOG( "JSON.ParseError" );
     SW_EXPECT_FALSE( document.parse( R"({"outer": {"width": 1, "Width": 2}})", "case.json" ) );
@@ -68,8 +68,8 @@ SW_TEST_CASE( JSONDocumentTest, ExternalKeysAreCaseSensitive )
     sw::JSONDocument document{ sw::TextCase::Exact };
     SW_REQUIRE_TRUE( document.parse( R"({"outer": {"width": 1, "Width": 2}, "Kid": "a"})", "external.json" ) );
     const sw::JSONValue outer = document.getRoot().get( "outer" );
-    SW_EXPECT_EQUAL( 1, outer.readRequired<int32>( "width" ).value_or( -1 ) );
-    SW_EXPECT_EQUAL( 2, outer.readRequired<int32>( "Width" ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 1, outer.get( "width" ).read<int32>().value_or( -1 ) );
+    SW_EXPECT_EQUAL( 2, outer.get( "Width" ).read<int32>().value_or( -1 ) );
     SW_EXPECT_FALSE( outer.has( "WIDTH" ) );
     SW_EXPECT_FALSE( document.getRoot().has( "kid" ) );
     SW_EXPECT_TRUE( outer.matchesKey( "Width", "Width" ) );
@@ -103,11 +103,11 @@ SW_TEST_CASE( JSONDocumentTest, FailedReparseKeepsThePreviousDocument )
     SW_EXPECT_FALSE( document.parse( "{\"kept\": ", "broken.json" ) );
     SW_EXPECT_FALSE( document.parse( R"({"a":1,"a":2})", "dup.json" ) );
     SW_EXPECT_FALSE( document.tryParse( "[1, 2" ) );
-    SW_EXPECT_EQUAL( 7, document.getRoot().readRequired<int32>( "kept" ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 7, document.getRoot().get( "kept" ).read<int32>().value_or( -1 ) );
 
     SW_EXPECT_TRUE( document.parse( R"({"next": 1})" ) ); // 성공한 읽기만 바꿔 든다
     SW_EXPECT_TRUE( document.getLastError().empty() );
-    SW_EXPECT_EQUAL( 1, document.getRoot().readRequired<int32>( "next" ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 1, document.getRoot().get( "next" ).read<int32>().value_or( -1 ) );
 }
 
 /**
@@ -118,21 +118,23 @@ SW_TEST_CASE( JSONDocumentTest, TypedReadsRefuseWrongValues )
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( R"({"count": 7, "big": 3000000000, "ratio": 0.5, "name": "x", "flag": true})" ) );
     const sw::JSONValue root = document.getRoot();
-    SW_EXPECT_EQUAL( 7, root.readRequired<int32>( "count" ).value_or( -1 ) );
-    SW_EXPECT_EQUAL( int64( 3000000000ll ), root.readRequired<int64>( "big" ).value_or( -1 ) );
-    SW_EXPECT_EQUAL( sw::string( "x" ), root.readRequired<sw::string>( "name" ).value_or( "" ) );
-    SW_EXPECT_TRUE( root.readRequired<bool>( "flag" ).value_or( false ) );
+    SW_EXPECT_EQUAL( 7, root.get( "count" ).read<int32>().value_or( -1 ) );
+    SW_EXPECT_EQUAL( int64( 3000000000ll ), root.get( "big" ).read<int64>().value_or( -1 ) );
+    SW_EXPECT_EQUAL( sw::string( "x" ), root.get( "name" ).read<sw::string>().value_or( "" ) );
+    SW_EXPECT_TRUE( root.get( "flag" ).read<bool>().value_or( false ) );
 
+    int32      number = 5;
+    sw::string text   = "kept";
     SW_EXPECT_LOG( "JSON.WrongType" );
-    SW_EXPECT_FALSE( root.readRequired<int32>( "big" ).has_value() );   // int32 범위 밖
-    SW_EXPECT_FALSE( root.readRequired<int32>( "ratio" ).has_value() ); // 정수 칸의 실수
-    SW_EXPECT_FALSE( root.readRequired<sw::string>( "count" ).has_value() );
-    SW_EXPECT_LOG( "JSON.MissingMember" );
-    SW_EXPECT_FALSE( root.readRequired<int32>( "absent" ).has_value() );
+    SW_EXPECT_FALSE( root.readMember( "big", sw::Requirement::Required, number ) );   // int32 범위 밖
+    SW_EXPECT_FALSE( root.readMember( "ratio", sw::Requirement::Optional, number ) ); // 정수 칸의 실수는 선택이어도 오류다
+    SW_EXPECT_FALSE( root.readMember( "count", sw::Requirement::Required, text ) );
+    SW_EXPECT_LOG( "JSON.MissingRequired" );
+    SW_EXPECT_FALSE( root.readMember( "absent", sw::Requirement::Required, number ) );
 
-    sw::optional<int32> maybe{ 5 };
-    SW_EXPECT_TRUE( root.readOptional( "absent", maybe ) ); // 없으면 비우고 true
-    SW_EXPECT_FALSE( maybe.has_value() );
+    SW_EXPECT_TRUE( root.readMember( "absent", sw::Requirement::Optional, number ) ); // 없으면 넣어 둔 값을 두고 true
+    SW_EXPECT_EQUAL( 5, number );
+    SW_EXPECT_EQUAL( sw::string( "kept" ), text ); // 읽지 못한 칸은 값을 바꾸지 않는다
 }
 
 /**
@@ -286,7 +288,7 @@ SW_TEST_CASE( JSONDocumentTest, ForEachObjectInArraySkipsNonObjects )
     root.forEachObjectInArray( "nodes", [&]( const sw::JSONValue& element, size_t index )
     {
         listIndex.push_back( index );
-        listID.push_back( element.readRequired<int32>( "id" ).value_or( -1 ) );
+        listID.push_back( element.get( "id" ).read<int32>().value_or( -1 ) );
     } );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listIndex.size() );
     SW_EXPECT_EQUAL( size_t{ 0 }, listIndex[0] );

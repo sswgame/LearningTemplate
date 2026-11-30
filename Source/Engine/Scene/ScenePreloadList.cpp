@@ -93,9 +93,9 @@ namespace sw
             return false;
         }
         const JSONValue root    = document.getRoot();
-        const auto      version = root.readRequired<uint32>( "version" );
-        if ( version.has_value() == false || kFormat.accept( *version, listAssetID ) == false )
-            return false; // 칸이 없으면 readRequired 가 알렸다
+        uint32          version = 0;
+        if ( root.readMember( "version", Requirement::Required, version ) == false || kFormat.accept( version, listAssetID ) == false )
+            return false; // 칸이 없으면 readMember 가 알렸다
         const JSONValue paths = root.get( "paths" );
         if ( paths.isArray() == false )
         {

@@ -38,35 +38,8 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @brief "1 1 - 2" 처럼 이동 타입 순서(지상 · 공중 · 우주 · 수중)의 값 네 개를 읽습니다. 적지 않으면 Def 의 초기값입니다.
-             * @details 적었으면 네 값이 모두 읽혀야 합니다. 모자라거나 깨진 값은 오류이고 표를 바꾸지 않습니다.
-             */
-            template <typename TParse>
-            [[nodiscard]] static bool readFour( const XMLNode& node, const utf8* pName, ValidationContext& context, TParse parse,
-                                                int32 ( &inoutArrValue )[kSRPGMoveTypeCount] )
-            {
-                const string_view text = node.getAttributeText( pName );
-                if ( text.empty() )
-                    return true;
-                int32 arrValue[kSRPGMoveTypeCount] = {};
-                int32 count                        = 0;
-                bool  bValid                       = true;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    const bool bRoom = count < kSRPGMoveTypeCount;
-                    if ( bRoom == false || parse( token, arrValue[count] ) == false )
-                        bValid = false;
-                    ++count;
-                } );
-                if ( bValid == false || count != kSRPGMoveTypeCount )
-                {
-                    context.addError( "SRPGCatalog.NeedsFourValuesGround", "<%# %#=\"%#\"> needs four values (Ground Air Space Water)", node.getName(), pName, text );
-                    return false;
-                }
-                std::copy( arrValue, arrValue + kSRPGMoveTypeCount, inoutArrValue );
-                return true;
-            }
+            /** @brief 이동 타입 순서(지상 · 공중 · 우주 · 수중)의 값 네 개를 적는 속성의 글 모양입니다(`XMLReadUtil::readIntArray` 의 오류 글). */
+            static constexpr const utf8* kMoveTypeShape = "Ground Air Space Water";
 
             /** @brief 파일럿 능력치 다섯 칸을 이름으로 읽습니다. 적지 않은 칸은 Def 의 초기값이고, 깨진 값은 오류입니다. */
             [[nodiscard]] static bool readPilotStats( const XMLNode& node, const utf8* const ( &arrName )[kSRPGPilotStatCount], ValidationContext& context,
@@ -75,7 +48,7 @@ namespace sw
                 bool bValid = true;
                 for ( int32 stat = 0; stat < kSRPGPilotStatCount; ++stat )
                 {
-                    bValid = XMLReadUtil::readAttribute( node, arrName[stat], XMLRequirement::Optional, context, inoutArrValue[stat] ) && bValid;
+                    bValid = XMLReadUtil::readAttribute( node, arrName[stat], Requirement::Optional, context, inoutArrValue[stat] ) && bValid;
                 }
                 return bValid;
             }
@@ -179,7 +152,8 @@ namespace sw
     {
         SRPGTerrainDef def;
         bool           bValid = XMLFields::readProperties( node, def, context, { "cost" } );
-        bValid                = SRPGCatalogInternal::readFour( node, "cost", context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) && bValid;
+        bValid                = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
+                 bValid;
         if ( bValid )
             (void)_terrainCatalog.add( def );
         return bValid;
@@ -225,7 +199,7 @@ namespace sw
         using Internal = SRPGCatalogInternal;
         SRPGUnitDef def;
         bool        bValid = XMLFields::readProperties( node, def, context, { "aptitude", "developsTo" } );
-        bValid             = Internal::readFour( node, "aptitude", context, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
+        bValid             = XMLReadUtil::readIntArray( node, "aptitude", Requirement::Optional, Internal::kMoveTypeShape, context, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
         XMLReadUtil::forEachNamedNumber( node.getAttributeText( "developsTo" ), SRPGDevelopTarget{}._requiredLevel, XMLReadUtil::MissingValue::UseDefault,
                                          [&]( string_view token, string_view unitName, int32 requiredLevel, bool bLevel )
         {

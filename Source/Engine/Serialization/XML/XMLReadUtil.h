@@ -113,9 +113,34 @@ namespace sw
          *          - `vector<hashed_string>`: `kListSeparators` 로 가른 이름 목록(비우고 채운다). 빈 이름의 철자는 오류이고 목록은 그대로다.
          */
         template <typename T>
-        [[nodiscard]] static bool readAttribute( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, T& inoutValue );
+        [[nodiscard]] static bool readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, T& inoutValue );
         /** @brief `readAttribute<bool>` 의 `uint8` 표시(`SW_TRUE` · `SW_FALSE`) 판입니다. */
-        [[nodiscard]] static bool readFlag( const XMLNode& node, const utf8* pAttribute, XMLRequirement requirement, ValidationContext& context, uint8& inoutFlag );
+        [[nodiscard]] static bool readFlag( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, uint8& inoutFlag );
+        /**
+         * @brief `kListSeparators` 로 가른 토큰 정확히 @p Count 개를 @p parse( token, int32& ) 로 읽어 @p inoutArrValue 에 넣습니다("39 52 43" · "1 1 - 2").
+         * @details 없거나 빈 글이면 `readAttribute` 와 같은 규칙이다(`Xml.MissingRequired`). 개수가 다르거나 @p parse 가 거절한 토큰이 있으면
+         *          `Xml.AttributeShapeMismatch`(글에 @p pShape)와 false 이고 @p inoutArrValue 는 그대로다. 토큰 문법(하한 · `-` · 등급 글자)은 @p parse 가 정한다.
+         */
+        template <size_t Count, typename TParse>
+        [[nodiscard]] static bool readIntArray( const XMLNode& node, const utf8* pAttribute, Requirement requirement, const utf8* pShape, ValidationContext& context,
+                                                TParse&& parse, int32 ( &inoutArrValue )[Count] )
+        {
+            const string_view text = node.getAttributeText( pAttribute );
+            if ( text.empty() )
+                return acceptMissingAttribute( node, pAttribute, requirement, context );
+            int32  arrValue[Count] = {};
+            size_t count           = 0;
+            bool   bValid          = true;
+            StringUtil::forEachToken( text, kListSeparators, [&]( string_view token )
+            {
+                bValid = bValid && count < Count && parse( token, arrValue[count] );
+                ++count;
+            } );
+            if ( bValid == false || count != Count )
+                return reportShapeMismatch( node, pAttribute, text, pShape, context );
+            std::copy( arrValue, arrValue + Count, inoutArrValue );
+            return true;
+        }
 
         /**
          * @brief `kListSeparators` 로 나뉜 이름 목록을 @p outListName 에 채웁니다. 먼저 목록을 비웁니다.
@@ -179,17 +204,23 @@ namespace sw
                 callback( token, name, value, bValid );
             } );
         }
+
+    private:
+        /** @brief 없는 속성의 판정입니다. 선택이면 true, 필수면 `Xml.MissingRequired` 와 false 입니다. */
+        [[nodiscard]] static bool acceptMissingAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context );
+        /** @brief 속성 글의 모양이 @p pShape 와 다르다고 `Xml.AttributeShapeMismatch` 를 적고 false 를 돌려줍니다. */
+        [[nodiscard]] static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context );
     };
 
     // `readAttribute` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, int32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, uint32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float32& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, bool& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float2& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float3& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, float4& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, quaternion& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, hashed_string& );
-    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, ValidationContext&, vector<hashed_string>& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, int32& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<uint32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, uint32& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float32& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, ValidationContext&, bool& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float2>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float2& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float3& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<float4>( const XMLNode&, const utf8*, Requirement, ValidationContext&, float4& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, ValidationContext&, quaternion& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, ValidationContext&, hashed_string& );
+    extern template SW_API_EXTERN_TEMPLATE bool XMLReadUtil::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, ValidationContext&, vector<hashed_string>& );
 } // namespace sw

@@ -288,7 +288,7 @@ namespace sw
         if ( markWritten( "preview", SocketFieldBit::kPreview ) )
             socket._previewMesh = string( StringUtil::trim( params._preview ) );
         if ( markWritten( "fallback", SocketFieldBit::kFallback ) )
-            reader.readAttribute( node, "fallback", XMLRequirement::Optional, socket._listFallback );
+            reader.readAttribute( node, "fallback", Requirement::Optional, socket._listFallback );
         if ( markWritten( "anchor", SocketFieldBit::kAnchor ) )
             socket._anchor = params._anchor;
         _listSocket.push_back( std::move( socket ) );

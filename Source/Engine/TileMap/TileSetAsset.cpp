@@ -156,12 +156,12 @@ namespace sw
                         context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
                         return false;
                     }
-                    return node.readAttributeInRange( "fps", XMLRequirement::Optional, 0.0f, MathUtil::kMaxFloat, outVisual._framesPerSecond, context );
+                    return node.readAttributeInRange( "fps", Requirement::Optional, 0.0f, MathUtil::kMaxFloat, outVisual._framesPerSecond, context );
                 }
                 if ( node.findAttribute( "cell" ) != nullptr )
                 {
                     optional<int32> cell;
-                    if ( node.readAttribute( "cell", XMLRequirement::Required, cell, context ) == false )
+                    if ( node.readAttribute( "cell", Requirement::Required, cell, context ) == false )
                         return false;
                     outVisual._listFrameCell.push_back( *cell );
                     return true;

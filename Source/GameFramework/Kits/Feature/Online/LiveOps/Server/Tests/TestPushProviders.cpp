@@ -314,7 +314,7 @@ SW_TEST_CASE( APNSPushProviderTest, Payload )
     SW_REQUIRE_TRUE( silentDocument.tryParse( APNSPushProvider::makePayloadJSON( silent ) ) );
     SW_EXPECT_TRUE( PushTestUtil::readText( silentDocument, "aps.alert.loc-key" ).empty() );
     int32 contentAvailable = 0;
-    SW_EXPECT_TRUE( silentDocument.getRoot().get( "aps" ).readOptionalInto( "content-available", contentAvailable ) );
+    SW_EXPECT_TRUE( silentDocument.getRoot().get( "aps" ).readMember( "content-available", Requirement::Optional, contentAvailable ) );
     SW_EXPECT_EQUAL( 1, contentAvailable );
 }
 

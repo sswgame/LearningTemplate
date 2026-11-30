@@ -212,7 +212,7 @@ namespace sw
                 continue;
             }
             CharacterBodyProfileDef profile;
-            AppearanceXMLUtil::readAttribute( node, "id", XMLRequirement::Required, profile._id, context, sourceName );
+            AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, sourceName );
             if ( profile._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findProfile( profile._id ) != nullptr )

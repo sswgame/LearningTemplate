@@ -46,18 +46,19 @@ namespace sw
 
         [[nodiscard]] bool readEntry( const JSONValue& node, VisualLogEntry& outEntry )
         {
-            const auto frame         = node.readRequired<uint64>( "frame" );
-            const auto objectID      = node.readRequired<uint64>( "object" );
-            const auto shapeTxt      = node.readRequired<string>( "shape" );
-            const auto category      = node.readRequired<string>( "category" );
-            const auto text          = node.readRequired<string>( "text" );
-            const auto radius        = node.readRequired<float32>( "radius" );
-            const bool bMissingField = frame.has_value() == false || objectID.has_value() == false || shapeTxt.has_value() == false || category.has_value() == false ||
-                                       text.has_value() == false || radius.has_value() == false;
-            if ( bMissingField )
+            uint64     frame    = 0;
+            uint64     objectID = 0;
+            string     shapeTxt;
+            string     category;
+            string     text;
+            float32    radius     = 0.0f;
+            const bool bFieldRead = node.readMember( "frame", Requirement::Required, frame ) && node.readMember( "object", Requirement::Required, objectID ) &&
+                                    node.readMember( "shape", Requirement::Required, shapeTxt ) && node.readMember( "category", Requirement::Required, category ) &&
+                                    node.readMember( "text", Requirement::Required, text ) && node.readMember( "radius", Requirement::Required, radius );
+            if ( bFieldRead == false )
                 return false;
             VisualLogEntry                 entry;
-            const optional<VisualLogShape> shape = tryParseEnum<VisualLogShape>( *shapeTxt );
+            const optional<VisualLogShape> shape = tryParseEnum<VisualLogShape>( shapeTxt );
             if ( shape.has_value() == false )
                 return false;
             entry._shape = *shape;
@@ -67,11 +68,11 @@ namespace sw
             const bool bFloatsBroken = readFloats( node, "position", arrPosition, 3 ) == false || readFloats( node, "extent", arrExtent, 3 ) == false || readFloats( node, "color", arrColor, 4 ) == false;
             if ( bFloatsBroken )
                 return false;
-            entry._frame    = *frame;
-            entry._objectID = *objectID;
-            entry._category = hashed_string( category->c_str() );
-            entry._text     = *text;
-            entry._radius   = *radius;
+            entry._frame    = frame;
+            entry._objectID = objectID;
+            entry._category = hashed_string( category.c_str() );
+            entry._text     = text;
+            entry._radius   = radius;
             entry._position = AbsolutePosition{
                 float3{ arrPosition[0], arrPosition[1], arrPosition[2] }
             };
@@ -362,10 +363,11 @@ namespace sw
             return false;
         }
         const JSONValue root         = document.getRoot();
-        const auto      version      = root.readRequired<uint32>( "version" );
-        const auto      frame        = root.readRequired<uint64>( "frame" );
+        uint32          version      = 0;
+        uint64          frame        = 0;
+        const bool      bHeader      = root.readMember( "version", Requirement::Required, version ) && root.readMember( "frame", Requirement::Required, frame );
         const JSONValue listNode     = root.get( "entries" );
-        const bool      bNotThisFile = version.has_value() == false || *version != kFileFormat._version || frame.has_value() == false || listNode.isArray() == false;
+        const bool      bNotThisFile = bHeader == false || version != kFileFormat._version || listNode.isArray() == false;
         if ( bNotThisFile )
         {
             SW_LOG_ERROR_ID( "VisualLoggerSubsystem.VisualLogNotVersion", "Visual log '%#' is not a version %# visual log file", diskPath.str(), kFileFormat._version );
@@ -384,7 +386,7 @@ namespace sw
         }
         ScopedLock<mutex> lock{ _mutex };
         _listEntry = std::move( listLoaded );
-        _frame     = *frame;
+        _frame     = frame;
         trimLocked();
         return true;
     }

@@ -117,7 +117,7 @@ namespace sw
             [[nodiscard]] static expected<void> readSandbox( const JSONValue& entry, const utf8* pKind, ReceiptProviderConfig& outConfig )
             {
                 bool bSandbox = false;
-                if ( entry.readOptionalInto( "sandbox", bSandbox ) == false )
+                if ( entry.readMember( "sandbox", Requirement::Optional, bSandbox ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider has a sandbox that is not true or false", pKind } );
                 outConfig._bSandbox = bSandbox ? SW_TRUE : SW_FALSE;
                 return {};
@@ -226,7 +226,7 @@ namespace sw
         if ( bKnownKind == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider kind is unknown (steam, google, apple)", outConfig._kind } );
         const utf8* pPollKey = bSteam ? "reportPollSeconds" : ( bGoogle ? "voidedPollSeconds" : "historyPollSeconds" );
-        if ( entry.readOptionalInto( pPollKey, outConfig._pollSeconds ) == false || outConfig._pollSeconds < Internal::kMinPollSeconds )
+        if ( entry.readMember( pPollKey, Requirement::Optional, outConfig._pollSeconds ) == false || outConfig._pollSeconds < Internal::kMinPollSeconds )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# needs %# of at least %#", outConfig._kind, pPollKey, Internal::kMinPollSeconds );

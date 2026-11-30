@@ -337,7 +337,7 @@ namespace sw
             AnimationGraphNodeParams params;
             optional<bool>           loop;
             if ( Internal::isTag( nodeXML, "node", "nodes", context ) == false ||
-                 ( Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild, { "loop" } ) && ( nodeXML.getAttributeText( "loop" ).empty() || nodeXML.readAttribute( "loop", XMLRequirement::Optional, loop, context ) ) ) ==
+                 ( Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild, { "loop" } ) && ( nodeXML.getAttributeText( "loop" ).empty() || nodeXML.readAttribute( "loop", Requirement::Optional, loop, context ) ) ) ==
                      false )
             {
                 bValid = false;
