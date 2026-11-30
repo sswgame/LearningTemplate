@@ -3,13 +3,16 @@
  * @brief 씨앗이 같으면 어느 플랫폼 · 구성에서도 같은 수열을 내는 결정적 난수 둘 — `DeterministicRandom32`(xorshift32) · `DeterministicRandom64`(splitmix64)입니다.
  * @details 테스트 · 리플레이 · 절차 생성 · 네트워크 동기화가 같은 결과를 되풀이하게 합니다. 정수 연산과 2 의 거듭제곱 나눗셈만 씁니다
  *          (`<random>` 의 분포는 표준 라이브러리마다 수열이 달라 쓰지 않는다). 상태를 손으로 들고 `DeterministicRandom32::step` · `splitMix64Next` 를
- *          부르면 [0, 1) 변환과 범위 정수가 호출부마다 달라지므로 이 둘을 씁니다. 도메인 도우미(가중치 고르기 · 섞기 · 단위 구 점)는
- *          이것을 상속하는 쪽(`GameRandom` · `DestructionRandom`)에 둡니다. 비밀 · 겹치면 안 되는 값은 `SecureRandom` 입니다.
+ *          부르면 [0, 1) 변환과 범위 정수가 호출부마다 달라지므로 이 둘을 씁니다. 가중치 고르기는 난수 대신 해시 값을 받는 엔진 쪽(배치 흩기)도
+ *          써서 여기 둡니다. 섞기 · 단위 구 점은 이것을 상속하는 쪽(`GameRandom` · `DestructionRandom`)에 둡니다. 비밀 · 겹치면 안 되는 값은 `SecureRandom` 입니다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Hash/RandomMix.h"
+
+#include <type_traits>
 
 namespace sw
 {
@@ -89,6 +92,101 @@ namespace sw
 
         /** @brief 확률 @p probability 로 true 입니다. */
         bool nextChance( float32 probability ) { return nextFloat() < probability; }
+
+        /**
+         * @brief @p getWeight 가 원소 하나에 돌려주는 가중치의 계산 형식입니다. 정수면 `int32`, 아니면 `float32` 입니다.
+         * @details 정수 가중치(조우표, 실험 버킷)는 정수 합과 정수 비교로 고르므로 누적 오차가 없고 합이 커도 비율이 정확하다.
+         *          형식이 계산 방식을 고르므로 정수 · 실수 고르기를 이름으로 나누지 않는다(언리얼 `FRandomStream` 위의 가중 행 고르기도 하나다).
+         */
+        template <typename TList, typename TGetWeight>
+        using WeightOf =
+            std::conditional_t<std::is_integral<std::decay_t<std::invoke_result_t<TGetWeight&, decltype( *std::declval<const TList&>().begin() )>>>::value, int32, float32>;
+
+        /** @brief 가중치의 합입니다. 음수는 0 으로 칩니다. */
+        template <typename TList, typename TGetWeight>
+        [[nodiscard]] static WeightOf<TList, TGetWeight> sumWeights( const TList& list, TGetWeight&& getWeight )
+        {
+            using TWeight = WeightOf<TList, TGetWeight>;
+            TWeight total = 0;
+            for ( const auto& element : list )
+            {
+                const TWeight weight = static_cast<TWeight>( getWeight( element ) );
+                total += weight > 0 ? weight : 0;
+            }
+            return total;
+        }
+
+        /**
+         * @brief 누적 가중치 구간이 @p roll 을 담는 원소를 찾습니다. 음수 · 0 가중치는 구간이 없습니다.
+         * @details @p roll 이 [0, 합) 이면 그 원소이고, 합 이상이면 비어 있다. 난수 대신 값을 받는 쪽(실험 버킷 해시)이 부른다.
+         */
+        template <typename TList, typename TGetWeight>
+        [[nodiscard]] static optional<int32> findWeightedIndex( const TList& list, TGetWeight&& getWeight, WeightOf<TList, TGetWeight> roll )
+        {
+            using TWeight = WeightOf<TList, TGetWeight>;
+            int32 index   = 0;
+            for ( const auto& element : list )
+            {
+                const TWeight weight = static_cast<TWeight>( getWeight( element ) );
+                if ( weight > 0 )
+                {
+                    if ( roll < weight )
+                        return index;
+                    roll -= weight;
+                }
+                ++index;
+            }
+            return nullopt;
+        }
+
+        /**
+         * @brief 가중치로 하나를 고릅니다. 굴린 값은 @p makeRoll( 합 ) 이 [0, 합) 에서 냅니다. 음수는 0 으로 칩니다. 고를 원소의 합이 0 이하이면 비어 있고 @p makeRoll 을 부르지 않습니다.
+         * @details 실수 합의 끝자락(반올림으로 굴린 값이 원소 합에 닿음)에서는 "없음" 몫이 없으면 마지막 양수 원소를 고른다.
+         *          난수 대신 해시 값으로 굴리는 쪽(배치 흩기)이 부르고, 수열로 굴리는 쪽은 `pickWeightedIndex` 를 쓴다.
+         * @param noneWeight 목록 뒤에 붙는 "고르지 않음" 몫입니다(전리품 표의 없음). 그 몫에 떨어지면 비어 있습니다.
+         */
+        template <typename TList, typename TGetWeight, typename TMakeRoll>
+        [[nodiscard]] static optional<int32> pickWeightedIndexWithRoll( const TList& list, TGetWeight&& getWeight, WeightOf<TList, TGetWeight> noneWeight,
+                                                                        TMakeRoll&& makeRoll )
+        {
+            using TWeight           = WeightOf<TList, TGetWeight>;
+            const TWeight listTotal = sumWeights( list, getWeight );
+            if ( listTotal <= 0 )
+                return nullopt;
+            const TWeight         total = listTotal + ( noneWeight > 0 ? noneWeight : 0 );
+            const TWeight         roll  = static_cast<TWeight>( makeRoll( total ) );
+            const optional<int32> index = findWeightedIndex( list, getWeight, roll );
+            if ( index.has_value() || ( noneWeight > 0 && roll >= listTotal ) )
+                return index;
+            optional<int32> last; // 실수 끝자락이다
+            int32           elementIndex = 0;
+            for ( const auto& element : list )
+            {
+                if ( static_cast<TWeight>( getWeight( element ) ) > 0 )
+                    last = elementIndex;
+                ++elementIndex;
+            }
+            return last;
+        }
+
+        /**
+         * @brief 이 수열로 가중치 하나를 고릅니다(`pickWeightedIndexWithRoll`). 난수는 한 번 쓴다(정수 가중치는 `nextInt( 0, 합 - 1 )`, 실수는 `nextFloat`).
+         * @code
+         *     const optional<int32> index = random.pickWeightedIndex( listItem, []( const ItemDef& def ) { return def._weight; } );
+         * @endcode
+         */
+        template <typename TList, typename TGetWeight>
+        optional<int32> pickWeightedIndex( const TList& list, TGetWeight&& getWeight, WeightOf<TList, TGetWeight> noneWeight = 0 )
+        {
+            using TWeight = WeightOf<TList, TGetWeight>;
+            return pickWeightedIndexWithRoll( list, getWeight, noneWeight, [this]( TWeight total ) -> TWeight
+            {
+                if constexpr ( std::is_integral<TWeight>::value )
+                    return nextInt( 0, total - 1 );
+                else
+                    return nextFloat() * total;
+            } );
+        }
 
     private:
         uint32 _state{ kDefaultSeed };
