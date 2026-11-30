@@ -2,13 +2,13 @@
 <!-- 사격장 적 QuadShell(Quaternius Sci-Fi Essentials 클립) — 해골 그래프(skeleton.animgraph.xml)와 같은 상태 · 전이(Move · Dead · Attack · Hit 매개변수)에 이 생물의 클립을 건다. 나올 때 둘러보고(Look), 죽으면 꺼진다(TurnOff). -->
 <AnimationGraphAsset>
 	<nodes>
-		<node id="1" name="Look" x="40.0" y="40.0" loop="false" />
-		<node id="2" name="Idle" x="260.0" y="40.0" loop="true" />
-		<node id="3" name="Walk" x="480.0" y="40.0" loop="true" />
-		<node id="4" name="Run" x="700.0" y="40.0" loop="true" />
-		<node id="5" name="Attack" x="40.0" y="200.0" loop="false" />
-		<node id="6" name="Hit" x="260.0" y="200.0" loop="false" />
-		<node id="7" name="TurnOff" x="480.0" y="200.0" loop="false" />
+		<node id="1" name="Look" x="40.0" y="40.0" loopMode="Once" />
+		<node id="2" name="Idle" x="260.0" y="40.0" loopMode="Loop" />
+		<node id="3" name="Walk" x="480.0" y="40.0" loopMode="Loop" />
+		<node id="4" name="Run" x="700.0" y="40.0" loopMode="Loop" />
+		<node id="5" name="Attack" x="40.0" y="200.0" loopMode="Once" />
+		<node id="6" name="Hit" x="260.0" y="200.0" loopMode="Once" />
+		<node id="7" name="TurnOff" x="480.0" y="200.0" loopMode="Once" />
 	</nodes>
 	<links>
 		<link id="1" from="1" to="7" blend="0.1">

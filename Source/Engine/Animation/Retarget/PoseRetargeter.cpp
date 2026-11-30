@@ -367,7 +367,7 @@ namespace sw
         if ( outClip.compressFrom( raw, codec, settings, nullptr ) == false )
             return false;
         outClip.setName( sourceClip.getName() );
-        outClip.setLooping( sourceClip.isLoopingByDefault() );
+        outClip.setDefaultLoopMode( sourceClip.getDefaultLoopMode() );
         for ( const AnimationNotifyEvent& event : sourceClip.getNotifyTrack().getEvents() )
         {
             outClip.addNotify( event );

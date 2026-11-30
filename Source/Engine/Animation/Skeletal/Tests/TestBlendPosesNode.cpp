@@ -15,8 +15,8 @@ namespace
     class BlendPosesTestClip final : public IAnimationPlayable
     {
     public:
-        float32 getPlayLength() const override { return 1.0f; }
-        bool    isLoopingByDefault() const override { return true; }
+        float32  getPlayLength() const override { return 1.0f; }
+        LoopMode getDefaultLoopMode() const override { return LoopMode::Loop; }
     };
 
     /** @brief 입력마다 샘플한 횟수를 셉니다. */

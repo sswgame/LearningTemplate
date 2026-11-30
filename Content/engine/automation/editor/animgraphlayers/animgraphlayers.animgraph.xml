@@ -1,8 +1,8 @@
 <?asset guid="811f659d6748e18ed495871291d81098"?>
 <AnimationGraphAsset>
 	<nodes>
-		<node id="1" name="Idle" x="40.0" y="80.0" loop="true" />
-		<node id="2" name="Walk" x="280.0" y="80.0" loop="true" />
+		<node id="1" name="Idle" x="40.0" y="80.0" loopMode="Loop" />
+		<node id="2" name="Walk" x="280.0" y="80.0" loopMode="Loop" />
 	</nodes>
 	<links>
 		<link id="100" from="1" to="2" />
@@ -18,6 +18,6 @@
 		</bone_mask>
 	</bone_masks>
 	<layers>
-		<layer name="Aim" clip="Walk" mask="Upper" weight="1.0" blend="Override" loop="true" />
+		<layer name="Aim" clip="Walk" mask="Upper" weight="1.0" blend="Override" loopMode="Loop" />
 	</layers>
 </AnimationGraphAsset>

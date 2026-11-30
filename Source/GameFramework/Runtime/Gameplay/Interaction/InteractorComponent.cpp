@@ -99,7 +99,7 @@ namespace sw
                     return;
                 if ( inoutResumeState.empty() )
                     inoutResumeState = pAnimator->getCurrentStateName();
-                (void)pAnimator->play( step._montage, false ); // 그래프에 없는 이름이면 재생하지 않는다 — 상호작용은 애니메이션 없이도 간다
+                (void)pAnimator->play( step._montage, LoopMode::Once ); // 그래프에 없는 이름이면 재생하지 않는다 — 상호작용은 애니메이션 없이도 간다
             }
 
             /** @brief 취소된 상호작용이 튼 몽타주를 끊고 그 전 상태로 돌아갑니다. */
@@ -109,7 +109,7 @@ namespace sw
                     return;
                 SkeletalAnimatorComponent* pAnimator = interactor.getComponent<SkeletalAnimatorComponent>();
                 if ( pAnimator != nullptr )
-                    (void)pAnimator->play( inoutResumeState, true ); // 돌아갈 상태가 그래프에서 사라졌으면 그대로 둔다
+                    (void)pAnimator->play( inoutResumeState, LoopMode::Loop ); // 돌아갈 상태가 그래프에서 사라졌으면 그대로 둔다
                 inoutResumeState = hashed_string{};
             }
         };

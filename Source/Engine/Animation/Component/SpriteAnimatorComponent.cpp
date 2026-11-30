@@ -100,7 +100,7 @@ namespace sw
         , _updatePhase{ 0 }
         , _frameRate{ 12.0f }
         , _lodState{}
-        , _bRepeat{ SW_FALSE }
+        , _loopMode{ LoopMode::Once }
         , _bPlaying{ SW_FALSE }
         , _bPaused{ SW_FALSE }
         , _bGraphLoaded{ SW_FALSE }
@@ -118,6 +118,11 @@ namespace sw
     {
         Component::onBeginPlay();
 
+        if ( _loopMode == LoopMode::PingPong )
+        {
+            SW_LOG_ERROR_ID( "SpriteAnimator.PingPongUnsupported", "SpriteAnimator cannot ping-pong; use Once or Loop - nothing plays" );
+            return;
+        }
         tryLoadAnimationGraph();
 
         // 그래프가 없으면 클립의 이름 붙은 구간이 애니메이션 목록이다. 구간 이름이 없는 클립은 프레임 전체가 애니메이션 하나다.
@@ -131,9 +136,9 @@ namespace sw
         }
 
         if ( _listAnimation.empty() == false )
-            play( _listAnimation[0], _bRepeat == SW_TRUE );
+            play( _listAnimation[0], _loopMode );
         else if ( pClip != nullptr && pClip->getFrameCount() > 0 )
-            play( string{}, _bRepeat == SW_TRUE );
+            play( string{}, _loopMode );
     }
 
     void SpriteAnimatorComponent::onEndPlay()
@@ -228,11 +233,11 @@ namespace sw
         // 지금 애니메이션이 새 그래프에도 있으면 그대로 잇는다. 없으면 그 이름은 이제 "끝나면 다음" 을 찾지 못한다 — 새 목록의 처음으로.
         if ( _graph.findNodeByName( _currentAnimation ) == nullptr && _listAnimation.empty() == false )
         {
-            play( _listAnimation[0], _bRepeat == SW_TRUE );
+            play( _listAnimation[0], _loopMode );
             return;
         }
         // 그래프를 바꾸면 상태 기계가 멈춘다 — 같은 애니메이션을 같은 시각에서 다시 잇는다.
-        play( _currentAnimation, _bRepeat == SW_TRUE );
+        play( _currentAnimation, _loopMode );
         _graphPlayer.getPlayer().setCurrentTime( resumeTime );
         _currentFrame = MathUtil::clamp( resumeFrame, 0, _totalFrames - 1 );
         updateSpriteFrame();
@@ -247,17 +252,17 @@ namespace sw
         _bPaused          = SW_FALSE;
         _currentFrame     = 0;
         _bRootWarned      = SW_FALSE;
-        _bRepeat          = configurePlayable( animationName ) ? SW_TRUE : SW_FALSE;
+        _loopMode         = configurePlayable( animationName );
         // 구간은 방금 맞췄다 — 상태 기계에는 그 재생할 것을 바로 준다(이름이 그래프 노드면 그 노드의 "끝나면 다음" 을 따른다).
-        _graphPlayer.playPlayable( hashed_string( animationName ), &_playable, _bRepeat == SW_TRUE );
+        _graphPlayer.playPlayable( hashed_string( animationName ), &_playable, _loopMode );
         updateSpriteFrame();
         applyTransformKeys();
     }
 
-    void SpriteAnimatorComponent::play( const string& animationName, bool loop )
+    void SpriteAnimatorComponent::play( const string& animationName, LoopMode loopMode )
     {
         play( animationName );
-        setRepeat( loop );
+        (void)setLoopMode( loopMode );
     }
 
     void SpriteAnimatorComponent::stop()
@@ -296,15 +301,17 @@ namespace sw
         _currentAnimation = animation;
     }
 
-    bool SpriteAnimatorComponent::isRepeating() const
+    LoopMode SpriteAnimatorComponent::getLoopMode() const
     {
-        return _bRepeat == SW_TRUE;
+        return _loopMode;
     }
 
-    void SpriteAnimatorComponent::setRepeat( bool bLoop )
+    bool SpriteAnimatorComponent::setLoopMode( LoopMode loopMode )
     {
-        _bRepeat = bLoop ? SW_TRUE : SW_FALSE;
-        _graphPlayer.getPlayer().setCurrentLooping( bLoop );
+        if ( _graphPlayer.getPlayer().setCurrentLoopMode( loopMode ) == false )
+            return false; // `PingPong` 은 플레이어가 오류를 남기고 거절했다
+        _loopMode = loopMode;
+        return true;
     }
 
     float32 SpriteAnimatorComponent::getFrameRate() const
@@ -316,7 +323,7 @@ namespace sw
     {
         _frameRate = rate;
         // 시간이 없는 프레임의 길이가 바뀐다 — 구간 길이를 다시 센다.
-        if ( _playable.configure( _playable.getClip(), _playable.getFirstFrame(), _playable.getFrameCount(), _playable.isLoopingByDefault(), getFallbackFrameSeconds() ) == false )
+        if ( _playable.configure( _playable.getClip(), _playable.getFirstFrame(), _playable.getFrameCount(), _playable.getDefaultLoopMode(), getFallbackFrameSeconds() ) == false )
             SW_LOG_ERROR_ID( "SpriteAnimator.SpriteAnimatorFrameRateGives", "SpriteAnimator: the frame rate %# gives no valid frame length - the playable keeps its previous range", rate );
     }
 
@@ -361,7 +368,7 @@ namespace sw
             return;
         // "끝나면 다음" 으로 넘어갔다 — 이름 · 반복(다음 상태는 반복하지 않는다)과 구간은 상태 기계가 풀어 둔 것을 따른다.
         _currentAnimation = state.c_str();
-        _bRepeat          = _graphPlayer.getPlayer().isCurrentLooping() ? SW_TRUE : SW_FALSE;
+        _loopMode         = _graphPlayer.getPlayer().getCurrentLoopMode();
         _bRootWarned      = SW_FALSE;
         _currentFrame     = constant::invalid_index::kInt32; // 새 구간의 첫 프레임을 스프라이트에 넘기게 한다
     }
@@ -383,13 +390,13 @@ namespace sw
         return 1.0f / MathUtil::max( _frameRate, 1.0f );
     }
 
-    bool SpriteAnimatorComponent::configurePlayable( const string& animationName )
+    LoopMode SpriteAnimatorComponent::configurePlayable( const string& animationName )
     {
         const SpriteClipAsset* pClip = findClip();
         _pRangeClip                  = pClip;
         _firstClipFrame              = 0;
         _totalFrames                 = 1;
-        bool                bLoop    = true;
+        LoopMode            loopMode = LoopMode::Loop;
         SpriteClipAnimation range{};
         if ( pClip != nullptr )
         {
@@ -397,18 +404,18 @@ namespace sw
             {
                 _firstClipFrame = range._firstFrame;
                 _totalFrames    = MathUtil::max( range._frameCount, 1 );
-                bLoop           = range._bLoop == SW_TRUE;
+                loopMode        = range._loopMode;
             }
             else
             {
                 SW_LOG_WARNING_ID( "SpriteAnimator.SpriteClipNoAnimation", "Sprite clip has no animation '%#' - showing frame 0", animationName );
             }
         }
-        if ( _playable.configure( pClip, _firstClipFrame, _totalFrames, bLoop, getFallbackFrameSeconds() ) == false )
+        if ( _playable.configure( pClip, _firstClipFrame, _totalFrames, loopMode, getFallbackFrameSeconds() ) == false )
             SW_LOG_ERROR_ID( "SpriteAnimator.SpriteAnimatorClipRangeCould", "SpriteAnimator: the clip range could not be configured - the playable keeps its previous range" );
         _currentFrame  = MathUtil::clamp( _currentFrame, 0, _totalFrames - 1 );
         _bRangeChanged = SW_TRUE;
-        return bLoop;
+        return loopMode;
     }
 
     void SpriteAnimatorComponent::updateSpriteFrame()

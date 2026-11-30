@@ -121,7 +121,7 @@ namespace sw::editor
             _status = string( statusBuilder.view() );
             return;
         }
-        if ( animator.play( clipName, _bLoop, 0.0f ) == false )
+        if ( animator.play( clipName, _bLoop ? LoopMode::Loop : LoopMode::Once, 0.0f ) == false )
         {
             StringBuilder<constant::buffer::kMax256> statusBuilder;
             statusBuilder.appendFormat( "The body could not play the clip '%#' - see the log", stem );
@@ -142,7 +142,7 @@ namespace sw::editor
         outInfo._durationSeconds   = pClip->getDuration();
         outInfo._trackCount        = static_cast<uint32>( pClip->getTrackCount() );
         outInfo._curveCount        = static_cast<uint32>( pClip->getCurves().size() );
-        outInfo._bLoopingByDefault = pClip->isLoopingByDefault() ? SW_TRUE : SW_FALSE;
+        outInfo._bLoopingByDefault = pClip->getDefaultLoopMode() == LoopMode::Loop ? SW_TRUE : SW_FALSE;
         outInfo._bHasRootMotion    = pClip->getRootMotionTrack() >= 0 ? SW_TRUE : SW_FALSE;
         outInfo._bHasNotifyTrack   = pClip->findNotifyTrack() != nullptr ? SW_TRUE : SW_FALSE;
         return true;

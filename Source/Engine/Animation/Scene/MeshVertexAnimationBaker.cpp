@@ -61,7 +61,7 @@ namespace sw
             return false;
         }
         const float32 duration = clip.getDuration();
-        const bool    bLoop    = clip.isLoopingByDefault();
+        const bool    bLoop    = clip.getDefaultLoopMode() == LoopMode::Loop;
         // 반복 클립의 끝 프레임은 첫 프레임과 같아 싣지 않는다(셰이더가 감아 보간한다). 반복하지 않으면 끝 시각을 마지막 프레임으로 싣는다.
         const uint32 frameCount  = bLoop ? MathUtil::max( static_cast<uint32>( MathUtil::round( duration * framesPerSecond ) ), 1u )
                                          : static_cast<uint32>( MathUtil::floor( duration * framesPerSecond ) ) + 1u;
@@ -104,7 +104,7 @@ namespace sw
         }
         outAnimation._framesPerSecond   = effectiveRate;
         outAnimation._duration          = duration;
-        outAnimation._bLoop             = bLoop ? SW_TRUE : SW_FALSE;
+        outAnimation._loopMode          = bLoop ? LoopMode::Loop : LoopMode::Once;
         outAnimation._bAnchorRootMotion = bAnchorRootMotion ? SW_TRUE : SW_FALSE;
         return true;
     }

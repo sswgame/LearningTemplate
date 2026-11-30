@@ -3,9 +3,9 @@
      조준(한 손이 앞으로 나온 비대칭 자세)과 그 미러 상태(포즈 노드 Mirror, 짝은 스켈레톤 옆 knight.mirrortable.xml)는 시나리오 automation/animmirror 가 쓴다. -->
 <AnimationGraphAsset>
 	<nodes>
-		<node id="1" name="Idle" loop="true" />
-		<node id="2" name="1h_ranged_aiming" loop="true" />
-		<node id="3" name="AimMirrored" loop="true">
+		<node id="1" name="Idle" loopMode="Loop" />
+		<node id="2" name="1h_ranged_aiming" loopMode="Loop" />
+		<node id="3" name="AimMirrored" loopMode="Loop">
 			<pose_node type="Mirror" mirror_axis="X">
 				<inputs>
 					<item>1h_ranged_aiming</item>

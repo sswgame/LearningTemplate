@@ -264,6 +264,7 @@ namespace sw
         , _listClipLoad{}
         , _deferredPlayState{}
         , _deferredPlayBlend{ -1.0f }
+        , _deferredPlayLoopMode{ LoopMode::Loop }
         , _mapTrackToBone{}
         , _clipReload{}
         , _pTrackMapSkeleton{ nullptr }
@@ -313,7 +314,6 @@ namespace sw
         , _bClipsPending{ SW_FALSE }
         , _bStartPending{ SW_FALSE }
         , _bPlayDeferred{ SW_FALSE }
-        , _bDeferredPlayLoop{ SW_TRUE }
         , _reserved{ 0 }
     {
         _graphPlayer.setPlayableSource( &_clipSource );
@@ -388,9 +388,9 @@ namespace sw
     {
         // 핫 리로드로 되살아났으면 그 상태 · 시각에서 잇는다. 아니면 처음 상태부터.
         const float32 resumeTime = _stateTime;
-        if ( _currentState.empty() == false && play( hashed_string( _currentState ), true, 0.0f ) )
+        if ( _currentState.empty() == false && play( hashed_string( _currentState ), LoopMode::Loop, 0.0f ) )
             _graphPlayer.getPlayer().setCurrentTime( resumeTime );
-        else if ( play( hashed_string( _initialState ), true, 0.0f ) && _initialTime > 0.0f )
+        else if ( play( hashed_string( _initialState ), LoopMode::Loop, 0.0f ) && _initialTime > 0.0f )
             _graphPlayer.getPlayer().setCurrentTime( _initialTime );
     }
 
@@ -527,7 +527,7 @@ namespace sw
         {
             _bPlayDeferred = SW_FALSE;
             _bStartPending = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
-            (void)play( _deferredPlayState, _bDeferredPlayLoop == SW_TRUE, _deferredPlayBlend );
+            (void)play( _deferredPlayState, _deferredPlayLoopMode, _deferredPlayBlend );
         }
         else if ( _bStartPending == SW_TRUE )
         {
@@ -565,14 +565,14 @@ namespace sw
         {
             const hashed_string state = _graphPlayer.getCurrentStateName();
             loadGraph();
-            (void)play( state.empty() ? hashed_string( _initialState ) : state, true, 0.0f );
+            (void)play( state.empty() ? hashed_string( _initialState ) : state, LoopMode::Loop, 0.0f );
         }
         else if ( propertyName == s_setPathName )
         {
             const string path = _animationSetPath.path();
             setAnimationSetPath( path ); // 재생 중이던 상태는 세터가 잇는다
             if ( _graphPlayer.getCurrentStateName().empty() )
-                (void)play( hashed_string( _initialState ), true, 0.0f );
+                (void)play( hashed_string( _initialState ), LoopMode::Loop, 0.0f );
         }
         else if ( propertyName == s_blendName )
         {
@@ -772,7 +772,7 @@ namespace sw
             layer._desc._clipName        = def._clipName;
             layer._desc._weight          = def._weight;
             layer._desc._blend           = def._blend;
-            layer._desc._bLoop           = def._bLoop;
+            layer._desc._loopMode        = def._loopMode;
             layer._desc._halfLifeSeconds = def._halfLifeSeconds;
             layer._pGraphLayer           = &def;
             layer._pBoneMask             = def._maskName.empty() ? nullptr : _graph.findBoneMask( def._maskName );
@@ -781,12 +781,12 @@ namespace sw
                 // 진입 상태부터 돈다. 비어 있는 슬롯은 레이어만 있고 얹을 포즈가 없다(`applyLayer`).
                 layer._pLinkedGraph = findLinkedGraph( def._slotName );
                 if ( layer._pLinkedGraph != nullptr )
-                    (void)layer._pLinkedGraph->_player.play( hashed_string{}, def._bLoop == SW_TRUE, 0.0f );
+                    (void)layer._pLinkedGraph->_player.play( hashed_string{}, def._loopMode, 0.0f );
             }
             else
             {
                 layer._clip = _mapClip[def._clipName];
-                layer._player.play( layer._clip.get(), def._bLoop == SW_TRUE );
+                (void)layer._player.play( layer._clip.get(), def._loopMode );
             }
             _listGraphLayer.push_back( std::move( layer ) );
         }
@@ -823,11 +823,11 @@ namespace sw
     void SkeletalAnimatorComponent::setAnimationSetPath( string_view path )
     {
         // 셋은 교체표다(유니티 Animator Override Controller) — 상태 기계는 그대로 두고 내용만 바꾸므로 같은 상태를 같은 위상으로 잇는다.
-        AnimationPlayer&    player  = _graphPlayer.getPlayer();
-        const hashed_string state   = _graphPlayer.getCurrentStateName();
-        const bool          bLoop   = player.getCurrentPlayable() == nullptr || player.isCurrentLooping();
-        const float32       phase   = player.getCurrentPlayable() != nullptr ? player.getCurrentNormalizedTime() : 0.0f;
-        const bool          bResume = state.empty() == false;
+        AnimationPlayer&    player   = _graphPlayer.getPlayer();
+        const hashed_string state    = _graphPlayer.getCurrentStateName();
+        const LoopMode      loopMode = player.getCurrentPlayable() == nullptr ? LoopMode::Loop : player.getCurrentLoopMode();
+        const float32       phase    = player.getCurrentPlayable() != nullptr ? player.getCurrentNormalizedTime() : 0.0f;
+        const bool          bResume  = state.empty() == false;
         // 플레이어가 빌린 클립 포인터를 먼저 놓고 표를 비운다.
         _graphPlayer.stop();
         _animationSetPath = string{ path };
@@ -842,7 +842,7 @@ namespace sw
         rebindCodeLayers();
         if ( bWasPending )
             runDeferredPlayback();
-        else if ( bResume && play( state, bLoop, 0.0f ) )
+        else if ( bResume && play( state, loopMode, 0.0f ) )
             player.setNormalizedTime( phase );
     }
 
@@ -852,7 +852,6 @@ namespace sw
         for ( LayerState& layer : _listLayer )
         {
             const float32 phase = layer._player.getCurrentNormalizedTime();
-            const bool    bLoop = layer._desc._bLoop == SW_TRUE;
             layer._player.stop();
             layer._clip.reset();
             layer._pMaskSkeleton = nullptr;
@@ -862,7 +861,7 @@ namespace sw
                 continue;
             }
             layer._clip = _mapClip[layer._desc._clipName];
-            layer._player.play( layer._clip.get(), bLoop );
+            (void)layer._player.play( layer._clip.get(), layer._desc._loopMode );
             layer._player.setNormalizedTime( phase );
         }
     }
@@ -910,15 +909,15 @@ namespace sw
         return ( it != _mapClip.end() ) ? it->second.get() : nullptr;
     }
 
-    bool SkeletalAnimatorComponent::play( const hashed_string& stateName, bool bLoop, float32 blendSeconds )
+    bool SkeletalAnimatorComponent::play( const hashed_string& stateName, LoopMode loopMode, float32 blendSeconds )
     {
         // 시작 때 요청한 클립을 읽는 중이다 — 그래프가 아직 없으니 재생을 미루고, 다 읽히면 한다(`runDeferredPlayback`). 없는 클립은 그때 오류가 난다.
         if ( _bClipsPending == SW_TRUE )
         {
-            _deferredPlayState = stateName;
-            _deferredPlayBlend = blendSeconds;
-            _bDeferredPlayLoop = bLoop ? SW_TRUE : SW_FALSE;
-            _bPlayDeferred     = SW_TRUE;
+            _deferredPlayState    = stateName;
+            _deferredPlayBlend    = blendSeconds;
+            _deferredPlayLoopMode = loopMode;
+            _bPlayDeferred        = SW_TRUE;
             return true;
         }
         const AnimationGraphNode* pNode = stateName.empty() ? _graph.findEntryNode() : _graph.findNodeByName( stateName.c_str() );
@@ -927,7 +926,7 @@ namespace sw
             updateBlendSpaceWeights( _listBlendSpace, _graphPlayer.getPlayer() );
         else if ( pNode == nullptr || pNode->hasPoseNode() == false )                          // 포즈 노드는 그래프를 읽을 때 지었다
             (void)preloadClip( pNode != nullptr ? hashed_string( pNode->_name ) : stateName ); // 못 찾으면 아래 play 가 오류를 남긴다
-        const bool bFound = _graphPlayer.play( stateName, bLoop, blendSeconds < 0.0f ? _blendSeconds : blendSeconds );
+        const bool bFound = _graphPlayer.play( stateName, loopMode, blendSeconds < 0.0f ? _blendSeconds : blendSeconds );
         _currentState     = _graphPlayer.getCurrentStateName().c_str();
         _stateTime        = 0.0f;
         if ( bFound == false && stateName.empty() == false )
@@ -971,6 +970,11 @@ namespace sw
 
     expected<uint32> SkeletalAnimatorComponent::addLayer( const AnimationLayerDef& desc )
     {
+        if ( desc._loopMode == LoopMode::PingPong )
+        {
+            SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerPingPong", "Animation layer '%#' cannot ping-pong; use Once or Loop", desc._clipName.c_str() );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the animation layer loop mode must be Once or Loop", desc._clipName.c_str() } );
+        }
         if ( preloadClip( desc._clipName ) == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerClipNot", "Animation layer clip '%#' was not found in '%#'", desc._clipName.c_str(), _animationSetPath.c_str() );
@@ -980,7 +984,7 @@ namespace sw
         layer._desc         = desc;
         layer._desc._weight = MathUtil::saturate( desc._weight ); // setLayerWeight 와 같은 제한
         layer._clip         = _mapClip[desc._clipName];
-        layer._player.play( layer._clip.get(), desc._bLoop == SW_TRUE );
+        (void)layer._player.play( layer._clip.get(), desc._loopMode );
         _listLayer.push_back( std::move( layer ) );
         return static_cast<uint32>( _listLayer.size() - 1 );
     }
@@ -996,7 +1000,7 @@ namespace sw
         if ( layerIndex >= _listLayer.size() )
             return;
         LayerState& layer = _listLayer[layerIndex];
-        layer._player.play( layer._clip.get(), layer._desc._bLoop == SW_TRUE );
+        (void)layer._player.play( layer._clip.get(), layer._desc._loopMode );
         // 반감기가 있으면 다음 평가가 끊긴 레이어 포즈에서 새 포즈로 이어 간다(얹은 적이 없으면 이어 갈 포즈가 없다).
         layer._bRestartPending = ( layer._desc._halfLifeSeconds > 0.0f && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
         if ( _pSkeletalMesh != nullptr )
@@ -1083,10 +1087,10 @@ namespace sw
         const IAnimationPlayable* pNext        = player.getNextPlayable();
         const bool                bLayered     = _listLayer.empty() == false || _listGraphLayer.empty() == false;
         const bool                bNotClip     = pPlaying == nullptr || findBlendSpaceState( pPlaying ) != nullptr || pPlaying->findPoseNode() != nullptr;
-        const bool                bNextNotClip = pNext != nullptr && ( findBlendSpaceState( pNext ) != nullptr || pNext->findPoseNode() != nullptr || player.isNextLooping() == false );
+        const bool                bNextNotClip = pNext != nullptr && ( findBlendSpaceState( pNext ) != nullptr || pNext->findPoseNode() != nullptr || player.getNextLoopMode() != LoopMode::Loop );
         // inertialization 중이면 남은 차이가 유닛마다 달라 묶음의 포즈와 같지 않다.
         const bool bInertializing = _inertializer.isActive() || _bInertializationPending == SW_TRUE;
-        const bool bNotShareable  = bNotClip || bNextNotClip || bInertializing || _bCarryingOver == SW_TRUE || player.isCurrentLooping() == false || bLayered ||
+        const bool bNotShareable  = bNotClip || bNextNotClip || bInertializing || _bCarryingOver == SW_TRUE || player.getCurrentLoopMode() != LoopMode::Loop || bLayered ||
                                    hasSequencerOverride();
         if ( bNotShareable )
             return false;

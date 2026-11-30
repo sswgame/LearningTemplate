@@ -103,7 +103,7 @@ namespace sw::editor
         {
             SpriteAnimatorComponent* pPrimaryAnimator = pPrimary->getComponent<SpriteAnimatorComponent>();
             if ( pPrimaryAnimator != nullptr )
-                pPrimaryAnimator->play( nodeNameStr, false );
+                pPrimaryAnimator->play( nodeNameStr, LoopMode::Once );
         }
 
         GameObjectManager* pManager = editor::getActiveObjectManager();
@@ -117,7 +117,7 @@ namespace sw::editor
             SpriteAnimatorComponent* pAnimator = pObject->getComponent<SpriteAnimatorComponent>();
             if ( EditorViewportPreviewInternal::matchesAnimationGraphPath( pAnimator, graphPath ) == false )
                 continue;
-            pAnimator->play( nodeNameStr, false );
+            pAnimator->play( nodeNameStr, LoopMode::Once );
         }
     }
 

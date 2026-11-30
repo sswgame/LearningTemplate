@@ -113,7 +113,7 @@ namespace sw
         /** @brief 이름이 일치하는 구간을 처음부터 재생합니다. 반복 여부는 클립의 구간이 정합니다(구간 이름이 없는 클립은 반복합니다). */
         void play( const string& animationName );
         /** @brief 이름이 일치하는 구간을 처음부터 재생합니다. 반복 여부를 직접 정합니다(그래프의 "끝나면 다음"은 반복하지 않습니다). */
-        void play( const string& animationName, bool loop );
+        void play( const string& animationName, LoopMode loopMode );
         FUNCTION( Category = "Playback", DisplayName = "Stop", CallInEditor )
         void stop();
         FUNCTION( Category = "Playback", DisplayName = "Pause", CallInEditor )
@@ -127,8 +127,9 @@ namespace sw
         void          setCurrentAnimation( const string& animation );
         const string& getAnimationGraphPath() const { return _animationGraphPath.path(); }
 
-        bool isRepeating() const;
-        void setRepeat( bool bLoop );
+        LoopMode getLoopMode() const;
+        /** @brief 지금 재생의 반복 방식을 바꿉니다. `PingPong` 은 오류를 남기고 false 입니다. */
+        bool setLoopMode( LoopMode loopMode );
 
         /** @brief 시간이 없는 프레임(0 ms)을 넘기는 속도입니다(초당 프레임). 클립 프레임에 시간이 있으면 그 값이 우선합니다. */
         float32 getFrameRate() const;
@@ -162,7 +163,7 @@ namespace sw
          * @brief 이름이 일치하는 구간(시작, 개수, 반복)을 클립에서 찾아 `_playable` 에 맞춥니다. 이름이 클립에 없으면 한 번 알리고 프레임 0 하나로 둡니다.
          * @return 클립이 정한 반복 여부입니다(구간 이름이 없는 클립은 반복).
          */
-        bool configurePlayable( const string& animationName );
+        LoopMode configurePlayable( const string& animationName );
         /** @brief 클립이 없을 때와 시간이 없는 프레임이 머무는 시간(1 / `_frameRate`)입니다. */
         float32 getFallbackFrameSeconds() const;
         /** @brief 스프라이트에 현재 프레임(구간 시작 + 현재 프레임)을 넘깁니다. */
@@ -199,8 +200,8 @@ namespace sw
                   Units = fps )
         float32                        _frameRate; ///< 4 바이트 칸끼리 둔다 - 8 바이트 정렬 칸 앞이면 구멍이 생긴다
         SW_TRANSIENT AnimationLODState _lodState;  ///< 마지막 LOD 판정
-        PROPERTY( Category = "Playback", DisplayName = "Loop", Tooltip = "Loop playback when reaching the end" )
-        uint8                  _bRepeat       : 1;
+        PROPERTY( Category = "Playback", DisplayName = "Loop Mode", Tooltip = "What playback does when reaching the end (Once or Loop; PingPong is rejected at begin play)" )
+        LoopMode               _loopMode;
         SW_TRANSIENT uint8     _bPlaying      : 1;
         SW_TRANSIENT uint8     _bPaused       : 1;
         SW_TRANSIENT uint8     _bGraphLoaded  : 1;

@@ -79,8 +79,8 @@ namespace sw
 
         /** @brief (IAnimationPlayable) 길이(초)를 반환합니다. */
         float32 getPlayLength() const override { return _duration; }
-        /** @brief (IAnimationPlayable) 데이터가 정한 반복 여부입니다. */
-        bool isLoopingByDefault() const override { return _bLoop == SW_TRUE; }
+        /** @brief (IAnimationPlayable) 데이터가 정한 반복 방식입니다. */
+        LoopMode getDefaultLoopMode() const override { return _loopMode; }
         /** @brief (IAnimationPlayable) 알림 트랙입니다. */
         const AnimationNotifyTrack* findNotifyTrack() const override { return _notifyTrack.isEmpty() ? nullptr : &_notifyTrack; }
 
@@ -99,7 +99,12 @@ namespace sw
         int32 getRootMotionTrack() const { return _rootMotionTrack; }
 
         void setName( const hashed_string& name ) { _name = name; }
-        void setLooping( bool bLoop ) { _bLoop = bLoop ? SW_TRUE : SW_FALSE; }
+        /** @brief 기본 반복 방식입니다. 쿠킹본이 반복 여부 한 비트만 담으므로 `PingPong` 은 받지 않는다. */
+        void setDefaultLoopMode( LoopMode loopMode )
+        {
+            SW_ASSERT( loopMode != LoopMode::PingPong );
+            _loopMode = loopMode;
+        }
         void setRootMotionTrack( int32 trackIndex ) { _rootMotionTrack = trackIndex; }
         /** @brief 알림을 하나 추가합니다(임포트와 테스트용). */
         void addNotify( const AnimationNotifyEvent& event ) { _notifyTrack.addEvent( event ); }
@@ -175,7 +180,7 @@ namespace sw
         float32                     _duration;
         int32                       _rootMotionTrack;
         AnimationCodecID            _codecID;
-        uint8                       _bLoop;
+        LoopMode                    _loopMode;
     };
 
     /** @brief 애니메이션 클립을 경로로 나눠 줍니다("AnimationClip"). 같은 클립을 쓰는 캐릭터 백 명이 파일을 백 번 읽지 않습니다. */

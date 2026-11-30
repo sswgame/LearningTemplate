@@ -455,27 +455,27 @@ namespace sw::editor
         _previewSeconds  = 0.0f;
     }
 
-    void SpriteClipViewModel::findPreviewRange( int32& outFirstFrame, int32& outFrameCount, bool& outLoop ) const
+    void SpriteClipViewModel::findPreviewRange( int32& outFirstFrame, int32& outFrameCount, LoopMode& outLoopMode ) const
     {
         outFirstFrame = 0;
         outFrameCount = _clip.getFrameCount();
-        outLoop       = true;
+        outLoopMode   = LoopMode::Loop;
         if ( SpriteClipViewModelInternal::isValidIndex( _clip._listAnimation, _selectedAnimation ) == false )
             return;
         const SpriteClipAnimation& animation = _clip._listAnimation[static_cast<size_t>( _selectedAnimation )];
         outFirstFrame                        = MathUtil::clamp( animation._firstFrame, 0, outFrameCount );
         outFrameCount                        = MathUtil::clamp( animation._frameCount, 0, outFrameCount - outFirstFrame );
-        outLoop                              = animation._bLoop == SW_TRUE;
+        outLoopMode                          = animation._loopMode;
     }
 
     void SpriteClipViewModel::advancePreview( float32 deltaSeconds )
     {
         if ( isPreviewPlaying() == false )
             return;
-        int32 firstFrame{ 0 };
-        int32 frameCount{ 0 };
-        bool  bLoop{ true };
-        findPreviewRange( firstFrame, frameCount, bLoop );
+        int32    firstFrame{ 0 };
+        int32    frameCount{ 0 };
+        LoopMode loopMode{ LoopMode::Loop };
+        findPreviewRange( firstFrame, frameCount, loopMode );
         float32 totalSeconds{ 0.0f };
         for ( int32 frameIndex = firstFrame; frameIndex < firstFrame + frameCount; ++frameIndex )
         {
@@ -489,7 +489,7 @@ namespace sw::editor
         _previewSeconds += deltaSeconds;
         if ( _previewSeconds < totalSeconds )
             return;
-        if ( bLoop )
+        if ( loopMode == LoopMode::Loop )
         {
             _previewSeconds = MathUtil::fmod( _previewSeconds, totalSeconds );
             return;
@@ -500,10 +500,10 @@ namespace sw::editor
 
     int32 SpriteClipViewModel::getPreviewFrame() const
     {
-        int32 firstFrame{ 0 };
-        int32 frameCount{ 0 };
-        bool  bLoop{ true };
-        findPreviewRange( firstFrame, frameCount, bLoop );
+        int32    firstFrame{ 0 };
+        int32    frameCount{ 0 };
+        LoopMode loopMode{ LoopMode::Loop };
+        findPreviewRange( firstFrame, frameCount, loopMode );
         if ( frameCount <= 0 )
             return -1;
         float32 remainingSeconds = _previewSeconds;
@@ -661,12 +661,12 @@ namespace sw::editor
         return true;
     }
 
-    bool SpriteClipViewModel::setSelectedAnimationLoop( bool bLoop )
+    bool SpriteClipViewModel::setSelectedAnimationLoopMode( LoopMode loopMode )
     {
         SpriteClipAnimation* const pAnimation = editSelectedAnimation();
         if ( pAnimation == nullptr )
             return false;
-        pAnimation->_bLoop = bLoop ? SW_TRUE : SW_FALSE;
+        pAnimation->_loopMode = loopMode;
         recordDocumentEdit( "Edit Sprite Animation" );
         return true;
     }
