@@ -56,9 +56,9 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _downedVisibility, toHUDVisibility( bDowned ) );
     }
 
-    void BattleRoyaleHUDViewModel::setResult( bool bWon, bool bLost )
+    void BattleRoyaleHUDViewModel::setResult( MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( bWon ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( bLost ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( result != MatchResult::Ongoing && result != MatchResult::Win ) );
     }
 } // namespace sw

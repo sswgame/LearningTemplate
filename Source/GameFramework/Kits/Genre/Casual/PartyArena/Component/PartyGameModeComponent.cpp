@@ -187,7 +187,7 @@ namespace sw
     {
         _winner = winner;
         _phase  = PartyGamePhase::Finished;
-        endMatch( hashed_string( _winner == kLocalPlayer ? kWinResult : kLoseResult ) );
+        endMatch( _winner == kLocalPlayer ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( _winner == kLocalPlayer ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "PartyArena.Finished", "[PartyArena] the series is over - winner %#", _winner );
     }

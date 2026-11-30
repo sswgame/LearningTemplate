@@ -226,7 +226,7 @@ namespace sw
             getSoundQueue().queueEvent( _closeSound );
             return;
         }
-        endMatch( hashed_string( _targetProfit <= _totalProfit ? kWinResult : kLoseResult ) );
+        endMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
         if ( _targetProfit <= _totalProfit )
         {
             _phase = RestaurantPhase::Victory;

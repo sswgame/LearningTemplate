@@ -94,7 +94,7 @@ namespace sw
 
     bool ActionCombatGameModeComponent::isAcceptingInput() const
     {
-        return isStarted() && _phase != ActionCombatPhase::Victory && _phase != ActionCombatPhase::Defeat;
+        return isStarted() && isMatchEnded() == false;
     }
 
     bool ActionCombatGameModeComponent::submitPlayerInput( float2 move, bool bAttackPressed, bool bDashPressed )
@@ -133,8 +133,7 @@ namespace sw
         if ( DepletingValue::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
         {
             _room.onPlayerDefeated();
-            _phase = ActionCombatPhase::Defeat;
-            endMatch( hashed_string( kLoseResult ) );
+            endMatch( MatchResult::Lose );
             SW_LOG_INFO_ID( "ActionCombat.Defeat", "[ActionCombat] the player fell" );
             return;
         }
@@ -147,8 +146,7 @@ namespace sw
             SW_LOG_INFO_ID( "ActionCombat.HallCleared", "[ActionCombat] hall cleared, boss in %# s", _bossDelaySeconds );
             return;
         }
-        _phase = ActionCombatPhase::Victory;
-        endMatch( hashed_string( kWinResult ) );
+        endMatch( MatchResult::Win );
         SW_LOG_INFO_ID( "ActionCombat.Victory", "[ActionCombat] boss defeated (%#) with %# HP left", result._bBossDefeated == SW_TRUE ? "boss" : "room", _playerHP );
     }
 
@@ -171,7 +169,7 @@ namespace sw
 
     void ActionCombatGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _phase != ActionCombatPhase::Victory || _victoryHeal <= 0 )
+        if ( getMatchResult() != MatchResult::Win || _victoryHeal <= 0 )
             return;
         outListValue.push_back( MinigameResultValue{ hashed_string( ActionCombatGameModeComponentInternal::kHealValue ), _victoryHeal } );
     }

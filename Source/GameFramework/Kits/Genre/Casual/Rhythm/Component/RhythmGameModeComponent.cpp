@@ -123,7 +123,7 @@ namespace sw
         _session.update( _musicTime );
         reportEvents();
         if ( _session.isFinished() )
-            endMatch( hashed_string( _session.getState() == MatchResult::Win ? kWinResult : kLoseResult ) );
+            endMatch( _session.getState() == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
     }
 
     void RhythmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

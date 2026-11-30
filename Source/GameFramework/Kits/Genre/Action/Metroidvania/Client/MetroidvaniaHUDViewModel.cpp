@@ -38,9 +38,13 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _completion, static_cast<int32>( completionPercent ) );
     }
 
-    void MetroidvaniaHUDViewModel::setResult( bool bDead, bool bWon )
+    void MetroidvaniaHUDViewModel::setHints( bool bDead )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _deadVisibility, toHUDVisibility( bDead ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( bWon ) );
+    }
+
+    void MetroidvaniaHUDViewModel::setResult( MatchResult result )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( result == MatchResult::Win ) );
     }
 } // namespace sw

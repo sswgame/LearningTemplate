@@ -235,11 +235,10 @@ namespace sw
         const MechPilot* const pPilot = director.getWorld().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;
-        const bool bEnded = director.getWorld().isEnded();
         _hudViewModel->setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.getPlayerAmmo() ); // 부스트는 열이 차는 과열형이다
         _hudViewModel->setTeamGauge( director.getPlayerGauge(), director.getEnemyGauge() );
         _hudViewModel->setHints( pPilot->_boost.isOverheated(), pPilot->_state == MechPilotState::Destroyed );
-        _hudViewModel->setResult( director.hasWon(), bEnded && director.hasWon() == false );
+        _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw
 

@@ -78,8 +78,6 @@ namespace sw
         int32          getEnemyGauge() const { return _world.getTeamGauge( kEnemyTeam ); }
         /** @brief 판이 끝났으면 1 입니다. */
         int32 getEnded() const { return _world.isEnded() ? 1 : 0; }
-        /** @brief 플레이어 팀이 이겼으면 true 입니다(끝난 뒤). */
-        bool hasWon() const { return _world.isEnded() && _world.getMatch().getWinningTeam() == kPlayerTeam; }
 
     protected:
         [[nodiscard]] bool startGame() override;

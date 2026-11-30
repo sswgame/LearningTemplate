@@ -27,8 +27,8 @@
 #include "GameFramework/Kits/Genre/Action/Fighting/FightingMatch.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
-#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
 
 namespace sw
 {
@@ -72,9 +72,7 @@ namespace sw
         int32   getOpponentRounds() const { return _match.getRoundWins( kOpponent ); }
         int32   getRound() const { return _match.getRound(); }
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음). */
-        int32 getMatchWinner() const { return _match.getMatchWinner(); }
-        /** @brief 대전 결과를 플레이어 쪽에서 본 이름입니다(`getMatchWinner` 의 번호 대신). */
-        MatchResult  getMatchResult() const;
+        int32        getMatchWinner() const { return _match.getMatchWinner(); }
         FighterState getPlayerState() const { return _match.getFighter( kPlayer )._state; }
 
     protected:

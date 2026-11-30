@@ -44,13 +44,12 @@
 
 namespace sw
 {
-    /** @brief 판의 단계입니다(감시 값 `Metroidvania.Phase` 의 수). */
+    /** @brief 판의 진행 단계입니다(감시 값 `Metroidvania.Phase` 의 수). 판의 끝은 베이스의 결과(`getMatchResult`)다. */
     ENUM()
     enum class MetroidvaniaPhase : uint8
     {
         Explore = 0, ///< 탐험 · 전투
-        Dead,        ///< 죽어 되살아나기를 기다린다
-        Won          ///< 목표를 이뤘다
+        Dead         ///< 죽어 되살아나기를 기다린다
     };
 
     /** @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. */
@@ -104,7 +103,7 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 이기기 전이라 입력 명령을 받으면 true 입니다(죽어 있는 동안도 받는다). */
-        bool                              isAcceptingInput() const override { return isStarted() && _phase != MetroidvaniaPhase::Won; }
+        bool                              isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
         const PlatformerMotor2D&          getMotor() const { return _motor; }
         const MetroidvaniaDuelist&        getPlayer() const { return _player; }
         const MetroidvaniaDeathRestState& getDeathRest() const { return _deathRest; }

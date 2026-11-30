@@ -16,7 +16,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
-#include "GameFramework/Runtime/Gameplay/Match/MatchResult.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 
 namespace sw
 {

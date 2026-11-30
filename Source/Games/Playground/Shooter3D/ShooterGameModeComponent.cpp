@@ -57,7 +57,6 @@ namespace sw
             }
             /** @brief 플레이어 통계 id 입니다(`game/playground/data/playground.stats.xml`). */
             /** @brief 매치 결과 이름과 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
-            static constexpr const utf8* kResultDown        = "down";
             static constexpr const utf8* kValueKills        = "kills";
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
@@ -334,7 +333,7 @@ namespace sw
         if ( bServer || pActive == nullptr || pActive->isMatch() == false || pFlow->isObserving() )
             return false;
         setResultKillCount( killCount );
-        endMatch( hashed_string( ShooterGameModeComponentInternal::kResultDown ) );
+        endMatch( MatchResult::Lose );
         return true;
     }
 

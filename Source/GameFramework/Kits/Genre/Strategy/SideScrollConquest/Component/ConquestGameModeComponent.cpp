@@ -162,7 +162,7 @@ namespace sw
         reportEvents();
         if ( _world.isVictory() == false && _world.isDefeat() == false )
             return;
-        endMatch( hashed_string( _world.isVictory() ? kWinResult : kLoseResult ) );
+        endMatch( _world.isVictory() ? MatchResult::Win : MatchResult::Lose );
     }
 
     void ConquestGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

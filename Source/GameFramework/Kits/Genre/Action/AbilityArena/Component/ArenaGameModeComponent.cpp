@@ -222,10 +222,8 @@ namespace sw
         float32              nearestDistance = maxRange;
         for ( size_t viewIndex = 0; viewIndex < _listUnitView.size(); ++viewIndex )
         {
-            const ArenaUnitView& candidate = pView[viewIndex];
-            const bool           bHostile  = ( pFrom->_bPlayerTeam == SW_TRUE && candidate._bEnemyTeam == SW_TRUE ) ||
-                                  ( pFrom->_bEnemyTeam == SW_TRUE && candidate._bPlayerTeam == SW_TRUE );
-            const bool bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || bHostile == false;
+            const ArenaUnitView& candidate         = pView[viewIndex];
+            const bool           bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || isHostileTeam( pFrom->_team, candidate._team ) == false;
             if ( bNotHostileTarget )
                 continue;
             const float32 distance = float3::getDistance( pFrom->_position._value, candidate._position._value );
@@ -290,7 +288,7 @@ namespace sw
         request._projectileID = projectileID;
         request._origin       = pFromView->_position._value;
         request._direction    = facing;
-        request._bFromPlayer  = from.getOwnedTagCounts().hasMatchingTag( "Team.Player"_tag ) ? SW_TRUE : SW_FALSE;
+        request._team         = pFromView->_team;
         // 어빌리티는 워커(유닛의 틱)에서 쏘고, 오브젝트는 틱이 끝난 뒤 게임 스레드에서 스폰한다. 그 사이 디렉터가 사라질 수 있으니 핸들로 다시 찾는다.
         const TComponentHandle<ArenaGameModeComponent> self{ this };
         pManager->executeOrDeferPostTickOnScene( [self, request]( GameObjectManager& sceneManager )
@@ -501,13 +499,13 @@ namespace sw
         const ResolvedShot shot       = ResolvedShot::resolve( *pProjectile, {}, {} );
         const float3       origin     = request._origin + request._direction * ( _unitRadius + shot._radius );
         ProjectileState    projectile = ProjectileState::launch( shot, origin, request._direction, 0.0f ); // 바닥 평면에 묶여 중력은 의미가 없다
-        projectile._team              = request._bFromPlayer == SW_TRUE ? ArenaProjectileQuery::kTeamPlayer : ArenaProjectileQuery::kTeamEnemy;
+        projectile._team              = request._team;
         ProjectileCargo cargo;
         cargo._damageEffect = request._damageEffect;
         cargo._extraEffect  = request._extraEffect;
         cargo._projectileID = _projectiles.spawn( projectile );
         _listProjectileCargo.push_back( cargo );
-        if ( request._bFromPlayer == SW_TRUE )
+        if ( request._team == ArenaUnitView::kPlayerTeam )
             ++_playerShotCount;
     }
 
@@ -633,13 +631,15 @@ namespace sw
             if ( pMesh == nullptr || pAbilitySystem == nullptr )
                 continue;
             ArenaUnitView view;
-            view._object      = unit._object;
-            view._unitID      = unit._unitID;
-            view._position    = AbsolutePosition{ pManager->getWorldOrigin().toAbsolute( pMesh->getWorldPosition() ) };
-            view._kind        = unit._kind;
-            view._bAlive      = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
-            view._bPlayerTeam = pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "Team.Player"_tag ) ? SW_TRUE : SW_FALSE;
-            view._bEnemyTeam  = pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "Team.Enemy"_tag ) ? SW_TRUE : SW_FALSE;
+            view._object   = unit._object;
+            view._unitID   = unit._unitID;
+            view._position = AbsolutePosition{ pManager->getWorldOrigin().toAbsolute( pMesh->getWorldPosition() ) };
+            view._kind     = unit._kind;
+            view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
+            if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "Team.Player"_tag ) )
+                view._team = ArenaUnitView::kPlayerTeam;
+            else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( "Team.Enemy"_tag ) )
+                view._team = ArenaUnitView::kEnemyTeam;
             _listUnitView.push_back( view );
             if ( unit._kind == ArenaUnitKind::Player && bFocusSet == false )
             {

@@ -19,13 +19,6 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "AHGM" };
             static constexpr int32      kPlayer       = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
             static constexpr int32      kMaxSurvivors = 32; ///< 사람 비트(`_humanMask`)에 들어가는 수
-
-            static const utf8* findResultName( MatchResult result )
-            {
-                if ( result == MatchResult::Win )
-                    return MatchGameModeComponent::kWinResult;
-                return result == MatchResult::Draw ? MatchGameModeComponent::kDrawResult : MatchGameModeComponent::kLoseResult;
-            }
         };
     } // namespace
 
@@ -44,7 +37,6 @@ namespace sw
         , _listEvent{}
         , _killerRelease{}
         , _humanMask{ 0 }
-        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -222,14 +214,12 @@ namespace sw
         if ( _match.isEnded() == false )
             return;
         const optional<int32> winner = _match.getMatch().getWinningTeam();
+        MatchResult           result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
         if ( winner == _match.getSurvivorTeam() )
-            _result = MatchResult::Win;
-        else
-            _result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
-        endMatch( hashed_string( AsymmetricHorrorGameModeComponentInternal::findResultName( _result ) ) );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
-        SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", AsymmetricHorrorGameModeComponentInternal::findResultName( _result ), countEscaped(),
-                        countSacrificed() );
+            result = MatchResult::Win;
+        endMatch( result );
+        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
+        SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", findResultName( result ), countEscaped(), countSacrificed() );
     }
 
     void AsymmetricHorrorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

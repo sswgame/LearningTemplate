@@ -24,6 +24,7 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( metroidvaniaPhase, "Metroidvania.Phase", "MetroidvaniaPhase name of the metroidvania game", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getPhase, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( metroidvaniaResult, "Metroidvania.Result", "MatchResult name of the metroidvania game", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( metroidvaniaPlayerX, "Metroidvania.PlayerX", "Player body X (m)", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getPlayerX, Simulation );
     SW_AUTOMATION_GETTER_WATCH( metroidvaniaAbilities, "Metroidvania.Abilities", "Abilities gained", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getAbilityCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( metroidvaniaCurrency, "Metroidvania.Currency", "Currency carried", MetroidvaniaGameModeComponent, &MetroidvaniaGameModeComponent::getCurrency, Simulation );

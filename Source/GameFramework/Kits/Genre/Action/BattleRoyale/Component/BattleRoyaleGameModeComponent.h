@@ -106,9 +106,7 @@ namespace sw
         const ItemDef* findPlayerWeaponItem() const;
         int32          getPlayerMagazine() const { return _listPerson.empty() ? 0 : _listPerson[kPlayer]._weapon.getMagazineAmmo(); }
         /** @brief 플레이어가 든 총에 더 넣을 탄(예비탄과 인벤토리)입니다. */
-        int32 getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
-        /** @brief 플레이어 분대가 이겼으면 true 입니다(끝난 뒤). */
-        bool                  hasWon() const { return _phase == BattleRoyalePhase::Ended && _match.getMatchState().getWinningTeam() == kPlayerSquad; }
+        int32                 getPlayerSpareAmmo() const { return _listPerson.empty() ? 0 : countSpareAmmo( kPlayer ); }
         BattleRoyalePhase     getMatchPhase() const { return _phase; }
         BattleRoyalePhase     getPhase() const { return _phase; }
         int32                 getRemaining() const { return _match.countRemainingPlayers(); }
