@@ -6,31 +6,29 @@
 # 요청은 표본만 굽는다(`-cook-shaders-sample` — 규칙 `Config/Dev/DevConfig.json:_shaderCookSample`): 소스 · 진입점 · 스테이지 · 퍼뮤테이션 define 의 값마다 한 번이라 굽기 경로의 갈래
 # (그래픽 · 컴퓨트 · 지오메트리 · 테셀레이션, 퍼뮤테이션 유무, 도메인 · 머티리얼 그래프 생성물)를 모두 지난다. Tint 변환이 까다로운 컴퓨트(vfx_simulate · mesh_morph · scene_voxelize)도 소스 축에 든다.
 # 네 형식 모든 요청을 빈 캐시에서 굽기는 Debug 에서 한 시간을 넘었다(2026-11-09). 모든 요청의 컴파일은 배포 쿠킹(CookAssets — 팩마다 굽고 판정한다, shipping-check)이 본다.
-# 표본은 빈 스테이징에만 굽으므로(쿠커가 요청 밖 바이너리를 지운다) 형식마다 제 스테이징(COOKED_DIR/<형식>)이다. DDC 는 형식이 키에 들어 함께 쓴다.
+# 형식을 모두 한 프로세스에 넘긴다(`-dx12 -vk …`): 요청 열거(7 만 8 천 요청, ASan 51 초)를 굽기 · 판정에 한 번씩만 한다. 형식마다 굽고 판정하면 열 번이었다.
+# 한 번에 구우므로 스테이징도 하나다(표본은 빈 스테이징에만 굽는다 — 형식 폴더 `<도메인>/shaders/bin/<rhi>` 는 형식마다 따로다). 형식 폴더가 비었는지는 판정이 본다(`was never cooked`).
 # 입력: APP · DDC_DIR · COOKED_DIR · LOG_DIR(모두 절대 경로), FORMATS(쉼표로 나눈 명령줄 백엔드 이름 — `dx12,vk,gl,wgpu,dx11`, CookContract.json 의 command_line_name).
 if(NOT FORMATS)
 	message(FATAL_ERROR "FORMATS is empty - pass the command-line backend names to cook (CookContract.json command_line_name)")
 endif()
 string(REPLACE "," ";" FORMATS "${FORMATS}")
+list(TRANSFORM FORMATS PREPEND "-" OUTPUT_VARIABLE list_backend_argument)
 file(REMOVE_RECURSE "${DDC_DIR}" "${COOKED_DIR}")
 set(stage_argument_cook -cook-shaders-sample)
 set(stage_argument_verify "")
-foreach(format IN LISTS FORMATS)
-	foreach(stage cook verify)
-		set(log_file "${LOG_DIR}/ShaderCacheSubsystem.${format}.${stage}.log")
-		execute_process(
-			COMMAND "${APP}" --${stage}-shaders ${stage_argument_${stage}} -${format} "--cooked-dir=${COOKED_DIR}/${format}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${log_file}"
-			RESULT_VARIABLE exit_code)
-		if(NOT exit_code EQUAL 0)
-			message(FATAL_ERROR "--${stage}-shaders -${format} exited ${exit_code} after both shader caches were removed - see ${log_file}")
-		endif()
-	endforeach()
-	file(GLOB_RECURSE list_file "${COOKED_DIR}/${format}/*")
-	if(NOT list_file)
-		message(FATAL_ERROR "the cooked folder ${COOKED_DIR}/${format} is still empty after cooking")
+foreach(stage cook verify)
+	set(log_file "${LOG_DIR}/ShaderCacheSubsystem.${stage}.log")
+	execute_process(
+		COMMAND "${APP}" --${stage}-shaders ${stage_argument_${stage}} ${list_backend_argument} "--cooked-dir=${COOKED_DIR}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${log_file}"
+		RESULT_VARIABLE exit_code)
+	if(NOT exit_code EQUAL 0)
+		message(FATAL_ERROR "--${stage}-shaders ${list_backend_argument} exited ${exit_code} after both shader caches were removed - see ${log_file}")
 	endif()
 endforeach()
-file(GLOB_RECURSE list_file "${DDC_DIR}/*")
-if(NOT list_file)
-	message(FATAL_ERROR "the shader DDC ${DDC_DIR} is still empty after cooking")
-endif()
+foreach(cache_dir IN ITEMS "${COOKED_DIR}" "${DDC_DIR}")
+	file(GLOB_RECURSE list_file "${cache_dir}/*")
+	if(NOT list_file)
+		message(FATAL_ERROR "the shader cache ${cache_dir} is still empty after cooking")
+	endif()
+endforeach()

@@ -10,7 +10,6 @@
 #include "DevTools/Cook/SceneCooker.h"
 #include "DevTools/Cook/ShippedRenderLayer.h"
 
-#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 
 namespace sw
@@ -21,19 +20,19 @@ namespace sw
         class ShaderCookService final : public IShaderCookService
         {
         public:
-            bool cookAllShaders( const AbsolutePath& cookedDir, ShaderTargetFormat format, ShaderCookScope scope, const unordered_set<string>* pReachedAsset ) override
+            bool cookAllShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat, ShaderCookScope scope, const unordered_set<string>* pReachedAsset ) override
             {
-                const ShaderCookSummary summary = ShaderCookDriver::cookAllShaders( cookedDir, {}, format, scope, pReachedAsset );
+                const ShaderCookSummary summary = ShaderCookDriver::cookAllShaders( cookedDir, {}, listFormat, scope, pReachedAsset );
                 return summary.isClean();
             }
 
-            bool verifyCookedShaders( const AbsolutePath& cookedDir, ShaderTargetFormat format, const unordered_set<string>* pReachedAsset ) override
+            bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listFormat, const unordered_set<string>* pReachedAsset ) override
             {
                 vector<string> listProblem;
-                ShaderCookDriver::verifyCookedShaders( cookedDir, format, pReachedAsset, listProblem );
+                ShaderCookDriver::verifyCookedShaders( cookedDir, listFormat, pReachedAsset, listProblem );
                 for ( const string& problem : listProblem )
                 {
-                    SW_LOG_ERROR_ID( "Headless.ShaderCookProblem", "[%#] %#", ShaderCooker::getSubfolderForFormat( format ), problem );
+                    SW_LOG_ERROR_ID( "Headless.ShaderCookProblem", "%#", problem ); // 폴더 문제는 형식 폴더(`.../shaders/bin/<rhi>`)를 앞에 단다
                 }
                 return listProblem.empty();
             }
