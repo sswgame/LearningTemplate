@@ -50,7 +50,7 @@ namespace sw::editor
         , _previewPath{}
         , _pendingEdit{}
         , _previewFramesLeft{ 0 }
-        , _selectedNode{ -1 }
+        , _selectedNode{}
         , _pendingPlacedNode{ -1 }
         , _placingNode{ -1 }
         , _bCompileDirty{ SW_TRUE }
@@ -67,7 +67,7 @@ namespace sw::editor
 
     bool MaterialGraphViewModel::load( string_view path )
     {
-        _selectedNode      = -1;
+        _selectedNode.select( ListSelection::kNone );
         _pendingPlacedNode = -1;
         _placingNode       = -1;
         _pendingEdit       = MaterialGraphEdit{};
@@ -88,7 +88,7 @@ namespace sw::editor
 
     void MaterialGraphViewModel::restore( string_view xmlText )
     {
-        _selectedNode      = -1;
+        _selectedNode.clear();
         _pendingPlacedNode = -1;
         _placingNode       = -1;
         if ( _graph.loadFromDetachedText( xmlText, "<undo>" ) == false )
@@ -248,8 +248,8 @@ namespace sw::editor
         }
         _graph._listNode.push_back( std::move( node ) );
         const int32 nodeIndex = static_cast<int32>( _graph._listNode.size() ) - 1;
-        _selectedNode         = nodeIndex;
-        _pendingPlacedNode    = nodeIndex;
+        _selectedNode.select( nodeIndex );
+        _pendingPlacedNode = nodeIndex;
         rebuildPins();
         recordEdit( "Add Material Graph Node", true );
         return true;
@@ -273,7 +273,7 @@ namespace sw::editor
             VectorUtil::removeIf( node._listLink, [&listRemoved]( const MaterialGraphLink& link )
             { return VectorUtil::contains( listRemoved, link._fromNode ); } );
         }
-        _selectedNode      = -1;
+        _selectedNode.clear();
         _pendingPlacedNode = -1;
         _placingNode       = -1;
         rebuildPins();
@@ -301,7 +301,7 @@ namespace sw::editor
     void MaterialGraphViewModel::selectNodeByID( uint32 nodeID )
     {
         const bool bInRange = 1 <= nodeID && nodeID <= static_cast<uint32>( _graph._listNode.size() );
-        _selectedNode       = bInRange ? nodeID - 1 : -1;
+        _selectedNode.select( bInRange ? static_cast<int32>( nodeID ) - 1 : ListSelection::kNone );
     }
 
     string MaterialGraphViewModel::readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const

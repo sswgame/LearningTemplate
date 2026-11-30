@@ -147,8 +147,8 @@ namespace sw::editor
     MemoryViewModel::MemoryViewModel()
         : _listSnapshot{}
         , _listSnapshotHeap{}
-        , _currentIndex{ kMemoryNoSnapshot }
-        , _compareIndex{ kMemoryNoSnapshot }
+        , _currentIndex{}
+        , _compareIndex{}
         , _sheet{ MemorySheetKind::Tags }
         , _sortColumn{ MemorySheetSchema::find( MemorySheetKind::Tags )._sizeColumn }
         , _nameFilter{}
@@ -297,12 +297,12 @@ namespace sw::editor
     {
         outListOption.clear();
         const MemorySheetSchema& schema = MemorySheetSchema::find( _sheet );
-        if ( schema._filterColumn == kMemoryNoColumn || _currentIndex < 0 )
+        if ( schema._filterColumn == kMemoryNoColumn || _currentIndex.isSet() == false )
             return;
         if ( isCompareMode() && schema._pColumn[schema._filterColumn]._role != MemoryColumnRole::Key )
             return; // 비교 표에는 키 칸만 남는다
         vector<string> listValue;
-        for ( const MemoryRow& row : _listSnapshot[static_cast<size_t>( _currentIndex )]->getSheet( _sheet )._listRow )
+        for ( const MemoryRow& row : _listSnapshot[static_cast<size_t>( _currentIndex.get() )]->getSheet( _sheet )._listRow )
         {
             if ( schema._filterColumn < row._listCell.size() )
                 listValue.push_back( row._listCell[schema._filterColumn]._text );
@@ -342,8 +342,8 @@ namespace sw::editor
             labelBuilder.appendFormat( "%# · %#", pSnapshot->_label, pSnapshot->_source );
             outState._listSnapshotLabel.push_back( string( labelBuilder.view() ) );
         }
-        outState._currentIndex     = _currentIndex;
-        outState._compareIndex     = isCompareMode() ? _compareIndex : kMemoryNoSnapshot;
+        outState._currentIndex     = _currentIndex.get();
+        outState._compareIndex     = isCompareMode() ? _compareIndex.get() : ListSelection::kNone;
         outState._bCompareMode     = isCompareMode() ? SW_TRUE : SW_FALSE;
         outState._sheet            = _sheet;
         outState._sortColumn       = _sortColumn;
@@ -356,15 +356,15 @@ namespace sw::editor
         outState._listFilterOption.clear();
         outState._sheetRowCount = 0;
         _visibleRowCount        = 0;
-        if ( _currentIndex < 0 )
+        if ( _currentIndex.isSet() == false )
             return;
 
-        const MemorySnapshot& snapshot                    = *_listSnapshot[static_cast<size_t>( _currentIndex )];
+        const MemorySnapshot& snapshot                    = *_listSnapshot[static_cast<size_t>( _currentIndex.get() )];
         outState._cpuText                                 = formatBytes( snapshot._cpuLiveBytes );
         outState._gpuText                                 = formatBytes( snapshot._gpuLiveBytes );
         outState._gpuDescription                          = snapshot._gpuDescription;
         outState._source                                  = snapshot._source;
-        const optional<vector<RHIMemoryHeapStats>>& heaps = _listSnapshotHeap[static_cast<size_t>( _currentIndex )];
+        const optional<vector<RHIMemoryHeapStats>>& heaps = _listSnapshotHeap[static_cast<size_t>( _currentIndex.get() )];
         outState._listHeapRow.clear();
         if ( heaps.has_value() )
             buildHeapRows( *heaps, outState._listHeapRow );
@@ -393,7 +393,7 @@ namespace sw::editor
         const string_view filterText = _filterIndex > 0 ? string_view{ outState._listFilterOption[_filterIndex] } : string_view{};
         if ( isCompareMode() )
         {
-            const MemorySheetDiff diff = MemorySheetDiff::compare( *_listSnapshot[static_cast<size_t>( _compareIndex )], snapshot, _sheet );
+            const MemorySheetDiff diff = MemorySheetDiff::compare( *_listSnapshot[static_cast<size_t>( _compareIndex.get() )], snapshot, _sheet );
             outState._sheetRowCount    = static_cast<uint32>( diff._listRow.size() );
             buildDiffTable( diff, _sortColumn, _sortOrder, _nameFilter, filterText, outState._listColumn, outState._listRow );
         }
@@ -411,11 +411,11 @@ namespace sw::editor
         {
             _listSnapshot.erase( _listSnapshot.begin() );
             _listSnapshotHeap.erase( _listSnapshotHeap.begin() );
-            _compareIndex = _compareIndex > 0 ? _compareIndex - 1 : kMemoryNoSnapshot;
+            _compareIndex.onErased( 0 );
         }
         _listSnapshot.push_back( make_shared<const MemorySnapshot>( std::move( snapshot ) ) );
         _listSnapshotHeap.push_back( nullopt );
-        _currentIndex = static_cast<int32>( _listSnapshot.size() ) - 1;
+        _currentIndex.select( static_cast<int32>( _listSnapshot.size() ) - 1 );
     }
 
     void MemoryViewModel::captureLocal()
@@ -474,19 +474,19 @@ namespace sw::editor
     {
         if ( index < 0 || index >= static_cast<int32>( _listSnapshot.size() ) )
             return;
-        _currentIndex = index;
+        _currentIndex.select( index );
     }
 
     void MemoryViewModel::setCompareIndex( int32 index )
     {
-        _compareIndex = index >= 0 && index < static_cast<int32>( _listSnapshot.size() ) ? index : kMemoryNoSnapshot;
+        _compareIndex.select( index >= 0 && index < static_cast<int32>( _listSnapshot.size() ) ? index : ListSelection::kNone );
         selectSheet( _sheet ); // 칸이 바뀌므로 정렬 · 거르기를 처음으로
     }
 
     void MemoryViewModel::compareWithPrevious()
     {
-        if ( _currentIndex > 0 )
-            setCompareIndex( _currentIndex - 1 );
+        if ( _currentIndex.get() > 0 )
+            setCompareIndex( _currentIndex.get() - 1 );
     }
 
     void MemoryViewModel::selectSheet( MemorySheetKind sheet )
@@ -541,18 +541,18 @@ namespace sw::editor
 
     void MemoryViewModel::exportTable()
     {
-        if ( _currentIndex < 0 )
+        if ( _currentIndex.isSet() == false )
             return;
         const AbsolutePath folder = reserveExportFolder();
         if ( folder.empty() )
             return;
-        const MemorySnapshot& snapshot = *_listSnapshot[static_cast<size_t>( _currentIndex )];
+        const MemorySnapshot& snapshot = *_listSnapshot[static_cast<size_t>( _currentIndex.get() )];
         const string_view     name{ MemorySheetSchema::find( _sheet )._pName };
         MemoryExportRequest   request{};
         request._folder = folder;
         if ( isCompareMode() )
         {
-            request._table = MemorySnapshotExport::makeDiffTable( MemorySheetDiff::compare( *_listSnapshot[static_cast<size_t>( _compareIndex )], snapshot, _sheet ) );
+            request._table = MemorySnapshotExport::makeDiffTable( MemorySheetDiff::compare( *_listSnapshot[static_cast<size_t>( _compareIndex.get() )], snapshot, _sheet ) );
             StringBuilder<constant::buffer::kMax256> fileNameBuilder;
             fileNameBuilder.appendFormat( "%#-Compare.csv", name );
             request._fileName = string( fileNameBuilder.view() );
@@ -569,13 +569,13 @@ namespace sw::editor
 
     void MemoryViewModel::exportSnapshot()
     {
-        if ( _currentIndex < 0 )
+        if ( _currentIndex.isSet() == false )
             return;
         const AbsolutePath folder = reserveExportFolder();
         if ( folder.empty() )
             return;
         MemoryExportRequest request{};
-        request._pSnapshot      = _listSnapshot[static_cast<size_t>( _currentIndex )];
+        request._pSnapshot      = _listSnapshot[static_cast<size_t>( _currentIndex.get() )];
         request._folder         = folder;
         request._bWholeSnapshot = SW_TRUE;
         _exportJob.request( std::move( request ) );

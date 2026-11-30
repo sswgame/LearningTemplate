@@ -14,6 +14,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/Commands/Asset/LocalizationSheet.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
@@ -89,7 +90,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         bool                  isLocalizationLoaded() const { return _bLocalizationLoaded; }
         const vector<string>& getLocalizationProjects() const { return _listLocalizationProject; }
-        int32                 getSelectedProjectIndex() const { return _selectedProjectIndex; }
+        int32                 getSelectedProjectIndex() const { return _selectedProjectIndex.get(); }
         /** @brief 프로젝트 목록을 바꿉니다. 고른 번호가 목록 밖이면 0 번으로 돌아갑니다. */
         void setLocalizationProjects( vector<string> listProject );
         /** @brief 프로젝트 @p projectIndex 로 바꾸고 다시 읽습니다. 고친 것이 남았으면(잃지 않게) 바꾸지 않습니다. */
@@ -231,7 +232,7 @@ namespace sw::editor
         CatalogDocument                    _gameDataDocument;
         EditorLocalizationLoadJob          _localizationJob;
         EditorGameDataScanJob              _gameDataJob;
-        int32                              _selectedProjectIndex;
+        ListSelection                      _selectedProjectIndex;
         int32                              _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
         uint32                             _gameDataLoadCount;
         uint8                              _bLocalizationLoaded : 1;

@@ -15,6 +15,7 @@
 #include "DevTools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 
 namespace sw
@@ -104,7 +105,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 인스펙터
         // ------------------------------------------------------------------------------
-        [[nodiscard]] int32 getSelectedNode() const { return _selectedNode; }
+        [[nodiscard]] int32 getSelectedNode() const { return _selectedNode.get(); }
         /** @brief 값 글입니다. 적지 않았으면 @p defaultText 입니다. */
         [[nodiscard]] string readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const;
         /** @brief 노드의 값을 고칩니다. */
@@ -152,7 +153,7 @@ namespace sw::editor
         string                      _previewPath; ///< 구에 건 미리보기 머티리얼
         MaterialGraphEdit           _pendingEdit;
         uint32                      _previewFramesLeft;
-        int32                       _selectedNode;
+        ListSelection               _selectedNode;
         int32                       _pendingPlacedNode;
         int32                       _placingNode;
         uint8                       _bCompileDirty : 1;

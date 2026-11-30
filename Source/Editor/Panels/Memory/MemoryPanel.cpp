@@ -145,7 +145,7 @@ namespace sw::editor
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { pNoComparison, _viewState._compareIndex < 0 } ) )
-                _viewModel.setCompareIndex( kMemoryNoSnapshot );
+                _viewModel.setCompareIndex( ListSelection::kNone );
             for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
             {
                 if ( index == _viewState._currentIndex )

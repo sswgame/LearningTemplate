@@ -19,14 +19,12 @@
 #include "DevTools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Editor/Common/Job/EditorBackgroundJob.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 namespace sw::editor
 {
-    /** @brief "스냅숏 없음" 번호입니다(보는 스냅숏 · 비교의 앞). */
-    inline constexpr int32 kMemoryNoSnapshot = -1;
-
     /** @brief 요약의 태그 막대 하나입니다(살아 있는 바이트가 큰 태그부터). */
     struct MemoryTagBar
     {
@@ -66,12 +64,12 @@ namespace sw::editor
     struct MemoryViewState
     {
         vector<string>            _listSnapshotLabel{};
-        int32                     _currentIndex{ kMemoryNoSnapshot }; ///< 보는 스냅숏(없으면 -1)
-        int32                     _compareIndex{ kMemoryNoSnapshot }; ///< 비교의 앞 스냅숏(비교하지 않으면 -1)
-        string                    _cpuText{};                         ///< CPU 태그 합
-        string                    _gpuText{};                         ///< GPU 자원 합
-        string                    _gpuDescription{};                  ///< GPU 백엔드 · 바이트 기준
-        string                    _source{};                          ///< 원천(local · 원격 주소)
+        int32                     _currentIndex{ ListSelection::kNone }; ///< 보는 스냅숏(없으면 -1)
+        int32                     _compareIndex{ ListSelection::kNone }; ///< 비교의 앞 스냅숏(비교하지 않으면 -1)
+        string                    _cpuText{};                            ///< CPU 태그 합
+        string                    _gpuText{};                            ///< GPU 자원 합
+        string                    _gpuDescription{};                     ///< GPU 백엔드 · 바이트 기준
+        string                    _source{};                             ///< 원천(local · 원격 주소)
         vector<MemoryTagBar>      _listTagBar{};
         vector<MemoryHeapRow>     _listHeapRow{}; ///< 보는 스냅숏을 찍을 때의 GPU 힙(빈 목록이면 할당기 통계가 없다)
         MemorySheetKind           _sheet{ MemorySheetKind::Tags };
@@ -141,7 +139,7 @@ namespace sw::editor
 
         /** @brief 보는 스냅숏을 @p index 로 둡니다. 비교의 앞과 같으면 비교를 끈다. */
         void selectSnapshot( int32 index );
-        /** @brief 비교의 앞 스냅숏을 @p index 로 둡니다(`kMemoryNoSnapshot` 은 비교 끄기). */
+        /** @brief 비교의 앞 스냅숏을 @p index 로 둡니다(`ListSelection::kNone` 은 비교 끄기). */
         void setCompareIndex( int32 index );
         /** @brief 보는 스냅숏과 그 바로 앞 스냅숏을 비교합니다(앞이 없으면 아무 일도 없다). */
         void compareWithPrevious();
@@ -166,7 +164,7 @@ namespace sw::editor
         /** @brief 마지막 `gather` 의 표 줄 수입니다(감시 값). */
         uint32 getVisibleRowCount() const { return _visibleRowCount; }
         /** @brief 비교 중이면 true 입니다. */
-        bool isCompareMode() const { return _compareIndex >= 0 && _compareIndex != _currentIndex; }
+        bool isCompareMode() const { return _compareIndex.isSet() && _compareIndex.get() != _currentIndex.get(); }
 
         /**
          * @brief 스냅숏 @p snapshot 의 시트 @p sheet 를 정렬 · 거르기한 표로 짓습니다(비교가 아닌 표 — 단위 테스트가 부른다).
@@ -194,8 +192,8 @@ namespace sw::editor
         vector<shared_ptr<const MemorySnapshot>> _listSnapshot;
         /// 스냅숏과 같은 차례의 GPU 힙 통계 — 이 프로세스를 찍을 때 장치에 물은 값이다(원격 · 할당기 없는 백엔드는 nullopt). 스냅숏 형식(원격 · CSV)에는 싣지 않는다.
         vector<optional<vector<RHIMemoryHeapStats>>> _listSnapshotHeap;
-        int32                                        _currentIndex;
-        int32                                        _compareIndex;
+        ListSelection                                _currentIndex;
+        ListSelection                                _compareIndex;
         MemorySheetKind                              _sheet;
         uint32                                       _sortColumn;
         string                                       _nameFilter;

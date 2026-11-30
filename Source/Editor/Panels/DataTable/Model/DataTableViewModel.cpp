@@ -44,7 +44,7 @@ namespace sw::editor
         , _gameDataDocument{ *_pGameDataDraftStack }
         , _localizationJob{}
         , _gameDataJob{}
-        , _selectedProjectIndex{ 0 }
+        , _selectedProjectIndex{}
         , _requestedProjectIndex{ 0 }
         , _gameDataLoadCount{ 0 }
         , _bLocalizationLoaded{ SW_FALSE }
@@ -52,6 +52,7 @@ namespace sw::editor
         , _bLocalizationDirty{ SW_FALSE }
         , _bGameDataDirty{ SW_FALSE }
     {
+        _selectedProjectIndex.select( 0 ); // 프로젝트 목록이 오기 전에도 첫 항목이다
     }
 
     DataTableViewModel::~DataTableViewModel() = default;
@@ -254,8 +255,8 @@ namespace sw::editor
                 _bLocalizationLoaded = SW_TRUE; // 프로젝트가 없다 — 빈 안내를 보인다
             else
             {
-                _requestedProjectIndex = _selectedProjectIndex;
-                _localizationJob.request( _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex )] );
+                _requestedProjectIndex = _selectedProjectIndex.get();
+                _localizationJob.request( _listLocalizationProject[static_cast<size_t>( _selectedProjectIndex.get() )] );
             }
         }
 
@@ -299,21 +300,21 @@ namespace sw::editor
     void DataTableViewModel::setLocalizationProjects( vector<string> listProject )
     {
         _listLocalizationProject = std::move( listProject );
-        if ( _selectedProjectIndex < 0 || static_cast<size_t>( _selectedProjectIndex ) >= _listLocalizationProject.size() )
-            _selectedProjectIndex = 0;
+        if ( _selectedProjectIndex.isIn( _listLocalizationProject.size() ) == false )
+            _selectedProjectIndex.select( 0 );
     }
 
     void DataTableViewModel::selectProject( size_t projectIndex )
     {
         if ( projectIndex >= _listLocalizationProject.size() || _bLocalizationDirty )
             return;
-        _selectedProjectIndex = static_cast<int32>( projectIndex );
+        _selectedProjectIndex.select( static_cast<int32>( projectIndex ) );
         reloadLocalization();
     }
 
     bool DataTableViewModel::acceptLoadedSheet( int32 requestedProjectIndex, LocalizationSheet&& sheet )
     {
-        if ( _bLocalizationDirty || requestedProjectIndex != _selectedProjectIndex )
+        if ( _bLocalizationDirty || requestedProjectIndex != _selectedProjectIndex.get() )
             return false;
         _localizationSheet   = std::move( sheet );
         _bLocalizationLoaded = SW_TRUE;

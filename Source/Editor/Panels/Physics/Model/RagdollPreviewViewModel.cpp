@@ -85,7 +85,7 @@ namespace sw::editor
         , _status{}
         , _body{}
         , _impulse{ kDefaultImpulse }
-        , _selectedBody{ -1 }
+        , _selectedBody{}
         , _bDrawSkeleton{ true }
         , _bDrawBodies{ true }
         , _bDrawJoints{ true }
@@ -136,7 +136,7 @@ namespace sw::editor
     vector<hashed_string> RagdollPreviewViewModel::collectHiddenProperties() const
     {
         vector<hashed_string> listHidden;
-        if ( _selectedBody >= 0 && _pDocument->isInheritedItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ) ) )
+        if ( _selectedBody.isSet() && _pDocument->isInheritedItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ) ) )
             listHidden.push_back( hashed_string( RagdollPreviewViewModelInternal::kBodyKey ) );
         return listHidden;
     }
@@ -144,7 +144,7 @@ namespace sw::editor
     void* RagdollPreviewViewModel::editSelectedBody()
     {
         PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _pDocument->getInstance() );
-        return pAsset != nullptr && _selectedBody >= 0 && static_cast<size_t>( _selectedBody ) < pAsset->_listBody.size() ? &pAsset->_listBody[static_cast<size_t>( _selectedBody )] : nullptr;
+        return pAsset != nullptr && _selectedBody.isIn( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
     }
 
     const TypeInfo* RagdollPreviewViewModel::getBodyType()
@@ -157,16 +157,16 @@ namespace sw::editor
         const void* pBody = editSelectedBody();
         if ( pBody == nullptr )
             return;
-        (void)_pDocument->commitItemProperty( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
+        (void)_pDocument->commitItemProperty( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
         refreshBodyRows();
     }
 
     void RagdollPreviewViewModel::duplicateSelectedBody()
     {
         if ( editSelectedBody() == nullptr ||
-             _pDocument->duplicateItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ), RagdollPreviewViewModelInternal::kBodyKey ) == false )
+             _pDocument->duplicateItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ), RagdollPreviewViewModelInternal::kBodyKey ) == false )
             return;
-        ++_selectedBody;
+        _selectedBody.select( _selectedBody.get() + 1 );
         refreshBodyRows();
     }
 
@@ -174,9 +174,9 @@ namespace sw::editor
     {
         if ( editSelectedBody() == nullptr || _listBodyRow.size() < 2 )
             return;
-        if ( _pDocument->removeItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ) ) == false )
+        if ( _pDocument->removeItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ) ) == false )
             return;
-        _selectedBody = kNoBody;
+        _selectedBody.clear();
         refreshBodyRows();
     }
 
@@ -240,7 +240,7 @@ namespace sw::editor
     ToolAssetLoadResult RagdollPreviewViewModel::loadAsset( string_view assetPath )
     {
         _listBodyRow.clear();
-        _selectedBody = -1;
+        _selectedBody.select( ListSelection::kNone );
         // 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다).
         const shared_ptr<const PhysicsAsset> pAsset = SharedAssetCache<PhysicsAsset>::acquire( assetPath ).snapshot();
         if ( pAsset == nullptr )
@@ -300,7 +300,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::applyImpulse( RagdollComponent& ragdoll ) const
     {
-        const uint32 impulseBody = _selectedBody >= 0 ? static_cast<uint32>( _selectedBody ) : 0u;
+        const uint32 impulseBody = _selectedBody.isSet() ? static_cast<uint32>( _selectedBody.get() ) : 0u;
         ragdoll.startRagdoll( RagdollPreviewViewModelInternal::kImpulseDirection * _impulse, impulseBody );
     }
 
@@ -453,7 +453,7 @@ namespace sw::editor
             quaternion rotation{};
             if ( _bDrawJoints == false || pPhysicsScene->getBodyTransform( ragdoll._listBody[bodyIndex], position, rotation ) == false )
                 continue;
-            const float4& color = _selectedBody == static_cast<int32>( bodyIndex ) ? colors._selectedJoint : colors._joint;
+            const float4& color = _selectedBody.isSelected( static_cast<int32>( bodyIndex ) ) ? colors._selectedJoint : colors._joint;
             renderer.drawLine( position - float3{ kJointMarkRadius, 0.0f, 0.0f }, position + float3{ kJointMarkRadius, 0.0f, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, kJointMarkRadius, 0.0f }, position + float3{ 0.0f, kJointMarkRadius, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, 0.0f, kJointMarkRadius }, position + float3{ 0.0f, 0.0f, kJointMarkRadius }, color );
