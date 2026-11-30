@@ -197,7 +197,7 @@ namespace sw
         return CookJob::recordReadInput( id, outBytes.data(), outBytes.size() );
     }
 
-    AsyncReadHandle AssetIO::readBinaryAssetAsync( const AssetID& id, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete )
+    AsyncReadHandle AssetIO::readBinaryAssetAsync( const AssetID& id, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete )
     {
         const string_view     relativePath = id.view();
         AsyncFileIOSubsystem& io           = engine::getSubsystem<AsyncFileIOSubsystem>();
@@ -208,18 +208,18 @@ namespace sw
         // 찾는 순서는 동기 읽기와 같은 함수 하나다 — 두 벌이면 한쪽만 고쳐 동기와 비동기가 다른 파일을 읽는다.
         (void)readAssetCommon(
             relativePath, nullptr,
-            [&io, &handle, priority, &onComplete]( const DiskPath& absPath )
+            [&io, &handle, range, priority, &onComplete]( const DiskPath& absPath )
         {
-            handle = IContentFileSource::getCurrent().readFileAsync( io, absPath, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [onComplete]( AsyncReadResult& result )
+            handle = IContentFileSource::getCurrent().readAsync( io, absPath, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [onComplete]( AsyncReadResult& result )
             {
                 if ( onComplete.isBound() )
                     onComplete( result.isSucceeded(), result._bytes );
             } ) );
             return handle.isValid();
         },
-            [&io, &handle, priority, &onComplete]( const PackManager& packManager, string_view key, AssetReadOrigin* )
+            [&io, &handle, range, priority, &onComplete]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         {
-            handle = packManager.readFileAsync( io, key, priority, onComplete );
+            handle = packManager.readAsync( io, key, range, priority, onComplete );
             return handle.isValid();
         } );
         return handle;
@@ -244,33 +244,6 @@ namespace sw
             return size.has_value();
         } );
         return size;
-    }
-
-    AsyncReadHandle AssetIO::readBinaryAssetRangeAsync( const AssetID& id, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete )
-    {
-        const string_view     relativePath = id.view();
-        AsyncFileIOSubsystem& io           = engine::getSubsystem<AsyncFileIOSubsystem>();
-        AsyncReadHandle       handle;
-        if ( CookJob::allowAsyncRead( id ) == false )
-            return handle; // 쿠킹 작업의 입력으로 기록할 수 없다(`readBinaryAssetAsync` 와 같다)
-        // 찾는 순서는 전체 읽기와 같은 함수 하나다 — 구간 읽기만 다른 파일을 읽는 길이 없다.
-        (void)readAssetCommon(
-            relativePath, nullptr,
-            [&io, &handle, offset, size, priority, &onComplete]( const DiskPath& absPath )
-        {
-            handle = IContentFileSource::getCurrent().readRangeAsync( io, absPath, offset, size, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [onComplete]( AsyncReadResult& result )
-            {
-                if ( onComplete.isBound() )
-                    onComplete( result.isSucceeded(), result._bytes );
-            } ) );
-            return handle.isValid();
-        },
-            [&io, &handle, offset, size, priority, &onComplete]( const PackManager& packManager, string_view key, AssetReadOrigin* )
-        {
-            handle = packManager.readRangeAsync( io, key, offset, size, priority, onComplete );
-            return handle.isValid();
-        } );
-        return handle;
     }
 
     bool AssetIO::readBinaryAssetRange( const AssetID& id, uint64 offset, uint64 size, vector<uint8>& outBytes )

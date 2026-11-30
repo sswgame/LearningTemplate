@@ -806,7 +806,7 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
     SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
     const auto               setSource = [&streaming]( const float3& position )
     {
-        const StreamingSource source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+        const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
         SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
     };
     setSource( float3{ 500.0f, 0.0f, 500.0f } ); // 셀 (0,0) 은 반경 밖이다

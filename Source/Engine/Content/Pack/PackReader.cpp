@@ -532,29 +532,19 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle PackReader::readFileAsync( AsyncFileIOSubsystem& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
-    {
-        return readPlannedAsync( io, pathHash, 0, kToEntryEnd, priority, onComplete );
-    }
-
-    AsyncReadHandle PackReader::readRangeAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
-    {
-        return readPlannedAsync( io, pathHash, offset, size, priority, onComplete );
-    }
-
-    AsyncReadHandle PackReader::readPlannedAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readAsync( AsyncFileIOSubsystem& io, uint64 pathHash, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         PackReadPlan     plan{};
         AsyncFileHandle  file;
-        const ReadResult planned = makeReadPlan( pathHash, offset, size, plan, file );
+        const ReadResult planned = makeReadPlan( pathHash, range._offset, range._size, plan, file );
         if ( planned == ReadResult::Invalid )
-            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", offset, size, pathHash );
+            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", range._offset, range._size, pathHash );
         if ( planned != ReadResult::Read )
             return AsyncReadHandle{};
 
         // 완료는 리더가 아니라 계획 · 파일 핸들 사본을 든다 — 그 사이 팩을 내려도 끝까지 읽고 푼다.
-        return io.readRange( file, plan._storedOffset, plan.getStoredSize(), priority,
-                             SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [plan, file, onComplete]( AsyncReadResult& result )
+        return io.read( file, ByteRange{ plan._storedOffset, plan.getStoredSize() }, priority,
+                        SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [plan, file, onComplete]( AsyncReadResult& result )
         {
             vector<uint8> bytes;
             bool          bSuccess = false;

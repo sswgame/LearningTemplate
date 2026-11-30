@@ -145,7 +145,7 @@ namespace sw
         pMem->_pParent = nullptr;
         pMem->setName( {} );
         pMem->_affinity = TaskThreadAffinity::Any;
-        pMem->_priority = TaskPriority::Normal;
+        pMem->_priority = Priority::Normal;
         return pMem;
     }
 

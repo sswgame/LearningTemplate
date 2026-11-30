@@ -10,7 +10,7 @@
  *            컨테이너에서 꺼 둔 곳)이면 스레드 풀로 내려갑니다.
  *          - 파일 열기 · 크기 확인 · 버퍼 할당은 백엔드 스레드가 합니다 — 요청하는 스레드(게임 · 렌더)는 큐에 넣기만 합니다.
  *          - 완료는 요청마다 한 번 `AsyncReadCompleteDelegate` 로 옵니다. `TaskSubsystem` 를 넘겼으면 그 워커에서(우선순위를 태스크
- *            우선순위로 옮겨 싣는다 — Low · Normal 은 `TaskPriority::Low`, High · Critical 은 `Normal`. 파일 작업은 렌더 · 물리가 쓰는 High 큐에 싣지 않는다),
+ *            우선순위로 옮겨 싣는다 — Normal 까지는 `Priority::Low`, High · Highest 는 `Normal`. 파일 작업은 렌더 · 물리가 쓰는 High 큐에 싣지 않는다),
  *            아니면 IO 스레드에서 부릅니다. 결과 버퍼는 콜백이 옮겨 가져도 됩니다.
  *          - 취소는 큐에 있으면 OS 에 넘기지 않고 `Canceled` 로 끝내고, 이미 OS 에 걸렸으면 읽기가 끝난 뒤 결과를 버리고 `Canceled` 로 끝냅니다
  *            (언리얼 · 유니티도 진행 중인 읽기의 취소는 "최선" 입니다).
@@ -23,6 +23,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Priority.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -39,17 +40,23 @@ namespace sw
     class IAsyncFileIOBackend;
     class TaskSubsystem;
 
-    /** @brief 읽기 요청의 우선순위입니다. 큐는 높은 것부터 꺼내고, 같은 우선순위 안에서는 들어온 순서를 지킵니다. */
-    enum class AsyncIOPriority : uint8
+    /**
+     * @struct ByteRange
+     * @brief 파일 안의 바이트 구간 [`_offset`, `_offset + _size`) 입니다. 읽기 입구는 파일 전체 · 구간을 이름으로 나누지 않고 이 값 하나로 받습니다.
+     * @details `whole()`(크기 `kToEnd`)는 파일 전체, 크기가 `kToEnd` 인 구간은 `_offset` 부터 파일 끝까지입니다. 언리얼 `IAsyncReadFileHandle::ReadRequest( Offset, BytesToRead )` 가 BytesToRead = -1 로 끝까지를 뜻하는 것과 같은 자리다.
+     */
+    struct ByteRange
     {
-        Low      = 0, ///< 미리 읽기 · 백그라운드 스트리밍
-        Normal   = 1, ///< 보통 에셋 로드
-        High     = 2, ///< 화면에 곧 보일 것(가까운 밉 · 들리는 소리)
-        Critical = 3, ///< 프레임이 기다리는 것
-    };
+        static constexpr uint64 kToEnd = ~uint64( 0 ); ///< 크기로 주면 파일(항목) 끝까지
 
-    /** @brief 우선순위 줄 수입니다. */
-    inline constexpr uint32 kAsyncIOPriorityCount = 4;
+        uint64 _offset{ 0 };
+        uint64 _size{ kToEnd };
+
+        /** @brief 파일 전체입니다. */
+        static constexpr ByteRange whole() { return ByteRange{ 0, kToEnd }; }
+        /** @brief 파일 전체를 가리키면 true 입니다. */
+        constexpr bool isWhole() const { return _offset == 0 && _size == kToEnd; }
+    };
 
     /** @brief 읽기 요청 하나의 결과입니다. `Pending` 이 아니면 끝난 것입니다. */
     enum class AsyncIOStatus : uint8
@@ -137,7 +144,7 @@ namespace sw
         shared_ptr<AsyncOpenFile> _pOpenFile;
     };
 
-    /** @brief 읽을 파일을 엽니다 — 백엔드 스레드가 요청마다 한 번 부른다(`AsyncFileIOSubsystem::openAndReadRange`). 열리지 않은 핸들은 `FileNotFound` 다. */
+    /** @brief 읽을 파일을 엽니다 — 백엔드 스레드가 요청마다 한 번 부른다(`AsyncFileIOSubsystem::openAndRead`). 열리지 않은 핸들은 `FileNotFound` 다. */
     using AsyncFileOpenDelegate = Delegate<AsyncFileHandle()>;
 } // namespace sw
 
@@ -199,9 +206,6 @@ namespace sw
     class SW_API AsyncFileIOSubsystem : public Subsystem
     {
     public:
-        /** @brief `readRange` 의 크기로 주면 @p offset 부터 파일 끝까지 읽습니다. */
-        static constexpr uint64 kWholeFile = ~uint64( 0 );
-
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 필드가 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName      = "FileIO";
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Asset;
@@ -239,20 +243,17 @@ namespace sw
         /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto` 입니다. */
         AsyncIOBackendKind getBackendKind() const;
 
-        /** @brief 파일 전체를 읽습니다. */
-        AsyncReadHandle readFile( const DiskPath& filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
-        /** @brief 파일의 [@p offset, @p offset + @p size) 를 읽습니다. @p size 가 `kWholeFile` 이면 끝까지입니다. */
-        AsyncReadHandle readRange( const DiskPath& filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
-        /** @brief 이미 연 파일의 구간을 읽습니다(팩처럼 한 파일을 여러 번 읽을 때 — 열기가 없다). */
-        AsyncReadHandle readRange( const AsyncFileHandle& file, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                   const AsyncReadCompleteDelegate& onComplete = {} );
+        /** @brief 파일의 @p range 를 읽습니다(전체는 `ByteRange::whole()`). */
+        AsyncReadHandle read( const DiskPath& filePath, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete = {} );
+        /** @brief 이미 연 파일의 @p range 를 읽습니다(팩처럼 한 파일을 여러 번 읽을 때 — 열기가 없다). */
+        AsyncReadHandle read( const AsyncFileHandle& file, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete = {} );
         /**
-         * @brief 백엔드 스레드에서 @p onOpen 으로 연 파일의 구간을 읽습니다 — 여는 일이 오래 막는 소스(망에서 받아 거울에 두는 Fileserve)가 부른 스레드를 막지 않게.
+         * @brief 백엔드 스레드에서 @p onOpen 으로 연 파일의 @p range 를 읽습니다. 여는 일이 오래 막는 소스(망에서 받아 거울에 두는 Fileserve)가 부른 스레드를 막지 않게 한다.
          * @details 큐의 우선순위 · 취소 · 완료 계약은 다른 읽기와 같다. 큐에서 취소되면 열지 않는다. @p onOpen 은 요청이 끝날 때까지 살아 있는 것만 붙든다.
          */
-        AsyncReadHandle openAndReadRange( const AsyncFileOpenDelegate& onOpen, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete = {} );
-        /** @brief 파일 전체를 읽어 결과를 `TaskFuture` 로 돌려줍니다(`then` 으로 이어 붙인다). */
-        TaskFuture<AsyncReadResult> readFileFuture( const DiskPath& filePath, AsyncIOPriority priority );
+        AsyncReadHandle openAndRead( const AsyncFileOpenDelegate& onOpen, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete = {} );
+        /** @brief 파일의 @p range 를 읽어 결과를 `TaskFuture` 로 돌려줍니다(`then` 으로 이어 붙인다). */
+        TaskFuture<AsyncReadResult> readFuture( const DiskPath& filePath, ByteRange range, Priority priority );
 
         /** @brief 아직 완료 콜백까지 끝나지 않은 요청 수입니다(큐 · 진행 · 전달 중 모두). */
         uint32 getOutstandingCount() const;
@@ -263,8 +264,8 @@ namespace sw
         static const utf8* getBackendName( AsyncIOBackendKind kind );
         /** @brief 결과 이름입니다(로그 · 테스트 메시지용). */
         static const utf8* getStatusName( AsyncIOStatus status );
-        /** @brief 읽기 우선순위를 실을 태스크 우선순위입니다. Low · Normal 은 `TaskPriority::Low`, High · Critical 은 `Normal`(High 큐는 렌더 · 물리 전용이라 파일 일을 싣지 않는다). 완료 콜백과 에셋 스트리밍 요청이 함께 쓴다. */
-        static TaskPriority toTaskPriority( AsyncIOPriority priority );
+        /** @brief 읽기 우선순위를 실을 태스크 우선순위입니다. Normal 까지는 `Priority::Low`, High · Highest 는 `Normal`(High 큐는 렌더 · 물리 전용이라 파일 일을 싣지 않는다). 완료 콜백과 에셋 스트리밍 요청이 함께 쓴다. */
+        static Priority toTaskPriority( Priority priority );
 
     private:
         /** @brief 요청을 큐에 넣고 핸들을 돌려줍니다. 시작 전 · 내리는 중이면 `ShutDown` 으로 바로 끝냅니다. */

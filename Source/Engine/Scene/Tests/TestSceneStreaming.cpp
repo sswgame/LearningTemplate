@@ -107,7 +107,7 @@ namespace
 
         static void setSource( SceneStreamingSubsystem& streaming, const float3& position )
         {
-            const StreamingSource source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+            const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         }
 
@@ -180,18 +180,13 @@ namespace
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
         bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
         bool            readTextFile( const DiskPath& path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
-        {
-            return _inner.readFileAsync( io, path, priority, onComplete );
-        }
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                        const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             const string_view text     = path.str();
-            const bool        bLatched = text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
+            const bool        bLatched = range.isWhole() == false && text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
             if ( bLatched == false )
-                return _inner.readRangeAsync( io, path, offset, size, priority, onComplete );
-            return _inner.readRangeAsync( io, path, offset, size, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )
+                return _inner.readAsync( io, path, range, priority, onComplete );
+            return _inner.readAsync( io, path, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )
             {
                 while ( _latch.load() == 0 )
                     Futex::wait( _latch, 0 );
@@ -491,8 +486,8 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
 
     // 두 셀을 함께 올린다 — 옮긴 둘은 새 자리에 하나씩만 선다.
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal},
-        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f );
@@ -651,8 +646,8 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     streaming.applySaveState( std::move( state ) );
 
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal},
-        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f );
@@ -676,8 +671,8 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, Util::kCellCount, kEntitiesPerCell ) ) ); // 엔티티 하나가 1 us 보다 오래 걸린다
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal},
-        StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     const StreamingCellCoord startCell{ 0, 0 };
     const StreamingCellCoord buildingCell{ 2, 0 };

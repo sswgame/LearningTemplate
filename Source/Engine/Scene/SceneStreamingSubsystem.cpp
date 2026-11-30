@@ -488,7 +488,7 @@ namespace sw
         VectorUtil::sort( _listScratchLoadKey, []( const LoadOrderKey& lhs, const LoadOrderKey& rhs )
         {
             if ( lhs._priority != rhs._priority )
-                return lhs._priority < rhs._priority;
+                return lhs._priority > rhs._priority; // 급한 것(큰 값)부터
             return lhs._distanceSquared != rhs._distanceSquared ? lhs._distanceSquared < rhs._distanceSquared : lhs._slotIndex < rhs._slotIndex;
         } );
         for ( size_t index = 0; index < _listScratchLoadKey.size(); ++index )
@@ -599,10 +599,10 @@ namespace sw
         return slot._hlodObjectID != 0 ? objects.findGameObjectByID( slot._hlodObjectID ) : nullptr;
     }
 
-    StreamingSourcePriority SceneStreamingSubsystem::computePriorityAt( const float3& position ) const
+    Priority SceneStreamingSubsystem::computePriorityAt( const float3& position ) const
     {
         if ( _pScene == nullptr )
-            return StreamingSourcePriority::Normal; // 스트리밍하지 않는다 — 모두 같은 차례(화면 크기만 본다)
+            return Priority::Normal; // 스트리밍하지 않는다 — 모두 같은 차례(화면 크기만 본다)
         return computeBoundsPriority( _grid.computeCellBounds( _grid.computeCell( toAbsolute( position ) ) ) );
     }
 
@@ -655,12 +655,12 @@ namespace sw
         return bounds.computeDistanceSquared( source._position ) <= source._loadingRadius * source._loadingRadius;
     }
 
-    StreamingSourcePriority SceneStreamingSubsystem::computeBoundsPriority( const StreamingCellBounds& bounds ) const
+    Priority SceneStreamingSubsystem::computeBoundsPriority( const StreamingCellBounds& bounds ) const
     {
-        StreamingSourcePriority priority = StreamingSourcePriority::Lowest;
+        Priority priority = Priority::Lowest;
         for ( const StreamingSource& source : getActiveSources() )
         {
-            if ( isInSource( bounds, source ) && source._priority < priority )
+            if ( isInSource( bounds, source ) && source._priority > priority )
                 priority = source._priority;
         }
         return priority;
@@ -882,10 +882,10 @@ namespace sw
     {
         // 읽기는 IO 스레드가, 풀기는 완료를 받은 태스크 워커가 한다 — 게임 스레드는 결과의 상태만 본다(`collectCellContent`).
         const shared_ptr<CellContentRead> pRead = sw::make_shared<CellContentRead>();
-        // IO 우선순위는 읽기 차례와 같은 값이다 — 텍스처 밉 구간 읽기와 한 큐에서 같은 규칙으로 앞선다(`toAsyncIOPriority`).
+        // IO 우선순위는 읽기 차례와 같은 값이다 — 텍스처 밉 구간 읽기와 한 큐에서 같은 규칙으로 앞선다.
         const string sourcePath = _contentPath;
-        slot._readHandle        = AssetIO::readBinaryAssetRangeAsync( AssetID{ _contentPath }, slot._contentOffset, slot._contentSize, toAsyncIOPriority( computeBoundsPriority( slot._bounds ) ),
-                                                                      SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead, sourcePath]( bool bSuccess, vector<uint8>& bytes )
+        slot._readHandle        = AssetIO::readBinaryAssetAsync( AssetID{ _contentPath }, ByteRange{ slot._contentOffset, slot._contentSize }, computeBoundsPriority( slot._bounds ),
+                                                                 SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead, sourcePath]( bool bSuccess, vector<uint8>& bytes )
                {
             const bool           bParsed = bSuccess && SceneDocument::readStreamingCellContent( bytes.data(), bytes.size(), pRead->_listNode, sourcePath );
             const AsyncLoadState state   = bParsed ? AsyncLoadState::Ready : AsyncLoadState::Failed;

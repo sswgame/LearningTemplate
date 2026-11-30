@@ -30,20 +30,20 @@ namespace
         static void expectRangeMatchesWholeRead( AsyncFileIOSubsystem& io, const IContentFileSource& source, const DiskPath& path, uint64 offset, uint64 size )
         {
             vector<uint8>   whole;
-            AsyncReadHandle wholeRead = source.readFileAsync( io, path, AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&whole]( AsyncReadResult& result )
+            AsyncReadHandle wholeRead = source.readAsync( io, path, ByteRange::whole(), Priority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&whole]( AsyncReadResult& result )
             { whole = std::move( result._bytes ); } ) );
             wholeRead.wait();
             SW_REQUIRE_TRUE( wholeRead.getStatus() == AsyncIOStatus::Succeeded );
 
             vector<uint8>   range;
-            AsyncReadHandle rangeRead = source.readRangeAsync( io, path, offset, size, AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&range]( AsyncReadResult& result )
+            AsyncReadHandle rangeRead = source.readAsync( io, path, ByteRange{ offset, size }, Priority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&range]( AsyncReadResult& result )
             { range = std::move( result._bytes ); } ) );
             rangeRead.wait();
             SW_REQUIRE_TRUE( rangeRead.getStatus() == AsyncIOStatus::Succeeded );
             SW_REQUIRE_EQUAL( size_t( size ), range.size() );
             SW_EXPECT_TRUE( vector<uint8>( whole.begin() + static_cast<ptrdiff_t>( offset ), whole.begin() + static_cast<ptrdiff_t>( offset + size ) ) == range );
 
-            AsyncReadHandle tooFar = source.readRangeAsync( io, path, whole.size() - 1, 2, AsyncIOPriority::Normal, {} );
+            AsyncReadHandle tooFar = source.readAsync( io, path, ByteRange{ whole.size() - 1, 2 }, Priority::Normal, {} );
             tooFar.wait();
             SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange ); // 끝을 넘으면 짧게 읽지 않는다
         }
@@ -106,17 +106,17 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
         const AsyncFileHandle         file   = source.open( makeRootedPath( "packs/a.pack" ) );
 
         vector<uint8>   bytes;
-        AsyncReadHandle range = io.readRange( file, 2, 3, AsyncIOPriority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&bytes]( AsyncReadResult& result )
+        AsyncReadHandle range = io.read( file, ByteRange{ 2, 3 }, Priority::Normal, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&bytes]( AsyncReadResult& result )
         { bytes = std::move( result._bytes ); } ) );
         range.wait();
         SW_EXPECT_TRUE( range.getStatus() == AsyncIOStatus::Succeeded );
         SW_EXPECT_TRUE( bytes == Util::toBytes( "234" ) );
 
-        AsyncReadHandle tooFar = io.readRange( file, 8, 3, AsyncIOPriority::Normal );
+        AsyncReadHandle tooFar = io.read( file, ByteRange{ 8, 3 }, Priority::Normal );
         tooFar.wait();
         SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
 
-        AsyncReadHandle whole = source.readFileAsync( io, makeRootedPath( "packs/sub/b.pack" ), AsyncIOPriority::High, {} );
+        AsyncReadHandle whole = source.readAsync( io, makeRootedPath( "packs/sub/b.pack" ), ByteRange::whole(), Priority::High, {} );
         whole.wait();
         SW_EXPECT_TRUE( whole.getStatus() == AsyncIOStatus::Succeeded );
 

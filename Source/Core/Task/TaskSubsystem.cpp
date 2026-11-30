@@ -28,12 +28,12 @@ namespace sw
          */
         struct ThreadTaskState
         {
-            int32                                     _helperScratchSlot = -1;                   ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
-            uint32                                    _helperSlotOwnerID = 0;                    ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
-            uint32                                    _parallelBodyDepth = 0;                    ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ParallelTaskScope`)의 겹침 깊이. 0 이면 병렬 본문 밖
-            uint32                                    _helpDepth         = 0;                    ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`HelpDepthScope`). 0 이면 돕는 중이 아님
-            TaskPriority                              _runningPriority   = TaskPriority::Normal; ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
-            shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                          ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
+            int32                                     _helperScratchSlot = -1;               ///< 워커가 아닌 스레드가 받은 도우미 스크래치 번호(0..). 아직 없으면 -1
+            uint32                                    _helperSlotOwnerID = 0;                ///< 위 번호를 준 매니저의 `_instanceID`. 매니저를 다시 만들면 옛 번호를 쓰지 않는다
+            uint32                                    _parallelBodyDepth = 0;                ///< 이 스레드에서 지금 실행 중인 병렬 본문(`ParallelTaskScope`)의 겹침 깊이. 0 이면 병렬 본문 밖
+            uint32                                    _helpDepth         = 0;                ///< 이 스레드가 기다리며 돕고 있는 항목의 겹침 깊이(`HelpDepthScope`). 0 이면 돕는 중이 아님
+            Priority                                  _runningPriority   = Priority::Normal; ///< 지금 실행 중인 태스크 · 병렬 본문의 우선순위. 그 안의 `parallelFor` 티켓이 물려받는다
+            shared_ptr<TaskSubsystem::HelperSlotPool> _pHelperSlotPool;                      ///< 위 번호를 준 장부. 스레드가 끝날 때 여기로 돌려준다
 
             ThreadTaskState()                                    = default;
             ThreadTaskState( const ThreadTaskState& )            = delete;
@@ -127,10 +127,10 @@ namespace sw
         struct ParallelTaskScope
         {
 
-            TaskNode*    _pPreviousRunningTask;
-            TaskPriority _previousPriority;
+            TaskNode* _pPreviousRunningTask;
+            Priority  _previousPriority;
             /** @param priority 본문의 우선순위(그룹의 줄) — 본문 안의 `parallelFor` 이 물려받는다. */
-            explicit ParallelTaskScope( TaskPriority priority )
+            explicit ParallelTaskScope( Priority priority )
                 : _pPreviousRunningTask{ t_pCurrentRunningTask }
                 , _previousPriority{ t_threadState._runningPriority }
             {
@@ -818,7 +818,7 @@ namespace sw
     void TaskSubsystem::runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body )
     {
         const uint32        workerCount = getWorkerCount();
-        const TaskPriority  priority    = t_threadState._runningPriority;
+        const Priority      priority    = t_threadState._runningPriority;
         const ParallelSplit split       = ParallelSplit::compute( end - start, workerCount, true );
         const uint32        ticketCount = limitTicketCount( priority, split._ticketCount );
         if ( ticketCount == 0 )
@@ -888,13 +888,13 @@ namespace sw
     void TaskSubsystem::pushGroupTickets( ParallelGroup* pGroup, uint32 ticketCount )
     {
         // 줄은 그룹을 만든 태스크의 우선순위다 — 백그라운드(Low) 태스크의 청크가 프레임 일(Normal) 사이에 끼거나, High 태스크의 청크가 Normal 뒤에 서지 않는다.
-        const uintptr_t    item     = TaskQueueItem::fromTicket( pGroup );
-        const TaskPriority priority = pGroup->_priority;
+        const uintptr_t item     = TaskQueueItem::fromTicket( pGroup );
+        const Priority  priority = pGroup->_priority;
         for ( uint32 index = 0; index < ticketCount; ++index )
         {
-            if ( priority == TaskPriority::High )
+            if ( priority == Priority::High )
                 _globalHighQueue.enqueue( item );
-            else if ( priority == TaskPriority::Low )
+            else if ( priority == Priority::Low )
                 _globalLowQueue.enqueue( item );
             else
                 pushToNormalQueue( item );
@@ -916,15 +916,15 @@ namespace sw
         }
     }
 
-    uint32 TaskSubsystem::limitTicketCount( TaskPriority priority, uint32 ticketCount ) const
+    uint32 TaskSubsystem::limitTicketCount( Priority priority, uint32 ticketCount ) const
     {
         // 워커의 Normal 티켓은 자기 데크에 서고 합류 뒤 스스로 거둔다(`withdrawLocalTickets`) — 쌓이지 않는다.
-        if ( priority == TaskPriority::Normal && t_currentWorkerIndex >= 0 )
+        if ( priority == Priority::Normal && t_currentWorkerIndex >= 0 )
             return ticketCount;
         uint32 queuedCount = 0;
-        if ( priority == TaskPriority::High )
+        if ( priority == Priority::High )
             queuedCount = _globalHighQueue.size();
-        else if ( priority == TaskPriority::Low )
+        else if ( priority == Priority::Low )
             queuedCount = _globalLowQueue.size();
         else
             queuedCount = _globalWorkerQueue.size();
@@ -934,7 +934,7 @@ namespace sw
     void TaskSubsystem::withdrawLocalTickets( ParallelGroup* pGroup, uint32 ticketCount )
     {
         const int32 workerID = t_currentWorkerIndex;
-        if ( workerID < 0 || pGroup->_priority != TaskPriority::Normal )
+        if ( workerID < 0 || pGroup->_priority != Priority::Normal )
             return;
         // 데크는 LIFO 라 이 그룹의 남은 티켓이 맨 위에 있다. 다른 항목이 나오면(본문이 넣은 일) 되돌려 놓고 멈춘다.
         WorkerSlot&     localSlot  = *std::as_const( _listWorkerSlot )[static_cast<uint32>( workerID )];
@@ -987,7 +987,7 @@ namespace sw
             // High 큐는 청크 사이에 확인한다. 티켓을 가진 워커가 그룹을 다 실행할 때까지 렌더 스레드의 패스 기록을 세워 두면
             // 그 줄이 그대로 프레임 지연이 된다. 청크 하나(참여자당 4개)가 작으므로 기다리는 시간의 상한도 짧다. 남은 청크가 없으면 먼저 합류에 알린다.
             // High 그룹은 비우지 않는다 — 자기 티켓이 그 줄에 있어 같은 스레드가 제 티켓을 겹쳐 집고, 겹침이 티켓 수(워커 수)까지 자란다.
-            if ( pGroup->_priority != TaskPriority::High && pGroup->_nextChunkStart.load( std::memory_order_relaxed ) < end )
+            if ( pGroup->_priority != Priority::High && pGroup->_nextChunkStart.load( std::memory_order_relaxed ) < end )
                 runHighQueueBetweenChunks();
         }
         if ( finishedCount > 0 )
@@ -1380,10 +1380,10 @@ namespace sw
             {
                 // 끝나면 "지금 실행 중인 태스크" 를 되돌린다 — 남겨 두면 끝난 태스크가 이 스레드의 현재 태스크로 남아 뒤에 만드는 태스크가 그
                 // 자식이 된다(영영 끝나지 않는다).
-                TaskNode* pPrevRunningTask      = t_pCurrentRunningTask;
-                t_pCurrentRunningTask           = pNode;
-                const TaskPriority prevPriority = t_threadState._runningPriority;
-                t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
+                TaskNode* pPrevRunningTask     = t_pCurrentRunningTask;
+                t_pCurrentRunningTask          = pNode;
+                const Priority prevPriority    = t_threadState._runningPriority;
+                t_threadState._runningPriority = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
                 const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
                 const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
                 const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->getName(), TaskProfileZoneKind::Execute );
@@ -1574,7 +1574,7 @@ namespace sw
             return;
 
         // 연속 실행은 Normal 만 받는다. High · Low 는 전역 큐의 차례가 계약이다(위에서 메인 전용은 이미 메인 큐로 갔다).
-        if ( ppContinuation != nullptr && *ppContinuation == nullptr && pNode->_priority == TaskPriority::Normal )
+        if ( ppContinuation != nullptr && *ppContinuation == nullptr && pNode->_priority == Priority::Normal )
         {
             *ppContinuation = pNode; // 큐의 참조(위 retain)는 이어 실행하는 `executeTask` 가 놓는다
             return;
@@ -1583,11 +1583,11 @@ namespace sw
         // 큐는 우선순위로 정한다. High · Low 는 워커가 넣어도 자기 데크가 아니라 전역 큐로 간다. 데크는 LIFO 라
         // "먼저" 도 "나중" 도 보장하지 못한다.
         const uintptr_t item = TaskQueueItem::fromNode( pNode );
-        if ( pNode->_priority == TaskPriority::High )
+        if ( pNode->_priority == Priority::High )
         {
             _globalHighQueue.enqueue( item );
         }
-        else if ( pNode->_priority == TaskPriority::Low )
+        else if ( pNode->_priority == Priority::Low )
         {
             _globalLowQueue.enqueue( item );
         }

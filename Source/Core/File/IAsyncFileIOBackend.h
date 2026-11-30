@@ -78,15 +78,15 @@ namespace sw
         AsyncReadResult           _result;     ///< 결과(바이트 · 상태)
         AsyncFileIOQueue*         _pQueue;     ///< 기다리기에 쓰는 큐(요청이 끝나기 전에는 큐가 살아 있다 — `shutdown` 이 모두 기다린다)
         uint64                    _offset;     ///< 구간 시작 — `AsyncFileIOQueue::prepare` 뒤에는 OS 파일 안 위치(파일의 `_baseOffset` 을 더한 것)다
-        uint64                    _size;       ///< 구간 크기(`kWholeFile` 은 `prepare` 가 실제 크기로 바꾼다)
+        uint64                    _size;       ///< 구간 크기(`ByteRange::kToEnd` 는 `prepare` 가 실제 크기로 바꾼다)
         uint64                    _bytesDone;  ///< 백엔드가 지금까지 읽은 바이트(짧은 읽기를 이어 읽는다)
         atomic<uint8>             _state;      ///< `AsyncReadState`
         atomic<uint8>             _doneStatus; ///< 완료 콜백까지 끝난 뒤의 `AsyncIOStatus`(그 전에는 Pending)
         atomic<bool>              _bCancelRequested;
         /// 완료 전달을 누가 실행하는가 — 0 아직 없음, 1 태스크로 냈다(아직 안 돌았다), 2 누군가 집었다. 태스크와 기다리는 쪽 가운데 먼저 집은 하나만 돈다(`AsyncFileIOQueue::claimDelivery`)
-        atomic<uint8>   _deliveryClaim;
-        AsyncIOPriority _priority;
-        MemoryTag       _memoryTag; ///< 요청한 스레드의 태그 — 버퍼 할당과 완료 콜백이 이 태그로 센다
+        atomic<uint8> _deliveryClaim;
+        Priority      _priority;
+        MemoryTag     _memoryTag; ///< 요청한 스레드의 태그 — 버퍼 할당과 완료 콜백이 이 태그로 센다
         /**
          * @brief `_state` 가 `Done` 이 되면 알리는 이 요청만의 신호입니다(`AsyncReadHandle::waitFor` 가 여기서 잠든다).
          * @details 큐의 잠금 · 조건 변수를 쓰지 않는다 — 완료마다 모든 대기자(큐를 기다리는 IO 스레드 · 다른 요청의 대기자)를 깨우지 않게. 기다리는 쪽이 없으면 알림은 원자 읽기 하나다.
@@ -217,15 +217,15 @@ namespace sw
         /** @brief 큐에 요청이 들어왔거나 멈춘다 — `waitPop`(스레드 풀 IO 스레드)만 기다린다. 요청별 완료 대기는 요청의 `_doneSignal` 이다. */
         mutable std::condition_variable_any _queueCv;
         /** @brief 끝나지 않은 요청 수가 0 이 됐다 — `waitIdle` 만 기다린다. 0 이 될 때만 알린다. */
-        mutable std::condition_variable_any                                         _idleCv;
-        array<deque<shared_ptr<AsyncReadRequest>>, kAsyncIOPriorityCount> _arrQueue SW_GUARDED_BY( _mutex );
-        OnceInit<Delegate<void()>>                                                  _wakeDelegate;     ///< 백엔드가 I/O 스레드를 띄우기 전에 한 번 정한다
-        TaskSubsystem* const                                                        _pTaskManager;     ///< 생성자에서 받는다(설정의 태스크 매니저)
-        const uint32                                                                _maxInFlightCount; ///< 생성자에서 정한다
-        uint32 _inFlightCount                                                       SW_GUARDED_BY( _mutex );
-        uint32 _outstandingCount                                                    SW_GUARDED_BY( _mutex );
-        bool _bStopping                                                             SW_GUARDED_BY( _mutex );
-        AsyncIOStatus _stopStatus                                                   SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
+        mutable std::condition_variable_any                                        _idleCv;
+        array<deque<shared_ptr<AsyncReadRequest>>, PriorityInfo::kCount> _arrQueue SW_GUARDED_BY( _mutex );
+        OnceInit<Delegate<void()>>                                                 _wakeDelegate;     ///< 백엔드가 I/O 스레드를 띄우기 전에 한 번 정한다
+        TaskSubsystem* const                                                       _pTaskManager;     ///< 생성자에서 받는다(설정의 태스크 매니저)
+        const uint32                                                               _maxInFlightCount; ///< 생성자에서 정한다
+        uint32 _inFlightCount                                                      SW_GUARDED_BY( _mutex );
+        uint32 _outstandingCount                                                   SW_GUARDED_BY( _mutex );
+        bool _bStopping                                                            SW_GUARDED_BY( _mutex );
+        AsyncIOStatus _stopStatus                                                  SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
         /** @brief 태스크로 실은 완료 전달 전부입니다. 생성자에서 만든다 — 전달은 여러 I/O 스레드가 내므로 그 뒤에는 원자 `addTask` 만 한다. */
         TaskStageHandle _deliveryStage;
     };

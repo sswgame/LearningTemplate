@@ -20,11 +20,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Priority.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Asset/StreamingSourcePriority.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -107,9 +107,9 @@ namespace sw
      */
     struct SW_API StreamingSource
     {
-        float3                  _position{};
-        float32                 _loadingRadius{ 0.0f }; ///< 이 거리 안에 닿는 셀을 올린다. 유한한 0 이상이어야 한다
-        StreamingSourcePriority _priority{ StreamingSourcePriority::Normal };
+        float3   _position{};
+        float32  _loadingRadius{ 0.0f }; ///< 이 거리 안에 닿는 셀을 올린다. 유한한 0 이상이어야 한다
+        Priority _priority{ Priority::Normal };
 
         /**
          * @brief 위치(X · Z)가 유한하고 반경이 유한한 0 이상이면 true 입니다. 아니면 오류를 남기고 false 입니다.
