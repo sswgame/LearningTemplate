@@ -530,7 +530,7 @@ namespace sw
         void runCharacterMove( CharacterRecord& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const;
         /** @brief 옮긴 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 엔진 상태, 사본 옮기기. */
         void commitCharacterMove( CharacterRecord& record, float32 deltaTime, bool bPushBodies );
-        /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`engine::runParallel` 본문). 청크마다 제 임시 블록을 쓴다. */
+        /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`engine::parallelFor` 본문). 청크마다 제 임시 블록을 쓴다. */
         void runCharacterChunks( uint32 chunkStart, uint32 chunkEnd );
 
     private:

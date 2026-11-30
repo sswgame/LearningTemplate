@@ -132,7 +132,7 @@ namespace sw
                 const ChunkMeshRequest*   _pRequest{ nullptr };
                 float32                   _geomorphLODDistance{ 0.0f }; ///< 0 보다 크면 정점에 지오모프 값을 쓴다(`TerrainMeshBuilder::applyGeomorph`)
 
-                /** @brief 요청 @p index 의 청크 메시를 지어 제 칸 @p outBuild 에 씁니다(`runParallelInto` 본문 — 높이장 · 배치는 읽기만 한다). */
+                /** @brief 요청 @p index 의 청크 메시를 지어 제 칸 @p outBuild 에 씁니다(`parallelFor` 본문 — 높이장 · 배치는 읽기만 한다). */
                 void operator()( uint32 index, ChunkMeshBuild& outBuild ) const
                 {
                     const ChunkMeshRequest& request = _pRequest[index];
@@ -1008,7 +1008,7 @@ namespace sw
         job._pLayout             = &_layout;
         job._pRequest            = listRequest.data();
         job._geomorphLODDistance = _bGeomorph == SW_TRUE ? _lodDistance : 0.0f;
-        engine::runParallelInto<Internal::ChunkMeshBuild>( listBuild, Internal::kParallelChunkMeshCount, job );
+        engine::parallelFor( span<Internal::ChunkMeshBuild>( listBuild ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ), job );
 
         // 메시 생성과 배치 교체는 레지스트리 더티 표시를 건드리므로 이 스레드에서 한다.
         for ( uint32 index = 0; index < rebuildCount; ++index )

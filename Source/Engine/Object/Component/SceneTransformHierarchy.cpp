@@ -438,7 +438,7 @@ namespace sw
         job._pActiveSlot  = _listActiveScratchSlot.data();
         job._pActiveStart = _listActiveScratchStart.data();
         job._activeCount  = static_cast<uint32>( _listActiveScratchSlot.size() );
-        engine::runParallel( totalCount, kParallelWriteCount, SW_DELEGATE_METHOD( ParallelBlockDelegate, &PendingSlotJob::applyRange, &job ) );
+        engine::parallelFor( totalCount, ParallelSchedule::serialBelow( kParallelWriteCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PendingSlotJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -516,7 +516,7 @@ namespace sw
         job._pOrdered           = _listOrderedWrite.data();
         job._pGroupStart        = _listWriteGroupStart.data();
         const uint32 groupCount = static_cast<uint32>( _listWriteGroupStart.size() - 1 );
-        engine::runParallel( groupCount, 1, SW_DELEGATE_METHOD( ParallelBlockDelegate, &GroupWriteJob::applyRange, &job ) );
+        engine::parallelFor( groupCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &GroupWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -577,7 +577,7 @@ namespace sw
         RangeWriteJob job{};
         job._pManager = &manager;
         job._pWrite   = pWrite;
-        engine::runParallel( count, kParallelWriteCount, SW_DELEGATE_METHOD( ParallelBlockDelegate, &RangeWriteJob::applyRange, &job ) );
+        engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelWriteCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RangeWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -629,7 +629,7 @@ namespace sw
         job._pManager = &manager;
         job._pWrite   = pWrite;
         job._pBucket  = _listBatchBucket.data();
-        engine::runParallel( bucketCount, 1, SW_DELEGATE_METHOD( ParallelBlockDelegate, &BucketWriteJob::applyRange, &job ) );
+        engine::parallelFor( bucketCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BucketWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -690,7 +690,7 @@ namespace sw
         job._ppRoot   = _listDirtyRoot.data();
         job._pScratch = _listScratchStack.data();
 
-        engine::runParallel( static_cast<uint32>( _listDirtyRoot.size() ), kParallelFlushRootCount,
+        engine::parallelFor( static_cast<uint32>( _listDirtyRoot.size() ), ParallelSchedule::serialBelow( kParallelFlushRootCount ),
                              SW_DELEGATE_METHOD( ParallelBlockDelegate, &RootFlushJob::flushRange, &job ) );
 
         releaseDirtyRoots();

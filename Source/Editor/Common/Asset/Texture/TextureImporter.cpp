@@ -88,7 +88,7 @@ namespace sw::editor
             DXGI_FORMAT                 _format{ DXGI_FORMAT_UNKNOWN };
             DirectX::TEX_COMPRESS_FLAGS _flags{ DirectX::TEX_COMPRESS_DEFAULT };
 
-            /** @brief 띠 하나를 압축해 결과 이미지의 제 블록 행에 놓고, 결과 코드를 그 띠 칸에 씁니다(`runParallelInto` 본문 — 띠끼리 블록 행이 겹치지 않는다). */
+            /** @brief 띠 하나를 압축해 결과 이미지의 제 블록 행에 놓고, 결과 코드를 그 띠 칸에 씁니다(`parallelFor` 본문 — 띠끼리 블록 행이 겹치지 않는다). */
             void operator()( uint32, Band& band ) const
             {
                 const DirectX::Image& source = *band._pSource;
@@ -159,7 +159,7 @@ namespace sw::editor
                 const uint32 bandCount = static_cast<uint32>( listBand.size() );
                 if ( pTaskManager != nullptr )
                 {
-                    pTaskManager->runParallelInto<Band>( listBand, 2, job );
+                    TaskSubsystem::parallelFor( pTaskManager, span<Band>( listBand ), ParallelSchedule::serialBelow( 2 ), job );
                 }
                 else
                 {

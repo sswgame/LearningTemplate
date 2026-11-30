@@ -869,7 +869,7 @@ namespace sw
         job._pMap           = std::as_const( _listPrimitiveToCandidate ).data();
         job._pCandidate     = _listScratchCandidate.data();
         job._pStorage       = &engine::getSubsystem<SceneTransformStorageSubsystem>();
-        engine::runParallel( static_cast<uint32>( _listTransformDirtyPrimitive.size() ), kParallelTransformCopyCount,
+        engine::parallelFor( static_cast<uint32>( _listTransformDirtyPrimitive.size() ), ParallelSchedule::serialBelow( kParallelTransformCopyCount ),
                              SW_DELEGATE_METHOD( ParallelBlockDelegate, &TransformCopyJob::copyRange, &job ) );
         return job._bReverseCullingChanged.load( std::memory_order_relaxed );
     }
@@ -1259,7 +1259,7 @@ namespace sw
         if ( bPrevAligned == false )
             _listPrimitiveToCandidate.assign( primitiveCount, kInvalidCandidateIndex );
 
-        // 워커는 컨테이너를 만지지 않는다(컨테이너 레이스 탐지기가 워커의 인덱싱을 잡는다). 출력(후보 · 표시)은 `runParallelRangeInto` 가 건넨 제 구간 조각에만 쓰고,
+        // 워커는 컨테이너를 만지지 않는다(컨테이너 레이스 탐지기가 워커의 인덱싱을 잡는다). 출력(후보 · 표시)은 `parallelFor` 가 건넨 제 구간 조각에만 쓰고,
         // 입력과 지난 후보 배열은 읽기만 한다. const 로 꺼낸 포인터다.
         struct CollectJob
         {
@@ -1326,8 +1326,8 @@ namespace sw
         job._bPermutationSame = input._bPermutationSame;
 
         // 후보 배열은 칸 수보다 클 수 있다(제자리에 덮어쓰며 줄이지 않는다) — 앞 `primitiveCount` 칸만 출력이다.
-        engine::runParallelRangeInto( primitiveCount, kParallelCollectPrimitiveCount, job, span<DrawCandidate>( _listScratchCandidate ).subspan( 0, primitiveCount ),
-                                      span<uint8>( _listCollectFlag ) );
+        engine::parallelFor( primitiveCount, ParallelSchedule::serialBelow( kParallelCollectPrimitiveCount ), job, span<DrawCandidate>( _listScratchCandidate ).subspan( 0, primitiveCount ),
+                             span<uint8>( _listCollectFlag ) );
         return compactCollectedCandidates( input, primitiveCount, bPrevAligned );
     }
 
@@ -2015,7 +2015,7 @@ namespace sw
         job._firstChunkBlock  = bTransparentOrderChanged ? 1u : 0u;
 
         // 블록 하나면 나눌 것이 없다. 그래서 임계값은 2다.
-        engine::runParallel( chunkCount + job._firstChunkBlock, 2, SW_DELEGATE_METHOD( ParallelBlockDelegate, &RefreshJob::refreshRange, &job ) );
+        engine::parallelFor( chunkCount + job._firstChunkBlock, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RefreshJob::refreshRange, &job ) );
 
         // 합친다. 실패가 하나면 전체 실패이고, 구간은 경계가 맞닿으면 잇고 상한을 넘으면 전체 더티다.
         size_t totalRunCount = 0;

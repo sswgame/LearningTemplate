@@ -131,7 +131,7 @@ namespace sw
          * @details 단계 0 은 텍셀 중심 방향의 원본(원본이 이 데이터보다 크면 크기가 맞는 밉)이다. 단계 1 부터는 GGX 중요도 표본 @p sampleCount 개의 filtered importance
          *          sampling 이다(언리얼 · 카리스 2013 의 "N = V = R" 근사, 밉 고르기는 Colbert-Krivanek): 표본마다 pdf 가 덮는 입체각 1 / (표본 수 × pdf) 와 원본 텍셀의
          *          입체각 4π / 한 변² 의 비로 밉을 고른다. 원본 밉이 하나면 밉 0 만 읽는 보통 중요도 표본이다(기준 적분 — 표본을 늘리면 수렴한다).
-         *          텍셀 행마다 독립이라 작업 풀로 나눈다(`engine::runParallel` — 서비스가 없는 테스트 · 도구는 부른 스레드가 돈다).
+         *          텍셀 행마다 독립이라 작업 풀로 나눈다(`engine::parallelFor` — 서비스가 없는 테스트 · 도구는 부른 스레드가 돈다).
          * @return 크기가 범위 밖이거나 텍셀 수가 맞지 않거나 원본이 비었거나 표본이 0 이면 그 까닭입니다.
          */
         [[nodiscard]] expected<void> filterRoughnessLevels( const OctahedralRadianceMap& source, uint32 sampleCount );

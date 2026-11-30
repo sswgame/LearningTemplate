@@ -360,7 +360,7 @@ namespace sw
         AnimationCrowdInternal::EvaluateJob job{};
         job._ppBucket = _listScratchEvaluate.data();
         job._clock    = _clock;
-        engine::runParallel( static_cast<uint32>( _listScratchEvaluate.size() ), AnimationCrowdInternal::kParallelBucketCount,
+        engine::parallelFor( static_cast<uint32>( _listScratchEvaluate.size() ), ParallelSchedule::serialBelow( AnimationCrowdInternal::kParallelBucketCount ),
                              SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationCrowdInternal::EvaluateJob::runRange, &job ) );
     }
 

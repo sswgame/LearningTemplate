@@ -190,7 +190,7 @@ namespace sw
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();
         _listPickedLOD.resize( count );
-        engine::runParallelIntoByCost<LODPick>( _listPickedLOD, [this, &listPrimitive, forcedLOD, bGPUPicks]( uint32 index, LODPick& outPicked )
+        engine::parallelFor( span<LODPick>( _listPickedLOD ), ParallelSchedule::byCost(), [this, &listPrimitive, forcedLOD, bGPUPicks]( uint32 index, LODPick& outPicked )
         { outPicked = pickLOD( static_cast<const MeshComponent&>( *listPrimitive[index] ), forcedLOD, bGPUPicks ); } );
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( forcedLOD < 0 )

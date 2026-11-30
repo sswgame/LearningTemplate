@@ -259,7 +259,7 @@ namespace sw
         job._rect       = _activeRect;
         job._resolution = _resolution;
         job._deltaTime  = deltaTime;
-        engine::runParallel( _activeRect.getHeight(), SurfaceDeformGridInternal::kParallelRowCount, SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillRows, &job ) );
+        engine::parallelFor( _activeRect.getHeight(), ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillRows, &job ) );
         ScopedLock<SpinLock> lock{ job._lock };
         _activeRect = job._remaining;
     }

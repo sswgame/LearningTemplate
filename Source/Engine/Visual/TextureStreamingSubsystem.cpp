@@ -95,7 +95,7 @@ namespace sw
         const vector<PrimitiveComponent*>& listPrimitive = _manager.getPrimitiveRegistry().getAll(); // 메시 계열만 든다(`PrimitiveComponent.h` 의 불변식)
         const uint32                       count         = static_cast<uint32>( listPrimitive.size() );
         _listMeshDemand.resize( count );
-        engine::runParallelIntoByCost<TextureStreamingDemand>( _listMeshDemand, [&lodSystem, &streaming, &listPrimitive]( uint32 index, TextureStreamingDemand& outDemand )
+        engine::parallelFor( span<TextureStreamingDemand>( _listMeshDemand ), ParallelSchedule::byCost(), [&lodSystem, &streaming, &listPrimitive]( uint32 index, TextureStreamingDemand& outDemand )
         {
             // 화면 크기 × UV 밀도 / 반지름 — 화면에서 UV 한 단위가 덮는 픽셀의 대리값이다(배율은 밀도 · 반지름에 같이 들어 지워진다). 같은 화면 크기라도
             // UV 를 촘촘히 펼친 메시가 위쪽 밉을 먼저 받는다(언리얼 텍스처 스트리밍의 UV density). UV 가 없는 메시는 0 이라 알리지 않는다.

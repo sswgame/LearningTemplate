@@ -181,7 +181,7 @@ namespace sw::editor
             band._bEncoded = true;
         };
         if ( pTaskManager != nullptr )
-            pTaskManager->runParallelInto<Internal::Band>( listBand, 2, encodeBand );
+            TaskSubsystem::parallelFor( pTaskManager, span<Internal::Band>( listBand ), ParallelSchedule::serialBelow( 2 ), encodeBand );
         else
         {
             for ( Internal::Band& band : listBand )

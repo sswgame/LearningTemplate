@@ -176,7 +176,7 @@ namespace sw
                 }
             };
             PrepareJob job{ listResource.data() };
-            engine::runParallelByCost( static_cast<uint32>( listResource.size() ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareJob::runRange, &job ) );
+            engine::parallelFor( static_cast<uint32>( listResource.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareJob::runRange, &job ) );
         }
         // 2) GPU 생성은 디바이스를 쓰는 이 스레드에서 차례로 한다. 실패는 각 리소스가 자기 코드에서 로그로 남긴다. 여기서 세어 봐야 어느 리소스인지 모르는 한 줄만 늘어난다.
         broadcastInternal( [pDevice]( RHIRenderResource* pResource )

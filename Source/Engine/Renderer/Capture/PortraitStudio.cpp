@@ -91,13 +91,13 @@ namespace sw
             /** @brief 읽은 장을 쓰지 않고 들고 있는 바이트의 상한입니다 — 넘으면 그때까지 읽은 장을 쓰고 비운다(큰 장 수백 장이 메모리를 그만큼 올리지 않게). 4096² 장 넷 남짓이다. */
             static constexpr size_t kMaxHeldCaptureBytes = 256 * constant::memory::kBytesPerMegabyte;
 
-            /** @brief 읽은 장을 RGBA8 로 옮겨 DDS · PNG 로 쓰는 병렬 본문입니다. 입력은 const 포인터로만 읽고, 결과는 장마다 `runParallelInto` 가 건넨 제 칸에 쓴다. */
+            /** @brief 읽은 장을 RGBA8 로 옮겨 DDS · PNG 로 쓰는 병렬 본문입니다. 입력은 const 포인터로만 읽고, 결과는 장마다 `parallelFor` 가 건넨 제 칸에 쓴다. */
             struct WriteJob
             {
                 const PortraitCapture* _pCapture{ nullptr };
                 const AbsolutePath*    _pBase{ nullptr }; ///< 확장자 앞까지의 쓸 경로
 
-                /** @brief 장 @p index 를 DDS · PNG 로 쓰고, 둘 다 썼으면 제 칸 @p outWritten 에 1 을 씁니다(`runParallelInto` 본문). */
+                /** @brief 장 @p index 를 DDS · PNG 로 쓰고, 둘 다 썼으면 제 칸 @p outWritten 에 1 을 씁니다(`parallelFor` 본문). */
                 void operator()( uint32 index, uint8& outWritten ) const
                 {
                     const PortraitCapture& capture = _pCapture[index];
@@ -264,7 +264,7 @@ namespace sw
             }
             vector<uint8>                          listWritten( listCapture.size(), 0 ); // 장마다 제 칸(워커가 쓴다) - 아래 직렬 단계가 정해진 차례로 모은다
             const PortraitStudioInternal::WriteJob job{ listCapture.data(), listBase.data() };
-            engine::runParallelIntoByCost<uint8>( listWritten, job );
+            engine::parallelFor( span<uint8>( listWritten ), ParallelSchedule::byCost(), job );
             for ( size_t index = 0; index < listCapture.size(); ++index )
             {
                 bAllSucceeded = bAllSucceeded && listWritten[index] != 0;

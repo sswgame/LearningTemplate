@@ -291,7 +291,7 @@ namespace sw
         static void releaseReference( AnimationCrowdBucket* pBucket );
         /** @brief 이번 프레임 멤버로 셉니다. 보이는 멤버가 있는 묶음만 평가합니다. */
         static void countMember( AnimationCrowdBucket& bucket, bool bVisible );
-        /** @brief 이번 프레임 보이는 멤버가 있는 묶음을 평가합니다(`engine::runParallel`). */
+        /** @brief 이번 프레임 보이는 멤버가 있는 묶음을 평가합니다(`engine::parallelFor`). */
         void evaluateBuckets();
         /** @brief 프레임을 닫습니다. 멤버와 참조가 없고 오래 쉰 묶음을 지웁니다. */
         void endFrame();

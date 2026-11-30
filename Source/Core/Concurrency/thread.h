@@ -25,7 +25,7 @@
 
 namespace sw
 {
-    // 스레드를 만들 수 있는 주인들 — `ThreadCreationKey` 의 친구다(OS 를 막고 기다려야 하는 곳만. 계산 · 짧은 IO 는 `engine::runParallelByCost` · 태스크 · 스테이지).
+    // 스레드를 만들 수 있는 주인들 — `ThreadCreationKey` 의 친구다(OS 를 막고 기다려야 하는 곳만. 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지).
     class TaskSubsystem;                // 작업 풀의 워커 — 엔진의 나머지 병렬 일은 모두 여기로 간다
     class AsyncLogBackend;              // 로그 쓰기 — 작업 풀이 막히거나 멈춘 때(교착 · 크래시 직전)에도 나가야 한다
     class StandardInputReader;          // 표준 입력의 막히는 읽기

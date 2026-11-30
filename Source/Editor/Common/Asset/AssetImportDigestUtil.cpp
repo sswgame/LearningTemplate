@@ -589,7 +589,7 @@ namespace sw::editor
 
                 /**
                  * @brief @p listRunChain 의 사슬을 임포트합니다. 작업 시스템이 있으면 워커와 나눠 돌고, 아니면 이 스레드가 목록 순서대로 돕니다(결과는 같다).
-                 * @details 텍스처 임포트의 밴드 압축(`TextureImporter`)이 이 안에서 다시 `runParallel` 을 부른다. 기다리는 스레드가 다른 일을 도우므로(`TaskSubsystem::runParallelRange`) 중첩해도 막히지 않는다.
+                 * @details 텍스처 임포트의 밴드 압축(`TextureImporter`)이 이 안에서 다시 `parallelFor` 을 부른다. 기다리는 스레드가 다른 일을 도우므로(`TaskSubsystem::runParallelRange`) 중첩해도 막히지 않는다.
                  *          동시에 열린 원본은 참여자 수(워커 + 1)를 넘지 않는다 — 원본 사이 병렬의 메모리 상한이다.
                  */
                 void importChains( const vector<uint32>& listRunChain )
@@ -604,7 +604,7 @@ namespace sw::editor
                     }
                     // 참여자(워커 + 이 스레드)마다 청크 하나라 `flushPending` 이 청크 수만큼 불리고, 먼저 끝난 스레드가 남은 사슬을 이어서 가져간다.
                     const uint32 participantCount = MathUtil::min( chainCount, _pTaskManager->getWorkerCount() + 1 );
-                    _pTaskManager->runParallel( participantCount, 1, SW_DELEGATE_METHOD( ParallelBlockDelegate, &ImportJob::flushPending, this ) );
+                    TaskSubsystem::parallelFor( _pTaskManager, participantCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &ImportJob::flushPending, this ) );
                 }
 
                 /** @brief 두 단계를 차례로 돕니다. 사슬은 원본 크기가 큰 것부터 가져간다 — 무거운 원본이 끝에 혼자 남아 워커가 쉬지 않게(LPT 스케줄링). */
