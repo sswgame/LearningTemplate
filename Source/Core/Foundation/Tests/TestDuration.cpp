@@ -20,17 +20,14 @@ static_assert( sw::Duration::fromMilliseconds( 5 ) - sw::Duration::fromMilliseco
 SW_TEST_CASE( DurationTest, KeyUnitWriteReadsBackTheSameDuration )
 {
     const sw::Duration written = sw::Duration::fromMilliseconds( 1500 );
-    float64            number{ 0.0 };
-    SW_REQUIRE_TRUE( written.toKeyUnit( "_requestTimeoutMs", number ) );
-    SW_EXPECT_EQUAL( 1500.0, number );
-    SW_REQUIRE_TRUE( written.toKeyUnit( "_fixedFrameDeltaSeconds", number ) );
+    SW_EXPECT_EQUAL( 1500.0, written.toKeyUnit( sw::Duration::findKeyUnitNanoseconds( "_requestTimeoutMs" ) ) );
+    const float64 number = written.toKeyUnit( sw::Duration::findKeyUnitNanoseconds( "_fixedFrameDeltaSeconds" ) );
     SW_EXPECT_EQUAL( 1.5, number );
     sw::Duration read;
     SW_REQUIRE_TRUE( sw::Duration::parseKeyUnit( "_fixedFrameDeltaSeconds", number, read ) );
     SW_EXPECT_TRUE( read == written );
-    SW_EXPECT_FALSE( written.toKeyUnit( "_timeout", number ) );
+    SW_EXPECT_EQUAL( int64( 0 ), sw::Duration::findKeyUnitNanoseconds( "_timeout" ) );
 }
-
 /**
  * @brief [DurationTest] 바깥 글의 숫자는 키 이름의 단위 접미로 읽고, 접미가 없거나 값이 범위 밖이면 거절한다(단위를 짐작하지 않는다)
  */

@@ -133,7 +133,7 @@ namespace sw
             float64                   number{ 0.0 };
             int64                     integer{ 0 };
             // 비트필드는 주소가 없어(pValue == nullptr) 읽는 함수가 모두 false 다.
-            if ( builtinClass == ReflectBuiltinClass::Number && ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) )
+            if ( pProperty->readNumber( builtinIndex, pValue, number ) ) // 시간 길이는 칸 단위로 센 수다
                 outValue.setNumber( number );
             else if ( builtinClass == ReflectBuiltinClass::Bool && ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) )
                 outValue.setNumber( static_cast<float64>( integer ) );

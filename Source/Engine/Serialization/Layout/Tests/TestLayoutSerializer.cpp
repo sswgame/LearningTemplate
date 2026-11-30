@@ -6,6 +6,10 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectedValue.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/Tests/LayoutSample.h"
@@ -316,6 +320,37 @@ SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheFieldNameUnit )
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &below } ) );
     BitWriter belowWriter;
     SW_EXPECT_FALSE( LayoutSerializer::write( below, belowWriter ) );
+}
+
+/**
+ * @brief [LayoutSerializerTest] …Ms 칸은 칸의 수 읽기(`PropertyInfo::readNumber`)에서 밀리초 수로 보이고, 허용 범위(인스펙터 슬라이더가 그리는 Min · Max)와 같은 단위다.
+ *        칸 이름이 없는 내장 표 읽기(`ReflectBuiltinInfo::readNumber`)는 단위를 모르므로 수로 읽지 않는다.
+ */
+SW_TEST_CASE( LayoutSerializerTest, DurationFieldReadsAsKeyUnitNumber )
+{
+    const TypeInfo* pType = LayoutDurationSample::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const PropertyInfo* pProp = pType->findPropertyInHierarchy( hashed_string( "_timeoutMs" ) );
+    SW_REQUIRE_NOT_NULL( pProp );
+    constexpr ReflectBuiltinIndex kDurationIndex = ReflectBuiltinOf<Duration>::kIndex;
+    SW_EXPECT_EQUAL( int64( 1'000'000 ), pProp->getDurationKeyUnit() );
+    SW_EXPECT_TRUE( pProp->isNumber( kDurationIndex ) );
+
+    LayoutDurationSample sample;
+    sample._timeoutMs = Duration::fromMicroseconds( 1250 );
+    float64 number{ 0.0 };
+    SW_REQUIRE_TRUE( pProp->readNumber( kDurationIndex, &sample._timeoutMs, number ) );
+    SW_EXPECT_EQUAL( 1.25, number );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( kDurationIndex, &sample._timeoutMs, number ) );
+
+    const PropertyAllowedRange range = pProp->_metadata->computeAllowedRange( &sample );
+    SW_REQUIRE_TRUE( range._bHasMin && range._bHasMax );
+    SW_EXPECT_EQUAL( 0.5, range._min );
+    SW_EXPECT_EQUAL( 1500.0, range._max );
+
+    // 쓰기도 같은 단위다 — 인스펙터 · 값 트랙 · UI 바인딩이 이 길로 쓴다.
+    SW_REQUIRE_TRUE( pProp->writeNumber( kDurationIndex, &sample._timeoutMs, 16.7 ) );
+    SW_EXPECT_EQUAL( int64( 16'700'000 ), sample._timeoutMs.toNanoseconds() );
 }
 
 namespace sw

@@ -111,14 +111,16 @@ namespace sw::editor
 
             static bool setNumber( const Slot& slot, float64 storedValue )
             {
-                const PropertyInfo&             prop     = *slot._pProp;
-                const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() );
-                void* const                     pMember  = prop.getValuePtr<void>( slot._instance.get() );
-                if ( pBuiltin == nullptr || pMember == nullptr || pBuiltin->_widget != PropertyGridValueWidget::Number )
+                const PropertyInfo&             prop          = *slot._pProp;
+                const PropertyGridBuiltinValue* pBuiltin      = PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() );
+                void* const                     pMember       = prop.getValuePtr<void>( slot._instance.get() );
+                const bool                      bNumberWidget = pBuiltin != nullptr && ( pBuiltin->_widget == PropertyGridValueWidget::Number || pBuiltin->_widget == PropertyGridValueWidget::Duration );
+                if ( bNumberWidget == false || pMember == nullptr )
                     return false;
                 // 위젯은 `UIMin` · `UIMax` 안에서 움직이고, 값은 항상 `Min` · `Max` 로 제한한다(`PropertyGridNumericRange` — 직접 입력이 범위 밖일 수 있다).
+                // 수는 칸의 수 읽기와 같은 단위다(시간 길이는 칸 단위로 센 수, `PropertyInfo::writeNumber`).
                 const PropertyGridNumericRange range = PropertyGridLayout::getNumericRange( prop, ObjectAddress{ slot._instance } );
-                return ReflectBuiltinInfo::writeNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pMember, PropertyGridLayout::clampToAllowedRange( range, storedValue ) );
+                return prop.writeNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pMember, PropertyGridLayout::clampToAllowedRange( range, storedValue ) );
             }
 
             static bool setText( const Slot& slot, const string& text )
