@@ -402,18 +402,26 @@ namespace sw
          *          월드 시간은 BeginPlay 뒤 테스트가 시작될 때부터 센다.
          */
         void holdGameTimeUntilStart();
+        /**
+         * @brief 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>`)을 기다리는 동안 게임 시간을 멈춥니다(`GameTimeScaleSubsystem` 정지 요청, `_renderStablePause`).
+         * @details 렌더러 시계 · 지터 순번은 그린 프레임마다 나아가고 에셋 로드 · 씬 틱(경과 0)도 돈다. 그래서 TAA 는 멈춘 장면을 지터만 바꿔 쌓아 수렴하고, 사진은 단계를 적은 순간의 장면을 찍는다.
+         *          언리얼 스크린샷 기능 테스트가 시간을 고정(`FAutomationScreenshotOptions::OverrideTimeTo`)하고 지연 프레임을 더 그린 뒤 찍는 자리다.
+         *          대기 단계가 놓이면 풀고, 사진은 그 사진을 패킷에 실은 뒤 푼다(`forwardPendingScreenshot`). 포기 · 끝도 푼다.
+         */
+        void holdGameTimeUntilRenderStable();
         /** @brief 감시 스레드가 읽을 스냅샷을 갱신합니다(@p position 은 `describeRunPosition`). 감시가 돌고 있지 않으면 아무것도 하지 않습니다. */
         void publishHangSnapshot( string_view position );
 
     private:
         AutomationScenario                _scenario;
         VirtualInputScript                _inputScript;
-        Subscription                      _startPause;   ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
-        Subscription                      _virtualInput; ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
-        AutomationEvaluator               _evaluator;    ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
-        AutomationStepTimeline            _run;          ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
-        AutomationReportWriter            _reportWriter; ///< 보고 경로 · JSON 보고 쓰기
-        AutomationTimeline                _wallProfile;  ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
+        Subscription                      _startPause;        ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
+        Subscription                      _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
+        Subscription                      _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
+        AutomationEvaluator               _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
+        AutomationStepTimeline            _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
+        AutomationReportWriter            _reportWriter;      ///< 보고 경로 · JSON 보고 쓰기
+        AutomationTimeline                _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
         AbsolutePath                      _outputDirectory;
         FileWritePolicy::RuleSubscription _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::acquireWriteFilter` — `endRun` 이나 소멸자가 놓는다)
         uint8                             _bStarted        : 1;

@@ -682,8 +682,9 @@ namespace sw
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
          * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다. 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 덮개와 에셋 일은 바깥 일(씬 로드 ·
          *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWallSeconds`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameClock::advance` 가
-         *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 카메라가 계속 움직이면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 바로 진다.
-         *          움직이는 장면은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나
+         *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 기다리는 동안 게임 시간을 멈추므로(`AutomationRunner::holdGameTimeUntilRenderStable`)
+         *          게임이 옮기는 카메라 · 물체는 서 있고, TAA 는 같은 장면을 지터만 바꿔 쌓는다. 게임 시간 밖에서 움직이는 것이 있으면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 진다.
+         *          움직임 자체(모션 벡터 · 잔상)를 찍는 사진은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나
          *          `stability="None"` 사진 앞 자리를 잡으면 그 장면의 상태가 아니어서, 사진이 아닌 대기도 덮개를 기다린다.
          *          덮개가 걷히고 에셋 일이 처음 0 이 된 프레임에 뷰 기록을 새로 시작한다(`restartViewHistory`). 그래서 정착 조건이 세는 기록에는 다 그린 프레임만 든다.
          */
@@ -692,6 +693,7 @@ namespace sw
             const AutomationRunPolicy* pPolicy = runner.loadRunPolicy( step );
             if ( pPolicy == nullptr )
                 return AutomationStepHold::Skip;
+            runner.holdGameTimeUntilRenderStable(); // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( runner.findActiveObjectManager() );
             const AutomationWaitingCondition cover           = AutomationBlocker::findCaptureBlocker();
@@ -818,7 +820,11 @@ namespace sw
         /** @brief `<WaitRenderStable/>` — 화면 덮개와 렌더 정착(`holdForRenderStable`, 사진 `stability="Render"` 와 같은 대기)을 기다립니다. 사진이 아닌 단계(백엔드 교체 · 창 크기 · 값 단언) 앞이나 프레임이 정해진 사진(`stability="None"`) 앞에 둔다. */
         static AutomationStepHold holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
-            return holdForRenderStable( asRunner( context ), step, input );
+            AutomationRunner&        runner = asRunner( context );
+            const AutomationStepHold hold   = holdForRenderStable( runner, step, input );
+            if ( hold != AutomationStepHold::Hold )
+                runner._renderStablePause.reset(); // 뒤 단계는 다음 프레임부터 흐르는 시간에서 돈다
+            return hold;
         }
     };
 } // namespace sw
