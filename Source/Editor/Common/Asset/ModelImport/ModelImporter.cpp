@@ -1068,7 +1068,7 @@ namespace sw::editor
                     return 0; // 규칙이 겹치는 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
                 return ModelImporter::computeSourceHash( sourcePath, rule, _hashInput, outInput );
             }
-            uint64      computeImportedHash( const AbsolutePath& importedPath ) const override { return ModelImporter::computeImportedHash( importedPath ); }
+            bool        hasAllOutputs( const AbsolutePath& importedPath ) const override { return ModelImporter::hasAllOutputs( importedPath ); }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {
                 (void)sourcePath;
@@ -1251,6 +1251,20 @@ namespace sw::editor
             return;
         const ModelRawImporter importer{ *batch._pAssetPaths, config, textureConfig, batch._pTaskManager };
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
+
+        // 다시 임포트한 원본이 놓은 옛 키의 공유 파일을 거둔다. 잡의 묶음은 차례로 돌아 이 도메인에 쓰는 다른 임포트가 지금 없다.
+        vector<AbsolutePath> listDomain;
+        for ( const AssetSourceBatchEntry& entry : listEntry )
+        {
+            const string&      relativePath = batch._listItem[entry._itemIndex]._relativePath;
+            const AbsolutePath domain       = ImportedAssetStore::findDomainFolder( batch._pAssetPaths->getRootFolderPathFor( relativePath ).join( relativePath ) );
+            if ( domain.empty() == false )
+                VectorUtil::addUnique( listDomain, domain );
+        }
+        vector<string> listProblem;
+        (void)ImportedAssetStore::removeUnreferenced( listDomain, listProblem );
+        for ( const string& problem : listProblem )
+            SW_LOG_ERROR_ID( "ModelImporter.SharedResultsNotSwept", "%#", problem.c_str() );
     }
 
     AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, AssetImportMode mode )
@@ -1277,7 +1291,12 @@ namespace sw::editor
                 listDomain.push_back( std::move( domain ) );
         }
         if ( mode == AssetImportMode::ImportStale )
-            (void)ImportedAssetStore::removeUnreferenced( listDomain, summary._listProblem ); // 원본을 고치면 옛 키의 공유 파일이 남는다 — 전체를 다 본 지금 지운다(범위 임포트는 다른 원본의 참조를 몰라 하지 않는다)
+        {
+            // 원본을 고치면 옛 키의 공유 파일이 남는다. 모델 원본이 모두 사라진 도메인의 저장소도 거둔다.
+            if ( ImportedAssetStore::collectDomainFolders( contentRoot, listDomain ) == false )
+                summary._listProblem.push_back( "ModelImporter: the game pack list could not be read - shared results of unlisted packs are not swept" );
+            (void)ImportedAssetStore::removeUnreferenced( listDomain, summary._listProblem );
+        }
         for ( const string& rule : AssetImportPathFilter::findRulesMatchingNothing( config.getRules(), summary._listSourcePath ) )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
@@ -1507,39 +1526,16 @@ namespace sw::editor
         }
     }
 
-    uint64 ModelImporter::computeImportedHash( const AbsolutePath& importedMeshPath )
+    bool ModelImporter::hasAllOutputs( const AbsolutePath& importedMeshPath )
     {
-        const uint64 meshHash = AssetImportDigestUtil::computeFileHash( importedMeshPath );
-        if ( meshHash == 0 )
-            return 0;
-        Hasher hasher{ meshHash };
-        // 옆의 `.fracture` 도 결과다. 지워지거나 바뀌면 어긋남이다.
-        const AbsolutePath fracturePath = FileUtil::toDiskPath( FractureAsset::makePathForMesh( importedMeshPath.str() ) );
-        const bool         bHasFracture = FileUtil::exists( fracturePath );
-        hasher.add( bHasFracture ); // 있음 표시를 넣어 뒤의 옆 파일 이름과 경계가 남는다
-        if ( bHasFracture )
-            hasher.add( AssetImportDigestUtil::computeFileHash( fracturePath ) );
-        // 옆 폴더의 파일을 이름 순서로 섞는다. 이름도 섞으므로 파일이 사라지거나 바뀌면 다른 값이 된다.
-        const string         sideFolder = makeImportedSideFolder( importedMeshPath ).str();
         vector<AbsolutePath> listFile;
         collectSideFiles( importedMeshPath, listFile );
         for ( const AbsolutePath& file : listFile )
         {
-            string relative = file.str();
-            if ( relative.size() > sideFolder.size() )
-                relative = relative.substr( sideFolder.size() );
-            hasher.add( relative, TextCase::Exact );
-            hasher.add( AssetImportDigestUtil::computeFileHash( file ) );
-            // 옆 폴더 파일이 가리키는 공유 파일도 결과다 — 지우거나 손대면 어긋남이다.
             string text;
-            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() )
-            {
-                const uint64 mixed = ImportedAssetStore::mixReferencedFiles( importedMeshPath, text, hasher.finish() );
-                if ( mixed == 0 )
-                    return 0; // 꺼낸 이미지 원본이 없다 — 결과가 없는 것과 같다
-                hasher = Hasher{ mixed };
-            }
+            if ( ImportedAssetStore::isReferrer( file.str() ) && FileUtil::readTextFile( file, text ).has_value() && ImportedAssetStore::hasReferencedOutputs( importedMeshPath, text ) == false )
+                return false;
         }
-        return hasher.finish();
+        return true;
     }
 } // namespace sw::editor

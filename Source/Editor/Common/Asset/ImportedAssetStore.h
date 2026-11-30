@@ -67,18 +67,25 @@ namespace sw::editor
         [[nodiscard]] static bool isReferrer( string_view path );
 
         /**
-         * @brief @p importedPath(콘텐츠 루트 아래 디스크 경로)가 가리키는 저장소 파일들의 바이트 해시를 @p hash 에 섞습니다(`ModelImporter::computeImportedHash`).
-         * @details 공유 파일은 옆 폴더 밖이라 옆 폴더 해시에 들지 않는다. 지우거나 손대면 어긋남으로 잡히게 참조를 따라가 섞는다.
-         *          공유 머티리얼이 가리키는 꺼낸 이미지 원본(`textures_raw/_shared/…`, 이 임포트가 쓴다)이 없으면 0 이다. 결과가 다 서지 않았으니 DDC 항목(이미지가 없다)으로
-         *          되살려도 다시 임포트한다. 없음을 해시에 섞기만 하면 스탬프가 그 상태로 맞아, 머티리얼이 없는 DDS 를 가리킨 채 남고 쿠킹이 진다.
+         * @brief @p importedPath(콘텐츠 루트 아래 디스크 경로)의 글 @p text 가 가리키는 저장소 파일이 모두 있고, 그 가운데 공유 머티리얼이 가리키는 꺼낸 이미지 원본
+         *        (`textures_raw/_shared/…`, 이 임포트가 쓴다)도 모두 있으면 true 입니다(`IRawAssetImporter::hasAllOutputs`).
+         * @details 결과 목록은 있는 파일만 담아 지워진 공유 파일은 조용히 빠진다. false 면 결과 해시가 0 이라, DDC 항목(이미지가 없다)으로 되살려도 다시 임포트한다.
+         *          빠진 것을 해시에 섞기만 하면 스탬프가 그 상태로 맞아 머티리얼이 없는 DDS 를 가리킨 채 남고 쿠킹이 진다.
          */
-        [[nodiscard]] static uint64 mixReferencedFiles( const AbsolutePath& importedPath, string_view text, uint64 hash );
-        /** @brief @p importedPath 의 글 @p text 가 가리키는 저장소 파일의 디스크 경로를 정렬해 @p outListPath 에 더합니다(`mixReferencedFiles` 와 같은 풀이 — 풀지 못한 참조는 뺀다). */
+        [[nodiscard]] static bool hasReferencedOutputs( const AbsolutePath& importedPath, string_view text );
+        /** @brief @p importedPath 의 글 @p text 가 가리키는 저장소 파일의 디스크 경로를 정렬해 @p outListPath 에 더합니다(풀지 못한 참조는 뺀다). */
         static void collectReferencedFiles( const AbsolutePath& importedPath, string_view text, vector<AbsolutePath>& outListPath );
 
         /**
+         * @brief 콘텐츠 뿌리 @p contentRoot 의 도메인(`engine` · `common` · `game/<팩>`) 가운데 저장소가 있는 폴더를 @p inoutListDomainFolder 에 겹치지 않게 더합니다.
+         * @details 모델 원본이 모두 사라진 도메인의 저장소도 거두려고 원본이 아니라 폴더로 찾는다. 게임 팩 목록을 다 읽지 못하면 false 입니다(읽은 만큼은 더한다).
+         */
+        [[nodiscard]] static bool collectDomainFolders( const AbsolutePath& contentRoot, vector<AbsolutePath>& inoutListDomainFolder );
+
+        /**
          * @brief @p listDomainFolder(도메인 폴더 — `findDomainFolder`)의 저장소에서 같은 도메인의 임포트 결과가 가리키지 않는 파일을 지웁니다(원본을 고치면 옛 키의 파일이 남는다).
-         * @details 범위를 정한 임포트(핫 리로드)는 부르지 않는다 — 전체 임포트(`ModelImporter::importAllModels`)가 끝난 뒤 직렬로 부른다.
+         * @details 임포트가 끝난 뒤 직렬로 부른다(전체 임포트 `ModelImporter::importAllModels` · 범위 임포트 `ModelImporter::importChangedSources`). 참조는 도메인의 결과 글을 모두 읽어
+         *          찾으므로 범위 임포트도 범위 밖 원본의 참조를 지우지 않는다.
          * @return 지운 파일 수입니다.
          */
         static uint32 removeUnreferenced( const vector<AbsolutePath>& listDomainFolder, vector<string>& inoutListProblem );

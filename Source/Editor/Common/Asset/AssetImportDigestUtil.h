@@ -182,16 +182,22 @@ namespace sw::editor
          */
         virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const = 0;
         /**
-         * @brief 임포트 결과의 해시입니다. 결과가 없으면 0 입니다. 기본은 결과 파일 하나의 바이트이고, 그 파일 맨 앞에 정체성 머리가 있으면 0 입니다(다음 임포트가 머리 없이 다시 쓴다).
-         * @details 결과가 여러 파일인 종류는 그것을 모두 섞어 반환한다. 스킨드 모델은 메시와 옆 폴더의 스켈레톤, 클립이 해당한다. 그래야 옆 파일을 손대거나
-         *          지워도 어긋남으로 잡힌다.
+         * @brief 임포트 결과의 해시입니다. 결과 파일(`makeImportedPath`)이 없거나, 그 맨 앞에 정체성 머리가 있거나(다음 임포트가 머리 없이 다시 쓴다), `hasAllOutputs` 가 false 면 0 입니다.
+         * @details 결과 목록(`collectImportedFiles`)의 파일을 모두 이름과 바이트로 섞는다. 해시 · DDC 덩어리 · 고아 거두기가 같은 목록을 보므로 임포터가 쓴 파일이 해시에서 빠지지 않는다.
+         *          결과가 파일 하나면 그 파일의 바이트 해시 그대로다. 임포터는 이 함수를 덮어쓰지 않고 목록과 `hasAllOutputs` 로만 답한다.
          */
-        virtual uint64 computeImportedHash( const AbsolutePath& importedPath ) const;
+        uint64 computeImportedHash( const AbsolutePath& importedPath ) const;
         /**
-         * @brief 임포트 결과 파일(절대 경로) 목록입니다. 기본은 결과 파일 하나입니다(있으면). `computeImportedHash` 가 섞는 파일과 같아야 합니다.
-         * @details DDC 가 이 파일들을 (이름, 바이트) 한 덩어리로 담고 히트에서 그대로 되살린다 — 빠진 파일은 히트 뒤에 없다.
+         * @brief 임포트 결과 파일(절대 경로) 목록입니다. 기본은 결과 파일 하나입니다(있으면). 임포트가 쓰는 파일을 모두 담는다(`computeImportedHash` 가 이 목록을 섞는다).
+         * @details DDC 가 이 파일들을 (이름, 바이트) 한 덩어리로 담고 히트에서 그대로 되살린다. 빠진 파일은 히트 뒤에 없다.
          */
         virtual void collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const;
+        /**
+         * @brief 디스크를 훑어 만드는 결과 목록으로는 빠졌는지 모르는 산출물이 모두 있으면 true 입니다(기본 true). false 면 결과 해시가 0(결과 없음)이라 다시 임포트한다.
+         * @details 모델이 해당한다. 결과 글이 가리키는 공유 저장소 파일과, 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`textures_raw/_shared/…`)은 지워지면 목록에서 조용히 빠진다.
+         *          꺼낸 이미지 원본은 다른 모델과 나눠 쓰는 커밋 원본이라 목록(DDC · 고아 거두기)에 넣지 않는다.
+         */
+        virtual bool hasAllOutputs( [[maybe_unused]] const AbsolutePath& importedPath ) const { return true; }
         /** @brief DDC 키에 넣는 임포터 코드 지문(`CookCodeDigest::find`)입니다. 0 이면 `Config/Dev/CookCodeInputs.json` 에 없는 것이라 DDC 를 쓰는 임포트가 오류로 멈춥니다. */
         virtual uint64 findCodeDigest() const = 0;
         /**
