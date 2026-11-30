@@ -27,10 +27,10 @@ from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME
 from scaffold import new_online_kit as online_kit
 
-KIT_ROOT = "Source/GameFramework/Kits"
+KIT_ROOT = online_kit.KITS_ROOT
 REFERENCE_TABLE = "Content/engine/settings/datacatalogreferences.xml"
 REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
-ONLINE_GROUP = "Feature/Online"
+ONLINE_GROUP = online_kit.GROUP
 
 
 def make_manifest(name: str, kind: str, description: str, dependencies: list[str], configurations: list[str], targets: list[str]) -> str:
@@ -364,11 +364,11 @@ def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
         return f"'{name}' is not PascalCase"
     if re.fullmatch(r"(Feature|Genre)/[A-Z][A-Za-z0-9]+", group) is None or not (root / KIT_ROOT / group).is_dir():
         return f"'{group}' is not a kit group folder under {KIT_ROOT} (for example Feature/World or Genre/Simulation)"
-    if group == ONLINE_GROUP:
-        return online_kit.describe_invalid_request(root, name)
-    list_manifest = sorted((root / KIT_ROOT).rglob(f"GF_{name}.module.json"))
+    # 온라인 키트는 서버 모듈(`GF_Server_<이름>`)도 함께 만든다
+    list_stem = (f"GF_{name}", f"GF_Server_{name}") if group == ONLINE_GROUP else (f"GF_{name}",)
+    list_manifest = [path for stem in list_stem for path in sorted((root / KIT_ROOT).rglob(f"{stem}.module.json"))]
     if list_manifest:
-        return f"GF_{name} already exists: {list_manifest[0].relative_to(root).as_posix()}"
+        return f"module name already exists: {list_manifest[0].relative_to(root).as_posix()}"
     if (root / KIT_ROOT / group / name).exists():
         return f"{KIT_ROOT}/{group}/{name} already exists"
     return None

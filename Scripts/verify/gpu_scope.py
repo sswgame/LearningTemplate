@@ -14,11 +14,11 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import AbstractSet, Mapping, Sequence
 
+from common.config_file import read_json
 from common.app_arguments import read_value
 from common.git import get_main_working_tree, list_changed_files, list_tracked_files
 from common.paths import get_build_dir
@@ -139,7 +139,7 @@ def read_changed_passed(build_dir: Path, sha: str) -> tuple[list[str], list[str]
     path = build_dir / PASSED_TESTS_FILE
     if not path.is_file():
         return [], []
-    document = json.loads(path.read_text(encoding="utf-8"))
+    document = read_json(path)
     if document.get("sha") != sha:
         return [], []
     return list(document["tests"]), list(document.get("scenarios", []))

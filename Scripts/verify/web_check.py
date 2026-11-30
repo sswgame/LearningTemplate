@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import argparse
 import functools
-import http.server
 import json
 import os
 import secrets
@@ -45,9 +44,10 @@ from common import app_arguments
 from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME
 from common.time_limits import read_script_time_limit
-from common.run_process import kill_process_tree
+from common.run_process import kill_process_tree, spawn_process
 from common.paths import get_build_dir
 from package.pack_files import PACK_FOLDER_NAME
+from common.http_server import make_server, read_request_body, serve_in_background
 from package.web_package_builder import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
 
 #: Chrome, 없으면 Edge(둘 다 Chromium 이라 같은 DevTools 프로토콜) — 임시 프로필로 띄운다.
@@ -158,10 +158,10 @@ class CheckRequestHandler(IsolatedRequestHandler):
     """정적 파일 + 보고 끝점 — 보고는 지금 실행의 `RunReport` 에 쌓는다."""
 
     report: RunReport = RunReport()
+    log_access = False   # 요청마다의 접근 로그는 보고 줄을 가린다
 
     def do_POST(self) -> None:  # noqa: N802 — http.server 의 이름
-        length = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(length)
+        body = read_request_body(self)
         kind = self.path.removeprefix(REPORT_PREFIX) if self.path.startswith(REPORT_PREFIX) else ""
         report = CheckRequestHandler.report
         text = body.decode("utf-8", errors="replace")
@@ -184,9 +184,6 @@ class CheckRequestHandler(IsolatedRequestHandler):
             return
         self.send_response(204)
         self.end_headers()
-
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 — 요청마다의 접근 로그는 보고 줄을 가린다
-        return
 
 
 def write_check_page(folder: Path, game: str, token: str, seconds: int) -> None:
@@ -216,7 +213,7 @@ def run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout
     command = [browser, f"--user-data-dir={profile_dir}", "--no-first-run", "--no-default-browser-check", "--enable-unsafe-webgpu", "--autoplay-policy=no-user-gesture-required"]
     if headed is False:
         command.append("--headless=new")
-    process = subprocess.Popen([*command, url])
+    process = spawn_process([*command, url])
     try:
         report.done.wait(timeout_seconds)
     finally:
@@ -306,9 +303,8 @@ class WebCheckCommand(Command):
         shutil.rmtree(out_dir, ignore_errors=True)
         out_dir.mkdir(parents=True)
         handler = functools.partial(CheckRequestHandler, directory=str(folder))
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", DEFAULT_PORT), handler)
-        server_thread = threading.Thread(target=server.serve_forever, daemon=True)
-        server_thread.start()
+        server = make_server(handler, "127.0.0.1", DEFAULT_PORT)
+        serve_in_background(server)
         list_failure: list[str] = []
         if args.scenario:
             try:

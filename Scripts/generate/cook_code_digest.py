@@ -17,14 +17,14 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 from typing import Sequence
 
+from common.config_file import read_json
 from common.command import Command, ScriptContext  # noqa: E402
 from generate.file_digest_cache import FileDigestCache  # noqa: E402
-from generate.generator_output import GeneratorError, write_generated_file  # noqa: E402
+from generate.generator_output import GeneratorError, make_generated_header, write_generated_file  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
 SOURCE_EXTENSIONS = (".h", ".hpp", ".cpp", ".inl", ".xxx")
@@ -75,16 +75,14 @@ def _make_tool_version_text(status_path: Path) -> str:
 
 def _make_header_text(map_digest: dict[str, int], compiler_version: str) -> str:
     list_row = [f'        {{ "{name}", 0x{value:016x}ull }},\n' for name, value in sorted(map_digest.items())]
-    return (
-        "// 생성 파일 - Scripts/generate/cook_code_digest.py. 고치지 마십시오.\n"
-        "#pragma once\n\n"
-        "namespace sw::cookcode\n{\n"
+    return make_generated_header(
+        "cook_code_digest", "쿠커별 입력 목록(--inputs) · vcpkg 설치 기록",
+        "\nnamespace sw::cookcode\n{\n"
         f'    inline constexpr const utf8* kShaderCompilerVersion = "{compiler_version}";\n\n'
         "    inline constexpr CookCodeDigestRow kArrRow[] = {\n"
         + "".join(list_row)
         + "    };\n"
-        "} // namespace sw::cookcode\n"
-    )
+        "} // namespace sw::cookcode\n")
 
 
 class CookCodeDigestCommand(Command):
@@ -101,7 +99,7 @@ class CookCodeDigestCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         repository_root = Path(os.path.normpath(Path(args.root).absolute()))
         try:
-            map_input: dict[str, list[str]] = json.loads(Path(args.inputs).read_text(encoding="utf-8"))
+            map_input: dict[str, list[str]] = read_json(Path(args.inputs))
             cache = FileDigestCache(Path(args.cache))
             map_digest = {name: _compute_digest(repository_root, list_input, cache) for name, list_input in map_input.items()}
             cache.save()

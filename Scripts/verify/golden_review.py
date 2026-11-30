@@ -15,9 +15,7 @@ from __future__ import annotations
 
 import argparse
 import re
-import struct
 import xml.etree.ElementTree as ElementTree
-import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,6 +23,7 @@ import numpy as np
 
 from common.command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
+from common.png import write_rgb_png
 from common.golden_names import (
     GOLDEN_FOLDER, SCENARIO_SUFFIX, find_golden_scenario, parse_golden_image, parse_mismatched_shots, read_scenario_name_text,
 )
@@ -101,15 +100,9 @@ def read_ppm(path: Path) -> np.ndarray:
 
 
 def write_png(path: Path, image: np.ndarray) -> None:
-    """RGB 8 비트 PNG(필터 없음)."""
+    """RGB 8 비트 PNG."""
     height, width, _ = image.shape
-    raw = np.concatenate([np.zeros((height, 1), dtype=np.uint8), image.reshape(height, width * 3)], axis=1).tobytes()
-
-    def chunk(tag: bytes, body: bytes) -> bytes:
-        return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
-
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-                     + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    write_rgb_png(path, width, (image[row].tobytes() for row in range(height)))
 
 
 def find_expect_image(xml_text: str, golden_name: str) -> dict[str, str] | None:

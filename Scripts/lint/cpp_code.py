@@ -1,77 +1,17 @@
 """
 Scripts/lint/cpp_code.py
 
-C++ 글을 보는 규칙이 함께 쓰는 것 — 주석 · 문자열 · 전처리 줄 지우기(자리를 지킨다), 중괄호 · 인자 목록의 짝, 줄 번호, 리플렉션 입력 판정.
+C++ 글을 보는 규칙이 함께 쓰는 것 — 전처리 줄 지우기(자리를 지킨다), 중괄호 · 인자 목록의 짝, 줄 번호, 리플렉션 입력 판정.
 """
 
 from __future__ import annotations
 
 import re
 
+from common.cpp_text import blank_text, strip_comments_and_strings
 from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN
 
-STRIP_START = re.compile(r'//|/\*|R"|["\']')   # 지울 것이 시작할 수 있는 자리 — 그 사이 글자는 그대로 둔다
-RAW_STRING_HEAD = re.compile(r'R"([^(]*)\(')
 PREPROCESSOR_LINE = re.compile(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*$", re.M)
-
-
-def blank_text(text: str) -> str:
-    """줄 바꿈만 남기고 같은 길이의 공백으로."""
-    return "\n".join(" " * len(part) for part in text.split("\n"))
-
-
-def strip_comments_and_strings(text: str) -> str:
-    """
-    주석 · 문자열 · 문자 상수를 같은 길이의 공백으로 바꿉니다(줄 번호를 지킨다).
-    지울 것이 시작할 수 있는 자리(`STRIP_START`)로 건너뛴다 — 글자마다 파이썬으로 돌던 것보다 약 5 배 빠르다.
-    """
-    list_piece: list[str] = []
-    copied = 0
-    size = len(text)
-
-    def blank(start: int, end: int) -> None:
-        nonlocal copied
-        end = min(end, size)
-        list_piece.append(text[copied:start])
-        list_piece.append(blank_text(text[start:end]))
-        copied = max(end, start)
-
-    index = 0
-    while True:
-        match = STRIP_START.search(text, index)
-        if match is None:
-            break
-        index = match.start()
-        char = text[index]
-        if text.startswith("//", index):
-            end = text.find("\n", index)
-            end = size if end < 0 else end
-            blank(index, end)
-            index = end
-        elif text.startswith("/*", index):
-            end = text.find("*/", index + 2)
-            end = size if end < 0 else end + 2
-            blank(index, end)
-            index = end
-        elif char == "R" and text.startswith('R"', index) and (index == 0 or not (text[index - 1].isalnum() or text[index - 1] == "_")):
-            head = RAW_STRING_HEAD.match(text, index)
-            if head is None:
-                index += 1
-                continue
-            end = text.find(")" + head.group(1) + '"', index)
-            end = size if end < 0 else end + len(head.group(1)) + 2
-            blank(index + 1, end)
-            index = end
-        elif char == '"' or (char == "'" and not (index > 0 and (text[index - 1].isalnum() or text[index - 1] == "_"))):
-            end = index + 1
-            while end < size and text[end] != char and text[end] != "\n":
-                end += 2 if text[end] == "\\" else 1
-            blank(index + 1, end)
-            index = end + 1
-        else:
-            index += 1
-    list_piece.append(text[copied:])
-    return "".join(list_piece)
 
 
 def blank_preprocessor(text: str) -> str:

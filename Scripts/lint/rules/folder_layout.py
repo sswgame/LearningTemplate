@@ -132,15 +132,11 @@ def find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]
 def compare_rows(found: Mapping[str, list[tuple[str, str]]], baseline: Baseline, list_path: Sequence[str], map_old: Mapping[str, str]) -> list[str]:
     """(종류, 안내) 를 파일마다 기준선과 견준다 — 늘면 그 종류의 안내, 줄면 래칫 안내."""
     list_problem: list[str] = []
-    for path in sorted(set(list_path)):
-        rows = found.get(path, [])
-        limits = baseline.get_limits(path, map_old)
-        for kind in sorted({kind for kind, _ in rows} | set(limits)):
-            hints = [hint for row_kind, hint in rows if row_kind == kind]
-            if len(hints) > limits.get(kind, 0):
-                list_problem += hints
-            elif len(hints) < limits.get(kind, 0):
-                list_problem.append(f"{path}: {kind} {limits[kind]} -> {len(hints)} — 줄었다: `{RATCHET_COMMAND}` 로 기준선을 낮추고 함께 커밋한다")
+    for path, kind, limit, count in baseline.find_changes(count_rows(found), list_path, map_old):
+        if count > limit:
+            list_problem += [hint for row_kind, hint in found[path] if row_kind == kind]
+        else:
+            list_problem.append(baseline.describe_lowered(path, kind, limit, count, RATCHET_COMMAND))
     return list_problem
 
 

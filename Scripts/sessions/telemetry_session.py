@@ -19,12 +19,12 @@ import shutil
 import threading
 import time
 from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
+from common.http_server import QuietRequestHandler, make_server, read_request_body, serve_in_background
 from common.time_limits import read_script_time_limit
 from common.log_lines import count_id, payloads, problem_lines, read_log
 from common.process_session import DEFAULT_PRESET, USER_DATA_ROOT_ENVIRONMENT, MultiProcessSession, report
@@ -62,17 +62,13 @@ class Sink:
             return [request for request in self.list_request if request.path == path]
 
 
-def _make_handler(sink: Sink) -> type[BaseHTTPRequestHandler]:
-    class Handler(BaseHTTPRequestHandler):
+def _make_handler(sink: Sink) -> type[QuietRequestHandler]:
+    class Handler(QuietRequestHandler):
         def do_POST(self) -> None:  # noqa: N802 - http.server 의 이름이다
-            length = int(self.headers.get("Content-Length", "0"))
-            sink.add(ReceivedRequest(self.path, {key: value for key, value in self.headers.items()}, self.rfile.read(length)))
+            sink.add(ReceivedRequest(self.path, {key: value for key, value in self.headers.items()}, read_request_body(self)))
             self.send_response(200)
             self.send_header("Content-Length", "0")
             self.end_headers()
-
-        def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - 기반 서명이다
-            return
 
     return Handler
 
@@ -149,8 +145,8 @@ def _run(argument: argparse.Namespace) -> int:
         user_data_root.mkdir(parents=True)
         environment = {USER_DATA_ROOT_ENVIRONMENT: str(user_data_root)}
         sink = Sink()
-        server = ThreadingHTTPServer(("127.0.0.1", 0), _make_handler(sink))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        server = make_server(_make_handler(sink), "127.0.0.1", 0)
+        serve_in_background(server)
         port = server.server_address[1]
         list_log: list[Path] = []
         bundle: Path | None = None

@@ -44,7 +44,7 @@ from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir
-from common.run_process import run_process
+from common.run_process import run_process, spawn_process
 from common.cmake_build import run_cmake
 from package.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game
 from package.pack_index import PackIndexError, read_pack_paths
@@ -121,7 +121,7 @@ def run_app(project_root: Path, preset: str = SHIPPING_CLIENT_PRESET) -> SmokeRe
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(f"App ({preset})", log_path, False, f"{executable} is missing")
-    process = subprocess.Popen([str(executable), app_arguments.flag("unattended"), app_arguments.option("log-file", log_path)], cwd=project_root)
+    process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path)], cwd=project_root)
     try:
         process.wait(timeout=APP_RUN_SECONDS)
         return SmokeResult("App", log_path, False, f"exited early with {process.returncode}")
@@ -152,7 +152,7 @@ def run_server(project_root: Path) -> SmokeResult:
     if executable.is_file() is False:
         return SmokeResult("Server", log_path, False, f"{executable} is missing")
     creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if is_windows_host() else 0
-    process = subprocess.Popen([str(executable), app_arguments.option("log-file", log_path)], cwd=project_root, creationflags=creation_flags)
+    process = spawn_process([executable, app_arguments.option("log-file", log_path)], cwd=project_root, creationflags=creation_flags)
     try:
         process.wait(timeout=SERVER_RUN_SECONDS)
         return SmokeResult("Server", log_path, False, f"exited early with {process.returncode}")

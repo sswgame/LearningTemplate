@@ -37,6 +37,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
+from common.config_file import read_json
 from common.automation_report_keys import ReportKey  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files, run_git  # noqa: E402
@@ -96,9 +97,9 @@ class VerifyFailure:
         return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
 
 
-def make_one_line(text: str) -> str:
+def make_one_line(text: str, limit: int = MAX_REASON_LENGTH) -> str:
     line = text.strip().splitlines()[0] if text.strip() else ""
-    return line if len(line) <= MAX_REASON_LENGTH else line[: MAX_REASON_LENGTH - 1] + "…"
+    return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
 def reset_failures(root: Path) -> None:
@@ -176,7 +177,7 @@ def read_record(path: Path) -> dict:
     if not path.is_file():
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return read_json(path)
     except json.JSONDecodeError as error:
         raise SystemExit(f"[VerifyRecord] {path} 가 깨졌다({error}) - 지우면 그 기록 없이 다시 돈다") from error
 

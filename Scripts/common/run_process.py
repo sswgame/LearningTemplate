@@ -18,7 +18,7 @@ import subprocess
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterator, Mapping, Sequence
+from typing import IO, Callable, Iterator, Mapping, Sequence
 
 from common.host_platform import is_windows_host
 
@@ -37,6 +37,29 @@ def kill_process_tree(process: subprocess.Popen[bytes]) -> None:
             process.kill()
     except ProcessLookupError:   # 그 사이 끝났다
         pass
+
+
+def spawn_process(command: Sequence[str | Path], *, cwd: Path | None = None, environment: Mapping[str, str] | None = None, stdin: int | IO | None = None,
+                  stdout: int | IO | None = None, stderr: int | IO | None = None, creationflags: int = 0, start_new_session: bool = False,
+                  detached: bool = False) -> subprocess.Popen[bytes]:
+    """
+    기다리지 않을 자식을 띄운다 — 이 저장소의 `subprocess.Popen` 입구(끝까지 기다리는 일은 `run_process`). `wait` · 끝내기는 부른 쪽이 맡는다.
+
+    - `detached` : 이 실행이 끝나도 사는 자식. 입출력은 버리고(자식이 제 로그에 쓴다), Windows 는 새 프로세스 그룹 · 콘솔 없이(되면 부모의 작업 개체 밖으로),
+      POSIX 는 새 세션으로 띄운다. 부모를 담은 작업 개체가 닫히며 자식을 끝내지 않게 하려는 것이다.
+    """
+    list_argument = [str(part) for part in command]
+    options: dict = {"cwd": str(cwd) if cwd else None, "env": dict(environment) if environment is not None else None}
+    if detached is False:
+        return subprocess.Popen(list_argument, stdin=stdin, stdout=stdout, stderr=stderr, creationflags=creationflags, start_new_session=start_new_session, **options)
+    options.update(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not is_windows_host():
+        return subprocess.Popen(list_argument, start_new_session=True, **options)
+    flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    try:   # 작업 개체가 벗어나기를 막으면 그 안에서 띄운다
+        return subprocess.Popen(list_argument, creationflags=flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, **options)
+    except OSError:
+        return subprocess.Popen(list_argument, creationflags=flags, **options)
 
 
 class CancellationToken:
@@ -131,9 +154,8 @@ def run_process(command: Sequence[str | Path],
             try:
                 if on_line is not None or cancellation is not None:
                     # POSIX 는 새 세션의 그룹 머리로 띄워 끊을 때 손자(clang-tidy 등)까지 그룹으로 끝낸다
-                    with subprocess.Popen(list_argument, cwd=str(cwd) if cwd else None, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
-                                          env=dict(environment) if environment is not None else None,
-                                          start_new_session=cancellation is not None and not is_windows_host()) as process, \
+                    with spawn_process(list_argument, cwd=cwd, environment=environment, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
+                                       start_new_session=cancellation is not None and not is_windows_host()) as process, \
                             (cancellation.track(process) if cancellation is not None else contextlib.nullcontext()):
                         for raw in process.stdout if on_line is not None else ():
                             stream.write(raw)

@@ -137,7 +137,13 @@ def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path,
 
 
 class IsolatedRequestHandler(http.server.SimpleHTTPRequestHandler):
-    """교차 출처 격리 헤더를 붙이는 정적 파일 처리기 — SharedArrayBuffer(pthread)가 그 헤더를 요구한다."""
+    """교차 출처 격리 헤더를 붙이는 정적 파일 처리기 — SharedArrayBuffer(pthread)가 그 헤더를 요구한다. `log_access` 를 끄면 접근 로그를 내지 않는다."""
+
+    log_access = True
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 — http.server 의 서명
+        if self.log_access:
+            super().log_message(format, *args)
 
     def end_headers(self) -> None:
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")

@@ -63,6 +63,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from common.command import Command, ScriptContext
+from common.cpp_text import strip_comments_and_strings
 from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, validate_skipped,
                                      lower_priority, read_database, read_other_platform_folders, require_current_build, rewrite_command)
 from common.exit_code import ExitCode
@@ -663,33 +664,6 @@ def read_link_binaries(database: list[dict], ninja_text: str, main_root: Path, b
     return map_binary
 
 
-def strip_comments_and_strings(text: str) -> list[str]:
-    """주석을 지우고 글 · 문자 리터럴을 빈 따옴표로 바꾼 줄(줄 수는 그대로). 중괄호 · 선언을 셀 때 쓴다."""
-    list_part: list[str] = []
-    index, length = 0, len(text)
-    while index < length:
-        if text.startswith("//", index):
-            index = text.find("\n", index) if "\n" in text[index:] else length
-            continue
-        if text.startswith("/*", index):
-            end = text.find("*/", index + 2)
-            end = length if end < 0 else end + 2
-            list_part.append("\n" * text.count("\n", index, end))
-            index = end
-            continue
-        char = text[index]
-        if char in "\"'":
-            end = index + 1
-            while end < length and text[end] not in (char, "\n"):
-                end += 2 if text[end] == "\\" else 1
-            list_part.append(char * 2)
-            index = end + 1
-            continue
-        list_part.append(char)
-        index += 1
-    return "".join(list_part).split("\n")
-
-
 def find_class_scopes(lines: list[str]) -> list[tuple[str, bool] | None]:
     """줄마다 그 줄을 바로 담은 클래스(이름, 내보냄 또는 템플릿). 클래스 몸 바로 안이 아니면(이름공간 · 함수 몸 · 파일 범위) None 이다."""
     list_scope: list[tuple[str, bool] | None] = []
@@ -717,7 +691,7 @@ def find_class_scopes(lines: list[str]) -> list[tuple[str, bool] | None]:
 def find_new_static_declarations(text: str, set_line: set[int]) -> list[tuple[str, str]]:
     """@p set_line(1 부터) 에 새로 생긴 줄 가운데, 내보내지 않은(`*_API` 없는 비템플릿) 클래스의 정적 비인라인 함수 선언: (클래스, 함수) 목록.
     몸이 있거나 inline · constexpr · `= delete` 이거나 함수에 `*_API` 가 붙었거나 같은 헤더에 `클래스::함수(` 정의가 있으면 뺀다."""
-    lines = strip_comments_and_strings(text)
+    lines = strip_comments_and_strings(text).split("\n")
     code = "\n".join(lines)
     list_scope = find_class_scopes(lines)
     list_found: list[tuple[str, str]] = []

@@ -42,7 +42,7 @@ import tokenize
 from pathlib import Path
 from typing import Sequence
 
-from common.config_file import require_config
+from common.config_file import read_json, require_config
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file
@@ -423,7 +423,7 @@ def read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:
     resolved = path.resolve()
     if any(resolved.is_relative_to(root.resolve()) for root in list_repository):
         raise SystemExit(f"{TAG} 쌍 표 {path} 는 저장소 안이다 — scratchpad · 임시 폴더에 두고 다시 준다(적용한 쌍은 도구가 금지 이름 표에 올린다)")
-    return json.loads(resolved.read_text(encoding="utf-8"))
+    return read_json(resolved)
 
 
 ADVICE_NEW_NAME = re.compile(r"^([A-Za-z_]\w*) — ")

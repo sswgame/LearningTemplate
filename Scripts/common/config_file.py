@@ -74,6 +74,11 @@ def read_optional_config(path: Path) -> dict[str, Any] | None:
     return _parse_object(path)
 
 
+def read_json(path: Path) -> Any:
+    """설정이 아닌 JSON 파일(캐시 · 보고 · 컴파일 DB · 외부 도구 파일)을 읽는다. 오류는 `OSError` · `ValueError` 그대로다 — 깨진 파일을 멈출지 무시할지는 호출부가 고른다."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def require_value(data: Mapping[str, Any], key: str, kind: type | tuple[type, ...], path: Path) -> Any:
     """@p data 의 @p key 칸. 없거나 @p kind 가 아니면 멈춘다. bool 은 수로 치지 않는다(JSON 의 true 가 1 로 읽히지 않게)."""
     value = data.get(key)

@@ -12,12 +12,11 @@ from __future__ import annotations
 
 import argparse
 import math
-import struct
-import zlib
 from pathlib import Path
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
+from common.png import write_rgb_png  # noqa: E402
 
 # e = 1 은 무한대 장면 값이다 — 마지막 텍셀은 이 값으로 풀어 곡선의 어깨 끝을 담는다(두 곡선 모두 이미 1 에 닿았다).
 _MAX_STIMULUS = 1.0e4
@@ -89,15 +88,6 @@ def bake_strip(curve: str, size: int) -> list[bytearray]:
     return list_row
 
 
-def write_png(path: Path, width: int, list_row: list[bytearray]) -> None:
-    """RGB8 PNG 한 장을 쓴다(필터 없음)."""
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
-    header = struct.pack(">IIBBBBB", width, len(list_row), 8, 2, 0, 0, 0)
-    raw = b"".join(b"\x00" + bytes(row) for row in list_row)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
-
-
 class BakeToneLutCommand(Command):
     name = "bake-tone-lut"
     help = "톤 곡선(ACES 근사 · AgX)을 ToneCurve::LUT 이 읽는 LUT 띠 PNG 로 굽는다(--curve · --size · --out)"
@@ -113,7 +103,7 @@ class BakeToneLutCommand(Command):
         if args.out.name.startswith("lut_") is False or args.out.parent.name != "postprocess":
             self.parser.error("--out 은 textures_raw/postprocess/lut_*.png 여야 한다(Config/Editor/TextureImportConfig.json 의 Color_Grading_Luts 규칙)")
         list_row = bake_strip(args.curve, args.size)
-        write_png(args.out, args.size * args.size, list_row)
+        write_rgb_png(args.out, args.size * args.size, list_row)
         print(f"{args.out} ({args.size * args.size}x{args.size}, {args.curve})")
         return ExitCode.PASSED
 

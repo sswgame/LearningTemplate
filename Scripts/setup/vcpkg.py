@@ -7,11 +7,11 @@ vcpkg: VCPKG_ROOT → PATH → vcpkg_search_roots → Tools/vcpkg → opt-in clo
 
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 from pathlib import Path
 
+from common.config_file import read_json
 from common.tool_download import resolve_tools_subdir
 from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
 from common.project_constants import (
@@ -48,7 +48,7 @@ def _resolve_vcpkg_commit(search: dict) -> str:
     """
     commit = require_commit_sha(search.get(KEY_VCPKG_GIT_COMMIT), "Vcpkg")
     manifest_path = Path(__file__).resolve().parents[2] / "vcpkg.json"
-    baseline = str(json.loads(manifest_path.read_text(encoding="utf-8"))["builtin-baseline"]).strip().lower()
+    baseline = str(read_json(manifest_path)["builtin-baseline"]).strip().lower()
     if commit != baseline:
         raise RuntimeError(f"[Vcpkg] {KEY_VCPKG_GIT_COMMIT} ({commit}) differs from vcpkg.json builtin-baseline ({baseline}) — bump both together")
     return commit

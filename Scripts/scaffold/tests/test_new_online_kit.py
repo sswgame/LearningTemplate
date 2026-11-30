@@ -17,8 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
-from scaffold.new_online_kit import (KIT_NAME_HEADER, KIT_ROOT, RANGE_HEADER, add_kit_name, add_method_range,  # noqa: E402
-                                describe_invalid_request, make_files)
+from scaffold.new_kit import describe_invalid_request  # noqa: E402
+from scaffold.new_online_kit import GROUP, KIT_NAME_HEADER, KIT_ROOT, RANGE_HEADER, add_kit_name, add_method_range, make_files  # noqa: E402
 from scaffold.tests.kit_skeleton_checks import find_naming_problems, find_problems  # noqa: E402
 
 NAME = "ZzGuildHall"
@@ -95,14 +95,19 @@ class NewOnlineKitTest(unittest.TestCase):
     def test_invalid_requests_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            self.assertIsNone(describe_invalid_request(root, NAME))
-            self.assertIn("PascalCase", describe_invalid_request(root, "guildHall") or "")
+            (root / KIT_ROOT).mkdir(parents=True)
+            self.assertIsNone(describe_invalid_request(root, NAME, GROUP))
+            self.assertIn("PascalCase", describe_invalid_request(root, "guildHall", GROUP) or "")
             other = root / "Source/GameFramework/Kits/Genre/Other"
             other.mkdir(parents=True)
             (other / f"GF_{NAME}.module.json").write_text("{}", encoding="utf-8")
-            self.assertIn("already used", describe_invalid_request(root, NAME) or "")
+            self.assertIn("already exists", describe_invalid_request(root, NAME, GROUP) or "")
+            (other / f"GF_{NAME}.module.json").unlink()
+            (other / f"GF_Server_{NAME}.module.json").write_text("{}", encoding="utf-8")   # 서버 모듈 이름도 겹침으로 본다
+            self.assertIn("already exists", describe_invalid_request(root, NAME, GROUP) or "")
+            (other / f"GF_Server_{NAME}.module.json").unlink()
             (root / KIT_ROOT / NAME).mkdir(parents=True)
-            self.assertIn("already exists", describe_invalid_request(root, NAME) or "")
+            self.assertIn("already exists", describe_invalid_request(root, NAME, GROUP) or "")
 
 
 if __name__ == "__main__":

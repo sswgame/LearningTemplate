@@ -38,7 +38,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.config_file import require_config
+from common.config_file import read_json, require_config
 from common.command import Command, ScriptContext  # noqa: E402
 
 #: 출시 스냅숏 — `released`(출시 전이면 false) · `customization`(스키마마다 판과 매개변수 이름 → 종류) · `states`(상태 타입마다 판과 칸 배치). `accept` 가 쓴다.
@@ -267,7 +267,7 @@ def load_layouts(layouts_path: Path | None) -> tuple[dict[str, dict], dict[str, 
     """`--write-state-layouts` 글의 (상태, 레코드) 절이다."""
     if layouts_path is None:
         return {}, {}
-    data = json.loads(layouts_path.read_text(encoding="utf-8"))
+    data = read_json(layouts_path)
     return data["states"], data["records"]
 
 

@@ -70,7 +70,8 @@ foreach(header IN LISTS list_source_header)
 endforeach()
 set(client_only_header_list "${CMAKE_BINARY_DIR}/generated/ClientOnlyTypeHeaders.list")
 string(REPLACE ";" "\n" client_only_header_text "${list_client_only_header}")
-sw_write_if_changed("${client_only_header_list}" "${client_only_header_text}")
+sw_write_file_if_changed("${client_only_header_list}" "${client_only_header_text}
+")
 set(client_only_table "${CMAKE_BINARY_DIR}/Bin/ClientOnlyTypes.json")
 add_custom_command(
 	OUTPUT "${client_only_table}"
