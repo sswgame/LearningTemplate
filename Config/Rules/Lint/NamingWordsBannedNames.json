@@ -14,6 +14,7 @@
     "bFromServer": "NetPeerRole sender — 역할은 bool 이 아니라 NetPeerRole 하나로 고른다(2026-12-01)",
     "bLocalIsServer": "NetPeerRole localRole — 역할은 bool 이 아니라 NetPeerRole 하나로 고른다(2026-12-01)",
     "_bFlowLocalServer": "NetConnection::_flowLocalRole(NetPeerRole) — 역할은 bool 이 아니라 NetPeerRole 하나로 고른다(2026-12-01)",
+    "isWidgetInteractionActive": "EditorWidgets::getEditInteraction() — 위젯 상태를 편집 상호작용 열거(EditInteraction)로 바꾸는 곳은 하나다(2026-12-01)",
     "trySendMessage": "INetPeers::send( NetSendTarget::connection( id ), channel, bytes, NetSendMode::failOnFull() ) · NetMessageWriter::send( peers, target, NetSendMode::failOnFull() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendMessageToPeers": "NetMessageWriter::send( peers, NetSendTarget::peers() ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",
     "sendToPeers": "NetMessageWriter::sendRaw( peers, NetSendTarget::peers(), channel ) — 보내기는 대상 · 방식 인자를 받는 입구 하나다(2026-12-01)",

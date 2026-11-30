@@ -138,7 +138,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "GlobalVariablesPanel.CouldNotLoadPreset", "Could not load preset '%#'", presetFile.c_str() );
             return false;
         }
-        _pHistory->notifyEdited( "Load Preset", false );
+        _pHistory->notifyEdited( "Load Preset", EditInteraction::Commit );
         return true;
     }
 
@@ -195,7 +195,7 @@ namespace sw::editor
         {
             pInfo->resetToDefault();
         }
-        _pHistory->notifyEdited( "Reset All Variables", false );
+        _pHistory->notifyEdited( "Reset All Variables", EditInteraction::Commit );
     }
 
     void GlobalVariablesViewModel::revertToDefault()
@@ -213,20 +213,20 @@ namespace sw::editor
         _editName = name;
     }
 
-    void GlobalVariablesViewModel::recordEdited( bool bInteracting )
+    void GlobalVariablesViewModel::recordEdited( EditInteraction interaction )
     {
         fixed_string<constant::buffer::kMax256> label;
         formatstring( label.data(), label.capacity(), "Edit %#", _editName );
-        _pHistory->notifyEdited( label.c_str(), bInteracting );
-        if ( bInteracting == false )
+        _pHistory->notifyEdited( label.c_str(), interaction );
+        if ( interaction == EditInteraction::Commit )
             _editName.clear();
     }
 
-    void GlobalVariablesViewModel::flushEdit( bool bInteracting )
+    void GlobalVariablesViewModel::flushEdit( EditInteraction interaction )
     {
-        if ( bInteracting )
+        if ( interaction == EditInteraction::Continuous )
             return;
-        _pHistory->flush( false );
+        _pHistory->flush( EditInteraction::Commit );
         _editName.clear(); // 다음 편집은 그때의 값부터다 — 그 사이 콘솔이 고쳤을 수 있다
     }
 

@@ -17,6 +17,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
@@ -77,25 +78,25 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 실패하면 내용을 바꾸지 않고 되돌리기 기록도 남기지 않은 채 이유(`Error`)를 돌려줍니다.
-        // bContinuous 가 true 이면 같은 대상 · 같은 필드의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
+        // interaction 이 Continuous 면 같은 대상 · 같은 필드의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
 
-        [[nodiscard]] expected<void> setDuration( float32 seconds, bool bContinuous );
+        [[nodiscard]] expected<void> setDuration( float32 seconds, EditInteraction interaction );
         /** @brief 역할이 공유 타임라인에 들어오는 시각입니다. 앵커는 0 이어야 하므로 고칠 수 없습니다. */
-        [[nodiscard]] expected<void> setRoleStart( uint32 roleIndex, float32 seconds, bool bContinuous );
-        [[nodiscard]] expected<void> setRoleBlend( uint32 roleIndex, float32 enterSeconds, float32 exitSeconds, bool bContinuous );
+        [[nodiscard]] expected<void> setRoleStart( uint32 roleIndex, float32 seconds, EditInteraction interaction );
+        [[nodiscard]] expected<void> setRoleBlend( uint32 roleIndex, float32 enterSeconds, float32 exitSeconds, EditInteraction interaction );
         /** @brief 정렬(`snap` · `warp`) 역할의 앵커 기준 자리(m)와 요입니다. 요는 [-π, π] 로 감는다. 정렬하지 않는 역할은 실패합니다. */
-        [[nodiscard]] expected<void> setRoleOffset( uint32 roleIndex, const float3& offset, Radians yaw, bool bContinuous );
+        [[nodiscard]] expected<void> setRoleOffset( uint32 roleIndex, const float3& offset, Radians yaw, EditInteraction interaction );
         /**
          * @brief 미리보기에서 옮긴 역할 루트(@p rolePosition · @p roleYaw 라디안)를 앵커 루트(@p anchorPosition · @p anchorYaw) 기준 오프셋 · 요로 바꿔 넣습니다(오프셋 기즈모).
          * @details `computeRoleTarget` 의 역이다 — 넣은 뒤 같은 앵커로 목표를 구하면 그 자리가 나온다.
          */
-        [[nodiscard]] expected<void> setRoleOffsetFromWorld( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, const float3& rolePosition, float32 roleYaw, bool bContinuous );
+        [[nodiscard]] expected<void> setRoleOffsetFromWorld( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, const float3& rolePosition, float32 roleYaw, EditInteraction interaction );
         /** @brief `warp` 역할의 워프 창 끝(역할 클립 시각)입니다. */
-        [[nodiscard]] expected<void> setRoleWarpEnd( uint32 roleIndex, float32 seconds, bool bContinuous );
+        [[nodiscard]] expected<void> setRoleWarpEnd( uint32 roleIndex, float32 seconds, EditInteraction interaction );
         /** @brief 공유 알림을 끝에 더합니다. 시각은 0 이상 · 길이 이하, 역할은 있는 역할이어야 합니다. */
         [[nodiscard]] expected<void> addNotify( const hashed_string& name, const hashed_string& role, float32 time );
         [[nodiscard]] expected<void> removeNotify( uint32 notifyIndex );
-        [[nodiscard]] expected<void> setNotifyTime( uint32 notifyIndex, float32 time, bool bContinuous );
+        [[nodiscard]] expected<void> setNotifyTime( uint32 notifyIndex, float32 time, EditInteraction interaction );
         [[nodiscard]] expected<void> setNotifyRole( uint32 notifyIndex, const hashed_string& role );
         /** @brief 연속 편집을 끝냅니다. 다음 편집은 새 되돌리기 단계를 만듭니다. */
         void endContinuousEdit() { _state.endCoalescing(); }

@@ -31,6 +31,19 @@ namespace sw::editor
 
         /** @brief 문서가 바뀌었음을 알립니다(@p label 은 되돌리기 이름). 위젯이 활성인 동안은 상호작용 구간으로 쥐어 끝에 한 단계로 기록한다. */
         void notifyEdited( string_view label ) const { _record( label ); }
+        /**
+         * @brief 문서를 @p mutate 로 고치고, 바뀐 것이 있으면(@p mutate 가 true) @p label 로 알립니다. 반환은 @p mutate 의 답입니다.
+         * @details 모델의 공개 편집 함수가 바꾸기 본체(bool 반환)와 알림을 한 꼴로 묶는 입구다. 언리얼 `FScopedTransaction` 안에서 `Modify()` 뒤에 고치는 자리이고,
+         *          바뀐 것이 없으면 단계를 남기지 않는다(Godot 이 `create_action` 을 커밋하지 않는 것).
+         */
+        template <typename TMutate>
+        bool edit( string_view label, TMutate&& mutate ) const
+        {
+            if ( mutate() == false )
+                return false;
+            _record( label );
+            return true;
+        }
 
     private:
         RecordDelegate _record;

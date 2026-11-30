@@ -13,6 +13,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -57,12 +58,12 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 값 편집은 바꿨으면 true, 지금 값과 같으면 false(기록 없음), 실패하면(없는 본) 아무것도 바꾸지 않고 기록도 남기지 않은 채 이유(`Error`)입니다.
-        // bContinuous 는 끌기 한 번을 되돌리기 한 단계로 합칩니다(`endContinuousEdit`).
+        // interaction 이 Continuous 면 끌기 한 번을 되돌리기 한 단계로 합칩니다(`endContinuousEdit`).
 
-        [[nodiscard]] expected<bool> setTranslation( const hashed_string& bone, const float3& translation, bool bContinuous );
+        [[nodiscard]] expected<bool> setTranslation( const hashed_string& bone, const float3& translation, EditInteraction interaction );
         /** @brief 회전을 도(`makeFromYawPitchRoll` 와 같은 배치)로 정합니다. */
-        [[nodiscard]] expected<bool> setRotationDegrees( const hashed_string& bone, const float3& degrees, bool bContinuous );
-        [[nodiscard]] expected<bool> setScale( const hashed_string& bone, const float3& scale, bool bContinuous );
+        [[nodiscard]] expected<bool> setRotationDegrees( const hashed_string& bone, const float3& degrees, EditInteraction interaction );
+        [[nodiscard]] expected<bool> setScale( const hashed_string& bone, const float3& scale, EditInteraction interaction );
         /** @brief 본의 덮어쓰기를 지웁니다(임포트 값으로). 덮어쓰기가 없으면 오류입니다. */
         [[nodiscard]] expected<void> clearBone( const hashed_string& bone );
         /**

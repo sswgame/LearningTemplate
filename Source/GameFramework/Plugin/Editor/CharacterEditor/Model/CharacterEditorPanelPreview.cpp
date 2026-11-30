@@ -312,7 +312,7 @@ namespace sw::editor
         if ( bPlacingLayer )
         {
             // 배치 — 끄는 동안 같은 층의 가운데를 맞은 UV 로 옮긴다(한 되돌리기 단계).
-            (void)BodyCustomizationViewModel::placeSkinLayer( _document.getAppearanceModel(), _bodyPickLayer, hit._uv, true );
+            (void)BodyCustomizationViewModel::placeSkinLayer( _document.getAppearanceModel(), _bodyPickLayer, hit._uv, EditInteraction::Continuous );
             _bBodyPickDrag = SW_TRUE;
             return;
         }

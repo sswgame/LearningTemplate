@@ -162,7 +162,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )
     SW_EXPECT_FALSE( _model.hasPendingSave() );
 
     _model.selectSection( _section );
-    _model.recordEdited( "Edit", false );
+    _model.recordEdited( "Edit", EditInteraction::Commit );
     SW_EXPECT_EQUAL( 1, s_changedCount );
     SW_EXPECT_TRUE( _model.hasPendingSave() );
 
@@ -173,7 +173,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )
 SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )
 {
     _model.selectSection( _page );
-    _model.recordEdited( "Edit", false );
+    _model.recordEdited( "Edit", EditInteraction::Commit );
     SW_EXPECT_EQUAL( 0, s_changedCount );
     SW_EXPECT_TRUE( _model.hasPendingSave() );
 }
@@ -197,11 +197,11 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditsAndResetUndoAsOneStepEach )
 {
     _model.selectSection( _section );
     _instance._name = "dragging";
-    _model.recordEdited( "Edit _name", true );
+    _model.recordEdited( "Edit _name", EditInteraction::Continuous );
     _instance._name = "changed";
-    _model.recordEdited( "Edit _name", true );
+    _model.recordEdited( "Edit _name", EditInteraction::Continuous );
     SW_EXPECT_FALSE( _model.getCommandStack().undo() ); // 끄는 동안은 거절한다
-    _model.flushEdit( false );
+    _model.flushEdit( EditInteraction::Commit );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.getCommandStack().getCommandCount() );
 
     _model.resetSelectedSection();

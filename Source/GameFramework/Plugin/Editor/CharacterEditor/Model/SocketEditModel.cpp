@@ -176,7 +176,7 @@ namespace sw::editor
     {
         if ( isParentAllowed( parent ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kParent, false, "parent" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kParent, EditInteraction::Commit, "parent" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket = *edit;
@@ -189,7 +189,7 @@ namespace sw::editor
     {
         if ( isKindAllowed( kind ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Kind is not in the kind table", kind.view() } );
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kKind, false, "kind" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kKind, EditInteraction::Commit, "kind" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket = *edit;
@@ -198,9 +198,9 @@ namespace sw::editor
         return {};
     }
 
-    expected<void> SocketEditModel::setTranslation( const hashed_string& name, const float3& translation, bool bContinuous )
+    expected<void> SocketEditModel::setTranslation( const hashed_string& name, const float3& translation, EditInteraction interaction )
     {
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kTranslation, bContinuous, "translation" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kTranslation, interaction, "translation" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket   = *edit;
@@ -209,9 +209,9 @@ namespace sw::editor
         return {};
     }
 
-    expected<void> SocketEditModel::setRotationDegrees( const hashed_string& name, const float3& degrees, bool bContinuous )
+    expected<void> SocketEditModel::setRotationDegrees( const hashed_string& name, const float3& degrees, EditInteraction interaction )
     {
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kRotation, bContinuous, "rotation" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kRotation, interaction, "rotation" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket = *edit;
@@ -220,9 +220,9 @@ namespace sw::editor
         return {};
     }
 
-    expected<void> SocketEditModel::setScale( const hashed_string& name, const float3& scale, bool bContinuous )
+    expected<void> SocketEditModel::setScale( const hashed_string& name, const float3& scale, EditInteraction interaction )
     {
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kScale, bContinuous, "scale" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kScale, interaction, "scale" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket = *edit;
@@ -231,7 +231,7 @@ namespace sw::editor
         return {};
     }
 
-    expected<void> SocketEditModel::setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform, bool bContinuous )
+    expected<void> SocketEditModel::setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform, EditInteraction interaction )
     {
         // 소켓의 유닛 변환은 로컬 × 부모(행벡터)다 — 로컬 = 유닛 × 부모⁻¹.
         float3     translation;
@@ -247,7 +247,7 @@ namespace sw::editor
         const bool        bScaleChanged   = MathUtil::abs( scaleDelta._x ) > kScaleTolerance || MathUtil::abs( scaleDelta._y ) > kScaleTolerance ||
                                    MathUtil::abs( scaleDelta._z ) > kScaleTolerance;
         const uint16        fieldBits = static_cast<uint16>( SocketFieldBit::kTranslation | SocketFieldBit::kRotation | ( bScaleChanged ? SocketFieldBit::kScale : 0u ) );
-        expected<SocketDef> edit      = beginFieldEdit( name, fieldBits, bContinuous, "transform" );
+        expected<SocketDef> edit      = beginFieldEdit( name, fieldBits, interaction, "transform" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket   = *edit;
@@ -261,7 +261,7 @@ namespace sw::editor
 
     expected<void> SocketEditModel::setPreviewMesh( const hashed_string& name, string_view previewMesh )
     {
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kPreview, false, "preview" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kPreview, EditInteraction::Commit, "preview" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket   = *edit;
@@ -272,7 +272,7 @@ namespace sw::editor
 
     expected<void> SocketEditModel::setAnchor( const hashed_string& name, SocketAnchor anchor )
     {
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kAnchor, false, "anchor" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kAnchor, EditInteraction::Commit, "anchor" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket = *edit;
@@ -288,7 +288,7 @@ namespace sw::editor
             if ( fallback == name )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "A socket cannot be its own fallback", name.view() } );
         }
-        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kFallback, false, "fallback" );
+        expected<SocketDef> edit = beginFieldEdit( name, SocketFieldBit::kFallback, EditInteraction::Commit, "fallback" );
         if ( edit.has_value() == false )
             return unexpected( edit.error() );
         SocketDef& socket    = *edit;
@@ -367,13 +367,13 @@ namespace sw::editor
         return _kinds.hasKind( kind );
     }
 
-    expected<SocketDef> SocketEditModel::beginFieldEdit( const hashed_string& name, uint16 fieldBit, bool bContinuous, string_view fieldName )
+    expected<SocketDef> SocketEditModel::beginFieldEdit( const hashed_string& name, uint16 fieldBit, EditInteraction interaction, string_view fieldName )
     {
         expected<SocketDef> socket = copySocket( name );
         if ( socket.has_value() == false )
             return socket;
         StringBuilder<constant::buffer::kMax128> coalesceKey;
-        if ( bContinuous )
+        if ( interaction == EditInteraction::Continuous )
             coalesceKey.appendFormat( "%#:%#", name.view(), fieldName );
         recordUndo( coalesceKey.view() );
         socket->_fieldMask |= fieldBit;

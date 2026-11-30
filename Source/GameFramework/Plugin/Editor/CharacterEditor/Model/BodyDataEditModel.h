@@ -12,6 +12,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -64,9 +65,9 @@ namespace sw::editor
         string readAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute ) const;
         /**
          * @brief 경로 원소의 속성을 @p value 로 바꿉니다(없는 원소는 열쇠 속성을 단 채 만든다). 이미 같은 값이면 false 이고 기록하지 않습니다.
-         * @param bContinuous true 면 같은 원소 · 속성의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다(`endContinuousEdit` 로 끊는다).
+         * @param interaction Continuous 면 같은 원소 · 속성의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다(`endContinuousEdit` 로 끊는다).
          */
-        bool setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value, bool bContinuous );
+        bool setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value, EditInteraction interaction );
         /** @brief 경로 원소의 속성 여럿을 한 되돌리기 단계로 바꿉니다(없는 원소는 만든다 — 새 축 · 새 덮어쓰기). 바뀐 것이 없으면 false 입니다. */
         bool setAttributes( vector_reference<const BodyDataElementKey> path, vector_reference<const BodyDataAttribute> listAttribute );
         /** @brief 경로 원소를 만듭니다(열쇠 속성만 단다). 이미 있으면 false 입니다. 되돌리기 한 단계입니다. */

@@ -12,6 +12,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
@@ -53,7 +54,7 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 바뀌는 것이 없으면(이미 같은 값) false 를 반환하고 되돌리기 기록도 남기지 않습니다.
-        // bContinuous 가 true 이면 같은 대상의 연속 편집(슬라이더 끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
+        // interaction 이 Continuous 면 같은 대상의 연속 편집(슬라이더 끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
 
         /** @brief 슬롯에 아이템을 입힙니다. @p itemID 가 비면 그 슬롯을 "비움" 으로 둡니다. 슬롯 요청이 없으면 만듭니다. */
         bool setSlotItem( const hashed_string& slot, const hashed_string& itemID );
@@ -68,16 +69,16 @@ namespace sw::editor
         /** @brief 피부 층을 @p delta 칸 옮깁니다(−1 아래로 · +1 위로 — 목록 뒤가 위다). 끝을 넘으면 false 입니다. */
         bool moveSkinLayer( uint32 index, int32 delta );
         /** @brief 피부 층 하나의 값(색 · 불투명도 · 배치 · 대칭 · 숨김)을 바꿉니다. */
-        bool setSkinLayer( uint32 index, const SkinLayerValue& value, bool bContinuous );
-        bool setNumber( const hashed_string& parameter, float32 value, bool bContinuous );
-        bool setColor( const hashed_string& parameter, const float4& color, bool bContinuous );
+        bool setSkinLayer( uint32 index, const SkinLayerValue& value, EditInteraction interaction );
+        bool setNumber( const hashed_string& parameter, float32 value, EditInteraction interaction );
+        bool setColor( const hashed_string& parameter, const float4& color, EditInteraction interaction );
         bool setOption( const hashed_string& parameter, const hashed_string& option );
         /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
         static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
         /** @brief 값을 정하고 대칭 그룹(좌우 귀)의 짝도 같은 값으로 바꿉니다. 짝은 자기 범위로 자릅니다. */
-        void setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value, bool bContinuous );
+        void setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value, EditInteraction interaction );
         /** @brief 색을 정하고 대칭 그룹의 짝도 같은 색으로 바꿉니다. */
-        void setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color, bool bContinuous );
+        void setColorSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, const float4& color, EditInteraction interaction );
         /** @brief 꾸미기 값을 지웁니다(스키마 기본값으로 돌아갑니다). 없으면 false 입니다. */
         [[nodiscard]] bool removeValue( const hashed_string& parameter );
         bool               setBodyType( const hashed_string& bodyType );

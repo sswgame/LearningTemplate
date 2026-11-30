@@ -112,7 +112,7 @@ namespace sw::editor
         return node.isValid() ? string( node.getAttributeText( pAttribute ) ) : string{};
     }
 
-    bool BodyDataEditModel::setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value, bool bContinuous )
+    bool BodyDataEditModel::setAttribute( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute, string_view value, EditInteraction interaction )
     {
         if ( isOpen() == false || path.empty() )
             return false;
@@ -122,7 +122,7 @@ namespace sw::editor
         const string  before = _text;
         const XMLNode node   = findElement( path, true );
         node.setAttribute( pAttribute, value );
-        commit( before, bContinuous ? string_view( makeCoalesceKey( path, pAttribute ) ) : string_view{} );
+        commit( before, interaction == EditInteraction::Continuous ? string_view( makeCoalesceKey( path, pAttribute ) ) : string_view{} );
         return true;
     }
 

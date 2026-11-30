@@ -16,6 +16,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Character/Socket/SocketSet.h"
@@ -76,7 +77,7 @@ namespace sw::editor
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 실패하면 표를 바꾸지 않고 되돌리기 기록도 남기지 않은 채 이유(`Error`)를 돌려줍니다.
-        // bContinuous 가 true 이면 같은 소켓 · 같은 필드의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
+        // interaction 이 Continuous 면 같은 소켓 · 같은 필드의 연속 편집(끌기)을 되돌리기 한 단계로 합칩니다. 끌기가 끝나면 `endContinuousEdit` 를 부릅니다.
 
         [[nodiscard]] expected<void> addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& kind );
         [[nodiscard]] expected<void> removeSocket( const hashed_string& name );
@@ -84,16 +85,16 @@ namespace sw::editor
         [[nodiscard]] expected<void> renameSocket( const hashed_string& oldName, const hashed_string& newName );
         [[nodiscard]] expected<void> setParent( const hashed_string& name, const hashed_string& parent );
         [[nodiscard]] expected<void> setKind( const hashed_string& name, const hashed_string& kind );
-        [[nodiscard]] expected<void> setTranslation( const hashed_string& name, const float3& translation, bool bContinuous );
+        [[nodiscard]] expected<void> setTranslation( const hashed_string& name, const float3& translation, EditInteraction interaction );
         /** @brief 회전을 도(피치 · 요 · 롤, 파일의 `rotation` 과 같은 배치)로 정합니다. */
-        [[nodiscard]] expected<void> setRotationDegrees( const hashed_string& name, const float3& degrees, bool bContinuous );
-        [[nodiscard]] expected<void> setScale( const hashed_string& name, const float3& scale, bool bContinuous );
+        [[nodiscard]] expected<void> setRotationDegrees( const hashed_string& name, const float3& degrees, EditInteraction interaction );
+        [[nodiscard]] expected<void> setScale( const hashed_string& name, const float3& scale, EditInteraction interaction );
         /**
          * @brief 뷰포트 기즈모가 놓은 유닛 공간 자리 @p unitTransform 을 부모(@p parentUnitTransform, `SocketSet::computeParentTransform`) 기준 로컬로 되돌려 위치 · 회전 · 크기를 한 번에 씁니다.
-         * @details 세 칸을 한 되돌리기 단계로 묶는다(끄는 동안 `bContinuous` — 칸마다 따로 쌓으면 끌기 한 번이 세 단계가 된다). 크기가 그대로면 크기 칸을 적지 않는다(적은 칸만 저장한다).
+         * @details 세 칸을 한 되돌리기 단계로 묶는다(끄는 동안 `EditInteraction::Continuous` — 칸마다 따로 쌓으면 끌기 한 번이 세 단계가 된다). 크기가 그대로면 크기 칸을 적지 않는다(적은 칸만 저장한다).
          *          프리뷰 오브젝트가 아니라 소켓 데이터를 고친다 — 저장 · 다시 읽기 뒤에도 같은 자리다.
          */
-        [[nodiscard]] expected<void> setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform, bool bContinuous );
+        [[nodiscard]] expected<void> setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform, EditInteraction interaction );
         [[nodiscard]] expected<void> setPreviewMesh( const hashed_string& name, string_view previewMesh );
         [[nodiscard]] expected<void> setAnchor( const hashed_string& name, SocketAnchor anchor );
         [[nodiscard]] expected<void> setFallback( const hashed_string& name, const vector<hashed_string>& listFallback );
@@ -119,7 +120,7 @@ namespace sw::editor
         bool isParentAllowed( const hashed_string& parent ) const;
         bool isKindAllowed( const hashed_string& kind ) const;
         /** @brief 값을 고치는 편집의 공통 경로입니다. 소켓을 복사해 @p fieldBit 를 켜고 되돌리기를 남긴 사본을 돌려줍니다(부르는 쪽이 고쳐 표에 되돌려 넣는다). */
-        [[nodiscard]] expected<SocketDef> beginFieldEdit( const hashed_string& name, uint16 fieldBit, bool bContinuous, string_view fieldName );
+        [[nodiscard]] expected<SocketDef> beginFieldEdit( const hashed_string& name, uint16 fieldBit, EditInteraction interaction, string_view fieldName );
 
     private:
         using CaptureDelegate = EditorDocumentState<SocketSet>::CaptureDelegate;

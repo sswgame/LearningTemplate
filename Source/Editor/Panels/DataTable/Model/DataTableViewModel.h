@@ -14,6 +14,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/Commands/Asset/LocalizationSheet.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 namespace sw
@@ -105,7 +106,7 @@ namespace sw::editor
         /** @brief 칸이 활성이 됐습니다 — 이 레코드의 지금 값을 편집 전 값으로 쥔다(칸을 고치기 전에 부른다). */
         void beginRecordEdit( const LocalizationRecord& record );
         /** @brief 위젯이 풀렸으면 쥔 레코드 편집을 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
-        void flushRecordEdit( bool bInteracting );
+        void flushRecordEdit( EditInteraction interaction );
 
         // ------------------------------------------------------------------------------
         // 현지화 도구 — App 의 헤드리스 작업(`--gather-text` · `--check-text` · `--export-po` · `--import-po`)을 프로세스로 띄운다(소스 트리 전체를 읽어 UI 를 멈춘다).

@@ -285,6 +285,12 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    EditInteraction EditorWidgets::getEditInteraction()
+    {
+        const bool bActive = ImGui::GetCurrentContext() != nullptr && ImGui::IsAnyItemActive();
+        return bActive ? EditInteraction::Continuous : EditInteraction::Commit;
+    }
+
     bool EditorWidgets::drawVec3Control( const utf8* pLabel, float3& values, float32 resetValue, float32 columnWidth, float32 speed )
     {
         const EditorIDScope labelID( pLabel );

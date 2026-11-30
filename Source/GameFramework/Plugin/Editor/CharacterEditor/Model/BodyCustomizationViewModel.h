@@ -17,6 +17,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigBodyInput.h"
 
@@ -154,19 +156,19 @@ namespace sw::editor
 
         // --- 몸 데이터 편집(파일 — 되돌리기 한 단계씩, `BodyDataEditModel`) ---
         /** @brief 채널 @p channel 의 축 속성(`min` · `max` · `default` · `response`)을 바꿉니다(`*.bodyshape.xml`). */
-        static bool setAxisValue( BodyDataEditModel& shapes, const hashed_string& channel, const utf8* pAttribute, float32 value, bool bContinuous );
+        static bool setAxisValue( BodyDataEditModel& shapes, const hashed_string& channel, const utf8* pAttribute, float32 value, EditInteraction interaction );
         /** @brief 매핑이 없는 채널에 빈 축(기본 범위)을 더합니다 — 본 · 모프는 파일에서 더한다. */
         static bool addAxis( BodyDataEditModel& shapes, const hashed_string& channel );
         /** @brief 채널을 이 스켈레톤이 받지 않는다고 선언합니다(`<Unsupported name>`). */
         static bool declareUnsupported( BodyDataEditModel& shapes, const hashed_string& channel );
         /** @brief 프로필 @p profile 의 지글 묶음 @p group 속성을 바꿉니다(파생 프로필이면 그 프로필에 덮어쓰기가 생긴다). */
-        static bool setJiggleValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& group, const utf8* pAttribute, float32 value, bool bContinuous );
-        static bool setWrinkleIntensity( BodyDataEditModel& profiles, const hashed_string& profile, float32 value, bool bContinuous );
+        static bool setJiggleValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& group, const utf8* pAttribute, float32 value, EditInteraction interaction );
+        static bool setWrinkleIntensity( BodyDataEditModel& profiles, const hashed_string& profile, float32 value, EditInteraction interaction );
         static bool setWrinkleMask( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, uint32 mask );
-        static bool setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight, bool bContinuous );
+        static bool setWrinkleWeight( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& region, const hashed_string& expression, float32 weight, EditInteraction interaction );
         /** @brief 체액 @p fluid 의 경로를 바꿉니다(`"u v; u v; …"` — 점 둘 이상). */
-        static bool setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint, bool bContinuous );
-        static bool setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value, bool bContinuous );
+        static bool setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint, EditInteraction interaction );
+        static bool setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value, EditInteraction interaction );
         /** @brief 구간 별칭 · 묶음(쉼표) · 염색 여부를 바꿉니다(`itemvisuals.xml` 의 `<ItemVisual id><Part name><Section name>`). */
         static bool setSectionAlias( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view alias );
         static bool setSectionGroups( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view groups );
@@ -174,7 +176,7 @@ namespace sw::editor
         /** @brief 구간 이름 @p section 의 줄 번호입니다(뷰포트에서 집은 구간 — 이름이 같은 첫 줄). 없으면 비어 있습니다. */
         static optional<uint32> findSectionRow( const BodyCustomizationViewState& state, const hashed_string& section );
         /** @brief 배치 층 @p index 의 가운데를 피부 UV @p uv 로 옮깁니다(뷰포트에서 표면을 집어 끄는 배치 — 끄는 동안 한 되돌리기 단계). */
-        static bool placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv, bool bContinuous );
+        static bool placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv, EditInteraction interaction );
 
         // --- 선택 편집(되돌리기 한 단계씩) ---
         static bool setSlotHidden( AppearanceEditModel& model, const hashed_string& slot, bool bHidden );
@@ -182,7 +184,7 @@ namespace sw::editor
         static bool addSkinLayer( AppearanceEditModel& model, const AppearanceDatabase& database, const hashed_string& layer );
         static bool removeSkinLayer( AppearanceEditModel& model, uint32 index );
         static bool moveSkinLayer( AppearanceEditModel& model, uint32 index, int32 delta );
-        static bool setSkinLayer( AppearanceEditModel& model, uint32 index, const SkinLayerValue& value, bool bContinuous );
+        static bool setSkinLayer( AppearanceEditModel& model, uint32 index, const SkinLayerValue& value, EditInteraction interaction );
 
         // --- 미리보기(몸만 바꾼다 — 기록하지 않는다) ---
         /** @brief 미리보기 몸의 지글에 위로 맞음 충격을 줍니다. */

@@ -37,15 +37,15 @@ SW_TEST_CASE( RetargetProfileEditModelTest, PoseDragIsOneUndoStep )
     RetargetProfileEditModel model;
     DocumentEditSpan         span;
     span.resetBaseline( model.getProfile().toXML() );
-    bool       bInteracting{ true };
-    uint32     stepCount{ 0 };
-    uint32     notifyCount{ 0 };
-    const auto capture = [&model]()
+    EditInteraction interaction{ EditInteraction::Continuous };
+    uint32          stepCount{ 0 };
+    uint32          notifyCount{ 0 };
+    const auto      capture = [&model]()
     { return model.getProfile().toXML(); };
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&]( string_view label )
     {
         ++notifyCount;
-        if ( span.notifyEdited( label, bInteracting, capture ).has_value() )
+        if ( span.notifyEdited( label, interaction, capture ).has_value() )
             ++stepCount;
     } ) };
     model.bindDocumentEditRecorder( recorder );
@@ -59,7 +59,7 @@ SW_TEST_CASE( RetargetProfileEditModelTest, PoseDragIsOneUndoStep )
     }
     SW_EXPECT_EQUAL( notifyCount, 5u );
     SW_EXPECT_EQUAL( stepCount, 0u );
-    bInteracting = false;
+    interaction = EditInteraction::Commit;
     if ( span.isHolding() && span.finish( capture() ).has_value() )
         ++stepCount;
     SW_EXPECT_EQUAL( stepCount, 1u );

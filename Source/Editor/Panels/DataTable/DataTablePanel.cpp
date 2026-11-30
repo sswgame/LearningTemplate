@@ -206,7 +206,7 @@ namespace sw::editor
 
         drawLocalizationTools();
         drawLocalizationTable();
-        _model.flushRecordEdit( ImGui::IsAnyItemActive() ); // 놓은 편집을 한 단계로 올린다
+        _model.flushRecordEdit( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
     }
 
     void DataTablePanel::drawLocalizationTools()

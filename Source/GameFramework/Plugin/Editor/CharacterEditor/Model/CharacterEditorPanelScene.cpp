@@ -439,15 +439,15 @@ namespace sw::editor
                 BonePoseEditModel&   pose    = _document.getPoseModel();
                 const BoneTransform  local   = BoneTransform::makeFromMatrix( world * parentWorld.invert() );
                 const float3         degrees = local._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
-                const expected<bool> moved   = pose.setTranslation( _document.getSelectedBone(), local._translation, true );
-                const expected<bool> turned  = pose.setRotationDegrees( _document.getSelectedBone(), degrees, true );
+                const expected<bool> moved   = pose.setTranslation( _document.getSelectedBone(), local._translation, EditInteraction::Continuous );
+                const expected<bool> turned  = pose.setRotationDegrees( _document.getSelectedBone(), degrees, EditInteraction::Continuous );
                 _document.reportEdit( moved.has_value() ? turned : moved ); // 같은 값이면 false 다 — 오류만 상태 줄에 남는다
                 break;
             }
             case CharacterGizmoTarget::Socket:
             {
                 // 월드 두 행렬에 몸의 월드가 함께 곱혀 있어 나누면 유닛 공간과 같은 로컬이다 — 소켓 파일의 부모 기준 변환으로 쓴다.
-                _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), world, parentWorld, true ) );
+                _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), world, parentWorld, EditInteraction::Continuous ) );
                 break;
             }
         }
