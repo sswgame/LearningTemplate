@@ -281,7 +281,7 @@ namespace sw::editor
              *          기본 반지름은 경계가 없는 컴포넌트(빈 트랜스폼 · 빛 · 게임이 만든 컴포넌트)를 집게 하는 곳이다. 경계를 선언한 컴포넌트에는 쓰지 않는다 —
              *          쓰면 기둥 피벗 둘레의 빈 곳을 눌러도 기둥이 집힌다.
              */
-            static void hitTestObject( GameObject* pObj, const Ray& ray, bool b2DMode, float64 vertexAnimationClock, EditorPickResult& ioBest )
+            static void hitTestObject( GameObject* pObj, const Ray& ray, ViewDimension dimension, float64 vertexAnimationClock, EditorPickResult& ioBest )
             {
                 if ( pObj == nullptr || pObj->isActive() == false )
                     return;
@@ -314,7 +314,7 @@ namespace sw::editor
                     if ( isPickable( pScene ) == false )
                         continue;
                     const PickOrderRow* pRow  = findOrderRow( pScene );
-                    const uint32        order = ( pRow != nullptr ) ? ( b2DMode ? pRow->_order2D : pRow->_order3D ) : kOrderRowCount;
+                    const uint32        order = ( pRow != nullptr ) ? ( dimension == ViewDimension::Flat2D ? pRow->_order2D : pRow->_order3D ) : kOrderRowCount;
                     if ( hitTestDeclared( *pScene, pRow, center, radius, ray, bestDistance, vertexAnimationClock, hitT ) == false )
                         continue;
                     const bool bWins = hitT < bestDistance || ( pBestComp != nullptr && hitT == bestDistance && order < bestOrder );
@@ -343,8 +343,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    bool EditorViewportRayPick::pick( GameObjectManager* pManager, const Ray& ray, bool b2DMode,
-                                      EditorPickResult& outResult )
+    bool EditorViewportRayPick::pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, EditorPickResult& outResult )
     {
         outResult = EditorPickResult{};
         if ( pManager == nullptr )
@@ -361,7 +360,7 @@ namespace sw::editor
             const CameraComponent* pCamera = pObj != nullptr ? pObj->getComponent<CameraComponent>() : nullptr;
             if ( pCamera != nullptr && pCamera->getRole() == CameraRole::Viewport )
                 return;
-            EditorViewportRayPickInternal::hitTestObject( pObj, ray, b2DMode, vertexAnimationClock, best );
+            EditorViewportRayPickInternal::hitTestObject( pObj, ray, dimension, vertexAnimationClock, best );
         } );
 
         if ( best._pObject == nullptr )

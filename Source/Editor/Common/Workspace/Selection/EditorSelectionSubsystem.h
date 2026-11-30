@@ -13,6 +13,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 
@@ -25,15 +26,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 선택 모드 */
-    enum class SelectionMode : uint8
-    {
-        Replace = 0, ///< 기존 선택을 지우고 새로 선택
-        Add,         ///< 기존 선택에 추가
-        Remove,      ///< 기존 선택에서 제거
-        Toggle       ///< 이미 선택되어 있으면 제거, 아니면 추가
-    };
-
     /**
      * @class EditorSelectionSubsystem
      * @brief 에디터의 게임 오브젝트와 애셋 다중 선택 상태를 관리합니다.

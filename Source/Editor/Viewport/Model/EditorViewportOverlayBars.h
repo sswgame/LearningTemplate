@@ -9,6 +9,7 @@
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
 #include "Engine/Graphics/View/RenderViewMode.h"
+#include "Engine/Graphics/View/SceneViewQuery.h"
 
 namespace sw::editor
 {
@@ -66,8 +67,9 @@ namespace sw::editor
         bool _bShowGrid{ true };
         bool _bShowOrientationCube{ true };
         bool _bShowRuler{ false };
-        bool _bIs2DMode{ false };
         bool _bSurfaceSnap{ false };
+
+        ViewDimension _viewDimension{ ViewDimension::Scene3D }; ///< 도구 막대의 2D/3D 고르기 — 배치 평면 · 피킹 순서 · 격자 평면을 정한다(카메라는 바꾸지 않는다)
 
         // 바 그리기(View)는 `EditorViewportOverlays.cpp` 에 있고 이 값을 고친다.
         /** @brief 툴바가 고른 보기 모드(`_requestedViewMode`)를 렌더러에 쓰고 비웁니다(Model — 렌더러가 없으면 버린다). */

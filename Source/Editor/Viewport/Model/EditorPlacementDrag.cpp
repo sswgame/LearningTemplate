@@ -38,20 +38,20 @@ namespace sw::editor
         _bDragPrepared = false;
     }
 
-    void EditorPlacementDrag::prepare( GameObjectManager* pManager, bool b2DMode )
+    void EditorPlacementDrag::prepare( GameObjectManager* pManager, ViewDimension dimension )
     {
         if ( _bDragPrepared && _pDragManager == pManager )
             return;
         _bDragPrepared = true;
         _pDragManager  = pManager;
         _pDragPhysics.reset();
-        if ( b2DMode || pManager == nullptr )
+        if ( dimension == ViewDimension::Flat2D || pManager == nullptr )
             return;
         // 편집 중에는 플레이 물리 씬이 없다 — 정적 바디만 담은 사본을 끌기 동안 하나 둔다(라이트 프로브 베이크와 같은 길). 물리 서비스가 없으면 비어 경계 · 바닥만 본다.
         _pDragPhysics = pManager->getSubsystem<ScenePhysicsSubsystem>().createStaticScene3D();
     }
 
-    bool EditorPlacementDrag::query( const string& assetPath, const Ray* pRay, bool b2DMode, float32 snapStep, EditorPlacementGhost& outGhost )
+    bool EditorPlacementDrag::query( const string& assetPath, const Ray* pRay, ViewDimension dimension, float32 snapStep, EditorPlacementGhost& outGhost )
     {
         outGhost                    = EditorPlacementGhost{};
         Scene*             pScene   = editor::getActiveScene();
@@ -59,22 +59,22 @@ namespace sw::editor
         if ( pManager == nullptr )
             return false;
         outGhost._bPlaceable = EditorAssetCommands::canPlaceInViewport( assetPath );
-        prepare( pManager, b2DMode );
+        prepare( pManager, dimension );
         if ( outGhost._bPlaceable && pRay != nullptr )
         {
             EditorPlacementQuery query;
-            query._pPhysics    = _pDragPhysics.get();
-            query._pManager    = pManager;
-            query._maxDistance = getPreferences<EditorViewportPreferences>()._placementMaxDistance;
-            query._snapStep    = snapStep;
-            query._b2DMode     = b2DMode ? SW_TRUE : SW_FALSE;
-            outGhost._bFound   = EditorAssetPlacement::findSurface( query, *pRay, outGhost._hit );
+            query._pPhysics      = _pDragPhysics.get();
+            query._pManager      = pManager;
+            query._maxDistance   = getPreferences<EditorViewportPreferences>()._placementMaxDistance;
+            query._snapStep      = snapStep;
+            query._viewDimension = dimension;
+            outGhost._bFound     = EditorAssetPlacement::findSurface( query, *pRay, outGhost._hit );
         }
         outGhost._pSurfaceName = LocalizedText::findEnum( outGhost._hit._surface );
         return true;
     }
 
-    EditorPlacementDropResult EditorPlacementDrag::drop( const string& assetPath, const EditorPlacementGhost& ghost, float32 yaw, bool b2DMode )
+    EditorPlacementDropResult EditorPlacementDrag::drop( const string& assetPath, const EditorPlacementGhost& ghost, float32 yaw, ViewDimension dimension )
     {
         if ( ghost._bPlaceable == false )
         {
@@ -97,9 +97,9 @@ namespace sw::editor
         SW_LOG_TRACE_ID( "EditorViewportAssetPlacement.Placed", "Placed '%#' on the %# at (%#, %#, %#), turned %# deg", assetPath.c_str(), ghost._pSurfaceName, hit._position._x, hit._position._y,
                          hit._position._z, MathUtil::toDegree( yaw ) );
         EditorPlacementPose pose{};
-        pose._position = hit._position;
-        pose._yaw      = yaw;
-        pose._b2DMode  = b2DMode;
+        pose._position      = hit._position;
+        pose._yaw           = yaw;
+        pose._viewDimension = dimension;
         EditorAssetCommands::placeInViewport( pManager, assetPath.c_str(), pose );
         return EditorPlacementDropResult::Placed;
     }

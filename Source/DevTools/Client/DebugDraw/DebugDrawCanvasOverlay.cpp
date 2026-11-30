@@ -93,7 +93,7 @@ namespace sw
     {
         // 재사용 버퍼는 부르는 쪽이 든다 — 예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다.
         inoutScratchLine.clear();
-        queue.appendVisibleSegments( false, inoutScratchLine ); // 게임 카메라는 3D 로 본다 — 구는 대원 셋
+        queue.appendVisibleSegments( ViewDimension::Scene3D, inoutScratchLine ); // 게임 카메라는 3D 로 본다 — 구는 대원 셋
         CanvasPainter painter( outCanvas, 1.0f );
         uint32        paintedCount = 0;
         for ( const DebugLine& line : inoutScratchLine )

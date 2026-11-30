@@ -163,7 +163,7 @@ namespace sw::editor
                 TerrainBrushViewModel::markActive( ImGui::GetFrameCount() );
                 vector<TerrainBrushCommand> listCommand;
                 TerrainBrushViewState       state{};
-                const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._bFlat2D == false;
+                const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
                 Ray                         ray{};
                 const bool                  bRay = bUsable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPos, args._canvasSize, ray );
                 TerrainBrushViewModel::gather( bRay ? &ray : nullptr, state );

@@ -7,6 +7,8 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
+
 namespace sw
 {
     struct float4x4;
@@ -45,11 +47,10 @@ namespace sw::editor
 
         /**
          * @brief 레이와 가장 먼저 만나는 오브젝트와 컴포넌트를 찾습니다.
-         * @param b2DMode true 이면 같은 거리에서 스프라이트와 콜라이더가 메시보다 우선합니다.
+         * @param dimension `Flat2D` 이면 같은 거리에서 스프라이트와 콜라이더가 메시보다 우선합니다.
          * @return 맞은 것이 있으면 true 이고 outResult 를 채웁니다.
          */
-        static bool pick( GameObjectManager* pManager, const Ray& ray, bool b2DMode,
-                          EditorPickResult& outResult );
+        static bool pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, EditorPickResult& outResult );
 
         /** @brief 레이와 구의 교차를 검사합니다. 맞으면 outHitT 에 원점으로부터의 거리(0 이상)를 씁니다. */
         static bool rayHitsSphere( const float3& origin, const float3& dir, const float3& center, float32 radius,

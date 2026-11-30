@@ -103,16 +103,16 @@ SW_TEST_CASE( EditorAssetPlacementTest, RefusesWithoutVisibleSurface )
  */
 SW_TEST_CASE( EditorAssetPlacementTest, SnapKeepsSurfaceHeight )
 {
-    const sw::float3 snapped3D = sw::editor::EditorAssetPlacement::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.5f, false );
+    const sw::float3 snapped3D = sw::editor::EditorAssetPlacement::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.5f, sw::ViewDimension::Scene3D );
     SW_EXPECT_NEAR( 1.5f, snapped3D._x, 1e-6f );
     SW_EXPECT_NEAR( 2.37f, snapped3D._y, 1e-6f );
     SW_EXPECT_NEAR( -2.5f, snapped3D._z, 1e-6f );
 
-    const sw::float3 snapped2D = sw::editor::EditorAssetPlacement::snapToGrid( sw::float3{ 1.3f, 2.37f, 0.0f }, 1.0f, true );
+    const sw::float3 snapped2D = sw::editor::EditorAssetPlacement::snapToGrid( sw::float3{ 1.3f, 2.37f, 0.0f }, 1.0f, sw::ViewDimension::Flat2D );
     SW_EXPECT_NEAR( 1.0f, snapped2D._x, 1e-6f );
     SW_EXPECT_NEAR( 2.0f, snapped2D._y, 1e-6f );
 
-    const sw::float3 unsnapped = sw::editor::EditorAssetPlacement::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.0f, false );
+    const sw::float3 unsnapped = sw::editor::EditorAssetPlacement::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.0f, sw::ViewDimension::Scene3D );
     SW_EXPECT_NEAR( 1.3f, unsnapped._x, 1e-6f );
 
     sw::editor::EditorPlacementQuery query;
@@ -131,9 +131,9 @@ SW_TEST_CASE( EditorAssetPlacementTest, TwoDimensionalUsesZPlane )
 {
     const sw::PlatformPhysicsScene   physics;
     sw::editor::EditorPlacementQuery query;
-    query._maxDistance = 100.0f;
-    query._pPhysics    = &physics;
-    query._b2DMode     = SW_TRUE;
+    query._maxDistance   = 100.0f;
+    query._pPhysics      = &physics;
+    query._viewDimension = sw::ViewDimension::Flat2D;
     const sw::Ray ray{
         sw::float3{3.0f, 4.0f, -10.0f},
         sw::float3{0.0f, 0.0f,   1.0f}
@@ -165,7 +165,7 @@ SW_TEST_CASE( EditorAssetPlacementTest, RotateStepsWrapAndMapToTheUpAxis )
     const sw::float3 rotation3D = pose.makeRotationOffset();
     SW_EXPECT_NEAR( step, rotation3D._y, 1e-6f );
     SW_EXPECT_NEAR( 0.0f, rotation3D._z, 1e-6f );
-    pose._b2DMode               = true;
+    pose._viewDimension         = sw::ViewDimension::Flat2D;
     const sw::float3 rotation2D = pose.makeRotationOffset();
     SW_EXPECT_NEAR( 0.0f, rotation2D._y, 1e-6f );
     SW_EXPECT_NEAR( step, rotation2D._z, 1e-6f );

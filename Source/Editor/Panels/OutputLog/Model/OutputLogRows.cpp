@@ -86,9 +86,10 @@ namespace sw::editor
     {
     }
 
-    void OutputLogSelection::press( uint32 rowIndex, bool bExtend )
+    void OutputLogSelection::press( uint32 rowIndex, SelectionMode mode )
     {
-        if ( bExtend == false || _bHasSelection == false )
+        // 선택이 이어진 한 구간이라 범위가 아닌 모드(넣고 빼기 · 더하기)는 새 기준이다.
+        if ( SelectionModeInfo::isRange( mode ) == false || _bHasSelection == false )
             _anchorRow = rowIndex;
         _activeRow     = rowIndex;
         _bHasSelection = SW_TRUE;

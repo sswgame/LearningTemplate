@@ -251,12 +251,12 @@ namespace sw::editor
 
         void onRowPressed( int32 row, const EditorTimelinePress& press ) override
         {
-            // 누른 자리에 키가 있으면 고르고(Ctrl 은 더하기 · 빼기) 위젯이 끌기를 시작한다. 없으면 그 트랙을 고르고 위젯이 그 프레임으로 간다.
+            // 누른 자리에 키가 있으면 수정 키의 모드로 고르고 위젯이 끌기를 시작한다. 없으면 그 트랙을 고르고 위젯이 그 프레임으로 간다.
             SequenceEditModel& document = _panel._document;
             document._selectedTrack     = row;
             if ( press._keyIndex >= 0 )
-                document.selectKey( row, static_cast<float32>( press._keyTime ), press._bAdditive != SW_FALSE );
-            else if ( press._bAdditive == SW_FALSE )
+                document.selectKey( row, static_cast<float32>( press._keyTime ), press._selectionMode );
+            else if ( press._selectionMode == SelectionMode::Replace )
                 document.clearKeySelection();
         }
 

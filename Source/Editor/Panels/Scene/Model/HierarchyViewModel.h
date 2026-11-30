@@ -16,6 +16,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
+#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 
 namespace sw
@@ -145,8 +146,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 선택 — 편 행 순서(접힌 자식 제외)를 쓴다
         // ------------------------------------------------------------------------------
-        /** @brief 행을 누른 것을 선택으로 옮깁니다. Shift 는 행 순서로 범위(유니티 · 언리얼 · 윈도 탐색기와 같다), Ctrl 은 토글입니다. */
-        void clickRow( uint64 objectID, bool bCtrl, bool bShift );
+        /** @brief 행을 누른 것을 @p mode 로 선택에 옮깁니다. 범위 모드는 기준 행부터 행 순서로 범위다(유니티 · 언리얼 · 윈도 탐색기와 같다). */
+        void clickRow( uint64 objectID, SelectionMode mode );
         /** @brief 컴포넌트 행을 누른 것을 선택으로 옮깁니다. */
         void selectComponent( uint64 objectID, uint64 componentID );
         /** @brief 보이는 오브젝트 행을 모두 고릅니다. 접힌 자식은 빠집니다(유니티와 같다). */

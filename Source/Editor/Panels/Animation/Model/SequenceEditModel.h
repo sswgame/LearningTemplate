@@ -10,6 +10,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
+#include "Editor/Common/Workspace/Selection/SelectionMode.h"
+
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
@@ -183,8 +185,8 @@ namespace sw::editor
         [[nodiscard]] FloatCurve* findCurveChannel();
 
         // 키 선택 · 끌기
-        /** @brief 키 하나를 고릅니다. @p bToggle 이면 선택에 넣거나 빼고(Ctrl), 아니면 그 키만 고릅니다. 선택 안의 키를 다시 누르면(토글 아님) 다중 선택을 지킨다 — 끌기 시작이다. */
-        void selectKey( int32 trackIndex, float32 frame, bool bToggle );
+        /** @brief 키 하나를 @p mode 로 고릅니다. `Replace` 는 그 키만 고르되 선택 안의 키를 다시 누르면 다중 선택을 지킨다(끌기 시작). 범위 모드는 더하기다. */
+        void selectKey( int32 trackIndex, float32 frame, SelectionMode mode );
         /** @brief 그 키를 골랐으면 true 입니다. */
         [[nodiscard]] bool isKeySelected( int32 trackIndex, float32 frame ) const;
         /** @brief 키 선택을 비웁니다. */

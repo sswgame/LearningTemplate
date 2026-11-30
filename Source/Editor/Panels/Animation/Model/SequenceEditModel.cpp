@@ -402,23 +402,38 @@ namespace sw::editor
         return &pTrack->_listChannel[static_cast<size_t>( _curveChannel )];
     }
 
-    void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, bool bToggle )
+    void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, SelectionMode mode )
     {
-        auto itFound = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const SequenceKeyRef& key )
-        { return key._track == trackIndex && SequenceEditModelInternal::isSameKeyFrame( key._frame, frame ); } );
-        if ( bToggle )
+        auto       itFound   = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const SequenceKeyRef& key )
+                { return key._track == trackIndex && SequenceEditModelInternal::isSameKeyFrame( key._frame, frame ); } );
+        const bool bSelected = itFound != _listSelectedKey.end();
+        switch ( mode )
         {
-            if ( itFound != _listSelectedKey.end() )
-                _listSelectedKey.erase( itFound );
-            else
-                _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
-            return;
+            case SelectionMode::Replace:
+                // 고른 키를 다시 누르면 다중 선택을 지킨다(끌기 시작) — 고르지 않은 키를 누르면 그 키만 고른다.
+                if ( bSelected == false )
+                {
+                    _listSelectedKey.clear();
+                    _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
+                }
+                return;
+            case SelectionMode::Remove:
+                if ( bSelected )
+                    _listSelectedKey.erase( itFound );
+                return;
+            case SelectionMode::Toggle:
+                if ( bSelected )
+                    _listSelectedKey.erase( itFound );
+                else
+                    _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
+                return;
+            case SelectionMode::Add:
+            case SelectionMode::Extend:
+            case SelectionMode::ExtendAdd: // 키 선택은 트랙을 건너 순서가 없어 범위가 없다 — 더한다
+                if ( bSelected == false )
+                    _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
+                return;
         }
-        // 고른 키를 다시 누르면 다중 선택을 지킨다(끌기 시작) — 고르지 않은 키를 누르면 그 키만 고른다.
-        if ( itFound != _listSelectedKey.end() )
-            return;
-        _listSelectedKey.clear();
-        _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
     }
 
     bool SequenceEditModel::isKeySelected( int32 trackIndex, float32 frame ) const

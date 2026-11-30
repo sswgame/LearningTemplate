@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 #include "Editor/Viewport/EditorViewportGizmo.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
@@ -33,7 +34,7 @@ namespace sw::editor
         bool hasMouse() const { return _gizmo.isHovered() || _gizmo.isDragging(); }
         /**
          * @brief @p panel 의 뷰포트 이미지 위에 창 선택의 기즈모를 그리고 조작합니다. 창 선택이 묶이지 않았거나 이미지가 없으면 하지 않습니다.
-         * @details 이미지를 끌지 않고 누른 클릭은 미리보기 씬을 집어 창 선택에 놓는다(Ctrl 은 토글, 빈 곳은 비움 — `EditorPreviewPickUtil`).
+         * @details 이미지를 끌지 않고 누른 클릭은 미리보기 씬을 집어 창 선택에 놓는다(수정 키는 `SelectionModeInfo::fromModifiers`, 빈 곳은 비움).
          */
         void draw( EditorPreviewPanel& panel );
 
@@ -43,8 +44,8 @@ namespace sw::editor
         [[nodiscard]] bool gatherTargets( EditorPreviewPanel& panel );
         /** @brief 기즈모가 낸 명령을 창 선택의 범위에 적용합니다(되돌리기는 창의 스택). */
         void applyCommands( EditorPreviewPanel& panel );
-        /** @brief 창 선택의 씬에서 @p ray 가 처음 맞는 오브젝트를 그 선택에 놓습니다(@p bToggle 이면 토글, 아니면 바꾸기 — 빈 곳이면 비운다). */
-        static void pick( EditorPreviewPanel& panel, const Ray& ray, bool bToggle );
+        /** @brief 창 선택의 씬에서 @p ray 가 처음 맞는 오브젝트를 그 선택에 @p mode 로 놓습니다. 빈 곳이면 `Replace` 만 선택을 비운다. */
+        static void pick( EditorPreviewPanel& panel, const Ray& ray, SelectionMode mode );
 
     private:
         EditorViewportGizmo       _gizmo;       ///< View — 스냅샷을 그리고 명령을 낸다

@@ -608,17 +608,26 @@ SW_TEST_CASE( SequenceEditModelTest, AddCameraCutSplitsTheLane )
 SW_TEST_CASE( SequenceEditModelTest, KeySelectionTogglesAndKeeps )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
-    document.selectKey( 0, 10.0f, false );
-    document.selectKey( 0, 20.0f, true );
-    document.selectKey( 1, 10.0f, true );
+    document.selectKey( 0, 10.0f, SelectionMode::Replace );
+    document.selectKey( 0, 20.0f, SelectionMode::Toggle );
+    document.selectKey( 1, 10.0f, SelectionMode::Toggle );
     SW_EXPECT_EQUAL( size_t{ 3 }, document.getSelectedKeys().size() );
-    document.selectKey( 0, 20.0f, false ); // 고른 키 — 선택을 지킨다
+    document.selectKey( 0, 20.0f, SelectionMode::Replace ); // 고른 키 — 선택을 지킨다
     SW_EXPECT_EQUAL( size_t{ 3 }, document.getSelectedKeys().size() );
-    document.selectKey( 1, 10.0f, true ); // 빼기
+    document.selectKey( 1, 10.0f, SelectionMode::Toggle ); // 빼기
     SW_EXPECT_FALSE( document.isKeySelected( 1, 10.0f ) );
-    document.selectKey( 0, 30.0f, false ); // 고르지 않은 키 — 그 키만
+    document.selectKey( 0, 30.0f, SelectionMode::Replace ); // 고르지 않은 키 — 그 키만
     SW_EXPECT_EQUAL( size_t{ 1 }, document.getSelectedKeys().size() );
     SW_EXPECT_TRUE( document.isKeySelected( 0, 30.2f ) );
+
+    // Shift(범위)는 순서 없는 키 선택에서 더하기이고, 두 번 더해도 하나다. Remove 는 고른 키만 뺀다.
+    document.selectKey( 1, 10.0f, SelectionModeInfo::fromModifiers( ModifierKey::Shift ) );
+    document.selectKey( 1, 10.0f, SelectionMode::Add );
+    SW_EXPECT_EQUAL( size_t{ 2 }, document.getSelectedKeys().size() );
+    document.selectKey( 0, 30.0f, SelectionMode::Remove );
+    document.selectKey( 0, 40.0f, SelectionMode::Remove );
+    SW_EXPECT_EQUAL( size_t{ 1 }, document.getSelectedKeys().size() );
+    SW_EXPECT_TRUE( document.isKeySelected( 1, 10.0f ) );
 }
 
 // 키 끌기: 고른 키 여럿을 한 번에 옮기고, 같은 트랙의 앞 키가 아직 옮기지 않은 고른 키를 덮지 않는다. 타임라인 밖으로는 옮기지 않는다.
@@ -633,9 +642,9 @@ SW_TEST_CASE( SequenceEditModelTest, MoveSelectedKeysKeepsEveryKey )
     (void)first.setChannelKey( 0, 10.0f, 1.0f );
     (void)first.setChannelKey( 0, 20.0f, 2.0f );
     (void)second.setChannelKey( 0, 10.0f, 3.0f );
-    document.selectKey( 0, 10.0f, false );
-    document.selectKey( 0, 20.0f, true );
-    document.selectKey( 1, 10.0f, true );
+    document.selectKey( 0, 10.0f, SelectionMode::Replace );
+    document.selectKey( 0, 20.0f, SelectionMode::Toggle );
+    document.selectKey( 1, 10.0f, SelectionMode::Toggle );
 
     SW_EXPECT_TRUE( document.moveSelectedKeys( 10 ) );
     SW_EXPECT_NEAR( 1.0f, first.evaluateChannel( 0, 20.0f ).value(), 1e-5f ); // 10 → 20, 20 → 30 이 서로 덮지 않았다
@@ -674,7 +683,7 @@ SW_TEST_CASE( SequenceEditModelTest, MoveTrackKeepsSelectionOnTheSameTrack )
     SW_REQUIRE_TRUE( document.addTrack( SequenceTrackKind::CameraLens ) );
     document._selectedTrack = 2;
     document._curveTrack    = 0;
-    document.selectKey( 1, 5.0f, false );
+    document.selectKey( 1, 5.0f, SelectionMode::Replace );
 
     SW_EXPECT_TRUE( document.moveTrack( 2, 0 ) );
     SW_EXPECT_TRUE( document._asset._listTrack[0]._kind == SequenceTrackKind::CameraLens );
@@ -700,8 +709,8 @@ SW_TEST_CASE( SequenceEditModelTest, PasteKeysKeepsTrackAndFrameOffsets )
     SW_REQUIRE_TRUE( document.addTrack( SequenceTrackKind::Transform ) );
     (void)document._asset._listTrack[0].setChannelKey( 0, 10.0f, 1.0f );
     (void)document._asset._listTrack[1].setChannelKey( 0, 14.0f, 2.0f );
-    document.selectKey( 0, 10.0f, false );
-    document.selectKey( 1, 14.0f, true );
+    document.selectKey( 0, 10.0f, SelectionMode::Replace );
+    document.selectKey( 1, 14.0f, SelectionMode::Toggle );
     SW_REQUIRE_EQUAL( 2u, document.copySelectedKeys() );
     SW_EXPECT_TRUE( document.hasCopiedKeys() );
 

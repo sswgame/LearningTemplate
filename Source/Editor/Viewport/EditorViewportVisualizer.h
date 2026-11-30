@@ -12,6 +12,8 @@
 #include "Editor/Common/EditorExtensionRegistry.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
+
 struct ImDrawList;
 
 // 뷰포트 시각화가 마지막으로 그린 양입니다. 뷰포트(`EditorViewportClient`)가 값으로 들고, 에디터 자체 테스트와 시나리오 감시 값이 읽습니다. 예전에는 시각화마다 모듈 지역 단일체(`static T& get()`)에 적었다. 그 모양은 뷰포트가 둘이면 서로의 값을 덮고, 뷰포트가 없어도 값이 남는다. 그래서 값은 뷰포트가 들고 시각화는 그리기 인자(`EditorViewportVisualizerArgs::_pStats`)로 받아 적는다.
@@ -84,8 +86,8 @@ namespace sw::editor
         GameObjectManager* _pObjectManager{ nullptr };
         /** @brief 변환 기즈모를 끌고 있으면 true 입니다. 모양 손잡이는 이때 끌기를 시작하지 않는다. */
         bool _bGizmoDragging{ false };
-        /** @brief 2D 뷰(직교 카메라가 월드 Z 축을 본다)이면 true 입니다(`EditorVisualizerGeometryUtil::isFlat2DView`). */
-        bool _bFlat2D{ false };
+        /** @brief 카메라가 보는 차원입니다. 직교 카메라가 월드 Z 축을 보면 `Flat2D` 입니다(`SceneViewQuery::computeDimension`). */
+        ViewDimension _cameraDimension{ ViewDimension::Scene3D };
         /** @brief 이 뷰포트가 든 시각화 통계입니다. 그린 양을 적는 시각화가 쓰며, 인자를 만드는 뷰포트가 항상 채웁니다(없는 경우가 없으니 널 검사를 하지 않는다). */
         EditorVisualizerStats* _pStats{ nullptr };
     };

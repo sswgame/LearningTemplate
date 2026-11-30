@@ -24,17 +24,6 @@ namespace sw::editor
         {
             static constexpr float64 kSlowHoverPickSeconds  = 0.002; ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
             static constexpr float64 kSlowHoverPickInterval = 0.1;   ///< 비싸면 이만큼 간격을 둔다(초)
-
-            /** @brief 누를 때의 수정 키로 고르는 방식을 정합니다. Ctrl 넣고 빼기 · Shift 더하기(언리얼 뷰포트 · 아웃라이너와 같다). */
-            static EditorPickSelectMode readSelectMode()
-            {
-                const uint8 modifierMask = EditorInputGUI::getModifierMask();
-                if ( ( modifierMask & ModifierKey::Ctrl ) != 0 )
-                    return EditorPickSelectMode::Toggle;
-                if ( ( modifierMask & ModifierKey::Shift ) != 0 )
-                    return EditorPickSelectMode::Add;
-                return EditorPickSelectMode::Replace;
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -47,7 +36,7 @@ namespace sw::editor
         , _lastHoverPickTime{ 0.0 }
         , _hoverMousePos{ -1.0f, -1.0f }
         , _marqueeStart{ 0.0f, 0.0f }
-        , _marqueeMode{ static_cast<uint8>( EditorPickSelectMode::Replace ) }
+        , _marqueeMode{ SelectionMode::Replace }
         , _bMarqueeArmed{ SW_FALSE }
     {
     }
@@ -60,15 +49,16 @@ namespace sw::editor
             return;
         if ( ( EditorInputGUI::getModifierMask() & ModifierKey::Alt ) != 0 )
             return;
-        const EditorPickSelectMode mode = EditorViewportPickerInternal::readSelectMode();
-        EditorViewportPickHit      hit{};
-        const bool                 bHit = findObjectUnderMouse( input, hit );
+        // 씬 오브젝트는 순서가 없어 Shift(범위)는 더하기다(언리얼 뷰포트의 Shift 클릭).
+        const SelectionMode   mode = SelectionModeInfo::fromModifiers( EditorInputGUI::getModifierMask() );
+        EditorViewportPickHit hit{};
+        const bool            bHit = findObjectUnderMouse( input, hit );
         EditorViewportPickViewModel::applyClick( hit, mode );
         if ( bHit )
             return;
         _bMarqueeArmed = SW_TRUE;
         _marqueeStart  = EditorInputGUI::readPointer()._position;
-        _marqueeMode   = static_cast<uint8>( mode );
+        _marqueeMode   = mode;
     }
 
     void EditorViewportPicker::processMarquee( const EditorViewportPickInput& input, ImDrawList* pDrawList )
@@ -92,7 +82,7 @@ namespace sw::editor
         _bMarqueeArmed         = SW_FALSE;
         const bool bWasDragged = pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) == false;
         if ( bWasDragged )
-            EditorViewportPickViewModel::selectInRect( input, minPos, maxPos, static_cast<EditorPickSelectMode>( _marqueeMode ) );
+            EditorViewportPickViewModel::selectInRect( input, minPos, maxPos, _marqueeMode );
     }
 
     void EditorViewportPicker::processHover( const EditorViewportPickInput& input, bool bCanvasHovered, bool bGizmoBusy )

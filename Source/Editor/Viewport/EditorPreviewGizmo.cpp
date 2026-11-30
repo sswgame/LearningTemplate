@@ -56,6 +56,6 @@ namespace sw::editor
         const float4x4 invViewProj = ( view * projection ).invert();
         Ray            ray{};
         if ( EditorViewportProjectionUtil::makeMouseRay( invViewProj, imagePos, imageSize, ray ) )
-            pick( panel, ray, pointer.hasModifier( ModifierKey::Ctrl ) ); // 빈 곳이면 비운다 — 결과는 선택에 남는다
+            pick( panel, ray, SelectionModeInfo::fromModifiers( pointer._modifierMask ) ); // 빈 곳이면 비운다 — 결과는 선택에 남는다
     }
 } // namespace sw::editor

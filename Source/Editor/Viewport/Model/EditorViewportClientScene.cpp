@@ -13,7 +13,6 @@
 #include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -40,11 +39,11 @@ namespace sw::editor
         CameraComponent* pCamera = EditorViewportClientSceneInternal::getSceneViewCamera();
         if ( pCamera == nullptr )
             return false;
-        outFrame._view           = pCamera->getViewMatrix();
-        outFrame._projection     = pCamera->getProjectionMatrix( aspect );
-        outFrame._viewProj       = pCamera->getViewProjectionMatrix( aspect );
-        outFrame._cameraObjectID = pCamera->getOwner() != nullptr ? pCamera->getOwner()->getObjectID() : 0;
-        outFrame._bFlat2D        = EditorVisualizerGeometryUtil::isFlat2DView( pCamera->isOrthographic(), outFrame._view );
+        outFrame._view            = pCamera->getViewMatrix();
+        outFrame._projection      = pCamera->getProjectionMatrix( aspect );
+        outFrame._viewProj        = pCamera->getViewProjectionMatrix( aspect );
+        outFrame._cameraObjectID  = pCamera->getOwner() != nullptr ? pCamera->getOwner()->getObjectID() : 0;
+        outFrame._cameraDimension = SceneViewQuery::computeDimension( pCamera->isOrthographic(), outFrame._view );
         return true;
     }
 

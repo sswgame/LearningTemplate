@@ -10,6 +10,7 @@
 
 #include "Editor/Viewport/Model/EditorPlacementDrag.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
@@ -24,12 +25,9 @@ namespace sw::editor
     {
         const IPhysicsScene3D* _pPhysics{ nullptr };
         GameObjectManager*     _pManager{ nullptr };
-        float32                _maxDistance{ 0.0f }; ///< 이보다 먼 표면은 없는 것으로 본다(지평선 근처의 바닥 평면)
-        float32                _snapStep{ 0.0f };    ///< 0 보다 크면 바닥 두 축을 이 간격에 맞춘다(높이는 표면 그대로)
-        uint8                  _b2DMode  : 1;        ///< 2D 는 Z = 0 평면만 본다(스프라이트는 평면에 놓인다)
-        [[maybe_unused]] uint8 _reserved : 7;
-
-        EditorPlacementQuery();
+        float32                _maxDistance{ 0.0f };                     ///< 이보다 먼 표면은 없는 것으로 본다(지평선 근처의 바닥 평면)
+        float32                _snapStep{ 0.0f };                        ///< 0 보다 크면 바닥 두 축을 이 간격에 맞춘다(높이는 표면 그대로)
+        ViewDimension          _viewDimension{ ViewDimension::Scene3D }; ///< 2D 는 Z = 0 평면만 본다(스프라이트는 평면에 놓인다)
     };
 
     /**
@@ -44,6 +42,6 @@ namespace sw::editor
         /** @brief @p ray 아래의 놓을 자리를 찾습니다. 찾지 못하면 false 이고 @p outHit 의 표면은 `None` 입니다. */
         [[nodiscard]] static bool findSurface( const EditorPlacementQuery& query, const Ray& ray, EditorPlacementHit& outHit );
         /** @brief 바닥 두 축(3D 는 X · Z, 2D 는 X · Y)을 @p step 간격에 맞춥니다. 높이 축은 그대로 둡니다. @p step 이 0 이하면 그대로입니다. */
-        [[nodiscard]] static float3 snapToGrid( const float3& position, float32 step, bool b2DMode );
+        [[nodiscard]] static float3 snapToGrid( const float3& position, float32 step, ViewDimension dimension );
     };
 } // namespace sw::editor

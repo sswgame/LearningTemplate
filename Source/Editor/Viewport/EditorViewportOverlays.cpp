@@ -135,10 +135,10 @@ namespace sw::editor
 
                 nextItem( bVertical );
                 {
-                    const bool b2D = overlayBars._bIs2DMode;
+                    const bool b2D = overlayBars._viewDimension == ViewDimension::Flat2D;
                     if ( EditorWidgets::drawButton( { EditorButtonShape::StateIcon, "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_LOCKEY( "EdCommon", "View2D" ),
                                                       SW_EDITOR_ICON( "Cube" ), SW_LOCKEY( "EdCommon", "View3D" ) } ) )
-                        overlayBars._bIs2DMode = ( overlayBars._bIs2DMode == false );
+                        overlayBars._viewDimension = b2D ? ViewDimension::Scene3D : ViewDimension::Flat2D;
                     EditorSelfTestMarks::record( "viewport.dimension" );
                 }
 
