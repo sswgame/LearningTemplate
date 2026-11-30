@@ -84,10 +84,11 @@ def find_owner(header: str, list_folder: list[str]) -> str | None:
 
 
 def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], content: str) -> None:
-    """가드 하나의 파일을 맞춘다. 파일 내용은 @p content 이고, 안의 `HEADER_TOKEN` 은 그 헤더 경로가 된다. 스탬프(문구 해시 + 지난 헤더 목록)와 대조해 바뀐 파일만 더하고 지운다.
+    """가드 하나의 파일을 맞춘다. 파일 내용은 @p content 이고, 안의 `HEADER_TOKEN` 은 그 헤더 경로가 된다. 폴더에 있는 파일과 대조해 바뀐 파일만 더하고 지운다.
 
-    헤더 하나가 늘거나 옮겨질 때마다 그 폴더를 막는 가드 전부가 폴더째 지우고 다시 쓰면(가드 101 개 · 파일 5 만여 개) 재구성 46 초 중 31 초가
-    이 생성기였다. 문구가 바뀌었거나 스탬프 · 폴더가 없을 때만 통째로 다시 쓴다(사라진 헤더의 가드 파일이 옮겨 온 헤더를 가리지 않게 지우는 것은 같다).
+    헤더 하나가 늘거나 옮겨질 때마다 그 폴더를 막는 가드 전부를 폴더째 지우고 다시 쓰면(가드 101 개 · 파일 5 만여 개) 재구성 46 초 중 31 초가
+    이 생성기였다. 그래서 문구가 바뀌었거나 스탬프 · 폴더가 없을 때만 통째로 다시 쓴다. 지울 파일은 스탬프의 지난 목록 대신 폴더를 훑어 정한다.
+    목록이 폴더와 어긋나면(쓰다 멈춘 configure · 다른 커밋의 생성) 규칙에서 빠진 `#error` 가드가 남아 다시 configure 해도 빌드가 졌다.
     """
     guard_root = guard_dir / guard_name
     stamp_path = guard_dir / f"{guard_name}.stamp"
@@ -96,7 +97,7 @@ def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], 
     if stamp_path.is_file() and guard_root.is_dir():
         list_stamp_line = stamp_path.read_text(encoding="utf-8").splitlines()
         if list_stamp_line and list_stamp_line[0] == content_digest:
-            set_previous = set(list_stamp_line[1:])
+            set_previous = {path.relative_to(guard_root).as_posix() for path in guard_root.rglob("*") if path.is_file()}
     if set_previous is None:
         if guard_root.exists():
             shutil.rmtree(guard_root)
@@ -120,7 +121,34 @@ def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], 
             set_folder.add(path.parent)
         path.write_text(content.replace(HEADER_TOKEN, header), encoding="utf-8")
     stamp_path.parent.mkdir(parents=True, exist_ok=True)
-    stamp_path.write_text("\n".join([content_digest, *sorted(set_current)]) + "\n", encoding="utf-8")
+    stamp_path.write_text(content_digest + "\n", encoding="utf-8")
+
+
+def write_guard_set(guard_dir: Path, map_guard: dict[str, tuple[list[str], str]], prune_root: bool = False) -> None:
+    """가드 묶음(가드 이름 → (막는 헤더, 파일 내용))을 쓰고, 규칙에서 빠진 가드 폴더 · 스탬프를 지운다.
+
+    지우는 자리는 이름에 `/` 가 있는 가드의 부모 폴더(`EditorLayerGuards` · `module` 류)다. @p guard_dir 바로 밑은 @p prune_root 일 때만 본다.
+    `generated/sw` 처럼 다른 생성물과 함께 쓰는 폴더가 있어서다.
+    """
+    for guard_name, (list_header, content) in map_guard.items():
+        write_guard_files(guard_dir, guard_name, list_header, content)
+    map_keep: dict[str, set[str]] = {"": set()} if prune_root else {}
+    for guard_name in map_guard:
+        parent, _, child = guard_name.rpartition("/")
+        map_keep.setdefault(parent, set()).add(child)
+        if prune_root and parent:
+            map_keep[""].add(guard_name.split("/", 1)[0])
+    for parent, set_keep in map_keep.items():
+        if not (guard_dir / parent).is_dir():
+            continue
+        for path in (guard_dir / parent).iterdir():
+            name = path.name.removesuffix(".stamp") if path.is_file() and path.suffix == ".stamp" else path.name
+            if name in set_keep or not (path.is_dir() or path.suffix == ".stamp"):
+                continue
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
 
 
 def require_allow_closure(source_dir: Path, guard_name: str, list_allowed: list[str], set_denied: set[str]) -> None:
@@ -205,10 +233,10 @@ def write_target_guard_folders(guard_dir: Path) -> tuple[dict[str, tuple[list[st
     map_dev_allow: dict[str, list[str]] = require_value(table, "devallow", dict, RULE_FILE)
     source_dir = get_project_root() / "Source"
     map_guard = collect_guards(source_dir, map_rule, map_allow, map_folder)
-    for guard_name, (list_denied, message) in map_guard.items():
-        write_guard_files(guard_dir, guard_name, list_denied, f"#error \"{message}\"\n")
+    map_file = {guard_name: (list_denied, f"#error \"{message}\"\n") for guard_name, (list_denied, message) in map_guard.items()}
     for guard_name, list_header in collect_dev_allow_headers(map_rule, map_dev_allow, map_guard).items():
-        write_guard_files(guard_dir / DEV_ALLOW_FOLDER_NAME, guard_name, list_header, f"#include \"{source_dir.as_posix()}/{HEADER_TOKEN}\"\n")
+        map_file[f"{DEV_ALLOW_FOLDER_NAME}/{guard_name}"] = (list_header, f"#include \"{source_dir.as_posix()}/{HEADER_TOKEN}\"\n")
+    write_guard_set(guard_dir, map_file, prune_root=True)   # guards/ 는 이 생성기 혼자 쓴다
     return map_guard, map_dev_allow, map_allow
 
 
