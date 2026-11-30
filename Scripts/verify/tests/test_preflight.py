@@ -29,7 +29,7 @@ from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
-    ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
+    ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
     ShippingBuildJob, StdContainerBuildJob, TidyStage, TreeStage, list_records_before, list_stages,
 )
 from verify.gpu_scope import GpuPlan  # noqa: E402
@@ -164,7 +164,8 @@ class StageTest(PreflightTest):
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (StdContainerBuildJob(), ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"]),
-            (ServerToolsJob(), ["build/Ninja-Release-Server/Bin/Server.exe --test -unattended", "py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"]),
+            (ServerUnitJob(), ["build/Ninja-Release-Server/Bin/Server.exe --test -unattended"]),
+            (ExtensionTestsJob(), ["py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"]),
             (SanitizerCpuJob(), ["ctest -j6 --output-on-failure -L nogpu"]),
             (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
                                 "-log-file=build/Ninja-Release/Testing/Logs/ShaderWarm.log"]),
@@ -192,15 +193,15 @@ class StageTest(PreflightTest):
         for start in ("build", "cpu"):
             with self.subTest(start=start):
                 shell = self.shell(start=start)
-                self.assertTrue(ServerToolsJob().run(shell))
+                self.assertTrue(ServerUnitJob().run(shell))
                 self.assertFalse(any("shipping-check" in line for line in shell.list_call))
         shell = self.shell(start="cpu")
         shell.skipped_records.append("build")
-        self.assertTrue(ServerToolsJob().run(shell))
+        self.assertTrue(ServerUnitJob().run(shell))
         self.assertEqual(shell.list_call[-1], "py -3 -m Scripts preflight shipping-check")
         shell = self.shell("shipping-check", start="cpu")
         shell.skipped_records.append("build")
-        self.assertFalse(ServerToolsJob().run(shell))
+        self.assertFalse(ServerUnitJob().run(shell))
 
     def test_sanitizer_job_counts_unit_shard_reports_only(self) -> None:
         folder = self.root / "build/Ninja-Release-ASan/Testing/Reports"
@@ -413,6 +414,7 @@ class RunTest(PreflightTest):
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
     BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.import", "build.shipping", "build.Ninja-Release-STL", "build.Ninja-Release-ASan"]
+    CPU_STEP_RECORDS = ["cpu.nogpu", "cpu.server", "cpu.extensions", "cpu.shaderwarm"]
 
     def order(self, **options: object) -> list[str]:
         """--dry-run 이 찍는 명령 차례 — 알아볼 낱말로 줄인다."""
@@ -429,7 +431,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.order(), [*self.BUILD, *self.REST, *self.AFTER])
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST])
         inputs = ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "--preset Ninja-Release-Server", "-L import"]
-        shipping = [*self.REST[:4], "shipping-check", *self.REST[4:]]
+        shipping = [*self.REST[:3], "shipping-check", *self.REST[3:]]
         self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, *shipping])
         self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]])
         self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "--preset Ninja-Release-ASan", "tidy", "-LE ^load$", "flaky"])
@@ -443,7 +445,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 0)
         list_record = [line.split()[-2] for line in shell.list_call if "verify-history pass" in line]
         self.assertEqual([record for record in list_record if "." not in record], ["build", "changed", "cpu", "gpu-release", "linux"], "tidy 기록은 떼어 낸 프로세스가 적는다")
-        self.assertEqual(sorted(record for record in list_record if "." in record), sorted(self.BUILD_STEP_RECORDS), "build 의 하위 일은 lint 빼고 제 기록을 남긴다")
+        self.assertEqual(sorted(record for record in list_record if "." in record), sorted([*self.BUILD_STEP_RECORDS, *self.CPU_STEP_RECORDS]), "build · cpu 의 하위 일은 lint 빼고 제 기록을 남긴다")
         self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history ok {SHA}", shell.list_call)
         self.assertEqual([line for line in shell.list_line if "=" + SHA in line], [OK_LINE, f"VERIFIED={SHA} (시작 단계 build)"])
@@ -477,6 +479,21 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 1)
         self.assertFalse(any("verify-history pass build.Ninja-Release-STL" in line for line in shell.list_call), "진 하위 일은 기록을 남기지 않는다")
         self.assertIn(f"py -3 -m Scripts verify-history pass build.Ninja-Release {SHA}", shell.list_call, "단계가 져도 통과한 하위 일은 기록을 남긴다")
+
+    def test_cpu_steps_covered_by_their_records_are_skipped(self) -> None:
+        """cpu 의 하위 일 하나(extension tests)가 져 단계 기록이 없어도, 통과한 하위 일은 제 기록을 남기고 다시 부르면 건너뛴다. 진 하위 일만 다시 돈다."""
+        shell = self.shell("ExtensionTool", start="cpu", no_linux=True)
+        self.assertEqual(self.run_all(shell), 1)
+        passed = [record for record in self.CPU_STEP_RECORDS if f"py -3 -m Scripts verify-history pass {record} {SHA}" in shell.list_call]
+        self.assertEqual(passed, ["cpu.nogpu", "cpu.server", "cpu.shaderwarm"], "진 하위 일만 기록을 남기지 않는다")
+        self.assertFalse(any(f"verify-history pass cpu {SHA}" in line for line in shell.list_call))
+        shell = self.shell(skipped=passed, start="cpu", no_linux=True)
+        self.assertEqual(self.run_all(shell), 0)
+        cpu_calls = [line for line in self.commands(shell) if any(word in line for word in ("-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders"))]
+        self.assertEqual(cpu_calls, ["py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"])
+        for record in passed:
+            self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
+        self.assertIn(f"py -3 -m Scripts verify-history pass cpu {SHA}", shell.list_call)
 
     def test_from_moves_covering_records_of_skipped_stages(self) -> None:
         """--from 이 건너뛴 앞 단계도 기록이 이 sha 를 덮으면 옮긴다(--rerun-failed 가 진 커밋의 앞 단계 기록을 본다). 덮지 않으면 옮기지 않고 돌지도 않는다."""
