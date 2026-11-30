@@ -154,7 +154,7 @@ namespace sw
         return HostEngineStart::Ready;
     }
 
-    bool HostLaunch::loadModuleLibraries( uint8 targetMask, bool bEnableEditor )
+    bool HostLaunch::loadModuleLibraries( uint8 targetMask, HostKind hostKind )
     {
         // 모듈 호스트 · 감시자 · 매니페스트는 엔진 기반의 일이다. 모듈 본체의 로드는 모듈 매니저가 그 모듈 종류의 태그로 건다.
         const ScopedMemoryTag memoryScope{ kMemoryTag };
@@ -162,7 +162,7 @@ namespace sw
         if ( _pDevLayer != nullptr && _pDevLayer->initializeModuleReload( targetMask, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
             return false;
         // 배포는 개발 계층이 없고 정적 링크 관리자 하나다. 개발 계층이 만들지 못하면(이유는 계층이 남긴다) 폴백 없이 멈춘다.
-        _moduleManager = _pDevLayer != nullptr ? _pDevLayer->makeModuleManager( bEnableEditor ) : make_unique<GameModuleManager>();
+        _moduleManager = _pDevLayer != nullptr ? _pDevLayer->makeModuleManager( hostKind ) : make_unique<GameModuleManager>();
         if ( _moduleManager == nullptr )
             return false;
         return _moduleManager->loadModuleLibraries( _moduleCatalog, _moduleResolution );

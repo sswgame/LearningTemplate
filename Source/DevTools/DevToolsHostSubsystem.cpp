@@ -177,11 +177,11 @@ namespace sw
         return hooks;
     }
 
-    void DevToolsHostSubsystem::startConsole( bool bEnableEditor )
+    void DevToolsHostSubsystem::startConsole( HostKind hostKind )
     {
         stopConsole();
         _pConsole = make_unique<DevConsoleHost>();
-        _pConsole->initialize( bEnableEditor );
+        _pConsole->initialize( hostKind );
     }
 
     void DevToolsHostSubsystem::stopConsole()

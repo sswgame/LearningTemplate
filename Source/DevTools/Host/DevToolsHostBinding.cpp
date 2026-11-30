@@ -34,9 +34,9 @@ namespace sw
         _frameSubscription = engine.getFrameHooks().add( _pDevTools->makeFrameHooks() );
     }
 
-    void DevToolsHostBinding::startConsole( bool bEnableEditor )
+    void DevToolsHostBinding::startConsole( HostKind hostKind )
     {
-        _pDevTools->startConsole( bEnableEditor );
+        _pDevTools->startConsole( hostKind );
     }
 
     void DevToolsHostBinding::stopConsole()

@@ -197,7 +197,7 @@ namespace sw
             _pState->_moduleHotReloadManager->triggerReload( pModuleName );
     }
 
-    void ModuleReloadDriver::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, bool bEnableEditor )
+    void ModuleReloadDriver::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind )
     {
         // 디버그 키는 개발 계층(`HostDevLayer::pollShellActions`)이 이번 프레임 것으로 갱신했다. 모듈을 다시 로드하는 장치는 호스트에 있다. 디버그 키 맵에는 "이 액션이 눌렸나"만 묻는다.
         if ( debugKeys.wasActionTriggered( hashed_string( InputMapDefaults::kReloadGameAction ) ) )
@@ -205,7 +205,7 @@ namespace sw
             requestReload( config::kTargetGameModule );
             SW_LOG_INFO_ID( "App.ForceSWGameReload", "%#: force SWGame reload", InputMapDefaults::kReloadGameAction );
         }
-        if ( bEnableEditor && debugKeys.wasActionTriggered( hashed_string( ModuleReloadDriverInternal::kReloadEditorAction ) ) )
+        if ( hostKind == HostKind::Editor && debugKeys.wasActionTriggered( hashed_string( ModuleReloadDriverInternal::kReloadEditorAction ) ) )
         {
             requestReload( config::kTargetEditorModule );
             SW_LOG_INFO_ID( "App.ForceEditorModuleReload", "%#: force EditorModule reload", ModuleReloadDriverInternal::kReloadEditorAction );

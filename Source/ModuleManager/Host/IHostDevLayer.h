@@ -32,6 +32,16 @@ namespace sw
     /** @brief 리로드 묶음을 시작하기 전에 부르는 델리게이트입니다(바꿀 모듈 이름들). false 면 이번 묶음을 미룬다. */
     using BeforeReloadBatchDelegate = Delegate<bool( const vector<string>& listModuleName )>;
 
+    /**
+     * @brief 호스트가 에디터를 띄우는지입니다(`-EnableEditor`). 명령줄을 읽는 호스트(App)가 한 번 정하고 개발 계층 · 모듈 관리자 · 개발 콘솔이 그대로 받는다.
+     * @details 전용 서버는 늘 Runtime 이다. 유니티의 Runtime · Editor 구분, 언리얼 `GIsEditor` 자리다.
+     */
+    enum class HostKind : uint8
+    {
+        Runtime, ///< 에디터 없이 게임 · 서버만 돈다
+        Editor,  ///< 에디터 인스턴스를 든다(`EditorGameModuleManager`)
+    };
+
     /** @brief 호스트 서비스가 선 뒤 한 번 하고 끝나는 작업(`IHostDevLayer::runAfterHostSubsystems`)의 결과입니다. */
     enum class HostTaskResult : uint8
     {
@@ -51,8 +61,8 @@ namespace sw
 
         /** @brief 개발 도구를 호스트 범위에 더하고 엔진 기동 확장을 겁니다. 엔진을 세우기 전에 부릅니다. */
         virtual void addToHostScope( SubsystemCollection& host, Engine& engine ) = 0;
-        /** @brief 셸 액션(디버그 키: 개발 콘솔 키, 동적 모듈 구성이면 리로드 단축키도)을 이번 프레임 것으로 갱신하고 리로드 단축키를 요청으로 바꿉니다. App 이 프레임마다 부르고, Ctrl+F6 에디터는 @p bEnableEditor 일 때만 받는다. */
-        virtual void pollShellActions( float32 deltaTime, bool bEnableEditor ) = 0;
+        /** @brief 셸 액션(디버그 키: 개발 콘솔 키, 동적 모듈 구성이면 리로드 단축키도)을 이번 프레임 것으로 갱신하고 리로드 단축키를 요청으로 바꿉니다. App 이 프레임마다 부르고, Ctrl+F6 에디터는 @p hostKind 가 Editor 일 때만 받는다. */
+        virtual void pollShellActions( float32 deltaTime, HostKind hostKind ) = 0;
         // ---- 핫 리로드 — 정적 모듈 구성(웹 · Android 개발)의 구현은 리로드가 없다고 답한다(요청 · 갱신은 하지 않는다) ----
         /**
          * @brief 모듈 매니페스트를 읽어 @p outCatalog · @p outResolution 을 채우고 핫 리로드 매니저를 세웁니다(호스트 범위에 겁니다).
@@ -63,10 +73,10 @@ namespace sw
                                                            ModuleResolution& outResolution ) = 0;
         /**
          * @brief 이 구성의 모듈 관리자를 만듭니다(`initializeModuleReload` 뒤에). 동적 모듈 구성은 리로드 매니저를 쥔 `DynamicGameModuleManager`
-         *        (@p bEnableEditor 면 에디터 인스턴스를 드는 `EditorGameModuleManager`), 정적 구성은 공통 `GameModuleManager` 다.
+         *        (@p hostKind 가 Editor 면 에디터 인스턴스를 드는 `EditorGameModuleManager`), 정적 구성은 공통 `GameModuleManager` 다.
          * @return 만들 수 없으면(정적 구성 · 전용 서버의 `-EnableEditor`) 이유를 남기고 nullptr 입니다 — 기동 실패다.
          */
-        [[nodiscard]] virtual unique_ptr<GameModuleManager> makeModuleManager( bool bEnableEditor ) = 0;
+        [[nodiscard]] virtual unique_ptr<GameModuleManager> makeModuleManager( HostKind hostKind ) = 0;
         /** @brief 리로드 묶음을 시작하기 전의 알림을 구독합니다(서버가 서비스를 멈춘다). */
         [[nodiscard]] virtual Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) = 0;
         /** @brief 모듈 @p pModuleName 을 다음 `updateModuleReload` 에서 다시 올리게 합니다(단축키 · 개발 명령). */
@@ -85,7 +95,7 @@ namespace sw
          * @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)을 호스트 서비스 `DevConsole` 로 @p launch 에 더합니다. 콘솔 명령은 게임이 올린 개발 명령을 부르므로 @p pGameServiceName 뒤에 선다.
          * @param pGameServiceName 게임 호스트 서비스의 이름입니다(프로그램 내내 사는 글).
          */
-        virtual void addConsoleHostService( HostLaunch& launch, const utf8* pGameServiceName, bool bEnableEditor ) = 0;
+        virtual void addConsoleHostService( HostLaunch& launch, const utf8* pGameServiceName, HostKind hostKind ) = 0;
 
         // ---- 클라이언트(App)의 개발 전용 몫 ----
         /**
