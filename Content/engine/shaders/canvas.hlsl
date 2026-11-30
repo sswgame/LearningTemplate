@@ -1,6 +1,7 @@
 // canvas.hlsl — 화면 2D(UI · 월드 글자). 사각형 하나 = 인스턴스 하나, 모서리 여섯을 SV_VertexID 로 만든다(동적 정점 버퍼가 없다).
 // 모양(둥근 모서리 · 테두리 · 그림자 · 둥근 자르기)은 픽셀 셰이더의 부호 거리(SDF)다. 사각 자르기는 일괄의 가위가 한다(C++ CanvasBatch).
 // 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSrcAlpha) — 렌더 텍스처에 그려도 알파가 두 번 곱해지지 않는다.
+// 축 정렬 사각형의 꼭짓점은 정점 단계(VSMain)가 화소 경계에 맞춰, 화면 회전과 상관없이 같은 화소를 덮는다.
 // 사각형 원소는 C++ CanvasQuad(Graphics/Canvas/CanvasDrawList.h)와 같은 배치다(CanvasDrawListTest.QuadLayoutMatchesShader).
 // 색각 보정(gv_colorVisionMode)은 여기서 건다 — UI 는 톤맵 뒤에 그리므로 톤맵 쪽 보정이 닿지 않는다. 함수는 톤맵 쪽과 같은 color_vision.hlsli 하나다.
 
@@ -97,6 +98,10 @@ PSInput VSMain( uint vertexID : SV_VertexID, uint instanceId : SV_InstanceID )
         screen              = anchor.xy + screen * anchor.z;
         markerDebug         = anchor.w;
     }
+    // 축 정렬 사각형은 꼭짓점을 화소 경계(정수)에 맞춘다(언리얼 Slate ESlateVertexRounding). 변이 화소 중심에 걸리면 top-left 채우기 규칙이
+    // 한쪽 화소를 고르는데, 미리 돌린 화면(180 · 270 도)에서는 왼쪽 · 위 변이 오른쪽 · 아래 변이 되어 반대 화소를 고른다. 회전하거나 기울인 사각형은 맞추지 않는다.
+    if ( quad._axis.y == 0.0f && quad._axis.z == 0.0f )
+        screen = floor( screen + 0.5f );
     // 대상 크기는 논리 크기다. 클립 위치만 돌리고 _local · _screen 은 논리 그대로 두어 SDF · 둥근 자르기가 회전과 무관하다.
     const float2 clip   = float2( screen.x / SW_ROOT( g_SwCanvasTargetWidth ) * 2.0f - 1.0f, 1.0f - screen.y / SW_ROOT( g_SwCanvasTargetHeight ) * 2.0f );
     output._position    = float4( CommonMath::rotateClipToSurface( clip, SW_ROOT( g_SwCanvasQuarterTurns ) ), 0.0f, 1.0f );
