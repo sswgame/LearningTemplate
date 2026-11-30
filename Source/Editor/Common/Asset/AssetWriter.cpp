@@ -25,7 +25,7 @@ namespace sw::editor
             {
                 EditorNotificationSubsystem* const pNotification = editor::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotification != nullptr )
-                    pNotification->push( pTitle, message, NotificationKind::Warning );
+                    pNotification->push( { pTitle, message, NotificationKind::Warning } );
             }
         };
     } // namespace

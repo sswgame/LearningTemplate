@@ -39,7 +39,7 @@ namespace sw::editor
                 {
                     message.appendFormat( " %#", listArgument[index] );
                 }
-                editor::getSubsystem<EditorNotificationSubsystem>().push( "notify.push", message.view(), NotificationKind::Info, durationSec );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { "notify.push", message.view(), NotificationKind::Info, durationSec } );
                 outReply = "pushed";
                 return true;
             }
@@ -60,43 +60,33 @@ namespace sw::editor
                     &EditorNotificationSubsystemInternal::runPush );
     SW_AUTOMATION_WATCH( editorNotificationCount, "Editor.NotificationCount", "Toast notifications on screen now", &EditorNotificationSubsystemInternal::readNotificationCount, Simulation );
 
-    void EditorNotificationSubsystem::push( string_view title, string_view message, NotificationKind type,
-                                            float32 durationSec, float32 progress )
+    void EditorNotificationSubsystem::push( const EditorNotificationDesc& desc )
     {
-        SW_ASSERT( durationSec > 0.0f ); // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
+        SW_ASSERT( desc._durationSec > 0.0f ); // 표시 시간이 없는 알림은 호출 오류다 — 조용히 다른 값으로 바꾸지 않는다
+        if ( desc._key.empty() == false )
+        {
+            for ( NotificationItem& item : _listNotification )
+            {
+                if ( item._key != desc._key )
+                    continue;
+                item._title   = string{ desc._title };
+                item._message = string{ desc._message };
+                item._type    = desc._type;
+                return;
+            }
+        }
         NotificationItem item;
-        item._title       = string{ title };
-        item._message     = string{ message };
-        item._type        = type;
-        item._durationSec = durationSec;
-        item._elapsedSec  = 0.0f;
-        item._progress    = progress;
+        item._title          = string{ desc._title };
+        item._message        = string{ desc._message };
+        item._type           = desc._type;
+        item._durationSec    = desc._durationSec;
+        item._elapsedSec     = 0.0f;
+        item._progress       = desc._progress;
+        item._revealPath     = string{ desc._revealPath };
+        item._key            = string{ desc._key };
+        item._bReloadShaders = desc._bReloadShaders ? SW_TRUE : SW_FALSE;
 
         _listNotification.push_back( std::move( item ) );
-    }
-
-    void EditorNotificationSubsystem::pushRevealable( string_view title, string_view message, NotificationKind type, string_view revealPath, float32 durationSec )
-    {
-        push( title, message, type, durationSec );
-        _listNotification.back()._revealPath = string{ revealPath };
-    }
-
-    void EditorNotificationSubsystem::pushPersistent( string_view key, string_view title, string_view message, NotificationKind type, bool bReloadShaders )
-    {
-        SW_ASSERT( key.empty() == false ); // 열쇠 없는 알림은 닫을 길이 없다
-        for ( NotificationItem& item : _listNotification )
-        {
-            if ( item._key != key )
-                continue;
-            item._title   = string{ title };
-            item._message = string{ message };
-            item._type    = type;
-            return;
-        }
-        push( title, message, type );
-        NotificationItem& item = _listNotification.back();
-        item._key              = string{ key };
-        item._bReloadShaders   = bReloadShaders ? SW_TRUE : SW_FALSE;
     }
 
     void EditorNotificationSubsystem::dismiss( string_view key )

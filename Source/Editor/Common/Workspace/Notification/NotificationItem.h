@@ -21,6 +21,23 @@ namespace sw::editor
         Error   ENUMERATOR( Color = "Signal.Error" )
     };
 
+    /**
+     * @brief 알림 하나를 쌓는 인자입니다. `EditorNotificationSubsystem::push` 하나가 받는다(언리얼 `FNotificationInfo` 자리).
+     * @details 흔한 알림은 `push( { 제목, 글, 유형 } )` 처럼 앞 칸만 채운다. 탐색기 단추 · 열쇠는 변수로 만든 뒤 그 칸을 채운다.
+     *          글은 빌려 쓰고 `push` 가 복사한다.
+     */
+    struct EditorNotificationDesc
+    {
+        string_view      _title;
+        string_view      _message;
+        NotificationKind _type{ NotificationKind::Info };
+        float32          _durationSec{ 4.0f };     ///< 0 보다 커야 한다(`push` 가 단언). 열쇠가 있으면 시간으로 닫지 않는다
+        float32          _progress{ -1.0f };       ///< 0.0 ~ 1.0 이면 프로그레스 바 표시, 음수면 미표시
+        string_view      _revealPath;              ///< 비어 있지 않으면 "Show in Explorer" 단추가 이 절대 경로를 연다(이 토스트만 마우스를 받는다)
+        string_view      _key;                     ///< 비어 있지 않으면 시간으로 닫지 않는다. 같은 열쇠가 떠 있으면 그 제목 · 글 · 유형만 바꾼다
+        bool             _bReloadShaders{ false }; ///< 켜면 "Compile" 단추가 셰이더 재컴파일 묶음을 다시 돌린다
+    };
+
     /** @brief 개별 토스트 알림 항목 */
     struct NotificationItem
     {

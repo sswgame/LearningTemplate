@@ -73,12 +73,12 @@ namespace sw::editor
                 const uint32 bakedCount = bakeAll( *pManager );
                 ++getEditorState<BakeRunState>()._count;
                 if ( bakedCount == 0 )
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationKind::Warning );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationKind::Warning } );
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "Baked %# agent type(s) - show them with the Nav toggle", bakedCount );
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( "Bake Navigation", string( textBuilder.view() ), NotificationKind::Success );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", string( textBuilder.view() ), NotificationKind::Success } );
                 }
             }
 

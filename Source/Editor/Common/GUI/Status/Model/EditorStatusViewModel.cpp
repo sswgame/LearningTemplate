@@ -138,8 +138,12 @@ namespace sw::editor
         state._listShownPath.clear();
         for ( const ShaderReloadFailure& failure : listFailure )
         {
-            const string_view message = string_view{ failure._errorMessage }.substr( 0, Internal::kMaxToastErrorLength );
-            notifications.pushPersistent( Internal::makeShaderKey( failure._path ), failure._path, message, NotificationKind::Error, true );
+            const string_view      message = string_view{ failure._errorMessage }.substr( 0, Internal::kMaxToastErrorLength );
+            const string           key     = Internal::makeShaderKey( failure._path );
+            EditorNotificationDesc desc{ failure._path, message, NotificationKind::Error };
+            desc._key            = key;
+            desc._bReloadShaders = true;
+            notifications.push( desc );
             state._listShownPath.push_back( failure._path );
         }
     }

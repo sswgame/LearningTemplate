@@ -103,7 +103,9 @@ namespace sw::editor
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( listArgument.size() != 1 || bEditorActive == false )
                     return false;
-                editor::getSubsystem<EditorNotificationSubsystem>().pushRevealable( "Reveal", listArgument[0], NotificationKind::Success, listArgument[0] );
+                EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationKind::Success };
+                desc._revealPath = listArgument[0];
+                editor::getSubsystem<EditorNotificationSubsystem>().push( desc );
                 outReply = "toast with Show in Explorer pushed";
                 return true;
             }
@@ -385,9 +387,9 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( bEditorActive )
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
-                                                                              SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
-                                                                              NotificationKind::Warning );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
+                                                                                SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
+                                                                                NotificationKind::Warning } );
                 return true;
             }
         };
@@ -782,7 +784,7 @@ namespace sw::editor
             }
             const bool bEditorActive = editor::isEditorShellActive();
             if ( bEditorActive )
-                editor::getSubsystem<EditorNotificationSubsystem>().push( "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error } );
             vector<string> listChanged = outPlan._listOldID;
             listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
