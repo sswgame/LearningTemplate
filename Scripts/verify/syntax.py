@@ -75,7 +75,7 @@ from common.verify_config import MemoryAdmission
 from generate.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
 from generate.generator_output import GeneratorError, find_generators
 from generate.module_layer_guards import collect_all_module_layer_guards
-from generate.target_guards import GUARD_FOLDER_NAME, write_guard_files, write_target_guard_folders
+from generate.target_guards import GUARD_FOLDER_NAME, write_guard_set, write_target_guard_folders
 from lint.cpp_code import is_reflection_input
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
@@ -206,8 +206,7 @@ def write_tree_guards(tree_guard_dir: Path, rebuild_target_guards: bool) -> None
     표가 틀리면 GeneratorError(configure 와 같은 글)."""
     map_guard = collect_all_module_layer_guards()
     map_guard.update(collect_editor_guards(get_project_root(), read_editor_layer_rules(get_project_root())))
-    for guard_name, (list_header, content) in map_guard.items():
-        write_guard_files(tree_guard_dir / "generated" / "sw", guard_name, list_header, content)
+    write_guard_set(tree_guard_dir / "generated" / "sw", map_guard)
     if rebuild_target_guards:
         write_target_guard_folders(tree_guard_dir / GUARD_FOLDER_NAME)
 

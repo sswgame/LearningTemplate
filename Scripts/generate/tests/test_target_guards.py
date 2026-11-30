@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
 from generate.generator_output import BUILD_ROOT_NAME, GeneratorError, require_build_output_dir  # noqa: E402
-from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files  # noqa: E402
+from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files, write_guard_set  # noqa: E402
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 
@@ -84,6 +84,40 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             write_guard_files(Path(folder), "game", ["A/B.h"], f"#include \"S/{HEADER_TOKEN}\"\n")
             self.assertEqual('#include "S/A/B.h"\n', (Path(folder) / "game" / "A" / "B.h").read_text(encoding="utf-8"))
+
+
+class GuardStaleFileTest(unittest.TestCase):
+    """규칙에서 빠진 가드가 지워진다 — 스탬프 목록이 폴더와 어긋나도(쓰다 멈춘 configure), 가드 폴더 하나가 통째로 빠져도 남은 `#error` 가 빌드를 막지 않게."""
+
+    def test_unlisted_header_file_is_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            guard_dir = Path(folder)
+            write_guard_files(guard_dir, "EditorModelViewGuards", ["Editor/A.h"], "#error\n")
+            (guard_dir / "EditorModelViewGuards" / "Editor" / "Widgets.h").write_text("#error\n", encoding="utf-8")   # 스탬프에 없는 옛 가드
+            write_guard_files(guard_dir, "EditorModelViewGuards", ["Editor/A.h"], "#error\n")
+            self.assertFalse((guard_dir / "EditorModelViewGuards" / "Editor" / "Widgets.h").exists())
+            self.assertTrue((guard_dir / "EditorModelViewGuards" / "Editor" / "A.h").exists())
+
+    def test_guard_folder_dropped_from_rules_is_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            guard_dir = Path(folder)
+            (guard_dir / "config").mkdir()   # generated/sw 의 다른 생성물은 건드리지 않는다
+            write_guard_set(guard_dir, {"EngineLayerGuards/layer1": (["Engine/B.h"], "#error\n"), "EngineLayerGuards/layer2": ([], "#error\n")})
+            write_guard_set(guard_dir, {"EngineLayerGuards/layer2": ([], "#error\n")})
+            self.assertFalse((guard_dir / "EngineLayerGuards" / "layer1").exists())
+            self.assertFalse((guard_dir / "EngineLayerGuards" / "layer1.stamp").exists())
+            self.assertTrue((guard_dir / "EngineLayerGuards" / "layer2").is_dir())
+            self.assertTrue((guard_dir / "config").is_dir())
+
+    def test_root_prune_keeps_groups(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            guard_dir = Path(folder)
+            write_guard_set(guard_dir, {"old": (["A.h"], "#error\n"), "module/K": (["B.h"], "#error\n"), "devallow/game": (["C.h"], "#include\n")}, prune_root=True)
+            write_guard_set(guard_dir, {"module/K": (["B.h"], "#error\n"), "devallow/game": (["C.h"], "#include\n")}, prune_root=True)
+            self.assertFalse((guard_dir / "old").exists())
+            self.assertFalse((guard_dir / "old.stamp").exists())
+            self.assertTrue((guard_dir / "module" / "K" / "B.h").is_file())
+            self.assertTrue((guard_dir / "devallow" / "game" / "C.h").is_file())
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ from common.layer_table import find_core_layer, find_layer, get_layer_table_path
 from common.paths import list_files_under
 from common.paths import get_project_root
 from generate.generator_output import CodeGenerator, GeneratorError, write_generated_file
-from generate.target_guards import write_guard_files
+from generate.target_guards import write_guard_set
 
 TAG = "ModuleLayers"
 SOURCE_SUFFIX = {".cpp", ".c"}
@@ -217,5 +217,4 @@ class ModuleLayerGuardsGenerator(CodeGenerator):
             generate_module_layer_guards(table._module, output_dir / f"{table._module}Layers.cmake")
         generate_core_layer_guards(output_dir / "CoreLayers.cmake")
         # 가드 파일은 CMake 대신 여기서 쓴다(타깃 가드와 같은 함수). `syntax` 가 워크트리 표로 같은 가드를 다시 만들 수 있게 판정을 한 곳에 둔다.
-        for guard_name, (list_header, content) in collect_all_module_layer_guards().items():
-            write_guard_files(output_dir.parent, guard_name, list_header, content)
+        write_guard_set(output_dir.parent, collect_all_module_layer_guards())
