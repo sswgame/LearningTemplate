@@ -199,6 +199,14 @@ namespace sw
          * @details 함수 안에서 다시 `addAssetWaiter` 를 불러도 된다(다른 메시로 바꿔 다시 기다리는 경우) — 반환값이 남길지를 정한다.
          */
         void updateAssetWaiters( float32 deltaSeconds );
+        /**
+         * @brief 대기자를 한 번 돌며 시간에 묶인 대기(메시 등장 · 사라지기 디더)를 한 걸음에 끝냅니다. 로드 · 조립처럼 시간이 아닌 일을 기다리는 대기자는 남는다.
+         * @details 게임 시간을 흘리지 않고 그림을 찍는 쪽(초상화 스튜디오, 렌더 정착 동안 게임 시간을 멈추는 자동화)이 부른다. 경과 0 인 도착 단계로는 등장이 끝나지 않아
+         *          "에셋 일 0" 이 오지 않는다. 언리얼이 카메라 컷에서 거리 페이드 전환을 끄는(`bDisableDistanceBasedFadeTransitions`) 자리다.
+         */
+        void finishTimedAssetWaits() { updateAssetWaiters( kFinishTimedWaitSeconds ); }
+        /** @brief `finishTimedAssetWaits` 가 넘기는 경과(초)입니다. 어느 등장 시간(`MeshComponent::_appearSeconds`)보다 길다. */
+        static constexpr float32 kFinishTimedWaitSeconds = 1.0e6f;
         /** @brief 에셋을 기다리는 컴포넌트 수입니다(테스트 · 진단 · 자동화의 캡처 대기). */
         size_t countAssetWaiters() const { return _listAssetWaiter.size(); }
 

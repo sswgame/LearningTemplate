@@ -319,7 +319,41 @@ namespace
         ++reinterpret_cast<WaiterProbe&>( component )._callCount;
         return true;
     }
+
+    /** @brief 메시 등장 램프 하나를 받은 경과만큼 나아가는 대기자입니다(`MeshComponent::advanceAppearance` 의 램프 걸음). */
+    struct RampProbe
+    {
+        float32 _appearance{ 0.0f };
+        float32 _rate{ 0.0f };
+    };
+
+    bool stepRamp( Component& component, float32 deltaSeconds )
+    {
+        RampProbe& probe = reinterpret_cast<RampProbe&>( component );
+        return MeshComponent::stepAppearanceRamp( probe._appearance, probe._rate, deltaSeconds );
+    }
 } // namespace
+
+/**
+ * @brief [PrimitiveRegistryTest] 게임 시간이 멈춘 도착 단계(경과 0)는 등장 램프를 끝내지 않고, `finishTimedAssetWaits` 는 어느 길이의 램프든 한 번에 끝내 대기자를 뺀다
+ * @details 렌더 정착이 게임 시간을 멈춘 동안 4 초 디더 등장이 대기자로 남아 "에셋 일 0" 이 오지 않았다(ditherappear 가 벽시계 시한에 졌다).
+ */
+SW_TEST_CASE( PrimitiveRegistryTest, FinishTimedAssetWaitsEndsRampThatZeroDeltaKeeps )
+{
+    PrimitiveRegistry registry;
+    RampProbe         ditherAppear{ 0.0f, 1.0f / 4.0f };
+    RampProbe         slowFade{ 1.0f, -1.0f / 600.0f };
+    registry.addAssetWaiter( reinterpret_cast<Component*>( &ditherAppear ), &stepRamp );
+    registry.addAssetWaiter( reinterpret_cast<Component*>( &slowFade ), &stepRamp );
+
+    registry.updateAssetWaiters( 0.0f );
+    SW_EXPECT_EQUAL( size_t( 2 ), registry.countAssetWaiters() );
+
+    registry.finishTimedAssetWaits();
+    SW_EXPECT_EQUAL( size_t( 0 ), registry.countAssetWaiters() );
+    SW_EXPECT_EQUAL( 1.0f, ditherAppear._appearance );
+    SW_EXPECT_EQUAL( 0.0f, slowFade._appearance );
+}
 
 /**
  * @brief [PrimitiveRegistryTest] 대기 함수가 도는 중에 자기를 빼도 다른 대기자는 불리고 남는다

@@ -34,8 +34,9 @@ namespace sw
         };
     } // namespace
 
+    // Render 다: 기다리는 줄을 렌더 스레드가 그린 프레임에서 남길 수 있다(GPU 메시지 되읽기 · `RHIContractCheck.Done`). 그리지 않는 프레임으로 기다리면 그 줄이 오지 않는다.
     SW_AUTOMATION_QUERY_WATCH( logCount, "Log.Count", "Log lines whose log id is key, collected since the scenario started (the same lines <ExpectLog> counts)", &AutomationLogCaptureInternal::readLogCount,
-                               false, true, Simulation );
+                               false, true, Render );
 } // namespace sw
 
 namespace sw
