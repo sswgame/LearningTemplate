@@ -21,33 +21,34 @@ namespace sw::editor
     {
         EditorNetPlayOptions& playOptions = inoutPlayOptions;
         bool                  bChanged    = false;
-        ImGui::BeginDisabled( bLocked );
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldModeEm" ) );
-        if ( EditorWidgets::beginCombo( "##NetMode", LocalizedText::findEnum( playOptions._mode ) ) )
         {
-            constexpr EditorNetMode kArrMode[] = { EditorNetMode::Standalone, EditorNetMode::DedicatedServer, EditorNetMode::ListenHost };
-            for ( const EditorNetMode mode : kArrMode )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
+            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldModeEm" ) );
+            if ( EditorWidgets::beginCombo( "##NetMode", LocalizedText::findEnum( playOptions._mode ) ) )
             {
-                if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), getEnumName( mode ) ), playOptions._mode == mode } ) )
+                constexpr EditorNetMode kArrMode[] = { EditorNetMode::Standalone, EditorNetMode::DedicatedServer, EditorNetMode::ListenHost };
+                for ( const EditorNetMode mode : kArrMode )
                 {
-                    playOptions._mode = mode;
-                    bChanged          = true;
+                    if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), getEnumName( mode ) ), playOptions._mode == mode } ) )
+                    {
+                        playOptions._mode = mode;
+                        bChanged          = true;
+                    }
                 }
+                ImGui::EndCombo();
             }
-            ImGui::EndCombo();
+            EditorSelfTestMarks::record( pMark );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetMode" ) );
+            if ( playOptions._mode != EditorNetMode::Standalone )
+            {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth( EditorChrome::measureStepperInput( 2.0f ) ); // -/+ 단추 몫까지(숫자 칸 폭만 주면 숫자가 눌린다)
+                if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##PlayerCount" ), &playOptions._clientCount, 1, 1 ) )
+                    bChanged = true;
+                playOptions._clientCount = MathUtil::clamp( playOptions._clientCount, 1, EditorNetPlayOptions::kMaxPlayerCount );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayerCount" ) );
+            }
         }
-        EditorSelfTestMarks::record( pMark );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetMode" ) );
-        if ( playOptions._mode != EditorNetMode::Standalone )
-        {
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth( EditorChrome::measureStepperInput( 2.0f ) ); // -/+ 단추 몫까지(숫자 칸 폭만 주면 숫자가 눌린다)
-            if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##PlayerCount" ), &playOptions._clientCount, 1, 1 ) )
-                bChanged = true;
-            playOptions._clientCount = MathUtil::clamp( playOptions._clientCount, 1, EditorNetPlayOptions::kMaxPlayerCount );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayerCount" ) );
-        }
-        ImGui::EndDisabled();
         return bChanged;
     }
 } // namespace sw::editor

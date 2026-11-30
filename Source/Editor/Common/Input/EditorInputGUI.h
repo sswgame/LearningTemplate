@@ -54,8 +54,8 @@ namespace sw::editor
 {
     /**
      * @class EditorPopupScope
-     * @brief `EditorInputGUI::beginPopup` · `beginModal` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 팝업이 열렸을 때만 범위 끝에서 `EndPopup` 합니다.
-     * @details ImGui 는 `BeginPopup*` 이 true 일 때만 `EndPopup` 을 부르게 한다. 부르는 쪽이 짝을 손으로 맞추면 일찍 돌아가는 길에서 짝을 빠뜨린다.
+     * @brief `EditorInputGUI::beginPopup` · `beginModal` · `beginTooltip` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 열렸을 때만 범위 끝에서 `EndPopup`(툴팁은 `EndTooltip`) 합니다.
+     * @details ImGui 는 `BeginPopup*` · `BeginTooltip` 이 true 일 때만 짝을 부르게 한다. 부르는 쪽이 짝을 손으로 맞추면 일찍 돌아가는 길에서 짝을 빠뜨린다.
      *          쓰는 꼴은 `EditorMenuScope` 와 같다: `if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( pID ) )`. 열림은 이름 붙은 변수로만 읽는다.
      */
     class SW_EDITOR_API EditorPopupScope
@@ -72,13 +72,15 @@ namespace sw::editor
 
     private:
         friend struct EditorInputGUI;
-        explicit EditorPopupScope( bool bOpen )
+        explicit EditorPopupScope( bool bOpen, bool bTooltip = false )
             : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+            , _bTooltip( bTooltip ? SW_TRUE : SW_FALSE )
         {
         }
 
     private:
-        uint8 _bOpen : 1;
+        uint8 _bOpen    : 1;
+        uint8 _bTooltip : 1; ///< 툴팁(`EndTooltip`). 아니면 팝업(`EndPopup`)
     };
 
     /**
@@ -198,6 +200,13 @@ namespace sw::editor
         [[nodiscard]] static EditorPopupScope beginSizedPopup( const utf8* pPopupID, int32 windowFlags );
         /** @brief 모달 팝업입니다(`ImGui::BeginPopupModal` 자리). @p pOpen 이 nullptr 가 아니면 제목줄에 닫기 단추가 붙고, 닫으면 false 가 된다. */
         [[nodiscard]] static EditorPopupScope beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags );
+        /**
+         * @brief 직전 항목에 포인터가 머물면(막힌 항목 포함, 짧은 지연) 툴팁 창을 엽니다. 글 한 줄이면 `EditorWidgets::drawTooltip` 을 쓴다.
+         * @details 호버 판정은 `EditorWidgets::drawTooltip` · 단추 툴팁과 같다. 막혔을 때 까닭이 가장 필요한 글이라 막힌 항목도 띄운다.
+         */
+        [[nodiscard]] static EditorPopupScope beginItemTooltip();
+        /** @brief 호버 판정 없이 이번 프레임에 툴팁 창을 엽니다. 캔버스처럼 부르는 쪽이 자리를 직접 판정할 때 쓴다. */
+        [[nodiscard]] static EditorPopupScope beginTooltip();
 
         // ------------------------------------------------------------------------------
         // 5) 패널 액션(명령이 아닌 키 — 행 이동 · 비행 · 이름 바꾸기 시작). 범위는 액션의 레이어

@@ -142,33 +142,36 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AddLayerTip" ) );
         const int32 layerCount = static_cast<int32>( listLayer.size() );
         const bool  bSelected  = 0 <= _selectedLayer && _selectedLayer < layerCount;
-        ImGui::BeginDisabled( bSelected == false );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##layer" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) )
         {
-            listLayer.erase( listLayer.begin() + _selectedLayer );
-            _selectedLayer = -1;
-            pEdit          = "Remove Animation Layer";
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##layer" ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) )
+            {
+                listLayer.erase( listLayer.begin() + _selectedLayer );
+                _selectedLayer = -1;
+                pEdit          = "Remove Animation Layer";
+            }
+            EditorSelfTestMarks::record( "animationGraph.layer.remove" );
+            // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
+            {
+                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer == 0 );
+                EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
+                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
+                {
+                    _selectedLayer = AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer, -1 );
+                    pEdit          = "Reorder Animation Layers";
+                }
+            }
+            EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
+            {
+                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer + 1 >= layerCount );
+                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
+                {
+                    _selectedLayer = AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer, 1 );
+                    pEdit          = "Reorder Animation Layers";
+                }
+            }
         }
-        EditorSelfTestMarks::record( "animationGraph.layer.remove" );
-        // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
-        ImGui::BeginDisabled( bSelected == false || _selectedLayer == 0 );
-        EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
-        {
-            _selectedLayer = AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer, -1 );
-            pEdit          = "Reorder Animation Layers";
-        }
-        ImGui::EndDisabled();
-        EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-        ImGui::BeginDisabled( bSelected == false || _selectedLayer + 1 >= layerCount );
-        if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
-        {
-            _selectedLayer = AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer, 1 );
-            pEdit          = "Reorder Animation Layers";
-        }
-        ImGui::EndDisabled();
-        ImGui::EndDisabled();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerOrderTip" ) );
         return pEdit;
     }
@@ -328,16 +331,17 @@ namespace sw::editor
             bSelected ? AnimationGraphLayerEditModel::findLayerUsingMask( inoutGraph, listMask[static_cast<size_t>( _selectedMask )]._name ) : nullptr;
         // 레이어가 쓰는 마스크를 지우면 저장한 그래프가 로드 오류가 된다 — 그 레이어의 마스크를 먼저 바꾼다.
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##mask" ) );
-        ImGui::BeginDisabled( bSelected == false || pUser != nullptr );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##mask" ) } ) && AnimationGraphLayerEditModel::removeMask( inoutGraph, _selectedMask ) )
         {
-            _selectedMask = -1;
-            pEdit         = "Remove Bone Mask";
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false || pUser != nullptr );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##mask" ) } ) && AnimationGraphLayerEditModel::removeMask( inoutGraph, _selectedMask ) )
+            {
+                _selectedMask = -1;
+                pEdit         = "Remove Bone Mask";
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "animationGraph.mask.remove" );
         if ( pUser != nullptr )
-            ImGui::SetItemTooltip( "%s", SW_LOCKEYFORMAT( "EdFormat", "UsedByLayer", TextArgumentList().addText( "layer", pUser->_name.c_str() ) ).c_str() );
+            EditorWidgets::drawTooltip( SW_LOCKEYFORMAT( "EdFormat", "UsedByLayer", TextArgumentList().addText( "layer", pUser->_name.c_str() ) ).c_str() );
         return pEdit;
     }
 
@@ -383,71 +387,73 @@ namespace sw::editor
     {
         // 프리셋의 항목은 그 파일이 원본이다 — 여기서 고치면 저장할 때 버려지므로 보이기만 한다.
         const bool bPreset = inoutMask._filePath.empty() == false;
-        ImGui::BeginDisabled( bPreset );
-        string committed;
-        size_t removeIndex = inoutMask._listEntry.size();
-        if ( EditorWidgets::beginHeaderTable( "##maskEntries",
-                                              {
-                                                  { "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f },
-                                                  { "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f },
-                                                  { "Children", ImGuiTableColumnFlags_WidthFixed },
-                                                  { "##remove", ImGuiTableColumnFlags_WidthFixed }
-        },
-                                              ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
-            for ( size_t entryIndex = 0; entryIndex < inoutMask._listEntry.size(); ++entryIndex )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPreset );
+            string                  committed;
+            size_t                  removeIndex = inoutMask._listEntry.size();
+            if ( EditorWidgets::beginHeaderTable( "##maskEntries",
+                                                  {
+                                                      { "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f },
+                                                      { "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f },
+                                                      { "Children", ImGuiTableColumnFlags_WidthFixed },
+                                                      { "##remove", ImGuiTableColumnFlags_WidthFixed }
+            },
+                                                  ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
             {
-                AnimationBoneMaskEntry& entry = inoutMask._listEntry[entryIndex];
-                const EditorIDScope     idScope( static_cast<int32>( entryIndex ) );
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                if ( drawCommittedText( "##bone", entry._bone.c_str(), committed ) )
+                for ( size_t entryIndex = 0; entryIndex < inoutMask._listEntry.size(); ++entryIndex )
                 {
-                    if ( committed.empty() )
+                    AnimationBoneMaskEntry& entry = inoutMask._listEntry[entryIndex];
+                    const EditorIDScope     idScope( static_cast<int32>( entryIndex ) );
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    if ( drawCommittedText( "##bone", entry._bone.c_str(), committed ) )
                     {
-                        SW_LOG_WARNING_ID( "AnimationGraphLayers.BoneMaskEntryNeeds", "A bone mask entry needs a bone name - it stays '%#'", entry._bone.c_str() );
+                        if ( committed.empty() )
+                        {
+                            SW_LOG_WARNING_ID( "AnimationGraphLayers.BoneMaskEntryNeeds", "A bone mask entry needs a bone name - it stays '%#'", entry._bone.c_str() );
+                        }
+                        else
+                        {
+                            entry._bone = hashed_string( committed.c_str() );
+                            pInoutEdit  = "Edit Bone Mask";
+                        }
                     }
-                    else
+                    ImGui::TableNextColumn();
+                    ImGui::SetNextItemWidth( -FLT_MIN );
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &entry._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                        pInoutEdit = "Edit Bone Mask";
+                    ImGui::TableNextColumn();
+                    bool bPropagate = entry._bPropagate == SW_TRUE;
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##children", &bPropagate } ) )
                     {
-                        entry._bone = hashed_string( committed.c_str() );
-                        pInoutEdit  = "Edit Bone Mask";
+                        entry._bPropagate = bPropagate ? SW_TRUE : SW_FALSE;
+                        pInoutEdit        = "Edit Bone Mask";
+                    }
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "BoneMaskChildrenTip" ) );
+                    ImGui::TableNextColumn();
+                    // 항목이 없는 마스크는 로드 오류다 — 마지막 하나는 지우지 못한다.
+                    {
+                        const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( inoutMask._listEntry.size() <= 1 );
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
+                            removeIndex = entryIndex;
                     }
                 }
-                ImGui::TableNextColumn();
-                ImGui::SetNextItemWidth( -FLT_MIN );
-                EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &entry._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
-                if ( ImGui::IsItemDeactivatedAfterEdit() )
-                    pInoutEdit = "Edit Bone Mask";
-                ImGui::TableNextColumn();
-                bool bPropagate = entry._bPropagate == SW_TRUE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##children", &bPropagate } ) )
-                {
-                    entry._bPropagate = bPropagate ? SW_TRUE : SW_FALSE;
-                    pInoutEdit        = "Edit Bone Mask";
-                }
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "BoneMaskChildrenTip" ) );
-                ImGui::TableNextColumn();
-                // 항목이 없는 마스크는 로드 오류다 — 마지막 하나는 지우지 못한다.
-                ImGui::BeginDisabled( inoutMask._listEntry.size() <= 1 );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
-                    removeIndex = entryIndex;
-                ImGui::EndDisabled();
+                ImGui::EndTable();
             }
-            ImGui::EndTable();
+            if ( removeIndex < inoutMask._listEntry.size() )
+            {
+                inoutMask._listEntry.erase( inoutMask._listEntry.begin() + static_cast<ptrdiff_t>( removeIndex ) );
+                pInoutEdit = "Edit Bone Mask";
+            }
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )
+            {
+                AnimationBoneMaskEntry entry = inoutMask._listEntry.back();
+                inoutMask._listEntry.push_back( entry );
+                pInoutEdit = "Edit Bone Mask";
+            }
+            EditorSelfTestMarks::record( "animationGraph.mask.addBone" );
         }
-        if ( removeIndex < inoutMask._listEntry.size() )
-        {
-            inoutMask._listEntry.erase( inoutMask._listEntry.begin() + static_cast<ptrdiff_t>( removeIndex ) );
-            pInoutEdit = "Edit Bone Mask";
-        }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )
-        {
-            AnimationBoneMaskEntry entry = inoutMask._listEntry.back();
-            inoutMask._listEntry.push_back( entry );
-            pInoutEdit = "Edit Bone Mask";
-        }
-        EditorSelfTestMarks::record( "animationGraph.mask.addBone" );
-        ImGui::EndDisabled();
     }
 
     void AnimationGraphLayerEditor::applySkeletonPath()
@@ -543,27 +549,29 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", LocalizedText::findEnum( pSelected->_source ) );
         // 프리셋의 항목은 그 파일이 원본이다 — 칠하면 저장할 때 버려지므로 보이기만 한다.
-        ImGui::BeginDisabled( inoutMask._filePath.empty() == false );
-        Internal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
-        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##paintWeight" ), &_paintWeight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
-        EditorSelfTestMarks::record( "animationGraph.mask.paintWeight" );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Subtree ) )
-            pInoutEdit = "Paint Bone Mask";
-        EditorSelfTestMarks::record( "animationGraph.mask.paintSubtree" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtreeTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
-            pInoutEdit = "Paint Bone Mask";
-        EditorSelfTestMarks::record( "animationGraph.mask.paintBone" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintBoneTip" ) );
-        const bool bHasEntry = pSelected->_source == BoneMaskWeightSource::Subtree || pSelected->_source == BoneMaskWeightSource::Bone;
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
-        ImGui::BeginDisabled( bHasEntry == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
-            pInoutEdit = "Reset Bone Mask Bone";
-        ImGui::EndDisabled();
-        EditorSelfTestMarks::record( "animationGraph.mask.resetBone" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ResetBoneTip" ) );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( inoutMask._filePath.empty() == false );
+            Internal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
+            EditorWidgets::sliderFloat( SW_WIDGET_ID( "##paintWeight" ), &_paintWeight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
+            EditorSelfTestMarks::record( "animationGraph.mask.paintWeight" );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Subtree ) )
+                pInoutEdit = "Paint Bone Mask";
+            EditorSelfTestMarks::record( "animationGraph.mask.paintSubtree" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtreeTip" ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
+                pInoutEdit = "Paint Bone Mask";
+            EditorSelfTestMarks::record( "animationGraph.mask.paintBone" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintBoneTip" ) );
+            const bool bHasEntry = pSelected->_source == BoneMaskWeightSource::Subtree || pSelected->_source == BoneMaskWeightSource::Bone;
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
+            {
+                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bHasEntry == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
+                    pInoutEdit = "Reset Bone Mask Bone";
+            }
+            EditorSelfTestMarks::record( "animationGraph.mask.resetBone" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ResetBoneTip" ) );
+        }
     }
 } // namespace sw::editor

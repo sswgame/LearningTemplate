@@ -250,10 +250,11 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawLibraryEditor()
     {
-        ImGui::BeginDisabled( isDocumentDirty() == false );
-        // 실패는 saveToAsset 가 오류로 남기고 사본은 그대로다. 단추는 고치기 전 Edit 단추 자리(데이터 파일 열기 옆)에 선다
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "audioevents", SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() == false );
+            // 실패는 saveToAsset 가 오류로 남기고 사본은 그대로다. 단추는 고치기 전 Edit 단추 자리(데이터 파일 열기 옆)에 선다
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "audioevents", SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
+        }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
         {
@@ -281,18 +282,19 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "audioevents.editedEvent" );
         AudioEventDef* pEvent = _edit.findEvent();
-        ImGui::BeginDisabled( pEvent == nullptr );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
         {
-            _edit.duplicateEvent();
-            pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pEvent == nullptr );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
+            {
+                _edit.duplicateEvent();
+                pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
+            }
+            EditorSelfTestMarks::record( "audioevents.duplicate" );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
+                pEvent = _edit.findEvent();
+            EditorSelfTestMarks::record( "audioevents.delete" );
         }
-        EditorSelfTestMarks::record( "audioevents.duplicate" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
-            pEvent = _edit.findEvent();
-        EditorSelfTestMarks::record( "audioevents.delete" );
-        ImGui::EndDisabled();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "DeleteEventTip" ) );
 
         const Delegate<void( const PropertyInfo& )> onEdited = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &AudioEventBrowserPanel::onEventEdited, this );
@@ -387,16 +389,17 @@ namespace sw::editor
             return;
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) ) );
-        ImGui::BeginDisabled( isDocumentDirty() ); // 다른 파일을 고치는 중에 저장하지 않은 것이 있으면 바꾸지 않는다
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
         {
-            // 콘텐츠 브라우저와 같은 문서 열기 길이다. "고치기 그만" 뒤의 같은 라이브러리는 이미 열린 문서라 포커스가 바뀌지 않으므로 다시 읽는다.
-            if ( getLoadedAssetPath() == _selectedLibrary.view() )
-                reloadDocument();
-            else
-                requestOpenDocument( _selectedLibrary.view() );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( isDocumentDirty() ); // 다른 파일을 고치는 중에 저장하지 않은 것이 있으면 바꾸지 않는다
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
+            {
+                // 콘텐츠 브라우저와 같은 문서 열기 길이다. "고치기 그만" 뒤의 같은 라이브러리는 이미 열린 문서라 포커스가 바뀌지 않으므로 다시 읽는다.
+                if ( getLoadedAssetPath() == _selectedLibrary.view() )
+                    reloadDocument();
+                else
+                    requestOpenDocument( _selectedLibrary.view() );
+            }
         }
-        ImGui::EndDisabled();
         EditorSelfTestMarks::record( "audioevents.edit" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 

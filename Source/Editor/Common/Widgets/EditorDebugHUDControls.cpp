@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -35,12 +36,13 @@ namespace sw::editor
     {
         DebugHUDSubsystem* pHUD   = findEditorDebugHUDControlsTarget();
         const bool         bShown = pHUD != nullptr && pHUD->isShown();
-        ImGui::BeginDisabled( pHUD == nullptr );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##debugHUD", bShown, SW_EDITOR_ICON( "Chart" ),
-                                          "Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing" } ) &&
-             pHUD != nullptr )
-            pHUD->setShown( bShown == false );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pHUD == nullptr );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##debugHUD", bShown, SW_EDITOR_ICON( "Chart" ),
+                                              "Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing" } ) &&
+                 pHUD != nullptr )
+                pHUD->setShown( bShown == false );
+        }
         EditorSelfTestMarks::record( pMark );
         drawSectionPopupOnRightClick( "##debugHUDSections" );
     }

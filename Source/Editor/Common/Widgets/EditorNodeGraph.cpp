@@ -871,7 +871,7 @@ namespace sw::editor
                 {
                     ed::RejectNewItem( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), 2.0f );
                     ed::Suspend();
-                    ImGui::SetTooltip( "%s", pReason );
+                    EditorWidgets::showTooltip( pReason );
                     ed::Resume();
                 }
             }
@@ -954,7 +954,7 @@ namespace sw::editor
             if ( hovered == nodeID )
             {
                 ed::Suspend();
-                ImGui::SetTooltip( "%s", issue._message.c_str() );
+                EditorWidgets::showTooltip( issue._message );
                 ed::Resume();
             }
         }

@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -129,10 +130,11 @@ namespace sw::editor
             else
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
             ImGui::TableSetColumnIndex( 4 );
-            ImGui::BeginDisabled( row._refusal.empty() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
-                restoreIndex = rowIndex;
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
+                    restoreIndex = rowIndex;
+            }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.restore.%#", rowIndex );
             ImGui::SameLine();
@@ -185,10 +187,11 @@ namespace sw::editor
             else
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
             ImGui::TableSetColumnIndex( 3 );
-            ImGui::BeginDisabled( row._refusal.empty() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
-                restoreIndex = rowIndex;
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
+                    restoreIndex = rowIndex;
+            }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreDocumentTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.restoreDocument.%#", rowIndex );
             ImGui::SameLine();

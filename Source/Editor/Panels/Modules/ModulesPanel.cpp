@@ -101,13 +101,13 @@ namespace sw::editor
                     ImGui::TableSetColumnIndex( 0 );
                     bool       bOn     = bActive;
                     const bool bLocked = ModulesViewModel::isLocked( kind );
-                    ImGui::BeginDisabled( bLocked );
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
-                        requestToggle( manifest._name, bOn );
-                    EditorSelfTestMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
-                    ImGui::EndDisabled();
-                    if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
-                        ImGui::SetTooltip( "%s", bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
+                    {
+                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
+                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
+                            requestToggle( manifest._name, bOn );
+                        EditorSelfTestMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
+                    }
+                    EditorWidgets::drawTooltip( bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
                     ImGui::TableSetColumnIndex( 1 );
                     if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
                         _model.selectModule( manifest._name );
@@ -233,13 +233,13 @@ namespace sw::editor
 
         const ModuleManifest* pManifest = _model.getCatalog().findManifest( detail._name );
         const bool            bLocked   = pManifest == nullptr || ModulesViewModel::isLocked( pManifest->_kind );
-        ImGui::BeginDisabled( detail._bHasOverride == false || bLocked );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
-            requestToggle( detail._name, detail._bEnabledByDefault ); // 기본과 같아지면 setOverride 가 줄을 지운다
-        EditorSelfTestMarks::record( "modules.reset" );
-        ImGui::EndDisabled();
-        if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
-            ImGui::SetTooltip( "%s", SW_LOCKEY( "EditorSettings", "ModuleResetOverrideTip" ) );
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( detail._bHasOverride == false || bLocked );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
+                requestToggle( detail._name, detail._bEnabledByDefault ); // 기본과 같아지면 setOverride 가 줄을 지운다
+            EditorSelfTestMarks::record( "modules.reset" );
+        }
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleResetOverrideTip" ) );
 
         // 의존은 클릭하면 그 모듈로 상세를 옮긴다(언리얼 Plugins 상세의 의존 링크)
         string                                  jumpTo;

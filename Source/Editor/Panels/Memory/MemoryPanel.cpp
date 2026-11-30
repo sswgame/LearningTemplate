@@ -113,10 +113,11 @@ namespace sw::editor
 
         const utf8* pRemote = SW_LOCKEY( "EditorMemory", "CaptureRemote" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pRemote ) );
-        ImGui::BeginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pRemote } ) )
-            _viewModel.captureRemote();
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pRemote } ) )
+                _viewModel.captureRemote();
+        }
         EditorSelfTestMarks::record( "memory.captureRemote" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) );
 
@@ -161,24 +162,26 @@ namespace sw::editor
 
         const utf8* pPrevious = SW_LOCKEY( "EditorMemory", "ComparePrevious" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPrevious ) );
-        ImGui::BeginDisabled( _viewState._currentIndex <= 0 );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPrevious } ) )
-            _viewModel.compareWithPrevious();
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._currentIndex <= 0 );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPrevious } ) )
+                _viewModel.compareWithPrevious();
+        }
         EditorSelfTestMarks::record( "memory.comparePrevious" );
 
         const utf8* pExportTable    = SW_LOCKEY( "EditorMemory", "ExportTable" );
         const utf8* pExportSnapshot = SW_LOCKEY( "EditorMemory", "ExportSnapshot" );
-        ImGui::BeginDisabled( _viewState._bExportPending != SW_FALSE );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportTable ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportTable } ) )
-            _viewModel.exportTable();
-        EditorSelfTestMarks::record( "memory.exportTable" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportSnapshot ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportSnapshot } ) )
-            _viewModel.exportSnapshot();
-        EditorSelfTestMarks::record( "memory.exportSnapshot" );
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bExportPending != SW_FALSE );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportTable ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportTable } ) )
+                _viewModel.exportTable();
+            EditorSelfTestMarks::record( "memory.exportTable" );
+            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportSnapshot ) );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportSnapshot } ) )
+                _viewModel.exportSnapshot();
+            EditorSelfTestMarks::record( "memory.exportSnapshot" );
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "ExportTip" ) );
     }
 
@@ -315,10 +318,11 @@ namespace sw::editor
         {
             const utf8* pReveal = SW_LOCKEY( "EditorMemory", "ShowInContentBrowser" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pReveal ) );
-            ImGui::BeginDisabled( _selectedAssetPath.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
-                revealSelectedAsset();
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selectedAssetPath.empty() );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
+                    revealSelectedAsset();
+            }
             EditorSelfTestMarks::record( "memory.reveal" );
         }
         ImGui::SameLine();

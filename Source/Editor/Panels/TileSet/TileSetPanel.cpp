@@ -254,10 +254,11 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "tileSet.addRuleTile" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-        ImGui::BeginDisabled( _model.findSelectedBrush() == nullptr );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##brush" ) } ) )
-            (void)_model.removeSelectedBrush(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.findSelectedBrush() == nullptr );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##brush" ) } ) )
+                (void)_model.removeSelectedBrush(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+        }
         EditorSelfTestMarks::record( "tileSet.removeBrush" );
 
         const vector<TileBrush>& listBrush = _model.getContent()._listBrush;
@@ -352,18 +353,19 @@ namespace sw::editor
                 (void)_model.addRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorSelfTestMarks::record( "tileSet.addRule" );
             const bool bRuleSelected = _model.getSelectedRule().has_value();
-            ImGui::BeginDisabled( bRuleSelected == false );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##rule" ) } ) )
-                (void)_model.removeSelectedRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-            EditorSelfTestMarks::record( "tileSet.removeRule" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##ruleUp", ImGuiDir_Up ) ) )
-                (void)_model.moveSelectedRule( -1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-            EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##ruleDown", ImGuiDir_Down ) ) )
-                (void)_model.moveSelectedRule( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bRuleSelected == false );
+                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##rule" ) } ) )
+                    (void)_model.removeSelectedRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                EditorSelfTestMarks::record( "tileSet.removeRule" );
+                EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
+                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##ruleUp", ImGuiDir_Up ) ) )
+                    (void)_model.moveSelectedRule( -1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
+                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##ruleDown", ImGuiDir_Down ) ) )
+                    (void)_model.moveSelectedRule( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+            }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "RuleOrderTip" ) );
         }
 
@@ -413,10 +415,11 @@ namespace sw::editor
                 EditorChrome::sameLineIfFits( side );
             drawCellImage( visual._listFrameCell[frameIndex], side );
         }
-        ImGui::BeginDisabled( visual._listFrameCell.size() <= 1 );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "RemoveLastFrame" ) } ) )
-            (void)_model.removeLastFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( visual._listFrameCell.size() <= 1 );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "RemoveLastFrame" ) } ) )
+                (void)_model.removeLastFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+        }
         EditorSelfTestMarks::record( "tileSet.removeLastFrame" );
         if ( visual._listFrameCell.size() > 1 )
         {

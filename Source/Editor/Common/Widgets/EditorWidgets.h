@@ -20,6 +20,8 @@
 #include <cstddef>
 #include <initializer_list>
 
+struct ImFont;
+
 namespace sw::editor
 {
     /** @brief 리터럴 id 검사입니다. `SW_WIDGET_ID` 가 리터럴의 첫 두 글자를 템플릿 인자로 넘겨 컴파일 때 멈춘다(실행 비용 없음). */
@@ -692,9 +694,12 @@ namespace sw::editor
         static EditorUnsavedChoice drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage );
 
         /**
-         * @brief 직전에 그린 UI 항목 위에 마우스를 올리면 보일 툴팁을 그립니다.
+         * @brief 직전에 그린 UI 항목 위에 포인터가 머물면(짧은 지연) 툴팁을 그립니다. 막힌 항목에도 뜹니다.
+         * @details 단추 · 토글 툴팁과 같은 판정 · 줄바꿈 폭이다. 여러 줄 · 꾸민 툴팁은 `EditorInputGUI::beginItemTooltip` 범위 안에 그린다.
          */
         static void drawTooltip( const utf8* pText );
+        /** @brief 호버 판정 없이 이번 프레임에 글 툴팁을 띄웁니다. 캔버스처럼 부르는 쪽이 자리를 직접 판정할 때 씁니다(`ImGui::SetTooltip` 자리). */
+        static void showTooltip( string_view text );
 
         /**
          * @brief 물음표 '(?)' 도움말 마커를 표시하고 호버 시 툴팁을 띄웁니다.
@@ -850,13 +855,26 @@ namespace sw::editor
         }
     };
 
+    /** @brief `EditorStyleScope` 가 바꿀 글꼴입니다(`ImGui::PushFont` 의 글꼴과 기준 크기). 고정폭 글꼴은 `EditorFontSetup::getMonoFont` 가 준다. */
+    struct EditorStyleFont
+    {
+        ImFont* _pFont;
+        float32 _size;
+    };
+
+    /** @brief `EditorStyleScope` 가 바꿀 글 줄바꿈 위치입니다(창 안 x, `ImGui::PushTextWrapPos`). 0 이면 창 · 열 끝에서 바꾼다. */
+    struct EditorStyleTextWrap
+    {
+        float32 _wrapPosX;
+    };
+
     /**
      * @class EditorStyleScope
-     * @brief ImGui 스타일 색 · 값을 범위 동안 바꾸고, 범위 끝에서 넣은 개수만큼 되돌립니다. 에디터의 `PushStyleColor` · `PushStyleVar` 입구입니다.
+     * @brief ImGui 스타일 색 · 값 · 글꼴 · 줄바꿈 위치를 범위 동안 바꾸고, 범위 끝에서 넣은 개수만큼 되돌립니다. 에디터의 `PushStyleColor` · `PushStyleVar` · `PushFont` · `PushTextWrapPos` 입구입니다.
      * @details `PopStyleColor( n )` 의 n 을 손으로 세면 넣은 수와 어긋나 ImGui 가 단언으로 멈추거나 다른 위젯 색이 샜다. 개수는 범위가 든다.
      *          쓰는 꼴: `const EditorStyleScope style{ { ImGuiCol_Text, color }, { ImGuiCol_Border, border } };`, 값은 `{ { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } }`.
-     *          색과 값을 함께 바꾸면 `EditorStyleScope style( { 색… }, { 값… } )`. 조건에 따라 넣는 것은 빈 범위에 `push` 한다. 힙을 쓰지 않는다.
-     *          창 하나에만 걸 값(창 여백 · 테두리)은 `ImGui::Begin` 바로 뒤에 범위가 끝나게 블록으로 감싼다.
+     *          색과 값을 함께 바꾸면 `EditorStyleScope style( { 색… }, { 값… } )`. 글꼴은 `const EditorStyleScope mono( EditorFontSetup::getMonoFont() );`.
+     *          조건에 따라 넣는 것은 빈 범위에 `push` 한다. 힙을 쓰지 않는다. 창 하나에만 걸 값(창 여백 · 테두리)은 `ImGui::Begin` 바로 뒤에 범위가 끝나게 블록으로 감싼다.
      */
     class SW_EDITOR_API EditorStyleScope
     {
@@ -865,12 +883,16 @@ namespace sw::editor
         EditorStyleScope( std::initializer_list<EditorStyleColor> listColor );
         EditorStyleScope( std::initializer_list<EditorStyleVar> listVar );
         EditorStyleScope( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar );
+        explicit EditorStyleScope( const EditorStyleFont& font );
+        explicit EditorStyleScope( const EditorStyleTextWrap& wrap );
         EditorStyleScope( const EditorStyleScope& )            = delete;
         EditorStyleScope& operator=( const EditorStyleScope& ) = delete;
         ~EditorStyleScope();
 
         void push( const EditorStyleColor& color );
         void push( const EditorStyleVar& var );
+        void push( const EditorStyleFont& font );
+        void push( const EditorStyleTextWrap& wrap );
 
         /** @brief `pushDetached` 가 넣은 개수입니다. `popDetached` 에 그대로 넘긴다. */
         struct Pushed
@@ -888,5 +910,7 @@ namespace sw::editor
     private:
         uint8 _colorCount = 0;
         uint8 _varCount   = 0;
+        uint8 _fontCount  = 0;
+        uint8 _wrapCount  = 0;
     };
 } // namespace sw::editor

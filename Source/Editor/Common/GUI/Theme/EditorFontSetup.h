@@ -14,6 +14,7 @@
 namespace sw::editor
 {
     struct EditorIconGlyphTable;
+    struct EditorStyleFont; // Common/Widgets/EditorWidgets.h
     struct EditorToolDefaults;
 
     /**
@@ -45,11 +46,11 @@ namespace sw::editor
          */
         static float32 toBaseFontSize( float32 emSize );
         /**
-         * @brief 고정폭 글꼴(한글 · 아이콘 병합)을 본문과 같은 em 크기로 겁니다 — 로그 · 콘솔 줄처럼 열이 맞아야 읽히는 글에만 쓴다. `popMonoFont` 와 짝이다.
-         * @details 앱 화면 규칙: 글꼴은 하나, 둘째 글꼴은 한 가지 일만(언리얼 · VS Code 도 UI 는 산세리프, 출력 로그만 고정폭).
+         * @brief 본문과 같은 em 크기의 고정폭 글꼴(한글 · 아이콘 병합)입니다. 로그 · 콘솔 줄처럼 열이 맞아야 읽히는 글에만 쓴다.
+         * @details 거는 것은 범위다: `const EditorStyleScope mono( EditorFontSetup::getMonoFont() );`.
+         *          앱 화면 규칙: 글꼴은 하나, 둘째 글꼴은 한 가지 일만(언리얼 · VS Code 도 UI 는 산세리프, 출력 로그만 고정폭).
          */
-        static void pushMonoFont();
-        static void popMonoFont();
+        [[nodiscard]] static EditorStyleFont getMonoFont();
 
     private:
         /** @brief 지금 ImGui 컨텍스트에 건 구성입니다. `apply` 전이면 단언한다. */

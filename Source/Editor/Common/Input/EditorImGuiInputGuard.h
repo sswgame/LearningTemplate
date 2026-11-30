@@ -1,6 +1,6 @@
 /**
  * @file EditorImGuiInputGuard.h
- * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기 · 단추 · 체크 상자 · 라디오 · 선택 행 · 메뉴 항목 · 탭 · 스타일 색과 값 · 자식 창 · id 스택(아래 절)을 `[[deprecated]]` 로 다시 선언합니다.
+ * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 툴팁 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기 · 단추 · 체크 상자 · 라디오 · 선택 행 · 메뉴 항목 · 탭 · 스타일 색과 값 · 글꼴 · 줄바꿈 폭 · 자식 창 · id 스택 · 묶음 · 막힘(아래 절)을 `[[deprecated]]` 로 다시 선언합니다.
  * @details CMake 가 ImGui 의 사용자 헤더 자리(`IMGUI_INCLUDE_IMGUI_USER_H` + `IMGUI_USER_H_FILENAME`)에 이 파일을 두고 사용 중단 경고를 오류로 올린다
  *          (`sw_apply_editor_input_guard`, 끄는 옵션 없음). imgui.h 가 선언을 다 마친 뒤에 붙으므로 이 파일은 imgui.h 를 include 하지 않는다.
  *          에디터 코드가 아래 함수를 부르면 컴파일이 멈춘다. 대신 쓸 곳: 단축키 · 단추 · 몸짓은 에디터 입력 맵(`EditorInputActionSubsystem`, `editor.input.xml`),
@@ -68,6 +68,19 @@ namespace ImGui
     // imgui_internal.h 의 팝업 겹
     [[deprecated( SW_EDITOR_POPUP_GUARD_MESSAGE )]] IMGUI_API bool BeginPopupEx( ImGuiID id, ImGuiWindowFlags extra_window_flags );
     [[deprecated( SW_EDITOR_POPUP_GUARD_MESSAGE )]] IMGUI_API bool BeginPopupMenuEx( ImGuiID id, const utf8* label, ImGuiWindowFlags extra_window_flags );
+
+    // 툴팁 — `BeginTooltip` 이 true 일 때만 `EndTooltip` 을 부른다. 호버 판정(막힌 항목 포함 · 짧은 지연)과 줄바꿈 폭을 툴팁마다 따로 맞추면 갈린다.
+    // 글 한 줄은 `EditorWidgets::drawTooltip` · `showTooltip`, 꾸민 툴팁은 범위(`EditorPopupScope`)를 돌려주는 `EditorInputGUI::beginItemTooltip` · `beginTooltip` 만 연다.
+    #define SW_EDITOR_TOOLTIP_GUARD_MESSAGE "editor code does not call ImGui tooltips directly - use EditorWidgets::drawTooltip / showTooltip, or EditorInputGUI::beginItemTooltip / beginTooltip (EditorPopupScope ends the tooltip)"
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API bool BeginTooltip();
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API bool BeginItemTooltip();
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API void EndTooltip();
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API void SetTooltip( const utf8* fmt, ... );
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API void SetTooltipV( const utf8* fmt, va_list args );
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API void SetItemTooltip( const utf8* fmt, ... );
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API void SetItemTooltipV( const utf8* fmt, va_list args );
+    // imgui_internal.h 의 툴팁 겹
+    [[deprecated( SW_EDITOR_TOOLTIP_GUARD_MESSAGE )]] IMGUI_API bool BeginTooltipEx( int tooltip_flags, ImGuiWindowFlags extra_window_flags ); // ImGuiTooltipFlags(int, imgui_internal.h)
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_INPUT_ADAPTER == 0
@@ -219,7 +232,7 @@ namespace ImGui
     [[deprecated( SW_EDITOR_TAB_GUARD_MESSAGE )]] IMGUI_API void EndTabItem();
 
     // 스타일 색 · 값 — Pop 개수를 손으로 세면 넣은 수와 어긋나 단언으로 멈추거나 다른 위젯 색이 샜다. 개수를 범위가 드는 `EditorStyleScope` 만 연다.
-    #define SW_EDITOR_STYLE_GUARD_MESSAGE "editor code does not push or pop ImGui style colors or vars directly - use EditorStyleScope{ { ImGuiCol_X, color }, ... } (split begin/end: EditorStyleScope::pushDetached / popDetached)"
+    #define SW_EDITOR_STYLE_GUARD_MESSAGE "editor code does not push or pop ImGui style colors, vars, fonts, text wrap or item widths directly - use EditorStyleScope{ { ImGuiCol_X, color }, ... } / EditorStyleScope( EditorFontSetup::getMonoFont() ) / EditorStyleScope( EditorStyleTextWrap{ x } ) (split begin/end: EditorStyleScope::pushDetached / popDetached)"
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol idx, ImU32 col );
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol idx, const ImVec4& col );
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopStyleColor( int count );
@@ -246,6 +259,21 @@ namespace ImGui
     [[deprecated( SW_EDITOR_ID_GUARD_MESSAGE )]] IMGUI_API void PopID();
     // imgui_internal.h 의 id 겹
     [[deprecated( SW_EDITOR_ID_GUARD_MESSAGE )]] IMGUI_API void PushOverrideID( ImGuiID id );
+
+    // 묶음 · 막힘 — 짝을 손으로 맞추면 이른 return 길에서 `EndDisabled` · `EndGroup` 이 빠졌다. 짝을 범위가 부르는 `EditorChrome::beginGroup` · `beginDisabled`(`EditorChromeScope`)만 연다.
+    #define SW_EDITOR_LAYOUT_GUARD_MESSAGE "editor code does not call ImGui groups or disabled blocks directly - use EditorChrome::beginGroup / beginDisabled (EditorChromeScope ends the block)"
+    [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void BeginGroup();
+    [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void EndGroup();
+    [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void BeginDisabled( bool disabled );
+    [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void EndDisabled();
+
+    // 글꼴 · 줄바꿈 폭 · 항목 폭 스택 — 스타일 색 · 값과 같은 짝이다. `EditorStyleScope`(`EditorStyleFont` · `EditorStyleTextWrap`)만 연다. 다음 항목 하나의 폭은 `SetNextItemWidth`.
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushFont( ImFont* font, float font_size_base_unscaled );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopFont();
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushTextWrapPos( float wrap_local_pos_x );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopTextWrapPos();
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushItemWidth( float item_width );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopItemWidth(); // imgui_internal.h 의 여러 칸 폭 넣기도 이 짝으로 뺀다
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_WIDGET_ADAPTER == 0

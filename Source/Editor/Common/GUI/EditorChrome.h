@@ -181,9 +181,11 @@ namespace sw::editor
 
     /**
      * @class EditorChromeScope
-     * @brief `EditorChrome` 이 연 창(패널 · 플로팅 바 · 오버레이)이나 도구줄 묶음의 범위입니다. 범위 끝에서 그 구간을 닫고, 열 때 넣은 스타일을 되돌립니다.
-     * @details ImGui 는 `Begin` · `BeginGroup` 의 반환값과 상관없이 짝을 부르게 한다. 짝과 스타일 개수를 범위가 들어 begin · end 를 맞출 스택이 없다.
+     * @brief `EditorChrome` 이 연 창(패널 · 플로팅 바 · 오버레이) · 도구줄 묶음 · 묶음 · 막힌 구간의 범위입니다. 범위 끝에서 그 구간을 닫고, 열 때 넣은 스타일을 되돌립니다.
+     * @details ImGui 는 `Begin` · `BeginGroup` · `BeginDisabled` 의 반환값과 상관없이 짝을 부르게 한다. 짝과 스타일 개수를 범위가 들어 begin · end 를 맞출 스택이 없다.
      *          쓰는 꼴: `if ( const EditorChromeScope panel = EditorChrome::beginPanel( pTitle, &bOpen ) )`. 보임은 이름 붙은 변수로만 읽는다.
+     *          묶음 · 막힘은 블록으로 감싼다: `{ const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy ); … }`. 닫는 곳은 블록 끝이다.
+     *          짝을 부르는 몸통(소멸자 · `beginGroup` · `beginDisabled`)은 ImGui 위젯 어댑터 `EditorWidgets.cpp` 에 있다(원시 짝 함수 금지를 받지 않는 파일).
      */
     class SW_EDITOR_API EditorChromeScope
     {
@@ -214,13 +216,15 @@ namespace sw::editor
             , _bDisabled( SW_FALSE )
         {
         }
+        /** @brief 범위 끝까지 항목을 막습니다(`BeginDisabled`). */
+        void disable();
 
     private:
         Kind  _kind;
         uint8 _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `EditorStyleScope::pushDetached` 개수
         uint8 _styleVarCount   = 0;
         uint8 _bVisible  : 1;
-        uint8 _bDisabled : 1; ///< 막힌 플로팅 바(`BeginDisabled`)
+        uint8 _bDisabled : 1; ///< 막힌 구간 · 막힌 플로팅 바(`BeginDisabled`)
     };
 
     class SW_EDITOR_API EditorChrome
@@ -283,6 +287,18 @@ namespace sw::editor
 
         /** @brief 가로 툴바 묶음을 엽니다. 늘 보입니다. */
         [[nodiscard]] static EditorChromeScope beginToolbar( const utf8* pID );
+
+        /**
+         * @brief 항목 묶음(`BeginGroup`)을 엽니다. 범위가 끝나면 묶음 전체가 "마지막 항목" 이 되어, 뒤의 `SameLine` · 호버 검사 · 툴팁이 묶음에 걸린다.
+         * @details 언리얼 SHorizontalBox · 유니티 `BeginHorizontal` 자리다. 스타일을 넣지 않는 점만 `beginToolbar` 와 다르다.
+         */
+        [[nodiscard]] static EditorChromeScope beginGroup();
+
+        /**
+         * @brief @p bDisabled 면 범위 동안 항목을 막습니다(흐리게 그리고 입력을 받지 않는다, `BeginDisabled`). false 면 아무것도 바꾸지 않는다.
+         * @details 막힌 항목에도 툴팁은 뜬다(`EditorWidgets::drawTooltip`). 막는 까닭을 보일 단추 · 토글은 이 범위 대신 desc 의 `_pDisabledReason` 을 쓴다.
+         */
+        [[nodiscard]] static EditorChromeScope beginDisabled( bool bDisabled = true );
 
         /** @brief 플로팅 바를 엽니다. */
         [[nodiscard]] static EditorChromeScope beginFloatingBar( const EditorFloatingBarDesc& desc );

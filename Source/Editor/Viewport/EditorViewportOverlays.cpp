@@ -105,27 +105,29 @@ namespace sw::editor
                     const bool           bHasRenderer = state._sceneViewMode.has_value();
                     const RenderViewMode currentMode  = bHasRenderer ? *state._sceneViewMode : RenderViewMode::Lit;
 
-                    ImGui::BeginDisabled( bHasRenderer == false );
-                    EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
-                    const bool bOpen = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
-                    EditorSelfTestMarks::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
-                    if ( bOpen )
                     {
-                        for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasRenderer == false );
+                        EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
+                        const bool bOpen = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
+                        EditorSelfTestMarks::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
+                        if ( bOpen )
                         {
-                            const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
-                            const utf8*          pName = RenderViewModeInfo::find( mode )._pName;
-                            // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
-                            const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
-                            ImGui::BeginDisabled( bSupported == false );
-                            if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode } ) && bHasRenderer )
-                                overlayBars._requestedViewMode = mode;
-                            ImGui::EndDisabled();
-                            EditorSelfTestMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
+                            for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+                            {
+                                const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
+                                const utf8*          pName = RenderViewModeInfo::find( mode )._pName;
+                                // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
+                                const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
+                                {
+                                    const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSupported == false );
+                                    if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode } ) && bHasRenderer )
+                                        overlayBars._requestedViewMode = mode;
+                                }
+                                EditorSelfTestMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
+                            }
+                            ImGui::EndCombo();
                         }
-                        ImGui::EndCombo();
                     }
-                    ImGui::EndDisabled();
                     const utf8* pViewModeTooltip = SW_LOCKEY( "EdCommon", "ViewModeNoRenderer" );
                     if ( bHasRenderer )
                         pViewModeTooltip = SW_LOCKEY( "EdCommon", "ViewMode" );
@@ -233,31 +235,32 @@ namespace sw::editor
 
             static void drawTransformBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& toolbarState )
             {
-                ImGui::BeginDisabled( toolbarState._selectedObjectCount == 0 );
-                if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "gizmo", toolbarState._gizmoTool, bVertical ) )
-                    overlayBars._requestedGizmoTool = *changed;
+                {
+                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( toolbarState._selectedObjectCount == 0 );
+                    if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "gizmo", toolbarState._gizmoTool, bVertical ) )
+                        overlayBars._requestedGizmoTool = *changed;
 
-                nextItem( bVertical );
-                const utf8* arrSnapLabel[] = { "0.1", "0.5", "1.0", "5.0", "10.0" };
-                drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kGridSnapValue, arrSnapLabel, 5, 2, bVertical,
-                                     SW_LOCKEY( "EdCommon", "GridSnap" ),
-                                     SW_LOCKEY( "EdCommon", "GridSnapSize" ), "viewport.gridSnap" );
+                    nextItem( bVertical );
+                    const utf8* arrSnapLabel[] = { "0.1", "0.5", "1.0", "5.0", "10.0" };
+                    drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kGridSnapValue, arrSnapLabel, 5, 2, bVertical,
+                                         SW_LOCKEY( "EdCommon", "GridSnap" ),
+                                         SW_LOCKEY( "EdCommon", "GridSnapSize" ), "viewport.gridSnap" );
 
-                nextItem( bVertical );
-                const utf8* arrRotLabel[] = { "5\xc2\xb0", "15\xc2\xb0", "45\xc2\xb0", "90\xc2\xb0" }; // 5° …(UTF-8 도 기호)
-                drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kRotationSnapValue, arrRotLabel,
-                                     4, 1, bVertical,
-                                     SW_LOCKEY( "EdCommon", "RotationSnap" ),
-                                     SW_LOCKEY( "EdCommon", "RotationSnapSize" ), "viewport.rotationSnap" );
+                    nextItem( bVertical );
+                    const utf8* arrRotLabel[] = { "5\xc2\xb0", "15\xc2\xb0", "45\xc2\xb0", "90\xc2\xb0" }; // 5° …(UTF-8 도 기호)
+                    drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kRotationSnapValue, arrRotLabel,
+                                         4, 1, bVertical,
+                                         SW_LOCKEY( "EdCommon", "RotationSnap" ),
+                                         SW_LOCKEY( "EdCommon", "RotationSnapSize" ), "viewport.rotationSnap" );
 
-                // 크기 스냅 — 설정 · 기즈모는 이미 값을 읽는데 켤 단추가 없었다(언리얼 뷰포트 툴바 · Godot 스냅 설정은 이동 · 회전 · 크기 셋을 나란히 둔다).
-                nextItem( bVertical );
-                const utf8* arrScaleLabel[] = { "0.1", "0.25", "0.5", "1.0" };
-                drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kScaleSnapValue,
-                                     arrScaleLabel, 4, 0, bVertical,
-                                     SW_LOCKEY( "EdCommon", "ScaleSnap" ),
-                                     SW_LOCKEY( "EdCommon", "ScaleSnapSize" ), "viewport.scaleSnap" );
-                ImGui::EndDisabled();
+                    // 크기 스냅 — 설정 · 기즈모는 이미 값을 읽는데 켤 단추가 없었다(언리얼 뷰포트 툴바 · Godot 스냅 설정은 이동 · 회전 · 크기 셋을 나란히 둔다).
+                    nextItem( bVertical );
+                    const utf8* arrScaleLabel[] = { "0.1", "0.25", "0.5", "1.0" };
+                    drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kScaleSnapValue,
+                                         arrScaleLabel, 4, 0, bVertical,
+                                         SW_LOCKEY( "EdCommon", "ScaleSnap" ),
+                                         SW_LOCKEY( "EdCommon", "ScaleSnapSize" ), "viewport.scaleSnap" );
+                }
             }
         };
     } // namespace

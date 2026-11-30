@@ -147,11 +147,12 @@ namespace sw::editor
                 ImGui::Text( "%.3f, %.3f, %.3f", static_cast<float64>( target._translation._x ), static_cast<float64>( target._translation._y ),
                              static_cast<float64>( target._translation._z ) );
                 ImGui::TableNextColumn();
-                ImGui::BeginDisabled( target._bOwnUnit == SW_FALSE || _viewState._bCanSave == SW_FALSE );
-                bool bEdit = target._bGizmoOn != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##gizmo", &bEdit } ) )
-                    _viewModel.setTargetGizmo( targetIndex, bEdit );
-                ImGui::EndDisabled();
+                {
+                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( target._bOwnUnit == SW_FALSE || _viewState._bCanSave == SW_FALSE );
+                    bool                    bEdit         = target._bGizmoOn != SW_FALSE;
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##gizmo", &bEdit } ) )
+                        _viewModel.setTargetGizmo( targetIndex, bEdit );
+                }
                 if ( target._bOwnUnit == SW_FALSE )
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TargetsOnOtherUnitsOrObjectsAre" ) );
             }
@@ -181,10 +182,11 @@ namespace sw::editor
             _bDrawMarkers = bDrawMarkers ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRigDebug", "BoneMarkersTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveToRig" ) ) );
-        ImGui::BeginDisabled( _viewState._bCanSave == SW_FALSE );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ) } ) )
-            _viewModel.saveToRig();
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ) } ) )
+                _viewModel.saveToRig();
+        }
         EditorSelfTestMarks::record( "rigdebug.save" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) );
 

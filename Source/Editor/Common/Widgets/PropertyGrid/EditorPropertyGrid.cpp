@@ -93,8 +93,7 @@ namespace sw::editor
                         else
                             inoutEditedValue &= ~choice._value;
                     }
-                    if ( choice._tooltip.empty() == false && ImGui::IsItemHovered() )
-                        ImGui::SetTooltip( "%s", choice._tooltip.c_str() );
+                    EditorWidgets::drawTooltip( choice._tooltip.c_str() );
                 }
                 ImGui::EndCombo();
             }
@@ -118,8 +117,7 @@ namespace sw::editor
                     const bool bSelected = ( choice._value == row._enumValue );
                     if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bSelected } ) )
                         outEditedValue = choice._value;
-                    if ( choice._tooltip.empty() == false && ImGui::IsItemHovered() )
-                        ImGui::SetTooltip( "%s", choice._tooltip.c_str() );
+                    EditorWidgets::drawTooltip( choice._tooltip.c_str() );
                     if ( EditorSelfTestMarks::isEnabled() )
                     {
                         // 시나리오가 콤보 항목을 누를 수 있게 한다(`inspector.enum.<프로퍼티>.<열거자>`) — 콤보를 연 프레임에만 그려진다.
@@ -145,6 +143,7 @@ namespace sw::editor
         , _viewState{}
         , _listOpenScope{}
         , _listRowIDScope{}
+        , _listRowDisabledScope{}
         , _pendingEditText{}
         , _pendingEdit{ PendingRowEdit::None }
         , _pendingEditRowID{ 0 }
@@ -616,7 +615,7 @@ namespace sw::editor
         if ( row._kind == PropertyRowKind::KeyedElement )
         {
             drawKeyedElementRow( row );
-            ImGui::BeginDisabled( false ); // 닫기가 막기 끝을 짝으로 부른다
+            _listRowDisabledScope.push_back( EditorChrome::beginDisabled( false ) ); // 닫기가 행마다 하나씩 뺀다
             _listOpenScope.push_back( OpenRowScope{ row._rowID, row._depth, 0 } );
             return;
         }
@@ -658,7 +657,7 @@ namespace sw::editor
                 break;
         }
         ImGui::SetNextItemWidth( -FLT_MIN );
-        ImGui::BeginDisabled( row._bDisabled != SW_FALSE );
+        _listRowDisabledScope.push_back( EditorChrome::beginDisabled( row._bDisabled != SW_FALSE ) );
         // 되돌리기 구간은 행 단위다 — 행을 그리는 사이 활성 위젯이 그려졌으면 그 행의 구간이 이어진다(위젯 여럿인 행도 하나다).
         const bool bActiveDrawnBefore = PropertyGridUndo::isActiveItemDrawn();
         // 노드 머리는 펼치면 들여쓰기를 연 채 자식 행으로 이어져 묶음으로 감싸지 않는다 — 그 행의 휠클릭 자리는 이름 칸이다.
@@ -695,7 +694,7 @@ namespace sw::editor
             }
             inoutListOpenNode.pop_back();
         }
-        ImGui::EndDisabled();
+        _listRowDisabledScope.pop_back();
         // 시나리오가 누를 수 있게 값 입력란에 이름을 남긴다(`inspector.property.<타입>.<프로퍼티>`) — 펴진 노드는 예전처럼 마지막으로 그린 자식 위젯이다.
         if ( row._depth == 0 )
             EditorPropertyGridInternal::recordMark( "inspector.property", row._markName );
@@ -1031,9 +1030,10 @@ namespace sw::editor
 
         if ( bArgsOk == false )
         {
-            ImGui::BeginDisabled();
-            EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled();
+                EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
+            }
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "UnsupportedFUNCTIONArgsInvokeSkipped" ) );
         }
         else

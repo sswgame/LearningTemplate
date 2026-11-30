@@ -161,47 +161,52 @@ namespace sw::editor
         using Internal         = PackagingPanelInternal;
         const float32 dpiScale = EditorThemeUtil::getDPIScale();
 
-        ImGui::BeginDisabled( bBusy );
-        Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), Internal::kShortComboWidth * dpiScale, PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
-                                   PackagingViewModel::getPlatformCount(), []( uint32 index )
-        { return PackagingViewModel::getPlatformName( index ); }, _model.editPlatformIndex() );
-        EditorSelfTestMarks::record( "packaging.platform" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Platform" ) );
-        ImGui::SameLine();
-        const bool bDesktop = _model.isDesktopPlatform();
-        ImGui::BeginDisabled( bDesktop == false ); // 웹 · Android 는 클라이언트뿐이다
-        Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), Internal::kShortComboWidth * dpiScale, bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
-                                   []( uint32 index )
-        { return PackagingViewModel::getTargetName( index ); }, _model.editTargetIndex() );
-        ImGui::EndDisabled();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Target" ) );
-        ImGui::SameLine();
-        ImGui::BeginDisabled( bDesktop == false ); // 다른 플랫폼의 백엔드는 그 프리셋이 정한다
-        Internal::drawOptionCombo( "RHI", 150.0f * dpiScale, PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
-                                   []( uint32 index )
-        { return PackagingViewModel::getBackendName( index ); }, _model.editRHIIndex() );
-        ImGui::EndDisabled();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "RHIBackend" ) );
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
+            Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), Internal::kShortComboWidth * dpiScale, PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
+                                       PackagingViewModel::getPlatformCount(), []( uint32 index )
+            { return PackagingViewModel::getPlatformName( index ); }, _model.editPlatformIndex() );
+            EditorSelfTestMarks::record( "packaging.platform" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Platform" ) );
+            ImGui::SameLine();
+            const bool bDesktop = _model.isDesktopPlatform();
+            {
+                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 웹 · Android 는 클라이언트뿐이다
+                Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), Internal::kShortComboWidth * dpiScale, bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
+                                           []( uint32 index )
+                { return PackagingViewModel::getTargetName( index ); }, _model.editTargetIndex() );
+            }
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Target" ) );
+            ImGui::SameLine();
+            {
+                const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 다른 플랫폼의 백엔드는 그 프리셋이 정한다
+                Internal::drawOptionCombo( "RHI", 150.0f * dpiScale, PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
+                                           []( uint32 index )
+                { return PackagingViewModel::getBackendName( index ); }, _model.editRHIIndex() );
+            }
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "RHIBackend" ) );
 
-        EditorChrome::setNextItemWidthColumns( 43.0f );
-        (void)EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "OutputFolder" ), "Output Folder" ), _model.editOutputFolder() ); // 바뀐 값은 다음 Package 가 쓴다
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OutputFolder" ) );
+            EditorChrome::setNextItemWidthColumns( 43.0f );
+            (void)EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "OutputFolder" ), "Output Folder" ), _model.editOutputFolder() ); // 바뀐 값은 다음 Package 가 쓴다
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OutputFolder" ) );
 
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipBuild" ), &_model.editSkipBuild() } ); // 바뀐 값은 다음 Package 가 쓴다
-        EditorSelfTestMarks::record( "packaging.skipBuild" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipBuild" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "SkipCook" ) ) );
-        (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipCook" ), &_model.editSkipCook() } );
-        EditorSelfTestMarks::record( "packaging.skipCook" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipCook" ) );
-        ImGui::EndDisabled();
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipBuild" ), &_model.editSkipBuild() } ); // 바뀐 값은 다음 Package 가 쓴다
+            EditorSelfTestMarks::record( "packaging.skipBuild" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipBuild" ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "SkipCook" ) ) );
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipCook" ), &_model.editSkipCook() } );
+            EditorSelfTestMarks::record( "packaging.skipCook" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipCook" ) );
+        }
     }
 
     void PackagingPanel::drawActionRow( bool bBusy )
     {
-        ImGui::BeginDisabled( bBusy );
-        const bool bPackage = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "BuildAll" ), SW_LOCKEY( "EdButton", "Package" ), "Package" ) } );
-        ImGui::EndDisabled();
+        bool bPackage = false;
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
+            bPackage                              = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "BuildAll" ), SW_LOCKEY( "EdButton", "Package" ), "Package" ) } );
+        }
         EditorSelfTestMarks::record( "packaging.package" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Package" ) );
         if ( bPackage )
@@ -209,10 +214,11 @@ namespace sw::editor
         ImGui::SameLine();
         const PackagingProgress& progress   = _model.getProgress();
         const bool               bHasFolder = progress._state == PackagingState::Succeeded && progress._outputFolder.empty() == false;
-        ImGui::BeginDisabled( bHasFolder == false );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), SW_LOCKEY( "EdButton", "OpenFolder" ), "Open Folder" ) } ) )
-            (void)_model.openOutputFolder(); // 탐색기를 못 띄우면 경고가 남는다
-        ImGui::EndDisabled();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasFolder == false );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), SW_LOCKEY( "EdButton", "OpenFolder" ), "Open Folder" ) } ) )
+                (void)_model.openOutputFolder(); // 탐색기를 못 띄우면 경고가 남는다
+        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OpenFolder" ) );
     }
 

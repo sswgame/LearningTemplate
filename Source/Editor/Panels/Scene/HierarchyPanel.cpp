@@ -245,14 +245,13 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "PlayModeRunning" ) );
                 ImGui::SameLine();
             }
-            if ( bEditsAllowed == false )
-                ImGui::BeginDisabled();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
-                viewModel.createObject();
-            EditorSelfTestMarks::record( "hierarchy.create" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "CreateGameObject" ) );
-            if ( bEditsAllowed == false )
-                ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
+                    viewModel.createObject();
+                EditorSelfTestMarks::record( "hierarchy.create" );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "CreateGameObject" ) );
+            }
 
             // 형식 필터 — 검색 문법 `t:<종류>` 를 몰라도 고를 수 있게 씬에 있는 컴포넌트 종류를 늘어놓는다(언리얼 아웃라이너의 필터 단추 · 유니티 계층 창의 형식 검색).
             // 검색 칸이 남은 너비를 다 쓰므로 단추는 그 앞에 둔다.

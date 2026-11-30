@@ -93,10 +93,11 @@ namespace sw::editor
             EditorSelfTestMarks::recordFormat( "%#.pause", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewPauseTip" ) );
             ImGui::SameLine();
-            ImGui::BeginDisabled( _bPreviewPaused == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
-                _stepFramesLeft = 1;
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _bPreviewPaused == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
+                    _stepFramesLeft = 1;
+            }
             EditorSelfTestMarks::recordFormat( "%#.step", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
@@ -144,10 +145,11 @@ namespace sw::editor
             float32    radius{ 0.0f };
             const bool bCanFrame = findPreviewFrameSphere( center, radius );
             ImGui::SameLine();
-            ImGui::BeginDisabled( bCanFrame == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
-                framePreviewSubject();
-            ImGui::EndDisabled();
+            {
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanFrame == false );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
+                    framePreviewSubject();
+            }
             EditorSelfTestMarks::recordFormat( "%#.frame", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFrameTip" ) );
             if ( _viewport.hasFloor() || _bFloorShown == false )
