@@ -241,11 +241,11 @@ namespace sw::editor
                 EditorSelfTestMarks::record( "behaviorTree.add" );
                 ImGui::SameLine();
                 const bool bHasSelection = _model.find( _selectedID ) != nullptr;
-                const bool bMoveUp       = ImGui::Button( SW_LOCKEY( "EdPlugin", "Up" ) );
+                const bool bMoveUp       = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Up" ) } );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Down" ) ) );
-                const bool bMoveDown = ImGui::Button( SW_LOCKEY( "EdPlugin", "Down" ) );
+                const bool bMoveDown = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Down" ) } );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Delete" ) ) );
-                const bool bDelete = ImGui::Button( SW_LOCKEY( "EdPlugin", "Delete" ) );
+                const bool bDelete = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Delete" ) } );
                 if ( bHasSelection )
                 {
                     if ( bMoveUp && _model.moveChild( _selectedID, -1 ) )

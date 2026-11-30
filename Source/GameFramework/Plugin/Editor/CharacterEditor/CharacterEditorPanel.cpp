@@ -157,7 +157,7 @@ namespace sw::editor
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "A socket file was changed on disk while this window has unsaved edits." );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) ) && _document.loadSocketFile() == false )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) } ) && _document.loadSocketFile() == false )
                 SW_LOG_WARNING_ID( "CharacterEditorPanel.CharacterEditorSocketFile", "Character Editor: the socket file '%#' could not be reloaded - the edits stay", _document.getPaths()._socketPath.c_str() ); // 까닭은 상태 줄에 남았다
         }
         ImGui::Separator();
@@ -315,7 +315,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Play##PreviewClip" ) );
         const hashed_string& clip = _document.getSelectedClip();
         ImGui::BeginDisabled( clip.empty() );
-        if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
         {
             if ( playPreviewClip() )
                 _document.clearStatus();
@@ -325,7 +325,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "charactereditor.playClip" );
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Stop##PreviewClip" ) );
-        if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
             stopPreviewClip();
     }
 
@@ -335,14 +335,14 @@ namespace sw::editor
         CharacterEditorPaths& paths = _document.editPaths();
         (void)EditorWidgets::drawAssetPathField( "##SocketPath", paths._socketPath, "sockets file", SocketSet::kExtension, nullptr ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Load" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Load" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
             reloadDocument(); // 경로 칸의 소켓 파일을 다시 읽는다 — 읽음 · 못 읽음 표시와 미저장 기준은 문서 계약이 맞춘다
         EditorSelfTestMarks::record( "charactereditor.loadSockets" );
         ImGui::BeginDisabled( canSaveDocument() == false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "charactereditor", nullptr );
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "New" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "New" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
             _document.clearSockets();
         if ( canSaveDocument() )
         {
@@ -403,7 +403,7 @@ namespace sw::editor
         ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( pAdd ) - ImGui::GetStyle().ItemSpacing.x );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewSocketName" ), SW_LOCKEY( "EditorCharacterEditor", "NewSocketHint" ), _newName.data(), _newName.max_size() );
         ImGui::SameLine();
-        if ( ImGui::Button( pAdd ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pAdd } ) )
             _document.addSocket( CharacterEditorPanelInternal::makeName( _newName.c_str() ) );
 
         if ( ImGui::BeginChild( "##SocketList", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
@@ -435,13 +435,13 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##Rename" ), _renameBuffer.data(), _renameBuffer.max_size() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Rename" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Rename" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Rename" ) } ) )
             _document.renameSocket( name, CharacterEditorPanelInternal::makeName( _renameBuffer.c_str() ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Mirror" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Mirror" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Mirror" ) } ) )
             _document.mirrorSocket( name );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Remove" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
         {
             _document.removeSocket( name );
             return;
@@ -497,18 +497,18 @@ namespace sw::editor
         BonePoseEditModel&    pose  = _document.getPoseModel();
         (void)EditorWidgets::drawAssetPathField( "##SkeletonPath", paths._skeletonPath, "skeleton", nullptr, nullptr );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
             _document.loadSkeleton();
         EditorSelfTestMarks::record( "charactereditor.loadSkeleton" );
 
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         (void)EditorWidgets::drawAssetPathField( "##RefPosePath", paths._refPosePath, "reference pose", nullptr, nullptr );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadPose" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "LoadPose" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPose" ) } ) )
             _document.loadReferencePose();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SavePose" ) ) );
         ImGui::BeginDisabled( pose.isDirty() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "SavePose" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
             (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
         ImGui::EndDisabled();
         ImGui::SameLine();
@@ -599,10 +599,10 @@ namespace sw::editor
             pose.endContinuousEdit();
 
         ImGui::BeginDisabled( pose.hasOverride( bone ) == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "ResetBone" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ResetBone" ) } ) )
             _document.reportEdit( pose.clearBone( bone ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "MirrorBone" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "MirrorBone" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "MirrorBone" ) } ) )
             _document.mirrorSelectedBone();
         ImGui::EndDisabled();
     }
@@ -681,7 +681,7 @@ namespace sw::editor
     {
         // 되돌리기는 창 위의 되돌리기 줄(`drawHistoryRow`)이 한다. 몸 데이터 세 파일의 편집도 창 스택에 고친 차례대로 오른다.
         ImGui::BeginDisabled( _document.isBodyDataDirty() == false );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "BodyDataSave" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
             (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "charactereditor.body.dataSave" );
@@ -728,10 +728,10 @@ namespace sw::editor
             };
             if ( row._mapping == BodyChannelMapping::Missing )
             {
-                if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "ChannelMap" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelMap" ) } ) )
                     (void)BodyCustomizationViewModel::addAxis( shapes, row._channel );
                 ImGui::SameLine();
-                if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
                     (void)BodyCustomizationViewModel::declareUnsupported( shapes, row._channel );
             }
             else if ( shapes.hasElement( arrAxis ) )
@@ -929,14 +929,14 @@ namespace sw::editor
             }
             if ( bChanged )
                 (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, true );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) ) && listPoint.empty() == false )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && listPoint.empty() == false )
             {
                 listPoint.push_back( listPoint.back() );
                 (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, false );
             }
             ImGui::SameLine();
             ImGui::BeginDisabled( listPoint.size() <= 2 );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) } ) )
             {
                 listPoint.pop_back();
                 (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint, false );
@@ -988,7 +988,7 @@ namespace sw::editor
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "PickActiveHint" ) );
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "PickCancel" ) ) || EditorInputGUI::wasCancelPressed() )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "PickCancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
             _bBodyPicking = SW_FALSE;
             return;
@@ -1062,13 +1062,13 @@ namespace sw::editor
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", row._category.c_str() );
             ImGui::SameLine();
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "MoveUp" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "MoveUp" ) } ) )
                 (void)BodyCustomizationViewModel::moveSkinLayer( appearance, index, CharacterEditorPanelInternal::kLayerUp );
             ImGui::SameLine();
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "MoveDown" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "MoveDown" ) } ) )
                 (void)BodyCustomizationViewModel::moveSkinLayer( appearance, index, CharacterEditorPanelInternal::kLayerDown );
             ImGui::SameLine();
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "RemoveSkinLayer" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "RemoveSkinLayer" ) } ) )
                 (void)BodyCustomizationViewModel::removeSkinLayer( appearance, index );
 
             // 색 — 견본 묶음이 있으면 견본 단추만(염색과 같은 팔레트), 없으면 자유 색.
@@ -1142,17 +1142,17 @@ namespace sw::editor
             return;
         }
         // 미리보기 단추는 몸만 바꾼다(기록 없음) — 맞음은 지글, 울기 · 침은 체액 방아쇠, 지우기는 화장 번짐.
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "PreviewHit" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "PreviewHit" ) } ) )
             postBodyPreview( { PreviewAction::Hit, {}, SW_FALSE } );
         EditorSelfTestMarks::record( "charactereditor.body.hit" );
         for ( const hashed_string& trigger : state._listFluidTrigger )
         {
             ImGui::SameLine();
-            if ( ImGui::Button( trigger.c_str() ) ) // 단추 이름은 데이터의 방아쇠 이름(Cry · Drool)이다
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, trigger.c_str() } ) ) // 단추 이름은 데이터의 방아쇠 이름(Cry · Drool)이다
                 postBodyPreview( { PreviewAction::Fluid, trigger, SW_FALSE } );
         }
         ImGui::SameLine();
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "ClearSmears" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ClearSmears" ) } ) )
             postBodyPreview( { PreviewAction::ClearSmears, {}, SW_FALSE } );
         // 동작 태그 시험(달리기 · 공격) — 몸에 태그를 켜 지글 동작 배율을 걸고, 켠 동안 걸음 간격마다 착지 충격을 준다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ActionTagTest" ) );
@@ -1205,7 +1205,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##AppearanceFolder" ), paths._appearanceFolder.data(), paths._appearanceFolder.max_size() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadData" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "LoadData" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadData" ) } ) )
             _document.loadAppearanceData();
         EditorSelfTestMarks::record( "charactereditor.loadData" );
         if ( _document.isDatabaseLoaded() )
@@ -1272,7 +1272,7 @@ namespace sw::editor
             }
             EditorWidgets::inputText( SW_WIDGET_ID( "##NewSlot" ), _newName.data(), _newName.max_size() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "AddSlot" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "AddSlot" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddSlot" ) } ) )
                 (void)appearance.setSlotItem( CharacterEditorPanelInternal::makeName( _newName.c_str() ), hashed_string{} ); // 이미 있으면 false 이고 그대로 둔다
             return;
         }
@@ -1485,13 +1485,13 @@ namespace sw::editor
         if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdPlugin", "PresetsUserData" ), ImGuiTreeNodeFlags_DefaultOpen ) == false )
             return;
         CharacterEditorPaths& paths = _document.editPaths();
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "LoadPresets" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPresets" ) } ) )
             _document.loadPresets();
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##PresetName" ), paths._presetName.data(), paths._presetName.max_size() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) ) );
         ImGui::BeginDisabled( _document.isDatabaseLoaded() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
             _document.savePreset();
         EditorSelfTestMarks::record( "charactereditor.savePreset" );
         ImGui::EndDisabled();
@@ -1501,7 +1501,7 @@ namespace sw::editor
             ImGui::TextDisabled( "(unsaved)" );
         }
         ImGui::BeginDisabled( _document.isDatabaseLoaded() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) } ) )
             saveThumbnail();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "charactereditor.saveThumbnail" );
@@ -1532,7 +1532,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "charactereditor.exportID" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) ) );
         ImGui::BeginDisabled( _document.isDatabaseLoaded() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) ) && _document.exportDataPreset() )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
             ++_published._exportCount;
         EditorSelfTestMarks::record( "charactereditor.exportPreset" );
         ImGui::EndDisabled();

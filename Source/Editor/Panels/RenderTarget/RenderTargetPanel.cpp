@@ -84,7 +84,7 @@ namespace sw::editor
 
         // 채널 · 깊이 · 픽셀 값은 CPU 로 읽은 스냅샷이다. 다시 읽기는 GPU 를 기다리므로 누를 때(또는 Auto 간격)만 한다.
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _viewModel.requestRefresh();
         EditorSelfTestMarks::record( "renderTargets.refresh" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) );

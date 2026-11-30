@@ -133,17 +133,11 @@ namespace sw::editor
         EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorScope();
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
-        // 툴팁은 이름 줄 아래에 설명을 잇는다. 단축키는 단추가 툴팁 끝에 흐리게 붙인다.
-        fixed_string<constant::buffer::kMax256> tooltip;
-        tooltip.append( pDesc->_label.c_str() );
-        if ( pDesc->_tooltip.empty() == false )
-        {
-            tooltip.append( "\n" );
-            tooltip.append( pDesc->_tooltip.c_str() );
-        }
-        EditorButtonDesc button{ EditorButtonShape::Icon, pDesc->_id.c_str(), false, nullptr, tooltip.c_str() };
+        // 툴팁은 이름 줄, 설명 줄, 흐린 단축키 순이다. 단추가 툴팁을 띄우는 프레임에만 그린다.
+        EditorButtonDesc button{ EditorButtonShape::Icon, pDesc->_id.c_str(), false, nullptr, pDesc->_label.c_str() };
         button._pDisabledReason = bEnabled ? nullptr : ""; // 꺼진 명령은 까닭 글이 없어 툴팁을 그대로 보인다
         button._shortcut        = { &EditorCommandGUIInternal::formatShortcut, pDesc };
+        button._pTooltipDetail  = pDesc->_tooltip.c_str();
         bool bPressed           = false;
         if ( bIconOnly && pDesc->_iconName.empty() == false )
         {

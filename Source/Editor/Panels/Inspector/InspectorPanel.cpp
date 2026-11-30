@@ -302,7 +302,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( row._bOverride != SW_FALSE )
                 {
-                    if ( ImGui::SmallButton( SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
                     {
                         pendingKey     = row._key;
                         bPendingRevert = true;
@@ -371,7 +371,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "SceneInstance" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", _state._instanceLabel.c_str() );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ApplyInstanceOverrides" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyInstanceOverrides" ) } ) )
                 _viewModel.applyInstanceOverrides();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyInstanceOverrides" ) );
         }
@@ -399,24 +399,24 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", _state._prefabPath.c_str() );
 
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "ApplyToPrefab" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyToPrefab" ) } ) )
             _viewModel.applyToPrefab( _state._objectID );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyToPrefab" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertToPrefab" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RevertToPrefab" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
             _viewModel.revertToPrefab( _state._objectID );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "RevertToPrefab" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unlink" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Unlink" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
             _viewModel.unlinkPrefab( _state._objectID );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "UnlinkPrefab" ) );
 
         // 중첩 부품이면 바깥 인스턴스의 프리팹에도 적용할 수 있다 — 부품의 수정이 바깥 프리팹의 노드 오버라이드(`<Part>` 포함)가 된다.
         if ( _state._bHasOuter == SW_TRUE )
         {
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) } ) )
                 _viewModel.applyToOuterPrefab( _state._objectID );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyToPrefab" ) );
             ImGui::SameLine();
@@ -486,11 +486,11 @@ namespace sw::editor
         {
             const float32 buttonWidth = MathUtil::min( ImGui::GetContentRegionAvail().x, 220.0f * EditorThemeUtil::getDPIScale() );
             ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
-            bOpen = ImGui::Button( label, ImVec2{ buttonWidth, 0.0f } );
+            bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
             EditorSelfTestMarks::record( pMarkPrefix );
         }
         else
-            bOpen = ImGui::Button( label );
+            bOpen = EditorWidgets::drawButton( { EditorButtonShape::Text, label } );
         if ( bOpen )
         {
             _addComponentSearch.clear();
@@ -525,7 +525,7 @@ namespace sw::editor
     {
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##presetName" ), SW_LOCKEY( "EditorInspector", "PresetNameHint" ), _presetNameBuffer.data(), _presetNameBuffer.capacity() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) && _presetNameBuffer.empty() == false && _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _presetNameBuffer.empty() == false && _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() ) )
             _presetNameBuffer.clear();
         ImGui::Separator();
 
@@ -568,7 +568,7 @@ namespace sw::editor
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Parent", TextArgumentList().addText( "parent", _state._parentName.c_str() ) ).c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unparent" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Unparent" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unparent" ) } ) )
                 _viewModel.detachObjectFromParent( _state._objectID );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "Unparent" ) );
         }

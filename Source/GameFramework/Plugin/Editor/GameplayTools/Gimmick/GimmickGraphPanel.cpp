@@ -161,7 +161,7 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawToolbar()
     {
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "AddNode" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddNode" ) } ) )
             EditorInputGUI::openPopup( "##gimmickAddNode" );
         EditorSelfTestMarks::record( "gimmick.addnode" );
         if ( ImGui::BeginPopup( "##gimmickAddNode" ) )
@@ -187,7 +187,7 @@ namespace sw::editor
         }
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "AutoLayout" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "AutoLayout" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
             _model.autoLayout();
         EditorSelfTestMarks::record( "gimmick.layout" );
         ImGui::SameLine();
@@ -482,7 +482,7 @@ namespace sw::editor
             missing.appendFormat( "(missing object #%#)", node._target.objectID() );
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", missing.c_str() );
         }
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "UseSelectedObject" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "UseSelectedObject" ) } ) )
         {
             const GameObjectHandle selected = _session.findFirstSelectedObject(); // 회로와 같은 선택 — 대상은 회로와 같은 씬에 있어야 한다
             if ( selected.isValid() )
@@ -494,12 +494,12 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "gimmick.target.use" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ClearTarget" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "ClearTarget" ) ) && node._target.isValid() )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ClearTarget" ) } ) && node._target.isValid() )
         {
             editSetTarget( node._graphID, GameObjectHandle{} );
             return;
         }
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "DeleteNode" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "DeleteNode" ) } ) )
         {
             EditorGraphRemoval removal;
             removal._listNodeID.push_back( node._graphID );
@@ -557,7 +557,7 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "gimmick.wire.to" );
         ImGui::BeginDisabled( _formFrom._label.empty() || _formTo._label.empty() );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Connect" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
         {
             editConnect( _formFrom._nodeGraphID, _formFrom._port, _formTo._nodeGraphID, _formTo._port );
             ImGui::EndDisabled();
@@ -583,7 +583,7 @@ namespace sw::editor
                 return;
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeWireID = wire._graphID;
             ImGui::PopID();
         }
@@ -608,7 +608,7 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", issue._message.c_str() );
         }
         // 가리키는 노드가 없는 배선은 저장 내용에 남아 있다 - 지우면 저장 내용이 바뀌므로 편집(Undo 가능)으로 다룬다
-        if ( _model.getOrphanWires().empty() == false && ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "RemoveBrokenWires" ) ) )
+        if ( _model.getOrphanWires().empty() == false && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "RemoveBrokenWires" ) } ) )
             editRemoveOrphanWires();
         EditorSelfTestMarks::record( "gimmick.wire.removeBroken" );
     }

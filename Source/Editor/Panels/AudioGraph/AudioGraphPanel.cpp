@@ -181,13 +181,13 @@ namespace sw::editor
         _model.refreshPreview();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "Preview" ) ) );
         ImGui::BeginDisabled( bAudioReady == false || isDocumentDirty() );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioGraph", "Preview" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ) } ) )
             _model.playPreview( hashed_string( getLoadedAssetPath() ) );
         ImGui::EndDisabled();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) ) );
         ImGui::BeginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
             _model.stopPreview();
         ImGui::EndDisabled();
         if ( isDocumentDirty() )
@@ -376,7 +376,7 @@ namespace sw::editor
         if ( AudioGraphNodeDef* pNode = _model.editSelectedNode(); pNode != nullptr )
         {
             ImGui::SeparatorText( pNode->_name.c_str() );
-            if ( ImGui::Button( SW_LOCKEY( "EditorAudioGraph", "SetOutput" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "SetOutput" ) } ) )
                 _model.setSelectedAsOutput();
             // 이름을 고치면 다른 노드의 입력 · 그래프 출력도 같은 이름을 따라간다(이름이 연결의 기준이다).
             const hashed_string      previousName = pNode->_name;

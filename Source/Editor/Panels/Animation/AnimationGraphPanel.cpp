@@ -188,7 +188,7 @@ namespace sw::editor
         if ( EditorChrome::beginToolbar( "##AnimationGraphToolbar" ) )
         {
             // 상태 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 "상태 만들기" 메뉴).
-            if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
                 EditorInputGUI::openPopup( "##animationAddNode" );
             EditorSelfTestMarks::record( "animationGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphAddNodeTip" ) );
@@ -213,26 +213,26 @@ namespace sw::editor
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "LinkSelected" ) ) );
             // 고른 노드 둘(고른 순서)을 잇는다 — 캔버스에서 노드를 누르고 Ctrl 로 둘째를 고른다.
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "LinkSelected" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LinkSelected" ) } ) )
                 linkSelectedNodes();
             EditorSelfTestMarks::record( "animationGraph.linkSelected" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Load" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
                 reloadDocument();
             EditorSelfTestMarks::record( "animationGraph.load" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "animationGraph", SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Play" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
                 _preview.play( _graph, getLoadedAssetPath() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Advance" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Advance" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Advance" ) } ) )
                 _preview.advance( _graph, getLoadedAssetPath() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Stop" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
                 _preview.stop();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) );
 
@@ -756,7 +756,7 @@ namespace sw::editor
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranch" ) );
                 bEdited = drawNameField( "##sectionBranch", section._branch ) || bEdited;
                 EditorSelfTestMarks::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
-                if ( edited._listSection.size() > 1u && ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Delete" ) ) )
+                if ( edited._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                     removeIndex = sectionIndex;
                 ImGui::PopID();
             }
@@ -765,7 +765,7 @@ namespace sw::editor
                 edited._listSection.erase( edited._listSection.begin() + static_cast<ptrdiff_t>( removeIndex ) );
                 bEdited = true;
             }
-            if ( ImGui::SmallButton( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) } ) )
             {
                 // 새 섹션은 마지막 섹션 뒤 시작이다(차례 계약). 이름은 번호로 유일하게.
                 AnimationMontageSection added{};

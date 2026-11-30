@@ -394,7 +394,7 @@ namespace sw::editor
         ImGui::SameLine();
         const bool bPathValid = canAcceptDocumentPath( string_view( _newDocumentPath.c_str() ) );
         ImGui::BeginDisabled( bPathValid == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "New" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
             requestOpenDocument( string_view( _newDocumentPath.c_str() ) ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "retarget.new" );
@@ -575,7 +575,7 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SolveTheEndOntoTheSourceEnd" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
             ImGui::PopID();
         }
@@ -599,7 +599,7 @@ namespace sw::editor
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
         const bool bNewChainValid = RetargetProfileEdit::makeChain( listChain, _newChainName.c_str(), _newChainSource, _newChainTarget, newChain );
         ImGui::BeginDisabled( bNewChainValid == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "AddChain" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
         {
             listChain.push_back( std::move( newChain ) );
             _newChainSource.clear();
@@ -641,7 +641,7 @@ namespace sw::editor
                 bChanged = true;
             EditorSelfTestMarks::record( "retarget.targetPose.rotation" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = poseIndex;
             ImGui::PopID();
         }
@@ -657,7 +657,7 @@ namespace sw::editor
         const hashed_string newBone( _newPoseBone.c_str() );
         const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEdit::canAddPoseBone( listPose, newBone ); // 대상 스켈레톤에 있는 본만 받는다
         ImGui::BeginDisabled( bBoneUsable == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
         {
             listPose.push_back( RetargetPoseBone{ newBone, EulerAngles{} } );
             bChanged = true;
@@ -684,7 +684,7 @@ namespace sw::editor
             ImGui::PushID( static_cast<int32>( pairIndex ) );
             ImGui::Text( "%s -> %s", listPair[pairIndex]._source.c_str(), listPair[pairIndex]._target.c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = pairIndex;
             ImGui::PopID();
         }
@@ -705,7 +705,7 @@ namespace sw::editor
         // 두 스켈레톤에 있는 본만 받는다. 없는 이름을 적어 두면 프로필이 묶이지 않아 저장되지 않는다.
         const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEdit::canAddBonePair( listPair, newSource, newTarget );
         ImGui::BeginDisabled( bPairUsable == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "AddPair" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
         {
             listPair.push_back( RetargetBonePair{ newSource, newTarget } );
             bChanged = true;

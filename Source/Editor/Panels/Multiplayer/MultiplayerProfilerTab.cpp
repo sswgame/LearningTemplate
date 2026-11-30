@@ -170,7 +170,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectionsSamples", TextArgumentList().addText( "label", label.c_str() ).addInteger( "connectionCount", static_cast<int64>( _viewState._connectionCount ) ).addInteger( "seriesCount", static_cast<int64>( _viewState._sampleCount ) ) ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerSource" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Clear" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
         {
             _viewModel.clear();
             return;

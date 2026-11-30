@@ -111,11 +111,11 @@ namespace sw::editor
             const bool bPending = userSettings.hasPendingChanges();
             if ( bPending == false )
                 ImGui::BeginDisabled();
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Apply" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
                 _lastRejectedCount = userSettings.applyPending()._failedCount; // 저장 실패 · 거절된 설정 이름은 매니저가 경고로 남긴다
             EditorSelfTestMarks::record( "userSettings.apply" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Revert" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                 userSettings.revertPending();
             EditorSelfTestMarks::record( "userSettings.revert" );
             if ( bPending == false )
@@ -123,7 +123,7 @@ namespace sw::editor
 
             ImGui::SameLine();
             const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ResetTab" ) ) && _selectedCategory < static_cast<uint32>( listCategory.size() ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory < static_cast<uint32>( listCategory.size() ) )
                 userSettings.resetCategoryToDefaults( listCategory[_selectedCategory]._id );
             EditorSelfTestMarks::record( "userSettings.resetTab" );
 
@@ -147,10 +147,10 @@ namespace sw::editor
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "KeepDisplaySettings", TextArgumentList().addInteger( "seconds", static_cast<int64>( userSettings.getConfirmSecondsLeft() + 0.5f ) ) ).c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Keep" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Keep" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
                 userSettings.confirmChanges();
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertNow" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "RevertNow" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
                 userSettings.update( userSettings.getConfirmSecondsLeft() );
         }
     }

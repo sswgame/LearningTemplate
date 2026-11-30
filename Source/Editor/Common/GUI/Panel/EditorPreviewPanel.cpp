@@ -85,14 +85,14 @@ namespace sw::editor
             const ImVec4 toggleOn  = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) );
             const ImVec4 toggleOff = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleInactive" ) );
             // 재생 · 멈춤 한 단추(라벨이 상태를 말한다) — 언리얼 Persona · 유니티 미리보기의 재생 단추.
-            if ( ImGui::SmallButton( _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
-                                                     : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
+                                                                                            : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) } ) )
                 _bPreviewPaused = _bPreviewPaused == false;
             EditorSelfTestMarks::recordFormat( "%#.pause", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewPauseTip" ) );
             ImGui::SameLine();
             ImGui::BeginDisabled( _bPreviewPaused == false );
-            if ( ImGui::SmallButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
                 _stepFramesLeft = 1;
             ImGui::EndDisabled();
             EditorSelfTestMarks::recordFormat( "%#.step", scope );
@@ -143,7 +143,7 @@ namespace sw::editor
             const bool bCanFrame = findPreviewFrameSphere( center, radius );
             ImGui::SameLine();
             ImGui::BeginDisabled( bCanFrame == false );
-            if ( ImGui::SmallButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
                 framePreviewSubject();
             ImGui::EndDisabled();
             EditorSelfTestMarks::recordFormat( "%#.frame", scope );
@@ -152,7 +152,7 @@ namespace sw::editor
             {
                 ImGui::SameLine();
                 ImGui::PushStyleColor( ImGuiCol_Button, _bFloorShown ? toggleOn : toggleOff );
-                if ( ImGui::SmallButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ) } ) )
                 {
                     _bFloorShown   = _bFloorShown == false;
                     _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
@@ -163,7 +163,7 @@ namespace sw::editor
             }
             ImGui::SameLine();
             ImGui::PushStyleColor( ImGuiCol_Button, _bAxesShown ? toggleOn : toggleOff );
-            if ( ImGui::SmallButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ) } ) )
                 _bAxesShown = _bAxesShown == false;
             ImGui::PopStyleColor();
             EditorSelfTestMarks::recordFormat( "%#.axes", scope );

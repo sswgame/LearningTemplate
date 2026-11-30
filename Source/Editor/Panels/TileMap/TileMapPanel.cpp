@@ -244,7 +244,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetView" ) ) );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "ResetView" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ) } ) )
             _canvasView.reset();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) );
         ImGui::SameLine();
@@ -440,7 +440,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Value" ) );
             EditorWidgets::inputInt( SW_WIDGET_ID( "##Value" ), &_document.editPaintDataValue(), 1, EditorWidgets::kImGuiDefaultIntStepFast, 0, "tileMap.dataLayer.value" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataValueTip" ) );
-            const bool bRemoveDataLayer = ImGui::Button( SW_LOCKEY( "EdVerb", "Remove" ) );
+            const bool bRemoveDataLayer = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
             EditorSelfTestMarks::record( "tileMap.dataLayer.remove" );
             if ( bRemoveDataLayer )
 
@@ -456,7 +456,7 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Default" ) );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##dataLayerDefault" ), &_newDataLayerDefault );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerDefaultTip" ) );
-        const bool bAddDataLayer = ImGui::Button( SW_LOCKEY( "EdText", "AddDataLayer" ) );
+        const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
         EditorSelfTestMarks::record( "tileMap.dataLayer.add" );
         if ( bAddDataLayer && _document.addDataLayer( _newDataLayerName.c_str(), _newDataLayerDefault ) )
         {
@@ -493,7 +493,7 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Height" ) );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Height" ), &_document.editInputHeight() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "HeightTip" ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "ApplySize" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ApplySize" ) } ) )
 
             _document.applyInputSize(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplySizeTip" ) );
@@ -511,7 +511,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SpawnYTip" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
-        const bool bLoad = ImGui::Button( SW_LOCKEY( "EdVerb", "Load" ) );
+        const bool bLoad = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
         EditorSelfTestMarks::record( "tileMap.load" );
         if ( bLoad )
         {
@@ -573,7 +573,7 @@ namespace sw::editor
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Use" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
 
                 _document.useTileSetInput(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "UseTileSetTip" ) );
@@ -606,7 +606,7 @@ namespace sw::editor
             EditorWidgets::inputInt( SW_WIDGET_ID( "##ty" ), &preset._tileY, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetYTip" ) );
             ImGui::SameLine();
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Apply" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
 
                 _document.paintEdgeWarp( edgeIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplyEdgeTip" ) );

@@ -136,7 +136,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "BodyPrefabSkeletalAnimatorOnItsRoot" ) );
         (void)EditorWidgets::drawTextField( "##clipPreview.body", _model.editBodyPrefabPath(), -1.0f );
         EditorSelfTestMarks::record( "clip.bodyField" );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Spawn" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.spawnFromField();
         EditorSelfTestMarks::record( "clip.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewScene" ) );
@@ -145,7 +145,7 @@ namespace sw::editor
         {
             // 재생 · 멈춤 · 속도 · 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(EditorPreviewPanel).
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Restart" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorSelfTestMarks::record( "clip.restart" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Loop" ) ) );

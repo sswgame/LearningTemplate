@@ -255,7 +255,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetAll" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "ResetAll" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ) } ) )
             {
                 _model.resetAllToDefault();
                 markSessionDirty();
@@ -263,12 +263,12 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveSession" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "SaveSession" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveSession" ) } ) )
                 (void)trySaveDirtyDocument(); // 실패는 저장이 알리고 dirty 가 남는다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SaveSession" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Presets" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdText", "Presets" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Presets" ) } ) )
                 EditorInputGUI::openPopup( "##GvPresetsPopup" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "Presets" ) );
 
@@ -290,7 +290,7 @@ namespace sw::editor
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuf.data(),
                                           _presetNameBuf.capacity() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) && _model.savePreset( _presetNameBuf.c_str() ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _model.savePreset( _presetNameBuf.c_str() ) )
             _presetNameBuf.clear();
 
         ImGui::Separator();
@@ -432,7 +432,7 @@ namespace sw::editor
             if ( bPinned )
                 ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( GlobalVariablesPanelInternal::kPinnedText ) );
 
-            if ( ImGui::SmallButton( bPinned ? "*" : "-" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, bPinned ? "*" : "-" } ) )
                 _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
 
             if ( bPinned )
@@ -478,7 +478,7 @@ namespace sw::editor
         ImGui::TableNextColumn();
         if ( info.isAtDefault() == false )
         {
-            const bool bResetPressed = ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
+            const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } );
             if ( bResetPressed || bResetByWheel )
             {
                 _model.beginEdit( info._name );

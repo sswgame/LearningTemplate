@@ -136,11 +136,11 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "EnableTip" ) );
         ImGui::BeginDisabled( bEnabled == false || state._listEvent.empty() );
         ImGui::SameLine();
-        if ( ImGui::Button( SW_LOCKEY( "EditorRenderDebug", "Previous" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
             _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepBackward );
         EditorSelfTestMarks::record( "renderDebugger.prev" );
         ImGui::SameLine();
-        if ( ImGui::Button( SW_LOCKEY( "EditorRenderDebug", "Next" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
             _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepForward );
         EditorSelfTestMarks::record( "renderDebugger.next" );
         ImGui::EndDisabled();
@@ -226,7 +226,7 @@ namespace sw::editor
     void RenderDebuggerPanel::drawRenderGraphTab()
     {
         const RenderDebuggerState& state = *_pState;
-        if ( ImGui::Button( SW_LOCKEY( "EditorRenderDebug", "Capture" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Capture" ) } ) )
             _viewModel.requestGraphCapture();
         EditorSelfTestMarks::record( "renderDebugger.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "CaptureTip" ) );
@@ -315,12 +315,12 @@ namespace sw::editor
     void RenderDebuggerPanel::drawBuffersTab()
     {
         const RenderDebuggerState& state = *_pState;
-        if ( ImGui::Button( SW_LOCKEY( "EditorRenderDebug", "RefreshList" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "RefreshList" ) } ) )
             _viewModel.requestBufferList();
         EditorSelfTestMarks::record( "renderDebugger.bufferList" );
         ImGui::SameLine();
         ImGui::BeginDisabled( state._selectedBuffer.has_value() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
             _viewModel.refreshBuffer();
         EditorSelfTestMarks::record( "renderDebugger.readBuffer" );
         ImGui::EndDisabled();

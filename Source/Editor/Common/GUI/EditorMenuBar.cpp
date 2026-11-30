@@ -113,7 +113,7 @@ namespace sw::editor
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldWideEm" ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName.data(), layoutName.capacity(), ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
-        if ( ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) || bEnter ) && dockLayout.saveNamedLayout( layoutName.c_str() ) )
+        if ( ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter ) && dockLayout.saveNamedLayout( layoutName.c_str() ) )
             layoutName.clear();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "SaveLayout" ) );
 
@@ -127,7 +127,7 @@ namespace sw::editor
             if ( ImGui::MenuItem( name.c_str() ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
             ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) );
-            if ( ImGui::SmallButton( "x" ) && EditorMenuBarViewModel::removeLayout( name ) == false )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) && EditorMenuBarViewModel::removeLayout( name ) == false )
                 SW_LOG_WARNING_ID( "Editor.CouldNotDeleteLayout", "Could not delete layout '%#'", name.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DeleteLayout" ) );
             ImGui::PopID();
@@ -170,13 +170,13 @@ namespace sw::editor
                 ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) );
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label.data(), label.capacity(), "%# Compiling (%#s)", SW_EDITOR_ICON( "Spinner" ), Fmt( static_cast<float64>( elapsed ), Format().precision( 1 ) ) );
-                if ( ImGui::SmallButton( label.c_str() ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
                     pCompiler->cancel();
                 ImGui::PopStyleColor( 2 );
             }
             else
             {
-                if ( ImGui::SmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
                     pCompiler->compileModule( "SWGame" );
 
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );

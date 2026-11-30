@@ -184,7 +184,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRigDebug", "BoneMarkersTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveToRig" ) ) );
         ImGui::BeginDisabled( _viewState._bCanSave == SW_FALSE );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "SaveToRig" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ) } ) )
             _viewModel.saveToRig();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "rigdebug.save" );

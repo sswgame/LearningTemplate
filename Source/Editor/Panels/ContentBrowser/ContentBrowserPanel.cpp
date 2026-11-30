@@ -470,7 +470,7 @@ namespace sw::editor
 
         const bool bSearchActive = EditorListFilter{ _searchBuffer.c_str() }.isActive();
         ImGui::BeginDisabled( bSearchActive == false );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "SaveSearch" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "SaveSearch" ) } ) )
         {
             _collectionNameBuffer = _searchBuffer.c_str();
             _bNewEntryShared      = SW_FALSE;
@@ -480,7 +480,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "contentBrowser.saveSearch" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SaveSearchTooltip" ) );
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "NewCollection" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "NewCollection" ) } ) )
         {
             _collectionNameBuffer.clear();
             _bNewEntryShared    = SW_FALSE;
@@ -520,7 +520,7 @@ namespace sw::editor
             ImGui::Separator();
             const bool bNameValid = _collectionNameBuffer.empty() == false;
             ImGui::BeginDisabled( bNameValid == false );
-            const bool bConfirmed = ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) || ( bEntered && bNameValid );
+            const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || ( bEntered && bNameValid );
             ImGui::EndDisabled();
             EditorSelfTestMarks::record( "contentBrowser.collectionName.confirm" );
             if ( bConfirmed )
@@ -546,7 +546,7 @@ namespace sw::editor
                 ImGui::CloseCurrentPopup();
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Cancel" ) ) || EditorInputGUI::wasCancelPressed() )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
                 ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
@@ -556,14 +556,14 @@ namespace sw::editor
     {
         ImGui::TextUnformatted( collection.getName().c_str() );
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "BackToFolders" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "BackToFolders" ) } ) )
         {
             _activeCollectionName.clear();
             return;
         }
         EditorSelfTestMarks::record( "contentBrowser.collection.close" );
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "DeleteCollection" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "DeleteCollection" ) } ) )
         {
             const bool   bShared = collection.isShared();
             const string name    = collection.getName(); // 지우는 원소를 가리키는 글로 비교하지 않게 먼저 복사한다
@@ -602,7 +602,7 @@ namespace sw::editor
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "CollectionItemMissing", TextArgumentList().addText( "asset", assetID.c_str() ) ).c_str() );
                 }
                 ImGui::SameLine();
-                if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                     removeID = assetID;
                 EditorSelfTestMarks::recordFormat( "contentBrowser.collection.remove.%#", assetID );
                 ImGui::PopID();
@@ -645,7 +645,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "TheReferenceIndexIsStillBuilding" ) );
         }
         ImGui::Separator();
-        const bool bConfirmed = ImGui::Button( SW_LOCKEY( "EdVerb", "Delete" ) );
+        const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Delete" ) } );
         EditorSelfTestMarks::record( "contentBrowser.delete.confirm" );
         if ( bConfirmed )
         {
@@ -653,7 +653,7 @@ namespace sw::editor
             ImGui::CloseCurrentPopup();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Cancel" ) ) || EditorInputGUI::wasCancelPressed() )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
             _model.cancelDeleteAsset();
             ImGui::CloseCurrentPopup();
@@ -753,7 +753,7 @@ namespace sw::editor
         }
         ImGui::Separator();
         ImGui::BeginDisabled( bCanMove == false );
-        const bool bConfirmed = ImGui::Button( SW_LOCKEY( "EdVerb", "Move" ) );
+        const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Move" ) } );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "contentBrowser.move.confirm" );
         if ( bConfirmed )
@@ -762,7 +762,7 @@ namespace sw::editor
             ImGui::CloseCurrentPopup();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        const bool bCanceled = ImGui::Button( SW_LOCKEY( "EdVerb", "Cancel" ) );
+        const bool bCanceled = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
         EditorSelfTestMarks::record( "contentBrowser.move.cancel" );
         if ( bCanceled || EditorInputGUI::wasCancelPressed() )
         {
@@ -952,7 +952,7 @@ namespace sw::editor
         const bool bCanBack = _model.canNavigateBack();
         if ( bCanBack == false )
             ImGui::BeginDisabled();
-        if ( ImGui::Button( "<##cb_nav_back" ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "<##cb_nav_back" } ) )
             _model.navigateBack();
         if ( bCanBack == false )
             ImGui::EndDisabled();
@@ -962,14 +962,14 @@ namespace sw::editor
         const bool bCanForward = _model.canNavigateForward();
         if ( bCanForward == false )
             ImGui::BeginDisabled();
-        if ( ImGui::Button( ">##cb_nav_forward" ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, ">##cb_nav_forward" } ) )
             _model.navigateForward();
         if ( bCanForward == false )
             ImGui::EndDisabled();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NavigateForward" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) ) );
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) } ) )
             EditorInputGUI::openPopup( "##cb_add" );
         EditorSelfTestMarks::record( "contentBrowser.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "AddAsset" ) );
@@ -979,7 +979,7 @@ namespace sw::editor
         const utf8* const pFindSelected = SW_LOCKEY( "EditorContentBrowser", "FindSelected" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pFindSelected ) );
         ImGui::BeginDisabled( _syncedAssetID.empty() );
-        if ( ImGui::Button( pFindSelected ) && _model.revealAsset( _syncedAssetID ) == false )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pFindSelected } ) && _model.revealAsset( _syncedAssetID ) == false )
             SW_LOG_WARNING_ID( "ContentBrowser.FindSelectedNotOnDisk", "'%#' has no loose file to show (it lives only in a cooked pack)", _syncedAssetID.c_str() );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "contentBrowser.findSelected" );
@@ -1036,7 +1036,7 @@ namespace sw::editor
         const bool canImport = _model.canImport();
         if ( canImport == false )
             ImGui::BeginDisabled();
-        const bool importClicked = ImGui::Button( SW_LOCKEY( "EdText", "Import" ) );
+        const bool importClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Import" ) } );
         if ( canImport == false )
         {
             ImGui::EndDisabled();
@@ -1050,7 +1050,7 @@ namespace sw::editor
             _model.importFilesFromDialog();
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _model.refreshAll();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "Refresh" ) );
     }
@@ -1299,7 +1299,7 @@ namespace sw::editor
             {
                 ImGui::TextDisabled( "%s", breadcrumb._label.c_str() );
             }
-            else if ( ImGui::SmallButton( breadcrumb._label.c_str() ) )
+            else if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, breadcrumb._label.c_str() } ) )
             {
                 clickedIndex = breadcrumbIndex;
             }
@@ -1351,7 +1351,7 @@ namespace sw::editor
 
                     ImGui::BeginGroup();
                     const ImVec2 cursor = ImGui::GetCursorScreenPos();
-                    if ( ImGui::Button( "##tile", ImVec2( cell, cell ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
                         _model.selectAsset( entry );
                     EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                     drawAssetContextMenu( entry );

@@ -623,7 +623,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "MoveThePreviewFocusInThisDirection" ) );
             ImGui::SameLine();
         }
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Accept" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Accept" ) } ) )
             _model.acceptFocus( screen );
         EditorSelfTestMarks::record( "uipreview.nav.accept" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PressTheFocusedWidgetUIAcceptIts" ) );
@@ -656,19 +656,19 @@ namespace sw::editor
             ImGui::EndCombo();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Play" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
             _model.playAnimation( player );
         EditorSelfTestMarks::record( "uipreview.animation.play" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) );
         const utf8* pPauseLabel = _model.isAnimationPaused() ? SW_LOCKEY( "EdText", "Resume" ) : SW_LOCKEY( "EdButton", "Pause" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPauseLabel ) );
         ImGui::BeginDisabled( _model.isAnimationActive( player ) == false );
-        if ( ImGui::Button( EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
             _model.togglePauseAnimation( player );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "uipreview.animation.pause" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Stop" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
             _model.stopAnimation( player );
         EditorSelfTestMarks::record( "uipreview.animation.stop" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
@@ -704,7 +704,7 @@ namespace sw::editor
         Widget*    pSelected = screen.getTree().findWidgetByID( _model.getSelected() );
         const bool bCanAdd   = _model.getPaletteType().empty() == false;
         ImGui::BeginDisabled( bCanAdd == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Add" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Add" ) } ) )
             (void)_model.addWidget( screen, _model.getPaletteType(), pSelected );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "uipreview.palette.add" );
@@ -712,7 +712,7 @@ namespace sw::editor
         ImGui::SameLine();
         const bool bCanDelete = _model.canDeleteSelected( screen.getTree() );
         ImGui::BeginDisabled( bCanDelete == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Delete" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
             (void)_model.deleteSelected( screen ); // 루트나 없는 선택은 못 지우고, 그때는 단추가 꺼져 있다
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "uipreview.delete" );

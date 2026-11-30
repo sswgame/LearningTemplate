@@ -141,7 +141,7 @@ namespace sw::editor
 
         if ( EditorChrome::beginToolbar( "##scc_toolbar" ) )
         {
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 (void)sourceControl.requestStatus();
             EditorSelfTestMarks::record( "sourceControl.refresh" );
             ImGui::SameLine();
@@ -222,17 +222,17 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "PickAFile" ) );
             return;
         }
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Diff" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Diff" ) } ) )
             (void)sourceControl.requestDiff( pSelected->_path );
         EditorSelfTestMarks::record( "sourceControl.diff" );
         ImGui::SameLine();
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "History" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "History" ) } ) )
             (void)sourceControl.requestHistory( pSelected->_path );
         EditorSelfTestMarks::record( "sourceControl.history" );
         ImGui::SameLine();
         const bool bCanRevert = GitChangeCommands::canRevert( *pSelected );
         ImGui::BeginDisabled( bCanRevert == false );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Revert" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
         {
             _revertPath  = pSelected->_path;
             _bOpenRevert = SW_TRUE;
@@ -287,7 +287,7 @@ namespace sw::editor
             return;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RevertFileToHead", TextArgumentList().addText( "file", _revertPath.c_str() ) ).c_str() );
         ImGui::Separator();
-        const bool bConfirmed = ImGui::Button( SW_LOCKEY( "EdButton", "Revert" ) );
+        const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdButton", "Revert" ) } );
         EditorSelfTestMarks::record( "sourceControl.revert.confirm" );
         if ( bConfirmed )
         {
@@ -298,7 +298,7 @@ namespace sw::editor
             ImGui::CloseCurrentPopup();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Cancel" ) ) || EditorInputGUI::wasCancelPressed() )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
             _revertPath.clear();
             ImGui::CloseCurrentPopup();

@@ -12,6 +12,7 @@
 #include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/GUI/Status/Model/EditorStatusViewModel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -34,7 +35,7 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * 100.0f ) );
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
-                if ( ImGui::SmallButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##lightProbeBake" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##lightProbeBake" ) } ) )
                     EditorStatusViewModel::cancelLightProbeBake();
                 EditorSelfTestMarks::record( "statusBar.lightProbeBakeCancel" ); // 시나리오 lightprobebakecancel 이 누른다
             }
@@ -49,7 +50,7 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "Baking reflection probes %#/%#", status._done, status._total );
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
-                if ( ImGui::SmallButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##reflectionProbeBake" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##reflectionProbeBake" ) } ) )
                     EditorStatusViewModel::cancelReflectionProbeBake();
             }
 

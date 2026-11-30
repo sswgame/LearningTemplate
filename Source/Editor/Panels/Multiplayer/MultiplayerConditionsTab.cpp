@@ -109,7 +109,7 @@ namespace sw::editor
             const string& label = _viewState._listPresetLabel[presetIndex];
             if ( presetIndex > 0 )
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
-            if ( ImGui::Button( label.c_str() ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, label.c_str() } ) )
                 _viewModel.applyPreset( presetIndex, targetIndex, _bApplyToAll );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsPreset" ) );
@@ -139,11 +139,11 @@ namespace sw::editor
         }
 
         ImGui::Separator();
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Disconnect" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
             _viewModel.disconnect( targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsDisconnect" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Reconnect" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Reconnect" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Reconnect" ) } ) )
             _viewModel.reconnect( targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsReconnect" ) );
         ImGui::SameLine();
@@ -151,12 +151,12 @@ namespace sw::editor
         EditorWidgets::inputFloat( SW_WIDGET_ID( "##SpikeSeconds" ), &_spikeSeconds, 0.0f, 0.0f, "%.1f s" );
         _spikeSeconds = MathUtil::max( 0.0f, _spikeSeconds );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Spike" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Spike" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spike" ) } ) )
             _viewModel.spike( _spikeSeconds, targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsSpike" ) );
 
         ImGui::Separator();
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RefreshStats" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RefreshStats" ) } ) )
             _viewModel.refreshStats( targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsRefreshStats" ) );
         ImGui::SameLine();

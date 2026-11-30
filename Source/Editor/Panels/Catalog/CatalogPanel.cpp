@@ -155,7 +155,7 @@ namespace sw::editor
 
     void CatalogPanel::drawToolbar()
     {
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "RefreshFiles" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RefreshFiles" ) } ) )
         {
             _bIndexLoaded = SW_FALSE;
             _indexJob.request();
@@ -164,12 +164,12 @@ namespace sw::editor
         ImGui::BeginDisabled( _session.hasFile() == false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "catalog", nullptr );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Revert" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
             revertToSavedText();
         EditorSelfTestMarks::record( "catalog.revert" );
         drawUndoRedoButtons( "catalog", true ); // 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Validate" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
             validateCurrentFile();
         EditorSelfTestMarks::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
@@ -288,7 +288,7 @@ namespace sw::editor
             if ( _session.canRestorePrevious() )
             {
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RestorePreviousFile" ) ) );
-                if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "RestorePreviousFile" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
                     restorePreviousFile();
                 EditorSelfTestMarks::record( "catalog.restore" );
             }

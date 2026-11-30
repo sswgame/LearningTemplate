@@ -53,7 +53,7 @@ namespace sw::editor
                 drawStartControls();
                 return;
             }
-            const bool bStopClicked = ImGui::Button( SW_LOCKEY( "EdPlugin", "Stop" ) );
+            const bool bStopClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Stop" ) } );
             EditorSelfTestMarks::record( "multiplayer.inprocess.stop" );
             if ( bStopClicked )
             {
@@ -94,7 +94,7 @@ namespace sw::editor
             }
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Clients" ) );
             EditorWidgets::sliderInt( SW_WIDGET_ID( "##Clients" ), &_clientCount, 1, MultiplayerInProcessViewModel::kMaxClients );
-            const bool bStartClicked = ImGui::Button( SW_LOCKEY( "EdPlugin", "StartInProcess" ) );
+            const bool bStartClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "StartInProcess" ) } );
             EditorSelfTestMarks::record( "multiplayer.inprocess.start" );
             if ( bStartClicked )
                 _viewModel.start( _gameIndex, _clientCount ); // 실패 이유는 다음 프레임에 모은 `_lastError` 로 보인다

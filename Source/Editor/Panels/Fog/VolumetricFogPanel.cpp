@@ -119,7 +119,7 @@ namespace sw::editor
         ImGui::TextUnformatted( _viewState._fogObjectName.c_str() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ) ) );
         // 값은 인스펙터에서 고친다 — 씬의 `FogComponent` 가 정본이고 이 창은 사본을 두지 않는다.
-        if ( ImGui::Button( SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ) } ) )
             _viewModel.selectFogObject( _viewState._fogObjectID );
         EditorSelfTestMarks::record( "volumetricFog.selectFog" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) );

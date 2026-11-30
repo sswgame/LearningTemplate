@@ -94,7 +94,7 @@ namespace sw::editor
                 ImGui::SameLine();
             const bool bWaiting = client._arrWaiting[sourceIndex] != SW_FALSE;
             ImGui::BeginDisabled( client._bRunning == SW_FALSE || bWaiting );
-            if ( ImGui::Button( client._label.c_str() ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, client._label.c_str() } ) )
                 _viewModel.requestClientHistory( sourceIndex, client._processIndex );
             ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncClient" ) );
@@ -112,7 +112,7 @@ namespace sw::editor
         else
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TickS", TextArgumentList().addText( "label", source._label.c_str() ).addInteger( "sampleCount", static_cast<int64>( source._sampleCount ) ).addText( "tick", to_string( source._firstTick ).c_str() ).addText( "tick2", to_string( source._lastTick ).c_str() ) ).c_str() );
 
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "SessionServer" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SessionServer" ) } ) )
             _viewModel.loadSessionServer( sourceIndex );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncSessionServer" ) );
         ImGui::SameLine();
@@ -124,21 +124,21 @@ namespace sw::editor
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncToken" ), "token", _arrToken[sourceIndex].data(), _arrToken[sourceIndex].capacity(), ImGuiInputTextFlags_Password );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ReadServer" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "ReadServer" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReadServer" ) } ) )
             _viewModel.loadFromChannel( sourceIndex, _arrAddress[sourceIndex].c_str(), _arrToken[sourceIndex].c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) );
 
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncPath" ), "StateHashes/<name>.txt", _arrPath[sourceIndex].data(), _arrPath[sourceIndex].capacity() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "LoadFile" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "LoadFile" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadFile" ) } ) )
             _viewModel.loadFile( sourceIndex, _arrPath[sourceIndex].c_str() ); // 상대 경로는 이 실행의 산출물 폴더 아래다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
         ImGui::BeginDisabled( source._sampleCount == 0 );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Clear" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
             _viewModel.clearSource( sourceIndex );
         ImGui::EndDisabled();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) );
@@ -152,7 +152,7 @@ namespace sw::editor
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncReplayPath" ), "<name>.swreplay", _arrReplayPath.data(), _arrReplayPath.capacity() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ReplayServer" ) ) );
         ImGui::BeginDisabled( bSessionRunning || _arrReplayPath.empty() );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "ReplayServer" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
             _viewModel.startReplayServer( _arrReplayPath.c_str() );
         ImGui::EndDisabled();
         // 한 틱씩 진행은 떠 있는 서버가 있을 때만 — 전용 서버는 멈춘 채 떠서 `step` 만큼만 돈다.
@@ -161,7 +161,7 @@ namespace sw::editor
         EditorWidgets::inputInt( SW_WIDGET_ID( "##SyncReplayStep" ), &_replayStepCount, 1, 10 );
         _replayStepCount = _replayStepCount < 1 ? 1 : _replayStepCount;
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Step" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Step" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Step" ) } ) )
             _viewModel.stepServer( _replayStepCount );
         ImGui::EndDisabled();
     }
@@ -185,7 +185,7 @@ namespace sw::editor
         drawReplay();
         if ( _viewState._error.empty() == false )
             EditorThemeUtil::textError( _viewState._error.c_str() );
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "Compare" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Compare" ) } ) )
             _viewModel.compare();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncCompare" ) );
         if ( _viewState._comparisonText.empty() == false )
@@ -194,7 +194,7 @@ namespace sw::editor
             ImGui::TextUnformatted( _viewState._comparisonText.c_str() );
         }
         // 어긋난 틱 근처에서 두 서버를 pause 한 채 누른다 — 두 서버의 현재 오브젝트 해시를 다시 받아 다른 오브젝트를 짚는다.
-        if ( ImGui::Button( SW_LOCKEY( "EdText", "WhichObjectsDiffer" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "WhichObjectsDiffer" ) } ) )
             _viewModel.startObjectCompare();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncObjects" ) );
         if ( _viewState._bObjectComparison != SW_FALSE )

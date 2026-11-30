@@ -42,7 +42,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label.data(), label.capacity(), "%# %###statusMapCheck", SW_EDITOR_ICON( "Warning" ), counts._errorCount + counts._warningCount );
                 ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( color ) );
-                const bool bOpen = ImGui::SmallButton( label.c_str() );
+                const bool bOpen = EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } );
                 ImGui::PopStyleColor();
                 EditorSelfTestMarks::record( "statusBar.mapCheck" );
                 if ( bOpen )
@@ -113,7 +113,7 @@ namespace sw::editor
 
     void MapCheckPanel::drawToolbar()
     {
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) } ) )
             (void)MapCheckViewModel::validateActiveScene(); // 검사한 수는 로그에 남는다
         EditorSelfTestMarks::record( "mapCheck.checkMap" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckMap" ) );
@@ -138,7 +138,7 @@ namespace sw::editor
         formatstring( fixAllLabel.data(), fixAllLabel.capacity(), "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( fixAllLabel.c_str() ) );
         ImGui::BeginDisabled( fixableCount == 0 );
-        const bool bFixAll = ImGui::Button( fixAllLabel.c_str() );
+        const bool bFixAll = EditorWidgets::drawButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "mapCheck.fixAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) );
@@ -226,7 +226,7 @@ namespace sw::editor
                 if ( row._bFixable != SW_FALSE )
                 {
                     // 고칠 수 없는 줄은 단추를 두지 않는다(빈 칸) — 손으로 고칠 줄이다
-                    if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Fix" ) ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
                         fixRowIndex = rowIndex;
                     EditorWidgets::drawTooltip( issue._fix._description.c_str() );
                     EditorSelfTestMarks::recordFormat( "mapCheck.fix.%#", rowIndex );

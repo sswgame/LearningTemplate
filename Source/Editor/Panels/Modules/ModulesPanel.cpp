@@ -46,7 +46,7 @@ namespace sw::editor
         {
             EditorThemeUtil::textError( _model.getLoadError().c_str() );
             // 매니페스트를 고친 뒤 다시 읽을 길이 있어야 한다 — 없으면 오류가 다시 시작할 때까지 남는다.
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 _model.requestReload();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "RefreshModules" ) );
             return;
@@ -55,11 +55,11 @@ namespace sw::editor
         {
             EditorThemeUtil::textWarning( SW_LOCKEY( "EditorSettings", "ModuleSetChanged" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Build" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Build" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Build" ) } ) )
                 (void)ModulesViewModel::requestBuildAll(); // 막혀 있으면 빌드 상태 표시가 알린다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "BuildModules" ) );
         }
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _model.requestReload();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "RefreshModules" ) );
         ImGui::SameLine();
@@ -163,14 +163,14 @@ namespace sw::editor
             }
         }
         ImGui::Spacing();
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Apply" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
         {
             _model.applyPending();
             ImGui::CloseCurrentPopup();
         }
         EditorSelfTestMarks::record( "modules.apply" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Cancel" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
         {
             _model.cancelPending();
             ImGui::CloseCurrentPopup();
@@ -233,7 +233,7 @@ namespace sw::editor
         const ModuleManifest* pManifest = _model.getCatalog().findManifest( detail._name );
         const bool            bLocked   = pManifest == nullptr || ModulesViewModel::isLocked( pManifest->_kind );
         ImGui::BeginDisabled( detail._bHasOverride == false || bLocked );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) ) )
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
             requestToggle( detail._name, detail._bEnabledByDefault ); // 기본과 같아지면 setOverride 가 줄을 지운다
         EditorSelfTestMarks::record( "modules.reset" );
         ImGui::EndDisabled();

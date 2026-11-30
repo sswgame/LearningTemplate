@@ -130,13 +130,13 @@ namespace sw::editor
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
             ImGui::TableSetColumnIndex( 4 );
             ImGui::BeginDisabled( row._refusal.empty() == false );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Restore" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
                 restoreIndex = rowIndex;
             ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.restore.%#", rowIndex );
             ImGui::SameLine();
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Discard" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
                 discardIndex = rowIndex;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.discard.%#", rowIndex );
@@ -187,13 +187,13 @@ namespace sw::editor
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
             ImGui::TableSetColumnIndex( 3 );
             ImGui::BeginDisabled( row._refusal.empty() == false );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Restore" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
                 restoreIndex = rowIndex;
             ImGui::EndDisabled();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreDocumentTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.restoreDocument.%#", rowIndex );
             ImGui::SameLine();
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Discard" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
                 discardIndex = rowIndex;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardDocumentTooltip" ) );
             EditorSelfTestMarks::recordFormat( "recoveredWork.discardDocument.%#", rowIndex );

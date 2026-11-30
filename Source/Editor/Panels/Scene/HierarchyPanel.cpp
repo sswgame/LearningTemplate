@@ -255,7 +255,7 @@ namespace sw::editor
             }
             if ( bEditsAllowed == false )
                 ImGui::BeginDisabled();
-            if ( ImGui::Button( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
                 viewModel.createObject();
             EditorSelfTestMarks::record( "hierarchy.create" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "CreateGameObject" ) );

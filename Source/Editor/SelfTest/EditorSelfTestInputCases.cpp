@@ -279,7 +279,7 @@ namespace sw::editor
                                                     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking );
                 if ( bVisible )
                 {
-                    (void)ImGui::Button( "Hover me##SelfTestTooltip" );
+                    (void)EditorWidgets::drawButton( { EditorButtonShape::Text, "Hover me##SelfTestTooltip" } );
                     EditorSelfTestMarks::record( "selftest.tooltipButton" );
                     EditorWidgets::drawTooltip( "self-test tooltip" );
                 }
@@ -347,10 +347,10 @@ namespace sw::editor
                 ImGui::SetNextWindowFocus();
                 if ( ImGui::Begin( "Self Test Hit Probe##EditorSelfTestHitProbe", nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking ) )
                 {
-                    (void)ImGui::Button( "Covered##SelfTestHit", kHitProbeWidgetSize );
+                    (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Covered##SelfTestHit", kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ) );
                     EditorSelfTestMarks::record( "selftest.hit.covered" );
                     const ImVec2 coveredMin = ImGui::GetItemRectMin();
-                    (void)ImGui::Button( "Open##SelfTestHit", kHitProbeWidgetSize );
+                    (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Open##SelfTestHit", kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ) );
                     EditorSelfTestMarks::record( "selftest.hit.open" );
                     (void)ImGui::BeginChild( "##SelfTestHitContent", kHitProbeWidgetSize, ImGuiChildFlags_Borders );
                     ImGui::TextUnformatted( "content" );

@@ -68,7 +68,7 @@ namespace sw::editor
 
                 if ( EditorWidgets::beginCombo( pLabel, row._valueText.c_str() ) == false )
                     return;
-                if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "SelectAll" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SelectAll" ) } ) )
                 {
                     for ( const PropertyEnumChoice& choice : row._listChoice )
                     {
@@ -76,7 +76,7 @@ namespace sw::editor
                     }
                 }
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ClearAll" ) ) );
-                if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "ClearAll" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
                     inoutEditedValue = 0;
                 ImGui::Separator();
 
@@ -635,7 +635,7 @@ namespace sw::editor
                 // 지우기는 행을 다 그린 뒤에 한다(뒤의 항목 행이 옛 자리를 그리지 않게).
                 if ( row._bRemovable != SW_FALSE )
                 {
-                    if ( ImGui::SmallButton( "x" ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
                     {
                         _pendingEdit      = PendingRowEdit::RemoveMapEntry;
                         _pendingEditRowID = row._parentRowID;
@@ -740,13 +740,13 @@ namespace sw::editor
         // 고정 배열은 원소 수가 정해져 있어 모델이 단추를 두지 않게 한다(`_bCanAddRemove`). 누름은 행을 다 그린 뒤에 부른다.
         if ( bOpen && row._kind == PropertyRowKind::Sequence && row._bCanAddRemove != SW_FALSE )
         {
-            if ( ImGui::SmallButton( "+ Add" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "+ Add" } ) )
             {
                 _pendingEdit      = PendingRowEdit::AddElement;
                 _pendingEditRowID = row._rowID;
             }
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-            if ( ImGui::SmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
             {
                 _pendingEdit      = PendingRowEdit::ClearElements;
                 _pendingEditRowID = row._rowID;
@@ -771,7 +771,7 @@ namespace sw::editor
     {
         if ( row._bRemovable != SW_FALSE )
         {
-            if ( ImGui::SmallButton( "x" ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, "x" } ) )
             {
                 _pendingEdit      = PendingRowEdit::RemoveKeyedElement;
                 _pendingEditRowID = row._parentRowID;
@@ -978,7 +978,7 @@ namespace sw::editor
             drawMethodFavoriteToggle( pTypeInfo, method );
             fixed_string<constant::buffer::kMax128> buttonLabel;
             formatstring( buttonLabel.data(), buttonLabel.capacity(), "Run %#", pLabelName );
-            if ( ImGui::Button( buttonLabel.c_str(), ImVec2{ -FLT_MIN, 0.0f } ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), -FLT_MIN ) ) )
             {
                 _model.invokeMethod( method, {} );
             }
@@ -1019,13 +1019,13 @@ namespace sw::editor
         if ( bArgsOk == false )
         {
             ImGui::BeginDisabled();
-            ImGui::Button( SW_LOCKEY( "EdText", "Invoke" ) );
+            EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
             ImGui::EndDisabled();
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "UnsupportedFUNCTIONArgsInvokeSkipped" ) );
         }
         else
         {
-            const bool bInvoke = ImGui::Button( SW_LOCKEY( "EdText", "Invoke" ) );
+            const bool bInvoke = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
             if ( EditorSelfTestMarks::isEnabled() )
             {
                 EditorSelfTestMarks::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
@@ -1085,7 +1085,7 @@ namespace sw::editor
             if ( event.getParameterCount() == 0 )
             {
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Broadcast" ) ) );
-                if ( ImGui::SmallButton( SW_LOCKEY( "EdText", "Broadcast" ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
                     _model.broadcastEvent( event );
             }
             ImGui::PopID();
