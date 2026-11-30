@@ -26,7 +26,7 @@ namespace sw::editor
 {
     /**
      * @brief 에셋을 캔버스에 놓으면 만드는 노드 종류 한 줄입니다(에셋 종류 → 노드 종류 — 언리얼 머티리얼 그래프에 텍스처를 놓으면 Texture Sample 이 생기는 것).
-     * @details 그래프 패널이 제 종류 표로 줄을 채워 `EditorNodeGraph::acceptAssetDrop` 에 넘긴다. 확장자 하나가 한 줄이다(여러 확장자는 여러 줄).
+     * @details 그래프 패널이 제 종류 표로 줄을 채워 `EditorNodeGraph::acceptAssetNodeDrop` 에 넘긴다. 확장자 하나가 한 줄이다(여러 확장자는 여러 줄).
      */
     struct EditorGraphAssetNodeRule
     {

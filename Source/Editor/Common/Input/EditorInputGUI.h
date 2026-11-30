@@ -52,6 +52,41 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    /** @brief 놓을 자리가 true 를 돌려주는 때입니다(`EditorInputGUI::acceptDrop`). */
+    enum class EditorDropPhase : uint8
+    {
+        Delivered = 0, ///< 놓은 프레임에만 true 다. 기본 강조 사각형을 그린다
+        Hover,         ///< 받을 페이로드가 위에 있는 동안 true 다(놓기 전 포함). 위치 표시 · 고스트는 부르는 쪽이 그리고, 놓였는지는 `EditorDropResult::_bDelivered` 로 본다
+    };
+
+    /**
+     * @struct EditorDropTargetDesc
+     * @brief 놓을 자리 하나입니다. 받을 종류, 확장자 거르개, 단계, 자리(직전 항목이나 화면 사각형)를 칸으로 받는다.
+     * @details 언리얼 `SDropTarget` 은 위젯마다 OnAllowDrop · OnDropped 대리자를 받는다. 여기는 즉시 모드라 같은 판정을 칸 값으로 넘기고 입구는 `acceptDrop` 하나다.
+     */
+    struct EditorDropTargetDesc
+    {
+        EditorPayloadKindSet _acceptedKinds{};
+        /** @brief 에셋 확장자 거르개(쉼표 · 공백으로 나눈 목록, `".png,.jpg"`)입니다. 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11). nullptr 이나 빈 글이면 모두 받는다. */
+        const utf8*     _pAssetExtensions{ nullptr };
+        EditorDropPhase _phase{ EditorDropPhase::Delivered };
+        /** @brief nullptr 이면 직전 항목이 놓을 자리다. 아니면 `_rectMin` ~ `_rectMax` 화면 사각형이 자리이고 이 글은 창 안에서 그 자리를 가리는 이름이다(위에 오버레이가 그려지는 캔버스). */
+        const utf8* _pRectID{ nullptr };
+        float2      _rectMin{};
+        float2      _rectMax{};
+    };
+
+    /** @brief `EditorInputGUI::acceptDrop` 이 받은 것입니다. */
+    struct EditorDropResult
+    {
+        EditorDragPayload _payload{};
+        string            _name{};              ///< 이름이 있는 종류(에셋 id · 위젯 타입 이름)의 이름. 오브젝트는 비어 있다
+        bool              _bDelivered{ false }; ///< 이번 프레임에 놓였다(`Delivered` 단계에서는 늘 true)
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
     /**
      * @class EditorPopupScope
      * @brief `EditorInputGUI::beginPopup` · `beginModal` · `beginTooltip` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 열렸을 때만 범위 끝에서 `EndPopup`(툴팁은 `EndTooltip`) 합니다.
@@ -137,21 +172,11 @@ namespace sw::editor
          */
         static bool beginDragSource( const EditorDragPayload& payload, const utf8* pPreviewLabel, bool bAllowNullItem = false );
         /**
-         * @brief 직전 항목을 놓을 자리로 만듭니다. @p acceptedKinds 안의 페이로드가 놓였으면 @p outPayload 에 담고 true 입니다.
-         * @details 집합 밖 종류는 놓을 자리로 보이지도 않는다(강조하지 않는다) — 받는 쪽이 이름 문자열을 비교하지 않는다.
+         * @brief 에디터의 놓을 자리 입구 하나입니다. @p desc 의 자리에 받을 페이로드가 왔으면 @p outResult 에 담고 true 입니다(언제 true 인지는 `_phase` 가 정한다).
+         * @details 받을 종류 밖이거나 확장자가 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11, 강조하지 않는다). 이름이 있는 종류는 이름 표에서 되찾지 못하면 받지 않는다.
+         *          모델 판정(에셋 종류 · 대상 컴포넌트)으로 거르는 쪽은 `peekPayload` 로 먼저 보고 부른다.
          */
-        [[nodiscard]] static bool acceptDrop( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload );
-        /**
-         * @brief 직전 항목 위에 받을 종류의 페이로드가 끌려 와 있으면(놓기 전 포함) @p outPayload 에 담고 true 입니다. 놓였으면 @p outbDelivered 가 true 입니다.
-         * @details 놓을 위치 표시(앞 · 뒤 · 안)를 놓기 전에 그리는 곳이 쓴다. 기본 강조 사각형은 그리지 않는다.
-         */
-        [[nodiscard]] static bool previewDrop( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload, bool& outbDelivered );
-        /**
-         * @brief 화면 사각형(@p minPos ~ @p maxPos)을 놓을 자리로 만듭니다(뷰포트 캔버스처럼 위에 다른 것이 그려지는 영역). 그 밖은 `previewDrop` 과 같습니다 —
-         *        놓기 전에도 true 이고(놓을 자리 미리보기 · 고스트를 그린다), 놓였으면 @p outbDelivered 가 true 입니다. 기본 강조 사각형은 그리지 않습니다.
-         */
-        [[nodiscard]] static bool previewDropInRect( const float2& minPos, const float2& maxPos, const utf8* pTargetID, EditorPayloadKindSet acceptedKinds,
-                                                     EditorDragPayload& outPayload, bool& outbDelivered );
+        [[nodiscard]] static bool acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult );
         /** @brief @p acceptedKinds 안의 끌기가 어디선가 진행 중이면 true 입니다(놓을 자리 위가 아니어도). 끌기 동안만 사는 상태를 놓는 쪽이 풀 때 씁니다. */
         [[nodiscard]] static bool isPayloadInFlight( EditorPayloadKindSet acceptedKinds );
         /**

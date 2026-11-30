@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -338,9 +339,9 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdVFX", "TargetLabel" ), SW_LOCKEY( "EdVFX", "TargetTip" ) );
         const utf8* const pSpawn = SW_LOCKEY( "EdText", "Spawn" );
         (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.editTargetPrefabPath(), ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( pSpawn ) - ImGui::GetStyle().ItemSpacing.x );
-        string droppedTarget;
-        if ( EditorWidgets::acceptAssetDrop( droppedTarget, ".prefab.xml" ) )
-            _model.editTargetPrefabPath() = droppedTarget;
+        EditorDropResult drop{};
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, ".prefab.xml" }, drop ) )
+            _model.editTargetPrefabPath() = drop._name;
         EditorSelfTestMarks::record( "vfx.targetField" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pSpawn } ) )

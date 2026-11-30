@@ -1,7 +1,7 @@
 /**
  * @file TestEditorDragPayload.cpp
  * @brief 끌어 놓기 받는 쪽의 종류 거르기(`EditorPayloadKindSet`)를 봅니다 — 받는 쪽은 이름 문자열이 아니라 종류 집합으로 거르고, 집합 밖 종류는 놓을 자리로 보이지 않는다(R11).
- * @details ImGui 없이 값 형식만 본다. 놓을 자리를 열기 전의 내용 거르기(확장자 · 에셋 종류)는 `EditorAssetFilter` · `PropertyGridViewModel::canAcceptAssetPath` 가 맡는다.
+ * @details ImGui 없이 값 형식만 본다. 놓을 자리를 열기 전의 내용 거르기(확장자 · 에셋 종류)는 `EditorDropTargetDesc::_pAssetExtensions` · `PropertyGridViewModel::canAcceptAssetPath` 가 맡는다.
  */
 #include "pch.h"
 

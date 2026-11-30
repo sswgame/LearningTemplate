@@ -672,7 +672,7 @@ namespace sw::editor
         /**
          * @brief 애셋 경로 표시, 드래그앤드롭 수신(Payload), 클리어/찾아보기 버튼을 지원하는 애셋 슬롯을 그립니다.
          * @details 돌아온 뒤의 "마지막 항목" 은 슬롯이다 — 뒤의 자체 시험 표시 · 툴팁이 지우기 단추가 아니라 슬롯에 붙는다.
-         * @param pExpectedExt 받을 확장자 목록입니다. 쉼표 또는 공백으로 나눕니다(`".png,.jpg,.tga"`). nullptr 이나 빈 문자열이면 모두 받습니다(`EditorAssetFilter`).
+         * @param pExpectedExt 받을 확장자 목록입니다. 쉼표 또는 공백으로 나눕니다(`".png,.jpg,.tga"`). nullptr 이나 빈 문자열이면 모두 받습니다(`EditorDropTargetDesc::_pAssetExtensions`).
          */
         static bool drawAssetSlot( const utf8* pLabel, string& assetPath, const utf8* pExpectedExt = nullptr );
 
@@ -687,21 +687,10 @@ namespace sw::editor
         static void drawAssetDragSource( const utf8* pRelativePath, bool bAllowNullID = false );
 
         /**
-         * @brief 현재 아이템을 애셋 드롭 타깃으로 만들고, 애셋이 놓였으면 그 상대 경로를 @p outPath 에 담고 true 입니다.
-         */
-        [[nodiscard]] static bool acceptAssetDrop( string& outPath );
-        /**
-         * @brief `acceptAssetDrop` 에 @p pExpectedExt 거르개(`drawAssetSlot` 과 같은 규칙)를 더합니다. 맞지 않는 애셋은 받지 않습니다. 글 칸에 끌어 놓기를 붙일 때 씁니다.
-         * @details 거르개는 놓을 자리를 열기 전에 본다(R11) — 맞지 않는 애셋은 강조하지 않고 끄는 쪽이 금지 표시를 한다.
-         */
-        [[nodiscard]] static bool acceptAssetDrop( string& outPath, const utf8* pExpectedExt );
-        /**
          * @brief 애셋 끌기가 진행 중이면 그 상대 경로를 @p outPath 에 담고 true 입니다(놓을 자리를 열지 않는다).
-         * @details 받는 쪽이 모델의 종류 검사(`AssetRef<T>` 의 대상 종류 등)로 거른 뒤에만 `acceptAssetDrop` 을 부르게 하는 입구다(R11).
+         * @details 받는 쪽이 모델의 종류 검사(`AssetRef<T>` 의 대상 종류 등)로 거른 뒤에만 `EditorInputGUI::acceptDrop` 을 부르게 하는 입구다(R11).
          */
         [[nodiscard]] static bool peekAssetDrag( string& outPath );
-        /** @brief 현재 아이템을 씬 오브젝트(`EditorPayloadKind::GameObject` — 계층 행) 드롭 타깃으로 만들고, 놓였으면 그 오브젝트 id 를 @p outObjectID 에 담고 true 입니다. */
-        [[nodiscard]] static bool acceptObjectDrop( uint64& outObjectID );
 
         /**
          * @brief 기본값으로 되돌릴 수 있는 값 칸 묶음을 엽니다(R10 — 휠클릭 = 기본값). 칸을 그린 뒤 범위의 `finishResetToDefaultGroup` 으로 닫고 휠클릭을 읽는다.
@@ -710,13 +699,6 @@ namespace sw::editor
          *          닫기 전에 일찍 돌아가면 범위가 묶음만 닫는다.
          */
         [[nodiscard]] static EditorChromeScope beginResetToDefaultGroup();
-        /**
-         * @brief 화면 사각형 [@p minPos, @p maxPos] 를 애셋 드롭 타깃으로 만들고, 애셋이 그 위로 끌려 와 있으면(놓기 전 포함) 경로를 받아 true 입니다.
-         *        놓였으면 @p outbDelivered 가 true 입니다. @p pTargetID 는 창 안에서 타깃을 가리는 이름입니다.
-         * @details 뷰포트 캔버스처럼 위에 오버레이 · 기즈모 · HUD 가 그려지는 영역에 씁니다 — "마지막 아이템" 을 타깃으로 잡는 `acceptAssetDrop` 은
-         *          캔버스 다음에 그린 아이템(오버레이 단추 등)에 걸려 캔버스에 놓은 것을 받지 못한다. 놓기 전 프레임은 배치 고스트를 그린다.
-         */
-        [[nodiscard]] static bool previewAssetDropInRect( const float2& minPos, const float2& maxPos, const utf8* pTargetID, string& outPath, bool& outbDelivered );
 
         /**
          * @brief 검색 결과 목록에서 Up/Down 으로 선택을 움직입니다. Enter 면 true 입니다.
@@ -765,7 +747,7 @@ namespace sw::editor
         static bool drawMenuItem( const EditorMenuItemDesc& desc );
         /**
          * @brief 트리 노드 · 접는 머리의 한 입구입니다. 돌려준 범위가 열림을 알리고, 깊이를 넣었으면 범위 끝에서 뺍니다.
-         * @details 툴팁 · 막힘 까닭은 `drawButton` 과 같은 길로 그린다. 끌어 놓기는 받지 않는다. 노드가 마지막 항목이므로 부르는 쪽이 바로 뒤에 `acceptAssetDrop` · `acceptObjectDrop` 을 부른다.
+         * @details 툴팁 · 막힘 까닭은 `drawButton` 과 같은 길로 그린다. 끌어 놓기는 받지 않는다. 노드가 마지막 항목이므로 부르는 쪽이 바로 뒤에 `EditorInputGUI::acceptDrop` 을 부른다.
          */
         [[nodiscard]] static EditorTreeNodeScope drawTreeNode( const EditorTreeNodeDesc& desc );
         /**

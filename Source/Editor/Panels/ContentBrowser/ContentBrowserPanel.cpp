@@ -440,9 +440,9 @@ namespace sw::editor
         }
 
         // 컬렉션 — 누르면 오른쪽에 펼치고, 에셋을 놓으면 더한다(파일은 옮기지 않는다)
-        string addTargetName;
-        bool   bAddTargetShared = false;
-        string droppedAssetID;
+        string           addTargetName;
+        bool             bAddTargetShared = false;
+        EditorDropResult drop{};
         for ( const ContentBrowserCollection& collection : _collections.getCollections() )
         {
             const bool                               bActive = collection.getName() == _activeCollectionName && collection.isShared() == ( _bActiveCollectionShared == SW_TRUE );
@@ -455,13 +455,13 @@ namespace sw::editor
                 _bActiveCollectionShared = collection.isShared() ? SW_TRUE : SW_FALSE;
             }
             EditorSelfTestMarks::recordFormat( "contentBrowser.collection.%#", collection.getName() );
-            if ( addTargetName.empty() && EditorWidgets::acceptAssetDrop( droppedAssetID ) )
+            if ( addTargetName.empty() && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } }, drop ) )
             {
                 addTargetName    = collection.getName();
                 bAddTargetShared = collection.isShared();
             }
         }
-        if ( addTargetName.empty() == false && _collections.addToCollection( addTargetName, bAddTargetShared, droppedAssetID ) )
+        if ( addTargetName.empty() == false && _collections.addToCollection( addTargetName, bAddTargetShared, drop._name ) )
             saveCollections( bAddTargetShared );
 
         if ( _collections.getSavedSearches().empty() && _collections.getCollections().empty() )
@@ -692,13 +692,13 @@ namespace sw::editor
         _bFocusRenameInput = SW_TRUE;
     }
 
-    void ContentBrowserPanel::acceptAssetDrop( const AbsolutePath& folderAbs )
+    void ContentBrowserPanel::acceptMoveDrop( const AbsolutePath& folderAbs )
     {
-        string assetID;
-        if ( EditorWidgets::acceptAssetDrop( assetID ) == false )
+        EditorDropResult drop{};
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } }, drop ) == false )
             return;
         // 파일이면 그 파일, 폴더(폴더 타일도 끌기 원본이다)면 그 폴더 — 옮기기 전에 확인 대화상자가 계획을 보인다(언리얼 Move Here)
-        const AbsolutePath sourcePath = ContentBrowserViewModel::findAssetFile( assetID );
+        const AbsolutePath sourcePath = ContentBrowserViewModel::findAssetFile( drop._name );
         if ( sourcePath.empty() )
             return;
         _model.requestMoveToFolder( sourcePath, folderAbs );
@@ -1115,7 +1115,7 @@ namespace sw::editor
             }();
             if ( EditorSelfTestMarks::isEnabled() )
                 EditorSelfTestMarks::recordFormat( "contentBrowser.folder.%#", EditorPaths::getAssetPaths().toAssetID( absPath ) );
-            acceptAssetDrop( absPath );
+            acceptMoveDrop( absPath );
 
             if ( EditorInputGUI::wasItemClicked() && ImGui::IsItemToggledOpen() == false )
                 _model.openFolder( absPath );
@@ -1351,7 +1351,7 @@ namespace sw::editor
                             if ( entry._bIsDirectory )
                             {
                                 recordFolderDropRect( entry );
-                                acceptAssetDrop( entry._absolutePath );
+                                acceptMoveDrop( entry._absolutePath );
                             }
 
                             ImDrawList*       pDrawList = ImGui::GetWindowDrawList();
@@ -1429,7 +1429,7 @@ namespace sw::editor
                     if ( entry._bIsDirectory )
                     {
                         recordFolderDropRect( entry );
-                        acceptAssetDrop( entry._absolutePath );
+                        acceptMoveDrop( entry._absolutePath );
                     }
                     if ( _model.isRenaming( entry ) )
                     {

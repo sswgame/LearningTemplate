@@ -31,7 +31,6 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
-// EditorAssetFilter — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
 // EditorLabelLayout — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
 namespace sw::editor
 {
@@ -123,46 +122,6 @@ namespace sw::editor
                 return;
         }
         outListLine.push_back( remaining );
-    }
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /**
-     * @struct EditorAssetFilter
-     * @brief 필터는 쉼표 또는 공백으로 나눈 확장자 목록입니다. 한 개짜리(`".hlsl"`)도 같은 규칙으로 읽습니다.
-     */
-    struct EditorAssetFilter
-    {
-        /** @brief 필터 문자열을 확장자 목록으로 나눕니다. 빈 조각은 버립니다. 뷰는 @p filter 를 가리킵니다. */
-        static vector<string_view> splitExtensions( string_view filter );
-        /** @brief 필터가 비었거나 @p path 가 목록의 확장자 하나와 맞으면(대소문자 무시) true 입니다. */
-        static bool matches( string_view path, string_view filter );
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    namespace
-    {
-        /** @brief 필터 글의 확장자 구분자(쉼표 · 공백 · 탭 · 세미콜론)입니다. */
-        constexpr const utf8* kFilterSeparators = ", \t;";
-    } // namespace
-
-    vector<string_view> EditorAssetFilter::splitExtensions( string_view filter )
-    {
-        return StringUtil::split( filter, kFilterSeparators, { ._bDropEmpty = true } );
-    }
-
-    bool EditorAssetFilter::matches( string_view path, string_view filter )
-    {
-        const vector<string_view> listExtension = splitExtensions( filter );
-        for ( const string_view extension : listExtension )
-        {
-            if ( PathText::hasExtension( path, extension ) )
-                return true;
-        }
-        return listExtension.empty();
     }
 } // namespace sw::editor
 
@@ -873,12 +832,14 @@ namespace sw::editor
     EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pExpectedExt,
                                                                       const utf8* pMark )
     {
-        HintFieldResult result = drawHintField( pID, pBuffer, bufferBytes, pHint, nullptr );
-        string          droppedPath;
-        const bool      bDropped = pBuffer != nullptr && acceptAssetDrop( droppedPath, pExpectedExt ) && droppedPath.size() < bufferBytes;
+        HintFieldResult  result = drawHintField( pID, pBuffer, bufferBytes, pHint, nullptr );
+        EditorDropResult drop{};
+        const bool       bDropped = pBuffer != nullptr &&
+                              EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) &&
+                              drop._name.size() < bufferBytes;
         if ( bDropped )
         {
-            Memory::copy( pBuffer, droppedPath.c_str(), droppedPath.size() + 1 );
+            Memory::copy( pBuffer, drop._name.c_str(), drop._name.size() + 1 );
             result._bChanged              = SW_TRUE;
             result._bDeactivatedAfterEdit = true;
         }
@@ -908,11 +869,10 @@ namespace sw::editor
             drawTooltip( SW_LOCKEY( "EdCommon", "AssetSlotDrop" ) );
             slotItem = ImGui::GetCurrentContext()->LastItemData;
 
-            string droppedPath;
-            // 필터는 쉼표 · 공백으로 나눈 여러 확장자다(".png,.jpg"). 한 개짜리도 같은 규칙이다.
-            if ( acceptAssetDrop( droppedPath, pExpectedExt ) )
+            EditorDropResult drop{};
+            if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) )
             {
-                assetPath = droppedPath;
+                assetPath = drop._name;
                 bChanged  = true;
             }
 
@@ -970,36 +930,11 @@ namespace sw::editor
         (void)EditorInputGUI::beginDragSource( payload, pRelativePath, bAllowNullID ); // 끌기가 시작됐는지는 쓰지 않는다
     }
 
-    bool EditorWidgets::acceptAssetDrop( string& outPath )
-    {
-        EditorDragPayload payload{};
-        return EditorInputGUI::acceptDrop( EditorPayloadKindSet{ EditorPayloadKind::Asset }, payload ) &&
-               EditorDragPayload::findAssetID( payload._id, outPath );
-    }
-
-    bool EditorWidgets::acceptAssetDrop( string& outPath, const utf8* pExpectedExt )
-    {
-        // 놓을 자리를 열기 전에 거른다 — 맞지 않는 애셋을 강조했다가 놓을 때 버리면 놓은 사람은 왜 안 됐는지 모른다(R11).
-        string draggedPath;
-        if ( StringUtil::isNullOrEmpty( pExpectedExt ) == false && peekAssetDrag( draggedPath ) && EditorAssetFilter::matches( draggedPath, pExpectedExt ) == false )
-            return false;
-        return acceptAssetDrop( outPath );
-    }
-
     bool EditorWidgets::peekAssetDrag( string& outPath )
     {
         EditorDragPayload payload{};
         return EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::Asset }, payload ) &&
                EditorDragPayload::findAssetID( payload._id, outPath );
-    }
-
-    bool EditorWidgets::acceptObjectDrop( uint64& outObjectID )
-    {
-        EditorDragPayload payload{};
-        if ( EditorInputGUI::acceptDrop( EditorPayloadKindSet{ EditorPayloadKind::GameObject }, payload ) == false )
-            return false;
-        outObjectID = payload._id;
-        return true;
     }
 
     EditorChromeScope EditorWidgets::beginResetToDefaultGroup()
@@ -1018,13 +953,6 @@ namespace sw::editor
         const bool bResetRequested = bDiffersFromDefault && EditorInputGUI::wasItemResetRequested();
         context.LastItemData       = innerItem;
         return bResetRequested;
-    }
-
-    bool EditorWidgets::previewAssetDropInRect( const float2& minPos, const float2& maxPos, const utf8* pTargetID, string& outPath, bool& outbDelivered )
-    {
-        EditorDragPayload payload{};
-        return EditorInputGUI::previewDropInRect( minPos, maxPos, pTargetID, EditorPayloadKindSet{ EditorPayloadKind::Asset }, payload, outbDelivered ) &&
-               EditorDragPayload::findAssetID( payload._id, outPath );
     }
 
     bool EditorWidgets::updateListSelection( int32& selectedIndex, int32 itemCount, bool bRepeat )

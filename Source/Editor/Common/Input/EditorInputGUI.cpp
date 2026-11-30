@@ -8,6 +8,9 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/File/PathText.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -75,6 +78,18 @@ namespace sw::editor
                 std::memcpy( &outPayload, pPayload->Data, sizeof( outPayload ) );
                 outbDelivered = pPayload->IsDelivery();
                 return true;
+            }
+
+            /** @brief @p filter(쉼표 · 공백 · 탭 · 세미콜론으로 나눈 확장자 목록)가 비었거나 @p path 가 그중 하나와 맞으면(대소문자 무시) true 입니다. 한 개짜리(`".hlsl"`)도 같은 규칙이다. */
+            static bool matchesExtensions( string_view path, string_view filter )
+            {
+                const vector<string_view> listExtension = StringUtil::split( filter, ", \t;", { ._bDropEmpty = true } );
+                for ( const string_view extension : listExtension )
+                {
+                    if ( PathText::hasExtension( path, extension ) )
+                        return true;
+                }
+                return listExtension.empty();
             }
         };
     } // namespace
@@ -170,45 +185,34 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorInputGUI::acceptDrop( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload )
+    bool EditorInputGUI::acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult )
     {
+        outResult._bDelivered = false;
         EditorDragPayload peeked{};
-        if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false )
+        if ( EditorInputGUIInternal::peekAcceptedPayload( desc._acceptedKinds, peeked ) == false )
             return false;
-        const EditorPopupScope target( ImGui::BeginDragDropTarget(), EditorPopupScope::Kind::DragTarget );
-        if ( target.isOpen() == false )
+        // 놓을 자리를 열기 전에 거른다. 맞지 않는 에셋을 강조했다가 놓을 때 버리면 놓은 사람은 왜 안 됐는지 모른다(R11).
+        string     draggedAssetID;
+        const bool bFilterAsset = StringUtil::isNullOrEmpty( desc._pAssetExtensions ) == false && peeked._kind == EditorPayloadKind::Asset &&
+                                  EditorDragPayload::findAssetID( peeked._id, draggedAssetID );
+        if ( bFilterAsset && EditorInputGUIInternal::matchesExtensions( draggedAssetID, desc._pAssetExtensions ) == false )
             return false;
-        bool       bDelivered = false;
-        const bool bAccepted  = EditorInputGUIInternal::acceptOpenTarget( ImGuiDragDropFlags_None, outPayload, bDelivered );
-        return bAccepted && bDelivered;
-    }
 
-    bool EditorInputGUI::previewDrop( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload, bool& outbDelivered )
-    {
-        outbDelivered = false;
-        EditorDragPayload peeked{};
-        if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false )
-            return false;
-        const EditorPopupScope target( ImGui::BeginDragDropTarget(), EditorPopupScope::Kind::DragTarget );
+        const bool             bRect = desc._pRectID != nullptr;
+        const ImRect           rect( ImVec2( desc._rectMin._x, desc._rectMin._y ), ImVec2( desc._rectMax._x, desc._rectMax._y ) );
+        const EditorPopupScope target( bRect ? ImGui::BeginDragDropTargetCustom( rect, ImGui::GetID( desc._pRectID ) ) : ImGui::BeginDragDropTarget(),
+                                       EditorPopupScope::Kind::DragTarget );
         if ( target.isOpen() == false )
             return false;
-        const ImGuiDragDropFlags flags = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
-        return EditorInputGUIInternal::acceptOpenTarget( flags, outPayload, outbDelivered );
-    }
-
-    bool EditorInputGUI::previewDropInRect( const float2& minPos, const float2& maxPos, const utf8* pTargetID, EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload,
-                                            bool& outbDelivered )
-    {
-        outbDelivered = false;
-        EditorDragPayload peeked{};
-        if ( EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked ) == false )
+        const bool               bHover     = desc._phase == EditorDropPhase::Hover;
+        const ImGuiDragDropFlags flags      = bHover ? ( ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect ) : ImGuiDragDropFlags_None;
+        bool                     bDelivered = false;
+        if ( EditorInputGUIInternal::acceptOpenTarget( flags, outResult._payload, bDelivered ) == false || ( bHover == false && bDelivered == false ) )
             return false;
-        const ImRect           rect( ImVec2( minPos._x, minPos._y ), ImVec2( maxPos._x, maxPos._y ) );
-        const EditorPopupScope target( ImGui::BeginDragDropTargetCustom( rect, ImGui::GetID( pTargetID ) ), EditorPopupScope::Kind::DragTarget );
-        if ( target.isOpen() == false )
-            return false;
-        const ImGuiDragDropFlags flags = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
-        return EditorInputGUIInternal::acceptOpenTarget( flags, outPayload, outbDelivered );
+        outResult._bDelivered = bDelivered;
+        // 오브젝트 id 는 그 자체가 대상이다. 다른 종류는 이름 표로 이름을 되찾는다.
+        const bool bNamed = outResult._payload._kind != EditorPayloadKind::GameObject;
+        return bNamed == false || EditorDragPayload::findName( outResult._payload._kind, outResult._payload._id, outResult._name );
     }
 
     bool EditorInputGUI::isPayloadInFlight( EditorPayloadKindSet acceptedKinds )

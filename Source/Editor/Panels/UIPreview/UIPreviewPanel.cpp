@@ -192,15 +192,6 @@ namespace sw::editor
                        EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
             }
 
-            /** @brief 직전 항목에 팔레트 위젯 타입({WidgetType, 이름 id})이 놓였으면 그 타입 이름을 @p outTypeName 에 담고 true 입니다. `peekPaletteType` 으로 거른 뒤에 부른다. */
-            static bool acceptPaletteType( string& outTypeName )
-            {
-                EditorDragPayload payload{};
-                if ( EditorInputGUI::acceptDrop( EditorPayloadKindSet{ EditorPayloadKind::WidgetType }, payload ) == false )
-                    return false;
-                return EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
-            }
-
             /** @brief 열린 패널의 감시 값 값을 읽습니다. 닫혔거나 문서가 없으면 false 입니다. */
             [[nodiscard]] static const UIPreviewWatchValues* findWatchValues()
             {
@@ -698,8 +689,9 @@ namespace sw::editor
         string typeName;
         if ( UIPreviewPanelInternal::peekPaletteType( typeName ) == false || _model.canAddWidget( screen.getTree(), hashed_string( typeName.c_str() ), pTarget ) == false )
             return;
-        if ( UIPreviewPanelInternal::acceptPaletteType( typeName ) )
-            (void)_model.addWidget( screen, hashed_string( typeName.c_str() ), pTarget ); // 위에서 거른 자리다
+        EditorDropResult drop{};
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::WidgetType } }, drop ) )
+            (void)_model.addWidget( screen, hashed_string( drop._name.c_str() ), pTarget ); // 위에서 거른 자리다
     }
 
     void UIPreviewPanel::drawPalette( UIScreen& screen )
@@ -1173,8 +1165,9 @@ namespace sw::editor
             const float2        point    = UIPreviewLogic::mapImageToUI( float2{ mouse._x - origin._x, mouse._y - origin._y }, drawSize, viewport );
             Widget* const       pTarget  = screen.getTree().findWidgetByID( UIPreviewLogic::findWidgetAt( screen.getTree(), point ) );
             const hashed_string typeName = hashed_string( draggedType.c_str() );
-            string              droppedType;
-            if ( _model.canAddWidget( screen.getTree(), typeName, pTarget ) && Internal::acceptPaletteType( droppedType ) )
+            EditorDropResult    drop{};
+            if ( _model.canAddWidget( screen.getTree(), typeName, pTarget ) &&
+                 EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::WidgetType } }, drop ) )
                 (void)_model.addWidget( screen, typeName, pTarget ); // 위에서 거른 자리다
         }
         // 이미지 클릭으로 고르기는 손잡이를 그린 뒤에 정한다 — 손잡이는 이미지 위에 겹쳐 있어, 여기서 바로 고르면 손잡이를 누른 클릭이 그 아래 위젯(자식)을
