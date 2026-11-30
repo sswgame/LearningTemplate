@@ -50,7 +50,7 @@ namespace sw
         , _hCompletionPort{ nullptr }
         , _workerThread{}
         , _bIsWatching{ false }
-        , _bRecursive{ SW_TRUE }
+        , _depth{ ScanDepth::Recursive }
     {
     }
 
@@ -59,7 +59,7 @@ namespace sw
         stopWatching();
     }
 
-    bool WindowsFileWatcher::startWatching( const DiskPath& directoryPath, bool bRecursive )
+    bool WindowsFileWatcher::startWatching( const DiskPath& directoryPath, ScanDepth depth )
     {
         if ( _bIsWatching )
         {
@@ -96,7 +96,7 @@ namespace sw
         }
 
         _directoryPath = directoryPath;
-        _bRecursive    = bRecursive;
+        _depth         = depth;
         _bIsWatching   = true;
 
         _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &WindowsFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
@@ -163,7 +163,7 @@ namespace sw
                 _hDirectory,
                 buffer.data(),
                 bufferSize,
-                _bRecursive ? TRUE : FALSE,
+                _depth == ScanDepth::Recursive ? TRUE : FALSE,
                 notifyFilter,
                 &bytesReturned,
                 &overlapped,

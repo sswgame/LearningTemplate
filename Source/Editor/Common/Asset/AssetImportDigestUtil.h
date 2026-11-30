@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -27,22 +28,12 @@ namespace sw
 namespace sw::editor
 {
     /**
-     * @enum AssetImportMode
-     * @brief 일괄 임포트가 어긋난 원본을 만났을 때 할 일을 정합니다.
-     */
-    enum class AssetImportMode : uint8
-    {
-        ImportStale = 0, ///< 스탬프와 어긋난 원본만 다시 임포트하고 `import.stamp` 를 갱신합니다.
-        CheckOnly,       ///< 아무 파일도 쓰지 않고 어긋난 것만 보고합니다. 테스트와 CI 에서 씁니다.
-    };
-
-    /**
      * @struct AssetImportSummary
      * @brief 일괄 임포트 한 번의 결과입니다. `_listProblem` 이 비어 있어야 원본과 임포트 결과가 맞습니다.
      */
     struct AssetImportSummary
     {
-        /** @brief 사람이 읽을 수 있는 한 줄 메시지의 목록입니다. CheckOnly 는 어긋남을, ImportStale 은 임포트하지 못한 것을 담습니다. */
+        /** @brief 사람이 읽을 수 있는 한 줄 메시지의 목록입니다. CheckOnly 는 어긋남을, Apply 는 임포트하지 못한 것을 담습니다. */
         vector<string> _listProblem;
         /** @brief 취소로 보지 않은 원본(에셋 경로)입니다(`AssetImportControl`). 스탬프 줄은 그대로다. */
         vector<string> _listSkippedPath;
@@ -231,11 +222,11 @@ namespace sw::editor
     struct AssetImportDigestUtil
     {
         /**
-         * @brief 콘텐츠 루트 아래 모든 원본 폴더(@p importer 의 이름)의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 ImportStale 이면
+         * @brief 콘텐츠 루트 아래 모든 원본 폴더(@p importer 의 이름)의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면
          *        어긋난 것을 임포트합니다.
          * @details 스탬프 한 줄은 `<원본 해시> <결과 해시> <원본 폴더 기준 상대 경로>` 형식이고, 그 아래 `@ <입력 경로>` 줄이 원본 해시에 섞은 입력 파일이다(`computeSourceHash`). 원본 해시에는 규칙과 임포터 버전이 섞이므로 규칙만
          *          바꿔도 어긋남이고, 결과 해시 덕분에 결과를 손댄 경우도 잡힌다. 판정은 파일 시간이 아니라 내용으로 한다. 원본과 결과를 둘 다 커밋하므로
-         *          `git` 이 시간 순서를 임의로 뒤집기 때문이다. 원본이 사라진 스탬프 줄도 어긋남이다. ImportStale 은 그 줄과 함께 결과(파일 · 옆 폴더)를 지운다 —
+         *          `git` 이 시간 순서를 임의로 뒤집기 때문이다. 원본이 사라진 스탬프 줄도 어긋남이다. Apply 는 그 줄과 함께 결과(파일 · 옆 폴더)를 지운다 —
          *          결과는 생성물이라 깨끗한 클론에 없으므로, 남기면 지운 원본을 아직 가리키는 것이 이 PC 에서만 숨는다. 스탬프는 내용이 바뀔 때만 쓴다.
          *
          *          원본 파일은 병렬로 임포트하고 합치기는 직렬로 한다. 모든 원본 폴더의 파일을 한 목록으로 모아 사슬(같은 결과 자리에 쓰는 파일의 묶음)을 만든 뒤 사슬 단위로 작업 시스템(@p pTaskManager)과
@@ -244,16 +235,16 @@ namespace sw::editor
          *          작업 시스템이 없으면(테스트 하니스 · 서비스 연결 전) 이 스레드가 사슬을 파일 순서대로 돈다. 임포터 로그의 줄 순서만 병렬로 돌 때 파일 사이에서 섞인다.
          * @param contentRoot `Content/` 의 절대 경로
          *
-         *          어긋난 원본은 임포트하기 전에 @p derivedDataCache 를 찾고, 미스면 임포트한 뒤 넣는다(ImportStale 만). 키 = 임포터 스탬프 머리 + 코드 지문 + 원본 해시
+         *          어긋난 원본은 임포트하기 전에 @p derivedDataCache 를 찾고, 미스면 임포트한 뒤 넣는다(Apply 만). 키 = 임포터 스탬프 머리 + 코드 지문 + 원본 해시
          *          (원본 바이트 · 규칙 · 임포터 판 · 대상 형식) + (`isImportedPathEmbedded` 면) 에셋 경로. 히트는 임포터를 부르지 않고 결과 파일을 되살린다.
          * @param pTaskManager 사슬을 나눠 돌 작업 시스템(빌림, nullptr 이면 이 스레드가 직렬로). 부르는 쪽이 찾아 넘긴다 — 워커에서 불릴 수 있어 여기서는 에디터 서비스 범위(`findEditorScope`)를 읽지 않는다.
          * @param derivedDataCache 결과를 찾고 넣는 DDC(보통 `DerivedDataCache::open` — 부르는 쪽이 읽어 넘긴다, 테스트는 임시 폴더 층)
          */
-        [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskSubsystem* pTaskManager,
+        [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
                                                            const DerivedDataCache& derivedDataCache );
 
         /**
-         * @brief @p listAssetPath(콘텐츠 루트 기준, 구분자 · 대소문자 무시)의 원본만 스탬프와 대조하고 어긋났으면 임포트합니다(ImportStale). 에디터 핫 리로드가 바뀐 원본만 임포트하는 길입니다.
+         * @brief @p listAssetPath(콘텐츠 루트 기준, 구분자 · 대소문자 무시)의 원본만 스탬프와 대조하고 어긋났으면 임포트합니다(Apply). 에디터 핫 리로드가 바뀐 원본만 임포트하는 길입니다.
          * @details 루트 전체를 훑는 `importAll` 은 비용이 바뀐 파일 수가 아니라 원본 수에 비례한다. 이쪽은 범위 안 원본이 든 원본 폴더만 목록을 내고 범위 밖 원본은 읽지 않는다.
          *          스탬프를 쓰는 길은 `importAll` 과 같은 한 곳이다(에디터가 임포트한 것과 `App --import-*` 가 임포트한 것이 같은 판정을 받는다). 범위 밖 원본의 스탬프 줄은 그대로 둔다.
          *          지우면 다음 전체 대조가 그 원본들을 모두 다시 임포트한다. 사슬과 순서 의존은 범위 안 원본끼리만 따진다.

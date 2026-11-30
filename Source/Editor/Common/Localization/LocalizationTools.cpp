@@ -249,7 +249,7 @@ namespace sw
              * @brief 문화권 번역 테이블 하나를 수집 결과에 맞춥니다. 해시가 없는 번역에 해시를 기록하고, 현재 번역을 번역 메모리에 쌓고, 원문 테이블에 없는 키의 번역을 빼고,
              *        없거나 오래된 번역을 메모리로 미리 채운 뒤 상태를 세고 검사합니다.
              */
-            static void updateTranslation( const DiskPath& projectPath, const string& culture, const map<string, const SourceTextEntry*>& mapSource, bool bWrite,
+            static void updateTranslation( const DiskPath& projectPath, const string& culture, const map<string, const SourceTextEntry*>& mapSource, WriteMode mode,
                                            LocalizationGatherResult& inoutResult )
             {
                 LocalizationCultureReport& cultureReport = inoutResult._listCulture.emplace_back();
@@ -276,7 +276,7 @@ namespace sw
                 if ( cultureReport._bChanged == false && bMemoryChanged == false )
                     return;
                 cultureReport._bChanged = SW_TRUE;
-                if ( bWrite == false )
+                if ( mode == WriteMode::CheckOnly )
                 {
                     inoutResult._bOutOfDate = true;
                     return;
@@ -607,7 +607,7 @@ namespace sw
         gatherer.gatherReflectedXML( fileText, origin );
     }
 
-    bool LocalizationTools::gatherProject( string_view projectPath, const DiskPath& repositoryRoot, bool bWrite, LocalizationGatherResult& outResult )
+    bool LocalizationTools::gatherProject( string_view projectPath, const DiskPath& repositoryRoot, WriteMode mode, LocalizationGatherResult& outResult )
     {
         using Internal               = LocalizationToolsInternal;
         outResult                    = LocalizationGatherResult{};
@@ -666,7 +666,7 @@ namespace sw
         const bool   bSameOnDisk = FileUtil::readOptionalTextFile( outResult._gatherTablePath, diskText ) == ReadResult::Read && AssetGUIDHeader::isSameAfterCarryOver( diskText, newText ); // 머리는 글 수집의 것이 아니다
         if ( bSameOnDisk == false )
         {
-            if ( bWrite )
+            if ( mode == WriteMode::Apply )
             {
                 editor::AssetWriter writer;
                 outResult._bWritten = writer.saveAsset( outResult._gatherTablePath, gatherTable ) == editor::AssetWriteResult::Written;
@@ -680,7 +680,7 @@ namespace sw
         Internal::collectSourceEntries( listTable, mapSource );
         for ( const string& culture : project._listCulture )
         {
-            Internal::updateTranslation( absolute, culture, mapSource, bWrite, outResult );
+            Internal::updateTranslation( absolute, culture, mapSource, mode, outResult );
             outResult._listCulture.back()._bStaged = project.isStagedCulture( culture );
         }
         return true;
@@ -748,7 +748,7 @@ namespace sw
         return bClean;
     }
 
-    bool LocalizationTools::runGatherCommand( bool bCheckOnly, string_view projectArgument )
+    bool LocalizationTools::runGatherCommand( WriteMode mode, string_view projectArgument )
     {
         vector<string> listProjectPath;
         if ( projectArgument.empty() || projectArgument == kAllProjects )
@@ -766,13 +766,13 @@ namespace sw
         for ( const string& projectPath : listProjectPath )
         {
             LocalizationGatherResult result;
-            if ( gatherProject( projectPath, repositoryRoot, bCheckOnly == false, result ) == false )
+            if ( gatherProject( projectPath, repositoryRoot, mode, result ) == false )
             {
                 bSucceeded = false;
                 continue;
             }
             logGatherResult( result );
-            bSucceeded = bSucceeded && result._report.hasErrors() == false && ( bCheckOnly == false || isCheckClean( result ) );
+            bSucceeded = bSucceeded && result._report.hasErrors() == false && ( mode == WriteMode::Apply || isCheckClean( result ) );
         }
         return bSucceeded;
     }

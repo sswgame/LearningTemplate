@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -102,10 +103,10 @@ namespace sw
         /**
          * @brief 디렉터리 감시를 시작합니다.
          * @param directoryPath 감시할 디렉터리의 절대 · 상대 경로
-         * @param bRecursive 하위 폴더까지 감시할지 여부
+         * @param depth 그 폴더만 볼지 하위 폴더까지 볼지
          * @return 감시를 시작했으면 true. 실패하면 이유를 오류 로그로 남깁니다
          */
-        [[nodiscard]] virtual bool startWatching( const DiskPath& directoryPath, bool bRecursive = true ) = 0;
+        [[nodiscard]] virtual bool startWatching( const DiskPath& directoryPath, ScanDepth depth ) = 0;
 
         /**
          * @brief 큐에 쌓인 파일 변경 이벤트를 꺼냅니다(메인 스레드의 업데이트 루프에서 부르십시오).

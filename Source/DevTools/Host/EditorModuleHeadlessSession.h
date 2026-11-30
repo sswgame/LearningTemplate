@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/CommandletRegistration.h"
@@ -48,7 +49,7 @@ namespace sw
          *          Shipping 에는 에디터 모듈이 없어 실패합니다. 인스턴스 상태를 쓰지 않아 인스턴스 경로(`EditorGameModuleManager`) 밖에 둔다.
          * @return 원본과 임포트 결과가 맞으면(임포트는 모두 성공하면) true 를 반환합니다.
          */
-        [[nodiscard]] bool importAssets( EditorImportKind kind, bool bCheckOnly );
+        [[nodiscard]] bool importAssets( EditorImportKind kind, WriteMode mode );
         /**
          * @brief 에디터 인스턴스 없이 에디터 모듈만 로드해 로컬라이제이션 작업 @p task 를 실행합니다(`App --gather-text`, `--check-text`, `--import-po`, `--export-po`).
          * @details 임포트와 같은 경로입니다(`importAssets`). 타입 공급자 모듈이 모두 로드된 헤드리스 부팅에서 부릅니다. Shipping 에서는 실패합니다.

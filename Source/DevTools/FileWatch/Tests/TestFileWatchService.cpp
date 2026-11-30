@@ -36,7 +36,7 @@ namespace
             }
         }
 
-        [[nodiscard]] bool startWatching( const DiskPath& directoryPath, bool /*bRecursive*/ ) override
+        [[nodiscard]] bool startWatching( const DiskPath& directoryPath, ScanDepth /*depth*/ ) override
         {
             _directoryPath = directoryPath;
             _listOpen.push_back( this );
@@ -186,10 +186,10 @@ SW_TEST_CASE( FileWatchServiceTest, RootsAreSharedAndReleased )
 {
     ServiceFixture fixture;
     Receiver       receiver;
-    Subscription   tree   = fixture._service.watch( makeFolder( "Content" ), FileWatchDepth::Tree, {}, receiver.makeDelegate() );
-    Subscription   nested = fixture._service.watch( makeFolder( "Content/common/data" ), FileWatchDepth::Tree, { ".xml" }, receiver.makeDelegate() );
+    Subscription   tree   = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, receiver.makeDelegate() );
+    Subscription   nested = fixture._service.watch( makeFolder( "Content/common/data" ), ScanDepth::Recursive, { ".xml" }, receiver.makeDelegate() );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._service.getRootCount() );
-    Subscription other = fixture._service.watch( makeFolder( "Config" ), FileWatchDepth::Tree, { ".json" }, receiver.makeDelegate() );
+    Subscription other = fixture._service.watch( makeFolder( "Config" ), ScanDepth::Recursive, { ".json" }, receiver.makeDelegate() );
     SW_EXPECT_EQUAL( size_t( 2 ), fixture._service.getRootCount() );
 
     other.reset();
@@ -207,9 +207,9 @@ SW_TEST_CASE( FileWatchServiceTest, OneBatchPerFrameReachesOnlyMatchingWatches )
     ServiceFixture     fixture;
     Receiver           data;
     Receiver           rootOnly;
-    const Subscription treeWatch   = fixture._service.watch( makeFolder( "Content" ), FileWatchDepth::Tree, {}, FileChangeDelegate{} );
-    const Subscription dataWatch   = fixture._service.watch( makeFolder( "Content/common/data" ), FileWatchDepth::Tree, { ".xml" }, data.makeDelegate() );
-    const Subscription folderWatch = fixture._service.watch( makeFolder( "Content" ), FileWatchDepth::Folder, {}, rootOnly.makeDelegate() );
+    const Subscription treeWatch   = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, FileChangeDelegate{} );
+    const Subscription dataWatch   = fixture._service.watch( makeFolder( "Content/common/data" ), ScanDepth::Recursive, { ".xml" }, data.makeDelegate() );
+    const Subscription folderWatch = fixture._service.watch( makeFolder( "Content" ), ScanDepth::TopOnly, {}, rootOnly.makeDelegate() );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
     FakeWatcher& watcher = *fixture._listOpen[0];
     watcher.push( FileWatcherAction::Modified, "common/data/a.xml" );
@@ -244,7 +244,7 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
 
     ServiceFixture     fixture;
     SetReceiver        receiver;
-    const Subscription watch = fixture._service.watch( root, FileWatchDepth::Tree, {}, receiver.makeDelegate() );
+    const Subscription watch = fixture._service.watch( root, ScanDepth::Recursive, {}, receiver.makeDelegate() );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
     receiver._uniqueSetFile = listDiskFiles( root ); // 받는 쪽은 기동 때 디스크를 읽었다
     fixture.runUntilIdle();                          // 첫 스냅숏이 지어졌다
@@ -290,7 +290,7 @@ SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
 
     ServiceFixture     fixture;
     SetReceiver        receiver;
-    const Subscription watch = fixture._service.watch( root, FileWatchDepth::Tree, {}, receiver.makeDelegate() );
+    const Subscription watch = fixture._service.watch( root, ScanDepth::Recursive, {}, receiver.makeDelegate() );
     receiver._uniqueSetFile  = listDiskFiles( root );
     fixture.runUntilIdle();
 
@@ -313,7 +313,7 @@ SW_TEST_CASE( FileWatchServiceTest, BatchesUntilQuiet )
     constexpr int64    kMs = kNanosecondsPerMillisecond;
     ServiceFixture     fixture{ 100, 1000 };
     Receiver           receiver;
-    const Subscription watch   = fixture._service.watch( makeFolder( "Settle" ), FileWatchDepth::Tree, {}, receiver.makeDelegate() );
+    const Subscription watch   = fixture._service.watch( makeFolder( "Settle" ), ScanDepth::Recursive, {}, receiver.makeDelegate() );
     FakeWatcher&       watcher = *fixture._listOpen[0];
     fixture._service.update( 0 ); // 첫 스냅숏 짓기를 낸다
     fixture._service.waitForScan();

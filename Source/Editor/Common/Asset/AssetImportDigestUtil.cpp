@@ -446,13 +446,13 @@ namespace sw::editor
                 const vector<uint32>*         _pListRunChain{ nullptr };   ///< 이번 단계에서 돌 사슬 번호
                 FileResult*                   _pListFileResult{ nullptr }; ///< 파일 수만큼
                 atomic<uint32>                _nextSlot{ 0 };              ///< `_pListRunChain` 에서 다음에 가져갈 칸
-                AssetImportMode               _mode{ AssetImportMode::ImportStale };
+                WriteMode                     _mode{ WriteMode::Apply };
                 bool                          _bDependentPhase{ false };     ///< 둘째 단계(미룬 파일만)
                 TaskSubsystem*                _pTaskManager{ nullptr };      ///< 사슬을 나눠 돌 작업 시스템(빌림). nullptr 이면 직렬
                 const DerivedDataCache*       _pDerivedDataCache{ nullptr }; ///< 임포트 전에 찾고 임포트 뒤에 넣는 DDC(빌림). nullptr 이면 쓰지 않는다(CheckOnly)
                 const AssetImportControl*     _pControl{ nullptr };          ///< 취소 · 진행(빌림). nullptr 이면 끝까지 돈다
 
-                /** @brief 원본 하나를 대조하고, 어긋났고 ImportStale 이면 임포트합니다. 결과는 @p outResult 에만 씁니다. */
+                /** @brief 원본 하나를 대조하고, 어긋났고 Apply 이면 임포트합니다. 결과는 @p outResult 에만 씁니다. */
                 void importFile( const SourceFile& file, FileResult& outResult ) const
                 {
                     const utf8* const pUnsupportedReason = _pImporter->findUnsupportedReason( file._sourcePath );
@@ -488,7 +488,7 @@ namespace sw::editor
                         return;
                     }
 
-                    if ( _mode == AssetImportMode::CheckOnly )
+                    if ( _mode == WriteMode::CheckOnly )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: %#", file._assetPath, reason );
@@ -553,7 +553,7 @@ namespace sw::editor
                             if ( result._bDeferred == false )
                                 continue;
                         }
-                        else if ( _mode == AssetImportMode::ImportStale && _pImporter->hasOrderDependency( file._sourcePath, file._assetPath ) )
+                        else if ( _mode == WriteMode::Apply && _pImporter->hasOrderDependency( file._sourcePath, file._assetPath ) )
                         {
                             result._bDeferred = true;
                             continue;
@@ -744,13 +744,13 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본 하나의 `.meta` 산출물 표(`AssetMeta::_listOutput`)를 그 결과 파일(`collectImportedFiles`)에 맞춥니다. 맞지 않으면 ImportStale 은 고쳐 쓰고 CheckOnly 는 문제로 낸다.
+             * @brief 원본 하나의 `.meta` 산출물 표(`AssetMeta::_listOutput`)를 그 결과 파일(`collectImportedFiles`)에 맞춥니다. 맞지 않으면 Apply 는 고쳐 쓰고 CheckOnly 는 문제로 낸다.
              * @details 유니티가 임포트마다 `.meta` 의 하위 에셋 표를 고쳐 쓰는 자리다. 줄 이름은 정체성 규칙의 산출물 이름(`AssetIdentityRules::collectImportedSources` 가 이 원본으로 푸는 것)이고,
              *          있던 이름은 그 GUID 를 그대로, 새 이름은 원본 GUID 와 이름에서 만든다(`AssetGUID::fromName`) — 다시 임포트해도 · 다른 PC 에서 처음 임포트해도 같은 GUID 다.
              *          결과에서 사라진 이름의 줄은 지운다. 곁에 `.meta` 가 없는 원본은 정체성이 없다(`asset-ids` 가 알린다) — 표를 만들지 않는다.
              * @return 문제 한 줄(없으면 빈 글)입니다.
              */
-            static string syncOutputTable( const string& rootDir, const SourceFile& file, const IRawAssetImporter& importer, AssetImportMode mode )
+            static string syncOutputTable( const string& rootDir, const SourceFile& file, const IRawAssetImporter& importer, WriteMode mode )
             {
                 const AbsolutePath metaPath = AssetMeta::makePath( file._sourcePath );
                 string             metaText;
@@ -794,7 +794,7 @@ namespace sw::editor
                 }
                 if ( listOutput == meta._listOutput )
                     return {};
-                if ( mode == AssetImportMode::CheckOnly )
+                if ( mode == WriteMode::CheckOnly )
                 {
                     problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - 다시 임포트합니다", file._assetPath, meta._listOutput.size(), listOutput.size() );
                     return string( problemBuilder.view() );
@@ -811,12 +811,12 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본 폴더 하나의 결과를 요약에 합치고, ImportStale 이면 사라진 원본의 결과를 지우고 스탬프를 다시 씁니다(직렬, 파일 순서).
+             * @brief 원본 폴더 하나의 결과를 요약에 합치고, Apply 이면 사라진 원본의 결과를 지우고 스탬프를 다시 씁니다(직렬, 파일 순서).
              * @details 스탬프는 쓰기 직전에 다시 읽어 이번에 본 줄만 바꾼다 — 그 사이 다른 실행(에디터 핫 리로드와 `App --import-*`)이 적은 줄을 지우지 않는다. 지워져도 다음 임포트가 DDC 에서 되살리므로
              *          파일 잠금은 두지 않는다.
              */
             static void mergeRawFolder( const string& rootDir, const RawFolder& folder, const vector<SourceFile>& listFile, const vector<FileResult>& listFileResult, const IRawAssetImporter& importer,
-                                        AssetImportMode mode, const unordered_set<string>* pScope, AssetImportSummary& inoutSummary )
+                                        WriteMode mode, const unordered_set<string>* pScope, AssetImportSummary& inoutSummary )
             {
                 const AbsolutePath& rawFolder = folder._path;
                 inoutSummary._sourceCount += static_cast<uint32>( folder._listProblem.size() );
@@ -850,7 +850,7 @@ namespace sw::editor
                 // 이번에 보지 않은 줄 — 범위 밖 · 취소한 원본, 훑은 뒤 다른 실행이 더한 원본. 지우면 다음 전체 대조가 그 원본들을 모두 다시 임포트한다.
                 const AbsolutePath       digestPath = rawFolder.join( importer.getDigestFileName() );
                 map<string, DigestEntry> mapOnDisk;
-                if ( mode == AssetImportMode::ImportStale )
+                if ( mode == WriteMode::Apply )
                     readDigest( digestPath, importer.getDigestHeader(), mapOnDisk );
                 for ( const auto& [relativePath, entry] : mapOnDisk )
                 {
@@ -872,7 +872,7 @@ namespace sw::editor
                     const AbsolutePath sourcePath = rawFolder.join( relativePath );
                     if ( FileUtil::exists( sourcePath ) )
                         continue; // 원본은 있다 — 위에서 어긋남 · 실패로 이미 보고했다
-                    if ( mode == AssetImportMode::CheckOnly )
+                    if ( mode == WriteMode::CheckOnly )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
                         problemBuilder.appendFormat( "%#: 원본이 없는데 스탬프에 남아 있습니다", string_view( sourcePath.str() ).substr( rootDir.size() + 1 ) );
@@ -891,7 +891,7 @@ namespace sw::editor
                     removeOrphanedResult( importer, importedPath, uniqueLiveAncestor, inoutSummary );
                 }
 
-                if ( mode == AssetImportMode::CheckOnly )
+                if ( mode == WriteMode::CheckOnly )
                     return;
                 writeDigestIfChanged( digestPath, importer.getDigestHeader(), mapCurrent, inoutSummary );
             }
@@ -981,12 +981,12 @@ namespace sw::editor
             }
 
             /**
-             * @brief 콘텐츠 루트 아래 원본 폴더들을 스탬프와 대조하고, ImportStale 이면 어긋난 것을 임포트합니다. @p pListScopePath 가 있으면 그 원본(에셋 경로)만 봅니다.
+             * @brief 콘텐츠 루트 아래 원본 폴더들을 스탬프와 대조하고, Apply 이면 어긋난 것을 임포트합니다. @p pListScopePath 가 있으면 그 원본(에셋 경로)만 봅니다.
              * @details 단계는 준비(직렬: 폴더마다 스탬프 · 파일 목록, 모든 폴더에 걸친 사슬) → 병렬 임포트(다른 원본의 결과를 읽지 않는 원본, 그 뒤 읽는 원본) → 합치기(직렬, 폴더 · 파일 순서)입니다.
              *          폴더마다 끝을 기다리지 않는다 — 폴더 하나의 무거운 원본이 도는 동안 다른 폴더의 원본이 워커를 채운다.
              *          파일마다 결과가 자기 칸에 담기고 요약 · 스탬프 표는 폴더 · 파일 순서대로만 만들어지므로, 문제 목록의 순서와 스탬프의 내용은 직렬로 돌 때와 같습니다.
              */
-            static AssetImportSummary importFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, const vector<string>* pListScopePath,
+            static AssetImportSummary importFolders( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, WriteMode mode, const vector<string>* pListScopePath,
                                                      TaskSubsystem* pTaskManager, const DerivedDataCache* pDerivedDataCache, const AssetImportControl* pControl )
             {
                 AssetImportSummary                     summary;
@@ -1027,7 +1027,7 @@ namespace sw::editor
                 job._pListFileResult   = listFileResult.data();
                 job._mode              = mode;
                 job._pTaskManager      = pTaskManager;
-                job._pDerivedDataCache = mode == AssetImportMode::ImportStale ? pDerivedDataCache : nullptr;
+                job._pDerivedDataCache = mode == WriteMode::Apply ? pDerivedDataCache : nullptr;
                 job._pControl          = pControl;
                 job.runPhases();
 
@@ -1087,7 +1087,7 @@ namespace sw::editor
             outListPath.push_back( importedPath );
     }
 
-    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, AssetImportMode mode, TaskSubsystem* pTaskManager,
+    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
                                                          const DerivedDataCache& derivedDataCache )
     {
         return AssetImportDigestInternal::importFolders( contentRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
@@ -1096,7 +1096,7 @@ namespace sw::editor
     AssetImportSummary AssetImportDigestUtil::importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
                                                              TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
     {
-        return AssetImportDigestInternal::importFolders( contentRoot, importer, AssetImportMode::ImportStale, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
+        return AssetImportDigestInternal::importFolders( contentRoot, importer, WriteMode::Apply, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
     }
 
     void AssetImportDigestUtil::importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const IRawAssetImporter& importer )

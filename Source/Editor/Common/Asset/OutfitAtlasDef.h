@@ -143,11 +143,11 @@ namespace sw::editor
         [[nodiscard]] static bool bake( const BakeStageKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
                                         const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult );
         /**
-         * @brief 콘텐츠 루트 아래 모든 정의를 스탬프와 대조하고, @p mode 가 ImportStale 이면 어긋난 것을 굽습니다. 모델 임포트(`--import-models` · `--check-models`)가 모델 다음에 부른다.
+         * @brief 콘텐츠 루트 아래 모든 정의를 스탬프와 대조하고, @p mode 가 Apply 이면 어긋난 것을 굽습니다. 모델 임포트(`--import-models` · `--check-models`)가 모델 다음에 부른다.
          * @details 부품 메시가 모델 임포트 결과라 모델 대조가 끝난 뒤에 돈다.
          *          shortcut: 정의가 몇 개뿐이라 이 스레드에서 직렬로 돈다. 수십 개를 넘어 느려지면 작업 시스템을 넘긴다.
          */
-        [[nodiscard]] static AssetImportSummary importAllAtlases( const AssetPaths& assetPaths, AssetImportMode mode );
+        [[nodiscard]] static AssetImportSummary importAllAtlases( const AssetPaths& assetPaths, WriteMode mode );
         /** @brief 핫 리로드 묶음의 정의를 굽습니다(`AssetImportDigestUtil::importChangedSources`). 워커에서 불린다. */
         static void importChangedSources( AssetSourceBatch& batch );
     };

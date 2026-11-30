@@ -320,7 +320,7 @@ namespace sw
             _buildMarkerPath = moduleDir.join( config::kFileModuleBuildMarker );
             if ( readBuildToken( _buildMarkerPath, _seenBuildToken ) == false )
                 SW_LOG_WARNING_ID( "ModuleHotReloadManager.MissingOutsideBuildsNot", "%# is missing - outside builds are not reloaded until the build tree is configured (sw_add_module_build_stamp)", _buildMarkerPath.str() );
-            _moduleFolderWatch = _fileWatch.watch( moduleDir, FileWatchDepth::Folder, {}, SW_DELEGATE_METHOD( FileChangeDelegate, &ModuleHotReloadManager::onModuleFolderChanged, this ) );
+            _moduleFolderWatch = _fileWatch.watch( moduleDir, ScanDepth::TopOnly, {}, SW_DELEGATE_METHOD( FileChangeDelegate, &ModuleHotReloadManager::onModuleFolderChanged, this ) );
             if ( _moduleFolderWatch.isActive() == false )
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedWatchModuleDirectory", "Failed to watch the module directory %# - outside builds are not reloaded", moduleDir.str() );
         }

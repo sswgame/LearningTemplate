@@ -36,7 +36,7 @@ namespace sw
         ~LinuxFileWatcher() override;
 
         /** @brief inotify · eventfd 를 열고 워커를 띄웁니다. */
-        [[nodiscard]] bool startWatching( const DiskPath& directoryPath, bool bRecursive = true ) override;
+        [[nodiscard]] bool startWatching( const DiskPath& directoryPath, ScanDepth depth ) override;
         /** @brief eventfd 로 워커를 깨운 뒤 모든 watch 를 뗍니다. */
         void stopWatching() override;
         /** @brief 워커가 돌고 있으면 true 입니다. */
@@ -78,6 +78,6 @@ namespace sw
         int32                                          _inotifyFd;
         int32                                          _wakeFd;
         atomic<bool>                                   _bIsWatching;
-        uint8                                          _bRecursive : 1;
+        ScanDepth                                      _depth;
     };
 } // namespace sw

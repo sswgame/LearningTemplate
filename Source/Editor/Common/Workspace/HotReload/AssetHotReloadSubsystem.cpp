@@ -320,17 +320,17 @@ namespace sw::editor
         const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetFileChanged, this ) };
         const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetTreeChanged, this ) };
         const AbsolutePath&      rootFolder = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-        _assetWatch                         = fileWatch.watch( rootFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
+        _assetWatch                         = fileWatch.watch( rootFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
         if ( _assetWatch.isActive() == false )
             return false; // 감시 창구가 이유를 남겼다
         // 디스크 목록을 가진 화면(콘텐츠 브라우저)이 다시 읽을 때를 알도록, 종류와 무관하게 모든 변경을 센다.
-        _contentWatch = fileWatch.watch( rootFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
+        _contentWatch = fileWatch.watch( rootFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         // 작업 도메인(시나리오 사본 · 가져오기 · 미리보기)은 콘텐츠 루트 밖, 실행 뿌리 아래라 따로 건다. 못 걸면 작업 도메인의 바깥 변경만 다시 읽지 않는다.
         const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
         if ( FileUtil::ensureDirectoryExists( scratchFolder ).has_value() )
         {
-            _scratchAssetWatch   = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, listExtension, fileWatchDelegate );
-            _scratchContentWatch = fileWatch.watch( scratchFolder, FileWatchDepth::Tree, {}, treeWatchDelegate );
+            _scratchAssetWatch   = fileWatch.watch( scratchFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
+            _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         }
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
         IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();

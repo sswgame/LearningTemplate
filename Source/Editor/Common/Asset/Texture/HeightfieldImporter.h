@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -24,8 +25,6 @@ namespace sw
 
 namespace sw::editor
 {
-    enum class AssetImportMode : uint8;
-
     struct AssetImportSummary;
     struct AssetSourceBatch;
 
@@ -46,8 +45,8 @@ namespace sw::editor
         [[nodiscard]] static bool readHeightfield( const AbsolutePath& sourcePath, HeightfieldAsset& outData );
         /** @brief 원본 하나를 임포트해 @p outputPath 에 씁니다. */
         [[nodiscard]] static bool importHeightfield( const AbsolutePath& sourcePath, const AbsolutePath& outputPath );
-        /** @brief 콘텐츠 트리의 모든 `heightfields_raw/` 를 스탬프와 대조하고, @p mode 가 ImportStale 이면 어긋난 것을 임포트합니다. */
-        [[nodiscard]] static AssetImportSummary importAllHeightfields( const AbsolutePath& contentRoot, AssetImportMode mode );
+        /** @brief 콘텐츠 트리의 모든 `heightfields_raw/` 를 스탬프와 대조하고, @p mode 가 Apply 이면 어긋난 것을 임포트합니다. */
+        [[nodiscard]] static AssetImportSummary importAllHeightfields( const AbsolutePath& contentRoot, WriteMode mode );
         /** @brief 원본 경로의 결과 경로입니다(`…/heightfields_raw/x.png` → `…/heightfields/x.heightfield`). */
         static AbsolutePath makeImportedHeightfieldPath( const AbsolutePath& rawPath );
         /** @brief 원본 바이트 + 곁 파일(구멍 마스크 · 레이어 4..7 스플랫) + 임포터 버전의 해시입니다. 곁 파일의 자리는 없어도 @p outListInput 에 더한다(입력 기록). */

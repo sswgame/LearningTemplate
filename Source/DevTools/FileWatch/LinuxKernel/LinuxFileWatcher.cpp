@@ -42,7 +42,7 @@ namespace sw
         , _inotifyFd{ -1 }
         , _wakeFd{ -1 }
         , _bIsWatching{ false }
-        , _bRecursive{ SW_TRUE }
+        , _depth{ ScanDepth::Recursive }
     {
     }
 
@@ -51,7 +51,7 @@ namespace sw
         stopWatching();
     }
 
-    bool LinuxFileWatcher::startWatching( const DiskPath& directoryPath, bool bRecursive )
+    bool LinuxFileWatcher::startWatching( const DiskPath& directoryPath, ScanDepth depth )
     {
         if ( _bIsWatching.load( std::memory_order_relaxed ) == true )
         {
@@ -83,9 +83,9 @@ namespace sw
         }
 
         _directoryPath = directoryPath;
-        _bRecursive    = bRecursive;
+        _depth         = depth;
 
-        const WatchAddResult addResult = _bRecursive ? addWatchRecursive( _directoryPath, nullptr ) : addWatchDirectory( _directoryPath, nullptr );
+        const WatchAddResult addResult = _depth == ScanDepth::Recursive ? addWatchRecursive( _directoryPath, nullptr ) : addWatchDirectory( _directoryPath, nullptr );
         if ( addResult == WatchAddResult::LimitReached )
         {
             // 일부만 보는 감시는 그 아래 변경을 조용히 놓친다. 감시를 걸지 않고 이유를 알린다(감시 창구는 mtime 폴링으로 바꾸지 않는다).
@@ -260,7 +260,7 @@ namespace sw
 
         // 옮겨 온 폴더도 새 폴더다(IN_MOVED_TO 는 안의 하위 폴더를 알리지 않는다). 옮겨 간 폴더의 watch 는 inode 를 따라가 옛 경로로 사건을 내므로 뗀다 —
         // 트리 안의 다른 자리로 옮겼으면 IN_MOVED_TO 가 새 경로로 다시 건다.
-        const bool bDirectory = ( mask & IN_ISDIR ) != 0 && _bRecursive;
+        const bool bDirectory = ( mask & IN_ISDIR ) != 0 && _depth == ScanDepth::Recursive;
         if ( bDirectory && ( mask & IN_MOVED_FROM ) )
             removeWatchTree( watchedDir.join( name ) );
         if ( bDirectory && ( mask & ( IN_CREATE | IN_MOVED_TO ) ) )
@@ -340,7 +340,7 @@ namespace sw
 
     bool LinuxFileWatcher::resyncWatches()
     {
-        if ( _bRecursive == false )
+        if ( _depth == ScanDepth::TopOnly )
             return true;
         vector<int32> listLiveWatchDescriptor;
         if ( addWatchRecursive( _directoryPath, &listLiveWatchDescriptor ) == WatchAddResult::LimitReached )

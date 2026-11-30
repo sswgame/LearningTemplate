@@ -360,7 +360,7 @@ namespace sw::editor
         return data.saveToFile( outputPath );
     }
 
-    AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, AssetImportMode mode )
+    AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, WriteMode mode )
     {
         const HeightfieldRawImporter     importer;
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );

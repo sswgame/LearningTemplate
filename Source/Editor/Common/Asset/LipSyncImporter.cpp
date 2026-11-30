@@ -96,7 +96,7 @@ namespace sw::editor
         };
     } // namespace
 
-    AssetImportSummary LipSyncImporter::importAllLipSync( const AssetPaths& assetPaths, AssetImportMode mode )
+    AssetImportSummary LipSyncImporter::importAllLipSync( const AssetPaths& assetPaths, WriteMode mode )
     {
         IVoiceDecoder* const pDecoder = IVoiceDecoder::find();
         if ( pDecoder == nullptr )

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileWritePolicy.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -29,8 +30,6 @@ namespace sw
 
 namespace sw::editor
 {
-    enum class AssetImportMode : uint8;
-
     struct AssetImportInputList;
     struct AssetImportSummary;
     struct AssetSourceBatch;
@@ -235,16 +234,16 @@ namespace sw::editor
         static void importChangedSources( AssetSourceBatch& batch );
 
         /**
-         * @brief 콘텐츠 루트 아래 모든 `models_raw/` 의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 ImportStale 이면 어긋난 원본을 임포트합니다.
+         * @brief 콘텐츠 루트 아래 모든 `models_raw/` 의 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 원본을 임포트합니다.
          * @details 절차는 `AssetImportDigestUtil::importAll` 을 따른다. 텍스처와 같은 스탬프 형식과 판정을 쓴다. 원본마다 @p config 에서 규칙을 고른다.
          *          @p assetPaths 는 워커의 임포트가 산출물을 에셋 id 로 바꿀 때 쓴다(부른 스레드가 찾아 넘긴다).
          */
-        [[nodiscard]] static AssetImportSummary importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, AssetImportMode mode );
+        [[nodiscard]] static AssetImportSummary importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode );
         /**
          * @brief 손으로 쓴 애니메이션 셋의 리타깃 줄(`<clip … retarget="…"/>`)이 가리키는 원본 클립을 프로필로 구워 `AnimationSet::makeRetargetedClipPath` 에 둡니다. 검사 모드는 빠진 것만 보고합니다.
          * @details 구운 클립은 모델 가져오기 산출물(`models/`, 저장소에 두지 않는다)이다 — 언리얼 리타깃 배치가 만든 애니메이션 시퀀스와 같은 자리. 원본은 위에서 가져온 공유 클립이다.
          */
-        static void bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, AssetImportMode mode, AssetImportSummary& inoutSummary );
+        static void bakeRetargetedClips( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary );
 
         /** @brief 원본 경로에 해당하는 메시 경로를 만듭니다(`<x>/models_raw/<y>.glb` → `<x>/models/<y>.mesh`). `models_raw/` 구간이 없으면 빈 문자열입니다. */
         static AbsolutePath makeImportedModelPath( const AbsolutePath& rawModelPath );
