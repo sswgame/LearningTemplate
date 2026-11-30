@@ -38,10 +38,9 @@ namespace sw::editor
 
         GimmickGraphPanel();
 
-        const utf8*      getPanelTitle() const override { return kPanelTitle; }
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 147.0f, 37.0f ); }
-        void             drawContent() override;
-        void             shutdown() override;
+        const utf8* getPanelTitle() const override { return kPanelTitle; }
+        void        drawContent() override;
+        void        shutdown() override;
 
     private:
         /** @brief 폼에서 고른 포트 한쪽입니다. */

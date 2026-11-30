@@ -235,7 +235,7 @@ namespace sw::editor
 #endif
 
     ProfilerPanel::ProfilerPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed )
         , _capture{}
         , _timeline{}
         , _performance{}

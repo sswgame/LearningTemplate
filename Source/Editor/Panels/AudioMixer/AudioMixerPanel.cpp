@@ -40,14 +40,11 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "audiomixer";
-        /** @brief 처음 열 때의 크기(글자 수)입니다. */
-        static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 96.0f, 22.0f );
 
         AudioMixerPanel();
 
-        const utf8*      getPanelTitle() const override { return "Audio Mixer"; }
-        void             drawContent() override;
-        EditorTextExtent getInitialPanelSize() const override { return kInitialPanelSize; }
+        const utf8* getPanelTitle() const override { return "Audio Mixer"; }
+        void        drawContent() override;
 
         /** @brief 지난 프레임에 게시된 버스 수입니다(감시 값 `Editor.AudioMixerBusCount`). */
         static uint32 getBusCount();
@@ -114,8 +111,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 22.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     AudioMixerPanel::AudioMixerPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _model{}
         , _clipPath{}
     {

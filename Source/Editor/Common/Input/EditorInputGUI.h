@@ -76,6 +76,29 @@ namespace sw::editor
         float2      _rectMax{};
     };
 
+    /** @brief 끌기 원본이 항목 id 를 갖는지입니다(ImGui `SourceAllowNullID`). id 없는 항목(트리 줄 · 선택 가능 줄 일부)은 `AllowNull` 로 연다. */
+    enum class EditorDragItemID : uint8
+    {
+        Required,
+        AllowNull,
+    };
+
+    /**
+     * @struct EditorDragSourceDesc
+     * @brief 끌기 원본 하나입니다. 실을 페이로드, 미리보기 글, 항목 id 정책을 칸으로 받는다(놓을 자리 `EditorDropTargetDesc` 와 같은 꼴).
+     * @details 언리얼 `FDragDropOperation` + `OnDragDetected`, 유니티 `DragAndDrop.StartDrag` 자리다. 종류마다 입구를 따로 두지 않고 입구는 `beginDragSource` 하나다.
+     */
+    struct EditorDragSourceDesc
+    {
+        /** @brief 에셋 끌기 원본입니다. 페이로드는 `{Asset, 에셋 id 의 id}` 이고 미리보기 글은 경로다. 빈 경로면 끌기가 시작되지 않는다. */
+        [[nodiscard]] static EditorDragSourceDesc ofAsset( const utf8* pAssetPath, EditorDragItemID itemID = EditorDragItemID::Required );
+
+        EditorDragPayload _payload{};
+        const utf8*       _pPreviewLabel{ nullptr }; ///< 끄는 동안 그리는 글입니다. nullptr 이면 그리지 않는다
+        EditorDragItemID  _itemID{ EditorDragItemID::Required };
+        bool              _bEnabled{ true }; ///< false 면 `beginDragSource` 가 아무것도 하지 않는다(`ofAsset` 의 빈 경로)
+    };
+
     /** @brief `EditorInputGUI::acceptDrop` 이 받은 것입니다. */
     struct EditorDropResult
     {
@@ -167,10 +190,11 @@ namespace sw::editor
         // 2) 끌어 놓기 — {종류, id} 한 형식. 이름(에셋 경로 · 위젯 타입)은 id 표로 바꾼다
         // ------------------------------------------------------------------------------
         /**
-         * @brief 직전 항목을 끌기 원본으로 만듭니다. 끌기가 시작됐으면 페이로드를 싣고 @p pPreviewLabel 을 미리보기로 그리고 true 입니다.
+         * @brief 직전 항목을 끌기 원본으로 만듭니다. 끌기가 시작됐으면 @p desc 의 페이로드를 싣고 미리보기 글을 그립니다. 끌기 원본의 입구 하나입니다.
          * @details 지난 프레임에 받은 자리가 없으면(놓을 곳 밖 · 받지 않는 종류 · 내용) 미리보기를 흐리게 그리고 커서를 금지 모양으로 둔다(R11 — 언리얼의 금지 아이콘).
+         *          끌기가 시작됐는지는 어느 호출부도 쓰지 않아 돌려주지 않는다.
          */
-        static bool beginDragSource( const EditorDragPayload& payload, const utf8* pPreviewLabel, bool bAllowNullItem = false );
+        static void beginDragSource( const EditorDragSourceDesc& desc );
         /**
          * @brief 에디터의 놓을 자리 입구 하나입니다. @p desc 의 자리에 받을 페이로드가 왔으면 @p outResult 에 담고 true 입니다(언제 true 인지는 `_phase` 가 정한다).
          * @details 받을 종류 밖이거나 확장자가 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11, 강조하지 않는다). 이름이 있는 종류는 이름 표에서 되찾지 못하면 받지 않는다.

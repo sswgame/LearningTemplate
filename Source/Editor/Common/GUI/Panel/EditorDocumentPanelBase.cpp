@@ -18,8 +18,8 @@
 
 namespace sw::editor
 {
-    EditorDocumentPanelBase::EditorDocumentPanelBase( bool bOpenByDefault )
-        : EditorPanel{ bOpenByDefault }
+    EditorDocumentPanelBase::EditorDocumentPanelBase( EditorPanelSize initialSize )
+        : EditorPanel{ EditorPanelOpenState::Closed, initialSize }
         , _bConfirmClose{ SW_FALSE }
         , _lastCaptureMicroseconds{ 0 }
         , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }

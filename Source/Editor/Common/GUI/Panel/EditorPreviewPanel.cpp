@@ -28,6 +28,8 @@ namespace sw::editor
             /// @brief 재생 속도 칸 — 언리얼 Persona 재생 속도 메뉴 · 유니티 타임라인 배속과 같은 결의 고정 단계.
             static constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
             static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
+            /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
+            static constexpr float32 kMinViewportHeight = 200.0f;
         };
     } // namespace
 
@@ -36,8 +38,9 @@ namespace sw::editor
         preparePreviewFrame( ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows ) );
     }
 
-    float2 EditorPreviewPanel::computeViewportFillSize( float32 minHeight ) const
+    float2 EditorPreviewPanel::computeViewportFillSize() const
     {
+        const float32 minHeight  = EditorPreviewPanelViewInternal::kMinViewportHeight * EditorThemeUtil::getDPIScale();
         const ImVec2  available  = ImGui::GetContentRegionAvail();
         const bool    bScrollbar = ImGui::GetScrollMaxY() > 0.0f; // 이 창에 지금 세로 스크롤바가 있다 — 그 폭은 이미 빠졌다
         const float32 width      = available.x - ( bScrollbar ? 0.0f : ImGui::GetStyle().ScrollbarSize );

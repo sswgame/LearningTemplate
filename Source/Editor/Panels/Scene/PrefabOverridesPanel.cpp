@@ -27,8 +27,6 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "prefab_editor";
-        /** @brief 처음 열 때의 크기(글자 수)입니다. */
-        static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 87.0f, 25.0f );
 
         PrefabOverridesPanel();
         ~PrefabOverridesPanel() override = default;
@@ -41,8 +39,7 @@ namespace sw::editor
         /** @brief 중첩 프리팹·서브 애셋 섹션을 그립니다. */
         void drawNestedPrefabSection();
         /** @brief 프리팹 오버라이드 테이블을 그립니다. */
-        void             drawOverrideTable();
-        EditorTextExtent getInitialPanelSize() const override { return kInitialPanelSize; }
+        void drawOverrideTable();
 
     private:
         PrefabOverridesViewModel _model;
@@ -61,9 +58,15 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( PrefabOverridesPanel, PrefabOverridesPanel::kPanelID, EditorPanelCategory::Tool, 1400 );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 87.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     // 도구 패널이지만 열린 채 시작한다 — 기본 도킹이 가운데 탭(Scene · Game 옆)에 붙여 떠 있는 창으로 화면을 덮지 않는다(`EditorDockLayout::applyDefaultDockLayout`).
     PrefabOverridesPanel::PrefabOverridesPanel()
-        : _model{}
+        : EditorPanel{ EditorPanelOpenState::Open, kInitialSize }
+        , _model{}
     {
     }
 

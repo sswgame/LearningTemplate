@@ -56,6 +56,29 @@ namespace sw::editor
         BottomFront, ///< 아래 영역의 앞 탭(Output Log). 한 패널만 쓴다 - 정하지 않으면 직전에 포커스를 받은 탭이 남아 배치 초기화가 새 프로세스와 달랐다
     };
 
+    /** @brief 패널을 만든 직후의 열림 상태입니다. 필요할 때 여는 도구는 `Closed` 입니다. */
+    enum class EditorPanelOpenState : uint8
+    {
+        Open,
+        Closed,
+    };
+
+    /**
+     * @struct EditorPanelSize
+     * @brief 떠 있는 창으로 처음 열 때의 크기입니다. 글자 칸 수 · 줄 수로 적으며(`EditorTextExtent` 와 같은 뜻, 픽셀 값은 만들 수 없다) 작업 영역의 90 % 까지로 잘립니다.
+     * @details 기본값이 있어야 한다. 크기를 정하지 않은 도구 창은 내용 크기로 열려서, Data Table 은 높이가 100 px 라 테이블이 보이지 않고 User Settings 는 값 입력란의 폭이 0 이 된다.
+     *          도킹된 창에는 적용되지 않는다. 패널이 생성자에 넘기며(언리얼 `SDockTab` 의 초기 크기 · 유니티 `EditorWindow.position` 자리), 패널마다 재정의하던 가상 함수와 크기 상수 쌍을 이것 하나로 둔다.
+     *          `EditorTextExtent` 는 뷰 헤더(`EditorChrome.h`)에 있어 이 헤더가 끌지 않는다 - 칸 · 줄 수만 들고 그릴 때 바꾼다.
+     */
+    struct EditorPanelSize
+    {
+        /** @brief 글자 칸 수 @p columns 와 줄 수 @p lines 로 크기를 적습니다. */
+        [[nodiscard]] static constexpr EditorPanelSize ofText( float32 columns, float32 lines ) { return EditorPanelSize{ columns, lines }; }
+
+        float32 _columns{ 85.0f }; ///< 크기를 정하지 않은 도구 창이 내용 크기(폭 0)로 열리지 않게 하는 기본값
+        float32 _lines{ 22.0f };
+    };
+
     /**
      * @class EditorPanel
      * @brief 도킹 가능한 ImGui 패널입니다. 파생 클래스는 drawContent() 만 구현합니다.
@@ -74,7 +97,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) EditorPanel: 제목, 크롬, 내용
         //    shutdown 은 GPU 리소스가 있는 패널만 재정의한다(렌더 전 패널 훅은 두지 않는다 — 재정의가 없는데 매 프레임 가상 호출로 돌았다)
-        //    처음 열림은 생성자 인자 하나가 정한다(필요할 때 여는 도구는 false)
+        //    처음 열림 · 처음 크기는 생성자 인자가 정한다(필요할 때 여는 도구는 `EditorPanelOpenState::Closed`)
         // ------------------------------------------------------------------------------
         /** @brief 패널 제목을 반환합니다. */
         virtual const utf8* getPanelTitle() const = 0;
@@ -196,9 +219,10 @@ namespace sw::editor
             _gatherNanoseconds += static_cast<uint64>( SystemMonotonicClock::get().nowNanoseconds() - startNanoseconds );
         }
 
-        /** @brief 기본 열림 상태로 에디터 패널을 만듭니다. */
-        explicit EditorPanel( bool bOpenByDefault = true )
-            : _bOpen{ bOpenByDefault }
+        /** @brief 에디터 패널을 만듭니다. 기본은 열린 채, 크기를 정하지 않은 기본 창 크기입니다. */
+        explicit EditorPanel( EditorPanelOpenState openState = EditorPanelOpenState::Open, EditorPanelSize initialSize = EditorPanelSize{} )
+            : _bOpen{ openState == EditorPanelOpenState::Open }
+            , _initialSize{ initialSize }
             , _bWindowFocused{ SW_FALSE }
             , _bContentDrawn{ SW_FALSE }
             , _bOpenedNotified{ SW_FALSE }
@@ -239,13 +263,6 @@ namespace sw::editor
          */
         virtual EditorPanelFlags getPanelFlags() const;
         /**
-         * @brief 떠 있는 창으로 처음 열 때의 크기입니다. 글자 칸 수 · 줄 수로 적으며(`EditorTextExtent`, 픽셀 값은 만들 수 없다) 작업 영역의 90 % 까지로 잘립니다.
-         * @details 기본값이 있어야 한다. 크기를 정하지 않은 도구 창은 내용 크기로 열려서, Data Table 은 높이가 100 px 라 테이블이 보이지 않고
-         *          User Settings 는 값 입력란의 폭이 0 이 된다. 도킹된 창에는 적용되지 않는다.
-         */
-        virtual EditorTextExtent getInitialPanelSize() const;
-
-        /**
          * @brief 다음 프레임을 곧 그리게 합니다(`EditorRenderViewSubsystem::requestAnimationFrame`) — 재생 · 애니메이션 중인 창이 에디터 유휴로 들지 않게 한다.
          * @details 패널 View 가 작업 공간 헤더(`EditorSubsystems.h` · `EditorRenderViewSubsystem`)를 보지 않게 기반이 창구를 둔다(`docs/agents/EditorUI.md` MVVM 계약). 에디터가 서 있을 때(그리기)만 부른다.
          */
@@ -267,19 +284,20 @@ namespace sw::editor
         }
 
     private:
-        bool    _bOpen; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        uint8   _bWindowFocused         : 1;
-        uint8   _bContentDrawn          : 1; ///< 마지막 draw 에서 내용을 그렸다(접히거나 가려지지 않았다)
-        uint8   _bOpenedNotified        : 1; ///< 이번 열림에 `onPanelOpened` 를 불렀다(`closeNow` 가 내린다)
-        uint8   _bDrawing               : 1; ///< `draw()` 안이다 — 여기서 닫히면 `onPanelClosed` 를 그 끝으로 미룬다
-        uint8   _bClosedWhileDrawing    : 1; ///< 이번 `draw()` 안에서 닫혔다
-        uint8   _bGatherTimed           : 1; ///< 이번 `draw()` 의 `gatherViewState` 시간을 잰다(`setGatherTimed`)
-        uint8   _bGatherGenerationValid : 1; ///< `_lastGatherGeneration` 이 한 번 이상 채워졌다
-        uint64  _gatherNanoseconds;          ///< `gatherViewState` 로 잰 시간(ns, `takeGatherNanoseconds` 가 비운다)
-        uint64  _lastGatherGeneration;       ///< 지난 모으기의 건너뛰기 세대
-        uint64  _skippedGatherCount;         ///< 세대가 같아 건너뛴 모으기 수
-        float32 _contentLineCount;           ///< 마지막으로 그린 draw 의 내용 영역 높이 / 글자 줄 높이
-        float32 _contentColumnCount;         ///< 마지막으로 그린 draw 의 내용 영역 폭 / 숫자 "0" 너비
-        uint32  _windowID;                   ///< 이 패널 창의 ImGui 창 id(`getWindowID`)
+        bool            _bOpen;       ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        EditorPanelSize _initialSize; ///< 떠 있는 창으로 처음 열 때의 크기(`draw` 가 `EditorChrome::setNextPanelSize` 로 넘긴다)
+        uint8           _bWindowFocused         : 1;
+        uint8           _bContentDrawn          : 1; ///< 마지막 draw 에서 내용을 그렸다(접히거나 가려지지 않았다)
+        uint8           _bOpenedNotified        : 1; ///< 이번 열림에 `onPanelOpened` 를 불렀다(`closeNow` 가 내린다)
+        uint8           _bDrawing               : 1; ///< `draw()` 안이다 — 여기서 닫히면 `onPanelClosed` 를 그 끝으로 미룬다
+        uint8           _bClosedWhileDrawing    : 1; ///< 이번 `draw()` 안에서 닫혔다
+        uint8           _bGatherTimed           : 1; ///< 이번 `draw()` 의 `gatherViewState` 시간을 잰다(`setGatherTimed`)
+        uint8           _bGatherGenerationValid : 1; ///< `_lastGatherGeneration` 이 한 번 이상 채워졌다
+        uint64          _gatherNanoseconds;          ///< `gatherViewState` 로 잰 시간(ns, `takeGatherNanoseconds` 가 비운다)
+        uint64          _lastGatherGeneration;       ///< 지난 모으기의 건너뛰기 세대
+        uint64          _skippedGatherCount;         ///< 세대가 같아 건너뛴 모으기 수
+        float32         _contentLineCount;           ///< 마지막으로 그린 draw 의 내용 영역 높이 / 글자 줄 높이
+        float32         _contentColumnCount;         ///< 마지막으로 그린 draw 의 내용 영역 폭 / 숫자 "0" 너비
+        uint32          _windowID;                   ///< 이 패널 창의 ImGui 창 id(`getWindowID`)
     };
 } // namespace sw::editor

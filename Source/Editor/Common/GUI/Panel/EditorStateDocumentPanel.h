@@ -33,8 +33,8 @@ namespace sw::editor
         }
 
     protected:
-        EditorStateDocumentPanel()
-            : EditorDocumentPanelBase{ false }
+        explicit EditorStateDocumentPanel( EditorPanelSize initialSize = EditorPanelSize{} )
+            : EditorDocumentPanelBase{ initialSize }
             , _mapCopyTextHash{}
         {
         }

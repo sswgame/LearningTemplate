@@ -74,8 +74,6 @@ namespace sw::editor
             static constexpr float32 kFrameCenterHeight = 1.0f;
             /// @brief 화면에 담을 반지름(미터)입니다.
             static constexpr float32 kFrameRadius = 2.0f;
-            /// @brief 뷰포트의 최소 높이(96 DPI 기준 픽셀)입니다. 창이 낮아도 이만큼은 그린다.
-            static constexpr float32 kMinViewportHeight = 200.0f;
 
             /** @brief 열린 클립 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const AnimationClipPreviewPanel* findOpenPanel()
@@ -114,7 +112,7 @@ namespace sw::editor
                          &AnimationClipPreviewPanelInternal::readPreviewSceneFrames, Render );
 
     AnimationClipPreviewPanel::AnimationClipPreviewPanel()
-        : EditorPreviewPanel{ EditorAssetType{ AnimationClip::kAssetType }, false }
+        : EditorPreviewPanel{ EditorAssetType{ AnimationClip::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
     {
     }
@@ -157,7 +155,7 @@ namespace sw::editor
             _model.syncBody( getPreviewScene(), getLoadedAssetPath() );
         drawClipInfo();
 
-        const float2 viewSize = computeViewportFillSize( AnimationClipPreviewPanelInternal::kMinViewportHeight * EditorThemeUtil::getDPIScale() );
+        const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
         EditorSelfTestMarks::record( "clip.previewScene" );
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );

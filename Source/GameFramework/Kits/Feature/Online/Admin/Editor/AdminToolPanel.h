@@ -30,9 +30,8 @@ namespace sw::editor
 
         AdminToolPanel();
 
-        const utf8*      getPanelTitle() const override { return kPanelTitle; }
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 96.0f, 45.0f ); }
-        void             drawContent() override;
+        const utf8* getPanelTitle() const override { return kPanelTitle; }
+        void        drawContent() override;
 
     private:
         void drawProviderBar();

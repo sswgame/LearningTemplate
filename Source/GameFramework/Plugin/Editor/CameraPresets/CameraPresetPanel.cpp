@@ -77,8 +77,6 @@ namespace sw::editor
     {
         struct CameraPresetPanelInternal
         {
-            /// @brief 뷰포트의 최소 높이(96 DPI 기준 픽셀)입니다.
-            static constexpr float32 kMinViewportHeight = 160.0f;
             /// @brief 프리셋 목록의 높이(줄 수)입니다.
             static constexpr float32 kListRowCount = 6.0f;
 
@@ -121,7 +119,7 @@ namespace sw::editor
                          &CameraPresetPanelInternal::readSelectedIndex, Simulation );
 
     CameraPresetPanel::CameraPresetPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
     {
     }
@@ -182,7 +180,7 @@ namespace sw::editor
         }
 
         applySelectedPresetToViewport();
-        const float2 viewSize = computeViewportFillSize( CameraPresetPanelInternal::kMinViewportHeight * EditorThemeUtil::getDPIScale() );
+        const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }

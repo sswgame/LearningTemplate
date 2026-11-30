@@ -120,7 +120,7 @@ namespace sw::editor
                          &SourceControlChangesPanelInternal::readDetailLines, Simulation );
 
     SourceControlChangesPanel::SourceControlChangesPanel()
-        : EditorPanel( false )
+        : EditorPanel( EditorPanelOpenState::Closed )
         , _selectedPath{}
         , _revertPath{}
         , _bOpenRevert{ SW_FALSE }

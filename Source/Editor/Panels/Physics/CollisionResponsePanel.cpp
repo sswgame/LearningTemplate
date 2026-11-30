@@ -72,7 +72,7 @@ namespace sw::editor
     SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponsePanelInternal::kPanelOrder );
 
     CollisionResponsePanel::CollisionResponsePanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, false )
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus )
         , _model{}
         , _bOpenRequested{ SW_FALSE }
         , _reserved{ 0 }

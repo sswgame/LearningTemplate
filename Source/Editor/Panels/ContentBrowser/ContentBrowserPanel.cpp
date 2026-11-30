@@ -597,7 +597,7 @@ namespace sw::editor
                     EditorWidgets::drawSelectable( { assetID.c_str(), false, EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } );
                     if ( EditorInputGUI::wasItemDoubleClicked() )
                         (void)ContentBrowserViewModel::openAsset( assetID ); // 실패는 openPath 가 알린다
-                    EditorWidgets::drawAssetDragSource( assetID.c_str() );
+                    EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( assetID.c_str() ) );
                 }
                 else
                 {
@@ -1347,7 +1347,7 @@ namespace sw::editor
                             if ( EditorInputGUI::wasItemDoubleClicked() )
                                 _model.openAsset( entry );
                             // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
-                            EditorWidgets::drawAssetDragSource( entry._relativePath.c_str(), true );
+                            EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str(), EditorDragItemID::AllowNull ) );
                             if ( entry._bIsDirectory )
                             {
                                 recordFolderDropRect( entry );
@@ -1425,7 +1425,7 @@ namespace sw::editor
                     EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                     drawAssetContextMenu( entry );
                     // 폴더도 끌기 원본이다(타일 보기와 같다)
-                    EditorWidgets::drawAssetDragSource( entry._relativePath.c_str() );
+                    EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str() ) );
                     if ( entry._bIsDirectory )
                     {
                         recordFolderDropRect( entry );

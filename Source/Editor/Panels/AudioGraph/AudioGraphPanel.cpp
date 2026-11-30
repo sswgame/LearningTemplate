@@ -52,14 +52,10 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "audiograph";
-        /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
-        static constexpr float32 kInitialTextWidth  = 147.0f;
-        static constexpr float32 kInitialTextHeight = 34.0f;
 
         AudioGraphPanel();
 
-        const utf8*      getPanelTitle() const override { return "Audio Graph"; }
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialTextWidth, kInitialTextHeight ); }
+        const utf8* getPanelTitle() const override { return "Audio Graph"; }
         /** @brief 검사를 통과하면 연 문서에 씁니다. 실패하면 쓰지 않고 false 입니다(사본은 남는다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
@@ -105,8 +101,6 @@ namespace sw::editor
             static constexpr string_view kClipboardKind = "AudioGraph";
             /** @brief 핀 타입 하나(소리 신호)만 쓴다 — 어느 출력이든 어느 입력에 이을 수 있다. */
             static constexpr uint32 kSignalPinType = 0;
-            /** @brief 캔버스가 차지하는 폭의 비율입니다(나머지는 인스펙터). */
-            static constexpr float32 kCanvasWidthRatio = 0.66f;
         };
     } // namespace
 } // namespace sw::editor
@@ -115,8 +109,13 @@ namespace sw::editor
 {
     namespace ed = ax::NodeEditor;
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     AudioGraphPanel::AudioGraphPanel()
-        : EditorDocumentPanel( EditorAssetType{ AudioClipData::kAssetType }, false )
+        : EditorDocumentPanel( EditorAssetType{ AudioClipData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
         , _model{}
         , _nodeGraph{}
         , _graphGrid{}
@@ -423,7 +422,7 @@ namespace sw::editor
             return;
         }
         drawToolbar();
-        const float32 canvasWidth = ImGui::GetContentRegionAvail().x * AudioGraphPanelInternal::kCanvasWidthRatio;
+        const float32 canvasWidth = ImGui::GetContentRegionAvail().x * EditorNodeGraph::kSplitCanvasWidthRatio;
         drawCanvas( canvasWidth );
         ImGui::SameLine();
         drawInspector();

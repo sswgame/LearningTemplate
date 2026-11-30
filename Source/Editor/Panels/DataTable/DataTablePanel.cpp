@@ -86,7 +86,7 @@ namespace sw::editor
                               &DataTablePanelInternal::readGameDataRowCount, nullptr, Simulation );
 
     DataTablePanel::DataTablePanel()
-        : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
+        : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _model{ getDocumentEditRecorder(), getDocumentCommandStack() } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
         , _localizationFilter{}
         , _newKeyBuffer{}

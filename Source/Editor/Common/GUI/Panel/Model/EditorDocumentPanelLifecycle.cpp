@@ -43,8 +43,8 @@ namespace sw::editor
         EditorDocumentPanel::restoreFocusAfterCancel( editor::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
-    EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& kind, bool bLoadOnOpen )
-        : EditorDocumentPanelBase{ false }
+    EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+        : EditorDocumentPanelBase{ initialSize }
         , _kind{ kind }
         , _loadedAssetPath{}
         , _pendingFocusPath{}
@@ -67,7 +67,7 @@ namespace sw::editor
         , _bMovedUnsaved{ SW_FALSE }
         , _reserved{ 0 }
     {
-        if ( bLoadOnOpen == false )
+        if ( loadPolicy == EditorDocumentLoadPolicy::OnFocus )
             _bLoaded = SW_TRUE;
         // 열린 문서의 에셋을 옮기면 경로가 따라가고, 글을 고친 참조 문서는 다시 읽는다 — 옛 id 로 남으면 다음 저장이 옛 자리에 파일을 다시 만들거나 고친 참조를 덮는다(감사 P0-4).
         EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 작업 공간 없는 패널 테스트는 옮김도 없다

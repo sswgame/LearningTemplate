@@ -64,7 +64,10 @@ namespace sw::editor
             {
                 HierarchyViewModel& viewModel = HierarchyViewModel::get();
                 // 끌기는 `{GameObject, id}` 한 형식이다 — 씬 뷰 · 인스펙터 칸도 같은 종류로 받는다.
-                (void)EditorInputGUI::beginDragSource( EditorDragPayload{ EditorPayloadKind::GameObject, entry._id }, entry._name.c_str() ); // 시작했는지는 쓰지 않는다
+                EditorInputGUI::beginDragSource( {
+                    EditorDragPayload{ EditorPayloadKind::GameObject, entry._id },
+                    entry._name.c_str()
+                } );
 
                 EditorDropResult objectDrop{};
                 if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::GameObject }, nullptr, EditorDropPhase::Hover }, objectDrop ) )

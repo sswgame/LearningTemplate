@@ -337,7 +337,7 @@ namespace sw::editor
                          &MaterialPanelInternal::readModifiedPropertyCount, Simulation );
 
     MaterialPanel::MaterialPanel()
-        : EditorPreviewPanel{ EditorAssetType{ Material::kAssetType }, false }
+        : EditorPreviewPanel{ EditorAssetType{ Material::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
     {
         _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)

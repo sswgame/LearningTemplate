@@ -49,7 +49,6 @@ namespace sw::editor
         /** @brief 모듈별 그룹 또는 평면 모드로 변수 테이블을 그립니다. */
         void drawVariableTable( const vector<GlobalVariableInfo*>& listFiltered );
         /** @brief 기본 창 크기를 반환합니다. */
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( 91.0f, 25.0f ); }
         /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 세션 프리셋 문서 하나입니다(`GlobalVariablesViewModel::collectFilesToSave`). */

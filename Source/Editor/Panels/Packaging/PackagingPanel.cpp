@@ -30,8 +30,6 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. */
         static constexpr const utf8* kPanelID = "packaging";
-        /** @brief 처음 열 때의 크기(글자 수)입니다. */
-        static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 96.0f, 27.0f );
 
         /** @brief 패키징 창을 만듭니다(닫힌 채 시작한다). */
         PackagingPanel();
@@ -42,7 +40,6 @@ namespace sw::editor
         void drawContent() override;
         /** @brief 필요할 때 여는 도구라 닫힌 채 시작합니다. */
         /** @brief 처음 열 때의 크기입니다(96 DPI 기준). */
-        EditorTextExtent getInitialPanelSize() const override { return kInitialPanelSize; }
         /** @brief 도는 패키징을 끝냅니다(모듈이 언로드되기 전). */
         void shutdown() override;
 
@@ -134,8 +131,13 @@ namespace sw::editor
     SW_AUTOMATION_WALL_WATCH( editorPackagingLiveLineCount, "Editor.PackagingLiveLineCount", "Packaging window: output lines received this run before the packaging finished",
                               &PackagingPanelInternal::readPackagingLiveLineCount, &PackagingPanelInternal::readPackagingActivity, Simulation );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     PackagingPanel::PackagingPanel()
-        : EditorPanel( false ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _model{}
     {
     }

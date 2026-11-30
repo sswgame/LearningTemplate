@@ -50,8 +50,6 @@ namespace sw::editor
             static constexpr float32 kCustomizationReserve = 150.0f; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
             static constexpr float32 kUVDragSpeed          = 0.002f; ///< 체액 경로 점을 끄는 빠르기(UV)
             static constexpr float32 kFillWidth            = -1.0f;  ///< ImGui 다음 칸 폭 "남은 폭 모두"
-            /** 외형 탭은 데이터 줄 · 내보내기 · 선택 · 슬롯 · 꾸미기 값을 한 화면에 둔다. 기본 크기(85x22 칸)는 슬롯 줄이 창 밖에 남는다. */
-            static constexpr EditorTextExtent kInitialPanelSize = EditorTextExtent::ofText( 101.0f, 47.0f );
 
             /** @brief 입력칸 글 버퍼입니다(별칭 · 묶음 — 그리기마다 데이터 값으로 채우고 놓을 때 쓴다). */
             using TextBuffer = fixed_string<constant::buffer::kMax128>;
@@ -118,11 +116,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    EditorTextExtent CharacterEditorPanel::getInitialPanelSize() const
-    {
-        return CharacterEditorPanelInternal::kInitialPanelSize;
-    }
-
     void CharacterEditorPanel::drawDocumentContent()
     {
         using PackDataState = CharacterEditorViewModel::PackDataState;

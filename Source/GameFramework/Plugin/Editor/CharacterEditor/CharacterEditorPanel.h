@@ -87,9 +87,7 @@ namespace sw::editor
 
         CharacterEditorPanel();
 
-        const utf8* getPanelTitle() const override { return "Character Editor"; }
-        /** @brief 외형 탭이 한 화면에 들어가는 크기입니다. 몸통은 View(.cpp)에 둔다 — 이 헤더를 Model 반쪽이 include 하므로 창 틀 값(EditorChrome.h)을 끌어오지 않게 한다. */
-        EditorTextExtent   getInitialPanelSize() const override;
+        const utf8*        getPanelTitle() const override { return "Character Editor"; }
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */

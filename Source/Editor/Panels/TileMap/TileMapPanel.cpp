@@ -42,9 +42,6 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "tile_map";
-        /** @brief 처음 패널 크기를 정하는 글 칸 수입니다(폭 · 높이). */
-        static constexpr float32 kInitialTextWidth  = 131.0f;
-        static constexpr float32 kInitialTextHeight = 33.0f;
 
         /** @brief 타일맵 도구를 생성합니다. */
         TileMapPanel();
@@ -75,7 +72,6 @@ namespace sw::editor
 
     protected:
         /** @brief 왼쪽 도구 영역과 오른쪽 캔버스가 나란히 들어갈 크기로 엽니다. */
-        EditorTextExtent getInitialPanelSize() const override { return EditorTextExtent::ofText( kInitialTextWidth, kInitialTextHeight ); }
 
     private:
         using PaintLayer = TileMapViewModel::PaintLayer;
@@ -171,8 +167,13 @@ namespace sw::editor
                          &TileMapPanelInternal::readDataCells, Simulation );
     SW_AUTOMATION_WATCH( editorTileMapTool, "Editor.TileMapTool", "TileMapPaintTool name of the Tile Map Tool paint tool", &TileMapPanelInternal::readPaintTool, Simulation );
 
+    namespace
+    {
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+    } // namespace
+
     TileMapPanel::TileMapPanel()
-        : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, false }
+        : EditorDocumentPanel{ EditorAssetType{ TileMapXMLData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _document{}
         , _atlasThumbnail{}
         , _canvasView{}

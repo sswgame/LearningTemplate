@@ -89,8 +89,6 @@ namespace sw::editor
         {
             /// @brief 화면에 담을 반지름(미터)입니다 — 효과는 원점에 서고, 표본 효과의 불꽃이 1 m 남짓 솟는다.
             static constexpr float32 kFrameRadius = 1.5f;
-            /// @brief 뷰포트의 최소 높이(96 DPI 기준 픽셀)입니다. 창이 낮아도 이만큼은 그린다.
-            static constexpr float32 kMinViewportHeight = 160.0f;
             /// @brief 방출기 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
             static constexpr float32 kEditorColumns = 48.0f;
 
@@ -205,7 +203,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorVFXPreviewHasTarget, "Editor.VFXPreviewHasTarget", "1 when the VFX Preview scene has a character target the effect rides on", &VFXPreviewPanelInternal::readHasTarget, Simulation );
 
     VFXPreviewPanel::VFXPreviewPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _model{}
         , _grid{}
         , _autoReloadCount{ 0 }
@@ -355,7 +353,7 @@ namespace sw::editor
             _model.syncPlayback( getPreviewScene(), ImGui::GetIO().DeltaTime );
         }
         // 왼쪽은 미리보기, 오른쪽은 고른 방출기의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
-        float2        viewSize    = computeViewportFillSize( VFXPreviewPanelInternal::kMinViewportHeight * EditorThemeUtil::getDPIScale() );
+        float2        viewSize    = computeViewportFillSize();
         const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( VFXPreviewPanelInternal::kEditorColumns, 0.0f ) ).x;
         const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
         if ( bSideBySide )
