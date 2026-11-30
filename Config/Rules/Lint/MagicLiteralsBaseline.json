@@ -32,7 +32,6 @@
     "Source/Core/File/FileUtil.h": {"integer": 1},
     "Source/Core/File/PlatformFileUtil.cpp": {"minus-one": 1, "integer": 5},
     "Source/Core/File/Posix/PosixPlatformFileSystem.cpp": {"integer": 9},
-    "Source/Core/Hash/HashUtil.h": {"integer": 2, "hex": 3},
     "Source/Core/Hash/SecureUtil.h": {"integer": 7, "hex": 4},
     "Source/Core/Log/Backend/AsyncLogBackend.cpp": {"minus-one": 1, "integer": 6},
     "Source/Core/Log/Backend/AsyncLogBackend.h": {"integer": 1},
