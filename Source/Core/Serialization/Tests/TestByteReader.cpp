@@ -211,7 +211,7 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
     SW_EXPECT_EQUAL( 7u, reader.readUint32() );
     unsignedValue = reader.readVarUint();
     SW_REQUIRE_FALSE( reader.hasOverflowed() );
-    signedValue = reader.readVarInt32();
+    signedValue = reader.readVarInt<int32>();
     SW_REQUIRE_FALSE( reader.hasOverflowed() );
     text = reader.readString();
     SW_REQUIRE_FALSE( reader.hasOverflowed() );

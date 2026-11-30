@@ -26,6 +26,19 @@ namespace sw
     /** @brief 부른 쪽이 쥔 소리 자리(에미터) 하나의 번호입니다(`postEventHeld`). 없으면 0 입니다. */
     using SoundEmitterID = TypedID<struct SoundEmitterIDTag, uint64>;
 
+    /**
+     * @brief 이벤트 하나를 낼 자리입니다(`ISoundPlayer::postEvent`). 자리 칸이 모두 비면 2D(공간화 없음)입니다.
+     * @details Wwise `PostEvent( event, gameObject )` 처럼 입구는 하나이고 자리는 인자다(언리얼은 `PlaySound2D` · `SpawnSoundAtLocation` · `SpawnSoundAttached` 로 나눈다).
+     *          `_pTarget` 과 `_position` 을 함께 채우면 단언이다.
+     */
+    struct PostEventDesc
+    {
+        hashed_string    _eventName;
+        optional<float3> _position{}; ///< 월드 위치 하나에서 내는 원샷(따라 움직이지 않는다)
+        /** @brief 이 오브젝트의 에미터(`AudioEmitterComponent`)에서 내 오브젝트를 따라 움직입니다. 에미터가 없으면 데이터 결함이라 오류를 남기고 0 입니다. */
+        GameObject* _pTarget{ nullptr };
+    };
+
     /** @class ISoundPlayer @brief 소리를 오디오 엔진에 넘기는 쪽입니다. 게임 스레드에서 부릅니다. */
     class SW_API ISoundPlayer
     {
@@ -51,15 +64,8 @@ namespace sw
         [[nodiscard]] virtual bool loadEvents( const AssetID& assetID ) = 0;
         /** @brief 이벤트 라이브러리를 내립니다. */
         virtual void unloadEvents( string_view path ) = 0;
-        /** @brief 이벤트를 2D(공간화 없음)로 냅니다. */
-        virtual SoundPlayingID postEvent( const hashed_string& eventName ) = 0;
-        /** @brief 이벤트를 월드 위치 하나에서 냅니다(따라 움직이지 않는 원샷). */
-        virtual SoundPlayingID postEventAt( const hashed_string& eventName, const float3& position ) = 0;
-        /**
-         * @brief 이벤트를 오브젝트 @p target 의 에미터(`AudioEmitterComponent`)에서 냅니다 — 오브젝트를 따라 움직인다.
-         * @details 에미터가 없으면 데이터 결함이라 오류를 남기고 0 이다(화면 소리로 몰래 바꾸지 않는다).
-         */
-        virtual SoundPlayingID postEventOn( GameObject& target, const hashed_string& eventName ) = 0;
+        /** @brief 이벤트를 @p desc 의 자리(2D · 월드 위치 · 오브젝트 에미터)에서 냅니다. 엔진이 없으면 0 입니다. */
+        virtual SoundPlayingID postEvent( const PostEventDesc& desc ) = 0;
         /** @brief @p object 의 소리 자리(에미터) 모두에 이 파라미터 값을 겁니다. 반복 소리(바람 · 마찰 · 엔진)의 크기 · 음높이를 게임 값이 움직입니다. */
         virtual void setObjectParameter( const GameObject& object, const hashed_string& name, float32 value ) = 0;
         /** @brief 전역 게임 파라미터(RTPC)를 겁니다. 라이브러리의 범위로 묶고 `_seekSpeed` 로 따라갑니다. 날씨 · 시간대처럼 자리 없는 값이 2D 소리를 움직입니다. */

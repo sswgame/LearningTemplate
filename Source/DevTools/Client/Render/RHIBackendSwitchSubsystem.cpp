@@ -275,8 +275,8 @@ namespace sw
         GlobalVariableInfo* pBackendVariable = RHIBackendSwitchSubsystemInternal::findBackendVariable();
         if ( pBackendVariable == nullptr )
             return false;
-        // 메뉴 · 콘솔이 쓰는 setValueAsInt 로 가야 변경 콜백(onBackendVariableChanged)이 받는다.
-        pBackendVariable->setValueAsInt( static_cast<int32>( backend ) );
+        // 메뉴 · 콘솔이 쓰는 setValue<int32> 로 가야 변경 콜백(onBackendVariableChanged)이 받는다.
+        pBackendVariable->setValue<int32>( static_cast<int32>( backend ) );
         return true;
     }
 #endif
@@ -296,7 +296,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.BackendSwapStaticModules", "gv_rhiBackend: this build links one RHI backend statically (SW_STATIC_MODULES) - it cannot switch to %#; restart a desktop Dev build to change backends",
                              RHI::getBackendTypeName( requestedBackend ) );
-            (void)pInfo->setValueAsIntWithoutNotify( static_cast<int32>( pRHI->getCommittedBackend() ) );
+            (void)pInfo->setValueWithoutNotify<int32>( static_cast<int32>( pRHI->getCommittedBackend() ) );
         }
 #endif
     }

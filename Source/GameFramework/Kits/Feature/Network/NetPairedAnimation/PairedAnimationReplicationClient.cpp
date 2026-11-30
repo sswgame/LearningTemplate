@@ -105,7 +105,7 @@ namespace sw
 
     uint64 PairedAnimationReplicationClient::readHoldKey( NetPairedAnimationMessage::SessionState, BitReader& body ) const
     {
-        return body.readVarUint32();
+        return body.readVarUint<uint32>();
     }
 
     uint64 PairedAnimationReplicationClient::readHoldKey( NetPairedAnimationMessage::SessionEnd, BitReader& body ) const
@@ -137,7 +137,7 @@ namespace sw
         (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
-        (void)body.readVarUint32();          // 보류의 열쇠 — 상태 안의 세션 번호가 원본이다
+        (void)body.readVarUint<uint32>();    // 보류의 열쇠 — 상태 안의 세션 번호가 원본이다
         PairedAnimationNetState state{};
         if ( PairedAnimationNetState::read( body, state ) == false || body.readEnd() == false )
             return NetHandleResult::Malformed;

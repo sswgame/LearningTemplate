@@ -825,7 +825,8 @@ namespace sw
         _offset   = _dataSize;
     }
 
-    uint64 Archive::readVarUint()
+    template <>
+    uint64 Archive::readVarUint<uint64>()
     {
         uint64 value = 0;
         if ( _bError == SW_TRUE || _pData == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
@@ -843,13 +844,14 @@ namespace sw
         return value;
     }
 
-    uint32 Archive::readVarUint32()
+    template <>
+    uint32 Archive::readVarUint<uint32>()
     {
         // 범위 밖을 조용히 자르지 않는다. 자르면 망가진 아카이브가 **거부되는 대신 엉뚱하게
         // 읽힌다.** readPooledString 의 `poolID >= getCount()` 검사는 0x1'0000'0000+n 이 n 으로
         // 잘린 뒤라 통과해 버린다. 되감을 오프셋이 있으므로 읽기 전 자리를 기억해 둔다.
         const uint64 startOffset = _offset;
-        const uint64 val64       = readVarUint();
+        const uint64 val64       = readVarUint<uint64>();
         if ( _bError == SW_TRUE )
             return 0;
         uint32 value = 0;
@@ -862,7 +864,8 @@ namespace sw
         return value;
     }
 
-    int64 Archive::readVarInt()
+    template <>
+    int64 Archive::readVarInt<int64>()
     {
         int64 value = 0;
         if ( _bError == SW_TRUE || _pData == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
@@ -880,10 +883,11 @@ namespace sw
         return value;
     }
 
-    int32 Archive::readVarInt32()
+    template <>
+    int32 Archive::readVarInt<int32>()
     {
         const uint64 startOffset = _offset;
-        const int64  val64       = readVarInt();
+        const int64  val64       = readVarInt<int64>();
         if ( _bError == SW_TRUE )
             return 0;
         int32 value = 0;

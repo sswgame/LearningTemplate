@@ -169,7 +169,7 @@ namespace sw
         using Internal = HousingReplicationInternal;
         PendingEdit edit;
         edit._connectionID = context._connectionID;
-        edit._requestID    = body.readVarUint32();
+        edit._requestID    = body.readVarUint<uint32>();
         edit._plotHash     = body.readVarUint();
         edit._op           = body.readEnum<decltype( edit._op )>( Internal::kOpBits );
         if ( body.hasOverflowed() )
@@ -183,10 +183,10 @@ namespace sw
                 edit._mode = body.readBool() ? HousingPlacementMode::Free : HousingPlacementMode::Grid;
                 break;
             case HousingEditOp::Remove:
-                edit._placementID = body.readVarUint32();
+                edit._placementID = body.readVarUint<uint32>();
                 break;
             case HousingEditOp::Move:
-                edit._placementID = body.readVarUint32();
+                edit._placementID = body.readVarUint<uint32>();
                 if ( Internal::readTransform( body, edit._transform ) == false )
                     return NetHandleResult::Malformed;
                 edit._mode = body.readBool() ? HousingPlacementMode::Free : HousingPlacementMode::Grid;
@@ -731,14 +731,14 @@ namespace sw
         if ( body.hasOverflowed() )
             return NetHandleResult::Malformed;
         op._funds           = body.readVarInt();
-        op._nextPlacementID = body.readVarUint32();
+        op._nextPlacementID = body.readVarUint<uint32>();
         uint32 removedCount = 0;
         removedCount        = body.readCount( Internal::kMaxDeltaEntries );
         if ( body.hasOverflowed() )
             return NetHandleResult::Malformed;
         op._listRemovedID.reserve( removedCount );
         for ( uint32 index = 0; index < removedCount && body.hasOverflowed() == false; ++index )
-            op._listRemovedID.push_back( body.readVarUint32() );
+            op._listRemovedID.push_back( body.readVarUint<uint32>() );
         uint32 upsertCount = 0;
         upsertCount        = body.readCount( Internal::kMaxDeltaEntries );
         if ( body.hasOverflowed() )
@@ -747,9 +747,9 @@ namespace sw
         for ( uint32 index = 0; index < upsertCount; ++index )
         {
             DeltaPlacement placement;
-            placement._placementID = body.readVarUint32();
+            placement._placementID = body.readVarUint<uint32>();
             placement._partHash    = body.readVarUint();
-            placement._partVersion = body.readVarInt32();
+            placement._partVersion = body.readVarInt<int32>();
             if ( Internal::readTransform( body, placement._transform ) == false )
                 return NetHandleResult::Malformed;
             op._listUpsert.push_back( placement );

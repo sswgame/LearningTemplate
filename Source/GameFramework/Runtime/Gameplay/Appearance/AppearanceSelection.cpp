@@ -241,7 +241,7 @@ namespace sw
              */
             [[nodiscard]] static bool readValues( BitReader& reader, const CustomizationSchemaDef* pSchema, CustomizationValueSet& outValues )
             {
-                const uint32 schemaVersion = reader.readVarUint32();
+                const uint32 schemaVersion = reader.readVarUint<uint32>();
                 uint32       count         = 0;
                 if ( readVarCount( reader, count ) == false )
                     return false;
@@ -699,7 +699,7 @@ namespace sw
         Internal::collectBodyNames( database, listBodyName );
 
         outSelection._basePresetID = Internal::findByHash( reader.readUint32(), listPresetID );
-        outSelection._seed         = reader.readVarUint32();
+        outSelection._seed         = reader.readVarUint<uint32>();
         outSelection._schema       = Internal::findByHash( reader.readUint32(), listSchemaID );
         outSelection._bodyType     = Internal::findByHash( reader.readUint32(), listBodyName );
         outSelection._bodyShape    = Internal::findByHash( reader.readUint32(), listBodyName );

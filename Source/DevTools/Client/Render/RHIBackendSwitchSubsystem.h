@@ -67,7 +67,7 @@ namespace sw
         bool isSwapPending() const;
 #if SW_WITH_DYNAMIC_MODULES
         /**
-         * @brief 백엔드 교체를 요청합니다 — 메뉴 · 콘솔과 같은 길(`gv_rhiBackend` 의 `setValueAsInt` → 변경 콜백)이며, 적용은 이 프레임 끝의 모듈 관리자입니다.
+         * @brief 백엔드 교체를 요청합니다 — 메뉴 · 콘솔과 같은 길(`gv_rhiBackend` 의 `setValue<int32>` → 변경 콜백)이며, 적용은 이 프레임 끝의 모듈 관리자입니다.
          * @details 동적 모듈 구성에만 있다 — 정적 모듈 구성(`SW_STATIC_MODULES`)은 백엔드 하나를 Engine 에 링크해 교체할 곳이 없다. 그 구성에는 시나리오 단계 `SwapBackend` 도
          *          등록되지 않아, 그 단계를 쓴 시나리오는 불러올 때 "unknown step" 오류로 멈춘다(조용히 지지 않는다).
          * @return 요청했으면(이미 그 백엔드이면 요청 없이도) true 입니다. 변수를 찾지 못하면 false 입니다.

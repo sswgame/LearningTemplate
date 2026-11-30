@@ -57,7 +57,7 @@ namespace sw
     expected<void> FormatDesc::check( BitReader& reader ) const
     {
         const uint32 tag     = reader.readUint32();
-        const uint32 version = reader.readVarUint32();
+        const uint32 version = reader.readVarUint<uint32>();
         if ( reader.hasOverflowed() )
             return unexpected( Error{ ErrorKind::InvalidArgument, kFormatHeadCut } );
         return check( tag, version );
@@ -81,7 +81,7 @@ namespace sw
 
     bool FormatDesc::readVersion( BitReader& reader ) const
     {
-        const uint32 version = reader.readVarUint32();
+        const uint32 version = reader.readVarUint<uint32>();
         return reader.hasOverflowed() == false && version == _version;
     }
 

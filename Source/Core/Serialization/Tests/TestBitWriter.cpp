@@ -120,9 +120,9 @@ SW_TEST_CASE( BitStreamTest, BitReaderRejectsNonFiniteFloatsAndTruncatedVarUint3
     varWriter.writeVarUint( 0xFFFFFFFFull );
     varWriter.writeVarUint( 0x100000005ull ); // 잘라 읽으면 5 가 된다
     BitReader varReader( varWriter.getBytes().data(), varWriter.getByteCount() );
-    SW_EXPECT_EQUAL( 0xFFFFFFFFu, varReader.readVarUint32() );
+    SW_EXPECT_EQUAL( 0xFFFFFFFFu, varReader.readVarUint<uint32>() );
     SW_EXPECT_FALSE( varReader.hasOverflowed() );
-    SW_EXPECT_EQUAL( 0u, varReader.readVarUint32() );
+    SW_EXPECT_EQUAL( 0u, varReader.readVarUint<uint32>() );
     SW_EXPECT_TRUE( varReader.hasOverflowed() );
 }
 

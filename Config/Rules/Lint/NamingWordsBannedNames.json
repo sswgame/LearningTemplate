@@ -4611,6 +4611,17 @@
     "createGPUVertexBuffer": "IRHIDevice::createBuffer(RHIBufferDesc{ _kind = GPUVertex }) — 버퍼 생성 입구는 하나(2026-12-01)",
     "createIndexBuffer": "IRHIDevice::createBuffer(RHIBufferDesc{ _kind = Index }) — 버퍼 생성 입구는 하나(2026-12-01)",
     "createReadbackBuffer": "IRHIDevice::createBuffer(RHIBufferDesc{ _kind = Readback }) — 버퍼 생성 입구는 하나(2026-12-01)",
+    "postEventOn": "ISoundPlayer::postEvent( PostEventDesc{ name, {}, &target } ) — 이벤트 내기는 입구 하나, 자리는 Desc 칸(2026-12-01)",
+    "sendRefresh": "AdminToolSubsystem::send( { method, request, NetIdempotencyKey{}, ReplyRoute::Refresh } ) — 보내기는 입구 하나(2026-12-01)",
+    "setValueAsBool": "GlobalVariableInfo::setValue<bool> — 값 쓰기는 형식 인자 템플릿 하나(2026-12-01)",
+    "setValueAsInt": "GlobalVariableInfo::setValue<int32> — 값 쓰기는 형식 인자 템플릿 하나(2026-12-01)",
+    "setValueAsIntWithoutNotify": "GlobalVariableInfo::setValueWithoutNotify<int32>(2026-12-01)",
+    "setValueAsFloat": "GlobalVariableInfo::setValue<float32> — 값 쓰기는 형식 인자 템플릿 하나(2026-12-01)",
+    "setValueAsString": "GlobalVariableInfo::setValue<string_view> — 값 쓰기는 형식 인자 템플릿 하나(2026-12-01)",
+    "readVarUint32": "readVarUint<uint32> — 가변 정수 읽기는 형식 인자 템플릿 하나(바이트 꼴은 같다, 2026-12-01)",
+    "readVarUint31": "readVarUint<int32> — 0 ~ INT32_MAX 를 int32 로(2026-12-01)",
+    "readVarUint63": "readVarUint<int64> — 0 ~ INT64_MAX 를 int64 로(2026-12-01)",
+    "readVarInt32": "readVarInt<int32> — 지그재그 가변 정수 읽기는 형식 인자 템플릿 하나(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

@@ -748,7 +748,7 @@ namespace sw
     {
         (void)context;
         BitReader&        reader = body;
-        const uint32      tick   = reader.readVarUint32();
+        const uint32      tick   = reader.readVarUint<uint32>();
         vector<MMOEntity> listEntered; // 끝까지 읽고 남는 비트가 없을 때만 적용한다 — 깨진 메시지의 앞부분이 보이는 목록에 들지 않게
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
@@ -806,7 +806,7 @@ namespace sw
         vector<uint32> listLeft;
         listLeft.reserve( count );
         for ( uint32 index = 0; index < count && reader.hasOverflowed() == false; ++index )
-            listLeft.push_back( reader.readVarUint32() );
+            listLeft.push_back( reader.readVarUint<uint32>() );
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
         for ( const uint32 entityID : listLeft )
@@ -835,7 +835,7 @@ namespace sw
     {
         (void)context;
         BitReader&   reader = body;
-        const uint32 tick   = reader.readVarUint32();
+        const uint32 tick   = reader.readVarUint<uint32>();
         if ( reader.hasOverflowed() )
             return NetHandleResult::Malformed;
         vector<MMOEntity> listUpdate; // 끝까지 읽고 남는 비트가 없을 때만 적용한다

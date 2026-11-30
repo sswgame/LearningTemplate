@@ -1001,7 +1001,7 @@ namespace sw
                 const UserSettingOption& option = def._listOption[*optionIndex];
                 if ( option._targetValue.empty() == false )
                     return pVariable->setValueFromString( option._targetValue );
-                return pVariable->setValueAsInt( static_cast<int32>( *optionIndex ) );
+                return pVariable->setValue<int32>( static_cast<int32>( *optionIndex ) );
             }
             case UserSettingTargetKind::Handler:
             {

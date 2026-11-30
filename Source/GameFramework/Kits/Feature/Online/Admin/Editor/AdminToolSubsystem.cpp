@@ -139,7 +139,7 @@ namespace sw::editor
 
     void AdminToolSubsystem::requestLookup( AccountID accountID )
     {
-        send( AdminMethod::LookupAccount::kID, makeLookupRequest( accountID ), NetIdempotencyKey{} );
+        send( { AdminMethod::LookupAccount::kID, makeLookupRequest( accountID ) } );
     }
 
     void AdminToolSubsystem::requestAdjust( AccountID accountID, string_view assetID, int64 amount, bool bRefund, string_view memo )
@@ -150,7 +150,7 @@ namespace sw::editor
         request._amount    = amount;
         request._bRefund   = bRefund ? SW_TRUE : SW_FALSE;
         request._memo      = string( memo );
-        send( AdminMethod::AdjustAsset::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::AdjustAsset::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestSanction( AccountID accountID, ServiceSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo )
@@ -166,7 +166,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::SetSanction::kID );
             return;
         }
-        send( AdminMethod::SetSanction::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::SetSanction::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestAudit( string_view subjectPrefix )
@@ -174,12 +174,12 @@ namespace sw::editor
         AdminRequest request;
         request._subject  = string( subjectPrefix );
         request._maxCount = kAuditRequestCount;
-        send( AdminMethod::ListAudit::kID, request, NetIdempotencyKey{} );
+        send( { AdminMethod::ListAudit::kID, std::move( request ) } );
     }
 
     void AdminToolSubsystem::requestReports( bool bOpen )
     {
-        send( AdminMethod::ListReports::kID, makeReportsRequest( bOpen ), NetIdempotencyKey{} );
+        send( { AdminMethod::ListReports::kID, makeReportsRequest( bOpen ) } );
     }
 
     void AdminToolSubsystem::requestResolveReport( string_view reportKey, ServiceReportStatus status, string_view memo )
@@ -188,7 +188,7 @@ namespace sw::editor
         request._reportKey    = string( reportKey );
         request._reportStatus = status;
         request._memo         = string( memo );
-        send( AdminMethod::ResolveReport::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::ResolveReport::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestSetMaintenance( string_view scope, string_view messageKey, int64 durationSeconds, string_view memo )
@@ -205,7 +205,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::SetMaintenance::kID );
             return;
         }
-        send( AdminMethod::SetMaintenance::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::SetMaintenance::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestClearMaintenance( string_view scope, string_view memo )
@@ -213,7 +213,7 @@ namespace sw::editor
         AdminRequest request;
         request._scope = string( scope );
         request._memo  = string( memo );
-        send( AdminMethod::ClearMaintenance::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::ClearMaintenance::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestPostAnnouncement( uint64 announcementID, string_view text, int32 priority, int64 durationSeconds, string_view memo )
@@ -231,7 +231,7 @@ namespace sw::editor
             rejectLocally( AdminMethod::PostAnnouncement::kID );
             return;
         }
-        send( AdminMethod::PostAnnouncement::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::PostAnnouncement::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestRemoveAnnouncement( uint64 announcementID, string_view memo )
@@ -239,12 +239,12 @@ namespace sw::editor
         AdminRequest request;
         request._announcementID = announcementID;
         request._memo           = string( memo );
-        send( AdminMethod::RemoveAnnouncement::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::RemoveAnnouncement::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestLiveEvents()
     {
-        send( AdminMethod::ListLiveEvents::kID, AdminRequest{}, NetIdempotencyKey{} );
+        send( { AdminMethod::ListLiveEvents::kID, AdminRequest{} } );
     }
 
     void AdminToolSubsystem::requestPutLiveEvent( string_view definitionJSON, string_view memo )
@@ -252,7 +252,7 @@ namespace sw::editor
         AdminRequest request;
         request._eventJSON = string( definitionJSON );
         request._memo      = string( memo );
-        send( AdminMethod::PutLiveEvent::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::PutLiveEvent::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestRemoveLiveEvent( string_view eventID, string_view memo )
@@ -260,24 +260,17 @@ namespace sw::editor
         AdminRequest request;
         request._eventID = string( eventID );
         request._memo    = string( memo );
-        send( AdminMethod::RemoveLiveEvent::kID, request, NetIdempotencyKey::create() );
+        send( { AdminMethod::RemoveLiveEvent::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
-    void AdminToolSubsystem::send( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key )
-    {
-        sendWith( method, request, key, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onReply, this ) );
-    }
-
-    void AdminToolSubsystem::sendRefresh( uint16 method, const AdminRequest& request )
-    {
-        sendWith( method, request, NetIdempotencyKey{}, SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onRefreshReply, this ) );
-    }
-
-    void AdminToolSubsystem::sendWith( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReplyDelegate )
+    void AdminToolSubsystem::send( const AdminSendDesc& desc )
     {
         ++_pendingCount;
         _fake.setNowMs( WallClock::nowUnixMilliseconds().count() ); // 메모리 제공자는 시계를 읽지 않는다 — 도구의 뿌리인 세션이 명령마다 넣는다
-        _pActive->sendCommand( method, request, key, std::move( onReplyDelegate ) );
+        AdminClient::ReplyDelegate onReplyDelegate = desc._route == ReplyRoute::Refresh
+                                                       ? SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onRefreshReply, this )
+                                                       : SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onReply, this );
+        _pActive->sendCommand( desc._method, desc._request, desc._key, std::move( onReplyDelegate ) );
     }
 
     string AdminToolSubsystem::makeReplyLine( const AdminClient::Reply& reply )
@@ -319,16 +312,16 @@ namespace sw::editor
         // 새로 고침은 결과 칸을 덮지 않는 길로 보낸다. 예전에는 같은 길이라 지급 뒤의 상태 줄 · 결과 · 재전송 표시가 조회의 것이 되어 GM 이 명령의 답을 보지 못했다.
         if ( reply._method == AdminMethod::ResolveReport::kID )
         {
-            sendRefresh( AdminMethod::ListReports::kID, makeReportsRequest( true ) ); // 처리한 신고가 열린 목록에서 빠진다
+            send( { AdminMethod::ListReports::kID, makeReportsRequest( true ), NetIdempotencyKey{}, ReplyRoute::Refresh } ); // 처리한 신고가 열린 목록에서 빠진다
         }
         else if ( reply._method == AdminMethod::PutLiveEvent::kID || reply._method == AdminMethod::RemoveLiveEvent::kID )
         {
-            sendRefresh( AdminMethod::ListLiveEvents::kID, AdminRequest{} ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
+            send( { AdminMethod::ListLiveEvents::kID, AdminRequest{}, NetIdempotencyKey{}, ReplyRoute::Refresh } ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
         }
         else if ( reply._method == AdminMethod::AdjustAsset::kID || reply._method == AdminMethod::SetSanction::kID )
         {
             // 명령의 대상을 다시 읽는다. 예전에는 보이던 계정을 읽어, 다른 계정에 지급하면 화면이 그 결과를 보이지 않았고 조회 전이면 아무것도 읽지 않았다. 공지 · 점검 뒤에도 쓸데없이 읽었다.
-            sendRefresh( AdminMethod::LookupAccount::kID, makeLookupRequest( reply._reply._targetAccountID ) );
+            send( { AdminMethod::LookupAccount::kID, makeLookupRequest( reply._reply._targetAccountID ), NetIdempotencyKey{}, ReplyRoute::Refresh } );
         }
     }
 

@@ -268,15 +268,15 @@ namespace sw
         /** @brief 호출 머리에서 대상 번호만 읽습니다. 깨졌으면 0 입니다(처리기가 깨진 호출로 거른다). */
         static uint64 readTargetID( BitReader& body )
         {
-            (void)body.readVarUint32(); // 순번
-            return body.readVarUint32();
+            (void)body.readVarUint<uint32>(); // 순번
+            return body.readVarUint<uint32>();
         }
 
         /** @brief 호출의 머리를 읽습니다. 상한을 넘거나 깨졌으면 false 입니다. 인자가 없다면 여기가 본문의 끝이다. */
         [[nodiscard]] static bool readHead( BitReader& body, CallHead& outHead )
         {
-            outHead._sequence = body.readVarUint32();
-            outHead._targetID = body.readVarUint32();
+            outHead._sequence = body.readVarUint<uint32>();
+            outHead._targetID = body.readVarUint<uint32>();
             if ( outHead._targetID != RemoteCallTargets::kSessionTargetID )
                 outHead._worldGeneration = static_cast<uint8>( body.readBits( 8 ) );
             outHead._functionID    = body.readUint32();

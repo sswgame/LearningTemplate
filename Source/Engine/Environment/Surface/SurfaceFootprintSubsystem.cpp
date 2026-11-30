@@ -124,6 +124,6 @@ namespace sw
     {
         ISoundPlayer* pSound = findSubsystemFrom<ISoundPlayer>( _pManager->getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr )
-            (void)pSound->postEventAt( sound, point );
+            (void)pSound->postEvent( PostEventDesc{ sound, point } );
     }
 } // namespace sw

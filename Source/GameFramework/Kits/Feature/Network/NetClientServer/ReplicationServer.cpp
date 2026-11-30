@@ -388,7 +388,7 @@ namespace sw
                                static_cast<int32>( listInput.size() ) );
             return false;
         }
-        const uint32          claimCount = reader.readVarUint32();
+        const uint32          claimCount = reader.readVarUint<uint32>();
         bool                  bClaimsOk  = reader.hasOverflowed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
         vector<MeleeHitClaim> listClaim;
         for ( uint32 claimIndex = 0; bClaimsOk && claimIndex < claimCount; ++claimIndex )
@@ -398,7 +398,7 @@ namespace sw
             if ( bClaimsOk )
                 listClaim.push_back( claim );
         }
-        const uint32 pawnEntityID = bClaimsOk ? reader.readVarUint32() : 0u;
+        const uint32 pawnEntityID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
         bClaimsOk                 = bClaimsOk && reader.hasOverflowed() == false;
         if ( bClaimsOk == false )
         {

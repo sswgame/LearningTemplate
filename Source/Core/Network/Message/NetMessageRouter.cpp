@@ -450,7 +450,7 @@ namespace sw
         }
         BitReader    body( pData + 1, size - 1 );
         const uint8  generation = static_cast<uint8>( body.readBits( 8 ) );
-        const uint32 serverTick = body.readVarUint32();
+        const uint32 serverTick = body.readVarUint<uint32>();
         if ( body.hasOverflowed() || generation == 0 )
         {
             refuseMalformed( peers, connectionID, pData[0] );

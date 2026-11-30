@@ -81,7 +81,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     SW_EXPECT_EQUAL( static_cast<int32>( TestGlobalVariableMode::Second ), std::get<int32>( pEnumInfo->_defaultValue ) );
 
     // 쓰고 되돌리면 등록 때 변수에서 읽은 기본값으로 돌아온다. 1 바이트 enum 에 1 바이트만 쓴다.
-    SW_EXPECT_TRUE( pEnumInfo->setValueAsInt( static_cast<int32>( TestGlobalVariableMode::First ) ) );
+    SW_EXPECT_TRUE( pEnumInfo->setValue<int32>( static_cast<int32>( TestGlobalVariableMode::First ) ) );
     SW_EXPECT_TRUE( gv_testMacroEnum == TestGlobalVariableMode::First );
     pEnumInfo->resetToDefault();
     SW_EXPECT_TRUE( gv_testMacroEnum == TestGlobalVariableMode::Second );
@@ -140,7 +140,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
 }
 
 /**
- * @brief [GlobalVariableMacroTest] 변경 콜백은 구독이 쥐고, 콜백 없는 쓰기(`setValueAsIntWithoutNotify`)는 값만 바꾼다 — 변경 콜백 안의 되돌리기가 같은 콜백을 다시 부르지 않는 근거다
+ * @brief [GlobalVariableMacroTest] 변경 콜백은 구독이 쥐고, 콜백 없는 쓰기(`setValueWithoutNotify<int32>`)는 값만 바꾼다 — 변경 콜백 안의 되돌리기가 같은 콜백을 다시 부르지 않는 근거다
  * @details 구독이 풀리면 칸이 비어 다음 쓰기는 콜백을 부르지 않는다. 변수가 먼저 내려가도(모듈 내리기) 구독은 무효가 될 뿐이다.
  */
 SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSkipsIt )
@@ -154,13 +154,13 @@ SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSk
     {
         s_testEngineEnumChangedCount  = 0;
         sw::Subscription subscription = pInfo->bindOnValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &onTestEngineEnumChanged ) );
-        SW_EXPECT_TRUE( pInfo->setValueAsInt( static_cast<int32>( sw::RHIBackend::Vulkan ) ) );
+        SW_EXPECT_TRUE( pInfo->setValue<int32>( static_cast<int32>( sw::RHIBackend::Vulkan ) ) );
         SW_EXPECT_EQUAL( 1, s_testEngineEnumChangedCount );
-        SW_EXPECT_TRUE( pInfo->setValueAsIntWithoutNotify( static_cast<int32>( sw::RHIBackend::DirectX11 ) ) );
+        SW_EXPECT_TRUE( pInfo->setValueWithoutNotify<int32>( static_cast<int32>( sw::RHIBackend::DirectX11 ) ) );
         SW_EXPECT_TRUE( s_testEngineEnumVariable == sw::RHIBackend::DirectX11 );
         SW_EXPECT_EQUAL( 1, s_testEngineEnumChangedCount ); // 콜백 없는 쓰기
         subscription.reset();
-        SW_EXPECT_TRUE( pInfo->setValueAsInt( static_cast<int32>( sw::RHIBackend::Vulkan ) ) );
+        SW_EXPECT_TRUE( pInfo->setValue<int32>( static_cast<int32>( sw::RHIBackend::Vulkan ) ) );
         SW_EXPECT_EQUAL( 1, s_testEngineEnumChangedCount ); // 풀린 구독은 부르지 않는다
 
         // 변수가 먼저 내려가면 남은 구독은 무효가 될 뿐이다.

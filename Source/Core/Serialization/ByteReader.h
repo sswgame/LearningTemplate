@@ -214,29 +214,27 @@ namespace sw
         /** @brief @p byteCount 바이트를 읽지 않고 넘깁니다. 모자라면 false 입니다. */
         [[nodiscard]] bool skipBytes( size_t byteCount ) { return byteCount == 0 || consume( byteCount ) != nullptr; }
 
-        /** @brief 가변 길이 정수(`writeVarUint`)를 읽습니다. 깨졌거나 모자라면 0 이고 끈적한 실패로 표시합니다. */
-        [[nodiscard]] uint64 readVarUint()
+        /** @brief 가변 길이 정수(`writeVarUint`)를 @p T(uint64 · uint32)로 읽습니다. T 를 넘거나 깨졌거나 모자라면 0 이고 끈적한 실패로 표시합니다. */
+        template <typename T = uint64>
+        [[nodiscard]] T readVarUint()
         {
-            uint64 value = 0;
-            return recordReadResult( VarIntUtil::decodeVarUint64( _pData, _byteCount, _offset, value ) ) ? value : 0ull;
+            static_assert( std::is_same_v<T, uint64> || std::is_same_v<T, uint32>, "readVarUint takes uint64 or uint32" );
+            T value = 0;
+            if constexpr ( std::is_same_v<T, uint64> )
+                return recordReadResult( VarIntUtil::decodeVarUint64( _pData, _byteCount, _offset, value ) ) ? value : T{ 0 };
+            else
+                return recordReadResult( VarIntUtil::decodeVarUint32( _pData, _byteCount, _offset, value ) ) ? value : T{ 0 };
         }
-        /** @brief 32 비트를 넘지 않아야 하는 가변 길이 정수를 읽습니다. 넘거나 모자라면 0 이고 실패로 표시합니다. */
-        [[nodiscard]] uint32 readVarUint32()
+        /** @brief 지그재그 가변 길이 정수(`writeVarInt`)를 @p T(int64 · int32)로 읽습니다. T 를 넘거나 깨졌거나 모자라면 0 이고 실패로 표시합니다. */
+        template <typename T = int64>
+        [[nodiscard]] T readVarInt()
         {
-            uint32 value = 0;
-            return recordReadResult( VarIntUtil::decodeVarUint32( _pData, _byteCount, _offset, value ) ) ? value : 0u;
-        }
-        /** @brief 지그재그 가변 길이 정수(`writeVarInt`)를 읽습니다. 깨졌거나 모자라면 0 이고 실패로 표시합니다. */
-        [[nodiscard]] int64 readVarInt()
-        {
-            int64 value = 0;
-            return recordReadResult( VarIntUtil::decodeVarInt64( _pData, _byteCount, _offset, value ) ) ? value : int64{ 0 };
-        }
-        /** @brief 32 비트를 넘지 않아야 하는 지그재그 가변 길이 정수를 읽습니다. 넘거나 모자라면 0 이고 실패로 표시합니다. */
-        [[nodiscard]] int32 readVarInt32()
-        {
-            int32 value = 0;
-            return recordReadResult( VarIntUtil::decodeVarInt32( _pData, _byteCount, _offset, value ) ) ? value : int32{ 0 };
+            static_assert( std::is_same_v<T, int64> || std::is_same_v<T, int32>, "readVarInt takes int64 or int32" );
+            T value = 0;
+            if constexpr ( std::is_same_v<T, int64> )
+                return recordReadResult( VarIntUtil::decodeVarInt64( _pData, _byteCount, _offset, value ) ) ? value : T{ 0 };
+            else
+                return recordReadResult( VarIntUtil::decodeVarInt32( _pData, _byteCount, _offset, value ) ) ? value : T{ 0 };
         }
         /** @brief `writeString` 이 쓴 글을 읽습니다. 모자라면 빈 글이고 실패로 표시합니다. */
         [[nodiscard]] string readString()

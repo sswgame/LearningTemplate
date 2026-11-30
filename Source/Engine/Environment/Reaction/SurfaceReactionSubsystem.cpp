@@ -285,7 +285,7 @@ namespace sw
                 if ( request._action == SurfaceReactionAction::Play )
                 {
                     if ( pSound != nullptr && reaction._sound.empty() == false )
-                        (void)pSound->postEventAt( reaction._sound, request._point );
+                        (void)pSound->postEvent( PostEventDesc{ reaction._sound, request._point } );
                     spawnDecal( reaction, request._point, request._normal );
                     break;
                 }

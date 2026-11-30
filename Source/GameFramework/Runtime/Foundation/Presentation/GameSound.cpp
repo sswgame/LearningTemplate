@@ -58,13 +58,13 @@ namespace sw
     SoundPlayingID GameSound::postEvent( const hashed_string& eventName )
     {
         ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
-        return pPlayer != nullptr ? pPlayer->postEvent( eventName ) : SoundPlayingID{};
+        return pPlayer != nullptr ? pPlayer->postEvent( PostEventDesc{ eventName } ) : SoundPlayingID{};
     }
 
     SoundPlayingID GameSound::postEventAt( const hashed_string& eventName, const float3& position )
     {
         ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
-        return pPlayer != nullptr ? pPlayer->postEventAt( eventName, position ) : SoundPlayingID{};
+        return pPlayer != nullptr ? pPlayer->postEvent( PostEventDesc{ eventName, position } ) : SoundPlayingID{};
     }
 
     void GameSound::setObjectParameter( const GameObject& object, const hashed_string& name, float32 value )
