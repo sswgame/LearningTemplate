@@ -13,7 +13,7 @@
  */
 SW_TEST_CASE( ListSelectionTest, ModesCombineRangeAndSingles )
 {
-    using sw::editor::SelectionMode;
+    using sw::SelectionMode;
     sw::editor::ListSelection selection;
     SW_EXPECT_FALSE( selection.isSet() );
     SW_EXPECT_EQUAL( -1, selection.get() );
@@ -50,7 +50,7 @@ SW_TEST_CASE( ListSelectionTest, ModesCombineRangeAndSingles )
  */
 SW_TEST_CASE( ListSelectionTest, FollowsListChanges )
 {
-    using sw::editor::SelectionMode;
+    using sw::SelectionMode;
     sw::editor::ListSelection selection;
     selection.select( 3 );
     selection.onErased( 1 );
