@@ -43,7 +43,6 @@ namespace sw
         , _psoManager{ psoManager }
         , _sceneTarget{}
         , _uiTarget{}
-        , _colorSpace{ RHIColorSpace::SRGBNonLinear }
         , _output{}
         , _bClearPending{ SW_FALSE }
     {
@@ -71,8 +70,7 @@ namespace sw
             release();
             return;
         }
-        _colorSpace = colorSpace;
-        _output     = output;
+        _output = output;
 
         const RHITextureEnsureResult scene = ensureTarget( _sceneTarget, FrameDisplayEncodeInternal::kSceneFormat, width, height, "DisplaySceneTarget" );
         // UI 는 SDR 화면과 같은 포맷이다(BGRA8 백버퍼면 BGRA8) — 화면에 쓰는 PSO(Canvas · 개발 겹치기 · 렌더 스레드 UI)가 모두 이 포맷으로 만들어져 있다.
@@ -107,6 +105,11 @@ namespace sw
         return result;
     }
 
+    bool FrameDisplayEncode::isActive() const
+    {
+        return _uiTarget.isValid() && _pDevice != nullptr && _pDevice->getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear;
+    }
+
     float32 FrameDisplayEncode::getToneShoulder() const
     {
         if ( isActive() == false )
@@ -122,7 +125,8 @@ namespace sw
             return;
         // 1) UI 합성 — UI 신호(1 = 종이 흰색)를 장면 신호(1 = 최대 휘도)로 옮겨 장면 출력 RT 위에 미리 곱한 알파로 섞는다.
         const RHIPipelineStateHandle composePSO = _psoManager.getEnginePSO( RenderPassKind::DisplayCompositeUI );
-        const RenderPassKind         encodeKind = _colorSpace == RHIColorSpace::HDR10ST2084 ? RenderPassKind::DisplayEncodeHDR10 : RenderPassKind::DisplayEncodeScRGB;
+        // 인코딩 PSO 의 대상 포맷(HDR10 은 R10G10B10A2, scRGB 는 R16F)은 지금 백버퍼의 색 공간으로 고른다. HDR10 ↔ scRGB 로 바뀐 그리지 않은 프레임도 맞는 PSO 를 받는다.
+        const RenderPassKind         encodeKind = _pDevice->getBackBufferColorSpace() == RHIColorSpace::HDR10ST2084 ? RenderPassKind::DisplayEncodeHDR10 : RenderPassKind::DisplayEncodeScRGB;
         const RHIPipelineStateHandle encodePSO  = _psoManager.getEnginePSO( encodeKind );
         // 백버퍼가 HDR 이면 셋업이 이 PSO 를 만들었다(모니터 능력이 HDR 일 때 — `FramePSOManager::createPassPSOs`). 없으면 HDR 백버퍼에 낼 길이 없다.
         if ( composePSO == nullptr || encodePSO == nullptr )
