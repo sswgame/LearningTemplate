@@ -54,16 +54,16 @@ namespace sw
             }
 
             /** @brief 적힌 키 @p written 이 코드의 키 @p key 인지 문서의 키 규칙 @p keyCase 로 봅니다(`JSONValue::matchesKey`). */
-            static bool matchesKey( string_view written, string_view key, NameCase keyCase )
+            static bool matchesKey( string_view written, string_view key, TextCase keyCase )
             {
-                return keyCase == NameCase::CaseSensitive ? written == key : hashed_string::matchesWrittenName( written, key );
+                return keyCase == TextCase::Exact ? written == key : hashed_string::matchesWrittenName( written, key );
             }
 
             /**
              * @brief 코드의 키 @p key 와 같은 이름(`matchesKey`)의 멤버를 찾습니다. 없으면 객체의 끝입니다.
              * @details ordered_map 의 `find` 도 차례 훑기라 드는 일은 같다. 엔진 데이터에서는 대소문자만 다른 두 키를 파싱이 막으므로(`parseStrict`) 맞는 멤버는 하나다.
              */
-            static JSONImpl::iterator findMemberIterator( JSONImpl& object, string_view key, NameCase keyCase )
+            static JSONImpl::iterator findMemberIterator( JSONImpl& object, string_view key, TextCase keyCase )
             {
                 for ( auto it = object.begin(); it != object.end(); ++it )
                 {
@@ -73,7 +73,7 @@ namespace sw
                 return object.end();
             }
 
-            static JSONImpl* findMember( JSONImpl* pObj, string_view key, NameCase keyCase )
+            static JSONImpl* findMember( JSONImpl* pObj, string_view key, TextCase keyCase )
             {
                 if ( pObj == nullptr || pObj->is_object() == false )
                     return nullptr;
@@ -87,14 +87,14 @@ namespace sw
             /**
              * @brief 엄격 읽기 — 같은 객체 안의 중복 키, 대소문자만 다른 두 키, 너무 깊은 중첩을 실패로 봅니다. 문제가 없으면 빈 글입니다.
              * @details nlohmann 은 중복 키를 받아 나중 값으로 덮는다 — 손으로 고친 데이터의 두 번째 칸이 조용히 이긴다. 파서 콜백이 객체마다 받은 키 수를 세고,
-             *          객체가 끝날 때 실제 칸 수보다 많으면 중복이다. 엔진 데이터(`NameCase::IgnoreCase`)는 키를 대소문자 무시로 찾으므로(`findMember`) `Width` 와 `width` 가
-             *          한 칸을 두고 다퉈 실패다. 외부 형식(`NameCase::CaseSensitive`)에서는 둘이 다른 키라 받는다.
+             *          객체가 끝날 때 실제 칸 수보다 많으면 중복이다. 엔진 데이터(`TextCase::IgnoreCase`)는 키를 대소문자 무시로 찾으므로(`findMember`) `Width` 와 `width` 가
+             *          한 칸을 두고 다퉈 실패다. 외부 형식(`TextCase::Exact`)에서는 둘이 다른 키라 받는다.
              */
-            static JSONImpl parseStrict( string_view text, NameCase keyCase, sw::string& outProblem )
+            static JSONImpl parseStrict( string_view text, TextCase keyCase, sw::string& outProblem )
             {
                 sw::vector<uint32>      listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
                 sw::vector<string_view> listKeyName;  // 끝난 객체의 키(대소문자만 다른 짝 찾기, 객체마다 다시 쓴다)
-                const bool              bRejectCaseVariant = keyCase == NameCase::IgnoreCase;
+                const bool              bRejectCaseVariant = keyCase == TextCase::IgnoreCase;
                 outProblem.clear();
                 const JSONImpl::parser_callback_t callback = [&listKeyCount, &listKeyName, &outProblem, bRejectCaseVariant]( int depth, JSONImpl::parse_event_t event, JSONImpl& parsed ) -> bool
                 {
@@ -700,7 +700,7 @@ namespace sw
     {
     }
 
-    JSONDocument::JSONDocument( NameCase keyCase )
+    JSONDocument::JSONDocument( TextCase keyCase )
         : _impl{ make_unique<Impl>() }
         , _keyCase{ keyCase }
     {

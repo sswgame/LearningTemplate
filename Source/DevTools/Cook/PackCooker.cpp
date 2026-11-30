@@ -663,7 +663,7 @@ namespace sw
             {
                 for ( const string_view directory : listDirectory )
                 {
-                    if ( StringUtil::equals( directory, name, true ) )
+                    if ( StringUtil::equals( directory, name, TextCase::IgnoreCase ) )
                         return true;
                 }
                 return false;
@@ -953,7 +953,7 @@ namespace sw
                 MaterialTagIndex index;
                 for ( const PackItem& item : listItem )
                 {
-                    if ( params._shaderFolder.empty() || item._source != PackItemSource::Source || StringUtil::endsWith( item._relativePath, ".material", true ) == false )
+                    if ( params._shaderFolder.empty() || item._source != PackItemSource::Source || StringUtil::endsWith( item._relativePath, ".material", TextCase::IgnoreCase ) == false )
                         continue;
                     const string     assetID   = AssetPaths::makeAssetID( domain, item._relativePath );
                     expected<string> reference = rules.makeIdentityReference( assetID, readPackedIdentity( rules, rules.classify( assetID ), assetID, item._absPath ) );
@@ -1389,7 +1389,7 @@ namespace sw
             {
                 for ( const PackChunkRule& rule : split._listChunkRule )
                 {
-                    if ( StringUtil::equals( rule._name, chunk, true ) )
+                    if ( StringUtil::equals( rule._name, chunk, TextCase::IgnoreCase ) )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a scene chunk has the name of a pack chunk rule", chunk } );
                 }
                 listChunkName.push_back( chunk );
@@ -1407,7 +1407,7 @@ namespace sw
             }
             for ( size_t otherIndex = 0; otherIndex < ruleIndex; ++otherIndex )
             {
-                bNameValid = bNameValid && StringUtil::equals( split._listChunkRule[otherIndex]._name, name, true ) == false;
+                bNameValid = bNameValid && StringUtil::equals( split._listChunkRule[otherIndex]._name, name, TextCase::IgnoreCase ) == false;
             }
             if ( bNameValid == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "pack chunk name must be unique and use letters, digits, '_' and '-'", name } );
@@ -1522,7 +1522,7 @@ namespace sw
         {
             for ( const string& directory : rule._listExcludeDirectory )
             {
-                const bool bTopMatches = listDirectory.empty() == false && StringUtil::equals( listDirectory.front(), directory, true );
+                const bool bTopMatches = listDirectory.empty() == false && StringUtil::equals( listDirectory.front(), directory, TextCase::IgnoreCase );
                 const bool bExcluded   = rule._bRecursive ? PackCookerInternal::containsDirectory( listDirectory, directory ) : bTopMatches;
                 if ( bExcluded )
                     return false;
@@ -1550,11 +1550,11 @@ namespace sw
 
     bool PackCookerInternal::isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listDirectory, string_view shaderFolder )
     {
-        if ( StringUtil::contains( normalized, "shaders/bin", true ) == false )
+        if ( StringUtil::contains( normalized, "shaders/bin", TextCase::IgnoreCase ) == false )
             return false;
         for ( const utf8* pShaderFolder : kArrShaderFolder )
         {
-            if ( StringUtil::equals( pShaderFolder, shaderFolder, true ) == false && containsDirectory( listDirectory, pShaderFolder ) )
+            if ( StringUtil::equals( pShaderFolder, shaderFolder, TextCase::IgnoreCase ) == false && containsDirectory( listDirectory, pShaderFolder ) )
                 return true;
         }
         return false;

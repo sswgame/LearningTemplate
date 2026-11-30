@@ -29,7 +29,7 @@ namespace sw
                 PathText::getExtension( path, extension );
                 if ( extension.empty() )
                     return false;
-                return StringUtil::endsWith( path, kSceneXML, true ) == false && StringUtil::endsWith( path, kSceneBin, true ) == false;
+                return StringUtil::endsWith( path, kSceneXML, TextCase::IgnoreCase ) == false && StringUtil::endsWith( path, kSceneBin, TextCase::IgnoreCase ) == false;
             }
         };
     } // namespace
@@ -38,7 +38,7 @@ namespace sw
     {
         for ( const string_view suffix : { ScenePreloadListInternal::kSceneXML, ScenePreloadListInternal::kSceneBin } )
         {
-            if ( StringUtil::endsWith( scenePath, suffix, true ) )
+            if ( StringUtil::endsWith( scenePath, suffix, TextCase::IgnoreCase ) )
             {
                 StringBuilder<constant::buffer::kMax512> builder;
                 builder.appendFormat( "%#%#", scenePath.substr( 0, scenePath.size() - suffix.size() ), kExtension );

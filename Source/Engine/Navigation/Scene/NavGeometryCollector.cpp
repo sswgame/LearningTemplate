@@ -243,7 +243,7 @@ namespace sw
                     if ( mesh == nullptr && pMeshComponent->getMeshID().empty() == false )
                     {
                         const string& meshID     = pMeshComponent->getMeshID();
-                        const bool    bMeshAsset = StringUtil::endsWith( meshID, MeshAssetFormat::kExtension, true );
+                        const bool    bMeshAsset = StringUtil::endsWith( meshID, MeshAssetFormat::kExtension, TextCase::IgnoreCase );
                         // 런타임은 컴포넌트의 로드(워커)를 기다리지 않는다 — 센 수를 보고 부르는 쪽이 다음 갱신에 다시 모은다(언리얼 내비 생성도 레벨 스트리밍 뒤에 다시 짓는다).
                         // 쿠킹 · 도구는 결과를 그 자리에서 쓴다(입력 해시를 같은 기하로 내야 한다) — 그 자리에서 읽는다.
                         if ( bMeshAsset && arrival == NavMeshArrival::Defer )

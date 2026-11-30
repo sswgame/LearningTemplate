@@ -160,11 +160,11 @@ namespace sw
             if ( StringUtil::matchesWildcard( pattern, assetID ) )
                 return AssetIdentityKind::Skipped;
         }
-        if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, true ) )
+        if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) )
             return AssetIdentityKind::Sidecar;
         for ( const string& suffix : _listHeaderSuffix )
         {
-            if ( StringUtil::endsWith( assetID, suffix, true ) )
+            if ( StringUtil::endsWith( assetID, suffix, TextCase::IgnoreCase ) )
                 return AssetIdentityKind::Header;
         }
         return AssetIdentityKind::Source;
@@ -379,7 +379,7 @@ namespace sw
     {
         for ( const AssetImportOutput& output : _listOutput )
         {
-            if ( StringUtil::equals( output._name, outputName, true ) )
+            if ( StringUtil::equals( output._name, outputName, TextCase::IgnoreCase ) )
                 return AssetGUID::tryParse( output._guid );
         }
         return nullopt;
@@ -649,7 +649,7 @@ namespace sw
                         const optional<string>   outputID = rules.makeOutputID( sourceID, output._name );
                         bool                     bTwice   = false;
                         for ( size_t earlierIndex = 0; earlierIndex < rowIndex; ++earlierIndex )
-                            bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, true );
+                            bTwice = bTwice || StringUtil::equals( meta._listOutput[earlierIndex]._name, output._name, TextCase::IgnoreCase );
                         if ( outputID.has_value() == false || bTwice || AssetGUID::tryParse( output._guid ).has_value() == false )
                         {
                             bRowsValid = false;

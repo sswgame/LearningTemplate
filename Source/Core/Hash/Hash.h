@@ -25,13 +25,6 @@ namespace sw
     struct float2;
     struct float3;
 
-    /** @enum TextCase @brief 글을 해시할 때 ASCII 대소문자를 어떻게 볼지입니다. 기본값을 두지 않는다(이름 · 경로는 무시, 다이제스트는 철자 그대로라 부르는 쪽이 고른다). */
-    enum class TextCase : uint8
-    {
-        Exact,      ///< 철자 그대로 섞는다(콘텐츠 · 설정 다이제스트)
-        IgnoreCase, ///< ASCII 대문자를 소문자로 바꿔 섞는다(이름 · 경로 · 에셋 id)
-    };
-
     /** @enum HashAlgorithm @brief `Hash::compute` 의 알고리즘입니다. 기본은 FNV1a64 이고, 나머지는 형식이 요구할 때만 고른다. */
     enum class HashAlgorithm : uint8
     {

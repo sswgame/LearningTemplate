@@ -43,7 +43,7 @@ namespace sw
                 _mapEntry.emplace( hash, Entry{ string( name ), std::move( value ) } );
                 return {};
             }
-            if ( StringUtil::equals( string_view{ it->second._name }, name, true ) == false )
+            if ( StringUtil::equals( string_view{ it->second._name }, name, TextCase::IgnoreCase ) == false )
             {
                 string detail;
                 detail.append( it->second._name ).append( " / " ).append( name );

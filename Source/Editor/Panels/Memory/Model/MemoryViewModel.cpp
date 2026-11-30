@@ -64,7 +64,7 @@ namespace sw::editor
                 listKept.reserve( inoutListRow.size() );
                 for ( SortRow& row : inoutListRow )
                 {
-                    const bool bNameMatch   = nameFilter.empty() || StringUtil::contains( row._keyText, nameFilter, true );
+                    const bool bNameMatch   = nameFilter.empty() || StringUtil::contains( row._keyText, nameFilter, TextCase::IgnoreCase );
                     const bool bFilterMatch = filterText.empty() || row._filterText == filterText;
                     if ( bNameMatch && bFilterMatch )
                         listKept.push_back( &row );

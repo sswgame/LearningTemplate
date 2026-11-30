@@ -162,7 +162,7 @@ namespace sw
         struct RegistrationNameQuery
         {
             string_view _name;
-            bool        _bIgnoreCase;
+            TextCase    _textCase;
         };
         /** @brief 이름 색인의 해시입니다. 대소문자를 늘 접어 해시해서 두 규칙 모두 같은 이름이면 같은 해시다. */
         struct RegistrationNameHash
@@ -177,7 +177,7 @@ namespace sw
         {
             using is_transparent = void;
             bool operator()( const string& lhs, const string& rhs ) const noexcept { return lhs == rhs; }
-            bool operator()( const string& lhs, const RegistrationNameQuery& rhs ) const noexcept { return StringUtil::equals( string_view{ lhs }, rhs._name, rhs._bIgnoreCase ); }
+            bool operator()( const string& lhs, const RegistrationNameQuery& rhs ) const noexcept { return StringUtil::equals( string_view{ lhs }, rhs._name, rhs._textCase ); }
         };
     } // namespace internal
 
@@ -235,7 +235,7 @@ namespace sw
          * @param bRequireName true 면 이름 없는 등록을 거절합니다(이름이 곧 id 인 목록).
          */
         RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName )
-            : RegistrationList( pListName, order, bRequireName, NameCase::CaseSensitive )
+            : RegistrationList( pListName, order, bRequireName, TextCase::Exact )
         {
         }
 
@@ -245,7 +245,7 @@ namespace sw
          * @param bRequireName true 면 이름 없는 등록을 거절합니다(이름이 곧 id 인 목록).
          * @param nameCase 이름 찾기 · 중복 판정이 대소문자를 보는지입니다(콘솔 명령처럼 사람이 치는 이름은 `IgnoreCase`).
          */
-        RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, NameCase nameCase )
+        RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, TextCase nameCase )
             : RegistrationList( pListName, order, bRequireName, nameCase, ReleaseFunction{} )
         {
         }
@@ -256,14 +256,14 @@ namespace sw
          * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다(주인이 `remove` 하고 뒷정리한다).
          */
         RegistrationList( const utf8* pListName, const ReleaseFunction& onRelease )
-            : RegistrationList( pListName, RegistrationOrder::Insertion, false, NameCase::CaseSensitive, onRelease )
+            : RegistrationList( pListName, RegistrationOrder::Insertion, false, TextCase::Exact, onRelease )
         {
         }
 
         ~RegistrationList() { unlink(); }
 
     private:
-        RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, NameCase nameCase, const ReleaseFunction& onRelease )
+        RegistrationList( const utf8* pListName, RegistrationOrder order, bool bRequireName, TextCase nameCase, const ReleaseFunction& onRelease )
             : RegistrationListBase( pListName )
             , _listItem{}
             , _listName{}
@@ -587,7 +587,7 @@ namespace sw
         {
             for ( size_t index = 0; index < _listItem.size(); ++index )
             {
-                if ( StringUtil::equals( string_view{ _listName[index] }, name, _nameCase == NameCase::IgnoreCase ) == false )
+                if ( StringUtil::equals( string_view{ _listName[index] }, name, _nameCase ) == false )
                     continue;
                 _listShadowItem.push_back( _listItem[index] );
                 _listShadowName.push_back( _listName[index] );
@@ -599,7 +599,7 @@ namespace sw
             }
         }
 
-        internal::RegistrationNameQuery makeNameQuery( string_view name ) const { return { name, _nameCase == NameCase::IgnoreCase }; }
+        internal::RegistrationNameQuery makeNameQuery( string_view name ) const { return { name, _nameCase }; }
 
         /**
          * @brief 이름 @p name 이 @p pItem 을 가리키게 색인에 적습니다. 빈 이름은 적지 않습니다.
@@ -631,7 +631,7 @@ namespace sw
         {
             for ( size_t index = _listShadowItem.size(); index > 0; --index )
             {
-                if ( StringUtil::equals( string_view{ _listShadowName[index - 1] }, string_view{ name }, _nameCase == NameCase::IgnoreCase ) == false )
+                if ( StringUtil::equals( string_view{ _listShadowName[index - 1] }, string_view{ name }, _nameCase ) == false )
                     continue;
                 T*           pItem       = _listShadowItem[index - 1];
                 const int32  shadowOrder = _listShadowOrder[index - 1];
@@ -685,7 +685,7 @@ namespace sw
         NameIndex         _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
         NameIndex         _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
         RegistrationOrder _order;             ///< 늘어놓는 순서
-        NameCase          _nameCase;          ///< 이름 비교가 대소문자를 보는지
+        TextCase          _nameCase;          ///< 이름 비교가 대소문자를 보는지
         uint32            _generation;        ///< `getGeneration`
         atomic<uint32>    _removalGeneration; ///< `getRemovalGeneration`
         uint8             _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지

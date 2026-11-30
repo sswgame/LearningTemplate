@@ -33,7 +33,7 @@ namespace sw::editor
             static constexpr float32 kColumnWidth = 260.0f; ///< 층 사이 가로 간격(96 DPI 기준 캔버스 좌표)
             static constexpr float32 kRowHeight   = 150.0f;
 
-            static bool isSamePort( string_view lhs, string_view rhs ) { return StringUtil::equals( lhs, rhs, true ); }
+            static bool isSamePort( string_view lhs, string_view rhs ) { return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase ); }
         };
     } // namespace
 } // namespace sw::editor
@@ -302,7 +302,7 @@ namespace sw::editor
         int32 found = -1;
         for ( size_t paramIndex = 0; paramIndex < listName.size(); ++paramIndex )
         {
-            if ( StringUtil::equals( listName[paramIndex], name, true ) )
+            if ( StringUtil::equals( listName[paramIndex], name, TextCase::IgnoreCase ) )
             {
                 found = static_cast<int32>( paramIndex );
                 break;
@@ -442,7 +442,7 @@ namespace sw::editor
         parseParams( params, listName, listValue );
         for ( size_t index = 0; index < listName.size(); ++index )
         {
-            if ( StringUtil::equals( listName[index], name, true ) )
+            if ( StringUtil::equals( listName[index], name, TextCase::IgnoreCase ) )
                 return listValue[index];
         }
         return string();

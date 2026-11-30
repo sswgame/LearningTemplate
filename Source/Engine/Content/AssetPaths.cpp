@@ -1036,7 +1036,7 @@ namespace sw
             return false;
         for ( const string& excluded : listHostExcludedGroup )
         {
-            if ( StringUtil::equals( excluded, group, true ) )
+            if ( StringUtil::equals( excluded, group, TextCase::IgnoreCase ) )
                 return true;
         }
         return false;
@@ -1049,8 +1049,8 @@ namespace sw
         const string_view group = AssetTypeRegistry::findExcludeGroup( assetPath );
         if ( group.empty() )
             return false;
-#define SW_MATCH_TARGET_EXCLUDED_GROUP( Target, Group )                            \
-    if ( buildTargetName == #Target && StringUtil::equals( group, #Group, true ) ) \
+#define SW_MATCH_TARGET_EXCLUDED_GROUP( Target, Group )                                            \
+    if ( buildTargetName == #Target && StringUtil::equals( group, #Group, TextCase::IgnoreCase ) ) \
         return true;
         SW_TARGET_EXCLUDED_GROUP_TABLE( SW_MATCH_TARGET_EXCLUDED_GROUP )
 #undef SW_MATCH_TARGET_EXCLUDED_GROUP
@@ -1084,7 +1084,7 @@ namespace sw
         scratchPrefixBuilder.appendFormat( "%#/%#/", PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) ), kScratchDomain );
         const string_view scratchPrefix = scratchPrefixBuilder.view();
         const auto        isScratch     = [scratchPrefix]( const AbsolutePath& path )
-        { return StringUtil::startsWith( path.str(), scratchPrefix, true ); };
+        { return StringUtil::startsWith( path.str(), scratchPrefix, TextCase::IgnoreCase ); };
         outListFile.erase( std::remove_if( outListFile.begin(), outListFile.end(), isScratch ), outListFile.end() );
         return true;
     }

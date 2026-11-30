@@ -186,7 +186,7 @@ namespace sw::editor
                 for ( const string& extension : listConfigured )
                 {
                     if ( VectorUtil::containsIf( listHandled, [&extension]( const string& handled )
-                    { return StringUtil::equals( handled, extension, true ); } ) )
+                    { return StringUtil::equals( handled, extension, TextCase::IgnoreCase ); } ) )
                     {
                         listExtension.push_back( extension );
                         continue;
@@ -966,7 +966,7 @@ namespace sw::editor
                 ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, &reloaded, &notified]( const AssetPathValue& value )
                 {
                     const string_view path = value.getPath();
-                    if ( path.empty() || StringUtil::equals( PathText::normalizeSeparators( path ), reloaded, true ) == false )
+                    if ( path.empty() || StringUtil::equals( PathText::normalizeSeparators( path ), reloaded, TextCase::IgnoreCase ) == false )
                         return;
                     pComponent->onPropertyChanged( value._pTopProperty->_name ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
                     ++notified;

@@ -82,7 +82,7 @@ namespace sw::editor
 
     bool CollisionResponsePanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, "physicssettings.xml", true );
+        return StringUtil::endsWith( assetPath, "physicssettings.xml", TextCase::IgnoreCase );
     }
 
     ToolAssetLoadResult CollisionResponsePanel::loadDocument()

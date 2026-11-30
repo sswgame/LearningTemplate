@@ -61,7 +61,7 @@ namespace sw
 
     void Widget::setName( const hashed_string& name )
     {
-        if ( _name.isEqual( name, NameCase::CaseSensitive ) )
+        if ( _name.isEqual( name, TextCase::Exact ) )
             return;
         WidgetTree* pTree = _pTree;
         if ( pTree != nullptr )

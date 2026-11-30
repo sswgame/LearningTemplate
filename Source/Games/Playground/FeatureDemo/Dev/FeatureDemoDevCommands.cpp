@@ -137,8 +137,8 @@ namespace sw
 
             static bool runCycle( const vector<string>& listArgument, string& outReply )
             {
-                const bool bRight = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "right", true );
-                const bool bLeft  = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "left", true );
+                const bool bRight = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "right", TextCase::IgnoreCase );
+                const bool bLeft  = listArgument.size() == 2 && StringUtil::equals( listArgument[1], "left", TextCase::IgnoreCase );
                 if ( bRight == false && bLeft == false )
                     return false;
                 GuardDemoComponent* pGuard = FeatureDemoCommandInternal::findStarted<GuardDemoComponent>( listArgument[0], outReply );

@@ -1200,12 +1200,12 @@ namespace sw
 
     bool TextureCache::isRenderTargetPath( string_view relativePath )
     {
-        return StringUtil::startsWith( relativePath, string_view{ kRenderTargetPrefix }, true );
+        return StringUtil::startsWith( relativePath, string_view{ kRenderTargetPrefix }, TextCase::IgnoreCase );
     }
 
     bool TextureCache::isCPUTexturePath( string_view relativePath )
     {
-        return StringUtil::startsWith( relativePath, string_view{ kCPUTexturePrefix }, true );
+        return StringUtil::startsWith( relativePath, string_view{ kCPUTexturePrefix }, TextCase::IgnoreCase );
     }
 
     string TextureCache::makeUniqueCPUTexturePath( string_view stem )

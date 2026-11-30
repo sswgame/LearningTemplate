@@ -102,7 +102,7 @@ namespace sw
             {
                 StringUtil::forEachToken( string_view( pSkipName ), ",", [&]( string_view token )
                 {
-                    bSkip = bSkip || StringUtil::equals( token, name, true );
+                    bSkip = bSkip || StringUtil::equals( token, name, TextCase::IgnoreCase );
                 } );
             }
             float32 statValue = 0.0f;

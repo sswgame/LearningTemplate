@@ -185,7 +185,7 @@ namespace sw
             else if ( map.hasAction( action ) )
             {
                 uint8      modifierMask = ModifierKey::None;
-                const bool bNoModifier  = StringUtil::equals( pModifierText, kNoModifier, true );
+                const bool bNoModifier  = StringUtil::equals( pModifierText, kNoModifier, TextCase::IgnoreCase );
                 const bool bKnown       = bNoModifier || InputRemapSerializer::tryParseModifierNames( pModifierText, modifierMask );
                 bApplied                = bKnown && slot._deviceKind == InputDeviceKind::Keyboard &&
                            map.rebindKeyShortcut( action, static_cast<uint32>( bindIndex ), static_cast<Key>( slot._controlIndex ), modifierMask );

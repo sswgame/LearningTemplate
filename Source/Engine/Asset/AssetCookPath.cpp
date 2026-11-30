@@ -95,7 +95,7 @@ namespace sw
             bool bSuffix = false;
             for ( const string_view suffix : listSuffix )
             {
-                bSuffix = bSuffix || StringUtil::endsWith( filePath.str(), suffix, true );
+                bSuffix = bSuffix || StringUtil::endsWith( filePath.str(), suffix, TextCase::IgnoreCase );
             }
             const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
             if ( bSuffix == false || normalizedFile.size() <= root.size() + 1 )
@@ -133,7 +133,7 @@ namespace sw
 
         // 끝의 확장자가 원본의 마지막 확장자(`.xml`)와 같으면 그 자리에 넣는다 — `level.xml` → `level.scene.xml`.
         const string_view lastExtension = canonical.substr( canonical.rfind( '.' ) );
-        if ( StringUtil::endsWith( path, lastExtension, true ) )
+        if ( StringUtil::endsWith( path, lastExtension, TextCase::IgnoreCase ) )
             builder.appendFormat( "%#%#", path.substr( 0, path.size() - lastExtension.size() ), canonical );
         else
             builder.appendFormat( "%#%#", path, canonical );

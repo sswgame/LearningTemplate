@@ -6,7 +6,7 @@
  * - 같음은 대소문자를 무시합니다(`"Hero" == "hero"`). 비교 인덱스(FName 의 ComparisonIndex)를 정수로 비교합니다.
  * - 표시는 적은 철자 그대로입니다. "hero" 로 만든 이름의 `c_str()` 은 "hero" 입니다(FName 의 DisplayIndex).
  *   처음 intern 된 철자를 모두에게 보여 주면, 에디터에서 `hero` 를 `Hero` 로 고치는 이름 바꾸기가 아무 일도 하지 않습니다.
- *   철자까지 비교하려면 `isEqual( other, NameCase::CaseSensitive )` 를 씁니다(FName 의 `IsEqual( …, ENameCase::CaseSensitive )`).
+ *   철자까지 비교하려면 `isEqual( other, TextCase::Exact )` 를 씁니다(FName 의 `IsEqual( …, ENameCase::CaseSensitive )`).
  * - 순서는 용도에 맞게 고릅니다. `lexicalLess` 는 대소문자를 무시한 사전순(`FNameLexicalLess`)이고,
  *   `fastLess` 는 비교 인덱스 순(`FNameFastLess`)입니다. 후자는 intern 순서라 실행마다 달라질 수 있습니다.
  * - FName 과 다른 점이 둘 있습니다.
@@ -78,14 +78,7 @@ namespace sw
 
 namespace sw
 {
-
-    /** @brief 이름을 비교할 때 대소문자를 볼지입니다(FName 의 ENameCase). 기본 비교(`==`)는 `IgnoreCase` 입니다. */
-    enum class NameCase : uint8
-    {
-        CaseSensitive, ///< 철자까지 같아야 같다.
-        IgnoreCase     ///< 대소문자는 무시한다(`==` 와 같다).
-    };
-
+    // 이름 비교의 대소문자는 `TextCase`(CharUtil.h)다. 기본 비교(`==`)는 `IgnoreCase` 이고 FName 의 ENameCase 자리다.
     // ------------------------------------------------------------------------------
     // 1) basic_hashed_string. 비교 인덱스와 표시 인덱스를 가지며, 같음은 비교 인덱스의 정수 비교다(FName).
     // ------------------------------------------------------------------------------
@@ -222,10 +215,10 @@ namespace sw
         /** @brief 표시 인덱스를 반환합니다. 적은 철자의 번호이며(FName 의 DisplayIndex), 철자까지 같아야 같습니다. */
         uint32 getDisplayIndex() const noexcept { return _displayIndex; }
 
-        /** @brief 같은 이름인지 확인합니다(FName 의 `IsEqual`). 기본은 `==` 와 같이 대소문자를 무시하고, `CaseSensitive` 면 철자까지 봅니다. */
-        bool isEqual( const basic_hashed_string& other, NameCase nameCase = NameCase::IgnoreCase ) const noexcept
+        /** @brief 같은 이름인지 확인합니다(FName 의 `IsEqual`). 기본은 `==` 와 같이 대소문자를 무시하고, `Exact` 면 철자까지 봅니다. */
+        bool isEqual( const basic_hashed_string& other, TextCase textCase = TextCase::IgnoreCase ) const noexcept
         {
-            return nameCase == NameCase::CaseSensitive ? _displayIndex == other._displayIndex : _comparisonIndex == other._comparisonIndex;
+            return textCase == TextCase::Exact ? _displayIndex == other._displayIndex : _comparisonIndex == other._comparisonIndex;
         }
 
         /**
@@ -233,7 +226,7 @@ namespace sw
          * @details XML · JSON 의 태그 · 속성 · 키 이름과 리플렉션의 글 이름 찾기가 모두 이 규칙 하나를 쓴다(이름 해시 `computeHash` 도 대소문자를 무시한다).
          *          데이터의 이름을 코드의 이름과 맞출 때는 철자가 갈린 것을 알리는 `matchesWrittenName` 을 쓴다.
          */
-        static bool isSameNameText( std::basic_string_view<value_type> lhs, std::basic_string_view<value_type> rhs ) noexcept { return StringUtil::equals( lhs, rhs, true ); }
+        static bool isSameNameText( std::basic_string_view<value_type> lhs, std::basic_string_view<value_type> rhs ) noexcept { return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase ); }
 
         /**
          * @brief 데이터에 적힌 이름 @p written 이 코드의 정본 이름 @p canonical(PROPERTY 이름 · 원소 이름 상수)과 같은 이름(`isSameNameText`)이면 true 입니다.
@@ -250,7 +243,7 @@ namespace sw
         /** @brief 대소문자를 무시한 사전순으로 앞인지 확인합니다(FName 의 `LexicalLess`). 정렬 결과를 사람이 보거나 파일에 쓸 때 씁니다. */
         bool lexicalLess( const basic_hashed_string& other ) const noexcept
         {
-            return _comparisonIndex != other._comparisonIndex && StringUtil::compare( view(), other.view(), true ) < 0;
+            return _comparisonIndex != other._comparisonIndex && StringUtil::compare( view(), other.view(), TextCase::IgnoreCase ) < 0;
         }
 
         /** @brief 비교 인덱스 순으로 앞인지 확인합니다(FName 의 `FastLess`). 빠르지만 순서에 의미가 없고 실행마다 다르므로 찾기용 정렬에만 씁니다. */
@@ -338,7 +331,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 같은 이름인지 비교합니다. 비교 인덱스를 정수로 비교하므로 대소문자를 무시합니다. 철자까지 비교하려면 `isEqual( other, NameCase::CaseSensitive )` 를 씁니다. */
+    /** @brief 같은 이름인지 비교합니다. 비교 인덱스를 정수로 비교하므로 대소문자를 무시합니다. 철자까지 비교하려면 `isEqual( other, TextCase::Exact )` 를 씁니다. */
     template <typename T>
     bool operator==( const basic_hashed_string<T>& lhs, const basic_hashed_string<T>& rhs ) noexcept
     {
@@ -428,7 +421,7 @@ namespace sw
                 if ( lhs._hash != rhs._hash || lhs._stringLength != rhs._stringLength )
                     return false;
                 return StringUtil::equals( std::basic_string_view<T>( lhs._pStr, lhs._stringLength ),
-                                           std::basic_string_view<T>( rhs._pStr, rhs._stringLength ), true );
+                                           std::basic_string_view<T>( rhs._pStr, rhs._stringLength ), TextCase::IgnoreCase );
             }
         };
 

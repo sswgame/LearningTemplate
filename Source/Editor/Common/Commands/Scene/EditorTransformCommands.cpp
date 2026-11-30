@@ -196,7 +196,7 @@ namespace sw::editor
         const string                            fileName = PathText::getFileNamePart( presetFilePath );
         fixed_string<constant::buffer::kMax128> prefix;
         formatstring( prefix.data(), prefix.capacity(), "%#_", pComp->getTypeName().c_str() );
-        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, true ) == false ||
+        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false ||
                                         fileName.size() <= prefix.size() + EditorTransformCommandsInternal::kPresetSuffix.size();
         if ( bNotPresetFileName )
             return {};
@@ -222,7 +222,7 @@ namespace sw::editor
             return AssetWriteResult::Failed;
 
         DiskPath fullPath = filePath;
-        if ( StringUtil::endsWith( fullPath.str(), EditorTransformCommandsInternal::kPresetSuffix, true ) == false )
+        if ( StringUtil::endsWith( fullPath.str(), EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false )
             fullPath = fullPath.removeExtension().appendSuffix( EditorTransformCommandsInternal::kPresetSuffix );
         // 저장 입구(`saveToFile`)가 빈 직렬화 결과를 거절하고 이유를 남긴다.
         AssetWriter writer;

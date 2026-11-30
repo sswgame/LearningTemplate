@@ -7,6 +7,7 @@
     "kFNVOffset32": "Hash::kSeed32 — FNV 상수는 Hash 안에 둔다(2026-11-30)",
     "kFNVPrime64": "Hash::compute — FNV 소수는 Hash 의 비공개다(2026-11-30)",
     "kFNVPrime32": "Hash::compute<HashAlgorithm::FNV1a32> — FNV 소수는 Hash 의 비공개다(2026-11-30)",
+    "NameCase": "TextCase( Exact · IgnoreCase ) — 글 대소문자 열거는 CharUtil.h 의 TextCase 하나다. 이름 비교 · 키 규칙 · StringUtil 비교가 같이 쓴다(2026-11-30)",
     "addNameText": "Hasher::add( text, TextCase::IgnoreCase ) — 글 접기는 TextCase 를 고르는 함수 하나다(2026-11-30)",
     "HashUtil": "Core/Hash 의 해시 입구. 정적 전용 해시 모음을 지웠다(2026-11-30)",
     "computeStringHash64": "Hash::compute( text, TextCase, seed ). 대소문자는 기본값 없는 TextCase 로 고른다(2026-11-30)",

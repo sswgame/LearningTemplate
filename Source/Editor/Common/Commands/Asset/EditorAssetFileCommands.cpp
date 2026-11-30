@@ -226,7 +226,7 @@ namespace sw::editor
             }
 
             /** @brief @p path 가 원본 곁의 정체성 서술(`<파일>.meta`)이면 true 입니다. */
-            static bool isSidecar( string_view path ) { return StringUtil::endsWith( path, AssetMeta::kExtension, true ); }
+            static bool isSidecar( string_view path ) { return StringUtil::endsWith( path, AssetMeta::kExtension, TextCase::IgnoreCase ); }
 
             /**
              * @brief 옮기기 목록에 원본 곁 `.meta` 의 옮기기를 더한 목록입니다 — 정체성은 원본과 함께 간다(유니티가 .meta 를 함께 옮기는 것과 같다).
@@ -448,7 +448,7 @@ namespace sw::editor
         while ( offset + oldID.size() <= inoutText.size() )
         {
             const string_view window{ inoutText.data() + offset, oldID.size() };
-            const bool        bMatched          = StringUtil::startsWith( window, oldID, true );
+            const bool        bMatched          = StringUtil::startsWith( window, oldID, TextCase::IgnoreCase );
             const bool        bBefore           = offset == 0 || EditorAssetFileCommandsInternal::isPathChar( inoutText[offset - 1] ) == false;
             const size_t      endIndex          = offset + oldID.size();
             const bool        bAfter            = endIndex == inoutText.size() || EditorAssetFileCommandsInternal::isPathChar( inoutText[endIndex] ) == false;

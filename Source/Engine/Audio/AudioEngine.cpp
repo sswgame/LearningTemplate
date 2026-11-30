@@ -403,7 +403,7 @@ namespace sw
         ScopedLock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
-            if ( StringUtil::equals( PathText::normalizeSeparators( entry.first.view() ), wanted, true ) )
+            if ( StringUtil::equals( PathText::normalizeSeparators( entry.first.view() ), wanted, TextCase::IgnoreCase ) )
             {
                 outLibraryName = entry.first;
                 return true;

@@ -66,7 +66,7 @@ namespace sw::editor
     {
         for ( const EditorThemeConfig& theme : listTheme )
         {
-            if ( StringUtil::equals( theme._name, name, true ) )
+            if ( StringUtil::equals( theme._name, name, TextCase::IgnoreCase ) )
                 return &theme;
         }
         return nullptr;

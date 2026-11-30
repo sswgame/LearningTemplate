@@ -197,7 +197,7 @@ namespace sw::editor
             const string_view pattern = StringUtil::trim( token );
             // `*.png` 는 확장자 비교, `*` 는 무엇이든, 그 밖은 파일 이름 끝 비교다.
             const string_view suffix = StringUtil::startsWith( pattern, "*" ) ? pattern.substr( 1 ) : pattern;
-            bMatched                 = pattern == "*" || pattern == "*.*" || ( suffix.empty() == false && StringUtil::endsWith( path, suffix, true ) );
+            bMatched                 = pattern == "*" || pattern == "*.*" || ( suffix.empty() == false && StringUtil::endsWith( path, suffix, TextCase::IgnoreCase ) );
             return bMatched == false;
         } );
         return bMatched;

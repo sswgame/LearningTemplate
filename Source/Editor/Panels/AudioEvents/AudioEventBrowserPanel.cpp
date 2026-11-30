@@ -229,7 +229,7 @@ namespace sw::editor
 
     bool AudioEventBrowserPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return StringUtil::endsWith( assetPath, AudioEventLibrary::kExtension, true );
+        return StringUtil::endsWith( assetPath, AudioEventLibrary::kExtension, TextCase::IgnoreCase );
     }
 
     ToolAssetLoadResult AudioEventBrowserPanel::loadDocument()

@@ -151,7 +151,7 @@ namespace sw
                 const string key = PrefabCache::makeCacheKey( path );
                 for ( const string& existing : inoutListPath )
                 {
-                    if ( StringUtil::equals( PrefabCache::makeCacheKey( existing ), key, true ) )
+                    if ( StringUtil::equals( PrefabCache::makeCacheKey( existing ), key, TextCase::IgnoreCase ) )
                         return;
                 }
                 inoutListPath.push_back( path );

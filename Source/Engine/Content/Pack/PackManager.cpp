@@ -44,11 +44,11 @@ namespace sw
                 if ( stem.empty() || token.empty() )
                     return false;
 
-                if ( StringUtil::equals( stem, token, true ) )
+                if ( StringUtil::equals( stem, token, TextCase::IgnoreCase ) )
                     return true;
 
                 // token + '_' 또는 token + '.' 접두사와 맞춰 본다
-                if ( stem.size() > token.size() && StringUtil::startsWith( stem, token, true ) )
+                if ( stem.size() > token.size() && StringUtil::startsWith( stem, token, TextCase::IgnoreCase ) )
                 {
                     const utf8 delimiter = stem[token.size()];
                     if ( delimiter == '_' || delimiter == '.' || delimiter == '/' )
@@ -88,7 +88,7 @@ namespace sw
                 }
 
                 // 2. 패치 접두사(patch_)가 붙으면 대상 모듈 우선순위에 500 을 더한다
-                if ( stem.size() >= 6 && StringUtil::startsWith( stem, "patch_", true ) )
+                if ( stem.size() >= 6 && StringUtil::startsWith( stem, "patch_", TextCase::IgnoreCase ) )
                 {
                     const string_view subStem = stem.substr( 6 );
                     for ( size_t index = 0; index < priorityCount; ++index )
@@ -119,7 +119,7 @@ namespace sw
 
                 const string_view firstPart = relativePath.substr( 0, firstSlash );
                 // game/<pack>/... · dlc/<이름>/... 는 두 칸이 도메인이다. 예전에는 game 만 보아 dlc 팩에서 찾지 못했다.
-                if ( StringUtil::equals( firstPart, "game", true ) || StringUtil::equals( firstPart, "dlc", true ) )
+                if ( StringUtil::equals( firstPart, "game", TextCase::IgnoreCase ) || StringUtil::equals( firstPart, "dlc", TextCase::IgnoreCase ) )
                 {
                     const size_t secondSlash = relativePath.find( '/', firstSlash + 1 );
                     if ( secondSlash != string_view::npos )
@@ -142,7 +142,7 @@ namespace sw
                 for ( const DiskPath& candidatePath : listCandidateFile )
                 {
                     const string& candidate = candidatePath.str();
-                    if ( StringUtil::endsWith( candidate, PackPatchManifest::kManifestExtension, true ) == false )
+                    if ( StringUtil::endsWith( candidate, PackPatchManifest::kManifestExtension, TextCase::IgnoreCase ) == false )
                         continue;
                     string text;
                     if ( IContentFileSource::getCurrent().readTextFile( candidatePath, text ) == false )
@@ -222,7 +222,7 @@ namespace sw
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted = listMountedPack[packIndex];
-                    if ( mounted._pReader == nullptr || StringUtil::equals( mounted._domainName, queryDomain, true ) == false )
+                    if ( mounted._pReader == nullptr || StringUtil::equals( mounted._domainName, queryDomain, TextCase::IgnoreCase ) == false )
                         continue;
                     if ( mounted._pReader->hasFile( subHash ) && visit( mounted, subHash, subPath ) )
                         return true;
@@ -275,7 +275,7 @@ namespace sw
                 {
                     for ( const MountedPack& mounted : listMountedPack )
                     {
-                        if ( StringUtil::equals( mounted._domainName, queryDomain, true ) )
+                        if ( StringUtil::equals( mounted._domainName, queryDomain, TextCase::IgnoreCase ) )
                             return visitPacksWithFullKey( listMountedPack, relativePath, visit );
                     }
                 }
@@ -570,7 +570,7 @@ namespace sw
         for ( size_t packIndex = 0; packIndex < _listMountedPack.size(); ++packIndex )
         {
             const MountedPack& mounted = _listMountedPack[packIndex];
-            if ( mounted._pReader == nullptr || StringUtil::equals( mounted._domainName, queryDomain, true ) == false )
+            if ( mounted._pReader == nullptr || StringUtil::equals( mounted._domainName, queryDomain, TextCase::IgnoreCase ) == false )
                 continue;
             listPathInPack.clear();
             mounted._pReader->collectFolderEntries( subFolder, listPathInPack );

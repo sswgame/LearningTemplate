@@ -62,7 +62,7 @@ namespace sw
                 for ( const IMAGE_IMPORT_DESCRIPTOR* pDesc = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>( pBase + importDir.VirtualAddress ); pDesc->Name != 0; ++pDesc )
                 {
                     const utf8* pName = reinterpret_cast<const utf8*>( pBase + pDesc->Name );
-                    if ( StringUtil::equals( string_view{ pName }, dependencyFileName, true ) == false )
+                    if ( StringUtil::equals( string_view{ pName }, dependencyFileName, TextCase::IgnoreCase ) == false )
                         continue;
                     const IMAGE_THUNK_DATA* pThunk = reinterpret_cast<const IMAGE_THUNK_DATA*>( pBase + pDesc->FirstThunk );
                     if ( pThunk->u1.Function == 0 )
@@ -83,7 +83,7 @@ namespace sw
             static bool isSameModuleName( string_view lhs, string_view rhs )
             {
 #if defined( SW_PLATFORM_WINDOWS )
-                return StringUtil::equals( lhs, rhs, true );
+                return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase );
 #else
                 return lhs == rhs;
 #endif

@@ -269,7 +269,7 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     SW_EXPECT_NULL( caseSensitive.findByName( "Bar" ) );
     SW_EXPECT_EQUAL( &upper, caseSensitive.findByName( "Foo" ) );
 
-    RegistrationList<RegistrationProbe> ignoreCase{ "TestList", RegistrationOrder::Insertion, true, NameCase::IgnoreCase };
+    RegistrationList<RegistrationProbe> ignoreCase{ "TestList", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
     SW_EXPECT_TRUE( ignoreCase.add( &upper, "Foo" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::DuplicateName );
     SW_EXPECT_TRUE( ignoreCase.add( &middle, "Bar" ) == RegistrationResult::Added );

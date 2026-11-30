@@ -16,6 +16,13 @@ namespace sw
         Upper,
     };
 
+    /** @enum TextCase @brief 글을 견주거나 해시할 때 ASCII 대소문자를 어떻게 볼지입니다. `Hash::compute` 는 기본값을 두지 않는다(이름 · 경로는 무시, 다이제스트는 철자 그대로라 부르는 쪽이 고른다). */
+    enum class TextCase : uint8
+    {
+        Exact,      ///< 철자 그대로 본다(콘텐츠 · 설정 다이제스트)
+        IgnoreCase, ///< ASCII 대문자를 소문자로 보고 견준다(이름 · 경로 · 에셋 id)
+    };
+
     /**
      * @struct CharUtil
      * @brief 글자 하나를 다루는 static 도우미입니다. 대소문자는 ASCII('A'~'Z')만 바꾸고 그 밖의 글자는 그대로 둔다(`utf8` · `utf16` 모두).

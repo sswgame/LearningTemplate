@@ -601,7 +601,7 @@ namespace sw::editor
                 uint32 pickCount  = 0;
                 for ( const GameObject* pObj : listObject )
                 {
-                    const bool bNameMismatch = pObj == nullptr || pObj->isPendingDestroy() || pObj->getName().isEqual( name, NameCase::CaseSensitive ) == false;
+                    const bool bNameMismatch = pObj == nullptr || pObj->isPendingDestroy() || pObj->getName().isEqual( name, TextCase::Exact ) == false;
                     if ( bNameMismatch )
                         continue;
                     ++foundCount;

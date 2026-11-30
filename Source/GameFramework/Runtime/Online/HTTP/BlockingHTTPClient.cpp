@@ -54,9 +54,9 @@ namespace sw
 
     bool BlockingHTTPClient::makeClientRequest( const HTTPRequest& request, HTTPClientRequest& outRequest )
     {
-        if ( StringUtil::equals( string_view( request._method ), "POST", true ) )
+        if ( StringUtil::equals( string_view( request._method ), "POST", TextCase::IgnoreCase ) )
             outRequest._method = HTTPMethod::Post;
-        else if ( StringUtil::equals( string_view( request._method ), "GET", true ) )
+        else if ( StringUtil::equals( string_view( request._method ), "GET", TextCase::IgnoreCase ) )
             outRequest._method = HTTPMethod::Get;
         else
             return false;

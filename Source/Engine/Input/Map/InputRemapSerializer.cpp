@@ -98,7 +98,7 @@ namespace sw
             uint8             bit       = ModifierKey::None;
             for ( const InputRemapSerializerInternal::ModifierNameEntry& entry : InputRemapSerializerInternal::kArrModifierNames )
             {
-                if ( StringUtil::equals( token, entry._pName, true ) )
+                if ( StringUtil::equals( token, entry._pName, TextCase::IgnoreCase ) )
                     bit = entry._bit;
             }
             if ( bit == ModifierKey::None || ( outModifierMask & bit ) != 0 )

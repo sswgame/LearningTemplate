@@ -21,7 +21,7 @@ namespace sw
         }
         for ( uint32 index = 0; index < type._suffixCount; ++index )
         {
-            if ( StringUtil::endsWith( path, type._pSuffix[index]._text, true ) )
+            if ( StringUtil::endsWith( path, type._pSuffix[index]._text, TextCase::IgnoreCase ) )
                 return true;
         }
         // 접미사가 있는 종류는 접미사로만 가른다. 접미사가 없는 카탈로그는 경로 규칙(`/data/crops.xml`)으로 가른다.

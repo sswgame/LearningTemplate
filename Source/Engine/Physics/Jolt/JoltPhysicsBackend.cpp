@@ -66,7 +66,7 @@ namespace sw
                 // 라이브러리가 반환한 벡터의 W 는 맞춰져 있지 않다. 거짓 경보이므로 넘긴다(`findLibraryVersionID` 도 같은 사정이다).
                 const string_view file{ pFile != nullptr ? pFile : "" };
                 const string_view expression{ pExpression != nullptr ? pExpression : "" };
-                if ( StringUtil::endsWith( file, "Vec3.inl", true ) && expression.find( "mF32)[2] == " ) != string_view::npos )
+                if ( StringUtil::endsWith( file, "Vec3.inl", TextCase::IgnoreCase ) && expression.find( "mF32)[2] == " ) != string_view::npos )
                     return false;
                 SW_LOG_ERROR_ID( "PhysicsBackend.LibraryAssert", "Jolt assert %# (%#) at %#:%#", pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
                 return false; // 중단점을 걸지 않는다. 엔진 로그가 [Error] 로 남긴다.

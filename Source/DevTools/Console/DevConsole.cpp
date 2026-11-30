@@ -84,7 +84,7 @@ namespace sw
                 if ( listToken.empty() )
                     return string( line );
                 // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
-                const bool                    bSet     = StringUtil::equals( listToken[0], "set", true );
+                const bool                    bSet     = StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase );
                 const DevCommandRegistration* pCommand = bSet ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
                 if ( pCommand != nullptr )
                     return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
@@ -174,14 +174,14 @@ namespace sw
 
         const string& head = listToken[0];
         // 출력 줄은 `submit` 이 비운다 — 줄을 들지 않는 길(시나리오 `<DevCommand>` · 원격 채널)에서는 비울 것이 없어 답 없이 성공이다.
-        if ( StringUtil::equals( head, "clear", true ) )
+        if ( StringUtil::equals( head, "clear", TextCase::IgnoreCase ) )
             return DevConsoleResult::Ok;
-        if ( StringUtil::equals( head, "help", true ) )
+        if ( StringUtil::equals( head, "help", TextCase::IgnoreCase ) )
         {
             DevConsoleInternal::appendHelp( listToken.size() > 1 ? string_view( listToken[1] ) : string_view{}, outReply );
             return DevConsoleResult::Ok;
         }
-        if ( StringUtil::equals( head, "get", true ) )
+        if ( StringUtil::equals( head, "get", TextCase::IgnoreCase ) )
         {
             if ( listToken.size() != 2 )
             {
@@ -190,7 +190,7 @@ namespace sw
             }
             return DevConsoleInternal::readVariable( getVariables(), listToken[1], outReply );
         }
-        if ( StringUtil::equals( head, "set", true ) )
+        if ( StringUtil::equals( head, "set", TextCase::IgnoreCase ) )
         {
             if ( listToken.size() < 3 )
             {
@@ -241,7 +241,7 @@ namespace sw
         resetHistoryCursor();
 
         // 내장 명령 clear(Quake · Source 콘솔과 같은 이름) — 친 줄과 답을 남기면 비운 화면에 다시 줄이 생기므로 여기서 끝낸다.
-        if ( StringUtil::equals( trimmed, "clear", true ) )
+        if ( StringUtil::equals( trimmed, "clear", TextCase::IgnoreCase ) )
         {
             clearOutput();
             return DevConsoleResult::Ok;
@@ -317,7 +317,7 @@ namespace sw
             pVariables->collectVariables( listVariable ); // 이름을 복사해 다시 찾지 않고 등록 항목을 한 번에 받는다
             for ( const GlobalVariableInfo* pInfo : listVariable )
             {
-                if ( StringUtil::startsWith( pInfo->_name, partial, true ) )
+                if ( StringUtil::startsWith( pInfo->_name, partial, TextCase::IgnoreCase ) )
                     outListCandidate.push_back( pInfo->_name );
             }
         };
@@ -326,7 +326,7 @@ namespace sw
         {
             for ( const utf8* pBuiltin : DevConsoleInternal::kArrBuiltin )
             {
-                if ( StringUtil::startsWith( pBuiltin, partial, true ) )
+                if ( StringUtil::startsWith( pBuiltin, partial, TextCase::IgnoreCase ) )
                     outListCandidate.push_back( pBuiltin );
             }
             vector<string> listCommand;
@@ -334,9 +334,9 @@ namespace sw
             outListCandidate.insert( outListCandidate.end(), listCommand.begin(), listCommand.end() );
             addVariables();
         }
-        else if ( listToken.size() == 2 && ( StringUtil::equals( listToken[0], "set", true ) || StringUtil::equals( listToken[0], "get", true ) ) )
+        else if ( listToken.size() == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) ) )
             addVariables();
-        else if ( listToken.size() == 2 && StringUtil::equals( listToken[0], "help", true ) )
+        else if ( listToken.size() == 2 && StringUtil::equals( listToken[0], "help", TextCase::IgnoreCase ) )
             engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outListCandidate );
         VectorUtil::sort( outListCandidate );
     }

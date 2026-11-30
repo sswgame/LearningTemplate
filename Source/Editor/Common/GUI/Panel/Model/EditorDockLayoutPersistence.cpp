@@ -46,7 +46,7 @@ namespace sw::editor
 
     bool EditorDockLayout::isOpeningAllPanels()
     {
-        return StringUtil::equals( gv_editorOpenPanel.get(), EditorDockLayoutPersistenceInternal::kOpenAllPanels, true );
+        return StringUtil::equals( gv_editorOpenPanel.get(), EditorDockLayoutPersistenceInternal::kOpenAllPanels, TextCase::IgnoreCase );
     }
 
     bool EditorDockLayout::storeNamedLayout( string_view name, const AbsolutePath& folder, string_view imguiINIText ) const

@@ -42,7 +42,7 @@ namespace sw::editor
     {
         for ( size_t start = 0; start + pattern.size() <= text.size(); ++start )
         {
-            if ( StringUtil::startsWith( text.substr( start ), pattern, true ) )
+            if ( StringUtil::startsWith( text.substr( start ), pattern, TextCase::IgnoreCase ) )
                 return true;
         }
         return false;

@@ -44,7 +44,7 @@ namespace sw::editor
         outListToon.clear();
         if ( data.json == nullptr || data.json_size == 0 )
             return true;
-        JSONDocument document{ NameCase::CaseSensitive }; // glTF 키는 명세대로 철자 그대로다
+        JSONDocument document{ TextCase::Exact }; // glTF 키는 명세대로 철자 그대로다
         if ( document.parse( string_view( data.json, data.json_size ) ) == false )
             return true; // cgltf 가 이미 읽은 JSON 이다 — 여기서 못 읽을 일은 없지만, 못 읽으면 VRM 이 아닌 것으로 본다
         const JSONValue root       = document.getRoot();

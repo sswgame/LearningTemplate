@@ -43,7 +43,7 @@ namespace sw
         // 대소문자를 무시한 사전순, 같으면 철자순으로 늘어놓으면 같은 이름끼리 붙고 그 안에서 철자가 바뀌는 자리가 대소문자만 다른 짝이다.
         VectorUtil::sortRange( pName, pName + count, []( std::basic_string_view<utf8> lhs, std::basic_string_view<utf8> rhs )
         {
-            const int32 order = StringUtil::compare( lhs, rhs, true );
+            const int32 order = StringUtil::compare( lhs, rhs, TextCase::IgnoreCase );
             return order != 0 ? order < 0 : lhs < rhs;
         } );
         for ( size_t index = 1; index < count; ++index )

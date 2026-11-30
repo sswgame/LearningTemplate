@@ -196,7 +196,7 @@ namespace sw::editor
         using Internal = ProjectSettingsJSONDocumentInternal;
         _listNode.clear();
         // 표 쪽은 적힌 키를 그대로 보이고 쓰는 편집기라 코드 이름으로 찾지 않는다. 린트 표의 키는 C++ 식별자라 대소문자만 다른 두 키(CallUno · callUno)가 따로 있다.
-        JSONDocument document{ NameCase::CaseSensitive };
+        JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, absolutePath.str() ) == false ) // 틀린 자리(줄:열)는 parse 가 오류로 남긴다
             return unexpected( Error{ ErrorKind::InvalidArgument, "the settings file is not valid JSON", absolutePath.str() } );
         _absolutePath     = absolutePath;

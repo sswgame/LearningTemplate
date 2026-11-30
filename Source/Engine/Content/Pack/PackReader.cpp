@@ -316,7 +316,7 @@ namespace sw
             // 해시가 같은 다른 폴더(충돌)는 글로 거른다.
             const string_view           path      = getEntryPath( it->_entryIndex );
             const optional<string_view> entryRoot = PackReaderInternal::findFolder( path );
-            if ( entryRoot.has_value() && StringUtil::equals( *entryRoot, folder, true ) )
+            if ( entryRoot.has_value() && StringUtil::equals( *entryRoot, folder, TextCase::IgnoreCase ) )
                 outListPath.emplace_back( path );
         }
     }

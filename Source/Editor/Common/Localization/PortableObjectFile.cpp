@@ -58,7 +58,7 @@ namespace sw
                 string value;
                 StringUtil::forEachLine( header, [&]( string_view line )
                 {
-                    const bool bOtherField = StringUtil::startsWith( line, fieldName, true ) == false || line.size() <= fieldName.size() || line[fieldName.size()] != ':';
+                    const bool bOtherField = StringUtil::startsWith( line, fieldName, TextCase::IgnoreCase ) == false || line.size() <= fieldName.size() || line[fieldName.size()] != ':';
                     if ( bOtherField )
                         return true;
                     value = string( StringUtil::trim( line.substr( fieldName.size() + 1 ) ) );

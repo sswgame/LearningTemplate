@@ -105,7 +105,7 @@ namespace sw
          */
         JSONValue get( string_view key ) const;
         /**
-         * @brief 이 값이 든 문서의 키 규칙(`JSONDocument( NameCase )`)으로 적힌 키 @p written 이 코드의 키 @p key 인지입니다.
+         * @brief 이 값이 든 문서의 키 규칙(`JSONDocument( TextCase )`)으로 적힌 키 @p written 이 코드의 키 @p key 인지입니다.
          * @details `getMemberNames` 로 훑으며 키를 견주는 쪽(모르는 키 검사)이 `==` 대신 이것을 써야 `get` 과 규칙이 갈리지 않는다.
          */
         [[nodiscard]] bool matchesKey( string_view written, string_view key ) const;
@@ -241,13 +241,13 @@ namespace sw
         /** @brief 필수 멤버가 없다고 오류로 남깁니다. */
         void reportMissing( string_view key ) const;
         /** @brief 내부 JSON 노드 포인터와 문서의 키 규칙으로 핸들을 만듭니다. 자식 핸들은 부모의 규칙을 물려받는다. */
-        JSONValue( void* pValue, NameCase keyCase )
+        JSONValue( void* pValue, TextCase keyCase )
             : _pValue{ pValue }
             , _keyCase{ keyCase } {}
 
     private:
         void*    _pValue{ nullptr };
-        NameCase _keyCase{ NameCase::IgnoreCase }; /**< 문서의 키 규칙(`JSONDocument( NameCase )`) */
+        TextCase _keyCase{ TextCase::IgnoreCase }; /**< 문서의 키 규칙(`JSONDocument( TextCase )`) */
     };
 } // namespace sw
 
@@ -286,10 +286,10 @@ namespace sw
         JSONDocument();
         /**
          * @brief 키 규칙 @p keyCase 를 고른 빈 문서를 만듭니다. 규칙은 문서의 모든 값(`get` · `set` · `matchesKey`)과 파싱에 함께 걸린다.
-         * @details 외부 형식(HTTP 응답 · 로그인 프로필 · 영수증 · JWT · glTF/VRM · 외부 도구 출력)은 `NameCase::CaseSensitive` 로 만든다 — 그 명세가 키를
+         * @details 외부 형식(HTTP 응답 · 로그인 프로필 · 영수증 · JWT · glTF/VRM · 외부 도구 출력)은 `TextCase::Exact` 로 만든다 — 그 명세가 키를
          *          철자 그대로 정하고(RFC 8259, Godot `JSON` · 유니티 `JsonUtility` 와 같다), 대소문자만 다른 두 키도 서로 다른 키로 받는다(경고 · 파싱 오류 없음).
          */
-        explicit JSONDocument( NameCase keyCase );
+        explicit JSONDocument( TextCase keyCase );
         /** @brief 파싱 트리를 해제합니다. */
         ~JSONDocument();
 
@@ -367,6 +367,6 @@ namespace sw
         struct Impl;
         unique_ptr<Impl> _impl;
         string           _lastError;                       /**< 마지막 parse 나 load 의 실패 이유(`getLastError`) */
-        NameCase         _keyCase{ NameCase::IgnoreCase }; /**< 키 규칙(`JSONDocument( NameCase )`). `clear` 해도 그대로다 */
+        TextCase         _keyCase{ TextCase::IgnoreCase }; /**< 키 규칙(`JSONDocument( TextCase )`). `clear` 해도 그대로다 */
     };
 } // namespace sw

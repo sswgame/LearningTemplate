@@ -70,10 +70,10 @@ namespace sw
     {
         for ( const string& extension : listStoredExtension )
         {
-            if ( StringUtil::endsWith( relativePath, extension, true ) )
+            if ( StringUtil::endsWith( relativePath, extension, TextCase::IgnoreCase ) )
                 return PackEntryStorage::Stored;
         }
-        if ( StringUtil::endsWith( relativePath, kRangeReadExtension, true ) )
+        if ( StringUtil::endsWith( relativePath, kRangeReadExtension, TextCase::IgnoreCase ) )
         {
             SW_LOG_ERROR_ID( "PackEntryStorageRule.CompressedTextureEntry", "Pack: '%#' would be block-compressed - mip streaming reads texture ranges; add '.dds' to the stored extensions",
                              relativePath );

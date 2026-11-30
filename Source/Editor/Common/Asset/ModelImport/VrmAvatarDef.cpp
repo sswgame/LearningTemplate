@@ -282,7 +282,7 @@ namespace sw::editor
                 static constexpr string_view kArrName[] = { "auto", "both", "thirdPersonOnly", "firstPersonOnly" };
                 for ( size_t index = 0; index < sizeof( kArrName ) / sizeof( kArrName[0] ); ++index )
                 {
-                    if ( StringUtil::equals( text, kArrName[index], true ) )
+                    if ( StringUtil::equals( text, kArrName[index], TextCase::IgnoreCase ) )
                     {
                         outMode = static_cast<VrmFirstPersonMode>( index );
                         return true;
@@ -399,12 +399,12 @@ namespace sw::editor
                     VrmExpression expression;
                     expression._name        = group.get( "name" ).asString();
                     const string presetName = group.get( "presetName" ).asString();
-                    if ( presetName.empty() == false && StringUtil::equals( presetName, "unknown", true ) == false )
+                    if ( presetName.empty() == false && StringUtil::equals( presetName, "unknown", TextCase::IgnoreCase ) == false )
                     {
                         bool bKnown = false;
                         for ( const string_view( &arrPreset )[2] : kArrVrm0Preset )
                         {
-                            if ( StringUtil::equals( presetName, arrPreset[0], true ) )
+                            if ( StringUtil::equals( presetName, arrPreset[0], TextCase::IgnoreCase ) )
                             {
                                 expression._name    = string( arrPreset[1] );
                                 expression._bPreset = SW_TRUE;

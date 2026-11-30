@@ -963,7 +963,7 @@ namespace sw
 
     bool XMLDocument::isDocumentPath( string_view path )
     {
-        return StringUtil::endsWith( path, kFileSuffix, true );
+        return StringUtil::endsWith( path, kFileSuffix, TextCase::IgnoreCase );
     }
 
     XMLDocument::XMLDocument()

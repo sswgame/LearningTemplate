@@ -133,7 +133,7 @@ namespace sw::editor
         const expected<void> read = step.readProperties( params );
         if ( read.has_value() == false )
             return read;
-        if ( StringUtil::endsWith( params._file, ".png", true ) )
+        if ( StringUtil::endsWith( params._file, ".png", TextCase::IgnoreCase ) )
             return {};
         return unexpected( Error{ ErrorKind::InvalidArgument, "needs file=\"….png\"", params._file } );
     }

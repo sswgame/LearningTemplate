@@ -10,7 +10,7 @@ namespace sw
     {
         for ( const pair<string, string>& header : _listHeader )
         {
-            if ( StringUtil::equals( string_view( header.first ), name, true ) )
+            if ( StringUtil::equals( string_view( header.first ), name, TextCase::IgnoreCase ) )
                 return header.second;
         }
         return {};

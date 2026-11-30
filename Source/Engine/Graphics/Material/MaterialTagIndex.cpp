@@ -228,7 +228,7 @@ namespace sw
         vector<string> listFound;
         for ( const MaterialTagEntry& entry : _listEntry )
         {
-            if ( StringUtil::equals( entry._shaderPath, shaderPath, true ) )
+            if ( StringUtil::equals( entry._shaderPath, shaderPath, TextCase::IgnoreCase ) )
                 listFound.push_back( entry._reference );
         }
         return listFound;

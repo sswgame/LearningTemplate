@@ -205,7 +205,7 @@ namespace sw::editor
     {
         if ( _arrTraceSearch[0] == '\0' )
             return true;
-        return pName != nullptr && StringUtil::contains( pName, _arrTraceSearch, true );
+        return pName != nullptr && StringUtil::contains( pName, _arrTraceSearch, TextCase::IgnoreCase );
     }
 
     bool ProfilerTimelineViewModel::consumeTimelineTabRequest()

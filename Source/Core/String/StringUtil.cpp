@@ -276,11 +276,11 @@ namespace sw
 
             /** @brief 길이가 같고 글자마다 같으면 true 입니다. 대소문자 무시는 ASCII 만 합니다. `string_view` · `wstring_view` 가 함께 씁니다. */
             template <typename ViewType>
-            static bool equalsView( ViewType lhs, ViewType rhs, bool bIgnoreCase ) noexcept
+            static bool equalsView( ViewType lhs, ViewType rhs, TextCase textCase ) noexcept
             {
                 if ( lhs.size() != rhs.size() )
                     return false;
-                if ( bIgnoreCase == false )
+                if ( textCase == TextCase::Exact )
                     return lhs == rhs;
                 for ( size_t charIndex = 0; charIndex < lhs.size(); ++charIndex )
                 {
@@ -676,23 +676,23 @@ namespace sw
         return result;
     }
 
-    bool StringUtil::equals( string_view lhs, string_view rhs, bool bIgnoreCase ) noexcept
+    bool StringUtil::equals( string_view lhs, string_view rhs, TextCase textCase ) noexcept
     {
-        return StringUtilInternal::equalsView( lhs, rhs, bIgnoreCase );
+        return StringUtilInternal::equalsView( lhs, rhs, textCase );
     }
 
-    bool StringUtil::equals( wstring_view lhs, wstring_view rhs, bool bIgnoreCase ) noexcept
+    bool StringUtil::equals( wstring_view lhs, wstring_view rhs, TextCase textCase ) noexcept
     {
-        return StringUtilInternal::equalsView( lhs, rhs, bIgnoreCase );
+        return StringUtilInternal::equalsView( lhs, rhs, textCase );
     }
 
-    bool StringUtil::equals( const utf8* pLhs, const utf8* pRhs, bool bIgnoreCase ) noexcept
+    bool StringUtil::equals( const utf8* pLhs, const utf8* pRhs, TextCase textCase ) noexcept
     {
         if ( pLhs == pRhs )
             return true;
         if ( pLhs == nullptr || pRhs == nullptr )
             return false;
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             while ( *pLhs != '\0' && *pRhs != '\0' )
             {
@@ -706,13 +706,13 @@ namespace sw
         return std::strcmp( pLhs, pRhs ) == 0;
     }
 
-    bool StringUtil::equals( const utf16* pLhs, const utf16* pRhs, bool bIgnoreCase ) noexcept
+    bool StringUtil::equals( const utf16* pLhs, const utf16* pRhs, TextCase textCase ) noexcept
     {
         if ( pLhs == pRhs )
             return true;
         if ( pLhs == nullptr || pRhs == nullptr )
             return false;
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             while ( *pLhs != L'\0' && *pRhs != L'\0' )
             {
@@ -729,10 +729,10 @@ namespace sw
     // 바이트를 부호 없이 비교한다. `char` 를 그대로 int 로 넓히면 UTF-8 의 0x80 이상 바이트가 음수가 되어, 한글처럼
     // ASCII 가 아닌 문자가 섞인 문자열이 ASCII 보다 작다고 나온다(strcmp 규약과 반대다). 그러면 정렬 · 이진 검색에
     // 이 함수를 쓰는 쪽이 일관되지 않게 동작한다.
-    int32 StringUtil::compare( string_view lhs, string_view rhs, bool bIgnoreCase ) noexcept
+    int32 StringUtil::compare( string_view lhs, string_view rhs, TextCase textCase ) noexcept
     {
         const size_t minLen = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             for ( size_t charIndex = 0; charIndex < minLen; ++charIndex )
             {
@@ -759,10 +759,10 @@ namespace sw
         return 0;
     }
 
-    int32 StringUtil::compare( wstring_view lhs, wstring_view rhs, bool bIgnoreCase ) noexcept
+    int32 StringUtil::compare( wstring_view lhs, wstring_view rhs, TextCase textCase ) noexcept
     {
         const size_t minLen = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             for ( size_t charIndex = 0; charIndex < minLen; ++charIndex )
             {
@@ -789,7 +789,7 @@ namespace sw
         return 0;
     }
 
-    int32 StringUtil::compare( const utf8* pLhs, const utf8* pRhs, bool bIgnoreCase ) noexcept
+    int32 StringUtil::compare( const utf8* pLhs, const utf8* pRhs, TextCase textCase ) noexcept
     {
         if ( pLhs == pRhs )
             return 0;
@@ -797,7 +797,7 @@ namespace sw
             return -1;
         if ( pRhs == nullptr )
             return 1;
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             while ( *pLhs != '\0' && *pRhs != '\0' )
             {
@@ -813,7 +813,7 @@ namespace sw
         return std::strcmp( pLhs, pRhs );
     }
 
-    int32 StringUtil::compare( const utf16* pLhs, const utf16* pRhs, bool bIgnoreCase ) noexcept
+    int32 StringUtil::compare( const utf16* pLhs, const utf16* pRhs, TextCase textCase ) noexcept
     {
         if ( pLhs == pRhs )
             return 0;
@@ -821,7 +821,7 @@ namespace sw
             return -1;
         if ( pRhs == nullptr )
             return 1;
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             while ( *pLhs != L'\0' && *pRhs != L'\0' )
             {
@@ -837,48 +837,48 @@ namespace sw
         return std::wcscmp( pLhs, pRhs );
     }
 
-    bool StringUtil::startsWith( string_view str, string_view prefix, bool bIgnoreCase ) noexcept
+    bool StringUtil::startsWith( string_view str, string_view prefix, TextCase textCase ) noexcept
     {
         if ( prefix.empty() )
             return true;
         if ( str.size() < prefix.size() )
             return false;
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             const string_view head = str.substr( 0, prefix.size() );
-            return equals( head, prefix, true );
+            return equals( head, prefix, TextCase::IgnoreCase );
         }
         return str.compare( 0, prefix.size(), prefix ) == 0;
     }
 
-    bool StringUtil::endsWith( string_view str, string_view suffix, bool bIgnoreCase ) noexcept
+    bool StringUtil::endsWith( string_view str, string_view suffix, TextCase textCase ) noexcept
     {
         if ( suffix.empty() )
             return true;
         if ( str.size() < suffix.size() )
             return false;
-        if ( bIgnoreCase )
+        if ( textCase == TextCase::IgnoreCase )
         {
             const string_view tail = str.substr( str.size() - suffix.size() );
-            return equals( tail, suffix, true );
+            return equals( tail, suffix, TextCase::IgnoreCase );
         }
         return str.compare( str.size() - suffix.size(), suffix.size(), suffix ) == 0;
     }
 
-    bool StringUtil::contains( string_view str, string_view sub, bool bIgnoreCase ) noexcept
+    bool StringUtil::contains( string_view str, string_view sub, TextCase textCase ) noexcept
     {
         if ( sub.empty() )
             return true;
         if ( str.size() < sub.size() )
             return false;
-        if ( bIgnoreCase == false )
+        if ( textCase == TextCase::Exact )
             return str.find( sub ) != string_view::npos;
 
         // 대소문자를 무시할 때는 시작 위치마다 `equals` 로 확인한다. 사본을 만들지 않는다.
         const size_t lastStart = str.size() - sub.size();
         for ( size_t start = 0; start <= lastStart; ++start )
         {
-            if ( equals( str.substr( start, sub.size() ), sub, true ) )
+            if ( equals( str.substr( start, sub.size() ), sub, TextCase::IgnoreCase ) )
                 return true;
         }
         return false;
@@ -1032,7 +1032,7 @@ namespace sw
         const size_t subLen = strlen( pSubstr );
         while ( *pStr != '\0' )
         {
-            if ( equals( string_view( pStr, subLen ), string_view( pSubstr, subLen ), true ) )
+            if ( equals( string_view( pStr, subLen ), string_view( pSubstr, subLen ), TextCase::IgnoreCase ) )
                 return pStr;
             ++pStr;
         }
@@ -1047,7 +1047,7 @@ namespace sw
         const size_t subLen = strlen( pSubstr );
         while ( *pStr != L'\0' )
         {
-            if ( equals( wstring_view( pStr, subLen ), wstring_view( pSubstr, subLen ), true ) )
+            if ( equals( wstring_view( pStr, subLen ), wstring_view( pSubstr, subLen ), TextCase::IgnoreCase ) )
                 return pStr;
             ++pStr;
         }
@@ -1071,13 +1071,13 @@ namespace sw
     bool StringUtil::tryParseBool( string_view token, bool& outValue )
     {
         const string_view trimmed    = trim( token );
-        const bool        bTrueToken = trimmed == "1" || equals( trimmed, "true", true ) || equals( trimmed, "yes", true ) || equals( trimmed, "on", true );
+        const bool        bTrueToken = trimmed == "1" || equals( trimmed, "true", TextCase::IgnoreCase ) || equals( trimmed, "yes", TextCase::IgnoreCase ) || equals( trimmed, "on", TextCase::IgnoreCase );
         if ( bTrueToken )
         {
             outValue = true;
             return true;
         }
-        const bool bFalseToken = trimmed == "0" || equals( trimmed, "false", true ) || equals( trimmed, "no", true ) || equals( trimmed, "off", true );
+        const bool bFalseToken = trimmed == "0" || equals( trimmed, "false", TextCase::IgnoreCase ) || equals( trimmed, "no", TextCase::IgnoreCase ) || equals( trimmed, "off", TextCase::IgnoreCase );
         if ( bFalseToken )
         {
             outValue = false;

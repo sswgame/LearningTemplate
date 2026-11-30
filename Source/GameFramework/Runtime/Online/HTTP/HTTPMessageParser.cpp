@@ -252,7 +252,7 @@ namespace sw
     const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& listHeader, string_view name )
     {
         return VectorUtil::findIf( listHeader, [&]( const HTTPHeader& header )
-        { return StringUtil::equals( header._name, name, true ); } );
+        { return StringUtil::equals( header._name, name, TextCase::IgnoreCase ); } );
     }
 
     HTTPMessageParser::HTTPMessageParser()
@@ -523,8 +523,8 @@ namespace sw
             Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( request._bodyBytes.size() ) ) );
         for ( const HTTPHeader& header : request._listHeader )
         {
-            const bool bOwned = StringUtil::equals( header._name, "Host", true ) || StringUtil::equals( header._name, "Connection", true ) ||
-                                StringUtil::equals( header._name, "Content-Length", true );
+            const bool bOwned = StringUtil::equals( header._name, "Host", TextCase::IgnoreCase ) || StringUtil::equals( header._name, "Connection", TextCase::IgnoreCase ) ||
+                                StringUtil::equals( header._name, "Content-Length", TextCase::IgnoreCase );
             if ( bOwned == false )
                 Internal::appendHeader( outBytes, header._name, header._value );
         }

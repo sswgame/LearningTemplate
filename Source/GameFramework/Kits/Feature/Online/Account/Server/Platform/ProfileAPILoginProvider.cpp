@@ -131,7 +131,7 @@ namespace sw
             outVerification._bRejected = SW_TRUE;
             return;
         }
-        JSONDocument document{ NameCase::CaseSensitive };
+        JSONDocument document{ TextCase::Exact };
         if ( response.isSuccess() == false || document.tryParse( response.getBodyText() ) == false )
         {
             outVerification._bUnavailable = SW_TRUE;

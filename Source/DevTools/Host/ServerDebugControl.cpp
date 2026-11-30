@@ -164,7 +164,7 @@ namespace sw
             const bool bOk = _pDev->_console.execute( line, outReply ) == DevConsoleResult::Ok;
             // 채널 `help` 는 채널이 받는 줄 전부를 알린다 — 개발 콘솔의 목록(변수 · 개발 명령, 에디터 자동완성의 원천) 앞에 서버 루프 명령 한 줄.
             const string_view trimmed = StringUtil::trim( line );
-            if ( bOk && StringUtil::equals( trimmed.substr( 0, trimmed.find( ' ' ) ), "help", true ) )
+            if ( bOk && StringUtil::equals( trimmed.substr( 0, trimmed.find( ' ' ) ), "help", TextCase::IgnoreCase ) )
             {
                 string reply{ "server loop: " };
                 reply.append( ServerDebugControlInternal::kLoopCommandHelp ).append( "\n" ).append( outReply );

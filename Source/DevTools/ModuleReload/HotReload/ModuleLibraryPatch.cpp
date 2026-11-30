@@ -377,7 +377,7 @@ namespace sw
     string ModuleLibraryPatch::makeGenerationName( string_view libraryName, uint32 generation )
     {
         size_t     extensionPos           = libraryName.find( ".so" );
-        const bool bShouldTryDLLExtension = extensionPos == string_view::npos && libraryName.size() > 4 && StringUtil::endsWith( libraryName, ".dll", true );
+        const bool bShouldTryDLLExtension = extensionPos == string_view::npos && libraryName.size() > 4 && StringUtil::endsWith( libraryName, ".dll", TextCase::IgnoreCase );
         if ( bShouldTryDLLExtension )
             extensionPos = libraryName.size() - 4;
         if ( extensionPos == string_view::npos )
@@ -435,7 +435,7 @@ namespace sw
         for ( const uint64 offset : listOffset )
         {
             // Windows 로더는 DLL 이름을 대소문자 없이 맞춘다 — 링커가 적은 철자(`gameframework.dll` 일 수도 있다)와 무관하게 바꾼다.
-            if ( StringUtil::equals( ModuleLibraryPatchInternal::cStringAt( inoutBytes, offset ), from, true ) == false )
+            if ( StringUtil::equals( ModuleLibraryPatchInternal::cStringAt( inoutBytes, offset ), from, TextCase::IgnoreCase ) == false )
                 continue;
             Memory::copy( inoutBytes.data() + offset, to.data(), to.size() );
             ++replacedCount;

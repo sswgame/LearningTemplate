@@ -25,7 +25,7 @@ namespace sw
             {
                 if ( body.empty() )
                     return string{};
-                JSONDocument document{ NameCase::CaseSensitive };
+                JSONDocument document{ TextCase::Exact };
                 if ( document.parse( body, "fcm.error" ) == false )
                     return string{};
                 const JSONValue listDetail = document.getRoot().get( "error" ).get( "details" );

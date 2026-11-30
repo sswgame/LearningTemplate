@@ -113,11 +113,11 @@ namespace sw
             /** @brief Transfer-Encoding 은 `chunked` 하나만 받는다. 겹친 코딩은 풀 수 없고, chunked 가 마지막이 아니면 길이를 정할 수 없다(RFC 9112 6.3). */
             static bool readTransferEncoding( string_view value, HTTP1MessageHead& out )
             {
-                if ( StringUtil::equals( value, "chunked", true ) )
+                if ( StringUtil::equals( value, "chunked", TextCase::IgnoreCase ) )
                     return true;
                 const size_t      lastComma = value.rfind( ',' );
                 const string_view last      = trimSpaces( lastComma == string_view::npos ? value : value.substr( lastComma + 1 ) );
-                return reject( out, StringUtil::equals( last, "chunked", true ) ? "unsupported transfer coding before chunked" : "chunked is not the final transfer coding" );
+                return reject( out, StringUtil::equals( last, "chunked", TextCase::IgnoreCase ) ? "unsupported transfer coding before chunked" : "chunked is not the final transfer coding" );
             }
         };
     } // namespace
@@ -168,12 +168,12 @@ namespace sw
             if ( Internal::isToken( name ) == false ) // 앞 공백(obs-fold) · 이름 뒤 공백 · 빈 이름이 여기서 걸린다
                 return Internal::reject( out, "malformed header name" );
             const string_view value = Internal::trimSpaces( line.substr( colon + 1 ) );
-            if ( StringUtil::equals( name, "Content-Length", true ) )
+            if ( StringUtil::equals( name, "Content-Length", TextCase::IgnoreCase ) )
             {
                 if ( Internal::readContentLength( value, contentLength, out ) == false )
                     return false;
             }
-            else if ( StringUtil::equals( name, "Transfer-Encoding", true ) )
+            else if ( StringUtil::equals( name, "Transfer-Encoding", TextCase::IgnoreCase ) )
             {
                 if ( bChunked )
                     return Internal::reject( out, "repeated Transfer-Encoding" ); // 두 줄은 한 목록(`chunked, chunked`)이다
@@ -219,7 +219,7 @@ namespace sw
     {
         for ( const HTTP1Field& field : _listField )
         {
-            if ( StringUtil::equals( field._name, name, true ) )
+            if ( StringUtil::equals( field._name, name, TextCase::IgnoreCase ) )
                 return &field;
         }
         return nullptr;

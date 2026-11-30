@@ -199,7 +199,7 @@ namespace sw
             return;
         }
         // 철자까지 같을 때만 할 일이 없다. `==` 는 대소문자를 무시하므로(FName) 그것으로 비교하면 `hero` → `Hero` 가 아무 일도 하지 않게 된다.
-        if ( name.isEqual( _name, NameCase::CaseSensitive ) )
+        if ( name.isEqual( _name, TextCase::Exact ) )
             return;
 
         const hashed_string oldName = _name;

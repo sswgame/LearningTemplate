@@ -71,7 +71,7 @@ namespace sw
     {
         for ( const IAnimationCodec* pCodec : AnimationCodecInternal::getCodecTable() )
         {
-            if ( StringUtil::equals( name, string_view( pCodec->getName() ), true ) )
+            if ( StringUtil::equals( name, string_view( pCodec->getName() ), TextCase::IgnoreCase ) )
                 return pCodec;
         }
         return nullptr;

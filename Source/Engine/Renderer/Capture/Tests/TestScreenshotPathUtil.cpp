@@ -29,6 +29,6 @@ SW_TEST_CASE( ScreenshotPathUtilTest, NowPathHasTheSameShape )
     const sw::string path     = sw::ScreenshotLocalTime::makeDefaultPathNow().str();
     const sw::string expected = sw::ProcessRoots::get()._saved.join( "Screenshots/20260307-090501.png" ).str();
     SW_EXPECT_EQUAL( path.size(), expected.size() );
-    SW_EXPECT_TRUE( sw::StringUtil::endsWith( path, ".png", false ) );
-    SW_EXPECT_TRUE( sw::StringUtil::startsWith( path, sw::ProcessRoots::get()._saved.join( "Screenshots" ).str(), false ) );
+    SW_EXPECT_TRUE( sw::StringUtil::endsWith( path, ".png", sw::TextCase::Exact ) );
+    SW_EXPECT_TRUE( sw::StringUtil::startsWith( path, sw::ProcessRoots::get()._saved.join( "Screenshots" ).str(), sw::TextCase::Exact ) );
 }

@@ -93,8 +93,8 @@ namespace sw
 {
     bool SystemExternalBrowser::isOpenableURL( string_view url )
     {
-        const bool bHTTP  = StringUtil::startsWith( url, "http://", true );
-        const bool bHTTPS = StringUtil::startsWith( url, "https://", true );
+        const bool bHTTP  = StringUtil::startsWith( url, "http://", TextCase::IgnoreCase );
+        const bool bHTTPS = StringUtil::startsWith( url, "https://", TextCase::IgnoreCase );
         if ( bHTTP == false && bHTTPS == false )
             return false;
         for ( const utf8 ch : url )

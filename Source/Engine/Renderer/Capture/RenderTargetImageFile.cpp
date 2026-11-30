@@ -215,7 +215,7 @@ namespace sw
     bool RenderTargetImageFile::writeRGBA8File( const vector<uint8>& rgbaBytes, uint32 width, uint32 height, const AbsolutePath& outFilePath )
     {
         bool bWritten = false;
-        if ( StringUtil::endsWith( outFilePath.str(), ".png", true ) )
+        if ( StringUtil::endsWith( outFilePath.str(), ".png", TextCase::IgnoreCase ) )
             bWritten = ImageFileWriter::writePNGRGBA8( outFilePath, rgbaBytes, width, height );
         else
             bWritten = writePpm( outFilePath, rgbaBytes, width, height );

@@ -40,7 +40,7 @@ namespace sw
 
 namespace sw
 {
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( ActionEntry::getEntries, const ActionEntry, "ActionRegistry", RegistrationOrder::Insertion, true, NameCase::IgnoreCase )
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ActionEntry::getEntries, const ActionEntry, "ActionRegistry", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
 } // namespace sw
 
 namespace sw

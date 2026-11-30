@@ -200,7 +200,7 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveNormalsAndUvsAreUsable )
         SW_EXPECT_TRUE_MSG( badUVCount == 0, "UVs are outside 0..1" );
 
         // 곡면은 면마다 노멀이 달라야 한다 — 전부 같으면 평면 음영으로 되돌아간 것이다.
-        if ( sw::StringUtil::equals( pID, "Sphere", true ) )
+        if ( sw::StringUtil::equals( pID, "Sphere", sw::TextCase::IgnoreCase ) )
         {
             bool bFoundDifferent = false;
             for ( const sw::MeshVertex& vertex : listVertex )

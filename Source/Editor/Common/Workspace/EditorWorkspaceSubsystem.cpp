@@ -463,7 +463,7 @@ namespace sw::editor
         // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
         string_view sceneName;
         PathText::getFileNamePart( scenePath, sceneName );
-        if ( StringUtil::endsWith( sceneName, EditorWorkspaceInternal::kSceneSuffix, true ) )
+        if ( StringUtil::endsWith( sceneName, EditorWorkspaceInternal::kSceneSuffix, TextCase::IgnoreCase ) )
             sceneName = sceneName.substr( 0, sceneName.size() - string_view{ EditorWorkspaceInternal::kSceneSuffix }.size() );
 
         string title;

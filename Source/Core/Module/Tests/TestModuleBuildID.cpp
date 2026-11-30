@@ -56,7 +56,7 @@ SW_TEST_CASE( ModuleBuildIDTest, ExecutableHasASymbolKey )
     SW_EXPECT_TRUE_MSG( isModuleBuildIDHex( executable._id ), executable._id );
     #if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_TRUE( executable._id.size() >= 33 );
-    SW_EXPECT_TRUE_MSG( StringUtil::endsWith( executable._debugFile, ".pdb", true ), executable._debugFile );
+    SW_EXPECT_TRUE_MSG( StringUtil::endsWith( executable._debugFile, ".pdb", TextCase::IgnoreCase ), executable._debugFile );
         #if defined( SW_RELEASE )
     // Release 는 PDB 이름만 적는다(/PDBALTPATH:%_PDB%) — 빌드 기계의 경로가 배포물에 새지 않는다.
     SW_EXPECT_TRUE_MSG( PathText::getFileNamePart( executable._debugFile ) == executable._debugFile, executable._debugFile );
@@ -88,7 +88,7 @@ SW_TEST_CASE( ModuleBuildIDTest, AddressInsideAnotherModuleNamesThatModule )
     const ModuleBuildID system = ModuleBuildID::find( reinterpret_cast<const void*>( &GetTickCount64 ) );
     SW_REQUIRE_TRUE( system.isValid() );
     SW_EXPECT_TRUE( system._id != executable._id );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( system._modulePath, ".dll", true ), system._modulePath );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( system._modulePath, ".dll", TextCase::IgnoreCase ), system._modulePath );
     #elif defined( SW_PLATFORM_LINUX )
     // libc 함수 중 새니타이저가 가로채지 않는 것을 고른다 — ASan · TSan 은 fflush · malloc 같은 함수를 실행 파일에 정적으로 든 런타임에서
     // 가로채므로, 그 주소는 libc 가 아니라 실행 파일 안이다.
@@ -97,7 +97,7 @@ SW_TEST_CASE( ModuleBuildIDTest, AddressInsideAnotherModuleNamesThatModule )
     SW_EXPECT_FALSE( PathText::isSameDiskPath( system._modulePath, executable._modulePath ) );
     #elif defined( SW_PLATFORM_ANDROID )
     const ModuleBuildID system = ModuleBuildID::find( reinterpret_cast<const void*>( &__android_log_print ) );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( system._modulePath, "liblog", true ), system._modulePath );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( system._modulePath, "liblog", TextCase::IgnoreCase ), system._modulePath );
     SW_EXPECT_FALSE( PathText::isSameDiskPath( system._modulePath, executable._modulePath ) );
     #else
         #error "Unsupported platform"
