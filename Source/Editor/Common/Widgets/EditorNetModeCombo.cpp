@@ -24,7 +24,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
             ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldModeEm" ) );
-            if ( EditorWidgets::beginCombo( "##NetMode", LocalizedText::findEnum( playOptions._mode ) ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##NetMode", LocalizedText::findEnum( playOptions._mode ) ) )
             {
                 constexpr EditorNetMode kArrMode[] = { EditorNetMode::Standalone, EditorNetMode::DedicatedServer, EditorNetMode::ListenHost };
                 for ( const EditorNetMode mode : kArrMode )
@@ -35,7 +35,6 @@ namespace sw::editor
                         bChanged          = true;
                     }
                 }
-                ImGui::EndCombo();
             }
             EditorSelfTestMarks::record( pMark );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetMode" ) );

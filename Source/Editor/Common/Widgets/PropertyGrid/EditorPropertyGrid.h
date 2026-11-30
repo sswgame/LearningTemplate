@@ -27,6 +27,7 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorTableScope;
     class EditorTreeNodeScope;
     class EditorIDScope;
     class EditorChromeScope;
@@ -134,14 +135,14 @@ namespace sw::editor
         void drawTargetProperties( const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName );
         /** @brief `_viewState` 의 행을 위에서 아래로 그립니다 — 카테고리마다 표 하나, 자식 행은 부모 칸 안에. */
         void drawRows();
-        /** @brief 카테고리 머리를 그리고 펴져 있으면 표를 엽니다. 표를 열었으면 true 입니다. */
-        bool drawCategoryRow( const PropertyValueRow& row );
+        /** @brief 카테고리 머리를 그리고 펴져 있으면 표를 엽니다. 연 표의 범위를 돌려준다(접혀 있으면 닫힌 범위). */
+        EditorTableScope drawCategoryRow( const PropertyValueRow& row );
         /** @brief 화면 밖 행 묶음(`Skipped`, 행 @p firstIndex 부터)을 높이만 차지하는 표 행 하나로 둡니다. 다음 행 자리를 돌려줍니다. */
         uint32 drawSkippedRows( uint32 firstIndex );
         /** @brief 표의 새 행을 엽니다. 앞 깊이 0 행의 높이를 잰다(행 시작에서 행 시작까지). */
         void beginTableRow( float32 minHeight );
-        /** @brief 열린 표를 닫습니다. 마지막 깊이 0 행의 높이를 잰다. */
-        void endTable();
+        /** @brief 열린 표 @p table 을 닫습니다. 마지막 깊이 0 행의 높이를 잰다. */
+        void endTable( EditorTableScope& table );
         /** @brief 깊이 0 행의 이름 칸(혼합 표시 · 즐겨찾기 별 · 이름 · 행 메뉴 · 되돌리기 단추)을 그립니다. */
         void drawRowNameColumn( const PropertyValueRow& row );
         /** @brief 이름 글을 오른쪽 클릭하면 열리는 행 메뉴(즐겨찾기 · 기본값 · 복사 · 붙여넣기 · 에셋 칸의 찾기 · 참조)입니다. */
@@ -234,7 +235,6 @@ namespace sw::editor
         OpenAllRequest                                                 _openAllRequest;         ///< 이번 프레임의 모두 펼치기 · 접기 요청
         uint8                                                          _bFavoritesOnly    : 1;  ///< 다음 `drawTargetProperties` 한 번만 즐겨찾기 프로퍼티로 거른다
         uint8                                                          _bShowAllMethods   : 1;  ///< 진단 보기: `CallInEditor` 가 없는 메서드도 그린다(보기 옵션). 기본은 꺼져 있다
-        uint8                                                          _bTableOpen        : 1;  ///< 카테고리 표가 열려 있다
         uint8                                                          _bShowModifiedOnly : 1;  ///< 기본값과 다른 프로퍼티만 그린다(언리얼 Show Only Modified Properties)
         int32                                                          _countFrame;             ///< 아래 수를 센 ImGui 프레임 번호. 프레임이 바뀌면 처음 그릴 때 다시 센다
         uint32                                                         _methodRowCount;         ///< 그 프레임에 그린 메서드 행 수

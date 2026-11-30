@@ -1,6 +1,6 @@
 /**
  * @file EditorImGuiInputGuard.h
- * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 툴팁 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 표 열기 · 단추 · 체크 상자 · 라디오 · 선택 행 · 메뉴 항목 · 탭 · 스타일 색과 값 · 글꼴 · 줄바꿈 폭 · 자식 창 · id 스택 · 묶음 · 막힘(아래 절)을 `[[deprecated]]` 로 다시 선언합니다.
+ * @brief 에디터 코드 전체(에디터 모듈의 모든 부분 · 에디터 확장 모듈)에서 imgui.h 끝에 붙는 헤더입니다. ImGui 입력 · 팝업 · 툴팁 · 끌어 놓기 함수, 노드 캔버스 지우기 구간, 이름표 받는 입력 위젯 · 콤보 · 목록 상자 · 표의 열기와 닫기 · 단추 · 체크 상자 · 라디오 · 선택 행 · 메뉴 항목 · 주 메뉴 막대 · 탭 · 스타일 색과 값 · 글꼴 · 줄바꿈 폭 · 자식 창 · id 스택 · 묶음 · 막힘 · 들여쓰기(아래 절)를 `[[deprecated]]` 로 다시 선언합니다.
  * @details CMake 가 ImGui 의 사용자 헤더 자리(`IMGUI_INCLUDE_IMGUI_USER_H` + `IMGUI_USER_H_FILENAME`)에 이 파일을 두고 사용 중단 경고를 오류로 올린다
  *          (`sw_apply_editor_input_guard`, 끄는 옵션 없음). imgui.h 가 선언을 다 마친 뒤에 붙으므로 이 파일은 imgui.h 를 include 하지 않는다.
  *          에디터 코드가 아래 함수를 부르면 컴파일이 멈춘다. 대신 쓸 곳: 단축키 · 단추 · 몸짓은 에디터 입력 맵(`EditorInputActionSubsystem`, `editor.input.xml`),
@@ -46,6 +46,9 @@ namespace ImGui
     [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API bool                SetDragDropPayload( const utf8* type, const void* data, size_t sz, ImGuiCond cond );
     [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API bool                BeginDragDropTarget();
     [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API const ImGuiPayload* AcceptDragDropPayload( const utf8* type, ImGuiDragDropFlags flags );
+    // 끌어 놓기 원본 · 놓을 자리의 짝 — 어댑터가 범위(`EditorPopupScope`)로 닫는다.
+    [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API void EndDragDropSource();
+    [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API void EndDragDropTarget();
 
     // imgui_internal.h 의 다른 겹 — 키 주인(owner_id) · 입력 플래그를 받는다. 이 선언이 먼저라 뒤의 선언이 기본 인자를 더해도 사용 중단은 남는다.
     [[deprecated( SW_EDITOR_INPUT_GUARD_MESSAGE )]] IMGUI_API bool IsKeyDown( ImGuiKey key, ImGuiID owner_id );
@@ -106,6 +109,7 @@ struct ImRect; // imgui_internal.h 의 사각형(TempInputText · TempInputScala
 namespace ImGui
 {
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool BeginCombo( const utf8* label, const utf8* preview_value, ImGuiComboFlags flags );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API void EndCombo(); // 짝은 `EditorWidgets::beginCombo` 가 돌려준 범위(`EditorMenuScope`)가 부른다
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool Combo( const utf8* label, int* current_item, const utf8* const items[], int items_count, int popup_max_height_in_items );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool Combo( const utf8* label, int* current_item, const utf8* items_separated_by_zeros, int popup_max_height_in_items );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool Combo( const utf8* label, int* current_item, const utf8* ( *getter )( void* user_data, int idx ), void* user_data, int items_count, int popup_max_height_in_items );
@@ -154,6 +158,7 @@ namespace ImGui
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool ColorPicker3( const utf8* label, float col[3], ImGuiColorEditFlags flags );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool ColorPicker4( const utf8* label, float col[4], ImGuiColorEditFlags flags, const float* ref_col );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool BeginListBox( const utf8* label, const ImVec2& size );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API void EndListBox(); // 짝은 `EditorWidgets::beginListBox` 의 범위(`EditorMenuScope`)가 부른다
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool ListBox( const utf8* label, int* current_item, const utf8* const items[], int items_count, int height_in_items );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool ListBox( const utf8* label, int* current_item, const utf8* ( *getter )( void* user_data, int idx ), void* user_data, int items_count, int height_in_items );
 
@@ -163,9 +168,10 @@ namespace ImGui
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool TempInputScalar( const ImRect& bb, ImGuiID id, const utf8* label, ImGuiDataType data_type, void* p_data, const utf8* format, const void* p_clamp_min, const void* p_clamp_max );
 
     // 표 열기 · 열 설정 — 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈추고, 고정 폭에 DPI 배율을 곱하는 일이 부르는 쪽마다 갈렸다.
-    // 열 목록 하나가 둘을 정하는 `EditorWidgets::beginTable` · `beginHeaderTable` 만 연다.
-    #define SW_EDITOR_TABLE_GUARD_MESSAGE "editor code does not open ImGui tables directly - use EditorWidgets::beginHeaderTable / beginTable with an EditorTableColumn list"
+    // 열 목록 하나가 둘을 정하는 `EditorWidgets::beginTable` · `beginHeaderTable` 만 연다. 닫기는 그 범위(`EditorTableScope`)가 열렸을 때만 한다.
+    #define SW_EDITOR_TABLE_GUARD_MESSAGE "editor code does not open or end ImGui tables directly - use EditorWidgets::beginHeaderTable / beginTable with an EditorTableColumn list (EditorTableScope ends the table)"
     [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API bool BeginTable( const utf8* str_id, int columns, ImGuiTableFlags flags, const ImVec2& outer_size, float inner_width );
+    [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API void EndTable();
     [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API bool BeginTableEx( const utf8* name, ImGuiID id, int columns_count, ImGuiTableFlags flags, const ImVec2& outer_size, float inner_width );
     [[deprecated( SW_EDITOR_TABLE_GUARD_MESSAGE )]] IMGUI_API void TableSetupColumn( const utf8* label, ImGuiTableColumnFlags flags, float init_width_or_weight, ImGuiID user_id );
 
@@ -201,7 +207,7 @@ namespace ImGui
     [[deprecated( SW_EDITOR_SELECTABLE_GUARD_MESSAGE )]] IMGUI_API bool MenuItemEx( const utf8* label, const utf8* icon, const utf8* shortcut, bool selected, bool enabled );
 
     // 트리 노드 · 접는 머리 · 하위 메뉴는 열렸을 때만 짝(`TreePop` · `EndMenu`)을 부른다. 짝을 범위 형식이 부르는 `EditorWidgets::drawTreeNode` · `beginMenu` 만 연다.
-    #define SW_EDITOR_TREE_GUARD_MESSAGE "editor code does not call ImGui tree nodes, collapsing headers or menus directly - use EditorWidgets::drawTreeNode (EditorTreeNodeScope) / beginMenu (EditorMenuScope)"
+    #define SW_EDITOR_TREE_GUARD_MESSAGE "editor code does not call ImGui tree nodes, collapsing headers or menus directly - use EditorWidgets::drawTreeNode (EditorTreeNodeScope) / beginMenu / beginMainMenuBar (EditorMenuScope)"
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNode( const utf8* label );
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNode( const utf8* str_id, const utf8* fmt, ... );
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNode( const void* ptr_id, const utf8* fmt, ... );
@@ -219,6 +225,8 @@ namespace ImGui
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool CollapsingHeader( const utf8* label, bool* p_visible, ImGuiTreeNodeFlags flags );
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool BeginMenu( const utf8* label, bool enabled );
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void EndMenu();
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool BeginMainMenuBar(); // `EditorWidgets::beginMainMenuBar`
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void EndMainMenuBar();
     // imgui_internal.h 의 트리 · 메뉴 겹
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeBehavior( ImGuiID id, ImGuiTreeNodeFlags flags, const utf8* label, const utf8* label_end );
     [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void TreePushOverrideID( ImGuiID id );
@@ -261,11 +269,14 @@ namespace ImGui
     [[deprecated( SW_EDITOR_ID_GUARD_MESSAGE )]] IMGUI_API void PushOverrideID( ImGuiID id );
 
     // 묶음 · 막힘 — 짝을 손으로 맞추면 이른 return 길에서 `EndDisabled` · `EndGroup` 이 빠졌다. 짝을 범위가 부르는 `EditorChrome::beginGroup` · `beginDisabled`(`EditorChromeScope`)만 연다.
-    #define SW_EDITOR_LAYOUT_GUARD_MESSAGE "editor code does not call ImGui groups or disabled blocks directly - use EditorChrome::beginGroup / beginDisabled (EditorChromeScope ends the block)"
+    #define SW_EDITOR_LAYOUT_GUARD_MESSAGE "editor code does not call ImGui groups, disabled blocks or indents directly - use EditorChrome::beginGroup / beginDisabled / beginIndent (EditorChromeScope ends the block)"
     [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void BeginGroup();
     [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void EndGroup();
     [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void BeginDisabled( bool disabled );
     [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void EndDisabled();
+    // 들여쓰기도 같은 짝이다 — `EditorChrome::beginIndent`(범위가 같은 폭으로 되돌린다)만 연다.
+    [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void Indent( float indent_w );
+    [[deprecated( SW_EDITOR_LAYOUT_GUARD_MESSAGE )]] IMGUI_API void Unindent( float indent_w );
 
     // 글꼴 · 줄바꿈 폭 · 항목 폭 스택 — 스타일 색 · 값과 같은 짝이다. `EditorStyleScope`(`EditorStyleFont` · `EditorStyleTextWrap`)만 연다. 다음 항목 하나의 폭은 `SetNextItemWidth`.
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushFont( ImFont* font, float font_size_base_unscaled );
@@ -273,7 +284,9 @@ namespace ImGui
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushTextWrapPos( float wrap_local_pos_x );
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopTextWrapPos();
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushItemWidth( float item_width );
-    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopItemWidth(); // imgui_internal.h 의 여러 칸 폭 넣기도 이 짝으로 뺀다
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopItemWidth();
+    // imgui_internal.h 의 여러 칸 폭 넣기 — 칸마다 `PopItemWidth` 로 빼는 짝이다. 칸 폭은 나눠 `SetNextItemWidth` 로 준다(`EditorWidgets::drawVec3Control`).
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushMultiItemsWidths( int components, float width_full );
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_WIDGET_ADAPTER == 0

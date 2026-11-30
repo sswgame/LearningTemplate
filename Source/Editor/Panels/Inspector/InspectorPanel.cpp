@@ -254,13 +254,13 @@ namespace sw::editor
         string pendingValue;
         bool   bPendingRevert = false;
         // Source 열은 Revert 단추 너비다
-        if ( EditorWidgets::beginTable( "##importSettings",
-                                        {
-                                            {   "Key", ImGuiTableColumnFlags_WidthStretch},
-                                            { "Value", ImGuiTableColumnFlags_WidthStretch},
-                                            {"Source",   ImGuiTableColumnFlags_WidthFixed}
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##importSettings",
+                                                                       {
+                                                                           {   "Key", ImGuiTableColumnFlags_WidthStretch},
+                                                                           { "Value", ImGuiTableColumnFlags_WidthStretch},
+                                                                           {"Source",   ImGuiTableColumnFlags_WidthFixed}
         },
-                                        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+                                                                       ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
             for ( const InspectorImportRow& row : importOptions.getRows() )
             {
@@ -307,7 +307,6 @@ namespace sw::editor
                     EditorSelfTestMarks::recordFormat( "inspector.import.revert.%#", row._key.c_str() );
                 }
             }
-            ImGui::EndTable();
         }
         if ( pendingKey.empty() == false )
         {

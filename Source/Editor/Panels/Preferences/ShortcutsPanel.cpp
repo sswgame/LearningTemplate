@@ -98,14 +98,15 @@ namespace sw::editor
         // 단추 칸은 Set + Reset 두 단추 폭만 잡는다 — 고정 160px 이 이름 칸을 눌러 "Compile Game (SWGa" 처럼 잘렸다(uiaudit).
         const float32 actionsWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Set" ) ) + ImGui::GetStyle().ItemSpacing.x +
                                      EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
-        if ( EditorWidgets::beginHeaderTable( "##Shortcuts",
-                                              {
-                                                  { "Command", ImGuiTableColumnFlags_WidthStretch, 2.0f },
-                                                  { "Category", ImGuiTableColumnFlags_WidthStretch, 1.0f },
-                                                  { "Shortcut", ImGuiTableColumnFlags_WidthStretch, 1.5f },
-                                                  { "##Actions", ImGuiTableColumnFlags_WidthFixed, 0.0f, 0, actionsWidth }
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Shortcuts",
+                                                                        {
+                                                                            { "Command", ImGuiTableColumnFlags_WidthStretch, 2.0f },
+                                                                            { "Category", ImGuiTableColumnFlags_WidthStretch, 1.0f },
+                                                                            { "Shortcut", ImGuiTableColumnFlags_WidthStretch, 1.5f },
+                                                                            { "##Actions", ImGuiTableColumnFlags_WidthFixed, 0.0f, 0, actionsWidth }
         },
-                                              ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY ) == false )
+                                                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
+        if ( table.isOpen() == false )
             return;
         string label;
         for ( const EditorCommandDesc& desc : registry.getCommands() )
@@ -117,7 +118,6 @@ namespace sw::editor
                 continue;
             drawShortcutRow( shortcuts, bindings, desc, label );
         }
-        ImGui::EndTable();
     }
 
     void ShortcutsPanel::drawShortcutRow( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings, const EditorCommandDesc& desc, const string& shortcutLabel )

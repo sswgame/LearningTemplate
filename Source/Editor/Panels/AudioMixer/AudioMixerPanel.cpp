@@ -149,14 +149,13 @@ namespace sw::editor
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( 27.0f );
         const utf8* pPreview = listEventName.empty() ? "(no event library loaded)" : listEventName[_model.getSelectedEvent()].c_str();
-        if ( EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##AudioMixerEvent", pPreview ) )
         {
             for ( uint32 index = 0; index < listEventName.size(); ++index )
             {
                 if ( EditorWidgets::drawSelectable( { listEventName[index].c_str(), index == _model.getSelectedEvent() } ) )
                     _model.selectEvent( index );
             }
-            ImGui::EndCombo();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) ) );
         {

@@ -120,7 +120,7 @@ namespace sw::editor
             {
                 bool        bPicked  = false;
                 const utf8* pPreview = current.empty() ? SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ) : current.c_str();
-                if ( EditorWidgets::beginCombo( pLabel, pPreview ) )
+                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
                 {
                     if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ), current.empty() } ) )
                     {
@@ -142,7 +142,6 @@ namespace sw::editor
                             bPicked   = true;
                         }
                     }
-                    ImGui::EndCombo();
                 }
                 drawItemTooltip( def._pTooltip != nullptr ? def._pTooltip : def._pHint );
 
@@ -957,32 +956,32 @@ namespace sw::editor
             listTableColumn.push_back( EditorTableColumn{ pColumnName != nullptr ? pColumnName : "", ImGuiTableColumnFlags_WidthStretch, bWide ? 3.0f : 1.0f } );
         }
         listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
-        if ( rowCount > 0 && EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, ImVec2{ 0.0f, 0.0f } ) )
-        {
-
-            for ( size_t row = 0; row < rowCount; ++row )
+        if ( rowCount > 0 )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, ImVec2{ 0.0f, 0.0f } ) )
             {
-                ImGui::TableNextRow();
-                const EditorIDScope idScope( static_cast<int32>( row ) );
-                ImGui::TableNextColumn();
-                ImGui::Text( "%d", static_cast<int32>( row ) );
-                size_t element = row * stride;
-                for ( uint32 column = 0; column < columnCount; ++column )
-                {
-                    ImGui::TableNextColumn();
-                    {
-                        const EditorIDScope idScope2( static_cast<int32>( column ) );
-                        ImGui::SetNextItemWidth( -1.0f );
-                        bChanged |= drawNumberCell( session, def, bHasColumns, column, &listNumber[element] );
-                    }
-                    element += bHasColumns ? MeshModifierParamEdit::getColumnWidth( def._pColumn[column] ) : 1;
-                }
 
-                ImGui::TableNextColumn();
-                Internal::drawNumberRowButtons( row, rowAction );
+                for ( size_t row = 0; row < rowCount; ++row )
+                {
+                    ImGui::TableNextRow();
+                    const EditorIDScope idScope( static_cast<int32>( row ) );
+                    ImGui::TableNextColumn();
+                    ImGui::Text( "%d", static_cast<int32>( row ) );
+                    size_t element = row * stride;
+                    for ( uint32 column = 0; column < columnCount; ++column )
+                    {
+                        ImGui::TableNextColumn();
+                        {
+                            const EditorIDScope idScope2( static_cast<int32>( column ) );
+                            ImGui::SetNextItemWidth( -1.0f );
+                            bChanged |= drawNumberCell( session, def, bHasColumns, column, &listNumber[element] );
+                        }
+                        element += bHasColumns ? MeshModifierParamEdit::getColumnWidth( def._pColumn[column] ) : 1;
+                    }
+
+                    ImGui::TableNextColumn();
+                    Internal::drawNumberRowButtons( row, rowAction );
+                }
             }
-            ImGui::EndTable();
-        }
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } ) )
         {
             session.recordUndo();

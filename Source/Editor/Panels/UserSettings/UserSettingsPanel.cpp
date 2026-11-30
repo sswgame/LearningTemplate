@@ -88,17 +88,16 @@ namespace sw::editor
                 continue;
             _selectedCategory = categoryIndex;
             userSettings.collectSettings( category._id, listDef );
-            if ( EditorWidgets::beginTable( "##UserSettingsTable", {
-                                                                       { "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f },
-                                                                       { "Value", ImGuiTableColumnFlags_WidthStretch }
+            if ( const EditorTableScope table = EditorWidgets::beginTable( "##UserSettingsTable", {
+                                                                                                      { "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f },
+                                                                                                      { "Value", ImGuiTableColumnFlags_WidthStretch }
             },
-                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
+                                                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
             {
                 for ( const UserSettingDef* pDef : listDef )
                 {
                     drawUserSettingsRow( userSettings, *pDef );
                 }
-                ImGui::EndTable();
             }
         }
     }
@@ -224,7 +223,7 @@ namespace sw::editor
                         if ( option._value == value )
                             pPreview = UserSettingsPanelInternal::resolveText( option._textKey, option._value );
                     }
-                    if ( EditorWidgets::beginCombo( "##value", pPreview ) )
+                    if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", pPreview ) )
                     {
                         for ( const UserSettingOption& option : listOption )
                         {
@@ -232,7 +231,6 @@ namespace sw::editor
                             if ( EditorWidgets::drawSelectable( { UserSettingsPanelInternal::resolveText( option._textKey, option._value ), option._value == value } ) )
                                 (void)userSettings.setPendingValue( def._id, option._value );
                         }
-                        ImGui::EndCombo();
                     }
                     break;
                 }

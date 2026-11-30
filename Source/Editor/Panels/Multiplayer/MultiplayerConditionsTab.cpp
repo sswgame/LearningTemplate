@@ -116,28 +116,28 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsPreset" ) );
 
         ImGui::Separator();
-        if ( EditorWidgets::beginTable( "##ConditionsLinks", 2, ImGuiTableFlags_SizingStretchSame ) )
+        EditorNetEmulationOptions up        = _viewState._up;
+        EditorNetEmulationOptions down      = _viewState._down;
+        bool                      bUpDone   = false;
+        bool                      bDownDone = false;
+        bool                      bChanged  = false;
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##ConditionsLinks", 2, ImGuiTableFlags_SizingStretchSame ) )
         {
-            EditorNetEmulationOptions up        = _viewState._up;
-            EditorNetEmulationOptions down      = _viewState._down;
-            bool                      bUpDone   = false;
-            bool                      bDownDone = false;
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "UpSend" ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsUp" ) );
-            bool bChanged = drawLinkSliders( "##Up", up, bUpDone );
+            bChanged = drawLinkSliders( "##Up", up, bUpDone );
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "DownReceive" ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsDown" ) );
             bChanged |= drawLinkSliders( "##Down", down, bDownDone );
-            ImGui::EndTable();
-            if ( bChanged )
-                _viewModel.setLink( targetIndex, up, down ); // 끄는 동안의 값 — 보내기는 손을 뗐을 때다
-            if ( bUpDone )
-                _viewModel.sendLink( NetEmulationDirection::Up, targetIndex, _bApplyToAll );
-            if ( bDownDone )
-                _viewModel.sendLink( NetEmulationDirection::Down, targetIndex, _bApplyToAll );
         }
+        if ( bChanged )
+            _viewModel.setLink( targetIndex, up, down ); // 끄는 동안의 값 — 보내기는 손을 뗐을 때다
+        if ( bUpDone )
+            _viewModel.sendLink( NetEmulationDirection::Up, targetIndex, _bApplyToAll );
+        if ( bDownDone )
+            _viewModel.sendLink( NetEmulationDirection::Down, targetIndex, _bApplyToAll );
 
         ImGui::Separator();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )

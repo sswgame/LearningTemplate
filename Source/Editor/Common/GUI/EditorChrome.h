@@ -201,13 +201,22 @@ namespace sw::editor
         explicit           operator bool() const& { return _bVisible != 0; }
         explicit           operator bool() const&& = delete;
 
+        /**
+         * @brief `EditorWidgets::beginResetToDefaultGroup` 의 묶음을 닫고, @p bDiffersFromDefault 이고 묶음 위에서 휠클릭(`EditorInputGUI::wasItemResetRequested`)했으면 true 입니다.
+         *        묶음 위에 포인터가 있으면 @p outbHovered 가 true 입니다(칸 위 단축키 Ctrl+C · Ctrl+V).
+         * @details 기본값과 같은 칸은 아무 일도 하지 않는다(되돌리기 단추가 보이는 칸과 같은 조건, 언리얼의 노란 화살표 자리). true 면 부른 쪽이 그 칸의 되돌리기 명령을 부른다.
+         *          돌아온 뒤의 "마지막 항목" 은 묶음 안의 마지막 위젯이라 뒤의 표식 · 툴팁이 예전 자리(벡터의 마지막 축 · 경로 칸의 입력란)에 붙는다.
+         */
+        [[nodiscard]] bool finishResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered );
+
     private:
         friend class EditorChrome;
         enum class Kind : uint8
         {
             None = 0, ///< 아무것도 열지 않았다(제목 없는 패널 · 뷰포트 없는 검색 오버레이)
             Window,   ///< `End`
-            Group     ///< `EndGroup`
+            Group,    ///< `EndGroup`
+            Indent    ///< `Unindent( _indent )`
         };
 
         EditorChromeScope( Kind kind, bool bVisible )
@@ -220,11 +229,12 @@ namespace sw::editor
         void disable();
 
     private:
-        Kind  _kind;
-        uint8 _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `EditorStyleScope::pushDetached` 개수
-        uint8 _styleVarCount   = 0;
-        uint8 _bVisible  : 1;
-        uint8 _bDisabled : 1; ///< 막힌 구간 · 막힌 플로팅 바(`BeginDisabled`)
+        Kind    _kind;
+        uint8   _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `EditorStyleScope::pushDetached` 개수
+        uint8   _styleVarCount   = 0;
+        uint8   _bVisible  : 1;
+        uint8   _bDisabled : 1; ///< 막힌 구간 · 막힌 플로팅 바(`BeginDisabled`)
+        float32 _indent = 0.0f; ///< `Kind::Indent` 가 되돌릴 들여쓰기 폭
     };
 
     class SW_EDITOR_API EditorChrome
@@ -299,6 +309,8 @@ namespace sw::editor
          * @details 막힌 항목에도 툴팁은 뜬다(`EditorWidgets::drawTooltip`). 막는 까닭을 보일 단추 · 토글은 이 범위 대신 desc 의 `_pDisabledReason` 을 쓴다.
          */
         [[nodiscard]] static EditorChromeScope beginDisabled( bool bDisabled = true );
+        /** @brief 범위 끝까지 커서 시작 x 를 @p width 만큼 들여씁니다(`ImGui::Indent` 자리, 0 이면 스타일의 `IndentSpacing`). 깊이 있는 목록 행이 쓴다. id 는 바뀌지 않는다. */
+        [[nodiscard]] static EditorChromeScope beginIndent( float32 width );
 
         /** @brief 플로팅 바를 엽니다. */
         [[nodiscard]] static EditorChromeScope beginFloatingBar( const EditorFloatingBarDesc& desc );

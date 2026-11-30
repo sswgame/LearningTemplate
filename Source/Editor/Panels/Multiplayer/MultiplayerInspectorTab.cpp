@@ -152,11 +152,11 @@ namespace sw::editor
         const float32 treeWidth = ImGui::GetContentRegionAvail().x * MultiplayerInspectorTabInternal::kTreeWidthRatio;
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorTree", ImVec2( treeWidth, height ), ImGuiChildFlags_Borders ) )
         {
-            if ( EditorWidgets::beginHeaderTable( "##InspectorObjects", { { "Name" }, { "Parent" }, { "Components" } },
-                                                  ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY ) )
+            // 덤프가 고른 이름을 바꾸므로 고를 이름을 모아 두었다가 테이블을 닫은 뒤 묻는다(요청은 테이블을 다시 채우지 않지만 순서를 분명히 한다).
+            string pickedName;
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##InspectorObjects", { { "Name" }, { "Parent" }, { "Components" } },
+                                                                                 ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY ) )
             {
-                // 덤프가 고른 이름을 바꾸므로 고를 이름을 모아 두었다가 테이블을 닫은 뒤 묻는다(요청은 테이블을 다시 채우지 않지만 순서를 분명히 한다).
-                string pickedName;
                 for ( const MultiplayerInspectorObjectRow& row : _viewState._listObjectRow )
                 {
                     ImGui::TableNextColumn();
@@ -177,10 +177,9 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( row._components.c_str() );
                 }
-                ImGui::EndTable();
-                if ( pickedName.empty() == false )
-                    _viewModel.selectObject( pickedName ); // 값은 다음 프레임에 모은다
             }
+            if ( pickedName.empty() == false )
+                _viewModel.selectObject( pickedName ); // 값은 다음 프레임에 모은다
         }
         ImGui::SameLine();
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorValues", ImVec2( 0.0f, height ), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )

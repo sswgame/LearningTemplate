@@ -56,7 +56,7 @@ namespace sw::editor
                     const EditorChromeScope disabledScope = EditorChrome::beginDisabled( current == 0 || state._bStroking );
                     const string            preview       = state._resizeResolution > 0 ? to_string( state._resizeResolution ) : string{ "-" };
                     EditorChrome::setNextItemWidthColumns( 16.0f );
-                    if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
+                    if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
                     {
                         vector<uint32> listResolution;
                         TerrainBrushViewModel::collectUsableResolutions( listResolution );
@@ -67,7 +67,6 @@ namespace sw::editor
                             if ( EditorWidgets::drawSelectable( { label.c_str(), resolution == state._resizeResolution } ) )
                                 TerrainBrushViewModel::setResizeResolution( resolution );
                         }
-                        ImGui::EndCombo();
                     }
                     ImGui::SameLine();
                     {
@@ -96,9 +95,9 @@ namespace sw::editor
                         pPreview = foliage._label.c_str();
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Foliage" ) );
-                const bool bOpen = EditorWidgets::beginCombo( "##Foliage", pPreview );
+                const EditorMenuScope combo = EditorWidgets::beginCombo( "##Foliage", pPreview );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainFoliage" ) );
-                if ( bOpen == false )
+                if ( combo.isOpen() == false )
                     return;
                 for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
                 {
@@ -110,7 +109,6 @@ namespace sw::editor
                     if ( foliage._densityLayerIndex.has_value() == false )
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainFoliageNoDensity" ) );
                 }
-                ImGui::EndCombo();
             }
 
             /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getOptions`). */

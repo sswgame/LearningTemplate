@@ -104,18 +104,17 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Preset" ) );
             ImGui::SameLine();
             ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
-            if ( EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
+            string pickedName;
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
             {
-                string pickedName;
                 for ( const string& presetName : state._listPresetName )
                 {
                     if ( EditorWidgets::drawSelectable( { presetName.c_str(), presetName == selectedName } ) )
                         pickedName = presetName;
                 }
-                ImGui::EndCombo();
-                if ( pickedName.empty() == false )
-                    viewModel.selectPreset( pickedName );
             }
+            if ( pickedName.empty() == false )
+                viewModel.selectPreset( pickedName );
             EditorSelfTestMarks::record( "multiplayer.preset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Preset" ) );
             ImGui::SameLine();
@@ -260,15 +259,16 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "NoProcesses" ) );
             return;
         }
-        constexpr int32 kFixed = ImGuiTableColumnFlags_WidthFixed;
-        if ( EditorWidgets::beginHeaderTable( "##NetPlayProcesses", {
-                                                                        { "Process", kFixed },
-                                                                        { "PID", kFixed },
-                                                                        { "State", kFixed },
-                                                                        { "Net", kFixed },
-                                                                        { "Last line" }
+        constexpr int32        kFixed = ImGuiTableColumnFlags_WidthFixed;
+        const EditorTableScope table  = EditorWidgets::beginHeaderTable( "##NetPlayProcesses", {
+                                                                                                  { "Process", kFixed },
+                                                                                                  { "PID", kFixed },
+                                                                                                  { "State", kFixed },
+                                                                                                  { "Net", kFixed },
+                                                                                                  { "Last line" }
         },
-                                              ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp ) == false )
+                                                                         ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp );
+        if ( table.isOpen() == false )
             return;
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
@@ -296,7 +296,6 @@ namespace sw::editor
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( status._lastLine.c_str() );
         }
-        ImGui::EndTable();
     }
 
     void MultiplayerSessionTab::drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state )
@@ -305,7 +304,7 @@ namespace sw::editor
         if ( _logSource >= processCount )
             _logSource = -1;
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
-        if ( EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )
                 _logSource = -1;
@@ -314,7 +313,6 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { state._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), _logSource == processIndex } ) )
                     _logSource = processIndex;
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "LogSource" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Follow" ) ) );

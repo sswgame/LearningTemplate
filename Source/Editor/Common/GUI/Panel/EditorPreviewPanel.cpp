@@ -102,14 +102,13 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 6.0f );
-            if ( EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelViewInternal::kArrSpeedLabel[_speedIndex] ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelViewInternal::kArrSpeedLabel[_speedIndex] ) )
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelViewInternal::kArrPreviewSpeed ) ); ++index )
                 {
                     if ( EditorWidgets::drawSelectable( { EditorPreviewPanelViewInternal::kArrSpeedLabel[index], index == _speedIndex } ) )
                         _speedIndex = index;
                 }
-                ImGui::EndCombo();
             }
             EditorSelfTestMarks::recordFormat( "%#.speed", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewSpeedTip" ) );

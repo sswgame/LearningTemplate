@@ -304,8 +304,8 @@ namespace sw::editor
 
     /**
      * @class EditorMenuScope
-     * @brief `EditorWidgets::beginMenu` 가 돌려주는 하위 메뉴 범위입니다. 메뉴가 열렸을 때만 범위 끝에서 `EndMenu` 합니다.
-     * @details `BeginMenu` 가 false 일 때 `EndMenu` 를 부르면 ImGui 가 단언으로 멈춘다. 쓰는 꼴은 `EditorTreeNodeScope` 와 같다: `if ( const EditorMenuScope menu = EditorWidgets::beginMenu( pLabel ) )`.
+     * @brief `EditorWidgets::beginMenu` · `beginMainMenuBar` · `beginCombo` · `beginListBox` 가 돌려주는 메뉴 · 펼침 목록 범위입니다. 열렸을 때만 범위 끝에서 짝(`EndMenu` · `EndMainMenuBar` · `EndCombo` · `EndListBox`)을 부릅니다.
+     * @details 넷 모두 열리지 않았을 때 짝을 부르면 ImGui 가 단언으로 멈춘다. 쓰는 꼴은 `EditorTreeNodeScope` 와 같다: `if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview ) )`.
      */
     class SW_EDITOR_API EditorMenuScope
     {
@@ -321,7 +321,53 @@ namespace sw::editor
 
     private:
         friend class EditorWidgets;
-        explicit EditorMenuScope( bool bOpen )
+        enum class Kind : uint8
+        {
+            Menu = 0,    ///< `EndMenu`
+            MainMenuBar, ///< `EndMainMenuBar`
+            Combo,       ///< `EndCombo`
+            ListBox      ///< `EndListBox`
+        };
+        EditorMenuScope( bool bOpen, Kind kind )
+            : _kind( kind )
+            , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+        {
+        }
+
+    private:
+        Kind  _kind;
+        uint8 _bOpen : 1;
+    };
+
+    /**
+     * @class EditorTableScope
+     * @brief `EditorWidgets::beginTable` · `beginHeaderTable` 이 돌려주는 표 범위입니다. 표가 열렸을 때만 범위 끝에서 `EndTable` 합니다.
+     * @details 열 설정과 행 넘기기(`TableNextRow` · `TableNextColumn`)는 짝이 없어 범위 안에서 그대로 부르고, 범위는 그 앞뒤의 열기 · 닫기를 맡는다.
+     *          쓰는 꼴: `if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( … ) )`. 일찍 돌아가는 함수는 `if ( table.isOpen() == false ) return;`.
+     *          여는 함수와 닫는 함수가 다른 표(속성 그리드의 카테고리 표)는 닫힌 범위를 두고 옮겨 받는다. 옮겨 넣으면 앞 표가 닫힌다.
+     */
+    class SW_EDITOR_API EditorTableScope
+    {
+    public:
+        /** @brief 아무 표도 열지 않은 범위입니다. */
+        EditorTableScope()
+            : _bOpen( SW_FALSE )
+        {
+        }
+        EditorTableScope( EditorTableScope&& other ) noexcept;
+        EditorTableScope& operator=( EditorTableScope&& other ) noexcept;
+        EditorTableScope( const EditorTableScope& )            = delete;
+        EditorTableScope& operator=( const EditorTableScope& ) = delete;
+        ~EditorTableScope();
+
+        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
+        bool               isOpen() const&& = delete;
+        explicit           operator bool() const& { return _bOpen != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend class EditorWidgets;
+        explicit EditorTableScope( bool bOpen )
             : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
         {
         }
@@ -354,7 +400,8 @@ namespace sw::editor
     };
 
     class EditorChildScope;
-    class EditorPopupScope; // Common/Input/EditorInputGUI.h
+    class EditorChromeScope; // Common/GUI/EditorChrome.h
+    class EditorPopupScope;  // Common/Input/EditorInputGUI.h
 
     // ------------------------------------------------------------------------------
     // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
@@ -513,29 +560,29 @@ namespace sw::editor
          */
         static bool drawTextFieldMultiline( const utf8* pLabel, string& text, uint32 lineCount = 4, const utf8* pHint = nullptr, int32 flags = 0 );
         /**
-         * @brief 이름표를 칸 앞(왼쪽)에 둔 콤보를 엽니다. 열렸으면 true 이고 `ImGui::EndCombo()` 로 닫습니다. 폭은 부르는 쪽이 `SetNextItemWidth` 로 정합니다(이름표 뒤 칸에 걸린다).
+         * @brief 이름표를 칸 앞(왼쪽)에 둔 콤보를 엽니다. 열렸으면 범위 끝에서 닫힌다. 폭은 부르는 쪽이 `SetNextItemWidth` 로 정합니다(이름표 뒤 칸에 걸린다).
          * @details `ImGui::BeginCombo( "Name###id" )` 는 이름표를 오른쪽에 붙여 다음 칸의 이름처럼 읽혔다(Packaging "Client [v] Target Empty [v]"). id 는 @p pLabel 전체에서 뽑는다.
          */
-        [[nodiscard]] static bool beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0 );
+        [[nodiscard]] static EditorMenuScope beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0 );
         /**
-         * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 true 이고 `ImGui::EndTable()` 로 닫습니다. @p flags 는 `ImGuiTableFlags_` 값입니다.
+         * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 범위 끝에서 닫힌다. @p flags 는 `ImGuiTableFlags_` 값입니다.
          * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
          */
-        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
         /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다(0 은 ImGui 기본, 음수는 남은 자리에서 뺀 크기). */
-        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
         /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
-        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
         /**
-         * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 닫기는 `ImGui::EndTable()` 입니다.
+         * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 열렸으면 범위 끝에서 닫힌다.
          * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(`EditorImGuiInputGuard.h`).
          */
-        [[nodiscard]] static bool beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
-        [[nodiscard]] static bool beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
-        [[nodiscard]] static bool beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
         /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
-        [[nodiscard]] static bool beginTable( const utf8* pID, int32 columnCount, int32 flags );
-        [[nodiscard]] static bool beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.
@@ -584,8 +631,8 @@ namespace sw::editor
         static bool combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         static bool colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
-        /** @brief 목록 상자를 엽니다. 열렸으면 true 이고 `ImGui::EndListBox()` 로 닫습니다. */
-        [[nodiscard]] static bool beginListBox( EditorWidgetID id, const ImVec2& size );
+        /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
+        [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const ImVec2& size );
 
         /** @brief 힌트 글 입력 칸 하나의 결과입니다. */
         struct HintFieldResult
@@ -657,17 +704,12 @@ namespace sw::editor
         [[nodiscard]] static bool acceptObjectDrop( uint64& outObjectID );
 
         /**
-         * @brief 기본값으로 되돌릴 수 있는 값 칸 묶음을 엽니다(R10 — 휠클릭 = 기본값). 짝은 `endResetToDefaultGroup` 입니다.
+         * @brief 기본값으로 되돌릴 수 있는 값 칸 묶음을 엽니다(R10 — 휠클릭 = 기본값). 칸을 그린 뒤 범위의 `finishResetToDefaultGroup` 으로 닫고 휠클릭을 읽는다.
          * @details 칸이 위젯 여럿(벡터 축 · 단추 달린 경로 칸)이어도 묶음 하나가 휠클릭 자리다. 안에서 펼친 트리 노드를 열어 둔 채 닫지 않는다(묶음이 들여쓰기를 되돌린다).
+         *          쓰는 꼴: `EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup(); … const bool bReset = resetGroup.finishResetToDefaultGroup( bDiffers, bHovered );`.
+         *          닫기 전에 일찍 돌아가면 범위가 묶음만 닫는다.
          */
-        static void beginResetToDefaultGroup();
-        /**
-         * @brief `beginResetToDefaultGroup` 의 묶음을 닫고, @p bDiffersFromDefault 이고 묶음 위에서 휠클릭(`EditorInputGUI::wasItemResetRequested`)했으면 true 입니다.
-         *        묶음 위에 포인터가 있으면 @p outbHovered 가 true 입니다(칸 위 단축키 — Ctrl+C · Ctrl+V).
-         * @details 기본값과 같은 칸은 아무 일도 하지 않는다(되돌리기 단추가 보이는 칸과 같은 조건 — 언리얼의 노란 화살표 자리). true 면 부른 쪽이 그 칸의 되돌리기 명령을 부른다.
-         *          돌아온 뒤의 "마지막 항목" 은 묶음 안의 마지막 위젯이다 — 뒤의 표식 · 툴팁이 묶음이 아니라 예전 자리(벡터의 마지막 축 · 경로 칸의 입력란)에 붙는다.
-         */
-        [[nodiscard]] static bool endResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered );
+        [[nodiscard]] static EditorChromeScope beginResetToDefaultGroup();
         /**
          * @brief 화면 사각형 [@p minPos, @p maxPos] 를 애셋 드롭 타깃으로 만들고, 애셋이 그 위로 끌려 와 있으면(놓기 전 포함) 경로를 받아 true 입니다.
          *        놓였으면 @p outbDelivered 가 true 입니다. @p pTargetID 는 창 안에서 타깃을 가리는 이름입니다.
@@ -736,6 +778,8 @@ namespace sw::editor
          * @param pDisabledReason nullptr 가 아니면 메뉴를 막는다. 글이 있으면 툴팁으로 보인다.
          */
         [[nodiscard]] static EditorMenuScope beginMenu( const utf8* pLabel, const utf8* pDisabledReason = nullptr );
+        /** @brief 주 창 맨 위의 메뉴 막대를 엽니다(`ImGui::BeginMainMenuBar` 자리). 열렸으면 범위 끝에서 닫힌다. */
+        [[nodiscard]] static EditorMenuScope beginMainMenuBar();
         /**
          * @brief 자식 창(스크롤 영역 · 칸막이 띠) 하나를 엽니다. 돌려준 범위가 보이는지 알리고, 범위 끝에서 늘 닫힙니다.
          * @param childFlags `ImGuiChildFlags_` 값입니다. @param windowFlags `ImGuiWindowFlags_` 값입니다.

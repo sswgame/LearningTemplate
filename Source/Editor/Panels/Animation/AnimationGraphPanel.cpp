@@ -708,7 +708,7 @@ namespace sw::editor
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxis" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxisTip" ) );
             ImGui::SetNextItemWidth( -FLT_MIN );
-            if ( EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( edited._mirrorAxis ) ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( edited._mirrorAxis ) ) )
             {
                 for ( const AnimationMirrorAxis axis : { AnimationMirrorAxis::X, AnimationMirrorAxis::Y, AnimationMirrorAxis::Z } )
                 {
@@ -718,7 +718,6 @@ namespace sw::editor
                         bEdited            = true;
                     }
                 }
-                ImGui::EndCombo();
             }
             EditorSelfTestMarks::record( "animationGraph.pose.mirrorAxis" );
         }
@@ -854,24 +853,25 @@ namespace sw::editor
         ImGui::TextUnformatted( "Op" );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
-        const bool bOpOpen = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
-        EditorSelfTestMarks::record( "animationGraph.condition.op" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionOpTip" ) );
-        if ( bOpOpen )
         {
-            for ( int32 choice = 0; choice <= kTriggerChoice; ++choice )
+            const EditorMenuScope combo = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
+            EditorSelfTestMarks::record( "animationGraph.condition.op" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionOpTip" ) );
+            if ( combo.isOpen() )
             {
-                if ( EditorWidgets::drawSelectable( { getChoiceName( choice ), choice == choiceIndex } ) )
+                for ( int32 choice = 0; choice <= kTriggerChoice; ++choice )
                 {
-                    pLink->_condition = choice == 0 ? AnimationConditionKind::None : choice == kTriggerChoice ? AnimationConditionKind::Trigger
-                                                                                                              : AnimationConditionKind::Compare;
-                    if ( pLink->_condition == AnimationConditionKind::Compare )
-                        pLink->_compare = static_cast<CompareOp>( choice - 1 );
-                    bEdited = true;
+                    if ( EditorWidgets::drawSelectable( { getChoiceName( choice ), choice == choiceIndex } ) )
+                    {
+                        pLink->_condition = choice == 0 ? AnimationConditionKind::None : choice == kTriggerChoice ? AnimationConditionKind::Trigger
+                                                                                                                  : AnimationConditionKind::Compare;
+                        if ( pLink->_condition == AnimationConditionKind::Compare )
+                            pLink->_compare = static_cast<CompareOp>( choice - 1 );
+                        bEdited = true;
+                    }
+                    EditorSelfTestMarks::recordFormat( "animationGraph.condition.op.%#", static_cast<uint64>( choice ) );
                 }
-                EditorSelfTestMarks::recordFormat( "animationGraph.condition.op.%#", static_cast<uint64>( choice ) );
             }
-            ImGui::EndCombo();
         }
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Value" ) );
         ImGui::SameLine();

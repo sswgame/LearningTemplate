@@ -174,7 +174,7 @@ namespace sw::editor
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
             ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) );
-            if ( EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
             {
                 for ( uint32 aspectIndex = 0; aspectIndex < static_cast<uint32>( EditorGameViewAspect::Count ); ++aspectIndex )
                 {
@@ -182,7 +182,6 @@ namespace sw::editor
                     if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( aspect ), aspect == _model.getAspect() } ) )
                         _model.setAspect( aspect );
                 }
-                ImGui::EndCombo();
             }
             EditorSelfTestMarks::record( "gameView.aspect" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewAspect" ) );

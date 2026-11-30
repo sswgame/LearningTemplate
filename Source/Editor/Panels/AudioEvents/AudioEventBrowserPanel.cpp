@@ -271,14 +271,13 @@ namespace sw::editor
         }
 
         // 고칠 이벤트 — 사본의 이벤트에서 고른다(복제한 새 이벤트는 저장 전에는 엔진 목록에 없다).
-        if ( EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
         {
             for ( const AudioEventDef& candidate : _edit.getLibrary()._listEvent )
             {
                 if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._name == _edit.getEventName() } ) )
                     _edit.selectEvent( candidate._name );
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "audioevents.editedEvent" );
         AudioEventDef* pEvent = _edit.findEvent();
@@ -404,12 +403,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 
         AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
-        if ( EditorWidgets::beginTable( "##AudioEventParams",
-                                        {
-                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f },
-                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##AudioEventParams",
+                                                                       {
+                                                                           { SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f },
+                                                                           { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
         },
-                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
+                                                                       ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
         {
             for ( const AudioEventFieldRow& row : _listFieldRow )
             {
@@ -419,7 +418,6 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 1 );
                 ImGui::TextUnformatted( row._value.c_str() );
             }
-            ImGui::EndTable();
         }
         if ( eventDesc._listClip.empty() )
             return;
@@ -443,13 +441,13 @@ namespace sw::editor
             return;
         }
         const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY;
-        if ( EditorWidgets::beginHeaderTable( "##AudioEventInstances",
-                                              { { SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) },
-                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) },
-                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) },
-                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) },
-                                                { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
-                                              flags ) )
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##AudioEventInstances",
+                                                                             { { SW_LOCKEY( "EditorAudioEvents", "ColumnEvent" ) },
+                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnBus" ) },
+                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnElapsed" ) },
+                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnRemaining" ) },
+                                                                               { SW_LOCKEY( "EditorAudioEvents", "ColumnVoices" ) } },
+                                                                             flags ) )
         {
             for ( const AudioInstanceStatus& row : _listInstanceRow )
             {
@@ -468,7 +466,6 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 4 );
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Virtual", TextArgumentList().addInteger( "voiceCount", static_cast<int64>( row._voiceCount ) ).addInteger( "virtualVoiceCount", static_cast<int64>( row._virtualVoiceCount ) ) ).c_str() );
             }
-            ImGui::EndTable();
         }
     }
 

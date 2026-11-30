@@ -89,7 +89,7 @@ namespace sw::editor
                                        const utf8* pFirstNameMark = nullptr )
             {
                 bool bChanged = false;
-                if ( EditorWidgets::beginCombo( pLabel, current.empty() ? "(none)" : current.c_str() ) )
+                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, current.empty() ? "(none)" : current.c_str() ) )
                 {
                     if ( EditorWidgets::drawSelectable( { "(none)", current.empty() } ) )
                     {
@@ -109,7 +109,6 @@ namespace sw::editor
                             EditorSelfTestMarks::record( pFirstNameMark ); // 자동화가 첫 이름을 누를 자리
                         bFirstName = false;
                     }
-                    ImGui::EndCombo();
                 }
                 return bChanged;
             }
@@ -274,7 +273,7 @@ namespace sw::editor
         }
         const hashed_string selectedClip = _document.getSelectedClip();
         EditorChrome::setNextItemWidthColumns( 32.0f );
-        if ( EditorWidgets::beginCombo( "##PreviewClip", selectedClip.empty() ? "(select a clip)" : selectedClip.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##PreviewClip", selectedClip.empty() ? "(select a clip)" : selectedClip.c_str() ) )
         {
             bool bFirst = true;
             for ( const hashed_string& name : listClipName )
@@ -285,7 +284,6 @@ namespace sw::editor
                     EditorSelfTestMarks::record( "charactereditor.clip.first" ); // 자동화가 첫 클립을 누를 자리
                 bFirst = false;
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "charactereditor.clip" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Loop##PreviewClip" ) );
@@ -342,11 +340,12 @@ namespace sw::editor
         // 목록(왼쪽) · 고른 소켓의 상세(오른쪽) 두 칸이 남은 높이를 모두 쓴다 — 언리얼 스켈레톤 에디터의 소켓 트리 · 디테일 배치. 예전에는 7 줄 고정 목록 아래에 상세를 쌓아
         // 소켓이 많으면 목록이 잘리고 창 아래 반이 비었다(uiaudit 36).
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( EditorWidgets::beginTable( "##SocketSplit", {
-                                                             {  "##List", ImGuiTableColumnFlags_WidthStretch, 0.35f},
-                                                             {"##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
+        const EditorTableScope    table       = EditorWidgets::beginTable( "##SocketSplit", {
+                                                                                       {  "##List", ImGuiTableColumnFlags_WidthStretch, 0.35f},
+                                                                                       {"##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
         },
-                                        kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y } ) == false )
+                                                                           kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y } );
+        if ( table.isOpen() == false )
             return;
         ImGui::TableNextColumn();
         drawSocketList();
@@ -362,7 +361,6 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCharacterEditor", "SocketNoSelection" ) );
         }
         drawSocketIssues();
-        ImGui::EndTable();
     }
 
     void CharacterEditorPanel::drawSocketIssues()
@@ -683,53 +681,55 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "BodyChannelsEmpty" ) );
             return;
         }
-        if ( EditorWidgets::beginTable( "##BodyChannels", 4, ImGuiTableFlags_SizingStretchProp ) == false )
-            return;
-        for ( const BodyCustomizationViewState::ChannelRow& row : state._listChannel )
         {
-            const EditorIDScope idScope( row._channel.c_str() );
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted( row._channel.c_str() );
-            ImGui::TableNextColumn();
-            ImGui::Text( "%.3f", row._value );
-            ImGui::TableNextColumn();
-            const utf8* pMapping = row._mapping == BodyChannelMapping::Mapped      ? SW_LOCKEY( "EdPlugin", "BodyChannelMapped" )
-                                 : row._mapping == BodyChannelMapping::Unsupported ? SW_LOCKEY( "EdPlugin", "BodyChannelUnsupported" )
-                                                                                   : SW_LOCKEY( "EdPlugin", "BodyChannelMissing" );
-            if ( row._mapping == BodyChannelMapping::Missing )
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", pMapping ); // 상태 색은 상태에만 — 매핑이 없으면 로드 오류다
-            else
-                ImGui::TextDisabled( "%s", pMapping );
-            ImGui::TableNextColumn();
+            const EditorTableScope table = EditorWidgets::beginTable( "##BodyChannels", 4, ImGuiTableFlags_SizingStretchProp );
+            if ( table.isOpen() == false )
+                return;
+            for ( const BodyCustomizationViewState::ChannelRow& row : state._listChannel )
             {
-                const EditorChromeScope  disabledScope = EditorChrome::beginDisabled( shapes.isOpen() == false );
-                const BodyDataElementKey arrAxis[]     = {
-                    BodyDataElementKey{ "Axis", "name", string( row._channel.c_str() ) }
-                };
+                const EditorIDScope idScope( row._channel.c_str() );
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( row._channel.c_str() );
+                ImGui::TableNextColumn();
+                ImGui::Text( "%.3f", row._value );
+                ImGui::TableNextColumn();
+                const utf8* pMapping = row._mapping == BodyChannelMapping::Mapped      ? SW_LOCKEY( "EdPlugin", "BodyChannelMapped" )
+                                     : row._mapping == BodyChannelMapping::Unsupported ? SW_LOCKEY( "EdPlugin", "BodyChannelUnsupported" )
+                                                                                       : SW_LOCKEY( "EdPlugin", "BodyChannelMissing" );
                 if ( row._mapping == BodyChannelMapping::Missing )
+                    ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", pMapping ); // 상태 색은 상태에만 — 매핑이 없으면 로드 오류다
+                else
+                    ImGui::TextDisabled( "%s", pMapping );
+                ImGui::TableNextColumn();
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelMap" ) } ) )
-                        (void)BodyCustomizationViewModel::addAxis( shapes, row._channel );
-                    ImGui::SameLine();
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
-                        (void)BodyCustomizationViewModel::declareUnsupported( shapes, row._channel );
-                }
-                else if ( shapes.hasElement( arrAxis ) )
-                {
-                    // 축 범위 — 슬라이더 값이 [min, max] 안에서 본 · 모프로 옮겨진다. 끄는 동안 한 되돌리기 단계.
-                    float32 arrRange[2] = { Internal::readFloat( shapes.readAttribute( arrAxis, "min" ) ), Internal::readFloat( shapes.readAttribute( arrAxis, "max" ) ) };
-                    if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), arrRange, Internal::kDragSpeed ) )
+                    const EditorChromeScope  disabledScope = EditorChrome::beginDisabled( shapes.isOpen() == false );
+                    const BodyDataElementKey arrAxis[]     = {
+                        BodyDataElementKey{ "Axis", "name", string( row._channel.c_str() ) }
+                    };
+                    if ( row._mapping == BodyChannelMapping::Missing )
                     {
-                        (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", arrRange[0], true );
-                        (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", arrRange[1], true );
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelMap" ) } ) )
+                            (void)BodyCustomizationViewModel::addAxis( shapes, row._channel );
+                        ImGui::SameLine();
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
+                            (void)BodyCustomizationViewModel::declareUnsupported( shapes, row._channel );
                     }
-                    if ( ImGui::IsItemDeactivatedAfterEdit() )
-                        shapes.endContinuousEdit();
+                    else if ( shapes.hasElement( arrAxis ) )
+                    {
+                        // 축 범위 — 슬라이더 값이 [min, max] 안에서 본 · 모프로 옮겨진다. 끄는 동안 한 되돌리기 단계.
+                        float32 arrRange[2] = { Internal::readFloat( shapes.readAttribute( arrAxis, "min" ) ), Internal::readFloat( shapes.readAttribute( arrAxis, "max" ) ) };
+                        if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##range" ), arrRange, Internal::kDragSpeed ) )
+                        {
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "min", arrRange[0], true );
+                            (void)BodyCustomizationViewModel::setAxisValue( shapes, row._channel, "max", arrRange[1], true );
+                        }
+                        if ( ImGui::IsItemDeactivatedAfterEdit() )
+                            shapes.endContinuousEdit();
+                    }
                 }
             }
         }
-        ImGui::EndTable();
         EditorSelfTestMarks::record( "charactereditor.body.channels" );
     }
 
@@ -753,7 +753,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "charactereditor.body.pickSection" );
         ImGui::SameLine();
         const utf8* pDriveLabel = _bodyHighlightDrive < state._listDrive.size() ? state._listDrive[_bodyHighlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
         {
             if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "HighlightNone" ), _bodyHighlightDrive >= state._listDrive.size() } ) )
                 _bodyHighlightDrive = constant::invalid_index::kUint32;
@@ -764,16 +764,16 @@ namespace sw::editor
                 if ( drive == 0 )
                     EditorSelfTestMarks::record( "charactereditor.body.highlight.first" );
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "charactereditor.body.highlight" );
-        if ( EditorWidgets::beginHeaderTable( "##DyeSections",
-                                              { { SW_LOCKEY( "EdPlugin", "ColumnSection" ) },
-                                                { SW_LOCKEY( "EdPlugin", "ColumnAlias" ) },
-                                                { SW_LOCKEY( "EdPlugin", "ColumnGroups" ) },
-                                                { SW_LOCKEY( "EdPlugin", "ColumnDyeable" ) },
-                                                { SW_LOCKEY( "EdPlugin", "ColumnDyeChannels" ) } },
-                                              ImGuiTableFlags_SizingStretchProp ) == false )
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##DyeSections",
+                                                                        { { SW_LOCKEY( "EdPlugin", "ColumnSection" ) },
+                                                                          { SW_LOCKEY( "EdPlugin", "ColumnAlias" ) },
+                                                                          { SW_LOCKEY( "EdPlugin", "ColumnGroups" ) },
+                                                                          { SW_LOCKEY( "EdPlugin", "ColumnDyeable" ) },
+                                                                          { SW_LOCKEY( "EdPlugin", "ColumnDyeChannels" ) } },
+                                                                        ImGuiTableFlags_SizingStretchProp );
+        if ( table.isOpen() == false )
             return;
         for ( uint32 index = 0; index < static_cast<uint32>( state._listSection.size() ); ++index )
         {
@@ -806,7 +806,6 @@ namespace sw::editor
             ImGui::TableNextColumn();
             ImGui::Text( "%u", row._dyeCount );
         }
-        ImGui::EndTable();
     }
 
     void CharacterEditorPanel::drawBodyProfileRows( const BodyCustomizationViewState& state )
@@ -1003,7 +1002,7 @@ namespace sw::editor
         const AppearanceDatabase& database   = _document.getDatabase();
         AppearanceEditModel&      appearance = _document.getAppearanceModel();
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SkinLayers" ) );
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "AddSkinLayer" ), "AddSkinLayer" ), "" ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "AddSkinLayer" ), "AddSkinLayer" ), "" ) )
         {
             bool bPlaceableMarked = false;
             for ( size_t index = 0; index < state._listAvailableLayer.size(); ++index )
@@ -1020,7 +1019,6 @@ namespace sw::editor
                     bPlaceableMarked = true;
                 }
             }
-            ImGui::EndCombo();
         }
         EditorSelfTestMarks::record( "charactereditor.body.addLayer" );
         if ( state._listLayer.empty() )
@@ -1162,7 +1160,7 @@ namespace sw::editor
             postBodyPreview( { PreviewAction::Step, {}, SW_FALSE } );
             _bodyStepTimer = BodyCustomizationViewModel::kPreviewStepSeconds;
         }
-        if ( EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
         {
             const auto drawValue = []( const utf8* pLabel, float32 value )
             {
@@ -1178,7 +1176,6 @@ namespace sw::editor
             drawValue( SW_LOCKEY( "EdPlugin", "JiggleDisplacement" ), state._jiggleDisplacement );
             drawValue( SW_LOCKEY( "EdPlugin", "FluidWetness" ), state._fluidWetness );
             drawValue( SW_LOCKEY( "EdPlugin", "SmearDilution" ), state._smearDilution );
-            ImGui::EndTable();
         }
     }
 
@@ -1375,14 +1372,13 @@ namespace sw::editor
                 case CustomizationKind::Attachment:
                 {
                     const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
-                    if ( EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
+                    if ( const EditorMenuScope combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
                     {
                         for ( const CustomizationOptionDef& option : param._listOption )
                         {
                             if ( EditorWidgets::drawSelectable( { option._name.empty() ? "(none)" : option._name.c_str(), option._name == current } ) )
                                 (void)appearance.setOption( param._name, option._name ); // 같은 값이면 false 이고 그대로 둔다
                         }
-                        ImGui::EndCombo();
                     }
                     break;
                 }

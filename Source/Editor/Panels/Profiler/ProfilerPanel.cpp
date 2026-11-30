@@ -97,8 +97,9 @@ namespace sw::editor
             /** @brief 태그별 메모리 통계 표입니다. */
             static void drawMemoryTagTable( MemoryProfiler& profiler )
             {
-                if ( EditorWidgets::beginHeaderTable( "MemoryStatsTable", { { "Tag" }, { "Current Bytes" }, { "Share" }, { "Current Count" }, { "Total Allocated" } },
-                                                      ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
+                const EditorTableScope table = EditorWidgets::beginHeaderTable( "MemoryStatsTable", { { "Tag" }, { "Current Bytes" }, { "Share" }, { "Current Count" }, { "Total Allocated" } },
+                                                                                ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable );
+                if ( table.isOpen() == false )
                     return;
 
                 fixed_string<constant::buffer::kMax32> arrBytesBuf;
@@ -129,7 +130,6 @@ namespace sw::editor
 
                     ImGui::Text( "%s", arrTotalBuf.c_str() );
                 }
-                ImGui::EndTable();
             }
 
             /**
@@ -159,8 +159,9 @@ namespace sw::editor
                 formatstring( summary.data(), summary.capacity(), "%# B in %# blocks, %# rounds (%# blocks from other threads)", inoutReport._totalBytes, inoutReport._totalBlockCount,
                               inoutReport._roundCount, inoutReport._foreignThreadBlockCount );
                 ImGui::TextUnformatted( summary.c_str() );
-                if ( EditorWidgets::beginHeaderTable( "LeakWindowTable", { { "Bytes (Blocks)" }, { "Round" }, { "Tag" }, { "First Frame" } },
-                                                      ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
+                const EditorTableScope table = EditorWidgets::beginHeaderTable( "LeakWindowTable", { { "Bytes (Blocks)" }, { "Round" }, { "Tag" }, { "First Frame" } },
+                                                                                ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable );
+                if ( table.isOpen() == false )
                     return;
                 uint32 displayCount = 0;
                 for ( const LeakWindowEntry& entry : inoutReport._listEntry )
@@ -179,7 +180,6 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( entry._firstFrame.empty() ? "(TagTotals window: no stack)" : entry._firstFrame.c_str() );
                 }
-                ImGui::EndTable();
             }
 
             /** @brief 살아 있는 할당이 큰 호출 스택 표입니다(최대 100 개). */
@@ -192,7 +192,8 @@ namespace sw::editor
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "NoDetailedCallStackDataAvailableOrAll" ) );
                     return;
                 }
-                if ( EditorWidgets::beginHeaderTable( "CallStackTable", { { "Bytes (Count)" }, { "Call Stack" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) == false )
+                const EditorTableScope table = EditorWidgets::beginHeaderTable( "CallStackTable", { { "Bytes (Count)" }, { "Call Stack" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable );
+                if ( table.isOpen() == false )
                     return;
 
                 int32 displayCount{ 0 };
@@ -219,7 +220,6 @@ namespace sw::editor
                         ImGui::TextUnformatted( stackStr.c_str() );
                     }
                 }
-                ImGui::EndTable();
             }
         };
     } // namespace
@@ -726,18 +726,19 @@ namespace sw::editor
         formatstring( p50Header.data(), p50Header.capacity(), "p50%#", pUnit );
         formatstring( p99Header.data(), p99Header.capacity(), "p99%#", pUnit );
         formatstring( maxHeader.data(), maxHeader.capacity(), "Max%#", pUnit );
-        if ( EditorWidgets::beginHeaderTable( "##profilerScopes",
-                                              {
-                                                  { "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<uint32>( ProfilerSortColumn::Name ) },
-                                                  { lastHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Last ) },
-                                                  { averageHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Average ) },
-                                                  { p50Header.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::P50 ) },
-                                                  { p99Header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
-                                                   static_cast<uint32>( ProfilerSortColumn::P99 ) },
-                                                  { maxHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Max ) },
-                                                  { "Frames", ImGuiTableColumnFlags_NoSort, 0.8f }
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerScopes",
+                                                                        {
+                                                                            { "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<uint32>( ProfilerSortColumn::Name ) },
+                                                                            { lastHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Last ) },
+                                                                            { averageHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Average ) },
+                                                                            { p50Header.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::P50 ) },
+                                                                            { p99Header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
+                                                                             static_cast<uint32>( ProfilerSortColumn::P99 ) },
+                                                                            { maxHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Max ) },
+                                                                            { "Frames", ImGuiTableColumnFlags_NoSort, 0.8f }
         },
-                                              flags, ImGui::GetContentRegionAvail() ) == false )
+                                                                        flags, ImGui::GetContentRegionAvail() );
+        if ( table.isOpen() == false )
             return;
 
         // 헤더를 누르면 정렬이 바뀐다. 집계 쪽의 정렬을 그대로 쓴다. ImGui 는 열 번호만 넘긴다.
@@ -773,7 +774,6 @@ namespace sw::editor
             ImGui::TableNextColumn();
             ImGui::TextDisabled( kind == ProfilerScopeKind::GPU ? "No GPU timestamps yet (this backend may not support them)" : "No samples yet" );
         }
-        ImGui::EndTable();
     }
 
     void ProfilerPanel::drawPerformanceTab()
@@ -825,7 +825,7 @@ namespace sw::editor
 
                 if ( stats._listRow.empty() )
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorProfiler", "NoComponents" ) );
-                else if ( EditorWidgets::beginHeaderTable( "CompDistributionTable", { { "Component Type" }, { "Active Instances" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
+                else if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "CompDistributionTable", { { "Component Type" }, { "Active Instances" } }, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
                 {
                     for ( const ProfilerComponentRow& row : stats._listRow )
                     {
@@ -835,8 +835,6 @@ namespace sw::editor
                         ImGui::TableNextColumn();
                         ImGui::Text( "%u", row._instanceCount );
                     }
-
-                    ImGui::EndTable();
                 }
             }
             else
@@ -864,8 +862,8 @@ namespace sw::editor
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TrackedMemoryByKind" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( EditorWidgets::beginHeaderTable( "GPUMemoryTable", { { "Kind" }, { "Live Bytes" }, { "Share" }, { "Count" }, { "Unknown Size" } },
-                                                  ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "GPUMemoryTable", { { "Kind" }, { "Live Bytes" }, { "Share" }, { "Count" }, { "Unknown Size" } },
+                                                                                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
             {
                 // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다. 크기 모름은 바이트 합에 넣지 않고 따로 센다.
                 for ( const ProfilerGPUMemoryRow& row : _gpuMemoryState._listRow )
@@ -886,7 +884,6 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", stats._unknownSizeCount );
                 }
-                ImGui::EndTable();
             }
         }
 
@@ -986,16 +983,17 @@ namespace sw::editor
             return;
         }
 
-        const ImGuiTableFlags flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
-        if ( EditorWidgets::beginHeaderTable( "##profilerCallTree",
-                                              {
-                                                  {     "Scope", ImGuiTableColumnFlags_WidthStretch, 4.0f},
-                                                  {"Total (ms)",                                  0, 1.0f},
-                                                  { "Self (ms)",                                  0, 1.0f},
-                                                  {     "Calls",                                  0, 0.8f}
+        const ImGuiTableFlags  flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerCallTree",
+                                                                        {
+                                                                            {     "Scope", ImGuiTableColumnFlags_WidthStretch, 4.0f},
+                                                                            {"Total (ms)",                                  0, 1.0f},
+                                                                            { "Self (ms)",                                  0, 1.0f},
+                                                                            {     "Calls",                                  0, 0.8f}
         },
-                                              flags,
-                                              ImGui::GetContentRegionAvail() ) == false )
+                                                                        flags,
+                                                                        ImGui::GetContentRegionAvail() );
+        if ( table.isOpen() == false )
             return;
         const vector<ProfilerCallNode>& listNode       = callTree.getNodes();
         const vector<string>&           listThreadName = callTree.getThreadNames();
@@ -1012,7 +1010,6 @@ namespace sw::editor
             }
             drawCallTreeNode( root );
         }
-        ImGui::EndTable();
     }
 
     void ProfilerPanel::drawCallTreeNode( uint32 nodeIndex )

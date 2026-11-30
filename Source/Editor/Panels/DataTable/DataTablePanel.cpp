@@ -283,18 +283,19 @@ namespace sw::editor
             const bool            bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
             const string          projectLabel         = bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
-            const bool bProjectOpen = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
-            if ( bProjectOpen )
             {
-                for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
+                const EditorMenuScope combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
+                if ( combo.isOpen() )
                 {
-                    const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
-                    const string label     = PathText::getFileNamePart( listProject[projectIndex] );
-                    if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
-                        _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
+                    for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
+                    {
+                        const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
+                        const string label     = PathText::getFileNamePart( listProject[projectIndex] );
+                        if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
+                            _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
+                    }
                 }
-                ImGui::EndCombo();
             }
             EditorChrome::sameLineIfFits( 240.0f ); // 검색 칸 폭(아래 인자와 같다)
             EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), 240.0f, false, "dataTable.search" );
@@ -422,7 +423,7 @@ namespace sw::editor
             listColumn.push_back( EditorTableColumn{ cultureHeader.c_str(), ImGuiTableColumnFlags_WidthStretch, 0.5f / static_cast<float32>( cultureCount ) } );
         }
         listColumn.push_back( EditorTableColumn{ "Action", ImGuiTableColumnFlags_WidthFixed, 50.0f } );
-        if ( EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, ImGui::GetContentRegionAvail() ) )
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, ImGui::GetContentRegionAvail() ) )
         {
 
             // 수천 줄의 입력칸을 프레임마다 그리지 않는다. 줄 높이가 같아 보이는 줄만 그린다.
@@ -440,8 +441,6 @@ namespace sw::editor
 
             if ( deleteIndex >= 0 )
                 _model.deleteRecord( static_cast<size_t>( deleteIndex ) );
-
-            ImGui::EndTable();
         }
     }
 

@@ -208,11 +208,11 @@ namespace sw::editor
             return;
         }
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( EditorWidgets::beginTable( "##AbilityCatalogSplit", {
-                                                                     {"##Entries", ImGuiTableColumnFlags_WidthStretch, 0.35f},
-                                                                     { "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##AbilityCatalogSplit", {
+                                                                                                    {"##Entries", ImGuiTableColumnFlags_WidthStretch, 0.35f},
+                                                                                                    { "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
         },
-                                        kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
+                                                                       kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
         {
             ImGui::TableNextColumn();
             drawEntryList();
@@ -221,7 +221,6 @@ namespace sw::editor
                 drawEntryDetail( _selectedEntry );
             else
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityCatalog", "PickEntryHint" ) );
-            ImGui::EndTable();
         }
         EditorWidgets::drawPanelStatus( _status.c_str() );
     }
@@ -414,7 +413,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax128> comboID;
         formatstring( comboID.data(), comboID.capacity(), "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
         EditorChrome::setNextItemWidthColumns( 24.0f );
-        if ( EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {
             for ( size_t index = 0; index < _listScratchID.size(); ++index )
             {
@@ -427,7 +426,6 @@ namespace sw::editor
                 if ( index == 0 )
                     EditorSelfTestMarks::recordFormat( "%#.first", pID );
             }
-            ImGui::EndCombo();
         }
         return bPicked;
     }

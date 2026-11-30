@@ -96,54 +96,56 @@ namespace sw::editor
         using Internal                        = RecoveredScenePanelInternal;
         constexpr int32 kFixed                = ImGuiTableColumnFlags_WidthFixed;
         constexpr int32 kStretch              = ImGuiTableColumnFlags_WidthStretch;
-        if ( EditorWidgets::beginHeaderTable( "##recovered_rows",
-                                              {
-                                                  { "Scene", kStretch,   Internal::kNameWeight},
-                                                  { "Saved",   kFixed,   Internal::kSavedWidth},
-                                                  {"Copies",   kFixed,  Internal::kCopiesWidth},
-                                                  {"Status", kStretch, Internal::kStatusWeight},
-                                                  {      "",   kFixed,  Internal::kActionWidth}
-        },
-                                              kTableFlags ) == false )
-            return;
-
-        uint32 restoreIndex = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
-        uint32 discardIndex = MathUtil::kMaxUInt32;
-        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
+        uint32          restoreIndex          = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
+        uint32          discardIndex          = MathUtil::kMaxUInt32;
         {
-            const RecoveredSceneRow& row = listRow[rowIndex];
-            const EditorIDScope      idScope( static_cast<int32>( rowIndex ) );
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( row._sceneID.c_str() );
-            ImGui::TableSetColumnIndex( 1 );
-            ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( row._savedAge.c_str() ).x );
-            ImGui::TextUnformatted( row._savedAge.c_str() );
-            ImGui::TableSetColumnIndex( 2 );
-            fixed_string<constant::buffer::kMax32> copies;
-            formatstring( copies.data(), copies.capacity(), "%#", row._copyCount );
-            ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( copies.c_str() ).x );
-            ImGui::TextUnformatted( copies.c_str() );
-            ImGui::TableSetColumnIndex( 3 );
-            if ( row._refusal.empty() )
-                ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorAutosave", "CanRestore" ) );
-            else
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
-            ImGui::TableSetColumnIndex( 4 );
+            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##recovered_rows",
+                                                                            {
+                                                                                { "Scene", kStretch,   Internal::kNameWeight},
+                                                                                { "Saved",   kFixed,   Internal::kSavedWidth},
+                                                                                {"Copies",   kFixed,  Internal::kCopiesWidth},
+                                                                                {"Status", kStretch, Internal::kStatusWeight},
+                                                                                {      "",   kFixed,  Internal::kActionWidth}
+            },
+                                                                            kTableFlags );
+            if ( table.isOpen() == false )
+                return;
+
+            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
-                    restoreIndex = rowIndex;
+                const RecoveredSceneRow& row = listRow[rowIndex];
+                const EditorIDScope      idScope( static_cast<int32>( rowIndex ) );
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                ImGui::TextUnformatted( row._sceneID.c_str() );
+                ImGui::TableSetColumnIndex( 1 );
+                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( row._savedAge.c_str() ).x );
+                ImGui::TextUnformatted( row._savedAge.c_str() );
+                ImGui::TableSetColumnIndex( 2 );
+                fixed_string<constant::buffer::kMax32> copies;
+                formatstring( copies.data(), copies.capacity(), "%#", row._copyCount );
+                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( copies.c_str() ).x );
+                ImGui::TextUnformatted( copies.c_str() );
+                ImGui::TableSetColumnIndex( 3 );
+                if ( row._refusal.empty() )
+                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorAutosave", "CanRestore" ) );
+                else
+                    ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
+                ImGui::TableSetColumnIndex( 4 );
+                {
+                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
+                        restoreIndex = rowIndex;
+                }
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreTooltip" ) );
+                EditorSelfTestMarks::recordFormat( "recoveredWork.restore.%#", rowIndex );
+                ImGui::SameLine();
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
+                    discardIndex = rowIndex;
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardTooltip" ) );
+                EditorSelfTestMarks::recordFormat( "recoveredWork.discard.%#", rowIndex );
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreTooltip" ) );
-            EditorSelfTestMarks::recordFormat( "recoveredWork.restore.%#", rowIndex );
-            ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
-                discardIndex = rowIndex;
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardTooltip" ) );
-            EditorSelfTestMarks::recordFormat( "recoveredWork.discard.%#", rowIndex );
         }
-        ImGui::EndTable();
         if ( restoreIndex != MathUtil::kMaxUInt32 )
             RecoveredSceneViewModel::restore( restoreIndex );
         else if ( discardIndex != MathUtil::kMaxUInt32 )
@@ -159,48 +161,50 @@ namespace sw::editor
         using Internal                        = RecoveredScenePanelInternal;
         constexpr int32 kFixed                = ImGuiTableColumnFlags_WidthFixed;
         constexpr int32 kStretch              = ImGuiTableColumnFlags_WidthStretch;
-        if ( EditorWidgets::beginHeaderTable( "##recovered_documents",
-                                              {
-                                                  {"Document", kStretch,   Internal::kNameWeight},
-                                                  {   "Saved",   kFixed,   Internal::kSavedWidth},
-                                                  {  "Status", kStretch, Internal::kStatusWeight},
-                                                  {        "",   kFixed,  Internal::kActionWidth}
-        },
-                                              kTableFlags ) == false )
-            return;
-
-        uint32 restoreIndex = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
-        uint32 discardIndex = MathUtil::kMaxUInt32;
-        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
+        uint32          restoreIndex          = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
+        uint32          discardIndex          = MathUtil::kMaxUInt32;
         {
-            const RecoveredDocumentRow& row = listRow[rowIndex];
-            const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( row._documentPath.c_str() );
-            ImGui::TableSetColumnIndex( 1 );
-            ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( row._savedAge.c_str() ).x );
-            ImGui::TextUnformatted( row._savedAge.c_str() );
-            ImGui::TableSetColumnIndex( 2 );
-            if ( row._refusal.empty() )
-                ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorAutosave", "CanRestore" ) );
-            else
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
-            ImGui::TableSetColumnIndex( 3 );
+            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##recovered_documents",
+                                                                            {
+                                                                                {"Document", kStretch,   Internal::kNameWeight},
+                                                                                {   "Saved",   kFixed,   Internal::kSavedWidth},
+                                                                                {  "Status", kStretch, Internal::kStatusWeight},
+                                                                                {        "",   kFixed,  Internal::kActionWidth}
+            },
+                                                                            kTableFlags );
+            if ( table.isOpen() == false )
+                return;
+
+            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
-                    restoreIndex = rowIndex;
+                const RecoveredDocumentRow& row = listRow[rowIndex];
+                const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                ImGui::TextUnformatted( row._documentPath.c_str() );
+                ImGui::TableSetColumnIndex( 1 );
+                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( row._savedAge.c_str() ).x );
+                ImGui::TextUnformatted( row._savedAge.c_str() );
+                ImGui::TableSetColumnIndex( 2 );
+                if ( row._refusal.empty() )
+                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorAutosave", "CanRestore" ) );
+                else
+                    ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
+                ImGui::TableSetColumnIndex( 3 );
+                {
+                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
+                        restoreIndex = rowIndex;
+                }
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreDocumentTooltip" ) );
+                EditorSelfTestMarks::recordFormat( "recoveredWork.restoreDocument.%#", rowIndex );
+                ImGui::SameLine();
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
+                    discardIndex = rowIndex;
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardDocumentTooltip" ) );
+                EditorSelfTestMarks::recordFormat( "recoveredWork.discardDocument.%#", rowIndex );
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "RestoreDocumentTooltip" ) );
-            EditorSelfTestMarks::recordFormat( "recoveredWork.restoreDocument.%#", rowIndex );
-            ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
-                discardIndex = rowIndex;
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAutosave", "DiscardDocumentTooltip" ) );
-            EditorSelfTestMarks::recordFormat( "recoveredWork.discardDocument.%#", rowIndex );
         }
-        ImGui::EndTable();
         if ( restoreIndex != MathUtil::kMaxUInt32 )
             RecoveredSceneViewModel::restoreDocument( restoreIndex );
         else if ( discardIndex != MathUtil::kMaxUInt32 )

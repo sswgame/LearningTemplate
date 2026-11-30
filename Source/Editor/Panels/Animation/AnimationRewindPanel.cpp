@@ -143,18 +143,18 @@ namespace sw::editor
                 ImGui::TextColored( EditorColorUtil::toImVec4( AnimationRewindPanelInternal::kNotifyText ), "%s", notify.c_str() );
             }
         }
-        if ( state._listCurveName.empty() == false && EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
-                                                                                       EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 8.0f ) ) ) )
-        {
-            for ( size_t curveIndex = 0; curveIndex < state._listCurveName.size() && curveIndex < state._listCurveValue.size(); ++curveIndex )
+        if ( state._listCurveName.empty() == false )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
+                                                                                 EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 8.0f ) ) ) )
             {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted( state._listCurveName[curveIndex].c_str() );
-                ImGui::TableNextColumn();
-                ImGui::Text( "%.3f", static_cast<float64>( state._listCurveValue[curveIndex] ) );
+                for ( size_t curveIndex = 0; curveIndex < state._listCurveName.size() && curveIndex < state._listCurveValue.size(); ++curveIndex )
+                {
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted( state._listCurveName[curveIndex].c_str() );
+                    ImGui::TableNextColumn();
+                    ImGui::Text( "%.3f", static_cast<float64>( state._listCurveValue[curveIndex] ) );
+                }
             }
-            ImGui::EndTable();
-        }
     }
 } // namespace sw::editor

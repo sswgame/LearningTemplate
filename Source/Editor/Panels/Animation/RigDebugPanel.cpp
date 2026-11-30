@@ -83,7 +83,8 @@ namespace sw::editor
 
     void RigDebugPanel::drawNodeTable( int32 tableFlags )
     {
-        if ( EditorWidgets::beginHeaderTable( "##rig_nodes", { { "Node" }, { "Type" }, { "Bones" }, { "Weight" }, { "Effective" }, { "On" } }, tableFlags ) == false )
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##rig_nodes", { { "Node" }, { "Type" }, { "Bones" }, { "Weight" }, { "Effective" }, { "On" } }, tableFlags );
+        if ( table.isOpen() == false )
             return;
         for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( _viewState._listNode.size() ); ++nodeIndex )
         {
@@ -127,37 +128,36 @@ namespace sw::editor
                 _viewModel.setNodeEnabled( nodeIndex, bEnabled );
             RigDebugPanelInternal::recordNodeMark( nodeIndex, "on" );
         }
-        ImGui::EndTable();
     }
 
     void RigDebugPanel::drawTargetTable( int32 tableFlags )
     {
         // 대상 — 자기 유닛 대상(본 · 소켓)을 고르면 뷰포트에 기즈모가 뜬다(시각화 "Rig Target"). 끌기를 놓으면 그 대상의 오프셋을 리그 파일에 되써 넣는다.
         const uint32 targetCount = static_cast<uint32>( _viewState._listTarget.size() );
-        if ( targetCount > 0 && EditorWidgets::beginHeaderTable( "##rig_targets", { { "Target" }, { "Translation" }, { "Gizmo" } }, tableFlags ) )
-        {
-            for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
+        if ( targetCount > 0 )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##rig_targets", { { "Target" }, { "Translation" }, { "Gizmo" } }, tableFlags ) )
             {
-                const RigDebugTargetRow& target = _viewState._listTarget[targetIndex];
-                const EditorIDScope      idScope( static_cast<int32>( targetIndex ) );
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted( target._name.c_str() );
-                ImGui::TableNextColumn();
-                ImGui::Text( "%.3f, %.3f, %.3f", static_cast<float64>( target._translation._x ), static_cast<float64>( target._translation._y ),
-                             static_cast<float64>( target._translation._z ) );
-                ImGui::TableNextColumn();
+                for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
                 {
-                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( target._bOwnUnit == SW_FALSE || _viewState._bCanSave == SW_FALSE );
-                    bool                    bEdit         = target._bGizmoOn != SW_FALSE;
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##gizmo", &bEdit } ) )
-                        _viewModel.setTargetGizmo( targetIndex, bEdit );
+                    const RigDebugTargetRow& target = _viewState._listTarget[targetIndex];
+                    const EditorIDScope      idScope( static_cast<int32>( targetIndex ) );
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextUnformatted( target._name.c_str() );
+                    ImGui::TableNextColumn();
+                    ImGui::Text( "%.3f, %.3f, %.3f", static_cast<float64>( target._translation._x ), static_cast<float64>( target._translation._y ),
+                                 static_cast<float64>( target._translation._z ) );
+                    ImGui::TableNextColumn();
+                    {
+                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( target._bOwnUnit == SW_FALSE || _viewState._bCanSave == SW_FALSE );
+                        bool                    bEdit         = target._bGizmoOn != SW_FALSE;
+                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##gizmo", &bEdit } ) )
+                            _viewModel.setTargetGizmo( targetIndex, bEdit );
+                    }
+                    if ( target._bOwnUnit == SW_FALSE )
+                        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TargetsOnOtherUnitsOrObjectsAre" ) );
                 }
-                if ( target._bOwnUnit == SW_FALSE )
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TargetsOnOtherUnitsOrObjectsAre" ) );
             }
-            ImGui::EndTable();
-        }
         EditorSelfTestMarks::record( "rigdebug.targets" );
         if ( _viewState._targetStatus.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Target", TextArgumentList().addText( "target", _viewState._targetStatus ) ).c_str() );

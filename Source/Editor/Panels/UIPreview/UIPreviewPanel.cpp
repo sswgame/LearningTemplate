@@ -499,10 +499,10 @@ namespace sw::editor
         const string& language = _model.getLanguage();
         const string  preview  = language.empty() ? string( SW_LOCKEY( "EditorUIPreview", "GameLanguage" ) ) : language;
         EditorChrome::setNextItemWidthColumns( UIPreviewPanelInternal::kLanguageComboColumns );
-        const bool bOpen = EditorWidgets::beginCombo( "##uipreviewlang", preview.c_str() );
+        const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewlang", preview.c_str() );
         EditorSelfTestMarks::record( "uipreview.language" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewLanguage" ) );
-        if ( bOpen == false )
+        if ( combo.isOpen() == false )
             return;
         const vector<string>& listLanguage = _model.getLanguageChoices();
         for ( uint32 index = 0; index < listLanguage.size(); ++index )
@@ -515,7 +515,6 @@ namespace sw::editor
                 _model.selectLanguage( index );
             EditorSelfTestMarks::recordFormat( "uipreview.language.%#", code.empty() ? "game" : code.c_str() );
         }
-        ImGui::EndCombo();
     }
 
     void UIPreviewPanel::drawToolbar( const UIThemeSubsystem& themes )
@@ -541,33 +540,35 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 25.0f ) );
         EditorChrome::setNextItemWidthColumns( 25.0f );
         const UIResolutionPreset* pSelectedResolution = _model.findSelectedResolution();
-        const bool                bResolutionOpen     = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ResolutionTip" ) );
-        if ( bResolutionOpen )
         {
-            const vector<UIResolutionPreset>& listResolution = _model.getResolutionTable()._listResolution;
-            for ( uint32 index = 0; index < static_cast<uint32>( listResolution.size() ); ++index )
+            const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewres", pSelectedResolution != nullptr ? pSelectedResolution->_name.c_str() : "-" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ResolutionTip" ) );
+            if ( combo.isOpen() )
             {
-                if ( EditorWidgets::drawSelectable( { listResolution[index]._name.c_str(), index == _model.getResolutionIndex() } ) )
-                    _model.setResolutionIndex( index );
+                const vector<UIResolutionPreset>& listResolution = _model.getResolutionTable()._listResolution;
+                for ( uint32 index = 0; index < static_cast<uint32>( listResolution.size() ); ++index )
+                {
+                    if ( EditorWidgets::drawSelectable( { listResolution[index]._name.c_str(), index == _model.getResolutionIndex() } ) )
+                        _model.setResolutionIndex( index );
+                }
             }
-            ImGui::EndCombo();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 20.0f ) );
         EditorChrome::setNextItemWidthColumns( 20.0f );
         const hashed_string& chosenTheme = _model.getTheme();
-        const bool           bThemeOpen  = EditorWidgets::beginCombo( "##uipreviewtheme", chosenTheme.empty() ? SW_LOCKEY( "EditorUIPreview", "GameTheme" ) : chosenTheme.c_str() );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ThemeTip" ) );
-        if ( bThemeOpen )
         {
-            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorUIPreview", "GameTheme" ), chosenTheme.empty() } ) )
-                _model.setTheme( hashed_string{} );
-            for ( const UIThemeDef& theme : themes.getCatalog()._listTheme )
+            const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewtheme", chosenTheme.empty() ? SW_LOCKEY( "EditorUIPreview", "GameTheme" ) : chosenTheme.c_str() );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "ThemeTip" ) );
+            if ( combo.isOpen() )
             {
-                if ( EditorWidgets::drawSelectable( { theme._name.c_str(), theme._name == chosenTheme } ) )
-                    _model.setTheme( theme._name );
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorUIPreview", "GameTheme" ), chosenTheme.empty() } ) )
+                    _model.setTheme( hashed_string{} );
+                for ( const UIThemeDef& theme : themes.getCatalog()._listTheme )
+                {
+                    if ( EditorWidgets::drawSelectable( { theme._name.c_str(), theme._name == chosenTheme } ) )
+                        _model.setTheme( theme._name );
+                }
             }
-            ImGui::EndCombo();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureColumns( UIPreviewPanelInternal::kLanguageComboColumns ) );
         drawLanguageCombo();
@@ -643,18 +644,19 @@ namespace sw::editor
         const hashed_string chosen = _model.syncAnimation( player );
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( 16.0f );
-        const bool bOpen = EditorWidgets::beginCombo( "##uipreviewanimation", chosen.c_str() );
-        EditorSelfTestMarks::record( "uipreview.animation" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "DocumentAnimationToPreviewThePreviewNever" ) );
-        if ( bOpen )
         {
-            for ( const UIAnimation& animation : listAnimation )
+            const EditorMenuScope combo = EditorWidgets::beginCombo( "##uipreviewanimation", chosen.c_str() );
+            EditorSelfTestMarks::record( "uipreview.animation" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "DocumentAnimationToPreviewThePreviewNever" ) );
+            if ( combo.isOpen() )
             {
-                if ( EditorWidgets::drawSelectable( { animation._name.c_str(), animation._name == chosen } ) )
-                    _model.chooseAnimation( player, animation._name );
-                EditorSelfTestMarks::recordFormat( "uipreview.animation.%#", animation._name.c_str() );
+                for ( const UIAnimation& animation : listAnimation )
+                {
+                    if ( EditorWidgets::drawSelectable( { animation._name.c_str(), animation._name == chosen } ) )
+                        _model.chooseAnimation( player, animation._name );
+                    EditorSelfTestMarks::recordFormat( "uipreview.animation.%#", animation._name.c_str() );
+                }
             }
-            ImGui::EndCombo();
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
@@ -1075,7 +1077,7 @@ namespace sw::editor
         {
             const UIPreviewWidgetRow& row = listRow[ordinal];
             const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
-            ImGui::Indent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
+            const EditorChromeScope   indentScope = EditorChrome::beginIndent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
             if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                 _model.select( row._widget, ordinal );
             if ( EditorSelfTestMarks::isEnabled() )
@@ -1086,7 +1088,6 @@ namespace sw::editor
                     EditorSelfTestMarks::recordFormat( "uipreview.widget.%#", pWidget->getName().c_str() );
             }
             acceptPaletteDrop( screen, screen.getTree().findWidgetByID( row._widget ) ); // 팔레트 항목을 이 줄에 놓는다
-            ImGui::Unindent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
         }
     }
 

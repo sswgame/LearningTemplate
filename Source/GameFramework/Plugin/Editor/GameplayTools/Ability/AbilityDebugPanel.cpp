@@ -111,10 +111,10 @@ namespace sw::editor
     {
         if ( _state._bHasScene == SW_FALSE )
             return;
-        const utf8* pPreview = _state._targetName.empty() == false ? _state._targetName.c_str() : SW_LOCKEY( "EdAbilityDebug", "PickTarget" );
-        const bool  bOpen    = EditorWidgets::beginCombo( "##AbilityTarget", pPreview );
+        const utf8*           pPreview = _state._targetName.empty() == false ? _state._targetName.c_str() : SW_LOCKEY( "EdAbilityDebug", "PickTarget" );
+        const EditorMenuScope combo    = EditorWidgets::beginCombo( "##AbilityTarget", pPreview );
         EditorSelfTestMarks::record( "abilityDebug.target" );
-        if ( bOpen == false )
+        if ( combo.isOpen() == false )
             return;
 
         _viewModel.gatherCandidates( _listCandidate ); // 펼칠 때만 씬을 훑는다
@@ -129,7 +129,6 @@ namespace sw::editor
             }
             EditorSelfTestMarks::recordFormat( "abilityDebug.candidate.%#", candidate._name ); // 시나리오가 대상을 고른다(펼칠 때만 그려진다)
         }
-        ImGui::EndCombo();
     }
 
     void AbilityDebugPanel::drawContent()
@@ -160,9 +159,9 @@ namespace sw::editor
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAttributes" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( EditorWidgets::beginHeaderTable( "##Attributes",
-                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) } },
-                                                  kTableFlags ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Attributes",
+                                                                                 { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnBase" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCurrent" ) } },
+                                                                                 kTableFlags ) )
             {
                 for ( const AbilityDebugAttributeRow& row : _state._snapshot._listAttribute )
                 {
@@ -174,18 +173,17 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::Text( "%.2f", static_cast<float64>( row._currentValue ) );
                 }
-                ImGui::EndTable();
             }
         }
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionEffects" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( EditorWidgets::beginHeaderTable( "##Effects",
-                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
-                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnRemaining" ) },
-                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnStacks" ) },
-                                                    { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
-                                                  kTableFlags ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Effects",
+                                                                                 { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
+                                                                                   { SW_LOCKEY( "EdAbilityDebug", "ColumnRemaining" ) },
+                                                                                   { SW_LOCKEY( "EdAbilityDebug", "ColumnStacks" ) },
+                                                                                   { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
+                                                                                 kTableFlags ) )
             {
                 for ( const AbilityDebugEffectRow& row : _state._snapshot._listEffect )
                 {
@@ -202,13 +200,12 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     drawSource( row._source );
                 }
-                ImGui::EndTable();
             }
         }
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionTags" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Tags", { { SW_LOCKEY( "EdAbilityDebug", "ColumnTag" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCount" ) } }, kTableFlags ) )
             {
                 for ( const AbilityDebugTagRow& row : _state._snapshot._listTag )
                 {
@@ -218,15 +215,14 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::Text( "%d", row._count );
                 }
-                ImGui::EndTable();
             }
         }
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdAbilityDebug", "SectionAbilities" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
-            if ( EditorWidgets::beginHeaderTable( "##Abilities",
-                                                  { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
-                                                  kTableFlags ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Abilities",
+                                                                                 { { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnActive" ) }, { SW_LOCKEY( "EdAbilityDebug", "ColumnCooldown" ) } },
+                                                                                 kTableFlags ) )
             {
                 for ( const AbilityDebugAbilityRow& row : _state._snapshot._listAbility )
                 {
@@ -241,7 +237,6 @@ namespace sw::editor
                     else
                         ImGui::TextDisabled( "-" );
                 }
-                ImGui::EndTable();
             }
         }
 
@@ -251,12 +246,12 @@ namespace sw::editor
             EditorSelfTestMarks::record( "abilityDebug.log" );
             if ( _state._snapshot._listLog.empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityDebug", "HintNoLog" ) );
-            else if ( EditorWidgets::beginHeaderTable( "##EffectLog",
-                                                       { { SW_LOCKEY( "EdAbilityDebug", "ColumnTime" ) },
-                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnEvent" ) },
-                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
-                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
-                                                       kTableFlags ) )
+            else if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##EffectLog",
+                                                                                      { { SW_LOCKEY( "EdAbilityDebug", "ColumnTime" ) },
+                                                                                        { SW_LOCKEY( "EdAbilityDebug", "ColumnEvent" ) },
+                                                                                        { SW_LOCKEY( "EdAbilityDebug", "ColumnName" ) },
+                                                                                        { SW_LOCKEY( "EdAbilityDebug", "ColumnSource" ) } },
+                                                                                      kTableFlags ) )
             {
                 for ( const AbilityDebugLogRow& row : _state._snapshot._listLog )
                 {
@@ -273,7 +268,6 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     drawSource( row._source );
                 }
-                ImGui::EndTable();
             }
         }
     }

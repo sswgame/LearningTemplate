@@ -165,15 +165,15 @@ namespace sw::editor
 
     void PrefabOverridesPanel::drawOverrideTable()
     {
-        if ( EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
-                                              {
-                                                  { "Component", ImGuiTableColumnFlags_WidthFixed, 140.0f },
-                                                  { "Property", ImGuiTableColumnFlags_WidthFixed, 120.0f },
-                                                  { "Template Default", ImGuiTableColumnFlags_WidthStretch },
-                                                  { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
-                                                  { "Action", ImGuiTableColumnFlags_WidthFixed, 80.0f }
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
+                                                                             {
+                                                                                 { "Component", ImGuiTableColumnFlags_WidthFixed, 140.0f },
+                                                                                 { "Property", ImGuiTableColumnFlags_WidthFixed, 120.0f },
+                                                                                 { "Template Default", ImGuiTableColumnFlags_WidthStretch },
+                                                                                 { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
+                                                                                 { "Action", ImGuiTableColumnFlags_WidthFixed, 80.0f }
         },
-                                              ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
+                                                                             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
         {
 
             const vector<PrefabOverrideItem>& listOverride = _model.getOverrides();
@@ -226,8 +226,6 @@ namespace sw::editor
                     }
                 }
             }
-
-            ImGui::EndTable();
         }
     }
 } // namespace sw::editor

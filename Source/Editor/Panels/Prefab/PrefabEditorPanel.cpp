@@ -125,13 +125,12 @@ namespace sw::editor
     {
         for ( const PrefabEditorChildRow& row : _viewState._listChildRow )
         {
-            const float32       indent = PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth );
-            const EditorIDScope idScope( static_cast<int32>( row._objectID ) );
-            ImGui::Indent( indent );
+            const float32           indent = PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth );
+            const EditorIDScope     idScope( static_cast<int32>( row._objectID ) );
+            const EditorChromeScope indentScope = EditorChrome::beginIndent( indent );
             if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
                 _viewModel.selectObject( getPreviewScene(), getPreviewSelection(), row._objectID );
             EditorSelfTestMarks::recordFormat( "prefabwindow.child.%#", row._name );
-            ImGui::Unindent( indent );
         }
     }
 

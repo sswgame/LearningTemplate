@@ -218,7 +218,7 @@ namespace sw::editor
         }
 
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
-        if ( EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { "(all bones)", inoutLayer._maskName.empty() } ) )
             {
@@ -233,7 +233,6 @@ namespace sw::editor
                     pInoutEdit           = "Edit Animation Layer";
                 }
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerMaskTip" ) );
     }
@@ -255,7 +254,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightParamTip" ) );
 
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );
-        if ( EditorWidgets::beginCombo( "##layerBlend", getEnumName( inoutLayer._blend ) ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##layerBlend", getEnumName( inoutLayer._blend ) ) )
         {
             for ( const AnimationLayerBlend blend : { AnimationLayerBlend::Override, AnimationLayerBlend::Additive, AnimationLayerBlend::OverrideMeshSpace } )
             {
@@ -265,7 +264,6 @@ namespace sw::editor
                     pInoutEdit        = "Edit Animation Layer";
                 }
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerBlendTip" ) );
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
@@ -391,14 +389,14 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPreset );
             string                  committed;
             size_t                  removeIndex = inoutMask._listEntry.size();
-            if ( EditorWidgets::beginHeaderTable( "##maskEntries",
-                                                  {
-                                                      { "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f },
-                                                      { "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f },
-                                                      { "Children", ImGuiTableColumnFlags_WidthFixed },
-                                                      { "##remove", ImGuiTableColumnFlags_WidthFixed }
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##maskEntries",
+                                                                                 {
+                                                                                     { "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f },
+                                                                                     { "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f },
+                                                                                     { "Children", ImGuiTableColumnFlags_WidthFixed },
+                                                                                     { "##remove", ImGuiTableColumnFlags_WidthFixed }
             },
-                                                  ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+                                                                                 ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
             {
                 for ( size_t entryIndex = 0; entryIndex < inoutMask._listEntry.size(); ++entryIndex )
                 {
@@ -439,7 +437,6 @@ namespace sw::editor
                             removeIndex = entryIndex;
                     }
                 }
-                ImGui::EndTable();
             }
             if ( removeIndex < inoutMask._listEntry.size() )
             {

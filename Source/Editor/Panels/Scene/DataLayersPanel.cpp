@@ -61,14 +61,15 @@ namespace sw::editor
         }
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( EditorWidgets::beginHeaderTable( "##data_layers",
-                                              {
-                                                  {     "Layer", ImGuiTableColumnFlags_WidthStretch, 1.0f},
-                                                  {     "Shown", ImGuiTableColumnFlags_WidthStretch, 0.4f},
-                                                  {"On at load", ImGuiTableColumnFlags_WidthStretch, 0.4f},
-                                                  {   "Objects", ImGuiTableColumnFlags_WidthStretch, 0.4f}
+        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##data_layers",
+                                                                                 {
+                                                                            {     "Layer", ImGuiTableColumnFlags_WidthStretch, 1.0f},
+                                                                            {     "Shown", ImGuiTableColumnFlags_WidthStretch, 0.4f},
+                                                                            {"On at load", ImGuiTableColumnFlags_WidthStretch, 0.4f},
+                                                                            {   "Objects", ImGuiTableColumnFlags_WidthStretch, 0.4f}
         },
-                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+                                                                                 kTableFlags, ImGui::GetContentRegionAvail() );
+        if ( table.isOpen() == false )
             return;
         for ( const DataLayerRow& row : _viewState._listRow )
         {
@@ -90,6 +91,5 @@ namespace sw::editor
             ImGui::TableSetColumnIndex( 3 );
             ImGui::Text( "%u", row._objectCount );
         }
-        ImGui::EndTable();
     }
 } // namespace sw::editor

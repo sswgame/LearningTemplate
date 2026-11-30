@@ -105,14 +105,13 @@ namespace sw::editor
             FakeAdminProvider&  fake       = session.getFakeProvider();
             constexpr AdminRole kArrRole[] = { AdminRole::Viewer, AdminRole::Support, AdminRole::Operator, AdminRole::Super };
             EditorChrome::setNextItemWidthColumns( 19.0f );
-            if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), toString( fake.getActingRole() ) ) )
+            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), toString( fake.getActingRole() ) ) )
             {
                 for ( const AdminRole role : kArrRole )
                 {
                     if ( EditorWidgets::drawSelectable( { toString( role ), role == fake.getActingRole() } ) )
                         fake.setActingRole( role );
                 }
-                ImGui::EndCombo();
             }
             EditorSelfTestMarks::record( "admin.role" );
         }
@@ -178,7 +177,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "Id", TextArgumentList().addText( "displayName", lookup._identity._displayName.c_str() ).addText( "accountID", AdminToolSubsystem::formatAccountID( lookup._identity._accountID ).c_str() ).addText( "presence", lookup._bOnline == SW_TRUE ? "online" : "offline" ) ).c_str() );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp;
-        if ( EditorWidgets::beginHeaderTable( "##AdminBalance", { { "Asset" }, { "Amount" } }, kTableFlags ) )
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##AdminBalance", { { "Asset" }, { "Amount" } }, kTableFlags ) )
         {
             for ( const LedgerBalance& balance : lookup._listBalance )
             {
@@ -188,7 +187,6 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 1 );
                 ImGui::TextUnformatted( AdminToolSubsystem::formatBalance( balance ).c_str() );
             }
-            ImGui::EndTable();
         }
 
         for ( int32 kindIndex = 0; kindIndex < static_cast<int32>( ServiceSanctionKind::Count ); ++kindIndex )
@@ -241,14 +239,13 @@ namespace sw::editor
 
         constexpr ServiceSanctionKind kArrKind[] = { ServiceSanctionKind::ChatMute, ServiceSanctionKind::Suspend, ServiceSanctionKind::Ban };
         EditorChrome::setNextItemWidthColumns( 21.0f );
-        if ( EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), getEnumName( _sanctionKind ) ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), getEnumName( _sanctionKind ) ) )
         {
             for ( const ServiceSanctionKind kind : kArrKind )
             {
                 if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == _sanctionKind } ) )
                     _sanctionKind = kind;
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Seconds" ) );
         EditorChrome::setNextItemWidthColumns( 21.0f );
@@ -288,8 +285,9 @@ namespace sw::editor
         EditorSelfTestMarks::record( "admin.audit.list" );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( EditorWidgets::beginHeaderTable( "##AdminAudit", { { "Time (UTC)" }, { "Action" }, { "Subject" }, { "Change" }, { "Memo" } }, kTableFlags,
-                                              EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 6.0f ) ) ) == false )
+        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##AdminAudit", { { "Time (UTC)" }, { "Action" }, { "Subject" }, { "Change" }, { "Memo" } }, kTableFlags,
+                                                                                 EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 6.0f ) ) );
+        if ( table.isOpen() == false )
             return;
         for ( const ServiceAuditEntry& entry : session.getAuditRows() )
         {
@@ -305,7 +303,6 @@ namespace sw::editor
             ImGui::TableSetColumnIndex( 4 );
             ImGui::TextUnformatted( entry._memo.c_str() );
         }
-        ImGui::EndTable();
     }
 
     void AdminToolPanel::drawReportSection()
@@ -323,43 +320,45 @@ namespace sw::editor
             session.requestReports( false );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
-        if ( EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
-                                              EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 7.0f ) ) ) == false )
-            return;
         // 처리 명령은 표를 다 그린 뒤 보낸다 — 메모리 제공자는 그 자리에서 답하고, 답을 받은 세션이 신고 목록을 다시 받아 바꾼다.
         // 그리는 중에 보내면 지금 도는 목록(`getReports`)이 바뀌어 반복자가 풀린 메모리를 가리킨다.
         string              resolveKey;
         ServiceReportStatus resolveStatus = ServiceReportStatus::Resolved;
-        for ( const ServiceReport& report : session.getReports() )
         {
-            const EditorIDScope idScope( report._reportKey.c_str() );
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._createdMs ).c_str() );
-            ImGui::TableSetColumnIndex( 1 );
-            ImGui::TextUnformatted( report._reason.c_str() );
-            ImGui::TableSetColumnIndex( 2 );
-            ImGui::TextUnformatted( AdminToolSubsystem::formatAccountID( report._targetID ).c_str() );
-            ImGui::TableSetColumnIndex( 3 );
-            ImGui::TextUnformatted( report._listLine.empty() ? "" : report._listLine.back()._text.c_str() ); // 마지막 줄이 신고 대상이다
-            ImGui::TableSetColumnIndex( 4 );
-            const bool bOpen = report._status == ServiceReportStatus::Open;
+            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
+                                                                            EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 7.0f ) ) );
+            if ( table.isOpen() == false )
+                return;
+            for ( const ServiceReport& report : session.getReports() )
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bOpen == false || _memoText.empty() );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Resolve" ) } ) )
+                const EditorIDScope idScope( report._reportKey.c_str() );
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._createdMs ).c_str() );
+                ImGui::TableSetColumnIndex( 1 );
+                ImGui::TextUnformatted( report._reason.c_str() );
+                ImGui::TableSetColumnIndex( 2 );
+                ImGui::TextUnformatted( AdminToolSubsystem::formatAccountID( report._targetID ).c_str() );
+                ImGui::TableSetColumnIndex( 3 );
+                ImGui::TextUnformatted( report._listLine.empty() ? "" : report._listLine.back()._text.c_str() ); // 마지막 줄이 신고 대상이다
+                ImGui::TableSetColumnIndex( 4 );
+                const bool bOpen = report._status == ServiceReportStatus::Open;
                 {
-                    resolveKey    = report._reportKey;
-                    resolveStatus = ServiceReportStatus::Resolved;
-                }
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Dismiss" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Dismiss" ) } ) )
-                {
-                    resolveKey    = report._reportKey;
-                    resolveStatus = ServiceReportStatus::Dismissed;
+                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bOpen == false || _memoText.empty() );
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Resolve" ) } ) )
+                    {
+                        resolveKey    = report._reportKey;
+                        resolveStatus = ServiceReportStatus::Resolved;
+                    }
+                    EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Dismiss" ) ) );
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Dismiss" ) } ) )
+                    {
+                        resolveKey    = report._reportKey;
+                        resolveStatus = ServiceReportStatus::Dismissed;
+                    }
                 }
             }
         }
-        ImGui::EndTable();
         if ( resolveKey.empty() == false )
             session.requestResolveReport( resolveKey, resolveStatus, _memoText );
     }

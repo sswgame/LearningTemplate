@@ -44,9 +44,9 @@ namespace sw::editor
 
             /**
              * @brief 변수 테이블의 틀을 엽니다. 핀, 이름, 타입, 값, 리셋 다섯 열은 고정 섹션과 본문(모듈별, 평면)이 같습니다.
-             * @return 테이블이 열렸으면 true 입니다. `EndTable` 은 호출하는 쪽이 호출합니다.
+             * @return 표 범위입니다. 열렸으면 범위 끝에서 닫힌다.
              */
-            static bool beginVariableTable( const utf8* pID, ImGuiTableFlags flags, float32 outerHeight )
+            static EditorTableScope beginVariableTable( const utf8* pID, ImGuiTableFlags flags, float32 outerHeight )
             {
                 return EditorWidgets::beginHeaderTable( pID,
                                                         {
@@ -117,7 +117,7 @@ namespace sw::editor
                 bool        bChanged{ false };
                 const utf8* pName    = GlobalVariablesViewModel::findEnumName( info._enumType, currentVal );
                 const utf8* pPreview = ( pName != nullptr ) ? pName : "<Unknown>";
-                if ( EditorWidgets::beginCombo( "##val", pPreview ) )
+                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##val", pPreview ) )
                 {
                     for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator ) // 선언 순서, `Count` 표식 제외
                     {
@@ -136,7 +136,6 @@ namespace sw::editor
                         if ( bSelected )
                             ImGui::SetItemDefaultFocus();
                     }
-                    ImGui::EndCombo();
                 }
                 return bChanged;
             }
@@ -323,7 +322,7 @@ namespace sw::editor
             if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "PinnedFavorites" ), EditorTreeNodeFlags::DefaultOpen } ) )
             {
                 // 고정 섹션은 스크롤하지 않는다. 본문 테이블 위에 통째로 보인다.
-                if ( GlobalVariablesPanelInternal::beginVariableTable(
+                if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable(
                          "PinnedGvTable", ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable, 0.0f ) )
                 {
                     for ( const string& pinnedName : _model.getPinnedVariables() )
@@ -337,7 +336,6 @@ namespace sw::editor
                             drawVariableRow( *pInfo, true );
                         }
                     }
-                    ImGui::EndTable();
                 }
             }
             ImGui::Separator();
@@ -377,7 +375,7 @@ namespace sw::editor
                 {
                     fixed_string<constant::buffer::kMax256> tableID;
                     formatstring( tableID.data(), tableID.capacity(), "GvTable_%#", currentModule );
-                    if ( GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
+                    if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( tableID.c_str(), GlobalVariablesPanelInternal::kGroupedTableFlags, 0.0f ) )
                     {
                         EditorVirtualList virtualList( static_cast<int32>( rangeEnd - varIndex ) ); // 모듈 하나의 변수 줄 — 보이는 줄만 그린다
                         while ( virtualList.step() )
@@ -389,7 +387,6 @@ namespace sw::editor
                                 drawVariableRow( info, true );
                             }
                         }
-                        ImGui::EndTable();
                     }
                 }
 
@@ -398,7 +395,7 @@ namespace sw::editor
         }
         else
         {
-            if ( GlobalVariablesPanelInternal::beginVariableTable( "GlobalVarsTable", kGlobalVarTableFlags, -1.0f ) )
+            if ( const EditorTableScope table = GlobalVariablesPanelInternal::beginVariableTable( "GlobalVarsTable", kGlobalVarTableFlags, -1.0f ) )
             {
                 EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 등록된 전역 변수 전부 — 보이는 줄만 그린다
                 while ( virtualList.step() )
@@ -410,7 +407,6 @@ namespace sw::editor
                         drawVariableRow( info, true );
                     }
                 }
-                ImGui::EndTable();
             }
         }
     }
@@ -458,10 +454,10 @@ namespace sw::editor
         // Value / Widget 컬럼
         ImGui::TableNextColumn();
         // 값 칸 휠클릭 = 기본값으로(R10) — 아래 Reset 단추와 같은 조건 · 같은 연산이다.
-        EditorWidgets::beginResetToDefaultGroup();
-        const bool bValueChanged = GlobalVariablesPanelInternal::drawVariableWidget( _model, info );
-        bool       bHovered      = false;
-        const bool bResetByWheel = EditorWidgets::endResetToDefaultGroup( info.isAtDefault() == false, bHovered );
+        EditorChromeScope resetGroup    = EditorWidgets::beginResetToDefaultGroup();
+        const bool        bValueChanged = GlobalVariablesPanelInternal::drawVariableWidget( _model, info );
+        bool              bHovered      = false;
+        const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( info.isAtDefault() == false, bHovered );
         if ( bValueChanged )
         {
             _model.recordEdited( ImGui::IsAnyItemActive() );

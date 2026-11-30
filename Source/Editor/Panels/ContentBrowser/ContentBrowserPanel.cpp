@@ -856,11 +856,11 @@ namespace sw::editor
             constexpr ImGuiTableFlags kTableFlags  = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
             const size_t              visibleCount = MathUtil::min( listReferenceResult.size(), ContentBrowserPanelInternal::kReferenceVisibleRowCount );
             const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
-            if ( EditorWidgets::beginHeaderTable( "##cb_references", {
-                                                                         { "Asset", ImGuiTableColumnFlags_WidthStretch },
-                                                                         { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##cb_references", {
+                                                                                                        { "Asset", ImGuiTableColumnFlags_WidthStretch },
+                                                                                                        { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
             },
-                                                  kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
+                                                                                 kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
             {
                 for ( size_t rowIndex = 0; rowIndex < listReferenceResult.size(); ++rowIndex )
                 {
@@ -876,7 +876,6 @@ namespace sw::editor
                     ImGui::TableSetColumnIndex( 1 );
                     ImGui::Text( "%u", reference._line );
                 }
-                ImGui::EndTable();
             }
         }
         if ( openPath.empty() == false )
@@ -994,7 +993,7 @@ namespace sw::editor
         typeFilter.sync();
         const vector<EditorAssetBrowserFilter>& listFilter = typeFilter.getFilters();
         EditorChrome::setNextItemWidthColumns( 15.0f );
-        if ( EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
         {
             for ( uint32 filterIdx = 0; filterIdx < static_cast<uint32>( listFilter.size() ); ++filterIdx )
             {
@@ -1004,7 +1003,6 @@ namespace sw::editor
                 if ( bSelected )
                     ImGui::SetItemDefaultFocus();
             }
-            ImGui::EndCombo();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "TypeFilter" ) );
 
@@ -1385,13 +1383,13 @@ namespace sw::editor
         constexpr ImGuiTableFlags flags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
 
-        if ( EditorWidgets::beginHeaderTable( "##cb_list",
-                                              {
-                                                  { "Name", ImGuiTableColumnFlags_WidthStretch },
-                                                  { "Type", ImGuiTableColumnFlags_WidthFixed, 90.0f },
-                                                  { "Path", ImGuiTableColumnFlags_WidthStretch }
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##cb_list",
+                                                                             {
+                                                                                 { "Name", ImGuiTableColumnFlags_WidthStretch },
+                                                                                 { "Type", ImGuiTableColumnFlags_WidthFixed, 90.0f },
+                                                                                 { "Path", ImGuiTableColumnFlags_WidthStretch }
         },
-                                              flags, ImGui::GetContentRegionAvail() ) )
+                                                                             flags, ImGui::GetContentRegionAvail() ) )
         {
 
             EditorVirtualList virtualList( static_cast<int32>( listVisible.size() ) );
@@ -1447,8 +1445,6 @@ namespace sw::editor
                     ImGui::TextUnformatted( entry._relativePath.c_str() );
                 }
             }
-
-            ImGui::EndTable();
         }
     }
 } // namespace sw::editor

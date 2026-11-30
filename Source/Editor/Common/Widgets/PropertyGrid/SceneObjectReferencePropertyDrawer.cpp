@@ -31,32 +31,34 @@ namespace sw::editor
             {
                 if ( SceneObjectReferencePickerState::gatherPreview( model, row._rowID, _choices ) == false )
                     return false;
-                const bool bWarn = _choices._bWarn == SW_TRUE;
-                bool       bOpen = false;
-                {
-                    EditorStyleScope textColor;
-                    if ( bWarn )
-                        textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) } );
-                    // 씬 오브젝트 목록은 길다(기본 높이는 8 줄이라 이름 순으로 뒤에 있는 오브젝트가 스크롤 아래로 가려져 눌 수 없다) — 큰 높이로 연다.
-                    bOpen = EditorWidgets::beginCombo( "##sceneObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge );
-                }
-                acceptObjectDrop( row, model );
-                if ( bOpen == false )
-                    return true;
-
+                const bool    bWarn       = _choices._bWarn == SW_TRUE;
                 const string* pPickedText = nullptr;
-                const bool    bSet        = _choices._currentText != _choices._noneText;
-                if ( EditorWidgets::drawSelectable( { "(none)", bSet == false } ) && bSet )
-                    pPickedText = &_choices._noneText;
-                EditorSelfTestMarks::record( "inspector.sceneref.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
-                SceneObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
-                for ( const SceneObjectReferenceScene& scene : _choices._listScene )
                 {
-                    const string* pSceneText = drawSceneChoices( scene, _choices._currentText );
-                    if ( pSceneText != nullptr )
-                        pPickedText = pSceneText;
+                    // 경고 색은 콤보 칸에만 입힌다 — 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
+                    EditorStyleScope::Pushed textColor{};
+                    if ( bWarn )
+                        textColor = EditorStyleScope::pushDetached( {
+                            EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
+                        } );
+                    // 씬 오브젝트 목록은 길다(기본 높이는 8 줄이라 이름 순으로 뒤에 있는 오브젝트가 스크롤 아래로 가려져 눌 수 없다) — 큰 높이로 연다.
+                    const EditorMenuScope combo = EditorWidgets::beginCombo( "##sceneObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge );
+                    EditorStyleScope::popDetached( textColor );
+                    acceptObjectDrop( row, model );
+                    if ( combo.isOpen() == false )
+                        return true;
+
+                    const bool bSet = _choices._currentText != _choices._noneText;
+                    if ( EditorWidgets::drawSelectable( { "(none)", bSet == false } ) && bSet )
+                        pPickedText = &_choices._noneText;
+                    EditorSelfTestMarks::record( "inspector.sceneref.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
+                    SceneObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
+                    for ( const SceneObjectReferenceScene& scene : _choices._listScene )
+                    {
+                        const string* pSceneText = drawSceneChoices( scene, _choices._currentText );
+                        if ( pSceneText != nullptr )
+                            pPickedText = pSceneText;
+                    }
                 }
-                ImGui::EndCombo();
                 if ( pPickedText != nullptr )
                     model.setPropertyText( row._rowID, *pPickedText, "Pick Scene Object" );
                 return true;

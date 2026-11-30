@@ -55,6 +55,7 @@ namespace sw::editor
     /**
      * @class EditorPopupScope
      * @brief `EditorInputGUI::beginPopup` · `beginModal` · `beginTooltip` · 맥락 메뉴 입구가 돌려주는 팝업 범위입니다. 열렸을 때만 범위 끝에서 `EndPopup`(툴팁은 `EndTooltip`) 합니다.
+     *        끌어 놓기 어댑터 안의 원본 · 놓을 자리(`EndDragDropSource` · `EndDragDropTarget`)도 같은 범위로 닫는다.
      * @details ImGui 는 `BeginPopup*` · `BeginTooltip` 이 true 일 때만 짝을 부르게 한다. 부르는 쪽이 짝을 손으로 맞추면 일찍 돌아가는 길에서 짝을 빠뜨린다.
      *          쓰는 꼴은 `EditorMenuScope` 와 같다: `if ( const EditorPopupScope popup = EditorInputGUI::beginPopup( pID ) )`. 열림은 이름 붙은 변수로만 읽는다.
      */
@@ -72,15 +73,22 @@ namespace sw::editor
 
     private:
         friend struct EditorInputGUI;
-        explicit EditorPopupScope( bool bOpen, bool bTooltip = false )
-            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
-            , _bTooltip( bTooltip ? SW_TRUE : SW_FALSE )
+        enum class Kind : uint8
+        {
+            Popup = 0,  ///< `EndPopup`
+            Tooltip,    ///< `EndTooltip`
+            DragSource, ///< `EndDragDropSource`
+            DragTarget  ///< `EndDragDropTarget`
+        };
+        EditorPopupScope( bool bOpen, Kind kind )
+            : _kind( kind )
+            , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
         {
         }
 
     private:
-        uint8 _bOpen    : 1;
-        uint8 _bTooltip : 1; ///< 툴팁(`EndTooltip`). 아니면 팝업(`EndPopup`)
+        Kind  _kind;
+        uint8 _bOpen : 1;
     };
 
     /**
@@ -167,7 +175,7 @@ namespace sw::editor
         static bool wasItemClickedWithoutDrag( EditorMouseButton button = EditorMouseButton::Left );
         /**
          * @brief 직전 항목(묶음이면 `ImGui::EndGroup` 뒤) 위에서 기본값 단추(`kResetToDefaultButton`)를 끌기 문턱 안에서 뗐으면 true 입니다(R10).
-         * @details 가운데 단추 끌기(캔버스 화면 이동)와 겹치지 않게 뗀 순간 · 문턱 안만 센다. 기본값과 다른 칸인지는 부른 쪽이 본다(`EditorWidgets::endResetToDefaultGroup`).
+         * @details 가운데 단추 끌기(캔버스 화면 이동)와 겹치지 않게 뗀 순간 · 문턱 안만 센다. 기본값과 다른 칸인지는 부른 쪽이 본다(`EditorChromeScope::finishResetToDefaultGroup`).
          */
         static bool wasItemResetRequested();
         /** @brief 이번 프레임의 포인터 · 수정 키 상태입니다. */
