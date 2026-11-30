@@ -27,6 +27,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorTreeNodeScope;
+
     /** @brief `EditorPropertyGrid::drawMethodsAndEvents` 가 그릴 멤버입니다. */
     enum class PropertyGridMemberList : uint8
     {
@@ -118,7 +120,7 @@ namespace sw::editor
         {
             uint32 _rowID{ 0 };
             uint16 _depth{ 0 };
-            uint8  _bTreeOpen{ 0 }; ///< 트리 노드를 열었다(`TreePop` 을 부른다)
+            uint8  _bTreeOpen{ 0 }; ///< 트리 노드를 열었다(닫을 때 트리 범위 하나를 뺀다)
         };
 
         /** @brief ImGui 프레임이 바뀌었으면 프레임마다 세는 수(메서드 · 채운 행 · 건너뛴 행)를 0 으로 되돌립니다. */
@@ -158,14 +160,17 @@ namespace sw::editor
         void handleRowPointer( const PropertyValueRow& row, bool bResetRequested, bool bHovered );
         /** @brief 입력 맵 액션 @p action 의 단축키 글(메뉴 오른쪽)입니다. 묶인 키가 없으면 빈 글입니다. */
         static string findShortcutLabel( string_view action );
-        /** @brief 행 하나의 범위를 열고(ImGui id · 막기) 자식 행 앞머리와 값 위젯을 그립니다. 노드가 펴져 있으면 범위가 자식 행까지 이어진다. */
-        void openRowScope( const PropertyValueRow& row );
-        /** @brief 범위 하나를 닫습니다 — 컨테이너의 "추가" 입력란, `TreePop`, 막기 끝, 깊이 0 행의 값 표식. */
-        void closeRowScope();
-        /** @brief 값 위젯을 그립니다. 그리기 확장이 먼저 그리고, 맡지 않으면 행 종류대로 그립니다. 펴진 노드면 true 입니다(범위가 자식까지 이어진다). */
-        bool drawRowWidget( const PropertyValueRow& row );
-        /** @brief 노드(구조체 · 컨테이너) 머리입니다. 펴졌으면 true 이고, 상태가 바뀌었으면 모델에 돌려준다. */
-        bool drawNodeHeader( const PropertyValueRow& row );
+        /**
+         * @brief 행 하나의 범위를 열고(ImGui id · 막기) 자식 행 앞머리와 값 위젯을 그립니다. 노드가 펴져 있으면 범위가 자식 행까지 이어진다.
+         * @param inoutListOpenNode 펴진 노드의 트리 범위입니다. 노드를 펴면 하나 쌓고 `closeRowScope` 가 뺀다.
+         */
+        void openRowScope( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode );
+        /** @brief 범위 하나를 닫습니다 — 컨테이너의 "추가" 입력란, 트리 범위 빼기, 막기 끝, 깊이 0 행의 값 표식. */
+        void closeRowScope( vector<EditorTreeNodeScope>& inoutListOpenNode );
+        /** @brief 값 위젯을 그립니다. 그리기 확장이 먼저 그리고, 맡지 않으면 행 종류대로 그립니다. 펴진 노드면 true 이고 그 트리 범위를 @p inoutListOpenNode 에 쌓는다. */
+        bool drawRowWidget( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode );
+        /** @brief 노드(구조체 · 컨테이너) 머리입니다. 펴졌으면 true 이고 그 트리 범위를 @p inoutListOpenNode 에 쌓는다. 상태가 바뀌었으면 모델에 돌려준다. */
+        bool drawNodeHeader( const PropertyValueRow& row, vector<EditorTreeNodeScope>& inoutListOpenNode );
         /** @brief 열거형 값 행의 콤보입니다. 고른 값은 모델 명령으로 돌려준다. */
         void drawEnumRow( const PropertyValueRow& row );
         /** @brief 원소가 곧 키인 시퀀스(`set`)의 원소 하나입니다(지우기 단추 · 글 입력란 — Enter 로 고치면 지우고 다시 넣는다). */

@@ -175,7 +175,8 @@ namespace sw::editor
         const InputMap& inputMap = _document.getInputMap();
         if ( _document.isBundlePath() == false || inputMap.getSourceCount() == 0 )
             return;
-        const bool bOpen = ImGui::CollapsingHeader( SW_LOCKEY( "EditorInputMap", "BundleFiles" ) );
+        const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorInputMap", "BundleFiles" ) } );
+        const bool                bOpen      = openHeader.isOpen();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BundleFilesTip" ) );
         if ( bOpen == false )
             return;
@@ -441,13 +442,13 @@ namespace sw::editor
 
     void InputMapPanel::drawDebugTab()
     {
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "Devices" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "Devices" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawDeviceMonitorTab();
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "Graphs" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "Graphs" ) } ) )
             drawInputGraphTab();
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "ViewportHUD" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "ViewportHUD" ) } ) )
             drawViewportOverlayTab();
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "CommandPatternTester" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "CommandPatternTester" ) } ) )
             drawCommandPatternTester();
     }
 
@@ -468,7 +469,7 @@ namespace sw::editor
         const InputMap&              inputMap  = _document.getInputMap();
         const vector<hashed_string>& listLayer = inputMap.getLayerNames();
 
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "InputLayers" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "InputLayers" ) } ) )
         {
             static constexpr EditorTableColumn kArrLayerColumn[] = {
                 { "Layer Name", ImGuiTableColumnFlags_WidthStretch },
@@ -508,7 +509,7 @@ namespace sw::editor
 
     void InputMapPanel::drawAddActionSection()
     {
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "AddNewActionLayer" ) ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AddNewActionLayer" ) } ) )
         {
             EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, 200.0f );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionNameTip" ) );
@@ -624,7 +625,7 @@ namespace sw::editor
     void InputMapPanel::drawKeyboardMonitor( const InputMapDeviceState& state )
     {
         // 2) 키보드 실시간 모니터
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "KeyboardStatus" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "KeyboardStatus" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "HeldKeys" ) );
             ImGui::SameLine();
@@ -649,7 +650,7 @@ namespace sw::editor
     void InputMapPanel::drawMouseMonitor( const InputMapDeviceState& state )
     {
         // 3) 마우스 실시간 모니터
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "MouseStatus" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "MouseStatus" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             const int32   mx       = state._mousePosition._x;
             const int32   my       = state._mousePosition._y;
@@ -679,7 +680,7 @@ namespace sw::editor
     void InputMapPanel::drawGamepadMonitor( const InputMapDeviceState& state )
     {
         // 4) 게임패드 실시간 모니터
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "Gamepad0Status" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "Gamepad0Status" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( state._bGamepadConnected )
             {

@@ -131,7 +131,7 @@ namespace sw::editor
     void PrefabOverridesPanel::drawNestedPrefabSection()
     {
         const vector<string>& listNestedPrefab = _model.getNestedPrefabs();
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EdSection", "NestedPrefabsSubAssets" ), ImGuiTreeNodeFlags_DefaultOpen ) )
+        if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "NestedPrefabsSubAssets" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             for ( size_t prefabIndex = 0; prefabIndex < listNestedPrefab.size(); ++prefabIndex )
             {

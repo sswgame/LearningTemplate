@@ -77,7 +77,8 @@ namespace sw::editor
         {
             if ( _model.isKindVisible( kind ) == false )
                 continue;
-            if ( ImGui::CollapsingHeader( LocalizedText::findEnum( kind ), ImGuiTreeNodeFlags_DefaultOpen ) == false )
+            const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
+            if ( section.isOpen() == false )
                 continue;
             if ( EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
                                             {
@@ -241,9 +242,10 @@ namespace sw::editor
             ImGui::SetTooltip( "%s", SW_LOCKEY( "EditorSettings", "ModuleResetOverrideTip" ) );
 
         // 의존은 클릭하면 그 모듈로 상세를 옮긴다(언리얼 Plugins 상세의 의존 링크)
-        string jumpTo;
-        if ( ImGui::TreeNodeEx( "##Dependencies", ImGuiTreeNodeFlags_DefaultOpen, "%s (%d)", SW_LOCKEY( "EditorSettings", "ModuleDependencies" ),
-                                static_cast<int32>( detail._listDependency.size() ) ) )
+        string                                  jumpTo;
+        fixed_string<constant::buffer::kMax128> treeLabel;
+        formatstring( treeLabel.data(), treeLabel.capacity(), "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependencies" ), static_cast<int32>( detail._listDependency.size() ) );
+        if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, "##Dependencies" } ) )
         {
             for ( const string& name : detail._listDependency )
             {
@@ -253,10 +255,9 @@ namespace sw::editor
                 ImGui::SameLine();
                 ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );
             }
-            ImGui::TreePop();
         }
-        if ( ImGui::TreeNodeEx( "##Dependents", ImGuiTreeNodeFlags_DefaultOpen, "%s (%d)", SW_LOCKEY( "EditorSettings", "ModuleDependents" ),
-                                static_cast<int32>( detail._listDependent.size() ) ) )
+        formatstring( treeLabel.data(), treeLabel.capacity(), "%# (%#)", SW_LOCKEY( "EditorSettings", "ModuleDependents" ), static_cast<int32>( detail._listDependent.size() ) );
+        if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, "##Dependents" } ) )
         {
             for ( const string& name : detail._listDependent )
             {
@@ -266,7 +267,6 @@ namespace sw::editor
                 ImGui::SameLine();
                 ImGui::TextDisabled( "%s", bActive ? "On" : "Off" );
             }
-            ImGui::TreePop();
         }
         if ( jumpTo.empty() == false )
             _model.selectModule( jumpTo );

@@ -1283,4 +1283,80 @@ namespace sw::editor
         EditorSelectableInternal::drawReasonOrShortcutTooltip( desc._pDisabledReason, EditorButtonShortcut{} );
         return bPressed && bDisabled == false;
     }
+
+    EditorTreeNodeScope::EditorTreeNodeScope( EditorTreeNodeScope&& other ) noexcept
+        : _bOpen( other._bOpen )
+        , _bPushed( other._bPushed )
+    {
+        other._bPushed = SW_FALSE;
+    }
+
+    EditorTreeNodeScope& EditorTreeNodeScope::operator=( EditorTreeNodeScope&& other ) noexcept
+    {
+        if ( this != &other )
+        {
+            if ( _bPushed != 0 )
+                ImGui::TreePop();
+            _bOpen         = other._bOpen;
+            _bPushed       = other._bPushed;
+            other._bPushed = SW_FALSE;
+        }
+        return *this;
+    }
+
+    EditorTreeNodeScope::~EditorTreeNodeScope()
+    {
+        if ( _bPushed != 0 )
+            ImGui::TreePop();
+    }
+
+    EditorTreeNodeScope EditorWidgets::drawTreeNode( const EditorTreeNodeDesc& desc )
+    {
+        ImGuiTreeNodeFlags flags = desc._shape == EditorTreeNodeShape::Header ? ImGuiTreeNodeFlags_CollapsingHeader : ImGuiTreeNodeFlags_None;
+        if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::DefaultOpen ) )
+            flags |= ImGuiTreeNodeFlags_DefaultOpen;
+        if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::OpenOnArrow ) )
+            flags |= ImGuiTreeNodeFlags_OpenOnArrow;
+        if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::SpanAvailWidth ) )
+            flags |= ImGuiTreeNodeFlags_SpanAvailWidth;
+        if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::SpanFullWidth ) )
+            flags |= ImGuiTreeNodeFlags_SpanFullWidth;
+        if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::NoPushOnOpen ) )
+            flags |= ImGuiTreeNodeFlags_NoTreePushOnOpen;
+        if ( desc._bSelected )
+            flags |= ImGuiTreeNodeFlags_Selected;
+        if ( desc._bLeaf )
+            flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+
+        const bool bDisabled = desc._pDisabledReason != nullptr;
+        if ( bDisabled )
+            ImGui::BeginDisabled();
+        if ( desc._setOpen.has_value() )
+            ImGui::SetNextItemOpen( *desc._setOpen, ImGuiCond_Always );
+        // CollapsingHeader( label, flags ) 는 TreeNodeEx( label, flags | CollapsingHeader ) 와 같은 id · 동작이다.
+        const bool bOpen = desc._pID != nullptr ? ImGui::TreeNodeEx( desc._pID, flags, "%s", desc._pLabel ) : ImGui::TreeNodeEx( desc._pLabel, flags );
+        if ( bDisabled )
+            ImGui::EndDisabled();
+        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
+        return EditorTreeNodeScope{ bOpen, bOpen && ( flags & ImGuiTreeNodeFlags_NoTreePushOnOpen ) == 0 };
+    }
+
+    EditorTreeNodeScope EditorWidgets::pushHiddenTreeNode( const utf8* pLabel )
+    {
+        ImGui::TreePushOverrideID( ImGui::GetID( pLabel ) );
+        return EditorTreeNodeScope{ true, true };
+    }
+
+    EditorMenuScope::~EditorMenuScope()
+    {
+        if ( _bOpen != 0 )
+            ImGui::EndMenu();
+    }
+
+    EditorMenuScope EditorWidgets::beginMenu( const utf8* pLabel, const utf8* pDisabledReason )
+    {
+        const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
+        EditorSelectableInternal::drawReasonOrShortcutTooltip( pDisabledReason, EditorButtonShortcut{} );
+        return EditorMenuScope{ bOpen };
+    }
 } // namespace sw::editor

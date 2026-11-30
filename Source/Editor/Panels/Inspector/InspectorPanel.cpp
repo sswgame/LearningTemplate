@@ -207,7 +207,7 @@ namespace sw::editor
             ImGui::PushID( card._typeName.c_str() );
             if ( _propertyGrid.getOpenAllRequest() != OpenAllRequest::None )
                 ImGui::SetNextItemOpen( _propertyGrid.getOpenAllRequest() == OpenAllRequest::ExpandAll );
-            if ( ImGui::CollapsingHeader( card._typeDisplayName.c_str(), ImGuiTreeNodeFlags_DefaultOpen ) )
+            if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, card._typeDisplayName.c_str(), EditorTreeNodeFlags::DefaultOpen } ) )
             {
                 _viewModel.setCurrentMultiComponent( index );
                 EditorPropertyGridTarget target = EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _state._objectID, card._componentID );
@@ -345,7 +345,8 @@ namespace sw::editor
             if ( card._typeName.empty() )
                 continue;
             ImGui::PushID( static_cast<int32>( card._componentID ) );
-            const bool bOpen = ImGui::CollapsingHeader( card._typeDisplayName.c_str(), ImGuiTreeNodeFlags_DefaultOpen );
+            const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, card._typeDisplayName.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+            const bool                bOpen      = openHeader.isOpen();
             drawComponentContextMenu( card._componentID ); // 메인 카드와 같은 컴포넌트 메뉴 — 고른 명령은 다음 프레임 첫머리에 돈다
             if ( bOpen )
             {

@@ -39,6 +39,8 @@ namespace sw::editor
         };
 
         void drawNode( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex );
+        /** @brief 배열 · 객체 노드를 트리 노드로 그리고, 열렸으면 자식을 그립니다. 트리 범위가 이 함수 안에서 닫혀 부르는 쪽의 `PopID` 앞에 짝이 맞는다. */
+        void drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const string& label, const string& path, uint32 parentNode, size_t childIndex );
         void drawLeaf( ProjectSettingsJSONDocument& document, uint32 node, const string& path );
         void drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex, const string& path );
         bool applyPendingEdit( ProjectSettingsJSONDocument& document );

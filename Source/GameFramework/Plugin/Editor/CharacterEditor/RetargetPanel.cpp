@@ -163,7 +163,8 @@ namespace sw::editor
              */
             [[nodiscard]] static bool drawSection( const utf8* pLabel, const utf8* pStableID )
             {
-                const bool bOpen = ImGui::CollapsingHeader( EditorThemeUtil::makeStableLabel( pLabel, pStableID ), ImGuiTreeNodeFlags_DefaultOpen );
+                const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
+                const bool                bOpen      = openHeader.isOpen();
                 if ( EditorSelfTestMarks::isEnabled() )
                     EditorSelfTestMarks::recordFormat( "retarget.section.%#", pStableID );
                 return bOpen;

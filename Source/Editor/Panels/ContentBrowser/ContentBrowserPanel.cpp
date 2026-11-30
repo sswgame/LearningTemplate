@@ -1103,41 +1103,40 @@ namespace sw::editor
         const AbsolutePath absPath  = folderPath;
         const bool         selected = PathText::isSameDiskPath( absPath.str(), _model.getSelectedFolderPath().str() );
 
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if ( selected )
-            flags |= ImGuiTreeNodeFlags_Selected;
-        if ( depth == 0 )
-            flags |= ImGuiTreeNodeFlags_DefaultOpen;
+        const bool bDefaultOpen = depth == 0;
 
         // 하위 폴더는 처음 그릴 때 한 번만 디스크에서 읽는다. Refresh 와 파일 감시가 캐시를 비운다. 참조는 재귀 중에도 유효하다.
         const vector<AbsolutePath>& listChild    = _model.getOrScanChildFolders( absPath );
         const bool                  hasChildDirs = listChild.empty() == false;
-        if ( hasChildDirs == false )
-            flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
 
         ImGui::PushID( absPath.c_str() );
-        const bool                              bDefaultOpen = ( ( flags & ImGuiTreeNodeFlags_DefaultOpen ) != 0 );
-        const utf8*                             pFolderIcon  = EditorThemeUtil::getFolderIcon( bDefaultOpen );
-        fixed_string<constant::buffer::kMax256> labelWithIcon;
-        formatstring( labelWithIcon.data(), labelWithIcon.capacity(), "%#  %#", pFolderIcon, label );
-        const Color folderColor = EditorThemeUtil::getFolderColor();
-        ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( folderColor.withAlpha( 1.0f ) ) );
-        const bool opened = ImGui::TreeNodeEx( labelWithIcon.c_str(), flags );
-        ImGui::PopStyleColor();
-        if ( EditorSelfTestMarks::isEnabled() )
-            EditorSelfTestMarks::recordFormat( "contentBrowser.folder.%#", EditorPaths::getAssetPaths().toAssetID( absPath ) );
-        acceptAssetDrop( absPath );
-
-        if ( EditorInputGUI::wasItemClicked() && ImGui::IsItemToggledOpen() == false )
-            _model.openFolder( absPath );
-
-        if ( opened && hasChildDirs )
         {
-            for ( const AbsolutePath& child : listChild )
+            const utf8*                             pFolderIcon = EditorThemeUtil::getFolderIcon( bDefaultOpen );
+            fixed_string<constant::buffer::kMax256> labelWithIcon;
+            formatstring( labelWithIcon.data(), labelWithIcon.capacity(), "%#  %#", pFolderIcon, label );
+            EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, labelWithIcon.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::SpanAvailWidth };
+            if ( bDefaultOpen )
+                desc._flags |= EditorTreeNodeFlags::DefaultOpen;
+            desc._bSelected         = selected;
+            desc._bLeaf             = hasChildDirs == false;
+            const Color folderColor = EditorThemeUtil::getFolderColor();
+            ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( folderColor.withAlpha( 1.0f ) ) );
+            const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+            ImGui::PopStyleColor();
+            if ( EditorSelfTestMarks::isEnabled() )
+                EditorSelfTestMarks::recordFormat( "contentBrowser.folder.%#", EditorPaths::getAssetPaths().toAssetID( absPath ) );
+            acceptAssetDrop( absPath );
+
+            if ( EditorInputGUI::wasItemClicked() && ImGui::IsItemToggledOpen() == false )
+                _model.openFolder( absPath );
+
+            if ( node.isOpen() && hasChildDirs )
             {
-                drawFolderTreeNode( child, PathText::getFileNamePart( child.str() ), depth + 1 );
+                for ( const AbsolutePath& child : listChild )
+                {
+                    drawFolderTreeNode( child, PathText::getFileNamePart( child.str() ), depth + 1 );
+                }
             }
-            ImGui::TreePop();
         }
         ImGui::PopID();
     }

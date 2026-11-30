@@ -156,27 +156,21 @@ namespace sw::editor
                 ImGui::GetWindowDrawList()->PopClipRect();
             }
 
-            /** @brief 펼칠 수 있는 행의 트리 노드 깃발입니다. 잎은 깊이를 넣지 않는다(`NoTreePushOnOpen` — 닫을 짝이 없다). */
-            static ImGuiTreeNodeFlags makeTreeNodeFlags( const HierarchyRowEntry& entry, ImGuiTreeNodeFlags spanFlag )
-            {
-                return ImGuiTreeNodeFlags_OpenOnArrow | spanFlag | ( entry._bSelected != 0 ? ImGuiTreeNodeFlags_Selected : 0 ) |
-                       ( entry._bLeaf != 0 ? ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen : 0 );
-            }
-
             /**
              * @brief 펼침을 ViewModel 이 든 값으로 넘기고 트리 노드를 그린 뒤, 사용자가 화살표로 바꾼 값을 돌려줍니다(언리얼 아웃라이너의 ExpansionState — ImGui 저장소를 쓰지 않는다).
-             * @return 노드가 깊이를 넣었으면 true 입니다(잎이 아니고 열렸다).
+             * @return 노드 범위입니다. 잎은 깊이를 넣지 않는다.
              */
-            static bool drawTreeNode( const HierarchyRowEntry& entry, ImGuiTreeNodeFlags spanFlag )
+            static EditorTreeNodeScope drawTreeNode( const HierarchyRowEntry& entry, EditorTreeNodeFlags spanFlag )
             {
-                if ( entry._bLeaf == 0 )
-                    ImGui::SetNextItemOpen( entry._bExpanded != 0, ImGuiCond_Always );
-                const bool bOpen = ImGui::TreeNodeEx( entry._label.c_str(), makeTreeNodeFlags( entry, spanFlag ) );
-                if ( entry._bLeaf != 0 )
-                    return false;
-                if ( bOpen != ( entry._bExpanded != 0 ) )
-                    HierarchyViewModel::get().setExpanded( entry._kind, entry._id, bOpen );
-                return bOpen;
+                EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, entry._label.c_str(), EditorTreeNodeFlags::OpenOnArrow | spanFlag };
+                desc._bSelected = entry._bSelected != 0;
+                desc._bLeaf     = entry._bLeaf != 0;
+                if ( desc._bLeaf == false )
+                    desc._setOpen = entry._bExpanded != 0;
+                EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+                if ( desc._bLeaf == false && node.isOpen() != ( entry._bExpanded != 0 ) )
+                    HierarchyViewModel::get().setExpanded( entry._kind, entry._id, node.isOpen() );
+                return EditorTreeNodeScope( std::move( node ) );
             }
         };
     } // namespace
@@ -297,12 +291,12 @@ namespace sw::editor
     {
         // 화면 밖의 행은 그리지 않고 같은 높이의 빈 공간만 둔다. 스크롤 막대와 다음 행의 위치는 그대로다. 모두 그리면 큐브 8000개 씬에서 노드 8000개
         // (버튼, 배지 문자열, 트리 노드, 드래그 앤 드롭)를 프레임마다 그린다. ViewModel 이 화면 밖 행을 묶음으로 넘기고, 이어진 빈 행은 빈 공간 하나로 합친다.
-        const float32 rowSpacing      = ImGui::GetStyle().ItemSpacing.y;
-        float32       pendingHeight   = 0.0f;
-        uint32        treeDepth       = 0; ///< 지금 연 트리 깊이(넣은 TreePush 수)
-        uint32        drawnRootCount  = 0;
-        uint64        lastDrawnRootID = 0;
-        auto          flushPending    = [&pendingHeight, rowSpacing]()
+        const float32               rowSpacing    = ImGui::GetStyle().ItemSpacing.y;
+        float32                     pendingHeight = 0.0f;
+        vector<EditorTreeNodeScope> listOpenNode; ///< 지금 연 트리 노드(깊이만큼). 빼면 그 노드가 닫힌다
+        uint32                      drawnRootCount  = 0;
+        uint64                      lastDrawnRootID = 0;
+        auto                        flushPending    = [&pendingHeight, rowSpacing]()
         {
             if ( pendingHeight <= 0.0f )
                 return;
@@ -317,12 +311,11 @@ namespace sw::editor
                 continue;
             }
             // 이번 프레임에 접은 행의 자식은 아직 목록에 있지만 그 깊이가 열려 있지 않다 — 다음 gather 에서 빠진다.
-            if ( entry._depth > treeDepth )
+            if ( entry._depth > listOpenNode.size() )
                 continue;
-            while ( treeDepth > entry._depth )
+            while ( listOpenNode.size() > entry._depth )
             {
-                ImGui::TreePop();
-                --treeDepth;
+                listOpenNode.pop_back();
             }
 
             const float32 rowHeight = entry._kind == HierarchyRowKind::Object ? stride._object : stride._component;
@@ -336,18 +329,16 @@ namespace sw::editor
                 pendingHeight += rowHeight;
                 // 화면 밖의 펼친 행(보이는 행의 조상) — 그리지 않고 깊이만 연다. 트리 노드가 열릴 때 넣는 id 와 같다(라벨의 id).
                 if ( bOpenEntry )
-                {
-                    ImGui::TreePushOverrideID( ImGui::GetID( entry._label.c_str() ) );
-                    ++treeDepth;
-                }
+                    listOpenNode.push_back( EditorWidgets::pushHiddenTreeNode( entry._label.c_str() ) );
                 continue;
             }
 
             flushPending();
-            bool bPushed = false;
             if ( entry._kind == HierarchyRowKind::Object )
             {
-                bPushed = drawObjectRow( entry );
+                EditorTreeNodeScope node = drawObjectRow( entry );
+                if ( entry._bLeaf == 0 && node.isOpen() )
+                    listOpenNode.push_back( std::move( node ) );
                 if ( entry._depth == 0 )
                 {
                     ++drawnRootCount;
@@ -356,20 +347,19 @@ namespace sw::editor
             }
             else if ( entry._kind == HierarchyRowKind::SceneComponent )
             {
-                bPushed = drawSceneComponentRow( entry );
+                EditorTreeNodeScope node = drawSceneComponentRow( entry );
+                if ( entry._bLeaf == 0 && node.isOpen() )
+                    listOpenNode.push_back( std::move( node ) );
             }
             else
             {
                 drawComponentRow( entry );
             }
-            if ( bPushed )
-                ++treeDepth;
         }
         flushPending();
-        while ( treeDepth > 0 )
+        while ( listOpenNode.empty() == false )
         {
-            ImGui::TreePop();
-            --treeDepth;
+            listOpenNode.pop_back();
         }
         _drawnRootCount  = drawnRootCount;
         _lastDrawnRootID = lastDrawnRootID;
@@ -385,7 +375,7 @@ namespace sw::editor
         }
     }
 
-    bool HierarchyPanel::drawObjectRow( const HierarchyRowEntry& entry )
+    EditorTreeNodeScope HierarchyPanel::drawObjectRow( const HierarchyRowEntry& entry )
     {
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
 
@@ -412,7 +402,7 @@ namespace sw::editor
         if ( entry._bPrefabInstance != 0 )
             ImGui::PushStyleColor( ImGuiCol_Text, EditorColorUtil::toImVec4( HierarchyPanelInternal::kPrefabInstanceText ) );
         // SpanAvailWidth 를 쓰면 선택 배경과 클릭 영역이 앞의 가시성 토글 오른쪽부터 시작한다. SpanFullWidth 는 창 왼쪽부터 칠해서 토글을 덮는다.
-        const bool bPushed = HierarchyPanelInternal::drawTreeNode( entry, ImGuiTreeNodeFlags_SpanAvailWidth );
+        EditorTreeNodeScope node = HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanAvailWidth );
         if ( entry._bPrefabInstance != 0 )
             ImGui::PopStyleColor();
         HierarchyPanelInternal::drawRowBadge( entry._label, entry._badge );
@@ -435,18 +425,18 @@ namespace sw::editor
         HierarchyPanelInternal::drawGameObjectContextMenu( entry._id, _state._listSelectedObjectID );
         HierarchyPanelInternal::drawRowDragDrop( entry );
         ImGui::PopID();
-        return bPushed;
+        return EditorTreeNodeScope( std::move( node ) );
     }
 
-    bool HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry ) const
+    EditorTreeNodeScope HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry ) const
     {
-        const bool bPushed = HierarchyPanelInternal::drawTreeNode( entry, ImGuiTreeNodeFlags_SpanFullWidth );
+        EditorTreeNodeScope node = HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanFullWidth );
         ImGui::PushID( static_cast<int32>( entry._id ) );
         if ( EditorInputGUI::wasItemClicked() )
             HierarchyViewModel::get().selectComponent( entry._objectID, entry._id );
         HierarchyPanelInternal::drawComponentContextMenu( entry._id, _state._selectedComponentID );
         ImGui::PopID();
-        return bPushed;
+        return EditorTreeNodeScope( std::move( node ) );
     }
 
     void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry ) const

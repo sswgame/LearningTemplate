@@ -177,6 +177,30 @@ namespace ImGui
     [[deprecated( SW_EDITOR_SELECTABLE_GUARD_MESSAGE )]] IMGUI_API bool MenuItem( const utf8* label, const utf8* shortcut, bool* p_selected, bool enabled );
     // imgui_internal.h 의 메뉴 항목 겹(아이콘 칸)
     [[deprecated( SW_EDITOR_SELECTABLE_GUARD_MESSAGE )]] IMGUI_API bool MenuItemEx( const utf8* label, const utf8* icon, const utf8* shortcut, bool selected, bool enabled );
+
+    // 트리 노드 · 접는 머리 · 하위 메뉴는 열렸을 때만 짝(`TreePop` · `EndMenu`)을 부른다. 짝을 범위 형식이 부르는 `EditorWidgets::drawTreeNode` · `beginMenu` 만 연다.
+    #define SW_EDITOR_TREE_GUARD_MESSAGE "editor code does not call ImGui tree nodes, collapsing headers or menus directly - use EditorWidgets::drawTreeNode (EditorTreeNodeScope) / beginMenu (EditorMenuScope)"
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNode( const utf8* label );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNode( const utf8* str_id, const utf8* fmt, ... );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNode( const void* ptr_id, const utf8* fmt, ... );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeV( const utf8* str_id, const utf8* fmt, va_list args );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeV( const void* ptr_id, const utf8* fmt, va_list args );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeEx( const utf8* label, ImGuiTreeNodeFlags flags );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeEx( const utf8* str_id, ImGuiTreeNodeFlags flags, const utf8* fmt, ... );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeEx( const void* ptr_id, ImGuiTreeNodeFlags flags, const utf8* fmt, ... );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeExV( const utf8* str_id, ImGuiTreeNodeFlags flags, const utf8* fmt, va_list args );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeExV( const void* ptr_id, ImGuiTreeNodeFlags flags, const utf8* fmt, va_list args );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void TreePush( const utf8* str_id );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void TreePush( const void* ptr_id );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void TreePop();
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool CollapsingHeader( const utf8* label, ImGuiTreeNodeFlags flags );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool CollapsingHeader( const utf8* label, bool* p_visible, ImGuiTreeNodeFlags flags );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool BeginMenu( const utf8* label, bool enabled );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void EndMenu();
+    // imgui_internal.h 의 트리 · 메뉴 겹
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool TreeNodeBehavior( ImGuiID id, ImGuiTreeNodeFlags flags, const utf8* label, const utf8* label_end );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API void TreePushOverrideID( ImGuiID id );
+    [[deprecated( SW_EDITOR_TREE_GUARD_MESSAGE )]] IMGUI_API bool BeginMenuEx( const utf8* label, const utf8* icon, bool enabled );
 } // namespace ImGui
 
 #endif // defined( IMGUI_VERSION ) && SW_EDITOR_WIDGET_ADAPTER == 0

@@ -153,23 +153,23 @@ namespace sw::editor
                     const ZoneModuleDef*   pOverride = ZoneModuleOriginClassifier::findOverride( listOverride, name );
                     const ZoneModuleOrigin origin    = ZoneModuleOriginClassifier::classify( pOverride, bInPreset );
                     ImGui::PushID( name.c_str() );
-                    // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
-                    const ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth | ( pOverride != nullptr ? ImGuiTreeNodeFlags_DefaultOpen : ImGuiTreeNodeFlags_None );
-                    const bool               bOpen = ImGui::TreeNodeEx( "##module", flags, "%s  %s", name.c_str(), pMerged != nullptr ? pMerged->_kind.c_str() : "" );
-                    ImGui::SameLine();
-                    ImGui::TextDisabled( "%s", LocalizedText::findEnum( origin ) );
-                    if ( pOverride != nullptr )
                     {
+                        // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
+                        const EditorTreeNodeFlags               flags = pOverride != nullptr ? EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::DefaultOpen : EditorTreeNodeFlags::SpanAvailWidth;
+                        fixed_string<constant::buffer::kMax128> label;
+                        formatstring( label.data(), label.capacity(), "%#  %#", name.c_str(), pMerged != nullptr ? pMerged->_kind.c_str() : "" );
+                        const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), flags, "##module" } );
                         ImGui::SameLine();
-                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "ZoneRevert" ) } ) )
-                            revertName = name;
-                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevert" ) );
-                    }
-                    if ( bOpen )
-                    {
-                        if ( pMerged != nullptr )
+                        ImGui::TextDisabled( "%s", LocalizedText::findEnum( origin ) );
+                        if ( pOverride != nullptr )
+                        {
+                            ImGui::SameLine();
+                            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "ZoneRevert" ) } ) )
+                                revertName = name;
+                            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevert" ) );
+                        }
+                        if ( node.isOpen() && pMerged != nullptr )
                             Util::drawParams( *pMerged, pOverride, bInPreset, paramEdit, bParamEdited );
-                        ImGui::TreePop();
                     }
                     ImGui::PopID();
                 };

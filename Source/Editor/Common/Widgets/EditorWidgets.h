@@ -224,6 +224,108 @@ namespace sw::editor
         const utf8*       _pDisabledReason = nullptr; ///< nullptr 가 아니면 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
     };
 
+    /**
+     * @brief 트리 노드 모양입니다(`EditorTreeNodeDesc::_shape`). 접는 머리도 같은 입구로 그린다. ImGui `CollapsingHeader` 는 띠를 두르고 깊이를 넣지 않는 트리 노드다.
+     * @details 언리얼은 STreeView 행과 SExpandableArea 를 다른 위젯으로 두지만, 여기서는 둘이 같은 ImGui 동작이라 입구를 나누면 툴팁 · 막힘 규칙만 두 벌이 된다.
+     */
+    enum class EditorTreeNodeShape : uint8
+    {
+        Node,   ///< `ImGui::TreeNodeEx`. 열리면 깊이를 넣고 범위가 끝날 때 뺀다
+        Header, ///< `ImGui::CollapsingHeader`. 띠 머리이고 깊이를 넣지 않는다
+    };
+
+    /** @brief 트리 노드 동작 플래그입니다(`EditorTreeNodeDesc::_flags`). ImGui `ImGuiTreeNodeFlags_` 가운데 에디터가 쓰는 것만 둔다. */
+    ENUM( Flags )
+    enum class EditorTreeNodeFlags : uint8
+    {
+        None           = 0,
+        DefaultOpen    = BitUtil::bit( 0 ), ///< 처음 그릴 때 펼친다(펼침은 ImGui 가 기억한다)
+        OpenOnArrow    = BitUtil::bit( 1 ), ///< 화살표를 눌러야 펼친다(행 누름은 선택)
+        SpanAvailWidth = BitUtil::bit( 2 ), ///< 누름 · 선택 바탕이 남은 폭 끝까지
+        SpanFullWidth  = BitUtil::bit( 3 ), ///< 누름 · 선택 바탕이 창 왼쪽 끝부터
+        NoPushOnOpen   = BitUtil::bit( 4 ), ///< 열려도 깊이를 넣지 않는다(들여 쓰지 않는 묶음 머리)
+    };
+
+    /**
+     * @brief `EditorWidgets::drawTreeNode` 가 그릴 트리 노드 · 접는 머리입니다. 앞 칸은 자주 쓰는 순서다.
+     * @details `_pID` 가 없으면 `_pLabel` 이 보이는 이름표이자 ImGui id 다(`##` · `###` 규칙 그대로). 잎(`_bLeaf`)은 깊이를 넣지 않아 부르는 쪽이 닫을 짝을 세지 않는다.
+     */
+    struct EditorTreeNodeDesc
+    {
+        EditorTreeNodeShape _shape     = EditorTreeNodeShape::Node;
+        const utf8*         _pLabel    = nullptr;
+        EditorTreeNodeFlags _flags     = EditorTreeNodeFlags::None;
+        const utf8*         _pID       = nullptr; ///< 이름표와 따로 둘 id(`ImGui::TreeNodeEx( str_id, fmt )`). nullptr 면 이름표가 id
+        bool                _bSelected = false;
+        bool                _bLeaf     = false; ///< 펼칠 것이 없는 행. 화살표가 없고 깊이를 넣지 않는다
+        optional<bool>      _setOpen{};         ///< 값이 있으면 이 프레임의 펼침을 그 값으로 정한다(모델이 펼침을 든 트리, 언리얼 Outliner 의 ExpansionState)
+        const utf8*         _pTooltip        = nullptr;
+        const utf8*         _pDisabledReason = nullptr; ///< nullptr 가 아니면 노드를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보인다
+    };
+
+    /**
+     * @class EditorTreeNodeScope
+     * @brief `EditorWidgets::drawTreeNode` 가 돌려주는 범위입니다. 노드가 깊이를 넣었을 때만 범위 끝에서 `TreePop` 합니다.
+     * @details ImGui 는 열린 노드에만 짝을 부르게 한다. 닫힌 노드 · 잎 · 머리에 짝을 부르면 단언 없이 들여쓰기와 id 스택만 틀어진다. 열림은 이름 붙은 변수로만 읽는다
+     *          (임시 값에서 읽으면 본문을 그리기 전에 짝이 불린다): `if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc ) )`.
+     *          펴 둔 줄을 차례로 그리는 트리는 범위를 `vector` 에 쌓고 깊이만큼 뺀다. 옮길 수 있고 복사는 막는다.
+     */
+    class SW_EDITOR_API EditorTreeNodeScope
+    {
+    public:
+        EditorTreeNodeScope( EditorTreeNodeScope&& other ) noexcept;
+        EditorTreeNodeScope& operator=( EditorTreeNodeScope&& other ) noexcept;
+        EditorTreeNodeScope( const EditorTreeNodeScope& )            = delete;
+        EditorTreeNodeScope& operator=( const EditorTreeNodeScope& ) = delete;
+        ~EditorTreeNodeScope();
+
+        /** @brief 노드가 열렸는지입니다(잎은 늘 열림). */
+        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
+        bool               isOpen() const&& = delete;
+        explicit           operator bool() const& { return _bOpen != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend class EditorWidgets;
+        EditorTreeNodeScope( bool bOpen, bool bPushed )
+            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+            , _bPushed( bPushed ? SW_TRUE : SW_FALSE )
+        {
+        }
+
+    private:
+        uint8 _bOpen   : 1;
+        uint8 _bPushed : 1;
+    };
+
+    /**
+     * @class EditorMenuScope
+     * @brief `EditorWidgets::beginMenu` 가 돌려주는 하위 메뉴 범위입니다. 메뉴가 열렸을 때만 범위 끝에서 `EndMenu` 합니다.
+     * @details `BeginMenu` 가 false 일 때 `EndMenu` 를 부르면 ImGui 가 단언으로 멈춘다. 쓰는 꼴은 `EditorTreeNodeScope` 와 같다: `if ( const EditorMenuScope menu = EditorWidgets::beginMenu( pLabel ) )`.
+     */
+    class SW_EDITOR_API EditorMenuScope
+    {
+    public:
+        EditorMenuScope( const EditorMenuScope& )            = delete;
+        EditorMenuScope& operator=( const EditorMenuScope& ) = delete;
+        ~EditorMenuScope();
+
+        [[nodiscard]] bool isOpen() const& { return _bOpen != 0; }
+        bool               isOpen() const&& = delete;
+        explicit           operator bool() const& { return _bOpen != 0; }
+        explicit           operator bool() const&& = delete;
+
+    private:
+        friend class EditorWidgets;
+        explicit EditorMenuScope( bool bOpen )
+            : _bOpen( bOpen ? SW_TRUE : SW_FALSE )
+        {
+        }
+
+    private:
+        uint8 _bOpen : 1;
+    };
+
     // ------------------------------------------------------------------------------
     // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
     // ------------------------------------------------------------------------------
@@ -597,6 +699,21 @@ namespace sw::editor
          * @details 명령 메뉴는 `EditorCommandGUI::drawCommandMenuItem` 이 이름표 · 켜짐 · 단축키를 명령에서 읽어 이것을 부른다.
          */
         static bool drawMenuItem( const EditorMenuItemDesc& desc );
+        /**
+         * @brief 트리 노드 · 접는 머리의 한 입구입니다. 돌려준 범위가 열림을 알리고, 깊이를 넣었으면 범위 끝에서 뺍니다.
+         * @details 툴팁 · 막힘 까닭은 `drawButton` 과 같은 길로 그린다. 끌어 놓기는 받지 않는다. 노드가 마지막 항목이므로 부르는 쪽이 바로 뒤에 `acceptAssetDrop` · `acceptObjectDrop` 을 부른다.
+         */
+        [[nodiscard]] static EditorTreeNodeScope drawTreeNode( const EditorTreeNodeDesc& desc );
+        /**
+         * @brief 그리지 않고 열린 노드의 깊이만 넣습니다. 화면 밖 가상 행(보이는 행의 조상)이 쓴다.
+         * @details id 는 `drawTreeNode` 가 이름표 @p pLabel 로 만드는 것과 같아, 그 아래 보이는 자식 행의 id 가 노드를 그렸을 때와 같다.
+         */
+        [[nodiscard]] static EditorTreeNodeScope pushHiddenTreeNode( const utf8* pLabel );
+        /**
+         * @brief 하위 메뉴 하나를 엽니다. 돌려준 범위가 열렸으면 항목을 그리고, 범위 끝에서 닫힙니다.
+         * @param pDisabledReason nullptr 가 아니면 메뉴를 막는다. 글이 있으면 툴팁으로 보인다.
+         */
+        [[nodiscard]] static EditorMenuScope beginMenu( const utf8* pLabel, const utf8* pDisabledReason = nullptr );
 
     private:
         // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).

@@ -11,6 +11,8 @@
 
 namespace sw::editor
 {
+    class EditorTreeNodeScope;
+
     /** @brief 활성 씬의 오브젝트 아웃라이너 */
     class HierarchyPanel : public EditorPanel
     {
@@ -50,10 +52,10 @@ namespace sw::editor
         void drawToolbar();
         /** @brief 모은 행을 그립니다. 화면 밖의 행은 같은 높이의 빈 공간으로 합치고, 펼친 행은 트리 깊이를 엽니다. */
         void drawRows( const HierarchyRowMetrics& stride );
-        /** @brief 오브젝트 행 하나(눈 · 자물쇠 토글, 트리 노드, 배지, 이름 바꾸기, 맥락 메뉴, 끌어 놓기)를 그립니다. 트리 노드가 열려 깊이를 넣었으면 true 입니다. */
-        bool drawObjectRow( const HierarchyRowEntry& entry );
-        /** @brief 씬 컴포넌트 행 하나를 그립니다. 트리 노드가 열려 깊이를 넣었으면 true 입니다. */
-        bool drawSceneComponentRow( const HierarchyRowEntry& entry ) const;
+        /** @brief 오브젝트 행 하나(눈 · 자물쇠 토글, 트리 노드, 배지, 이름 바꾸기, 맥락 메뉴, 끌어 놓기)를 그립니다. 돌려준 범위가 열린 노드의 깊이를 든다. */
+        EditorTreeNodeScope drawObjectRow( const HierarchyRowEntry& entry );
+        /** @brief 씬 컴포넌트 행 하나를 그립니다. 돌려준 범위가 열린 노드의 깊이를 든다. */
+        EditorTreeNodeScope drawSceneComponentRow( const HierarchyRowEntry& entry ) const;
         /** @brief 씬 컴포넌트가 아닌 컴포넌트 행 하나를 그립니다. */
         void drawComponentRow( const HierarchyRowEntry& entry ) const;
         /** @brief 이 행에서 이름을 바꾸는 입력 칸입니다. 엔터나 포커스를 잃으면 확정하고 Esc 는 취소합니다. */

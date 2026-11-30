@@ -223,7 +223,8 @@ namespace sw::editor
     void MemoryPanel::drawHeapTable()
     {
         // 접힌 채 시작한다 — 첫 답은 위의 CPU · GPU 합이고, 힙은 큰 자원이 들어갈 자리를 따질 때 연다(언리얼 rhi.DumpMemory · 유니티 Memory Profiler 의 GPU 칸).
-        if ( ImGui::CollapsingHeader( SW_LOCKEY( "EditorMemory", "GPUHeaps" ) ) == false )
+        const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorMemory", "GPUHeaps" ) } );
+        if ( section.isOpen() == false )
             return;
         EditorSelfTestMarks::record( "memory.gpuHeaps" );
         if ( _viewState._listHeapRow.empty() )

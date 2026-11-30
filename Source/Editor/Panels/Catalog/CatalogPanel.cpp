@@ -203,7 +203,8 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax128> header;
             header.appendFormat( "%# (%#)###kind_%#", group._kindLabel, group._listRow.size(), group._kindLabel );
             // 종류는 트리 노드(띠 없는 머리)로, 줄은 파일 이름 + 회색 폴더 — 좁은 왼쪽 칸에서 전체 경로가 잘려 같은 종류의 파일이 구분되지 않았다(uiaudit 24).
-            if ( ImGui::TreeNodeEx( header.c_str(), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_NoTreePushOnOpen ) == false )
+            const EditorTreeNodeScope kindNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
+            if ( kindNode.isOpen() == false )
                 continue;
             for ( const uint32 rowIndex : group._listRow )
             {
