@@ -98,7 +98,7 @@ namespace sw::editor
 
                     // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
                     const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pObj, entry._bytes )
-                                                                                : ObjectStateSerializer::saveToBinaryBuffer( pObj, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } );
+                                                                                : ObjectStateSerializer::save( pObj, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } );
                     if ( bSaved == false )
                     {
                         SW_LOG_ERROR_ID( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed", "Play refused: could not snapshot '%#' - Stop would not be able to restore it", entry._name.c_str() );
@@ -164,7 +164,7 @@ namespace sw::editor
                     ObjectLoadContext context{ SerializePurpose::Snapshot };
                     context._pIdentity = &snap._identity;
                     context._pBatch    = &inoutBatch;
-                    if ( ObjectStateSerializer::loadFromBinaryBuffer( pObj, snap._bytes.data(), snap._bytes.size(), context ) == 0 )
+                    if ( ObjectStateSerializer::load( pObj, snap._bytes.data(), snap._bytes.size(), context ) == 0 )
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.FailedRestoreBinaryPlay", "Failed to restore '%#' from binary play snapshot.", snap._name.c_str() );
                 }
             }
@@ -268,7 +268,7 @@ namespace sw::editor
                     ObjectLoadContext    context{ SerializePurpose::Authoring };
                     context._pIdentity = &kept._identity;
                     context._pBatch    = &batch;
-                    if ( ObjectStateSerializer::loadFromBinaryBuffer( pObj, kept._bytes.data(), kept._bytes.size(), context ) == 0 )
+                    if ( ObjectStateSerializer::load( pObj, kept._bytes.data(), kept._bytes.size(), context ) == 0 )
                     {
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesFailed", "Keep Simulation Changes: failed to apply the play state of '%#'", kept._name.c_str() );
                         continue;
@@ -701,7 +701,7 @@ namespace sw::editor
         ScenePlaySnapshot::ObjectSnapshot entry;
         entry._identity = ObjectStateSerializer::captureIdentity( pObject );
         entry._name     = pObject->getName().c_str();
-        if ( ObjectStateSerializer::saveToBinaryBuffer( pObject, entry._bytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+        if ( ObjectStateSerializer::save( pObject, entry._bytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
             return false;
         for ( ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._listKept )
         {

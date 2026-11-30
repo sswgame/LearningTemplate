@@ -65,7 +65,7 @@ namespace sw
             static void collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueEntityObject, const ObjectSaveOptions& options )
             {
                 vector<uint8> stateBytes;
-                (void)ObjectStateSerializer::saveToBinaryBuffer( pObject, stateBytes, options );
+                (void)ObjectStateSerializer::save( pObject, stateBytes, options );
                 vector<GameObject*> listChild;
                 pObject->getChildren( listChild );
                 for ( const GameObject* pChild : listChild )

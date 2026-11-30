@@ -122,7 +122,7 @@ namespace sw
                 ObjectLoadContext context{ SerializePurpose::Authoring };
                 context._pIdentity = &snapshot._identity;
                 // 편집 중 상태라 복원 길이다(막 더해 필수 칸이 빈 컴포넌트도 되돌린다). 실패하면 로드가 읽기 전 상태로 되돌리고, 되돌리기 하나가 빠졌다고 알린다.
-                if ( ObjectStateSerializer::restoreFromXMLString( pTarget, snapshot._xml, context ) == false )
+                if ( ObjectStateSerializer::restore( pTarget, snapshot._xml, SerializeFormat::XML, context ) == false )
                     SW_LOG_WARNING_ID( "ObjectSnapshot.UndoRedoCouldNot", "Undo/redo could not restore '%#' - it is left as it was", pTarget->getName().c_str() );
             }
 
@@ -205,7 +205,7 @@ namespace sw
         ObjectSnapshot snapshot;
         if ( pObj == nullptr )
             return snapshot;
-        const expected<string> state = ObjectStateSerializer::saveToXMLString( pObj, ObjectSaveOptions{ SerializePurpose::Authoring } );
+        const expected<string> state = ObjectStateSerializer::save( pObj, SerializeFormat::XML, ObjectSaveOptions{ SerializePurpose::Authoring } );
         if ( state.has_value() == false )
         {
             // 되돌리기가 이 스냅샷으로 복원하면 읽기가 거절한다(빈 상태) — 왜 되돌릴 수 없는지 여기서 남긴다.

@@ -68,7 +68,7 @@ namespace sw
                 scene.collectSavedIDMap( mapSavedID );
                 ObjectSaveOptions options{ SerializePurpose::Authoring };
                 options._pSavedIDMap = &mapSavedID;
-                return ObjectStateSerializer::saveToXMLString( pObject, options );
+                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
             }
 
             /**
@@ -152,7 +152,7 @@ namespace sw
                     options._pSavedIDMap          = &mapSavedID;
                     options._pOutListReferencedID = &listReferencedID;
                     vector<uint8> stateBytes;
-                    (void)ObjectStateSerializer::saveToBinaryBuffer( objectIt->second, stateBytes, options ); // 참조만 모은다 — 바이트는 버린다
+                    (void)ObjectStateSerializer::save( objectIt->second, stateBytes, options ); // 참조만 모은다 — 바이트는 버린다
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
                         const auto targetIDIt = mapSavedID.find( referencedObjectID );
@@ -397,7 +397,7 @@ namespace sw
             if ( pSource == nullptr )
                 continue;
             vector<uint8> stateBytes;
-            if ( ObjectStateSerializer::saveToBinaryBuffer( pSource, stateBytes, saveOptions ) && stateBytes.empty() == false )
+            if ( ObjectStateSerializer::save( pSource, stateBytes, saveOptions ) && stateBytes.empty() == false )
             {
                 entity._embeddedStateBytes = std::move( stateBytes );
                 entity._embeddedXML.clear();
@@ -765,7 +765,7 @@ namespace sw
             options._pSavedIDMap          = &mapSavedID;
             options._pOutListReferencedID = &listReferencedID;
             vector<uint8> stateBytes;
-            (void)ObjectStateSerializer::saveToBinaryBuffer( objectIt->second, stateBytes, options ); // 참조만 모은다
+            (void)ObjectStateSerializer::save( objectIt->second, stateBytes, options ); // 참조만 모은다
             for ( const uint64 referencedObjectID : listReferencedID )
             {
                 const auto targetIt = mapSavedID.find( referencedObjectID );

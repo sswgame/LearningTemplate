@@ -67,7 +67,7 @@ namespace sw::editor
      */
     struct PlaySessionData
     {
-        /** @brief 롤백 스냅샷에 오브젝트 하나를 저장하는 함수입니다(`ObjectStateSerializer::saveToBinaryBuffer` 와 같은 꼴). */
+        /** @brief 롤백 스냅샷에 오브젝트 하나를 저장하는 함수입니다(`ObjectStateSerializer::save` 와 같은 꼴). */
         using SnapshotSaveFunc = bool ( * )( const GameObject* pObject, vector<uint8>& outBytes );
 
         /** @brief 플레이 전 편집 씬의 롤백 스냅샷과 남길 변경입니다. 에디터 모듈 리로드 동안 씬 관리자가 맡는다(`EditorPlaySessionSubsystem::carryOut`). */

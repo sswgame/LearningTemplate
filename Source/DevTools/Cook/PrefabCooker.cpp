@@ -63,7 +63,7 @@ namespace sw
         for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
         {
             PrefabAsset nodeState;
-            if ( node.isResolved() == false || nodeState.setNameAndState( node._name, node._resolvedStateXML, PrefabStateFormat::XML ) == false ||
+            if ( node.isResolved() == false || nodeState.setNameAndState( node._name, node._resolvedStateXML, SerializeFormat::XML ) == false ||
                  PrefabCookerInternal::buildState( scratch, nodeState ) == false )
                 return false;
         }
@@ -111,7 +111,7 @@ namespace sw
                 const bool bTransformed = bFlattened && SceneCookTransform::applyToPrefab( asset, outputID );
                 if ( bTransformed && PrefabCookerInternal::validateRenderFeatures( asset, source, featureCheck ) == false )
                     return CookOutputResult::Failed;
-                if ( bTransformed == false || asset.saveToBinaryFile( outputPath ) == false )
+                if ( bTransformed == false || asset.save( outputPath, SerializeFormat::Binary ) == false )
                 {
                     SW_LOG_WARNING_ID( "PrefabCooker.PrefabCookFailed", "Prefab cook failed for '%#'", normalized.str() );
                     return CookOutputResult::Failed;

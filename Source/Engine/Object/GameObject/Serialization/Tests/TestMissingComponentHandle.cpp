@@ -60,7 +60,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesSaveRou
 
     ObjectSaveOptions fileOptions{ SerializePurpose::Authoring };
     fileOptions._bOmitExternalParent  = SW_TRUE; // 파일 형태(`{저장 id, 키}`)로 적는다
-    const expected<string> savedState = ObjectStateSerializer::saveToXMLString( pObject, fileOptions );
+    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
     SW_REQUIRE_TRUE( savedState.has_value() );
     const string                             saved = *savedState;
     StringBuilder<constant::buffer::kMax128> keyBuilder;
@@ -79,14 +79,14 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesSaveRou
     StringBuilder<constant::buffer::kMax128> goneClose;
     goneClose.appendFormat( "</%#Gone>", typeName );
     const string gone = StringUtil::replace( StringUtil::replace( saved, typeOpen.view(), goneOpen.view() ), typeClose.view(), goneClose.view() );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromXMLString( pObject, gone, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, gone, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     SW_REQUIRE_NOT_NULL( pObject->getComponent<MissingComponent>() );
     HandleHolderTestComponent* pHolder = pObject->getComponent<HandleHolderTestComponent>();
     SW_REQUIRE_NOT_NULL( pHolder );
     SW_EXPECT_TRUE( pHolder->_target.isValid() );                   // 비우지 않았다
     SW_EXPECT_NULL( manager.resolveComponent( pHolder->_target ) ); // 다만 찾으면 아무것도 아니다(다른 타입을 가리키지 않는다)
 
-    const expected<string> resavedState = ObjectStateSerializer::saveToXMLString( pObject, fileOptions );
+    const expected<string> resavedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
     SW_REQUIRE_TRUE( resavedState.has_value() );
     const string resaved = *resavedState;
     SW_EXPECT_TRUE( resaved.find( key ) != string::npos );
@@ -94,7 +94,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesSaveRou
 
     // 타입이 돌아오면 다시 저장한 글이 원래 컴포넌트를 찾는다.
     const string restored = StringUtil::replace( StringUtil::replace( resaved, goneOpen.view(), typeOpen.view() ), goneClose.view(), typeClose.view() );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromXMLString( pObject, restored, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, restored, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     pHolder = pObject->getComponent<HandleHolderTestComponent>();
     SW_REQUIRE_NOT_NULL( pHolder );
     const HandleTargetTestComponent* pTarget = manager.resolveComponent( pHolder->_target );
@@ -115,14 +115,14 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesBinaryS
 
     const ObjectSaveOptions saveOptions{ SerializePurpose::SaveGame }; // 세이브는 늘 파일 형태다
     vector<uint8>           saved;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::saveToBinaryBuffer( pObject, saved, saveOptions ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, saved, saveOptions ) );
 
     // 같은 길이의 다른 이름으로 바꿔 대상 타입을 모르게 한다.
     const string typeName = HandleTargetTestComponent::StaticType()->_name.c_str();
     string       goneName = typeName;
     goneName[0]           = 'X';
     replaceElementName( saved, typeName, goneName );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromBinaryBuffer( pObject, saved.data(), saved.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, saved.data(), saved.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
     SW_REQUIRE_NOT_NULL( pObject->getComponent<MissingComponent>() );
     HandleHolderTestComponent* pHolder = pObject->getComponent<HandleHolderTestComponent>();
     SW_REQUIRE_NOT_NULL( pHolder );
@@ -130,9 +130,9 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesBinaryS
     SW_EXPECT_NULL( manager.resolveComponent( pHolder->_target ) );
 
     vector<uint8> resaved;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::saveToBinaryBuffer( pObject, resaved, saveOptions ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, resaved, saveOptions ) );
     replaceElementName( resaved, goneName, typeName );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromBinaryBuffer( pObject, resaved.data(), resaved.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, resaved.data(), resaved.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
     pHolder = pObject->getComponent<HandleHolderTestComponent>();
     SW_REQUIRE_NOT_NULL( pHolder );
     const HandleTargetTestComponent* pTarget = manager.resolveComponent( pHolder->_target );
@@ -151,7 +151,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
     SW_REQUIRE_NOT_NULL( pObject );
     ObjectSaveOptions fileOptions{ SerializePurpose::Authoring };
     fileOptions._bOmitExternalParent  = SW_TRUE;
-    const expected<string> savedState = ObjectStateSerializer::saveToXMLString( pObject, fileOptions );
+    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
     SW_REQUIRE_TRUE( savedState.has_value() );
     const string saved = *savedState;
 
@@ -168,7 +168,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
 
     GameObject* pLoaded = manager.createGameObject( hashed_string( "Loaded" ) );
     SW_REQUIRE_NOT_NULL( pLoaded );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromXMLString( pLoaded, inserted, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pLoaded, inserted, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     vector<HandleTargetTestComponent*> listTarget;
     for ( Component* pComp : pLoaded->getComponents() )
     {

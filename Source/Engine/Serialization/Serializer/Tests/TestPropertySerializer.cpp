@@ -423,19 +423,19 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveVersionedReadLeavesTheTargetOnVersionMis
     source._count = 33;
     source._name  = "bin";
     Archive written;
-    SW_REQUIRE_TRUE( written.serializeVersionedObject( 5, &source, getSampleType() ) );
+    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteOptions::versioned( 5 ), getContext() ) );
 
     SerializerSample target;
     target._count = 7;
     target._name  = "kept";
     Archive mismatched( written.getData(), written.getSize() );
     SW_EXPECT_LOG( "Schema.VersionMismatch" );
-    SW_EXPECT_FALSE( mismatched.deserializeVersionedObject( &target, getSampleType(), 6 ) );
+    SW_EXPECT_FALSE( mismatched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadOptions::versioned( 6, ReadStrictness::Soft ), getContext() ) );
     SW_EXPECT_EQUAL( 7, target._count );
     SW_EXPECT_EQUAL( string( "kept" ), target._name );
 
     Archive matched( written.getData(), written.getSize() );
-    SW_REQUIRE_TRUE( matched.deserializeVersionedObject( &target, getSampleType(), 5 ) );
+    SW_REQUIRE_TRUE( matched.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadOptions::versioned( 5, ReadStrictness::Soft ), getContext() ) );
     SW_EXPECT_EQUAL( 33, target._count );
     SW_EXPECT_EQUAL( string( "bin" ), target._name );
 }

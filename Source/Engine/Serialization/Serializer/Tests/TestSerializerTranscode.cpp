@@ -56,13 +56,13 @@ SW_TEST_CASE( SerializerTranscodeTest, TextAndBinaryTranscodeBothWays )
 
     vector<uint8> fromJSON;
     vector<uint8> fromXML;
-    SW_REQUIRE_TRUE( SerializerTranscode::transcodeJSONToBinary( *json, type, fromJSON ) );
-    SW_REQUIRE_TRUE( SerializerTranscode::transcodeXMLToBinary( xml, type, fromXML ) );
+    SW_REQUIRE_TRUE( SerializerTranscode::transcodeToBinary( *json, SerializeFormat::JSON, type, fromJSON ) );
+    SW_REQUIRE_TRUE( SerializerTranscode::transcodeToBinary( xml, SerializeFormat::XML, type, fromXML ) );
     SW_EXPECT_TRUE( fromJSON == binary );
     SW_EXPECT_TRUE( fromXML == binary );
 
-    SW_EXPECT_EQUAL( *json, SerializerTranscode::transcodeBinaryToJSON( binary.data(), binary.size(), type ) );
-    SW_EXPECT_EQUAL( xml, SerializerTranscode::transcodeBinaryToXML( binary.data(), binary.size(), type ) );
+    SW_EXPECT_EQUAL( *json, SerializerTranscode::transcodeFromBinary( binary.data(), binary.size(), type, SerializeFormat::JSON ) );
+    SW_EXPECT_EQUAL( xml, SerializerTranscode::transcodeFromBinary( binary.data(), binary.size(), type, SerializeFormat::XML ) );
 }
 
 /**
@@ -72,12 +72,12 @@ SW_TEST_CASE( SerializerTranscodeTest, EmptyInputLeavesTheOutputAlone )
 {
     const TypeInfo& type = *SerializerSample::StaticType();
     vector<uint8>   untouched{ 7 };
-    SW_EXPECT_FALSE( SerializerTranscode::transcodeJSONToBinary( "", type, untouched ) );
-    SW_EXPECT_FALSE( SerializerTranscode::transcodeXMLToBinary( "", type, untouched ) );
+    SW_EXPECT_FALSE( SerializerTranscode::transcodeToBinary( "", SerializeFormat::JSON, type, untouched ) );
+    SW_EXPECT_FALSE( SerializerTranscode::transcodeToBinary( "", SerializeFormat::XML, type, untouched ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, untouched.size() );
     SW_EXPECT_EQUAL( 7, static_cast<int32>( untouched[0] ) );
-    SW_EXPECT_TRUE( SerializerTranscode::transcodeBinaryToJSON( nullptr, 0, type ).empty() );
-    SW_EXPECT_TRUE( SerializerTranscode::transcodeBinaryToXML( nullptr, 0, type ).empty() );
+    SW_EXPECT_TRUE( SerializerTranscode::transcodeFromBinary( nullptr, 0, type, SerializeFormat::JSON ).empty() );
+    SW_EXPECT_TRUE( SerializerTranscode::transcodeFromBinary( nullptr, 0, type, SerializeFormat::XML ).empty() );
 }
 
 /**
@@ -91,15 +91,15 @@ SW_TEST_CASE( SerializerTranscodeTest, ArchiveCarriesTheConvertedObject )
     SW_REQUIRE_TRUE( json.has_value() );
 
     Archive fromJSON;
-    SW_REQUIRE_TRUE( fromJSON.convertJSONToBinary( *json, type ) );
+    SW_REQUIRE_TRUE( fromJSON.convertToBinary( *json, SerializeFormat::JSON, type ) );
     Archive fromXML;
-    SW_REQUIRE_TRUE( fromXML.convertXMLToBinary( XMLSerializer::serialize( &sample, type ), type ) );
+    SW_REQUIRE_TRUE( fromXML.convertToBinary( XMLSerializer::serialize( &sample, type ), SerializeFormat::XML, type ) );
     SW_REQUIRE_EQUAL( fromJSON.getSize(), fromXML.getSize() );
 
     Archive readArchive( fromJSON.getData(), fromJSON.getSize() );
-    SW_EXPECT_EQUAL( *json, readArchive.convertBinaryToJSON( type ) );
+    SW_EXPECT_EQUAL( *json, readArchive.convertFromBinary( type, SerializeFormat::JSON, SerializeWriteOptions{} ) );
 
     Archive refused;
-    SW_EXPECT_FALSE( refused.convertJSONToBinary( "", type ) );
+    SW_EXPECT_FALSE( refused.convertToBinary( "", SerializeFormat::JSON, type ) );
     SW_EXPECT_TRUE( refused.isError() );
 }

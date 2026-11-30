@@ -37,7 +37,7 @@ namespace
         {
             ObjectSaveOptions options{ SerializePurpose::Authoring };
             options._bOmitExternalParent = SW_TRUE;
-            const expected<string> state = ObjectStateSerializer::saveToXMLString( pObject, options );
+            const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
             SW_EXPECT_TRUE( state.has_value() );
             return state.value_or( string{} );
         }
@@ -118,7 +118,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, AssetOutsideCacheHasNoTemplate )
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "crate.prefab.xml" ), Util::kPrefab ).has_value() );
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLFile( test::ScopedScratchDomain::makeID( "crate.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( asset.load( test::ScopedScratchDomain::makeID( "crate.prefab.xml" ), SerializeFormat::XML ) );
 
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Crate" ) );
@@ -220,7 +220,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, TemplateBuiltOnWorkerLoadMatchesTextState
 
 /**
  * @brief [PrefabSpawnTemplateTest] 쿠킹본(펼친 중첩 노드 — `_resolvedStateXML`)을 쿠킹 정책에서 스폰하면 노드는 로드 때 지은 원형으로 서고, 원본 글로 스폰한 부품과 같은 상태다
- * @details 쿠커와 같은 길로 쿠킹본을 쓴다(`flattenNestedInstances` → `saveToBinaryFile`). 쿠킹 정책은 원본(바퀴 프리팹)을 읽지 않는다.
+ * @details 쿠커와 같은 길로 쿠킹본을 쓴다(`flattenNestedInstances` → `save`( `SerializeFormat::Binary` )). 쿠킹 정책은 원본(바퀴 프리팹)을 읽지 않는다.
  */
 SW_TEST_CASE( PrefabSpawnTemplateTest, CookedFlattenedNodeSpawnsFromTemplate )
 {
@@ -241,7 +241,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, CookedFlattenedNodeSpawnsFromTemplate )
     SW_REQUIRE_TRUE( source.getNestedInstances()[0].isResolved() );
     const optional<AbsolutePath> cookedFile = AbsolutePath::tryMake( domain.makeDiskPath( AssetCookPath::toCookedPath( "cart.prefab.xml" ) ).str() );
     SW_REQUIRE_TRUE( cookedFile.has_value() );
-    SW_REQUIRE_TRUE( source.saveToBinaryFile( *cookedFile ) );
+    SW_REQUIRE_TRUE( source.save( *cookedFile, SerializeFormat::Binary ) );
 
     // 기준: 원본 글로 스폰한 바퀴 부품(소스 정책).
     PrefabCache       sourceCache;
@@ -368,7 +368,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToSceneObject )
     // 다시 열기: 대상은 같은 상태(같은 컴포넌트 지역 id)로 다른 매니저에 서고 배치가 파일 id 로 안다.
     GameObjectManager opened;
     GameObject*       pOpenedTarget = opened.createGameObject( hashed_string( "Target" ) );
-    SW_REQUIRE_TRUE( ObjectStateSerializer::loadFromXMLString( pOpenedTarget, Util::saveState( pTargetObject ), ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pOpenedTarget, Util::saveState( pTargetObject ), SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     ObjectStateBatch batch( ObjectIDSpace::Saved );
     batch.addReferenceTarget( pOpenedTarget, kTargetFileID, hashed_string( "Target" ) );
     SW_REQUIRE_TRUE( batch.finish() );

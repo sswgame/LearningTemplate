@@ -1,6 +1,6 @@
 /**
  * @file SerializePurpose.h
- * @brief 직렬화가 무엇을 위해 쓰고 읽는지(저작 · 스냅샷 · 세이브)를 나타내는 열거형입니다. 직렬화 문맥(`SerializeContext`)과 오브젝트 상태 옵션의 필수 값입니다.
+ * @brief 직렬화가 무엇을 위해 쓰고 읽는지(저작 · 스냅샷 · 세이브)와 어떤 형식으로 쓰는지(XML · JSON · 바이너리)를 나타내는 열거형입니다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
@@ -22,5 +22,18 @@ namespace sw
         Authoring, ///< 저작 파일입니다(씬 · 프리팹 · 데이터 파일, 쿠킹, 에디터의 복사 · 복제 · 되돌리기)
         Snapshot,  ///< 같은 실행 안에서 상태를 옮깁니다(플레이 세션 복원, 핫 리로드, 씬 넘김, 게임 상태 봉투)
         SaveGame,  ///< 세이브 파일입니다. `SaveGame` 필드가 하나라도 있는 타입(옵트인)은 그것만 쓰고 읽습니다
+    };
+
+    /**
+     * @enum SerializeFormat
+     * @brief 리플렉션 직렬화의 형식입니다. 오브젝트 상태 · 프리팹 · 아카이브 · 형식 옮기기의 입구가 형식마다 이름을 두지 않고 이 값을 인자로 받습니다.
+     * @details 언리얼 `FArchive` 는 형식을 아카이브 종류로, `FJsonSerializer` 는 따로 둔 클래스로 가른다. 여기는 형식이 셋뿐이고 처리 순서가 같아 열거 인자 하나로 고른다.
+     *          글을 돌려주는 입구(XML · JSON)에 `Binary` 를 주면 오류이고, 바이너리는 바이트 버퍼를 받는 오버로드로 간다.
+     */
+    enum class SerializeFormat : uint8
+    {
+        XML,    ///< 저작 원본의 기본 형식입니다
+        JSON,   ///< 도구 사이에서 주고받는 글입니다
+        Binary, ///< 쿠킹본 · 스냅샷 · 세이브의 바이트입니다
     };
 } // namespace sw

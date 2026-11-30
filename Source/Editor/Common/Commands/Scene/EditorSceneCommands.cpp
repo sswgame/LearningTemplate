@@ -115,7 +115,7 @@ namespace sw::editor
         vector<vector<uint8>> listState( listSource.size() );
         for ( size_t sourceIndex = 0; sourceIndex < listSource.size(); ++sourceIndex )
         {
-            if ( ObjectStateSerializer::saveToBinaryBuffer( listSource[sourceIndex], listState[sourceIndex], ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+            if ( ObjectStateSerializer::save( listSource[sourceIndex], listState[sourceIndex], ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
                 return nullptr;
         }
 
@@ -139,7 +139,7 @@ namespace sw::editor
             context._pBatch            = &batch;
             context._savedID           = listSource[sourceIndex]->getObjectID();
             const vector<uint8>& state = listState[sourceIndex];
-            if ( ObjectStateSerializer::loadFromBinaryBuffer( pCopy, state.data(), state.size(), context ) == 0 )
+            if ( ObjectStateSerializer::load( pCopy, state.data(), state.size(), context ) == 0 )
             {
                 bAllLoaded = false;
                 break;
@@ -619,7 +619,7 @@ namespace sw::editor
                 copied._name    = pObj->getName();
                 copied._savedID = pObj->getObjectID();
                 copied._bRoot   = pObj == pRoot;
-                if ( ObjectStateSerializer::saveToBinaryBuffer( pObj, copied._stateBytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+                if ( ObjectStateSerializer::save( pObj, copied._stateBytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
                     return 0;
                 if ( bEditorActive )
                     copied._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObj );
@@ -662,7 +662,7 @@ namespace sw::editor
             ObjectLoadContext context{ SerializePurpose::Authoring };
             context._pBatch  = &batch;
             context._savedID = copied._savedID;
-            bAllLoaded       = ObjectStateSerializer::loadFromBinaryBuffer( pCopy, copied._stateBytes.data(), copied._stateBytes.size(), context ) != 0;
+            bAllLoaded       = ObjectStateSerializer::load( pCopy, copied._stateBytes.data(), copied._stateBytes.size(), context ) != 0;
             if ( bAllLoaded == false )
                 break;
         }

@@ -44,7 +44,7 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
     SW_REQUIRE_NOT_NULL( pObject );
     pObject->addComponent<sw::SceneComponent>();
 
-    const sw::expected<sw::string> saved = sw::ObjectStateSerializer::saveToJSONString( pObject, sw::ObjectSaveOptions{ sw::SerializePurpose::Authoring } );
+    const sw::expected<sw::string> saved = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::JSON, sw::ObjectSaveOptions{ sw::SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( saved.has_value() );
     sw::string state = *saved;
     size_t     pos   = state.find( "\"SceneComponent\"" );
@@ -58,7 +58,7 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
 
     SW_EXPECT_LOG( "Serialization.MalformedOwnedPointerElement" );
     SW_EXPECT_LOG( "Schema.FieldsDropped" ); // 버린 원소는 orphan 이라 로드 끝에 버린 칸 보고에도 남는다
-    SW_REQUIRE_TRUE( sw::ObjectStateSerializer::loadFromJSONString( pObject, state, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
+    SW_REQUIRE_TRUE( sw::ObjectStateSerializer::load( pObject, state, sw::SerializeFormat::JSON, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
     SW_EXPECT_NOT_NULL( pObject->getComponent<sw::SceneComponent>() );
 }
 
@@ -69,18 +69,18 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
 SW_TEST_CASE( SerializationTextTest, TextSaveReturnsExpected )
 {
     const sw::ObjectSaveOptions    options{ sw::SerializePurpose::Authoring };
-    const sw::expected<sw::string> missing = sw::ObjectStateSerializer::saveToXMLString( nullptr, options );
+    const sw::expected<sw::string> missing = sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::XML, options );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == sw::ErrorKind::InvalidArgument );
-    SW_EXPECT_FALSE( sw::ObjectStateSerializer::saveToJSONString( nullptr, options ).has_value() );
+    SW_EXPECT_FALSE( sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::JSON, options ).has_value() );
 
     sw::GameObjectManager manager;
     sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "SavedHost" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    const sw::expected<sw::string> xml = sw::ObjectStateSerializer::saveToXMLString( pObject, options );
+    const sw::expected<sw::string> xml = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::XML, options );
     SW_REQUIRE_TRUE( xml.has_value() );
     SW_EXPECT_TRUE( xml->find( "SavedHost" ) != sw::string::npos );
-    const sw::expected<sw::string> json = sw::ObjectStateSerializer::saveToJSONString( pObject, options );
+    const sw::expected<sw::string> json = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::JSON, options );
     SW_REQUIRE_TRUE( json.has_value() );
     SW_EXPECT_TRUE( json->find( "SavedHost" ) != sw::string::npos );
 }

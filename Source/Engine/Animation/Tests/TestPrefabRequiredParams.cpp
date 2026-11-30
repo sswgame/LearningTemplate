@@ -47,22 +47,22 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, RequiredPropertiesAreCheckedOnTheMer
 
     string merged;
     SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( kWritten, overrides, "Walker", merged ) );
-    SW_EXPECT_TRUE( ObjectStateSerializer::loadFromXMLString( pObject, merged, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_TRUE( ObjectStateSerializer::load( pObject, merged, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     SW_EXPECT_NOT_NULL( pObject->getComponent<LocomotionWarpingComponent>() );
 
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_REQUIRE_TRUE( PrefabOverrides::makeInstanceState( kMissing, overrides, "Walker", merged ) );
-    SW_EXPECT_FALSE( ObjectStateSerializer::loadFromXMLString( pObject, merged, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, merged, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
 
     // 적혀 있어도 빈 이름은 빠진 것이다(에디터가 빈 칸을 속성으로 적는 길) — XML · JSON 이 같은 판정을 지난다.
     string empty = kWritten;
     empty.replace( empty.find( "_speedCurve=\"Speed\"" ), 19, "_speedCurve=\"\"" );
-    SW_EXPECT_FALSE( ObjectStateSerializer::loadFromXMLString( pObject, empty, ObjectLoadContext{ SerializePurpose::Authoring } ) );
-    SW_EXPECT_FALSE( ObjectStateSerializer::loadFromJSONString( pObject, R"({"_schemaVersion":0,"_name":"Walker","_listComponent":[{"LocomotionWarpingComponent":{"_speedCurve":""}}]})",
-                                                                ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, empty, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, R"({"_schemaVersion":0,"_name":"Walker","_listComponent":[{"LocomotionWarpingComponent":{"_speedCurve":""}}]})", SerializeFormat::JSON,
+                                                  ObjectLoadContext{ SerializePurpose::Authoring } ) );
 }
 
-/** @brief [PrefabRequiredPropertiesTest] 필수 칸이 빈 상태는 에셋 읽기(`loadFromXMLString`)가 거절하고, 떠 둔 상태의 복원(`restoreFromXMLString`)은 읽는다(되돌리기 · 인스턴스 갱신 · 떠 둔 셀) */
+/** @brief [PrefabRequiredPropertiesTest] 필수 칸이 빈 상태는 에셋 읽기(`ObjectStateSerializer::load`)가 거절하고, 떠 둔 상태의 복원(`ObjectStateSerializer::restore`)은 읽는다(되돌리기 · 인스턴스 갱신 · 떠 둔 셀) */
 SW_TEST_CASE( PrefabRequiredPropertiesTest, RestorePathReadsEmptyRequiredAssetPathRefuses )
 {
     static constexpr const utf8* kEmpty = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_listComponent>)"
@@ -73,11 +73,11 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, RestorePathReadsEmptyRequiredAssetPa
     SW_REQUIRE_NOT_NULL( pObject );
 
     SW_EXPECT_LOG( "ObjectValidation.Issue" ); // 복원은 읽되 읽은 뒤 검증이 빈 필수 칸을 경고한다(다음 에셋 읽기가 거절한다)
-    SW_REQUIRE_TRUE( ObjectStateSerializer::restoreFromXMLString( pObject, kEmpty, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::restore( pObject, kEmpty, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     SW_EXPECT_NOT_NULL( pObject->getComponent<LocomotionWarpingComponent>() );
 
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( ObjectStateSerializer::loadFromXMLString( pObject, kEmpty, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, kEmpty, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
 }
 
 /** @brief [PrefabRequiredPropertiesTest] 코드로 붙인 컴포넌트는 플레이를 시작할 때 빈 필수 칸을 오류로 알린다 — 로드의 필수 칸 검사를 지나지 않아 반만 채운 채 돌던 것이다. 채우면 알리지 않는다 */

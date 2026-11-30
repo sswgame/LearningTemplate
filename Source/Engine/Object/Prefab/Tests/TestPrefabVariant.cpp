@@ -66,7 +66,7 @@ SW_TEST_CASE( PrefabVariantTest, VariantReadsAsMergedState )
     const test::ScopedScratchDomain domain;
     Util::writePair( domain );
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLFile( test::ScopedScratchDomain::makeID( "child.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( asset.load( test::ScopedScratchDomain::makeID( "child.prefab.xml" ), SerializeFormat::XML ) );
     SW_EXPECT_EQUAL( string( "Child" ), asset.getName() );
     SW_EXPECT_EQUAL( test::ScopedScratchDomain::makeID( "base.prefab.xml" ).str(), asset.getBasePath() );
     SW_EXPECT_EQUAL( string( "9,9,9" ), Util::readRootField( asset, "_localPosition" ) );
@@ -83,9 +83,9 @@ SW_TEST_CASE( PrefabVariantTest, CookedBinaryMatchesTheMergedSource )
     Util::writePair( domain );
     PrefabAsset source;
     SW_REQUIRE_TRUE( source.loadFromDiskFile( domain.makeDiskPath( "child.prefab.xml" ) ) );
-    SW_REQUIRE_TRUE( source.saveToBinaryFile( Util::makeAbsolute( domain.makeDiskPath( "child.prefab.bin" ).str() ) ) );
+    SW_REQUIRE_TRUE( source.save( Util::makeAbsolute( domain.makeDiskPath( "child.prefab.bin" ).str() ), SerializeFormat::Binary ) );
     PrefabAsset cooked;
-    SW_REQUIRE_TRUE( cooked.loadFromBinaryFile( test::ScopedScratchDomain::makeID( "child.prefab.bin" ) ) );
+    SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( "child.prefab.bin" ), SerializeFormat::Binary ) );
     SW_EXPECT_EQUAL( source.getName(), cooked.getName() );
     SW_EXPECT_TRUE( cooked.getBasePath().empty() );
     SW_EXPECT_EQUAL( Util::readRootField( source, "_localPosition" ), Util::readRootField( cooked, "_localPosition" ) );
@@ -98,7 +98,7 @@ SW_TEST_CASE( PrefabVariantTest, SaveKeepsVariantAndRoundTrips )
     const test::ScopedScratchDomain domain;
     Util::writePair( domain );
     PrefabAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromXMLFile( test::ScopedScratchDomain::makeID( "child.prefab.xml" ) ) );
+    SW_REQUIRE_TRUE( asset.load( test::ScopedScratchDomain::makeID( "child.prefab.xml" ), SerializeFormat::XML ) );
     const AbsolutePath savedPath = domain.makeDiskPath( "saved.prefab.xml" );
     SW_REQUIRE_TRUE( asset.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
 
@@ -269,9 +269,9 @@ SW_TEST_CASE( PrefabVariantTest, NestedInstancesAreInherited )
  */
 SW_TEST_CASE( PrefabVariantTest, FileFormatComesFromTheSuffixRow )
 {
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.json" ) == PrefabFileFormat::JSON );
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.PREFAB.XML" ) == PrefabFileFormat::XML );
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.bin" ) == PrefabFileFormat::Cooked );
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab" ) == PrefabFileFormat::Cooked );
+    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.json" ) == SerializeFormat::JSON );
+    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.PREFAB.XML" ) == SerializeFormat::XML );
+    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.bin" ) == SerializeFormat::Binary );
+    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab" ) == SerializeFormat::Binary );
     SW_EXPECT_FALSE( PrefabAsset::findFileFormat( "game/scenes/hub.scene.xml" ).has_value() );
 }
