@@ -9,6 +9,7 @@
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/Tests/LayoutSample.h"
+#include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
 using namespace sw;
 
@@ -281,6 +282,40 @@ SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
     SW_EXPECT_EQUAL( -7, read._arrValue[LayoutSampleMode::Idle] );
     SW_EXPECT_EQUAL( 300000, read._arrValue[LayoutSampleMode::Run] );
     SW_EXPECT_TRUE( LayoutSerializer::equals( byMode, read ) );
+}
+
+/**
+ * @brief [LayoutSerializerTest] 시간 길이 칸의 Min · Max 는 칸 이름의 단위(ms)로 센 수다 — 리플렉션 범위 검사와 레이아웃 스키마(int64 나노초)가 같은 경계를 본다
+ */
+SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheFieldNameUnit )
+{
+    const TypeInfo* pType = LayoutDurationSample::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    LayoutDurationSample inside;
+    inside._timeoutMs = Duration::fromMilliseconds( 1500 );
+    SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &inside } ) );
+    BitWriter writer;
+    SW_REQUIRE_TRUE( LayoutSerializer::write( inside, writer ) );
+    const vector<uint8>  bytes = writer.getBytes();
+    LayoutDurationSample read;
+    SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
+    SW_EXPECT_TRUE( read._timeoutMs == inside._timeoutMs );
+
+    // 1500 ms 를 나노초 하나 넘긴 값과 0.5 ms 아래는 두 길 모두 범위 밖이다.
+    LayoutDurationSample above;
+    above._timeoutMs = Duration::fromMilliseconds( 1500 ) + Duration::fromNanoseconds( 1 );
+    vector<string> listError;
+    PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ &above }, string(), listError, nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listError.size() );
+    BitWriter aboveWriter;
+    SW_EXPECT_FALSE( LayoutSerializer::write( above, aboveWriter ) );
+
+    LayoutDurationSample below;
+    below._timeoutMs = Duration::fromMicroseconds( 499 );
+    SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &below } ) );
+    BitWriter belowWriter;
+    SW_EXPECT_FALSE( LayoutSerializer::write( below, belowWriter ) );
 }
 
 namespace sw

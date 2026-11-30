@@ -3,6 +3,7 @@
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -25,9 +26,12 @@ namespace sw
             /**
              * @brief 숫자 칸 하나를 float64 로 읽습니다. 숫자 타입이 아니면 false 입니다(범위 검사가 보지 않는 칸).
              * @details 숫자 판정은 내장 타입 표 한 곳(`ReflectBuiltinInfo::readNumber`)이 한다 — 성분이 하나인 압축 타입(half · unorm · snorm)도 범위를 본다.
+             *          시간 길이는 칸 @p prop 이름의 단위로 센 수다. Min · Max 가 데이터 글과 같은 단위로 적히기 때문이다(`Duration::toKeyUnit`).
              */
-            [[nodiscard]] static bool readRangeNumber( const ReflectBuiltinIndex builtinIndex, const ValueAddress value, float64& outValue )
+            [[nodiscard]] static bool readRangeNumber( const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, float64& outValue )
             {
+                if ( builtinIndex == ReflectBuiltinIndex::kDuration )
+                    return value.get() != nullptr && static_cast<const Duration*>( value.get() )->toKeyUnit( prop._name.view(), outValue );
                 return ReflectBuiltinInfo::readNumber( builtinIndex, value.get(), outValue ); // kNone 이면 false
             }
 
@@ -44,10 +48,10 @@ namespace sw
             }
 
             /** @brief @p value(@p builtinIndex 의 숫자)가 @p range 안인지입니다. 숫자가 아니면 범위가 없으므로 true 입니다. */
-            static bool isNumberWithinRange( const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range )
+            static bool isNumberWithinRange( const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range )
             {
                 float64 number = 0.0;
-                if ( readRangeNumber( builtinIndex, value, number ) == false )
+                if ( readRangeNumber( prop, builtinIndex, value, number ) == false )
                     return true;
                 return range.contains( number );
             }
@@ -87,7 +91,7 @@ namespace sw
                             // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
                             const void* const pElementValue = pSequence->getElementConst( pValue, elementIndex );
                             const bool        bWithin       = pElement != nullptr ? isEveryValueWithinRange( *pElement, ObjectAddress{ pElementValue } )
-                                                                                  : isNumberWithinRange( elementBuiltin, ValueAddress{ pElementValue }, range );
+                                                                                  : isNumberWithinRange( prop, elementBuiltin, ValueAddress{ pElementValue }, range );
                             if ( bWithin == false )
                                 return false;
                         }
@@ -95,7 +99,7 @@ namespace sw
                     }
                     // 숫자 칸은 범위를 선언했을 때만 본다. 숫자가 아닌 칸만 중첩 구조체인지 찾는다(숫자 칸마다 타입 조회를 하지 않는다).
                     float64 value = 0.0;
-                    if ( readRangeNumber( prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, value ) )
+                    if ( readRangeNumber( prop, prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, value ) )
                     {
                         if ( prop._metadata->hasAllowedRange() && prop._metadata->computeAllowedRange( pInstance ).contains( value ) == false )
                             return false;
@@ -220,7 +224,7 @@ namespace sw
                 // 구조체 원소의 값 주소는 그 원소 타입의 객체 주소다.
                 if ( pElement != nullptr )
                     collectRangeErrors( *pElement, ObjectAddress{ pElementValue }, elementPath, outListError, pListRestored );
-                else if ( Internal::readRangeNumber( elementBuiltin, ValueAddress{ pElementValue }, value ) )
+                else if ( Internal::readRangeNumber( prop, elementBuiltin, ValueAddress{ pElementValue }, value ) )
                     Internal::appendRangeError( elementPath, value, range, outListError );
             }
             return;
@@ -232,7 +236,7 @@ namespace sw
             return;
         }
         float64 value = 0.0;
-        if ( prop._metadata->hasAllowedRange() && Internal::readRangeNumber( prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, value ) )
+        if ( prop._metadata->hasAllowedRange() && Internal::readRangeNumber( prop, prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, value ) )
             Internal::appendRangeError( path, value, prop._metadata->computeAllowedRange( pInstance ), outListError );
     }
 

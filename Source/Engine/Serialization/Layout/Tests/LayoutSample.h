@@ -9,6 +9,7 @@
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -181,6 +182,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 범위가 있는 시간 길이 칸입니다. 경계는 칸 이름의 단위(ms)로 적고, 스키마는 int64 나노초로 싣는다(`LayoutSerializerTest.DurationRangeIsInTheFieldNameUnit`). */
+    REFLECT()
+    struct LayoutDurationSample
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.5, Max = 1500 )
+        Duration _timeoutMs{};
+    };
+
     /** @brief `array<int32, 3>` 칸 하나입니다 — `LayoutEnumArraySample` 와 바이트를 견준다(`LayoutSerializerTest.EnumArrayMatchesStaticArrayBytes`). */
     REFLECT()
     struct LayoutPlainArraySample

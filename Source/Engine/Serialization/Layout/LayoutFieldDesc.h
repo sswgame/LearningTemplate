@@ -16,6 +16,8 @@
 
 namespace sw
 {
+    class Duration;
+
     /** @brief 메모리에 놓인 수의 꼴입니다. 정수 필드 · 열거형 기반 타입 · 범위 필드가 씁니다. */
     enum class LayoutScalarType : uint8
     {
@@ -47,6 +49,10 @@ namespace sw
         else if constexpr ( std::is_same_v<T, float64> )
         {
             return LayoutScalarType::Float64;
+        }
+        else if constexpr ( std::is_same_v<T, Duration> )
+        {
+            return LayoutScalarType::Int64; // 메모리는 int64 나노초 하나다(`Duration.h` 의 static_assert)
         }
         else
         {

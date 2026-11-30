@@ -206,7 +206,8 @@ namespace sw
         uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
         uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
         uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
-        [[maybe_unused]] uint8       _reserved     : 5;
+        uint8                        _bDuration    : 1; ///< 시간 길이(int64 나노초 Integer) — 칸 이름의 단위로 적힌 숫자 경계를 나노초로 바꾼다
+        [[maybe_unused]] uint8       _reserved     : 4;
 
         ParsedLayoutType() noexcept
             : _typeName{}
@@ -219,6 +220,7 @@ namespace sw
             , _bPacked{ SW_FALSE }
             , _bIntegerMath{ SW_FALSE }
             , _bAngle{ SW_FALSE }
+            , _bDuration{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
