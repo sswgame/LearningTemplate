@@ -20,9 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.verify_record import (  # noqa: E402
     FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_rerun, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
-    format_remaining, is_non_input, plan_rerun, read_failed_tests, read_stages, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
+    clear_stage, format_remaining, is_non_input, plan_rerun, read_failed_tests, read_stages, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
 )
 from setup.git_hooks import install_pre_commit_hook  # noqa: E402
+from common.verify_config import read_verify_list  # noqa: E402
 
 
 class VerifyRecordTest(unittest.TestCase):
@@ -51,6 +52,12 @@ class VerifyRecordTest(unittest.TestCase):
         assert not decide_skip("cpu", "b" * 40, {}, [], prefixes)[0], "기록이 없으면 돈다"
         assert not decide_skip("cpu", "b" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "견주지 못하면 돈다"
         assert decide_skip("cpu", "a" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "같은 커밋은 건너뛴다"
+        # build 의 하위 일(preflight_run `_is_step_covered`) — 저장소 목록으로. 린트 기준선만 바뀐 커밋은 통과한 빌드를 다시 돌지 않는다(2026-11-30 3f83874e94)
+        list_real = read_verify_list("_nonInputPaths", Path(__file__).resolve().parents[3])
+        record = {"build.Ninja-Release": "a" * 40}
+        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/MagicLiteralsBaseline.json"], list_real)[0]
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]
+        assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
         protected = ["refs/heads/main"]
         good, bad = "a" * 40, "b" * 40
         assert find_unverified_pushes([f"refs/heads/w {good} refs/heads/main {bad}"], good, protected) == []
@@ -140,6 +147,10 @@ class VerifyRecordTest(unittest.TestCase):
                     write_stage(root, stage, old)
                 write_stage(root, "cpu", base)
                 self.assertEqual(read_stages(root), {"build": old, "changed": old, "cpu": base})
+                write_stage(root, "build.Ninja-Release", base)
+                clear_stage(root, "build.Ninja-Release")
+                clear_stage(root, "build.Ninja-Release")   # 없는 기록을 지워도 된다
+                self.assertEqual(read_stages(root), {"build": old, "changed": old, "cpu": base}, "다시 도는 하위 일은 옛 기록을 지운다")
                 write_failed_tests(root, "gpu-release", base, ["UnitTests.3", "Scenario.login", "UnitTests.3"], ["build", "changed"])
                 self.assertEqual(read_failed_tests(root)["gpu-release"], {"sha": base, "tests": ["Scenario.login", "UnitTests.3"], "skipped": {"build": old, "changed": old}})
                 self.assertEqual(plan_rerun(root, "gpu-release", head, ["build", "changed", "cpu"])[:2], (["Scenario.login", "UnitTests.3"], base))

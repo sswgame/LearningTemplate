@@ -106,7 +106,7 @@ class PreflightTest(unittest.TestCase):
 
     def commands(self, shell: FakeShell) -> list[str]:
         """단계가 부른 명령 — 실행기의 기록 · 이력 줄을 뺀다."""
-        return [line for line in shell.list_call if not any(word in line for word in ("verify-history skip", "verify-history pass", "verify-history ok", "verify-history stage", "verify-history ingest", "verify-history failed"))]
+        return [line for line in shell.list_call if not any(word in line for word in ("verify-history skip", "verify-history pass", "verify-history clear", "verify-history ok", "verify-history stage", "verify-history ingest", "verify-history failed"))]
 
 
 class StageTest(PreflightTest):
@@ -412,6 +412,7 @@ class RunTest(PreflightTest):
              "--preset Ninja-Release-STL", "--preset Ninja-Release-ASan", "tidy"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
+    BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.import", "build.shipping", "build.Ninja-Release-STL", "build.Ninja-Release-ASan"]
 
     def order(self, **options: object) -> list[str]:
         """--dry-run 이 찍는 명령 차례 — 알아볼 낱말로 줄인다."""
@@ -440,8 +441,9 @@ class RunTest(PreflightTest):
     def test_passed_run_records_every_stage(self) -> None:
         shell = self.shell()
         self.assertEqual(self.run_all(shell), 0)
-        self.assertEqual([line.split()[-2] for line in shell.list_call if "verify-history pass" in line], ["build", "changed", "cpu", "gpu-release", "linux"],
-                         "tidy 기록은 떼어 낸 프로세스가 적는다")
+        list_record = [line.split()[-2] for line in shell.list_call if "verify-history pass" in line]
+        self.assertEqual([record for record in list_record if "." not in record], ["build", "changed", "cpu", "gpu-release", "linux"], "tidy 기록은 떼어 낸 프로세스가 적는다")
+        self.assertEqual(sorted(record for record in list_record if "." in record), sorted(self.BUILD_STEP_RECORDS), "build 의 하위 일은 lint 빼고 제 기록을 남긴다")
         self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history ok {SHA}", shell.list_call)
         self.assertEqual([line for line in shell.list_line if "=" + SHA in line], [OK_LINE, f"VERIFIED={SHA} (시작 단계 build)"])
@@ -452,6 +454,29 @@ class RunTest(PreflightTest):
         self.assertIn(f"py -3 -m Scripts verify-history pass cpu {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history stage cpu --commit {SHA} --result skipped --seconds 0", shell.list_call)
         self.assertFalse(any("nogpu" in line for line in shell.list_call))
+
+    def test_build_steps_covered_by_their_records_are_skipped(self) -> None:
+        """build 단계 기록은 없고(lint 로 졌다) 하위 일 기록이 이 커밋을 덮으면(그 뒤 입력 밖만 바뀌었다) 그 하위 일은 건너뛰고 lint 만 다시 돈다.
+        덮지 않는 하위 일은 옛 기록을 지우고 돈 뒤 통과를 적는다. 단계 기록 · WINDOWS_OK 는 그대로 남는다."""
+        covered = [record for record in self.BUILD_STEP_RECORDS if record != "build.Ninja-Release-STL"]
+        shell = self.shell(skipped=covered, no_linux=True)
+        self.assertEqual(self.run_all(shell), 0)
+        build_calls = [line for line in self.commands(shell) if "cmake" in line or "-L import" in line or "shipping-check" in line]
+        self.assertEqual(build_calls, ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"], "덮지 않는 하위 일만 돈다")
+        self.assertIn("py -3 -m Scripts lint --all", shell.list_call, "lint 는 늘 다시")
+        for record in covered:
+            self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
+            self.assertFalse(any(line in (f"py -3 -m Scripts verify-history clear {record}", f"py -3 -m Scripts verify-history pass {record} {SHA}") for line in shell.list_call), record)
+        cleared = shell.list_call.index("py -3 -m Scripts verify-history clear build.Ninja-Release-STL")
+        self.assertLess(cleared, shell.list_call.index("cmake --preset Ninja-Release-STL"), "돌기 전에 옛 기록을 지운다")
+        self.assertIn(f"py -3 -m Scripts verify-history pass build.Ninja-Release-STL {SHA}", shell.list_call)
+        self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.list_call)
+        self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call, "건너뛴 ASan 빌드도 마련된 입력이라 tidy 를 띄운다")
+        self.assertIn(OK_LINE, shell.list_line)
+        shell = self.shell("--build --preset Ninja-Release-STL", no_linux=True)
+        self.assertEqual(self.run_all(shell), 1)
+        self.assertFalse(any("verify-history pass build.Ninja-Release-STL" in line for line in shell.list_call), "진 하위 일은 기록을 남기지 않는다")
+        self.assertIn(f"py -3 -m Scripts verify-history pass build.Ninja-Release {SHA}", shell.list_call, "단계가 져도 통과한 하위 일은 기록을 남긴다")
 
     def test_from_moves_covering_records_of_skipped_stages(self) -> None:
         """--from 이 건너뛴 앞 단계도 기록이 이 sha 를 덮으면 옮긴다(--rerun-failed 가 진 커밋의 앞 단계 기록을 본다). 덮지 않으면 옮기지 않고 돌지도 않는다."""
@@ -484,7 +509,7 @@ class RunTest(PreflightTest):
         self.assertEqual([(failure.stage, failure.item, failure.kind) for failure in read_failures(self.root)],
                          [("build", "lint --all", "Exit"), ("build", "Ninja-Shipping build", "Build")], "갈래가 적은 줄만 — 단계 줄은 겹쳐 적지 않는다")
         self.assertTrue(all(failure.rerun for failure in read_failures(self.root)), "줄마다 다시 돌릴 명령")
-        self.assertFalse(any("verify-history pass build" in line or "verify-history changed" in line for line in shell.list_call))
+        self.assertFalse(any(f"verify-history pass build {SHA}" in line or "verify-history changed" in line for line in shell.list_call))
         self.assertTrue(any("stage build" in line and "--result failed" in line for line in shell.list_call))
 
     def test_changed_failure_stops_before_cpu(self) -> None:
@@ -524,7 +549,7 @@ class RunTest(PreflightTest):
         self.assertEqual(shell.list_line[-1], f"VERIFIED={SHA} (시작 단계 build, sanitize 건너뜀)")
 
     def test_record_write_failure_stops(self) -> None:
-        for failing, reason in (("verify-history pass build", "build 통과 기록"), ("verify-history pass changed", "changed 통과 기록"), ("verify-history ok", "build/verify.ok 쓰기")):
+        for failing, reason in ((f"verify-history pass build {SHA}", "build 통과 기록"), ("verify-history pass changed", "changed 통과 기록"), ("verify-history ok", "build/verify.ok 쓰기")):
             shell = self.shell(failing)
             self.assertEqual(self.run_all(shell), 1)
             self.assertIn(f"WINDOWS_FAILED ({reason}) - Linux 를 돌리지 않는다 sha={SHA} · 실패 1 건 build/verify.failures.md", shell.list_line)
