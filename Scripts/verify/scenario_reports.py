@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import datetime
-import json
 import re
 import shutil
 import sqlite3
@@ -14,6 +13,7 @@ import sys
 import pathlib
 from typing import Callable, Sequence
 
+from common.config_file import read_json
 from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, list_tracked_files, read_head_commit
 from common.golden_names import PLATFORM_SUFFIX, parse_golden_image, read_scenario_name_text
@@ -323,7 +323,7 @@ def print_golden_margins(folders: Sequence[str], preset: str) -> int:
     for root in roots:
         for path in sorted(root.rglob('*.json')) if root.is_dir() else [root]:
             try:
-                document = json.loads(path.read_text(encoding='utf-8'))
+                document = read_json(path)
             except (OSError, ValueError):
                 continue   # 보고가 아닌 JSON(설정 · 메타) · 쓰다 만 보고는 건너뛴다
             if isinstance(document, dict) and ReportKey.goldenSamples in document:

@@ -2,6 +2,7 @@
 # @file cmake/Modules/Build/TargetCompileRules.cmake
 # @brief 타깃 하나의 컴파일 규칙 — 내보내기 매크로 짝 · PCH(진입 헤더 include 경로 · 소스 폴더 include 경로 금지) · 결정성 TU(부동소수점 축약 끄기)
 # ==============================================================================
+include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
 # 내보내기 매크로 — 종류(KIND)마다 짝이 정해져 있다. STATIC(배포)에는 아무것도 붙이지 않는다.
@@ -321,17 +322,11 @@ endfunction()
 # 층 경계 가드 — 아래 층 부분의 include 자리 맨 앞에, 위 층 헤더와 같은 경로의 `#error` 파일을 둔다. 아래 층이 위 층 헤더를 include 하면
 # (헤더를 거쳐 닿는 전이 include 도) 진짜 헤더 대신 가드를 찾아 컴파일이 멈춘다. Engine 층 · Editor 층이 함께 쓴다.
 #
-# sw_write_layer_guard: 내용이 같으면 쓰지 않는다(다시 짓지 않게). LIST_VAR 에 경로를 더한다.
+# sw_write_layer_guard: sw_write_file_if_changed 로 쓰고 LIST_VAR 에 경로를 더한다.
 # sw_apply_layer_guards: 이번 구성이 쓰지 않은 옛 가드(사라진 헤더)를 지우고 PART 의 include 자리 맨 앞에 GUARD_ROOT 를 둔다.
 # ------------------------------------------------------------------------------
 function(sw_write_layer_guard LIST_VAR GUARD_PATH CONTENT)
-	set(old_content "")
-	if(EXISTS "${GUARD_PATH}")
-		file(READ "${GUARD_PATH}" old_content)
-	endif()
-	if(NOT old_content STREQUAL CONTENT)
-		file(WRITE "${GUARD_PATH}" "${CONTENT}")
-	endif()
+	sw_write_file_if_changed("${GUARD_PATH}" "${CONTENT}")
 	list(APPEND ${LIST_VAR} "${GUARD_PATH}")
 	set(${LIST_VAR} ${${LIST_VAR}} PARENT_SCOPE)
 endfunction()

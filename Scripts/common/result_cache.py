@@ -18,6 +18,7 @@ import os
 import re
 import threading
 from pathlib import Path
+from common.config_file import read_json
 
 #: 이 날 수 넘게 쓰이지 않은(적중은 시각을 올린다) 항목은 지운다.
 CACHE_MAX_AGE_DAYS = 14
@@ -100,7 +101,7 @@ class ResultCache:
         """@p key 의 의존 목록 가운데 하나라도 파일이 모두 지금 내용과 같으면 참이다."""
         path = self._path(key, ".json")
         try:
-            list_entry = json.loads(path.read_text(encoding="utf-8"))
+            list_entry = read_json(path)
         except (OSError, ValueError):
             return False
         for list_file in list_entry:
@@ -119,7 +120,7 @@ class ResultCache:
             list_file.append([self.to_placeholder(name), file_digest])
         path = self._path(key, ".json")
         try:
-            list_entry = json.loads(path.read_text(encoding="utf-8"))
+            list_entry = read_json(path)
         except (OSError, ValueError):
             list_entry = []
         list_entry = [list_file, *(entry for entry in list_entry if entry != list_file)][:MANIFEST_ENTRY_LIMIT]

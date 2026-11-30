@@ -58,7 +58,8 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.acronyms import find_bad_words
-from lint.cpp_code import match_brace, strip_comments_and_strings
+from common.cpp_text import strip_comments_and_strings
+from lint.cpp_code import match_brace
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, is_under, read_staged_renames
 from lint.name_collection import (

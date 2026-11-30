@@ -25,7 +25,6 @@ import concurrent.futures
 import contextlib
 import dataclasses
 import io
-import json
 import os
 import pathlib
 import re
@@ -35,6 +34,7 @@ import subprocess
 import sys
 import time
 
+from common.config_file import read_json
 from common.command import Command, ScriptContext  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.golden_names import parse_golden_image  # noqa: E402
@@ -137,7 +137,7 @@ def record_unit_failures(run, title, log, rerun_case):
     (새니타이저 halt_on_error · 크래시로 끝까지 못 감) 로그의 첫 문제 줄로 한 줄이다.
     """
     try:
-        report = json.loads(pathlib.Path(log).with_suffix('.json').read_text(encoding='utf-8'))
+        report = read_json(pathlib.Path(log).with_suffix('.json'))
     except (OSError, ValueError):
         report = {}
     list_failure = [run.failure(str(case.get('name', '?')), case.get('failureKind') or 'Assertion', (case.get('failures') or [title])[0], log,

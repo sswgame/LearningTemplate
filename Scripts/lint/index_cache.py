@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
+from common.config_file import read_json
 from lint.lint_scope import read_bytes, read_index_keys, read_text, read_checkout_changes
 from lint.module_imports import SCRIPTS_DIR, list_imported_module_files
 
@@ -145,7 +146,7 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
     fresh = True   # 쓸 수 있는 manifest 가 없다(처음 · 판이 바뀜 · 깨짐) — 모두 다시 뽑고 옛 조각은 버린다
     if not reset:
         try:
-            document = json.loads(manifest_path.read_text(encoding="utf-8"))
+            document = read_json(manifest_path)
             if document.get("version") == version:
                 map_old_digest, summary, fresh = document["shards"], collections.Counter(document["summary"]), False
         except (OSError, ValueError, KeyError):
@@ -167,7 +168,7 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
             shard: dict[str, list[Any]] = {}
             if not fresh and shard_name in map_old_digest:
                 try:
-                    shard = json.loads((folder / shard_name).read_text(encoding="utf-8"))
+                    shard = read_json((folder / shard_name))
                 except (OSError, ValueError):
                     raise CacheBrokenError(name) from None
                 if digest_shard((path, entry[0]) for path, entry in shard.items()) != map_old_digest[shard_name]:

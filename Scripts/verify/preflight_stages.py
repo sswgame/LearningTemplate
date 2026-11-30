@@ -9,7 +9,6 @@ Scripts/verify/preflight_stages.py
 from __future__ import annotations
 
 import inspect
-import json
 import re
 import time
 from dataclasses import dataclass
@@ -18,6 +17,7 @@ from pathlib import Path
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightOptions, StageContext, Stage, StageFailedError, list_failed_ctest, list_tree_changes, read_lines
+from common.config_file import read_json
 from common.git import read_head_commit
 from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
 
@@ -127,7 +127,7 @@ class SanitizerCpuJob(Job):
         list_path = [path for path in (shell.root / f"build/{SANITIZER.preset}/Testing/Reports").glob("UnitTests*.json")
                      if path.name == "UnitTests.json" or path.name[len("UnitTests."):-len(".json")].isdigit()]
         try:
-            list_report = [json.loads(path.read_text(encoding="utf-8")) for path in list_path]
+            list_report = [read_json(path) for path in list_path]
             run, failed = (sum(report[key] for report in list_report) for key in ("runCount", "failedCount"))
         except (OSError, ValueError, KeyError) as error:
             shell.write_line(f"App --test: 보고를 읽지 못했다({error})")

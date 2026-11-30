@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .config_file import read_json
 from .automation_report_keys import ReportKey
 from .app_exit_codes import AppExitLabel
 
@@ -32,7 +33,7 @@ class StageRun:
 
 def read_json_object(path: Path) -> dict | None:
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        document = read_json(path)
     except (OSError, json.JSONDecodeError):
         return None
     return document if isinstance(document, dict) else None

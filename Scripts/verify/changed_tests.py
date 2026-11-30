@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
 from common.project_constants import CPP_TEXT_SUFFIXES
-from common.config_file import require_config
+from common.config_file import read_json, require_config
 from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path, read_scenario_name_text
 from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
@@ -404,7 +404,7 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
     result = run.result or ProcessResult(return_code=-1, launched=False)
     first_branch = find_branch(run.files[0].path)
     try:
-        report = json.loads(run.output.read_text(encoding="utf-8"))
+        report = read_json(run.output)
     except (OSError, json.JSONDecodeError):
         report = None
     list_row: list[ChangedRow] = []

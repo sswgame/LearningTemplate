@@ -17,11 +17,11 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 from typing import Sequence
 
+from common.config_file import read_json
 from common.command import Command, ScriptContext  # noqa: E402
 from generate.file_digest_cache import FileDigestCache  # noqa: E402
 from generate.generator_output import GeneratorError, write_generated_file  # noqa: E402
@@ -101,7 +101,7 @@ class CookCodeDigestCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         repository_root = Path(os.path.normpath(Path(args.root).absolute()))
         try:
-            map_input: dict[str, list[str]] = json.loads(Path(args.inputs).read_text(encoding="utf-8"))
+            map_input: dict[str, list[str]] = read_json(Path(args.inputs))
             cache = FileDigestCache(Path(args.cache))
             map_digest = {name: _compute_digest(repository_root, list_input, cache) for name, list_input in map_input.items()}
             cache.save()
