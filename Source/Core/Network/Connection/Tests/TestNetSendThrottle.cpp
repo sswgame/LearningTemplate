@@ -84,7 +84,7 @@ namespace
         static NetEmulationConditions makeLossyLine( float32 lossRate )
         {
             NetEmulationConditions conditions;
-            conditions._latency  = 0.03;
+            conditions._latency  = Duration::fromSeconds( 0.03 );
             conditions._lossRate = lossRate;
             return conditions;
         }
