@@ -15,13 +15,13 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
 	<Expect watch="Editor.SceneViewMode" is="Lit"/>
-	<Screenshot file="bufferview_lit.ppm" stability="Assets"/>
+	<Screenshot file="bufferview_lit.ppm"/>
 
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.basecolor"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="BaseColor" timeoutFrames="90"/>
-	<Screenshot file="bufferview_basecolor.ppm" stability="Assets"/>
+	<Screenshot file="bufferview_basecolor.ppm"/>
 	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_basecolor.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 
 	<EditorClick mark="viewport.viewMode"/>
@@ -33,21 +33,21 @@
 
 	<EditorClick mark="viewport.viewMode.velocity"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Velocity" timeoutFrames="90"/>
-	<Screenshot file="bufferview_velocity.ppm" stability="Assets"/>
+	<Screenshot file="bufferview_velocity.ppm"/>
 	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_velocity.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.pretonemaphdrcolor"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="PreTonemapHDRColor" timeoutFrames="90"/>
-	<Screenshot file="bufferview_pretonemaphdrcolor.ppm" stability="Assets"/>
+	<Screenshot file="bufferview_pretonemaphdrcolor.ppm"/>
 	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_pretonemaphdrcolor.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.exposurefalsecolor"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="ExposureFalseColor" timeoutFrames="90"/>
-	<Screenshot file="bufferview_exposurefalsecolor.ppm" stability="Assets"/>
+	<Screenshot file="bufferview_exposurefalsecolor.ppm"/>
 	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_exposurefalsecolor.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 
 	<EditorClick mark="viewport.viewMode"/>
