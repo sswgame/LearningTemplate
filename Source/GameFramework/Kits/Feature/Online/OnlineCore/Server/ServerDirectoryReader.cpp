@@ -56,7 +56,7 @@ namespace sw
     {
         if ( _pRouter == nullptr || _outstandingCount > 0 )
             return;
-        if ( _bRefreshRequested == SW_FALSE && nowMs - _lastRefreshStartMs < _refreshPeriodMs )
+        if ( _bRefreshRequested == SW_FALSE && ( nowMs - _lastRefreshStartMs ).toMilliseconds() < _refreshPeriodMs )
             return;
         startRefresh( nowMs );
     }

@@ -69,7 +69,7 @@ namespace sw
         }
 
         const bool bStale     = _keyCache.hasKeys() && nowMs.count() - _keyCache.getFetchedAtMs() >= _settings._jwksRefreshMs;
-        const bool bMayFetch  = _jwksFetchCount == 0 || nowMs - _lastFetchStartMs >= _settings._minRefetchMs;
+        const bool bMayFetch  = _jwksFetchCount == 0 || ( nowMs - _lastFetchStartMs ).toMilliseconds() >= _settings._minRefetchMs;
         const bool bWantFirst = _keyCache.hasKeys() == false && _listPending.empty() == false;
         const bool bFetchKeys = _jwksRequestID == 0 && ( bStale || bWantFirst ) && bMayFetch;
         if ( bFetchKeys )
@@ -89,7 +89,7 @@ namespace sw
             if ( evaluate( pending, nowMs, verification ) == Decision::NeedKey )
             {
                 const bool bAlreadyWaited = pending._waitedFetchGeneration != 0;
-                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || nowMs - _lastFetchStartMs >= _settings._minRefetchMs;
+                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || ( nowMs - _lastFetchStartMs ).toMilliseconds() >= _settings._minRefetchMs;
                 if ( bAlreadyWaited == false && bCanRefetch )
                 {
                     if ( _jwksRequestID == 0 )

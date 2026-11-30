@@ -67,7 +67,7 @@ namespace sw
     {
         if ( _pRouter == nullptr )
             return;
-        if ( _bDirty == SW_FALSE && nowMs - _lastWrittenMs < kHeartbeatPeriodMs )
+        if ( _bDirty == SW_FALSE && ( nowMs - _lastWrittenMs ).toMilliseconds() < kHeartbeatPeriodMs )
             return;
         writeRecord( nowMs );
     }

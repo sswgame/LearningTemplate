@@ -102,7 +102,7 @@ namespace sw
     int64 LoadBotRunner::getNowUs() const
     {
         if ( _bManualClock == SW_TRUE )
-            return ( _manualNowMs - _manualStartMs ) * constant::time::kMicrosecondsPerMillisecond;
+            return ( _manualNowMs - _manualStartMs ).toMicroseconds();
         return _startUs > 0 ? MonotonicClock::nowMicroseconds() - _startUs : 0;
     }
 

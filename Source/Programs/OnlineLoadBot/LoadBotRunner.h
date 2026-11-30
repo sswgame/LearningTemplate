@@ -78,7 +78,7 @@ namespace sw
         /** @brief 실행 하나를 가르는 값(시작한 벽시계 밀리초)입니다 — 영수증 거래 id 처럼 저장소가 남는 실행 사이에서 겹치면 안 되는 글에 붙인다. */
         int64 getRunID() const { return _runID; }
         /** @brief 시작(첫 틱)부터 지난 밀리초입니다. */
-        int64 getElapsedMs() const { return getNowMs() - kRunStart; }
+        int64 getElapsedMs() const { return ( getNowMs() - kRunStart ).toMilliseconds(); }
 
         // 봇이 부른다
         LoadBotMetrics& getMutableMetrics() { return _metrics; }
