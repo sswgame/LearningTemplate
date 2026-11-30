@@ -847,7 +847,7 @@ namespace sw::editor
                     return false;
                 if ( writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
                     return false;
-                const string stem = PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) );
+                const string stem{ PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) ) };
                 if ( result._bSkinned == SW_FALSE )
                 {
                     if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )

@@ -165,7 +165,7 @@ namespace sw
                 suffix += ".txt";
                 for ( const AbsolutePath& path : listFile )
                 {
-                    const string name = PathText::getFileNamePart( path.str() );
+                    const string name{ PathText::getFileNamePart( path.str() ) };
                     if ( StringUtil::startsWith( name, CrashReportSubsystem::kBundlePrefix ) || StringUtil::endsWith( name, suffix ) == false )
                         continue;
                     log += readText( path );
@@ -438,9 +438,8 @@ namespace sw
         for ( size_t index = 0; index + kMaxReports < listByTime.size(); ++index )
         {
             // 같은 폴더를 쓰는 다른 프로세스(서버 · 클라이언트를 함께 띄운 실행)도 같은 묶음을 정리한다 — 이름을 옮긴 하나만 지운다. 옮기지 못했으면 남이 지우는 중이거나 읽는 중이다(다음 정리가 다시 본다).
-            const AbsolutePath& bundle = listByTime[index].second;
-            string_view         bundleName;
-            PathText::getFileNamePart( bundle.str(), bundleName );
+            const AbsolutePath&                      bundle     = listByTime[index].second;
+            const string_view                        bundleName = PathText::getFileNamePart( bundle.str() );
             StringBuilder<constant::buffer::kMax256> claimedName;
             claimedName.appendFormat( "removing_%#", bundleName );
             const AbsolutePath claimed = bundle.getParent().join( claimedName.view() );

@@ -120,7 +120,7 @@ namespace sw::editor
                     return; // 폴더가 아직 없다 — 사본이 없다
                 for ( const AbsolutePath& file : listFile )
                 {
-                    const string name = PathText::getFileNamePart( file.str() );
+                    const string name{ PathText::getFileNamePart( file.str() ) };
                     if ( StringUtil::endsWith( name, kSceneSuffix ) == false )
                         continue;
                     int32 generation = 0;
@@ -171,7 +171,7 @@ namespace sw::editor
                     EditorAutosaveEntry entry{};
                     entry._snapshotAbs = makeSnapshotPath( slotFolder, newest );
                     StringBuilder<constant::buffer::kMax256> snapshotIDBuilder;
-                    const string                             sessionName = PathText::getFileNamePart( PathText::getDirectoryPart( slotFolder.str() ) );
+                    const string                             sessionName{ PathText::getFileNamePart( PathText::getDirectoryPart( slotFolder.str() ) ) };
                     snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", EditorAutosaveCommands::kDomain, sessionName, PathText::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
                     entry._snapshotID                           = string( snapshotIDBuilder.view() );
                     entry._sourceReference                      = EditorAutosaveCommands::findMetaValue( metaText, "source" );

@@ -107,7 +107,7 @@ namespace sw::editor
             static const ImVec4 kFailColor;
 
             /** @brief 이 실행 파일이 있는 폴더(Bin)입니다. 테스트 실행 파일 · 시나리오 실행의 작업 폴더입니다. */
-            static string getBinDirectory() { return PathText::getDirectoryPart( FileUtil::getExecutablePath().str() ); }
+            static string getBinDirectory() { return string( PathText::getDirectoryPart( FileUtil::getExecutablePath().str() ) ); }
 
             /** @brief 지금 백엔드의 App 명령줄 플래그(`-dx12` …)입니다. 모르면 빈 글이라 App 이 설정의 기본 백엔드로 뜬다. */
             static string makeBackendArgument()

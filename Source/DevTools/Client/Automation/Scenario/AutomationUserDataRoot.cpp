@@ -135,7 +135,7 @@ namespace sw
         for ( const string& gameFolder : listGameFolder )
         {
             if ( gameFolder.empty() == false )
-                listFolder.push_back( PathText::getDirectoryPart( gameFolder ) );
+                listFolder.push_back( string( PathText::getDirectoryPart( gameFolder ) ) );
         }
         return listFolder;
     }

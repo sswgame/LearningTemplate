@@ -252,8 +252,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     uint32 manifestCount = 0;
     for ( const AbsolutePath& path : listFile )
     {
-        string_view fileName;
-        PathText::getFileNamePart( path.str(), fileName );
+        const string_view fileName = PathText::getFileNamePart( path.str() );
         if ( PackChunkManifest::isFileName( fileName ) == false )
             continue;
         ++manifestCount;

@@ -281,7 +281,7 @@ namespace sw::editor
             const vector<string>& listProject          = _model.getLocalizationProjects();
             const int32           selectedProjectIndex = _model.getSelectedProjectIndex();
             const bool            bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
-            const string          projectLabel         = bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
+            const string          projectLabel         = bHasProject ? string( PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
             {
                 const EditorMenuScope combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
@@ -291,7 +291,7 @@ namespace sw::editor
                     for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
                     {
                         const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
-                        const string label     = PathText::getFileNamePart( listProject[projectIndex] );
+                        const string label{ PathText::getFileNamePart( listProject[projectIndex] ) };
                         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                             _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                     }
@@ -538,7 +538,7 @@ namespace sw::editor
             }
             if ( _model.getGameDataPath().empty() == false )
             {
-                const string fileName = PathText::getFileNamePart( _model.getGameDataPath() );
+                const string fileName{ PathText::getFileNamePart( _model.getGameDataPath() ) };
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", fileName ) ).c_str() );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveFile" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveFile" ) } ) )

@@ -167,7 +167,7 @@ namespace sw::editor
 
     string GlobalVariablesViewModel::makePresetDisplayName( string_view presetFile )
     {
-        string displayName = PathText::getFileNamePart( presetFile );
+        string displayName{ PathText::getFileNamePart( presetFile ) };
         if ( StringUtil::endsWith( displayName, GlobalVariablesViewModelInternal::kPresetSuffix, TextCase::IgnoreCase ) )
             displayName = displayName.substr( 0, displayName.size() - GlobalVariablesViewModelInternal::kPresetSuffix.size() );
         return displayName;

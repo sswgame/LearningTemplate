@@ -60,7 +60,7 @@ namespace sw
                 return false;
             }
 
-            const string name  = PathText::removeExtension( PathText::getFileNamePart( filePath.str() ) );
+            const string name{ PathText::removeExtension( PathText::getFileNamePart( filePath.str() ) ) };
             size_t       index = 0;
             while ( index < SW_COUNT_OF( kArrEmitTemplateName ) && name != kArrEmitTemplateName[index] )
             {

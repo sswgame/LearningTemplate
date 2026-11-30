@@ -25,8 +25,7 @@ namespace sw
             /** @brief 프리로드할 에셋 경로인가 — 확장자가 있고(내장 id 가 아니고) 씬 경로가 아니다. */
             static bool isPreloadable( string_view path )
             {
-                string_view extension;
-                PathText::getExtension( path, extension );
+                const string_view extension = PathText::getExtension( path );
                 if ( extension.empty() )
                     return false;
                 return StringUtil::endsWith( path, kSceneXML, TextCase::IgnoreCase ) == false && StringUtil::endsWith( path, kSceneBin, TextCase::IgnoreCase ) == false;

@@ -210,7 +210,7 @@ namespace sw::editor
             {
                 const CatalogFileRow&                   file      = _fileList.getRows()[rowIndex];
                 const bool                              bSelected = file._assetID == _session.getAssetID();
-                const string                            fileName  = PathText::getFileNamePart( file._assetID );
+                const string                            fileName{ PathText::getFileNamePart( file._assetID ) };
                 fixed_string<constant::buffer::kMax512> label;
                 formatstring( label.data(), label.capacity(), "%###%#", fileName, file._assetID );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )

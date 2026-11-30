@@ -298,9 +298,8 @@ namespace sw
         outSiblingPath.clear();
         if ( StringUtil::endsWith( boneLODPath, kExtension ) == false )
             return;
-        const string_view stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
-        string_view       stem;
-        PathText::getFileNamePart( stemPath, stem );
+        const string_view                        stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
+        const string_view                        stem     = PathText::getFileNamePart( stemPath );
         StringBuilder<constant::buffer::kMax256> importedPath;
         importedPath.appendFormat( "%#/%#%#", stemPath, stem, Skeleton::kExtension );
         outImportedPath.assign( importedPath.view() );

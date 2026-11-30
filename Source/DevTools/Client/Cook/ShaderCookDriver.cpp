@@ -261,7 +261,7 @@ namespace sw
                 bool bAllRemoved = true;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = PathText::getFileNamePart( filePath.str() );
+                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
                     if ( FileUtil::removeFile( filePath ).has_value() )
@@ -311,7 +311,7 @@ namespace sw
                 unordered_set<string> uniqueCookedSource;
                 for ( const AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = PathText::getFileNamePart( filePath.str() );
+                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() )
                         continue;
                     const auto requestIt = mapRequest.find( fileName );

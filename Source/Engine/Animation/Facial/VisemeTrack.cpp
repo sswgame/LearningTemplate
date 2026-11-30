@@ -438,7 +438,7 @@ namespace sw
             stemStart = marker.size() - 1; // 도메인 바로 아래의 `voice/`
         else
             return {};
-        const string                             stem = PathText::removeExtension( audioPath.substr( stemStart ) );
+        const string                             stem{ PathText::removeExtension( audioPath.substr( stemStart ) ) };
         StringBuilder<constant::buffer::kMax512> pathBuilder;
         pathBuilder.appendFormat( "%#%#/%#%#", audioPath.substr( 0, prefixSize ), kTrackFolder, stem, kExtension );
         return string( pathBuilder.view() );

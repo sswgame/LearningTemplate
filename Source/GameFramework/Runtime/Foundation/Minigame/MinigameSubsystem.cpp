@@ -162,8 +162,7 @@ namespace sw
             return; // 까닭은 나열이 남겼다. 폴더가 없는 팩은 미니게임이 없다
         for ( const AssetID& assetID : listAsset )
         {
-            string_view fileName;
-            PathText::getFileNamePart( assetID.view(), fileName );
+            const string_view fileName = PathText::getFileNamePart( assetID.view() );
             outListName.push_back( string( fileName.substr( 0, fileName.size() - string_view( kMinigameSuffix ).size() ) ) );
         }
     }

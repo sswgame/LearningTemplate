@@ -38,7 +38,7 @@ namespace sw::editor
         const bool         bUnderRoot = root.empty() == false && PathText::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot );
         if ( bUnderRoot == false )
         {
-            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ PathText::getFileNamePart( folder.str() ), folder } );
+            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathText::getFileNamePart( folder.str() ) }, folder } );
             return;
         }
 
@@ -59,7 +59,7 @@ namespace sw::editor
     void ContentBrowserBreadcrumb::appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutListBreadcrumb )
     {
         const AbsolutePath child = ContentBrowserLogicInternal::makeFolderPath( childAbs );
-        inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ PathText::getFileNamePart( child.str() ), child } );
+        inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathText::getFileNamePart( child.str() ) }, child } );
     }
 } // namespace sw::editor
 

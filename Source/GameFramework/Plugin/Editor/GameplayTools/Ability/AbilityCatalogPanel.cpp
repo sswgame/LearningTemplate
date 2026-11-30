@@ -248,8 +248,7 @@ namespace sw::editor
 
     bool AbilityCatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        string_view fileName;
-        PathText::getFileNamePart( assetPath, fileName );
+        const string_view fileName = PathText::getFileNamePart( assetPath );
         return fileName == AbilityCatalogPanelInternal::kFileName;
     }
 
