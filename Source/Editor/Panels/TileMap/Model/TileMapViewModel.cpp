@@ -132,94 +132,103 @@ namespace sw::editor
         applyMapData( restored );
     }
 
-    bool TileMapViewModel::tryApplyInputSize()
+    bool TileMapViewModel::applyInputSize()
     {
-        return resize( MathUtil::max( 1, _inputWidth ), MathUtil::max( 1, _inputHeight ) );
+        return getEditRecorder().edit( "Resize Tile Map", [&]
+        {
+            return resize( MathUtil::max( 1, _inputWidth ), MathUtil::max( 1, _inputHeight ) );
+        } );
     }
 
-    bool TileMapViewModel::tryApplyInputSpawn()
+    bool TileMapViewModel::applyInputSpawn()
     {
-        if ( isInBounds( _inputSpawnX, _inputSpawnY ) == false )
+        return getEditRecorder().edit( "Set Tile Map Spawn", [&]
         {
-            _inputSpawnX = _map._spawnX;
-            _inputSpawnY = _map._spawnY;
-            _status      = SW_LOCKEY( "EditorTileMap", "SpawnOutsideStatus" );
-            return false;
-        }
-        const bool bEdited = _inputSpawnX != _map._spawnX || _inputSpawnY != _map._spawnY;
-        _map._spawnX       = _inputSpawnX;
-        _map._spawnY       = _inputSpawnY;
-        return bEdited;
+            if ( isInBounds( _inputSpawnX, _inputSpawnY ) == false )
+            {
+                _inputSpawnX = _map._spawnX;
+                _inputSpawnY = _map._spawnY;
+                _status      = SW_LOCKEY( "EditorTileMap", "SpawnOutsideStatus" );
+                return false;
+            }
+            const bool bEdited = _inputSpawnX != _map._spawnX || _inputSpawnY != _map._spawnY;
+            _map._spawnX       = _inputSpawnX;
+            _map._spawnY       = _inputSpawnY;
+            return bEdited;
+        } );
     }
 
-    bool TileMapViewModel::tryApplyToolInput( const TileMapToolInput& input )
+    bool TileMapViewModel::applyToolInput( const TileMapToolInput& input )
     {
-        if ( input._bClicked )
-            ++_strokeSerial;
-        // 스포이트로 집은 버튼을 놓기 전까지 칠하지 않는다 - 끌면 집은 값으로 지나간 칸을 덮어썼다(유니티 Tile Palette 의 Picker 는 놓을 때 끝난다).
-        if ( _bAwaitRelease )
+        return getEditRecorder().edit( "Paint Tile Map", [&]
         {
-            _bAwaitRelease = input._bButtonDown ? SW_TRUE : SW_FALSE;
-            return false;
-        }
+            if ( input._bClicked )
+                ++_strokeSerial;
+            // 스포이트로 집은 버튼을 놓기 전까지 칠하지 않는다 - 끌면 집은 값으로 지나간 칸을 덮어썼다(유니티 Tile Palette 의 Picker 는 놓을 때 끝난다).
+            if ( _bAwaitRelease )
+            {
+                _bAwaitRelease = input._bButtonDown ? SW_TRUE : SW_FALSE;
+                return false;
+            }
 
-        const int2& hoverCell = input._hoverCell;
-        bool        bEdited   = false;
-        switch ( _tool )
-        {
-            case PaintTool::Brush:
+            const int2& hoverCell = input._hoverCell;
+            bool        bEdited   = false;
+            switch ( _tool )
             {
-                if ( input._bPainting )
+                case PaintTool::Brush:
                 {
-                    // 한 프레임에 마우스가 여러 셀을 지나가도 끊기지 않게 지난 프레임에 칠한 셀에서 이번 셀까지 선분으로 칠한다.
-                    TileMapViewModel::collectLineCells( _bStrokeActive ? _lastPaintCell : hoverCell, hoverCell, _listStrokeCell );
-                    bEdited        = paintStrokeCells();
-                    _lastPaintCell = hoverCell;
+                    if ( input._bPainting )
+                    {
+                        // 한 프레임에 마우스가 여러 셀을 지나가도 끊기지 않게 지난 프레임에 칠한 셀에서 이번 셀까지 선분으로 칠한다.
+                        TileMapViewModel::collectLineCells( _bStrokeActive ? _lastPaintCell : hoverCell, hoverCell, _listStrokeCell );
+                        bEdited        = paintStrokeCells();
+                        _lastPaintCell = hoverCell;
+                    }
+                    _bStrokeActive = input._bPainting;
+                    break;
                 }
-                _bStrokeActive = input._bPainting;
-                break;
+                case PaintTool::Rect:
+                case PaintTool::Line:
+                {
+                    if ( input._bClicked )
+                    {
+                        _dragStartCell = hoverCell;
+                        _bDragActive   = SW_TRUE;
+                    }
+                    if ( _bDragActive && input._bButtonDown == false )
+                    {
+                        _bDragActive = SW_FALSE;
+                        if ( _tool == PaintTool::Rect )
+                            TileMapViewModel::collectRectCells( _dragStartCell, hoverCell, _map._width, _map._height, _listStrokeCell );
+                        else
+                            TileMapViewModel::collectLineCells( _dragStartCell, hoverCell, _listStrokeCell );
+                        bEdited = paintStrokeCells();
+                    }
+                    break;
+                }
+                case PaintTool::Fill:
+                {
+                    if ( input._bClicked && isInBounds( hoverCell._x, hoverCell._y ) )
+                    {
+                        collectCellValues( _listCellValue );
+                        TileMapViewModel::collectFloodFillCells( _listCellValue, _map._width, _map._height, hoverCell, _listStrokeCell );
+                        bEdited = paintStrokeCells();
+                    }
+                    break;
+                }
+                case PaintTool::Picker:
+                {
+                    if ( input._bClicked && isInBounds( hoverCell._x, hoverCell._y ) )
+                    {
+                        pickCell( hoverCell._x, hoverCell._y );
+                        _tool          = PaintTool::Brush; // 유니티 Tile Palette 처럼 집은 뒤에는 칠한다
+                        _bAwaitRelease = input._bButtonDown ? SW_TRUE : SW_FALSE;
+                    }
+                    break;
+                }
             }
-            case PaintTool::Rect:
-            case PaintTool::Line:
-            {
-                if ( input._bClicked )
-                {
-                    _dragStartCell = hoverCell;
-                    _bDragActive   = SW_TRUE;
-                }
-                if ( _bDragActive && input._bButtonDown == false )
-                {
-                    _bDragActive = SW_FALSE;
-                    if ( _tool == PaintTool::Rect )
-                        TileMapViewModel::collectRectCells( _dragStartCell, hoverCell, _map._width, _map._height, _listStrokeCell );
-                    else
-                        TileMapViewModel::collectLineCells( _dragStartCell, hoverCell, _listStrokeCell );
-                    bEdited = paintStrokeCells();
-                }
-                break;
-            }
-            case PaintTool::Fill:
-            {
-                if ( input._bClicked && isInBounds( hoverCell._x, hoverCell._y ) )
-                {
-                    collectCellValues( _listCellValue );
-                    TileMapViewModel::collectFloodFillCells( _listCellValue, _map._width, _map._height, hoverCell, _listStrokeCell );
-                    bEdited = paintStrokeCells();
-                }
-                break;
-            }
-            case PaintTool::Picker:
-            {
-                if ( input._bClicked && isInBounds( hoverCell._x, hoverCell._y ) )
-                {
-                    pickCell( hoverCell._x, hoverCell._y );
-                    _tool          = PaintTool::Brush; // 유니티 Tile Palette 처럼 집은 뒤에는 칠한다
-                    _bAwaitRelease = input._bButtonDown ? SW_TRUE : SW_FALSE;
-                }
-                break;
-            }
-        }
-        return bEdited;
+            return bEdited;
+        } );
     }
 
     bool TileMapViewModel::paintStrokeCells()
@@ -348,47 +357,56 @@ namespace sw::editor
         }
     }
 
-    bool TileMapViewModel::tryAddDataLayer( string_view name, int32 defaultValue )
+    bool TileMapViewModel::addDataLayer( string_view name, int32 defaultValue )
     {
-        // 빈 이름 · 겹치는 이름은 맵이 거절한다 — 읽기도 같은 규칙으로 거절하므로 저장할 수 없는 맵을 만들지 않는다.
-        if ( _map.addDataLayer( name, defaultValue ) == false )
+        return getEditRecorder().edit( "Add Tile Map Data Layer", [&]
         {
-            _status = SW_LOCKEY( "EditorTileMap", "DataLayerRejectedStatus" );
-            return false;
-        }
-        _layer          = PaintLayer::Data;
-        _dataLayerIndex = static_cast<int32>( _map._listDataLayer.size() ) - 1;
-        return true;
+            // 빈 이름 · 겹치는 이름은 맵이 거절한다 — 읽기도 같은 규칙으로 거절하므로 저장할 수 없는 맵을 만들지 않는다.
+            if ( _map.addDataLayer( name, defaultValue ) == false )
+            {
+                _status = SW_LOCKEY( "EditorTileMap", "DataLayerRejectedStatus" );
+                return false;
+            }
+            _layer          = PaintLayer::Data;
+            _dataLayerIndex = static_cast<int32>( _map._listDataLayer.size() ) - 1;
+            return true;
+        } );
     }
 
-    bool TileMapViewModel::tryRemoveSelectedDataLayer()
+    bool TileMapViewModel::removeSelectedDataLayer()
     {
-        if ( _layer != PaintLayer::Data || _dataLayerIndex < 0 || static_cast<size_t>( _dataLayerIndex ) >= _map._listDataLayer.size() )
-            return false;
-        _map._listDataLayer.erase( _map._listDataLayer.begin() + _dataLayerIndex );
-        _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._listDataLayer.size() ) - 1 );
-        if ( _dataLayerIndex < 0 )
+        return getEditRecorder().edit( "Remove Tile Map Data Layer", [&]
         {
-            _layer          = PaintLayer::Flag;
-            _dataLayerIndex = 0;
-        }
-        return true;
+            if ( _layer != PaintLayer::Data || _dataLayerIndex < 0 || static_cast<size_t>( _dataLayerIndex ) >= _map._listDataLayer.size() )
+                return false;
+            _map._listDataLayer.erase( _map._listDataLayer.begin() + _dataLayerIndex );
+            _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._listDataLayer.size() ) - 1 );
+            if ( _dataLayerIndex < 0 )
+            {
+                _layer          = PaintLayer::Flag;
+                _dataLayerIndex = 0;
+            }
+            return true;
+        } );
     }
 
-    bool TileMapViewModel::tryUseTileSetInput()
+    bool TileMapViewModel::useTileSetInput()
     {
-        const string path = _tileSetBuffer.c_str();
-        if ( path == _map._tileSetPath )
-            return false;
-        // 런타임과 같은 공유 캐시의 한 벌로 읽어 본다(쥐지 않는다).
-        if ( path.empty() == false && SharedAssetCache<TileSetAsset>::acquire( path ).snapshot() == nullptr )
+        return getEditRecorder().edit( "Set Tile Set", [&]
         {
-            _status = SW_LOCKEYFORMAT( "EditorTileMap", "TileSetReadFailed", TextArgumentList().addText( "path", path ) );
-            return false;
-        }
-        _map._tileSetPath = path;
-        refreshTileSet();
-        return true;
+            const string path = _tileSetBuffer.c_str();
+            if ( path == _map._tileSetPath )
+                return false;
+            // 런타임과 같은 공유 캐시의 한 벌로 읽어 본다(쥐지 않는다).
+            if ( path.empty() == false && SharedAssetCache<TileSetAsset>::acquire( path ).snapshot() == nullptr )
+            {
+                _status = SW_LOCKEYFORMAT( "EditorTileMap", "TileSetReadFailed", TextArgumentList().addText( "path", path ) );
+                return false;
+            }
+            _map._tileSetPath = path;
+            refreshTileSet();
+            return true;
+        } );
     }
 
     uint32 TileMapViewModel::countSelectedFlagCells() const
@@ -595,28 +613,31 @@ namespace sw::editor
         return true;
     }
 
-    bool TileMapViewModel::tryPaintEdgeWarp( int32 edge )
+    bool TileMapViewModel::paintEdgeWarp( int32 edge )
     {
-        const bool bInvalidEdgeTarget = edge < 0 || edge >= kEdgeCount || _arrEdgePreset[edge]._target.empty();
-        if ( bInvalidEdgeTarget )
-            return false;
-
-        const EdgeWarpPreset& preset                   = _arrEdgePreset[edge];
-        const int32           lastX                    = _map._width - 1;
-        const int32           lastY                    = _map._height - 1;
-        const int2            arrCorner[kEdgeCount][2] = {
-            {    int2{ 0, 0 },     int2{ lastX, 0 }},
-            {int2{ lastX, 0 }, int2{ lastX, lastY }},
-            {int2{ 0, lastY }, int2{ lastX, lastY }},
-            {    int2{ 0, 0 },     int2{ 0, lastY }},
-        };
-        TileMapViewModel::collectRectCells( arrCorner[edge][0], arrCorner[edge][1], _map._width, _map._height, _listStrokeCell );
-        bool bEdited = false;
-        for ( const int2& cell : _listStrokeCell )
+        return getEditRecorder().edit( "Paint Tile Map Edge", [&]
         {
-            bEdited = paintWarp( cell._x, cell._y, preset._target.c_str(), preset._tileX, preset._tileY ) || bEdited;
-        }
-        return bEdited;
+            const bool bInvalidEdgeTarget = edge < 0 || edge >= kEdgeCount || _arrEdgePreset[edge]._target.empty();
+            if ( bInvalidEdgeTarget )
+                return false;
+
+            const EdgeWarpPreset& preset                   = _arrEdgePreset[edge];
+            const int32           lastX                    = _map._width - 1;
+            const int32           lastY                    = _map._height - 1;
+            const int2            arrCorner[kEdgeCount][2] = {
+                {    int2{ 0, 0 },     int2{ lastX, 0 }},
+                {int2{ lastX, 0 }, int2{ lastX, lastY }},
+                {int2{ 0, lastY }, int2{ lastX, lastY }},
+                {    int2{ 0, 0 },     int2{ 0, lastY }},
+            };
+            TileMapViewModel::collectRectCells( arrCorner[edge][0], arrCorner[edge][1], _map._width, _map._height, _listStrokeCell );
+            bool bEdited = false;
+            for ( const int2& cell : _listStrokeCell )
+            {
+                bEdited = paintWarp( cell._x, cell._y, preset._target.c_str(), preset._tileX, preset._tileY ) || bEdited;
+            }
+            return bEdited;
+        } );
     }
 
     bool TileMapViewModel::paintWarp( int32 x, int32 y, const utf8* pTargetMap, int32 targetX, int32 targetY )
@@ -785,72 +806,15 @@ namespace sw::editor
         return EditorToolAssetCommands::hasToolDocument( path );
     }
 
-    void TileMapViewModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& TileMapViewModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
-    }
-
-    // 편집 연산 — 본문이 바꿨으면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). View 는 연산만 부른다.
-    bool TileMapViewModel::applyInputSize()
-    {
-        if ( tryApplyInputSize() == false )
-            return false;
-        recordDocumentEdit( "Resize Tile Map" );
-        return true;
-    }
-
-    bool TileMapViewModel::applyInputSpawn()
-    {
-        if ( tryApplyInputSpawn() == false )
-            return false;
-        recordDocumentEdit( "Set Tile Map Spawn" );
-        return true;
-    }
-
-    bool TileMapViewModel::applyToolInput( const TileMapToolInput& input )
-    {
-        if ( tryApplyToolInput( input ) == false )
-            return false;
-        recordDocumentEdit( "Paint Tile Map" );
-        return true;
-    }
-
-    bool TileMapViewModel::paintEdgeWarp( int32 edge )
-    {
-        if ( tryPaintEdgeWarp( edge ) == false )
-            return false;
-        recordDocumentEdit( "Paint Tile Map Edge" );
-        return true;
-    }
-
-    bool TileMapViewModel::addDataLayer( string_view name, int32 defaultValue )
-    {
-        if ( tryAddDataLayer( name, defaultValue ) == false )
-            return false;
-        recordDocumentEdit( "Add Tile Map Data Layer" );
-        return true;
-    }
-
-    bool TileMapViewModel::removeSelectedDataLayer()
-    {
-        if ( tryRemoveSelectedDataLayer() == false )
-            return false;
-        recordDocumentEdit( "Remove Tile Map Data Layer" );
-        return true;
-    }
-
-    bool TileMapViewModel::useTileSetInput()
-    {
-        if ( tryUseTileSetInput() == false )
-            return false;
-        recordDocumentEdit( "Set Tile Set" );
-        return true;
+        return *_pEditRecorder;
     }
 
     void TileMapViewModel::commitName()
     {
-        recordDocumentEdit( "Edit Tile Map Name" );
+        getEditRecorder().notifyEdited( "Edit Tile Map Name" );
     }
 
     void TileMapViewModel::collectLineCells( const int2& from, const int2& to, vector<int2>& outListCell )

@@ -221,18 +221,10 @@ namespace sw::editor
 
     private:
         /**
-         * @brief 문서를 고쳤음을 알립니다 — 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 부른다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
+         * @brief 편집 알림 창구입니다 — `edit( 라벨, 본체 )` 로 고치면 바뀐 때만 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
+         * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
          */
-        void recordDocumentEdit( string_view label ) const;
-        /** @brief 편집 연산의 본문입니다 — 알리지 않는다(공개 연산이 성공하면 알린다). */
-        [[nodiscard]] bool tryApplyInputSize();
-        [[nodiscard]] bool tryApplyInputSpawn();
-        [[nodiscard]] bool tryApplyToolInput( const TileMapToolInput& input );
-        [[nodiscard]] bool tryPaintEdgeWarp( int32 edge );
-        [[nodiscard]] bool tryAddDataLayer( string_view name, int32 defaultValue );
-        [[nodiscard]] bool tryRemoveSelectedDataLayer();
-        [[nodiscard]] bool tryUseTileSetInput();
+        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 맵 크기를 바꿉니다. 겹치는 칸 · 안에 남는 워프를 지키고 스폰을 맵 안으로 옮깁니다(유니티 · Godot 의 맵 크기 바꾸기와 같다). 범위를 넘거나 크기가 그대로면 false 입니다. */
         bool resize( int32 width, int32 height );
         /** @brief 새 맵(`kNewMapSide`)으로 시작합니다. 경로 칸은 그대로입니다. */
