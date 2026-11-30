@@ -16,8 +16,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
+#include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageTable.h"
-#include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/NetProtocol.h"
 
 #include "Engine/Scene/SceneSubLevelCapture.h"
@@ -95,7 +95,7 @@ namespace sw
     private:
         vector<MinigameNetEntry> _listEntry;
         vector<Pending>          _listPending;
-        vector<int32>            _listJoiningConnection;
+        NetJoiningPeers          _joining; ///< 지난 보내기 뒤 월드에 들어온 연결(목록을 비었어도 한 번 받는다)
         NetMessageWriter         _writer;
         INetPeers*               _pPeers;
         IDAllocator<uint32>      _entryIDAllocator;

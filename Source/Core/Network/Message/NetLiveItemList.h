@@ -22,6 +22,30 @@ namespace sw
     };
 
     /**
+     * @class NetJoiningPeers
+     * @brief 지난 보내기 뒤 월드에 들어와 지금 상태를 처음부터 받을 연결의 목록입니다. 같은 연결은 한 번만 든다.
+     * @details 시작 · 끝을 따로 보내는 키트는 `NetLiveItemList` 안에서 쓰고, 목록 전부를 한 메시지로 보내는 서버(`MinigameReplicationServer`)는 이것만 든다.
+     */
+    class NetJoiningPeers
+    {
+    public:
+        void onPeerEnteredWorld( int32 connectionID )
+        {
+            if ( VectorUtil::contains( _listConnection, connectionID ) == false )
+                _listConnection.push_back( connectionID );
+        }
+        /** @brief 아직 받지 못한 채 떠난 연결을 뺍니다. */
+        void onPeerLeftWorld( int32 connectionID ) { (void)VectorUtil::removeFirst( _listConnection, connectionID ); }
+        void clear() { _listConnection.clear(); }
+
+        [[nodiscard]] bool   empty() const { return _listConnection.empty(); }
+        const vector<int32>& getConnections() const { return _listConnection; }
+
+    private:
+        vector<int32> _listConnection{};
+    };
+
+    /**
      * @class NetLiveItemList
      * @brief 서버가 시작을 보냈고 아직 끝을 보내지 않은 항목 @p TItem 의 목록과, 다음 `update` 에서 그 시작을 처음부터 받을 연결의 목록입니다.
      * @code
@@ -40,18 +64,14 @@ namespace sw
         void reset()
         {
             _listItem.clear();
-            _listJoining.clear();
+            _joining.clear();
         }
 
         /** @brief 다음 `update` 에서 살아 있는 항목의 시작을 그 연결에 보냅니다. 같은 연결은 한 번만 든다. */
-        void onPeerEnteredWorld( int32 connectionID )
-        {
-            if ( VectorUtil::contains( _listJoining, connectionID ) == false )
-                _listJoining.push_back( connectionID );
-        }
+        void onPeerEnteredWorld( int32 connectionID ) { _joining.onPeerEnteredWorld( connectionID ); }
 
         /** @brief 아직 시작을 받지 못한 채 떠난 연결을 뺍니다. */
-        void onPeerLeftWorld( int32 connectionID ) { VectorUtil::removeFirst( _listJoining, connectionID ); }
+        void onPeerLeftWorld( int32 connectionID ) { _joining.onPeerLeftWorld( connectionID ); }
 
         /** @brief 시작을 보낸 새 항목을 더합니다. `update` 의 @p sendNew 안에서 부른다. */
         void add( const TItem& item ) { _listItem.push_back( item ); }
@@ -78,13 +98,13 @@ namespace sw
                 _listItem.erase( _listItem.begin() + static_cast<std::ptrdiff_t>( index - 1 ) );
             }
             NetLateJoinSendCount count{};
-            if ( _listJoining.empty() == false )
+            if ( _joining.empty() == false )
             {
                 for ( const TItem& item : _listItem )
                 {
                     if ( writeJoinStart( item ) == false )
                         continue;
-                    for ( const int32 connectionID : _listJoining )
+                    for ( const int32 connectionID : _joining.getConnections() )
                     {
                         if ( writer.sendMessage( peers, connectionID ) )
                             ++count._sentCount;
@@ -92,14 +112,14 @@ namespace sw
                             ++count._rejectedCount;
                     }
                 }
-                _listJoining.clear();
+                _joining.clear();
             }
             sendNew();
             return count;
         }
 
     private:
-        vector<TItem> _listItem{};
-        vector<int32> _listJoining{}; ///< 이번 갱신 사이에 월드에 들어온 연결
+        vector<TItem>   _listItem{};
+        NetJoiningPeers _joining{}; ///< 이번 갱신 사이에 월드에 들어온 연결
     };
 } // namespace sw
