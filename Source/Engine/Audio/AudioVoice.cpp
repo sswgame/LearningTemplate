@@ -96,7 +96,7 @@ namespace sw
         , _fadeStep{ 0.0f }
         , _fadeDelayFrames{ 0 }
         , _startDelayFrames{ 0 }
-        , _bLoop{ SW_FALSE }
+        , _loopMode{ LoopMode::Once }
         , _bFinished{ SW_FALSE }
         , _bPaused{ SW_FALSE }
         , _bStopAtFade{ SW_FALSE }
@@ -107,12 +107,13 @@ namespace sw
     {
     }
 
-    void AudioVoice::start( shared_ptr<const AudioClipData> pClip, bool bLoop, uint32 startDelayFrames, bool bRampIn, uint64 graphSeed )
+    void AudioVoice::start( shared_ptr<const AudioClipData> pClip, LoopMode loopMode, uint32 startDelayFrames, bool bRampIn, uint64 graphSeed )
     {
+        SW_ASSERT( loopMode != LoopMode::PingPong );
         reset();
         _bRampIn          = bRampIn ? SW_TRUE : SW_FALSE;
         _pClip            = std::move( pClip );
-        _bLoop            = bLoop ? SW_TRUE : SW_FALSE;
+        _loopMode         = loopMode;
         _startDelayFrames = startDelayFrames;
         _bFinished        = ( _pClip == nullptr || _pClip->_frameCount == 0 ) ? SW_TRUE : SW_FALSE;
         if ( _bFinished == SW_TRUE )
@@ -377,7 +378,7 @@ namespace sw
             const float32 fraction = static_cast<float32>( position - static_cast<float64>( index ) );
             uint32        next     = index + 1;
             if ( next >= clipFrames )
-                next = _bLoop == SW_TRUE ? 0u : index;
+                next = _loopMode == LoopMode::Loop ? 0u : index;
 
             float32 left{ 0.0f };
             float32 right{ 0.0f };
@@ -389,7 +390,7 @@ namespace sw
             position += rate;
             if ( position >= clipFrames64 )
             {
-                if ( _bLoop == SW_FALSE )
+                if ( _loopMode == LoopMode::Once )
                 {
                     _bFinished   = SW_TRUE;
                     outActiveEnd = frameIndex + 1;
@@ -447,7 +448,7 @@ namespace sw
         _position                = MathUtil::max( 0.0, clipFrame );
         if ( _position < clipFrames )
             return;
-        if ( _bLoop == SW_FALSE )
+        if ( _loopMode == LoopMode::Once )
         {
             _bFinished = SW_TRUE;
             return;
@@ -463,7 +464,7 @@ namespace sw
         _position += _rate * static_cast<float64>( frameCount );
         if ( _position < clipFrames )
             return;
-        if ( _bLoop == SW_FALSE )
+        if ( _loopMode == LoopMode::Once )
         {
             _bFinished = SW_TRUE;
             return;

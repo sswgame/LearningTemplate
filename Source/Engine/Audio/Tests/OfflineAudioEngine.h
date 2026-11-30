@@ -46,7 +46,7 @@ namespace sw::test
             AudioEventDef event;
             event._name           = hashed_string( kLoopEvent );
             event._bus            = hashed_string( AudioMixerDef::kBusSFX );
-            event._bLoop          = SW_TRUE;
+            event._loopMode       = LoopMode::Loop;
             event._fadeOutSeconds = 0.0f;
             event._listClip.push_back( clip );
             AudioEventLibrary library;

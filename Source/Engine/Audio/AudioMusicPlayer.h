@@ -14,6 +14,7 @@
 
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioPublishedState.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -35,7 +36,7 @@ namespace sw
         int32          _layer{ constant::invalid_index::kInt32 };   ///< 레이어 번호다(-1 = 스팅어, 게인을 따라가지 않는다).
         float32        _gain{ 1.0f };                               ///< 시작 레이어 게인(선형)
         float32        _fadeInSeconds{ 0.0f };
-        bool           _bLoop{ SW_FALSE };
+        LoopMode       _loopMode{ LoopMode::Once };
     };
 } // namespace sw
 

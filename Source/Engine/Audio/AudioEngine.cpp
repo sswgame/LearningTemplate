@@ -860,7 +860,7 @@ namespace sw
         pSlot->_pan              = command._clipParams._pan;
         pSlot->_pitchRatio       = AudioMath::semitonesToRatio( command._clipParams._pitchSemitones );
         pSlot->_fadeInSeconds    = command._clipParams._fadeInSeconds;
-        pSlot->_bLoop            = command._clipParams._bLoop;
+        pSlot->_loopMode         = command._clipParams._loopMode;
         pSlot->_emitterID        = command._clipParams._emitterID;
         pSlot->_attenuationName  = command._clipParams._attenuation;
         pSlot->_attenuationIndex = resolveAttenuationIndex( command._clipParams._attenuation );
@@ -1085,7 +1085,7 @@ namespace sw
         pSlot->_fadeInSeconds   = request._fadeInSeconds;
         pSlot->_priority        = kMusicVoicePriority;
         pSlot->_virtualMode     = AudioVirtualMode::KeepReal; // 박을 지키려면 가상으로 빠지지 않는다
-        pSlot->_bLoop           = request._bLoop;
+        pSlot->_loopMode        = request._loopMode;
         pSlot->_bPausedRequest  = _musicPlayer.isPauseRequested(); // 멈춘 음악에 예약한 구간은 이어 낼 때 함께 흐른다
         pSlot->_bWaitingForClip = true;
         startWaitingVoice( *pSlot );
@@ -1191,7 +1191,7 @@ namespace sw
             else
                 skipFrames = static_cast<float64>( _musicFrameCount - slot._startFrame ) * static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
         }
-        slot._voice.start( std::move( pClip ), slot._bLoop, delay, bScheduled == false, graphSeed );
+        slot._voice.start( std::move( pClip ), slot._loopMode, delay, bScheduled == false, graphSeed );
         if ( skipFrames > 0.0 )
             slot._voice.setPosition( skipFrames );
         slot._voice.setPaused( slot._bPausedRequest || isBusHeldByGamePause( slot._busIndex ) );
@@ -1503,7 +1503,7 @@ namespace sw
                     ++status._voiceCount;
                     status._virtualVoiceCount += slot._bVirtual ? 1u : 0u;
                     const AudioClipData* pClip           = slot._voice.getClip();
-                    const bool           bClipEndUnknown = slot._bLoop || pClip == nullptr || pClip->_sampleRate == 0;
+                    const bool           bClipEndUnknown = slot._loopMode == LoopMode::Loop || pClip == nullptr || pClip->_sampleRate == 0;
                     if ( bClipEndUnknown )
                     {
                         bUnknownEnd = true;
@@ -1837,7 +1837,7 @@ namespace sw
             pSlot->_fadeInSeconds    = event._fadeInSeconds;
             pSlot->_priority         = event._priority;
             pSlot->_virtualMode      = event._virtual;
-            pSlot->_bLoop            = event._bLoop;
+            pSlot->_loopMode         = event._loopMode;
             pSlot->_bWaitingForClip  = true;
             startWaitingVoice( *pSlot );
             // 자막은 버려지지 않고 보이스를 얻은 클립만 낸다 — 쿨다운 · 상한으로 버린 재생은 위에서 이미 돌아갔다.

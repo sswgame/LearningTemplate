@@ -17,6 +17,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -74,8 +75,8 @@ namespace sw
         uint32 _beatsPerBar{ 0 };
         PROPERTY( Min = 1, Tooltip = "Length in bars" )
         uint32 _bars{ 4 };
-        PROPERTY( Tooltip = "Loops until a transition; otherwise moves to _next at the end" )
-        bool _bLoop{ SW_TRUE };
+        PROPERTY( Tooltip = "Loop repeats until a transition; Once moves to _next at the end; PingPong is rejected" )
+        LoopMode _loopMode{ LoopMode::Loop };
     };
 } // namespace sw
 

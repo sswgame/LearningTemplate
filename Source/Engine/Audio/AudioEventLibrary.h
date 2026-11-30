@@ -18,6 +18,7 @@
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -179,8 +180,8 @@ namespace sw
         AudioStealPolicy _steal{ AudioStealPolicy::Oldest };
         PROPERTY( Tooltip = "What to do when inaudible or out of real voices" )
         AudioVirtualMode _virtual{ AudioVirtualMode::Virtualize };
-        PROPERTY( Tooltip = "Loop until stopped" )
-        bool _bLoop{ SW_FALSE };
+        PROPERTY( Tooltip = "At the end: stop (Once) or repeat from the start until stopped (Loop); PingPong is rejected" )
+        LoopMode _loopMode{ LoopMode::Once };
         PROPERTY( Tooltip = "Random container avoids repeating the previous clip" )
         bool _bAvoidRepeat{ true };
     };

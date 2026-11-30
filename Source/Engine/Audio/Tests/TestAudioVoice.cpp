@@ -110,11 +110,11 @@ SW_TEST_CASE( AudioVoiceTest, MissingOrEmptyClipFinishesAtStart )
     SW_EXPECT_FALSE( voice.isActive() );
     SW_EXPECT_FALSE( voice.isFinished() );
 
-    voice.start( shared_ptr<const AudioClipData>{}, false, 0, true, 0 );
+    voice.start( shared_ptr<const AudioClipData>{}, LoopMode::Once, 0, true, 0 );
     SW_EXPECT_TRUE( voice.isFinished() );
     SW_EXPECT_FALSE( voice.isActive() );
 
-    voice.start( Util::makeClip( vector<float32>{}, 2 ), true, 0, true, 0 );
+    voice.start( Util::makeClip( vector<float32>{}, 2 ), LoopMode::Loop, 0, true, 0 );
     SW_EXPECT_TRUE( voice.isFinished() );
     SW_EXPECT_FALSE( voice.isActive() );
 }
@@ -125,7 +125,7 @@ SW_TEST_CASE( AudioVoiceTest, RampInStartsFromZero )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, true, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, true, 0 );
 
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
@@ -144,7 +144,7 @@ SW_TEST_CASE( AudioVoiceTest, NoRampAppliesTheTargetFromTheFirstSample )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     voice.setTarget( 0.5f, Util::makeCenter(), AudioChannelLayout::Stereo );
     buffer.clear( AudioBlockView::kBlockFrameCount );
     voice.mix( buffer.makeView( AudioBlockView::kBlockFrameCount ) );
@@ -158,7 +158,7 @@ SW_TEST_CASE( AudioVoiceTest, VolumeChangeRampsAcrossTheBlock )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     Util::mixCenter( voice, buffer );
 
     voice.setTarget( 0.0f, Util::makeCenter(), AudioChannelLayout::Stereo );
@@ -175,7 +175,7 @@ SW_TEST_CASE( AudioVoiceTest, MonoCenterIsEqualPower )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeClip( vector<float32>( 2048, 1.0f ), 1 ), false, 0, false, 0 );
+    voice.start( Util::makeClip( vector<float32>( 2048, 1.0f ), 1 ), LoopMode::Once, 0, false, 0 );
     Util::mixCenter( voice, buffer );
     SW_EXPECT_NEAR( MathUtil::kInvSqrt2, Util::getLeft( buffer )[0], Util::kTolerance );
     SW_EXPECT_NEAR( MathUtil::kInvSqrt2, Util::getRight( buffer )[0], Util::kTolerance );
@@ -187,7 +187,7 @@ SW_TEST_CASE( AudioVoiceTest, StereoSourceBalance )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
 
     voice.setTarget( 1.0f, AudioPanDirection::makeStereoPan( -0.5f ), AudioChannelLayout::Stereo );
     buffer.clear( AudioBlockView::kBlockFrameCount );
@@ -196,7 +196,7 @@ SW_TEST_CASE( AudioVoiceTest, StereoSourceBalance )
     SW_EXPECT_NEAR( 0.5f, Util::getRight( buffer )[0], Util::kTolerance );
 
     AudioVoice hardRight;
-    hardRight.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    hardRight.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     AudioPanDirection direction = AudioPanDirection::makeStereoPan( 1.0f );
     direction._right            = 5.0f;
     hardRight.setTarget( 1.0f, direction, AudioChannelLayout::Stereo );
@@ -212,7 +212,7 @@ SW_TEST_CASE( AudioVoiceTest, StereoSourceUsesOnlyTheFrontPairInSurround )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Surround51 );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     voice.setTarget( 1.0f, Util::makeCenter(), AudioChannelLayout::Surround51 );
     buffer.clear( AudioBlockView::kBlockFrameCount );
     const AudioBlockView view = buffer.makeView( AudioBlockView::kBlockFrameCount );
@@ -231,7 +231,7 @@ SW_TEST_CASE( AudioVoiceTest, BinauralLayoutLeavesStereoSourcesAlone )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Binaural );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 0.5f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 0.5f ), LoopMode::Once, 0, false, 0 );
     AudioPanDirection direction = Util::makeCenter();
     direction._mode             = AudioPanMode::Surround;
     voice.setTarget( 1.0f, direction, AudioChannelLayout::Binaural );
@@ -247,7 +247,7 @@ SW_TEST_CASE( AudioVoiceTest, StartDelay )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 100, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 100, false, 0 );
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
     SW_EXPECT_NEAR( 0.0f, pLeft[99], 0.0f );
@@ -255,7 +255,7 @@ SW_TEST_CASE( AudioVoiceTest, StartDelay )
     SW_EXPECT_NEAR( 156.0, voice.getPosition(), 0.0 );
 
     AudioVoice longDelay;
-    longDelay.start( Util::makeConstantStereo( 2048, 1.0f ), false, AudioBlockView::kBlockFrameCount + 44u, false, 0 );
+    longDelay.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, AudioBlockView::kBlockFrameCount + 44u, false, 0 );
     Util::mixCenter( longDelay, buffer );
     SW_EXPECT_NEAR( 0.0f, pLeft[AudioBlockView::kBlockFrameCount - 1u], 0.0f );
     SW_EXPECT_NEAR( 0.0, longDelay.getPosition(), 0.0 );
@@ -271,7 +271,7 @@ SW_TEST_CASE( AudioVoiceTest, NonLoopingVoiceEndsAtTheLastFrame )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 10, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 10, 1.0f ), LoopMode::Once, 0, false, 0 );
     SW_EXPECT_TRUE( voice.isActive() );
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
@@ -291,7 +291,7 @@ SW_TEST_CASE( AudioVoiceTest, LoopingVoiceWraps )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeStereoFrom( { 0.0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f } ), true, 0, false, 0 );
+    voice.start( Util::makeStereoFrom( { 0.0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f } ), LoopMode::Loop, 0, false, 0 );
     Util::mixCenter( voice, buffer );
     SW_EXPECT_FALSE( voice.isFinished() );
     SW_EXPECT_NEAR( static_cast<float64>( AudioBlockView::kBlockFrameCount % 10u ), voice.getPosition(), 0.000001 );
@@ -308,7 +308,7 @@ SW_TEST_CASE( AudioVoiceTest, FractionalRateInterpolates )
     const float32* pLeft = Util::getLeft( buffer );
 
     AudioVoice once;
-    once.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), false, 0, false, 0 );
+    once.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Once, 0, false, 0 );
     once.setPlaybackRate( 0.5 );
     Util::mixCenter( once, buffer );
     SW_EXPECT_NEAR( 0.5f, pLeft[1], Util::kTolerance );
@@ -317,14 +317,14 @@ SW_TEST_CASE( AudioVoiceTest, FractionalRateInterpolates )
     SW_EXPECT_TRUE( once.isFinished() );
 
     AudioVoice loop;
-    loop.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), true, 0, false, 0 );
+    loop.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Loop, 0, false, 0 );
     loop.setPlaybackRate( 0.5 );
     Util::mixCenter( loop, buffer );
     SW_EXPECT_NEAR( 1.5f, pLeft[7], Util::kTolerance ); // 3 과 첫 프레임 0 의 가운데
     SW_EXPECT_NEAR( 0.0f, pLeft[8], Util::kTolerance );
 
     AudioVoice fast;
-    fast.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), false, 0, false, 0 );
+    fast.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Once, 0, false, 0 );
     fast.setPlaybackRate( 2.0 );
     Util::mixCenter( fast, buffer );
     SW_EXPECT_NEAR( 2.0f, pLeft[1], Util::kTolerance );
@@ -340,7 +340,7 @@ SW_TEST_CASE( AudioVoiceTest, SetPositionBoundaries )
     SW_EXPECT_NEAR( 0.0, empty.getPosition(), 0.0 );
 
     AudioVoice loop;
-    loop.start( Util::makeConstantStereo( 10, 1.0f ), true, 0, false, 0 );
+    loop.start( Util::makeConstantStereo( 10, 1.0f ), LoopMode::Loop, 0, false, 0 );
     loop.setPosition( -3.0 );
     SW_EXPECT_NEAR( 0.0, loop.getPosition(), 0.0 );
     loop.setPosition( 9.5 );
@@ -352,7 +352,7 @@ SW_TEST_CASE( AudioVoiceTest, SetPositionBoundaries )
     SW_EXPECT_FALSE( loop.isFinished() );
 
     AudioVoice once;
-    once.start( Util::makeConstantStereo( 10, 1.0f ), false, 0, false, 0 );
+    once.start( Util::makeConstantStereo( 10, 1.0f ), LoopMode::Once, 0, false, 0 );
     once.setPosition( 9.5 );
     SW_EXPECT_FALSE( once.isFinished() );
     once.setPosition( 10.0 );
@@ -365,7 +365,7 @@ SW_TEST_CASE( AudioVoiceTest, ZeroLengthFadeIsImmediate )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     voice.setFade( 0.5f, 0, 0, false );
     SW_EXPECT_NEAR( 0.5f, voice.getFadeTarget(), 0.0f );
     SW_EXPECT_NEAR( 1.0f, voice.getFadeGain(), 0.0f ); // 다음 믹스 전에는 그대로다
@@ -384,7 +384,7 @@ SW_TEST_CASE( AudioVoiceTest, FadeIsLinearAfterItsDelay )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     voice.setFade( 0.0f, 100, 5, false );
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
@@ -409,7 +409,7 @@ SW_TEST_CASE( AudioVoiceTest, FadeOutStopsTheVoice )
     const float32* pLeft = Util::getLeft( buffer );
 
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), true, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Loop, 0, false, 0 );
     voice.setFade( 0.0f, 10, 0, true );
     Util::mixCenter( voice, buffer );
     SW_EXPECT_TRUE( voice.isFinished() );
@@ -418,7 +418,7 @@ SW_TEST_CASE( AudioVoiceTest, FadeOutStopsTheVoice )
     SW_EXPECT_TRUE( voice.getPosition() <= 11.0 );
 
     AudioVoice atTarget;
-    atTarget.start( Util::makeConstantStereo( 2048, 1.0f ), true, 0, false, 0 );
+    atTarget.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Loop, 0, false, 0 );
     atTarget.setFade( 1.0f, 100, 0, true );
     Util::mixCenter( atTarget, buffer );
     SW_EXPECT_TRUE( atTarget.isFinished() );
@@ -432,7 +432,7 @@ SW_TEST_CASE( AudioVoiceTest, PauseHoldsThePosition )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeStereoFrom( vector<float32>( 2048, 1.0f ) ), false, 0, false, 0 );
+    voice.start( Util::makeStereoFrom( vector<float32>( 2048, 1.0f ) ), LoopMode::Once, 0, false, 0 );
     voice.setPaused( true );
     SW_EXPECT_TRUE( voice.isPaused() );
     Util::mixCenter( voice, buffer );
@@ -450,7 +450,7 @@ SW_TEST_CASE( AudioVoiceTest, PauseHoldsThePosition )
 SW_TEST_CASE( AudioVoiceTest, VirtualAdvanceMovesThePosition )
 {
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 100, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 100, 1.0f ), LoopMode::Once, 0, false, 0 );
     voice.setPlaybackRate( 2.0 );
     voice.advanceVirtual( 30 );
     SW_EXPECT_NEAR( 60.0, voice.getPosition(), 0.0 );
@@ -459,13 +459,13 @@ SW_TEST_CASE( AudioVoiceTest, VirtualAdvanceMovesThePosition )
     SW_EXPECT_TRUE( voice.isFinished() );
 
     AudioVoice loop;
-    loop.start( Util::makeConstantStereo( 100, 1.0f ), true, 0, false, 0 );
+    loop.start( Util::makeConstantStereo( 100, 1.0f ), LoopMode::Loop, 0, false, 0 );
     loop.advanceVirtual( 230 );
     SW_EXPECT_NEAR( 30.0, loop.getPosition(), 0.0 );
     SW_EXPECT_FALSE( loop.isFinished() );
 
     AudioVoice delayed;
-    delayed.start( Util::makeConstantStereo( 1000, 1.0f ), false, 100, false, 0 );
+    delayed.start( Util::makeConstantStereo( 1000, 1.0f ), LoopMode::Once, 100, false, 0 );
     delayed.advanceVirtual( 40 );
     SW_EXPECT_NEAR( 0.0, delayed.getPosition(), 0.0 );
     delayed.advanceVirtual( 110 );
@@ -476,7 +476,7 @@ SW_TEST_CASE( AudioVoiceTest, VirtualAdvanceMovesThePosition )
 SW_TEST_CASE( AudioVoiceTest, VirtualAdvanceRunsTheFade )
 {
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 1000, 1.0f ), true, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 1000, 1.0f ), LoopMode::Loop, 0, false, 0 );
     voice.setFade( 0.0f, 10, 0, true );
     voice.advanceVirtual( 5 );
     SW_EXPECT_NEAR( 5.0, voice.getPosition(), 0.0 );
@@ -487,7 +487,7 @@ SW_TEST_CASE( AudioVoiceTest, VirtualAdvanceRunsTheFade )
     SW_EXPECT_TRUE( voice.getPosition() <= 11.0 );
 
     AudioVoice instant;
-    instant.start( Util::makeConstantStereo( 1000, 1.0f ), true, 0, false, 0 );
+    instant.start( Util::makeConstantStereo( 1000, 1.0f ), LoopMode::Loop, 0, false, 0 );
     instant.setFade( 0.0f, 0, 0, false );
     instant.advanceVirtual( 100 ); // 페이드가 닿은 뒤로는 나머지를 한 번에 나아간다 — 합이 같아야 한다
     SW_EXPECT_NEAR( 100.0, instant.getPosition(), 0.0 );
@@ -500,7 +500,7 @@ SW_TEST_CASE( AudioVoiceTest, ReturningFromVirtualRampsFromZero )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     Util::mixCenter( voice, buffer );
     voice.advanceVirtual( AudioBlockView::kBlockFrameCount );
     Util::mixCenter( voice, buffer );
@@ -540,13 +540,13 @@ SW_TEST_CASE( AudioVoiceTest, LowPassAttenuatesHighFrequencies )
     const float32* pLeft = Util::getLeft( buffer );
 
     AudioVoice unfiltered;
-    unfiltered.start( pClip, true, 0, false, 0 );
+    unfiltered.start( pClip, LoopMode::Loop, 0, false, 0 );
     Util::mixCenter( unfiltered, buffer );
     Util::mixCenter( unfiltered, buffer );
     SW_EXPECT_NEAR( 1.0f, MathUtil::abs( pLeft[100] ), Util::kTolerance );
 
     AudioVoice filtered;
-    filtered.start( pClip, true, 0, false, 0 );
+    filtered.start( pClip, LoopMode::Loop, 0, false, 0 );
     filtered.setLowPass( 200.0f );
     Util::mixCenter( filtered, buffer );
     Util::mixCenter( filtered, buffer ); // 필터가 자리 잡은 뒤를 본다
@@ -563,7 +563,7 @@ SW_TEST_CASE( AudioVoiceTest, ResetReleasesTheClip )
 {
     shared_ptr<const AudioClipData> pClip = Util::makeConstantStereo( 100, 1.0f );
     AudioVoice                      voice;
-    voice.start( pClip, true, 0, false, 0 );
+    voice.start( pClip, LoopMode::Loop, 0, false, 0 );
     voice.setFade( 0.5f, 0, 0, false );
     voice.setLowPass( 100.0f );
     voice.setPosition( 50.0 );
@@ -595,12 +595,12 @@ SW_TEST_CASE( AudioVoiceTest, StreamedClipMatchesMemoryClip )
     SW_REQUIRE_TRUE( pStreamed->isStreamed() );
 
     AudioVoice memoryVoice;
-    memoryVoice.start( Util::makeClip( listSample, 2 ), true, 0, false, 0 );
+    memoryVoice.start( Util::makeClip( listSample, 2 ), LoopMode::Loop, 0, false, 0 );
     memoryVoice.setPlaybackRate( 0.75 );
     SW_EXPECT_FALSE( AudioVoiceTestAccess::getStreamWindow( memoryVoice ).isOpen() );
 
     AudioVoice streamVoice;
-    streamVoice.start( pStreamed, true, 0, false, 0 );
+    streamVoice.start( pStreamed, LoopMode::Loop, 0, false, 0 );
     streamVoice.setPlaybackRate( 0.75 );
     SW_REQUIRE_TRUE( AudioVoiceTestAccess::getStreamWindow( streamVoice ).isOpen() );
 
@@ -632,7 +632,7 @@ SW_TEST_CASE( AudioVoiceTest, StreamedSeamHoldsWithoutTheFirstFrame )
     buffer.allocate( AudioChannelLayout::Stereo );
 
     AudioVoice voice;
-    voice.start( pStreamed, true, 0, false, 0 );
+    voice.start( pStreamed, LoopMode::Loop, 0, false, 0 );
     voice.setPosition( 3.5 );
     Util::mixCenter( voice, buffer, 2 );
     const float32* pLeft = Util::getLeft( buffer );
@@ -650,7 +650,7 @@ SW_TEST_CASE( AudioVoiceTest, StreamedVoiceEndsAtTheLastFrame )
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
-    voice.start( pStreamed, false, 0, false, 0 );
+    voice.start( pStreamed, LoopMode::Once, 0, false, 0 );
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
     SW_EXPECT_NEAR( 0.5f, pLeft[2], Util::kTolerance );
@@ -707,7 +707,7 @@ SW_TEST_CASE( AudioVoiceTest, StolenAudibleVoiceFadesOutInItsSlot )
         pSlot->_priority        = 10;
         pSlot->_playingID       = AudioPlayingID{ index + 1 };
         pSlot->_bMixedLastBlock = true; // 지난 블록에 들렸다
-        pSlot->_voice.start( Util::makeConstantStereo( 4800, 0.5f ), true, 0, false, 0 );
+        pSlot->_voice.start( Util::makeConstantStereo( 4800, 0.5f ), LoopMode::Loop, 0, false, 0 );
     }
 
     AudioVoiceSlot* pNew = pool.allocate( 80, kFadeFrames );
@@ -765,7 +765,7 @@ SW_TEST_CASE( AudioVoiceTest, SilencedTargetRampsToZeroAcrossTheBlock )
     AudioVoice       voice;
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
-    voice.start( Util::makeConstantStereo( AudioBlockView::kBlockFrameCount * 4, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( AudioBlockView::kBlockFrameCount * 4, 1.0f ), LoopMode::Once, 0, false, 0 );
     Util::mixCenter( voice, buffer ); // 게인이 1 로 섰다
     voice.silenceTarget();
     buffer.clear( AudioBlockView::kBlockFrameCount );

@@ -59,6 +59,10 @@ namespace sw
                     context.addError( "AudioMusic.SegmentLayerNoClip", "segment '%#' has a layer with no clip, or a parameter with an empty or unordered curve", pName );
                 }
             }
+            if ( segment._loopMode == LoopMode::PingPong )
+            {
+                context.addError( "AudioMusic.SegmentLoopModePingPong", "segment '%#' uses PingPong, which audio cannot play", pName );
+            }
             if ( segment._next.empty() == false && findSegmentIndex( segment._next ).has_value() == false )
             {
                 context.addError( "AudioMusic.SegmentMovesUnknownSegment", "segment '%#' moves to unknown segment '%#'", pName, segment._next.c_str() );
