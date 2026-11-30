@@ -147,19 +147,19 @@ namespace sw
 
     MeshHandle MeshCache::request( string_view path, MeshCPUAccess cpuAccess )
     {
-        return requestWith( path, cpuAccess, AssetLoadStart::Async );
+        return requestWith( path, cpuAccess, ExecutionPlacement::Worker );
     }
 
-    MeshHandle MeshCache::requestWith( string_view path, MeshCPUAccess cpuAccess, AssetLoadStart start )
+    MeshHandle MeshCache::requestWith( string_view path, MeshCPUAccess cpuAccess, ExecutionPlacement placement )
     {
         MeshCache& cache = MeshCacheInternal::getCache();
-        return MeshHandle{ cache._pState->_table.request( path, start, cache.getCacheStats(), cpuAccess ) };
+        return MeshHandle{ cache._pState->_table.request( path, placement, cache.getCacheStats(), cpuAccess ) };
     }
 
     shared_ptr<Mesh> MeshCache::acquire( string_view path, MeshCPUAccess cpuAccess )
     {
         // 기다림이 계약이다 — 호출자(쿠킹 · 도구의 내비 수집 `NavMeshArrival::Wait` · 사본의 원본 · 에디터 도구)는 메시를 그 자리에서 쓴다. 기다리지 않을 곳은 `request` 핸들을 든다.
-        return requestWith( path, cpuAccess, AssetLoadStart::OnCallingThread ).wait();
+        return requestWith( path, cpuAccess, ExecutionPlacement::CallingThread ).wait();
     }
 
     shared_ptr<Mesh> MeshCache::findLiveMesh( string_view path )

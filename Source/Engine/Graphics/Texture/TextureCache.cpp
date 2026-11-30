@@ -485,7 +485,7 @@ namespace sw
         return _impl->_formatVariantSuffix;
     }
 
-    TextureHandle TextureCache::request( string_view relativePath, AssetLoadStart start, TextureStreamingGroup group )
+    TextureHandle TextureCache::request( string_view relativePath, ExecutionPlacement placement, TextureStreamingGroup group )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         IRHIDevice* const     pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
@@ -498,7 +498,7 @@ namespace sw
         }
 
         // 비동기 요청은 자리 텍스처를 먼저 올려 둔다(잠금 밖 — 동기 `acquire` 로 올린다). 새 항목의 번호가 처음 가리킬 텍스처다(R-6).
-        if ( start == AssetLoadStart::Async )
+        if ( placement == ExecutionPlacement::Worker )
             ensureStandInTextures();
         Texture2D* const pLoadingStandIn = _impl->_pLoadingStandIn.load( std::memory_order_acquire );
         // 번호를 예약해 로드 중 텍스처를 가리키게 한다 — 업로드가 끝나면 같은 번호를 진짜 텍스처로 다시 묶는다(R-6). 잠금 안에서 맡겨, 같은 로드를 받는 다른 요청도
@@ -584,7 +584,7 @@ namespace sw
             source = TextureLoadOperation::Source::CPUBytes;
         shared_ptr<TextureLoadOperation> pOperation = sw::make_shared<TextureLoadOperation>( key, pDevice, source, pTexture, _impl );
         // 비동기 로드(씬의 머티리얼)는 아래쪽 밉부터 — 위쪽 밉은 렌더 스레드가 뒤에 업로드한다. 동기 로드(도구 · 미리보기)는 받는 자리에서 밉 전부를 쓴다.
-        const bool bStreamed   = start == AssetLoadStart::Async && _impl->_mapEntry[key]._streamingGroup == TextureStreamingGroup::Streamable;
+        const bool bStreamed   = placement == ExecutionPlacement::Worker && _impl->_mapEntry[key]._streamingGroup == TextureStreamingGroup::Streamable;
         pOperation->_residency = bStreamed ? TextureResidency::StreamingBase : TextureResidency::Full;
         if ( source == TextureLoadOperation::Source::RenderTarget )
         {
@@ -600,13 +600,13 @@ namespace sw
         _impl->_mapEntry[key]._pLoadOperation = pOperation;
         lock.unlock();
 
-        AssetLoadOperation::startLoad( pOperation, start );
+        AssetLoadOperation::startLoad( pOperation, placement );
         return TextureHandle{ std::move( pOperation ) };
     }
 
     Texture2D* TextureCache::acquire( string_view relativePath )
     {
-        const TextureHandle handle = request( relativePath, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
+        const TextureHandle handle = request( relativePath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
         // 기다림이 계약이다 — `acquire` 는 포인터를 바로 돌려주는 동기 API 이고, 기다리지 않을 호출자는 `request` 핸들을 들고 뒤 프레임에 본다.
         const shared_ptr<Texture2D> pTexture = handle.wait();
         if ( pTexture == nullptr )
@@ -624,7 +624,7 @@ namespace sw
     {
         // 업로드 전용 계측: 펌프 CPU 시간, 프레임당 제출 · 폴링 · 대기 수.
         SW_PROFILE_SCOPE( "RT.TextureUpload.pump" );
-        return processPendingLoads( pDevice, maxCount.getMaxCount(), false );
+        return processPendingLoads( pDevice, maxCount.getMaxCount(), AsyncWait::Poll );
     }
 
     uint32 TextureCache::finishPendingLoads( IRHIDevice* pDevice )
@@ -634,14 +634,14 @@ namespace sw
         uint32 completedCount = 0;
         for ( ;; )
         {
-            completedCount += processPendingLoads( pDevice, UINT32_MAX, true );
+            completedCount += processPendingLoads( pDevice, UINT32_MAX, AsyncWait::Block );
             ScopedLock<mutex> lock{ _impl->_awaitingMutex };
             if ( _impl->_listAwaitingUpload.empty() && _impl->_listUploading.empty() )
                 return completedCount;
         }
     }
 
-    uint32 TextureCache::processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, bool bBlocking )
+    uint32 TextureCache::processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait )
     {
         if ( pDevice == nullptr )
             return 0;
@@ -654,13 +654,13 @@ namespace sw
             listUploading.swap( _impl->_listUploading );
         }
         uint32 completedCount = 0;
-        if ( bBlocking == false )
+        if ( asyncWait == AsyncWait::Poll )
             SW_PROFILE_COUNT( "RT.TextureUpload.polled", listUploading.size() );
         for ( const shared_ptr<TextureLoadOperation>& pOperation : listUploading )
         {
             pOperation->_pDevice.store( pDevice, std::memory_order_release );
             // 다른 스레드의 `wait()` 가 이미 집었으면 건너뛴다(집은 쪽이 끝낸다).
-            (void)pOperation->runUploadPollIfPending( bBlocking );
+            (void)pOperation->runUploadPollIfPending( asyncWait );
         }
         // 폴링이 끝낸 수는 로드 작업이 `Done` 이 된 것을 센다(아직 `Loading` 인 것은 목록에 남아 있다).
         for ( const shared_ptr<TextureLoadOperation>& pOperation : listUploading )
@@ -675,7 +675,7 @@ namespace sw
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _impl->_awaitingMutex };
             const size_t            takeCount = MathUtil::min( static_cast<size_t>( maxCount ), _impl->_listAwaitingUpload.size() );
-            if ( bBlocking == false )
+            if ( asyncWait == AsyncWait::Poll )
                 SW_PROFILE_COUNT( ProfileKey::kTextureUploadWaiting.c_str(), _impl->_listAwaitingUpload.size() - takeCount ); // 프레임 상한에 밀려 다음 프레임으로 넘어간 수
             if ( takeCount == 0 )
                 return completedCount;
@@ -686,7 +686,7 @@ namespace sw
         for ( size_t index = 0; index < listOperation.size(); ++index )
         {
             const shared_ptr<TextureLoadOperation>& pOperation = listOperation[index];
-            if ( bBlocking == false && pDevice->isUploadBudgetSpent() )
+            if ( asyncWait == AsyncWait::Poll && pDevice->isUploadBudgetSpent() )
             {
                 // 이 프레임의 업로드 바이트 예산(텍스처 · 버퍼 공용)을 다 썼다 — 나머지는 순서를 지켜 앞에 되돌려 놓고 다음 프레임에 낸다.
                 ScopedLock<mutex> lock{ _impl->_awaitingMutex };
@@ -696,7 +696,7 @@ namespace sw
             pOperation->_pDevice.store( pDevice, std::memory_order_release );
             if ( pOperation->runCompletionIfPending() == false )
                 continue;
-            if ( bBlocking == false )
+            if ( asyncWait == AsyncWait::Poll )
                 SW_PROFILE_COUNT( "RT.TextureUpload.submitted", 1 );
             // `Busy`(스테이징이 참)면 로드 작업이 스스로 대기 목록으로 돌아갔다 — 이 프레임의 나머지도 같은 이유로 못 내므로 순서를 지켜 앞에 되돌려 놓고 멈춘다.
             if ( pOperation->isAwaitingCompletion() == false )
@@ -764,7 +764,7 @@ namespace sw
                 pTexture = it->second._texture.get(); // 올리는 중 표시가 항목을 지킨다
             }
             Texture2DRetiredResource retired{};
-            const AsyncLoadState     status = pTexture->finishUpgradeResidency( pDevice, bFinishThisFrame, retired );
+            const AsyncLoadState     status = pTexture->finishUpgradeResidency( pDevice, bFinishThisFrame ? AsyncWait::Block : AsyncWait::Poll, retired );
             if ( status == AsyncLoadState::Pending )
             {
                 listStillPending.push_back( key );
@@ -857,7 +857,7 @@ namespace sw
             }
             // 제출 수 상한과 프레임 업로드 바이트 예산(텍스처 · 버퍼 공용) 둘 다 본다. 결정적 실행은 예산을 풀고 수 상한만 따른다.
             const bool                bFrameFull = submitCount >= maxCount || ( bFinishThisFrame == false && pDevice->isUploadBudgetSpent() );
-            const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, *pLayout, read._request._firstMip, read._pResult->_bytes, _impl->_qualityMipDrop.load( std::memory_order_relaxed ), false );
+            const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, *pLayout, read._request._firstMip, read._pResult->_bytes, _impl->_qualityMipDrop.load( std::memory_order_relaxed ), AsyncWait::Poll );
             if ( step == Texture2DUploadStep::Submitted )
             {
                 ++submitCount;
@@ -1850,7 +1850,7 @@ namespace sw
         return AssetCompletionStep::Done;
     }
 
-    expected<AssetCompletionStep> TextureLoadOperation::beginCompletion( bool bBlocking )
+    expected<AssetCompletionStep> TextureLoadOperation::beginCompletion( AsyncWait asyncWait )
     {
         const shared_ptr<TextureCache::Impl> pCache = _pCache.lock();
         if ( pCache == nullptr )
@@ -1869,13 +1869,13 @@ namespace sw
                 // 렌더 타깃은 0 채우기만 올린다 — 파일 · CPU 원본과 같이 제출하고, 블로킹이 아니면 이후 프레임의 펌프가 끝남을 보고 등록한다(진행 중인 프레임을 기다리지 않는다).
                 const Texture2DUploadStep step =
                     _pTexture->beginRenderTarget( pDevice, getPath(), _renderTargetWidth, _renderTargetHeight, constant::render::kOffscreenColorFormat,
-                                                  _pTexture->getRenderTargetColorSpace(), bBlocking );
+                                                  _pTexture->getRenderTargetColorSpace(), asyncWait );
                 if ( step == Texture2DUploadStep::Busy )
                     return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
                 if ( step == Texture2DUploadStep::Failed )
                     return concludeCompletion( *pCache, false );
-                if ( bBlocking )
-                    return pollCompletion( true );
+                if ( asyncWait == AsyncWait::Block )
+                    return pollCompletion( AsyncWait::Block );
                 return AssetCompletionStep::Submitted;
             }
             case Source::File:
@@ -1889,9 +1889,9 @@ namespace sw
                 uploadScope.beginPhase( AssetLoadPhase::Upload );
                 const bool                bTail = _source == Source::File && _pImage == nullptr; // 머리 + 꼬리로 읽은 스트리밍 로드(MR-3)
                 const size_t              bytes = bTail ? _tailBytes.size() : ( _pImage != nullptr ? _pImage->_bytes.size() : 0u );
-                const Texture2DUploadStep step  = bTail                   ? _pTexture->beginUploadTail( pDevice, getPath(), _mipLayout, _tailFirstMip, _tailBytes, pCache->_qualityMipDrop.load( std::memory_order_relaxed ), bBlocking )
-                                                : _source == Source::File ? _pTexture->beginUploadFromImage( pDevice, getPath(), *_pImage, _residency, pCache->_qualityMipDrop.load( std::memory_order_relaxed ), bBlocking )
-                                                                          : _pTexture->beginUploadFromCPUBytes( pDevice, bBlocking );
+                const Texture2DUploadStep step  = bTail                   ? _pTexture->beginUploadTail( pDevice, getPath(), _mipLayout, _tailFirstMip, _tailBytes, pCache->_qualityMipDrop.load( std::memory_order_relaxed ), asyncWait )
+                                                : _source == Source::File ? _pTexture->beginUploadFromImage( pDevice, getPath(), *_pImage, _residency, pCache->_qualityMipDrop.load( std::memory_order_relaxed ), asyncWait )
+                                                                          : _pTexture->beginUploadFromCPUBytes( pDevice, asyncWait );
                 if ( step == Texture2DUploadStep::Submitted && _source == Source::File )
                     uploadScope.setBytes( bytes );
                 if ( step == Texture2DUploadStep::Submitted )
@@ -1901,15 +1901,15 @@ namespace sw
                 if ( step == Texture2DUploadStep::Failed )
                     return concludeCompletion( *pCache, false );
                 // 제출했다. 블로킹이면 곧바로 끝까지 기다린다(`beginUpload → 대기 → finishUpload`) — 아니면 이후 프레임의 펌프가 끝낸다.
-                if ( bBlocking )
-                    return pollCompletion( true );
+                if ( asyncWait == AsyncWait::Block )
+                    return pollCompletion( AsyncWait::Block );
                 return AssetCompletionStep::Submitted;
             }
         }
         return unexpected( Error{ ErrorKind::Unsupported, "unknown texture source" } );
     }
 
-    expected<AssetCompletionStep> TextureLoadOperation::pollCompletion( bool bBlocking )
+    expected<AssetCompletionStep> TextureLoadOperation::pollCompletion( AsyncWait asyncWait )
     {
         const shared_ptr<TextureCache::Impl> pCache = _pCache.lock();
         if ( pCache == nullptr )
@@ -1919,8 +1919,8 @@ namespace sw
         IRHIDevice* const pDevice = _pDevice.load( std::memory_order_acquire );
         // 올리는 사이 장치가 바뀌었으면 낸 업로드는 옛 장치와 함께 갔다. 장치 통보(`Texture2D::initRHI`)가 이미 되살렸으면 끝난 것이고, 아니면 이 장치에 다시 낸다.
         if ( _pTexture->hasUploadInFlight() == false )
-            return _pTexture->isRHIValid() ? concludeCompletion( *pCache, true ) : beginCompletion( bBlocking );
-        const AsyncLoadState status = _pTexture->finishUpload( pDevice, bBlocking );
+            return _pTexture->isRHIValid() ? concludeCompletion( *pCache, true ) : beginCompletion( asyncWait );
+        const AsyncLoadState status = _pTexture->finishUpload( pDevice, asyncWait );
         if ( status == AsyncLoadState::Pending )
             return AssetCompletionStep::Submitted;
         return concludeCompletion( *pCache, status == AsyncLoadState::Ready );
@@ -2038,6 +2038,6 @@ namespace sw
 
     TextureHandle AssetRefCache<Texture2D>::request( string_view path )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, AssetLoadStart::Async, TextureStreamingGroup::NeverStream );
+        return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
     }
 } // namespace sw

@@ -333,7 +333,7 @@ namespace sw
 
         // OS 에 넘기기 전에 뺐다 — 결과는 취소다. 콜백은 다른 완료와 같은 경로(태스크 워커)로 간다.
         pRequest->_result._status = AsyncIOStatus::Canceled;
-        deliver( pRequest, false );
+        deliver( pRequest );
         return true;
     }
 
@@ -446,12 +446,12 @@ namespace sw
         request._result._status = status;
         // 다 쓴 파일은 여기서 놓는다 — 마지막 소유자면 콜백보다 먼저 닫혀, 콜백이 같은 파일을 다시 쓰거나 지워도 막지 않는다.
         request._pFile.reset();
-        deliver( pRequest, false );
+        deliver( pRequest );
     }
 
-    void AsyncFileIOQueue::deliver( const shared_ptr<AsyncReadRequest>& pRequest, bool bInline )
+    void AsyncFileIOQueue::deliver( const shared_ptr<AsyncReadRequest>& pRequest )
     {
-        if ( bInline == false && _pTaskManager != nullptr )
+        if ( _pTaskManager != nullptr )
         {
             // 캡처가 포인터 둘(24 바이트 안)이라 델리게이트가 힙을 쓰지 않는다.
             pRequest->_deliveryClaim.store( 1, std::memory_order_release ); // 기다리는 쪽이 집을 수 있다(`claimDelivery`)
@@ -542,7 +542,7 @@ namespace sw
         for ( const shared_ptr<AsyncReadRequest>& pRequest : listCanceled )
         {
             pRequest->_result._status = queuedStatus;
-            deliver( pRequest, false );
+            deliver( pRequest );
         }
         if ( _wakeDelegate->isBound() )
             _wakeDelegate.get()();

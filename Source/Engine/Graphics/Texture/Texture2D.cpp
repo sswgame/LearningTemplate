@@ -201,7 +201,7 @@ namespace sw
     }
 
     Texture2DUploadStep Texture2D::beginUploadTail( IRHIDevice* pDevice, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& tailBytes,
-                                                    int32 qualityMipDrop, bool bBlocking )
+                                                    int32 qualityMipDrop, AsyncWait asyncWait )
     {
         if ( pDevice == nullptr || relativePath.empty() || firstMip >= layout._listMip.size() )
             return Texture2DUploadStep::Failed;
@@ -229,7 +229,7 @@ namespace sw
         RHITextureDesc            desc{};
         RHITextureHandle          handle = nullptr;
         RHITransferTicket         ticket{};
-        const Texture2DUploadStep step = format != RHIFormat::Unknown ? createAndSubmitMips( *pDevice, relativePath, image, format, Texture2DMipDrop{}, bBlocking, desc, handle, ticket )
+        const Texture2DUploadStep step = format != RHIFormat::Unknown ? createAndSubmitMips( *pDevice, relativePath, image, format, Texture2DMipDrop{}, asyncWait, desc, handle, ticket )
                                                                       : Texture2DUploadStep::Failed;
         tailImage._bytes.swap( tailBytes );
         if ( step != Texture2DUploadStep::Submitted )
@@ -253,13 +253,13 @@ namespace sw
     bool Texture2D::loadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& image, TextureResidency residency, int32 qualityMipDrop )
     {
         // 블로킹 헬퍼: 제출 → 대기 → 끝내기. 비동기 로드는 같은 두 단계를 프레임에 나눠 한다(`TextureLoadOperation`).
-        if ( beginUploadFromImage( pDevice, relativePath, image, residency, qualityMipDrop, true ) != Texture2DUploadStep::Submitted )
+        if ( beginUploadFromImage( pDevice, relativePath, image, residency, qualityMipDrop, AsyncWait::Block ) != Texture2DUploadStep::Submitted )
             return false;
-        return finishUpload( pDevice, true ) == AsyncLoadState::Ready;
+        return finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
     }
 
     Texture2DUploadStep Texture2D::beginUploadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& sourceImage, TextureResidency residency, int32 qualityMipDrop,
-                                                         bool bBlocking )
+                                                         AsyncWait asyncWait )
     {
         if ( pDevice == nullptr || relativePath.empty() )
             return Texture2DUploadStep::Failed;
@@ -280,7 +280,7 @@ namespace sw
         RHITextureDesc            desc{};
         RHITextureHandle          handle = nullptr;
         RHITransferTicket         ticket{};
-        const Texture2DUploadStep step = createAndSubmitMips( *pDevice, relativePath, image, format, residentDrop, bBlocking, desc, handle, ticket );
+        const Texture2DUploadStep step = createAndSubmitMips( *pDevice, relativePath, image, format, residentDrop, asyncWait, desc, handle, ticket );
         if ( step != Texture2DUploadStep::Submitted )
             return step;
 
@@ -301,12 +301,12 @@ namespace sw
         return Texture2DUploadStep::Submitted;
     }
 
-    Texture2DUploadStep Texture2D::submitCreatedTexture( IRHIDevice& device, RHITextureHandle handle, const RHITextureUploadDesc& upload, bool bBlocking, string_view label,
+    Texture2DUploadStep Texture2D::submitCreatedTexture( IRHIDevice& device, RHITextureHandle handle, const RHITextureUploadDesc& upload, AsyncWait asyncWait, string_view label,
                                                          RHITransferTicket& outTicket )
     {
         IRHIDevice&       factory = device;
         RHITransferSubmit submit{};
-        if ( bBlocking )
+        if ( asyncWait == AsyncWait::Block )
         {
             const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]()
             { return factory.submitTextureUpload( handle, upload ); }, submit );
@@ -336,7 +336,7 @@ namespace sw
         return Texture2DUploadStep::Submitted;
     }
 
-    AsyncLoadState Texture2D::finishUpload( IRHIDevice* pDevice, bool bBlocking )
+    AsyncLoadState Texture2D::finishUpload( IRHIDevice* pDevice, AsyncWait asyncWait )
     {
         const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _uploadTicket.isValid() == false || getHandle() == nullptr;
         if ( bNothingInFlight )
@@ -351,7 +351,7 @@ namespace sw
         }
         IRHIDevice*    pResource = pDevice;
         AsyncLoadState status    = AsyncLoadState::Pending;
-        if ( bBlocking )
+        if ( asyncWait == AsyncWait::Block )
             status = RHITransferUtil::waitForTransfer( *pResource, _uploadTicket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         else
             status = pResource->pollTransfer( _uploadTicket );
@@ -393,7 +393,7 @@ namespace sw
         return AsyncLoadState::Ready;
     }
 
-    Texture2DUploadStep Texture2D::beginUploadMips( IRHIDevice* pDevice, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes, int32 qualityMipDrop, bool bBlocking )
+    Texture2DUploadStep Texture2D::beginUploadMips( IRHIDevice* pDevice, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes, int32 qualityMipDrop, AsyncWait asyncWait )
     {
         // 다른 디바이스의 텍스처(백엔드 교체 뒤 아직 다시 업로드하지 않은 것)는 그 디바이스로 다시 만들 때 밉 전부가 올라간다(`initRHI`).
         const bool bReplaceable = pDevice != nullptr && _pDevice == pDevice && isRHIValid() && _upgrade._ticket.isValid() == false;
@@ -423,7 +423,7 @@ namespace sw
         const RHIFormat           format = toRHIFormatFromDXGI( image._dxgiFormat );
         PendingUpgrade            upgrade{};
         RHITextureDesc            desc{};
-        const Texture2DUploadStep step = format == _format ? createAndSubmitMips( *pDevice, _path, image, format, Texture2DMipDrop{}, bBlocking, desc, upgrade._handle, upgrade._ticket )
+        const Texture2DUploadStep step = format == _format ? createAndSubmitMips( *pDevice, _path, image, format, Texture2DMipDrop{}, asyncWait, desc, upgrade._handle, upgrade._ticket )
                                                            : Texture2DUploadStep::Failed; // 같은 파일이다 — 다르면 다른 형식 변형을 읽었다
         mipImage._bytes.swap( mipBytes );
         if ( step != Texture2DUploadStep::Submitted )
@@ -438,7 +438,7 @@ namespace sw
         return Texture2DUploadStep::Submitted;
     }
 
-    AsyncLoadState Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, bool bBlocking, Texture2DRetiredResource& outRetired )
+    AsyncLoadState Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, Texture2DRetiredResource& outRetired )
     {
         const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _upgrade._ticket.isValid() == false;
         if ( bNothingInFlight )
@@ -449,7 +449,7 @@ namespace sw
         }
         IRHIDevice*    pResource = pDevice;
         AsyncLoadState status    = AsyncLoadState::Pending;
-        if ( bBlocking )
+        if ( asyncWait == AsyncWait::Block )
             status = RHITransferUtil::waitForTransfer( *pResource, _upgrade._ticket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         else
             status = pResource->pollTransfer( _upgrade._ticket );
@@ -481,7 +481,7 @@ namespace sw
     }
 
     Texture2DUploadStep Texture2D::createAndSubmitMips( IRHIDevice& device, string_view relativePath, const DDSImageData& image, RHIFormat format, const Texture2DMipDrop& drop,
-                                                        bool bBlocking, RHITextureDesc& outDesc, RHITextureHandle& outHandle, RHITransferTicket& outTicket )
+                                                        AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle, RHITransferTicket& outTicket )
     {
         const uint32 fileMipCount = image._mipCount > 0 ? image._mipCount : 1;
         if ( drop._skippedBytes >= image._bytes.size() )
@@ -508,7 +508,7 @@ namespace sw
         upload._pData                  = image.getPixels() + drop._skippedBytes;
         upload._sizeBytes              = static_cast<uint32>( image._bytes.size() - drop._skippedBytes );
         upload._mipLevels              = outDesc._mipLevels;
-        const Texture2DUploadStep step = submitCreatedTexture( device, outHandle, upload, bBlocking, relativePath, outTicket );
+        const Texture2DUploadStep step = submitCreatedTexture( device, outHandle, upload, asyncWait, relativePath, outTicket );
         if ( step != Texture2DUploadStep::Submitted )
             outHandle = nullptr; // `submitCreatedTexture` 가 지웠다
         return step;
@@ -556,13 +556,13 @@ namespace sw
     bool Texture2D::createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace )
     {
         // 블로킹 헬퍼: 제출 → 대기 → 끝내기(`loadFromImage` 와 같다). 비동기 로드는 같은 두 단계를 프레임에 나눠 한다(`TextureLoadOperation`).
-        if ( beginRenderTarget( pDevice, name, width, height, format, colorSpace, true ) != Texture2DUploadStep::Submitted )
+        if ( beginRenderTarget( pDevice, name, width, height, format, colorSpace, AsyncWait::Block ) != Texture2DUploadStep::Submitted )
             return false;
-        return finishUpload( pDevice, true ) == AsyncLoadState::Ready;
+        return finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
     }
 
     Texture2DUploadStep Texture2D::beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace,
-                                                      bool bBlocking )
+                                                      AsyncWait asyncWait )
     {
         const bool bInvalidRenderTargetArguments = pDevice == nullptr || name.empty() || width == 0 || height == 0;
         if ( bInvalidRenderTargetArguments )
@@ -592,7 +592,7 @@ namespace sw
         upload._sizeBytes = static_cast<uint32>( listZero.size() );
         upload._mipLevels = 1;
         RHITransferTicket         ticket{};
-        const Texture2DUploadStep step = submitCreatedTexture( *pDevice, handle, upload, bBlocking, name, ticket );
+        const Texture2DUploadStep step = submitCreatedTexture( *pDevice, handle, upload, asyncWait, name, ticket );
         if ( step != Texture2DUploadStep::Submitted )
             return step; // `submitCreatedTexture` 가 텍스처를 지웠다
 
@@ -666,12 +666,12 @@ namespace sw
         if ( isRHIValid() )
             return true;
         // 블로킹 헬퍼: 제출 → 대기 → 끝내기(`loadFromImage` 와 같다).
-        if ( beginUploadFromCPUBytes( pDevice, true ) != Texture2DUploadStep::Submitted )
+        if ( beginUploadFromCPUBytes( pDevice, AsyncWait::Block ) != Texture2DUploadStep::Submitted )
             return false;
-        return finishUpload( pDevice, true ) == AsyncLoadState::Ready;
+        return finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
     }
 
-    Texture2DUploadStep Texture2D::beginUploadFromCPUBytes( IRHIDevice* pDevice, bool bBlocking )
+    Texture2DUploadStep Texture2D::beginUploadFromCPUBytes( IRHIDevice* pDevice, AsyncWait asyncWait )
     {
         if ( pDevice == nullptr || hasCPUBytes() == false )
             return Texture2DUploadStep::Failed;
@@ -695,7 +695,7 @@ namespace sw
         upload._sizeBytes = static_cast<uint32>( _cpuBytes.size() );
         upload._mipLevels = 1;
         RHITransferTicket         ticket{};
-        const Texture2DUploadStep step = submitCreatedTexture( *pDevice, handle, upload, bBlocking, _path, ticket );
+        const Texture2DUploadStep step = submitCreatedTexture( *pDevice, handle, upload, asyncWait, _path, ticket );
         if ( step != Texture2DUploadStep::Submitted )
             return step;
         _handle.store( handle, std::memory_order_release );

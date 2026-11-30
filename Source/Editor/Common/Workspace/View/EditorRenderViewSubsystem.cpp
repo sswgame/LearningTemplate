@@ -263,7 +263,7 @@ namespace sw::editor
             pendingPathBuilder.appendFormat( "%#editor/view%#", TextureCache::kRenderTargetPrefix, _targetSerialAllocator.allocate() );
             view._pendingPath = string( pendingPathBuilder.view() );
             textures.declareRenderTarget( view._pendingPath, width, height, RenderTargetColorSpace::DisplaySignal ); // 호스트 출력이라 화면처럼 부호화된다
-            view._pendingTexture = textures.request( view._pendingPath, AssetLoadStart::Async, TextureStreamingGroup::NeverStream );
+            view._pendingTexture = textures.request( view._pendingPath, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
             view._pendingWidth   = width;
             view._pendingHeight  = height;
             if ( view._pendingTexture.isValid() == false )

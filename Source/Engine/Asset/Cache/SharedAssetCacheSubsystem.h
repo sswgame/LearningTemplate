@@ -46,22 +46,22 @@ namespace sw
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::request( string_view path )
     {
-        return requestWith( path, AssetLoadStart::Async );
+        return requestWith( path, ExecutionPlacement::Worker );
     }
 
     template <typename AssetType>
     SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquire( string_view path )
     {
-        shared_ptr<const AssetType>                     pAsset   = requestWith( path, AssetLoadStart::OnCallingThread ).wait();
+        shared_ptr<const AssetType>                     pAsset   = requestWith( path, ExecutionPlacement::CallingThread ).wait();
         const WeakInternVersion<const AssetType>* const pVersion = pAsset != nullptr ? getCache()._pTable->findVersion( pAsset.get() ) : nullptr;
         return SharedAssetRef<AssetType>{ std::move( pAsset ), pVersion };
     }
 
     template <typename AssetType>
-    SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, AssetLoadStart start )
+    SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, ExecutionPlacement placement )
     {
         SharedAssetCache& cache = getCache();
-        return SharedAssetHandle<AssetType>{ cache._pTable->request( path, start, cache.getCacheStats(), kAssetKindName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
+        return SharedAssetHandle<AssetType>{ cache._pTable->request( path, placement, cache.getCacheStats(), kAssetKindName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
     }
 
     template <typename AssetType>

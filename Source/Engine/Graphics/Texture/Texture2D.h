@@ -110,27 +110,27 @@ namespace sw
          * @details @p tailBytes 는 그 구간의 파일 바이트(`TextureMipLayout::getRange`)다. 끝나면 그대로 돌려준다(`Busy` 면 같은 바이트로 다시 낸다). 위쪽 밉 수는 `firstMip - 품질이 버리는 밉` 이다.
          */
         [[nodiscard]] Texture2DUploadStep beginUploadTail( IRHIDevice* pDevice, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& tailBytes,
-                                                           int32 qualityMipDrop, bool bBlocking );
+                                                           int32 qualityMipDrop, AsyncWait asyncWait );
         /**
          * @brief `readImage` 가 읽은 이미지를 GPU 에 업로드합니다. 디바이스를 쓰는 스레드에서만 부릅니다(DX11 즉시 컨텍스트 · GL 컨텍스트는 스레드에 묶인다).
          * @param residency `StreamingBase` 면 아래쪽 밉만 업로드합니다 — 위쪽 밉은 `upgradeResidency` 가 같은 이미지로 뒤에 업로드합니다(`isFullyResident`).
          */
         [[nodiscard]] bool loadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& image, TextureResidency residency, int32 qualityMipDrop );
         /**
-         * @brief 새 업로드의 1단계입니다 — GPU 텍스처를 만들고 밉 사슬 업로드를 제출합니다. 기다리지 않습니다(`bBlocking` 이 아니면). 디바이스를 쓰는 스레드에서만 부릅니다.
+         * @brief 새 업로드의 1단계입니다 — GPU 텍스처를 만들고 밉 사슬 업로드를 제출합니다. `Poll` 이면 기다리지 않습니다. 디바이스를 쓰는 스레드에서만 부릅니다.
          * @details 세 단계(워커 읽기 → `beginUploadFromImage` → 이후 프레임의 `finishUpload`)의 가운데다(RHIAsyncUploads U8). 제출한 텍스처는 `finishUpload` 가 `Ready` 를 돌려주기 전에는
          *          bindless 에 등록하지 않는다(전송 계약 1 · 8) — 그 사이 `isRHIValid` 는 거짓이다.
          * @param qualityMipDrop 텍스처 품질이 버리는 위쪽 밉 수(`TextureCache::getQualityMipDrop` — 기동 때 뜬 사본, 다시 시작해야 바뀐다).
-         * @param bBlocking 참이면 `Busy` 를 기다려 넘긴다(블로킹 헬퍼 — 동기 `acquire` 의 `wait()`). 거짓이면 `Busy` 를 그대로 돌려준다.
+         * @param asyncWait `Block` 이면 `Busy` 를 기다려 넘긴다(블로킹 헬퍼, 동기 `acquire` 의 `wait()`). `Poll` 이면 `Busy` 를 그대로 돌려준다.
          */
         [[nodiscard]] Texture2DUploadStep beginUploadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& sourceImage, TextureResidency residency, int32 qualityMipDrop,
-                                                                bool bBlocking );
+                                                                AsyncWait asyncWait );
         /**
          * @brief 제출한 업로드(`beginUploadFromImage` · `beginUploadFromCPUBytes`)가 끝났는지 보고, 끝났으면 bindless 에 등록합니다.
-         * @param bBlocking 참이면 끝날 때까지 기다립니다(10 초 상한 — 넘으면 오류와 `Failed`). 거짓이면 `Pending` 을 그대로 돌려줍니다.
+         * @param asyncWait `Block` 이면 끝날 때까지 기다립니다(10 초 상한 — 넘으면 오류와 `Failed`). `Poll` 이면 `Pending` 을 그대로 돌려줍니다.
          * @details 제출한 업로드가 없거나(장치 교체로 `clearRHI` · `releaseRHI` 가 지움) 다른 디바이스면 `Failed` 입니다. 실패하면 만든 GPU 텍스처를 지운다.
          */
-        [[nodiscard]] AsyncLoadState finishUpload( IRHIDevice* pDevice, bool bBlocking );
+        [[nodiscard]] AsyncLoadState finishUpload( IRHIDevice* pDevice, AsyncWait asyncWait );
         /** @brief 제출했고 아직 `finishUpload` 가 끝내지 않은 업로드가 있으면 true 입니다. */
         bool hasUploadInFlight() const { return _uploadTicket.isValid(); }
         /**
@@ -140,16 +140,16 @@ namespace sw
          *          남는다(오류를 남긴다). 이미 올리는 중이거나 올릴 것이 없으면 `Failed` 다(오류 없음).
          *          @p mipBytes 는 그 밉들의 파일 구간(`TextureMipLayout::getRange`)을 범위로 읽은 바이트다(MR-2 — 줄은 바이트를 쥐지 않는다). 함수가 끝나면 그대로 돌려준다
          *          (`Busy` 면 부르는 쪽이 같은 바이트로 다음 프레임에 다시 낸다 — 스테이징이 복사했으므로 `Submitted` 뒤에는 버려도 된다).
-         * @param bBlocking 참이면 `Busy` 를 기다려 넘긴다. 거짓이면 `Busy` 를 그대로 돌려줍니다(만든 텍스처는 지웠다).
+         * @param asyncWait `Block` 이면 `Busy` 를 기다려 넘긴다. `Poll` 이면 `Busy` 를 그대로 돌려줍니다(만든 텍스처는 지웠다).
          */
-        [[nodiscard]] Texture2DUploadStep beginUploadMips( IRHIDevice* pDevice, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes, int32 qualityMipDrop, bool bBlocking );
+        [[nodiscard]] Texture2DUploadStep beginUploadMips( IRHIDevice* pDevice, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes, int32 qualityMipDrop, AsyncWait asyncWait );
         /**
          * @brief `beginUploadMips` 가 낸 업로드가 끝났는지 보고, 끝났으면 새 텍스처를 bindless 에 등록해 바꿔 끼웁니다(렌더 스레드).
          * @details 옛 자원은 @p outRetired 로 내놓는다: 게임 스레드가 이미 만든 패킷이 옛 SRV 번호를 값으로 가지고 있으므로 그 패킷이 끝난 뒤에 해제한다(`TextureCache::releaseRetiredTextures`).
          *          SRV 번호는 그대로 새 텍스처로 다시 묶는다(R-6) — 머티리얼은 다시 받지 않는다.
          * @return `Ready` 면 바꿔 끼웠다. `Failed` 면 아래쪽 밉 그대로이고 새 텍스처는 지웠다(장치 교체로 낸 업로드가 사라진 경우 포함).
          */
-        [[nodiscard]] AsyncLoadState finishUpgradeResidency( IRHIDevice* pDevice, bool bBlocking, Texture2DRetiredResource& outRetired );
+        [[nodiscard]] AsyncLoadState finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, Texture2DRetiredResource& outRetired );
         /** @brief 위쪽 밉 업로드를 제출했고 아직 `finishUpgradeResidency` 가 끝내지 않았으면 true 입니다. */
         bool hasUpgradeInFlight() const { return _upgrade._ticket.isValid(); }
         /**
@@ -176,7 +176,7 @@ namespace sw
          *          기다리면 앞 프레임의 GPU 일을 기다리는 셈이다 — 비동기 로드(`TextureLoadOperation`)는 기다리지 않고 이후 프레임의 펌프가 끝낸다.
          */
         [[nodiscard]] Texture2DUploadStep beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace,
-                                                             bool bBlocking );
+                                                             AsyncWait asyncWait );
         /**
          * @brief CPU 픽셀(RGBA8, 밉 하나)을 원본으로 둡니다(CPU 텍스처: 지형마다의 스플랫). GPU 자원은 만들지 않습니다(`loadFromCPUBytes`).
          * @details 원본은 이 객체가 보관해 디바이스가 바뀌어도 칠한 내용이 남습니다. 공개 전(게임 스레드, `TextureCache::createCPUTexture`)에만 부릅니다.
@@ -185,7 +185,7 @@ namespace sw
         /** @brief CPU 픽셀 원본을 GPU 에 업로드합니다(렌더 스레드). 이미 업로드되어 있으면 true 입니다. */
         [[nodiscard]] bool loadFromCPUBytes( IRHIDevice* pDevice );
         /** @brief CPU 픽셀 원본 업로드의 1단계입니다(`beginUploadFromImage` 와 같은 규칙). 호출 전에 `isRHIValid` 로 이미 올라간 텍스처를 거릅니다. 원본이 없으면 `Failed` 입니다. */
-        [[nodiscard]] Texture2DUploadStep beginUploadFromCPUBytes( IRHIDevice* pDevice, bool bBlocking );
+        [[nodiscard]] Texture2DUploadStep beginUploadFromCPUBytes( IRHIDevice* pDevice, AsyncWait asyncWait );
         /**
          * @brief CPU 픽셀 원본의 사각형을 @p desc(RGBA8 행)로 바꾸고, GPU 에 올라가 있으면 그 구간의 업로드를 냅니다(렌더 스레드). GPU 완료를 기다리지 않습니다.
          * @return 원본만 고쳤거나 업로드가 받아들여졌으면 `Accepted` 입니다. `Busy` 면 원본은 고쳤고 GPU 구간은 못 냈으므로 호출자가 다음 프레임에 같은 호출을 다시 합니다.
@@ -300,7 +300,7 @@ namespace sw
          * @brief 만든 텍스처 @p handle 에 @p upload 를 제출합니다. `Accepted` 면 @p outTicket 에 티켓을 담습니다. `Busy`(비차단일 때) · 거절 · 시간 초과면 텍스처를 지우고 그 결과를 돌려줍니다.
          * @details 첫 업로드 두 갈래(밉 사슬 · CPU 원본)가 같은 정리를 쓴다 — 따로 쓰면 한쪽만 지우기를 빠뜨린다.
          */
-        [[nodiscard]] static Texture2DUploadStep submitCreatedTexture( IRHIDevice& device, RHITextureHandle handle, const RHITextureUploadDesc& upload, bool bBlocking,
+        [[nodiscard]] static Texture2DUploadStep submitCreatedTexture( IRHIDevice& device, RHITextureHandle handle, const RHITextureUploadDesc& upload, AsyncWait asyncWait,
                                                                        string_view label, RHITransferTicket& outTicket );
         /** @brief @p device 가 @p image 의 형식을 받으면 그대로, 세 채널 실수인데 못 받으면 네 채널로 편 @p outExpanded 를 돌려줍니다(`expandToFourChannels`). */
         static const DDSImageData& selectDeviceImage( const IRHIDevice& device, const DDSImageData& image, DDSImageData& outExpanded );
@@ -309,7 +309,7 @@ namespace sw
          * @details 처음 업로드(`beginUploadFromImage`)와 스트리밍의 바꿔 끼우기(`beginUploadMips`)가 같은 순서를 쓴다 — 둘이 따로 쓰면 한쪽만 실패 정리를 빠뜨린다.
          */
         [[nodiscard]] static Texture2DUploadStep createAndSubmitMips( IRHIDevice& device, string_view relativePath, const DDSImageData& image, RHIFormat format,
-                                                                      const Texture2DMipDrop& drop, bool bBlocking, RHITextureDesc& outDesc, RHITextureHandle& outHandle,
+                                                                      const Texture2DMipDrop& drop, AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle,
                                                                       RHITransferTicket& outTicket );
 
         /** @brief 제출했고 끝나지 않은 위쪽 밉 업로드입니다(`beginUploadMips`). 새 텍스처는 `finishUpgradeResidency` 가 등록해 바꿔 끼운다. */

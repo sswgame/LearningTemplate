@@ -89,16 +89,16 @@ namespace
             return {};
         }
         bool                          hasCompletion() const override { return _bHasCompletion != SW_FALSE; }
-        expected<AssetCompletionStep> beginCompletion( bool bBlocking ) override
+        expected<AssetCompletionStep> beginCompletion( AsyncWait asyncWait ) override
         {
             if ( _bUseBaseCompletion != SW_FALSE )
-                return AssetLoadOperation::beginCompletion( bBlocking );
-            _bLastBeginBlocking = bBlocking ? SW_TRUE : SW_FALSE;
+                return AssetLoadOperation::beginCompletion( asyncWait );
+            _bLastBeginBlocking = asyncWait == AsyncWait::Block ? SW_TRUE : SW_FALSE;
             return takeStep( _listBeginStep, _beginCount );
         }
-        expected<AssetCompletionStep> pollCompletion( bool bBlocking ) override
+        expected<AssetCompletionStep> pollCompletion( AsyncWait asyncWait ) override
         {
-            _bLastPollBlocking = bBlocking ? SW_TRUE : SW_FALSE;
+            _bLastPollBlocking = asyncWait == AsyncWait::Block ? SW_TRUE : SW_FALSE;
             return takeStep( _listPollStep, _pollCount );
         }
         /** @brief 목록의 다음 결과입니다. 목록이 끝났으면 `Done` 입니다. */
@@ -213,8 +213,8 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
 {
     shared_ptr<FakeAssetLoadOperation> pReady = Util::makeReady();
     pReady->_pAsset                           = sw::make_shared<int32>( 1 );
-    AssetLoadOperation::startLoad( pReady, AssetLoadStart::OnCallingThread );
-    AssetLoadOperation::startLoad( pReady, AssetLoadStart::Async );
+    AssetLoadOperation::startLoad( pReady, ExecutionPlacement::CallingThread );
+    AssetLoadOperation::startLoad( pReady, ExecutionPlacement::Worker );
     pReady->runLoadIfUnclaimed();
     pReady->wait();
     SW_EXPECT_EQUAL( 0u, pReady->_loadCount );
@@ -222,7 +222,7 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
     SW_EXPECT_TRUE( pReady->getError().empty() );
 
     shared_ptr<FakeAssetLoadOperation> pFailed = Util::makeFailed( "", "empty path" );
-    AssetLoadOperation::startLoad( pFailed, AssetLoadStart::OnCallingThread );
+    AssetLoadOperation::startLoad( pFailed, ExecutionPlacement::CallingThread );
     pFailed->wait();
     SW_EXPECT_EQUAL( 0u, pFailed->_loadCount );
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pFailed->getState() );
@@ -233,7 +233,7 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
 SW_TEST_CASE( AssetHandleTest, StartOnCallingThreadFinishesInPlace )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
-    AssetLoadOperation::startLoad( pOperation, AssetLoadStart::OnCallingThread );
+    AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::CallingThread );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
 }
@@ -242,7 +242,7 @@ SW_TEST_CASE( AssetHandleTest, StartOnCallingThreadFinishesInPlace )
 SW_TEST_CASE( AssetHandleTest, AsyncStartRunsTheLoadOnce )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
-    AssetLoadOperation::startLoad( pOperation, AssetLoadStart::Async );
+    AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
     pOperation->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
@@ -261,7 +261,7 @@ SW_TEST_CASE( AssetHandleTest, DeterministicAsyncStartFinishesInPlace )
     run.setPolicy( policy );
 
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
-    AssetLoadOperation::startLoad( pOperation, AssetLoadStart::Async );
+    AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
     const AsyncLoadState state     = pOperation->getState(); // wait() 없이 본다
     const uint32         loadCount = pOperation->_loadCount;
     run.setPolicy( previous ); // 검사 전에 되돌린다 — 다음 테스트가 이 정책으로 돌지 않게

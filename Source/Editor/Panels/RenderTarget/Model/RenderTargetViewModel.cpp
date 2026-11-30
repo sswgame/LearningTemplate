@@ -412,7 +412,7 @@ namespace sw::editor
             _snapshotPath.clear();
             return;
         }
-        _snapshotHandle = textures.request( _snapshotPath, AssetLoadStart::Async, TextureStreamingGroup::NeverStream );
+        _snapshotHandle = textures.request( _snapshotPath, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
         applySnapshotTextureIfReady();
     }
 } // namespace sw::editor

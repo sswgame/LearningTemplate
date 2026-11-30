@@ -4,7 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -141,7 +143,7 @@ namespace sw
             MaterialPSOKey       _key{};
             RHIPipelineStateDesc _desc{};
             uint64               _releaseFrame{ 0 };
-            bool                 _bUrgent{ false };
+            TaskPriority         _priority{ TaskPriority::Low };
         };
         vector<DelayedPSORequest>    _listDelayedPSORequest;
         IRHIDevice* const&           _pDevice;
@@ -371,7 +373,7 @@ namespace sw
                                 continue;
                             // 기본 변형은 급한 줄에 넣어 먼저 만든다(기동 때 대신 그릴 PSO) — 나머지는 낮은 줄이다.
                             const bool bBase = entry._bBaseVariant && bAppearanceDither == false;
-                            ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, static_cast<RenderViewMode>( modeIndex ), MeshVertexFormat::Packed, bBase, bBase );
+                            ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, static_cast<RenderViewMode>( modeIndex ), MeshVertexFormat::Packed, bBase ? TaskPriority::High : TaskPriority::Low, bBase );
                         }
                     } );
                 }
@@ -445,7 +447,7 @@ namespace sw
                 // 같은 키가 다른 머티리얼의 기본 변형일 수 있다(PSO 키는 셰이더 · define · 렌더 상태만 본다). 늦추면 그 키로 대신 그릴 배치가 빈다.
                 const bool bOwnBaseVariant = pRequestPermutation == nullptr || pRequestPermutation->_basePermutation == kInvalidShaderPermutation;
                 ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_hash : 0, bReverseCulling, viewMode,
-                                          request._vertexFormat, true, bOwnBaseVariant );
+                                          request._vertexFormat, TaskPriority::High, bOwnBaseVariant );
             }
         }
 
@@ -460,11 +462,11 @@ namespace sw
                 return;
             const GPUShaderPermutation* pBase = _gpuScene.findShaderPermutation( permutation._basePermutation );
             if ( pBase != nullptr && filter.shouldDraw( &pBase->_listDefine ) )
-                ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, true, true );
+                ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, TaskPriority::High, true );
         }
 
         void ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const GPUShaderPermutation* pPermutation,
-                                       uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, bool bUrgent = true, bool bBaseVariant = false )
+                                       uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, TaskPriority priority = TaskPriority::High, bool bBaseVariant = false )
         {
             // 키를 `Building` 으로 올린 쪽만 만든다(`beginMaterialPSO`). 셰이더 컴파일이 낄 수 있는 변형은 desc 만 정해 빌더 줄에 넣고(렌더 스레드의 임계 경로에서 뺀다),
             // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Building` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
@@ -488,10 +490,10 @@ namespace sw
                     // 핫 리로드가 지운 뒤 다시 올린 키면 옛 요청을 버린다(같은 키를 두 번 만들지 않게).
                     (void)VectorUtil::removeIf( _listDelayedPSORequest, [&key]( const DelayedPSORequest& delayed )
                     { return delayed._key == key; } );
-                    _listDelayedPSORequest.push_back( DelayedPSORequest{ key, std::move( deferredDesc ), _pDevice->getFrameNumber() + delayFrames, bUrgent } );
+                    _listDelayedPSORequest.push_back( DelayedPSORequest{ key, std::move( deferredDesc ), _pDevice->getFrameNumber() + delayFrames, priority } );
                     return;
                 }
-                _pCache->requestMaterialPSO( _pDevice, key, std::move( deferredDesc ), bUrgent, usesAsyncMaterialPSOBuilder() );
+                _pCache->requestMaterialPSO( _pDevice, key, std::move( deferredDesc ), priority, getMaterialPSOBuildPlacement() );
                 return;
             }
             _pCache->setMaterialPSO( key, std::move( entry ) );
@@ -504,6 +506,11 @@ namespace sw
             return _frameSettings._bPSOAsync != SW_FALSE && FrameJobCompletion::current().shouldFinishThisFrame() == false && _pDevice != nullptr && _pDevice->getCapabilities()._bThreadSafeResourceCreation != SW_FALSE;
         }
 
+        ExecutionPlacement getMaterialPSOBuildPlacement() const
+        {
+            return usesAsyncMaterialPSOBuilder() ? ExecutionPlacement::Worker : ExecutionPlacement::CallingThread;
+        }
+
         void pollMaterialPSOBuilds()
         {
             if ( _pDevice == nullptr )
@@ -514,7 +521,7 @@ namespace sw
             // 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 0 이면 로드의 범위 검사(Min 1)가 막는다.
             const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE; // 결정적 실행은 캐시의 `FrameTimeBudget` 이 예산을 무제한으로 바꾼다
             const uint32 budgetMicroseconds = bBuildAll ? 0u : engine::getSubsystem<EngineConfig>()._render._psoBuildBudgetMicroseconds;
-            (void)_pCache->pollMaterialPSOBuilds( _pDevice, usesAsyncMaterialPSOBuilder(), budgetMicroseconds ); // 폴백 버퍼 맞추기는 FramePSOManager 가 뒤이어 한다
+            (void)_pCache->pollMaterialPSOBuilds( _pDevice, getMaterialPSOBuildPlacement(), budgetMicroseconds ); // 폴백 버퍼 맞추기는 FramePSOManager 가 뒤이어 한다
         }
 
         void submitDelayedPSORequests()
@@ -532,7 +539,7 @@ namespace sw
                 }
                 // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
                 if ( _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
-                    _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._bUrgent, usesAsyncMaterialPSOBuilder() );
+                    _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._priority, getMaterialPSOBuildPlacement() );
                 _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
             }
         }
@@ -544,7 +551,7 @@ namespace sw
                 DelayedPSORequest& request = _listDelayedPSORequest[index];
                 if ( ( request._key == key ) == false )
                     continue;
-                _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), true, usesAsyncMaterialPSOBuilder() );
+                _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), TaskPriority::High, getMaterialPSOBuildPlacement() );
                 _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
                 return;
             }

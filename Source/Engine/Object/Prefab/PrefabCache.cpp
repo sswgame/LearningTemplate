@@ -284,7 +284,7 @@ namespace sw
 
     PrefabHandle PrefabCache::request( string_view assetRelativePath )
     {
-        return requestWith( assetRelativePath, AssetLoadStart::Async );
+        return requestWith( assetRelativePath, ExecutionPlacement::Worker );
     }
 
     AssetPin PrefabCache::pinAsset( string_view relativePath )
@@ -295,15 +295,15 @@ namespace sw
         return AssetPin{ pOperation, pOperation };
     }
 
-    PrefabHandle PrefabCache::requestWith( string_view assetRelativePath, AssetLoadStart start )
+    PrefabHandle PrefabCache::requestWith( string_view assetRelativePath, ExecutionPlacement placement )
     {
-        return PrefabHandle{ _pTable->request( assetRelativePath, start, getCacheStats(), this ) };
+        return PrefabHandle{ _pTable->request( assetRelativePath, placement, getCacheStats(), this ) };
     }
 
     shared_ptr<const PrefabAsset> PrefabCache::loadPrefab( string_view assetRelativePath )
     {
         // 기다림이 계약이다 — 씬 · 중첩 프리팹 · 에디터 명령은 받은 자산으로 그 자리에서 객체를 짓는다. 기다리지 않을 곳은 `request` 핸들을 든다.
-        return requestWith( assetRelativePath, AssetLoadStart::OnCallingThread ).wait();
+        return requestWith( assetRelativePath, ExecutionPlacement::CallingThread ).wait();
     }
 
     shared_ptr<const PrefabAsset> PrefabCache::loadAndCache( string_view assetRelativePath )

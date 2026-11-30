@@ -123,7 +123,7 @@ namespace sw
                 return 0;
             }
             texture._path     = path;
-            texture._load     = cache.request( path, AssetLoadStart::Async, TextureStreamingGroup::NeverStream );
+            texture._load     = cache.request( path, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream );
             texture._revision = smear.getRevision();
         }
         else if ( texture._revision != smear.getRevision() )
@@ -219,16 +219,16 @@ namespace sw
             const string arrTarget[]     = { set._albedoPath, set._surfacePath, set._request._albedoScratch, set._request._surfaceScratch };
             for ( const string& target : arrTarget )
             {
-                pCache->declareRenderTarget( target, resolution, resolution, RenderTargetColorSpace::Linear );                     // 머티리얼이 선형으로 샘플하는 굽기 결과
-                set._listHandle.push_back( pCache->request( target, AssetLoadStart::Async, TextureStreamingGroup::NeverStream ) ); // 결과가 맨 앞이다(`findResultHandle`)
+                pCache->declareRenderTarget( target, resolution, resolution, RenderTargetColorSpace::Linear );                          // 머티리얼이 선형으로 샘플하는 굽기 결과
+                set._listHandle.push_back( pCache->request( target, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream ) ); // 결과가 맨 앞이다(`findResultHandle`)
             }
-            set._listHandle.push_back( pCache->request( basePath, AssetLoadStart::Async, TextureStreamingGroup::NeverStream ) );
+            set._listHandle.push_back( pCache->request( basePath, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream ) );
             for ( uint32 index = 0; index < listLayer.size(); ++index )
             {
                 TextureLayerBakeLayer layer = Internal::makeBakeLayer( listLayer[index] );
                 if ( listSmearRevision[index] != 0u )
                     layer._smear = _listSmearTexture[index]._path; // 핸들은 번짐 텍스처가 쥔다
-                set._listHandle.push_back( pCache->request( layer._mask, AssetLoadStart::Async, TextureStreamingGroup::NeverStream ) );
+                set._listHandle.push_back( pCache->request( layer._mask, ExecutionPlacement::Worker, TextureStreamingGroup::NeverStream ) );
                 set._request._listLayer.push_back( std::move( layer ) );
             }
             _pending = std::move( set );

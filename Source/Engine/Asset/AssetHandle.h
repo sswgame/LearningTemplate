@@ -3,7 +3,7 @@
  * @brief 로드 상태(`Loading` · `Ready` · `Failed`)를 드러내는 에셋 핸들과, 핸들 여럿을 모아 준비를 묻는 준비 집합(`AssetReadySet`)입니다.
  * @details 언리얼 `FStreamableHandle` · 유니티 Addressables `AsyncOperationHandle` 과 같은 모양입니다. 종류별 캐시(`MeshCache` · `TextureCache` · `AudioClipCache`)가
  *          `request( path )` 로 핸들을 내고, 동기 API(`acquire` · `loadPrefab` · `getOrCompile`)는 같은 진행 중 표에서 로드 작업을 받아 `wait()` 합니다 — 비동기와 동기가
- *          같은 로드 작업을 탑니다. 다른 점은 새 로드를 어디서 시작하는가(`AssetLoadStart`) 하나입니다.
+ *          같은 로드 작업을 탑니다. 다른 점은 새 로드를 어디서 시작하는가(`ExecutionPlacement`) 하나입니다.
  *
  *          한 로드는 두 단계입니다. 로드(디스크 읽기 · 디코드, 어느 스레드든)와, 필요한 종류만 완료(GPU 업로드처럼 정해진 스레드에서만 되는 일)입니다.
  *          각 단계는 먼저 집은(`claim`) 스레드 하나가 실행합니다. 워커 태스크가 아직 집지 않은 로드를 기다리는 쪽(`wait`)이 집으면 그 자리에서 실행하므로,
@@ -35,18 +35,6 @@ namespace sw
         Done = 0,  ///< 끝났다. 로드 작업이 `Ready` 가 된다(실패는 단계가 아니라 결과의 오류다 — `expected<AssetCompletionStep>`)
         Submitted, ///< 일을 냈고 끝났는지는 `pollCompletion` 이 본다(업로드 중 단계 — 로드 작업은 `Loading` 으로 남는다)
         Busy,      ///< 지금은 낼 수 없다. 완료를 다시 기다리는 단계로 돌아가 다음 펌프에서 다시 낸다
-    };
-
-    /**
-     * @brief 새 로드의 로드 단계를 어디서 시작하는가입니다(`AssetLoadOperation::startLoad`).
-     * @details 동기 API(`acquire` · `loadPrefab`)는 `OnCallingThread` 로 로드 작업을 만들어 그 자리에서 읽는다 — 워커에 맡겼다가 곧바로 기다리면 태스크가 하나
-     *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아니라 워커에서 나와 테스트의 방어 범위(`SW_TEST_DEFENSIVE_SCOPE`) 밖으로 샌다.
-     *          로드 작업과 진행 중 표는 같으므로 그 사이 같은 경로를 비동기로 요청한 쪽은 같은 로드를 받는다.
-     */
-    enum class AssetLoadStart : uint8
-    {
-        Async,          ///< 낮은 우선순위 워커 태스크로 시작한다(엔진 태스크가 없거나 쿠킹 중이면 이 자리에서)
-        OnCallingThread ///< 이 자리에서 읽는다(동기 API)
     };
 } // namespace sw
 
@@ -97,14 +85,17 @@ namespace sw
          * @brief 완료 단계를 내 둔(업로드 중) 로드의 끝남 확인을 아무도 집지 않았으면 이 스레드가 한 걸음 실행합니다(펌프, 막지 않는다). 실행했으면 true 입니다.
          * @details 끝나지 않았으면 단계는 업로드 중으로 남고 `onUploadSubmitted` 가 다시 불립니다. 다른 스레드의 `wait()` 가 같은 로드 작업의 완료를 집지 않도록 집은 스레드 하나만 실행합니다.
          */
-        bool runUploadPollIfPending( bool bBlocking = false );
+        bool runUploadPollIfPending( AsyncWait asyncWait = AsyncWait::Poll );
 
         /**
-         * @brief 로드 단계를 시작합니다. `Async` 는 엔진 태스크가 있으면 낮은 우선순위 워커 태스크로, 없으면(테스트 · 도구) 이 자리에서 실행합니다.
-         *        `OnCallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Async` 를 이 자리에서 실행합니다(`canLoadOnWorker`). 결정적 실행도 그렇다(`AssetManager::launchLoadJob`).
+         * @brief 로드 단계를 시작합니다. `Worker` 는 엔진 태스크가 있으면 낮은 우선순위 워커 태스크로, 없으면(테스트 · 도구) 이 자리에서 실행합니다.
+         *        `CallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Worker` 를 이 자리에서 실행합니다(`canLoadOnWorker`). 결정적 실행도 그렇다(`AssetManager::launchLoadJob`).
          * @details 태스크는 이 로드 작업을 `shared_ptr` 로 쥐므로 핸들이 먼저 사라져도 해제된 로드 작업에 쓰지 않습니다.
+         *          동기 API(`acquire` · `loadPrefab`)는 `CallingThread` 로 로드 작업을 만들어 그 자리에서 읽는다. 워커에 맡겼다가 곧바로 기다리면 태스크가 하나
+         *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아닌 워커에서 나와 테스트의 방어 범위(`SW_TEST_DEFENSIVE_SCOPE`) 밖으로 샌다.
+         *          로드 작업과 진행 중 표는 같으므로 그 사이 같은 경로를 비동기로 요청한 쪽은 같은 로드를 받는다.
          */
-        static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, AssetLoadStart start );
+        static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement );
         /**
          * @brief 에셋 읽기를 워커 태스크로 넘길 수 있으면 true 입니다. 엔진 태스크가 없거나(테스트 · 도구) 쿠킹 중(`CookJob::requiresCallingThreadRead`)이면 false 입니다.
          * @details 쿠킹 작업 범위는 스레드 지역 값이라 워커의 읽기는 작업의 입력에서 빠진다. 읽기를 워커로 보낼지 정하는 곳(`startLoad`, 오디오 디코드,
@@ -122,11 +113,11 @@ namespace sw
         virtual bool hasCompletion() const { return false; }
         /**
          * @brief 완료 단계의 첫 걸음입니다(정해진 스레드). 완료가 있는 종류(`hasCompletion`)가 덮어씁니다 — 기본은 "완료 단계가 없는 종류" 오류입니다.
-         * @param bBlocking `wait()` 가 부른 경우 true 입니다 — 끝날 때까지 기다리고 `Done` 이나 오류만 돌려줍니다(`Submitted` · `Busy` 를 돌려주지 않는다). 펌프는 false 입니다.
+         * @param asyncWait `wait()` 가 부르면 `Block` 입니다. 끝날 때까지 기다리고 `Done` 이나 오류만 돌려줍니다(`Submitted` · `Busy` 를 돌려주지 않는다). 펌프는 `Poll` 입니다.
          */
-        [[nodiscard]] virtual expected<AssetCompletionStep> beginCompletion( bool bBlocking );
-        /** @brief `Submitted` 뒤의 끝남 확인입니다(업로드 중 단계에서 집은 스레드가 부른다). `bBlocking` 이면 끝날 때까지 기다립니다. 기본은 늘 `Done` 입니다. */
-        [[nodiscard]] virtual expected<AssetCompletionStep> pollCompletion( bool bBlocking );
+        [[nodiscard]] virtual expected<AssetCompletionStep> beginCompletion( AsyncWait asyncWait );
+        /** @brief `Submitted` 뒤의 끝남 확인입니다(업로드 중 단계에서 집은 스레드가 부른다). `Block` 이면 끝날 때까지 기다립니다. 기본은 늘 `Done` 입니다. */
+        [[nodiscard]] virtual expected<AssetCompletionStep> pollCompletion( AsyncWait asyncWait );
         /** @brief 완료 단계가 `Submitted` 로 끝나 업로드 중이 된 순간 불립니다(펌프 목록에 넣을 때). 잠금 안에서 `isUploading()` 을 확인하고 넣습니다. */
         virtual void onUploadSubmitted() {}
         /** @brief 업로드 중(완료를 냈고 끝남 확인을 아무도 집지 않은) 단계면 true 입니다. */
@@ -160,9 +151,9 @@ namespace sw
         /** @brief 집은 로드 단계를 실행하고 다음 단계로 넘깁니다. */
         void executeLoad();
         /** @brief 집은 완료 단계를 실행하고 결과에 따라 끝내거나 업로드 중 · 완료 대기 단계로 넘깁니다. */
-        void executeCompletion( bool bBlocking );
+        void executeCompletion( AsyncWait asyncWait );
         /** @brief 집은 업로드 중 단계의 끝남 확인을 한 걸음 실행하고 결과를 반영합니다. */
-        void executeUploadPoll( bool bBlocking );
+        void executeUploadPoll( AsyncWait asyncWait );
         /** @brief 완료 단계 한 걸음의 결과를 단계 워드에 반영합니다. */
         void advanceCompletionStep( const expected<AssetCompletionStep>& step );
         /** @brief 결과를 적고 `Done` 으로 넘긴 뒤 기다리는 쪽을 깨웁니다. */

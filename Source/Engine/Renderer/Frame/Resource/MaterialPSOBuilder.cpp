@@ -3,8 +3,10 @@
 #include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
@@ -23,15 +25,15 @@ namespace sw
         shutdown( nullptr );
     }
 
-    void MaterialPSOBuilder::submit( IRHIDevice* pDevice, Job&& job, bool bUrgent, bool bThread )
+    void MaterialPSOBuilder::submit( IRHIDevice* pDevice, Job&& job, const TaskPriority priority, const ExecutionPlacement placement )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
             _pDevice        = pDevice;
             job._generation = _generation;
-            ( bUrgent ? _listUrgent : _listLow ).push_back( std::move( job ) );
+            ( priority != TaskPriority::Low ? _listUrgent : _listLow ).push_back( std::move( job ) );
         }
-        if ( bThread == false )
+        if ( placement == ExecutionPlacement::CallingThread )
             return;
         if ( _worker.isRunning() == false )
             _worker.start( EngineThreadAccess::getKey(), "MaterialPSOBuilder", SW_DELEGATE_METHOD( DedicatedWorker<uint8>::ProcessDelegate, &MaterialPSOBuilder::buildOneOnWorker, this ) );

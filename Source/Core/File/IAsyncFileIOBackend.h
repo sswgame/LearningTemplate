@@ -205,8 +205,8 @@ namespace sw
         void claimDelivery( const shared_ptr<AsyncReadRequest>& pRequest );
 
     private:
-        /** @brief 결과를 정한 요청의 완료를 전달합니다. @p bInline 이면 이 스레드에서, 아니면 태스크 매니저가 있을 때 그 워커에서. */
-        void deliver( const shared_ptr<AsyncReadRequest>& pRequest, bool bInline );
+        /** @brief 결과를 정한 요청의 완료를 전달합니다. 태스크 매니저가 있으면 그 워커에서, 없으면 이 스레드에서. */
+        void deliver( const shared_ptr<AsyncReadRequest>& pRequest );
         /** @brief 완료 콜백을 부르고 요청을 끝난 것으로 표시합니다. */
         void runDelivery( const shared_ptr<AsyncReadRequest>& pRequest );
         /** @brief 새 요청을 @p stopStatus 로 거절하게 하고 큐에 남은 것을 @p queuedStatus 로 끝낸 뒤 백엔드를 깨웁니다(`requestStop` · `stopForBackendFailure`). */
