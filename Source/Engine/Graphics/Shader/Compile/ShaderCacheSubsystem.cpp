@@ -2,12 +2,14 @@
 
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -106,6 +108,9 @@ namespace sw
         , _memoryHitCount{}
         , _providerLoadCount{}
         , _compileBusy{}
+        , _compileRetryDialog{}
+        , _mutexRetryDialog{}
+        , _listSkippedRetryKey{}
         , _pLoadThread{ make_unique<LoadThread>() }
         , _bLiveDebugCodegen{ SW_FALSE }
     {
@@ -344,6 +349,12 @@ namespace sw
         {
             BusyScope busy{ _compileBusy };
             result = provider.load( desc );
+            // 마지막 성공 판이 없는 실패만 묻는다(있으면 아래가 그 판으로 그린다). 창이 떠 있는 시간도 컴파일 시간으로 센다 — 행 감시 · 자동화 시한이 이 몫을 뺀다.
+            if constexpr ( build::kShipping == false )
+            {
+                if ( result._bSuccess == false && ( bCached == false || cachedEntry._result._bSuccess == false ) )
+                    result = retryFailedCompile( provider, desc, cacheKey, std::move( result ) );
+            }
         }
         if ( result._bSuccess )
         {
@@ -363,6 +374,33 @@ namespace sw
         {
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.KeptLastGoodShader", "Shader '%#' (%#) failed to compile - keeping the last compiled version", desc._source.c_str(), desc._entryPoint.c_str() );
             return cachedEntry._result;
+        }
+        return result;
+    }
+
+    ShaderCompileResult ShaderCacheSubsystem::retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& desc, const string& cacheKey, ShaderCompileResult failed )
+    {
+        ShaderCompileRetryDialog* const pfnDialog = _compileRetryDialog.get();
+        if ( pfnDialog == nullptr )
+            return failed;
+        ShaderCompileResult result = std::move( failed );
+        while ( result._bSuccess == false )
+        {
+            ShaderCompileRetryAction action = ShaderCompileRetryAction::Skip;
+            {
+                // 잠금은 창에만 건다. 다시 컴파일하는 동안 다른 워커의 실패가 창을 띄워도 된다.
+                ScopedLock<mutex> lock{ _mutexRetryDialog };
+                if ( VectorUtil::contains( _listSkippedRetryKey, cacheKey ) )
+                    return result;
+                action = pfnDialog( desc, result._errorMessage );
+                if ( action == ShaderCompileRetryAction::Skip )
+                    _listSkippedRetryKey.push_back( cacheKey );
+            }
+            if ( action == ShaderCompileRetryAction::Skip )
+                return result;
+            // 실패한 컴파일은 DDC 에 남지 않으므로 다시 얻기는 소스를 다시 읽어 컴파일한다(고친 글이 전에 컴파일한 글이면 DDC 에 맞는다).
+            SW_LOG_INFO_ID( "ShaderCacheSubsystem.RetryCompile", "Shader '%#' (%#): compiling again (retry)", desc._source.c_str(), desc._entryPoint.c_str() );
+            result = provider.load( desc );
         }
         return result;
     }

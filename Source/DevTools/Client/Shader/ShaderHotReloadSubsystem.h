@@ -16,6 +16,8 @@
 
 #include "DevTools/DevToolsAPI.h"
 
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+
 namespace sw
 {
     class FrameRendererSubsystem;
@@ -32,9 +34,15 @@ namespace sw
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName      = "ShaderHotReload";
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Shader;
+        /** @brief 에디터가 재컴파일 실패를 알림으로 띄우고 다시 컴파일을 건다(`EditorStatusViewModel::syncShaderReloadNotifications`). */
+        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;
 
-        /** @brief @p frameRendererSubsystem 과 @p renderThreadSubsystem 은 이것보다 오래 삽니다(이것이 그들에 의존합니다). */
-        ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem );
+        /**
+         * @brief @p frameRendererSubsystem 과 @p renderThreadSubsystem 은 이것보다 오래 삽니다(이것이 그들에 의존합니다).
+         * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::bindCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 토큰이다.
+         *        캐시보다 먼저 놓아야 해서 이것이 든다 — 이 서브시스템은 셰이더 캐시에 의존하므로 캐시보다 먼저 사라진다.
+         */
+        ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem, ShaderCompileRetrySubscription compileRetryRegistration );
         ~ShaderHotReloadSubsystem() override;
 
         ShaderHotReloadSubsystem( const ShaderHotReloadSubsystem& )            = delete;
@@ -54,10 +62,11 @@ namespace sw
         void onShaderRecompiled( const vector<string>& listShaderPath );
 
     private:
-        unique_ptr<ShaderRecompiler>  _shaderRecompiler;
-        Subscription                  _recompiledSubscription; ///< 재컴파일 알림 칸 구독(재컴파일기가 먼저 사라지면 무효가 된다)
-        const FrameRendererSubsystem& _frameRendererSubsystem;
-        const RenderThreadSubsystem&  _renderThreadSubsystem;
-        uint8                         _bReady : 1;
+        unique_ptr<ShaderRecompiler>   _shaderRecompiler;
+        Subscription                   _recompiledSubscription;   ///< 재컴파일 알림 칸 구독(재컴파일기가 먼저 사라지면 무효가 된다)
+        ShaderCompileRetrySubscription _compileRetryRegistration; ///< 다시 컴파일 창 등록. 백엔드 교체로 다시 서도 그대로 둔다(만들 때 한 번 건다)
+        const FrameRendererSubsystem&  _frameRendererSubsystem;
+        const RenderThreadSubsystem&   _renderThreadSubsystem;
+        uint8                          _bReady : 1;
     };
 } // namespace sw

@@ -22,9 +22,11 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_shaderHotReload, build::kDebug, "Build the shader hot reload recompiler (Ctrl+F8). On by default in Debug only; scenarios turn it on in Release" );
 
-    ShaderHotReloadSubsystem::ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem )
+    ShaderHotReloadSubsystem::ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem,
+                                                        ShaderCompileRetrySubscription compileRetryRegistration )
         : _shaderRecompiler{ nullptr }
         , _recompiledSubscription{}
+        , _compileRetryRegistration{ std::move( compileRetryRegistration ) }
         , _frameRendererSubsystem{ frameRendererSubsystem }
         , _renderThreadSubsystem{ renderThreadSubsystem }
         , _bReady{ SW_FALSE }
@@ -81,7 +83,8 @@ namespace sw
 
     span<const utf8* const> ShaderHotReloadSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { FrameRendererSubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName };
+        // 셰이더 캐시 뒤에 서야 캐시보다 먼저 사라져 다시 컴파일 창 등록을 놓는다.
+        static constexpr const utf8* kArrDependency[] = { FrameRendererSubsystem::kSubsystemName, RenderThreadSubsystem::kSubsystemName, ShaderCacheSubsystem::kSubsystemName };
         return kArrDependency;
     }
 

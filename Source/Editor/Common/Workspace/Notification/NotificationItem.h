@@ -29,7 +29,9 @@ namespace sw::editor
         NotificationKind _type{ NotificationKind::Info };
         float32          _durationSec{ 4.0f }; ///< 0 보다 커야 한다(`push` 가 단언)
         float32          _elapsedSec{ 0.0f };
-        float32          _progress{ -1.0f }; ///< 0.0 ~ 1.0 이면 프로그레스 바 표시, 음수면 미표시
-        string           _revealPath;        ///< 비어 있지 않으면 "Show in Explorer" 단추가 이 절대 경로를 연다
+        float32          _progress{ -1.0f };          ///< 0.0 ~ 1.0 이면 프로그레스 바 표시, 음수면 미표시
+        string           _revealPath;                 ///< 비어 있지 않으면 "Show in Explorer" 단추가 이 절대 경로를 연다
+        string           _key;                        ///< 비어 있지 않으면 시간으로 닫지 않는 알림이다 — 같은 열쇠로 다시 쌓으면 바뀌고 `EditorNotificationSubsystem::dismiss` 나 닫기 단추가 닫는다
+        uint8            _bReloadShaders{ SW_FALSE }; ///< 켜졌으면 "Compile" 단추가 셰이더 재컴파일 묶음을 다시 돌린다(`EditorStatusViewModel::reloadShaders`)
     };
 } // namespace sw::editor

@@ -304,6 +304,79 @@ namespace
     };
 } // namespace
 
+namespace
+{
+    /**
+     * @brief 이전 성공 판이 없는 컴파일 실패를 흉내 내는 공급자입니다. `PSMain` 은 첫 읽기만 지고(사람이 고친 뒤 다시 컴파일한 흉내), `PSBroken` 은 늘 진다.
+     */
+    class FixedOnRetryProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        mutable uint32 _fixableLoadCount{ 0 };
+        mutable uint32 _brokenLoadCount{ 0 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            ShaderCompileResult result;
+            if ( desc._entryPoint == string( "PSBroken" ) )
+            {
+                ++_brokenLoadCount;
+                result._errorMessage = _brokenLoadCount == 1 ? "broken" : "broken again";
+                return result;
+            }
+            ++_fixableLoadCount;
+            if ( _fixableLoadCount == 1 )
+            {
+                result._errorMessage = "fixable";
+                return result;
+            }
+            result._bytecode = { 7 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc&, ShaderReflectionData& ) const override { return false; }
+    };
+
+    /**
+     * @brief 가짜 다시 컴파일 창입니다. 함수 포인터 칸이라 상태를 들지 않고 오류 글만 보고 고른다 — "fixable" 은 다시 컴파일, "broken" 은 건너뛰기.
+     * @details "broken again" 에도 다시 컴파일을 고른다. 건너뛴 요청을 또 물으면 공급자 읽기가 하나 늘어 테스트가 진다.
+     */
+    ShaderCompileRetryAction fakeRetryDialog( const ShaderCompileDesc& desc, const string& errorMessage )
+    {
+        (void)desc;
+        return errorMessage == string( "broken" ) ? ShaderCompileRetryAction::Skip : ShaderCompileRetryAction::Retry;
+    }
+} // namespace
+
+/**
+ * @brief [ShaderCacheTest] 창이 걸렸으면 이전 성공 판이 없는 실패를 묻고, 다시 컴파일을 고르면 공급자를 다시 불러 그 결과로 잇는다. 건너뛴 요청은 다시 묻지 않는다
+ * @details 변이: 다시 컴파일 경로를 빼면 `PSMain` 이 지고, 건너뛴 키를 기억하지 않으면 `PSBroken` 의 읽기가 셋이 된다.
+ */
+SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
+    FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    const ShaderCompileRetrySubscription registration = cache.bindCompileRetryDialog( &fakeRetryDialog );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    // 첫 컴파일이 지고 창이 다시 컴파일을 골랐다 — 둘째 읽기의 성공으로 잇고 캐시에 넣는다.
+    const ShaderCompileResult fixed = cache.getOrCompile( makeDesc( "PSMain" ) );
+    SW_REQUIRE_TRUE( fixed._bSuccess );
+    SW_EXPECT_TRUE( fixed._bytecode == vector<uint8>{ 7 } );
+    SW_EXPECT_EQUAL( 2u, pProvider->_fixableLoadCount );
+    SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )._bSuccess );
+    SW_EXPECT_EQUAL( 2u, pProvider->_fixableLoadCount );
+
+    // 건너뛰면 실패를 그대로 돌려주고, 같은 요청의 다음 실패는 묻지 않는다.
+    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSBroken" ) )._bSuccess );
+    SW_EXPECT_EQUAL( 1u, pProvider->_brokenLoadCount );
+    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSBroken" ) )._bSuccess );
+    SW_EXPECT_EQUAL( 2u, pProvider->_brokenLoadCount );
+}
+
 /**
  * @brief [ShaderCacheTest] 디스크 IO 가 금지된 스레드(렌더 스레드의 패킷)의 동기 요청은 공급자를 로드 스레드에서 돌린다 — 답은 같다
  * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `getReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.

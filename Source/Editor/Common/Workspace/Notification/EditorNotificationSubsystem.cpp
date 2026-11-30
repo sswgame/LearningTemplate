@@ -81,6 +81,30 @@ namespace sw::editor
         _listNotification.back()._revealPath = string{ revealPath };
     }
 
+    void EditorNotificationSubsystem::pushPersistent( string_view key, string_view title, string_view message, NotificationKind type, bool bReloadShaders )
+    {
+        SW_ASSERT( key.empty() == false ); // 열쇠 없는 알림은 닫을 길이 없다
+        for ( NotificationItem& item : _listNotification )
+        {
+            if ( item._key != key )
+                continue;
+            item._title   = string{ title };
+            item._message = string{ message };
+            item._type    = type;
+            return;
+        }
+        push( title, message, type );
+        NotificationItem& item = _listNotification.back();
+        item._key              = string{ key };
+        item._bReloadShaders   = bReloadShaders ? SW_TRUE : SW_FALSE;
+    }
+
+    void EditorNotificationSubsystem::dismiss( string_view key )
+    {
+        VectorUtil::removeIf( _listNotification, [key]( const NotificationItem& item )
+        { return item._key.empty() == false && item._key == key; } );
+    }
+
     void EditorNotificationSubsystem::update( float32 deltaTime )
     {
         if ( _listNotification.empty() )
@@ -88,7 +112,8 @@ namespace sw::editor
 
         for ( NotificationItem& item : _listNotification )
         {
-            item._elapsedSec += deltaTime;
+            if ( item._key.empty() ) // 열쇠가 있는 알림은 닫힐 때까지 흐려지지 않는다
+                item._elapsedSec += deltaTime;
         }
 
         VectorUtil::removeIf( _listNotification, []( const NotificationItem& item )

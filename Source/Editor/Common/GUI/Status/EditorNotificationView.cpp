@@ -35,6 +35,8 @@ namespace sw::editor
         const float32 screenHeight = viewportSize._y;
         float32       currentY     = viewportPos._y + screenHeight - toastMargin;
         string        revealPath; // 명령은 목록을 다 그린 뒤에 부른다 — 실패하면 알림을 쌓아 도는 목록이 다시 할당된다
+        string        dismissKey;
+        bool          bReloadShaders = false;
 
         for ( size_t notificationIndex = listNotification.size(); notificationIndex > 0; --notificationIndex )
         {
@@ -42,7 +44,7 @@ namespace sw::editor
 
             const float32 remainingTime = item._durationSec - item._elapsedSec;
             float32       alpha         = 1.0f;
-            if ( remainingTime < 0.5f )
+            if ( item._key.empty() && remainingTime < 0.5f )
                 alpha = remainingTime / 0.5f;
 
             const Color bgColor   = SW_THEME_COLOR( "Base", "OverlayBg" ).withAlpha( 0.92f * alpha );
@@ -65,7 +67,7 @@ namespace sw::editor
                                editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |
                                editor::EditorOverlayFlags::NoSavedSettings | editor::EditorOverlayFlags::NoFocusOnAppearing;
             // 단추가 있는 토스트만 마우스를 받는다. 나머지는 뒤의 패널로 입력을 통과시킨다.
-            if ( item._revealPath.empty() )
+            if ( item._revealPath.empty() && item._key.empty() )
                 toastDesc._flags = toastDesc._flags | editor::EditorOverlayFlags::NoInputs;
 
             ImGui::PushStyleColor( ImGuiCol_WindowBg, EditorColorUtil::toImVec4( bgColor ) );
@@ -92,6 +94,15 @@ namespace sw::editor
                     EditorSelfTestMarks::record( "notification.showInExplorer" );
                 }
 
+                if ( item._bReloadShaders != SW_FALSE )
+                {
+                    if ( ImGui::SmallButton( SW_LOCKEY( "EdButton", "Compile" ) ) )
+                        bReloadShaders = true;
+                    ImGui::SameLine();
+                }
+                if ( item._key.empty() == false && ImGui::SmallButton( SW_LOCKEY( "EdText", "Close" ) ) )
+                    dismissKey = item._key;
+
                 if ( item._progress >= 0.0f )
                 {
                     ImGui::ProgressBar( item._progress, ImVec2{ -1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 0.25f ) ).y }, "" );
@@ -105,5 +116,9 @@ namespace sw::editor
         }
         if ( revealPath.empty() == false )
             EditorStatusViewModel::showInFileExplorer( revealPath );
+        if ( bReloadShaders )
+            EditorStatusViewModel::reloadShaders();
+        if ( dismissKey.empty() == false )
+            EditorStatusViewModel::dismissNotification( dismissKey );
     }
 } // namespace sw::editor

@@ -45,5 +45,15 @@ namespace sw::editor
         static void cancelReflectionProbeBake();
         /** @brief 절대 경로 @p absolutePath 를 파일 탐색기에서 고릅니다(토스트의 Show in Explorer). 실패는 명령이 알린다. */
         static void showInFileExplorer( string_view absolutePath );
+        /** @brief 셰이더 재컴파일 묶음을 다시 돌립니다(토스트의 Compile — Ctrl+F8 과 같은 길). 재컴파일기가 없으면 아무것도 하지 않습니다. */
+        static void reloadShaders();
+        /** @brief 열쇠 @p key 의 알림을 닫습니다(토스트의 Close). */
+        static void dismissNotification( string_view key );
+        /**
+         * @brief 셰이더 재컴파일 묶음이 끝났으면 진 파일마다 알림을 띄우고, 고쳐져 이번 묶음에 없는 파일의 알림은 닫습니다. 프레임마다 알림 갱신 앞에서 부른다.
+         * @details 막지 않는 알림이다 — 진 셰이더는 마지막 성공 판으로 계속 그린다(언리얼도 셰이더 재컴파일 실패는 막지 않고 알림 · 로그로 보이고 옛 셰이더를 쓴다).
+         *          무인 실행(`CommandLine::isAutomatedRun`)은 띄우지 않는다.
+         */
+        static void syncShaderReloadNotifications();
     };
 } // namespace sw::editor

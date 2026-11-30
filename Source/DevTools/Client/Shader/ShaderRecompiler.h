@@ -20,6 +20,13 @@ namespace sw
     /** @brief 재컴파일 묶음 하나에서 바이트코드가 바뀐 셰이더 경로들입니다. 컴파일 · 리플렉션 캐시를 비운 뒤에 한 번 불린다. */
     using ShaderRecompiledDelegate = Delegate<void( const vector<string>& listShaderPath )>;
 
+    /** @brief 마지막 재컴파일 묶음에서 진 셰이더 파일 하나입니다. 그 파일은 마지막 성공 판으로 그린다(`ShaderCacheSubsystem::replaceCompiled` 를 하지 않았다). */
+    struct ShaderReloadFailure
+    {
+        string _path;         ///< 셰이더 소스 경로
+        string _errorMessage; ///< 그 파일에서 처음 진 변형의 컴파일러 오류 글
+    };
+
     /**
      * @class ShaderRecompiler
      * @brief 이 실행에서 컴파일된 셰이더를 요청이 있을 때 다시 컴파일합니다.
@@ -67,10 +74,16 @@ namespace sw
 
         /** @brief 끝난 재컴파일 묶음(`update` 가 대기 목록을 비운 번) 수입니다. 시나리오가 단축키 뒤 묶음이 끝났는지 본다(`Shader.RecompilePassCount`). */
         uint32 getCompletedPassCount() const { return _completedPassCount.load( std::memory_order_acquire ); }
+        /**
+         * @brief 마지막 묶음에서 진 셰이더 파일들의 복사본입니다(파일마다 하나). 묶음은 이 실행에서 컴파일한 셰이더를 모두 돌므로 목록에 없는 파일은 지금 맞다.
+         * @details 에디터가 묶음 수(`getCompletedPassCount`)가 바뀔 때 읽어 알림을 띄우고 닫는다.
+         */
+        [[nodiscard]] vector<ShaderReloadFailure> copyLastFailures() const;
 
     private:
         mutable shared_mutex                         _mutex;
         vector<ShaderCompileDesc> _listPendingReload SW_GUARDED_BY( _mutex );
+        vector<ShaderReloadFailure> _listLastFailure SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
         DelegateSlot<ShaderRecompiledDelegate>       _onAnyRecompiled;
         string                                       _label;
         atomic<bool>                                 _bInitialized{ SW_FALSE }; ///< 시작 · 종료가 쓰고 update 가 잠금 없이 읽는다 — 원자값
