@@ -144,6 +144,19 @@ class SelectUnitsTest(unittest.TestCase):
             self.assertEqual(selected["source/core/tests/testnew.cpp"].arguments, "cl -DTestOld")   # 같은 갈래(테스트)의 명령
             self.assertEqual(unbuilt, ["Source/Core/Web.cpp"])
             self.assertIsNone(borrow_unit("Source/Nowhere/X.cpp", units, tree_root))
+            # 서버 구성: 자기 폴더에 그 DB 의 TU 가 없으면 위 폴더 명령을 빌리지 않는다(다른 대상의 층 가드).
+            self.assertEqual(borrow_unit("Source/Core/Tests/TestNew2.cpp", units, tree_root, same_folder=True).arguments, "cl -DTestOld")
+            self.assertIsNone(borrow_unit("Source/Core/Client/New.cpp", units, tree_root, same_folder=True))
+            self.assertIsNotNone(borrow_unit("Source/Core/Client/New.cpp", units, tree_root))
+
+    def test_server_pass_reflection_input_uses_only_its_own_folder(self) -> None:
+        """서버 응답 파일에 없는 리플렉션 헤더(Renderer)는 서버 구성에서 위 폴더 대상(Engine 층 0)을 빌리지 않는다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            header = write(tree_root / "Source/Engine/Renderer/Frame/Settings.h", "REFLECT()\nstruct S\n{\n};\n")
+            map_folder = {f"{main_root.as_posix().lower()}/source/engine/core/a.h": Path("gen/Engine")}
+            self.assertEqual(select_reflection_inputs([header], map_folder, main_root, tree_root), {Path("gen/Engine"): ["Source/Engine/Renderer/Frame/Settings.h"]})
+            self.assertEqual(select_reflection_inputs([header], map_folder, main_root, tree_root, same_folder=True), {})
 
     def test_header_without_including_unit_is_reported(self) -> None:
         """포함하는 TU 가 없는 헤더는 건너뜀으로 돌려준다. 앞 헤더가 같은 길을 먼저 훑어도 뒤 헤더의 닿음을 따로 본다."""

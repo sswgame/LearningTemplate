@@ -37,7 +37,7 @@ configure 생성 헤더(`sw/config/*.gen.h`, `Scripts/generate` 의 `CodeGenerat
 파서 인자에서는 워크트리면 타깃 가드 include 를 뺀다(본 트리 모듈 그래프로 만든 가드가 이 트리가 더한 의존을 거절한다). 링크와 Shipping · 웹 구성은 실제 빌드가 본다.
 
 서버 구성: 기본 프리셋으로 바뀐 파일을 보면(`is_server_pass_wanted`) 그 파일이 닿는 서버 TU 를 `Ninja-Release-Server` 컴파일 DB 로 한 번 더 본다(서버 전용 타깃 가드는 `#error` 헤더라
-구문 확인에서 걸린다). 그 DB 가 없으면 실패다.
+구문 확인에서 걸린다). 그 DB 가 없으면 실패다. 그 DB 에 없는 새 파일 · 리플렉션 입력은 자기 폴더가 서버 구성에 들 때만 그 폴더의 명령으로 본다.
 
 DLL 경계(--changed): 바뀐 헤더에 새로 생긴 줄 가운데 `*_API` 없는 비템플릿 클래스의 정적 비인라인 함수를, 그 정의와 다른 바이너리(본 트리 build.ninja 의 링크 줄)의
 TU 가 `클래스::함수(` 로 부르면 실패다(`find_export_problems`). 링크는 구문 확인이 못 보지만 이 꼴은 링크 전에 가린다.
@@ -375,8 +375,9 @@ def make_bundle_units(database: list[dict], main_root: Path, tree_root: Path, tr
     return bundles
 
 
-def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path) -> SyntaxUnit | None:
-    """DB 에 없는 새 파일은 가장 가까운 폴더의 TU 명령을 빌린다(층 가드가 폴더마다 다르다) — 같은 폴더 안에서는 테스트 · 서버 · 클라이언트 갈래가 같은 것이 앞선다. 없으면 None."""
+def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path, same_folder: bool = False) -> SyntaxUnit | None:
+    """DB 에 없는 새 파일은 가장 가까운 폴더의 TU 명령을 빌린다(층 가드가 폴더마다 다르다) — 같은 폴더 안에서는 테스트 · 서버 · 클라이언트 갈래가 같은 것이 앞선다. 없으면 None.
+    @p same_folder 면 자기 폴더에 DB 의 TU 가 있을 때만 빌린다. 서버처럼 폴더를 빼고 짓는 구성에서 위 폴더 명령을 빌리면 다른 대상의 층 가드로 보게 된다."""
     def make_branch(path: str) -> tuple[bool, ...]:
         return tuple(f"/{name}/" in path.lower() for name in ("tests", "server", "client"))
 
@@ -384,17 +385,19 @@ def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path) ->
     folder = Path(relative).parent
     while len(folder.parts) > 1:
         prefix = folder.as_posix().lower() + "/"
-        list_key = [key for key in units if key.startswith(prefix)]
+        list_key = [key for key in units if key.startswith(prefix) and (not same_folder or "/" not in key[len(prefix):])]
         if list_key:
             unit = units[next((key for key in list_key if make_branch(key) == wanted), list_key[0])]
             return SyntaxUnit(tree_root / relative, unit.directory, unit.arguments)
+        if same_folder:
+            return None
         folder = folder.parent
     return None
 
 
-def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path) -> tuple[dict[str, SyntaxUnit], list[str]]:
+def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path, same_folder: bool = False) -> tuple[dict[str, SyntaxUnit], list[str]]:
     """@p list_file 의 .cpp 와, 헤더를 (다른 헤더를 거쳐서라도) 포함하는 TU 모두. 둘째는 TU 에 닿지 못한 파일 — 이 구성이 짓지 않는 .cpp(본 트리에도 있는데 DB 에 없다)와
-    포함하는 TU 가 하나도 없는 헤더."""
+    포함하는 TU 가 하나도 없는 헤더. @p same_folder 는 새 .cpp 의 명령 빌리기를 자기 폴더로 묶는다(`borrow_unit`)."""
     selected: dict[str, SyntaxUnit] = {}
     list_unbuilt: list[str] = []
     source_root = (tree_root / "Source").resolve()
@@ -406,7 +409,7 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
             continue
         unit = units.get(relative.lower())
         if unit is None and not (main_root / relative).is_file():
-            unit = borrow_unit(relative, units, tree_root)
+            unit = borrow_unit(relative, units, tree_root, same_folder)
         if unit is None:
             list_unbuilt.append(relative)
         else:
@@ -523,23 +526,24 @@ def read_reflection_folders(generated_root: Path) -> dict[str, Path]:
     return map_folder
 
 
-def find_reflection_folder(relative: str, map_folder: dict[str, Path], main_root: Path) -> Path | None:
-    """@p relative(`Source/…`)의 생성 폴더. 응답 파일에 없는 새 파일은 가장 가까운 폴더의 입력이 속한 대상을 빌린다. `Source/<층>` 위로는 올라가지 않는다."""
+def find_reflection_folder(relative: str, map_folder: dict[str, Path], main_root: Path, same_folder: bool = False) -> Path | None:
+    """@p relative(`Source/…`)의 생성 폴더. 응답 파일에 없는 새 파일은 가장 가까운 폴더의 입력이 속한 대상을 빌린다. `Source/<층>` 위로는 올라가지 않는다.
+    @p same_folder 면 자기 폴더의 입력만 빌린다(`borrow_unit` 과 같은 까닭)."""
     key = f"{main_root.as_posix().lower()}/{relative.lower()}"
     if key in map_folder:
         return map_folder[key]
     folder = Path(relative.lower()).parent
     while len(folder.parts) > 1:
         prefix = f"{main_root.as_posix().lower()}/{folder.as_posix()}/"
-        found = next((target for path, target in map_folder.items() if path.startswith(prefix)), None)
-        if found is not None:
+        found = next((target for path, target in map_folder.items() if path.startswith(prefix) and (not same_folder or "/" not in path[len(prefix):])), None)
+        if found is not None or same_folder:
             return found
         folder = folder.parent
     return None
 
 
-def select_reflection_inputs(list_file: list[Path], map_folder: dict[str, Path], main_root: Path, tree_root: Path) -> dict[Path, list[str]]:
-    """@p list_file 가운데 리플렉션 입력을 생성 폴더별로 묶는다(값은 `Source/…`)."""
+def select_reflection_inputs(list_file: list[Path], map_folder: dict[str, Path], main_root: Path, tree_root: Path, same_folder: bool = False) -> dict[Path, list[str]]:
+    """@p list_file 가운데 리플렉션 입력을 생성 폴더별로 묶는다(값은 `Source/…`). @p same_folder 는 `find_reflection_folder` 로 넘긴다."""
     grouped: dict[Path, list[str]] = {}
     for path in list_file:
         if path.suffix.lower() not in SOURCE_EXTENSIONS | HEADER_EXTENSIONS or not path.is_file():
@@ -548,7 +552,7 @@ def select_reflection_inputs(list_file: list[Path], map_folder: dict[str, Path],
         known = f"{main_root.as_posix().lower()}/{relative.lower()}" in map_folder
         if not known and not REFLECTION_MACRO_PATTERN.search(path.read_text(encoding="utf-8", errors="replace")):
             continue
-        folder = find_reflection_folder(relative, map_folder, main_root)
+        folder = find_reflection_folder(relative, map_folder, main_root, same_folder)
         if folder is not None:
             grouped.setdefault(folder, []).append(relative)
     return grouped
@@ -909,11 +913,12 @@ class SyntaxCommand(Command):
     def _run_preset(self, args: argparse.Namespace, preset: str, units: dict[str, SyntaxUnit], bundles: dict[str, SyntaxUnit], list_changed: list[Path], main_root: Path, tree_root: Path,
                     tree_guard_dir: Path | None, admission: MemoryAdmission, is_extra_pass: bool) -> int:
         """@p preset 의 컴파일 DB(@p units)로 고르기 · 리플렉션 · 구문 확인을 한 번 한다. @p is_extra_pass(서버 구성)면 그 구성에 없는 파일은 건너뜀으로 세지 않는다
-        (대부분의 클라이언트 · 에디터 파일이 서버 구성에 없다)."""
+        (대부분의 클라이언트 · 에디터 파일이 서버 구성에 없다). 그 DB 에 없는 새 파일은 자기 폴더가 그 구성에 들 때만 본다. 서버 구성은 폴더(Renderer · Client/ 등)를 빼고 지으므로
+        위 폴더의 명령 · 리플렉션 대상을 빌리면 다른 대상의 층 가드로 보게 된다."""
         selected, list_unbuilt, list_file = units, [], []
         if not args.all:
             list_file = [path for path in list_changed if path.suffix.lower() in SOURCE_EXTENSIONS] if args.direct else list_changed
-            selected, list_unbuilt = select_units(list_file, units, main_root, tree_root)
+            selected, list_unbuilt = select_units(list_file, units, main_root, tree_root, same_folder=is_extra_pass)
         if is_extra_pass:
             if not selected:
                 print(f"[syntax] {preset}: 바뀐 파일이 닿는 TU 가 없다")
@@ -950,7 +955,7 @@ class SyntaxCommand(Command):
         with tempfile.TemporaryDirectory(prefix="sw-reflect-") as work_folder:
             list_input = list(dict.fromkeys([*list_changed, *list_stale_file]))
             selected, reflection_failed_count, regenerated, uncertain = self._run_reflection(args, build_root / REFLECTION_PARSER_PATH, list_input, selected, bundles, main_root,
-                                                                                             tree_root, Path(work_folder), map_folder)
+                                                                                             tree_root, Path(work_folder), map_folder, same_folder=is_extra_pass)
             # 대역이 없는 본 트리에서 다시 생성하지 못한 낡은 inl 은 옛 생성 코드라 그 TU 의 오류를 판정하지 않는다.
             unresolved = {} if tree_guard_dir is not None else {key: reason for key, reason in stale.items() if key not in regenerated}
             result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)], {**unresolved, **uncertain})
@@ -979,10 +984,10 @@ class SyntaxCommand(Command):
         return validate_skipped("syntax", list_wanted, list_skipped, unit_count, set_added, read_other_platform_folders(tree_root))
 
     def _run_reflection(self, args: argparse.Namespace, parser: Path, list_input: list[Path], selected: dict[str, SyntaxUnit], bundles: dict[str, SyntaxUnit],
-                        main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path]) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
+                        main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path], same_folder: bool = False) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
         """바뀐(또는 본 트리 생성물이 낡은) 리플렉션 입력을 대상마다 본 트리 파서 @p parser 로 다시 생성한다. 돌려주는 것은 새 생성 폴더를 먼저 찾는 TU(새 .gen.cpp 포함),
         진 대상 수(파서가 없거나 낡았으면 그것도 진 것으로 센다), 다시 생성한 입력(`Source/…` 소문자), 이 트리가 파서 소스를 바꿔 판정을 믿을 수 없는 TU(열쇠 → 까닭)다."""
-        grouped = select_reflection_inputs(list_input, map_folder, main_root, tree_root) if list_input else {}
+        grouped = select_reflection_inputs(list_input, map_folder, main_root, tree_root, same_folder) if list_input else {}
         if not grouped:
             return selected, 0, set(), {}
         parser_problem = find_parser_problem(parser, main_root)
