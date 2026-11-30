@@ -24,7 +24,7 @@
 	<Expect watch="Playground.OnlineGem" equals="0"/>
 
 	<DevCommand line="playground.online.shop"/>
-	<WaitUntil watch="UI.ActiveScreen" is="common/ui/shop/shop.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
 
 	<!-- ⑴ gem_from_gold: 첫 패드 입력은 기본 포커스(Close), 위로 셋 → Offer0 -->
 	<Tap slot="Gamepad.DPadDown" hold="1"/>
@@ -36,7 +36,7 @@
 	<Tap slot="Gamepad.DPadUp" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer0" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Shop.PurchaseCount" equals="1" timeoutSeconds="10"/>
 	<Expect watch="Shop.LastStatus" is="Succeeded"/>
@@ -50,7 +50,7 @@
 	<Tap slot="Gamepad.DPadDown" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer1" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Shop.PurchaseCount" equals="2" timeoutSeconds="10"/>
 	<Expect watch="Shop.LastStatus" is="Succeeded"/>
@@ -58,7 +58,7 @@
 	<Expect watch="Playground.OnlineGem" equals="3"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer1" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Shop.PurchaseCount" equals="3" timeoutSeconds="10"/>
 	<Expect watch="Shop.LastStatus" is="LimitReached"/>
@@ -83,7 +83,7 @@
 	<Tap slot="Gamepad.DPadUp" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer0" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Shop.PurchaseCount" equals="4" timeoutSeconds="20"/>
 	<Expect watch="Shop.LastStatus" is="ServerError"/>
