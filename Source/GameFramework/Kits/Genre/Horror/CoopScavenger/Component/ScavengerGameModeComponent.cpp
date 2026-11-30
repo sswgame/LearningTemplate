@@ -59,7 +59,6 @@ namespace sw
         , _listEvent{}
         , _listThreat{}
         , _humanMask{ 0 }
-        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -416,12 +415,13 @@ namespace sw
     void ScavengerGameModeComponent::updateClock()
     {
         if ( GameStateComponent* const pState = GameStateComponent::findOnOwner( *this ) )
-            pState->getClock().setPaused( _expedition.getPhase() != ScavengerPhase::Landed || _result != MatchResult::Ongoing );
+            pState->getClock().setPaused( _expedition.getPhase() != ScavengerPhase::Landed || isMatchEnded() );
     }
 
     void ScavengerGameModeComponent::settle()
     {
-        using Kind = ScavengerEvent::Kind;
+        using Kind         = ScavengerEvent::Kind;
+        MatchResult result = MatchResult::Ongoing;
         _listEvent.clear();
         _expedition.pollEvents( _listEvent );
         for ( const ScavengerEvent& event : _listEvent )
@@ -461,12 +461,12 @@ namespace sw
                 case Kind::QuotaMet:
                 {
                     if ( _expedition.getQuota().getCycle() >= _cyclesToWin )
-                        _result = MatchResult::Win;
+                        result = MatchResult::Win;
                     break;
                 }
                 case Kind::GameOver:
                 {
-                    _result = MatchResult::Lose;
+                    result = MatchResult::Lose;
                     break;
                 }
                 default:
@@ -475,11 +475,11 @@ namespace sw
                 }
             }
         }
-        if ( _result == MatchResult::Ongoing )
+        if ( result == MatchResult::Ongoing )
             return;
-        endMatch( _result == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
-        SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", _result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
+        endMatch( result );
+        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
+        SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
     }
 
     void ScavengerGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

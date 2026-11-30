@@ -926,7 +926,8 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, MissingQuotaEndsTheGame )
     SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition.getPhase() );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition.land() );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition.takeOff() );
-    SW_EXPECT_EQUAL( sw::ScavengerPhase::GameOver, _expedition.getPhase() );
+    SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition.getPhase() ); // 끝은 단계가 아니라 할당량의 게임 오버 하나다
+    SW_EXPECT_TRUE( _expedition.getQuota().isGameOver() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::GameOver ) );
 
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition.land() );

@@ -8,6 +8,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
@@ -136,7 +137,7 @@ namespace sw
     float32 FightingGameModeComponent::computeHealthRatio( int32 player ) const
     {
         const FighterRuntime& fighter = _match.getFighter( player );
-        return fighter._pDef != nullptr ? static_cast<float32>( fighter._health ) / static_cast<float32>( fighter._pDef->_health ) : 0.0f;
+        return fighter._pDef != nullptr ? DepletingValue::ratio( fighter._health, fighter._pDef->_health ) : 0.0f;
     }
 
     float32 FightingGameModeComponent::computeSecondsRemaining() const

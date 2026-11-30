@@ -2,7 +2,8 @@
  * @file DepletingValue.h
  * @brief 깎여서 0 에 닿는 수치(체력 · 내구도 · 정신력)를 깎는 한 곳입니다. 칸은 그대로 `int32` · `float32` 입니다.
  * @details 칸을 감싸는 형식으로 두지 않습니다 — `_hp` 는 리플렉션 칸 · 상태 바이트 · 상수 비교에 그대로 쓰여, 형식을 바꾸면 세이브와 스키마가 흔들립니다. 깎는 규칙만 한 벌로 둡니다.
- *          언리얼 GAS 어트리뷰트의 고정(clamp) 자리이지만 수정자 층은 없습니다(기억에 의존). 실드 · 재생 · 기절까지 필요하면 `HealthStateMachine` 을 씁니다.
+ *          언리얼 GAS 어트리뷰트의 고정(clamp) 자리이지만 수정자 층은 없습니다(기억에 의존). 실드 · 재생 · 기절까지 필요하면 `HealthStateMachine` 을 씁니다(그것도 안에서 이 규칙으로 깎는다).
+ *          체력 정본은 이 둘이다. 턴제 · 단순 피해는 키트 칸 + `take`, 실시간 생존(실드 · 기절 · 부활)은 `HealthStateMachine` — Lyra `ULyraHealthComponent` 가 GAS 어트리뷰트 위에 서는 층 나눔과 같다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
@@ -32,6 +33,14 @@ namespace sw
             const T taken = MathUtil::max( T{ 0 }, MathUtil::min( amount, inoutValue ) );
             inoutValue -= taken;
             return DepletingValueResult<T>{ taken, static_cast<uint8>( inoutValue <= T{ 0 } ? SW_TRUE : SW_FALSE ) };
+        }
+
+        /** @brief 채운 비율 0..1 입니다(HUD 막대). 최대가 0 이하면 0 입니다(카탈로그가 묶이기 전 값으로 나누지 않는다). */
+        template <typename T>
+        static float32 ratio( const T value, const std::common_type_t<T> maxValue )
+        {
+            static_assert( std::is_arithmetic_v<T>, "DepletingValue::ratio reads an integer or floating-point field" );
+            return maxValue > T{ 0 } ? MathUtil::saturate( static_cast<float32>( value ) / static_cast<float32>( maxValue ) ) : 0.0f;
         }
     };
 } // namespace sw

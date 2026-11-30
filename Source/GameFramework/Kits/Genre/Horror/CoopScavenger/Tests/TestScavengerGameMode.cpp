@@ -156,11 +156,11 @@ SW_TEST_CASE( ScavengerGameModeTest, BotFillsTheQuota )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     constexpr int32 kMaxSteps = 3000;
-    for ( int32 step = 0; step < kMaxSteps && pDirector->getResult() == MatchResult::Ongoing; ++step )
+    for ( int32 step = 0; step < kMaxSteps && pDirector->getMatchResult() == MatchResult::Ongoing; ++step )
     {
         manager.update( kScavengerGameModeStep );
     }
-    SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getResult() );
+    SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     vector<MinigameResultValue> listValue;
     pDirector->collectMinigameResult( listValue );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );
@@ -196,11 +196,11 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
     SW_EXPECT_EQUAL( ScavengerPhase::Landed, pRestored->getPhase() );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     constexpr int32 kMaxSteps = 3000;
-    for ( int32 step = 0; step < kMaxSteps && pRestored->getResult() == MatchResult::Ongoing; ++step )
+    for ( int32 step = 0; step < kMaxSteps && pRestored->getMatchResult() == MatchResult::Ongoing; ++step )
     {
         restoredManager.update( kScavengerGameModeStep );
     }
-    SW_EXPECT_EQUAL( MatchResult::Win, pRestored->getResult() );
+    SW_EXPECT_EQUAL( MatchResult::Win, pRestored->getMatchResult() );
     restoredManager.endPlay();
     manager.endPlay();
 }

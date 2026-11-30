@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 #include "GameFramework/Runtime/Foundation/Minigame/MinigameStack.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 
@@ -52,7 +53,6 @@ namespace sw
         , _playerPosition{ 0.0f, 0.0f }
         , _encounterSpot{ constant::invalid_index::kInt32 }
         , _bArmed{ SW_FALSE }
-        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -113,7 +113,7 @@ namespace sw
 
     float32 SurvivalHorrorGameModeComponent::getHealthRatio() const
     {
-        return _pCatalog != nullptr ? _session.getHealth() / _pCatalog->getRules()._maxHealth : 0.0f;
+        return _pCatalog != nullptr ? DepletingValue::ratio( _session.getHealth(), _pCatalog->getRules()._maxHealth ) : 0.0f;
     }
 
     int32 SurvivalHorrorGameModeComponent::countMonsters() const
@@ -370,20 +370,18 @@ namespace sw
             else if ( event._kind == Kind::Saved )
                 SW_LOG_INFO_ID( "SurvivalHorror.Saved", "[SurvivalHorror] save point used %# times", event._value );
         }
-        if ( _session.isDead() )
-            _result = MatchResult::Lose;
-        else if ( _session.getCurrentArea() == _stage._goalArea )
-            _result = MatchResult::Win;
-        if ( _result == MatchResult::Ongoing )
+        const bool bLost = _session.isDead();
+        const bool bWon  = bLost == false && _session.getCurrentArea() == _stage._goalArea;
+        if ( bLost == false && bWon == false )
             return;
-        endMatch( _result == MatchResult::Win ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
-        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", _result == MatchResult::Win ? "got out" : "died", getHealth(), getSanity() );
+        endMatch( bWon ? MatchResult::Win : MatchResult::Lose );
+        getSoundQueue().queueEvent( bWon ? _wonSound : _lostSound );
+        SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bWon ? "got out" : "died", getHealth(), getSanity() );
     }
 
     void SurvivalHorrorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _result == MatchResult::Win )
+        if ( getMatchResult() == MatchResult::Win )
             addMoneyResult( outListValue, _winReward );
     }
 

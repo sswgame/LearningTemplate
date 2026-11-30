@@ -240,8 +240,8 @@ namespace sw
         outViewModel.setKeys( director.getKeyCount() );
         outViewModel.setHealthRatio( director.getHealthRatio() );
         outViewModel.setSurgeRatio( director.getMansion().getEncounter().getSurgeGauge() );
-        outViewModel.setWinShown( director.getHuntResult() == MatchResult::Win );
-        outViewModel.setLoseShown( director.getHuntResult() == MatchResult::Lose );
+        outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
+        outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
     }
 } // namespace sw
 

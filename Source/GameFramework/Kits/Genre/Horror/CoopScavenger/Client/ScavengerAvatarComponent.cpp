@@ -242,15 +242,14 @@ namespace sw
 
     void ScavengerAvatarComponent::fillHUD( ScavengerHUDViewModel& outViewModel, const ScavengerGameModeComponent& director ) const
     {
-        constexpr int32                  kPlayer  = 0; // 이 화면의 HUD 는 승무원 0 을 보인다
-        const ScavengerCrewMember* const pPlayer  = director.getExpedition().findCrewMember( kPlayer );
-        const ScavengerCatalog* const    pCatalog = director.findCatalog();
-        const bool                       bHealth  = pPlayer != nullptr && pCatalog != nullptr && pPlayer->isDead() == false;
+        constexpr int32                  kPlayer = 0; // 이 화면의 HUD 는 승무원 0 을 보인다
+        const ScavengerCrewMember* const pPlayer = director.getExpedition().findCrewMember( kPlayer );
+        const bool                       bHealth = pPlayer != nullptr && pPlayer->isDead() == false;
         outViewModel.setQuotaLeft( MathUtil::max( 0, director.getQuota() - director.getFulfilled() ) );
         outViewModel.setDaysLeft( director.getDaysLeft() );
         outViewModel.setShipValue( director.getShipValue() );
         outViewModel.setCredits( director.getCredits() );
-        outViewModel.setHealthRatio( bHealth ? pPlayer->_healthMachine.getHealth() / pCatalog->getCrewHealth() : 0.0f );
+        outViewModel.setHealthRatio( bHealth ? pPlayer->_healthMachine.getHealthRatio() : 0.0f );
         outViewModel.setDayRatio( director.computeDayRatio() );
         outViewModel.setHour( director.getHour() );
         outViewModel.setScrapPercent( director.computeWeatherPercent( "scrapValue" ) );
@@ -261,8 +260,8 @@ namespace sw
         const ItemDef* const pItem     = director.findItem( itemID );
         outViewModel.setTerminalItem( pItem != nullptr ? string_view( pItem->_name ) : string_view{}, director.computeTerminalPrice( itemID ) );
         outViewModel.setOrbitShown( director.isAcceptingInput() && director.getExpedition().getPhase() == ScavengerPhase::InOrbit );
-        outViewModel.setWinShown( director.getExpeditionResult() == MatchResult::Win );
-        outViewModel.setLoseShown( director.getExpeditionResult() == MatchResult::Lose );
+        outViewModel.setWinShown( director.getMatchResult() == MatchResult::Win );
+        outViewModel.setLoseShown( director.getMatchResult() == MatchResult::Lose );
     }
 } // namespace sw
 

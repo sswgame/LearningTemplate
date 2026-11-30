@@ -30,7 +30,6 @@
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
-#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
@@ -116,14 +115,12 @@ namespace sw
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const ScavengerCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
-        bool isAcceptingInput() const override { return isStarted() && _result == MatchResult::Ongoing; }
+        bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
         bool isHuman( int32 player ) const;
         /** @brief 승무원 @p player 가 있는 곳에서 @p direction(x 오른쪽 · y 앞) 쪽의 이웃입니다. 그쪽에 이웃이 없으면 빈 이름입니다(잠긴 문의 이웃도 답한다). */
         hashed_string findNeighborToward( int32 player, const float2& direction ) const;
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
         AbsolutePosition computeAreaPosition( const hashed_string& areaID ) const;
-        MatchResult      getExpeditionResult() const { return _result; }
-        MatchResult      getResult() const { return _result; }
         ScavengerPhase   getPhase() const { return _expedition.getPhase(); }
         int32            getQuota() const { return _expedition.getQuota().getQuota(); }
         int32            getFulfilled() const { return _expedition.getQuota().getFulfilled(); }
@@ -244,7 +241,5 @@ namespace sw
         vector<ScavengerThreat> _listThreat;
         PROPERTY( RuntimeState )
         uint32 _humanMask; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
-        PROPERTY( RuntimeState )
-        MatchResult _result;
     };
 } // namespace sw
