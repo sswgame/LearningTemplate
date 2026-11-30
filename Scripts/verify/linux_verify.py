@@ -40,7 +40,7 @@ from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.golden_names import parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
-from common.run_process import run_process  # noqa: E402
+from common.run_process import run_process, spawn_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
@@ -219,8 +219,8 @@ class Xvfb:
             pass  # 앞 실행이나 함께 뜨는 체인이 이미 만들었다
         env = dict(os.environ, PATH=f'{XVFB_ROOT}/usr/bin:{PATH_LINUX}', LD_LIBRARY_PATH=f'{XVFB_ROOT}/usr/lib/x86_64-linux-gnu')
         with open(f'/tmp/xvfb{self.display}.log', 'w') as log:
-            self.process = subprocess.Popen([f'{XVFB_ROOT}/usr/bin/Xvfb.p', f':{self.display}', '-screen', '0', SCREEN, '-xkbdir', f'{XVFB_ROOT}/usr/share/X11/xkb', '-nolisten', 'tcp'],
-                                            env=env, stdout=log, stderr=log)
+            self.process = spawn_process([f'{XVFB_ROOT}/usr/bin/Xvfb.p', f':{self.display}', '-screen', '0', SCREEN, '-xkbdir', f'{XVFB_ROOT}/usr/share/X11/xkb', '-nolisten', 'tcp'],
+                                         environment=env, stdout=log, stderr=log)
         time.sleep(2)
         if self.process.poll() is not None:
             sys.exit(f'Xvfb 가 뜨지 못했다 - /tmp/xvfb{self.display}.log')

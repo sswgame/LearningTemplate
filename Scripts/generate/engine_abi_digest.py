@@ -15,13 +15,13 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 from pathlib import Path
 
+from common.cpp_text import strip_comments_and_strings  # noqa: E402
 from common.project_constants import CPP_HEADER_SUFFIXES  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from generate.file_digest_cache import FileDigestCache  # noqa: E402
-from generate.generator_output import write_generated_file  # noqa: E402
+from generate.generator_output import make_generated_header, write_generated_file # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
 # 핫 리로드가 갈아 끼우지 않는 쪽의 헤더다: Core · Engine, 모듈과 호스트의 계약(ModuleAPI), 공용 모듈(GameFramework — 섀도 복사 없이 한 번
@@ -31,14 +31,10 @@ HEADER_ROOTS = ("Source/Core", "Source/Engine", "Source/ModuleAPI", "Source/Game
 EXCLUDED_ROOTS = ("Source/GameFramework/Kits",)
 
 
-#: 주석을 알아보려면 글 리터럴(원시 글 포함)과 숫자의 자릿수 구분자(1'000)를 먼저 넘겨야 한다 — 그 안의 `//` · `'` 는 주석 · 글자가 아니다.
-COMMENT_OR_LITERAL = re.compile(rb"""R"([^ ()\\\t\v\f\n]*)\(.*?\)\1"|"(?:\\.|[^"\\\n])*"|\b[0-9][0-9A-Za-z_.']*|'(?:\\.|[^'\\\n])*'|//[^\n]*|/\*.*?\*/""", re.S)
-
-
 def drop_comments(content: bytes) -> bytes:
-    """주석을 빈칸 하나로 바꾸고(C++ 번역 단계 3 과 같다) 빈 줄 · 줄 끝 공백을 뺍니다."""
-    code = COMMENT_OR_LITERAL.sub(lambda match: b" " if match.group(0).startswith((b"//", b"/*")) else match.group(0), content)
-    return b"\n".join(line for line in (line.rstrip() for line in code.split(b"\n")) if line)
+    """주석을 빈칸 하나로 바꾸고(C++ 번역 단계 3 과 같다) 빈 줄 · 줄 끝 공백을 뺍니다. 문자열 · 숫자 구분자(1'000) 안의 `//` · `'` 는 `cpp_text` 렉서가 넘긴다."""
+    code = strip_comments_and_strings(content.decode("latin-1"), fingerprint=True)   # latin-1 은 바이트와 글자가 일대일이라 되돌려도 같다
+    return b"\n".join(line for line in (line.rstrip() for line in code.encode("latin-1").split(b"\n")) if line)
 
 
 def _collect_header_paths(repository_root: Path) -> list[str]:
@@ -63,13 +59,11 @@ def _compute_digest(repository_root: Path, cache: FileDigestCache) -> str:
 
 
 def _make_header_text(digest: str) -> str:
-    return (
-        "// 생성 파일 - Scripts/generate/engine_abi_digest.py. 고치지 마십시오.\n"
+    return make_generated_header(
+        "engine_abi_digest", "Source/Core · Engine · ModuleAPI · GameFramework 헤더",
         "// Core · Engine 헤더 내용의 지문입니다. Engine 과 모듈이 같은 값을 박고, 핫 리로드가 올리기 전에 대조합니다.\n"
-        "#pragma once\n"
         "// 머리(swEngineABIDigest:)는 C++ 한 곳(Engine/Module/EngineABIDigestMarker.h)이 정한다 — 생성기는 지문만 낸다.\n"
-        "#define SW_ENGINE_ABI_DIGEST \"" + digest + "\"\n"
-    )
+        "#define SW_ENGINE_ABI_DIGEST \"" + digest + "\"\n")
 
 
 class EngineABIDigestCommand(Command):

@@ -25,8 +25,9 @@ from common import app_arguments
 from common.automation_report_keys import ReportKey
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
-from common.log_lines import count_id, read_log
+from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, count_id, problem_lines, read_log
 from common.paths import get_bin_dir, get_project_root
+from common.run_process import spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_runs
 
 NET_LISTENING_ID = "GameNetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
@@ -241,8 +242,8 @@ class MultiProcessSession:
         log = self.out_dir / f"{name}.log"
         log_file = log.open("wb")
         self._list_log_file.append(log_file)
-        process = subprocess.Popen(list_argument, cwd=str(self.bin_dir), env={**os.environ, **environment},
-                                   stdin=subprocess.PIPE if stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
+        process = spawn_process(list_argument, cwd=self.bin_dir, environment={**os.environ, **environment},
+                                stdin=subprocess.PIPE if stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
         child = ChildProcess(name, process, log, report_path, self._list_process, scenario)
         self._list_process.append(child)
         return child
@@ -250,6 +251,25 @@ class MultiProcessSession:
     def fail(self, message: str) -> int:
         print(f"[{self.tag}] FAIL: {message}")
         return int(ExitCode.FAILURE)
+
+
+def finish_session(tag: str, list_server: Sequence[ChildProcess], list_client: Sequence[ChildProcess], problems: list[str], ok_message: str, *,
+                   server_allowed_ids: frozenset[str] = SERVER_ON_SHARED_HOST_LOG_IDS, client_allowed_ids: frozenset[str] | None = None) -> int:
+    """
+    서버 · 클라이언트를 띄운 세션의 판정 — 시나리오 판정, 서버 종료 코드, 서버 로그의 문제 줄을 모아 `report` 한다.
+    클라이언트 로그는 시나리오가 판정하므로(선언하지 않은 경고는 UnhandledLog, `AllowLog` 는 허용) @p client_allowed_ids 를 줄 때만 다시 훑는다.
+    """
+    for client in list_client:
+        problems += client.scenario_problems()
+    for server in list_server:
+        if server.return_code != 0:
+            problems.append(f"the {server.name} server exited with code {server.return_code} (log: {server.log})")
+    for server in list_server:
+        problems += problem_lines(server.name, server.text(), server_allowed_ids)
+    if client_allowed_ids is not None:
+        for client in list_client:
+            problems += problem_lines(client.name, client.text(), client_allowed_ids)
+    return report(tag, problems, [process.log for process in (*list_server, *list_client)], ok_message)
 
 
 def report(tag: str, problems: Sequence[str], logs: Sequence[Path], ok_message: str) -> int:

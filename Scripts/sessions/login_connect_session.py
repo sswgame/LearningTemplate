@@ -29,8 +29,7 @@ from common.command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
-from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, problem_lines
-from common.process_session import DEFAULT_PRESET, NET_LISTENING_ID, USER_DATA_ROOT_ENVIRONMENT, ChildProcess, MultiProcessSession, free_port, report
+from common.process_session import DEFAULT_PRESET, NET_LISTENING_ID, USER_DATA_ROOT_ENVIRONMENT, ChildProcess, MultiProcessSession, finish_session, free_port, report
 from sessions.ctest_items import CtestItem
 
 _TICKET_KEY_ENVIRONMENT = "SW_NETPAIR_TICKET_KEY"
@@ -143,15 +142,7 @@ def _find_same_spot_problems(rider: ChildProcess, rider_watches: tuple[str, str]
 
 
 def _finish(list_server: list[ChildProcess], list_client: list[ChildProcess], problems: list[str], ok_message: str) -> int:
-    for client in list_client:
-        problems += client.scenario_problems()
-    for server in list_server:
-        if server.return_code != 0:
-            problems.append(f"the {server.name} server exited with code {server.return_code} (log: {server.log})")
-    # 클라이언트 로그는 시나리오가 판정한다(선언하지 않은 경고는 UnhandledLog, `AllowLog` 는 허용) — 여기서 다시 훑으면 선언한 허용을 모른 채 진다.
-    for server in list_server:
-        problems += problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
-    return report("login-connect-session", problems, [process.log for process in (*list_server, *list_client)], ok_message)
+    return finish_session("login-connect-session", list_server, list_client, problems, ok_message)
 
 
 # Playground 허브 서버와 클라이언트(T10) — 시작 맵이 허브(maps/hub)다. 계정 · 서버 이름은 클라이언트 시나리오의 `net.ticketconnect` 줄과 같아야 한다.

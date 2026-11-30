@@ -460,10 +460,13 @@ def count_rows(rows: Iterable[Row]) -> dict[str, dict[str, int]]:
 
 def compare_rows(rows: Sequence[Row], baseline: Baseline, list_path: Iterable[str], map_old: Mapping[str, str]) -> tuple[list[Row], list[str]]:
     """기준선을 넘은 (파일, 종류)의 줄과 줄어든 종류의 안내 — 기준선에 없는 파일 · 종류는 0 이다."""
-    map_count = count_rows(rows)
-    set_over = {(path, kind) for path, kinds in map_count.items() for kind, count in kinds.items() if count > baseline.get_limits(path, map_old).get(kind, 0)}
-    list_lowered = [f"{path}: {kind} {limit} -> {map_count.get(path, {}).get(kind, 0)} — 줄었다: `{RATCHET_COMMAND}` 로 기준선을 낮추고 함께 커밋한다"
-                    for path in sorted(set(list_path)) for kind, limit in sorted(baseline.get_limits(path, map_old).items()) if map_count.get(path, {}).get(kind, 0) < limit]
+    set_over: set[tuple[str, str]] = set()
+    list_lowered: list[str] = []
+    for path, kind, limit, count in baseline.find_changes(count_rows(rows), list_path, map_old):
+        if count > limit:
+            set_over.add((path, kind))
+        else:
+            list_lowered.append(baseline.describe_lowered(path, kind, limit, count, RATCHET_COMMAND))
     return [row for row in rows if (row.path, row.kind) in set_over], list_lowered
 
 

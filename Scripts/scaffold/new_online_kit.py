@@ -17,7 +17,8 @@ import re
 from pathlib import Path
 
 KITS_ROOT = "Source/GameFramework/Kits"
-KIT_ROOT = f"{KITS_ROOT}/Feature/Online"
+GROUP = "Feature/Online"   # `new-kit --group` 값
+KIT_ROOT = f"{KITS_ROOT}/{GROUP}"
 RANGE_HEADER = "Source/GameFramework/Runtime/Online/Service/OnlineMethodTable.h"
 KIT_NAME_HEADER = "Source/GameFramework/Runtime/Online/Service/OnlineServerKitName.h"
 
@@ -359,18 +360,6 @@ def add_kit_name(text: str, name: str) -> str:
     if anchor is None:
         raise RuntimeError("kAdmin anchor not found in " + KIT_NAME_HEADER)
     return text[: anchor.end()] + f'\n{anchor.group(1)}static constexpr const utf8* k{name} = "{make_lower_camel(name)}";' + text[anchor.end():]
-
-
-def describe_invalid_request(root: Path, name: str) -> str | None:
-    """만들 수 없는 까닭을 돌려준다(만들 수 있으면 None)."""
-    if re.fullmatch(r"[A-Z][A-Za-z0-9]+", name) is None:
-        return f"'{name}' is not PascalCase"
-    if (root / KIT_ROOT / name).exists():
-        return f"{KIT_ROOT}/{name} already exists"
-    list_manifest = [path for stem in (f"GF_{name}", f"GF_Server_{name}") for path in sorted((root / KITS_ROOT).rglob(f"{stem}.module.json"))]
-    if list_manifest:
-        return f"module name already used: {list_manifest[0].relative_to(root).as_posix()}"
-    return None
 
 
 #: 키트를 놓은 뒤 사람이 할 일(`new-kit` 이 찍는다).

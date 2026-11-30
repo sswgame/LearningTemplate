@@ -30,7 +30,7 @@ from common.exit_code import ExitCode
 from common.git import run_git_or_raise
 from common.host_platform import is_windows_host
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
-from common.run_process import run_process
+from common.run_process import run_process, spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
@@ -170,18 +170,9 @@ class StageContext:
 
     def spawn_detached(self, command: Sequence[str]) -> None:
         """
-        이 실행이 끝나도 사는 자식 — Windows 는 새 프로세스 그룹 · 콘솔 없이(되면 부모의 작업 개체 밖으로), POSIX 는 새 세션. 출력은 자식이 제 로그에 쓴다.
-        테스트는 이것만 갈아 끼운다.
+        이 실행이 끝나도 사는 자식(`spawn_process(detached=True)`). 출력은 자식이 제 로그에 쓴다. 테스트는 이것만 갈아 끼운다.
         """
-        options: dict = {"cwd": self.root, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-        if not is_windows_host():
-            subprocess.Popen(list(command), start_new_session=True, **options)
-            return
-        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
-        try:   # 부모를 담은 작업 개체가 닫히며 자식을 끝내지 않게. 작업 개체가 벗어나기를 막으면 그 안에서 띄운다
-            subprocess.Popen(list(command), creationflags=flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, **options)
-        except OSError:
-            subprocess.Popen(list(command), creationflags=flags, **options)
+        spawn_process(command, cwd=self.root, detached=True)
 
     def write_line(self, text: str) -> None:
         sys.stdout.write(format_progress_line(self.stage_scope[1], text) + "\n")   # 줄 하나를 한 번에 — 갈래끼리 줄 중간에서 섞이지 않게

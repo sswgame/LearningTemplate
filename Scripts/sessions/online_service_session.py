@@ -25,9 +25,9 @@ from common.command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
-from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, problem_lines
+from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS
 from common.paths import get_project_root
-from common.process_session import DEFAULT_PRESET, ChildProcess, MultiProcessSession, free_port, report
+from common.process_session import DEFAULT_PRESET, ChildProcess, MultiProcessSession, finish_session, free_port, report
 from sessions.ctest_items import CtestItem
 
 _DEFAULT_CONFIG = "Config/Server/Online/Playground.json"
@@ -67,13 +67,7 @@ def _start_server(group: MultiProcessSession, server_exe: Path, server_config: s
 
 
 def _finish(server: ChildProcess, list_client: list[ChildProcess], problems: list[str], ok_message: str) -> int:
-    for client in list_client:
-        problems += client.scenario_problems()
-    if server.return_code != 0:
-        problems.append(f"the server exited with code {server.return_code} (log: {server.log})")
-    for process in (server, *list_client):
-        problems += problem_lines(process.name, process.text(), _ALLOWED_IDS)
-    return report("online-service-session", problems, [server.log, *(client.log for client in list_client)], ok_message)
+    return finish_session("online-service-session", [server], list_client, problems, ok_message, server_allowed_ids=_ALLOWED_IDS, client_allowed_ids=_ALLOWED_IDS)
 
 
 def _run(argument: argparse.Namespace) -> int:

@@ -19,14 +19,15 @@ ezEngine Fileserve · 언리얼 쿡 데이터 스트리밍(Zen)과 같은 자리
 from __future__ import annotations
 
 import argparse
+import http.server
 import os
 import sys
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
+from common.http_server import QuietRequestHandler, make_server as make_threading_server
 
 DEFAULT_PORT = 1112
 DEFAULT_BIND = "127.0.0.1"
@@ -109,10 +110,11 @@ def _read_int(query: dict[str, list[str]], name: str) -> int:
     return int(values[0])
 
 
-def make_handler(root: Path) -> type[BaseHTTPRequestHandler]:
+def make_handler(root: Path) -> type[QuietRequestHandler]:
     """루트 `root` 를 내주는 요청 처리기 형식."""
 
-    class FileServerHandler(BaseHTTPRequestHandler):
+    class FileServerHandler(QuietRequestHandler):
+        log_tag = "fileserve"
         server_version = "SWFileServe"
         sys_version = ""
 
@@ -147,19 +149,14 @@ def make_handler(root: Path) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, format: str, *args: object) -> None:  # noqa: A002 — http.server 의 서명
-            sys.stderr.write(f"[fileserve] {self.address_string()} {format % args}\n")
-
     return FileServerHandler
 
 
-def make_server(root: Path, bind: str, port: int) -> ThreadingHTTPServer:
+def make_server(root: Path, bind: str, port: int) -> http.server.ThreadingHTTPServer:
     """서버를 만든다(띄우지 않는다). 루트가 폴더가 아니면 ValueError."""
     if root.is_dir() is False:
         raise ValueError(f"fileserve root is not a folder: {root}")
-    server = ThreadingHTTPServer((bind, port), make_handler(root))
-    server.daemon_threads = True
-    return server
+    return make_threading_server(make_handler(root), bind, port)
 
 
 class FileServerCommand(Command):

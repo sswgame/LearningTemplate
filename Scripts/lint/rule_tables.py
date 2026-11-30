@@ -158,20 +158,28 @@ class Baseline:
         """그 파일의 종류 → 수(옮긴 파일은 옛 경로 @p map_old 의 것)."""
         return self.files.get(path, self.files.get(map_old.get(path, ""), {}))
 
-    def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], kinds: Sequence[str],
-                advise: Callable[[str], str], ratchet_command: str) -> list[str]:
-        """@p list_path 파일마다 지금 수(@p actual)를 기준선과 견준다. 옮긴 파일(@p map_old 새 → 옛)은 옛 경로의 기준선을 이어받는다."""
-        list_problem: list[str] = []
+    def find_changes(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str],
+                     kinds: Sequence[str] | None = None) -> list[tuple[str, str, int, int]]:
+        """@p list_path 파일마다 지금 수(@p actual)가 기준선과 다른 (파일, 종류, 기준선, 지금 수). 옮긴 파일(@p map_old 새 → 옛)은 옛 경로의 기준선을 이어받는다. @p kinds 가 없으면 양쪽에 있는 종류 모두."""
+        list_change: list[tuple[str, str, int, int]] = []
         for path in sorted(set(list_path)):
             allowed = self.get_limits(path, map_old)
             have = actual.get(path, {})
-            for kind in kinds:
+            for kind in sorted({*have, *allowed}) if kinds is None else kinds:
                 count, limit = have.get(kind, 0), allowed.get(kind, 0)
-                if count > limit:
-                    list_problem.append(f"{path}: {kind} {limit} -> {count} — 늘었다: {advise(kind)}")
-                elif count < limit:
-                    list_problem.append(f"{path}: {kind} {limit} -> {count} — 줄었다: `{ratchet_command}` 로 기준선을 낮추고 함께 커밋한다")
-        return list_problem
+                if count != limit:
+                    list_change.append((path, kind, limit, count))
+        return list_change
+
+    @staticmethod
+    def describe_lowered(path: str, kind: str, limit: int, count: int, ratchet_command: str) -> str:
+        return f"{path}: {kind} {limit} -> {count} — 줄었다: `{ratchet_command}` 로 기준선을 낮추고 함께 커밋한다"
+
+    def compare(self, actual: Mapping[str, Mapping[str, int]], list_path: Iterable[str], map_old: Mapping[str, str], kinds: Sequence[str],
+                advise: Callable[[str], str], ratchet_command: str) -> list[str]:
+        """@p list_path 파일마다 지금 수(@p actual)를 기준선과 견준다 — 늘면 `advise` 의 안내, 줄면 래칫 안내."""
+        return [f"{path}: {kind} {limit} -> {count} — 늘었다: {advise(kind)}" if count > limit else self.describe_lowered(path, kind, limit, count, ratchet_command)
+                for path, kind, limit, count in self.find_changes(actual, list_path, map_old, kinds)]
 
     def list_missing(self, set_existing: set[str]) -> list[str]:
         return [f"{path}: 없는 파일의 기준선 — `--ratchet` 으로 지운다" for path in sorted(self.files) if path not in set_existing]

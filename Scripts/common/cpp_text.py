@@ -17,20 +17,23 @@ def blank_text(text: str) -> str:
     return "\n".join(" " * len(part) for part in text.split("\n"))
 
 
-def strip_comments_and_strings(text: str) -> str:
+def strip_comments_and_strings(text: str, fingerprint: bool = False) -> str:
     """
     주석 · 문자열 · 문자 상수를 같은 길이의 공백으로 바꿉니다(줄 번호를 지킨다).
     지울 것이 시작할 수 있는 자리(`STRIP_START`)로 건너뛴다 — 글자마다 파이썬으로 돌던 것보다 약 5 배 빠르다.
+    @p fingerprint 는 지문용이다 — 문자열 · 문자 상수는 남기고(그 안의 글자는 코드 뜻이다) 주석은 길이와 상관없이 빈칸 하나로 바꾼다(C++ 번역 단계 3 과 같다).
     """
     list_piece: list[str] = []
     copied = 0
     size = len(text)
 
-    def blank(start: int, end: int) -> None:
+    def blank(start: int, end: int, is_comment: bool = False) -> None:
         nonlocal copied
         end = min(end, size)
+        if fingerprint and not is_comment:
+            return
         list_piece.append(text[copied:start])
-        list_piece.append(blank_text(text[start:end]))
+        list_piece.append(" " if fingerprint else blank_text(text[start:end]))
         copied = max(end, start)
 
     index = 0
@@ -43,12 +46,12 @@ def strip_comments_and_strings(text: str) -> str:
         if text.startswith("//", index):
             end = text.find("\n", index)
             end = size if end < 0 else end
-            blank(index, end)
+            blank(index, end, True)
             index = end
         elif text.startswith("/*", index):
             end = text.find("*/", index + 2)
             end = size if end < 0 else end + 2
-            blank(index, end)
+            blank(index, end, True)
             index = end
         elif char == "R" and text.startswith('R"', index) and (index == 0 or not (text[index - 1].isalnum() or text[index - 1] == "_")):
             head = RAW_STRING_HEAD.match(text, index)
