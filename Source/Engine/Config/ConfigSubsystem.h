@@ -339,8 +339,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] static ReadResult readConfigFile( T& outConfig, const DiskPath& path )
         {
-            static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
-
+            // 표에 등록하지 않으므로 IConfig 가 아니어도 된다(리플렉션 StaticType 만 쓴다) — 에디터 테마 · 패널 파일 같은 값 형식도 읽는다.
             string           jsonStr;
             const ReadResult read = FileUtil::readOptionalTextFile( path, jsonStr );
             if ( read != ReadResult::Read )
