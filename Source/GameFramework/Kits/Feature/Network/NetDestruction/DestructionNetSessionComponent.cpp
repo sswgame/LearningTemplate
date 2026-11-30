@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/StableHasher.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
@@ -245,13 +245,13 @@ namespace sw
         }
         VectorUtil::sort( listEntryHash, []( const DestructionHashRecord& left, const DestructionHashRecord& right )
         { return left._netID < right._netID; } );
-        StableHasher builder;
+        Hasher builder;
         for ( const DestructionHashRecord& record : listEntryHash )
         {
-            builder.addValue( record._netID );
-            builder.addValue( record._hash );
+            builder.add( record._netID );
+            builder.add( record._hash );
         }
-        return builder.getHash();
+        return builder.finish();
     }
 
     bool DestructionNetSession::sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const

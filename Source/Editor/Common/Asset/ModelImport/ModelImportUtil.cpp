@@ -7,7 +7,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -82,7 +82,7 @@ namespace sw::editor
             vector<uint8> fileBytes;
             const bool    bRead = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
             if ( bRead && fileBytes.empty() == false )
-                hash = StableHash::bytes( fileBytes.data(), fileBytes.size(), hash );
+                hash = Hash::compute( fileBytes.data(), fileBytes.size(), hash );
         };
         for ( cgltf_size bufferIndex = 0; bufferIndex < pData->buffers_count; ++bufferIndex )
         {
@@ -104,7 +104,7 @@ namespace sw::editor
             mixFile( imagePath );
         }
         if ( bHasEmbeddedImage )
-            hash = StableHash::text( imageRuleText.data(), imageRuleText.size(), TextCase::Exact, hash );
+            hash = Hash::compute( imageRuleText.data(), imageRuleText.size(), TextCase::Exact, hash );
         cgltf_free( pData );
         return hash;
     }

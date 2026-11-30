@@ -2,8 +2,8 @@
 
 #include "Editor/Common/Asset/LipSyncImporter.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -108,7 +108,7 @@ namespace sw::editor
             problemBuilder.appendFormat( "Lip sync settings '%#' could not be read - no viseme track is imported", tablePath );
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
-        const uint64                     tableHash = StableHash::text( tableText.c_str(), tableText.size(), TextCase::Exact, 0 );
+        const uint64                     tableHash = Hash::compute( tableText.c_str(), tableText.size(), TextCase::Exact, 0 );
         const LipSyncRawImporter         importer{ *pTable, tablePath, tableHash, *pDecoder };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )

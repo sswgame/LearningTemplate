@@ -1,0 +1,276 @@
+/**
+ * @file Hash.h
+ * @brief 해시 입구 하나입니다. 한 번에 세는 `Hash::compute` 와 여러 칸을 차례로 접는 빌더 `Hasher` 둘뿐이다.
+ * @details 기본 알고리즘은 FNV-1a 64 이고 값은 빌드 · 플랫폼 · 실행마다 같아 저장 · 네트워크 · 쿠킹에 그대로 써도 된다.
+ *          다른 알고리즘은 템플릿 인자 `HashAlgorithm` 으로만 고른다. 32 비트 이름 해시(hashed_string · 와이어 버전)는 `FNV1a32`,
+ *          형식이 CRC 를 요구하는 곳(PNG 청크 · 팩 블록 · 저장 봉투)은 `CRC32` 다. 반환 폭은 알고리즘이 정한다(`Hash::ValueType`).
+ *          글은 대소문자를 어떻게 볼지(`TextCase`)를 늘 적는다. 기본값이 없어 이름 · 경로(무시)와 다이제스트(철자 그대로)가 섞이지 않는다.
+ *          값을 바꾸면 디스크의 산출물(팩 · DDC · 임포트 다이제스트)과 와이어 값이 갈라지므로 상수와 바이트 순서를 바꾸지 않는다.
+ *          언리얼은 목적마다 입구가 따로다(`GetTypeHash` 컨테이너 키 · `FCrc` 체크섬 · `FXxHash64` 콘텐츠 다이제스트). 여기서는 컨테이너 키 섞기를
+ *          컨테이너 안(`DefaultHash`)에 두고, 부르는 쪽이 고르는 것은 이 함수 하나와 알고리즘 인자뿐이다.
+ */
+#pragma once
+#include "Core/Foundation/CharUtil.h"
+#include "Core/Foundation/StdHeaders.h"
+#include "Core/Foundation/TypeAliases.h"
+
+#include <cmath>
+#include <limits>
+
+namespace sw
+{
+    // Hasher::add 가 받는 칸 형식. 정의(String/Name · Math)는 이 층 위라 앞선 선언만 둔다.
+    template <typename T, typename N>
+    class basic_hashed_string;
+    struct float2;
+    struct float3;
+
+    /** @enum TextCase @brief 글을 해시할 때 ASCII 대소문자를 어떻게 볼지입니다. 기본값을 두지 않는다(이름 · 경로는 무시, 다이제스트는 철자 그대로라 부르는 쪽이 고른다). */
+    enum class TextCase : uint8
+    {
+        Exact,      ///< 철자 그대로 섞는다(콘텐츠 · 설정 다이제스트)
+        IgnoreCase, ///< ASCII 대문자를 소문자로 바꿔 섞는다(이름 · 경로 · 에셋 id)
+    };
+
+    /** @enum HashAlgorithm @brief `Hash::compute` 의 알고리즘입니다. 기본은 FNV1a64 이고, 나머지는 형식이 요구할 때만 고른다. */
+    enum class HashAlgorithm : uint8
+    {
+        FNV1a64, ///< 기본. 저장 · 네트워크 · 쿠킹 키
+        FNV1a32, ///< 32 비트 이름 해시(hashed_string · 이벤트 형식 id · 와이어 버전)
+        CRC32,   ///< IEEE 802.3 CRC32(다항식 0xEDB88320). 바이트열만 받는다
+    };
+
+    class Hasher;
+
+    /** @brief CRC32 바이트 표입니다. `Hash::compute<HashAlgorithm::CRC32>` 가 쓰고, 컴파일 타임에 한 번 만든다(`Hash` 안에 두면 클래스가 끝나기 전이라 상수식으로 못 만든다). */
+    struct CRC32Table
+    {
+        static constexpr uint32 kPolynomial  = 0xEDB88320u; ///< IEEE 802.3 다항식(비트를 뒤집은 꼴)
+        static constexpr uint32 kEntryCount  = 256;         ///< 바이트 값마다 한 칸
+        static constexpr uint32 kBitsPerByte = 8;
+
+        uint32 _arr[kEntryCount]{};
+
+        static constexpr CRC32Table make() noexcept
+        {
+            CRC32Table table{};
+            for ( uint32 index = 0; index < kEntryCount; ++index )
+            {
+                uint32 crc = index;
+                for ( uint32 bitIndex = 0; bitIndex < kBitsPerByte; ++bitIndex )
+                {
+                    crc = ( crc & 1u ) != 0 ? ( ( crc >> 1 ) ^ kPolynomial ) : ( crc >> 1 );
+                }
+                table._arr[index] = crc;
+            }
+            return table;
+        }
+    };
+
+    /**
+     * @struct Hash
+     * @brief 바이트열 · 글 · 정수 값을 한 번에 셉니다(전부 static). @p seed 에 앞 결과를 넘기면 이어 센다.
+     */
+    struct Hash
+    {
+        /** @brief 알고리즘 @p Algorithm 의 결과 형식입니다. FNV1a64 만 64 비트다. */
+        template <HashAlgorithm Algorithm>
+        using ValueType = std::conditional_t<Algorithm == HashAlgorithm::FNV1a64, uint64, uint32>;
+
+        /** @brief FNV-1a 64 비트 기저값입니다. 첫 씨앗이고, 빈 입력의 해시다. */
+        static constexpr uint64 kSeed64 = 14695981039346656037ull;
+        /** @brief FNV-1a 32 비트 기저값입니다. */
+        static constexpr uint32 kSeed32 = 2166136261u;
+
+        /**
+         * @brief 바이트열의 해시입니다. 바이트를 낮은 주소부터 하나씩 섞는다.
+         * @details 객체의 바이트가 곧 입력이라 패딩이 있는 구조체에는 쓰지 않는다. FNV 는 `float32*` · `float64*` 와 포인터 칸의 주소(`T**`)를 받지 않는다
+         *          (실수는 `Hasher::add` 가 -0 · NaN 을 맞춰 섞는다). CRC32 는 깨짐 검사라 바이트를 가리지 않는다. 빈 입력 · 널은 @p seed 를 돌려준다.
+         *          빈틈: 실수 성분 구조체(float3 같은)의 주소는 형식으로 가려내지 못해 받는다. 결정성 해시에는 `Hasher::add` 로 성분을 넣는다.
+         */
+        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename T>
+        [[nodiscard]] static ValueType<Algorithm> compute( const T* pData, const size_t byteCount, const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
+        {
+            if constexpr ( Algorithm == HashAlgorithm::CRC32 )
+            {
+                if ( pData == nullptr || byteCount == 0 )
+                    return seed;
+                const uint8* pByte = reinterpret_cast<const uint8*>( pData );
+                uint32       crc   = ~seed;
+                for ( size_t byteIndex = 0; byteIndex < byteCount; ++byteIndex )
+                {
+                    crc = ( crc >> 8 ) ^ kCRC32Table._arr[( crc ^ pByte[byteIndex] ) & 0xFFu];
+                }
+                return ~crc;
+            }
+            else
+            {
+                static_assert( std::is_floating_point_v<std::remove_cv_t<T>> == false && std::is_pointer_v<std::remove_cv_t<T>> == false,
+                               "실수는 Hasher::add 로 -0 · NaN 을 맞춰 섞고, 포인터 값은 프로세스마다 달라 바이트로 섞지 않는다" );
+                return rawBytes<ValueType<Algorithm>>( pData, byteCount, seed );
+            }
+        }
+
+        /**
+         * @brief 글(포인터 + 길이)의 해시입니다. 쿠킹 산출물 · 저장 · 네트워크의 문자열 키가 쓴다.
+         * @details 문자는 CharT 의 부호 없는 짝 타입을 거친다. `char` 가 음수면(UTF-8 의 0x80 이상 바이트) 부호 확장된 값이 섞이고, `char` 의 부호 여부는
+         *          구현 정의라 플랫폼이 바뀌면 해시가 달라진다(ARM 은 unsigned char 다). `uint8` 로 고정하지 않는 까닭은 `utf16` 으로도 불려서다. 고정하면
+         *          넓은 문자가 하위 한 바이트로 잘려 상위 바이트만 다른 한글이 모두 같은 값이 된다.
+         *          `TextCase::Exact` 의 `utf8` 글은 같은 바이트의 바이트열 해시와 같은 값이다.
+         */
+        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename CharT>
+        [[nodiscard]] static constexpr ValueType<Algorithm> compute( const CharT* pStr, const size_t length, const TextCase textCase,
+                                                                     const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
+        {
+            static_assert( Algorithm != HashAlgorithm::CRC32, "CRC32 는 바이트열 깨짐 검사만 한다" );
+            using HashT            = ValueType<Algorithm>;
+            const bool bIgnoreCase = textCase == TextCase::IgnoreCase;
+            HashT      hash        = seed;
+            for ( size_t charIndex = 0; charIndex < length; ++charIndex )
+            {
+                const CharT c = bIgnoreCase ? CharUtil::toLower( pStr[charIndex] ) : pStr[charIndex];
+                hash          = step<HashT>( hash, static_cast<HashT>( static_cast<std::make_unsigned_t<CharT>>( c ) ) );
+            }
+            return hash;
+        }
+
+        /** @brief 글(string · string_view · fixed_string 등 `data()` · `size()` 를 가진 형식)의 해시입니다. */
+        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename StringType, std::enable_if_t<std::is_class_v<StringType>, int> = 0>
+        [[nodiscard]] static constexpr ValueType<Algorithm> compute( const StringType& str, const TextCase textCase, const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
+        {
+            return compute<Algorithm>( str.data(), str.size(), textCase, seed );
+        }
+
+        /**
+         * @brief 정수 · 열거 값 하나의 바이트를 낮은 쪽부터 섞은 해시입니다. 상수식이라 컴파일 때 버전(와이어 버전 · 프로토콜 ID)에도 쓴다.
+         * @details 리틀 엔디언에서 `compute( &value, sizeof( value ) )` 와 같은 값이다. 실수는 -0 · NaN 정규화가 상수식으로 안 되어 `Hasher::add` 로 넣는다.
+         */
+        template <HashAlgorithm Algorithm                                                                                   = HashAlgorithm::FNV1a64, typename T,
+                  std::enable_if_t<( std::is_integral_v<T> && std::is_same_v<T, bool> == false ) || std::is_enum_v<T>, int> = 0>
+        [[nodiscard]] static constexpr ValueType<Algorithm> compute( const T number, const ValueType<Algorithm> seed = kSeed<Algorithm> ) noexcept
+        {
+            static_assert( Algorithm != HashAlgorithm::CRC32, "CRC32 는 바이트열 깨짐 검사만 한다" );
+            using HashT = ValueType<Algorithm>;
+            uint64 bits = 0;
+            if constexpr ( std::is_enum_v<T> )
+                bits = static_cast<uint64>( static_cast<std::make_unsigned_t<std::underlying_type_t<T>>>( number ) );
+            else
+                bits = static_cast<uint64>( static_cast<std::make_unsigned_t<T>>( number ) );
+            HashT hash = seed;
+            for ( size_t byteIndex = 0; byteIndex < sizeof( T ); ++byteIndex )
+            {
+                hash = step<HashT>( hash, static_cast<HashT>( bits & 0xFFu ) );
+                bits >>= 8;
+            }
+            return hash;
+        }
+
+    private:
+        friend class Hasher;
+
+        static constexpr CRC32Table kCRC32Table = CRC32Table::make();
+
+        /** @brief 알고리즘마다의 첫 씨앗입니다. CRC32 는 앞 결과 0(빈 입력)에서 시작한다. */
+        template <HashAlgorithm Algorithm>
+        static constexpr ValueType<Algorithm> kSeed = Algorithm == HashAlgorithm::FNV1a64 ? static_cast<ValueType<Algorithm>>( kSeed64 )
+                                                    : Algorithm == HashAlgorithm::FNV1a32 ? static_cast<ValueType<Algorithm>>( kSeed32 )
+                                                                                          : ValueType<Algorithm>{ 0 };
+        template <typename HashT>
+        static constexpr HashT kPrime = std::is_same_v<HashT, uint32> ? static_cast<HashT>( 16777619u ) : static_cast<HashT>( 1099511628211ull );
+
+        /** @brief FNV-1a 한 걸음입니다. @p hash 에 @p value 를 `xor` 한 뒤 소수를 곱한다. */
+        template <typename HashT>
+        [[nodiscard]] static constexpr HashT step( const HashT hash, const HashT value ) noexcept
+        {
+            return static_cast<HashT>( ( hash ^ value ) * kPrime<HashT> );
+        }
+
+        /** @brief 형식 검사를 마친 바이트열의 FNV-1a 걸음입니다(바이트열 `compute` · `Hasher::add` 의 몸통). */
+        template <typename HashT>
+        [[nodiscard]] static HashT rawBytes( const void* pData, const size_t byteCount, HashT hash ) noexcept
+        {
+            const uint8* pByte = static_cast<const uint8*>( pData );
+            for ( size_t index = 0; index < byteCount; ++index )
+            {
+                hash = step<HashT>( hash, pByte[index] );
+            }
+            return hash;
+        }
+    };
+
+    /**
+     * @class Hasher
+     * @brief 여러 칸을 차례로 접어 `Hash::compute` 와 같은 FNV-1a 64 값을 쌓는 빌더입니다(add · finish). 값을 넣는 순서가 해시의 일부다.
+     * @details 결정성 상태 해시(`Component::foldStateHash` · 시뮬레이션 `computeStateHash`)와 다이제스트가 함께 쓴다.
+     *          실수는 -0.0 을 +0.0 으로, NaN 을 한 비트 패턴으로 바꿔 접는다. 같은 값이 프로세스마다 다른 비트(부호 있는 0 · NaN 페이로드)로 나와 해시만 갈리는 일을 막는다.
+     *          32 비트 와이어(잠금 걸음 체크섬)에는 이 값의 아래 32 비트를 보낸다. 언리얼 `FBlake3`(Update · Finalize) · Godot `HashingContext` 자리다.
+     */
+    class Hasher
+    {
+    public:
+        Hasher() = default;
+        /** @brief 앞 결과 @p seed 에 이어 접습니다(`Hash::compute( …, seed )` 와 같은 이어 세기). */
+        explicit Hasher( const uint64 seed )
+            : _hash{ seed }
+        {
+        }
+
+        /**
+         * @brief 직렬화한 상태 바이트처럼 이미 바이트열인 것을 접습니다. 실수를 정규화하지 않으니 값 하나는 값 `add` 로 넣는다.
+         * @details `const uint8*` 만 받는다. `add( &floatValue, 4 )` 나 구조체 주소는 `const uint8*` 로 바뀌지 않아 컴파일되지 않으므로 -0 · NaN 이 비트째 접히지 않는다.
+         */
+        void add( const uint8* pData, const size_t byteCount ) { _hash = Hash::rawBytes<uint64>( pData, byteCount, _hash ); }
+
+        /** @brief 글을 길이와 함께 접습니다. 길이를 앞에 두어 이웃 칸과 경계가 섞이지 않는다. `TextCase::IgnoreCase` 는 ASCII 소문자로 맞춘 바이트를 접는다. */
+        template <typename StringType, std::enable_if_t<std::is_class_v<StringType>, int> = 0>
+        void add( const StringType& text, const TextCase textCase )
+        {
+            add( static_cast<uint32>( text.size() ) );
+            _hash = Hash::compute( text, textCase, _hash );
+        }
+
+        /**
+         * @brief 이름 하나를 `add( name.view(), TextCase::IgnoreCase )` 로 접습니다. 글에서 이름으로 바뀌는 암시 변환은 받지 않는다.
+         * @details 이름은 대소문자를 무시해 같다(2026-11-29 규칙). 이름 찾기용 해시(`hashed_string::getHash`, 32 비트)는 섞지 않는다.
+         */
+        template <typename T, typename N>
+        void add( const basic_hashed_string<T, N>& name )
+        {
+            add( name.view(), TextCase::IgnoreCase );
+        }
+
+        /** @brief 정수 · 열거 · bool · 실수 값 하나를 접습니다. 구조체는 받지 않는다(패딩 바이트가 해시에 들어가므로 칸마다 넣는다). */
+        template <typename T, std::enable_if_t<std::is_arithmetic_v<T> || std::is_enum_v<T>, int> = 0>
+        void add( const T value )
+        {
+            if constexpr ( std::is_floating_point_v<T> )
+            {
+                static_assert( std::is_same_v<T, float32> || std::is_same_v<T, float64>, "float32 · float64 밖의 실수는 정규화 규칙이 없다" );
+                T normalized = value == T( 0 ) ? T( 0 ) : value;
+                if ( std::isnan( value ) )
+                    normalized = std::numeric_limits<T>::quiet_NaN();
+                _hash = Hash::rawBytes<uint64>( &normalized, sizeof( T ), _hash );
+            }
+            else
+            {
+                _hash = Hash::rawBytes<uint64>( &value, sizeof( T ), _hash );
+            }
+        }
+
+        /** @brief 2 · 3 차원 벡터를 성분마다 값 `add` 로 접습니다. */
+        template <typename V, std::enable_if_t<std::is_same_v<V, float2> || std::is_same_v<V, float3>, int> = 0>
+        void add( const V& value )
+        {
+            add( value._x );
+            add( value._y );
+            if constexpr ( std::is_same_v<V, float3> )
+                add( value._z );
+        }
+
+        /** @brief 지금까지 접은 해시입니다. 빌더는 그대로라 더 접을 수 있다. */
+        [[nodiscard]] uint64 finish() const { return _hash; }
+
+    private:
+        uint64 _hash{ Hash::kSeed64 };
+    };
+} // namespace sw

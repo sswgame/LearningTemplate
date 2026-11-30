@@ -2,8 +2,8 @@
 
 #include "Engine/Text/TextLayoutEngine.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -123,7 +123,7 @@ namespace sw
 
             static uint64 hashStyle( const TextLayoutStyle& style )
             {
-                uint64 hash = StableHash::text( style._font._family.data(), style._font._family.size(), TextCase::IgnoreCase, 0 );
+                uint64 hash = Hash::compute( style._font._family.data(), style._font._family.size(), TextCase::IgnoreCase, 0 );
                 hash        = LocalHash::combine( hash, static_cast<uint64>( style._font._weight ) );
                 hash        = LocalHash::combine( hash, static_cast<uint64>( style._font._slant ) );
                 hash        = hashFloat( hash, style._fontSize );

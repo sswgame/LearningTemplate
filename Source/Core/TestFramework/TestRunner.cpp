@@ -13,7 +13,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -875,7 +875,7 @@ namespace sw::test
 
     uint32 TestRunner::getShardOf( string_view name, uint32 shardCount )
     {
-        const uint32 hash = StableHash::text<uint32>( name, TextCase::Exact );
+        const uint32 hash = Hash::compute<HashAlgorithm::FNV1a32>( name, TextCase::Exact );
         return shardCount <= 1 ? 0 : hash % shardCount;
     }
 

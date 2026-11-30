@@ -3,8 +3,8 @@
 #include "GameFramework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -30,10 +30,10 @@ namespace sw
         digest._listEntry = std::move( listEntry );
         if ( digest._listEntry.empty() )
             return digest;
-        uint64 hash = StableHash::kSeed64;
+        uint64 hash = Hash::kSeed64;
         for ( const ModDigestEntry& entry : digest._listEntry )
         {
-            hash = LocalHash::combine( hash, StableHash::text( entry._id, TextCase::Exact ) );
+            hash = LocalHash::combine( hash, Hash::compute( entry._id, TextCase::Exact ) );
             hash = LocalHash::combine( hash, entry._version.toOrderKey() );
             hash = LocalHash::combine( hash, entry._contentHash );
         }

@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Encoding/Base64Util.h"
-#include "Core/Hash/Checksum.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -109,7 +109,7 @@ namespace
                 writeColor( writer, "Bogus", kGreen ); // 어느 판에도 없던 이름 — 단계 없이 지운 매개변수와 같다
             writer.writeVarUint( 0 );
             vector<uint8> bytes = writer.releaseBytes();
-            const uint32  crc   = Checksum::crc32( bytes.data(), bytes.size() );
+            const uint32  crc   = Hash::compute<HashAlgorithm::CRC32>( bytes.data(), bytes.size() );
             for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
             {
                 bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );

@@ -3,7 +3,7 @@
 // 갈리는지 본다.
 #include "pch.h"
 
-#include "Core/Hash/StableHasher.h"
+#include "Core/Hash/Hash.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -78,17 +78,17 @@ namespace
         /** @brief 트랜스폼(씬 해시)과 컴포넌트가 접은 값입니다. */
         uint64 computeHash() const
         {
-            StableHasher builder;
-            builder.addValue( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
+            Hasher builder;
+            builder.add( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
             for ( const TickModeMoverTestComponent* pMover : _listMover )
             {
-                builder.addValue( static_cast<float32>( pMover->_value ) );
+                builder.add( static_cast<float32>( pMover->_value ) );
             }
             for ( const TickModeFollowerTestComponent* pFollower : _listFollower )
             {
-                builder.addValue( static_cast<float32>( pFollower->_value ) );
+                builder.add( static_cast<float32>( pFollower->_value ) );
             }
-            return builder.getHash();
+            return builder.finish();
         }
     };
 

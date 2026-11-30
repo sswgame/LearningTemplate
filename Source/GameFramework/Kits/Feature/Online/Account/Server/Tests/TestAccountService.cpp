@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
@@ -47,18 +47,18 @@ namespace
     private:
         static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
         {
-            uint64 hash = StableHash::kSeed64;
+            uint64 hash = Hash::kSeed64;
             for ( int32 index = 0; index < outSize; ++index )
             {
                 for ( int32 a = 0; a < aSize; ++a )
                 {
-                    hash = StableHash::value( pA[a], hash );
+                    hash = Hash::compute( pA[a], hash );
                 }
                 for ( int32 b = 0; b < bSize; ++b )
                 {
-                    hash = StableHash::value( pB[b], hash );
+                    hash = Hash::compute( pB[b], hash );
                 }
-                hash        = StableHash::value( static_cast<uint8>( index ), hash );
+                hash        = Hash::compute( static_cast<uint8>( index ), hash );
                 pOut[index] = static_cast<uint8>( hash >> 24 );
             }
             return true;
@@ -93,18 +93,18 @@ namespace
             if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
             _callCount.fetch_add( 1, std::memory_order_relaxed );
-            uint64 hash = StableHash::kSeed64;
+            uint64 hash = Hash::kSeed64;
             for ( const utf8 character : password )
             {
-                hash = StableHash::value( static_cast<uint8>( character ), hash );
+                hash = Hash::compute( static_cast<uint8>( character ), hash );
             }
             for ( int32 index = 0; index < saltSize; ++index )
             {
-                hash = StableHash::value( pSalt[index], hash );
+                hash = Hash::compute( pSalt[index], hash );
             }
             for ( int32 index = 0; index < outSize; ++index )
             {
-                hash        = StableHash::value( static_cast<uint8>( index ), hash );
+                hash        = Hash::compute( static_cast<uint8>( index ), hash );
                 pOut[index] = static_cast<uint8>( hash >> 24 );
             }
             return true;

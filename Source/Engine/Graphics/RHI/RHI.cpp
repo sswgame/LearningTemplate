@@ -5,8 +5,8 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -79,7 +79,7 @@ namespace sw
                                        _hullEntryPoint, _domainEntryPoint );
         for ( const string& define : _listShaderDefine )
         {
-            hash = LocalHash::combine( hash, StableHash::text( define, TextCase::Exact ) );
+            hash = LocalHash::combine( hash, Hash::compute( define, TextCase::Exact ) );
         }
         hash = LocalHash::combine( hash, LocalHash::make( _topology, _numRenderTargets, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
         for ( uint32 targetIndex = 0; targetIndex < _numRenderTargets && targetIndex < kMaxColorAttachments; ++targetIndex )

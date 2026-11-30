@@ -2,7 +2,7 @@
 
 #include "Engine/Localization/LocalizationBinaryTable.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -20,7 +20,7 @@ namespace sw
 
             static uint64 computeChecksum( const uint8* pData, size_t size )
             {
-                return StableHash::bytes( pData, size );
+                return Hash::compute( pData, size );
             }
         };
     } // namespace

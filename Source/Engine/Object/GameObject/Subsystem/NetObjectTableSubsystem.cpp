@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -38,7 +38,7 @@ namespace sw
     NetObjectID NetObjectTableSubsystem::computeSceneID( const GameObject& object )
     {
         const hashed_string name    = object.getName();
-        const uint64        hash    = StableHash::text( name.c_str(), name.size(), TextCase::IgnoreCase );
+        const uint64        hash    = Hash::compute( name.c_str(), name.size(), TextCase::IgnoreCase );
         const NetObjectID   sceneID = ( hash >> 2 ) << 1; // 맨 아래(생성 비트)를 비우고 위 두 비트를 버려 9 바이트 가변 길이 정수에 든다
         return sceneID != 0 ? sceneID : NetObjectID{ 2 };
     }

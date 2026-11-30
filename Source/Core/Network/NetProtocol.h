@@ -5,7 +5,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 
 #include <initializer_list>
 
@@ -27,10 +27,10 @@ namespace sw
         /** @brief 계층별 버전을 값 하나로 섞습니다. FNV-1a 이므로 순서도 결과에 반영됩니다. */
         static constexpr uint32 combine( std::initializer_list<uint32> listVersion )
         {
-            uint32 hash = StableHash::kSeed32;
+            uint32 hash = Hash::kSeed32;
             for ( const uint32 version : listVersion )
             {
-                hash = StableHash::value<uint32>( version, hash );
+                hash = Hash::compute<HashAlgorithm::FNV1a32>( version, hash );
             }
             return hash;
         }

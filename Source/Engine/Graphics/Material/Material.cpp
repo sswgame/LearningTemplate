@@ -3,8 +3,8 @@
 #include "Engine/Graphics/Material/Material.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
@@ -1174,7 +1174,7 @@ namespace sw
     {
         if ( _bShaderPathHashDirty != SW_FALSE )
         {
-            _cachedShaderPathHash = StableHash::text( _desc._shaderPath, TextCase::Exact );
+            _cachedShaderPathHash = Hash::compute( _desc._shaderPath, TextCase::Exact );
             _bShaderPathHashDirty = SW_FALSE;
         }
         return _cachedShaderPathHash;

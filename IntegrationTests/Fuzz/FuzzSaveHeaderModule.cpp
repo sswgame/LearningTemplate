@@ -3,7 +3,7 @@
 // 퍼저 실행 파일이 링크하지 않고 이 모듈을 이름으로 올린다(부하 봇 `OnlineLoadBotCore` 와 같은 모양).
 #include "pch.h"
 
-#include "Core/Hash/Checksum.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
@@ -18,7 +18,7 @@ extern "C" SW_MODULE_API void swFuzzSaveHeader( const uint8_t* pData, size_t siz
     if ( envelope.size() >= sw::LocalSealContext::kHeaderSize + kChecksumSize )
     {
         envelope.resize( envelope.size() - kChecksumSize );
-        const uint32 checksum = sw::Checksum::crc32( envelope.data(), envelope.size() );
+        const uint32 checksum = sw::Hash::compute<sw::HashAlgorithm::CRC32>( envelope.data(), envelope.size() );
         sw::ByteWriter( envelope ).writeUint32( checksum );
     }
     sw::vector<uint8> body;

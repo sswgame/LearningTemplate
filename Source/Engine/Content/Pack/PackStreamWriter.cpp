@@ -6,8 +6,7 @@
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Hash/Checksum.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -73,7 +72,7 @@ namespace sw
         void operator()( uint32, BlockSlot& inoutSlot ) const
         {
             const Stopwatch stopwatch;
-            inoutSlot._crc32          = Checksum::crc32( inoutSlot._pSource, inoutSlot._rawSize );
+            inoutSlot._crc32          = Hash::compute<HashAlgorithm::CRC32>( inoutSlot._pSource, inoutSlot._rawSize );
             ICompressionCodec* pCodec = inoutSlot._pCodec;
             if ( pCodec != nullptr )
             {
@@ -83,7 +82,7 @@ namespace sw
                 const bool bCompressed = bound != 0 && pCodec->compress( inoutSlot._pSource, inoutSlot._rawSize, inoutSlot._listPayload.data(), bound, compressedSize, _compressionLevel );
                 inoutSlot._listPayload.resize( bCompressed ? compressedSize : 0 );
             }
-            inoutSlot._storedHash = StableHash::bytes( inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
+            inoutSlot._storedHash = Hash::compute( inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
             inoutSlot._nanos      = stopwatch.getElapsedNanoseconds();
         }
     };
@@ -119,7 +118,7 @@ namespace sw
 
     uint64 PackStreamWriter::makePathHash( string_view relativePath )
     {
-        return StableHash::text( PathText::normalizeSeparators( relativePath ), TextCase::IgnoreCase );
+        return Hash::compute( PathText::normalizeSeparators( relativePath ), TextCase::IgnoreCase );
     }
 
     unexpected<Error> PackStreamWriter::fail( Error error )
@@ -233,7 +232,7 @@ namespace sw
         PendingEntry entry;
         entry._storage      = storage;
         entry._relativePath = PathText::normalizeSeparators( relativePath );
-        entry._pathHash     = StableHash::text( entry._relativePath, TextCase::IgnoreCase );
+        entry._pathHash     = Hash::compute( entry._relativePath, TextCase::IgnoreCase );
         entry._bytes        = std::move( bytes );
         // FAT 은 경로 해시 오름차순이고 리더는 해시 하나에 항목 하나만 든다 — 같은 해시도 오류다(어느 쪽이 이길지 조용히 정하지 않는다).
         if ( _entryCount > 0 && entry._pathHash == _lastPathHash )
@@ -292,7 +291,7 @@ namespace sw
         {
             const size_t blockCount = ( entry._bytes.size() + _desc._blockSize - 1 ) / _desc._blockSize;
             uint64       storedSize = 0;
-            uint64       storedHash = StableHash::kSeed64;
+            uint64       storedHash = Hash::kSeed64;
             for ( size_t index = slotIndex; index < slotIndex + blockCount; ++index )
             {
                 const BlockSlot& slot = listSlot[index];
@@ -300,7 +299,7 @@ namespace sw
                 if ( slot._pCodec != nullptr && slot._listPayload.empty() )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "pack codec failed to compress a block", entry._relativePath } );
                 storedSize += slot.getStoredSize();
-                storedHash = StableHash::bytes( reinterpret_cast<const uint8*>( &slot._storedHash ), sizeof( slot._storedHash ), storedHash );
+                storedHash = Hash::compute( reinterpret_cast<const uint8*>( &slot._storedHash ), sizeof( slot._storedHash ), storedHash );
             }
             if ( storedSize > MathUtil::kMaxUInt32 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "compressed pack entry does not fit the 32-bit entry fields", entry._relativePath } );

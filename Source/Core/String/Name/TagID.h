@@ -12,7 +12,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -53,7 +53,7 @@ namespace sw
          */
         static constexpr uint64 computeID( const utf8* pStr, size_t length )
         {
-            return StableHash::text( pStr, length, TextCase::IgnoreCase );
+            return Hash::compute( pStr, length, TextCase::IgnoreCase );
         }
 
         /** @brief 태그의 문자열을 반환합니다(레지스트리 역조회 포함). */

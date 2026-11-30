@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,8 +17,8 @@ namespace sw
             /** @brief 거절을 세고, (열거형, 열거자, 이유)마다 한 번 로그를 남깁니다. 세는 것과 "한 번만" 은 `LogOnce` 의 한 호출이다 — 부른 횟수가 곧 거절 수(`getRejectedCount`)다. */
             static void recordRejected( const OnlinePushRelay& relay, const utf8* pReason )
             {
-                const uint64 key = ( StableHash::text( relay._pushEnum.data(), relay._pushEnum.size(), TextCase::IgnoreCase ) * 31u ) ^
-                                   StableHash::text( relay._pushName.data(), relay._pushName.size(), TextCase::IgnoreCase ) ^ StableHash::text( pReason, StringUtil::strlen( pReason ), TextCase::IgnoreCase );
+                const uint64 key = ( Hash::compute( relay._pushEnum.data(), relay._pushEnum.size(), TextCase::IgnoreCase ) * 31u ) ^
+                                   Hash::compute( relay._pushName.data(), relay._pushName.size(), TextCase::IgnoreCase ) ^ Hash::compute( pReason, StringUtil::strlen( pReason ), TextCase::IgnoreCase );
                 if ( LogOnce::tryClaim( LogOnceKind::PushRelayRejected, key ) == false )
                     return;
                 SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );

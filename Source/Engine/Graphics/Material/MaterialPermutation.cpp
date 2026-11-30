@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Config/MaterialQualityLevel.h"
@@ -181,11 +181,11 @@ namespace sw
 
     uint64 MaterialPermutation::hashDefines( const vector<string>& listDefine )
     {
-        uint64 hash = StableHash::kSeed64;
+        uint64 hash = Hash::kSeed64;
         for ( const string& defineStr : listDefine )
         {
-            hash = StableHash::text( defineStr, TextCase::Exact, hash );
-            hash = StableHash::value( uint8{ 0xFF }, hash ); // 정의 사이 구분 바이트
+            hash = Hash::compute( defineStr, TextCase::Exact, hash );
+            hash = Hash::compute( uint8{ 0xFF }, hash ); // 정의 사이 구분 바이트
         }
         return hash;
     }

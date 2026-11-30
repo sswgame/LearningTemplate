@@ -3,8 +3,8 @@
 #include "DevTools/Cook/CookReflectionDigest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -59,7 +59,7 @@ namespace sw
                     }
                     bytes.clear();
                     if ( PropertySerializer::canCarryProperty( prop, context ) && PropertySerializer::writePropertyBinary( prop, ObjectAddress{ field._pObject }, bytes, context ) )
-                        outListValue.push_back( DefaultValue{ path, StableHash::bytes( bytes.data(), bytes.size() ) } );
+                        outListValue.push_back( DefaultValue{ path, Hash::compute( bytes.data(), bytes.size() ) } );
                     return ReflectVisitFlow::SkipChildren;
                 } );
             }
@@ -181,6 +181,6 @@ namespace sw
         {
             canonical.append( text ).append( "\n" );
         }
-        return StableHash::text( canonical.c_str(), canonical.size(), TextCase::Exact );
+        return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 } // namespace sw

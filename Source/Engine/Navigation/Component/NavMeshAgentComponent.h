@@ -109,7 +109,7 @@ namespace sw
         /** @brief 군중 안의 자리(발)입니다. 등록 전이면 오브젝트 자리입니다. */
         const float3& getAgentPosition() const { return _agentPosition; }
         /** @brief 상태 해시에 군중 자리 · 실제 속도 · 이동 상태를 접습니다. */
-        void foldStateHash( StableHasher& inoutBuilder ) const override;
+        void foldStateHash( Hasher& inoutBuilder ) const override;
         /** @brief 걸어 둔 목적지(절대 자리)입니다. 경로 · 군중 자리 · 속도는 목적지와 트랜스폼에서 다시 선다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 다음 모퉁이입니다. */

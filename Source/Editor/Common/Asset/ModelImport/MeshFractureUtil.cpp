@@ -5,8 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -63,10 +63,10 @@ namespace sw::editor
                 Memory::copy( &arrBit[0], &point._x, 4 );
                 Memory::copy( &arrBit[1], &point._y, 4 );
                 Memory::copy( &arrBit[2], &point._z, 4 );
-                uint64 hash = StableHash::kSeed64;
+                uint64 hash = Hash::kSeed64;
                 for ( const uint32 bits : arrBit )
                 {
-                    hash = StableHash::value( bits, hash );
+                    hash = Hash::compute( bits, hash );
                     hash ^= hash >> 29;
                 }
                 return hash;

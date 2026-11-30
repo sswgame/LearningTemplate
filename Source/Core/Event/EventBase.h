@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -32,7 +32,7 @@ namespace sw
         {
             ++len;
         }
-        uint32 hash = StableHash::text<uint32>( pStr, len, TextCase::Exact );
+        uint32 hash = Hash::compute<HashAlgorithm::FNV1a32>( pStr, len, TextCase::Exact );
         // 엔진 예약 ID 구간(0..255)과 겹치지 않게 한다.
         if ( hash < 256u )
             hash += 256u;

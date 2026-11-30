@@ -1,7 +1,7 @@
 /**
  * @file LocalHash.h
  * @brief 프로세스 안에서만 쓰는 해시입니다. 해시 컨테이너의 기본 해시 `DefaultHash` 와, 키 구조체의 여러 칸을 섞는 `LocalHash` 입니다.
- * @details 값이 구현 · 빌드마다 달라도 되는 곳(컨테이너 키 · 프로세스 안 캐시 키)만 쓴다. 파일 · 네트워크 · 쿠킹으로 나가는 값은 `StableHash` 를 쓴다.
+ * @details 값이 구현 · 빌드마다 달라도 되는 곳(컨테이너 키 · 프로세스 안 캐시 키)만 쓴다. 파일 · 네트워크 · 쿠킹으로 나가는 값은 `Hash::compute` · `Hasher`(Hash.h)를 쓴다.
  *          언리얼 `GetTypeHash` · `HashCombine`(저장 금지) 자리다.
  *          키 구조체마다 `XxxKeyHash` 구조체를 따로 만들지 않는다. 키에 `computeHash() const` 를 두면 `sw::unordered_map` · `sw::unordered_set`
  *          의 기본 해시(`DefaultHash`)가 그것을 부르고, 여러 칸을 섞는 본문은 `LocalHash::make( _a, _b )` 한 줄이다.

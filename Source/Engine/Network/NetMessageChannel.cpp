@@ -3,7 +3,7 @@
 #include "Engine/Network/NetMessageChannel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
@@ -58,13 +58,13 @@ namespace sw
         vector<Entry> listSorted = _listEntry;
         VectorUtil::sort( listSorted, []( const Entry& left, const Entry& right )
         { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
-        uint64 hash = StableHash::kSeed64;
+        uint64 hash = Hash::kSeed64;
         for ( const Entry& entry : listSorted )
         {
             const uint8 arrHead[] = { static_cast<uint8>( entry._role ), entry._kind };
-            hash                  = StableHash::bytes( arrHead, sizeof( arrHead ), hash );
+            hash                  = Hash::compute( arrHead, sizeof( arrHead ), hash );
             // 모든 대상 플랫폼(x64 · ARM64 · wasm)이 리틀 엔디언이라 바이트 그대로 접는다.
-            hash = StableHash::bytes( &entry._schemaHash, sizeof( entry._schemaHash ), hash );
+            hash = Hash::compute( &entry._schemaHash, sizeof( entry._schemaHash ), hash );
         }
         return hash != 0 ? hash : kNonEmptySchemaHash; // 0 은 "등록 없음" 이다
     }
@@ -79,15 +79,15 @@ namespace sw
         // 등록 순서가 아니라 종류 순이다 — 두 빌드가 같은 메시지를 다른 순서로 등록해도 같은 버전이 된다.
         VectorUtil::sort( _listEntry, []( const Entry& left, const Entry& right )
         { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
-        uint32 version = StableHash::value<uint32>( static_cast<uint32>( baseSettings._wireVersion ) );
+        uint32 version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( baseSettings._wireVersion ) );
         for ( const Entry& entry : _listEntry )
         {
             // 복제 타입만 역할을 더 섞는다 — 메시지만 든 채널의 버전은 예전과 같다.
             if ( entry._role == EntryRole::Replicated )
-                version = StableHash::value<uint32>( static_cast<uint32>( entry._role ), version );
-            version = StableHash::value<uint32>( static_cast<uint32>( entry._kind ), version );
-            version = StableHash::value<uint32>( static_cast<uint32>( entry._schemaHash ), version );
-            version = StableHash::value<uint32>( static_cast<uint32>( entry._schemaHash >> 32 ), version );
+                version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._role ), version );
+            version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._kind ), version );
+            version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._schemaHash ), version );
+            version = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint32>( entry._schemaHash >> 32 ), version );
         }
         outSettings              = baseSettings;
         outSettings._wireVersion = version;

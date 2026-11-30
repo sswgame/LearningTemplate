@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsService.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
@@ -135,7 +135,7 @@ namespace sw
                 // 토픽 이름은 키 규칙 밖의 글자(대문자)를 가질 수 있어 키에는 해시를 쓴다.
                 StringBuilder<constant::buffer::kMax128> claimKey;
                 claimKey.appendFormat( "%#/%#/%#", start._eventID, ServiceKeyUtil::makeHex64( static_cast<uint64>( start._windowEndMs ) ),
-                                       ServiceKeyUtil::makeHex64( StableHash::text( topic.data(), topic.size(), TextCase::Exact ) ) );
+                                       ServiceKeyUtil::makeHex64( Hash::compute( topic.data(), topic.size(), TextCase::Exact ) ) );
                 _pDispatcher->notifyTopicOnce( string( claimKey.view() ), topic, start._message, nowMs );
             }
         }

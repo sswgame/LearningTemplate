@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -324,7 +324,7 @@ namespace sw
 
     uint64 AssetComposition::hashText( string_view text )
     {
-        return StableHash::text( text.data(), text.size(), TextCase::Exact );
+        return Hash::compute( text.data(), text.size(), TextCase::Exact );
     }
 
     void AssetComposition::clear()

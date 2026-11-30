@@ -6,7 +6,7 @@
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -1502,7 +1502,7 @@ namespace sw
         outResult._bEmissive    = session._bEmissive;
         outResult._shadingModel = shadingModel._id;
         outResult._bPostProcess = session._bPostProcess;
-        outResult._contentHash  = static_cast<uint32>( StableHash::text( hlsl, TextCase::Exact ) & 0xFFFFFFFFu );
+        outResult._contentHash  = static_cast<uint32>( Hash::compute( hlsl, TextCase::Exact ) & 0xFFFFFFFFu );
         return true;
     }
 

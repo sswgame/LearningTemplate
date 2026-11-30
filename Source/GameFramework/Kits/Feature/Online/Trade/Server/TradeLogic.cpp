@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
@@ -108,7 +108,7 @@ namespace sw
         _pLedgerPolicy = pLedgerPolicy;
         _serverID      = serverID;
         _settings      = settings;
-        _nextSeed      = StableHash::value( serverID, StableHash::kSeed64 );
+        _nextSeed      = Hash::compute( serverID, Hash::kSeed64 );
     }
 
     void TradeLogic::shutdown()

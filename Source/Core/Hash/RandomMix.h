@@ -1,7 +1,7 @@
 /**
  * @file RandomMix.h
  * @brief 씨앗 · 좌표를 고르게 퍼뜨리는 정수 섞기(splitmix64 · lowbias32)와 그 상수입니다. 절차 생성 · 결정성 난수가 씁니다.
- * @details 다이제스트가 아니라 난수 섞기라 해시 입구(`LocalHash` · `StableHash`)와 나눈다. 언리얼 `FMath::Hash`, Godot `hash_murmur3_one_32` 자리다.
+ * @details 다이제스트가 아니라 난수 섞기라 해시 입구(Hash.h)와 나누고, Hash.h 가 다시 내보내지 않는다. 언리얼 `FMath::Hash`, Godot `hash_murmur3_one_32` 자리다.
  *          같은 상수를 파일마다 16 진 리터럴로 다시 적지 않는다. 값을 바꾸면 결정성 결과(지형 · 씨앗 파생)가 갈라지므로 바꾸지 않는다.
  */
 #pragma once

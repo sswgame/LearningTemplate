@@ -5,7 +5,7 @@
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -63,7 +63,7 @@ namespace sw
                     LedgerPosting::write( writer, posting );
                 }
                 const vector<uint8>& bytes = writer.getBytes();
-                return StableHash::bytes( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+                return Hash::compute( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             }
 
             static LedgerJournalRecord encodeJournal( const LedgerTransferRequest& request, uint64 contentHash, const vector<LedgerTransferResult::HolderBalance>& listHolderBalance )

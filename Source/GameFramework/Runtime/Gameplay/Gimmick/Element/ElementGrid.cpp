@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/StableHasher.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -380,20 +380,20 @@ namespace sw
 
     uint64 ElementGrid::computeStateHash() const
     {
-        StableHasher builder;
+        Hasher builder;
         for ( const Cell& cell : _listCell )
         {
-            builder.addValue( cell._material );
-            builder.addValue( cell._statusBits );
+            builder.add( cell._material );
+            builder.add( cell._statusBits );
             for ( const uint8 value : cell._arrStatusValue )
             {
-                builder.addValue( value );
+                builder.add( value );
             }
         }
-        builder.addValue( _wind._x );
-        builder.addValue( _wind._y );
-        builder.addValue( _stepCount );
-        return builder.getHash();
+        builder.add( _wind._x );
+        builder.add( _wind._y );
+        builder.add( _stepCount );
+        return builder.finish();
     }
 
     void ElementGrid::serializeState( StateIO& io )

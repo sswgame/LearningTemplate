@@ -7,8 +7,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -871,7 +871,7 @@ namespace sw::editor
         for ( const TextureFormatFamily& family : listCookFamily )
         {
             // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
-            hash = StableHash::text( family._suffix.c_str(), family._suffix.size(), TextCase::Exact, mixVariantHash( hash, family ) );
+            hash = Hash::compute( family._suffix.c_str(), family._suffix.size(), TextCase::Exact, mixVariantHash( hash, family ) );
         }
         return hash;
     }
@@ -1102,7 +1102,7 @@ namespace sw::editor
             inputHash = LocalHash::combine( inputHash, normalHash );
         }
 
-        return StableHash::text( ruleText.c_str(), ruleText.size(), TextCase::Exact, inputHash );
+        return Hash::compute( ruleText.c_str(), ruleText.size(), TextCase::Exact, inputHash );
     }
 
     string TextureImporter::makeRuleText( const TextureImportRule& rule )

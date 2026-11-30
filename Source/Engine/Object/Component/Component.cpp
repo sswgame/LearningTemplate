@@ -3,7 +3,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/StableHasher.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -24,13 +24,13 @@ namespace sw
     {
         struct ComponentInternal
         {
-            using FoldNumberFn = void ( * )( StableHasher& inoutBuilder, const void* pValue );
+            using FoldNumberFn = void ( * )( Hasher& inoutBuilder, const void* pValue );
 
-            /** @brief num 값 하나를 접습니다. 실수의 -0 · NaN 은 `StableHasher::addValue` 가 맞추고, 정수는 바이트 그대로다. */
+            /** @brief num 값 하나를 접습니다. 실수의 -0 · NaN 은 `Hasher::addValue` 가 맞추고, 정수는 바이트 그대로다. */
             template <typename T>
-            static void foldNumber( StableHasher& inoutBuilder, const void* pValue )
+            static void foldNumber( Hasher& inoutBuilder, const void* pValue )
             {
-                inoutBuilder.addValue( *static_cast<const T*>( pValue ) );
+                inoutBuilder.add( *static_cast<const T*>( pValue ) );
             }
 
             /** @brief State 역할인 num 줄이면 그 타입의 접기, 아니면 nullptr 입니다. */
@@ -56,14 +56,14 @@ namespace sw
             }
 
             /** @brief f32 · i32 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
-            static void foldComponents( StableHasher& inoutBuilder, const ReflectBuiltinLayout layout, const uint8 count, const void* pValue )
+            static void foldComponents( Hasher& inoutBuilder, const ReflectBuiltinLayout layout, const uint8 count, const void* pValue )
             {
                 for ( uint8 index = 0; index < count; ++index )
                 {
                     if ( layout == ReflectBuiltinLayout::Float32 )
-                        inoutBuilder.addValue( static_cast<const float32*>( pValue )[index] );
+                        inoutBuilder.add( static_cast<const float32*>( pValue )[index] );
                     else
-                        inoutBuilder.addValue( static_cast<const int32*>( pValue )[index] );
+                        inoutBuilder.add( static_cast<const int32*>( pValue )[index] );
                 }
             }
 
@@ -71,7 +71,7 @@ namespace sw
              * @brief 잎 값 하나를 접습니다. 형식이 State 역할 밖이면 false 입니다(부르는 쪽이 멈춘다).
              * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다(`StateIO::reflected` 와 같은 칸). Layout 이 none 인 State 타입만 손으로 접는다.
              */
-            static bool foldLeaf( StableHasher& inoutBuilder, const ReflectValueFacts& facts, const void* pValue )
+            static bool foldLeaf( Hasher& inoutBuilder, const ReflectValueFacts& facts, const void* pValue )
             {
                 const ReflectBuiltinIndex builtinIndex = facts._builtinIndex;
                 if ( builtinIndex != ReflectBuiltinIndex::kNone )
@@ -96,18 +96,18 @@ namespace sw
                     switch ( builtinIndex ) // 손 처리기 — 목록은 `ReflectBuiltinTraitTable::hasStateHandHandler` 하나다
                     {
                         case ReflectBuiltinIndex::kbool:
-                            inoutBuilder.addValue( static_cast<uint8>( *static_cast<const bool*>( pValue ) ? 1 : 0 ) );
+                            inoutBuilder.add( static_cast<uint8>( *static_cast<const bool*>( pValue ) ? 1 : 0 ) );
                             return true;
                         case ReflectBuiltinIndex::kstring:
-                            inoutBuilder.addText( *static_cast<const string*>( pValue ), TextCase::Exact );
+                            inoutBuilder.add( *static_cast<const string*>( pValue ), TextCase::Exact );
                             return true;
                         case ReflectBuiltinIndex::khashed_string:
-                            inoutBuilder.addName( *static_cast<const hashed_string*>( pValue ) );
+                            inoutBuilder.add( *static_cast<const hashed_string*>( pValue ) );
                             return true;
                         case ReflectBuiltinIndex::kGameObjectHandle:
                         {
                             // objectID 는 매니저가 만든 순서로 매긴다 — 같은 입력 · 같은 순서의 실행에서 같은 값이라 결정적이다
-                            inoutBuilder.addValue( static_cast<const GameObjectHandle*>( pValue )->objectID() );
+                            inoutBuilder.add( static_cast<const GameObjectHandle*>( pValue )->objectID() );
                             return true;
                         }
                         default:
@@ -116,20 +116,20 @@ namespace sw
                 }
                 if ( facts._pEnum != nullptr )
                 {
-                    inoutBuilder.addValue( facts._pEnum->readValueFromMemory( pValue ) );
+                    inoutBuilder.add( facts._pEnum->readValueFromMemory( pValue ) );
                     return true;
                 }
                 return false;
             }
 
             /** @brief 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)이 쓰는 바이트를 접습니다 — 상태 바이트가 같으면 해시도 같다. 코덱이 없으면 false 입니다. */
-            static bool foldStateValue( StableHasher& inoutBuilder, const PropertyInfo& prop, const void* pValue )
+            static bool foldStateValue( Hasher& inoutBuilder, const PropertyInfo& prop, const void* pValue )
             {
                 if ( prop._pStateValue == nullptr )
                     return false;
                 vector<uint8> bytes;
                 StateIO::writeStateValue( prop._pStateValue, pValue, bytes );
-                inoutBuilder.addBytes( bytes.data(), bytes.size() );
+                inoutBuilder.add( bytes.data(), bytes.size() );
                 return true;
             }
 
@@ -142,12 +142,12 @@ namespace sw
             }
 
             /** @brief 상태 칸 하나를 접습니다. 구조체 값 · 구조체 원소는 걷기가 안쪽 칸으로 내려가 접으므로 여기서는 원소 수만 접는다. */
-            static ReflectVisitFlow foldField( StableHasher& inoutBuilder, const ReflectPropertyVisitor& propertyVisitor, const ReflectVisitConstField& field )
+            static ReflectVisitFlow foldField( Hasher& inoutBuilder, const ReflectPropertyVisitor& propertyVisitor, const ReflectVisitConstField& field )
             {
                 const PropertyInfo& prop = field._property;
                 if ( prop._bIsBitField == SW_TRUE )
                 {
-                    inoutBuilder.addValue( static_cast<uint8>( prop.getValue<bool>( field._pObject ) ? 1 : 0 ) );
+                    inoutBuilder.add( static_cast<uint8>( prop.getValue<bool>( field._pObject ) ? 1 : 0 ) );
                     return ReflectVisitFlow::Continue;
                 }
                 if ( prop._bIsContainer == SW_TRUE )
@@ -156,7 +156,7 @@ namespace sw
                     if ( pSequence == nullptr )
                         stopForUnsupportedField( field._owner, prop );
                     const size_t elementCount = pSequence->getSize( field._pValue );
-                    inoutBuilder.addValue( static_cast<uint32>( elementCount ) );
+                    inoutBuilder.add( static_cast<uint32>( elementCount ) );
                     const ReflectValueFacts elementFacts = prop.resolveElementFacts( propertyVisitor.getRegistry() ); // 칸마다 한 번 — 원소마다 이름으로 찾지 않는다
                     if ( elementFacts.findStructType() != nullptr )
                         return ReflectVisitFlow::Continue;
@@ -178,7 +178,7 @@ namespace sw
         };
     } // namespace
 
-    void Component::foldStateHash( StableHasher& inoutBuilder ) const
+    void Component::foldStateHash( Hasher& inoutBuilder ) const
     {
         const TypeInfo* pType = findCachedTypeInfo();
         if ( pType == nullptr )

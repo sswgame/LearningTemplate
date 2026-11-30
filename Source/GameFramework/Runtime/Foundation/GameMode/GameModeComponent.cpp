@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
-#include "Core/Hash/StableHasher.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -211,7 +211,7 @@ namespace sw
         runRules( frameTime );
     }
 
-    void GameModeComponent::foldStateHash( StableHasher& inoutBuilder ) const
+    void GameModeComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         Component::foldStateHash( inoutBuilder );
         if ( _bStarted == SW_FALSE || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
@@ -220,7 +220,7 @@ namespace sw
         writeState( state );
         vector<uint8> bytes;
         state.writeData( bytes );
-        inoutBuilder.addBytes( bytes.data(), bytes.size() );
+        inoutBuilder.add( bytes.data(), bytes.size() );
     }
 
     SubTickHandle GameModeComponent::getRuleTickHandle() const

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -396,6 +396,6 @@ namespace sw
 
     string SQLMigrationRunner::computeChecksum( string_view sql )
     {
-        return ServiceKeyUtil::makeHex64( StableHash::text( sql.data(), sql.size(), TextCase::Exact ) );
+        return ServiceKeyUtil::makeHex64( Hash::compute( sql.data(), sql.size(), TextCase::Exact ) );
     }
 } // namespace sw

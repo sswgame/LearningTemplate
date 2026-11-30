@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/2D/SlicedSpriteDef.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
@@ -127,7 +127,7 @@ namespace sw
                     Memory::copy( &arrWord[0], &desc._size, sizeof( float32 ) * 2 );
                     Memory::copy( &arrWord[2], &desc._border, sizeof( float32 ) * 4 );
                     arrWord[6] = desc._bTiled;
-                    return static_cast<size_t>( StableHash::bytes( arrWord, sizeof( arrWord ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
+                    return static_cast<size_t>( Hash::compute( arrWord, sizeof( arrWord ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
                 }
             };
 

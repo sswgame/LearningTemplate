@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
@@ -119,14 +119,14 @@ namespace sw
     uint64 ServiceTransaction::computeRangeDigest( const vector<ServiceRecord>& listRecord, size_t first )
     {
         const uint64 count = first < listRecord.size() ? static_cast<uint64>( listRecord.size() - first ) : 0;
-        uint64       hash  = StableHash::bytes( &count, sizeof( count ), StableHash::kSeed64 );
+        uint64       hash  = Hash::compute( &count, sizeof( count ), Hash::kSeed64 );
         for ( size_t index = first; index < listRecord.size(); ++index )
         {
             const ServiceRecord& record = listRecord[index];
             const uint64         size   = static_cast<uint64>( record._key.size() ); // 길이를 넣어 키 경계가 섞이지 않게 한다
-            hash                        = StableHash::bytes( &size, sizeof( size ), hash );
-            hash                        = StableHash::bytes( record._key.data(), record._key.size(), hash );
-            hash                        = StableHash::bytes( &record._version, sizeof( record._version ), hash );
+            hash                        = Hash::compute( &size, sizeof( size ), hash );
+            hash                        = Hash::compute( record._key.data(), record._key.size(), hash );
+            hash                        = Hash::compute( &record._version, sizeof( record._version ), hash );
         }
         return hash;
     }

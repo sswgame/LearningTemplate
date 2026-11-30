@@ -6,8 +6,8 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
-#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
@@ -24,26 +24,26 @@ namespace sw
      * @struct ScheduleHash
      * @brief 일정 시스템이 쓰는 해시 함수 모음입니다(구간의 식별 키, 이름 키, 키 섞기). 모두 static 입니다.
      * @details 계획, 실행, 저장, 디버그가 같은 구간에서 같은 키를 얻어야 합니다. 사건, 경로 캐시, 계획 비교, 저장 해시가 이 키를 씁니다.
-     *          바이트를 섞는 규칙과 상수는 `StableHash` · `StableHasher` 에 있습니다. 저장과 네트워크로 나가는 값이라 섞는 순서를 바꾸지 않습니다.
+     *          바이트를 섞는 규칙과 상수는 `Hash` · `Hasher`(Core/Hash/Hash.h)에 있습니다. 저장과 네트워크로 나가는 값이라 섞는 순서를 바꾸지 않습니다.
      */
     struct ScheduleHash
     {
         static constexpr uint32 kGoldenRatio32 = 0x9e3779b1u; ///< 2^32 / 황금비 — 키 섞기의 곱수(저장 · 네트워크 값이라 바꾸지 않는다)
         static constexpr uint32 kMixOffset     = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
 
-        /** @brief 이름의 정본 글자(ASCII 소문자로 맞춘 철자) 바이트를 @p hash 에 이어 섞습니다. 대소문자만 다른 같은 이름은 같은 키다(`StableHasher::addName` 과 같은 규칙). */
-        [[nodiscard]] static uint64 appendName( const uint64 hash, const hashed_string& name ) { return StableHash::text( name.view(), TextCase::IgnoreCase, hash ); }
+        /** @brief 이름의 정본 글자(ASCII 소문자로 맞춘 철자) 바이트를 @p hash 에 이어 섞습니다. 대소문자만 다른 같은 이름은 같은 키다(`Hasher::addName` 과 같은 규칙). */
+        [[nodiscard]] static uint64 appendName( const uint64 hash, const hashed_string& name ) { return Hash::compute( name.view(), TextCase::IgnoreCase, hash ); }
 
         /** @brief 위치의 x, y, z 를 @p hash 에 이어 섞습니다. */
         [[nodiscard]] static uint64 appendPosition( const uint64 hash, const float3& position )
         {
-            StableHasher hasher( hash );
-            hasher.addValue( position );
-            return hasher.getHash();
+            Hasher hasher( hash );
+            hasher.add( position );
+            return hasher.finish();
         }
 
         /** @brief 이름 하나의 32 비트 키입니다(64 비트 해시의 아래 32 비트). */
-        [[nodiscard]] static uint32 computeNameKey( const hashed_string& name ) { return static_cast<uint32>( appendName( StableHash::kSeed64, name ) ); }
+        [[nodiscard]] static uint32 computeNameKey( const hashed_string& name ) { return static_cast<uint32>( appendName( Hash::kSeed64, name ) ); }
 
         /** @brief 두 32 비트 키를 섞습니다(순서가 있다). */
         [[nodiscard]] static uint32 mixKey( const uint32 lhs, const uint32 rhs ) { return RandomMix::mix32( lhs * kGoldenRatio32 ^ RandomMix::mix32( rhs + kMixOffset ) ); }
@@ -51,16 +51,16 @@ namespace sw
         /** @brief 구간의 식별 키입니다. 출처, 블록, 시간, 위치, 출발이 같으면 같은 값입니다. 사건, 경로 캐시, 계획 비교가 씁니다. 0 은 쓰지 않습니다. */
         [[nodiscard]] static uint64 computeSegmentKey( const ScheduleSegment& segment )
         {
-            StableHasher hasher( appendName( appendName( StableHash::kSeed64, segment._sourceID ), segment._activity ) );
-            hasher.addValue( segment._startMinute );
-            hasher.addValue( segment._endMinute );
-            hasher.addValue( segment._blockIndex );
-            hasher.addValue( segment._ownerIndex );
-            hasher.addValue( segment._source );
-            hasher.addValue( segment._target._position );
-            hasher.addValue( segment._departMinute );
-            hasher.addValue( segment._travelMinutes );
-            const uint64 hash = hasher.getHash();
+            Hasher hasher( appendName( appendName( Hash::kSeed64, segment._sourceID ), segment._activity ) );
+            hasher.add( segment._startMinute );
+            hasher.add( segment._endMinute );
+            hasher.add( segment._blockIndex );
+            hasher.add( segment._ownerIndex );
+            hasher.add( segment._source );
+            hasher.add( segment._target._position );
+            hasher.add( segment._departMinute );
+            hasher.add( segment._travelMinutes );
+            const uint64 hash = hasher.finish();
             return hash == 0 ? 1 : hash;
         }
     };

@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/AsyncLoadState.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -62,7 +62,7 @@ namespace sw
     uint64 SceneSubLevelSubsystem::computeAnchorFileID( string_view name )
     {
         // 씬 인스턴스 범위와 같은 섞기 — 작은 파일 id 와 겹치지 않는 넓은 값이다. 대소문자를 가린다(이름이 곧 정체다).
-        return SceneDocument::computeInstanceIDScope( StableHash::text( name.data(), name.size(), TextCase::Exact ) );
+        return SceneDocument::computeInstanceIDScope( Hash::compute( name.data(), name.size(), TextCase::Exact ) );
     }
 
     void SceneSubLevelSubsystem::makeMemberNodes( const SceneDocument& doc, string_view name, const uint64 anchorFileID, vector<SceneDocument::SceneObjectNode>& outListNode )

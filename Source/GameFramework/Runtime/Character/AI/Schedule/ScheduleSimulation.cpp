@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
-#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -1425,26 +1425,26 @@ namespace sw
         fillNetSummary( listSummary );
         vector<uint8> bytes;
         encodeNetSummary( _minute, listSummary, bytes );
-        StableHasher builder;
-        builder.addBytes( bytes.data(), bytes.size() );
+        Hasher builder;
+        builder.add( bytes.data(), bytes.size() );
         for ( const NPCRuntime& npc : _listNPC )
         {
-            builder.addValue( npc._originMinute );
-            builder.addValue( npc._origin._position );
+            builder.add( npc._originMinute );
+            builder.add( npc._origin._position );
             for ( const ScheduleSegment& segment : npc._listSegment )
             {
-                builder.addValue( ScheduleHash::computeSegmentKey( segment ) );
+                builder.add( ScheduleHash::computeSegmentKey( segment ) );
             }
             for ( const Interruption& interruption : npc._listInterruption )
             {
-                builder.addName( interruption._id );
-                builder.addValue( interruption._expireMinute );
+                builder.add( interruption._id );
+                builder.add( interruption._expireMinute );
             }
         }
         for ( const int32 appointmentIndex : _listBrokenAppointment )
         {
-            builder.addValue( appointmentIndex );
+            builder.add( appointmentIndex );
         }
-        return builder.getHash();
+        return builder.finish();
     }
 } // namespace sw

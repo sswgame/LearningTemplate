@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/StableHasher.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -240,11 +240,11 @@ namespace sw
         requestRebuild();
     }
 
-    void CharacterControllerComponent::foldStateHash( StableHasher& inoutBuilder ) const
+    void CharacterControllerComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
-        inoutBuilder.addValue( getVelocity() );
-        inoutBuilder.addValue( static_cast<uint8>( isGrounded() ? 1 : 0 ) );
+        inoutBuilder.add( getVelocity() );
+        inoutBuilder.add( static_cast<uint8>( isGrounded() ? 1 : 0 ) );
     }
 
     void CharacterControllerComponent::onRegister( GameObjectManager& manager )

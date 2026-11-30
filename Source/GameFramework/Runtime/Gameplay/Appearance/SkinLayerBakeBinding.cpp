@@ -3,8 +3,8 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/SkinLayerBakeBinding.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -74,14 +74,14 @@ namespace sw
     uint64 SkinLayerBakeBinding::computeStackKey( vector_reference<const ResolvedSkinLayer> listLayer, vector_reference<const uint32> listSmearRevision, string_view basePath, uint32 resolution, uint64 ownerKey )
     {
         using Internal = SkinLayerBakeInternal;
-        uint64 key     = LocalHash::combine( StableHash::text( basePath, TextCase::IgnoreCase ), static_cast<uint64>( resolution ) ); // 경로 · 마스크는 64 비트 해시 — 32 비트 이름 해시면 다른 굽기가 같은 키를 쓴다
+        uint64 key     = LocalHash::combine( Hash::compute( basePath, TextCase::IgnoreCase ), static_cast<uint64>( resolution ) ); // 경로 · 마스크는 64 비트 해시 — 32 비트 이름 해시면 다른 굽기가 같은 키를 쓴다
         bool   bSmear  = false;
         for ( size_t index = 0; index < listLayer.size(); ++index )
         {
             const ResolvedSkinLayer& layer = listLayer[index];
             SkinLayerValue           value = layer._value;
             value.quantize(); // 전송 정밀도 안의 차이는 같은 굽기다
-            key                        = LocalHash::combine( key, StableHash::text( layer._mask.view(), TextCase::IgnoreCase ) );
+            key                        = LocalHash::combine( key, Hash::compute( layer._mask.view(), TextCase::IgnoreCase ) );
             key                        = Internal::combineFloat4( key, value._color );
             key                        = Internal::combineFloat4( key, float4{ value._offset._x, value._offset._y, value._scale._x, value._scale._y } );
             key                        = Internal::combineFloat4( key, float4{ value._opacity, value._rotation.radians(), static_cast<float32>( value._bMirror ), static_cast<float32>( layer._bPlaceable ) } );

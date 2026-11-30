@@ -24,7 +24,7 @@ namespace sw
 
     class GameObject;
     class GameObjectManager;
-    class StableHasher;
+    class Hasher;
     class TickContext; // 틱 콜백은 참조로만 받는다 — 정의(`TickContext.h`)는 몸체를 쓰는 .cpp 가 include 한다(헤더 팬인 다이어트)
     /**
      * @enum TickGroup
@@ -501,7 +501,7 @@ namespace sw
          *          (`StateHashTest.EveryStateFieldChangesTheHash`). 재정의는 리플렉션 밖 상태(물리 바디의 속도처럼 칸이 아닌 값)를 더할 때만 두고, 부모 것을 먼저 부른다.
          *          접을 수 없는 형식의 상태 칸(맵 · 컴포넌트 핸들)은 선언 결함이라 이유와 함께 멈춘다 — 빼고 접으면 그 칸이 어긋나도 해시가 같다.
          */
-        virtual void foldStateHash( StableHasher& inoutBuilder ) const;
+        virtual void foldStateHash( Hasher& inoutBuilder ) const;
         /**
          * @brief 풀에 돌려줄 때 실행 중에 바뀐 상태(죽음 · 맞음 · 래그돌 · 절단 · 빙의처럼 사건이 바꾼 것)를 갓 스폰한 상태로 되돌립니다. 게임 스레드 · 틱 밖에서 부릅니다.
          * @details 기본은 `SpawnStateReset::Unsupported` 다 — 풀(`PrefabPool`)이 처음 만든 인스턴스의 계층 전부에 이 함수를 불러 하나라도 모르면 오류로 그 풀을 막는다.

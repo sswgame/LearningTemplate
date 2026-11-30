@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/RenderState/RenderState.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -123,7 +123,7 @@ namespace sw
 
     uint64 RenderState::computeHash() const noexcept
     {
-        return StableHash::bytes( this, sizeof( RenderState ) );
+        return Hash::compute( this, sizeof( RenderState ) );
     }
 
     void RenderState::setAllBlendTargets( const BlendTargetState& target ) noexcept
@@ -258,6 +258,6 @@ namespace sw
     uint64 RenderStateOverride::computeHash() const noexcept
     {
         // 쓰지 않는 블렌드 칸은 기본값이라(읽을 때 그 칸만 채운다) 바이트 그대로 해시해도 같은 값은 같은 해시다.
-        return StableHash::bytes( this, sizeof( RenderStateOverride ) );
+        return Hash::compute( this, sizeof( RenderStateOverride ) );
     }
 } // namespace sw

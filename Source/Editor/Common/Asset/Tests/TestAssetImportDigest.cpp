@@ -3,8 +3,8 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -46,7 +46,7 @@ namespace
         {
             const AbsolutePath extraPath = sourcePath.removeExtension().appendSuffix( ".extra" );
             outInput._listFile.push_back( extraPath );
-            const uint64 hash = LocalHash::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), StableHash::text( _options.c_str(), _options.size(), TextCase::Exact ) );
+            const uint64 hash = LocalHash::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), Hash::compute( _options.c_str(), _options.size(), TextCase::Exact ) );
             return LocalHash::combine( hash, AssetImportDigestUtil::computeFileHash( extraPath ) );
         }
         uint64 findCodeDigest() const override { return 1; }
@@ -330,8 +330,8 @@ SW_TEST_CASE( AssetImportDigestTest, FileHashFollowsTheContent )
     for ( const string_view text : { string_view{ "one" }, string_view{ "two" } } )
     {
         SW_REQUIRE_TRUE( writeText( path, text ) );
-        SW_EXPECT_EQUAL( StableHash::text( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ) );
-        SW_EXPECT_EQUAL( StableHash::text( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ) );
+        SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ) );
+        SW_EXPECT_EQUAL( Hash::compute( text.data(), text.size(), TextCase::Exact ), AssetImportDigestUtil::computeFileHash( path ) );
     }
     SW_REQUIRE_TRUE( writeText( path, "" ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, AssetImportDigestUtil::computeFileHash( path ) );

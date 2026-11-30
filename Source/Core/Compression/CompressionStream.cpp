@@ -4,7 +4,7 @@
 
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/RLECompressionCodec.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
@@ -84,7 +84,7 @@ namespace sw
             return 0;
 
         const uint8* const pBytes = static_cast<const uint8*>( pData );
-        return StableHash::bytes<uint32>( pBytes, dataSize );
+        return Hash::compute<HashAlgorithm::FNV1a32>( pBytes, dataSize );
     }
 
     bool CompressionStream::verifyHeader( const void* pData, size_t dataSize, CompressionHeader& outHeader )

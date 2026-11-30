@@ -3,8 +3,8 @@
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -141,7 +141,7 @@ namespace sw
             [[nodiscard]] static uint64 combineText( uint64 hash, string_view text )
             {
                 hash = LocalHash::combine( hash, static_cast<uint64>( text.size() ) );
-                return LocalHash::combine( hash, StableHash::text( text, TextCase::Exact ) );
+                return LocalHash::combine( hash, Hash::compute( text, TextCase::Exact ) );
             }
         };
     } // namespace

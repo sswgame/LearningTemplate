@@ -1,13 +1,11 @@
-// 해시 입구 넷(LocalHash · StableHash · StableHasher · Checksum)과 RandomMix: 알려진 값, 이어 세기, 대소문자 모드, 넓은 문자 · 비-ASCII 바이트, DefaultHash.
+// 해시 입구(Hash::compute · Hasher)와 LocalHash · RandomMix: 알려진 값, 이어 세기, 대소문자 모드, 넓은 문자 · 비-ASCII 바이트, CRC32, DefaultHash.
 #include "pch.h"
 
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Hash/Checksum.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
 #include "Core/Hash/RandomMix.h"
-#include "Core/Hash/StableHash.h"
-#include "Core/Hash/StableHasher.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -115,115 +113,115 @@ SW_TEST_CASE( LocalHashTest, IntegerHashSpreadsLowBitsAndKeepsHighHalfInTag )
 }
 
 /**
- * @brief [StableHashTest] 글 해시는 FNV-1a 의 알려진 값과 같다(32 · 64 비트, 철자 그대로)
+ * @brief [HashTest] 글 해시는 FNV-1a 의 알려진 값과 같다(32 · 64 비트, 철자 그대로)
  * @details 알려진 값은 FNV 명세의 테스트 벡터다. 쿠킹 산출물 · 팩 해시 · 저장 파일의 문자열 키가 이 값으로 디스크에 남으므로 바뀌면 안 된다.
  */
-SW_TEST_CASE( StableHashTest, TextMatchesFNVKnownValues )
+SW_TEST_CASE( HashTest, TextMatchesFNVKnownValues )
 {
-    SW_EXPECT_EQUAL( uint64{ 14695981039346656037ull }, StableHash::kSeed64 );
-    SW_EXPECT_EQUAL( uint32{ 2166136261u }, StableHash::kSeed32 );
-    SW_EXPECT_EQUAL( StableHash::kSeed64, StableHash::text( "", 0, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( StableHash::kSeed32, StableHash::text<uint32>( "", 0, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( uint64{ 0xAF63DC4C8601EC8Cull }, StableHash::text( "a", 1, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( uint64{ 0x85944171F73967E8ull }, StableHash::text( "foobar", 6, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( uint32{ 0xE40C292Cu }, StableHash::text<uint32>( "a", 1, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( uint32{ 0xBF9CF968u }, StableHash::text<uint32>( "foobar", 6, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( ( StableHash::kSeed64 ^ uint64{ 'a' } ) * uint64{ 1099511628211ull }, StableHash::text( "a", 1, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( ( StableHash::kSeed32 ^ uint32{ 'a' } ) * uint32{ 16777619u }, StableHash::text<uint32>( "a", 1, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( uint64{ 14695981039346656037ull }, Hash::kSeed64 );
+    SW_EXPECT_EQUAL( uint32{ 2166136261u }, Hash::kSeed32 );
+    SW_EXPECT_EQUAL( Hash::kSeed64, Hash::compute( "", 0, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( Hash::kSeed32, Hash::compute<HashAlgorithm::FNV1a32>( "", 0, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( uint64{ 0xAF63DC4C8601EC8Cull }, Hash::compute( "a", 1, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( uint64{ 0x85944171F73967E8ull }, Hash::compute( "foobar", 6, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( uint32{ 0xE40C292Cu }, Hash::compute<HashAlgorithm::FNV1a32>( "a", 1, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( uint32{ 0xBF9CF968u }, Hash::compute<HashAlgorithm::FNV1a32>( "foobar", 6, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( ( Hash::kSeed64 ^ uint64{ 'a' } ) * uint64{ 1099511628211ull }, Hash::compute( "a", 1, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( ( Hash::kSeed32 ^ uint32{ 'a' } ) * uint32{ 16777619u }, Hash::compute<HashAlgorithm::FNV1a32>( "a", 1, TextCase::Exact ) );
 
     // string_view 오버로드와 이어 세기(seed)는 포인터 + 길이 판과 같다.
-    SW_EXPECT_EQUAL( StableHash::text( "foobar", 6, TextCase::Exact ), StableHash::text( std::string_view( "foobar" ), TextCase::Exact ) );
-    SW_EXPECT_EQUAL( StableHash::text( "foobar", 6, TextCase::Exact ), StableHash::text( "bar", 3, TextCase::Exact, StableHash::text( "foo", 3, TextCase::Exact ) ) );
-    SW_EXPECT_EQUAL( StableHash::text<uint32>( "foobar", 6, TextCase::Exact ), StableHash::text<uint32>( std::string_view( "foobar" ), TextCase::Exact ) );
+    SW_EXPECT_EQUAL( Hash::compute( "foobar", 6, TextCase::Exact ), Hash::compute( std::string_view( "foobar" ), TextCase::Exact ) );
+    SW_EXPECT_EQUAL( Hash::compute( "foobar", 6, TextCase::Exact ), Hash::compute( "bar", 3, TextCase::Exact, Hash::compute( "foo", 3, TextCase::Exact ) ) );
+    SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::FNV1a32>( "foobar", 6, TextCase::Exact ), Hash::compute<HashAlgorithm::FNV1a32>( std::string_view( "foobar" ), TextCase::Exact ) );
 
     // 대소문자 무시는 ASCII 소문자로 맞춘 철자와 같다.
-    SW_EXPECT_EQUAL( StableHash::text( "EngineResourcePath", 18, TextCase::IgnoreCase ), StableHash::text( "engineresourcepath", 18, TextCase::Exact ) );
-    SW_EXPECT_TRUE( StableHash::text( "ABC", 3, TextCase::Exact ) != StableHash::text( "abc", 3, TextCase::Exact ) );
-    SW_EXPECT_EQUAL( StableHash::text<uint32>( "ABC", 3, TextCase::IgnoreCase ), StableHash::text<uint32>( "abc", 3, TextCase::IgnoreCase ) );
+    SW_EXPECT_EQUAL( Hash::compute( "EngineResourcePath", 18, TextCase::IgnoreCase ), Hash::compute( "engineresourcepath", 18, TextCase::Exact ) );
+    SW_EXPECT_TRUE( Hash::compute( "ABC", 3, TextCase::Exact ) != Hash::compute( "abc", 3, TextCase::Exact ) );
+    SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::FNV1a32>( "ABC", 3, TextCase::IgnoreCase ), Hash::compute<HashAlgorithm::FNV1a32>( "abc", 3, TextCase::IgnoreCase ) );
 }
 
 /**
- * @brief [StableHashTest] 바이트 · 값 · 글의 세 입구가 같은 바이트에서 같은 값을 낸다(옛 appendBytes64 · appendValue64 · fnvStepUint32 · ContentHash 와 같은 FNV 걸음)
+ * @brief [HashTest] 바이트 · 값 · 글의 세 입구가 같은 바이트에서 같은 값을 낸다(옛 appendBytes64 · appendValue64 · fnvStepUint32 · ContentHash 와 같은 FNV 걸음)
  * @details 값 해시는 낮은 바이트부터 섞어 와이어 버전(`NetWireVersion::combine`)의 옛 값과 같다.
  */
-SW_TEST_CASE( StableHashTest, BytesValueAndTextAgree )
+SW_TEST_CASE( HashTest, BytesValueAndTextAgree )
 {
-    SW_EXPECT_EQUAL( StableHash::text( "foobar", 6, TextCase::Exact ), StableHash::bytes( "foobar", 6 ) );
-    SW_EXPECT_EQUAL( StableHash::text<uint32>( "foobar", 6, TextCase::Exact ), StableHash::bytes<uint32>( "foobar", 6 ) );
-    SW_EXPECT_EQUAL( StableHash::text( "a", 1, TextCase::Exact ), StableHash::value( uint8{ 'a' } ) );
+    SW_EXPECT_EQUAL( Hash::compute( "foobar", 6, TextCase::Exact ), Hash::compute( "foobar", 6 ) );
+    SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::FNV1a32>( "foobar", 6, TextCase::Exact ), Hash::compute<HashAlgorithm::FNV1a32>( "foobar", 6 ) );
+    SW_EXPECT_EQUAL( Hash::compute( "a", 1, TextCase::Exact ), Hash::compute( uint8{ 'a' } ) );
 
     const uint32     word                = 0x04030201u;
     const uint8      arrLittleEndian[4]  = { 0x01, 0x02, 0x03, 0x04 };
-    const uint32     expectedFromBytes32 = StableHash::bytes<uint32>( arrLittleEndian, sizeof( arrLittleEndian ) );
-    constexpr uint32 kCompileTimeWord    = StableHash::value<uint32>( 0x04030201u );
-    SW_EXPECT_EQUAL( expectedFromBytes32, StableHash::value<uint32>( word ) );
+    const uint32     expectedFromBytes32 = Hash::compute<HashAlgorithm::FNV1a32>( arrLittleEndian, sizeof( arrLittleEndian ) );
+    constexpr uint32 kCompileTimeWord    = Hash::compute<HashAlgorithm::FNV1a32>( 0x04030201u );
+    SW_EXPECT_EQUAL( expectedFromBytes32, Hash::compute<HashAlgorithm::FNV1a32>( word ) );
     SW_EXPECT_EQUAL( expectedFromBytes32, kCompileTimeWord );
-    SW_EXPECT_EQUAL( StableHash::bytes( arrLittleEndian, sizeof( arrLittleEndian ) ), StableHash::value( word ) );
+    SW_EXPECT_EQUAL( Hash::compute( arrLittleEndian, sizeof( arrLittleEndian ) ), Hash::compute( word ) );
 }
 
 /**
- * @brief [StableHashTest] 빌더는 길이를 앞에 두고 같은 걸음을 잇는다. 실수의 -0 · NaN 을 맞추고, 보통 실수는 바이트 그대로다
+ * @brief [HashTest] 빌더는 길이를 앞에 두고 같은 걸음을 잇는다. 실수의 -0 · NaN 을 맞추고, 보통 실수는 바이트 그대로다
  */
-SW_TEST_CASE( StableHashTest, HasherMatchesOneShotChain )
+SW_TEST_CASE( HashTest, HasherMatchesOneShotChain )
 {
-    StableHasher text;
-    text.addText( "Hero", TextCase::IgnoreCase );
-    SW_EXPECT_EQUAL( StableHash::text( "hero", 4, TextCase::Exact, StableHash::value( uint32{ 4 } ) ), text.getHash() );
+    Hasher text;
+    text.add( std::string_view( "Hero" ), TextCase::IgnoreCase );
+    SW_EXPECT_EQUAL( Hash::compute( "hero", 4, TextCase::Exact, Hash::compute( uint32{ 4 } ) ), text.finish() );
 
-    StableHasher bytes;
-    bytes.addBytes( reinterpret_cast<const uint8*>( "abc" ), 3 );
-    SW_EXPECT_EQUAL( StableHash::bytes( "abc", 3 ), bytes.getHash() );
+    Hasher bytes;
+    bytes.add( reinterpret_cast<const uint8*>( "abc" ), 3 );
+    SW_EXPECT_EQUAL( Hash::compute( "abc", 3 ), bytes.finish() );
 
-    StableHasher continued( StableHash::text( "ab", 2, TextCase::Exact ) );
-    continued.addBytes( reinterpret_cast<const uint8*>( "c" ), 1 );
-    SW_EXPECT_EQUAL( StableHash::bytes( "abc", 3 ), continued.getHash() );
+    Hasher continued( Hash::compute( "ab", 2, TextCase::Exact ) );
+    continued.add( reinterpret_cast<const uint8*>( "c" ), 1 );
+    SW_EXPECT_EQUAL( Hash::compute( "abc", 3 ), continued.finish() );
 
-    StableHasher positiveZero;
-    positiveZero.addValue( 0.0 );
-    StableHasher negativeZero;
-    negativeZero.addValue( -0.0 );
-    SW_EXPECT_EQUAL( positiveZero.getHash(), negativeZero.getHash() );
+    Hasher positiveZero;
+    positiveZero.add( 0.0 );
+    Hasher negativeZero;
+    negativeZero.add( -0.0 );
+    SW_EXPECT_EQUAL( positiveZero.finish(), negativeZero.finish() );
 
     const float32 plain = 1.5f;
-    StableHasher  plainHasher;
-    plainHasher.addValue( plain );
-    SW_EXPECT_EQUAL( StableHash::bytes( reinterpret_cast<const uint8*>( &plain ), sizeof( plain ) ), plainHasher.getHash() );
+    Hasher        plainHasher;
+    plainHasher.add( plain );
+    SW_EXPECT_EQUAL( Hash::compute( reinterpret_cast<const uint8*>( &plain ), sizeof( plain ) ), plainHasher.finish() );
 }
 
 /**
- * @brief [StableHashTest] 넓은 문자가 하위 한 바이트로 잘리지 않는다
+ * @brief [HashTest] 넓은 문자가 하위 한 바이트로 잘리지 않는다
  * @details 부호 확장을 막으려고 `uint8` 로 고정하면 안 된다. 이 템플릿은 `utf16` 으로도 불리는데(`std::hash<fixed_wstring>`), 그러면 넓은 문자가
  *          하위 한 바이트만 남고, 한글처럼 상위 바이트가 의미를 갖는 문자열이 통째로 한 버킷에 뭉친다. 부호 없는 타입은 맞되 폭은 CharT 를 따라야 한다.
  */
-SW_TEST_CASE( StableHashTest, WideCharTextIsNotTruncatedToOneByte )
+SW_TEST_CASE( HashTest, WideCharTextIsNotTruncatedToOneByte )
 {
     // 상위 바이트만 다르고 하위 바이트는 둘 다 0 이다.
     const utf16 arrWideA[] = { static_cast<utf16>( 0xAC00 ), static_cast<utf16>( 0 ) };
     const utf16 arrWideB[] = { static_cast<utf16>( 0xAD00 ), static_cast<utf16>( 0 ) };
 
-    SW_EXPECT_TRUE( StableHash::text( arrWideA, 1, TextCase::IgnoreCase ) != StableHash::text( arrWideB, 1, TextCase::IgnoreCase ) );
-    SW_EXPECT_TRUE( StableHash::text<uint32>( arrWideA, 1, TextCase::IgnoreCase ) != StableHash::text<uint32>( arrWideB, 1, TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( Hash::compute( arrWideA, 1, TextCase::IgnoreCase ) != Hash::compute( arrWideB, 1, TextCase::IgnoreCase ) );
+    SW_EXPECT_TRUE( Hash::compute<HashAlgorithm::FNV1a32>( arrWideA, 1, TextCase::IgnoreCase ) != Hash::compute<HashAlgorithm::FNV1a32>( arrWideB, 1, TextCase::IgnoreCase ) );
 }
 
 /**
- * @brief [StableHashTest] 비-ASCII 바이트를 부호 없이 해시한다
+ * @brief [HashTest] 비-ASCII 바이트를 부호 없이 해시한다
  * @details `char` 의 부호성은 구현 정의이고 UTF-8 의 0x80 이상 바이트는 signed char 에서 음수다. 대소문자 무시 경로만 부호 확장되면 같은 바이트가
  *          경로에 따라 다른 값으로 해시되고, `char` 가 unsigned 인 플랫폼에서는 해시 자체가 달라진다.
  */
-SW_TEST_CASE( StableHashTest, NonASCIIBytesAreHashedAsUnsigned )
+SW_TEST_CASE( HashTest, NonASCIIBytesAreHashedAsUnsigned )
 {
     // "가" = EA B0 80 은 모든 바이트가 signed char 에서 음수다. 비-ASCII 에는 대소문자가 없으므로 두 모드가 같은 값을 내야 한다.
     const string korean{ "\xEA\xB0\x80" };
-    SW_EXPECT_EQUAL( StableHash::text( korean.c_str(), korean.size(), TextCase::Exact ), StableHash::text( korean.c_str(), korean.size(), TextCase::IgnoreCase ) );
-    SW_EXPECT_EQUAL( StableHash::text<uint32>( korean.c_str(), korean.size(), TextCase::Exact ), StableHash::text<uint32>( korean.c_str(), korean.size(), TextCase::IgnoreCase ) );
-    SW_EXPECT_EQUAL( StableHash::text( korean.c_str(), korean.size(), TextCase::Exact ), StableHash::bytes( korean.c_str(), korean.size() ) );
+    SW_EXPECT_EQUAL( Hash::compute( korean.c_str(), korean.size(), TextCase::Exact ), Hash::compute( korean.c_str(), korean.size(), TextCase::IgnoreCase ) );
+    SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::FNV1a32>( korean.c_str(), korean.size(), TextCase::Exact ), Hash::compute<HashAlgorithm::FNV1a32>( korean.c_str(), korean.size(), TextCase::IgnoreCase ) );
+    SW_EXPECT_EQUAL( Hash::compute( korean.c_str(), korean.size(), TextCase::Exact ), Hash::compute( korean.c_str(), korean.size() ) );
 }
 
 /**
- * @brief [ChecksumTest] CRC32 는 IEEE 802.3 의 알려진 값과 같다(PNG · 팩 블록 형식이 이 값을 요구한다)
+ * @brief [HashTest] CRC32 는 IEEE 802.3 의 알려진 값과 같다(PNG · 팩 블록 형식이 이 값을 요구한다)
  */
-SW_TEST_CASE( ChecksumTest, CRC32MatchesKnownValue )
+SW_TEST_CASE( HashTest, CRC32MatchesKnownValue )
 {
-    SW_EXPECT_EQUAL( uint32{ 0xCBF43926u }, Checksum::crc32( "123456789", 9 ) );
-    SW_EXPECT_EQUAL( uint32{ 0 }, Checksum::crc32( nullptr, 0 ) );
+    SW_EXPECT_EQUAL( uint32{ 0xCBF43926u }, Hash::compute<HashAlgorithm::CRC32>( "123456789", 9 ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, Hash::compute<HashAlgorithm::CRC32>( static_cast<const uint8*>( nullptr ), 0 ) );
 }

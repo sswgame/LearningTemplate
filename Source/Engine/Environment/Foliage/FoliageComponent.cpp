@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -234,10 +234,10 @@ namespace sw
             static uint64 computeCellHash( const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex )
             {
                 static_assert( sizeof( PlacementInstance ) == sizeof( float32 ) * 9 + sizeof( uint32 ) * 2, "PlacementInstance has padding - hash the fields instead of the bytes" );
-                uint64 hash = StableHash::kSeed64;
+                uint64 hash = Hash::kSeed64;
                 for ( const uint32 instanceIndex : listIndex )
                 {
-                    hash = StableHash::bytes( &listInstance[instanceIndex], sizeof( PlacementInstance ), hash );
+                    hash = Hash::compute( &listInstance[instanceIndex], sizeof( PlacementInstance ), hash );
                 }
                 return hash;
             }

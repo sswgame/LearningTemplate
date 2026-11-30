@@ -69,7 +69,7 @@ namespace sw
         /** @brief 조종이 요청한 수평 속도(`setMoveVelocity`)입니다 — "요청 → 실제" 를 비교한다. 아무 스레드에서 읽어도 된다. */
         float32 getRequestedMoveVelocity() const;
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
-        void foldStateHash( StableHasher& inoutBuilder ) const override;
+        void foldStateHash( Hasher& inoutBuilder ) const override;
 
         /** @brief 월드 배율(마지막 물리 프레임에 읽은 값)을 굽은 충돌 캡슐입니다 — 백엔드 캐릭터가 이 크기로 지어진다(반지름은 X, 높이는 Y). */
         PhysicsShapeDesc2D getScaledCapsule() const;

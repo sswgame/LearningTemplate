@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Mail/Server/ServiceMail.h"
 
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -27,7 +27,7 @@ namespace sw
                 key.push_back( '/' );
                 ServiceKeyUtil::appendHex64( key, static_cast<uint64>( createdMs < 0 ? 0 : createdMs ) );
                 key.push_back( '.' );
-                ServiceKeyUtil::appendHex64( key, StableHash::text( idempotencyKey.data(), idempotencyKey.size(), TextCase::Exact ) );
+                ServiceKeyUtil::appendHex64( key, Hash::compute( idempotencyKey.data(), idempotencyKey.size(), TextCase::Exact ) );
                 return key;
             }
 

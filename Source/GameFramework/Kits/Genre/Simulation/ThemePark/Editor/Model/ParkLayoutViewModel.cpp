@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -148,7 +148,7 @@ namespace sw::editor
 
     bool ParkLayoutViewModel::applyTexts( string_view layoutText, string_view coasterText, string_view layoutPath, string_view coasterPath, bool bForce )
     {
-        const uint64 contentHash       = StableHash::text( coasterText, TextCase::Exact, StableHash::text( layoutText, TextCase::Exact ) );
+        const uint64 contentHash       = Hash::compute( coasterText, TextCase::Exact, Hash::compute( layoutText, TextCase::Exact ) );
         const bool   bAlreadyRead      = _state == ParkLayoutState::Loaded || ( _state == ParkLayoutState::Failed && _contentHash != 0 );
         const bool   bUnchangedContent = bForce == false && bAlreadyRead && contentHash == _contentHash;
         if ( bUnchangedContent )

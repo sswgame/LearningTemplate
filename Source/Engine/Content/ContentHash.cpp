@@ -3,7 +3,7 @@
 #include "Engine/Content/ContentHash.h"
 
 #include "Core/File/ProcessRoots.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
@@ -69,7 +69,7 @@ namespace sw
 
     uint64 ContentHash::appendBytes( uint64 state, const uint8* pData, size_t size )
     {
-        return StableHash::bytes( pData, size, state );
+        return Hash::compute( pData, size, state );
     }
 
     expected<uint64> ContentHash::computeFileStream( const DiskPath& absPath, uint64* pOutByteCount )

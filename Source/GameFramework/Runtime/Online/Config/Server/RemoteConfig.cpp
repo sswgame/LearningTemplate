@@ -2,8 +2,8 @@
 
 #include "GameFramework/Runtime/Online/Config/Server/RemoteConfig.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -156,7 +156,7 @@ namespace sw
         ServiceTransaction transaction;
         transaction.put( getTable(), key, value, expectedVersion );
         // 같은 버전 위의 같은 키 바꾸기는 같은 감사 키 — 재시도가 줄을 둘 만들지 않는다
-        ServiceAuditLog::stageEntry( transaction, audit, expectedVersion, StableHash::text( key.data(), key.size(), TextCase::Exact ) );
+        ServiceAuditLog::stageEntry( transaction, audit, expectedVersion, Hash::compute( key.data(), key.size(), TextCase::Exact ) );
         ServiceCommitInfo        info;
         ServiceStoreRead<uint64> write;
         write._result = ServiceCommitRunner::commitOnce( connection, transaction, &info );
@@ -359,8 +359,8 @@ namespace sw
         {
             arrAccountByte[byteIndex] = static_cast<uint8>( accountID >> ( byteIndex * 8 ) );
         }
-        uint64 hash = StableHash::text( flag.data(), flag.size(), TextCase::Exact );
-        hash        = StableHash::bytes( reinterpret_cast<const utf8*>( arrAccountByte ), sizeof( arrAccountByte ), hash );
+        uint64 hash = Hash::compute( flag.data(), flag.size(), TextCase::Exact );
+        hash        = Hash::compute( reinterpret_cast<const utf8*>( arrAccountByte ), sizeof( arrAccountByte ), hash );
         return static_cast<int32>( RandomMix::mix64( hash ) % static_cast<uint64>( RemoteConfigValue::kFullRolloutPoints ) );
     }
 
@@ -377,7 +377,7 @@ namespace sw
         BitWriter writer;
         writeClientSnapshot( writer );
         const vector<uint8>& bytes = writer.getBytes();
-        _snapshotHash              = StableHash::bytes( reinterpret_cast<const utf8*>( bytes.data() ), static_cast<size_t>( writer.getByteCount() ) );
+        _snapshotHash              = Hash::compute( reinterpret_cast<const utf8*>( bytes.data() ), static_cast<size_t>( writer.getByteCount() ) );
     }
 
     void RemoteConfig::onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutMapEntry )

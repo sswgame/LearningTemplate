@@ -3,8 +3,8 @@
 #include "Engine/Content/AssetGUID.h"
 
 #include "Core/Foundation/CharUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -95,17 +95,17 @@ namespace sw
     AssetGUID AssetGUID::fromName( string_view name )
     {
         // 두 반쪽은 씨앗이 다른 FNV-1a 64 를 섞은 값이다 — 같은 이름이면 같고, 다른 이름이 128 비트 모두 겹칠 일은 없다(색인이 겹친 GUID 를 결함으로 잡는다).
-        return fromNameHash( StableHash::text( name.data(), name.size(), TextCase::IgnoreCase ),
-                             StableHash::text( name.data(), name.size(), TextCase::IgnoreCase, StableHash::kSeed64 ^ RandomMix::kGoldenRatio64 ) );
+        return fromNameHash( Hash::compute( name.data(), name.size(), TextCase::IgnoreCase ),
+                             Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, Hash::kSeed64 ^ RandomMix::kGoldenRatio64 ) );
     }
 
     AssetGUID AssetGUID::fromName( const AssetGUID& nameSpace, string_view name )
     {
         // 이름공간 글 표기 뒤에 이름을 이어 섞는다 — 이은 글 하나의 해시와 같은 값이다(글을 잇지 않는다).
         const string space = nameSpace.toString();
-        const uint64 high  = StableHash::text( space.data(), space.size(), TextCase::IgnoreCase );
-        const uint64 low   = StableHash::text( space.data(), space.size(), TextCase::IgnoreCase, StableHash::kSeed64 ^ RandomMix::kGoldenRatio64 );
-        return fromNameHash( StableHash::text( name.data(), name.size(), TextCase::IgnoreCase, high ), StableHash::text( name.data(), name.size(), TextCase::IgnoreCase, low ) );
+        const uint64 high  = Hash::compute( space.data(), space.size(), TextCase::IgnoreCase );
+        const uint64 low   = Hash::compute( space.data(), space.size(), TextCase::IgnoreCase, Hash::kSeed64 ^ RandomMix::kGoldenRatio64 );
+        return fromNameHash( Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, high ), Hash::compute( name.data(), name.size(), TextCase::IgnoreCase, low ) );
     }
 
     AssetGUID AssetGUID::fromNameHash( uint64 highHash, uint64 lowHash )

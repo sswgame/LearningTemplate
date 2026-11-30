@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Hash/Checksum.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -40,7 +40,7 @@ SW_TEST_CASE( ImageFileWriterTest, PNGRoundTripsThroughZlib )
         const uint32 length = readUint32Be( pngBytes, offset );
         SW_REQUIRE_TRUE( offset + 12 + length <= pngBytes.size() );
         lastType.assign( reinterpret_cast<const char*>( pngBytes.data() + offset + 4 ), 4 );
-        SW_EXPECT_EQUAL( Checksum::crc32( pngBytes.data() + offset + 4, length + 4 ), readUint32Be( pngBytes, offset + 8 + length ) );
+        SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::CRC32>( pngBytes.data() + offset + 4, length + 4 ), readUint32Be( pngBytes, offset + 8 + length ) );
         if ( lastType == "IHDR" )
         {
             SW_EXPECT_EQUAL( readUint32Be( pngBytes, offset + 8 ), kWidth );

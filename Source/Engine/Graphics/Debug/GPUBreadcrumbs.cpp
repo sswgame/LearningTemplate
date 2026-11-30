@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
@@ -17,7 +17,7 @@ namespace sw
 {
     uint32 GPUBreadcrumbLogSubsystem::registerPass( string_view name )
     {
-        const uint64            hash = StableHash::text( name, TextCase::Exact );
+        const uint64            hash = Hash::compute( name, TextCase::Exact );
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         for ( uint32 index = 0; index < _count; ++index )

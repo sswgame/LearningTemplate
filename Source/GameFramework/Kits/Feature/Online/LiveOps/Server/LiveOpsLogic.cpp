@@ -3,8 +3,8 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/String/StringUtil.h"
 
@@ -32,7 +32,7 @@ namespace sw
                 return s_table;
             }
 
-            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, StableHash::text( text.data(), text.size(), TextCase::Exact ) ); }
+            static uint64 combineText( uint64 hash, string_view text ) { return LocalHash::combine( hash, Hash::compute( text.data(), text.size(), TextCase::Exact ) ); }
         };
     } // namespace
 } // namespace sw
@@ -200,7 +200,7 @@ namespace sw
     uint64 LiveOpsLogic::computeOpenHash( UnixMilliseconds nowMs ) const
     {
         using Internal = LiveOpsLogicInternal;
-        uint64 hash    = StableHash::kSeed64;
+        uint64 hash    = Hash::kSeed64;
         if ( isKillSwitchOff() )
             return hash;
         if ( _dependencies._pRemoteConfig != nullptr )

@@ -26,7 +26,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw
@@ -45,7 +45,7 @@ namespace sw
          * @param contextHash 글 밖에서 결과를 정하는 입력(스타일 · 너비 · 면 연쇄 · 리치 구간)을 섞은 해시입니다.
          */
         TextMeasureKey( string_view text, uint64 contextHash )
-            : _hash{ StableHash::text( text, TextCase::Exact, contextHash ) }
+            : _hash{ Hash::compute( text, TextCase::Exact, contextHash ) }
             , _text{ text }
             , _contextHash{ contextHash }
         {

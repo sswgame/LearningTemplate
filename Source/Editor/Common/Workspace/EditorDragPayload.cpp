@@ -5,7 +5,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/PathText.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
@@ -26,7 +26,7 @@ namespace sw::editor
     uint64 EditorDragPayload::registerName( EditorPayloadKind kind, string_view name )
     {
         // id 는 이름의 해시다. 같은 이름은 어느 패널에서 끌어도 같은 id 이고, 표는 받는 쪽이 이름을 되찾는 데만 쓴다.
-        const uint64                          id    = StableHash::text( name, TextCase::Exact );
+        const uint64                          id    = Hash::compute( name, TextCase::Exact );
         EditorDragPayloadInternal::NameState& state = getEditorState<EditorDragPayloadInternal::NameState>();
         state._arrMapName[kind].insert_or_assign( id, string( name ) );
         return id;

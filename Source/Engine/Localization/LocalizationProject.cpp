@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
@@ -170,7 +170,7 @@ namespace sw
 {
     uint64 SourceTextEntry::computeSourceHash( string_view sourceText )
     {
-        const uint64 hash = StableHash::text( sourceText, TextCase::Exact );
+        const uint64 hash = Hash::compute( sourceText, TextCase::Exact );
         return hash == 0 ? 1u : hash;
     }
 

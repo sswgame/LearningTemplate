@@ -31,7 +31,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class IBehaviorTreeDebugSource;
-    class StableHasher;
+    class Hasher;
     struct MinigameResultValue;
     template <typename AssetType>
     class SharedAssetCache;
@@ -106,7 +106,7 @@ namespace sw
          * @brief 상태 칸 뒤에 열린 판의 상태 바이트(`writeState`)를 접습니다 — 규칙 객체는 칸이 아니고 모습은 파생이라(`SpawnLifetime::Derived`) 바이트가 없으면 규칙이 어긋나도 해시가 같다.
          * @details 네트 세션에 묶인 씬은 접지 않는다 — 클라이언트의 디렉터는 판을 돌리지 않아 서버와 바이트가 다르다.
          */
-        void foldStateHash( StableHasher& inoutBuilder ) const override;
+        void foldStateHash( Hasher& inoutBuilder ) const override;
         /** @brief 다른 오브젝트의 디렉터 뒤에 규칙을 돌게 합니다. 플레이를 시작하기 전에 불러야 하며, 씬 데이터는 PROPERTY `_tickAfter` 로 적습니다. */
         void setTickAfter( GameObjectHandle gameMode ) { _tickAfter = gameMode; }
         /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */

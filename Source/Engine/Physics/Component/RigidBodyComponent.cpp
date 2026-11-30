@@ -2,7 +2,7 @@
 
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
-#include "Core/Hash/StableHasher.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 
@@ -270,11 +270,11 @@ namespace sw
         _pPosePage->_arrAngularVelocity[getPoseIndex()] = angular;
     }
 
-    void RigidBodyComponent::foldStateHash( StableHasher& inoutBuilder ) const
+    void RigidBodyComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
-        inoutBuilder.addValue( getLinearVelocity() );
-        inoutBuilder.addValue( getAngularVelocity() );
+        inoutBuilder.add( getLinearVelocity() );
+        inoutBuilder.add( getAngularVelocity() );
     }
 
     bool RigidBodyComponent::computeStreamingBounds( AABB& outBox ) const

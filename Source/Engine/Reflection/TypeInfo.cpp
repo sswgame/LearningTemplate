@@ -6,8 +6,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Hash/LocalHash.h"
-#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -83,7 +83,7 @@ namespace sw
                         ++to;
                     const bool bSkipped = bQualifier || text[from] == ':' || text[from] == ' ';
                     if ( bSkipped == false )
-                        hash = StableHash::text<uint32>( text.data() + from, to - from, TextCase::Exact, hash );
+                        hash = Hash::compute<HashAlgorithm::FNV1a32>( text.data() + from, to - from, TextCase::Exact, hash );
                     from = to;
                 }
                 return hash;

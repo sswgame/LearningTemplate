@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/map.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
@@ -44,9 +44,9 @@ namespace
             {
                 for ( const uint8 byte : input )
                 {
-                    hash = StableHash::value<uint32>( byte, hash );
+                    hash = Hash::compute<HashAlgorithm::FNV1a32>( byte, hash );
                 }
-                hash = StableHash::value<uint32>( static_cast<uint8>( 0xFFu ), hash );
+                hash = Hash::compute<HashAlgorithm::FNV1a32>( static_cast<uint8>( 0xFFu ), hash );
             }
             return hash;
         }
@@ -161,7 +161,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
     SW_REQUIRE_TRUE( cluster.areClientsConnected() );
 
     vector<LockstepSession>     listSession( 3 );
-    vector<uint32>              listHash( 3, StableHash::kSeed32 );
+    vector<uint32>              listHash( 3, Hash::kSeed32 );
     vector<map<uint32, uint32>> listHashByTick( 3 );
     for ( int32 index = 0; index < 3; ++index )
     {

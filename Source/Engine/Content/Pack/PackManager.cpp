@@ -12,7 +12,7 @@
 #include "Core/File/PathText.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
@@ -203,7 +203,7 @@ namespace sw
             template <typename VisitFn>
             static bool visitPacksWithFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
-                const uint64 pathHash  = StableHash::text( relativePath, TextCase::IgnoreCase );
+                const uint64 pathHash  = Hash::compute( relativePath, TextCase::IgnoreCase );
                 const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
@@ -218,7 +218,7 @@ namespace sw
                 if ( trySplitDomainPrefix( relativePath, queryDomain, subPath ) == false )
                     return false;
 
-                const uint64 subHash = StableHash::text( subPath, TextCase::IgnoreCase );
+                const uint64 subHash = Hash::compute( subPath, TextCase::IgnoreCase );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
                     const MountedPack& mounted = listMountedPack[packIndex];
@@ -248,7 +248,7 @@ namespace sw
             template <typename VisitFn>
             static bool visitPatchPacksWithFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath, VisitFn&& visit )
             {
-                const uint64 pathHash  = StableHash::text( relativePath, TextCase::IgnoreCase );
+                const uint64 pathHash  = Hash::compute( relativePath, TextCase::IgnoreCase );
                 const size_t packLimit = findProvidingPackLimit( listMountedPack, pathHash );
                 for ( size_t packIndex = 0; packIndex < packLimit; ++packIndex )
                 {
@@ -386,7 +386,7 @@ namespace sw
         listRemovedPathHash.reserve( listRemovedPath.size() );
         for ( const string& removedPath : listRemovedPath )
         {
-            listRemovedPathHash.push_back( StableHash::text( removedPath, TextCase::IgnoreCase ) );
+            listRemovedPathHash.push_back( Hash::compute( removedPath, TextCase::IgnoreCase ) );
         }
         VectorUtil::sort( listRemovedPathHash );
         return mountReader( packFilePath, priority, std::move( listRemovedPathHash ), true, pTrust );
@@ -556,7 +556,7 @@ namespace sw
             mounted._pReader->collectFolderEntries( relativeFolder, listPackEntry );
             for ( string& entryPath : listPackEntry )
             {
-                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, StableHash::text( entryPath, TextCase::IgnoreCase ), packIndex ) )
+                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, Hash::compute( entryPath, TextCase::IgnoreCase ), packIndex ) )
                     outListPath.push_back( std::move( entryPath ) );
             }
         }
@@ -577,7 +577,7 @@ namespace sw
             for ( const string& pathInPack : listPathInPack )
             {
                 string fullPath = PathText::joinPath( queryDomain, pathInPack );
-                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, StableHash::text( fullPath, TextCase::IgnoreCase ), packIndex ) )
+                if ( PackManagerInternal::isPathVisibleInPack( _listMountedPack, Hash::compute( fullPath, TextCase::IgnoreCase ), packIndex ) )
                     outListPath.push_back( std::move( fullPath ) );
             }
         }

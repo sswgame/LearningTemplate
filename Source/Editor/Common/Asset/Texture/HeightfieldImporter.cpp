@@ -3,7 +3,7 @@
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/StableHash.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -300,25 +300,25 @@ namespace sw::editor
         if ( isSourceLayerWeights( sourcePath.str() ) )
         {
             versionText.appendFormat( "splat=%#;format=%#", Internal::kSplatImporterVersion, LayerWeightsAsset::kVersion );
-            hash = StableHash::text( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
+            hash = Hash::compute( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
             // 옆에 둔 레이어 4..7 파일(`x_splat1.png`)도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
             vector<uint8>      highBytes;
             const AbsolutePath highPath = Internal::makeHighSplatPath( sourcePath );
             outListInput.push_back( highPath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
             const bool bHighRead = FileUtil::exists( highPath ) && FileUtil::readFile( highPath, highBytes ).has_value(); // 곁 파일은 선택이라 없는 것이 정상이다 - 읽기 오류로 알리지 않는다
             if ( bHighRead && highBytes.empty() == false )
-                hash = StableHash::bytes( highBytes.data(), highBytes.size(), hash );
+                hash = Hash::compute( highBytes.data(), highBytes.size(), hash );
             return hash;
         }
         versionText.appendFormat( "importer=%#;format=%#", Internal::kImporterVersion, HeightfieldAsset::kVersion );
-        hash = StableHash::text( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
+        hash = Hash::compute( versionText.c_str(), versionText.size(), TextCase::Exact, hash );
         // 옆에 둔 구멍 마스크도 원본이다. 그것만 고쳐도 어긋난 것으로 판정해야 한다.
         vector<uint8>      holeBytes;
         const AbsolutePath holePath = Internal::makeHolePath( sourcePath );
         outListInput.push_back( holePath );                                                                           // 없어도 자리를 적는다 — 새로 만들어도 다시 임포트한다
         const bool bHoleRead = FileUtil::exists( holePath ) && FileUtil::readFile( holePath, holeBytes ).has_value(); // 구멍 마스크도 선택이라 없는 것이 정상이다
         if ( bHoleRead && holeBytes.empty() == false )
-            hash = StableHash::bytes( holeBytes.data(), holeBytes.size(), hash );
+            hash = Hash::compute( holeBytes.data(), holeBytes.size(), hash );
         return hash;
     }
 
