@@ -31,5 +31,17 @@ namespace sw
         float4 _weather{};     ///< x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — PassCB `g_MaterialGlobalWeather`
         float4 _rain{};        ///< x 비 세기(0..1), yzw 0(예비) — PassCB `g_MaterialGlobalRain`
         float4 _environment{}; ///< xyz 환경의 기준 시점(게임 카메라 위치), w 환경 시간(초, 바람). PassCB `g_MaterialGlobalEnvironment`
+
+        /**
+         * @brief 지난번 그린 값 @p previous 와 이번 값 @p current 로 화면 속도가 쓸 지난 환경 시간을 고릅니다(PassCB `g_PrevEnvironmentTime`).
+         * @details 정점 변형(바람)의 지난 위치를 이 시간으로 다시 푼다(언리얼 WPO 머티리얼이 PrevFrameGameTime 으로 지난 변형을 푸는 자리). 처음 그리는 프레임(지난 시간 0)과
+         *          시간이 뒤로 간 프레임(씬 교체)은 지난 자리가 없어 이번 시간을 돌려주고, 바람 속도는 0 이 된다(`g_PrevViewProj` 가 처음 · 컷 프레임에 이번 행렬인 것과 같다).
+         */
+        [[nodiscard]] static float32 selectPreviousEnvironmentTime( const MaterialGlobals& previous, const MaterialGlobals& current )
+        {
+            const float32 previousTime = previous._environment._w;
+            const float32 currentTime  = current._environment._w;
+            return ( previousTime > 0.0f && previousTime <= currentTime ) ? previousTime : currentTime;
+        }
     };
 } // namespace sw

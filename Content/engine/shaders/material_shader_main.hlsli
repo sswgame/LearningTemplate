@@ -54,6 +54,23 @@ float4 VertexContext::applyWorldPositionOffset( float4 worldPosition )
 }
 #endif
 
+/**
+ * @brief 화면 속도의 지난 월드 위치 — 지난 월드 행렬(binding.hlsli 8-2) · 스킨 결과의 지난 벌(MorphPool::loadPreviousPosition) · 지난 환경 시간으로 같은 위치 오프셋 훅을 한 번 더 푼다.
+ * @details 언리얼 WPO 머티리얼의 속도 출력과 같은 자리다(지난 변환 · PrevFrameGameTime 으로 WPO 를 다시 계산한다). 이번 오프셋을 그대로 더하면 바람처럼 시간으로 움직이는
+ *          정점의 속도가 0 이 되어 TAA 가 흔들리는 잎을 서 있는 것으로 보고 기록을 섞는다(잔상). 기준 시점(g_MaterialGlobalEnvironment.xyz — 거리 페이드)은 이번 값을 쓴다.
+ *          속도를 쓰는 패스(G버퍼 · 포워드 속도)는 외곽선 훅이 없으므로 지난 위치에 외곽선 오프셋을 더하지 않는다.
+ *          문맥을 값 인자로 받아 그 사본을 지난 값으로 바꾼다(DXC 는 멤버 함수 안에서 `this` 를 지역 변수에 복사하지 못한다).
+ */
+static float4 VertexContext::computePreviousWorldPosition( VertexContext previous, uint instanceSlot )
+{
+    previous._instance._world = InstanceData::loadPreviousWorld( instanceSlot, previous._instance._world );
+    previous._localPosition   = MorphPool::loadPreviousPosition( previous._instance._meshBatchIndex, previous._instance._skinSlot, previous._vertexID, previous._localPosition );
+    previous._environmentTime = g_PrevEnvironmentTime;
+    const float4 restPosition = Transform::computeWorldPosition( previous._localPosition, previous._instance._world );
+    previous._worldPosition   = restPosition.xyz;
+    return previous.applyWorldPositionOffset( restPosition );
+}
+
 #if defined( SW_PASS_MESH_OUTLINE )
 /** @brief 외곽선 패스 — 외곽선 훅의 월드 오프셋을 위치 오프셋 뒤에 더하고, 클립 위치를 만든 뒤 화면 두께를 더한다. */
 float4 VertexContext::computeClipPosition( inout float4 inoutWorldPosition )
@@ -159,28 +176,22 @@ void VertexContext::load( MaterialVertexInput input, uint instanceSlot, uint ver
     outWorldPosition = Transform::computeWorldPosition( _localPosition, _instance._world );
     _worldPosition   = outWorldPosition.xyz;
     // 월드 노멀은 월드 행렬이 아니라 그 3x3 의 여인수 행렬로 옮긴다(binding.hlsli Transform::computeWorldNormal) — 비균등 스케일에서도 조명이 맞는다.
-    _worldNormal  = Transform::computeWorldNormal( _localNormal, _instance._world );
-    _clipPosition = float4( 0.0f, 0.0f, 0.0f, 0.0f );
-    _viewProj     = View::getInstanceViewProjection( instanceSlot );
+    _worldNormal     = Transform::computeWorldNormal( _localNormal, _instance._world );
+    _clipPosition    = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    _viewProj        = View::getInstanceViewProjection( instanceSlot );
+    _environmentTime = g_MaterialGlobalEnvironment.w;
     readMaterial();
 }
 
 #if SW_WRITES_VELOCITY
-/**
- * @brief 화면 속도의 이번 · 지난 클립 위치를 넘긴다. 지난 위치는 지난 월드 행렬(렌더 쪽 기록 — binding.hlsli 8-2)과 스킨 결과의 지난 벌(MorphPool::loadPreviousPosition)로
- *        만들고 지난 뷰-투영으로 옮긴다. 정점을 옮기는 훅(바람 · 외곽선)의 월드 오프셋은 이번 것을 그대로 더한다 — 지난 시각의 오프셋은 모른다(유니티 모션 벡터의 정점 변형 기본값과 같다).
- */
-void MaterialInterpolants::storeVelocity( VertexContext context, uint instanceSlot, float4 restWorldPosition, float4 vertexWorldPosition, float4 vertexClipPosition )
+/** @brief 화면 속도의 이번 · 지난 클립 위치를 넘긴다. 지난 위치(VertexContext::computePreviousWorldPosition)는 지난 뷰-투영으로 옮긴다. */
+void MaterialInterpolants::storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition )
 {
-    const float4x4 previousWorld         = InstanceData::loadPreviousWorld( instanceSlot, context._instance._world );
-    const float3   previousLocalPosition = MorphPool::loadPreviousPosition( context._instance._meshBatchIndex, context._instance._skinSlot, context._vertexID, context._localPosition );
-    float4         previousWorldPosition = Transform::computeWorldPosition( previousLocalPosition, previousWorld );
-    previousWorldPosition.xyz += vertexWorldPosition.xyz - restWorldPosition.xyz;
     _velocityClip     = vertexClipPosition;
-    _velocityPrevClip = Transform::computeClipPosition( previousWorldPosition, g_PrevViewProj );
+    _velocityPrevClip = Transform::computeClipPosition( VertexContext::computePreviousWorldPosition( context, instanceSlot ), g_PrevViewProj );
 }
 #else
-void MaterialInterpolants::storeVelocity( VertexContext context, uint instanceSlot, float4 restWorldPosition, float4 vertexWorldPosition, float4 vertexClipPosition )
+void MaterialInterpolants::storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition )
 {
     // 화면 속도를 쓰지 않는 패스다.
 }
@@ -195,11 +206,10 @@ MaterialInterpolants VSMain( MaterialVertexInput input, SW_INSTANCE_SLOT_INPUT( 
     VertexContext        context;
     float4               worldPosition;
     context.load( input, instanceSlot, vertexID, worldPosition );
-    const float4 restWorldPosition = worldPosition; // 훅의 오프셋 전 — 화면 속도의 지난 위치가 같은 오프셋을 더한다
-    const float4 clipPosition      = VertexContext::excludeFromDepthPass( context.computeClipPosition( worldPosition ) );
-    output._position               = clipPosition;
+    const float4 clipPosition = VertexContext::excludeFromDepthPass( context.computeClipPosition( worldPosition ) );
+    output._position          = clipPosition;
     output.storeVaryings( context, worldPosition, clipPosition );
-    output.storeVelocity( context, instanceSlot, restWorldPosition, worldPosition, clipPosition );
+    output.storeVelocity( context, instanceSlot, clipPosition );
     SW_APPEARANCE_WRITE( output, context._instance )
     SW_LODDEBUG_WRITE( output, instanceSlot )
     return output;

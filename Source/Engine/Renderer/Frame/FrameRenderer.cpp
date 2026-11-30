@@ -408,7 +408,8 @@ namespace sw
         _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
         // 표면 변형 층도 패킷으로만 온다(텍스처 핸들 + 창). 맞바꾸기라 지난 프레임의 핸들이 패킷으로 돌아가 다음 리셋이 놓는다.
         std::swap( _state._surfaceDeform, packet._surfaceDeform );
-        _state._materialGlobals = packet._materialGlobals;
+        _state._previousEnvironmentTime = MaterialGlobals::selectPreviousEnvironmentTime( _state._materialGlobals, packet._materialGlobals );
+        _state._materialGlobals         = packet._materialGlobals;
         // 그림자 배치도 패킷으로만 온다. 맞바꾸기라 지난 프레임의 저장소가 패킷으로 돌아간다.
         std::swap( _state._frameShadow, packet._shadow );
         applyFrameShadow();
@@ -987,6 +988,7 @@ namespace sw
         context._passValues.setFloat4( passConstantNames().get( PassConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
+        context._passValues.setFloat( passConstantNames().get( PassConstant::PrevEnvironmentTime ), _state._previousEnvironmentTime );
         context._passValues.setMatrix( passConstantNames().get( PassConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::OutlineColor ), kDefaultOutlineColor );
