@@ -314,7 +314,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitRaise()
     {
-        if ( isStarted() == false || _phase != MonsterHuntPhase::Haggle )
+        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Haggle )
             return false;
         const MonsterHuntHaggleResult result = _haggle.propose( _haggle.getOffer() + _askStep );
         SW_LOG_INFO_ID( "MonsterHunt.Haggled", "[MonsterHunt] haggling result %#, offer %#", static_cast<int32>( result ), getReward() );
@@ -324,7 +324,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitAccept()
     {
-        if ( isStarted() == false || _phase != MonsterHuntPhase::Haggle )
+        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Haggle )
             return false;
         (void)_haggle.acceptOffer(); // 받을 보상은 `getFinalReward` 로 읽는다
         beginInvestigation();
@@ -354,7 +354,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitInvestigate()
     {
-        if ( isStarted() == false || _phase != MonsterHuntPhase::Investigate )
+        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Investigate )
             return false;
         vector<const MonsterHuntClueDef*> listClue;
         collectNearbyClues( listClue );
@@ -385,7 +385,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitAttack( bool bStrong )
     {
-        if ( isStarted() == false || _phase != MonsterHuntPhase::Hunt || _attackCooldown.isActive() )
+        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Hunt || _attackCooldown.isActive() )
             return false;
         if ( _combat.performAction( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
             return false;
@@ -406,7 +406,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitDodge()
     {
-        if ( isStarted() == false || _phase != MonsterHuntPhase::Hunt || _combat.performAction( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
+        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Hunt || _combat.performAction( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
             return false;
         _dodge.start( _dodgeSeconds );
         getSoundQueue().queueEvent( _dodgeSound );
@@ -415,7 +415,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::submitSign( bool bAlternate )
     {
-        if ( isStarted() == false || _phase != MonsterHuntPhase::Hunt || computeMonsterDistance() > _signReach )
+        if ( isMatchInProgress() == false || _phase != MonsterHuntPhase::Hunt || computeMonsterDistance() > _signReach )
             return false;
         StatBlock stats;
         computeStats( stats );
@@ -459,7 +459,7 @@ namespace sw
             return;
         (void)_bestiary.recordKill( _monster.key() ); // 지식이 오르지 않아도 처치다
         reportEvents();
-        finishGame( MonsterHuntPhase::Victory );
+        finishGame( MatchResult::Win );
     }
 
     void MonsterHuntGameModeComponent::reportEvents()
@@ -538,15 +538,14 @@ namespace sw
         _combat.registerHitTaken();
         getSoundQueue().queueEvent( _hurtSound );
         if ( DepletingValue::take( _playerHP, _monsterDamage )._bDepleted == SW_TRUE )
-            finishGame( MonsterHuntPhase::Defeat );
+            finishGame( MatchResult::Lose );
     }
 
-    void MonsterHuntGameModeComponent::finishGame( MonsterHuntPhase phase )
+    void MonsterHuntGameModeComponent::finishGame( MatchResult result )
     {
-        _phase = phase;
-        endMatch( phase == MonsterHuntPhase::Victory ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( phase == MonsterHuntPhase::Victory ? _wonSound : _lostSound );
-        if ( phase == MonsterHuntPhase::Victory )
+        endMatch( result );
+        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
+        if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), _haggle.getFinalReward() );
         else
             SW_LOG_INFO_ID( "MonsterHunt.Defeat", "[MonsterHunt] the hunter fell" );
@@ -566,7 +565,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _phase == MonsterHuntPhase::Victory )
+        if ( getMatchResult() == MatchResult::Win )
             addMoneyResult( outListValue, _haggle.getFinalReward() );
     }
 

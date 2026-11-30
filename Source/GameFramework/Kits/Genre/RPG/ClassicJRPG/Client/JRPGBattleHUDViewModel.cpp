@@ -33,13 +33,14 @@ namespace sw
         return StaticType();
     }
 
-    void JRPGBattleHUDViewModel::setPhase( JRPGGamePhase phase )
+    void JRPGBattleHUDViewModel::setPhase( JRPGGamePhase phase, MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _exploreVisibility, toHUDVisibility( phase == JRPGGamePhase::Explore ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _battleVisibility, toHUDVisibility( phase == JRPGGamePhase::Battle ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _timingVisibility, toHUDVisibility( phase == JRPGGamePhase::Timing ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( phase == JRPGGamePhase::Victory ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( phase == JRPGGamePhase::Defeat ) );
+        const bool bOngoing = result == MatchResult::Ongoing;
+        (void)SW_SET_VIEW_MODEL_FIELD( _exploreVisibility, toHUDVisibility( bOngoing && phase == JRPGGamePhase::Explore ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _battleVisibility, toHUDVisibility( bOngoing && phase == JRPGGamePhase::Battle ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _timingVisibility, toHUDVisibility( bOngoing && phase == JRPGGamePhase::Timing ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( result == MatchResult::Lose ) );
     }
 
     void JRPGBattleHUDViewModel::setMember( string_view name, int32 hp, int32 maxHP, int32 mp )

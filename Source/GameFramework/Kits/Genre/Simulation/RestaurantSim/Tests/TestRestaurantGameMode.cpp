@@ -156,10 +156,11 @@ SW_TEST_CASE( RestaurantGameModeTest, TwoDaysOfBusinessReachTheTarget )
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getDay() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitOpen() ); // 재료 없이 연다 — 손님은 시키지 않고 나간다
     fixture.runUntilClosed( 200 );
-    SW_EXPECT_EQUAL( RestaurantPhase::Victory, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getServed() );
     SW_EXPECT_EQUAL( 135, fixture._pGameMode->getTotalProfit() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitBuy( 0 ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitNextDay() ); // 마지막 날을 닫은 판은 다음 날이 없다
     fixture._manager.endPlay();
 }
 
@@ -173,7 +174,7 @@ SW_TEST_CASE( RestaurantGameModeTest, MissingTheTargetIsADefeat )
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->submitOpen() );
     fixture.runUntilClosed( 200 );
-    SW_EXPECT_EQUAL( RestaurantPhase::Defeat, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( MatchResult::Lose, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( -20, fixture._pGameMode->getTotalProfit() );
     fixture._manager.endPlay();
 }

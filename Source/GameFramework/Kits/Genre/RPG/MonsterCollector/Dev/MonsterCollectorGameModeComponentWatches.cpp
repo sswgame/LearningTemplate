@@ -21,6 +21,8 @@ namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorPhase, "MonsterCollector.Phase", "MonsterCollectorPhase name of the monster collector game", MonsterCollectorGameModeComponent,
                                 &MonsterCollectorGameModeComponent::getPhase, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterCollectorResult, "MonsterCollector.Result", "MatchResult name of the monster collector game", MonsterCollectorGameModeComponent,
+                                &MonsterCollectorGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorFoeHP, "MonsterCollector.FoeHP", "HP of the wild monster (0 outside a battle)", MonsterCollectorGameModeComponent,
                                 &MonsterCollectorGameModeComponent::getFoeHP, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterCollectorBallCount, "MonsterCollector.BallCount", "Balls left", MonsterCollectorGameModeComponent, &MonsterCollectorGameModeComponent::getRemainingBallCount, Simulation );

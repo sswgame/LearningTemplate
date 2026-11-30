@@ -32,8 +32,8 @@ namespace sw
 
         const TypeInfo* getTypeInfo() const override;
 
-        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. */
-        void setPhase( RestaurantPhase phase );
+        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. 판이 끝났으면(@p result 가 `Ongoing` 이 아니면) 결과 묶음만 보입니다. */
+        void setPhase( RestaurantPhase phase, MatchResult result );
         void setDay( int32 day, int32 dayCount );
         void setMoney( int32 gold, int32 totalProfit, int32 targetProfit );
         /** @brief 문을 연 뒤의 시각(시)과 계산한 손님 · 앉은 손님 수입니다. */

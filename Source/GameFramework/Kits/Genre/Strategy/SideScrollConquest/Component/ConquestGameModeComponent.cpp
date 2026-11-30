@@ -85,7 +85,7 @@ namespace sw
 
     bool ConquestGameModeComponent::isAwaitingCommand() const
     {
-        return isStarted() && _world.isVictory() == false && _world.isDefeat() == false && isAutoPlayOn() == false;
+        return isMatchInProgress() && isAutoPlayOn() == false;
     }
 
     bool ConquestGameModeComponent::submitCommanderMove( float32 axis )
@@ -160,14 +160,13 @@ namespace sw
             stepAutoPlay();
         _world.update( frameTime );
         reportEvents();
-        if ( _world.isVictory() == false && _world.isDefeat() == false )
-            return;
-        endMatch( _world.isVictory() ? MatchResult::Win : MatchResult::Lose );
+        if ( _world.getResult() != MatchResult::Ongoing )
+            endMatch( _world.getResult() );
     }
 
     void ConquestGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _world.isVictory() )
+        if ( getMatchResult() == MatchResult::Win )
             addMoneyResult( outListValue, _winReward );
     }
 

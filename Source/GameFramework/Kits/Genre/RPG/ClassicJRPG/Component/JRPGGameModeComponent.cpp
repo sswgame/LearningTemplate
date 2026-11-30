@@ -188,7 +188,7 @@ namespace sw
 
     optional<int32> JRPGGameModeComponent::findCommandMember() const
     {
-        if ( isStarted() == false || _phase != JRPGGamePhase::Battle )
+        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Battle )
             return nullopt;
         return _commandMember;
     }
@@ -234,7 +234,7 @@ namespace sw
 
     bool JRPGGameModeComponent::submitMove( float2 move )
     {
-        if ( isStarted() == false || _phase != JRPGGamePhase::Explore )
+        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Explore )
             return false;
         _commandMove = move;
         return true;
@@ -298,7 +298,7 @@ namespace sw
 
     bool JRPGGameModeComponent::submitTiming()
     {
-        if ( isStarted() == false || _phase != JRPGGamePhase::Timing )
+        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Timing )
             return false;
         _listTimingOffset[static_cast<size_t>( _timingStep )]  = _timingElapsed - _timingTarget;
         _listTimingPressed[static_cast<size_t>( _timingStep )] = SW_TRUE;
@@ -349,7 +349,7 @@ namespace sw
     {
         int32 memberIndex = 0;
         int32 bagSlot     = 0;
-        if ( isStarted() == false || _phase != JRPGGamePhase::Explore || findNextGear( memberIndex, bagSlot ) == false )
+        if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Explore || findNextGear( memberIndex, bagSlot ) == false )
             return false;
         const hashed_string itemID = _bag.getSlot( bagSlot )._itemID;
         JRPGMember&         member = _party.getMember( memberIndex );
@@ -362,7 +362,7 @@ namespace sw
 
     bool JRPGGameModeComponent::submitClassChange( int32 memberIndex )
     {
-        const bool bCannotChange = isStarted() == false || _phase != JRPGGamePhase::Explore || isNearRest() == false || _restClass.empty();
+        const bool bCannotChange = isMatchInProgress() == false || _phase != JRPGGamePhase::Explore || isNearRest() == false || _restClass.empty();
         if ( bCannotChange || _party.changeClass( memberIndex, _restClass.key(), _classChangeLevel ) != JRPGClassChangeResult::Ok )
             return false;
         ++_classChangeCount;
@@ -382,7 +382,7 @@ namespace sw
 
     bool JRPGGameModeComponent::submitRest()
     {
-        const bool bCannotRest = isStarted() == false || _phase != JRPGGamePhase::Explore || isNearRest() == false;
+        const bool bCannotRest = isMatchInProgress() == false || _phase != JRPGGamePhase::Explore || isNearRest() == false;
         if ( bCannotRest )
             return false;
         bool bRevived = false;
@@ -533,7 +533,7 @@ namespace sw
             {
                 if ( _bBossBattle == SW_TRUE )
                 {
-                    finishGame( JRPGGamePhase::Victory );
+                    finishGame( MatchResult::Win );
                     return;
                 }
                 SW_LOG_INFO_ID( "JRPG.BattleWon", "[JRPG] won in %# rounds - %# experience, %# gold", _battle.getRound(), _battle.getRewardExp(), _battle.getRewardGold() );
@@ -542,7 +542,7 @@ namespace sw
             }
             case MatchResult::Lose:
             {
-                finishGame( JRPGGamePhase::Defeat );
+                finishGame( MatchResult::Lose );
                 return;
             }
             case MatchResult::Fled:
@@ -554,12 +554,11 @@ namespace sw
         }
     }
 
-    void JRPGGameModeComponent::finishGame( JRPGGamePhase phase )
+    void JRPGGameModeComponent::finishGame( MatchResult result )
     {
-        _phase = phase;
-        endMatch( phase == JRPGGamePhase::Victory ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( phase == JRPGGamePhase::Victory ? _wonSound : _lostSound );
-        if ( phase == JRPGGamePhase::Victory )
+        endMatch( result );
+        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
+        if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "JRPG.Victory", "[JRPG] the boss fell in %# rounds", _battle.getRound() );
         else
             SW_LOG_INFO_ID( "JRPG.Defeat", "[JRPG] the party fell" );
@@ -570,15 +569,14 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( isAutoPlayOn() )
             updateAutoPlay();
-        if ( _phase == JRPGGamePhase::Battle )
-            return; // 전투는 명령이 진행한다
+        if ( isMatchEnded() || _phase == JRPGGamePhase::Battle )
+            return; // 자동 플레이가 이 걸음에 판을 끝냈을 수 있다. 전투는 명령이 진행한다
         if ( _phase == JRPGGamePhase::Timing )
         {
             updateTiming( deltaTime );
             return;
         }
-        if ( _phase == JRPGGamePhase::Explore ) // 자동 플레이가 이 걸음에 판을 끝냈을 수 있다
-            updateExplore( deltaTime );
+        updateExplore( deltaTime );
     }
 
     void JRPGGameModeComponent::updateAutoPlay()
@@ -616,7 +614,7 @@ namespace sw
 
     void JRPGGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _phase != JRPGGamePhase::Defeat )
+        if ( getMatchResult() != MatchResult::Lose )
             addMoneyResult( outListValue, _wallet.getBalance( Wallet::getDefaultCurrency() ) - _startGold );
     }
 

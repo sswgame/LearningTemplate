@@ -20,6 +20,8 @@ namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( restaurantPhase, "Restaurant.Phase", "RestaurantPhase name of the restaurant", RestaurantGameModeComponent,
                                 &RestaurantGameModeComponent::getPhase, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( restaurantResult, "Restaurant.Result", "MatchResult name of the restaurant", RestaurantGameModeComponent,
+                                &RestaurantGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( restaurantDay, "Restaurant.Day", "Business day (1 = first)", RestaurantGameModeComponent, &RestaurantGameModeComponent::getDay, Simulation );
     SW_AUTOMATION_GETTER_WATCH( restaurantGold, "Restaurant.Gold", "Gold of the restaurant", RestaurantGameModeComponent, &RestaurantGameModeComponent::getGold, Simulation );
     SW_AUTOMATION_GETTER_WATCH( restaurantServed, "Restaurant.Served", "Customers who paid today", RestaurantGameModeComponent, &RestaurantGameModeComponent::getServed, Simulation );

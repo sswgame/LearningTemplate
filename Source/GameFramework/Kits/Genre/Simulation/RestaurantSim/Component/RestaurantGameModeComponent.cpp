@@ -194,7 +194,7 @@ namespace sw
 
     bool RestaurantGameModeComponent::submitNextDay()
     {
-        if ( isStarted() == false || _phase != RestaurantPhase::Closed )
+        if ( isMatchInProgress() == false || _phase != RestaurantPhase::Closed )
             return false;
         _clock.advanceToHour( static_cast<float32>( _pCatalog->getOpenHour() ) ); // 다음 날 여는 시각
         _simulation.advanceDay();
@@ -220,22 +220,20 @@ namespace sw
         _simulation.closeDay( summary );
         _totalProfit += summary._profit;
         SW_LOG_INFO_ID( "Restaurant.DayClosed", "[Restaurant] day %#: served %#, revenue %#, profit %# (total %#)", _day, summary._served, summary._revenue, summary._profit, _totalProfit );
+        _phase = RestaurantPhase::Closed;
         if ( _day < _dayCount )
         {
-            _phase = RestaurantPhase::Closed;
             getSoundQueue().queueEvent( _closeSound );
             return;
         }
         endMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
         if ( _targetProfit <= _totalProfit )
         {
-            _phase = RestaurantPhase::Victory;
             getSoundQueue().queueEvent( _wonSound );
             SW_LOG_INFO_ID( "Restaurant.Victory", "[Restaurant] the target %# is reached", _targetProfit );
         }
         else
         {
-            _phase = RestaurantPhase::Defeat;
             getSoundQueue().queueEvent( _lostSound );
             SW_LOG_INFO_ID( "Restaurant.Defeat", "[Restaurant] the target %# is not reached", _targetProfit );
         }

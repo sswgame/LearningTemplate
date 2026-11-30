@@ -205,7 +205,7 @@ namespace sw
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const RestaurantSimulation& simulation = director.getSimulation();
         const int32                 hour       = pCatalog->getOpenHour() + static_cast<int32>( simulation.getMinutes() / RestaurantCounterComponentInternal::kMinutesPerHour );
-        _hudViewModel->setPhase( director.getGamePhase() );
+        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
         _hudViewModel->setDay( director.getDay(), director.getDayCount() );
         _hudViewModel->setMoney( director.getGold(), director.getTotalProfit(), director.getTargetProfit() );
         _hudViewModel->setHouse( director.getReputation(), director.getBestCookLevel() );
